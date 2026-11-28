@@ -1411,7 +1411,31 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			return 0
 		6:
 			var tributes := m.u16(0xa13406)
+			if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3:
+				# Slifer, Obelisk, Ra, Wicked trio...: hace falta un tercer tributo.
+				m.set_u8(0xa1340d, 0x60)
+				return 0
 			_l_summon_done(mode, alternate != 0, tributes & 7, tributes | 0x8080)
+			return 0
+		0x60:
+			if cancel:
+				f464d20()
+				CustomDuelOps.state(self).erase("third_tribute")
+				_l_tribute_question(0x5ad28c, 1)
+				return 0
+			if not _l_tribute_pick():
+				return 0
+			var two := m.u16(0xa13406)
+			var here := ((cur_p << 4) & 0xff) | (cur_i & 0xf)
+			if here == (two & 0xff) or here == ((two >> 8) & 0xff):
+				return 0
+			f465720(cur_p, cur_loc + cur_i)
+			CustomDuelOps.state(self)["third_tribute"] = {"p": cur_p & 1, "z": cur_i & 7, "idx": index & 0xfff}
+			m.set_u8(0xa1340d, 0x61)
+			return 0
+		0x61:
+			var tributes3 := m.u16(0xa13406)
+			_l_summon_done(mode, alternate != 0, tributes3 & 7, tributes3 | 0x8080)
 			return 0
 		10, 11:
 			if state == 10:

@@ -76,6 +76,7 @@ var _detail_stats := Label.new()
 var _detail_icons: Node2D
 var _preview_card_id := -1
 var _preview_eff_type := 0
+var _dna_chosen := 0
 var _preview_from_rival_hand := false
 var _rival_hand_face_up := false
 var _preview_hover_point := Vector2(-9999, -9999)
@@ -450,11 +451,42 @@ func _detail_event(data: Dictionary) -> void:
 func _effective_type(id: int) -> int:
 	if _duel == null or id <= 0 or _hover_card.is_empty(): return 0
 	if int(_hover_card.get("id", -1)) != id or int(_hover_card.get("loc", -1)) != 0 or not bool(_hover_card.get("known", false)): return 0
-	var p: int = int(_hover_card.get("p", 0)) & 1
-	var z: int = int(_hover_card.get("i", 0))
-	if z < 0 or z > 4: return 0
+	return _type_at(int(_hover_card.get("p", 0)) & 1, int(_hover_card.get("i", 0)))
+
+
+## Tipo efectivo del monstruo de la zona z (0-4) del jugador p, segun el motor.
+func _type_at(p: int, z: int) -> int:
+	if _duel == null or z < 0 or z > 4: return 0
 	if game == "joey": return int(_duel.call("joey_effective_type", p, z)) & 0xff
 	return int(_duel.call("f545c40", p, z)) & 0x1f
+
+
+## Marca del tipo efectivo (icono de raza, o su nombre si falta el atlas) sobre una carta del campo.
+func _add_type_marker(type_id: int, center: Vector2) -> void:
+	if type_id < 1 or type_id > 20: return
+	var atlas := Assets.texture("joey/duel/card/icon_syuzoku.png")
+	if atlas != null:
+		var cell := int(atlas.get_width() / 20)
+		var icon := Sprite2D.new()
+		var region := AtlasTexture.new()
+		region.atlas = atlas
+		region.region = Rect2((type_id - 1) * cell, 0, cell, atlas.get_height())
+		icon.texture = region
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.scale = Vector2(1.25, 1.25)
+		icon.position = center
+		_board.add_child(icon)
+		return
+	var names: Variant = Assets.dialog_texts()
+	if names is Array and 500 + type_id < (names as Array).size():
+		var label := _label(center - Vector2(30, 8), Vector2(60, 16), 9)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.text = str(names[500 + type_id])
+		label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+		label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+		label.add_theme_constant_override("shadow_offset_x", 1)
+		label.add_theme_constant_override("shadow_offset_y", 1)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## Aviso breve con el tipo elegido por DNA Surgery; refresca el panel de detalle.
@@ -472,6 +504,7 @@ func _dna_type_popup(type_id: int) -> void:
 	banner.add_theme_constant_override("shadow_offset_x", 1)
 	banner.add_theme_constant_override("shadow_offset_y", 1)
 	banner.text = prefix + type_name
+	_dna_chosen = type_id
 	get_tree().create_timer(3.0).timeout.connect(banner.queue_free)
 	_preview_eff_type = -1
 
@@ -967,6 +1000,19 @@ func _redraw() -> void:
 	var m := _duel.m
 	var table := _table()
 	var rival_face_up: bool = _visual == null or _visual.hand_face_up(1)
+	# DNA Surgery boca arriba: cada monstruo boca arriba lleva el icono de su tipo efectivo.
+	var dna_cards: Array[Vector2] = []
+	for dp in 2:
+		for dz in range(5, 10):
+			var dobj: Dictionary = table.field[dp][dz]
+			if dobj.is_empty() or dobj.has("moving") or int(dobj["card"]) < 0 or not bool(dobj["face"]): continue
+			var dcard := CardDB.by_id(int(dobj["card"]))
+			var dnames: Variant = dcard.get("names", {})
+			if dnames is Dictionary and str((dnames as Dictionary).get("eng", "")) == "DNA Surgery":
+				dna_cards.append(DuelGeometry.zone(dp, dz, game))
+	var dna_on := not dna_cards.is_empty()
+	if not dna_on: _dna_chosen = 0
+	var dna_seen := 0
 	for p in 2:
 		# 410ca0: cada objeto en reposo; los que se mueven los dibuja la presentacion.
 		for z in 11:
@@ -979,6 +1025,11 @@ func _redraw() -> void:
 			var defense = z < 5 and bool(obj["defense"])
 			_card(int(obj["card"]), pos, CARD_SIZE, face_up, defense, p == 1)
 			_register_card(pos, Vector2(CARD_SIZE.y, CARD_SIZE.x) if defense else CARD_SIZE, p, 0 if z < 5 else 5 if z < 10 else 10, z if z < 5 else z - 5 if z < 10 else 0, int(obj["card"]), face_up or p == 0)
+			if dna_on and z < 5 and face_up and CardDB.by_id(int(obj["card"])).get("category", "") == "monster":
+				var mtype := _type_at(p, z)
+				if mtype > 0:
+					if dna_seen == 0: dna_seen = mtype
+					_add_type_marker(mtype, pos + Vector2(0, -CARD_SIZE.y / 2.0 - 2.0 if not defense else -CARD_SIZE.x / 2.0 - 2.0))
 			# Los contadores de la carta los dibuja DuelCardStats (0x4103e0 / 0x410640).
 		# 42f0e0: una pila vacia no se dibuja; durante un vuelo sigue la imagen anterior.
 		var fusion: Dictionary = table.piles[p][DuelMem.LOC_FUSION]
@@ -1028,6 +1079,10 @@ func _redraw() -> void:
 						_board.add_child(frame)
 						_hand_sprites.append([p * 256 + i, frame, pos])
 			_register_card(pos, HAND_SIZE, p, DuelMem.LOC_HAND, i, hid, known)
+	if dna_on:
+		var chosen := _dna_chosen if _dna_chosen > 0 else dna_seen
+		for dpos in dna_cards:
+			_add_type_marker(chosen, dpos + Vector2(0, -CARD_SIZE.y / 2.0 - 2.0))
 	if _rival_hand_face_up != rival_face_up:
 		_rival_hand_face_up = rival_face_up
 		if not rival_face_up and _preview_from_rival_hand: _set_preview(-1)

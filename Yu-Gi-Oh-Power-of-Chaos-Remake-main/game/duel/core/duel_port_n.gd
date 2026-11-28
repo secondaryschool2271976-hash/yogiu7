@@ -10,12 +10,22 @@ func f57aca0() -> int:
 	var z := (desc >> 1) & 0x1f
 	match (m.u16(0xa15bee) & 0xfe0) >> 5:
 		0:
+			# Tercer tributo (Slifer, Obelisk, Ra...): se guarda aparte porque el descriptor normal solo lleva dos.
+			var third: Dictionary = {}
+			var third_state: Dictionary = CustomDuelOps.state(self)
+			if third_state.has("third_tribute"):
+				var pending: Dictionary = third_state["third_tribute"]
+				third_state.erase("third_tribute")
+				if int(pending.get("idx", -1)) == (idx & 0xfff):
+					third = pending
 			if (desc & 0x4000) != 0:
-				issue((desc << 15) | 0xe6, f401a70(idx), _n_summon_args(desc), ((desc >> 26) & 1) + ((desc >> 25) & 1))
+				issue((desc << 15) | 0xe6, f401a70(idx), _n_summon_args(desc), ((desc >> 26) & 1) + ((desc >> 25) & 1) + (1 if not third.is_empty() else 0))
 			for i in range(2):
 				if (desc & (0x2000000 << i)) != 0: issue((((desc >> (28 + i)) & 1) << 15) | 0x57, (desc >> (16 + i * 3)) & 7, 0, 0)
+			if not third.is_empty(): issue((int(third["p"]) << 15) | 0x57, int(third["z"]), 0, 0)
 			for i in range(2):
 				if (desc & (0x2000000 << i)) != 0: f54ea40((desc >> (28 + i)) & 1, (desc >> (16 + i * 3)) & 7)
+			if not third.is_empty(): f54ea40(int(third["p"]), int(third["z"]))
 			issue((desc << 15) | 0xc4, f401a70(idx), _n_summon_args(desc), 0)
 		1:
 			if (desc & 0x4000) != 0:
@@ -787,6 +797,8 @@ func f57cd30(p: int, hand: int, zone: int, pos: int, mode: int) -> int:
 
 ## FUN_0057d060: exige uno o dos tributos según nivel y tipo.
 func f57d060(idx: int) -> int:
+	if CustomCardEffects.normal_tribute_requirement(cards.id_of(idx) & 0xffff) == 3:
+		return 0  # La IA no sabe ofrendar tres monstruos (Slifer, Obelisk, Ra...).
 	var prop := f401a20(idx)
 	var typ := (prop >> 20) & 31
 	var level := (prop >> 25) & 15
@@ -1107,7 +1119,7 @@ func f57a490(p: int, idx: int) -> int:
 			f4437a0(11)  # FUN_004437a0: ayuda del original.
 		return 0
 	var tributes := f544280(p, 0xffffffff)
-	if tributes > (0 if level <= 6 else 1):
+	if tributes > (2 if CustomCardEffects.normal_tribute_requirement(raw_id) == 3 else 0 if level <= 6 else 1):
 		return 1
 	if p == 0:
 		f4437a0(0)  # FUN_004437a0: ayuda del original.

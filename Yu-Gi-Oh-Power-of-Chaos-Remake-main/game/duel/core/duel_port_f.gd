@@ -1661,6 +1661,11 @@ func f53ea90() -> int:
 			m.set_u16(0xa15bc6, (b & 0xff00) | ((1 - (b & 255)) & 255))
 		0x86, 0x87:
 			m.set_u16(0xa15bc6, (b & 0xff00) | ((1 - (b & 255)) & 255))
+			if (c & 255) == 3:
+				# Vinculo de control (Change of Heart): el byte alto es el jugador dueno
+				# en el punto de vista del emisor; hay que invertirlo para el receptor.
+				m.set_u16(0xa15bc8, c ^ 0x100)
+				return 0
 			if (c & 255) == 0 or ((c & 255) > 2 and (c & 255) != 5):
 				return 0
 			a = (a & 0xff00) | ((1 - (a & 255)) & 255)
