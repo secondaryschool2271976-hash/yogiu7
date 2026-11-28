@@ -331,6 +331,21 @@ func online_button_rect() -> Rect2:
 	return Rect2()
 
 
+func is_unlock_button_visible() -> bool:
+	return not has_active_root_dialog() and is_instance_valid(_screen) and _screen.has_method("is_unlock_button_visible") and bool(_screen.call("is_unlock_button_visible"))
+
+
+func unlock_button_rect() -> Rect2:
+	if is_instance_valid(_screen) and _screen.has_method("unlock_button_rect"):
+		return _screen.call("unlock_button_rect")
+	return Rect2()
+
+
+func press_unlock_button() -> void:
+	if is_instance_valid(_screen) and _screen.has_method("press_unlock_button"):
+		_screen.call("press_unlock_button")
+
+
 func open_online_modal() -> void:
 	if is_instance_valid(_screen) and _screen.has_method("open_online_modal"):
 		_screen.call("open_online_modal")

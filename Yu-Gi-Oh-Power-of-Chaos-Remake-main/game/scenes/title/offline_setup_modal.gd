@@ -25,6 +25,9 @@ var _modal_open := false
 var _allow_trigger := false
 var _trigger_pressed := false
 var _trigger_btn := Button.new()
+var _unlock_btn := Button.new()
+var _unlock_note := Label.new()
+var _unlock_note_t := 0.0
 var _trigger_normal: StyleBoxFlat
 var _trigger_hover: StyleBoxFlat
 var _trigger_press: StyleBoxFlat
@@ -146,6 +149,25 @@ func _build_trigger() -> void:
 	_trigger_btn.add_theme_stylebox_override("pressed", _trigger_press)
 	_trigger_btn.hide()
 	add_child(_trigger_btn)
+	_unlock_btn.focus_mode = Control.FOCUS_NONE
+	_unlock_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unlock_btn.size = _trigger_btn.size
+	_unlock_btn.add_theme_font_override("font", Assets.ui_font(700))
+	_unlock_btn.add_theme_font_size_override("font_size", 15 if mobile else 14)
+	_unlock_btn.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	_unlock_btn.text = "🔒 " + _tr("فتح ديكات جديدة", "Desbloquear mazos", "Unlock new decks")
+	_unlock_btn.add_theme_stylebox_override("normal", _trigger_normal)
+	_unlock_btn.hide()
+	add_child(_unlock_btn)
+	_unlock_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unlock_note.add_theme_font_override("font", Assets.ui_font(700))
+	_unlock_note.add_theme_font_size_override("font_size", 14)
+	_unlock_note.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	_unlock_note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_unlock_note.add_theme_constant_override("outline_size", 4)
+	_unlock_note.text = _tr("تجريبي: ديكات جديدة قريباً", "Experimental: nuevos mazos pronto", "Experimental: new decks coming soon")
+	_unlock_note.hide()
+	add_child(_unlock_note)
 
 
 func _refresh_trigger_label() -> void:
@@ -458,6 +480,22 @@ func button_visible() -> bool:
 	return not _modal_open and _trigger_btn.visible
 
 
+func unlock_visible() -> bool:
+	return _unlock_btn.visible
+
+
+func unlock_rect() -> Rect2:
+	return _unlock_btn.get_global_rect()
+
+
+## Placeholder: no unlock logic yet, just shows an "experimental" note.
+func press_unlock() -> void:
+	if is_instance_valid(Audio):
+		Audio.play_sfx("%s/voice/internal/decide.wav" % _game)
+	_unlock_note.show()
+	_unlock_note_t = 3.0
+
+
 func button_rect() -> Rect2:
 	return _trigger_btn.get_global_rect()
 
@@ -641,11 +679,20 @@ func _center_panel() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _unlock_note_t > 0.0:
+		_unlock_note_t -= _delta
+		if _unlock_note_t <= 0.0:
+			_unlock_note.hide()
 	var vp := get_viewport()
 	if vp != null:
 		var bounds: Rect2 = vp.get_visible_rect()
 		_trigger_btn.position = Vector2(bounds.end.x - _trigger_btn.size.x - 12.0, bounds.position.y + 10.0)
 	_trigger_btn.visible = _allow_trigger and not _modal_open and not Game.has_active_root_dialog()
+	_unlock_btn.position = _trigger_btn.position + Vector2(0, _trigger_btn.size.y + 8.0)
+	_unlock_btn.visible = _trigger_btn.visible
+	_unlock_note.position = _unlock_btn.position + Vector2(_unlock_btn.size.x - _unlock_note.size.x, _unlock_btn.size.y + 6.0)
+	if not _unlock_btn.visible:
+		_unlock_note.hide()
 
 
 func _input(event: InputEvent) -> void:
@@ -658,6 +705,11 @@ func _input(event: InputEvent) -> void:
 				close_modal()
 		return
 	if not _trigger_btn.visible or bool(event.get_meta("platform_touch", false)):
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and _unlock_btn.get_global_rect().has_point(event.position):
+		get_viewport().set_input_as_handled()
+		if event.pressed:
+			press_unlock()
 		return
 	if event is InputEventMouseMotion:
 		var over: bool = _trigger_btn.get_global_rect().has_point(event.position)

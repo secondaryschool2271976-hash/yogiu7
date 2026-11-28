@@ -409,6 +409,10 @@ func _input(event: InputEvent) -> void:
 			_online_finger = event.index
 			Game.open_online_modal()
 			return
+		if Game.is_unlock_button_visible() and Game.unlock_button_rect().grow(6.0).has_point(event.position):
+			_online_finger = event.index
+			Game.press_unlock_button()
+			return
 		if _finger != -1 and _finger != event.index and not _touch_active and not _scrolling and not _preparing and not _drag_starting:
 			_finger = -1
 		if _dispatching or _preparing or (_finger != -1 and _finger != event.index): return
