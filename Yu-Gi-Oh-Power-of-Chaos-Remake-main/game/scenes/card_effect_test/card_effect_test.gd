@@ -13,6 +13,10 @@ extends Control
 const MAX_RESULTS := 30  # filas por pagina; el boton "mas" agrega otras 30
 ## Solo se listan las cartas personalizadas (ids >= 2500); los monstruos normales originales no aportan nada al probar efectos.
 const CUSTOM_MIN_ID := 2500
+## Cartas originales (ids < 2500) que el usuario reporto como rotas: se listan tambien, siempre al principio.
+## Sangan, Metalmorph, Flute of Summoning Dragon, Change of Heart, Mirror Force, DNA Surgery,
+## Thousand-Eyes Idol / Restrict, Chosen One, Fusion Gate.
+const PINNED_IDS := [47, 657, 966, 1027, 1056, 1145, 1333, 1334, 1414, 1547]
 const ROW_HEIGHT := 52
 const MON_MAX := 5
 const ST_MAX := 5
@@ -743,7 +747,7 @@ func _build_index() -> void:
 		return
 	for card: Dictionary in CardDB.cards:
 		var cid := int(card.get("internal_id", 0))
-		if cid < CUSTOM_MIN_ID:
+		if cid < CUSTOM_MIN_ID and not PINNED_IDS.has(cid):
 			continue
 		var names: Dictionary = card.get("names", {})
 		var parts: Array = []
