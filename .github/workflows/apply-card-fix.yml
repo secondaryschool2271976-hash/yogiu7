@@ -1,0 +1,25 @@
+name: Apply card fix
+on:
+  push:
+    paths:
+      - .github/workflows/apply-card-fix.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        env:
+          PATCH_B64_0: "H4sIAL/4CmsC/62T227TQBCGr8lTDEEgW/Emuz7FNSqq1AvuAMEVQiha27Pp0tiOfICIw7sz3k3apDUViEZyxh7P7P7/t+NCKwWMrXUHcvGxZ681e3vF3tXfsGG1YpdXsm7ZeyzlNbJS6mqxliUuih43i7xu7N1qWzfdSs/XBWT/v8ZEVwXuIBe+ijKczzP0Q+5nIDiPw3DCGHsMpZPZbPYoai8ugAk/9r0lzPaRUqqvclBRlMicOzIFXXUusFdDTCfwhH5awTU5hafnwHciSqHBrm8qelgWpgI3VKILOB8KYi7u9Jm0iNMJe7JP53KzcaYqCrIk4VN3WDk4XXY2XuqBQT7WYbY0So42HRXb4v2sbtseHYfvEs450CJbYxeGauAu/KTSTHjw3QP6566FGQShgWnjEUyJwQGmB9kY1FsByiTuCBryFhhpKed9QtKkiBQK1wqT5PHAJgoCPrCRtNcgzlSkhuG/dB/6jL5ncNnLoqnhg168qSGvK2IBJVat/EJEdn7ychCLsEG6JAFttz22nZzbfhWFYoncGSrdmxQvYu4cAwzPLEATjwBmsXgI4FfZ0Aml59achBn4LrwAQa9K2eVXJ6a5m1qkCb9Bems+ln9Gd6/qBJEK+TJKuLP1yIkHqBTm3SqXTbHShUMKROxI1zVux87cnrHhEAbccLDxiMNZPPpVWpNEu8Mbbx7YBcFqNy/tZ0C+CUiL3WqQdKBi690DETqdgCbB2Y6NiJ9le0r8PqW/6nxguNLjsfIPo9bhrquhOBk6oSLACtoeps/b6X7SCi039Xql6oaoDPPme/Dpx7Rs19PU9vz6PDqBvwGQUTn5UQYAAA=="
+        run: |
+          set -e
+          printf %s "$PATCH_B64_0" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_i.gd"
+          git commit -m "Fix wrong call() argument counts in Core (Flute of Summoning Dragon and 3 other native effects)"
+          git push
