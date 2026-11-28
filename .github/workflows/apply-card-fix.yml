@@ -1,0 +1,27 @@
+name: Apply card fix
+on:
+  push:
+    paths:
+      - .github/workflows/apply-card-fix.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        env:
+          PATCH_B64_0: "H4sIAA8UC2sC/8VXbW/bNhD+HP+KG/pFmi1Fsi3HNpqhQxoU6FB0GPZlGAqBlk6OUonUSCqJg/34HSnJlp00cF6AwYApHY93D++eo45pnmXgeetcAzv9q/Y+5d7XK+93cYvSE5l3ccWE8v7Akn1Hr2Q5P12zEk/TGovTREg8TWqlRRkbQSwq5a9TWL2NnUHOU7yDySycRNOp7yezBWbjKYRBMJtOB57nvRXiwXA4fDPUHz6AF47PRjMYmiGcAkmUZjpPIKt5Yp/RMUtc8H6Bj3mic8GZ3CwHcCJR15JDbJXU399x820A9Bu+eweXBZRCCwkpQiK4qgvNzHPBoJKokGuWkCX4LHADqKDmjPSqvFMqsRQyZ0sSlhWTGgEL0tMsFVZDKMAMEy2UdVdJWkuyFDu/ElkBzkpwK4Vf//xtBDesoJksv26tfGHXNXxi8h619n3fBfLE4J+6gckIY2Gg1ORXGp9Q5qoU/mC4F6IrJrGJgaNkMoJUaRusG5Gny8HwJM+A5HB+DrwuCjAxUbp7NQptIOmpCyUp+GvUcc5JwBOM89Rxv8E5bN24gyH99nJlwqptencJazCAwWBkO6+w9Zq+sqgsnyohdVy+uKD2bbTFFCaLeRKEvs+iKJzO568upgMvLy6kAzu2iIL5ZHRGVdSMJLIpyaKzYB4Fjt3QEnKuR3DfjpUdKadeaFNFLyYtWFCu8tRkKrgbp8zwpXuNJjObuRsmATlbFZjC8hyIpYQ9NTPtI1kNBt6JSXsWTaMwC5yKPLvGjBcC46mRTwidU7nwkxFaIhqqhjNnb83Ti8jnSUYQNZNEWNoESMbX6ERuM9dCyBZhG4URhOABWW5WWENBq9uD326vO6HObHCbsQtuXMYrpnVB1VGWNW+OqS6uXZxtaFdCGMoPDtelprDFxhG3HOVBeqhu2ode7kRVCU5nV/eqr1DG93tv23WKs0pdiU7X+OoUjbt4lWu1g9gr1M5OS4FssYTSN6Vdz52PtMUvWPpV4XRYXBjCfEQqT0y78C/9ESPIvPNjcrldkm32LUzLmi1BjlneJ9DWRJ8vNIkL7E0aYa5UjU4jg/fvIYwM5uCOzUjD7o7MdiF1DwW0x7Hr9g41S5vJeGxp04y9mpxOx8ThXfDb0rNkJQRxykq2RstMuyUjo6/WDXJ7bnd0NRvJ0JbJbtUIHCVqmaDZhQ08TTtteXSilNYRraS7rZHKeOvES8PRxlysZb5eozROumnilvXQ1dAIDhBoWaPJdmMaM/OhjBMmU/MdaSJHkQ3DaUIffnL9M4Tjps6btPZZUHXe2hQ2AbEU3QsJ2GgsAqct7x0e15wsr0BycCK1aF4Bx8b8wnZDFwTl0qJSvuDbc8EqOgqLrB/1R6PdmNsWqNnNZJJN6ZhrZtomKWgpOYkaStrxWEra7T0g5cNN79NyB7xv4H/h54+gZKxQxzE1HZs8PsnUw0TtMeSwgvf48Ti8o3j7BK4+bx9gez2457G42iXlKYOP8HhywOOX9YsqQY6qaaKuqeePu1uAuU/ELGWVRvnM/vFYm20/GYVzloUr31+dsdXZfPLCfvJor8/sL4+22/Sbi7G9tZmx1xLR3UXmqBx7hpi71SVf5xzbzsJOb2K0sr27wMFMb6nP8dZp5L4pAOU+0PdLf7Wha4tt2/oCP62rIk/MlcUWU8NW06R8pftn/+LUrBvtI3R7d8y+3F4y/wNWJEEqDBAAAA=="
+        run: |
+          set -e
+          printf %s "$PATCH_B64_0" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_duel_ops.gd"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_m.gd"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/duel/joey_presentation_adapter.gd"
+          git commit -m "Fix Relinquished and Restrict effect (16-bit compare) and Joey stat display state"
+          git push
