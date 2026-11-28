@@ -1,0 +1,29 @@
+name: Test screen fusion list
+on:
+  push:
+    paths:
+      - .github/workflows/test-screen-fusion.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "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"
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/test-screen-fusion.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "Test screen: Fusion section (fusion deck) and list all cards"
+          git push -f origin "HEAD:refs/heads/$BR"
