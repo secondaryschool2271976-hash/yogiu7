@@ -1351,7 +1351,7 @@ func f55b610(a: int, b: int) -> int:
 	var p := m.u8(a + 2) & 1
 	match m.u8(0xa15fe0):
 		0x80:
-			if call("f5536a0", a, b, 0) != 0:
+			if call("f5536a0", a) != 0:
 				f407580(p, -1, effect_card_id(m.u16(a)), 0)
 				return 0x7f
 		0x7f:

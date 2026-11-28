@@ -773,6 +773,11 @@ func f55fec0(e: int) -> int:
 		return 0
 	var p: int = m.u8(e + 2) & 1
 	match m.u8(0xa15fe0):
+		0x7c:
+			var other := 1 - (m.u8(0xa133f2) & 1)
+			if m.u16(e + 12 + other * 2) > 0:
+				f56a380(other, 0x1d, other & 0xff)
+			return 0
 		0x7d:
 			f56e280(1 - p, m.u16(e + 12 + (1 - p) * 2))
 			return 0x7c
