@@ -119,6 +119,29 @@ func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 			m.set_u32(deck + top * 4, m.u32(deck + found * 4))
 			m.set_u32(deck + found * 4, a)
 			top += 1
+		# `top[p]`: cartas que se roban despues de la mano inicial (posiciones 5, 6, ... del mazo), en ese orden.
+		var tops: Array = scenario.get("top", [])
+		if p < tops.size() and not (tops[p] as Array).is_empty():
+			var hand_n := top
+			var target := maxi(5, hand_n)
+			for wanted in tops[p]:
+				if target >= count:
+					break
+				var found_t := -1
+				for k in range(hand_n, count):
+					if k >= 5 and k < target:
+						continue
+					if cards.id_of(m.u16(deck + k * 4) & 0xfff) == int(wanted):
+						found_t = k
+						break
+				if found_t < 0:
+					warnings.append("jugador %d: la carta 0x%x no esta en el mazo (top)" % [p, int(wanted)])
+					continue
+				var a_t := m.u32(deck + target * 4)
+				m.set_u32(deck + target * 4, m.u32(deck + found_t * 4))
+				m.set_u32(deck + found_t * 4, a_t)
+				target += 1
+			top = target
 		# Reservar las cartas del cementerio al fondo antes del reparto. Si la mano no esta
 		# fijada, el robo aleatorio podia consumirlas y dejar incompleto el escenario.
 		var grave: Array = scenario.get("grave", [])

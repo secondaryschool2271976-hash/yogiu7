@@ -255,7 +255,7 @@ var _scenario: Dictionary = {}
 
 func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 	var warnings := PackedStringArray()
-	for key in ["field", "grave"]:
+	for key in ["field", "grave", "top"]:
 		for row: Variant in scenario.get(key, []):
 			if row is Array and not (row as Array).is_empty():
 				warnings.append("El motor nativo de Joey solo aplica mano y LP del escenario; se ignora %s." % key)
