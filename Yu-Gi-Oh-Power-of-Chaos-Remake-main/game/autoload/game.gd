@@ -822,7 +822,7 @@ func open_card_effect_test(opts := {}) -> void:
 		"field": [Array(opts.get("field_p", [])), Array(opts.get("field_o", []))],
 		"grave": [Array(opts.get("grave_p", [])), Array(opts.get("grave_o", []))],
 		"lp": ([int(opts.get("lp_p", 8000)), int(opts.get("lp_o", 8000))] if (opts.has("lp_p") or opts.has("lp_o")) else []),
-		"fusion": [[], []],
+		"fusion": [Array(opts.get("fusion_p", [])), Array(opts.get("fusion_o", []))],
 		"decks": decks,
 	}
 	DuelResume.clear()

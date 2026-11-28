@@ -11,9 +11,9 @@ extends Control
 ## Todo va dentro de un ScrollContainer y los botones de empezar/volver viven en una barra fija.
 
 const MAX_RESULTS := 30  # filas por pagina; el boton "mas" agrega otras 30
-## Solo se listan las cartas personalizadas (ids >= 2500); los monstruos normales originales no aportan nada al probar efectos.
+## Se listan TODAS las cartas de CardDB (originales y personalizadas). CUSTOM_MIN_ID ya no filtra.
 const CUSTOM_MIN_ID := 2500
-## Cartas originales (ids < 2500) que el usuario reporto como rotas: se listan tambien, siempre al principio.
+## Cartas que el usuario reporto como rotas: van siempre al principio de la lista.
 ## Sangan, Metalmorph, Flute of Summoning Dragon, Change of Heart, Mirror Force, DNA Surgery,
 ## Thousand-Eyes Idol / Restrict, Chosen One, Fusion Gate.
 const PINNED_IDS := [47, 657, 966, 1027, 1056, 1145, 1333, 1334, 1414, 1547]
@@ -21,7 +21,8 @@ const ROW_HEIGHT := 52
 const MON_MAX := 5
 const ST_MAX := 5
 const HAND_MAX := 5
-const KINDS := ["hand", "field", "st", "grave"]
+const KINDS := ["hand", "field", "st", "grave", "fusion"]
+const FUSION_MAX := 15
 
 const C_BG := Color(0.88, 0.93, 0.99)
 const C_TEXT := Color(0.07, 0.10, 0.22)
@@ -43,6 +44,8 @@ var _hand: Array = [[], []]
 var _field: Array = [[], []]  # monstruos
 var _st: Array = [[], []]     # magia / trampa
 var _grave: Array = [[], []]
+## Monstruos de fusion que se anaden al mazo de fusion (extra) de cada lado.
+var _fusion: Array = [[], []]
 var _deck_src: Array = [{"kind": "default"}, {"kind": "default"}]
 var _deck_btns: Array = []
 var _deck_overlay: Control = null
@@ -392,6 +395,14 @@ func _list_add(text: String, id: int) -> void:
 	_tap(gy_btn, _on_add_pressed.bind(id, "grave"))
 	row.add_child(gy_btn)
 
+	var deck_btn := Button.new()
+	deck_btn.text = _txt("Fusion", "دمج", "Fusión")
+	deck_btn.custom_minimum_size = Vector2(72, ROW_HEIGHT)
+	deck_btn.clip_text = true
+	deck_btn.set_meta("role", "fusion")
+	_tap(deck_btn, _on_add_pressed.bind(id, "fusion"))
+	row.add_child(deck_btn)
+
 	_list_box.add_child(row)
 	_style_row(row)
 
@@ -429,6 +440,8 @@ func _style_row(row: HBoxContainer) -> void:
 				_color_button(child, C_ADD, 18)
 			"gy":
 				_color_button(child, C_GY, 16)
+			"fusion":
+				_color_button(child, Color(0.20, 0.45, 0.30), 16)
 
 
 func _refresh_rows() -> void:
@@ -466,6 +479,7 @@ func _list_for(side: int, kind: String) -> Array:
 		"hand": return _hand[side]
 		"field": return _field[side]
 		"st": return _st[side]
+		"fusion": return _fusion[side]
 	return _grave[side]
 
 
@@ -474,6 +488,7 @@ func _kind_title(kind: String) -> String:
 		"hand": return _txt("Hand", "اليد", "Mano")
 		"field": return _txt("Field (monsters)", "ساحة الوحوش", "Campo (monstruos)")
 		"st": return _txt("Spell/Trap", "السحر والفخ", "Magia/Trampa")
+		"fusion": return _txt("Fusion deck", "بطاقات الدمج", "Mazo de fusión")
 	return _txt("Graveyard", "المقبرة", "Cementerio")
 
 
@@ -487,6 +502,7 @@ func _on_add_pressed(id: int, kind: String) -> void:
 		"hand": cap = HAND_MAX
 		"field": cap = MON_MAX
 		"st": cap = ST_MAX
+		"fusion": cap = FUSION_MAX
 	if lst.size() >= cap:
 		_status.text = _txt("%s: %s is full (%d)." % [_side_name(_side), _kind_title(kind), cap],
 				"%s: %s ممتلئة (%d)." % [_side_name(_side), _kind_title(kind), cap],
@@ -551,6 +567,8 @@ func _update_slots() -> void:
 				var chip_color := _side_color(s)
 				if kind == "grave":
 					chip_color = C_GY
+				elif kind == "fusion":
+					chip_color = Color(0.20, 0.45, 0.30)
 				elif kind == "hand":
 					chip_color = Color(0.68, 0.42, 0.02)
 				_color_button(chip, chip_color, 14)
@@ -747,14 +765,20 @@ func _build_index() -> void:
 		return
 	for card: Dictionary in CardDB.cards:
 		var cid := int(card.get("internal_id", 0))
-		if cid < CUSTOM_MIN_ID and not PINNED_IDS.has(cid):
+		if cid < 0:
 			continue
 		var names: Dictionary = card.get("names", {})
 		var parts: Array = []
 		for key in ["ara", "eng", "spa"]:
 			parts.append(_norm(str(names.get(key, ""))))
 		_index.append([cid, "\n".join(parts), _card_name(card)])
-	_index.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+	# Todas las cartas; las de PINNED_IDS (reportadas como rotas) van primero, luego por id.
+	_index.sort_custom(func(a: Array, b: Array) -> bool:
+		var pa := PINNED_IDS.has(int(a[0]))
+		var pb := PINNED_IDS.has(int(b[0]))
+		if pa != pb:
+			return pa
+		return int(a[0]) < int(b[0]))
 
 
 func _refresh(query: String, limit := MAX_RESULTS) -> void:
@@ -812,6 +836,8 @@ func _on_start() -> void:
 			opts["field_" + key] = entries
 		if not _grave[s2].is_empty():
 			opts["grave_" + key] = _grave[s2].duplicate()
+		if not _fusion[s2].is_empty():
+			opts["fusion_" + key] = _fusion[s2].duplicate()
 		if not _hand[s2].is_empty():
 			opts["hand_" + key] = _hand[s2].duplicate()
 		var deck := _load_deck(s2)
