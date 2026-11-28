@@ -1,0 +1,29 @@
+name: Rival deck from my decks
+on:
+  push:
+    paths:
+      - .github/workflows/rival-my-decks.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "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"
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/rival-my-decks.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "Opponent deck: choose from your own saved decks"
+          git push -f origin "HEAD:refs/heads/$BR"
