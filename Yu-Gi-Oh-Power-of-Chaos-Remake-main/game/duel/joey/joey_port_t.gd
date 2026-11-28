@@ -810,6 +810,9 @@ func f5b8210(announce: int) -> int:
 	var blocked_b := 0
 	if (m.u32(_JT_B) & 4) == 0:
 		blocked_b = f56b440(m.u16(b + 2), m.u16(b) >> 8)
+	var fb_log: bool = f5699a0(0, 0x590) != 0 or f5699a0(1, 0x590) != 0
+	if fb_log:
+		DnaDebugLog.add("FB in ann=%d bit20=%s atkP=%d atk=%d def=%d b4=%d" % [announce, (m.u32(_JT_B) & 0x20) != 0, attacker, m.u32(a + 4), m.u32(b + 4), m.u32(b + 8)])
 	if m.u32(_JT_B) & 0x20:
 		m.set_u32(a + 4, 0)
 	for record in [0xa57844, 0xa57854]:
@@ -882,6 +885,8 @@ func f5b8210(announce: int) -> int:
 			m.set_u32(b + 12, 0)
 		if m.u32(a + 12) != 0 and _s32(f5699a0(m.u8(a) >> 6 & 1 ^ attacker, 0x58f)) > 0:
 			m.set_u32(a + 12, 0)
+	if fb_log:
+		DnaDebugLog.add("FB out atk=%d def=%d fa=%02x fb=%02x dmgA=%d dmgB=%d" % [m.u32(a + 4), m.u32(b + 4), m.u8(a), m.u8(b), m.u32(a + 12), m.u32(b + 12)])
 	if m.u32(_JT_B) & 4:
 		return 0
 	if blocked_a == 0:
