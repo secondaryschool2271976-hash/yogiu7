@@ -21,7 +21,7 @@ const ROW_HEIGHT := 52
 const MON_MAX := 5
 const ST_MAX := 5
 const HAND_MAX := 5
-const KINDS := ["hand", "field", "st", "grave", "fusion"]
+const KINDS := ["hand", "field", "st", "grave", "fusion", "top"]
 const FUSION_MAX := 15
 
 const C_BG := Color(0.88, 0.93, 0.99)
@@ -46,6 +46,8 @@ var _st: Array = [[], []]     # magia / trampa
 var _grave: Array = [[], []]
 ## Monstruos de fusion que se anaden al mazo de fusion (extra) de cada lado.
 var _fusion: Array = [[], []]
+## Cartas del mazo que se roban justo despues de la mano inicial, en este orden.
+var _top: Array = [[], []]
 var _deck_src: Array = [{"kind": "default"}, {"kind": "default"}]
 var _deck_btns: Array = []
 var _deck_overlay: Control = null
@@ -522,6 +524,11 @@ func _list_add(text: String, id: int) -> void:
 	deck_btn.clip_text = true
 	deck_btn.set_meta("role", "fusion")
 	_tap(deck_btn, _on_add_pressed.bind(id, "fusion"))
+	deck_btn.text = _txt("Deck", "الديك", "Mazo")
+	deck_btn.custom_minimum_size = Vector2(72, ROW_HEIGHT)
+	deck_btn.clip_text = true
+	deck_btn.set_meta("role", "deck")
+	_tap(deck_btn, _on_add_pressed.bind(id, "top"))
 	row.add_child(deck_btn)
 
 	_list_box.add_child(row)
@@ -562,6 +569,7 @@ func _style_row(row: HBoxContainer) -> void:
 			"gy":
 				_color_button(child, C_GY, 16)
 			"fusion":
+			"deck":
 				_color_button(child, Color(0.20, 0.45, 0.30), 16)
 
 
@@ -601,6 +609,7 @@ func _list_for(side: int, kind: String) -> Array:
 		"field": return _field[side]
 		"st": return _st[side]
 		"fusion": return _fusion[side]
+		"top": return _top[side]
 	return _grave[side]
 
 
@@ -610,6 +619,7 @@ func _kind_title(kind: String) -> String:
 		"field": return _txt("Field (monsters)", "ساحة الوحوش", "Campo (monstruos)")
 		"st": return _txt("Spell/Trap", "السحر والفخ", "Magia/Trampa")
 		"fusion": return _txt("Fusion deck", "بطاقات الدمج", "Mazo de fusión")
+		"top": return _txt("Deck (next draws)", "الديك (السحب القادم)", "Mazo (próximos robos)")
 	return _txt("Graveyard", "المقبرة", "Cementerio")
 
 
@@ -688,7 +698,7 @@ func _update_slots() -> void:
 				var chip_color := _side_color(s)
 				if kind == "grave":
 					chip_color = C_GY
-				elif kind == "fusion":
+				elif kind == "fusion" or kind == "top":
 					chip_color = Color(0.20, 0.45, 0.30)
 				elif kind == "hand":
 					chip_color = Color(0.68, 0.42, 0.02)
@@ -999,6 +1009,8 @@ func _on_start() -> void:
 			opts["grave_" + key] = _grave[s2].duplicate()
 		if not _fusion[s2].is_empty():
 			opts["fusion_" + key] = _fusion[s2].duplicate()
+		if not _top[s2].is_empty():
+			opts["top_" + key] = _top[s2].duplicate()
 		if not _hand[s2].is_empty():
 			opts["hand_" + key] = _hand[s2].duplicate()
 		var deck := _load_deck(s2)
