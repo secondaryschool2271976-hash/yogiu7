@@ -1264,7 +1264,7 @@ func f558ac0(a: int) -> int:
 				if kind != 0x15: return 0x7d
 			elif id == 0x601:
 				if kind == 0x16:
-					if call("f53b880") != 3: return 0x7d
+					if call("f53b880", index) != 3: return 0x7d
 				elif kind == 0x15: return 0x7d
 			else: return 0x7d
 			issue((0x8000 if p != 0 else 0) | 0xb1, z, 1, 0)
@@ -1336,7 +1336,7 @@ func f55ae30(a: int, b: int) -> int:
 				return 0x7f
 			return 0x7d
 		0x7f:
-			if m.u8(0xa15fe1) != 0 and call("f553300", a, b, 0) != 0:
+			if m.u8(0xa15fe1) != 0 and call("f553300", a) != 0:
 				# Cuadro Si/No con el mensaje 0x28; 0x7e lee la respuesta.
 				f5417e0(0x28)
 				f540d60(1, 0)
@@ -1432,7 +1432,7 @@ func f5596c0(a: int) -> int:
 	match state:
 		0x80, 0x7f:
 			if state == 0x80: m.set_u16(0xa15fe0, 0x7f)
-			if f543330(p) != 0 and call("f552bb0", a, 0, 0) != 0:
+			if f543330(p) != 0 and call("f552bb0", a) != 0:
 				# Cuadro Si/No: mensaje 0x22 con el texto del mensaje 0x1f5 en su "%s".
 				dialog_format(0x22, [{"msg": 0x1f5}])
 				f540d60(1, 0)
