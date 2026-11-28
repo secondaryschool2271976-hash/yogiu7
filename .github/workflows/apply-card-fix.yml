@@ -1,0 +1,25 @@
+name: Apply card fix
+on:
+  push:
+    paths:
+      - .github/workflows/apply-card-fix.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        env:
+          PATCH_B64_0: "H4sIANMBC2sC/7VU0W6bMBR9Tr7iTpUmEDGBBEKSNVGrTZr2sk3b0zRNyIFr6q5AZEyXdtu/zzYQSFf1ZR2KgNjnHs45vnbKGQNCMi6BTr/U5C0nH67Ix/IHClIy8vqKlhX5hDn9jiSnvJhmNMdpWuPNNClF8xbvSyHjazdLYffvHGNepHgAb8cwSBPXTYKVH6wQfM9bBMGYEPIcSseO4zyL2osLIP48iiYLcMxzvgA1xuoiARaGKUXPwjXwQtpAtvq5HsO4n9+tHpkfcQZW7tZLC8GBwIaX+rbZgLceOyMzi4xhIuOEijTmqQb7CwttDfUOTF0N/hBEK1MzOoM37y/hcy0yFHdrwBu4rjOalkK98gz1gOT7EiyaJLwsYDUBgdW+xkpSwEJRUX8ezJavGthmMOuAb7vmI7dUQFrQWI1KhPUGjAldGjL07BPM/obeoTDWoQVqtzNtwTdI5bMnM26WHtAiHWTjexoeGbN+Y7Qra/j71NTFwjlGC8/qpyfap6d+dgsRKGuh3UbYjJzBu8v1MZ2cVsAEJjUWSpO6CYSqrmAvyj0vK8jLopKiLqsmD2M2KetCVjqNn7/70Z2KLpZ3exOT14wztRr3KhAQtMjQCu1OuC6QXVQsDMIkOHVx3+lX5iWcgw+KSsIWZkfzo6QsJC/q1teokfVVflOUithq/rsZSkvqQGwdb8/a69WJavq+SJHYsH3IcqwwbEcZAyKQxxU7pe/AQ2yrJXcrlLHpdi1wNulL7YeIrmcHGCCqWRvcw6X+u90i7Fvq6Z57oukeUdxu106eSXqwc3vKdlubMhteDFl5VdVo9QA1f67WPYRfep8sjx9p57bb5hzxDnM2OeXtu79PhKlDqBUw2L/dJtRH1FOhmE36mHb4D8r/ANiwiefDBgAA"
+        run: |
+          set -e
+          printf %s "$PATCH_B64_0" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_j.gd"
+          git commit -m "Core DNA Surgery: add the monster type picker"
+          git push
