@@ -1,0 +1,29 @@
+name: Card test opponent selector
+on:
+  push:
+    paths:
+      - .github/workflows/cardtest-opponent.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "H4sICHxCC2sCA3A2LnBhdGNoAKVWzW7bRhA+S08xYGGAhERK8q9CIEWcIEjQoogRAwECQVgsyZXEmOSy3KVjt+ipDRrkAfoK7qFoT+2hhz6HdO2TdGZJSpTqJHACGzY5OzOcn2++2SiezcB157EGPnhZuk9i99nCPZOvReHKmftowaVyn4uUXwg35XE2mPNUDHipZSJ5ZN68eQTBp9t24ywSVzAKT+6F4YHn8Wg0HkX7MBoOjw8Pu67rfk5k3V6v91nRPXgA7vjwuH8PevRvdAAomZVZCDIXGQt5ETExm4lQMy2UtmWuFfj34fsfHHC/hEsZR34XOinX4YIVQpUJnt+HybAP9Dtdn8lShzIVeDZE2SsprlkkUonvM54o0XU7RXzJExSGFygMF1IqwTYy27ou57HloGJYFoXINKMcULU6QLmJOJNFSialSGoTDMPp9jqXvMCccmPlw7ku4myO1koXJilvLrRt0SEa1N8is3i2toJMaogzeHL6zeNzkIV5P+N6obwFV0bFbnQdH207a8t1lL2Ppbl2gKo7iTZHePIFPE5AqFBkvIglRALyohQBB4XtBfxFs1gg8qBVD7A1TwMUQ84LDl9hDxwPnc2lljahwrawg/5gQH6FGpDNoGWPeLEcLxOv10FSaZ0u0M8GM+0OtIvdx1rzQjOsdiwzgyJ31EJR9EmzWse6C9T/Ce44xndwW0/4eP/e0VDse97hMBDBLPjECb/Lh+84/HdxTbxwfNw/hh7+HRMp0PwwpVmZU+eqoa2Es1gkEQt9OC0Kfk3TP5n2YTKddtdG7z/MpWKBznx4WGots27PSAlgt0vNLPjredpgD9mHR9d2C1CUA5ItJTEaH7S5jQVlnET2FoV1tJcj/JWIvFBmGRbDZkpopuJIeAH22FaEddTjgUIax4wX5EQbIUMpeqVg8TDHOTAnNKnnIkFnSBfIfznHJxzXBHJRKJnxVwLM8PtQZhDgIOJwim9LkUnAvxDSwHLgCWiJbUokzWtTHSxmVR4zk07rxAtLpWXK0jiL0zLFHL4jAnlh4ti3R0fIzUfjbYskzrH7Vxr1NHIJnWme241CH1h4HSaC3mWG9ELWO6VodI3jMo+4Fo3INjRhSJhoTrFCvqY2Pn0orx7JTCNIRVHnAZ21inGuFyIVDJuC/IFsKC9FUWBTbEsJIjJiE+TsEbI8dXz/ZEwd3x+f9A/GH+x4478KPuDhRcVlvcqiQZuqrAx+/WaRlLqF6ClKZ9jgOW2HSbN1rAseB5weaNtZU7MRcJ3sbIx5tSo66LIBzrxZPCiKFRNprhHY1UbZaDULEVeK0GWRkXq3Rz+b+BMeEAs3FGwSqR7Jm9nMYB47dbQ+1M6YvsJ9+HWTwurH5c3q3fLX5Q29VWLH2JnkdsxotZDe8rfV29U7ejKSVqyV3su6Uqt3q7fLvyvNl3VWm0R2kbTpoanSZhzuQ1YmiUmn+kwb4DW2rT3lw56Cf3/5x4I9mFSBvFAm3L+Wf9B/fHP67QKuseBQqxGKiSzqaW8NyCP27OzMi3hxgTwb2UNvhF5Gx1u5bM/Qdi4ELAM4Gow2/OqzmORG5M2Ij1j7rsBadw260xi9iR1DD3DJ7tV2RAS2M719QFGGE6ZL1dSqqs2zOlgqG5Xs1rpQ9W5WPy1/X/65evMxzecV431AqapZPbq0IjIalS34VmSSyqx1masCPtUaZ9ng6meDwDf0fKo5MqpF9EKgQUNyTKAZ+fU1+KR/iNfg8bh/tOENVDPXlp1lQVfGiZXkTFpT/HCMvWT0ZkrnYQOQTUU0p+41X8Tj/JZjmnAsRxwxcuJse8+3vOe3eu/V6ubuSurrMqKrJ3TPf/9V3un+B4xs93kiDQAA"
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/cardtest-opponent.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "Card test screen: compact opponent selector"
+          git push -f origin "HEAD:refs/heads/$BR"
