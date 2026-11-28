@@ -431,6 +431,8 @@ func f595690(e: int, other: int, target: int) -> int:
 
 func f595ce0(e: int) -> int:
 	var step := m.u8(0xa55c8e)
+	if (effect_card_id(m.u16(e)) & 0xffff) == 0x479:
+		DnaDebugLog.add("DNA step=%d owner=%d mode=%x req=%x ans57822=%d ans558b4=%d" % [step, _zq_owner(e), m.u32(JoeyMem.MODE), m.u32(0xa57810), m.u16(0xa57822), m.u16(0xa558b4)])
 	if step == 0:
 		m.set_u16(e + 4, m.u16(e + 4) & 0x1fff)
 		f5bcfa0(_zq_owner(e), m.u16(e))
