@@ -1,0 +1,27 @@
+name: Apply card fix
+on:
+  push:
+    paths:
+      - .github/workflows/apply-card-fix.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        env:
+          PATCH_B64_0: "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"
+        run: |
+          set -e
+          printf %s "$PATCH_B64_0" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/core/dna_debug_log.gd"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/core/mobile_pointer.gd"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/duel/duel_dialog_window.gd"
+          git commit -m "TEMPORARY: on-screen input log for the DNA Surgery Type picker"
+          git push
