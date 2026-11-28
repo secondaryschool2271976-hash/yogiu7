@@ -1,0 +1,25 @@
+name: Apply card fix
+on:
+  push:
+    paths:
+      - .github/workflows/apply-card-fix.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        env:
+          PATCH_B64_0: "H4sIAMLuCmsC/61QXU+DMBR9Hr/iZskMhJUBlgFLMBpnTIxf8c0YQzp6y1ChyopOf70tc37E1/Wh9/S2p/ecwyshgJCyUsAmtx05rcjVklzLN2yJFOR4yeSK3GDNHpHUrGomJatxwjt8mjxIfO+3/Fm2Kv948UoOix18YlUNxzVgLGKRpJ5HaSoiRiHw/SmlFiFkJ1ot13V3o/fwEAjdD8ZTcE1JQDdE1xQgojSapr6NM6gaNQaplth+YcXaElV/cIAcmDqzwPohFrgl/rofvLIWVgqfYZZB7XWJ7a9ZFBUJOpY7qATYKAQWKi9Yy/OK2/pNMLXRcWAP/LXQy4Es05DG6UxTBvOGzXHRleey9Bjn9nB+edRPyEYc5FuDrQG15JiN1tDiiymsWUVxEobmyuAoWVCNhzCCO8Mdg44m79l69tgo3Q/tM53bBdbexdX85Ltp9MdJ4G8aWuumEYZ/GmaAc+/oALTH3r8xYQIZ1N4KVd67BBfoltUfNq4D49o8FdGiEMy3/4nbRGR9Am18H/oOAwAA"
+        run: |
+          set -e
+          printf %s "$PATCH_B64_0" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/joey/joey_port_zq.gd"
+          git commit -m "TEMPORARY: DNA Surgery effect step log (Joey)"
+          git push
