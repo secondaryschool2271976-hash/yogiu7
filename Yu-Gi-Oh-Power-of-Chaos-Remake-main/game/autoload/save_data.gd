@@ -758,7 +758,8 @@ func base_name_for_unique(name: String) -> String:
 ## Imports an external .ydc deck file (from PC or mobile) into all 3 games (Yugi, Kaiba, Joey),
 ## unlocks/ensures the required card copies in the player's collection, and saves a normalized
 ## .ydc copy in saves/decks/ with the current installation's header so it works in every Deck Editor.
-func import_ydc_to_all_games(path: String, custom_name: String = "") -> Dictionary:
+## defer_save: skip the profile write at the end so a bulk import can call save() once.
+func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false) -> Dictionary:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()
 	if data.is_empty():
@@ -834,7 +835,8 @@ func import_ydc_to_all_games(path: String, custom_name: String = "") -> Dictiona
 			imported_flags[g] = true
 			_startup_checked[g] = true
 		active_applied = true
-	save()
+	if not defer_save:
+		save()
 	return {
 		"ok": true,
 		"name": safe_name,

@@ -8,11 +8,16 @@ signal cancelled
 signal browse_external
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
+## Names returned for built-in ready decks start with this prefix followed by the resource path.
+const PRESET_PREFIX := "preset:"
+const BIG_LIST := 120
 const ROW_H := 64.0
 const ROW_GAP := 10
 
 var _decks_dir := ""
 var _files: PackedStringArray = []
+## Built-in ready decks: [{path, label}]. Rows 0.._presets.size()-1 are these, the rest are _files.
+var _presets: Array[Dictionary] = []
 var _checked := {}
 var _rows: Array[Control] = []
 var _circles: Array[Button] = []
@@ -26,9 +31,24 @@ var _btns: Array[Button] = []
 var _drag_last := Vector2.ZERO
 
 
-func setup(decks_dir: String, files: PackedStringArray) -> void:
+func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = []) -> void:
 	_decks_dir = decks_dir
 	_files = files
+	_presets = presets
+
+
+func _total() -> int:
+	return _presets.size() + _files.size()
+
+
+func _section_title(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", Assets.ui_font(700))
+	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_color_override("font_color", DialogTheme.GOLD)
+	return l
 
 
 static func _tr(ar: String, es: String, en: String) -> String:
@@ -106,7 +126,7 @@ func _build_ui() -> void:
 	list.add_theme_constant_override("separation", ROW_GAP)
 	_scroll.add_child(list)
 
-	if _files.is_empty():
+	if _total() == 0:
 		var empty := Label.new()
 		empty.text = _tr("لا توجد مجموعات محفوظة. استخدم زر ملف YDC بالأسفل.",
 				"No hay mazos guardados. Usa el botón de archivo YDC.",
@@ -117,8 +137,16 @@ func _build_ui() -> void:
 		empty.add_theme_font_size_override("font_size", 16)
 		empty.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 		list.add_child(empty)
-	for i in _files.size():
+	if not _presets.is_empty():
+		list.add_child(_section_title(_tr("المجموعات الجاهزة", "Mazos listos", "Ready decks")))
+	for i in _presets.size():
 		var row := _make_row(i)
+		list.add_child(row)
+		_rows.append(row)
+	if not _files.is_empty():
+		list.add_child(_section_title(_tr("المجموعات المستوردة", "Mazos importados", "Imported decks")))
+	for i in _files.size():
+		var row := _make_row(_presets.size() + i)
 		list.add_child(row)
 		_rows.append(row)
 
@@ -240,7 +268,12 @@ func _make_button(text: String, primary: bool) -> Button:
 
 
 func _row_text(i: int) -> String:
-	var n := _files[i]
+	if i < _presets.size():
+		return str(_presets[i].get("label", ""))
+	var n := _files[i - _presets.size()]
+	# With hundreds of decks, reading every file just for its card count makes the dialog slow to open.
+	if _files.size() > BIG_LIST:
+		return n
 	var deck := Ydc.load(_decks_dir.path_join(n + ".ydc"))
 	if deck.is_empty():
 		return n
@@ -250,9 +283,12 @@ func _row_text(i: int) -> String:
 
 func _selected() -> PackedStringArray:
 	var out := PackedStringArray()
-	for i in _files.size():
+	for i in _total():
 		if bool(_checked.get(i, false)):
-			out.append(_files[i])
+			if i < _presets.size():
+				out.append(PRESET_PREFIX + str(_presets[i].get("path", "")))
+			else:
+				out.append(_files[i - _presets.size()])
 	return out
 
 
@@ -262,7 +298,7 @@ func _refresh() -> void:
 		_import_btn.disabled = n == 0
 		_import_btn.text = _tr("استيراد (%d)", "Importar (%d)", "Import (%d)") % n
 	if _count_lbl != null:
-		_count_lbl.text = _tr("المحدد: %d من %d", "Seleccionados: %d de %d", "Selected: %d of %d") % [n, _files.size()]
+		_count_lbl.text = _tr("المحدد: %d من %d", "Seleccionados: %d de %d", "Selected: %d of %d") % [n, _total()]
 
 
 func _cancel() -> void:

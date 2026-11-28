@@ -822,7 +822,7 @@ func open_card_effect_test(opts := {}) -> void:
 		"field": [Array(opts.get("field_p", [])), Array(opts.get("field_o", []))],
 		"grave": [Array(opts.get("grave_p", [])), Array(opts.get("grave_o", []))],
 		"lp": ([int(opts.get("lp_p", 8000)), int(opts.get("lp_o", 8000))] if (opts.has("lp_p") or opts.has("lp_o")) else []),
-		"fusion": [[], []],
+		"fusion": [Array(opts.get("fusion_p", [])), Array(opts.get("fusion_o", []))],
 		"decks": decks,
 	}
 	DuelResume.clear()
@@ -1006,7 +1006,7 @@ func after_swap(game: String) -> void:
 func choose_rival_deck(game: String) -> String:
 	if not joey_demo and is_instance_valid(LauncherSettings):
 		var chosen_deck := LauncherSettings.get_offline_rival_deck(game)
-		if chosen_deck != "" and Assets.exists(chosen_deck):
+		if chosen_deck != "" and (RivalDeckChoice.is_my_deck(chosen_deck) or Assets.exists(chosen_deck)):
 			return chosen_deck
 		var diff := LauncherSettings.get_offline_difficulty(game)
 		if diff != "auto":
