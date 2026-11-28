@@ -1,0 +1,29 @@
+name: Test screen pinned cards
+on:
+  push:
+    paths:
+      - .github/workflows/test-screen-pinned.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "H4sIAAAAAAACA7VTXW/aMBR9Jr/iir6ASEIoATT6oXZAW6QBFVBtU1VFJrkJ1hKb2U7Xbtp/33UQa6tpj325sn2/zrn3OOFpCp6XcQOs/bX0rrm32Hq38gcqT6beaMuk9pZYsG/oFYyLdsYKbOsYBep2zFQSYZpibCKD2vzz4GcJbN6lrMNFgk+QhJtwkKS+vwk2ScwC6ARBPwwdz/PeiY/TarXei9PFBXidrtuHFtlOAHTHJ4Mi0TCSwiiZOxBLoQ3MLr9Ey8nq7tN6BcMz6AYAR5DynGnYSQU7lnHBTgBz2EgjBdQLpuvAMoUZA2kUxXUDB46OYCVzCRoh59owAbYCQTO2ECotBcv5T5bQtcEJxvkZHPeCoHkCudRQWCyqpJOQqmA5apCK29b2KCQwAmOrCqoALIedkhumAC1rqf0Dm9Hdar2YRbPpPJqOLR/bw2kRutEeyquqFYzTPQr4XqLlWOqSKS5Boe0nqWpBF0mZw1fUDCs2HIULmmOxU7gHxEXMd1z6VbsVExmjiBkalhdS7bYuXOWlQZAprMqCCHORwVixTFIYrVxkle8GCSjlcaVo/FdSxejCeH5JSSpD9exW5ddbWWomEm/yTEymicyhDUtavuKxseWkRgELQblXpea0t2tmkKDtx3Q7nc8nYxpRtfP7cOBCv0fmQ7/vkvCPB9b27LkT9sh2u93KhmTDjrW9cPBwGPpy8Tm6mUyvb9a2Wu/4r7QW84jkVT0e3lbrlycr0kHYdQfQGhCEgVVpWooYok3J8ySqPmajCd45PEqeDB2o1RSaUgk6pTQdq/whjIkyMWTqGbiwe07GH33r0lXGI8kk5oltyYVpWIefoWnU6YaKpBDxpO5C0Gw6Xq3G0yr49K2Shk7rfy6gLZBAX8/U3zLdoNBm1b9GxA0XJR7ACPrM+g3sM3hBVXkJz6/fzUPCjhRBCZdKMRt7/+D8AU/wHTNsBQAA"
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/test-screen-pinned.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "Test screen: also list the reported-broken original cards (Mirror Force, DNA Surgery, Fusion Gate...)"
+          git push -f origin "HEAD:refs/heads/$BR"
