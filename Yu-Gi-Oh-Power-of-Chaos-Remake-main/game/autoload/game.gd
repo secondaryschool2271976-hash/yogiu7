@@ -831,9 +831,12 @@ func open_card_effect_test(opts := {}) -> void:
 	match_results = [0, 0, 0]
 	match_outcome = 0
 	joey_demo = false
-	rival_deck = choose_rival_deck("yugi")
-	current_game = "yugi"
-	open_normal_duel("yugi", 0)
+	var version := str(opts.get("version", "yugi"))
+	if version != "kaiba" and version != "joey":
+		version = "yugi"
+	rival_deck = choose_rival_deck(version)
+	current_game = version
+	open_normal_duel(version, 0)
 
 
 func open_normal_duel(game: String, start_options := -1) -> void:

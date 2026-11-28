@@ -48,6 +48,9 @@ var _deck_src: Array = [{"kind": "default"}, {"kind": "default"}]
 var _deck_btns: Array = []
 var _deck_overlay: Control = null
 var _tab_buttons: Array = []
+const _VERSIONS := ["yugi", "kaiba", "joey"]
+var _version := "yugi"  # نسخة الخصم في المباراة التجريبية
+var _version_btns: Array = []
 var _slots_box: VBoxContainer
 var _rtl := false
 var _last_press := {}
@@ -97,6 +100,38 @@ func _flat(color: Color, radius := 12) -> StyleBoxFlat:
 	s.content_margin_top = 8
 	s.content_margin_bottom = 8
 	return s
+
+
+func _version_name(v: String) -> String:
+	match v:
+		"kaiba":
+			return _txt("Kaiba", "كايبا (Kaiba)", "Kaiba")
+		"joey":
+			return _txt("Joey", "جوي (Joey)", "Joey")
+		_:
+			return _txt("Yugi", "يوغي (Yugi)", "Yugi")
+
+
+func _set_version(v: String) -> void:
+	_version = v
+	_apply_version()
+
+
+func _apply_version() -> void:
+	var c := Color(0.35, 0.55, 0.85)
+	for i in range(_version_btns.size()):
+		var b: Button = _version_btns[i]
+		var name := _version_name(_VERSIONS[i])
+		if _VERSIONS[i] == _version:
+			_color_button(b, c, 20)
+			b.text = "✔ " + name
+		else:
+			_color_button(b, c.lerp(Color(0.85, 0.88, 0.95), 0.65), 18)
+			b.add_theme_color_override("font_color", c.darkened(0.4))
+			b.add_theme_color_override("font_hover_color", c.darkened(0.4))
+			b.add_theme_color_override("font_pressed_color", c.darkened(0.4))
+			b.add_theme_color_override("font_focus_color", c.darkened(0.4))
+			b.text = name
 
 
 func _color_button(b: Button, color: Color, font_size := 16) -> void:
@@ -193,6 +228,23 @@ func _build() -> void:
 		decks_row.add_child(db)
 		_deck_btns.append(db)
 	_update_deck_buttons()
+
+	var ver_row := HBoxContainer.new()
+	ver_row.add_theme_constant_override("separation", 10)
+	col.add_child(ver_row)
+	var ver_label := _label(_txt("Opponent version:", "نسخة الخصم:", "Versión del oponente:"), 18)
+	ver_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ver_row.add_child(ver_label)
+	_version_btns = []
+	for v in _VERSIONS:
+		var vb := Button.new()
+		vb.custom_minimum_size = Vector2(0, 50)
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.clip_text = true
+		_tap(vb, _set_version.bind(v))
+		ver_row.add_child(vb)
+		_version_btns.append(vb)
+	_apply_version()
 
 	_pos_btn = Button.new()
 	_pos_btn.custom_minimum_size = Vector2(0, 50)
@@ -857,4 +909,5 @@ func _on_start() -> void:
 		opts["lp_o"] = int(_lp_o.text.strip_edges())
 	if _lp_p.text.strip_edges().is_valid_int():
 		opts["lp_p"] = int(_lp_p.text.strip_edges())
+	opts["version"] = _version
 	Game.open_card_effect_test(opts)
