@@ -1377,6 +1377,36 @@ func f55dae0(e: int) -> int:
 
 func f55db90(e: int) -> int:
 	if (m.u8(e + 4) & 4) == 0:
+		if (effect_card_id(m.u16(e)) & 0xffff) == 0x479:
+			# DNA Surgery: el jugador elige el tipo (accion 9, respuesta en 0xa13428; tipo = respuesta + 1).
+			var dna_state := m.u8(0xa15fe0)
+			var dna_player: int = m.u8(e + 2) & 1
+			if dna_state == 0x80 and (m.u8(e + 10) & 7) == 1:
+				if dna_player == 0:
+					f53e760(dna_player, 9, 0, 0)
+					return 0x7e
+				# IA: el tipo mas frecuente entre sus propios monstruos.
+				var counts := {}
+				var best_type := 0
+				for z in range(5):
+					var t: int = f545c40(dna_player, z)
+					if t < 1 or t > 20:
+						continue
+					counts[t] = int(counts.get(t, 0)) + 1
+					if best_type == 0 or int(counts[t]) > int(counts.get(best_type, 0)):
+						best_type = t
+				if best_type == 0:
+					best_type = 1
+				m.set_u16(e + 12, best_type)
+				m.set_u16(0xa13428, best_type - 1)
+				return 0x7e
+			if dna_state == 0x7e:
+				if (m.u8(e + 10) & 7) == 1:
+					if dna_player == 0:
+						m.set_u16(e + 12, (m.u16(0xa13428) + 1) & 0xffff)
+					if m.u16(e + 12) != 0:
+						issue(m.u16(e + 2) << 15 | 0x88, (m.u16(e + 2) >> 4) & 0x3f, m.u16(e + 12), 0)
+				return 0x7f
 		if m.u8(0xa15fe0) == 0x80:
 			if (m.u8(e + 10) & 7) == 1 and m.u16(e + 12) != 0:
 				issue(m.u16(e + 2) << 15 | 0x88, (m.u16(e + 2) >> 4) & 0x3f, m.u16(e + 12), 0)
