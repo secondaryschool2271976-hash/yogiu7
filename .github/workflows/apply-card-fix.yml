@@ -1,0 +1,25 @@
+name: Apply card fix
+on:
+  push:
+    paths:
+      - .github/workflows/apply-card-fix.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        env:
+          PATCH_B64_0: "H4sIAIvsCmsC/62STYvbMBCGz+tfMWyhxMRy7Djfh7KwoXvc0ltPRpFGiYgtGUneTfrrO/5IW2ihLd3TCI3mfWfmkdRKAWNHHYDPvrTsSbPnE/tkX9Exq9jjiVvPPmPNz8hqrs3syGucyRarmbBuOJWNdaFU6VHC4f81Im0kXmCrilzlmzRd4FpsixzyLFstFhFj7C06jabT6Zt0+/AArNjOkxVMu5DPgW5UawSoZbHlIps0O9AmJPAVnS15CFyc+5sY2Icu7iK4u3sHEkHYRnMHWMGBeGyAV5SXWnBpHWSXeQZoYFnwDJdpSjHPi7QrLlV5IOEKy8bhC5pQSvTBtSJoayYSVQI2nNDFf37MwzmBJo6mXUuPrQ+2hnvBjbEBDgj9U3tFIn2FQeZ+B6JCapscbvm+fzLEhIoUba1P1tb4gA60H+Q9mUOwfe7J8Re8cidhopbrhaRZW082lB7USdCa6gpcdRJdSXZZb74bvnJPur5FGaedulZj93vC9dz4dJy5+1zjtIcKJx6r23ISCNwdMcS7rv6uTj2Gss1Xw/7qdDzG8J6clVLr+J99mgS8bZ3AXzz6tQ8edPzZ4/fEeM2P+Bdkh3c3qP0/2+sajSfW8LHtw/4HfpjMl4tNvANjR7owSNww+bYmigTAqgEpd2eiNJJNo29RYKinTwQAAA=="
+        run: |
+          set -e
+          printf %s "$PATCH_B64_0" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_f.gd"
+          git commit -m "Core: battle-immune monsters keep the field (clear destroy bit at damage calc)"
+          git push
