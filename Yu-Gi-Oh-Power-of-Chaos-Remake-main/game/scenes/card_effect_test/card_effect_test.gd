@@ -66,6 +66,8 @@ var _st_up := false
 var _field_c: Array = [[], []]
 var _st_c: Array = [[], []]
 var _pos_btn: Button
+var _opp_btn: Button
+var _opp_game := "yugi"
 
 
 func _ready() -> void:
@@ -181,6 +183,13 @@ func _build() -> void:
 		t.pressed.connect(_set_side.bind(s))
 		tabs.add_child(t)
 		_tab_buttons.append(t)
+	# Selector compacto del personaje rival: un boton pequeno que cambia al tocarlo.
+	_opp_btn = Button.new()
+	_opp_btn.custom_minimum_size = Vector2(150, 58)
+	_opp_btn.clip_text = true
+	_tap(_opp_btn, _cycle_opponent)
+	tabs.add_child(_opp_btn)
+	_update_opp_btn()
 
 	var decks_row := HBoxContainer.new()
 	decks_row.add_theme_constant_override("separation", 10)
@@ -276,6 +285,38 @@ func _build() -> void:
 	_color_button(back, Color(0.33, 0.40, 0.56), 19)
 	back.pressed.connect(func() -> void: Game.open_launcher())
 	row.add_child(back)
+
+
+func _opp_games() -> Array:
+	var out: Array = []
+	for g in ["yugi", "kaiba", "joey"]:
+		if Paths.has_game(g):
+			out.append(g)
+	if out.is_empty():
+		out.append("yugi")
+	return out
+
+
+func _opp_label(g: String) -> String:
+	match g:
+		"kaiba": return _txt("Kaiba", "كايبا", "Kaiba")
+		"joey": return _txt("Joey", "جوي", "Joey")
+	return _txt("Yugi", "يوغي", "Yugi")
+
+
+func _update_opp_btn() -> void:
+	if _opp_btn == null:
+		return
+	_opp_btn.text = "%s: %s ▾" % [_txt("Vs", "ضد", "Vs"), _opp_label(_opp_game)]
+	_color_button(_opp_btn, C_OPP.darkened(0.1), 16)
+
+
+func _cycle_opponent() -> void:
+	var games := _opp_games()
+	var i := games.find(_opp_game)
+	_opp_game = str(games[(i + 1) % games.size()])
+	_update_opp_btn()
+	_status.text = _txt("Opponent: %s" % _opp_label(_opp_game), "الخصم: %s" % _opp_label(_opp_game), "Rival: %s" % _opp_label(_opp_game))
 
 
 func _pos_name() -> String:
@@ -847,4 +888,5 @@ func _on_start() -> void:
 		opts["lp_o"] = int(_lp_o.text.strip_edges())
 	if _lp_p.text.strip_edges().is_valid_int():
 		opts["lp_p"] = int(_lp_p.text.strip_edges())
+	opts["game"] = _opp_game
 	Game.open_card_effect_test(opts)
