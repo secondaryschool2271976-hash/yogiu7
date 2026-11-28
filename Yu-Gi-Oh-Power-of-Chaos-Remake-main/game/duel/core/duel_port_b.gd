@@ -249,7 +249,7 @@ func f540db0() -> int:
 		3:
 			f432050(0, 3, arg)
 		4, 5:
-			f431ee0(0)
+			pass # 432570/4326a0: seleccion de iconos (tipo/atributo), con sus reglas de entrada propias.
 		6:
 			present("dialog", {"type": 6, "text": _dialog_msg, "card": arg})
 		7, 8:
@@ -271,7 +271,7 @@ func f540db0() -> int:
 		# `arg` esta puesto), 7 moneda (432400: cara 0 / cruz 1), 8 cartas por descartar
 		# (432570: 0xa16101 iconos) y 9 niveles del ritual (4326a0: `arg` estrellas). Los tipos
 		# 8 y 9 no tienen botones.
-		var t := kind if kind in [0, 2, 3, 6, 7, 8, 9] else 1
+		var t := kind if kind in [0, 2, 3, 4, 5, 6, 7, 8, 9] else 1
 		dialog_open = {"type": t, "msg": _dialog_msg, "subs": dialog_subs_for_scene(),
 				"buttons": {0: 0, 1: 2, 2: 2, 3: 3, 6: 2, 7: 2}.get(t, 0),
 				"default": arg if t == 3 else -1}

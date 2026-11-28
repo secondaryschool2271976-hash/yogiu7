@@ -156,19 +156,20 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String, text: String) -> v
 	_text_height = ceili(size.y / font.get_height(FONT_SIZE)) * LINE if plain != "" else 0
 	# 0x465840: alto redondeado a multiplos de 13; extra por tipo (0x432240 +100, 0x432400 +50,
 	# 0x432570 y 0x4326a0 +40) y los botones debajo del texto.
-	var extra: int = {0: 40, 1: 40, 6: 100, 7: 50, 8: 40, 9: 40}.get(type, 0)
+	var extra: int = {0: 40, 1: 40, 4: 96, 5: 64, 6: 100, 7: 50, 8: 40, 9: 40}.get(type, 0)
 	if type == 2 or type == 3:
 		extra = _lines.size() * OPTION_STEP + 4
 	_height = (TOP_PAD + 13 + _text_height + extra + 12) / 13 * 13
 	if game == "kaiba":
 		_height = _text_height + 12 + (16 if type == 1 else 0)
-		_height += _lines.size() * OPTION_STEP if type in [2, 3] else {6: 100, 7: 50, 8: 40, 9: 40}.get(type, 0)
+		_height += _lines.size() * OPTION_STEP if type in [2, 3] else {4: 96, 5: 64, 6: 100, 7: 50, 8: 40, 9: 40}.get(type, 0)
 		_height += _height & 1 # 467ad0: alto par.
+	if type in [4, 5]:
+		_icons = IconSelector.new()
+		_icons.setup(type, int(data.get("icon_arg", 0)))
 	if game == "joey":
 		if type in [4, 5]:
 			extra = 96 if type == 4 else 64
-			_icons = IconSelector.new()
-			_icons.setup(type, int(data.get("icon_arg", 0)))
 		_interior_width = 380
 		_height = _text_height + 12 + extra
 		if type in [2, 3]:
@@ -224,8 +225,11 @@ func _build_items() -> void:
 	var bottom := _bottom()
 	match type:
 		4, 5:
-			if game != "joey": return
-			var atlas := Assets.texture("joey/duel/card/icon_syuzoku.png" if type == 4 else "joey/duel/card/icon_zokusei.png")
+			var atlas: Texture2D
+			if game == "joey":
+				atlas = Assets.texture("joey/duel/card/icon_syuzoku.png" if type == 4 else "joey/duel/card/icon_zokusei.png")
+			else:
+				atlas = Assets.texture("%s/deck_c/icon/icon_syuzoku.png" % game if type == 4 else "%s/deck_c/icon/icon_zokusei.png" % game)
 			if atlas == null: return
 			var cells := 20 if type == 4 else 10
 			var cell := Vector2i(atlas.get_width() / cells, atlas.get_height())
