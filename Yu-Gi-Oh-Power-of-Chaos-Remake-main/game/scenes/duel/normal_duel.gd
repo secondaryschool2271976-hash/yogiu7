@@ -152,7 +152,9 @@ func _ready() -> void:
 		decks.append({"main": PackedInt32Array(original.get("main", [])), "side": PackedInt32Array(original.get("side", [])), "fusion": PackedInt32Array(original.get("fusion", []))})
 	# Mazo de Yugi elegido por 0x437c60 al entrar desde el menu (cpu*.ydc convertido a json).
 	var is_scenario := Paths.cmdline_value("scenario") != "" or not Game.card_test_scenario.is_empty()
-	var rival: Variant = Assets.read_json(Game.rival_deck) if Game.rival_deck != "" and not is_scenario else null
+	var rival: Variant = null
+	if Game.rival_deck != "" and not is_scenario:
+		rival = RivalDeckChoice.load_my_deck(Game.rival_deck, game) if RivalDeckChoice.is_my_deck(Game.rival_deck) else Assets.read_json(Game.rival_deck)
 	if rival is Dictionary:
 		decks[1] = {"main": PackedInt32Array(rival.get("main", [])), "side": PackedInt32Array(rival.get("side", [])),
 				"fusion": PackedInt32Array(rival.get("fusion", []))}

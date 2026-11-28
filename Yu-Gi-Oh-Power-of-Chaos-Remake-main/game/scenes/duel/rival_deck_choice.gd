@@ -142,6 +142,46 @@ static func available_presets(game: String, rival_only := false) -> Array[Dictio
 	return out
 
 
+## The user's own decks as rival choices. Paths use the "mydeck:" scheme: "mydeck:active" is the
+## active deck of the game, "mydeck:<file>.ydc" a deck saved by the deck editor (save/decks).
+const MY_DECK_PREFIX := "mydeck:"
+
+
+static func my_decks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [{"path": MY_DECK_PREFIX + "active", "kind": "active", "label": ""}]
+	var dir: String = Paths.save_dir.path_join("decks")
+	if DirAccess.dir_exists_absolute(dir):
+		var files := Array(DirAccess.get_files_at(dir))
+		files.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+		for f: String in files:
+			if f.get_extension().to_lower() == "ydc":
+				out.append({"path": MY_DECK_PREFIX + f, "kind": "ydc", "label": f.get_basename()})
+	return out
+
+
+static func is_my_deck(path: String) -> bool:
+	return path.begins_with(MY_DECK_PREFIX)
+
+
+## {main, side, fusion} of a "mydeck:" path, or {} when it is missing or too small to duel with.
+static func load_my_deck(path: String, game: String) -> Dictionary:
+	var name := path.trim_prefix(MY_DECK_PREFIX)
+	var raw: Variant = null
+	if name == "active":
+		raw = SaveData.data.get("decks", {}).get(game, {})
+	elif name != "" and not name.contains("/") and not name.contains(".."):
+		var file: String = Paths.save_dir.path_join("decks").path_join(name)
+		if FileAccess.file_exists(file):
+			raw = Ydc.load(file)
+	if not (raw is Dictionary):
+		return {}
+	var d: Dictionary = raw
+	var main: Array = d.get("main", [])
+	if main.size() < 40 or main.size() > 80:
+		return {}
+	return {"main": main, "side": d.get("side", []), "fusion": d.get("fusion", [])}
+
+
 static func pick_by_difficulty(game: String, difficulty: String, draw: Callable) -> String:
 	var pool: Array[String] = []
 	for entry: Dictionary in available_presets(game, true):
