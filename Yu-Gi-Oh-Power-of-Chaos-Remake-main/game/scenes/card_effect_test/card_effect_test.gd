@@ -683,16 +683,27 @@ func _load_deck(side: int) -> Dictionary:
 
 
 func _card_name_by_id(id: int) -> String:
-	for card: Dictionary in CardDB.cards:
-		if int(card.get("internal_id", 0)) == id:
-			return _card_name(card)
+	var card := CardDB.by_id(id)
+	if not card.is_empty():
+		return _card_name(card)
 	return str(id)
 
 
+## Nombre mostrado: siempre el arabe de translations/arabic-cards.json (CardTranslations);
+## si una carta no tiene entrada arabe, cae al nombre ingles.
 func _card_name(card: Dictionary) -> String:
+	var ar := CardTranslations.text(card, "names", "ara")
+	if ar != "":
+		return ar
 	var names: Dictionary = card.get("names", {})
-	var lang: String = str({"a": "ara", "s": "spa"}.get(Assets.lang, "eng"))
-	return str(names.get(lang, names.get("eng", "")))
+	return str(names.get("ara", names.get("eng", "")))
+
+
+## Las mismas cartas que muestra la lista del juego original (card_list.gd, 771):
+## indice >= 1, con imagen y de alguno de los tres paquetes. El resto de las ~1115 entradas de CardDB
+## son identidades alternativas internas, sin indice o sin imagen.
+func _is_listed_card(card: Dictionary) -> bool:
+	return int(card.get("index", 0)) >= 1 and card.get("image") != null and (int(card.get("pack", 0)) & CardDB.ALL_PACK_BITS) != 0
 
 
 ## Normaliza para buscar: quita tashkeel, iguala las variantes de alef/ya/ta marbuta/hamza y
@@ -744,9 +755,11 @@ func _build_index() -> void:
 	if not _index.is_empty():
 		return
 	for card: Dictionary in CardDB.cards:
+		if not _is_listed_card(card):
+			continue
 		var cid := int(card.get("internal_id", 0))
 		var names: Dictionary = card.get("names", {})
-		var parts: Array = []
+		var parts: Array = [_norm(CardTranslations.text(card, "names", "ara"))]
 		for key in ["ara", "eng", "spa"]:
 			parts.append(_norm(str(names.get(key, ""))))
 		_index.append([cid, "\n".join(parts), _card_name(card)])
