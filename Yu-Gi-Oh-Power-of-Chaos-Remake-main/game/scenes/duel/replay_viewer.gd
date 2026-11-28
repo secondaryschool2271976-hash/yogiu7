@@ -76,6 +76,7 @@ var _detail_stats := Label.new()
 var _detail_icons: Node2D
 var _preview_card_id := -1
 var _preview_live_type := -1
+var _preview_overlay: Node2D  # card_type_overlay.gd: tipo vivo sobre la cara impresa
 var _preview_from_rival_hand := false
 var _rival_hand_face_up := false
 var _preview_hover_point := Vector2(-9999, -9999)
@@ -358,6 +359,10 @@ func _setup_detail() -> void:
 	_preview.texture = Assets.texture("common/card/card_ura.png")
 	if _preview.texture: _preview.scale = DuelGeometry.PREVIEW_RECT.size / _preview.texture.get_size()
 	add_child(_preview)
+	# Cara de la carta: el tipo vivo (DNA Surgery) se dibuja sobre la linea impresa.
+	_preview_overlay = load("res://scenes/duel/card_type_overlay.gd").new()
+	_preview_overlay.visible = false
+	_preview.add_child(_preview_overlay)
 	var description_scroll := ScrollContainer.new()
 	description_scroll.position = Vector2(8, 365)
 	# La ultima linea queda para "ATK/%4d DEF/%4d" (se dibuja aparte).
@@ -457,6 +462,16 @@ func _set_preview(id: int, from_rival_hand := false) -> void:
 			and _preview_live_type != int(card.get("type_id", 0)):
 		card = card.duplicate()
 		card["type_id"] = _preview_live_type
+	# La cara de la carta tambien refleja el tipo vivo: se cubre la linea impresa y se
+	# dibuja el tipo actual; la maquetacion (linea a la derecha) corresponde a la imagen arabiga.
+	if _preview_overlay != null:
+		if _preview_live_type > 0 and card.get("category", "") == "monster" \
+				and _preview_live_type != int(CardDB.by_id(id).get("type_id", 0)):
+			var classic := is_instance_valid(LauncherSettings) and LauncherSettings.card_style == "classic"
+			var arab := not classic and str(CardDB.by_id(id).get("arab_image", "")) != ""
+			_preview_overlay.show_type(_preview_live_type, _preview.texture, arab)
+		else:
+			_preview_overlay.clear()
 	var has_stats: bool = id >= 0 and card.get("category", "") == "monster"
 	if _detail_icons != null: _detail_icons.show_card(card if id >= 0 else {})
 	_description.text_direction = Control.TEXT_DIRECTION_RTL if Assets.lang == "a" else Control.TEXT_DIRECTION_AUTO
