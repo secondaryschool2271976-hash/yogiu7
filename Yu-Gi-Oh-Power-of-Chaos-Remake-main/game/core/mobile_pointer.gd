@@ -346,6 +346,10 @@ func _input(event: InputEvent) -> void:
 				_preview_duel_card(_target)
 		return
 	if event is InputEventScreenTouch:
+		if is_instance_valid(Game._screen) and Game._screen.get("_duel") != null:
+			var dbg_open: Dictionary = Game._screen._duel.dialog_open
+			if int(dbg_open.get("type", -1)) == 4:
+				DnaDebugLog.add("MP touch p=%s pos=%d,%d disp=%s prep=%s fin=%d idx=%d root=%s" % [event.pressed, int(event.position.x), int(event.position.y), _dispatching, _preparing, _finger, event.index, Game.has_active_root_dialog()])
 		if _modal_handles("handle_mobile_touch", event):
 			get_viewport().set_input_as_handled()
 			return
