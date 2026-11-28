@@ -564,6 +564,18 @@ func _populate() -> void:
 		_rival_items.append({"path": p, "label": label})
 		if p == saved_rival:
 			_rival_selected = idx
+	# The user's own decks (active deck + decks saved in the deck editor) can also be the rival.
+	for entry: Dictionary in RivalDeckChoice.my_decks():
+		var p := str(entry.get("path", ""))
+		var label: String
+		if str(entry.get("kind", "")) == "active":
+			label = "📁 " + _tr("مجموعتي النشطة", "Mi mazo activo", "My active deck")
+		else:
+			label = "📁 " + str(entry.get("label", ""))
+		var idx := _rival_items.size()
+		_rival_items.append({"path": p, "label": label})
+		if p == saved_rival:
+			_rival_selected = idx
 
 	# 3. Player ready-made decks
 	_player_items.clear()
