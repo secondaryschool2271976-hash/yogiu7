@@ -10,22 +10,26 @@ extends Control
 ## cementerio. Tocar una carta anadida la quita.
 ## Todo va dentro de un ScrollContainer y los botones de empezar/volver viven en una barra fija.
 
-const MAX_RESULTS := 80
+const MAX_RESULTS := 30  # filas por pagina; el boton "mas" agrega otras 30
+## En esta rama no hay cartas personalizadas: se listan todas las originales. Los ids de PINNED_IDS salen primero
+## (Dark Hole, Raigeki, Sanga, Kazejin, Suijin, Gate Guardian, Alpha/Beta/Gamma Magnet Warrior, Valkyrion,
+## White Hole, Anti Raigeki, Magic Jammer, Sword Hunter); el resto sigue por id.
+const PINNED_IDS := [335, 336, 370, 371, 372, 373, 737, 756, 800, 845, 1019, 1022, 1029, 1327]
 const ROW_HEIGHT := 52
 const MON_MAX := 5
 const ST_MAX := 5
 const HAND_MAX := 5
 const KINDS := ["hand", "field", "st", "grave"]
 
-const C_BG := Color(0.92, 0.96, 1.0)
-const C_TEXT := Color(0.12, 0.16, 0.28)
-const C_PLAYER := Color(0.16, 0.46, 0.92)
-const C_OPP := Color(0.93, 0.36, 0.30)
-const C_ADD := Color(0.14, 0.70, 0.42)
-const C_GY := Color(0.62, 0.42, 0.88)
+const C_BG := Color(0.88, 0.93, 0.99)
+const C_TEXT := Color(0.07, 0.10, 0.22)
+const C_PLAYER := Color(0.10, 0.34, 0.76)
+const C_OPP := Color(0.78, 0.20, 0.18)
+const C_ADD := Color(0.05, 0.50, 0.30)
+const C_GY := Color(0.45, 0.27, 0.74)
 const C_HAND := Color(1.0, 0.72, 0.18)
 const C_CARD := Color(1.0, 1.0, 1.0)
-const C_BAR := Color(0.80, 0.88, 1.0)
+const C_BAR := Color(0.70, 0.80, 0.95)
 
 var _scroll: ScrollContainer
 var _list_box: VBoxContainer
@@ -44,6 +48,19 @@ var _tab_buttons: Array = []
 var _slots_box: VBoxContainer
 var _rtl := false
 var _last_press := {}
+var _index: Array = []  # [id, texto normalizado], se construye una sola vez
+var _style_cache := {}
+var _search_timer: Timer
+var _pending_query := ""
+var _shown_limit := MAX_RESULTS
+var _more_btn: Button
+## Colocacion elegida para lo que se anade al campo: 0 ataque, 1 defensa, 11 boca abajo (monstruos);
+## en magia/trampa, false = boca abajo y true = boca arriba. Se guarda en paralelo a _field / _st.
+var _mon_pos := 0
+var _st_up := false
+var _field_c: Array = [[], []]
+var _st_c: Array = [[], []]
+var _pos_btn: Button
 
 
 func _ready() -> void:
@@ -62,9 +79,16 @@ func _txt(eng: String, ara: String, spa: String) -> String:
 
 
 func _flat(color: Color, radius := 12) -> StyleBoxFlat:
+	# Los estilos se comparten entre botones: crear 4 por boton por pulsacion de tecla colgaba el movil.
+	var ckey := "%s|%d" % [str(color), radius]
+	if _style_cache.has(ckey):
+		return _style_cache[ckey]
 	var s := StyleBoxFlat.new()
+	_style_cache[ckey] = s
 	s.bg_color = color
 	s.set_corner_radius_all(radius)
+	s.border_color = color.darkened(0.28)
+	s.set_border_width_all(2)
 	s.content_margin_left = 12
 	s.content_margin_right = 12
 	s.content_margin_top = 8
@@ -135,9 +159,9 @@ func _build() -> void:
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
 
-	col.add_child(_label(_txt("Card Effect Test", "اختبار تأثير البطاقة", "Prueba de efecto"), 28))
+	col.add_child(_label(_txt("Card Effect Test", "اختبار تأثير البطاقات", "Prueba de efecto"), 28))
 	col.add_child(_label(_txt("1. Choose Player or Opponent, and optionally a deck for that side. 2. Search a card and tap Hand, Add (field or spell/trap by card type) or GY (graveyard). 3. Tap an added card to remove it. 4. Press Start.",
-			"١. اختر اللاعب أو الخصم، ثم اختر مجموعة لهذا الجانب إن أردت. ٢. ابحث عن بطاقة واضغط Hand (اليد) أو Add (الملعب أو السحر/الفخ حسب نوع البطاقة) أو GY (المقبرة). ٣. اضغط على بطاقة مضافة لحذفها. ٤. اضغط ابدأ.",
+			"١. اختر الجانب (اللاعب أو الخصم)، ويمكنك اختيار ديك له. ٢. ابحث عن البطاقة بالاسم أو الرقم، ثم اضغط «اليد» أو «الملعب» (وحش، أو سحر/فخ حسب نوع البطاقة) أو «المقبرة». ٣. لحذف بطاقة مضافة اضغط عليها. ٤. اضغط «ابدأ المباراة التجريبية».",
 			"1. Elige Jugador u Oponente y, si quieres, un mazo para ese lado. 2. Busca una carta y pulsa Hand (mano), Add (campo o magia/trampa según el tipo) o GY (cementerio). 3. Toca una carta añadida para quitarla. 4. Pulsa Empezar."), 14))
 
 	var tabs := HBoxContainer.new()
@@ -167,14 +191,26 @@ func _build() -> void:
 		_deck_btns.append(db)
 	_update_deck_buttons()
 
+	_pos_btn = Button.new()
+	_pos_btn.custom_minimum_size = Vector2(0, 50)
+	_pos_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tap(_pos_btn, _cycle_pos)
+	col.add_child(_pos_btn)
+	_update_pos_btn()
+
 	var search := LineEdit.new()
-	search.placeholder_text = _txt("Search a card by name", "ابحث عن بطاقة بالاسم", "Busca una carta por nombre")
-	search.text_changed.connect(_refresh)
+	search.placeholder_text = _txt("Search a card by name", "ابحث بالاسم أو برقم البطاقة", "Busca una carta por nombre")
+	search.text_changed.connect(_on_search_changed)
+	_search_timer = Timer.new()
+	_search_timer.one_shot = true
+	_search_timer.wait_time = 0.35
+	_search_timer.timeout.connect(func() -> void: _refresh(_pending_query))
+	add_child(_search_timer)
 	search.custom_minimum_size = Vector2(0, 50)
 	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	search.text_direction = Control.TEXT_DIRECTION_RTL if _rtl else Control.TEXT_DIRECTION_AUTO
 	search.add_theme_color_override("font_color", C_TEXT)
-	search.add_theme_color_override("font_placeholder_color", Color(0.45, 0.5, 0.6))
+	search.add_theme_color_override("font_placeholder_color", Color(0.35, 0.40, 0.52))
 	search.add_theme_stylebox_override("normal", _flat(C_CARD))
 	search.add_theme_stylebox_override("focus", _flat(Color(1, 1, 0.92)))
 	col.add_child(search)
@@ -193,7 +229,7 @@ func _build() -> void:
 	_list_box.add_theme_constant_override("separation", 6)
 	list_scroll.add_child(_list_box)
 
-	col.add_child(_label(_txt("Added cards (in the order you picked them)", "البطاقات المضافة (بترتيب اختيارك)", "Cartas añadidas (en el orden elegido)"), 18))
+	col.add_child(_label(_txt("Added cards (in the order you picked them)", "البطاقات المضافة (بترتيب إضافتها)", "Cartas añadidas (en el orden elegido)"), 18))
 
 	_slots_box = VBoxContainer.new()
 	_slots_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -203,8 +239,8 @@ func _build() -> void:
 	var lp_row := HBoxContainer.new()
 	lp_row.add_theme_constant_override("separation", 10)
 	col.add_child(lp_row)
-	_lp_p = _lp_edit(lp_row, _txt("Your LP (blank = 8000)", "نقاط حياتك", "Tus LP (vacío = 8000)"))
-	_lp_o = _lp_edit(lp_row, _txt("Opponent LP (blank = 8000)", "نقاط حياة الخصم", "LP rival (vacío = 8000)"))
+	_lp_p = _lp_edit(lp_row, _txt("Your LP (blank = 8000)", "نقاط حياتك (فارغ = 8000)", "Tus LP (vacío = 8000)"))
+	_lp_o = _lp_edit(lp_row, _txt("Opponent LP (blank = 8000)", "نقاط حياة الخصم (فارغ = 8000)", "LP rival (vacío = 8000)"))
 
 	var bar_bg := PanelContainer.new()
 	bar_bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -222,7 +258,7 @@ func _build() -> void:
 	bar_bg.add_child(row)
 
 	var start := Button.new()
-	start.text = _txt("Start practice duel", "ابدأ مباراة تجريبية", "Empezar duelo de prueba")
+	start.text = _txt("Start practice duel", "ابدأ المباراة التجريبية", "Empezar duelo de prueba")
 	start.custom_minimum_size = Vector2(0, 56)
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_color_button(start, C_ADD, 19)
@@ -232,9 +268,39 @@ func _build() -> void:
 	var back := Button.new()
 	back.text = _txt("Back", "رجوع", "Volver")
 	back.custom_minimum_size = Vector2(130, 56)
-	_color_button(back, Color(0.45, 0.52, 0.68), 19)
+	_color_button(back, Color(0.33, 0.40, 0.56), 19)
 	back.pressed.connect(func() -> void: Game.open_launcher())
 	row.add_child(back)
+
+
+func _pos_name() -> String:
+	var mon: String = _txt("Attack", "هجوم", "Ataque")
+	if _mon_pos == 1:
+		mon = _txt("Defense", "دفاع", "Defensa")
+	elif _mon_pos == 11:
+		mon = _txt("Face-down", "مقلوب", "Boca abajo")
+	var st: String = _txt("face-up", "مكشوف", "boca arriba") if _st_up else _txt("face-down", "مخفي", "boca abajo")
+	return "%s: %s  |  %s: %s" % [_txt("Monsters", "الوحوش", "Monstruos"), mon, _txt("Spell/Trap", "السحر/الفخ", "Magia/Trampa"), st]
+
+
+func _update_pos_btn() -> void:
+	if _pos_btn == null:
+		return
+	_pos_btn.text = _pos_name() + "  (" + _txt("tap to change", "اضغط للتغيير", "toca para cambiar") + ")"
+	_color_button(_pos_btn, Color(0.35, 0.40, 0.62), 15)
+
+
+## Cada toque pasa a la siguiente combinacion: ataque, defensa, boca abajo; y al dar la vuelta
+## completa se alterna magia/trampa boca abajo / boca arriba.
+func _cycle_pos() -> void:
+	if _mon_pos == 0:
+		_mon_pos = 1
+	elif _mon_pos == 1:
+		_mon_pos = 11
+	else:
+		_mon_pos = 0
+		_st_up = not _st_up
+	_update_pos_btn()
 
 
 func _lp_edit(parent: HBoxContainer, placeholder: String) -> LineEdit:
@@ -301,22 +367,25 @@ func _list_add(text: String, id: int) -> void:
 	row.add_child(name_btn)
 
 	var hand_btn := Button.new()
-	hand_btn.text = "Hand"
+	hand_btn.text = _txt("Hand", "اليد", "Mano")
 	hand_btn.custom_minimum_size = Vector2(84, ROW_HEIGHT)
+	hand_btn.clip_text = true
 	hand_btn.set_meta("role", "hand")
 	_tap(hand_btn, _on_add_pressed.bind(id, "hand"))
 	row.add_child(hand_btn)
 
 	var add_btn := Button.new()
-	add_btn.text = "Add"
+	add_btn.text = _txt("Add", "الملعب", "Añadir")
 	add_btn.custom_minimum_size = Vector2(76, ROW_HEIGHT)
+	add_btn.clip_text = true
 	add_btn.set_meta("role", "add")
 	_tap(add_btn, _on_add_pressed.bind(id, "board"))
 	row.add_child(add_btn)
 
 	var gy_btn := Button.new()
-	gy_btn.text = "GY"
-	gy_btn.custom_minimum_size = Vector2(60, ROW_HEIGHT)
+	gy_btn.text = _txt("GY", "المقبرة", "Cem.")
+	gy_btn.custom_minimum_size = Vector2(72, ROW_HEIGHT)
+	gy_btn.clip_text = true
 	gy_btn.set_meta("role", "gy")
 	_tap(gy_btn, _on_add_pressed.bind(id, "grave"))
 	row.add_child(gy_btn)
@@ -380,6 +449,11 @@ func _kind_label(card: Dictionary) -> String:
 	return _txt("Monster", "وحش", "Monstruo")
 
 
+func _is_field_spell(id: int) -> bool:
+	var card := CardDB.by_id(id)
+	return str(card.get("category", "")) == "spell" and CardDB.card_subcategory(card) == "field"
+
+
 func _is_st(id: int) -> bool:
 	var cat := str(CardDB.by_id(id).get("category", "monster"))
 	return cat == "spell" or cat == "trap"
@@ -396,8 +470,8 @@ func _list_for(side: int, kind: String) -> Array:
 func _kind_title(kind: String) -> String:
 	match kind:
 		"hand": return _txt("Hand", "اليد", "Mano")
-		"field": return _txt("Field (monsters)", "الملعب (الوحوش)", "Campo (monstruos)")
-		"st": return _txt("Spell/Trap", "السحر والفخاخ", "Magia/Trampa")
+		"field": return _txt("Field (monsters)", "ساحة الوحوش", "Campo (monstruos)")
+		"st": return _txt("Spell/Trap", "السحر والفخ", "Magia/Trampa")
 	return _txt("Graveyard", "المقبرة", "Cementerio")
 
 
@@ -413,12 +487,23 @@ func _on_add_pressed(id: int, kind: String) -> void:
 		"st": cap = ST_MAX
 	if lst.size() >= cap:
 		_status.text = _txt("%s: %s is full (%d)." % [_side_name(_side), _kind_title(kind), cap],
-				"%s: %s ممتلئ (%d)." % [_side_name(_side), _kind_title(kind), cap],
+				"%s: %s ممتلئة (%d)." % [_side_name(_side), _kind_title(kind), cap],
 				"%s: %s está lleno (%d)." % [_side_name(_side), _kind_title(kind), cap])
 		return
+	if kind == "st" and _is_field_spell(id):
+		for existing in lst:
+			if _is_field_spell(int(existing)):
+				_status.text = _txt("%s already has a Field Spell." % _side_name(_side),
+						"%s لديه بطاقة ساحة (Field) بالفعل." % _side_name(_side),
+						"%s ya tiene una Magia de Campo." % _side_name(_side))
+				return
 	lst.append(id)
+	if kind == "field":
+		_field_c[_side].append(_mon_pos)
+	elif kind == "st":
+		_st_c[_side].append(0 if _st_up else 1)
 	_status.text = _txt("Added %s to %s - %s (#%d)" % [_card_name_by_id(id), _side_name(_side), _kind_title(kind), lst.size()],
-			"أُضيفت %s إلى %s - %s (رقم %d)" % [_card_name_by_id(id), _side_name(_side), _kind_title(kind), lst.size()],
+			"تمت إضافة %s إلى %s ← %s (رقم %d)" % [_card_name_by_id(id), _side_name(_side), _kind_title(kind), lst.size()],
 			"Añadida %s a %s - %s (n.º %d)" % [_card_name_by_id(id), _side_name(_side), _kind_title(kind), lst.size()])
 	_update_slots()
 
@@ -427,6 +512,10 @@ func _remove_card(side: int, kind: String, index: int) -> void:
 	var lst: Array = _list_for(side, kind)
 	if index >= 0 and index < lst.size():
 		lst.remove_at(index)
+		if kind == "field" and index < _field_c[side].size():
+			_field_c[side].remove_at(index)
+		elif kind == "st" and index < _st_c[side].size():
+			_st_c[side].remove_at(index)
 	_update_slots()
 
 
@@ -461,7 +550,7 @@ func _update_slots() -> void:
 				if kind == "grave":
 					chip_color = C_GY
 				elif kind == "hand":
-					chip_color = Color(0.80, 0.55, 0.05)
+					chip_color = Color(0.68, 0.42, 0.02)
 				_color_button(chip, chip_color, 14)
 				_tap(chip, _remove_card.bind(s, kind, i))
 				flow.add_child(chip)
@@ -556,7 +645,7 @@ func _open_deck_picker(side: int) -> void:
 	var close := Button.new()
 	close.text = _txt("Back", "رجوع", "Volver")
 	close.custom_minimum_size = Vector2(0, 56)
-	_color_button(close, Color(0.45, 0.52, 0.68), 19)
+	_color_button(close, Color(0.33, 0.40, 0.56), 19)
 	_tap(close, _close_deck_picker)
 	page.add_child(close)
 
@@ -646,18 +735,58 @@ func _card_matches(card: Dictionary, q: String) -> bool:
 	return false
 
 
-func _refresh(query: String) -> void:
+func _on_search_changed(query: String) -> void:
+	_pending_query = query
+	_search_timer.start()
+
+
+func _build_index() -> void:
+	if not _index.is_empty():
+		return
+	for card: Dictionary in CardDB.cards:
+		var cid := int(card.get("internal_id", 0))
+		var names: Dictionary = card.get("names", {})
+		var parts: Array = []
+		for key in ["ara", "eng", "spa"]:
+			parts.append(_norm(str(names.get(key, ""))))
+		_index.append([cid, "\n".join(parts), _card_name(card)])
+	_index.sort_custom(func(a: Array, b: Array) -> bool:
+		var pa := PINNED_IDS.find(int(a[0]))
+		var pb := PINNED_IDS.find(int(b[0]))
+		if (pa >= 0) != (pb >= 0):
+			return pa >= 0
+		if pa >= 0:
+			return pa < pb
+		return int(a[0]) < int(b[0]))
+
+
+func _refresh(query: String, limit := MAX_RESULTS) -> void:
+	_build_index()
 	_list_clear()
+	_more_btn = null
+	_shown_limit = limit
 	var q := _norm(query.strip_edges())
 	var shown := 0
-	for card: Dictionary in CardDB.cards:
-		if not _card_matches(card, q):
+	var total := 0
+	var is_id := q.is_valid_int()
+	for entry: Array in _index:
+		var cid := int(entry[0])
+		if q != "" and not ((is_id and cid == int(q)) or str(entry[1]).contains(q)):
 			continue
-		_list_add("%s  ·  #%d" % [_card_name(card), int(card.get("internal_id", 0))], int(card.get("internal_id", 0)))
-		shown += 1
-		if shown >= MAX_RESULTS:
-			break
-	_status.text = _txt("%d cards" % shown, "%d بطاقة" % shown, "%d cartas" % shown)
+		total += 1
+		if shown < limit:
+			_list_add("%s  ·  #%d" % [str(entry[2]), cid], cid)
+			shown += 1
+	if total > shown:
+		_more_btn = Button.new()
+		_more_btn.text = _txt("Show more (%d left)" % (total - shown), "عرض المزيد (باقي %d)" % (total - shown), "Mostrar más (faltan %d)" % (total - shown))
+		_more_btn.custom_minimum_size = Vector2(0, ROW_HEIGHT)
+		_color_button(_more_btn, Color(0.33, 0.40, 0.56), 18)
+		var qq := query
+		var lim := limit + MAX_RESULTS
+		_tap(_more_btn, func() -> void: _refresh(qq, lim))
+		_list_box.add_child(_more_btn)
+	_status.text = _txt("%d cards" % total, "%d بطاقة" % total, "%d cartas" % total)
 
 
 func _on_start() -> void:
@@ -667,18 +796,20 @@ func _on_start() -> void:
 		var entries: Array = []
 		var mz := 0
 		var sz := 5
-		for id in _field[s2]:
+		for fi in range(_field[s2].size()):
 			if mz < MON_MAX:
-				entries.append({"card": int(id), "zone": mz, "c": 0})
+				var fc := int(_field_c[s2][fi]) if fi < _field_c[s2].size() else 0
+				entries.append({"card": int(_field[s2][fi]), "zone": mz, "c": fc})
 				mz += 1
-		for id in _st[s2]:
+		for si in range(_st[s2].size()):
 			if sz >= 10:
 				break
-			var card := CardDB.by_id(int(id))
-			if str(card.get("category", "")) == "spell" and CardDB.card_subcategory(card) == "field":
-				entries.append({"card": int(id), "zone": 10, "c": 0})
+			var id := int(_st[s2][si])
+			var sc := int(_st_c[s2][si]) if si < _st_c[s2].size() else 1
+			if _is_field_spell(id):
+				entries.append({"card": id, "zone": 10, "c": 0})
 			else:
-				entries.append({"card": int(id), "zone": sz, "c": 1})
+				entries.append({"card": id, "zone": sz, "c": sc})
 				sz += 1
 		if not entries.is_empty():
 			opts["field_" + key] = entries
