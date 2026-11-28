@@ -1,0 +1,5 @@
+{"scenarios": [
+{"name":"lastturn","first":1,"lp":[800,8000],"hand":[[2521,2522,2521],[2521,2522,2521,2522]],"grave":[[],[]],"field":[[{"card":5,"zone":0,"c":0},{"card":2555,"zone":1,"c":0},{"card":2718,"zone":5,"c":1}],[{"card":2558,"zone":0,"c":0}]],"act":{"p":0,"card":2718,"loc":"field","z":5},"expect_can":true},
+{"name":"hugerev","hand":[[2521],[2521,2522,2521,2522,2521]],"grave":[[],[]],"field":[[{"card":2913,"zone":0,"c":0},{"card":2946,"zone":1,"c":0},{"card":2976,"zone":2,"c":0},{"card":2954,"zone":5,"c":1}],[{"card":5,"zone":0,"c":0},{"card":2558,"zone":1,"c":0}]],"act":{"p":0,"card":2954,"loc":"field","z":5},"expect_can":true},
+{"name":"pineapple","hand":[[2521],[2521]],"grave":[[],[]],"field":[[{"card":5,"zone":0,"c":0},{"card":2978,"zone":5,"c":1}],[{"card":2558,"zone":0,"c":0},{"card":2555,"zone":1,"c":0},{"card":2561,"zone":2,"c":0}]],"act":{"p":0,"card":2978,"loc":"field","z":5,"ctx":{"event":"normal_summon","summon_p":0}},"expect_can":true}
+]}

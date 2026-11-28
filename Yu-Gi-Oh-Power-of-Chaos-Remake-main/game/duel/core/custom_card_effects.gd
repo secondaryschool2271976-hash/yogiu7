@@ -554,8 +554,23 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		var acid: int = CustomDuelOps.zone_id(duel, atk_p & 1, atk_z)
 		if max_attacks(duel, atk_p & 1, atk_z, acid) > 1:
 			var azf: Dictionary = CustomDuelOps.zflags(duel, atk_p & 1, atk_z)
-			if int(azf.get("extra_atk_used_turn", -1)) != CustomDuelOps.turn_number(duel):
-				azf["extra_atk_used_turn"] = CustomDuelOps.turn_number(duel)
+			var a_turn: int = CustomDuelOps.turn_number(duel)
+			if int(azf.get("extra_atk_turn", -1)) != a_turn:
+				azf["extra_atk_turn"] = a_turn
+				azf["extra_atk_n"] = 0
+				azf["extra_atk_tgts"] = []
+			var a_tgts: Array = azf["extra_atk_tgts"]
+			if def_z >= 0 and def_z < 5 and not a_tgts.has(def_z):
+				a_tgts.append(def_z)
+			var a_more: bool = int(azf["extra_atk_n"]) < max_attacks(duel, atk_p & 1, atk_z, acid) - 1
+			if a_more and acid in [3070, 3150]:
+				# "Attacks each monster your opponent controls once each": only while an unattacked one remains.
+				a_more = false
+				for oz in 5:
+					if CustomDuelOps.zone_idx(duel, 1 - (atk_p & 1), oz) != 0 and not a_tgts.has(oz):
+						a_more = true
+			if a_more:
+				azf["extra_atk_n"] = int(azf["extra_atk_n"]) + 1
 				CustomDuelOps.clear_attacked(duel, atk_p & 1, atk_z)
 	# Union monsters equipped to the attacker: Des Dendle (2914) makes a Wicked Plant Token when the
 	# equipped monster destroys a monster in battle; Burning Beast (2947) destroys a face-up Spell/Trap

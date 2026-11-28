@@ -1272,12 +1272,7 @@ func f574d20(p: int) -> int:
 	return 0
 
 func _m_battle_immune(duel, p: int, z: int) -> bool:
-	var v = CustomDuelOps.zflags(duel, p & 1, z).get("indest_battle", false)
-	if v is bool:
-		return v
-	if v is int or v is float:
-		return int(v) == CustomDuelOps.turn_number(duel)
-	return false
+	return CustomDuelOps.battle_indestructible(duel, p, z)
 
 
 func _m_battle_destroy(owner: int, z: int, id: int, index: int, opponent: int, other_z: int, other_id: int, snapshot: int, dest: int, owner_bits: int) -> void:

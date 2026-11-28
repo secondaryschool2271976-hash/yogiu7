@@ -478,6 +478,52 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		dump.call("after_150_frames_more_idle")
 		print("   STATE ", _state(eng))
 		return
+	if str(act.get("kind", "activate")) == "dna_ui":
+		eng.f5bcfa0(int(act.get("p", 0)), 0x479)
+		for _k in 20:
+			duel.run_until_idle(200)
+			duel.frame()
+		print("  DNA dialog_open=", str(duel.dialog_open).substr(0, 300))
+		if duel.dialog_open.is_empty():
+			print("  DNA: engine did not open the dialog headless; using synthetic dialog_open type=4")
+			duel.dialog_open = {"type": 4, "icon_arg": 0}
+		var gs := GDScript.new()
+		gs.source_code = "extends Node\nvar duel\nvar answers := []\nvar _pointer_pos := Vector2.ZERO\nfunc _answer_dialog(v: int) -> void:\n\tanswers.append(v)\n\tduel.dialog_close(v)\nfunc _refresh_cursor(_a = false) -> void:\n\tpass\n"
+		gs.reload()
+		var stub := Node.new()
+		stub.set_script(gs)
+		stub.duel = duel
+		get_tree().root.add_child(stub)
+		var win = load("res://scenes/duel/duel_dialog_window.gd").new()
+		get_tree().root.add_child(win)
+		win.setup(stub, duel, "joey", "DNA Surgery: choose a Type")
+		print("  DNA step1: type=", win.type, " _icons null=", win._icons == null, " items=", win._items.size(), " atlas=", (win._items[0].get("atlas") != null) if win._items.size() > 0 else "n/a")
+		if win._items.size() >= 20:
+			print("  DNA item0 rect=", win._items[0]["rect"], " item19 rect=", win._items[19]["rect"], " item5 rect=", win._items[5]["rect"], " pos=", win.position)
+		for _k in 40:
+			win._process(1.0 / 60.0)
+		print("  DNA after open: _t=", win._t, " feedback=", win._feedback, " has_active_root_dialog=", Game.has_active_root_dialog())
+		for mode in ["plain", "touch"]:
+			if win._items.size() < 6: break
+			if act.has("only_mode") and str(act["only_mode"]) != mode: continue
+			var c: Vector2 = win._items[5]["rect"].get_center() + win.position
+			for pr in [true, false]:
+				var ev := InputEventMouseButton.new()
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = pr
+				ev.position = c
+				ev.global_position = c
+				if mode == "touch":
+					ev.set_meta("platform_touch", true)
+				win._input(ev)
+				win._process(1.0 / 60.0)
+			print("  DNA ", mode, " click item5: icons.complete=", win._icons.complete if win._icons != null else "n/a", " icons.answer=", win._icons.answer if win._icons != null else "n/a", " stub.answers=", stub.answers, " a558b4=", eng.m.u16(0xa558b4), " a57822=", eng.m.u16(0xa57822), " dialog_open=", str(duel.dialog_open).substr(0, 80))
+		for _k in 40:
+			win._process(1.0 / 60.0)
+			duel.run_until_idle(200)
+			duel.frame()
+		print("  DNA end: answers=", stub.answers, " a558b4=", eng.m.u16(0xa558b4), " a57822=", eng.m.u16(0xa57822), " dialog_open=", str(duel.dialog_open).substr(0, 80))
+		return
 	if str(act.get("kind", "activate")) == "joey_resolve":
 		# Joey only. Runs the effect-table resolve handler (f59de30 -> table 0x5ed0a8 slot +0x10) for the card at hand.
 		for gz in act.get("gy_zones", []):
@@ -722,6 +768,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if rr != 0 and fr > 2: pass
 		return
 	if str(act.get("kind", "activate")) == "ai_battle":
+		for zf in act.get("zflag", []):
+			CustomDuelOps.zflags(eng, int(zf["p"]), int(zf["z"]))[str(zf["key"])] = zf["value"]
 		if act.has("turn_p"):
 			var v0 := duel.m.u16(0xa133f2)
 			duel.m.set_u16(0xa133f2, (v0 & ~1) | (int(act["turn_p"]) & 1))
@@ -766,6 +814,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					eng.m.set_u8(0xa13410, int(pk.get("z", 0)))
 				if pk.get("natural", false) and fr >= int(pk.get("click_at", 3)) + 2: eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
 				print("  AIB pk f%d a16091=%d a13408=0x%x a1340a=0x%x q=%d chain=%d a16180=%d" % [fr, eng.m.u8(0xa16091), eng.m.u32(0xa13408), eng.m.u16(0xa1340a), eng.m.u16(0xa15fc2), eng.m.u16(0xa15fc0), eng.m.u8(0xa16180)])
+			for p2 in (act.get("extra", []) + ([act["pick2"]] if act.has("pick2") else [])):
+				if fr < int(p2.get("start", 10)) or fr > int(p2.get("start", 10)) + int(p2.get("len", 6)):
+					continue
+				eng.ui_hover_object = true
+				eng.m.set_u32(0xa161a4, int(p2.get("p", 1))); eng.m.set_u32(0xa161a8, int(p2.get("loc", 0))); eng.m.set_u32(0xa161ac, int(p2.get("idx", 0)))
+				eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~2)
+				eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(p2.get("p", 1)), int(p2.get("hz", 0)))
+				if fr >= int(p2.get("start", 10)) + 2 and fr <= int(p2.get("start", 10)) + 2 + int(p2.get("hold", 2)):
+					eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
+				else:
+					eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
 			if act.has("pick") and not act["pick"].get("natural", false) and fr == int(act["pick"].get("click_at", 3)) + 2:
 				eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) & ~3)
 				eng.ui_hover_object = false
@@ -773,6 +832,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var stn: String = _state(eng)
 				if act.get("raw", false):
 					print("  AIB raw f%d a133f2=0x%x a133f4=%d a114c0=0x%x a16180=%d handler=0x%x dlg=%d lst=%d" % [fr, eng.m.u16(0xa133f2), eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u8(0xa16180), eng.m.u32(eng.m.u32(0xa0faf8) + eng.m.u8(0xa16180) * 4), duel.dialog_open.size(), duel.list_open.size()])
+				if act.get("raw", false): print("  AIB zflags p0z0=", str(CustomDuelOps.zflags(eng, 0, 0)))
 				if stn != lastst:
 					print("  AIB f%d ph=%d turn=%d | %s | last_destroyed=%s/%s/%s" % [fr, (eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.turn_number(eng), stn, str(stt2.get("last_destroyed_id", "-")), str(stt2.get("last_destroyed_p", "-")), str(stt2.get("last_destroyed_battle", "-"))])
 					lastst = stn

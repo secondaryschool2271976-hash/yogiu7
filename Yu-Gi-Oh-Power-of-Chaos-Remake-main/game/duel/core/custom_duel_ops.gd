@@ -1269,6 +1269,19 @@ static func tempest_protects(duel, p: int, idx: int) -> bool:
 	return false
 
 
+## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
+static func battle_indestructible(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return false
+	var v = zflags(duel, p, z).get("indest_battle", false)
+	if v is bool and v:
+		return true
+	if (v is int or v is float) and int(v) == turn_number(duel):
+		return true
+	return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+
+
 static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	p &= 1
 	var idx = zone_idx(duel, p, z)
