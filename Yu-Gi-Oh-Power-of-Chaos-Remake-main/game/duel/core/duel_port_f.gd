@@ -392,6 +392,12 @@ func f539ac0(p: int, zero_attack: int) -> int:
 		# de copiar el bit 8 al indicador 0x20 en 53a0e5..53a113.
 		_f_battle_prevent_destruction(def, other)
 		_f_battle_prevent_destruction(atk, p)
+		# Custom "cannot be destroyed by battle": clear the destroy bit here, before the monster is
+		# sent to the Graveyard (f574d20 used to clear it only after the 0x78 destroy was issued).
+		if CustomDuelOps.battle_indestructible(self, other, target):
+			m.set_u16(def, m.u16(def) & 0xfff7)
+		if CustomDuelOps.battle_indestructible(self, p, source):
+			m.set_u16(atk, m.u16(atk) & 0xfff7)
 		_f_battle_prevent_damage(def, other)
 		_f_battle_prevent_damage(atk, p)
 		# Dimension Fusion Destruction (2548): no battle damage to the summoner of the marked monster.
