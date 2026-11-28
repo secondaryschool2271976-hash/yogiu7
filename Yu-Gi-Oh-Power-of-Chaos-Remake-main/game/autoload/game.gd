@@ -846,9 +846,13 @@ func open_card_effect_test(opts := {}) -> void:
 	match_results = [0, 0, 0]
 	match_outcome = 0
 	joey_demo = false
-	rival_deck = choose_rival_deck("yugi")
-	current_game = "yugi"
-	open_normal_duel("yugi", 0)
+	var opp_game: String = str(opts.get("game", "yugi"))
+	if opp_game not in GAMES or not Paths.has_game(opp_game):
+		opp_game = "yugi"
+	rival_deck = choose_rival_deck(opp_game)
+	current_game = opp_game
+	# El escenario de prueba solo lo entiende normal_duel (tambien para Joey).
+	goto(load("res://scenes/duel/normal_duel.gd").new(opp_game, 0))
 
 
 func open_normal_duel(game: String, start_options := -1) -> void:
