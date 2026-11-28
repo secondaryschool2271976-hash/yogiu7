@@ -2179,11 +2179,20 @@ static func clear_attacked(duel, p: int, z: int) -> void:
 	var m = duel.m
 	var bit: int = 1 << (z & 31)
 	if is_joey(duel):
-		var at := JoeyMem.pl(p & 1) + 0x10
-		m.set_u16(at, (m.u16(at) & ~bit) & 0xffff)
+		# Joey marks the attacker with a QUEUED command (opcode 0x35 -> f56c180), so clear the bit only
+		# once the queue is empty or the mark would be set again after this refill.
+		var jp: int = p & 1
+		after_queue(duel, func() -> void:
+			var at: int = JoeyMem.pl(jp) + 0x10
+			duel.m.set_u16(at, (duel.m.u16(at) & ~bit) & 0xffff))
 	else:
-		var at2 := DuelMem.pl(p & 1) - 2
+		# Core keeps "already attacked" as bit z of the u16 at player +0x16 (0xa1195a, see f5715c0 and
+		# f571810); the attack-choice mask is the u16 at +0x14 (f571c30).
+		var at2: int = DuelMem.pl(p & 1) + 0x16
 		m.set_u16(at2, (m.u16(at2) & ~bit) & 0xffff)
+		if duel.f571810(p & 1, z, 1) != 0:
+			var mk: int = DuelMem.pl(p & 1) + 0x14
+			m.set_u16(mk, (m.u16(mk) | bit) & 0xffff)
 
 
 static func matching_pile_indices(duel, p: int, loc: int, filter: Callable) -> Array[int]:

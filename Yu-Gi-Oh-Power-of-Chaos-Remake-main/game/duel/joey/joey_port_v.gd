@@ -5,6 +5,11 @@ extends JoeyPortU
 
 var _pending_f0a1_packet := PackedByteArray()
 var _pending_f0a2_reply := false
+## Online: answers the owner gave before the other phone's 0xf0a1 request arrived (kind, arg, 16 bytes).
+var _net_ans_kind: Array[int] = []
+var _net_ans_arg: Array[int] = []
+var _net_ans_bytes: Array[PackedByteArray] = []
+var _net_f0a2_extra: Array[PackedByteArray] = []
 
 
 func _jv_next() -> void:
@@ -354,7 +359,32 @@ func f5bc7d0(p: int, index: int, arg: int) -> int:
 	_jv_next()
 	return 0
 
+## Online owner: a 0xf0a1 request that arrives after this phone already started or finished the same
+## request must not restart it. Returns true when it was handled here.
+func _jv_f0a1_early(kind: int, arg: int) -> bool:
+	for i in _net_ans_kind.size():
+		if _net_ans_kind[i] == kind and _net_ans_arg[i] == arg:
+			_net_f0a2_extra.append(_net_ans_bytes[i])
+			_net_ans_kind.remove_at(i)
+			_net_ans_arg.remove_at(i)
+			_net_ans_bytes.remove_at(i)
+			return true
+	var req := m.u32(0xa57810)
+	if (req & 2) != 0 and (req & 1) == 0 and ((req >> 2) & 1) == (m.u32(JoeyMem.MODE) & 1) and ((req >> 3) & 0x3f) == kind and (req >> 16) == arg:
+		m.set_u32(0xa57810, req | 1)
+		return true
+	return false
+
 func f5bc9b0() -> int:
+	if not _net_f0a2_extra.is_empty():
+		if not _jj_net_queue_idle():
+			return 1
+		var reply: PackedByteArray = _net_f0a2_extra.pop_front()
+		var buf := m.local(16)
+		for i in 16:
+			m.set_u8(buf + i, reply[i])
+		f5bd090(0xf0a2, buf, 16)
+		return 1
 	if not _pending_f0a1_packet.is_empty():
 		if not _jj_net_queue_idle():
 			return 1
@@ -404,5 +434,17 @@ func f5bc9b0() -> int:
 				_pending_f0a2_reply = true
 				return 1
 			f5bd090(0xf0a2, 0xa57822, 0x10)
+		elif (request & 1) == 0 and p == (m.u32(JoeyMem.MODE) & 1) and (m.u8(JoeyMem.TURN) & 0x10) != 0 and ((request >> 3) & 0x3f) != 3:
+			# Answered before the other phone's 0xf0a1 arrived: keep the answer for it.
+			if _net_ans_kind.size() >= 4:
+				_net_ans_kind.remove_at(0)
+				_net_ans_arg.remove_at(0)
+				_net_ans_bytes.remove_at(0)
+			var saved := PackedByteArray()
+			for i in 16:
+				saved.append(m.u8(0xa57822 + i))
+			_net_ans_kind.append((request >> 3) & 0x3f)
+			_net_ans_arg.append(request >> 16)
+			_net_ans_bytes.append(saved)
 		m.set_u32(0xa57810, m.u32(0xa57810) & 0xfffffffd)
 	return 1

@@ -41,6 +41,9 @@ func _run() -> void:
 	for sc: Dictionary in parsed.get("scenarios", []):
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
 			continue
+		if str(sc.get("kind", "")) == "dna_net":
+			_dna_net(data, sc)
+			continue
 		_scenario(data, sc)
 	print("== %d scenarios, %d failed" % [ran, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -702,6 +705,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  JA f%d %s" % [fr, lj])
 				lastj = lj
 		return
+	if str(act.get("kind", "activate")) == "joey_multi":
+		# Joey: several battles in a row by one attacker (az) against defender zones act.dzs; prints the
+		# "already attacked" mask (u16 at player+0x10) after each battle.
+		var maz: int = int(act.get("az", 0))
+		var mop: int = 1 - p
+		var mpl: int = JoeyMem.pl(p)
+		for bi2 in range(act.get("dzs", []).size()):
+			var mdz: int = int(act["dzs"][bi2])
+			eng.m.set_u32(0xa57840, (p & 1) | (mop << 1) | (maz << 8) | (mdz << 11))
+			eng.m.set_u16(0xa57810, 0)
+			eng.m.set_u16(0xa577fc, 0)
+			eng.m.set_u16(0xa5799e, 0)
+			var mask_before: int = eng.m.u16(mpl + 0x10)
+			var okb := false
+			for fr in int(act.get("frames", 60)):
+				eng.f5a4090(p)
+				duel.run_until_idle(200)
+				duel.frame()
+				if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+					duel.answer_dialog(int(act.get("dlg_ans", 1)))
+			for fr2 in 20:
+				duel.run_until_idle(200)
+				duel.frame()
+			print("  JM battle %d (dz=%d): atk_mask_before=0x%x after=0x%x bit_az=%d | %s" % [bi2 + 1, mdz, mask_before, eng.m.u16(mpl + 0x10), (eng.m.u16(mpl + 0x10) >> maz) & 1, _state(eng)])
+		return
 	if str(act.get("kind", "activate")) == "joey_battle":
 		# Joey: run the real battle sub-phase table (f5a4090) for attacker zone az vs defender zone dz.
 		# act.p is the JSON attacker player (engine index is 1 - p, already applied to p above).
@@ -1092,3 +1120,119 @@ func _gy_ids(eng, p: int) -> Array:
 	for i in CustomDuelOps.pile_count(eng, p, 14):
 		r.append(CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, p, 14, i)))
 	return r
+
+
+## Loopback transport for two Joey engines in one process (net protocol test).
+class LoopT extends RefCounted:
+	var is_host := false
+	var inbox: Array = []
+	var peer: LoopT
+	var tag := ""
+	var log: Array = []
+	var frame_no := 0
+	func send(packet: PackedByteArray) -> bool:
+		var op := packet.decode_u16(0) if packet.size() >= 2 else 0
+		log.append("f%d %s send op=0x%x size=%d" % [frame_no, tag, op, packet.size()])
+		peer.inbox.append(packet)
+		return true
+	func receive() -> PackedByteArray:
+		if inbox.is_empty():
+			return PackedByteArray()
+		var pk: PackedByteArray = inbox.pop_front()
+		log.append("f%d %s recv op=0x%x size=%d" % [frame_no, tag, pk.decode_u16(0) if pk.size() >= 2 else 0, pk.size()])
+		return pk
+	func players() -> int:
+		return 2
+	func close() -> void:
+		pass
+
+
+func _dna_net_state(tag: String, v: JoeyPresentationAdapter) -> String:
+	var m = v.engine.m
+	return "%s req=%08x a58260=%08x a57822=%d a558b4=%d TURN=%02x MODE=%02x dlg=%s" % [tag, m.u32(0xa57810), m.u32(0xa58260), m.u16(0xa57822), m.u16(0xa558b4), m.u8(JoeyMem.TURN), m.u8(JoeyMem.MODE), str(v.dialog_open).substr(0, 60)]
+
+
+## Two Joey engines linked by LoopT. Forces the DNA Surgery type request (kind 9) on both machines in lockstep
+## and answers the picker on the owner. Scenario keys: owner (native player 0/1, default 0), order
+## ("owner_first" | "other_first" | "same"), gap (frame pairs between the two f5bcfa0 calls, default 0),
+## answer (type index sent from the picker, default 5), settle (frames to run, default 600).
+func _dna_net(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "dna_net")))
+	var va := JoeyPresentationAdapter.create_native(data)
+	var vb := JoeyPresentationAdapter.create_native(data)
+	if va == null or vb == null:
+		printerr("create_native failed (check --data)")
+		failures += 1
+		return
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A(host)"
+	tb.tag = "B(guest)"
+	ta.peer = tb
+	tb.peer = ta
+	var decks: Array[Dictionary] = []
+	for _p in 2:
+		var main := _filler()
+		main.append(1145)
+		decks.append({"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	va.start_network(decks, 0, 1234, ta)
+	vb.start_network(decks, 0, 1234, tb)
+	for i in int(sc.get("boot", 3000)):
+		ta.frame_no = i
+		tb.frame_no = i
+		va.frame()
+		vb.frame()
+	print("  after boot: ", _dna_net_state("A", va))
+	print("  after boot: ", _dna_net_state("B", vb))
+	print("  local_native A=", va.local_native_player, " B=", vb.local_native_player)
+	var owner_native := int(sc.get("owner", 0))
+	var owner_view: JoeyPresentationAdapter = va if va.local_native_player == owner_native else vb
+	var other_view: JoeyPresentationAdapter = vb if owner_view == va else va
+	var order := str(sc.get("order", "owner_first"))
+	var first_view: JoeyPresentationAdapter = other_view if order == "other_first" else owner_view
+	var second_view: JoeyPresentationAdapter = owner_view if order == "other_first" else other_view
+	var gap := int(sc.get("gap", 0))
+	var settle := int(sc.get("settle", 600))
+	var answer := int(sc.get("answer", 5))
+	var answered := false
+	var closing_at := -1
+	var started_second := false
+	first_view.engine.f5bcfa0(owner_native, 0x479)
+	if order == "same":
+		second_view.engine.f5bcfa0(owner_native, 0x479)
+		started_second = true
+	for i in settle:
+		ta.frame_no = i
+		tb.frame_no = i
+		if not started_second and i >= gap:
+			second_view.engine.f5bcfa0(owner_native, 0x479)
+			started_second = true
+			print("  f%d second machine request issued" % i)
+		va.frame()
+		vb.frame()
+		if answered and closing_at >= 0 and i >= closing_at + 5 and owner_view.dialog_open is Dictionary and bool(owner_view.dialog_open.get("closing", false)):
+			owner_view.dialog_gone()
+			closing_at = -1
+			print("  f%d window gone (dialog_gone)" % i)
+		if not answered and owner_view.dialog_open is Dictionary and not owner_view.dialog_open.is_empty():
+			print("  f%d owner dialog open: %s" % [i, str(owner_view.dialog_open).substr(0, 100)])
+			print("    ", _dna_net_state("owner", owner_view))
+			owner_view.dialog_close(answer)
+			closing_at = i
+			answered = true
+			print("  f%d answered %d on owner" % [i, answer])
+		if i % 50 == 0 or i < 5:
+			print("  f%d " % i, _dna_net_state("A", va), " | ", _dna_net_state("B", vb))
+	print("  packets:")
+	for l in ta.log + tb.log:
+		print("   ", l)
+	var oe = owner_view.engine
+	var ne = other_view.engine
+	print("  END owner: ", _dna_net_state("owner", owner_view))
+	print("  END other: ", _dna_net_state("other", other_view))
+	var ok: bool = answered and (ne.m.u16(0xa57822) & 0xff) == answer and (ne.m.u32(0xa57810) & 2) == 0 and (oe.m.u32(0xa57810) & 2) == 0
+	print("  CHECK answered=", answered, " other.a57822=", ne.m.u16(0xa57822), " other.req_pending=", (ne.m.u32(0xa57810) & 2) != 0, " owner.req_pending=", (oe.m.u32(0xa57810) & 2) != 0, " => ", "PASS" if ok else "FAIL")
+	if not ok:
+		failures += 1

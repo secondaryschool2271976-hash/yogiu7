@@ -1,0 +1,33 @@
+{
+ "scenarios": [
+  {
+   "name": "dna_net owner_first",
+   "kind": "dna_net",
+   "order": "owner_first",
+   "gap": 0
+  },
+  {
+   "name": "dna_net other_first",
+   "kind": "dna_net",
+   "order": "other_first",
+   "gap": 0
+  },
+  {
+   "name": "dna_net owner_first_late_20",
+   "kind": "dna_net",
+   "order": "owner_first",
+   "gap": 20
+  },
+  {
+   "name": "dna_net owner_first_late_200",
+   "kind": "dna_net",
+   "order": "owner_first",
+   "gap": 200
+  },
+  {
+   "name": "dna_net same",
+   "kind": "dna_net",
+   "order": "same"
+  }
+ ]
+}
