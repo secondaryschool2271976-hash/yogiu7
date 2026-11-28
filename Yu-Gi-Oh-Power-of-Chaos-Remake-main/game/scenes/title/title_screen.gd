@@ -239,6 +239,21 @@ func online_button_rect() -> Rect2:
 	return Rect2()
 
 
+func is_unlock_button_visible() -> bool:
+	return _offline_overlay != null and is_instance_valid(_offline_overlay) and bool(_offline_overlay.call("unlock_visible"))
+
+
+func unlock_button_rect() -> Rect2:
+	if _offline_overlay != null and is_instance_valid(_offline_overlay):
+		return _offline_overlay.call("unlock_rect")
+	return Rect2()
+
+
+func press_unlock_button() -> void:
+	if _offline_overlay != null and is_instance_valid(_offline_overlay):
+		_offline_overlay.call("press_unlock")
+
+
 func open_online_modal() -> void:
 	if _offline_overlay != null and is_instance_valid(_offline_overlay):
 		Audio.play_sfx("%s/voice/internal/decide.wav" % game)
