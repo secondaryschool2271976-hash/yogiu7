@@ -127,6 +127,14 @@ static func state(duel) -> Dictionary:
 	return _states[key]
 
 
+## El motor de consulta de la presentacion Joey es una copia de la memoria: comparte el estado de los efectos
+## propios del motor real (bonos de ATK, valor fijado de Maju Garzett...) para que la pantalla muestre lo mismo.
+static func share_state(src, dst) -> void:
+	if src == null or dst == null:
+		return
+	_states[dst.get_instance_id()] = state(src)
+
+
 static func reset_duel(duel) -> void:
 	if duel == null:
 		return

@@ -1092,6 +1092,7 @@ func _queries() -> JoeyEngine:
 	if _query_engine == null:
 		_query_engine = JoeyEngine.new(engine.cards)
 		_query_engine.m.bytes = engine.m.bytes.duplicate()
+		CustomDuelOps.share_state(engine, _query_engine)
 	return _query_engine
 
 
