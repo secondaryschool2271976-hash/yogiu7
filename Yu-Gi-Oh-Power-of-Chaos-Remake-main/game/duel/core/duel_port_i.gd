@@ -1455,6 +1455,8 @@ func f5596c0(a: int) -> int:
 			call("f57cc50", p, src, 1, 0, 0xb, index)
 			return 0x7d
 		0x7d:
+			# Espera a que el descriptor de invocacion (bit 0 de 0xa15bee) se consuma antes de elegir otro Dragon.
+			if (m.u8(0xa15bee) & 1) != 0: return 0x7d
 			m.set_u8(0xa15fe1, m.u8(0xa15fe1) + 1)
 			if m.u8(0xa15fe1) != 2 and f543330(p) != 0:
 				for i in range(m.u8(DuelMem.pl(p) + 2)):
