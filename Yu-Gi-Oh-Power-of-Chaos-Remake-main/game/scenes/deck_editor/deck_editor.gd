@@ -2772,7 +2772,24 @@ func _deck_files() -> PackedStringArray:
 ## donde un toque en la fila equivocada importaba ese mazo al instante).
 func _open_import_picker() -> void:
 	var picker: CanvasLayer = preload("res://scenes/deck_editor/deck_import_picker.gd").new()
-	picker.setup(_decks_dir(), _deck_files())
+	var ready_decks: Array[Dictionary] = []
+	for key: String in ReadyDecks.keys():
+		var rd := ReadyDecks.deck(key)
+		ready_decks.append({"path": ReadyDecks.PREFIX + key, "label": "⭐ %s    (%d)" % [ReadyDecks.label(key), (rd["main"] as Array).size() + (rd["fusion"] as Array).size()]})
+	for entry: Dictionary in RivalDeckChoice.available_presets(game):
+		# Weak decks (starter decks and the "easy" tier beginner decks) are not offered as ready decks.
+		if str(entry.get("tier", "")) == "easy":
+			continue
+		var lbl := str(entry.get("ar", "")) if Assets.lang == "a" else (str(entry.get("es", "")) if Assets.lang == "s" else str(entry.get("en", "")))
+		if lbl == "":
+			lbl = str(entry.get("path", "")).get_file().get_basename()
+		var pj: Variant = Assets.read_json(str(entry.get("path", "")))
+		var n_cards := 0
+		if pj is Dictionary:
+			for z: String in ["main", "side", "fusion"]:
+				n_cards += (pj.get(z, []) as Array).size()
+		ready_decks.append({"path": entry.get("path", ""), "label": "%s    (%d)" % [lbl, n_cards] if n_cards > 0 else lbl, "name": lbl})
+	picker.setup(_decks_dir(), _deck_files(), ready_decks)
 	_modal = picker
 	_hover = ""
 	_pressed = ""
@@ -2792,11 +2809,44 @@ func _open_import_picker() -> void:
 
 ## Los mazos marcados se guardan todos (y sus cartas pasan a la coleccion); el primero de la
 ## lista queda abierto en el editor. Se importa en orden inverso para que el primero sea el activo.
-func _import_many(names: PackedStringArray) -> void:
+func _import_many(raw_names: PackedStringArray) -> void:
+	# Built-in ready decks come as "preset:<resource path>": write each to a temp .ydc and import it
+	# like any other deck; imported ones are plain file names from the decks folder.
+	var names := PackedStringArray()
+	for n: String in raw_names:
+		if not n.begins_with("preset:"):
+			names.append(n)
+			continue
+		var rpath := n.trim_prefix("preset:")
+		var pj: Variant = ReadyDecks.deck(rpath.trim_prefix(ReadyDecks.PREFIX)) if rpath.begins_with(ReadyDecks.PREFIX) else Assets.read_json(rpath)
+		if not (pj is Dictionary):
+			continue
+		var label := rpath.get_file().get_basename()
+		if rpath.begins_with(ReadyDecks.PREFIX):
+			label = ReadyDecks.label(rpath.trim_prefix(ReadyDecks.PREFIX))
+		for entry: Dictionary in RivalDeckChoice.available_presets(game):
+			if str(entry.get("path", "")) == rpath:
+				var l := str(entry.get("ar", "")) if Assets.lang == "a" else (str(entry.get("es", "")) if Assets.lang == "s" else str(entry.get("en", "")))
+				if l != "":
+					label = l
+		var tmp := Paths.save_dir.path_join("_ready_tmp.ydc")
+		var deck := {}
+		for z: String in ["main", "side", "fusion"]:
+			var ints: Array = []
+			for v: Variant in pj.get(z, []):
+				ints.append(int(v))
+			deck[z] = ints
+		if Ydc.save(tmp, deck, SaveData.deck_file_header()):
+			var res := SaveData.import_ydc_to_all_games(tmp, label, true)
+			if bool(res.get("ok", false)):
+				names.append(str(res.get("name", label)))
+		DirAccess.remove_absolute(tmp)
 	if names.is_empty():
 		return
 	for i in range(names.size() - 1, 0, -1):
-		SaveData.import_ydc_to_all_games(_decks_dir().path_join(names[i] + ".ydc"), names[i])
+		# No cap on the number of decks. Write the profile once at the end, not once per deck.
+		SaveData.import_ydc_to_all_games(_decks_dir().path_join(names[i] + ".ydc"), names[i], true)
+	SaveData.save()
 	_import(names[0])
 
 
