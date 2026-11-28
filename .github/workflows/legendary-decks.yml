@@ -1,0 +1,29 @@
+name: Ten legendary ready decks
+on:
+  push:
+    paths:
+      - .github/workflows/legendary-decks.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "H4sICKIgC2sCA3A0LnBhdGNoAK2X0W7bNhSGr5OnIHybKCEpipQKDOjQGhmwDRmS3gxDUSgW46iJrUCy16ZFL9ouadG32IYhbbFiyLJh2G77Etbb7JC0REpyvGwLAn5QaImi+PP85zBJ9/eR5w3TCYo3v556W6m3feB9lT2SuZfte3cO4qzwduQoPpTeKE7Hm8N4JDeLgRzLYjORg8MHMkknWb6Zyzg5eaB6io1hgvZucLDVdJzIx0j4A8njcGMjYoM9Ee4jgjFnbNXzvBud++ra2trNzv/2beT5dJ2jNWDAEfw/yMbFBN3t3/l8F936BD1dRSsrPTVm7xb6xmfrqGoiiOagGOMWiWnhvPnCNIbnjYo5CBaRZYgVcaionq+IaU1GA3UdOKSRJdFjYr+iqJowTT2tGzeNUdPgycCS4fvr+sP3p0Wa6U+nBO72VROR/vHZ+uraSu9A5hn8/BSuV3pxDpe98lX5ZnZRvkaz8/K72Z/l2ex89vvsoreOerJQN3zW39lG/SM5kuNJfKT71St6dRfSd3whh3KcFL11PXYtAVFL3iLt0HcYOhSWnLcZMEsWWQpmyXGTlLOgSRihQ84c+hUpJ0FFV7TmpiD1pvBhh9w3y2GFgVfoyQRET1h/iJkG05/JzCNGrlwm8kSr4Co2F+pN+bo8M6p9KE9nF6Db91a17YdZgXYyoFVsRyZeH8a7QqvQDQHCuqRt+r7DyCHvEDukHRKHwiFzGFgyXJFyFZZAvd6+Q+ZXdLWqQr2p2QKdKI+Yo8Qwj7+Vh1Iey7ytxge99JdaifLF7G352o2erWmcJ2kMzoYSie5NR3uxo8iWHRbtpqBKSxIaUvWRTdIOfYfcUm3mmqLNCHdILFnokLdJWXsJObFeuMz/KFcyGxIcMcvKFztSODIUgyw/Nt0LIuIFKPHWRMSPs0vQ4RerQ988+vFyjLaLwRRssBbhbpwfot35yGgrHg87Kvj6q12qObv0sd7KDWo7alCtUpOYt6n9QZOGwr/eOjdW9Z9yjpM5bNaCtzs5LcTLVIjzwcF+Cg6ySIbfIJ2cz/4AezqrpLgoX5bPVYcryKfVIE441H2oPzpO8040RHqfNkmb9DF16bepk0nFsE3mkIpqVSoyainCNnWiaDB0ySxZcM3ouV5MpEeQhhdJcQlCgDshiATlTc/h34u5UUGKP4ek8d7q8WU8zNAJ6hfHcRIPDj5+GIMjwciDNCvcJKI7JwhuTwfgaygGtXYfZXlSjOJxWzCug6VJYWkcvEHikFZcXMjpioxGAlvqV8zJqaW2/jl50ElI5tXK6yKlkKGPSSf6RCNGrGYm6XOyTKdR/HDarr1OQZKfVe31l9bmV4idhiQPp+BH+RM5mVgB3F50L0/3ppMFgUJ0QNQES8I1iQ54h5TrpWkwIDUjnVpchsQyCi1DElb0CQlaxGFYkQphAktUBBulFU2I/ItAYbSRWpbJIB9nkI/b4fJT+dJkDOVedQoBG4NkDl3vnESin5+XUHGeOomk6oMoMi9pqqJKcl3wq9nrg8jCtW1sXEVCjU2rTRZxvYSR3yKhuEnX51VlGZhUEixJx4uS8nVMqmlVFWHvmMMNW6ZGkoPtLEzn79VJpDxz88hCPe7qEeqiViniuJX59YqCd8FJMOK8TcxqilAtmdAyzanrIcNIZYkGBXGojxwVw5ph5Fd0i9/mAQP/lzrgigqgLvFD02B+xLB7WBGRWwNnycKjyA+QW17N3pkC+FQdHlsKgSKgT3+YHg8a4vSHJ8cTlUO2sq42gdYjwERTfxvX38bNtd+0jDm74dS1Nte8llrYtYwsFLiia2cVrZEZQlhQh+H/r++uDC/0bBXB39/8g91pmxIAAA=="
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/legendary-decks.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "Ready decks: 10 legendary decks with the custom cards"
+          git push -f origin "HEAD:refs/heads/$BR"
