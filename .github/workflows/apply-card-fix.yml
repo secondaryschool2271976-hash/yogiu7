@@ -1,0 +1,25 @@
+name: Apply card fix
+on:
+  push:
+    paths:
+      - .github/workflows/apply-card-fix.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        env:
+          PATCH_B64_0: "H4sIAH36CmsC/61RwW6cMBA9w1e8pFIEArNmFzZZpFaRmiinKlFuOa2MGROrYBMD7X5+DWkUKddEsjSemTdv3sw0Wikw1uoJYvM0szvN7p/Zg/1LjlnFfj4LO7JH6sVvYr3QZtOKnjbNTN1GWvf6Ow7WTUedtQ3qz3OE2jR0Qk3bgm/rLDtQfchVjpzzfVGEjLGvUBomSfIlaq+vwfKiLNM9ktVewYfUbCRUWR72kkeigjZTDPZjsVWIIAik6LroXJWXUpb8PMWQYnQyRZ6C+3eqU6x7iFe0o2l2xocvm8VfbBUmPvENt+NATkDgZSZQh4ZG6fQwWee/nuOPlUJqaxDV/sZ8CfKTyMuaKMZIkNaMc+8JzETjkqWOWu1gJ2dx40RrTba20gpRn81X0Xv5BfIYZ9/BK3xQGPTZSNPxDa3Iz/Ve7N0YiS9eoZ74Q8pTbr2gxm+w2O12PBr+t1nxgfKzaT8anDAtvYq68Vf5RX02dAs4wTaOq/AfWAjqPN0CAAA="
+        run: |
+          set -e
+          printf %s "$PATCH_B64_0" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_i.gd"
+          git commit -m "Fix Flute of Summoning Dragon second summon: wait for first summon descriptor"
+          git push
