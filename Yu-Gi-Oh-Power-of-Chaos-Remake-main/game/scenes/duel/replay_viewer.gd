@@ -75,6 +75,7 @@ var _detail_reveal := preload("res://core/card_detail_reveal.gd").new()
 var _detail_stats := Label.new()
 var _detail_icons: Node2D
 var _preview_card_id := -1
+var _preview_eff_type := 0
 var _preview_from_rival_hand := false
 var _rival_hand_face_up := false
 var _preview_hover_point := Vector2(-9999, -9999)
@@ -430,6 +431,9 @@ func _set_joey_detail_fonts() -> void:
 
 ## Eventos del motor que fijan la carta del panel de detalle (duelo normal y demo).
 func _detail_event(data: Dictionary) -> void:
+	if data.get("kind", "") == "dna_type":
+		_dna_type_popup(int(data["type"]))
+		return
 	if data.get("kind", "") == "detail":
 		# Joey 41b050: los comandos que ponen o activan una carta la muestran en el panel.
 		_set_preview(int(data["card"]))
@@ -442,13 +446,48 @@ func _detail_event(data: Dictionary) -> void:
 		if not args.is_empty() and int(args[0]) > 0:
 			_set_preview(int(args[0]))
 
+## Tipo efectivo del monstruo boca arriba bajo el puntero (DNA Surgery lo cambia); 0 si no aplica.
+func _effective_type(id: int) -> int:
+	if _duel == null or id <= 0 or _hover_card.is_empty(): return 0
+	if int(_hover_card.get("id", -1)) != id or int(_hover_card.get("loc", -1)) != 0 or not bool(_hover_card.get("known", false)): return 0
+	var p: int = int(_hover_card.get("p", 0)) & 1
+	var z: int = int(_hover_card.get("i", 0))
+	if z < 0 or z > 4: return 0
+	if game == "joey": return int(_duel.call("joey_effective_type", p, z)) & 0xff
+	return int(_duel.call("f545c40", p, z)) & 0x1f
+
+
+## Aviso breve con el tipo elegido por DNA Surgery; refresca el panel de detalle.
+func _dna_type_popup(type_id: int) -> void:
+	var names: Variant = Assets.dialog_texts()
+	var index := 500 + type_id
+	var type_name := str(names[index]) if names is Array and index < (names as Array).size() else str(type_id)
+	var prefix := "تم اختيار النوع: " if Assets.lang == "a" else ("Tipo elegido: " if Assets.lang == "s" else "Type chosen: ")
+	var banner := _label(Vector2(240, 28), Vector2(540, 32), 16)
+	banner.z_index = 95
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	banner.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	banner.add_theme_constant_override("shadow_offset_x", 1)
+	banner.add_theme_constant_override("shadow_offset_y", 1)
+	banner.text = prefix + type_name
+	get_tree().create_timer(3.0).timeout.connect(banner.queue_free)
+	_preview_eff_type = -1
+
+
 func _set_preview(id: int, from_rival_hand := false) -> void:
 	_preview_from_rival_hand = from_rival_hand and id >= 0
-	if id == _preview_card_id: return
+	var eff := _effective_type(id)
+	if id == _preview_card_id and eff == _preview_eff_type: return
 	_preview_card_id = id
+	_preview_eff_type = eff
 	_preview.texture = CardDB.card_texture(id) if id >= 0 else Assets.texture("common/card/card_ura.png")
 	if _preview.texture: _preview.scale = DuelGeometry.PREVIEW_RECT.size / _preview.texture.get_size()
 	var card := CardDB.by_id(id)
+	if eff > 0 and eff != int(card.get("type_id", 0)) and card.get("category", "") == "monster":
+		card = card.duplicate()
+		card["type_id"] = eff
 	var has_stats: bool = id >= 0 and card.get("category", "") == "monster"
 	if _detail_icons != null: _detail_icons.show_card(card if id >= 0 else {})
 	_description.text_direction = Control.TEXT_DIRECTION_RTL if Assets.lang == "a" else Control.TEXT_DIRECTION_AUTO

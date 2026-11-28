@@ -622,7 +622,13 @@ func _show_dialog() -> void:
 ## carta o el texto de otro mensaje en el primer "%s" (0x53fac0), un numero en el primer "%d"
 ## (0x53fb40) y "<BR>" + otro mensaje al final (0x53f9f0).
 func _dialog_text(d: Dictionary) -> String:
-	return preload("res://scenes/duel/duel_dialog_text.gd").format(_dialogs, d, true)
+	var text: String = preload("res://scenes/duel/duel_dialog_text.gd").format(_dialogs, d, true)
+	var base: int = int(d.get("list_base", 0))
+	if base > 0:
+		var names: Array = Assets.dialog_texts()
+		for i in int(d.get("buttons", 0)):
+			text += "\n" + (str(names[base + i]) if base + i < names.size() else str(i))
+	return text
 
 
 func _answer_dialog(value: int) -> void:

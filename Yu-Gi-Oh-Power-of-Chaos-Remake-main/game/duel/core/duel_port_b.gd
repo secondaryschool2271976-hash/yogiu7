@@ -272,9 +272,15 @@ func f540db0() -> int:
 		# (432570: 0xa16101 iconos) y 9 niveles del ritual (4326a0: `arg` estrellas). Los tipos
 		# 8 y 9 no tienen botones.
 		var t := kind if kind in [0, 2, 3, 6, 7, 8, 9] else 1
+		# Tipos 4 y 5 (elegir tipo de monstruo / atributo): lista de 20 / 6 opciones con los textos 501+ / 531+.
+		var list_n := 20 if kind == 4 else 6 if kind == 5 else 0
+		if list_n > 0:
+			t = 3
 		dialog_open = {"type": t, "msg": _dialog_msg, "subs": dialog_subs_for_scene(),
-				"buttons": {0: 0, 1: 2, 2: 2, 3: 3, 6: 2, 7: 2}.get(t, 0),
-				"default": arg if t == 3 else -1}
+				"buttons": list_n if list_n > 0 else {0: 0, 1: 2, 2: 2, 3: 3, 6: 2, 7: 2}.get(t, 0),
+				"default": arg if t == 3 and list_n == 0 else -1}
+		if list_n > 0:
+			dialog_open["list_base"] = 501 if kind == 4 else 531
 		match t:
 			4, 5:
 				dialog_open["icon_arg"] = arg
