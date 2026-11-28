@@ -440,12 +440,12 @@ func _pick(pos: Vector2, opening_button := false, touch := false) -> int:
 					if x < img.get_width() and img.get_pixel(x, local.y).a < 0.5:
 						continue
 		return i
-	var pad := 10.0 if touch else 6.0
 	var best := -1
 	var best_dist := INF
 	for i in _items.size():
 		var it := _items[i]
-		if not touch and String(it["kind"]) not in ["button", "option"]:
+		var pad := (18.0 if String(it["kind"]) == "icon" else 10.0) if touch else 6.0
+		if not touch and String(it["kind"]) not in ["button", "option", "icon"]:
 			continue
 		var r: Rect2 = it["rect"]
 		if r.grow(pad).has_point(pos):
@@ -513,6 +513,27 @@ func _input(event: InputEvent) -> void:
 			_drag_to(event.position)
 		_pointer = event.position - position
 		_hover = -1 if _dragging else _pick(_pointer, false, is_touch)
+	elif event is InputEventScreenTouch or (event is InputEventScreenDrag):
+		# Tactil directo: en movil mobile_pointer suele traducir los toques a clics,
+		# pero si el evento crudo llega a la ventana los iconos y botones responden igual.
+		_pointer = event.position - position
+		_hover = _pick(_pointer, false, true)
+		if event is InputEventScreenTouch:
+			if event.pressed:
+				if (_icons != null or (game == "yugi" and type == 6)) and _hover >= 0:
+					_activate_item(_hover)
+					get_viewport().set_input_as_handled()
+					return
+				_pressed = _hover
+			else:
+				var was_touch := _pressed
+				_pressed = -1
+				var same_touch := was_touch >= 0 and (was_touch == _hover or (was_touch < _items.size() and (_items[was_touch]["rect"] as Rect2).grow(16.0).has_point(_pointer)))
+				if same_touch:
+					_activate_item(was_touch)
+				elif _hover >= 0:
+					_activate_item(_hover)
+		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		_pointer = event.position - position
 		_hover = _pick(_pointer, false, is_touch)
