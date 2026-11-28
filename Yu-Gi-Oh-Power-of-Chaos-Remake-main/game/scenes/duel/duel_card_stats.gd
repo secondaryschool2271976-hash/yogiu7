@@ -32,6 +32,7 @@ var _skul: Texture2D
 var _eff: Texture2D
 var _eff2: Texture2D
 var _yellow: Texture2D
+var _types: Texture2D
 ## Zonas que no se dibujan (la carta esta en una animacion de la presentacion).
 var hides_at: Callable
 
@@ -58,6 +59,7 @@ func setup(duel: Duel, game: String, card_objects: DuelCardTable = null) -> void
 	_eff = Assets.texture("%s/duel/card/pas_eff.png" % game)
 	_eff2 = Assets.texture("%s/duel/card/pas_eff2.png" % game)
 	_yellow = Assets.texture("%s/duel/font/duel_fontm_y.png" % game)
+	_types = Assets.texture("%s/deck_c/icon/icon_syuzoku.webp" % game)
 	queue_redraw()
 
 
@@ -163,6 +165,24 @@ func _draw() -> void:
 		_glyph(_fonts[0], 10, cx + GLYPH / 2 - GLYPH, y, 0xa0 / 255.0)
 		_number(_font_for(shown_atk, _duel.f445810(ix) & 0xffff), left_x, y, shown_atk, 0xa0 / 255.0 if defense else 1.0)
 		_arrow(atk_delta, left_x, y)
+		_draw_type_marker(p, z, ix, face_up, cx, int(center.y))
+
+
+## Marcador de tipo vivo (DNA Surgery y similares): si el tipo efectivo que calcula
+## FUN_00546470 difiere del de los datos base, el icono de deck_c/icon/icon_syuzoku.webp
+## se dibuja en la esquina superior derecha de la carta, como en las versiones que lo muestran.
+func _draw_type_marker(p: int, z: int, ix: int, face_up: bool, cx: int, cy: int) -> void:
+	if not face_up or _types == null:
+		return
+	var buf := _duel.m.local(0x10)
+	_duel.f546470(p, z, buf)
+	var live := _duel.m.u8(buf + 2) & 0x1f
+	var base := (_duel.f401a20(ix) >> 0x14) & 0x1f
+	if live < 1 or live > 20 or live == base:
+		return
+	var tw := _types.get_width() / 20
+	draw_texture_rect_region(_types, Rect2(cx + 25 - tw, cy - 36, tw, _types.get_height()),
+			Rect2((live - 1) * tw, 0, tw, _types.get_height()))
 
 
 ## FUN_004103e0 y FUN_00410640 para las cartas boca arriba del campo.

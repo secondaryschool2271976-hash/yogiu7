@@ -75,6 +75,7 @@ var _detail_reveal := preload("res://core/card_detail_reveal.gd").new()
 var _detail_stats := Label.new()
 var _detail_icons: Node2D
 var _preview_card_id := -1
+var _preview_live_type := -1
 var _preview_from_rival_hand := false
 var _rival_hand_face_up := false
 var _preview_hover_point := Vector2(-9999, -9999)
@@ -444,11 +445,18 @@ func _detail_event(data: Dictionary) -> void:
 
 func _set_preview(id: int, from_rival_hand := false) -> void:
 	_preview_from_rival_hand = from_rival_hand and id >= 0
-	if id == _preview_card_id: return
+	if id == _preview_card_id and (id < 0 or _live_field_type(id) == _preview_live_type): return
 	_preview_card_id = id
 	_preview.texture = CardDB.card_texture(id) if id >= 0 else Assets.texture("common/card/card_ura.png")
 	if _preview.texture: _preview.scale = DuelGeometry.PREVIEW_RECT.size / _preview.texture.get_size()
 	var card := CardDB.by_id(id)
+	# DNA Surgery y similares: el panel (texto e icono) muestra el tipo vivo del ejemplar
+	# boca arriba en el campo, no solo el de los datos base.
+	_preview_live_type = _live_field_type(id) if id >= 0 else -1
+	if _preview_live_type > 0 and card.get("category", "") == "monster" \
+			and _preview_live_type != int(card.get("type_id", 0)):
+		card = card.duplicate()
+		card["type_id"] = _preview_live_type
 	var has_stats: bool = id >= 0 and card.get("category", "") == "monster"
 	if _detail_icons != null: _detail_icons.show_card(card if id >= 0 else {})
 	_description.text_direction = Control.TEXT_DIRECTION_RTL if Assets.lang == "a" else Control.TEXT_DIRECTION_AUTO
@@ -464,6 +472,17 @@ func _set_preview(id: int, from_rival_hand := false) -> void:
 	_detail_stats.text = ""
 	if has_stats:
 		_detail_stats.text = "ATK/%4d DEF/%4d" % [int(card.get("atk", 0)), int(card.get("defense", 0))]
+
+
+## Tipo vivo de un ejemplar boca arriba de `id` en el campo (0 si no hay ninguno);
+## se prefiere el lado local. Leyendo el estado del duelo, DNA Surgery se refleja aqui.
+func _live_field_type(id: int) -> int:
+	if _duel == null or not is_instance_valid(_duel): return 0
+	for p in [0, 1]:
+		for z in 5:
+			if CustomDuelOps.zone_id(_duel, p, z) == id and CustomDuelOps.is_face_up(_duel, p, z):
+				return CustomDuelOps.eff_type(_duel, p, z)
+	return 0
 
 
 ## FUN_00412410: nombre, tipo de monstruo y descripcion con los colores del panel nativo.

@@ -241,6 +241,20 @@ static func eff_def(duel, p: int, z: int) -> int:
 	return maxi(0, int(duel.m.u32(out + 8))) if duel.m.u32(out + 8) < 0x80000000 else 0
 
 
+## Tipo efectivo del monstruo en la zona (con cambios vivos como DNA Surgery): byte bajo
+## de la palabra de tipo/atributo que calculan 546470 (yugi/kaiba) y 56dd30 (joey).
+static func eff_type(duel, p: int, z: int) -> int:
+	var idx = zone_idx(duel, p, z)
+	if idx == 0 or z >= 5:
+		return 0
+	var out: int = duel.m.local(12)
+	if is_joey(duel):
+		duel.f56dd30(p & 1, z, out)
+		return duel.m.u8(out + 2) & 0xff
+	duel.f546470(p & 1, z, out)
+	return duel.m.u8(out + 2) & 0x1f
+
+
 static func pile_count(duel, p: int, loc: int) -> int:
 	p &= 1
 	if is_joey(duel):
