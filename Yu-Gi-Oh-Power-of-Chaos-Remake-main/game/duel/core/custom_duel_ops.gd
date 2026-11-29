@@ -1680,12 +1680,13 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 	return Vector2i(res_a, res_d)
 
 
-static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false) -> int:
+static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1) -> int:
 	src_p &= 1
 	target_p &= 1
 	if colosseum_blocks(duel, target_p):
 		return -1
-	var z = free_monster_zone(duel, target_p)
+	# forced_z: la zona que eligio la maquina que resolvio (op 1 la lleva). Si aqui no esta libre se usa la primera.
+	var z = forced_z if (forced_z >= 0 and forced_z < 5 and monster_zone_usable(duel, target_p, forced_z)) else free_monster_zone(duel, target_p)
 	if z < 0:
 		return -1
 	if loc != LOC_FUSION and int(pflags(duel, target_p).get("ss_fusion_only_turn", -1)) == turn_number(duel):
@@ -1729,9 +1730,10 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	return z
 
 
-static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false) -> int:
+static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1) -> int:
 	p &= 1
-	var z = free_monster_zone(duel, p)
+	# forced_z: the zone the resolving machine chose (op 4 carries it); if it is not free here, the first free zone.
+	var z: int = forced_z if (forced_z >= 0 and forced_z < 5 and monster_zone_usable(duel, p, forced_z)) else free_monster_zone(duel, p)
 	if z < 0:
 		return -1
 	var idx = card_idx(duel, cid)
@@ -1752,6 +1754,8 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	if atk >= 0 or def_val >= 0:
 		set_stat_val(duel, p, z, atk, def_val, false)
 	var flags: int = (1 if def_pos else 0) | ((1 if face_up else 0) << 1)
+	# Invocacion directa en memoria: el rival la recibe por paquete (op 4, por id) para que tenga la carta en el campo.
+	net_rep_send_move(duel, 4, p, 0, 0, p, 0, false, cid, flags, z, atk, def_val)
 	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags})
 	sync_visuals(duel)
 	return z
@@ -1805,7 +1809,7 @@ static func spawn_token(duel, p: int, token_type := 0, def_pos := false, custom_
 	return z
 
 
-static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val := 0, type_id := 15, attr := 0, lv := 4) -> int:
+static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val := 0, type_id := 15, attr := 0, lv := 4, def_pos := false) -> int:
 	p &= 1
 	var mz = free_monster_zone(duel, p)
 	if mz < 0:
@@ -1823,6 +1827,10 @@ static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val 
 		duel.f542c40(p, st_z)
 		duel.f5422b0(p, mz, tmp, 0, 1)
 		duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
+	# La posicion de defensa viaja en el byte de banderas (bit 1) para que el rival la coloque igual.
+	net_rep_send_move(duel, 6, p, st_z, 0, p, 0, false, cid, 2 if def_pos else 0, mz, atk, def_val, [type_id, attr, lv])
+	if def_pos:
+		change_position(duel, p, mz, 1, 1)
 	set_stat_val(duel, p, mz, atk, def_val, false)
 	state(duel)["trap_monsters"]["%d:%d" % [p, mz]] = {
 		"card_id": cid, "type": type_id, "attr": attr, "lv": lv, "atk": atk, "def": def_val,
@@ -1865,6 +1873,7 @@ static func set_st_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, 
 			duel.f5423a0(target_p, 0, tmp, 1 if face_up else 0)
 		else:
 			duel.f5423a0(target_p, tz - 5, tmp, 1 if face_up else 0)
+	net_rep_send_move(duel, 7, src_p, loc, i, target_p, 0, false, cid, 2 if face_up else 0, tz)
 	if loc == LOC_DECK:
 		shuffle_deck(duel, src_p)
 	_present(duel, "move", {
@@ -1932,14 +1941,17 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -
 	sync_visuals(duel)
 
 
-static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_until_ep := true) -> int:
+static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_until_ep := true, forced_z := -1) -> int:
 	from_p &= 1
 	to_p &= 1
 	if from_p == to_p or from_z < 0 or from_z >= 5:
 		return -1
+	if wildheart_trap_immune(duel, from_p, from_z):
+		return -1
 	if zone_idx(duel, from_p, from_z) == 0:
 		return -1
-	var to_z: int = reserve_free_monster_zone(duel, to_p)
+	# Al aplicar el cambio del rival se usa la misma zona que eligio quien lo resolvio; si no esta libre, la primera libre.
+	var to_z: int = forced_z if (forced_z >= 0 and forced_z < 5 and zone_idx(duel, to_p, forced_z) == 0) else reserve_free_monster_zone(duel, to_p)
 	if to_z < 0:
 		return -1
 	if bool(zflags(duel, from_p, from_z).get("cannot_switch_control", false)):
@@ -1949,6 +1961,10 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 	var was_def = not is_atk_pos(duel, from_p, from_z)
 	var tmp: int = duel.m.local(4)
 	duel.m.set_u32(tmp, zone_entry(duel, from_p, from_z))
+	# Bonos permanentes del monstruo: la otra maquina puede no tenerlos (se aplicaron solo aqui), asi que viajan en el paquete.
+	var bk: String = "%d:%d" % [from_p, from_z]
+	var boost_a: int = int(state(duel)["perm_atk"].get(bk, 0))
+	var boost_d: int = int(state(duel)["perm_def"].get(bk, 0))
 	if is_joey(duel):
 		duel.f570790(from_p, from_z, 0)
 		duel.f568610(to_p, to_z, tmp, 1 if was_def else 0, 1 if was_face else 0)
@@ -1959,13 +1975,17 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 			"to": (to_p & 1) | ((to_z & 0xf) << 1) | ((1 if was_def else 0) << 14) | ((1 if was_face else 0) << 15),
 			"reason": 0,
 		})
+		move_zone_state(duel, from_p, from_z, to_p, to_z)
 		sync_visuals(duel)
 	else:
+		# Core: el estado se mueve al ejecutarse el comando 0x83 del motor (f548730), en las dos maquinas.
 		var origin = ((from_z & 0xff) << 8) | from_p
 		var target = ((to_z & 0xff) << 8) | to_p
 		var moving_idx: int = zone_idx(duel, from_p, from_z)
 		duel.f54d570(to_p, origin, target)
 		mark_controller(duel, from_p, from_z, to_p, to_z, moving_idx)
+	# El rival aplica el cambio de control tal cual (op 2); la devolucion al final de turno la envia tambien quien la ejecuta.
+	net_rep_send_move(duel, 2, from_p, from_z, 0, to_p, 0, false, cid, 0, to_z, boost_a, boost_d)
 	if temporary_until_ep:
 		schedule_delayed(duel, turn_number(duel), PHASE_EP, to_p, 0, "return_control", {"from_p": to_p, "from_z": to_z, "orig_p": from_p})
 	return to_z
@@ -2016,6 +2036,7 @@ static func swap_control(duel, z0: int, z1: int) -> bool:
 		duel.f568610(1, z1, t0, 1 if d0 else 0, 1 if f0 else 0)
 		duel.f568610(0, z0, t1, 1 if d1 else 0, 1 if f1 else 0)
 		_present(duel, "zone_swap", {"p": 0, "a": (z0 << 8) | 0, "b": (z1 << 8) | 1})
+		swap_zone_state(duel, 0, z0, 1, z1)
 		sync_visuals(duel)
 	else:
 		var idx0: int = zone_idx(duel, 0, z0)
@@ -2024,6 +2045,7 @@ static func swap_control(duel, z0: int, z1: int) -> bool:
 		var swap_rec: Dictionary = state(duel).get_or_add("ctrl_rec", {})
 		swap_rec["1:%d" % z1] = {"idx": idx0, "p": 1}
 		swap_rec["0:%d" % z0] = {"idx": idx1, "p": 0}
+	net_rep_send_move(duel, 3, 0, z0, z1, 1, 0, false, 0, 0, 0)
 	return true
 
 
@@ -2417,11 +2439,20 @@ static func net_rep_active(duel) -> bool:
 	return duel is Duel and int(duel.game_mode) == DuelBase.GAME_NETWORK and duel.get("net") != null
 
 
-static func net_rep_send_move(duel, op: int, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom: bool, cid: int, flags: int, zone: int) -> void:
+static func net_rep_send_move(duel, op: int, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom: bool, cid: int, flags: int, zone: int, atk := -1, dv := -1, extra := []) -> void:
 	if not net_rep_active(duel):
 		return
 	var packet := PackedByteArray()
-	packet.resize(16)
+	packet.resize(22)
+	# ATK/DEF de la invocacion por id (op 4); 0xffff = sin cambio.
+	if op == 5 or op == 2 or op == 11 or op == 13 or op == 14 or op == 21:
+		packet.encode_s16(14, clampi(atk, -32768, 32767))
+		packet.encode_s16(16, clampi(dv, -32768, 32767))
+	else:
+		packet.encode_u16(14, atk if atk >= 0 and atk < 0xffff else 0xffff)
+		packet.encode_u16(16, dv if dv >= 0 and dv < 0xffff else 0xffff)
+	for ei in range(mini(extra.size(), 3)):
+		packet.encode_u8(18 + ei, int(extra[ei]) & 0xff)
 	packet.encode_u16(0, NET_MOVE_KIND)
 	packet.encode_u8(2, op)
 	packet.encode_u8(3, from_p & 1)
@@ -2443,7 +2474,9 @@ static func _net_rep_out(duel, packet: PackedByteArray) -> void:
 	if not is_joey(duel):
 		_net_transport(duel).send(packet)
 		return
-	state(duel).get_or_add("net_rep_out", []).append(packet)
+	# need: comandos 0xf041 que deben salir antes que el paquete (los ya en cola al crearlo).
+	var need: int = int(duel.get("_net_tx_sent")) + int(duel.m.u16(JoeyMem.QUEUE_COUNT))
+	state(duel).get_or_add("net_rep_out", []).append({"pk": packet, "need": need})
 
 
 static func _net_joey_idle(duel) -> bool:
@@ -2456,15 +2489,26 @@ static func net_rep_tick(duel) -> void:
 		return
 	var st = state(duel)
 	var out: Array = st.get("net_rep_out", [])
-	if not out.is_empty() and _net_joey_idle(duel):
+	if not out.is_empty():
 		var t: Object = _net_transport(duel)
-		while not out.is_empty():
-			var pk: PackedByteArray = out.pop_front()
+		var idle: bool = _net_joey_idle(duel)
+		var sent: int = int(duel.get("_net_tx_sent"))
+		# Un paquete sale cuando ya salieron los comandos que iban delante (o con la cola vacia), y antes que los posteriores.
+		while not out.is_empty() and (idle or int(out[0]["need"]) <= sent):
+			var ent: Dictionary = out.pop_front()
 			if t != null:
-				t.send(pk)
+				t.send(ent["pk"])
+	var retry: Array = st.get("net_ctrl_retry", [])
+	if not retry.is_empty() and _net_joey_idle(duel):
+		st["net_ctrl_retry"] = []
+		for rent in retry:
+			st["net_ctrl_n"] = int(rent["n"])
+			_net_rep_apply(duel, rent["pk"])
+		st["net_ctrl_n"] = 0
 	var inn: Array = st.get("net_rep_in", [])
 	while not inn.is_empty() and _net_joey_idle(duel):
-		_net_rep_apply(duel, inn.pop_front())
+		var ient: Dictionary = inn.pop_front()
+		_net_rep_apply(duel, ient["pk"])
 
 
 static func net_rep_send_order(duel, p: int) -> void:
@@ -2497,7 +2541,7 @@ static func net_rep_receive(duel, packet: PackedByteArray) -> void:
 	if packet.size() < 4:
 		return
 	if is_joey(duel):
-		state(duel).get_or_add("net_rep_in", []).append(packet)
+		state(duel).get_or_add("net_rep_in", []).append({"pk": packet, "k": int(duel.get("_net_rx_recv"))})
 		return
 	_net_rep_apply(duel, packet)
 
@@ -2513,13 +2557,209 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 		var tp: int = packet.decode_u8(6) if joey else 1 - packet.decode_u8(6)
 		var floc: int = packet.decode_u8(4)
 		var cid: int = packet.decode_u16(10)
-		var at: int = _net_find_pile(duel, fp, floc, cid, packet.decode_u8(5))
-		if at >= 0:
+		var at: int = _net_find_pile(duel, fp, floc, cid, packet.decode_u8(5)) if (op < 2 or op == 7) else -1
+		if at < 0 and (op < 2 or op == 7) and (floc == LOC_HAND or floc == LOC_DECK):
+			# La copia local de una mano/mazo ajeno es una suposicion y puede no tener la carta: se pone su id real en la
+			# ranura indicada (el numero de cartas coincide) para que el traslado o la invocacion ocurra igualmente.
+			var hn: int = pile_count(duel, fp, floc)
+			if hn > 0:
+				at = mini(packet.decode_u8(5), hn - 1)
+				var hidx: int = int(duel.cards.index_of(cid)) & 0xfff
+				if hidx != 0:
+					var haddr: int = pile_addr(duel, fp, floc, at)
+					duel.m.set_u32(haddr, (duel.m.u32(haddr) & 0xfffff000) | hidx)
+		if op == 4:
+			# Invocacion Especial por id (fichas, monstruos de Trampa...): sin carta de origen en una pila.
+			var fl4: int = packet.decode_u8(9)
+			var a4: int = packet.decode_u16(14) if packet.size() >= 18 else 0xffff
+			var d4: int = packet.decode_u16(16) if packet.size() >= 18 else 0xffff
+			special_summon_by_id(duel, fp, cid, -1 if a4 == 0xffff else a4, -1 if d4 == 0xffff else d4, (fl4 & 2) != 0, (fl4 & 1) != 0, packet.decode_u8(12))
+		elif op == 8:
+			# Carta del campo al mazo (spin_zone): se busca por id en la zona indicada o, si no esta, en el resto del campo.
+			var z8: int = packet.decode_u8(12)
+			var tb8: bool = packet.decode_u8(8) != 0
+			if zone_idx(duel, fp, z8) == 0 or raw_id(duel, zone_idx(duel, fp, z8)) != cid:
+				z8 = -1
+				for zz8 in 11:
+					var i8: int = zone_idx(duel, fp, zz8)
+					if i8 != 0 and raw_id(duel, i8) == cid:
+						z8 = zz8
+						break
+			if z8 >= 0:
+				spin_zone(duel, fp, z8, tb8)
+		elif op == 5:
+			# Cambio de ATK/DEF del efecto del dueno. kind: 0 temporal, 1 permanente, 2 fijar hasta el EP, 3 fijar.
+			var sk: int = packet.decode_u8(9)
+			var sz: int = packet.decode_u8(12)
+			var sa: int = packet.decode_s16(14)
+			var sd: int = packet.decode_s16(16)
+			if sk <= 1:
+				add_stat_mod(duel, fp, sz, sa, sd, sk == 0)
+			else:
+				set_stat_val(duel, fp, sz, sa, sd, sk == 2)
+		elif op == 13 or op == 14:
+			# Flag escrito por el efecto del dueno (set_zflag_net / set_pflag_net).
+			var fk: int = packet.decode_u16(10)
+			if fk >= 0 and fk < NET_FLAG_KEYS.size():
+				var fv: int = packet.decode_s16(14)
+				var fval: Variant = (fv != 0) if (packet.decode_u8(9) & 1) != 0 else fv
+				if (packet.decode_u8(9) & 2) != 0:
+					fval = [fv, packet.decode_s16(16)]
+				if op == 13:
+					zflags(duel, fp, packet.decode_u8(12))[NET_FLAG_KEYS[fk]] = fval
+				else:
+					pflags(duel, fp)[NET_FLAG_KEYS[fk]] = fval
+		elif op == 6:
+			# Magia/Trampa que se vuelve monstruo: zona de origen en [4], zona del monstruo en [12], stats y tipo en [14..20].
+			var tt: int = packet.decode_u8(18) if packet.size() >= 21 else 15
+			var ta: int = packet.decode_u8(19) if packet.size() >= 21 else 0
+			var tl: int = packet.decode_u8(20) if packet.size() >= 21 else 4
+			activate_trap_as_monster(duel, fp, floc, packet.decode_u16(14), packet.decode_u16(16), tt, ta, tl, (packet.decode_u8(9) & 2) != 0)
+		elif op == 10:
+			# Carta de una zona de Magia/Trampa a una zona de monstruo (monstruos Millennium, Uniones desequipadas).
+			special_summon_from_st(duel, fp, floc, (packet.decode_u8(9) & 1) != 0, packet.decode_u8(12))
+		elif op == 11:
+			# Bandera entera de una zona: [9] codigo (|0x80 = sumar), [12] zona, [14] valor.
+			var fc: int = packet.decode_u8(9)
+			zone_flag_int(duel, fp, packet.decode_u8(12), ZONE_FLAG_KEYS[mini(fc & 0x7f, ZONE_FLAG_KEYS.size() - 1)], packet.decode_s16(14), (fc & 0x80) != 0)
+		elif op == 12:
+			# Equipar desde una zona de monstruo: la carta va a la zona [12] y se vincula al monstruo [5].
+			equip_from_monster_zone(duel, fp, floc, packet.decode_u8(12), packet.decode_u8(5))
+		elif op == 2:
+			# Cambio de control: floc es la zona de origen. Solo se aplica si ahi esta la misma carta.
+			var cz: int = floc
+			if zone_id(duel, fp, cz) != cid:
+				# Un monstruo boca abajo ajeno es una suposicion de esta maquina: se busca por id y, si no, se usa la zona indicada.
+				for zc in 5:
+					if zone_idx(duel, fp, zc) != 0 and zone_id(duel, fp, zc) == cid:
+						cz = zc
+						break
+			if zone_idx(duel, fp, cz) != 0:
+				# Los bonos permanentes del dueno (si el paquete los trae) se ponen en la clave de origen: el estado viaja con el monstruo.
+				if packet.size() >= 18:
+					var sk2: String = "%d:%d" % [fp, cz]
+					var ba: int = packet.decode_s16(14)
+					var bd: int = packet.decode_s16(16)
+					if ba != 0:
+						st["perm_atk"][sk2] = ba
+					elif st["perm_atk"].has(sk2):
+						st["perm_atk"].erase(sk2)
+					if bd != 0:
+						st["perm_def"][sk2] = bd
+					elif st["perm_def"].has(sk2):
+						st["perm_def"].erase(sk2)
+				var cc_z: int = change_control(duel, fp, cz, tp, false, packet.decode_u8(12))
+				DnaDebugLog.add("ctl op2 applied p%d z%d -> p%d (res %d)" % [fp, cz, tp, cc_z])
+				if cc_z < 0:
+					_net_ctrl_defer(duel, packet)
+			else:
+				# The monster is not there yet (the engine's own commands are still being applied): try again on the next frames.
+				DnaDebugLog.add("ctl op2 source missing p%d z%d id %d" % [fp, cz, cid])
+				# Already on the destination side (this machine moved it itself, or the packet is the echo of its own move): done.
+				var on_dest: bool = false
+				for dz2 in 5:
+					if zone_idx(duel, tp, dz2) != 0 and zone_id(duel, tp, dz2) == cid:
+						on_dest = true
+						break
+				if not on_dest:
+					_net_ctrl_defer(duel, packet)
+		elif op == 9:
+			# Equipo sobre un monstruo del rival: la carta equipo esta en la zona floc de fp, el monstruo en la zona [5] de tp.
+			var tz9: int = packet.decode_u8(12) if packet.size() > 12 else 0
+			if zone_idx(duel, fp, floc) != 0 and zone_idx(duel, tp, tz9) != 0:
+				if joey:
+					link_equip(duel, fp, floc, tp, tz9)
+				else:
+					# Core: el comando del motor (f54e730) ya llega por 0xf041; aqui solo el estado personalizado.
+					st["equip_links"]["%d:%d" % [fp, floc]] = {"target_p": tp, "target_z": tz9, "card_id": cid, "equip_spell": is_spell(duel, zone_idx(duel, fp, floc))}
+				apply_equip_flags(duel, cid, tp, tz9)
+		elif op == 17:
+			# Turn counter advanced by Pyro Clock of Destiny on the owner's machine.
+			if joey:
+				duel.m.set_u16(0xa577f8, duel.m.u16(0xa577f8) + 1)
+			else:
+				duel.m.set_u16(0xa133f0, duel.m.u16(0xa133f0) + 1)
+		elif op == 18:
+			# Monstruo del rival equipado: sale de la zona de monstruo floc de fp y se coloca boca arriba en la
+			# zona de Magia/Trampa [12] de tp (despues llega el op 9 con el enlace de equipo).
+			var st11: int = packet.decode_u8(12)
+			if zone_idx(duel, fp, floc) != 0 and st11 >= 5 and st11 <= 10 and zone_idx(duel, tp, st11) == 0:
+				var tmp11: int = duel.m.local(4)
+				duel.m.set_u32(tmp11, zone_entry(duel, fp, floc))
+				if joey:
+					duel.f570790(fp, floc, 0)
+					duel.f5686e0(tp, st11, tmp11, 1)
+				else:
+					duel.f542c40(fp, floc)
+					duel.f5423a0(tp, st11 - 5, tmp11, 1)
+				_present(duel, "move", {
+					"p": fp,
+					"card": cid,
+					"from": (fp & 1) | ((floc & 0xf) << 1),
+					"to": (tp & 1) | ((st11 & 0xf) << 1) | 0x8000,
+					"reason": 0,
+				})
+		elif op == 3:
+			# Intercambio de control: floc y la posicion son las zonas del jugador 0 y del 1 de quien resolvio.
+			var za: int = packet.decode_u8(4)
+			var zb: int = packet.decode_u8(5)
+			if joey:
+				swap_control(duel, za, zb)
+			else:
+				swap_control(duel, zb, za)
+		elif op == 16:
+			# Cambio de zona por efecto (monstruo <-> zona de Magia/Trampa): zona de origen en [4], destino en [12].
+			var tz10: int = packet.decode_u8(12)
+			var fl10: int = packet.decode_u8(9)
+			net_apply_zone_move(duel, fp, floc, tp, tz10, cid, (fl10 & 1) != 0, (fl10 & 2) != 0)
+		elif op == 15:
+			# Contador de un efecto del dueno: tipo en [9], zona en [12], delta en [14].
+			var ck: int = mini(maxi(0, packet.decode_u8(9)), COUNTER_KINDS.size() - 1)
+			var cz11: int = packet.decode_u8(12)
+			add_counter(duel, fp, cz11, str(COUNTER_KINDS[ck]), packet.decode_s16(14))
+		elif op == 21:
+			# Fixed ATK of Maju Garzett / Great Maju Garzett from the owner's machine.
+			var gz21: int = packet.decode_u8(12)
+			if zone_id(duel, fp, gz21) == cid:
+				var gf21: Dictionary = st.get_or_add("garrzett_fixed", {})
+				gf21["%d" % zone_idx(duel, fp, gz21)] = {"cid": cid, "atk": packet.decode_s16(14)}
+			else:
+				# This machine does not have the monster there yet: keep the value until it does (taken in modify_post_stats).
+				var ib21: Array = st.get_or_add("garrzett_inbox", [])
+				if ib21.size() < 8:
+					ib21.append({"p": fp, "cid": cid, "atk": packet.decode_s16(14)})
+		elif op == 19:
+			# Battle position / face-up bit of a zone changed by an effect.
+			_apply_pos_flags(duel, fp, packet.decode_u8(5), packet.decode_s16(6))
+		elif op == 20:
+			# Absolute LP after a custom effect.
+			set_lp(duel, fp, packet.decode_s32(6))
+		elif at < 0 and (op == 0 or op == 1 or op == 7):
+			# The source card is not in that pile here yet (the engine's own commands, e.g. the cost, are still being applied).
+			DnaDebugLog.add("net op%d source missing p%d loc%d id %d" % [op, fp, floc, cid])
+			_net_ctrl_defer(duel, packet)
+		elif at >= 0:
 			if op == 0:
 				move_pile_card(duel, fp, floc, at, tp, packet.decode_u8(7), packet.decode_u8(8) != 0)
+			elif op == 7:
+				set_st_from_pile(duel, fp, floc, at, tp, (packet.decode_u8(9) & 2) != 0)
 			else:
 				var fl: int = packet.decode_u8(9)
-				special_summon_from_pile(duel, fp, floc, at, tp, (fl & 2) != 0, (fl & 1) != 0)
+				# The zone chosen by the resolving machine still holds a card here (e.g. the Level Up! / LV monster that the engine's
+				# own command is still sending to the Graveyard): wait for it instead of summoning into another zone, which would
+				# leave the two boards with the monster in different zones (later zone-indexed packets then miss it).
+				var fz1: int = packet.decode_u8(12)
+				if joey and int(st.get("net_ctrl_n", 0)) < 120 and fz1 < 5 and zone_idx(duel, tp, fz1) != 0 and floc != LOC_FUSION:
+					DnaDebugLog.add("net op1 zone %d of p%d still occupied, waiting" % [fz1, tp])
+					_net_ctrl_defer(duel, packet)
+					st["net_apply"] = maxi(0, int(st.get("net_apply", 0)) - 1)
+					return
+				# La zona que eligio quien resolvio viaja en el paquete: sin ella el rival recalcula con su tablero
+				# (que puede ir un comando por detras) y la invocacion cae en otra zona o se pierde.
+				var ss_z: int = special_summon_from_pile(duel, fp, floc, at, tp, (fl & 2) != 0, (fl & 1) != 0, packet.decode_u8(12))
+				if ss_z < 0:
+					DnaDebugLog.add("net op1 summon refused p%d id %d" % [tp, cid])
+					_net_ctrl_defer(duel, packet)
 	elif kind == NET_ORDER_KIND:
 		var p: int = packet.decode_u8(2) if joey else 1 - packet.decode_u8(2)
 		var n: int = packet.decode_u8(3)
@@ -3297,3 +3537,224 @@ static func negate_chain_entry(duel, target_entry_idx: int, destroy_card := true
 		var tloc = (flags >> 4) & 0x3f
 		if tloc <= 10:
 			destroy_zone(duel, tp, tloc)
+
+## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
+## The key travels as an index into this list; append new keys at the END so both builds agree.
+const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4"]
+
+
+## Movimiento zona -> zona de una carta (monstruo a zona de Magia/Trampa y viceversa): op 16. Los efectos que mueven
+## una carta de una zona a otra lo hacen con escrituras directas (f542c40/f5423a0), que el rival no recibe.
+static func net_rep_send_zone_move(duel, from_p: int, from_z: int, to_p: int, to_z: int, cid: int, face_up := true, def_pos := false) -> void:
+	if not net_rep_active(duel) or int(state(duel).get("net_apply", 0)) > 0:
+		return
+	var packet := PackedByteArray()
+	packet.resize(16)
+	packet.encode_u16(0, NET_MOVE_KIND)
+	packet.encode_u8(2, 16)
+	packet.encode_u8(3, from_p & 1)
+	packet.encode_u8(4, from_z & 0xff)
+	packet.encode_u8(5, 0)
+	packet.encode_u8(6, to_p & 1)
+	packet.encode_u8(7, 0)
+	packet.encode_u8(8, 0)
+	packet.encode_u8(9, (1 if face_up else 0) | (2 if def_pos else 0))
+	packet.encode_u16(10, cid & 0xffff)
+	packet.encode_u8(12, to_z & 0xff)
+	_net_rep_out(duel, packet)
+
+
+## Aplica en el rival una carta que cambia de zona (op 16): se busca por id en las zonas de origen.
+static func net_apply_zone_move(duel, from_p: int, from_z: int, to_p: int, to_z: int, cid: int, face_up: bool, def_pos: bool) -> void:
+	from_p &= 1
+	to_p &= 1
+	var sz: int = from_z
+	if sz < 0 or sz > 10 or zone_idx(duel, from_p, sz) == 0 or zone_id(duel, from_p, sz) != cid:
+		sz = -1
+		for zz in 11:
+			if zone_idx(duel, from_p, zz) != 0 and zone_id(duel, from_p, zz) == cid:
+				sz = zz
+				break
+	if sz < 0 or to_z < 0 or to_z > 10:
+		return
+	if zone_idx(duel, to_p, to_z) != 0:
+		return
+	var tmp: int = duel.m.local(4)
+	duel.m.set_u32(tmp, zone_entry(duel, from_p, sz))
+	if is_joey(duel):
+		duel.f570790(from_p, sz, 0)
+		if to_z < 5:
+			duel.f568610(to_p, to_z, tmp, 1 if def_pos else 0, 1 if face_up else 0)
+		else:
+			duel.f5686e0(to_p, to_z, tmp, 1 if face_up else 0)
+	else:
+		duel.f542c40(from_p, sz)
+		if to_z < 5:
+			duel.f5422b0(to_p, to_z, tmp, 1 if def_pos else 0, 1 if face_up else 0)
+			if face_up:
+				duel.m.set_u8(DuelMem.zone(to_p, to_z) + 6, duel.m.u8(DuelMem.zone(to_p, to_z) + 6) | 2)
+		else:
+			duel.f5423a0(to_p, to_z - 5, tmp, 1 if face_up else 0)
+	# El enlace de equipo de la zona de origen ya no vale (la carta se ha ido a otra zona). No se limpia el resto del
+	# estado de la zona: es un traslado, no una salida del campo (no dispara 2950/3076/3077).
+	var links10: Dictionary = state(duel).get("equip_links", {})
+	links10.erase("%d:%d" % [from_p & 1, sz])
+	_present(duel, "move", {
+		"p": from_p,
+		"card": cid,
+		"from": (from_p & 1) | ((sz & 0xf) << 1),
+		"to": (to_p & 1) | ((to_z & 0xf) << 1) | ((1 if face_up else 0) << 15),
+		"reason": 0,
+	})
+	sync_visuals(duel)
+
+
+## Banderas de posicion (ataque/defensa, boca arriba/abajo) de una zona. Core replica el volteo con el comando
+## nativo 0x7f pero no el bit boca abajo; Joey no replica nada. Op 11.
+static func _apply_pos_flags(duel, p: int, z: int, flags: int) -> void:
+	if z < 0 or z >= 5:
+		return
+	var addr: int = zone_addr(duel, p, z)
+	if (duel.m.u32(addr) & 0xfff) == 0:
+		return
+	var cur: int = duel.m.u16(addr + 6)
+	if is_joey(duel):
+		duel.m.set_u16(addr + 6, (cur & ~3) | (flags & 3))
+	else:
+		duel.m.set_u16(addr + 6, (cur & ~2) | (flags & 2))
+	sync_visuals(duel)
+
+
+## Joey: aplica los paquetes recibidos despues de `done` comandos 0xf041 como mucho (los que iban delante del siguiente comando).
+static func net_rep_apply_due(duel, done: int) -> void:
+	var inn: Array = state(duel).get("net_rep_in", [])
+	while not inn.is_empty() and int(inn[0]["k"]) <= done:
+		var ent: Dictionary = inn.pop_front()
+		_net_rep_apply(duel, ent["pk"])
+
+
+static func swap_zone_state(duel, ap: int, az: int, bp: int, bz: int) -> void:
+	var tmp_key: int = 99
+	move_zone_state(duel, ap, az, 0, tmp_key)
+	move_zone_state(duel, bp, bz, ap, az)
+	move_zone_state(duel, 0, tmp_key, bp, bz)
+
+
+## Banderas enteras de zona que solo calcula la maquina que resuelve (lv_bonus de Silent Magician/Swordsman Zero,
+## unaffected_until_turn): se replican con op 11 para que el rival vea el mismo ATK y las mismas protecciones.
+static func zone_flag_int(duel, p: int, z: int, key: String, value: int, add := false) -> void:
+	var zf: Dictionary = zflags(duel, p, z)
+	if add:
+		zf[key] = int(zf.get(key, 0)) + value
+	else:
+		zf[key] = value
+	if int(state(duel).get("owner_resolve", 0)) <= 0:
+		return
+	var code: int = ZONE_FLAG_KEYS.find(key)
+	if code < 0:
+		return
+	net_rep_send_move(duel, 11, p, 0, 0, p, 0, false, 0, code | (0x80 if add else 0), z, value, 0)
+
+
+## Banderas enteras de zona que viajan en op 11 (indice = codigo del paquete).
+const ZONE_FLAG_KEYS := ["lv_bonus", "unaffected_until_turn"]
+## Invocacion Especial de una carta que ya esta en una zona de Magia/Trampa (monstruos Millennium, Uniones que se
+## desequipan): el movimiento se hace en memoria y se replica a la otra maquina (op 10), como special_summon_from_pile
+## hace con op 1. Sin el paquete la carta se queda en la zona de Magia/Trampa del rival.
+static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, forced_z := -1) -> int:
+	p &= 1
+	if st_z < 5 or st_z > 10:
+		return -1
+	var idx: int = zone_idx(duel, p, st_z)
+	if idx == 0:
+		return -1
+	var cid: int = raw_id(duel, idx)
+	var mz: int = forced_z if (forced_z >= 0 and forced_z < 5 and zone_idx(duel, p, forced_z) == 0) else free_monster_zone(duel, p)
+	if mz < 0:
+		return -1
+	var tmp: int = duel.m.local(4)
+	duel.m.set_u32(tmp, zone_entry(duel, p, st_z))
+	if is_joey(duel):
+		duel.f570790(p, st_z, 0)
+		duel.f568610(p, mz, tmp, 0, 1 if face_up else 0)
+	else:
+		duel.f542c40(p, st_z)
+		duel.f5422b0(p, mz, tmp, 0, 1 if face_up else 0)
+		if face_up:
+			duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
+	net_rep_send_move(duel, 10, p, st_z, 0, p, 0, false, cid, 1 if face_up else 0, mz)
+	sync_visuals(duel)
+	return mz
+
+
+## El estado personalizado de un monstruo (ATK/DEF, banderas, contadores, trampa-monstruo) se guarda por "p:z".
+## Si el motor lo cambia de zona (control), el estado viaja con el: se mueve la clave y el destino queda sin estado previo.
+static func move_zone_state(duel, fp: int, fz: int, tp: int, tz: int) -> void:
+	var st = state(duel)
+	var ks: String = "%d:%d" % [fp & 1, fz]
+	var kd: String = "%d:%d" % [tp & 1, tz]
+	if ks == kd:
+		return
+	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters"]:
+		var d: Dictionary = st.get(tbl, {})
+		d.erase(kd)
+		if d.has(ks):
+			d[kd] = d[ks]
+			d.erase(ks)
+	var cn: Dictionary = st.get("counters", {})
+	for ck in cn.keys():
+		if str(ck).begins_with(kd + ":"):
+			cn.erase(ck)
+	for ck in cn.keys():
+		if str(ck).begins_with(ks + ":"):
+			cn[kd + str(ck).substr(ks.length())] = cn[ck]
+			cn.erase(ck)
+	for ek in st.get("equip_links", {}).keys():
+		var link: Dictionary = st["equip_links"][ek]
+		if int(link.get("target_p", -1)) == (fp & 1) and int(link.get("target_z", -1)) == fz:
+			link["target_p"] = tp & 1
+			link["target_z"] = tz
+
+
+## Control-change packet (op 2) that could not be applied yet: retried every idle frame, at most 600 times.
+static func _net_ctrl_defer(duel, packet: PackedByteArray) -> void:
+	var st: Dictionary = state(duel)
+	var n: int = int(st.get("net_ctrl_n", 0))
+	# Only Joey drains the queue (net_rep_tick); Core applies packets at once and never retries.
+	if not is_joey(duel):
+		return
+	if n >= 600:
+		DnaDebugLog.add("net op%d dropped after retries" % packet.decode_u8(2))
+		if packet.decode_u8(2) == 1:
+			# Last resort for a Special Summon whose source card never showed up here: put the card on the field by id, so both
+			# boards show the monster (the card stays in the pile on this machine).
+			var lp: int = packet.decode_u8(6)
+			var lf: int = packet.decode_u8(9)
+			special_summon_by_id(duel, lp, packet.decode_u16(10), -1, -1, (lf & 2) != 0, (lf & 1) != 0, packet.decode_u8(12))
+		return
+	st.get_or_add("net_ctrl_retry", []).append({"pk": packet, "n": n + 1})
+
+
+## Tipos de contador que viajan en 0xf0c2 op 11 (el byte de tipo es el indice de esta tabla).
+const COUNTER_KINDS := ["spell", "reflector", "balloon"]
+
+
+
+## No-op hook (new custom card behaviour is not part of this package).
+static func equip_from_monster_zone(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null, _g = null):
+	return false
+
+
+## No-op hook (new custom card behaviour is not part of this package).
+static func note_attacked(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null, _g = null):
+	return false
+
+
+## No-op hook (new custom card behaviour is not part of this package).
+static func wildheart_trap_immune(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null, _g = null):
+	return false
+
+
+## No-op hook (new custom card behaviour is not part of this package).
+static func apply_equip_flags(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null, _g = null):
+	return false

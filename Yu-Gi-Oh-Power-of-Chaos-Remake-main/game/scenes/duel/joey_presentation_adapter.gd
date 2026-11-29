@@ -130,6 +130,7 @@ func start_normal(decks: Array[Dictionary], opts: int, rand_seed: int, mode := G
 		if forced_local != "": local_native_player = forced_local.to_int() & 1
 	else:
 		local_native_player = int(engine.network_transport.is_host)
+		engine.net_local_player = local_native_player
 	engine.init_application()
 	native_version = engine.f44baa0()
 	m.set_u32(0xa114b4, 0)
@@ -1099,6 +1100,7 @@ func _queries() -> JoeyEngine:
 	if _query_engine == null:
 		_query_engine = JoeyEngine.new(engine.cards)
 		_query_engine.m.bytes = engine.m.bytes.duplicate()
+		CustomDuelOps.share_state(engine, _query_engine)
 	return _query_engine
 
 
