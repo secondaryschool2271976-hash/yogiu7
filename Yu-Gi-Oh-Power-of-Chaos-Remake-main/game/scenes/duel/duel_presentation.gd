@@ -18,6 +18,11 @@ var overlays: Array[Dictionary] = []
 var active: Dictionary = {}
 var frame := 0
 var _clock := 0.0
+## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
+var net_fast := false
+const NET_FAST_FACTOR := 8.0
+## Tribute Summon online: the tribute mark release, the flight to the zone and the set/summon flash are included.
+const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summon", "special", "special_summon", "flip", "change_position", "joey_summon", "joey_summon_exit"]
 var displayed_lp := [-1, -1]
 var played: Dictionary = {}
 var _chain: Dictionary = {}
@@ -1246,7 +1251,8 @@ func advance(delta: float) -> void:
 	visual_tick += elapsed
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
-	_clock += NativeClock.ticks(maxf(delta, 0))
+	var clock_scale: float = NET_FAST_FACTOR if (net_fast and (String(active.get("mode", "")) in NET_FAST_MODES or (not pending.is_empty() and String(pending[0].get("mode", "")) in NET_FAST_MODES))) else 1.0
+	_clock += NativeClock.ticks(maxf(delta, 0)) * clock_scale
 	var stepped := false
 	while _clock >= 1 and (not active.is_empty() or not pending.is_empty() or not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0 or _shade_moving() or _chains_busy()):
 		_clock -= 1
@@ -1600,14 +1606,14 @@ func _resync_idle_field() -> void:
 			if not differs and not mem_obj.is_empty():
 				differs = int(act.get("card", -1)) != int(mem_obj["card"]) or bool(act.get("face", true)) != bool(mem_obj["face"])
 			if differs:
-				if _field_detached.has("%d:%d" % [p, z]) and _field_mismatch_ticks < 600:
+				if _field_detached.has("%d:%d" % [p, z]) and _field_mismatch_ticks < (30 if net_fast else 600):
 					continue
 				bad.append([p, z, mem_obj])
 	if bad.is_empty():
 		_field_mismatch_ticks = 0
 		return
 	_field_mismatch_ticks += 1
-	if _field_mismatch_ticks < 90:
+	if _field_mismatch_ticks < (4 if net_fast else 90):
 		return
 	_field_mismatch_ticks = 0
 	var note := ""
