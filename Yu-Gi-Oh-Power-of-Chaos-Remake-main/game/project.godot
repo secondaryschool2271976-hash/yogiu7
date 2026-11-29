@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Yu-Gi-Oh! 2"
+config/name="Yu-Gi-Oh! 3"
 config/version="0.1.0-alpha.43"
 config/icon="res://assets/icons/launcher.png"
 config/windows_native_icon="res://assets/icons/launcher.ico"

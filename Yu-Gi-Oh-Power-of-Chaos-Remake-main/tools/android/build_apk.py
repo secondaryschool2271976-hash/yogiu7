@@ -39,6 +39,8 @@ def android_package_name(root=ROOT):
     return match.group(1) if match else "com.powerofchaos.arabic.edition"
 
 
+KS_ALIAS = os.environ.get("ANDROID_KEYSTORE_ALIAS", "androiddebugkey")
+KS_PASS = os.environ.get("ANDROID_KEYSTORE_PASSWORD", "android")
 TAG = release_version()
 CODE = android_version_code()
 PACKAGE = android_package_name()
@@ -109,7 +111,7 @@ def verify_signing_key(tools, previous_apk, keystore):
 
 def signing_key_digest(keystore):
     exported = subprocess.run(["keytool", "-exportcert", "-keystore", str(keystore),
-                               "-storepass", "android", "-alias", "androiddebugkey"],
+                               "-storepass", KS_PASS, "-alias", KS_ALIAS],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
     return hashlib.sha256(exported.stdout).hexdigest()
 
@@ -214,11 +216,11 @@ def main():
         ks_value = json.dumps(args.debug_keystore.resolve().as_posix())
         ks_entries = {
             "keystore/debug": ks_value,
-            "keystore/debug_user": '"androiddebugkey"',
-            "keystore/debug_password": '"android"',
+            "keystore/debug_user": json.dumps(KS_ALIAS),
+            "keystore/debug_password": json.dumps(KS_PASS),
             "keystore/release": ks_value,
-            "keystore/release_user": '"androiddebugkey"',
-            "keystore/release_password": '"android"',
+            "keystore/release_user": json.dumps(KS_ALIAS),
+            "keystore/release_password": json.dumps(KS_PASS),
         }
         p_lines = [line for line in tail.splitlines() if not any(line.startswith(f"{k}=") for k in ks_entries)]
         while p_lines and p_lines[-1] == "":
@@ -237,8 +239,8 @@ def main():
          f"--report={(validation / 'bundle.json').as_posix()}", "--platform=android"], f"v{CODE}-bundle.log")
     # Conservar el certificado existente aunque cambie el Godot instalado.
     run([str(tools / "apksigner.bat"), "sign", "--ks", str(args.debug_keystore.resolve()),
-         "--ks-key-alias", "androiddebugkey", "--ks-pass", "pass:android",
-         "--key-pass", "pass:android", str(apk)], f"v{CODE}-sign.log", cwd=OUT)
+         "--ks-key-alias", KS_ALIAS, "--ks-pass", f"pass:{KS_PASS}",
+         "--key-pass", f"pass:{KS_PASS}", str(apk)], f"v{CODE}-sign.log", cwd=OUT)
     signed = run([str(tools / "apksigner.bat"), "verify", "--verbose", "--print-certs", str(apk)], f"v{CODE}-signature.log", cwd=OUT)
     previous = "" if args.first_build or args.release else run([str(tools / "apksigner.bat"), "verify", "--print-certs", str(args.previous_apk.resolve())], f"v{CODE}-previous-signature.log", cwd=OUT)
     assert signer_certificate(signed) == signing_certificate, "Unexpected signing certificate"

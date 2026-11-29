@@ -50,8 +50,8 @@ def portable_editor(engine: Path, cache: Path, work: Path, java: Path, sdk: Path
         f'export/android/java_sdk_path = {gd(java)}\n'
         f'export/android/android_sdk_path = {gd(sdk)}\n'
         f'export/android/debug_keystore = {gd(keystore)}\n'
-        'export/android/debug_keystore_user = "androiddebugkey"\n'
-        'export/android/debug_keystore_pass = "android"\n', encoding="utf-8")
+        f'export/android/debug_keystore_user = {json.dumps(os.environ.get("ANDROID_KEYSTORE_ALIAS", "androiddebugkey"))}\n'
+        f'export/android/debug_keystore_pass = {json.dumps(os.environ.get("ANDROID_KEYSTORE_PASSWORD", "android"))}\n', encoding="utf-8")
     return editor / engine.name
 
 
