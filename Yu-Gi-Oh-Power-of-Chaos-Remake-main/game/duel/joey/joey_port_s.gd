@@ -194,6 +194,10 @@ func f5a5a40() -> int:
 				f5bf9a0(3, 2)
 				_js_phase(20)
 			else:
+				var skip_pf: Dictionary = CustomDuelOps.pflags(self, p & 1)
+				skip_pf.erase("skip_next_bp")
+				if int(skip_pf.get("skip_bp_turn", -1)) == CustomDuelOps.turn_number(self):
+					skip_pf.erase("skip_bp_turn")
 				f5bf800(0xe6)
 				f5bf9a0(1, 0)
 				_js_next_phase()

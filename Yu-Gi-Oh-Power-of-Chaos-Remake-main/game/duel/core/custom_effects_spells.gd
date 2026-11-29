@@ -571,7 +571,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				_pick_n_piles(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_normal_monster(d, idx), 2, func(picked: Array) -> void:
 					_move_picked_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, picked))
 			return true
-		3137: # Return of the Dragon Lords (the GY replacement effect is not implemented)
+		3137: # Return of the Dragon Lords (the GY replacement effect is in CustomDuelOps.destroy_zone)
 			if CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 1 and (CustomDuelOps.monster_level(d, idx) == 7 or CustomDuelOps.monster_level(d, idx) == 8), true, func(dl_i: int) -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dl_i, p, true, false))
@@ -1505,7 +1505,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		3043: # Different Dimension Gate
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(t0: Dictionary) -> void:
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(t1: Dictionary) -> void:
-					CustomDuelOps.zflags(duel, p, z)["ddg_ids"] = [[p, CustomDuelOps.raw_id(duel, t0["idx"])], [opp, CustomDuelOps.raw_id(duel, t1["idx"])]]
+					var ddg_c0: int = CustomDuelOps.raw_id(duel, t0["idx"]) * 2 + (0 if CustomDuelOps.is_atk_pos(duel, p, int(t0["z"])) else 1)
+					var ddg_c1: int = CustomDuelOps.raw_id(duel, t1["idx"]) * 2 + (0 if CustomDuelOps.is_atk_pos(duel, opp, int(t1["z"])) else 1)
+					CustomDuelOps.set_zflag_net(duel, p, z, "ddg_0", ddg_c0)
+					CustomDuelOps.set_zflag_net(duel, p, z, "ddg_1", ddg_c1)
 					CustomDuelOps.banish_zone(duel, p, t0["z"])
 					CustomDuelOps.banish_zone(duel, opp, t1["z"])))
 			return true

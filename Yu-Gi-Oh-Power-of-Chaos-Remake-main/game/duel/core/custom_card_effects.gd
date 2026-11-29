@@ -564,7 +564,7 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	var cid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var bn_a: Dictionary = CustomDuelOps.battle_side_flags(duel, atk_p, atk_z)
 	var bn_d: Dictionary = CustomDuelOps.battle_side_flags(duel, def_p, def_z)
-	CustomDuelOps.state(duel)["battle_now"] = {"ap": atk_p & 1, "az": atk_z, "dp": def_p & 1, "dz": def_z, "a_fiend": bn_a["fiend"], "a_baou": bn_a["baou"], "d_fiend": bn_d["fiend"], "d_baou": bn_d["baou"]}
+	CustomDuelOps.state(duel)["battle_now"] = {"ap": atk_p & 1, "az": atk_z, "dp": def_p & 1, "dz": def_z, "a_fiend": bn_a["fiend"], "a_baou": bn_a["baou"], "d_fiend": bn_d["fiend"], "d_baou": bn_d["baou"], "turn": CustomDuelOps.turn_number(duel)}
 	# Marshmallon (2603): remember whether it was face-down when attacked (before the flip).
 	if def_z >= 0 and def_z < 5 and CustomDuelOps.zone_id(duel, def_p & 1, def_z) == 2603:
 		if not CustomDuelOps.is_face_up(duel, def_p & 1, def_z):
@@ -664,6 +664,10 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.note_battle_destroyed(duel, atk_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["atk_idx"])))
 		if def_destroyed and int(bd_rec.get("def_idx", 0)) != 0:
 			CustomDuelOps.note_battle_destroyed(duel, def_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["def_idx"])))
+		if atk_destroyed and int(bd_rec.get("atk_idx", 0)) != 0:
+			CustomDuelOps.wedju_battle_place(duel, atk_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["atk_idx"])))
+		if def_destroyed and int(bd_rec.get("def_idx", 0)) != 0:
+			CustomDuelOps.wedju_battle_place(duel, def_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["def_idx"])))
 	# Begone, Knave! (3103): devuelve a la mano el monstruo que hizo dano de batalla.
 	var knave = CustomDuelOps.state(duel).get("knave_bounce", null)
 	if knave != null:
@@ -954,6 +958,9 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
 		# Guardian Kay'est (2993, c09633505): cannot be targeted for attacks.
 		if tg_id == 2993 and CustomDuelOps.is_face_up(duel, def_p, def_z):
+			return false
+		# Egyptian God Slime (2554): the opponent's monsters cannot target any monster you control for attacks, except God Slime.
+		if tg_id != 2554 and CustomDuelOps._god_slime_zone(duel, def_p) >= 0:
 			return false
 		# Hamon (2589, c32491822): while face-up in Defense Position, the opponent's monsters cannot target other monsters for attacks.
 		var hm_z: int = CustomDuelOps.find_zone_of_id(duel, def_p, 2589, true)

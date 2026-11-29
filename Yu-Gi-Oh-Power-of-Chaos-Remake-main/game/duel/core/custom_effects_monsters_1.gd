@@ -609,7 +609,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2600: # Magical Scientist: pay 1000 LP, SS Lv<=6 Fusion
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_pay_lp(duel, p, 1000) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _s): return CustomDuelOps.monster_level(d, idx) <= 6, true) >= 0
 		2612: # Millennium Seeker: GY swap target
-			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_hopt(duel, p, 2612) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
+			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_hopt(duel, p, 2612, 1) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
 		2613: # Millennium-Eyes Illusionist: discard -> equip opp monster to Relinquished/Eyes Restrict
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.can_hopt(duel, p, 2613) and CustomDuelOps.free_st_zone(duel, p) >= 0 and _has_archetype_on_field(duel, p, CustomDuelOps.EYES_RESTRICT_IDS) and CustomDuelOps.count_monsters(duel, opp, false) > 0
 		2614: # Millennium-Eyes Restrict
@@ -1051,7 +1051,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.set_zflag_net(duel, p, fz, "cannot_direct_turn", t)
 						CustomDuelOps.set_zflag_net(duel, p, fz, "return_extra_ep", t))
 		2612: # Millennium Seeker
-			CustomDuelOps.mark_hopt(duel, p, 2612)
+			CustomDuelOps.mark_hopt(duel, p, 2612, 1)
 			# c05130393: target 1 monster in the opponent's GY (not ? ATK). The opponent MAY choose 1 monster (not ? ATK) from their Deck.
 			# Not chosen, or the target has higher ATK: Special Summon the target to my field and shuffle the chosen card back.
 			# Otherwise the opponent adds the chosen monster to their hand.
@@ -1729,14 +1729,8 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, _def_p: int, _def_z:
 				if CustomDuelOps.zone_idx(duel, atk_p, sz) != 0:
 					CustomDuelOps.destroy_zone(duel, atk_p, sz)
 			return false
-		if _def_z >= 0 and CustomDuelOps.has_faceup_id(duel, def_p, 2713): # Patrician of Darkness: defender redirects attack to their strongest face-up monster
-			var tgt_atk = CustomDuelOps.eff_atk(duel, def_p, _def_z)
-			var best_atk = tgt_atk
-			for zz in 5:
-				if zz != _def_z and CustomDuelOps.zone_idx(duel, def_p, zz) != 0 and CustomDuelOps.is_face_up(duel, def_p, zz):
-					best_atk = maxi(best_atk, CustomDuelOps.eff_atk(duel, def_p, zz))
-			if best_atk > tgt_atk:
-				CustomDuelOps.add_stat_mod(duel, def_p, _def_z, best_atk - tgt_atk, best_atk - tgt_atk, true)
+		if _def_z >= 0 and CustomDuelOps.has_faceup_id(duel, def_p, 2713): # Patrician of Darkness: its controller chooses the attack target
+			CustomDuelOps.patrician_redirect(duel, atk_p, atk_z, def_p, _def_z)
 	match cid:
 		2509: # Armed Dragon LV10 White: start of Damage Step destroy 1 card
 			var pick_run1520 := func(pick) -> void:
@@ -2537,8 +2531,6 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 			return false
 	if int(CustomDuelOps.pflags(duel, p).get("skip_bp_turn", -1)) == t:
 		return false
-	if CustomDuelOps.has_faceup_id(duel, opp, 2554) and cid != 2554:
-		pass
 	return true
 
 
