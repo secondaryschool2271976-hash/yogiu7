@@ -554,12 +554,6 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			atk_add = maxi(2400, maxi(_core_top_gy_stat_sum(duel, p, 1, false), _core_highest_other_atk(duel, p, z)))
 		2588:
 			def_add = maxi(1000, _core_highest_other_atk(duel, p, z, opp))
-		2611:
-			# Millennium Scorpion: +500 ATK per monster in opponent's GY (capped +2500)
-			atk_add = mini(2500, _core_gy_monsters(duel, opp) * 500)
-		2639:
-			# Silent Swordsman: +500 ATK per Warrior in your GY (max +2500)
-			atk_add = mini(2500, _core_gy_type(duel, p, 15) * 500)
 		2660:
 			atk_add = m.u16(pl + DuelMem.P_LP)
 		2661:
@@ -574,10 +568,9 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			if _core_faceup_monsters(duel, opp) > 0:
 				atk_add = 1000
 		2758:
-			# Spirit Ryu: +500 ATK/DEF per Dragon in your hand
-			var drg = _core_hand_type(duel, p, 1) * 500
-			atk_add = drg
-			def_add = drg
+			# Spirit Ryu: the card text only has the discard Quick Effect (+1000 ATK/DEF, custom_effects_monsters_1);
+			# there is no per-Dragon-in-hand bonus, and the rival's machine cannot see the hand anyway.
+			pass
 		3034:
 			# Mirage Knight: gains opponent's highest face-up monster ATK
 			atk_add = _core_highest_other_atk(duel, p, z, opp)
@@ -933,10 +926,6 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 			v[0] += maxi(2400, maxi(_joey_top_gy_stat_sum(duel, p, 1, false), _joey_highest_other_atk(duel, p, z)))
 		2588:
 			v[1] += maxi(1000, _joey_highest_other_atk(duel, p, z, opp))
-		2611:
-			v[0] += mini(2500, _joey_gy_monsters(duel, opp) * 500)
-		2639:
-			v[0] += mini(2500, _joey_gy_type(duel, p, 15) * 500)
 		2660:
 			v[0] += m.u16(pl + JoeyMem.P_LP)
 		2661:
@@ -950,9 +939,7 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 			if _joey_faceup_monsters(duel, opp) > 0:
 				v[0] += 1000
 		2758:
-			var drg = _joey_hand_type(duel, p, 1) * 500
-			v[0] += drg
-			v[1] += drg
+			pass # see the Core branch: no hand-size bonus in the card text
 		3034:
 			v[0] += _joey_highest_other_atk(duel, p, z, opp)
 

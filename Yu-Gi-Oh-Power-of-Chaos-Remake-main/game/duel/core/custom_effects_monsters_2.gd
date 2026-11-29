@@ -517,7 +517,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							var mt_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, mt_h, p, true, false)
 							if mt_z >= 0:
 								var mt_zf: Dictionary = CustomDuelOps.zflags(duel, p, mt_z)
-								mt_zf["lv_bonus"] = int(mt_zf.get("lv_bonus", 0)) + 1)
+								CustomDuelOps.set_zflag_net(duel, p, mt_z, "lv_bonus", int(mt_zf.get("lv_bonus", 0)) + 1))
 				var mt_hand := func() -> void:
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, mt_flt, false, func(i: int) -> void:
 						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, i, p, CustomDuelOps.LOC_GRAVE)
@@ -792,10 +792,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		return
 	# "If this card is Summoned" effects: being flipped face-up (attack/effect) is not a Summon (Ignis EVENT_SUMMON_SUCCESS
 	# / SPSUMMON_SUCCESS / FLIP_SUMMON_SUCCESS only). Elma: "Normal or Special Summoned" excludes Flip Summon too.
-	if kind == "flipped" and cid in [2817, 2886, 2903, 3025, 3097]:
+	if kind == "flipped" and cid in [2817, 2848, 2886, 2903, 3025, 3097]:
 		return
 	if cid == 3062 and (kind == "flipped" or kind == "flip_summon"):
 		return
+
+	if cid == 3026 and kind == "tribute":
+		# Remember the monster Tributed for this Summon (consumed by on_destroyed below).
+		var tr_ids: Array = CustomDuelOps.state(duel).get("last_tribute_ids", {}).get(p, [])
+		CustomDuelOps.pflags(duel, p)["tryce_tribute_id"] = int(tr_ids[0]) if tr_ids.size() > 0 else 0
 
 	match cid:
 		2800: # Dice Jar FLIP
@@ -816,7 +821,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				var pick_run633 := func(pick) -> void:
 					var nz = CustomDuelOps.change_control(duel, opp, int(pick["z"]), p, true)
 					if nz >= 0:
-						CustomDuelOps.zflags(duel, p, nz)["direct_atk_turn"] = t
+						CustomDuelOps.set_zflag_net(duel, p, nz, "direct_atk_turn", t)
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, pick_run633)
 		2812: # Swarm of Scarabs: Flip Summon destroy 1 monster
 			if kind == "flip_summon":
@@ -1105,7 +1110,7 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	var cid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	if not can_attack(duel, atk_p, atk_z, cid):
 		return false
-	if cid == 2822 and CustomDuelOps.has_faceup_id(duel, atk_p, 2846): # Gravekeeper's Assailant
+	if cid == 2822 and CustomDuelOps.is_necrovalley_active(duel): # Gravekeeper's Assailant ("Necrovalley" on either side of the field)
 		if not CustomDuelOps.choose_zone(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true).is_empty():
 			var ga_run := func() -> void:
 				var pk := CustomDuelOps.choose_zone(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true)
@@ -1160,7 +1165,8 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 			if si >= 0:
 				CustomDuelOps.send_from_deck_to_gy(duel, opp_p, si)
 		2861: # Mucus Yolk: next Standby +1000 ATK
-			CustomDuelOps.schedule_delayed(duel, t + 1, CustomDuelOps.PHASE_SP, dmg_p, 2861, "mucus_boost", {"z": dmg_z})
+			# Turn numbers count every turn of both players: the controller's next Standby Phase is t + 2 on its own turn.
+			CustomDuelOps.schedule_delayed(duel, t + (2 if CustomDuelOps.turn_player(duel) == (dmg_p & 1) else 1), CustomDuelOps.PHASE_SP, dmg_p, 2861, "mucus_boost", {"z": dmg_z})
 		2881: # Reaper on the Nightmare: direct -> discard 1 random
 			if is_direct:
 				CustomDuelOps.discard_random(duel, opp_p, 1)
@@ -1325,7 +1331,9 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 				CustomDuelOps.optional_effect(duel, atk_p, 2889, jk_run)
 		if acid == 2938: # Helping Robo for Combat: draw 1 then return 1 to bottom
 			if CustomDuelOps.draw(duel, atk_p, 1) > 0 and CustomDuelOps.pile_count(duel, atk_p, CustomDuelOps.LOC_HAND) > 0:
-				CustomDuelOps.move_pile_card(duel, atk_p, CustomDuelOps.LOC_HAND, 0, atk_p, CustomDuelOps.LOC_DECK, true)
+				# "return 1 card from your hand to the bottom of the Deck": the player picks it (it used to be hand slot 0).
+				CustomDuelOps.choose_pile_then(duel, atk_p, CustomDuelOps.LOC_HAND, func(_d, _idx, _i) -> bool: return true, false, func(hi: int) -> void:
+					CustomDuelOps.move_pile_card(duel, atk_p, CustomDuelOps.LOC_HAND, hi, atk_p, CustomDuelOps.LOC_DECK, true))
 		if acid == 2942: # D.D. Crazy Beast banish destroyed
 			var gi = CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid)
 			if gi >= 0:
@@ -1405,7 +1413,8 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 			pass
 		2866: # Helpoemer: at end of opp BP discard 1 random
 			if by_battle:
-				CustomDuelOps.schedule_delayed(duel, CustomDuelOps.turn_number(duel), CustomDuelOps.PHASE_M2, p, 2866, "helpoemer_discard", {})
+				# "End of your opponent's Battle Phase": if it died on its own controller's turn, that is the next turn.
+				CustomDuelOps.schedule_delayed(duel, CustomDuelOps.turn_number(duel) + (1 if CustomDuelOps.turn_player(duel) == (p & 1) else 0), CustomDuelOps.PHASE_M2, p, 2866, "helpoemer_discard", {})
 		2870: # Pyramid Turtle: SS Zombie <= 2000 DEF from Deck; efecto opcional ("puedes")
 			if by_battle and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var turtle_summon: Callable = func() -> void:
@@ -1434,6 +1443,13 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				CustomDuelOps.pick_pile_then(duel, opp, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx), false, func(si: int) -> void:
 					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, si, p, CustomDuelOps.LOC_DECK),
 					CustomDuelOps.lang_text("اختر بطاقة سحر من مقبرة الخصم", "Elige una Magia del Cementerio rival", "Choose a Spell in your opponent's GY"))
+		3026: # Guardian Tryce: destroyed and sent to the GY -> SS the monster Tributed for its Tribute Summon (from the GY)
+			var tr_id: int = int(CustomDuelOps.pflags(duel, p).get("tryce_tribute_id", 0))
+			CustomDuelOps.pflags(duel, p)["tryce_tribute_id"] = 0
+			if tr_id > 0 and not CustomDuelOps.is_necrovalley_active(duel) and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var tr_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, tr_id)
+				if tr_gi >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, tr_gi, p, true, false)
 		3000: # Dark Flare Knight: SS Mirage Knight from hand or Deck
 			if by_battle and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				# c13722870: mandatory (no "You can").

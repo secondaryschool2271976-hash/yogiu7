@@ -239,11 +239,12 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 		return 0
 	# Trap of Board Eraser (2798): niega el proximo dano de efecto que iba a recibir el jugador.
 	if not is_battle and bool(pf.get("negate_next_effect_damage", false)):
-		pf["negate_next_effect_damage"] = false
+		set_pflag_net(duel, p, "negate_next_effect_damage", false)
 		return 0
 	# Barrel Behind the Door (2875): ese dano de efecto lo recibe el rival en su lugar.
-	if not is_battle and bool(pflags(duel, 1 - p).get("reflect_effect_damage_once", false)):
-		set_pflag_net(duel, 1 - p, "reflect_effect_damage_once", false)
+	# The flag is set on the Trap's controller (resolve: set_pflag_net(p, ...)), who is the player about to take the damage.
+	if not is_battle and bool(pf.get("reflect_effect_damage_once", false)):
+		set_pflag_net(duel, p, "reflect_effect_damage_once", false)
 		return damage(duel, 1 - p, amount, false)
 	if int(pf.get("effect_dmg_to_heal_turn", 0)) == turn_number(duel) and not is_battle:
 		return heal(duel, p, amount)
@@ -429,6 +430,8 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 	for ek in st["equip_links"].keys():
 		var link: Dictionary = st["equip_links"][ek]
 		if (int(link.get("target_p", -1)) == (p & 1) and int(link.get("target_z", -1)) == z) or ek == k:
+			if ek == k:
+				_clear_equip_flags(duel, int(link.get("card_id", 0)), int(link.get("target_p", -1)), int(link.get("target_z", -1)))
 			# Battle-Scarred (3077): la Trampa y el monstruo que eligio se destruyen mutuamente.
 			if int(link.get("card_id", 0)) == 3077:
 				var bs_parts: PackedStringArray = str(ek).split(":")
@@ -459,6 +462,29 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 					if has_faceup_id(duel, eq_owner, 3076):
 						damage(duel, eq_owner, 1000)
 			st["equip_links"].erase(ek)
+
+
+## apply_equip_flags writes per-zone flags on the equipped monster. When the equip card leaves the field the link is
+## erased, so the flags must go too (Nightmare Wheel left its target unable to attack or change position for good).
+static func _clear_equip_flags(duel, cid: int, tgt_p: int, tgt_z: int) -> void:
+	if tgt_p < 0 or tgt_z < 0 or tgt_z >= 5:
+		return
+	var tzf: Dictionary = state(duel)["zone_flags"].get("%d:%d" % [tgt_p & 1, tgt_z], {})
+	if tzf.is_empty():
+		return
+	match cid:
+		2852:
+			tzf.erase("cannot_attack")
+			tzf.erase("cannot_pos")
+		2950:
+			tzf.erase("pierce")
+		3008, 2676:
+			tzf.erase("max_attacks")
+		3082:
+			tzf.erase("direct_atk")
+		2756:
+			tzf.erase("indest_battle")
+			tzf.erase("indest_targeted")
 
 
 # --- Card & Prop Queries -------------------------------------------------------------------------
@@ -592,6 +618,8 @@ static func monster_level(duel, idx: int) -> int:
 			# Cyber Dragon Herz (2534): su Nivel pasa a 5 hasta el final de ese turno.
 			if int(zf.get("set_level_5_turn", -1)) == turn_number(duel):
 				return 5
+			# Gandora-G (2582) y los Silent Zero (2638/2643): suben Niveles con lv_bonus.
+			lvl += int(zf.get("lv_bonus", 0))
 	return lvl
 
 
@@ -1384,7 +1412,7 @@ static func _count_dragon_discard(duel, p: int, idx: int) -> void:
 		return
 	if ctype(duel, idx) == 1: # Dragon
 		var pf = pflags(duel, p)
-		pf["dragons_discarded_turn"] = int(pf.get("dragons_discarded_turn", 0)) + 1
+		set_pflag_net(duel, p, "dragons_discarded_turn", int(pf.get("dragons_discarded_turn", 0)) + 1)
 
 
 static func discard_hand_slot(duel, p: int, hand_i: int, trigger := 1) -> int:
@@ -1568,13 +1596,19 @@ static func take_fusion_check(duel, p: int, fid: int) -> Array:
 
 ## Elemental HERO Tempest: el monstruo elegido no puede ser destruido en batalla mientras Tempest siga boca arriba.
 static func tempest_protects(duel, p: int, idx: int) -> bool:
-	var tp: Dictionary = state(duel).get("tempest_prot", {})
-	var tidx: int = int(tp.get("%d:%d" % [p & 1, idx], 0))
-	if tidx == 0:
-		return false
+	# La proteccion vive en una bandera de zona replicada (tempest_prot_by, op 13): la destruccion en batalla se
+	# evalua en las dos maquinas, asi que la maquina rival tambien tiene que verla (antes era un dict local).
+	p &= 1
 	for zz in 5:
-		if zone_idx(duel, p, zz) == tidx and is_face_up(duel, p, zz):
-			return true
+		if zone_idx(duel, p, zz) != idx:
+			continue
+		var tidx: int = int(zflags(duel, p, zz).get("tempest_prot_by", 0))
+		if tidx == 0:
+			return false
+		for pz in 5:
+			if zone_idx(duel, p, pz) == tidx and is_face_up(duel, p, pz):
+				return true
+		return false
 	return false
 
 
@@ -2051,7 +2085,7 @@ static func spawn_token(duel, p: int, token_type := 0, def_pos := false, custom_
 	return z
 
 
-static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val := 0, type_id := 15, attr := 0, lv := 4) -> int:
+static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val := 0, type_id := 15, attr := 0, lv := 4, def_pos := false) -> int:
 	p &= 1
 	var mz = free_monster_zone(duel, p)
 	if mz < 0:
@@ -2069,7 +2103,10 @@ static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val 
 		duel.f542c40(p, st_z)
 		duel.f5422b0(p, mz, tmp, 0, 1)
 		duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
-	net_rep_send_move(duel, 6, p, st_z, 0, p, 0, false, cid, 0, mz, atk, def_val, [type_id, attr, lv])
+	# La posicion de defensa viaja en el byte de banderas (bit 1) para que el rival la coloque igual.
+	net_rep_send_move(duel, 6, p, st_z, 0, p, 0, false, cid, 2 if def_pos else 0, mz, atk, def_val, [type_id, attr, lv])
+	if def_pos:
+		change_position(duel, p, mz, 1, 1)
 	set_stat_val(duel, p, mz, atk, def_val, false)
 	state(duel)["trap_monsters"]["%d:%d" % [p, mz]] = {
 		"card_id": cid, "type": type_id, "attr": attr, "lv": lv, "atk": atk, "def": def_val,
@@ -2819,7 +2856,7 @@ const NET_ORDER_KIND := 0xf0c3
 
 ## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
 ## The key travels as an index into this list; append new keys at the END so both builds agree.
-const NET_FLAG_KEYS: Array[String] = ["indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn"]
+const NET_FLAG_KEYS: Array[String] = ["indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4"]
 
 
 static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Variant) -> void:
@@ -2906,7 +2943,7 @@ static func net_rep_send_move(duel, op: int, from_p: int, from_loc: int, i: int,
 	var packet := PackedByteArray()
 	packet.resize(22)
 	# ATK/DEF de la invocacion por id (op 4); 0xffff = sin cambio.
-	if op == 5 or op == 2 or op == 11 or op == 13 or op == 14:
+	if op == 5 or op == 2 or op == 11 or op == 13 or op == 14 or op == 21:
 		packet.encode_s16(14, clampi(atk, -32768, 32767))
 		packet.encode_s16(16, clampi(dv, -32768, 32767))
 	else:
@@ -2970,6 +3007,12 @@ static func net_rep_tick(duel) -> void:
 	while not inn.is_empty() and _net_joey_idle(duel):
 		var ient: Dictionary = inn.pop_front()
 		_net_rep_apply(duel, ient["pk"])
+
+
+## Maju Garzett / Great Maju Garzett: the ATK is computed from the Tributed monsters' original ATK on each machine's own Graveyard
+## copy; the owner's value is sent so the opponent shows the same number (op 21: zone [12], card id [10], ATK s16 [14]).
+static func net_send_fixed_atk(duel, p: int, z: int, cid: int, atk: int) -> void:
+	net_rep_send_move(duel, 21, p, 0, 0, p, 0, false, cid, 0, z, atk, 0)
 
 
 ## Movimiento zona -> zona de una carta (monstruo a zona de Magia/Trampa y viceversa): op 16. Los efectos que mueven
@@ -3173,7 +3216,7 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 			var tt: int = packet.decode_u8(18) if packet.size() >= 21 else 15
 			var ta: int = packet.decode_u8(19) if packet.size() >= 21 else 0
 			var tl: int = packet.decode_u8(20) if packet.size() >= 21 else 4
-			activate_trap_as_monster(duel, fp, floc, packet.decode_u16(14), packet.decode_u16(16), tt, ta, tl)
+			activate_trap_as_monster(duel, fp, floc, packet.decode_u16(14), packet.decode_u16(16), tt, ta, tl, (packet.decode_u8(9) & 2) != 0)
 		elif op == 10:
 			# Carta de una zona de Magia/Trampa a una zona de monstruo (monstruos Millennium, Uniones desequipadas).
 			special_summon_from_st(duel, fp, floc, (packet.decode_u8(9) & 1) != 0, packet.decode_u8(12))
@@ -3262,6 +3305,12 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 			var ck: int = mini(maxi(0, packet.decode_u8(9)), COUNTER_KINDS.size() - 1)
 			var cz11: int = packet.decode_u8(12)
 			add_counter(duel, fp, cz11, str(COUNTER_KINDS[ck]), packet.decode_s16(14))
+		elif op == 21:
+			# Fixed ATK of Maju Garzett / Great Maju Garzett from the owner's machine.
+			var gz21: int = packet.decode_u8(12)
+			if zone_id(duel, fp, gz21) == cid:
+				var gf21: Dictionary = st.get_or_add("garrzett_fixed", {})
+				gf21["%d" % zone_idx(duel, fp, gz21)] = {"cid": cid, "atk": packet.decode_s16(14)}
 		elif op == 19:
 			# Battle position / face-up bit of a zone changed by an effect.
 			_apply_pos_flags(duel, fp, packet.decode_u8(5), packet.decode_s16(6))
@@ -4005,8 +4054,8 @@ static func is_skill_drain_active(duel) -> bool:
 ## boca abajo. Lo consulta destroy_zone.
 static func set_timidity(duel) -> void:
 	var until := turn_number(duel) + 1
-	pflags(duel, 0)["timidity_until_turn"] = until
-	pflags(duel, 1)["timidity_until_turn"] = until
+	set_pflag_net(duel, 0, "timidity_until_turn", until)
+	set_pflag_net(duel, 1, "timidity_until_turn", until)
 
 
 ## Dark Ruler Ha Des (2744): niega los efectos de los monstruos destruidos en batalla con

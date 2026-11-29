@@ -884,6 +884,11 @@ func f5b8210(announce: int) -> int:
 		m.set_u32(a + 12, 0)
 	if (m.u32(_JT_B) & 4) == 0 and CustomCardEffects.battle_damage_blocked(self, defender, _jt_def()):
 		m.set_u32(b + 12, 0)
+	# Winged Kuriboh (2681) y Calamity Hamon (2525): pflag no_battle_damage_turn = sin dano de batalla este turno.
+	if int(CustomDuelOps.pflags(self, attacker).get("no_battle_damage_turn", -1)) == CustomDuelOps.turn_number(self):
+		m.set_u32(a + 12, 0)
+	if (m.u32(_JT_B) & 4) == 0 and int(CustomDuelOps.pflags(self, defender).get("no_battle_damage_turn", -1)) == CustomDuelOps.turn_number(self):
+		m.set_u32(b + 12, 0)
 	if f56b220(0x14d) != 0:
 		if m.u32(b + 12) != 0 and _s32(f5699a0(m.u8(b) >> 6 & 1 ^ defender, 0x58f)) > 0:
 			m.set_u32(b + 12, 0)

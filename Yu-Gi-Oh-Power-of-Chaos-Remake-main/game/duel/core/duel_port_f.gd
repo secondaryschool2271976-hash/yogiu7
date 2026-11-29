@@ -426,6 +426,12 @@ func f539ac0(p: int, zero_attack: int) -> int:
 			m.set_u16(atk + 10, 0)
 		if CustomCardEffects.battle_damage_blocked(self, other, target):
 			m.set_u16(def + 10, 0)
+		# Winged Kuriboh (2681) y Calamity Hamon (2525): su efecto escribe el pflag no_battle_damage_turn
+		# al destruirse; aqui se anula el dano de batalla del jugador marcado durante este turno.
+		if int(CustomDuelOps.pflags(self, p).get("no_battle_damage_turn", -1)) == CustomDuelOps.turn_number(self):
+			m.set_u16(atk + 10, 0)
+		if int(CustomDuelOps.pflags(self, other).get("no_battle_damage_turn", -1)) == CustomDuelOps.turn_number(self):
+			m.set_u16(def + 10, 0)
 		for out in [0xa114c4, 0xa114d0]:
 			m.set_u8(out, m.u8(out) ^ (((m.u8(out) * 4) ^ m.u8(out)) & 0x20))
 	return 0

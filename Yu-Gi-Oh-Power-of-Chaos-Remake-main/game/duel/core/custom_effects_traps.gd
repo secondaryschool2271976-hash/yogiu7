@@ -395,13 +395,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if mk_i >= 0:
 					var mz = CustomDuelOps.special_summon_from_pile(duel, p, mk_loc, mk_i, p)
 					if mz >= 0:
-						CustomDuelOps.zflags(duel, p, mz)["untargetable_until_turn"] = t)
+						CustomDuelOps.set_zflag_net(duel, p, mz, "untargetable_until_turn", t))
 			return true
 		2606: # Metal Reflect Slime
-			var mz = CustomDuelOps.activate_trap_as_monster(duel, p, z, 0, 3000, 14, 3, 10)
+			var mz = CustomDuelOps.activate_trap_as_monster(duel, p, z, 0, 3000, 14, 3, 10, true)
 			if mz >= 0:
-				CustomDuelOps.change_position(duel, p, mz, 1, 1)
-				CustomDuelOps.zflags(duel, p, mz)["cannot_attack"] = true
+				CustomDuelOps.set_zflag_net(duel, p, mz, "cannot_attack", true)
 			return true
 		2621: # Obliterate!!!
 			if loc == CustomDuelOps.LOC_GRAVE or bool(ctx.get("sent_to_gy", false)):
@@ -459,7 +458,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				return true
 			var trib = 0
 			for zz in 5:
-				if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) != 2500 and trib < 2:
+				if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) != 2500 and trib < 2:
 					CustomDuelOps.tribute_zone(duel, p, zz)
 					trib += 1
 			if trib == 2:
@@ -596,8 +595,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			(bc_step[0] as Callable).call(0)
 			return true
 		2759: # A Feint Plan
-			CustomDuelOps.pflags(duel, p)["cannot_attack_facedown_turn"] = t
-			CustomDuelOps.pflags(duel, opp)["cannot_attack_facedown_turn"] = t
+			CustomDuelOps.set_pflag_net(duel, p, "cannot_attack_facedown_turn", t)
+			CustomDuelOps.set_pflag_net(duel, opp, "cannot_attack_facedown_turn", t)
 			return true
 		2766: # Soul Demolition
 			if CustomDuelOps.can_pay_lp(duel, p, 500) and _has_race_on_field(duel, p, 3):
@@ -675,7 +674,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
 			return true
 		2798: # Trap of Board Eraser
-			CustomDuelOps.pflags(duel, p)["negate_next_effect_damage"] = true
+			CustomDuelOps.set_pflag_net(duel, p, "negate_next_effect_damage", true)
 			if CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
 				CustomDuelOps.discard_cost(duel, opp, func() -> void: pass)
 			return true
@@ -765,7 +764,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			for pl in 2:
 				for zz in range(5, 10):
 					var idx = CustomDuelOps.zone_idx(duel, pl, zz)
-					if idx != 0 and CustomDuelOps.csub(duel, idx) == 3:
+					# Equip Spells and Union monsters that are equipped (a Union sits in the Spell/Trap zone as an Equip Card).
+					if idx != 0 and (CustomDuelOps.csub(duel, idx) == 3 or CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.UNION_IDS):
 						CustomDuelOps.destroy_zone(duel, pl, zz)
 			return true
 		2917: # Hidden Spellbook
@@ -832,7 +832,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2952, "destroy_zone", {"p": p, "z": mz}))
 			return true
 		2953: # Meteorain
-			CustomDuelOps.pflags(duel, p)["piercing_turn"] = t
+			CustomDuelOps.set_pflag_net(duel, p, "piercing_turn", t)
 			return true
 		2954: # Huge Revolution
 			CustomDuelOps.discard_hand_n(duel, opp)
@@ -882,9 +882,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2982: # Exhausting Spell
 			var st = CustomDuelOps.state(duel)
+			# add_counter also clears the on-card counter and sends the change (op 15) to the peer; a bare dictionary write did neither.
 			for ck in st["counters"].keys():
-				if str(ck).ends_with(":spell"):
-					st["counters"][ck] = 0
+				if str(ck).ends_with(":spell") and int(st["counters"][ck]) > 0:
+					var ck_parts: PackedStringArray = str(ck).split(":")
+					CustomDuelOps.add_counter(duel, int(ck_parts[0]), int(ck_parts[1]), "spell", -int(st["counters"][ck]))
 			return true
 		2985: # The Spell Absorbing Life
 			var eff_count = 0
@@ -974,11 +976,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if gi >= 0:
 					var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
 					if mz >= 0:
-						CustomDuelOps.zflags(duel, p, mz)["cannot_tribute"] = true
+						CustomDuelOps.net_set_zflag(duel, p, mz, CustomDuelOps.ZF_CANNOT_TRIBUTE, 1)
 						CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3042, "destroy_zone", {"p": p, "z": mz})
 			return true
 		3044: # Frozen Soul
-			CustomDuelOps.pflags(duel, opp)["skip_next_bp"] = true
+			CustomDuelOps.set_pflag_net(duel, opp, "skip_next_bp", true)
 			return true
 		3067: # Ray of Hope
 			for _k in 2:
@@ -1064,21 +1066,27 @@ static func on_standby_tick(duel, tp: int) -> void:
 			var paid := int(CustomDuelOps.pflags(duel, pl).get("lp_paid_last_turn", 0))
 			if paid > 0:
 				CustomDuelOps.heal(duel, pl, int(paid / 2))
-		if CustomDuelOps.has_faceup_id(duel, pl, 2750) and pl == tp: # Ominous Fortunetelling
+		if CustomDuelOps.has_faceup_id(duel, pl, 2750) and pl == tp and not CustomDuelOps.net_remote_owner(duel, pl): # Ominous Fortunetelling
+			# Owner's machine only: the rival's machine cannot see the real hand and the Type is called on the owner's screen, so running it on both
+			# machines gave each a different guess/actual type and only one of them applied the 700 damage. The real hand is requested first
+			# (net_sync_hand), the card is picked at random as the card says, and the damage reaches the other machine as an engine command.
 			var opp = 1 - pl
-			var hc = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
-			if hc > 0:
+			var of_run := func() -> void:
+				if CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) <= 0:
+					return
 				var of_cb := func(decl: int) -> void:
 					var hn: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
 					if hn <= 0:
 						return
-					var idx = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, 0)
+					var pick_i: int = (CustomDuelOps.custom_rand(duel) % hn) if duel.rng != null else 0
+					var idx = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, pick_i)
 					var guess: int = decl if decl >= 0 else ((CustomDuelOps.custom_rand(duel) % 3) if duel.rng != null else 0)
 					var actual = 1 if CustomDuelOps.is_spell(duel, idx) else (2 if CustomDuelOps.is_trap(duel, idx) else 0)
 					if guess == actual:
 						CustomDuelOps.damage(duel, opp, 700)
 				if not CustomDuelOps.ask_declare(duel, pl, CustomDuelOps.lang_text("قراءة الطالع المشؤومة: خمّن نوع بطاقة من يد الخصم", "Buenaventura Ominosa: nombra el tipo de una carta de la mano rival", "Ominous Fortunetelling: call the type of a card in your opponent's hand"), "type", of_cb):
 					of_cb.call(-1)
+			CustomDuelOps.net_sync_hand(duel, opp, of_run)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2779) and pl == tp and not CustomDuelOps.net_remote_owner(duel, pl): # Spirit's Invitation
 			var iz = CustomDuelOps.find_zone_of_id(duel, pl, 2779, true)
 			if iz >= 0:

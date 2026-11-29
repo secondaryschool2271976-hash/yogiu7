@@ -46,13 +46,17 @@ func _ju_pay_tributes() -> void:
 	# Maju Garzett / Great Maju Garzett: el ATK sale del ATK original de los monstruos ofrendados. Se anota ANTES
 	# de enviarlos al Cementerio (el traslado va encolado), no se adivina despues mirando el Cementerio.
 	var trib_atks: Array = []
+	var trib_ids: Array = []
 	var a0 := m.u32(_JU_ACTION)
 	for i in range(3):
 		if a0 & (0x2000000 << i):
 			var tidx: int = CustomDuelOps.zone_idx(self, (a0 >> (28 + i)) & 1, (a0 >> (16 + i * 3)) & 7)
 			if tidx != 0:
 				trib_atks.append(CustomDuelOps.base_atk(self, tidx))
+				trib_ids.append(CustomDuelOps.raw_id(self, tidx))
 	CustomDuelOps.state(self).get_or_add("last_tribute_atks", {})[a0 & 1] = trib_atks
+	# Guardian Tryce (3026) revives the monster it was Tribute Summoned with: its ids, noted before they reach the GY.
+	CustomDuelOps.state(self).get_or_add("last_tribute_ids", {})[a0 & 1] = trib_ids
 	for i in range(3):
 		var a := m.u32(_JU_ACTION)
 		if a & (0x2000000 << i):
