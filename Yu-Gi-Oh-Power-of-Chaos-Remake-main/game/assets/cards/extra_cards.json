@@ -780,5 +780,60 @@
     "1756": "ad_58257569.webp",
     "1757": "ad_67300516.webp"
   },
-  "cards": []
+  "cards": [
+    {
+      "index": 1115,
+      "internal_id": 2500,
+      "password": "10000000",
+      "names": {
+        "eng": "Obelisk the Tormentor",
+        "ara": "العملاق المعذب",
+        "spa": "Obelisco el Atormentador",
+        "fra": "Obelisk, le Tourmenteur",
+        "ger": "Obelisk der Peiniger",
+        "ita": "Obelisk il Tormentatore",
+        "jpn": "オベリスクの巨神兵"
+      },
+      "descriptions": {
+        "eng": "Requires 3 Tributes to Normal Summon (cannot be Normal Set). This card's Normal Summon cannot be negated. When Normal Summoned, cards and effects cannot be activated. Neither player can target this card with card effects. Once per turn, during the End Phase, if this card was Special Summoned: Send it to the GY. You can Tribute 2 monsters; destroy all monsters your opponent controls. This card cannot declare an attack the turn this effect is activated.",
+        "ara": "يتطلب 3 تضحيات لاستدعائه بشكل عادي (لا يمكن وضعه بشكل محجوب). \n(1) لا يمكن إلغاء استدعائه العادي. (2) لا يمكن تفعيل تأثير ولا بطاقة ردًا على استدعائه العادي. \n(3) لا يمكن لأي لاعب استهدافه بتأثير بطاقة. \n(4) يمكنك التضحية بوحشين 2: دمّر جميع الوحوش التي يتحكم بها خصمك. لا يمكن لهذه البطاقة الإعلان عن هجوم في الدور الذي تفعل فيه هذا التأثير.\n(5) مرة كل دور، خلال مرحلة النهاية، إذا تم استدعاؤه بشكل خاص: فأرسله للمقبرة.",
+        "spa": "Requiere 3 Sacrificios para ser Invocado de Modo Normal (no puede ser Colocado de Modo Normal). La Invocación Normal de esta carta no puede ser negada. Cuando es Invocado de Modo Normal, no se pueden activar cartas ni efectos. Ningún jugador puede seleccionar esta carta con efectos de cartas. Una vez por turno, durante la End Phase, si esta carta fue Invocada de Modo Especial: mándala al Cementerio. Puedes Sacrificar 2 monstruos; destruye todos los monstruos que controle tu adversario. Esta carta no puede declarar un ataque en el turno en el que este efecto es activado.",
+        "fra": "Nécessite 3 Sacrifices pour son Invocation Normale (non Posable Normalement). L'Invocation Normale de cette carte ne peut pas être annulée. Lorsqu'elle est Invoquée Normalement, les cartes et les effets ne peuvent pas être activés. Aucun joueur ne peut cibler cette carte avec des effets de carte. Une fois par tour, durant la End Phase, si cette carte a été Invoquée Spécialement : envoyez-la au Cimetière. Vous pouvez Sacrifier 2 monstres ; détruisez tous les monstres contrôlés par votre adversaire. Cette carte ne peut pas déclarer d'attaque le tour où cet effet est activé.",
+        "ger": "Erfordert 3 Tribute, um als Normalbeschwörung beschworen zu werden. (Kann nicht Normal gesetzt werden.) Die Normalbeschwörung dieser Karte kann nicht annulliert werden. Wenn diese Karte als Normalbeschwörung beschworen wird, können weder Karten noch Effekte aktiviert werden. Kein Spieler kann diese Karte als Ziel für Karteneffekte wählen. Einmal pro Spielzug, während der End Phase, falls diese Karte als Spezialbeschwörung beschworen wurde: Lege sie auf den Friedhof. Du kannst 2 Monster als Tribut anbieten; zerstöre alle Monster, die dein Gegner kontrolliert. Diese Karte kann in dem Spielzug, in dem dieser Effekt aktiviert wird, keinen Angriff deklarieren.",
+        "ita": "Richiede 3 Tributi per essere Evocato Normalmente (non può essere Posizionato Normalmente). L'Evocazione Normale di questa carta non può essere annullata. Quando viene Evocato Normalmente, non possono essere attivate carte o effetti. Nessun giocatore può scegliere come bersaglio questa carta con gli effetti delle carte. Una volta per turno, durante la End Phase, se questa carta è stata Evocata Specialmente: mandala al Cimitero. Puoi offrire come Tributo 2 mostri; distruggi tutti i mostri controllati dal tuo avversario. Questa carta non può dichiarare un attacco nel turno in cui viene attivato questo effetto.",
+        "jpn": "このカードを通常召喚する場合、３体をリリースして召喚しなければならない。①：このカードの召喚は無効化されない。②：このカードの召喚成功時にお互いはカードの効果を発動できない。③：お互いにフィールドのこのカードを効果の対象にできない。④：自分フィールドのモンスター２体をリリースして発動できる（この効果を発動するターン、このカードは攻撃宣言できない）。相手フィールドのモンスターを全て破壊する。⑤：このカードが特殊召喚されている場合、エンドフェイズに発動する。このカードを墓地へ送る。"
+      },
+      "atk": 4000,
+      "defense": 4000,
+      "level": 10,
+      "attribute": "divine",
+      "type_id": 15,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_10000000.webp",
+      "prop": 4109836688,
+      "monster_kind": "effect",
+      "divine": true,
+      "effect_alias": 0,
+      "ygojson_id": "3cf961c0-f21b-4c8a-a2c6-89063ca3d2e8",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "series": [
+        "e857129c-f40b-4e55-88ae-9d2c1f82b78d"
+      ],
+      "frame_type": "obelisk",
+      "card_shape": "god_blue",
+      "custom_effect": true
+    }
+  ]
 }

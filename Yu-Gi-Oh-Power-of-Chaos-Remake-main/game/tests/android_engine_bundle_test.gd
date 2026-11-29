@@ -31,7 +31,20 @@ func _run() -> void:
 		check(full_tex != null and full_tex.get_size() == Vector2(200, 290), "full arabic Ra texture decodes at 200x290")
 		check(mini_tex != null and mini_tex.get_size() == Vector2(50, 72), "mini arabic Ra texture decodes at 50x72")
 	var card_db := root.get_node("CardDB")
-	check(card_db != null and card_db.extra_cards.is_empty(), "CardDB carries no custom cards: originals only")
+	# Only the Egyptian god cards are enabled on top of the originals (one per commit, see git log).
+	var expected_extra_ids: Array[int] = [2500]
+	var actual_extra_ids: Array[int] = []
+	if card_db != null:
+		for extra_card: Dictionary in card_db.extra_cards:
+			actual_extra_ids.append(int(extra_card.get("internal_id", 0)))
+	check(card_db != null and actual_extra_ids == expected_extra_ids, "CardDB carries exactly the enabled god cards %s, got %s" % [str(expected_extra_ids), str(actual_extra_ids)])
+	if card_db != null:
+		for god_id: int in expected_extra_ids:
+			var god: Dictionary = card_db.by_id(god_id)
+			check(not god.is_empty() and str(god.get("attribute", "")) == "divine" and int(god.get("level", 0)) == 10 and int(god.get("atk", 0)) == 4000, "god card %d has its divine 4000 ATK level 10 data" % god_id)
+			var god_art := str(god.get("image", ""))
+			var god_full: Texture2D = assets_node.texture("common/card/" + god_art) if assets_node != null else null
+			check(god_full != null and god_full.get_size() == Vector2(200, 290), "god card %d art %s decodes at 200x290" % [god_id, god_art])
 	check(card_db != null and card_db.PACK_BITS["yugi"] == 7 and card_db.PACK_BITS["kaiba"] == 7 and card_db.PACK_BITS["joey"] == 7, "all original cards are unified across Yugi, Kaiba, and Joey")
 	if card_db != null:
 		var blue_eyes_full: Texture2D = card_db.card_texture(0, false, false)
