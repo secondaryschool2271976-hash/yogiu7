@@ -265,8 +265,10 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	if CustomEffectsTraps.handles(cid):
 		st_src["effect_source"] = "trap"
 		st_src["effect_targeted"] = false
+		st_src["effect_src_trap"] = [p, z, cid]
 		handled = CustomEffectsTraps.resolve(duel, p, cid, loc, z, ctx)
 		st_src["effect_source"] = ""
+		st_src["effect_src_trap"] = []
 	elif CustomEffectsSpells.handles(cid):
 		st_src["effect_source"] = "spell"
 		st_src["effect_targeted"] = false
@@ -926,6 +928,17 @@ static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 ## A Feint Plan (2759): nobody can attack face-down monsters this turn.
 ## Marshmallon Glasses (2604): while its controller has "Marshmallon" (2603) in a Monster Zone,
 ## only "Marshmallon" can be attacked.
+## "Must attack if able": Berserk Gorilla (3125, c39168895) and the monsters hit by Amazoness Archers (2955, c67987611, zone flag
+## must_attack_turn). Only these two are ever flagged. The Joey Battle Phase refuses to end while one of them can still attack.
+static func must_attack_zone(duel, p: int, z: int) -> bool:
+	var idx: int = CustomDuelOps.zone_idx(duel, p & 1, z)
+	if z < 0 or z >= 5 or idx == 0 or not CustomDuelOps.is_face_up(duel, p & 1, z):
+		return false
+	if CustomDuelOps.zone_id(duel, p & 1, z) == 3125 and not CustomDuelOps.is_skill_drain_active(duel):
+		return true
+	return int(CustomDuelOps.zflags(duel, p & 1, z).get("must_attack_turn", -1)) == CustomDuelOps.turn_number(duel)
+
+
 static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
 	if def_z < 0 or def_z >= 5 or CustomDuelOps.zone_idx(duel, def_p, def_z) == 0:
 		return true

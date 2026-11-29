@@ -863,7 +863,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
 					CustomDuelOps.change_position(duel, opp, zz, 0, 1)
 					CustomDuelOps.add_stat_mod(duel, opp, zz, -500, 0, false)
-					CustomDuelOps.zflags(duel, opp, zz)["must_attack_turn"] = t
+					CustomDuelOps.set_zflag_net(duel, opp, zz, "must_attack_turn", t)
 			return true
 		2957: # Miracle Restoring
 			if CustomDuelOps.remove_spell_counters(duel, p, 2):

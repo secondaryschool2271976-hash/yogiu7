@@ -2655,8 +2655,11 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	# El origen y la resolucion se fijan ahora: la respuesta de ask_pick puede llegar despues.
 	var src_at_pick := int(st_czt.get("effect_source_p", -1))
 	var seq_at_pick := int(st_czt.get("resolution_seq", 0))
+	var trap_at_pick: Variant = st_czt.get("effect_src_trap", [])
 	var hooked_pick := func(pick: Dictionary) -> void:
 		_mfd_fire(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), src_at_pick, seq_at_pick)
+		if _tyrant_negates_trap(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), trap_at_pick):
+			return
 		on_pick.call(pick)
 		_reaper_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 	if cands.size() >= 2:
@@ -2920,7 +2923,7 @@ const NET_ORDER_KIND := 0xf0c3
 
 ## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
 ## The key travels as an index into this list; append new keys at the END so both builds agree.
-const NET_FLAG_KEYS: Array[String] = ["ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4"]
+const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4"]
 
 
 static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Variant) -> void:
@@ -4247,6 +4250,54 @@ static func wildheart_trap_immune(duel, p: int, z: int) -> bool:
 		return false
 	var idx: int = zone_idx(duel, p, z)
 	return idx != 0 and raw_id(duel, idx) == 2570 and is_face_up(duel, p, z)
+
+
+## Mirror Force Dragon (2616, c14915592): optional destruction when a monster it protects is targeted for an attack. Joey calls this
+## from the attack declaration step and waits while it returns true. Only offline (net_role == ""): in a network game the prompt
+## would have to be synchronised between both machines, so there the old forced path in on_attack_declare stays.
+static func mfd_attack_gate(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
+	var st: Dictionary = state(duel)
+	var g: Variant = st.get("mfd_gate", null)
+	if g is Dictionary:
+		if bool((g as Dictionary).get("done", false)):
+			st.erase("mfd_gate")
+			return false
+		return true
+	if def_z < 0 or def_z >= 5 or zone_idx(duel, def_p & 1, def_z) == 0 or is_skill_drain_active(duel):
+		return false
+	if not has_faceup_id(duel, def_p & 1, 2616) or net_role(duel, def_p) != "":
+		return false
+	var gate: Dictionary = {"done": false}
+	st["mfd_gate"] = gate
+	var victim: int = atk_p & 1
+	var destroy_all := func() -> void:
+		for zz in 11:
+			if zone_idx(duel, victim, zz) != 0:
+				destroy_zone(duel, victim, zz)
+		gate["done"] = true
+	var skip := func() -> void:
+		gate["done"] = true
+	st["mfd_handled"] = true
+	if not ask_optional(duel, def_p, effect_prompt(duel, 2616), destroy_all, skip):
+		destroy_all.call()
+	return not bool(gate["done"])
+
+
+## Tyrant Dragon (2785, c94568601): a Trap effect that targets it on the field is negated (the effect does not apply) and that Trap is
+## destroyed. Only covers targets chosen through choose_zone_then (the callback is skipped); a Continuous Trap is destroyed, a Normal
+## Trap goes to the GY by itself after resolving. `trap` is [p, z, cid] of the resolving Trap, or empty when it is not a Trap effect.
+static func _tyrant_negates_trap(duel, target_p: int, target_z: int, trap: Variant) -> bool:
+	if not (trap is Array) or (trap as Array).size() < 3 or target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+		return false
+	var tidx: int = zone_idx(duel, target_p & 1, target_z)
+	if tidx == 0 or raw_id(duel, tidx) != 2785 or not is_face_up(duel, target_p & 1, target_z):
+		return false
+	var tp: int = int((trap as Array)[0]) & 1
+	var tz: int = int((trap as Array)[1])
+	var tcid: int = int((trap as Array)[2])
+	if tz >= 5 and tz <= 10 and zone_idx(duel, tp, tz) != 0 and zone_id(duel, tp, tz) == tcid and csub(duel, zone_idx(duel, tp, tz)) == 4:
+		destroy_zone(duel, tp, tz)
+	return true
 
 
 static func is_umi_active(duel) -> bool:
