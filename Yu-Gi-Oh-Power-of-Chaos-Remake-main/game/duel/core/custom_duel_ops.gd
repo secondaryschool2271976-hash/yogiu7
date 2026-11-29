@@ -831,6 +831,20 @@ static func card_name(duel, cid: int) -> String:
 	return ""
 
 
+## Nombre para mostrar en listas y preguntas, en el idioma de la interfaz (arabe en modo arabe).
+## card_name() devuelve el nombre en ingles para comparar; este es solo para el jugador.
+static func display_name(_duel, cid: int) -> String:
+	if cid <= 0 or Engine.get_main_loop() == null:
+		return ""
+	var root = Engine.get_main_loop().get("root") as Node
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("name_of") or not db.has_method("by_id"):
+		return ""
+	if (db.by_id(cid) as Dictionary).is_empty():
+		return ""
+	return str(db.name_of(cid))
+
+
 static func name_matches(duel, idx: int, substr: String) -> bool:
 	var cid = raw_id(duel, idx)
 	if cid <= 0:
@@ -2671,7 +2685,10 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			var atk_txt := ""
 			if int(c["z"]) < 5:
 				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
-			labels.append(lang_text("%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_ar, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_es, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_en, atk_txt]))
+			var shown_name: String = display_name(duel, raw_id(duel, int(c["idx"])))
+			if int(c["p"]) != (owner_p & 1) and not is_face_up(duel, int(c["p"]), int(c["z"])):
+				shown_name = lang_text("وحش مقلوب", "Monstruo boca abajo", "Face-down monster")
+			labels.append(lang_text("%s (%s)%s" % [shown_name, side_ar, atk_txt], "%s (%s)%s" % [shown_name, side_es, atk_txt], "%s (%s)%s" % [shown_name, side_en, atk_txt]))
 		var title: String = pick_title if pick_title != "" else lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
 		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick):
 			return
@@ -2685,7 +2702,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 ## quien llama debe aplicar el comportamiento automatico de siempre.
 ## Texto de la pregunta Si/No de un efecto opcional ("puedes") de una carta.
 static func effect_prompt(duel, cid: int) -> String:
-	var nm: String = card_name(duel, cid)
+	var nm: String = display_name(duel, cid)
 	if Assets.lang == "a":
 		return "هل تريد تفعيل تأثير %s؟" % nm
 	if Assets.lang == "s":
@@ -3812,7 +3829,7 @@ static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick
 	var labels: Array = []
 	var tokens: Array = []
 	for i in idxs:
-		labels.append(card_name(duel, raw_id(duel, pile_idx(duel, p, LOC_HAND, i))))
+		labels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, LOC_HAND, i))))
 		tokens.append(i)
 	return ask_pick(duel, p, title, labels, tokens, on_pick)
 
@@ -3909,7 +3926,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		var jlabels: Array = []
 		var jtokens: Array = []
 		for i in jidx:
-			jlabels.append(card_name(duel, raw_id(duel, pile_idx(duel, p, loc, i))))
+			jlabels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, loc, i))))
 			jtokens.append(i)
 		return ask_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), jlabels, jtokens, on_pick)
 	if not (duel is Duel):
@@ -4004,7 +4021,7 @@ static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Ca
 		var labels: Array = []
 		var tokens: Array = []
 		for i in idxs:
-			labels.append(card_name(duel, raw_id(duel, pile_idx(duel, pile_p, loc, i))))
+			labels.append(display_name(duel, raw_id(duel, pile_idx(duel, pile_p, loc, i))))
 			tokens.append(i)
 		var ttl: String = title if title != "" else lang_text("اختر البطاقة", "Elige la carta", "Choose the card")
 		if ask_pick(duel, owner_p, ttl, labels, tokens, on_pick):

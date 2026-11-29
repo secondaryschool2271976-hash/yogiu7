@@ -163,7 +163,7 @@ static func _lair_banish(duel, p: int, n: int, then: Callable) -> void:
 	if idxs.size() > n:
 		var labels: Array = []
 		for i in idxs:
-			labels.append(CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, int(i)))))
+			labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, int(i)))))
 		var title: String = CustomDuelOps.lang_text("اختر وحشًا من المقبرة لإزالته", "Elige un monstruo del Cementerio que desterrar", "Choose a monster in your GY to banish")
 		if CustomDuelOps.ask_pick(duel, p, title, labels, idxs, step):
 			return
