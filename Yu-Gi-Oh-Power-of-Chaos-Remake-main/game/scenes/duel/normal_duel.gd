@@ -281,7 +281,11 @@ func _process(_delta: float) -> void:
 		_draw_phase_panel()
 	# El original llama a 53dbf0 una vez por vuelta del bucle principal (NativeClock.HZ): el
 	# motor da un paso por tick nativo, aunque la pantalla se dibuje mas a menudo.
-	_engine_clock = minf(_engine_clock + NativeClock.ticks(vis_delta), 4.0)
+	# Online (Joey): a burst of queued commands (Card Destruction discards/draws, tributes) runs the engine ticks faster.
+	var engine_scale := 1.0
+	if _lan and _duel is JoeyPresentationAdapter and (_duel as JoeyPresentationAdapter).net_burst():
+		engine_scale = 4.0
+	_engine_clock = minf(_engine_clock + NativeClock.ticks(vis_delta) * engine_scale, 4.0 * engine_scale)
 	var steps := int(_engine_clock)
 	_engine_clock -= steps
 	if _help != null: _help.show_between(_engine_clock)
