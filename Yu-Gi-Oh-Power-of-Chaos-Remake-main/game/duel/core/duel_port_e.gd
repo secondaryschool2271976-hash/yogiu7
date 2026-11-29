@@ -52,6 +52,7 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 	var fl := m.u16(zone + 0x90)
 	if (fl & 4) != 0:
 		return 0
+	var was_set_facedown: bool = z >= 5 and (m.u8(zone + 6) & 2) == 0
 	m.set_u16(zone + 0x90, fl | 4)
 	f54dcf0(p, z)
 	var pbit := 0x8000 if p != 0 else 0
@@ -117,6 +118,8 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 	CustomCardEffects.on_destroyed(self, p, raw_destroyed, false, true)
 	CustomCardEffects.on_sent_to_gy(self, p, raw_destroyed, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 	f54ca50(p, z, 1)
+	if was_set_facedown:
+		CustomCardEffects.on_set_card_destroyed(self, p, raw_destroyed, z)
 	return 0
 
 

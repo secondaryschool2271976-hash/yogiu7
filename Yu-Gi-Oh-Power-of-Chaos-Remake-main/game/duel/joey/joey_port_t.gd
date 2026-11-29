@@ -362,8 +362,9 @@ func f5a2990(p: int) -> int:
 							return 0
 		1:
 			f579810()
-			var dmg_a := m.u32(a + 12)
-			var dmg_b := m.u32(b + 12)
+			var jt_final: Vector2i = CustomDuelOps.battle_damage_final(self, p, _jt_atk(), other, _jt_def(), m.u32(a + 12), m.u32(b + 12)) # Susa 2733, Swords Woman 2981, Fighter 2945
+			var dmg_a: int = jt_final.x
+			var dmg_b: int = jt_final.y
 			f578540(m.u8(a) >> 6 & 1 ^ p, dmg_a, b, a)
 			f578540(m.u8(b) >> 6 & 1 ^ other, dmg_b, a, b)
 			if dmg_a > 0:

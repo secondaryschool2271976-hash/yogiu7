@@ -209,6 +209,10 @@ static func on_duel_reset(duel) -> void:
 
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	# Goblin of Greed (2986): neither player can activate an effect by discarding from the hand
+	if cid in CustomDuelOps.DISCARD_COST_IDS and (CustomDuelOps.has_faceup_id(duel, 0, 2986) or CustomDuelOps.has_faceup_id(duel, 1, 2986)) \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		return false
 	if CustomEffectsTraps.handles(cid):
 		return CustomEffectsTraps.can_activate(duel, p, cid, loc, z, ctx)
 	if CustomEffectsSpells.handles(cid):
@@ -325,7 +329,8 @@ static func normal_locked(duel, p: int) -> bool:
 
 ## Millennium Ankh / Non Aggression Area tambien impiden Invocar de Modo Especial desde la mano.
 static func special_locked(duel, p: int) -> bool:
-	return int(CustomDuelOps.pflags(duel, p & 1).get("cannot_summon_until_turn", -1)) == CustomDuelOps.turn_number(duel)
+	return int(CustomDuelOps.pflags(duel, p & 1).get("cannot_summon_until_turn", -1)) == CustomDuelOps.turn_number(duel) \
+			or CustomDuelOps.colosseum_blocks(duel, p)
 
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, slot: int) -> bool:
@@ -355,9 +360,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var norm_kind: String = "flip_summon" if kind == "flip" else kind
 	if norm_kind == "tribute" and z >= 0 and z < 5:
 		CustomDuelOps.zflags(duel, p & 1, z)["tribute_summoned"] = true
+	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
+	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
+			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
+	if fsd_neg:
+		duel.set_meta("negate_effects_now", true)
 	CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 	CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
-	if norm_kind in ["flip_summon", "flipped"] and cid in [2713, 2716, 2739, 2751, 2765, 2788, 2819, 2823, 2832, 2850, 2982, 3107, 3120]:
+	duel.set_meta("negate_effects_now", false)
+	if not fsd_neg and norm_kind in ["flip_summon", "flipped"] and cid in [2713, 2716, 2739, 2751, 2765, 2788, 2819, 2823, 2832, 2850, 2982, 3107, 3120]:
 		resolve_chain_link(duel, p, cid, CustomDuelOps.LOC_FIELD_MONSTER, z, {"event": norm_kind})
 	# Stumbling (3119): cualquier monstruo que sea Invocado pasa a Posicion de Defensa boca arriba.
 	if z >= 0 and z < 5 and norm_kind in ["normal", "special", "tribute", "flip_summon"] \
@@ -373,6 +384,7 @@ static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
 	if duel == null:
 		return
 	CustomDuelOps.run_after_queue(duel)
+	CustomDuelOps.process_pending_gy_banish(duel)
 	var st = CustomDuelOps.state(duel)
 	var t = CustomDuelOps.turn_number(duel)
 	var prev_t := int(st.get("last_turn_seen", -1))
@@ -442,14 +454,26 @@ static func _clear_turn_level_flags(st: Dictionary) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	CustomDuelOps.process_pending_gy_banish(duel)
 	CustomEffectsTraps.on_continuous_enforce(duel)
 	CustomEffectsSpells.on_continuous_enforce(duel)
 	CustomEffectsMonsters1.on_continuous_enforce(duel)
 	CustomEffectsMonsters2.on_continuous_enforce(duel)
 
 
+## A face-down Set Spell/Trap was destroyed (Dark Coffin 2792, Statue of the Wicked 2859): their effect triggers.
+static func on_set_card_destroyed(duel, p: int, cid: int, z: int) -> void:
+	if cid == 2792 or cid == 2859:
+		resolve_chain_link(duel, p, cid, CustomDuelOps.LOC_FIELD_ST, z, {"event": "destroyed_set"})
+
+
 static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
+	CustomDuelOps.process_pending_gy_banish(duel)
 	var cid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
+	# Marshmallon (2603): remember whether it was face-down when attacked (before the flip).
+	if def_z >= 0 and def_z < 5 and CustomDuelOps.zone_id(duel, def_p & 1, def_z) == 2603:
+		if not CustomDuelOps.is_face_up(duel, def_p & 1, def_z):
+			CustomDuelOps.zflags(duel, def_p & 1, def_z)["was_fd_before_ds"] = true
 	if not can_attack(duel, atk_p, atk_z, cid):
 		return false
 	var pf_decl: Dictionary = CustomDuelOps.pflags(duel, atk_p & 1)
@@ -534,6 +558,7 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 
 
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
+	CustomDuelOps.process_pending_gy_banish(duel)
 	# Begone, Knave! (3103): devuelve a la mano el monstruo que hizo dano de batalla.
 	var knave = CustomDuelOps.state(duel).get("knave_bounce", null)
 	if knave != null:
@@ -797,6 +822,20 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	if forced is Array and forced.size() >= 2 and int(forced[0]) == t \
 			and (def_p & 1) != (atk_p & 1) and int(forced[1]) != def_z:
 		return false
+	# Raregold Armor (2897): while its controller controls the equipped monster, the opponent can only attack that monster.
+	if (atk_p & 1) != (def_p & 1):
+		var rg_links: Dictionary = CustomDuelOps.state(duel).get("equip_links", {})
+		for rg_k in rg_links.keys():
+			var rg_l: Dictionary = rg_links[rg_k]
+			if int(rg_l.get("card_id", 0)) == 2897 and int(rg_l.get("target_p", -1)) == (def_p & 1):
+				var rg_tz: int = int(rg_l.get("target_z", -1))
+				if rg_tz >= 0 and rg_tz < 5 and CustomDuelOps.zone_idx(duel, def_p, rg_tz) != 0 and rg_tz != def_z:
+					return false
+	# Amazoness Tiger (2907): the opponent's monsters can't attack "Amazoness" monsters except Tiger itself.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2907) and CustomDuelOps.zone_id(duel, def_p, def_z) != 2907 \
+			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, def_z), "amazoness") \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		return false
 	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2604) \
 			and CustomDuelOps.zone_id(duel, def_p, def_z) != 2603:
 		for z in 5:
@@ -827,7 +866,7 @@ static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var zf: Dictionary = CustomDuelOps.zflags(duel, p & 1, z)
 	if int(zf.get("cannot_direct_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return false
-	if bool(zf.get("direct_atk", false)):
+	if bool(zf.get("direct_atk", false)) or ExtraCardEffects._union_equipped_to(duel, p, z, 3082): # Shooting Star Bow - Ceal
 		return true
 	return CustomEffectsMonsters1.can_direct_attack(duel, p, z, id) or CustomEffectsMonsters2.can_direct_attack(duel, p, z, id)
 

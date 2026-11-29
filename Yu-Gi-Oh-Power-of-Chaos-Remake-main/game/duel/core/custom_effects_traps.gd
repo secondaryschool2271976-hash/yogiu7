@@ -626,12 +626,30 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				duel.m.set_u16(0xa133f0, duel.m.u16(0xa133f0) + 1)
 			return true
 		2792: # Dark Coffin
-			if CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.count_monsters(duel, opp, false) == 0:
+			# The opponent of the trap's owner selects and executes 1 of the 2 effects.
+			var dc_hand: bool = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
+			var dc_mon: bool = CustomDuelOps.count_monsters(duel, opp, false) > 0
+			var dc_discard := func() -> void:
 				CustomDuelOps.discard_random(duel, opp, 1)
-			elif CustomDuelOps.count_monsters(duel, opp, false) > 0:
-				var dtgt = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, false)
+			var dc_destroy := func() -> void:
+				var dtgt: Dictionary = CustomDuelOps.choose_zone(duel, opp, func(_d, pl, zz, _idx): return pl == opp and zz < 5, false, false)
 				if not dtgt.is_empty():
-					CustomDuelOps.destroy_zone(duel, opp, dtgt["z"])
+					CustomDuelOps.destroy_zone(duel, opp, int(dtgt["z"]))
+			if dc_hand and dc_mon:
+				var dc_pick := func(tok) -> void:
+					if int(tok) == 0:
+						dc_discard.call()
+					else:
+						dc_destroy.call()
+				var dc_asked: bool = CustomDuelOps.ask_pick(duel, opp, CustomDuelOps.lang_text("تابوت الظلام: اختر تأثيراً", "Ataud Oscuro: elige un efecto", "Dark Coffin: choose an effect"),
+						[CustomDuelOps.lang_text("تخلص من بطاقة عشوائية من يدك", "Descarta 1 carta al azar de tu mano", "Discard 1 random card from your hand"),
+						CustomDuelOps.lang_text("دمر وحشاً من وحوشك", "Destruye 1 monstruo tuyo", "Destroy 1 monster you control")], [0, 1], dc_pick)
+				if not dc_asked:
+					dc_discard.call() # no local choice (CPU/net/replay): the opponent takes the lighter effect
+			elif dc_hand:
+				dc_discard.call()
+			elif dc_mon:
+				dc_destroy.call()
 			return true
 		2796: # D. Tribe
 			CustomDuelOps.pflags(duel, p)["all_monsters_dragon_turn"] = t
@@ -883,8 +901,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.destroy_zone(duel, pl, zz)
 			return true
 		3014: # Spell Vanishing
-			for _k in 2:
-				CustomDuelOps.discard_matching_hand(duel, p, func(_d, _idx, _i): return true)
+			# Cost: 2 cards, each moved by its exact hand entry
+			var sv_ix: Array[int] = CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, func(_d, _idx, _i): return true)
+			sv_ix = sv_ix.slice(0, 2)
+			sv_ix.sort()
+			sv_ix.reverse()
+			for sv_i in sv_ix:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, sv_i, p, CustomDuelOps.LOC_GRAVE)
 			var negated_id := int(ctx.get("target_card_id", 0))
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
 			if negated_id > 0:
@@ -1005,6 +1028,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	return false
 
 
+## Spirit's Invitation (2779): each time a Spirit monster of `pl` returns to its owner's hand,
+## `pl` returns 1 monster on the opponent's side to the hand (one per face-up copy).
+static func on_spirit_returned(duel, pl: int) -> void:
+	pl &= 1
+	var chosen: Array = []
+	for zz in range(5, 11):
+		if CustomDuelOps.zone_id(duel, pl, zz) != 2779 or not CustomDuelOps.is_face_up(duel, pl, zz):
+			continue
+		var ex: Array = chosen
+		var tgt: Dictionary = CustomDuelOps.choose_zone(duel, pl, func(_d, p2, z2, _idx): return p2 == 1 - pl and z2 < 5 and not (z2 in ex))
+		if tgt.is_empty():
+			break
+		chosen.append(int(tgt["z"]))
+		CustomDuelOps.bounce_zone(duel, 1 - pl, int(tgt["z"]))
+
+
 static func on_standby_tick(duel, tp: int) -> void:
 	for pl in 2:
 		if CustomDuelOps.has_faceup_id(duel, pl, 2707) and pl == tp: # Life Absorbing Machine
@@ -1059,7 +1098,7 @@ static func on_standby_tick(duel, tp: int) -> void:
 					CustomDuelOps.add_counter(duel, tgt["p"], tgt["z"], "spell", 1)
 					if CustomDuelOps.get_counter(duel, pl, pz, "spell") <= 0:
 						CustomDuelOps.destroy_zone(duel, pl, pz)
-				CustomDuelOps.choose_zone_then(duel, pl, func(d, t_pl, t_z, t_idx): return t_pl == pl and CustomDuelOps.is_face_up(d, t_pl, t_z) and t_z != pz and CustomDuelOps.raw_id(d, t_idx) in [2524, 2636, 2898, 2899, 2936, 2962, 2970, 3046], true, false, tgt_run923)
+				CustomDuelOps.choose_zone_then(duel, pl, func(d, t_pl, t_z, t_idx): return CustomDuelOps.is_face_up(d, t_pl, t_z) and not (t_pl == pl and t_z == pz) and CustomDuelOps.raw_id(d, t_idx) in [2524, 2636, 2895, 2899, 2936, 2962, 2970, 3046], true, false, tgt_run923)
 static func on_end_phase(duel, tp: int) -> void:
 	for pl in 2:
 		if CustomDuelOps.has_faceup_id(duel, pl, 2867) and pl != tp: # Bottomless Shifting Sand
