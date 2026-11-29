@@ -1690,9 +1690,20 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 		2672, 2712: # Toon Masked Sorcerer / Airknight Parshath
 			CustomDuelOps.draw(duel, dmg_p, 1)
 		2678: # Vampire Lord: mill 1 Trap/Spell
-			var si = CustomDuelOps.choose_pile_card(duel, opp_p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_trap(d, idx) or CustomDuelOps.is_spell(d, idx), false)
-			if si >= 0:
-				CustomDuelOps.send_from_deck_to_gy(duel, opp_p, si)
+			var vl_cb := func(decl: int) -> void:
+				# Sin eleccion: Magia/Trampa como antes (tipo 3 = cualquiera de las dos).
+				var vl_type: int = decl if decl >= 0 else 3
+				var vl_filter := func(d, idx, _s) -> bool:
+					match vl_type:
+						0: return CustomDuelOps.is_monster(d, idx)
+						1: return CustomDuelOps.is_spell(d, idx)
+						2: return CustomDuelOps.is_trap(d, idx)
+					return CustomDuelOps.is_trap(d, idx) or CustomDuelOps.is_spell(d, idx)
+				var vl_i = CustomDuelOps.choose_pile_card(duel, opp_p, CustomDuelOps.LOC_DECK, vl_filter, false)
+				if vl_i >= 0:
+					CustomDuelOps.send_from_deck_to_gy(duel, opp_p, vl_i)
+			if not CustomDuelOps.ask_declare(duel, dmg_p, CustomDuelOps.lang_text("سيد مصاص الدماء: أعلن نوع البطاقة", "Señor de los Vampiros: declara un tipo de carta", "Vampire Lord: declare a card type"), "type", vl_cb):
+				vl_cb.call(-1)
 		2701: # Great Long Nose: skip opp next Battle Phase
 			CustomDuelOps.pflags(duel, opp_p)["skip_bp_turn"] = t + 1
 		2703: # Yata-Garasu: skip opp next Draw Phase

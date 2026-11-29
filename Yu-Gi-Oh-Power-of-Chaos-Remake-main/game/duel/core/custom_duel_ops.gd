@@ -2107,7 +2107,10 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			var side_ar: String = "ملعبك" if int(c["p"]) == (owner_p & 1) else "الخصم"
 			var side_es: String = "tuyo" if int(c["p"]) == (owner_p & 1) else "del rival"
 			var side_en: String = "yours" if int(c["p"]) == (owner_p & 1) else "opponent's"
-			labels.append(lang_text("%s (%s)" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_ar], "%s (%s)" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_es], "%s (%s)" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_en]))
+			var atk_txt := ""
+			if int(c["z"]) < 5:
+				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
+			labels.append(lang_text("%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_ar, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_es, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_en, atk_txt]))
 		var title: String = lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
 		if ask_pick(duel, owner_p, title, labels, cands, on_pick):
 			return
@@ -2136,11 +2139,11 @@ static func optional_queue(duel) -> Array:
 	return state(duel).get_or_add("optional_prompts", [])
 
 
-static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable()) -> bool:
+static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> bool:
 	if is_joey(duel):
 		var hook: Callable = duel.custom_prompt
 		if hook.is_valid():
-			return bool(hook.call(p & 1, text, on_yes, on_no))
+			return bool(hook.call(p & 1, text, on_yes, on_no, extra))
 		return false
 	if not (duel is Duel):
 		return false
@@ -2154,11 +2157,42 @@ static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := 
 	if busy:
 		# Solo se encola detras de otra pregunta propia; con un dialogo del motor se actua solo.
 		if duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done") or not queue.is_empty():
-			queue.append({"text": text, "yes": on_yes, "no": on_no})
+			queue.append({"text": text, "yes": on_yes, "no": on_no, "extra": extra})
 			return true
 		return false
-	_open_optional_prompt(duel, text, on_yes, on_no)
+	_open_optional_prompt(duel, text, on_yes, on_no, extra)
 	return true
+
+
+## "Declara 1 nombre de carta" (mode "name") o "declara 1 tipo" (mode "type": 0 monstruo, 1 magia,
+## 2 trampa). Al jugador local se le abre la pantalla de eleccion (card_name_picker.gd); on_pick recibe
+## el id de carta (o el tipo), o -1 si cerro sin elegir. Devuelve false si no se puede preguntar
+## (CPU, red, repeticion, sin pantalla): quien llama aplica entonces su eleccion automatica, por
+## ejemplo llamando on_pick(-1).
+static func ask_declare(duel, p: int, title: String, mode: String, on_pick: Callable) -> bool:
+	var holder: Array = [-1]
+	var yes := func() -> void:
+		on_pick.call(int(holder[0]))
+	var no := func() -> void:
+		on_pick.call(-1)
+	return ask_optional(duel, p, title, yes, no, {"declare_mode": mode, "declare_holder": holder})
+
+
+## Eleccion automatica para declarar un nombre de la propia mano/Deck (CPU, red, o cerrar la pantalla):
+## el id mas repetido en el Deck de `p` (empate: el menor id). 0 si no hay Deck.
+static func auto_declare_deck(duel, p: int) -> int:
+	var counts := {}
+	for i in pile_count(duel, p & 1, LOC_DECK):
+		var rid := raw_id(duel, pile_idx(duel, p & 1, LOC_DECK, i))
+		counts[rid] = int(counts.get(rid, 0)) + 1
+	var best := 0
+	var best_n := 0
+	for k in counts:
+		var n := int(counts[k])
+		if n > best_n or (n == best_n and int(k) < best):
+			best = int(k)
+			best_n = n
+	return best
 
 
 ## Efecto "puedes" sin pila de eleccion: al jugador local se le pregunta Si/No; en los demas
@@ -2178,21 +2212,17 @@ static func optional_text(duel, p: int, text: String, body: Callable) -> void:
 ## sola). `tokens` es lo que recibe on_pick (indice de pila, zona...); `labels`, el texto de cada una.
 ## Devuelve false si no se puede preguntar (menos de 2 opciones, CPU, red, repeticion, Joey de demo
 ## o sin pantalla): quien llama aplica entonces la eleccion automatica de siempre.
-static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, k := 0) -> bool:
+static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0) -> bool:
 	if labels.size() < 2 or labels.size() != tokens.size():
 		return false
-	var text: String = lang_text(
-		"%s\n%s\nنعم = هذه البطاقة، لا = البطاقة التالية." % [title, str(labels[k])],
-		"%s\n%s\nSí = esta carta, No = la siguiente." % [title, str(labels[k])],
-		"%s\n%s\nYes = this card, No = the next one." % [title, str(labels[k])])
-	var pick := func() -> void:
-		on_pick.call(tokens[k])
-	var nxt := func() -> void:
-		if k + 2 >= labels.size():
-			on_pick.call(tokens[labels.size() - 1])
-		elif not ask_pick(duel, p, title, labels, tokens, on_pick, k + 1):
-			on_pick.call(tokens[k + 1])
-	return ask_optional(duel, p, text, pick, nxt)
+	# Pantalla de lista tocable (card_name_picker.gd, modo "list"): el jugador toca la carta que quiere.
+	# Cerrar sin elegir = la primera (la eleccion automatica de siempre).
+	var holder: Array = [-1]
+	var yes := func() -> void:
+		on_pick.call(tokens[clampi(int(holder[0]), 0, tokens.size() - 1)])
+	var no := func() -> void:
+		on_pick.call(tokens[0])
+	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels})
 
 
 ## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
@@ -2260,8 +2290,9 @@ static func optional_one_of(duel, p: int, texts: Array, bodies: Array, auto_inde
 		first = false
 
 
-static func _open_optional_prompt(duel, text: String, on_yes: Callable, on_no := Callable()) -> void:
+static func _open_optional_prompt(duel, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> void:
 	duel.dialog_open = {"type": 1, "msg": -1, "literal": text, "subs": [], "buttons": 2, "default": -1, "custom_yes": on_yes, "custom_no": on_no}
+	duel.dialog_open.merge(extra)
 	duel.present("dialog_open", duel.dialog_open.duplicate())
 
 
@@ -2271,7 +2302,7 @@ static func next_optional_prompt(duel) -> void:
 	if queue.is_empty() or not duel.dialog_open.is_empty():
 		return
 	var nxt: Dictionary = queue.pop_front()
-	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()))
+	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), nxt.get("extra", {}))
 
 
 ## Pide al jugador que elija una carta de una pila con la ventana de lista del motor
