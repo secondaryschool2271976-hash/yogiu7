@@ -46,6 +46,9 @@ var _attack_player := -1
 var _sacrifice := {}
 ## Motor del duelo (para seguir la carta de los efectos que acompanan a un objeto visual).
 var _duel_ref: Duel
+var _ctl_dbg := ""
+var _field_mismatch_ticks := 0
+var _ctl_dbg_until := -1
 ## Objetos visuales de las cartas de la mesa (DAT_005af738). Lo que se dibuja sale de aqui, no
 ## de la memoria del motor: el objeto llega antes de que el comando escriba la zona (405950
 ## paso 4), sigue en su zona cuando 0x78 la vacia, y la pila solo cambia de imagen al llegar.
@@ -1338,6 +1341,9 @@ func advance(delta: float) -> void:
 							if not mem_z.is_empty() and int(table.field[hp][hz].get("card", -1)) != int(mem_z["card"]):
 								table.field[hp][hz]["card"] = int(mem_z["card"])
 								table.revision += 1
+		_resync_idle_field()
+	else:
+		_field_mismatch_ticks = 0
 	# El terreno sigue animandose cuando la presentacion no tiene un objeto activo.
 	while field_tick < visual_tick:
 		field_tick += 1
@@ -1568,8 +1574,91 @@ func _finish_objects() -> void:
 			defense = (int(active.get("a", 0)) & 0x200) != 0
 		table.place(active["p"], z, 0, {"card": int(active.get("card", 0)), "face": face, "defense": defense, "owner": active["p"]})
 		dirty = false
+	if mode == "move" and _reconcile_control_move():
+		dirty = true
 	if dirty:
 		table.revision += 1
+
+
+## Self-heal of the drawn field: once the presentation has been idle and the table still disagrees with the engine memory
+## (a card present in only one of them, or another card or face), the table follows the memory. Covers objects the
+## remote-applied packets (op1 summon, op2 control change...) change in memory without any presentation event, and
+## ghosts left by moves. Waits ~1.5 s of idle frames so legitimate leads of the table over the memory are not touched;
+## a zone with a detached object (0x78 / 405020) waits 10 s.
+func _resync_idle_field() -> void:
+	if _duel_ref == null or (_duel_ref.has_method("busy") and _duel_ref.call("busy")) or table.objects_busy():
+		_field_mismatch_ticks = 0
+		return
+	var bad: Array = []
+	for p in 2:
+		for z in 11:
+			var act: Dictionary = table.field[p][z]
+			if act.has("moving"):
+				continue
+			var mem_obj := DuelCardTable.memory_zone(_duel_ref, p, z)
+			var differs: bool = mem_obj.is_empty() != act.is_empty()
+			if not differs and not mem_obj.is_empty():
+				differs = int(act.get("card", -1)) != int(mem_obj["card"]) or bool(act.get("face", true)) != bool(mem_obj["face"])
+			if differs:
+				if _field_detached.has("%d:%d" % [p, z]) and _field_mismatch_ticks < 600:
+					continue
+				bad.append([p, z, mem_obj])
+	if bad.is_empty():
+		_field_mismatch_ticks = 0
+		return
+	_field_mismatch_ticks += 1
+	if _field_mismatch_ticks < 90:
+		return
+	_field_mismatch_ticks = 0
+	var note := ""
+	for item: Array in bad:
+		var rp: int = item[0]
+		var rz: int = item[1]
+		var before: Dictionary = table.field[rp][rz]
+		note += " p%dz%d %s>%s" % [rp, rz, str(int(before["card"])) if not before.is_empty() else "-", str(int((item[2] as Dictionary)["card"])) if not (item[2] as Dictionary).is_empty() else "-"]
+		table.field[rp][rz] = item[2]
+		_field_detached.erase("%d:%d" % [rp, rz])
+	table.revision += 1
+	_ctl_dbg = "ctl vis resync" + note
+	_ctl_dbg_until = visual_tick + 300
+
+
+## A monster that changed side by an effect (Change of Heart, Snatch Steal and their return): once its flight ends the
+## old zone must show nothing and the new zone must show the monster, as the engine memory says. Forces both, whatever
+## order the move, detach and sync events came in, and leaves a debug line ("ctl vis ...") for screenshots.
+func _reconcile_control_move() -> bool:
+	if _duel_ref == null or not active.has("src") or not active.has("dst"):
+		return false
+	var src: Array = active["src"]
+	var dst: Array = active["dst"]
+	if int(src[1]) > 10 or int(dst[1]) > 10 or (int(src[0]) & 1) == (int(dst[0]) & 1):
+		return false
+	var sp: int = int(src[0]) & 1
+	var dp: int = int(dst[0]) & 1
+	var sz: int = mini(int(src[1]) + (int(src[2]) if int(src[1]) in [0, 5] else 0), 10)
+	var dz: int = mini(int(dst[1]) + (int(dst[2]) if int(dst[1]) in [0, 5] else 0), 10)
+	var changed := false
+	var mem_old := DuelCardTable.memory_zone(_duel_ref, sp, sz)
+	var mem_new := DuelCardTable.memory_zone(_duel_ref, dp, dz)
+	if mem_old.is_empty():
+		if not table.field[sp][sz].is_empty():
+			table.field[sp][sz] = {}
+			changed = true
+		_field_detached.erase("%d:%d" % [sp, sz])
+	if not mem_new.is_empty():
+		var obj: Dictionary = table.field[dp][dz]
+		if obj.is_empty() or int(obj.get("card", -1)) != int(mem_new["card"]) or obj.has("moving"):
+			table.field[dp][dz] = mem_new
+			changed = true
+		_field_detached.erase("%d:%d" % [dp, dz])
+	var old_obj: Dictionary = table.field[sp][sz]
+	var new_obj: Dictionary = table.field[dp][dz]
+	_ctl_dbg = "ctl vis old=%s new=%s%s fixed=%s" % [
+			str(int(old_obj["card"])) if not old_obj.is_empty() else "-",
+			str(int(new_obj["card"])) if not new_obj.is_empty() else "-",
+			"(moving)" if new_obj.has("moving") else "", str(changed)]
+	_ctl_dbg_until = visual_tick + 300
+	return changed
 
 
 func _place_special(event: Dictionary) -> void:
@@ -1967,6 +2056,13 @@ func _render() -> void:
 		add_child(shade)
 	if end_banner != "":
 		BasicEffects._asset(self, end_banner, Vector2(400, 300))
+	if _ctl_dbg != "" and visual_tick <= _ctl_dbg_until:
+		var dbg_label := Label.new()
+		dbg_label.text = _ctl_dbg
+		dbg_label.position = Vector2(6, 280)
+		dbg_label.add_theme_font_size_override("font_size", 11)
+		dbg_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(dbg_label)
 	_render_chains()
 	_render_battle()
 	for key in _sacrifice:
