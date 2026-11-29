@@ -33,7 +33,7 @@ const WICKED_GOD_IDS := [2661, 2662, 2663]
 const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620]
 const RED_EYES_IDS := [81, 2081, 2627, 2628, 3131, 3132, 3133, 3134, 3135, 3136, 3138, 3139, 3140, 3141, 3142, 3176]
 const DARK_MAGICIAN_IDS := [34, 2034, 759, 2542, 2543, 2544, 2669, 2970]
-const TOON_IDS := [60, 61, 62, 63, 726, 727, 728, 766, 2667, 2668, 2669, 2670, 2671, 2672, 2673]
+const TOON_IDS := [726, 727, 728, 766, 954, 2667, 2668, 2669, 2670, 2671, 2672, 2673]
 const HARPIE_IDS := [61, 62]
 const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685]
 const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009, 3022, 3023, 3035, 3042, 3048, 3057, 3058]
@@ -882,6 +882,14 @@ static func add_stat_mod(duel, p: int, z: int, atk_delta: int, def_delta: int, u
 	else:
 		st["perm_atk"][k] = int(st["perm_atk"].get(k, 0)) + atk_delta
 		st["perm_def"][k] = int(st["perm_def"].get(k, 0)) + def_delta
+	_net_send_stat(duel, 0 if until_ep else 1, p, z, atk_delta, def_delta)
+
+
+## ATK/DEF de un efecto que resuelve la maquina del dueno: el rival recibe el mismo cambio (op 5 de 0xf0c2).
+static func _net_send_stat(duel, kind: int, p: int, z: int, a: int, d: int) -> void:
+	if int(state(duel).get("owner_resolve", 0)) <= 0:
+		return
+	net_rep_send_move(duel, 5, p, 0, 0, p, 0, false, 0, kind, z, a, d)
 
 
 static func set_stat_val(duel, p: int, z: int, atk_val: int, def_val: int, until_ep := true) -> void:
@@ -892,6 +900,7 @@ static func set_stat_val(duel, p: int, z: int, atk_val: int, def_val: int, until
 		st["set_atk"][k] = [atk_val, exp]
 	if def_val >= 0:
 		st["set_def"][k] = [def_val, exp]
+	_net_send_stat(duel, 2 if until_ep else 3, p, z, atk_val, def_val)
 
 
 static func schedule_delayed(duel, target_turn: int, target_phase: int, p: int, cid: int, action: String, data := {}) -> void:
@@ -992,6 +1001,30 @@ static func draw(duel, p: int, count: int) -> int:
 			draw(duel, p, 1)
 			pflags(duel, p)["underdog_busy"] = false
 	return actual
+
+
+## Robo que se replica por paquetes (0xf0c2, deck -> mano, por id de carta) en vez de por el comando del motor, que no
+## llega al rival cuando el efecto lo resuelve la maquina del dueno. Fuera de la red es un robo normal.
+static func draw_replicated(duel, p: int, count: int) -> int:
+	p &= 1
+	if count <= 0:
+		return 0
+	if not net_rep_active(duel):
+		return draw(duel, p, count)
+	var deck_n: int = pile_count(duel, p, LOC_DECK)
+	if deck_n <= 0:
+		declare_win(duel, 1 - p)
+		return 0
+	var actual: int = mini(count, deck_n)
+	var drawn: int = 0
+	for _k in actual:
+		if move_pile_card(duel, p, LOC_DECK, 0, p, LOC_HAND) > 0:
+			drawn += 1
+	if drawn > 0:
+		CustomCardEffects.on_draw(duel, p, drawn)
+	if count > deck_n:
+		declare_win(duel, 1 - p)
+	return drawn
 
 
 static func mill(duel, p: int, count: int, trigger := 1) -> int:
@@ -1752,6 +1785,8 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	if atk >= 0 or def_val >= 0:
 		set_stat_val(duel, p, z, atk, def_val, false)
 	var flags: int = (1 if def_pos else 0) | ((1 if face_up else 0) << 1)
+	# Invocacion directa en memoria: el rival la recibe por paquete (op 4, por id) para que tenga la carta en el campo.
+	net_rep_send_move(duel, 4, p, 0, 0, p, 0, false, cid, flags, z, atk, def_val)
 	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags})
 	sync_visuals(duel)
 	return z
@@ -1823,6 +1858,7 @@ static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val 
 		duel.f542c40(p, st_z)
 		duel.f5422b0(p, mz, tmp, 0, 1)
 		duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
+	net_rep_send_move(duel, 6, p, st_z, 0, p, 0, false, cid, 0, mz, atk, def_val, [type_id, attr, lv])
 	set_stat_val(duel, p, mz, atk, def_val, false)
 	state(duel)["trap_monsters"]["%d:%d" % [p, mz]] = {
 		"card_id": cid, "type": type_id, "attr": attr, "lv": lv, "atk": atk, "def": def_val,
@@ -1865,6 +1901,7 @@ static func set_st_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, 
 			duel.f5423a0(target_p, 0, tmp, 1 if face_up else 0)
 		else:
 			duel.f5423a0(target_p, tz - 5, tmp, 1 if face_up else 0)
+	net_rep_send_move(duel, 7, src_p, loc, i, target_p, 0, false, cid, 2 if face_up else 0, tz)
 	if loc == LOC_DECK:
 		shuffle_deck(duel, src_p)
 	_present(duel, "move", {
@@ -2235,7 +2272,14 @@ static func optional_queue(duel) -> Array:
 ## True si p no es el jugador local, hay una maquina rival real (no una prueba de un solo motor) y estamos dentro de un
 ## efecto de fase: ahi el efecto con pregunta solo lo ejecuta la maquina del dueno.
 static func _phase_hook_skip(duel, p: int) -> bool:
-	if int(state(duel).get("phase_hook", 0)) <= 0 or net_remote_auto:
+	if int(state(duel).get("phase_hook", 0)) <= 0:
+		return false
+	return net_remote_owner(duel, p)
+
+
+## True en una partida en red real si el jugador p no es el local: su maquina es la que ejecuta y replica el efecto.
+static func net_remote_owner(duel, p: int) -> bool:
+	if net_remote_auto:
 		return false
 	var local_p := 0
 	if is_joey(duel):
@@ -2453,11 +2497,20 @@ static func net_rep_active(duel) -> bool:
 	return duel is Duel and int(duel.game_mode) == DuelBase.GAME_NETWORK and duel.get("net") != null
 
 
-static func net_rep_send_move(duel, op: int, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom: bool, cid: int, flags: int, zone: int) -> void:
+static func net_rep_send_move(duel, op: int, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom: bool, cid: int, flags: int, zone: int, atk := -1, dv := -1, extra := []) -> void:
 	if not net_rep_active(duel):
 		return
 	var packet := PackedByteArray()
-	packet.resize(16)
+	packet.resize(22)
+	# ATK/DEF de la invocacion por id (op 4); 0xffff = sin cambio.
+	if op == 5:
+		packet.encode_s16(14, clampi(atk, -32768, 32767))
+		packet.encode_s16(16, clampi(dv, -32768, 32767))
+	else:
+		packet.encode_u16(14, atk if atk >= 0 and atk < 0xffff else 0xffff)
+		packet.encode_u16(16, dv if dv >= 0 and dv < 0xffff else 0xffff)
+	for ei in range(mini(extra.size(), 3)):
+		packet.encode_u8(18 + ei, int(extra[ei]) & 0xff)
 	packet.encode_u16(0, NET_MOVE_KIND)
 	packet.encode_u8(2, op)
 	packet.encode_u8(3, from_p & 1)
@@ -2563,8 +2616,40 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 		var tp: int = packet.decode_u8(6) if joey else 1 - packet.decode_u8(6)
 		var floc: int = packet.decode_u8(4)
 		var cid: int = packet.decode_u16(10)
-		var at: int = _net_find_pile(duel, fp, floc, cid, packet.decode_u8(5)) if op < 2 else -1
-		if op == 2:
+		var at: int = _net_find_pile(duel, fp, floc, cid, packet.decode_u8(5)) if (op < 2 or op == 7) else -1
+		if at < 0 and (op < 2 or op == 7) and (floc == LOC_HAND or floc == LOC_DECK):
+			# La copia local de una mano/mazo ajeno es una suposicion y puede no tener la carta: se pone su id real en la
+			# ranura indicada (el numero de cartas coincide) para que el traslado o la invocacion ocurra igualmente.
+			var hn: int = pile_count(duel, fp, floc)
+			if hn > 0:
+				at = mini(packet.decode_u8(5), hn - 1)
+				var hidx: int = int(duel.cards.index_of(cid)) & 0xfff
+				if hidx != 0:
+					var haddr: int = pile_addr(duel, fp, floc, at)
+					duel.m.set_u32(haddr, (duel.m.u32(haddr) & 0xfffff000) | hidx)
+		if op == 4:
+			# Invocacion Especial por id (fichas, monstruos de Trampa...): sin carta de origen en una pila.
+			var fl4: int = packet.decode_u8(9)
+			var a4: int = packet.decode_u16(14) if packet.size() >= 18 else 0xffff
+			var d4: int = packet.decode_u16(16) if packet.size() >= 18 else 0xffff
+			special_summon_by_id(duel, fp, cid, -1 if a4 == 0xffff else a4, -1 if d4 == 0xffff else d4, (fl4 & 2) != 0, (fl4 & 1) != 0)
+		elif op == 5:
+			# Cambio de ATK/DEF del efecto del dueno. kind: 0 temporal, 1 permanente, 2 fijar hasta el EP, 3 fijar.
+			var sk: int = packet.decode_u8(9)
+			var sz: int = packet.decode_u8(12)
+			var sa: int = packet.decode_s16(14)
+			var sd: int = packet.decode_s16(16)
+			if sk <= 1:
+				add_stat_mod(duel, fp, sz, sa, sd, sk == 0)
+			else:
+				set_stat_val(duel, fp, sz, sa, sd, sk == 2)
+		elif op == 6:
+			# Magia/Trampa que se vuelve monstruo: zona de origen en [4], zona del monstruo en [12], stats y tipo en [14..20].
+			var tt: int = packet.decode_u8(18) if packet.size() >= 21 else 15
+			var ta: int = packet.decode_u8(19) if packet.size() >= 21 else 0
+			var tl: int = packet.decode_u8(20) if packet.size() >= 21 else 4
+			activate_trap_as_monster(duel, fp, floc, packet.decode_u16(14), packet.decode_u16(16), tt, ta, tl)
+		elif op == 2:
 			# Cambio de control: floc es la zona de origen. Solo se aplica si ahi esta la misma carta.
 			if zone_id(duel, fp, floc) == cid:
 				change_control(duel, fp, floc, tp, false)
@@ -2579,6 +2664,8 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 		elif at >= 0:
 			if op == 0:
 				move_pile_card(duel, fp, floc, at, tp, packet.decode_u8(7), packet.decode_u8(8) != 0)
+			elif op == 7:
+				set_st_from_pile(duel, fp, floc, at, tp, (packet.decode_u8(9) & 2) != 0)
 			else:
 				var fl: int = packet.decode_u8(9)
 				special_summon_from_pile(duel, fp, floc, at, tp, (fl & 2) != 0, (fl & 1) != 0)
@@ -2607,6 +2694,108 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 # maquina muestra la pregunta a su jugador y contesta con 0xf0c0 (secuencia, respuesta, valor). Mientras tanto el que resuelve
 # espera con el motor detenido (net_wait_tick); sin respuesta en NET_REQUEST_TIMEOUT_MS, o si el rival se desconecta, se aplica
 # la respuesta automatica (como si no hubiera pantalla).
+# --- Mano real del rival (0xf0c5 peticion, 0xf0c6 respuesta) -------------------------------------------------------
+# Cada maquina solo conoce su propia mano: la copia de la mano del rival es una suposicion. Antes de un efecto que mira la
+# mano del rival, la maquina que resuelve pide a la otra los ids reales de esa mano, reescribe su copia local con ellos y
+# sigue. Asi la lista que se muestra es la mano real y lo que se elige se mueve por id (0xf0c2 lleva el id real).
+const NET_HANDREQ_KIND := 0xf0c5
+const NET_HANDRESP_KIND := 0xf0c6
+const NET_HAND_TIMEOUT_MS := 10000
+## Efectos que miran la mano del rival: se resuelven despues de recibir su mano real.
+const HAND_REVEAL_IDS := [2928, 3003, 3117, 2727, 2516, 2551, 2665, 2906, 2527, 2550]
+
+
+static func net_sync_hand(duel, hp: int, then: Callable) -> void:
+	hp &= 1
+	var t: Object = _net_transport(duel)
+	if t == null or not net_remote_owner(duel, hp):
+		then.call()
+		return
+	var st = state(duel)
+	var seq: int = _net_next_seq(duel)
+	var packet := PackedByteArray()
+	packet.resize(4)
+	packet.encode_u16(0, NET_HANDREQ_KIND)
+	packet.encode_u8(2, hp)
+	packet.encode_u8(3, seq & 0xff)
+	st.get_or_add("net_hand_wait", []).append({"seq": seq & 0xff, "hp": hp, "then": then, "t0": Time.get_ticks_msec()})
+	t.send(packet)
+
+
+static func net_hand_receive(duel, packet: PackedByteArray) -> void:
+	var st = state(duel)
+	if packet.size() < 4:
+		return
+	if packet.decode_u16(0) == NET_HANDREQ_KIND:
+		st.get_or_add("net_hand_req_in", []).append({"p": packet.decode_u8(2), "seq": packet.decode_u8(3)})
+	elif packet.size() >= 5:
+		var n: int = packet.decode_u8(4)
+		var ids: Array = []
+		for k in n:
+			if 5 + k * 2 + 2 <= packet.size():
+				ids.append(packet.decode_u16(5 + k * 2))
+		st.get_or_add("net_hand_resp", {})[packet.decode_u8(3)] = ids
+
+
+## Desde net_wait_tick: contesta las peticiones de mano (con el motor en reposo y los paquetes recibidos ya aplicados) y
+## aplica las respuestas. true mientras se espera una respuesta propia.
+static func net_hand_tick(duel) -> bool:
+	var st = state(duel)
+	var reqs: Array = st.get("net_hand_req_in", [])
+	if not reqs.is_empty():
+		var joey: bool = is_joey(duel)
+		var idle: bool = _net_joey_idle(duel) if joey else (duel is Duel and duel._core_net_queue_idle())
+		if idle and (st.get("net_rep_in", []) as Array).is_empty():
+			var t: Object = _net_transport(duel)
+			while not reqs.is_empty():
+				var rq: Dictionary = reqs.pop_front()
+				var p: int = int(rq["p"]) if joey else 1 - int(rq["p"])
+				var n: int = mini(pile_count(duel, p, LOC_HAND), 255)
+				var out := PackedByteArray()
+				out.resize(5 + n * 2)
+				out.encode_u16(0, NET_HANDRESP_KIND)
+				out.encode_u8(2, p)
+				out.encode_u8(3, int(rq["seq"]))
+				out.encode_u8(4, n)
+				for k in n:
+					out.encode_u16(5 + k * 2, raw_id(duel, pile_idx(duel, p, LOC_HAND, k)))
+				if t != null:
+					t.send(out)
+	var waits: Array = st.get("net_hand_wait", [])
+	if waits.is_empty():
+		return false
+	var head: Dictionary = waits[0]
+	var resp: Dictionary = st.get_or_add("net_hand_resp", {})
+	var seq: int = int(head["seq"])
+	if not resp.has(seq):
+		var tr: Object = _net_transport(duel)
+		var dead: bool = tr == null or bool(tr.get("terminated"))
+		if not dead and Time.get_ticks_msec() - int(head["t0"]) < NET_HAND_TIMEOUT_MS:
+			return true
+		waits.pop_front()
+		(head["then"] as Callable).call()
+		return true
+	var ids: Array = resp[seq]
+	resp.erase(seq)
+	waits.pop_front()
+	_relabel_hand(duel, int(head["hp"]), ids)
+	(head["then"] as Callable).call()
+	return true
+
+
+## Pone en la copia local de la mano de `hp` los ids reales (solo si el numero de cartas coincide).
+static func _relabel_hand(duel, hp: int, ids: Array) -> void:
+	hp &= 1
+	if ids.size() != pile_count(duel, hp, LOC_HAND):
+		return
+	for k in ids.size():
+		var idx: int = int(duel.cards.index_of(int(ids[k]))) & 0xfff
+		if idx == 0:
+			continue
+		var addr: int = pile_addr(duel, hp, LOC_HAND, k)
+		duel.m.set_u32(addr, (duel.m.u32(addr) & 0xfffff000) | idx)
+
+
 const NET_REQUEST_KIND := 0xf0c4
 const NET_REQUEST_TIMEOUT_MS := 90000
 const _NET_MODES := ["", "name", "type", "list"]
@@ -2743,13 +2932,15 @@ static func _net_register(duel, entry: Dictionary) -> void:
 
 
 static func net_wait_pending(duel) -> bool:
-	return not (state(duel).get("net_wait", []) as Array).is_empty() or not (state(duel).get("net_hand_acts", []) as Array).is_empty()
+	return not (state(duel).get("net_wait", []) as Array).is_empty() or not (state(duel).get("net_hand_wait", []) as Array).is_empty() or not (state(duel).get("net_hand_acts", []) as Array).is_empty()
 
 
 ## Lo llama el bucle de cada motor en red: true mientras se espera la eleccion del rival (el duelo no avanza).
 static func net_wait_tick(duel) -> bool:
 	net_rep_tick(duel)
 	net_req_tick(duel)
+	if net_hand_tick(duel):
+		return true
 	var st = state(duel)
 	var waits: Array = st.get("net_wait", [])
 	if waits.is_empty():
