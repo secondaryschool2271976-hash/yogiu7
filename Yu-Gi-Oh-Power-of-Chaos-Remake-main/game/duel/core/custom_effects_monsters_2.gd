@@ -829,7 +829,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, pick_run640)
 		2814: # Royal Keeper: flipped -> +300 ATK/DEF until EP
-			if kind == "flip_summon" or kind == "flipped":
+			# c16509093: if it was attacked, the boost resolves after damage calculation (applied in on_battle_end).
+			var rk_bn: Dictionary = CustomDuelOps.state(duel).get("battle_now", {})
+			if kind == "flipped" and not rk_bn.is_empty() and int(rk_bn.get("dp", -1)) == (p & 1) and int(rk_bn.get("dz", -1)) == z \
+					and int(rk_bn.get("turn", -1)) == CustomDuelOps.turn_number(duel) and not bool(rk_bn.get("ended", false)):
+				CustomDuelOps.zflags(duel, p, z)["rk_pending_turn"] = CustomDuelOps.turn_number(duel)
+			elif kind == "flip_summon" or kind == "flipped":
 				CustomDuelOps.add_stat_mod(duel, p, z, 300, 300, true)
 		2817: # Byser Shock: Summoned -> bounce all Set cards
 			for pl in 2:
@@ -1269,6 +1274,13 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
 	var t = CustomDuelOps.turn_number(duel)
+	var rk_bn2: Dictionary = CustomDuelOps.state(duel).get("battle_now", {})
+	if not rk_bn2.is_empty():
+		rk_bn2["ended"] = true
+	if dcid == 2814 and def_z >= 0 and def_z < 5 and not def_destroyed \
+			and int(CustomDuelOps.zflags(duel, def_p, def_z).get("rk_pending_turn", -1)) == t:
+		CustomDuelOps.zflags(duel, def_p, def_z)["rk_pending_turn"] = -1
+		CustomDuelOps.add_stat_mod(duel, def_p, def_z, 300, 300, true)
 	if acid in [3034] or dcid in [3034]: # Mirage Knight battled -> banish EP
 		if acid == 3034:
 			CustomDuelOps.zflags(duel, atk_p, atk_z)["mirage_banish_turn"] = t

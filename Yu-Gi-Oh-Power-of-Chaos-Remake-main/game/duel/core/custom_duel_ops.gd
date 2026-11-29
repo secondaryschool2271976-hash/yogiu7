@@ -262,6 +262,7 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 	else:
 		duel.f54ef90(p, mini(amount, 0xffff))
 	_guardian_slime_after_damage(duel, p)
+	_seeker_after_damage(duel, p, amount)
 	return amount
 
 
@@ -283,6 +284,7 @@ static func battle_damage(duel, p: int, amount: int) -> int:
 	else:
 		duel.f54ef90(p, mini(amount, 0xffff))
 	_guardian_slime_after_damage(duel, p)
+	_seeker_after_damage(duel, p, amount)
 	return amount
 
 
@@ -305,6 +307,22 @@ static func _guardian_slime_after_damage(duel, p: int) -> void:
 		mark_opt(duel, p, 2588, 2)
 		special_summon_from_pile(duel, p, LOC_HAND, hi, p, true, false)
 	optional_effect(duel, p, 2588, body)
+
+
+## Millennium Seeker (2612) effect 1 (c05130393): after taking 1000+ battle or effect damage, Special Summon it from the hand (once per turn, slot 0).
+static func _seeker_after_damage(duel, p: int, amount: int) -> void:
+	p &= 1
+	if amount < 1000 or not can_hopt(duel, p, 2612) or free_monster_zone(duel, p) < 0:
+		return
+	if find_pile_index_by_id(duel, p, LOC_HAND, 2612) < 0:
+		return
+	var body := func() -> void:
+		var hi := find_pile_index_by_id(duel, p, LOC_HAND, 2612)
+		if hi < 0 or free_monster_zone(duel, p) < 0 or not can_hopt(duel, p, 2612):
+			return
+		mark_hopt(duel, p, 2612)
+		special_summon_from_pile(duel, p, LOC_HAND, hi, p, true, false)
+	optional_effect(duel, p, 2612, body)
 
 
 ## Egyptian God Slime (2554): zona del God Slime boca arriba que controla `p`, o -1.
@@ -582,6 +600,9 @@ static func monster_level(duel, idx: int) -> int:
 	if t >= 0x15:
 		return 0
 	var lvl: int = (prop_of(duel, idx) >> 25) & 0xf
+	# A Legendary Ocean (2697): WATER monsters in either hand and on the field lose 1 Level (WATER = 3 in prop >> 29).
+	if lvl >= 2 and (prop_of(duel, idx) >> 29) == 3 and (has_faceup_id(duel, 0, 2697) or has_faceup_id(duel, 1, 2697)):
+		lvl -= 1
 	# Demotion (2964): el monstruo equipado baja 2 Niveles.
 	for dk in state(duel)["equip_links"].keys():
 		var dlink: Dictionary = state(duel)["equip_links"][dk]
@@ -1469,6 +1490,8 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
+	if wildheart_trap_immune(duel, p, z):
+		return false
 	var cid = raw_id(duel, idx)
 	if is_joey(duel):
 		duel.f577b30(p, z)
@@ -1647,6 +1670,8 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
+	if not by_battle and wildheart_trap_immune(duel, p, z):
+		return false
 	var zf = zflags(duel, p, z)
 	if by_battle and bool(zf.get("indest_battle", false)):
 		return false
@@ -1706,21 +1731,31 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	if bool(zf.get("indest_once", false)):
 		zf["indest_once"] = false
 		return false
+	# Return of the Dragon Lords (3137, c06853254): a Dragon you control that would be destroyed by battle or effect: banish this card
+	# from the GY instead. It is optional in the text, but a destruction cannot wait for an async prompt, so it is applied.
+	if z < 5 and monster_race(duel, idx) == 1 and not is_necrovalley_active(duel):
+		var dl_gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, 3137)
+		if dl_gi >= 0:
+			banish_from_pile(duel, p, LOC_GRAVE, dl_gi)
+			return false
 	# Ojama Trio (3015): cada Ojama Token destruido hace 300 de dano a su controlador.
 	if bool(zf.get("ojama_token", false)):
 		damage(duel, p, 300, false)
 	# Different Dimension Gate (3043): al ser destruida devuelve al campo los monstruos que desterro.
-	var ddg: Array = zf.get("ddg_ids", [])
-	if not ddg.is_empty():
-		zf.erase("ddg_ids")
-		for entry in ddg:
-			var dp := int(entry[0]) & 1
-			var bid := int(entry[1])
-			if bid <= 0 or free_monster_zone(duel, dp) < 0:
-				continue
-			var gi := find_pile_index_by_id(duel, dp, LOC_BANISH, bid)
-			if gi >= 0:
-				special_summon_from_pile(duel, dp, LOC_BANISH, gi, dp)
+	# The two banished monsters are packed as card_id * 2 + (1 if it was in Defense Position), keys ddg_0 (the gate controller's
+	# monster) and ddg_1 (the opponent's monster); they are replicated with the flag op so either machine can run this.
+	for ddg_k in [0, 1]:
+		var ddg_code: int = int(zf.get("ddg_%d" % ddg_k, 0))
+		if ddg_code <= 0:
+			continue
+		zf["ddg_%d" % ddg_k] = 0
+		var dp: int = (p & 1) if ddg_k == 0 else 1 - (p & 1)
+		var bid: int = ddg_code >> 1
+		if bid <= 0 or free_monster_zone(duel, dp) < 0:
+			continue
+		var gi := find_pile_index_by_id(duel, dp, LOC_BANISH, bid)
+		if gi >= 0:
+			special_summon_from_pile(duel, dp, LOC_BANISH, gi, dp, true, (ddg_code & 1) == 1)
 	# Monstruos Union (2690, 2692, 2914 y compania): si el monstruo equipado fuera a ser destruido,
 	# se destruye la carta Union en su lugar y el monstruo se queda en el campo.
 	if z < 5:
@@ -1772,6 +1807,8 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
 		return false
+	if wildheart_trap_immune(duel, p, z):
+		return false
 	note_banished(duel, p, zone_id(duel, p, z))
 	if is_joey(duel):
 		duel.f5778f0(p, z, 1 if face_down else 0)
@@ -1788,6 +1825,8 @@ static func banish_from_pile(duel, p: int, loc: int, i: int) -> int:
 static func bounce_zone(duel, p: int, z: int) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
+		return false
+	if wildheart_trap_immune(duel, p, z):
 		return false
 	if is_joey(duel):
 		duel.f5779d0(p, z, p, 0)
@@ -1941,6 +1980,9 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)
+	# Neos Knight (2564, c72926163 EFFECT_NO_BATTLE_DAMAGE): neither player takes damage from battles involving it.
+	if atk_cid == 2564 or def_cid == 2564:
+		return Vector2i(0, 0)
 	var a_sw: bool = atk_cid == 2981
 	var d_sw: bool = def_cid == 2981
 	var res_a: int = 0 if a_sw else to_atk
@@ -2301,6 +2343,8 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 	to_p &= 1
 	if from_p == to_p or from_z < 0 or from_z >= 5:
 		return -1
+	if wildheart_trap_immune(duel, from_p, from_z):
+		return -1
 	if zone_idx(duel, from_p, from_z) == 0:
 		return -1
 	# Al aplicar el cambio del rival se usa la misma zona que eligio quien lo resolvio; si no esta libre, la primera libre.
@@ -2538,6 +2582,25 @@ static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := 
 static func mirror_force_dragon_on_target(duel, target_p: int, target_z: int) -> void:
 	var st: Dictionary = state(duel)
 	_mfd_fire(duel, target_p, target_z, int(st.get("effect_source_p", -1)), int(st.get("resolution_seq", 0)))
+	_reaper_on_target(duel, target_p, target_z)
+
+
+## Spirit Reaper (2651, c23205979): after a card effect that targets it resolves, destroy it.
+static func _reaper_on_target(duel, target_p: int, target_z: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+		return
+	var idx: int = zone_idx(duel, target_p, target_z)
+	if idx == 0 or raw_id(duel, idx) != 2651 or not is_face_up(duel, target_p, target_z):
+		return
+	var st: Dictionary = state(duel)
+	var key := "reaper_%d_%d_%d" % [int(st.get("resolution_seq", 0)), target_p, target_z]
+	if bool(st.get(key, false)):
+		return
+	st[key] = true
+	after_queue(duel, func() -> void:
+		if zone_idx(duel, target_p, target_z) == idx and is_face_up(duel, target_p, target_z):
+			destroy_zone(duel, target_p, target_z))
 
 
 ## El origen y la resolucion vienen dados porque la eleccion interactiva (ask_pick) puede
@@ -2595,6 +2658,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	var hooked_pick := func(pick: Dictionary) -> void:
 		_mfd_fire(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), src_at_pick, seq_at_pick)
 		on_pick.call(pick)
+		_reaper_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 	if cands.size() >= 2:
 		var labels: Array = []
 		for c in cands:
@@ -2856,7 +2920,7 @@ const NET_ORDER_KIND := 0xf0c3
 
 ## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
 ## The key travels as an index into this list; append new keys at the END so both builds agree.
-const NET_FLAG_KEYS: Array[String] = ["indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4"]
+const NET_FLAG_KEYS: Array[String] = ["ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4"]
 
 
 static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Variant) -> void:
@@ -4111,6 +4175,78 @@ static func baou_negates(duel, owner_p: int) -> bool:
 
 static func is_necrovalley_active(duel) -> bool:
 	return has_faceup_id(duel, 0, 2846) or has_faceup_id(duel, 1, 2846)
+
+
+## Patrician of Darkness (2713): "You choose the attack targets for your opponent's attacks." The engine cannot pause at the
+## attack declaration for a prompt, so the controller's choice is made by the same rule on both machines: the monster that
+## fares best in this battle (survives and deals the most damage, else the least losing). Joey only: the target zone is
+## rewritten in the battle register (the Core battle record is not touched).
+static func patrician_redirect(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> void:
+	if not is_joey(duel) or atk_z < 0 or atk_z >= 5 or def_z < 0 or def_z >= 5:
+		return
+	var aatk: int = eff_atk(duel, atk_p & 1, atk_z)
+	var best_z: int = def_z
+	var best_score: int = -1000000
+	for zz in 5:
+		if zone_idx(duel, def_p & 1, zz) == 0:
+			continue
+		var score: int
+		if is_atk_pos(duel, def_p & 1, zz):
+			score = eff_atk(duel, def_p & 1, zz) - aatk
+		else:
+			score = mini(0, eff_def(duel, def_p & 1, zz) - aatk) * 2 + 100
+		if score > best_score:
+			best_score = score
+			best_z = zz
+	if best_z == def_z:
+		return
+	var v: int = duel.m.u32(0xa57840)
+	duel.m.set_u32(0xa57840, (v & ~(7 << 11)) | ((best_z & 7) << 11))
+	var bn: Dictionary = state(duel).get("battle_now", {})
+	if bn.has("dz"):
+		bn["dz"] = best_z
+
+
+## Last Turn (2718): the opponent's Special Summoned monster attacks the selected monster; battle damage is 0. The engine has no
+## way to start an attack from an effect, so the battle result is applied directly (same comparison as a real battle,
+## no damage): ATK vs ATK destroys the lower (both if equal), ATK vs DEF destroys the defender only if ATK is higher.
+static func last_turn_battle(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> void:
+	if zone_idx(duel, atk_p, atk_z) == 0 or zone_idx(duel, def_p, def_z) == 0:
+		return
+	var aatk: int = eff_atk(duel, atk_p, atk_z)
+	if is_atk_pos(duel, def_p, def_z):
+		var datk: int = eff_atk(duel, def_p, def_z)
+		if aatk > datk:
+			destroy_zone(duel, def_p, def_z, true)
+		elif aatk < datk:
+			destroy_zone(duel, atk_p, atk_z, true)
+		else:
+			destroy_zone(duel, def_p, def_z, true)
+			destroy_zone(duel, atk_p, atk_z, true)
+	elif aatk > eff_def(duel, def_p, def_z):
+		destroy_zone(duel, def_p, def_z, true)
+
+
+## Wedju Temple (2680), battle case: the destroyed Millennium monster is already in the GY, offer the optional placement.
+static func wedju_battle_place(duel, p: int, cid: int) -> void:
+	if not (cid in MILLENNIUM_IDS) or not _has_wedju_temple(duel, p) or free_st_zone(duel, p) < 0:
+		return
+	if find_pile_index_by_id(duel, p, LOC_GRAVE, cid) < 0:
+		return
+	var run := func() -> void:
+		var wi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+		if wi >= 0 and free_st_zone(duel, p) >= 0:
+			set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
+	optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), run)
+
+
+## Elemental HERO Wildheart (2570, c86188410): unaffected by Trap effects. Covers the zone-moving operations (destroy, GY, banish,
+## bounce, control) and the choose_zone targeting, not stat changes.
+static func wildheart_trap_immune(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "trap" or is_skill_drain_active(duel):
+		return false
+	var idx: int = zone_idx(duel, p, z)
+	return idx != 0 and raw_id(duel, idx) == 2570 and is_face_up(duel, p, z)
 
 
 static func is_umi_active(duel) -> bool:

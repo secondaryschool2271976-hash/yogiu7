@@ -168,7 +168,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		2917: # Hidden Spellbook
 			return CustomDuelOps.turn_player(duel) == p and not CustomDuelOps.is_necrovalley_active(duel) and _count_pile_spells(duel, p, CustomDuelOps.LOC_GRAVE) >= 2
 		2919: # Formation Union
-			return _has_archetype_on_field(duel, p, CustomDuelOps.UNION_IDS) or _has_equipped_union(duel, p)
+			return (_fu_equip_union_zone(duel, p) >= 0 and CustomDuelOps.free_st_zone(duel, p) >= 0) or (_fu_equipped_union_slot(duel, p) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0)
 		2920: # Secret Barrel
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) + CustomDuelOps.total_field_cards(duel, opp) > 0
 		2932: # Spell Shield Type-8
@@ -514,22 +514,23 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if gi >= 0:
 				CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi)
 			return true
-		2718: # Last Turn
-			var keep = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, true, false)
-			var keep_z := int(keep.get("z", -1))
-			for pl in 2:
-				for zz in 11:
-					if pl == p and (zz == keep_z or zz == z):
-						continue
-					if CustomDuelOps.zone_idx(duel, pl, zz) != 0:
-						CustomDuelOps.send_zone_to_gy(duel, pl, zz)
-				CustomDuelOps.discard_hand_n(duel, pl)
-			CustomDuelOps.after_queue(duel, func() -> void:
-				var opp_mon_i: int = CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx))
-				if opp_mon_i >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, opp, CustomDuelOps.LOC_DECK, opp_mon_i, opp, true, false))
+		2718: # Last Turn (c28566710): the player selects the monster that stays, the opponent selects the monster from the Deck
 			CustomDuelOps.pflags(duel, p)["last_turn_active"] = t
 			CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2718, "last_turn_judge", {})
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, true, false, func(keep: Dictionary) -> void:
+				var keep_z := int(keep.get("z", -1))
+				for pl in 2:
+					for zz in 11:
+						if pl == p and (zz == keep_z or zz == z):
+							continue
+						if CustomDuelOps.zone_idx(duel, pl, zz) != 0:
+							CustomDuelOps.send_zone_to_gy(duel, pl, zz)
+					CustomDuelOps.discard_hand_n(duel, pl)
+				CustomDuelOps.after_queue(duel, func() -> void:
+					CustomDuelOps.pick_pile_then(duel, opp, opp, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(opp_mon_i: int) -> void:
+						var nz: int = CustomDuelOps.special_summon_from_pile(duel, opp, CustomDuelOps.LOC_DECK, opp_mon_i, opp, true, false)
+						if nz >= 0:
+							CustomDuelOps.last_turn_battle(duel, opp, nz, p, keep_z))))
 			return true
 		2720: # Nutrient Z
 			CustomDuelOps.heal(duel, p, 4000)
@@ -775,29 +776,46 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, si, p, CustomDuelOps.LOC_DECK)
 			CustomDuelOps.shuffle_deck(duel, p)
 			return true
-		2919: # Formation Union
-			var un_z = _find_unequipped_union_zone(duel, p)
-			for zz in range(5, 10):
-				if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.UNION_IDS and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-					var mz = CustomDuelOps.activate_trap_as_monster(duel, p, zz, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, zz)), CustomDuelOps.base_def(duel, CustomDuelOps.zone_idx(duel, p, zz)))
-					if mz >= 0:
-						CustomDuelOps.state(duel)["trap_monsters"].erase("%d:%d" % [p, mz])
-					return true
-			if un_z >= 0:
-				var host = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != un_z, true, false)
+		2919: # Formation Union (c26931058): choose 1 of 2 effects: equip a Union to an appropriate monster, or unequip a Union and Special Summon it in ATK
+			var fu_eq_z := _fu_equip_union_zone(duel, p)
+			var fu_ss_z := _fu_equipped_union_slot(duel, p)
+			var fu_do_ss := func() -> void:
+				var zz: int = _fu_equipped_union_slot(duel, p)
+				if zz < 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
+					return
+				var uidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+				var mz = CustomDuelOps.activate_trap_as_monster(duel, p, zz, CustomDuelOps.base_atk(duel, uidx), CustomDuelOps.base_def(duel, uidx))
+				if mz >= 0:
+					CustomDuelOps.state(duel)["trap_monsters"].erase("%d:%d" % [p, mz])
+			var fu_do_eq := func() -> void:
+				var un_z: int = _fu_equip_union_zone(duel, p)
+				if un_z < 0:
+					return
+				var un_cid: int = CustomDuelOps.zone_id(duel, p, un_z)
+				var host_ids: Array = CustomEffectsMonsters2.UNION_PAIR_IDS.get(un_cid, [])
+				var host = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != un_z and CustomDuelOps.is_face_up(_d, pl, zz) and (host_ids.is_empty() or CustomDuelOps.zone_id(_d, pl, zz) in host_ids), true, false)
 				var eq_slot = CustomDuelOps.free_st_zone(duel, p)
-				if not host.is_empty() and eq_slot >= 0:
-					var un_cid: int = CustomDuelOps.zone_id(duel, p, un_z)
-					var tmp: int = duel.m.local(4)
-					duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, un_z))
-					if CustomDuelOps.is_joey(duel):
-						duel.f570790(p, un_z, 0)
-						duel.f5686e0(p, eq_slot, tmp, 1)
-					else:
-						duel.f542c40(p, un_z)
-						duel.f5423a0(p, eq_slot - 5, tmp, 1)
-					CustomDuelOps.net_rep_send_zone_move(duel, p, un_z, p, eq_slot, un_cid, true, false)
-					CustomDuelOps.link_equip(duel, p, eq_slot, host["p"], host["z"])
+				if host.is_empty() or eq_slot < 0:
+					return
+				var tmp: int = duel.m.local(4)
+				duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, un_z))
+				if CustomDuelOps.is_joey(duel):
+					duel.f570790(p, un_z, 0)
+					duel.f5686e0(p, eq_slot, tmp, 1)
+				else:
+					duel.f542c40(p, un_z)
+					duel.f5423a0(p, eq_slot - 5, tmp, 1)
+				CustomDuelOps.net_rep_send_zone_move(duel, p, un_z, p, eq_slot, un_cid, true, false)
+				CustomDuelOps.link_equip(duel, p, eq_slot, host["p"], host["z"])
+			var fu_can_ss: bool = fu_ss_z >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0
+			var fu_can_eq: bool = fu_eq_z >= 0 and CustomDuelOps.free_st_zone(duel, p) >= 0
+			if fu_can_ss and fu_can_eq:
+				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("نعم: ركّب وحش اتحاد. لا: أزل تركيب وحش اتحاد واستدعِه.", "Si: equipar un Union. No: desequipar un Union e Invocarlo.", "Yes: equip a Union monster. No: unequip a Union monster and Special Summon it."), fu_do_eq, fu_do_ss):
+					fu_do_eq.call()
+			elif fu_can_eq:
+				fu_do_eq.call()
+			elif fu_can_ss:
+				fu_do_ss.call()
 			return true
 		2920: # Secret Barrel
 			var cnt = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) + CustomDuelOps.total_field_cards(duel, opp)
@@ -1331,6 +1349,23 @@ static func _count_gy_attr(duel, p: int, attr: int) -> int:
 		if CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.monster_attr(duel, idx) == attr:
 			n += 1
 	return n
+
+
+## Formation Union (2919): face-up Union monster in the monster zone that has an appropriate face-up host, or -1.
+static func _fu_equip_union_zone(duel, p: int) -> int:
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.UNION_IDS:
+			if CustomEffectsMonsters2._find_union_host(duel, p, zz, CustomDuelOps.zone_id(duel, p, zz)) >= 0:
+				return zz
+	return -1
+
+
+## Formation Union (2919): face-up equipped Union monster card in the Spell & Trap zone, or -1.
+static func _fu_equipped_union_slot(duel, p: int) -> int:
+	for zz in range(5, 10):
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.UNION_IDS:
+			return zz
+	return -1
 
 
 static func _find_unequipped_union_zone(duel, p: int) -> int:

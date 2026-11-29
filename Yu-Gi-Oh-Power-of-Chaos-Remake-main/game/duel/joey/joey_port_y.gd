@@ -463,6 +463,11 @@ func f5a0cd0() -> int:
 
 
 func f5a0dd0(p: int) -> int:
+	# Frozen Soul (3044), Great Long Nose (2701), BLS Envoy (2516): the player marked to skip the Battle Phase cannot enter it.
+	# The flags are consumed when the Main Phase 1 end check runs (f5a5a40, phase 10), not by this query.
+	var skip_pf: Dictionary = CustomDuelOps.pflags(self, p & 1)
+	if bool(skip_pf.get("skip_next_bp", false)) or int(skip_pf.get("skip_bp_turn", -1)) == CustomDuelOps.turn_number(self):
+		return 0
 	if m.u16(0xa577f8) == 0 or m.u32(JoeyMem.pl(p) + 0x6d0) & 0x40000:
 		return 0
 	f5a0d60(0xa55d64, p, 0, 1)
