@@ -911,8 +911,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.mark_opt(duel, p, cid, z)
 			elif cid in [2638, 2643]:
 				CustomDuelOps.mark_hopt(duel, p, cid)
-				var zf = CustomDuelOps.zflags(duel, p, z)
-				zf["lv_bonus"] = int(zf.get("lv_bonus", 0)) + 1
+				CustomDuelOps.zone_flag_int(duel, p, z, "lv_bonus", 1, true)
 			elif cid in [2741, 2772]:
 				CustomDuelOps.pay_lp(duel, p, 1000)
 			if target_entry >= 0:
@@ -962,17 +961,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			elif loc == CustomDuelOps.LOC_FIELD_ST:
 				var has_ankh = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2608) >= 0
 				if has_ankh or CustomDuelOps.pay_lp(duel, p, 2000):
-					var mz = CustomDuelOps.free_monster_zone(duel, p)
+					var mz = CustomDuelOps.special_summon_from_st(duel, p, z)
 					if mz >= 0:
-						var tmp: int = duel.m.local(4)
-						duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, z))
-						if CustomDuelOps.is_joey(duel):
-							duel.f570790(p, z, 0)
-							duel.f568610(p, mz, tmp, 0, 1)
-						else:
-							duel.f542c40(p, z)
-							duel.f5422b0(p, mz, tmp, 0, 1)
-							duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
 						if cid == 2578:
 							var best = CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true)
 							if not best.is_empty():
@@ -1100,6 +1090,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if eq_z >= 0 and tidx > 0:
 						var tatk = CustomDuelOps.base_atk(duel, tidx)
 						var tdef = CustomDuelOps.base_def(duel, tidx)
+						var tcid: int = CustomDuelOps.raw_id(duel, tidx)
 						var tmp: int = duel.m.local(4)
 						duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, opp, int(pick["z"])))
 						if CustomDuelOps.is_joey(duel):
@@ -1108,6 +1099,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						else:
 							duel.f542c40(opp, int(pick["z"]))
 							duel.f5423a0(p, eq_z - 5, tmp, 1)
+						# El rival mueve su monstruo a mi zona de Magia/Trampa (op 18) y recibe el enlace
+						# de equipo (op 9: el equipo es de mi lado, asi que link_equip no lo envia solo).
+						CustomDuelOps.net_rep_monster_to_st(duel, opp, int(pick["z"]), p, eq_z, tcid)
+						CustomDuelOps.net_rep_send_move(duel, 9, p, eq_z, 0, p, 0, false, tcid, 0, ez)
 						CustomDuelOps.link_equip(duel, p, eq_z, p, ez)
 						CustomDuelOps.add_stat_mod(duel, p, ez, tatk, tdef, false))
 		2624: # Raviel Tribute 1 -> gain ATK until EP
@@ -1214,18 +1209,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if eq_z < 0:
 					return
 				var tz := int(pick["z"])
-				var tmp: int = duel.m.local(4)
-				duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, z))
-				if CustomDuelOps.is_joey(duel):
-					duel.f570790(p, z, 0)
-					duel.f5686e0(p, eq_z, tmp, 1)
-				else:
-					duel.f542c40(p, z)
-					duel.f5423a0(p, eq_z - 5, tmp, 1)
-				CustomDuelOps.link_equip(duel, p, eq_z, p, tz)
-				# Tyrant Burst Dragon: el monstruo equipado gana 400 ATK/DEF y puede atacar 3 veces.
+				CustomDuelOps.equip_from_monster_zone(duel, p, z, eq_z, tz)
+				# Tyrant Burst Dragon: el monstruo equipado gana 400 ATK/DEF y puede atacar 3 veces (max_attacks lo pone
+				# apply_equip_flags en las dos maquinas).
 				CustomDuelOps.add_stat_mod(duel, p, tz, 400, 400, false)
-				CustomDuelOps.zflags(duel, p, tz)["max_attacks"] = 3
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != z, true, false, tb_run)
 		2677: # Uria destroy 1 Set S/T
 			CustomDuelOps.mark_opt(duel, p, 2677, z)
@@ -1291,27 +1278,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					tz = CustomDuelOps.find_zone_of_id(duel, p, 2690, true)
 				var eq_z = CustomDuelOps.free_st_zone(duel, p)
 				if tz >= 0 and eq_z >= 0:
-					var tmp: int = duel.m.local(4)
-					duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, z))
-					if CustomDuelOps.is_joey(duel):
-						duel.f570790(p, z, 0)
-						duel.f5686e0(p, eq_z, tmp, 1)
-					else:
-						duel.f542c40(p, z)
-						duel.f5423a0(p, eq_z - 5, tmp, 1)
-					CustomDuelOps.link_equip(duel, p, eq_z, p, tz)
+					CustomDuelOps.equip_from_monster_zone(duel, p, z, eq_z, tz)
 			elif loc == CustomDuelOps.LOC_FIELD_ST:
-				var mz = CustomDuelOps.free_monster_zone(duel, p)
-				if mz >= 0:
-					var tmp: int = duel.m.local(4)
-					duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, z))
-					if CustomDuelOps.is_joey(duel):
-						duel.f570790(p, z, 0)
-						duel.f568610(p, mz, tmp, 0, 1)
-					else:
-						duel.f542c40(p, z)
-						duel.f5422b0(p, mz, tmp, 0, 1)
-						duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
+				CustomDuelOps.special_summon_from_st(duel, p, z)
 		2705: # Woodland Sprite
 			var st = CustomDuelOps.state(duel)
 			for ek in st["equip_links"].keys():
@@ -2005,6 +1974,9 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 		2525: # Calamity Hamon: take no damage this turn
 			CustomDuelOps.pflags(duel, p)["no_battle_damage_turn"] = t
 			CustomDuelOps.pflags(duel, p)["no_effect_damage_turn"] = t
+			# El dano de efecto lo aplica la maquina del que lo resuelve: sin la bandera ahi, la inmunidad no existe.
+			CustomDuelOps.net_send_flag(duel, p, -1, "no_battle_damage_turn", t)
+			CustomDuelOps.net_send_flag(duel, p, -1, "no_effect_damage_turn", t)
 		2526, 2630: # Cerulean / Sacred Phoenix revive next Standby Phase
 			if cid == 2526 or not by_battle:
 				CustomDuelOps.schedule_delayed(duel, t + 1, CustomDuelOps.PHASE_SP, p, cid, "revive_phoenix", {})
@@ -2063,7 +2035,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 		2681: # Winged Kuriboh: take no battle damage this turn
 			CustomDuelOps.pflags(duel, p)["no_battle_damage_turn"] = t
 		2709: # Skull Knight #2: if Tributed for Fiend Tribute Summon -> SS Skull Knight #2 from Deck
-			if was_tributed_for_p >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			if was_tributed_for_p >= 0 and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var si = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2709)
 				if si >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si, p, true, false)
@@ -2072,7 +2044,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				CustomDuelOps.mark_opd(duel, p, 2739)
 				CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2739, "revive_behemoth", {})
 		2746: # Troop Dragon: battle destroyed -> SS Troop Dragon from Deck
-			if by_battle and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			if by_battle and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var si = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2746)
 				if si >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si, p, true, false)
@@ -2385,7 +2357,7 @@ static func on_continuous_enforce(duel) -> void:
 		var pf = CustomDuelOps.pflags(duel, pl)
 		var had_serp := bool(pf.get("serpentine_on_field", false))
 		var now_serp = CustomDuelOps.find_zone_of_id(duel, pl, 2762, true) >= 0
-		if had_serp and not now_serp and CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_DECK, 2762) >= 0: # Serpentine Princess: returned from field to Deck -> SS 1 Lv<=3 from Deck
+		if had_serp and not now_serp and not CustomDuelOps.net_remote_owner(duel, pl) and CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_DECK, 2762) >= 0: # Serpentine Princess: returned from field to Deck -> SS 1 Lv<=3 from Deck
 			CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 3, true, func(si: int) -> void:
 				if CustomDuelOps.free_monster_zone(duel, pl) >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, pl, CustomDuelOps.LOC_DECK, si, pl, true, false))
@@ -2605,6 +2577,7 @@ static func check_win(duel) -> int:
 ## The player picks `n` distinct zones (own or opponent's, as `target_opp` says) that satisfy `pred(d, pl, zz, idx)`; `done` gets the zones as [[p, z], ...].
 ## Fewer than `n` matches: `done` gets what exists.
 static func _pick_zones(duel, p: int, pred: Callable, n: int, target_opp: bool, done: Callable, chosen: Array = []) -> void:
+	done = CustomDuelOps._own_cbn(duel, done)
 	if chosen.size() >= n:
 		done.call(chosen)
 		return

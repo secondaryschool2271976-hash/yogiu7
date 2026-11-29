@@ -413,7 +413,10 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 
 ## Flip monsters whose effect only moves cards (move_pile_card, special_summon, change_control...), which replicate.
 ## Not listed: 2814 (stat mod, runs on both), 2898 (counters, local), 2882 (token flag is local; needs its own port).
-const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 2967, 3059, 3065, 3069, 2805, 2728, 2754]
+# Summon-triggered effects (normal/tribute/special) whose effect only moves cards through replicated ops (0xf0c2):
+# same treatment as the flips above, so the other machine neither prompts nor moves the card a second time.
+const NET_OWNER_ONLY_SUMMONS: Array[int] = [2702, 2855]
+const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 2967, 3059, 3065, 3069, 2805, 2728, 2754, 2800, 2882, 3098]
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
@@ -436,7 +439,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 		duel.set_meta("negate_effects_now", true)
 	# Flip effects that only move cards (0xf0c2) run on the owner's machine; the other machine receives the moves.
 	# Without this both machines move the cards and the prompts go to the wrong screen.
-	var flip_remote_skip: bool = norm_kind in ["flip_summon", "flipped"] and cid in NET_OWNER_ONLY_FLIPS and CustomDuelOps.net_remote_owner(duel, p)
+	var flip_remote_skip: bool = (norm_kind in ["flip_summon", "flipped"] and cid in NET_OWNER_ONLY_FLIPS and CustomDuelOps.net_remote_owner(duel, p)) \
+			or (norm_kind in ["normal", "tribute", "special"] and cid in NET_OWNER_ONLY_SUMMONS and CustomDuelOps.net_remote_owner(duel, p))
 	if not flip_remote_skip:
 		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
@@ -1170,6 +1174,18 @@ static func _execute_delayed(duel, task: Dictionary) -> void:
 	var cid := int(task.get("card_id", 0))
 	var data: Dictionary = task.get("data", {})
 	match action:
+		"last_turn_judge":
+			# Last Turn (28566710): at the End Phase, the player who is the only one controlling a monster wins; otherwise it is a DRAW
+			# (both Life Points to 0 = simultaneous defeat).
+			var lt_mine: int = CustomDuelOps.count_monsters(duel, p, false)
+			var lt_opp: int = CustomDuelOps.count_monsters(duel, 1 - p, false)
+			if lt_mine > 0 and lt_opp == 0:
+				CustomDuelOps.declare_win(duel, p)
+			elif lt_opp > 0 and lt_mine == 0:
+				CustomDuelOps.declare_win(duel, 1 - p)
+			else:
+				CustomDuelOps.set_lp(duel, 0, 0)
+				CustomDuelOps.set_lp(duel, 1, 0)
 		"return_control":
 			var fz := int(data.get("from_z", -1))
 			var fp := int(data.get("from_p", p))
