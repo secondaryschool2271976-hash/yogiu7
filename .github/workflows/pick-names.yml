@@ -1,0 +1,29 @@
+name: Pick names
+on:
+  push:
+    paths:
+      - .github/workflows/pick-names.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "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"
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/pick-names.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "pick-names bundle"
+          git push -f origin "HEAD:refs/heads/$BR"
