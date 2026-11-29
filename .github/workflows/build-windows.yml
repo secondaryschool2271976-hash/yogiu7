@@ -68,8 +68,8 @@ jobs:
           [IO.File]::WriteAllText($path, $text)
       - name: Compilar y firmar APK Android
         env:
-          ANDROID_SIGNING_KEYSTORE: ${{ secrets.ANDROID_SIGNING_KEYSTORE }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_SIGNING_KEYSTORE: ${{ secrets.EDITION3_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.EDITION3_KEYSTORE_BASE64 }}
         run: |
           $presetPath = (Resolve-Path "game/export_presets.cfg").Path
           $presetText = [IO.File]::ReadAllText($presetPath).Replace("`r`n", "`n")
