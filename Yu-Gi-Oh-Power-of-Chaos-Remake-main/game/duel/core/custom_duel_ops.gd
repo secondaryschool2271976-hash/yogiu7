@@ -52,6 +52,8 @@ const GUARDIAN_IDS := [2588, 2835, 2993, 2995, 3026, 3028, 3060, 3062]
 const ARSENAL_SUMMONER_EXCLUDED := [40, 6, 551, 235, 1076]
 const OJAMA_IDS := [2999]
 const UNION_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
+const DISCARD_COST_IDS := [2535, 2598, 2605, 2613, 2721, 2758, 2780, 2802, 2837, 2847, 2869, 2925, 2961, 3010, 3014, 3151, 3166]
+const FLIP_EFFECT_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098]
 const SPIRIT_IDS := [2675, 2700, 2701, 2703, 2730, 2732, 2733, 2735, 2763, 2767, 2768, 2885]
 const FLIP_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098]
 const DARK_SCORPION_IDS := [2550, 2836, 2894, 3006, 3032, 3049, 3050, 3061]
@@ -324,8 +326,8 @@ static func heal(duel, p: int, amount: int) -> int:
 	if amount <= 0:
 		return 0
 	var opp = 1 - p
-	# Bad Reaction to Simochi / Nurse Reficule equivalent
-	if has_faceup_id(duel, opp, 2777) or has_faceup_id(duel, 0, 2777):
+	# Bad Reaction to Simochi (2734): LP gain of the controller's opponent becomes damage
+	if has_faceup_id(duel, opp, 2734):
 		return damage(duel, p, amount, false)
 	if is_joey(duel):
 		duel.f5787f0(p, mini(amount, 0xffff))
@@ -406,6 +408,14 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 						destroy_zone(duel, bs_tp, bs_tz)
 				elif bs_eq_z >= 0 and zone_idx(duel, bs_eq_p, bs_eq_z) != 0:
 					destroy_zone(duel, bs_eq_p, bs_eq_z)
+				continue
+			# Big Bang Shot (2950): when this card leaves the field, banish the equipped monster.
+			if ek == k and int(link.get("card_id", 0)) == 2950:
+				var bb_tp: int = int(link.get("target_p", -1))
+				var bb_tz: int = int(link.get("target_z", -1))
+				st["equip_links"].erase(ek)
+				if bb_tp >= 0 and bb_tz >= 0 and bb_tz < 5 and zone_idx(duel, bb_tp, bb_tz) != 0:
+					banish_zone(duel, bb_tp, bb_tz)
 				continue
 			# Morale Boost (3076): al salir del campo una Magia de Equipo, su controlador recibe 1000.
 			if ek == k and bool(link.get("equip_spell", false)):
@@ -1068,6 +1078,8 @@ static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, 
 		if not _core_take_pile_entry(duel, from_p, from_loc, i, tmp):
 			return 0
 		_core_put_pile_entry(duel, to_p, to_loc, tmp, to_bottom)
+	if to_loc == LOC_BANISH:
+		note_banished(duel, to_p, cid)
 	if to_loc == LOC_GRAVE:
 		var list: Array = state(duel)["sent_gy_this_turn"][to_p]
 		list.append(cid)
@@ -1087,6 +1099,26 @@ static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, 
 	})
 	sync_visuals(duel)
 	return idx
+
+
+## Cards banished this turn through the custom ops (D.D. Scout Plane 3090 checks it in the End Phase).
+static func note_banished(duel, p: int, cid: int) -> void:
+	var rec: Dictionary = state(duel).get_or_add("banished_rec", {})
+	var t: int = turn_number(duel)
+	if int(rec.get("t", -1)) != t:
+		rec.clear()
+		rec["t"] = t
+	var key: String = str(p & 1)
+	var lst: Array = rec.get_or_add(key, [])
+	lst.append(cid)
+
+
+static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
+	var rec: Dictionary = state(duel).get("banished_rec", {})
+	if int(rec.get("t", -1)) != turn_number(duel):
+		return false
+	var lst: Array = rec.get(str(p & 1), [])
+	return cid in lst
 
 
 static func sync_visuals(duel) -> void:
@@ -1115,8 +1147,20 @@ static func discard_hand_slot(duel, p: int, hand_i: int, trigger := 1) -> int:
 	_count_dragon_discard(duel, p, idx)
 	if is_joey(duel):
 		move_pile_card(duel, p, LOC_HAND, hand_i, p, LOC_GRAVE)
-	else:
+	elif duel.f543010(0, 0x453) > 0 or duel.f543010(1, 0x453) > 0:
 		duel.f54e680(p, hand_i, trigger, 1)
+	else:
+		# The engine's own discard (f54e680) is a queued command applied by hand slot later, so a discard issued while a
+		# summon or another discard is in progress hit the wrong card. The card is moved by its exact entry instead, and
+		# the engine's discard triggers are kept.
+		var d_addr: int = duel.f5419b0(p, LOC_HAND, hand_i)
+		var d_e32: int = duel.m.u32(d_addr)
+		var d_eid: int = duel.effect_card_id(d_e32 & 0xfff)
+		move_pile_card(duel, p, LOC_HAND, hand_i, p, LOC_GRAVE)
+		var d_activate: bool = d_eid in [0x1de, 0x412, 0x4da] or (d_eid in [0x215, 0x1ce] and trigger != 0 and ((d_e32 >> 12) & 1) == p)
+		if d_activate:
+			duel.f53baa0((((d_e32 & 0xfffff74d) << 19) | (d_e32 & 0xfff) | 0x3a6e0000) & 0xffffffff, 0)
+		duel.f56e050(1 - p, 1)
 	return idx
 
 
@@ -1191,8 +1235,17 @@ static func negate_attack(duel, effect_p: int, atk_p: int, atk_z: int) -> bool:
 ## Battle damage that player recv_p would take from the attack atk_p/atk_z against def_p/def_z
 ## (def_z < 0 = direct attack). Mirrors the engine's own rule: ATK vs ATK, ATK vs DEF only with
 ## piercing. Used to decide whether Nutrient Z can be activated.
+## Susa Soldier (2733): the Battle Damage it inflicts is halved (rounded up). `inf_p/inf_z` is the monster inflicting it.
+static func scale_battle_damage(duel, inf_p: int, inf_z: int, amount: int) -> int:
+	if amount > 0 and inf_z >= 0 and inf_z < 5 and zone_idx(duel, inf_p, inf_z) != 0 and is_face_up(duel, inf_p, inf_z) \
+			and zone_id(duel, inf_p, inf_z) == 2733 and not is_skill_drain_active(duel):
+		return (amount + 1) / 2
+	return amount
+
+
 static func battle_damage_to(duel, recv_p: int, atk_p: int, atk_z: int, def_p: int, def_z: int) -> int:
 	var amount: int = _battle_damage_calc(duel, recv_p, atk_p, atk_z, def_p, def_z)
+	amount = scale_battle_damage(duel, atk_p if (recv_p & 1) != (atk_p & 1) else def_p, atk_z if (recv_p & 1) != (atk_p & 1) else def_z, amount)
 	# Rod of the Mind's Eye (3079): el dano de batalla del monstruo equipado pasa a ser 1000.
 	if amount > 0 and equipped_with(duel, atk_p, atk_z, 3079):
 		return 1000
@@ -1384,6 +1437,9 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# Wedju Temple (2680): un monstruo "Millennium" destruido se coloca en la Zona de Magias/Trampas
 	# boca arriba en lugar del Cementerio. Se recoloca desde el Cementerio, asi que el tablero final es
 	# el correcto (la carta no se queda en el Cementerio).
+	if z < 5:
+		# The Level is remembered because the card may not be in the GY yet when its "destroyed" effects run (Pandemonium 3078)
+		state(duel).get_or_add("destroyed_levels", {})[str(p * 10000 + cid)] = monster_level(duel, idx)
 	var wedju_place: bool = z < 5 and cid in MILLENNIUM_IDS and _has_wedju_temple(duel, p) and free_st_zone(duel, p) >= 0
 	if is_joey(duel):
 		var info: int = duel.m.local(0x14)
@@ -1406,6 +1462,7 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
 		return false
+	note_banished(duel, p, zone_id(duel, p, z))
 	if is_joey(duel):
 		duel.f5778f0(p, z, 1 if face_down else 0)
 	else:
@@ -1517,9 +1574,80 @@ static func send_from_deck_to_gy(duel, p: int, i: int) -> int:
 	return idx
 
 
+## Kaiser Colosseum (2930): the opponent of its controller can't place a monster if that would give them more monsters
+## than the controller has (the controller needs at least 1 monster).
+static func colosseum_blocks(duel, p: int) -> bool:
+	p &= 1
+	var c: int = 1 - p
+	if not has_faceup_id(duel, c, 2930):
+		return false
+	var mine: int = count_monsters(duel, c, false)
+	return mine >= 1 and count_monsters(duel, p, false) + 1 > mine
+
+
+## Amazoness Fighter (2945) and Gravekeeper's Vassal (2890): battle damage taken by `recv_p`, given the two monsters
+## in the battle. Returns the amount to apply.
+static func adjust_battle_damage_taken(duel, recv_p: int, atk_p: int, atk_z: int, def_p: int, def_z: int, amount: int) -> int:
+	if amount <= 0 or is_skill_drain_active(duel):
+		return amount
+	for side in 2:
+		var sp: int = atk_p if side == 0 else def_p
+		var sz: int = atk_z if side == 0 else def_z
+		if sz >= 0 and sz < 5 and (sp & 1) == (recv_p & 1) and zone_idx(duel, sp, sz) != 0 and is_face_up(duel, sp, sz) and zone_id(duel, sp, sz) == 2945:
+			return 0
+	return amount
+
+
+## True if the controller `side_p` has a face-up monster with id `cid` among the two monsters in the battle.
+static func battle_side_has(duel, side_p: int, cid: int, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
+	for side in 2:
+		var sp: int = atk_p if side == 0 else def_p
+		var sz: int = atk_z if side == 0 else def_z
+		if sz >= 0 and sz < 5 and (sp & 1) == (side_p & 1) and zone_idx(duel, sp, sz) != 0 and is_face_up(duel, sp, sz) and zone_id(duel, sp, sz) == cid:
+			return true
+	return false
+
+
+## Final battle damage for one battle: x = damage to the attacker's player `atk_p`, y = damage to `def_p`.
+## Susa Soldier (2733) halves what it inflicts, Amazoness Swords Woman (2981) sends the damage its controller would
+## take to the opponent, Amazoness Fighter (2945) stops the damage its controller would take.
+## `atk_cid` / `def_cid` are the ids of the two battling monsters when the caller knows them (the Core engine has
+## already cleared a destroyed monster's zone by the time damage is applied); -1 reads them from the zones.
+static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, to_atk_raw: int, to_def_raw: int, atk_cid := -1, def_cid := -1) -> Vector2i:
+	if atk_cid < 0:
+		atk_cid = zone_id(duel, atk_p, atk_z) if (atk_z >= 0 and atk_z < 5 and zone_idx(duel, atk_p, atk_z) != 0 and is_face_up(duel, atk_p, atk_z)) else 0
+	if def_cid < 0:
+		def_cid = zone_id(duel, def_p, def_z) if (def_z >= 0 and def_z < 5 and zone_idx(duel, def_p, def_z) != 0 and is_face_up(duel, def_p, def_z)) else 0
+	var drain: bool = is_skill_drain_active(duel)
+	var to_atk: int = to_atk_raw
+	var to_def: int = to_def_raw
+	if not drain:
+		if def_cid == 2733 and to_atk > 0:
+			to_atk = (to_atk + 1) / 2
+		if atk_cid == 2733 and to_def > 0:
+			to_def = (to_def + 1) / 2
+	if drain:
+		return Vector2i(to_atk, to_def)
+	var a_sw: bool = atk_cid == 2981
+	var d_sw: bool = def_cid == 2981
+	var res_a: int = 0 if a_sw else to_atk
+	var res_d: int = 0 if d_sw else to_def
+	if a_sw and not d_sw:
+		res_d += to_atk
+	if d_sw and not a_sw:
+		res_a += to_def
+	if atk_cid == 2945:
+		res_a = 0
+	if def_cid == 2945:
+		res_d = 0
+	return Vector2i(res_a, res_d)
+
+
 static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false) -> int:
 	src_p &= 1
 	target_p &= 1
+	if colosseum_blocks(duel, target_p):
+		return -1
 	var z = free_monster_zone(duel, target_p)
 	if z < 0:
 		return -1
@@ -1529,6 +1657,7 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	if idx == 0:
 		return -1
 	var cid: int = raw_id(duel, idx)
+	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
 	if loc == LOC_FUSION and not bool(state(duel).get("mf_keep", false)):
 		take_fusion_check(duel, target_p, cid)  # invocacion que no es de fusion: no deja materiales
 	var tmp: int = duel.m.local(4)
@@ -1590,15 +1719,42 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	return z
 
 
+## Core and Joey queue summons and moves: the zone stays empty in memory until the queue runs, so several summons or
+## control changes in one resolution would pick the same zone. Zones handed out recently (and still empty) are skipped.
+static func reserve_free_monster_zone(duel, p: int) -> int:
+	p &= 1
+	var tk_pend: Dictionary = duel.get_meta("pending_token_zones", {})
+	var tk_now: int = Time.get_ticks_msec()
+	for tk_k in tk_pend.keys():
+		var tk_pz: int = int(tk_k) % 5
+		var tk_pp: int = int(tk_k) / 5
+		if zone_idx(duel, tk_pp, tk_pz) != 0 or tk_now - int(tk_pend[tk_k]) > 1500:
+			tk_pend.erase(tk_k)
+	var rz: int = -1
+	for tk_z in 5:
+		if monster_zone_usable(duel, p, tk_z) and not tk_pend.has(p * 5 + tk_z):
+			rz = tk_z
+			break
+	if rz >= 0:
+		tk_pend[p * 5 + rz] = tk_now
+		duel.set_meta("pending_token_zones", tk_pend)
+	return rz
+
+
 static func spawn_token(duel, p: int, token_type := 0, def_pos := false, custom_atk := -1, custom_def := -1) -> int:
 	p &= 1
 	var z = free_monster_zone(duel, p)
 	if z < 0:
 		return -1
+	if colosseum_blocks(duel, p):
+		return -1
 	var tid = 0x780 + clampi(token_type, 0, 3)
 	if is_joey(duel):
 		var z2 = special_summon_by_id(duel, p, tid, custom_atk, custom_def, true, def_pos)
 		return z2
+	z = reserve_free_monster_zone(duel, p)
+	if z < 0:
+		return -1
 	var b = (1 if def_pos else 0) if token_type == 0 else clampi(token_type, 0, 3)
 	if def_pos and (b == 0 or b == 3):
 		b = 1
@@ -1722,6 +1878,14 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -
 		# cambio de posicion lo hace el comando nativo, que ademas no gira boca arriba una carta que debe quedar boca abajo.
 		duel.m.set_u16(addr + 6, (cur & ~2) | (next & 2))
 		if was_def != now_def:
+			# The native command only toggles once the queue runs; a repeated enforce tick would toggle it back
+			var pp: Dictionary = duel.get_meta("pos_pending", {})
+			var pk: String = "%d:%d" % [p, z]
+			var pnow: int = Time.get_ticks_msec()
+			if pp.has(pk) and int(pp[pk].get("def", -1)) == (1 if now_def else 0) and pnow - int(pp[pk].get("t", 0)) < 500:
+				return
+			pp[pk] = {"def": 1 if now_def else 0, "t": pnow}
+			duel.set_meta("pos_pending", pp)
 			duel.f54e660(p, z, 1 if now_up else 0, 1)
 	if was_up != now_up:
 		_present(duel, "flip", {"p": p, "zone": z, "b": 1 if now_up else 0, "flags": cur & 3, "native_target_flags": next & 3})
@@ -1735,8 +1899,10 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 	to_p &= 1
 	if from_p == to_p or from_z < 0 or from_z >= 5:
 		return -1
-	var to_z = free_monster_zone(duel, to_p)
-	if to_z < 0 or zone_idx(duel, from_p, from_z) == 0:
+	if zone_idx(duel, from_p, from_z) == 0:
+		return -1
+	var to_z: int = reserve_free_monster_zone(duel, to_p)
+	if to_z < 0:
 		return -1
 	if bool(zflags(duel, from_p, from_z).get("cannot_switch_control", false)):
 		return -1
@@ -2225,6 +2391,9 @@ static func collect_matching_zones(duel, filter: Callable) -> Array[Dictionary]:
 # --- Shared Helpers for Custom Effects ----------------------------------------------------------
 
 static func is_skill_drain_active(duel) -> bool:
+	# Fiend Skull Dragon (2757) negates Flip Effect monsters: custom_card_effects sets this flag only around their handlers
+	if bool(duel.get_meta("negate_effects_now", false)):
+		return true
 	return has_faceup_id(duel, 0, 2644) or has_faceup_id(duel, 1, 2644)
 
 
@@ -2293,6 +2462,31 @@ static func find_pile_index_by_id(duel, p: int, loc: int, cid: int) -> int:
 		if raw_id(duel, pile_idx(duel, p, loc, i)) == cid:
 			return i
 	return -1
+
+
+## Banishes the monster `cid` of player `p` from the Graveyard. The Core engine sends a battle-destroyed monster to
+## the GY after the battle hooks run, so when it is not there yet the banish is kept and retried (same turn only).
+static func banish_destroyed_from_gy(duel, p: int, cid: int) -> void:
+	var gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+	if gi >= 0:
+		banish_from_pile(duel, p, LOC_GRAVE, gi)
+		return
+	var pend: Array = state(duel).get_or_add("pending_gy_banish", [])
+	pend.append([p & 1, cid, turn_number(duel)])
+
+
+static func process_pending_gy_banish(duel) -> void:
+	var pend: Array = state(duel).get("pending_gy_banish", [])
+	if pend.is_empty():
+		return
+	var keep: Array = []
+	for e in pend:
+		var gi: int = find_pile_index_by_id(duel, int(e[0]), LOC_GRAVE, int(e[1]))
+		if gi >= 0:
+			banish_from_pile(duel, int(e[0]), LOC_GRAVE, gi)
+		elif int(e[2]) == turn_number(duel):
+			keep.append(e)
+	state(duel)["pending_gy_banish"] = keep
 
 
 static func pay_half_lp(duel, p: int) -> int:

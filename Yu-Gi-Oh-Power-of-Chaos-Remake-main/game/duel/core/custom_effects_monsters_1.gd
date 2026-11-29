@@ -45,6 +45,7 @@ static func normal_tribute_requirement(cid: int) -> int:
 	return -1
 
 
+# Twin-Headed Wolf (2777): its effect (negate Flip effects of monsters it destroys by battle) is not implemented.
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	p &= 1
 	if cid in [2500, 2501, 2502, 2503, 2661, 2662, 2663] and is_set:
@@ -572,7 +573,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2581, 2582, 2585: # Gandora / Gandora-G / Gigarays
 			if cid == 2582 and not CustomDuelOps.can_hopt(duel, p, 2582):
 				return false
-			if cid == 2585 and not CustomDuelOps.can_opt(duel, p, 2585, z):
+			if cid == 2585 and (not CustomDuelOps.can_opt(duel, p, 2585, z) or _count_distinct_ids_in_gy(duel, p, CustomDuelOps.GANDORA_IDS) < 1):
 				return false
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.get_lp(duel, p) > 1
 		2590: # Horus Black Flame Deity (hand reveal -> send 1, send 1 on field)
@@ -941,9 +942,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if sz >= 0:
 						CustomDuelOps.zflags(duel, p, sz)["lv_bonus"] = int(CustomDuelOps.zflags(duel, p, sz).get("lv_bonus", 0)) + cnt
 		2585: # Gigarays Gandora
+			var g_count = _count_distinct_ids_in_gy(duel, p, CustomDuelOps.GANDORA_IDS)
+			if g_count < 1:
+				return # with no "Gandora" in the GY none of the effects applies, so nothing is paid
 			CustomDuelOps.mark_opt(duel, p, 2585, z)
 			CustomDuelOps.pay_half_lp(duel, p)
-			var g_count = _count_distinct_ids_in_gy(duel, p, CustomDuelOps.GANDORA_IDS)
 			for pl in 2:
 				for zz in 11:
 					if not (pl == p and zz == z) and CustomDuelOps.zone_idx(duel, pl, zz) != 0:
@@ -1282,6 +1285,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			CustomDuelOps.mark_hopt(duel, p, 2613)
 			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mi)
 
+	# Precious Cards from Beyond (3051): Tribute Summon with 2 or more Tributes (Level 7+) -> draw 2
+	if kind == "tribute" and CustomDuelOps.has_faceup_id(duel, p, 3051) and CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, z)) >= 7:
+		CustomDuelOps.draw(duel, p, 2)
+
 	# Reactive Wicked Avatar normal summon lockdown
 	if cid == 2661 and kind == "tribute":
 		CustomDuelOps.pflags(duel, opp)["cannot_activate_st_until_turn"] = t + 3
@@ -1460,15 +1467,21 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		2617: # Mobius: Tribute Summon destroy up to 2 S/T
 			if kind == "tribute" and not CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true).is_empty():
 				var mob_run := func() -> void:
+					var mob_taken: Array = []
 					for _i in 2:
-						var pick = CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true)
+						var mob_seen := mob_taken.duplicate()
+						var pick = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return zz >= 5 and not (mob_seen.has("%d:%d" % [pl, zz])), true, true)
 						if pick.is_empty():
 							break
-						CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
+						mob_taken.append("%d:%d" % [int(pick["p"]), int(pick["z"])])
+					for mob_k in mob_taken:
+						var mob_parts: PackedStringArray = str(mob_k).split(":")
+						CustomDuelOps.destroy_zone(duel, int(mob_parts[0]), int(mob_parts[1]))
 				CustomDuelOps.optional_effect(duel, p, 2617, mob_run)
 		2665: # Thestalos: Tribute Summon discard 1 random & burn lv*100
 			if kind == "tribute" and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
-				var hi = 0
+				var hn: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
+				var hi: int = (duel.rng.rand() % hn) if duel.rng != null else (randi() % hn)
 				var hidx = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, hi)
 				var dmg = CustomDuelOps.monster_level(duel, hidx) * 100 if CustomDuelOps.is_monster(duel, hidx) else 0
 				CustomDuelOps.discard_hand_slot(duel, opp, hi, 1)
@@ -1704,8 +1717,11 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		if acid == 2671:
 			CustomDuelOps.zflags(duel, atk_p, atk_z)["lock_pos_until_turn"] = t + 2
 	# Marshmallon face-down burn 1000
-	if dcid == 2603 and bool(CustomDuelOps.zflags(duel, def_p, def_z).get("was_fd_before_ds", false)):
-		CustomDuelOps.damage(duel, atk_p, 1000, false)
+	if dcid == 2603:
+		var mm_fd: bool = bool(CustomDuelOps.zflags(duel, def_p, def_z).get("was_fd_before_ds", false))
+		CustomDuelOps.zflags(duel, def_p, def_z)["was_fd_before_ds"] = false
+		if mm_fd:
+			CustomDuelOps.damage(duel, atk_p, 1000, false)
 	# D.D. Warrior Lady banish both
 	if (acid == 2541 or dcid == 2541) and def_z >= 0:
 		var ddl_p: int = atk_p if acid == 2541 else def_p
@@ -1718,6 +1734,10 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	# Battle destruction triggers
 	if def_destroyed and def_z >= 0:
 		var def_idx = CustomDuelOps.zone_idx(duel, def_p, def_z)
+		if def_idx == 0: # the engine already cleared the destroyed monster's zone: use the battle record
+			def_idx = int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0))
+			if dcid == 0 and def_idx != 0:
+				dcid = CustomDuelOps.raw_id(duel, def_idx)
 		if acid == 2511 or acid == 2591 or acid == 2592:
 			CustomDuelOps.zflags(duel, atk_p, atk_z)["evolve_ready_turn"] = t
 		if acid == 2515 and int(CustomDuelOps.zflags(duel, atk_p, atk_z).get("bls_effect_turn", -1)) != t and CustomDuelOps.can_opt(duel, atk_p, 2515, atk_z * 10 + 1): # BLS Envoy double attack (one effect per turn)
@@ -1725,9 +1745,8 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.zflags(duel, atk_p, atk_z)["bls_effect_turn"] = t
 			CustomDuelOps.zflags(duel, atk_p, atk_z)["extra_atk_grant"] = t
 		if acid == 2544 or acid == 2710: # Dark Magician of Chaos / Lesser Fiend -> banish destroyed monster
-			var gi = CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid)
-			if gi >= 0:
-				CustomDuelOps.banish_from_pile(duel, def_p, CustomDuelOps.LOC_GRAVE, gi)
+			if dcid > 0:
+				CustomDuelOps.banish_destroyed_from_gy(duel, def_p, dcid)
 		if acid == 2559 or acid == 2565: # Flame Wingman / Shining Flare Wingman burn = destroyed ATK
 			var dmg = CustomDuelOps.base_atk(duel, def_idx)
 			CustomDuelOps.damage(duel, def_p, dmg, false)
@@ -1992,6 +2011,7 @@ static func on_end_phase(duel, turn_p: int) -> void:
 			if cid in SPIRIT_MONSTERS_M1 and int(zf.get("spirit_return_turn", -1)) == t:
 				if not CustomDuelOps.has_faceup_id(duel, pl, 2788):
 					CustomDuelOps.bounce_zone(duel, pl, z)
+					CustomEffectsTraps.on_spirit_returned(duel, pl)
 					continue
 			# Obelisk / Slifer Special Summoned -> send to GY
 			if cid in [2500, 2502] and t in zf.get("ss_turn_hist", []):

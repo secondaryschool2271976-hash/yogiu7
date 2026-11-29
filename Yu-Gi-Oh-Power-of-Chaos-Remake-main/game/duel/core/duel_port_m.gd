@@ -1311,8 +1311,10 @@ func f574420(p: int) -> int:
 	var defender := (flags >> 1) & 1
 	var source := (flags >> 8) & 7
 	var target := (flags >> 11) & 7
-	var own_damage := m.u16(0xa114ce + p * 12)
-	var other_damage := m.u16(0xa114da - p * 12)
+	# Susa Soldier (2733): its Battle Damage is halved (own_damage comes from the defender's monster, other_damage from the attacker's)
+	var final_dmg: Vector2i = CustomDuelOps.battle_damage_final(self, p, source, defender, target, m.u16(0xa114ce + p * 12), m.u16(0xa114da - p * 12), cards.id_of(m.u16(0xa114c6 + p * 12) & 0xfff) & 0xffff, 0 if (flags & 4) != 0 else (cards.id_of(m.u16(0xa114d2 - p * 12) & 0xfff) & 0xffff))
+	var own_damage: int = final_dmg.x
+	var other_damage: int = final_dmg.y
 	# ASM 574420: &a1194a + jugador*d54 + 2 = base del jugador +8.
 	var own_prevent := m.u16(DuelMem.pl(p) + 8) & 3
 	var other_prevent := m.u16(DuelMem.pl(defender) + 8) & 3
@@ -1392,7 +1394,10 @@ func f574420(p: int) -> int:
 				var def_raw: int = cards.id_of(m.u16(0xa114d2 - p * 12) & 0xfff) & 0xffff
 				if def_raw > 0:
 					CustomCardEffects.on_destroyed(self, defender, def_raw, true, false)
+			# The engine has already cleared a destroyed monster's zone: keep the battle record for the hooks.
+			CustomDuelOps.state(self)["battle_rec"] = {"atk_idx": m.u16(0xa114c6 + p * 12) & 0xfff, "def_idx": 0 if (flags & 4) != 0 else (m.u16(0xa114d2 - p * 12) & 0xfff)}
 			CustomCardEffects.on_battle_end(self, p, source, defender, -1 if (flags & 4) != 0 else target, atk_dead, def_dead)
+			CustomDuelOps.state(self).erase("battle_rec")
 			return 1
 
 func f5736f0(p: int) -> int:
@@ -1672,6 +1677,8 @@ func f5732e0() -> int:
 	var state := m.u8(0xa133f4)
 	if state == 0:
 		if (m.u8(DuelMem.zone(owner, target) + 6) & 2) == 0:
+			if cards.id_of(m.u16(DuelMem.zone(owner, target)) & 0xfff) == 2603: # Marshmallon: attacked while face-down
+				CustomDuelOps.zflags(self, owner, target)["was_fd_before_ds"] = true
 			f54d2d0(owner, target, 0, 1)
 			f54ef60(owner, m.u32(DuelMem.zone(owner, target)) & 0xfff)
 			f56dd40(owner)

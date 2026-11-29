@@ -143,7 +143,7 @@ static func _preferred_ritual_monsters(spell_raw_id: int) -> Array[int]:
 		3047:
 			return [3071]
 		3053:
-			return [3084, 2526, 3129]
+			return [3084] # only DARK Ritual Monster in the card pool
 		3083:
 			return [3084]
 		_:
@@ -211,7 +211,7 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
-		if chosen_id == 0:
+		if chosen_id == 0 and raw_spell != 3053:
 			for i in hand_n:
 				var h_idx = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
 				if _is_ritual_monster_core(duel, h_idx):
@@ -269,7 +269,7 @@ static func sync_ritual_table_joey(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
-		if chosen_id == 0:
+		if chosen_id == 0 and raw_spell != 3053:
 			for i in hand_n:
 				var h_idx = m.u16(a + JoeyMem.P_HAND + i * 4) & 0xfff
 				if _is_ritual_monster_joey(duel, h_idx):
@@ -637,6 +637,11 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 			elif m_type in [4, 7]:
 				atk_delta -= 200
 				def_delta -= 200
+	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF.
+	if not skill_drain and (_core_count_active_st_raw_id(duel, 0, 2697) > 0 or _core_count_active_st_raw_id(duel, 1, 2697) > 0) \
+			and int(duel.f545e70(p, z)) == 3: # WATER = 3 in the engine attribute encoding (prop >> 29)
+		atk_delta += 200
+		def_delta += 200
 	# Continuous Spells / Traps & Field Spells
 	var a_forces = _core_count_active_st_raw_id(duel, owner, 2698)
 	if a_forces > 0 and m_type == 15:
@@ -1003,6 +1008,11 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 			elif m_type in [4, 7]:
 				atk_delta -= 200
 				def_delta -= 200
+	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF.
+	if not skill_drain and (_joey_count_active_st_raw_id(duel, 0, 2697) > 0 or _joey_count_active_st_raw_id(duel, 1, 2697) > 0) \
+			and (int(duel.f56f9e0(p, z)) & 0xffff) == 3: # WATER = 3
+		atk_delta += 200
+		def_delta += 200
 	# Continuous Spells / Traps & Field Spells
 	var a_forces = _joey_count_active_st_raw_id(duel, owner, 2698)
 	if a_forces > 0 and m_type == 15:
