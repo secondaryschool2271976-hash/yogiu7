@@ -94,6 +94,11 @@ func f5a1240(p: int) -> int:
 			if answer == 2:
 				_jt_step(1)
 				return 0
+			# Must-attack monsters (3125, 2955): the Battle Phase cannot end while one of them is able to attack.
+			for ma_z in 5:
+				if CustomCardEffects.must_attack_zone(self, p, ma_z) and f56b730(p, ma_z, 1) != 0:
+					_jt_step(1)
+					return 0
 			var card := f5709d0(p, 0x246)
 			var delta := answer - card
 			if delta < -1 or delta > 1:
@@ -247,6 +252,9 @@ func f5a1f30(p: int) -> int:
 	var other := _jt_other()
 	match m.u8(_JT_STEP):
 		0:
+			# Mirror Force Dragon (2616): optional prompt before the attack is declared (offline only, see mfd_attack_gate).
+			if CustomDuelOps.mfd_attack_gate(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def()):
+				return 0
 			f5a0e30()
 			CustomCardEffects.on_attack_declare(self, p, _jt_atk(), other, -1 if (m.u32(_JT_B) & 4) != 0 else _jt_def())
 		1:

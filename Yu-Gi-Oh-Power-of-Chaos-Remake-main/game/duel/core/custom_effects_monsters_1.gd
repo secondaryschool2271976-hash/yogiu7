@@ -1721,7 +1721,9 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, _def_p: int, _def_z:
 			if not CustomDuelOps.is_face_up(duel, def_p, _def_z) or not (CustomDuelOps.zone_id(duel, def_p, _def_z) in CustomDuelOps.TOON_IDS):
 				return false
 	if not CustomDuelOps.is_skill_drain_active(duel):
-		if _def_z >= 0 and CustomDuelOps.has_faceup_id(duel, def_p, 2616): # Mirror Force Dragon: destroy all opp cards when a monster you control is targeted for an attack
+		if bool(CustomDuelOps.state(duel).get("mfd_handled", false)):
+			CustomDuelOps.state(duel).erase("mfd_handled") # Mirror Force Dragon already resolved in the Joey attack step (mfd_attack_gate)
+		elif _def_z >= 0 and CustomDuelOps.has_faceup_id(duel, def_p, 2616): # Mirror Force Dragon: destroy all opp cards when a monster you control is targeted for an attack
 			for zz in 5:
 				if CustomDuelOps.zone_idx(duel, atk_p, zz) != 0:
 					CustomDuelOps.destroy_zone(duel, atk_p, zz)

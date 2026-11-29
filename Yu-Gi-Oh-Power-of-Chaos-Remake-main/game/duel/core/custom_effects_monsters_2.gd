@@ -1323,7 +1323,7 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		if acid == 3145: # Elemental HERO Steam Healer: gain LP equal to the destroyed monster's ATK
 			CustomDuelOps.heal(duel, atk_p, CustomDuelOps.base_atk(duel, def_idx))
 		if acid == 2843: # Timeater: skip opp next MP1
-			CustomDuelOps.pflags(duel, def_p)["skip_mp1_turn"] = t + 1
+			CustomDuelOps.set_pflag_net(duel, def_p, "skip_mp1_turn", t + 1)
 		if acid == 2883 and CustomDuelOps.is_atk_pos(duel, def_p, def_z): # Winged Sage Falcos
 			if CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid) >= 0:
 				var fa_run := func() -> void:
