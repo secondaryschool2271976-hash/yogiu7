@@ -558,6 +558,9 @@ static func on_set_card_destroyed(duel, p: int, cid: int, z: int) -> void:
 static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
 	CustomDuelOps.process_pending_gy_banish(duel)
 	var cid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
+	var bn_a: Dictionary = CustomDuelOps.battle_side_flags(duel, atk_p, atk_z)
+	var bn_d: Dictionary = CustomDuelOps.battle_side_flags(duel, def_p, def_z)
+	CustomDuelOps.state(duel)["battle_now"] = {"ap": atk_p & 1, "az": atk_z, "dp": def_p & 1, "dz": def_z, "a_fiend": bn_a["fiend"], "a_baou": bn_a["baou"], "d_fiend": bn_d["fiend"], "d_baou": bn_d["baou"]}
 	# Marshmallon (2603): remember whether it was face-down when attacked (before the flip).
 	if def_z >= 0 and def_z < 5 and CustomDuelOps.zone_id(duel, def_p & 1, def_z) == 2603:
 		if not CustomDuelOps.is_face_up(duel, def_p & 1, def_z):
@@ -652,6 +655,13 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
 	CustomDuelOps.process_pending_gy_banish(duel)
+	# Cards destroyed by battle and sent to the GY (Skyscraper 2 - Hero City, c47596607). Needs battle_rec (the zone is already cleared).
+	var bd_rec: Dictionary = CustomDuelOps.state(duel).get("battle_rec", {})
+	if not bd_rec.is_empty():
+		if atk_destroyed and int(bd_rec.get("atk_idx", 0)) != 0:
+			CustomDuelOps.note_battle_destroyed(duel, atk_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["atk_idx"])))
+		if def_destroyed and int(bd_rec.get("def_idx", 0)) != 0:
+			CustomDuelOps.note_battle_destroyed(duel, def_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["def_idx"])))
 	# Begone, Knave! (3103): devuelve a la mano el monstruo que hizo dano de batalla.
 	var knave = CustomDuelOps.state(duel).get("knave_bounce", null)
 	if knave != null:
@@ -759,7 +769,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	ld_st["last_destroyed_battle"] = by_battle or ld_keep
 	# Dark Ruler Ha Des (2744): un monstruo destruido en batalla por un Demonio del rival ve su
 	# efecto anulado, asi que no se dispara.
-	if by_battle and CustomDuelOps.ha_des_negates(duel, p, cid):
+	if by_battle and (CustomDuelOps.ha_des_negates(duel, p, cid) or CustomDuelOps.obedient_fiend_negates(duel, p) or CustomDuelOps.baou_negates(duel, p)):
 		check_and_apply_win(duel)
 		return
 	CustomEffectsMonsters1.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
@@ -929,6 +939,21 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, def_z), "amazoness") \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
+	if (atk_p & 1) != (def_p & 1) and not CustomDuelOps.is_skill_drain_active(duel):
+		var tg_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
+		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
+		# Guardian Kay'est (2993, c09633505): cannot be targeted for attacks.
+		if tg_id == 2993 and CustomDuelOps.is_face_up(duel, def_p, def_z):
+			return false
+		# Hamon (2589, c32491822): while face-up in Defense Position, the opponent's monsters cannot target other monsters for attacks.
+		var hm_z: int = CustomDuelOps.find_zone_of_id(duel, def_p, 2589, true)
+		if hm_z >= 0 and hm_z < 5 and hm_z != def_z and not CustomDuelOps.is_atk_pos(duel, def_p, hm_z):
+			return false
+		# Marauding Captain (2702, c02460565): the opponent's monsters cannot target Warrior monsters for attacks, except the Captain.
+		if tg_id != 2702 and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.monster_race(duel, tg_idx) == 15:
+			var mc_z: int = CustomDuelOps.find_zone_of_id(duel, def_p, 2702, true)
+			if mc_z >= 0 and mc_z < 5:
+				return false
 	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2604) \
 			and CustomDuelOps.zone_id(duel, def_p, def_z) != 2603:
 		for z in 5:
@@ -960,6 +985,17 @@ static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 	if int(zf.get("cannot_direct_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return false
 	if bool(zf.get("direct_atk", false)) or ExtraCardEffects._union_equipped_to(duel, p, z, 3082): # Shooting Star Bow - Ceal
+		return true
+	# Guardian Kay'est (2993): "does not prevent your opponent from attacking you directly" (only Kay'est on their side: direct attack allowed).
+	var kd_opp: int = 1 - (p & 1)
+	var kd_n := 0
+	var kd_only := true
+	for kd_z in 5:
+		if CustomDuelOps.zone_idx(duel, kd_opp, kd_z) != 0:
+			kd_n += 1
+			if not (CustomDuelOps.zone_id(duel, kd_opp, kd_z) == 2993 and CustomDuelOps.is_face_up(duel, kd_opp, kd_z)):
+				kd_only = false
+	if kd_n > 0 and kd_only and not CustomDuelOps.is_skill_drain_active(duel):
 		return true
 	return CustomEffectsMonsters1.can_direct_attack(duel, p, z, id) or CustomEffectsMonsters2.can_direct_attack(duel, p, z, id)
 

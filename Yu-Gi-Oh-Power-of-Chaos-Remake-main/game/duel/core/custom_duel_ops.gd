@@ -1464,6 +1464,23 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 	return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
 
 
+## Monsters destroyed by battle and sent to the GY, per owner (a later non-battle destruction of the same card clears one entry).
+static func note_battle_destroyed(duel, p: int, cid: int) -> void:
+	if cid > 0:
+		var l: Array = state(duel).get_or_add("bd_gy", {}).get_or_add(p & 1, [])
+		if not l.has(cid):  # destroy_zone(by_battle) and on_battle_end both note the same death; keep one entry per card id
+			l.append(cid)
+
+
+static func was_battle_destroyed(duel, p: int, cid: int) -> bool:
+	return (state(duel).get("bd_gy", {}).get(p & 1, []) as Array).has(cid)
+
+
+static func clear_battle_destroyed(duel, p: int, cid: int) -> void:
+	var l: Array = state(duel).get("bd_gy", {}).get(p & 1, [])
+	l.erase(cid)
+
+
 static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	p &= 1
 	var idx = zone_idx(duel, p, z)
@@ -1576,10 +1593,17 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	clear_zone_state(duel, p, z)
 	state(duel)["destroyed_this_turn"][p].append(cid)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
+	if by_battle:
+		note_battle_destroyed(duel, p, cid)
+	else:
+		clear_battle_destroyed(duel, p, cid)
 	if wedju_place:
-		var wi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
-		if wi >= 0 and free_st_zone(duel, p) >= 0:
-			set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
+		# "you CAN place it" (c63017368): optional.
+		var wedju_run := func() -> void:
+			var wi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+			if wi >= 0 and free_st_zone(duel, p) >= 0:
+				set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
+		optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), wedju_run)
 	return true
 
 
@@ -2140,6 +2164,18 @@ static func swap_control(duel, z0: int, z1: int) -> bool:
 	return true
 
 
+## Per-zone flags that an equip spell gives to the equipped monster (same on both machines).
+static func apply_equip_flags(duel, cid: int, tgt_p: int, tgt_z: int) -> void:
+	var zf: Dictionary = zflags(duel, tgt_p, tgt_z)
+	match cid:
+		2950: zf["pierce"] = true
+		3008: zf["max_attacks"] = 2
+		3082: zf["direct_atk"] = true
+		2756:
+			zf["indest_battle"] = true
+			zf["indest_targeted"] = true
+
+
 static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> void:
 	eq_p &= 1
 	tgt_p &= 1
@@ -2147,8 +2183,12 @@ static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> vo
 	var is_equip_spell := is_spell(duel, zone_idx(duel, eq_p, eq_z))
 	state(duel)["equip_links"]["%d:%d" % [eq_p, eq_z]] = {"target_p": tgt_p, "target_z": tgt_z, "card_id": cid, "equip_spell": is_equip_spell}
 	# Morale Boost (3076): quien equipa una Magia de Equipo gana 1000 LP.
-	if is_equip_spell and has_faceup_id(duel, eq_p, 3076):
+	if is_equip_spell and has_faceup_id(duel, eq_p, 3076) and int(state(duel).get("net_apply", 0)) == 0:
 		heal(duel, eq_p, 1000)
+	# Equip on the OPPONENT's monster: the spell resolves only on its owner's machine, so the other machine gets the link and the
+	# per-zone flags through op 9 (0xf0c2).
+	if tgt_p != eq_p or cid in [2950, 3008, 3082, 2756, 3052]:  # own-side equips that set per-zone flags need them on the other machine too
+		net_rep_send_move(duel, 9, eq_p, eq_z, 0, tgt_p, 0, false, cid, 0, tgt_z)
 	if not is_joey(duel):
 		var origin = ((eq_z & 0xff) << 8) | eq_p
 		var target = ((tgt_z & 0xff) << 8) | tgt_p
@@ -2759,6 +2799,16 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 					elif st["perm_def"].has(sk2):
 						st["perm_def"].erase(sk2)
 				change_control(duel, fp, cz, tp, false, packet.decode_u8(12))
+		elif op == 9:
+			# Equipo sobre un monstruo del rival: la carta equipo esta en la zona floc de fp, el monstruo en la zona [5] de tp.
+			var tz9: int = packet.decode_u8(12) if packet.size() > 12 else 0
+			if zone_idx(duel, fp, floc) != 0 and zone_idx(duel, tp, tz9) != 0:
+				if joey:
+					link_equip(duel, fp, floc, tp, tz9)
+				else:
+					# Core: el comando del motor (f54e730) ya llega por 0xf041; aqui solo el estado personalizado.
+					st["equip_links"]["%d:%d" % [fp, floc]] = {"target_p": tp, "target_z": tz9, "card_id": cid, "equip_spell": is_spell(duel, zone_idx(duel, fp, floc))}
+				apply_equip_flags(duel, cid, tp, tz9)
 		elif op == 3:
 			# Intercambio de control: floc y la posicion son las zonas del jugador 0 y del 1 de quien resolvio.
 			var za: int = packet.decode_u8(4)
@@ -3144,6 +3194,32 @@ static func optional_text(duel, p: int, text: String, body: Callable) -> void:
 ## sola). `tokens` es lo que recibe on_pick (indice de pila, zona...); `labels`, el texto de cada una.
 ## Devuelve false si no se puede preguntar (menos de 2 opciones, CPU, red, repeticion, Joey de demo
 ## o sin pantalla): quien llama aplica entonces la eleccion automatica de siempre.
+## Monster Type ids (the `ctype` values) and their names, for "declare 1 Monster Type" effects.
+const RACE_IDS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+
+static func race_label(rid: int) -> String:
+	var names: Dictionary = {
+		1: ["تنين", "Dragón", "Dragon"], 2: ["زومبي", "Zombi", "Zombie"], 3: ["شيطان", "Demonio", "Fiend"], 4: ["نار", "Piro", "Pyro"],
+		5: ["ثعبان البحر", "Serpiente Marina", "Sea Serpent"], 6: ["صخر", "Roca", "Rock"], 7: ["آلة", "Máquina", "Machine"], 8: ["سمك", "Pez", "Fish"],
+		9: ["ديناصور", "Dinosaurio", "Dinosaur"], 10: ["حشرة", "Insecto", "Insect"], 11: ["وحش", "Bestia", "Beast"], 12: ["محارب وحش", "Bestia Guerrero", "Beast-Warrior"],
+		13: ["نبات", "Planta", "Plant"], 14: ["مائي", "Aqua", "Aqua"], 15: ["محارب", "Guerrero", "Warrior"], 16: ["وحش مجنح", "Bestia Alada", "Winged Beast"],
+		17: ["جنية", "Hada", "Fairy"], 18: ["ساحر", "Lanzador de Conjuros", "Spellcaster"], 19: ["رعد", "Trueno", "Thunder"], 20: ["زاحف", "Reptil", "Reptile"]}
+	var e: Array = names.get(rid, ["?", "?", "?"])
+	return lang_text(str(e[0]), str(e[1]), str(e[2]))
+
+
+## "Declare 1 Monster Type": the player picks from the type list. Returns false when it cannot be asked (CPU, replay, headless):
+## the caller then applies its automatic choice. `on_pick` gets the type id.
+static func ask_declare_race(duel, p: int, title: String, on_pick: Callable) -> bool:
+	var labels: Array = []
+	var tokens: Array = []
+	for rid in RACE_IDS:
+		labels.append(race_label(int(rid)))
+		tokens.append(int(rid))
+	return ask_pick(duel, p, title, labels, tokens, on_pick)
+
+
 static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0) -> bool:
 	if labels.size() < 2 or labels.size() != tokens.size():
 		return false
@@ -3484,6 +3560,43 @@ static func ha_des_negates(duel, owner_p: int, cid: int) -> bool:
 		if idx != 0 and is_face_up(duel, opp, z) and monster_race(duel, idx) == 3:
 			return true
 	return false
+
+
+## Ultimate Obedient Fiend (2922, c32240937) and Wicked-Breaking Flamberge - Baou (3052, c68427465): "the effects of Effect Monsters that
+## it destroys (in battle) are negated". Which battle participant has which of the two is recorded at attack declare (battle_side_flags), so
+## it still applies if that monster is itself destroyed in the same battle.
+static func battle_side_flags(duel, p: int, z: int) -> Dictionary:
+	var f := {"fiend": false, "baou": false}
+	if z < 0 or z >= 5 or zone_idx(duel, p & 1, z) == 0:
+		return f
+	f["fiend"] = zone_id(duel, p & 1, z) == 2922 and is_face_up(duel, p & 1, z)
+	var links: Dictionary = state(duel).get("equip_links", {})
+	for k in links.keys():
+		var l: Dictionary = links[k]
+		if int(l.get("card_id", 0)) == 3052 and int(l.get("target_p", -1)) == (p & 1) and int(l.get("target_z", -1)) == z:
+			f["baou"] = true
+	return f
+
+
+static func _battle_negates(duel, owner_p: int, key: String) -> bool:
+	if is_skill_drain_active(duel):
+		return false
+	var bn: Dictionary = state(duel).get("battle_now", {})
+	if bn.is_empty():
+		return false
+	if int(bn.get("ap", -1)) != (owner_p & 1) and bool(bn.get("a_" + key, false)):
+		return true
+	if int(bn.get("dp", -1)) != (owner_p & 1) and bool(bn.get("d_" + key, false)):
+		return true
+	return false
+
+
+static func obedient_fiend_negates(duel, owner_p: int) -> bool:
+	return _battle_negates(duel, owner_p, "fiend")
+
+
+static func baou_negates(duel, owner_p: int) -> bool:
+	return _battle_negates(duel, owner_p, "baou")
 
 
 static func is_necrovalley_active(duel) -> bool:
