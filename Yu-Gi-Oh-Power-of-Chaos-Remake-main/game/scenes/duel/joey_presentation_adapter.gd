@@ -1102,6 +1102,13 @@ func _queries() -> JoeyEngine:
 	return _query_engine
 
 
+
+## Tipo efectivo (DNA Surgery incluido) de un monstruo, leido sobre una copia fresca de la memoria.
+func joey_effective_type(p: int, z: int) -> int:
+	var copy := _queries()
+	copy.m.bytes = engine.m.bytes.duplicate()
+	return copy.f56f6f0(_native_player(p), z, 0) & 0xff
+
 func f546470(p: int, z: int, out: int) -> int:
 	var key := p * 16 + z
 	if not _stats.has(key):
