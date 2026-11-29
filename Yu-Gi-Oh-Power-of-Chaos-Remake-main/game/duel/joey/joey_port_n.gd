@@ -164,6 +164,8 @@ func f575750(_unused: int, a: int, b: int) -> int:
 		var net_ba: int = int(CustomDuelOps.state(self)["perm_atk"].get(net_bk, 0))
 		var net_bd: int = int(CustomDuelOps.state(self)["perm_def"].get(net_bk, 0))
 		var owner: int = (m.u32(src) >> 12) & 1
+		# Moved by a control effect (Change of Heart...; its link command is queued and not in memory yet): remember it, so f5743f0 can send the card back when the link ends.
+		var link_driven: bool = sp != dp and not bool(CustomDuelOps.state(self).get("jn_plain_move", false))
 		m.copy(dst, src, JoeyMem.ZONE_SIZE)
 		f5bddf0(src, JoeyMem.ZONE_SIZE)
 		m.set_u8(dst + 7, m.u8(dst + 7) & 0xfd)
@@ -171,6 +173,13 @@ func f575750(_unused: int, a: int, b: int) -> int:
 		var bit: int = ((sp << 4) + sz) & 0x1f
 		m.set_u32(_JM_ZMASK, m.u32(_JM_ZMASK) & ~(1 << bit))
 		f56b360(((sz & 0xff) << 8) | sp, ((dz & 0xff) << 8) | dp)
+		var lm: Dictionary = CustomDuelOps.state(self).get_or_add("link_moved", {})
+		var lm_key: String = "%d:%d" % [dp, dz]
+		if link_driven:
+			lm[lm_key] = card
+		else:
+			lm.erase(lm_key)
+		lm.erase("%d:%d" % [sp, sz])
 		var def_pos: int = flags & 1
 		var face_up: int = (flags >> 1) & 1
 		CustomDuelOps._present(self, "move", {

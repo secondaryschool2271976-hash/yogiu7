@@ -3243,6 +3243,9 @@ static func net_rep_apply_due(duel, done: int) -> void:
 static func _net_ctrl_defer(duel, packet: PackedByteArray) -> void:
 	var st: Dictionary = state(duel)
 	var n: int = int(st.get("net_ctrl_n", 0))
+	# Only Joey drains the queue (net_rep_tick); Core applies packets at once and never retries.
+	if not is_joey(duel):
+		return
 	if n >= 600:
 		DnaDebugLog.add("ctl op2 dropped after retries")
 		return
@@ -3358,7 +3361,14 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 			else:
 				# The monster is not there yet (the engine's own commands are still being applied): try again on the next frames.
 				DnaDebugLog.add("ctl op2 source missing p%d z%d id %d" % [fp, cz, cid])
-				_net_ctrl_defer(duel, packet)
+				# Already on the destination side (this machine moved it itself, or the packet is the echo of its own move): done.
+				var on_dest: bool = false
+				for dz2 in 5:
+					if zone_idx(duel, tp, dz2) != 0 and zone_id(duel, tp, dz2) == cid:
+						on_dest = true
+						break
+				if not on_dest:
+					_net_ctrl_defer(duel, packet)
 		elif op == 9:
 			# Equipo sobre un monstruo del rival: la carta equipo esta en la zona floc de fp, el monstruo en la zona [5] de tp.
 			var tz9: int = packet.decode_u8(12) if packet.size() > 12 else 0
