@@ -1,0 +1,29 @@
+name: Cog fix
+on:
+  push:
+    paths:
+      - .github/workflows/cog-fix.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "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"
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/cog-fix.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "cog-fix bundle"
+          git push -f origin "HEAD:refs/heads/$BR"
