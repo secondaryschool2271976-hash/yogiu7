@@ -22,7 +22,8 @@ var offline_player_deck := {"yugi": "", "kaiba": "", "joey": ""}
 var _refresh_clock := 0.0
 
 static func _default_aspect() -> String:
-	return "balanced" if (OS.has_feature("mobile") or Paths.cmdline_value("mobile-controls") == "true") else "overlay"
+	# Default display: "stretch" (Arabic label: ممتد). Applies when no choice is saved.
+	return "stretch"
 
 func _ready() -> void:
 	reload_preferences()
