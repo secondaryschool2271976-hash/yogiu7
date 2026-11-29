@@ -1317,6 +1317,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 
 	if CustomDuelOps.is_skill_drain_active(duel):
 		return
+	# "When this card is Summoned" only: flipping face-up (attack/effect) is not a Summon.
+	if kind == "flipped" and cid in [2556, 2738]:
+		return
 
 	match cid:
 		2501: # Ra LP -> 100 ATK boost on Normal/Tribute Summon (opcional: "you can")
@@ -1446,27 +1449,36 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.add_from_pile_to_hand(duel, p, floc, fi)
 		2569: # Voltic Thunder: if opp has more cards, nuke field
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2569) and CustomDuelOps.total_field_cards(duel, opp) > CustomDuelOps.total_field_cards(duel, p):
-				CustomDuelOps.mark_hopt(duel, p, 2569)
-				for pl in 2:
-					for zz in 11:
-						if not (pl == p and zz == z) and CustomDuelOps.zone_idx(duel, pl, zz) != 0:
-							CustomDuelOps.destroy_zone(duel, pl, zz)
+				# "You can destroy all other cards on the field" (optional in the text/Ignis).
+				var vt_run := func() -> void:
+					CustomDuelOps.mark_hopt(duel, p, 2569)
+					for pl in 2:
+						for zz in 11:
+							if not (pl == p and zz == z) and CustomDuelOps.zone_idx(duel, pl, zz) != 0:
+								CustomDuelOps.destroy_zone(duel, pl, zz)
+				CustomDuelOps.optional_effect(duel, p, 2569, vt_run)
 		2583: # Gandora-X Blackmetal Rampaging Dragon
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2583) and CustomDuelOps.get_lp(duel, p) > 1:
-				CustomDuelOps.mark_hopt(duel, p, 2583)
-				CustomDuelOps.pay_half_lp(duel, p)
-				var max_atk = 0
-				for pl in 2:
-					for zz in 5:
-						if not (pl == p and zz == z) and CustomDuelOps.zone_idx(duel, pl, zz) != 0:
-							var oa = CustomDuelOps.eff_atk(duel, pl, zz) if (pl == opp and CustomDuelOps.is_face_up(duel, pl, zz)) else 0
-							if CustomDuelOps.destroy_zone(duel, pl, zz) and oa > max_atk:
-								max_atk = oa
-				if max_atk > 0:
-					CustomDuelOps.damage(duel, opp, max_atk, false)
-					CustomDuelOps.add_stat_mod(duel, p, z, max_atk, 0, false)
-		2584: # Gandora-X Dragon of Demolition
-			if kind != "flip_summon" and kind != "flipped":
+				# c100463002: "You can pay half your LP" (optional); damage only if something was destroyed; the ATK gain needs the damage.
+				var gb_run := func() -> void:
+					if CustomDuelOps.zone_id(duel, p, z) != 2583:
+						return
+					CustomDuelOps.mark_hopt(duel, p, 2583)
+					CustomDuelOps.pay_half_lp(duel, p)
+					var max_atk = 0
+					for pl in 2:
+						for zz in 5:
+							if not (pl == p and zz == z) and CustomDuelOps.zone_idx(duel, pl, zz) != 0:
+								var oa = CustomDuelOps.eff_atk(duel, pl, zz) if (pl == opp and CustomDuelOps.is_face_up(duel, pl, zz)) else 0
+								if CustomDuelOps.destroy_zone(duel, pl, zz) and oa > max_atk:
+									max_atk = oa
+					if max_atk > 0:
+						var gb_dealt: int = CustomDuelOps.damage(duel, opp, max_atk, false)
+						if gb_dealt > 0:
+							CustomDuelOps.add_stat_mod(duel, p, z, max_atk, 0, false)
+				CustomDuelOps.optional_effect(duel, p, 2583, gb_run)
+		2584: # Gandora-X Dragon of Demolition (c71525232: only when Summoned from the hand)
+			if kind != "flip_summon" and kind != "flipped" and (kind != "special" or int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_HAND):
 				var gx_run := func() -> void:
 					if CustomDuelOps.zone_id(duel, p, z) != 2584:
 						return
@@ -1502,7 +1514,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		2665: # Thestalos: Tribute Summon discard 1 random & burn lv*100
 			if kind == "tribute" and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
 				var hn: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
-				var hi: int = (duel.rng.rand() % hn) if duel.rng != null else (randi() % hn)
+				var hi: int = (CustomDuelOps.custom_rand(duel) % hn) if duel.rng != null else (randi() % hn)
 				var hidx = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, hi)
 				var dmg = CustomDuelOps.monster_level(duel, hidx) * 100 if CustomDuelOps.is_monster(duel, hidx) else 0
 				CustomDuelOps.discard_hand_slot(duel, opp, hi, 1)
@@ -2038,6 +2050,19 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 				CustomDuelOps.damage(duel, turn_p, 1000, false)
 			2790: # Lava Golem: controller takes 1000 dmg
 				CustomDuelOps.damage(duel, turn_p, 1000, false)
+	# Silent Swordsman (2639) / Silent Swordsman Zero (2643): Ignis c15180041 / c39321065 trigger on EVERY Standby Phase
+	# (EVENT_PHASE|PHASE_STANDBY, no turn-player condition), so they also tick on the opponent's Standby Phase.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		var other_p: int = 1 - turn_p
+		for oz in 5:
+			if CustomDuelOps.zone_idx(duel, other_p, oz) == 0 or not CustomDuelOps.is_face_up(duel, other_p, oz):
+				continue
+			var ocid: int = CustomDuelOps.zone_id(duel, other_p, oz)
+			if ocid == 2639:
+				CustomDuelOps.add_stat_mod(duel, other_p, oz, 500, 0, false)
+			elif ocid == 2643:
+				var ozf = CustomDuelOps.zflags(duel, other_p, oz)
+				ozf["lv_bonus"] = int(ozf.get("lv_bonus", 0)) + 1
 
 
 static func on_end_phase(duel, turn_p: int) -> void:

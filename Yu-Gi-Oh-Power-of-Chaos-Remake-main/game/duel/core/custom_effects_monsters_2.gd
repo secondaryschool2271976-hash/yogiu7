@@ -716,6 +716,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 
 	if CustomDuelOps.is_skill_drain_active(duel):
 		return
+	# "If this card is Summoned" effects: being flipped face-up (attack/effect) is not a Summon (Ignis EVENT_SUMMON_SUCCESS
+	# / SPSUMMON_SUCCESS / FLIP_SUMMON_SUCCESS only). Elma: "Normal or Special Summoned" excludes Flip Summon too.
+	if kind == "flipped" and cid in [2817, 2886, 2903, 3025, 3097]:
+		return
+	if cid == 3062 and (kind == "flipped" or kind == "flip_summon"):
+		return
 
 	match cid:
 		2800: # Dice Jar FLIP
@@ -757,17 +763,29 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					if cid == 2818:
 						return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 2
 					return CustomDuelOps.is_trap(d, idx)
-				var si = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, pred_owl, true)
-				if si >= 0:
+				# Ignis c23927567/c24140059: the player SELECTS the card; under Necrovalley they may add it to the hand
+				# instead (Yes/No), otherwise shuffle and place it on top of the Deck.
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, pred_owl, true, func(si: int) -> void:
+					var owl_top := func() -> void:
+						CustomDuelOps.shuffle_deck(duel, p)
+						var ti: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, si)))
+						if ti >= 0:
+							CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, ti, p, CustomDuelOps.LOC_DECK)
 					if CustomDuelOps.is_necrovalley_active(duel):
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, si)
+						var owl_card: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, si))
+						var owl_hand := func() -> void:
+							var hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, owl_card)
+							if hi >= 0:
+								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, hi)
+						if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("هل تضيفها إلى يدك؟", "¿Añadirla a tu mano?", "Add it to your hand?"), owl_hand, owl_top):
+							owl_top.call()
 					else:
-						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, si, p, CustomDuelOps.LOC_DECK)
+						owl_top.call())
 		2820: # Gravekeeper's Spy FLIP: SS GK w/ <=1500 ATK
 			if (kind == "flip_summon" or kind == "flipped") and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var di = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.GRAVEKEEPER_IDS and CustomDuelOps.base_atk(d, idx) <= 1500, true)
-				if di >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p, true, false)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.GRAVEKEEPER_IDS and CustomDuelOps.base_atk(d, idx) <= 1500, true, func(di: int) -> void:
+					if CustomDuelOps.free_monster_zone(duel, p) >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p, true, false))
 		2826: # Gravekeeper's Guard FLIP: bounce 1 opp monster
 			if kind == "flip_summon" or kind == "flipped":
 				var pick_run670 := func(pick) -> void:
@@ -775,9 +793,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, pick_run670)
 		2833: # Fushioh Richie flipped: SS 1 Zombie from GY
 			if (kind == "flip_summon" or kind == "flipped") and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var gi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.monster_race(d, idx) == 2, true)
-				if gi >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.monster_race(d, idx) == 2, true, func(gi: int) -> void:
+					if CustomDuelOps.free_monster_zone(duel, p) >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false))
 		2835: # Guardian Sphinx Flip Summon -> bounce all opp monsters
 			if kind == "flip_summon":
 				for zz in 5:
@@ -795,9 +813,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			CustomDuelOps.damage(duel, opp, 500, false)
 		2855: # Gravekeeper's Chief: Tribute Summon -> SS GK from GY
 			if kind == "tribute" and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var gi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.GRAVEKEEPER_IDS, true)
-				if gi >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false)
+				# c62473983: "You can target 1 Gravekeeper's monster in your GY; Special Summon it" (optional, the player picks).
+				var gc_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.GRAVEKEEPER_IDS
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, gc_pred, true) >= 0:
+					CustomDuelOps.optional_effect(duel, p, 2855, func() -> void:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, gc_pred, true, func(gi: int) -> void:
+							if CustomDuelOps.free_monster_zone(duel, p) >= 0:
+								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false)))
 		2865: # Moisture Creature: 3-Tribute Summon -> destroy all opp S/T
 			if kind == "tribute" and bool(zf.get("tribute_3", false)):
 				for zz in 5:
@@ -855,7 +877,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		2923: # Magical Merchant FLIP: mill until S/T, add it to hand
 			if kind == "flip_summon" or kind == "flipped":
 				while CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0:
-					var top_i = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) - 1
+					var top_i: int = 0 # the top of the Deck is pile index 0 (f542520 inserts at 0, draw takes 0)
 					var idx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, top_i)
 					if CustomDuelOps.is_spell(duel, idx) or CustomDuelOps.is_trap(duel, idx):
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, top_i)
@@ -908,9 +930,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				cr_destroy.call()
 		3059: # Iron Blacksmith Kotetsu FLIP: add 1 Equip Spell from Deck
 			if kind == "flip_summon" or kind == "flipped":
-				var ei = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3, true)
-				if ei >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ei)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3, true, func(ei: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ei))
 		3062: # Guardian Elma: Summoned -> equip 1 Equip Spell from GY
 			if not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_st_zone(duel, p) >= 0:
 				var gi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3, true)
@@ -923,15 +944,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							CustomDuelOps.link_equip(duel, p, eq_z, p, el_z))
 		3065: # Des Feral Imp FLIP: shuffle 1 from GY into Deck
 			if (kind == "flip_summon" or kind == "flipped") and not CustomDuelOps.is_necrovalley_active(duel):
-				var gi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(_d, _idx, _s): return true, true)
-				if gi >= 0:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(_d, _idx, _s): return true, true, func(gi: int) -> void:
 					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, CustomDuelOps.LOC_DECK)
-					CustomDuelOps.shuffle_deck(duel, p)
+					CustomDuelOps.shuffle_deck(duel, p))
 		3069: # Arsenal Summoner FLIP: add 1 Guardian card
 			if kind == "flip_summon" or kind == "flipped":
-				var gi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.GUARDIAN_IDS and CustomDuelOps.raw_id(d, idx) not in CustomDuelOps.ARSENAL_SUMMONER_EXCLUDED, true)
-				if gi >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, gi)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.GUARDIAN_IDS and CustomDuelOps.raw_id(d, idx) not in CustomDuelOps.ARSENAL_SUMMONER_EXCLUDED, true, func(gi: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, gi))
 		3088: # Don Turtle: Normal/Flip Summon -> SS Don Turtles from hand
 			if (kind == "normal" or kind == "tribute" or kind == "flip_summon") and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3088) >= 0:
 				var dt_run := func() -> void:
@@ -1110,7 +1129,7 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 			var dsc_b := func() -> void:
 				var dn: int = CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_DECK)
 				if dn > 0:
-					var top_i: int = dn - 1
+					var top_i: int = 0 # top of the Deck is index 0
 					var keep := func() -> void:
 						pass
 					var to_bottom := func() -> void:
@@ -1181,12 +1200,17 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		var tr = CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, target_p, target_z))
 		if tr in [3, 2]:
 			CustomDuelOps.destroy_zone(duel, target_p, target_z)
+	if atk_destroyed and acid == 2850 and def_z >= 0 and CustomDuelOps.zone_idx(duel, def_p, def_z) != 0 and not CustomDuelOps.is_skill_drain_active(duel):
+		CustomDuelOps.destroy_zone(duel, def_p, def_z) # Yomi Ship attacked and was destroyed by that monster
 	if def_destroyed and def_z >= 0:
 		var def_idx = CustomDuelOps.zone_idx(duel, def_p, def_z)
 		if def_idx == 0: # the engine already cleared the destroyed monster's zone: use the battle record
 			def_idx = int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0))
 			if dcid == 0 and def_idx != 0:
 				dcid = CustomDuelOps.raw_id(duel, def_idx)
+		if dcid == 2850 and not CustomDuelOps.is_skill_drain_active(duel): # Yomi Ship: destroy the monster that destroyed it
+			if CustomDuelOps.zone_idx(duel, atk_p, atk_z) != 0:
+				CustomDuelOps.destroy_zone(duel, atk_p, atk_z)
 		if acid == 3145: # Elemental HERO Steam Healer: gain LP equal to the destroyed monster's ATK
 			CustomDuelOps.heal(duel, atk_p, CustomDuelOps.base_atk(duel, def_idx))
 		if acid == 2843: # Timeater: skip opp next MP1
@@ -1286,11 +1310,8 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, hi)
 					if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2844), birdface_take):
 						birdface_take.call()
-		2850: # Yomi Ship
-			if by_battle:
-				var pick_run1082 := func(pick) -> void:
-					CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
-				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, pick_run1082)
+		2850: # Yomi Ship: "Destroy the monster that destroyed this card" is resolved in on_battle_end (it needs the attacker).
+			pass
 		2866: # Helpoemer: at end of opp BP discard 1 random
 			if by_battle:
 				CustomDuelOps.schedule_delayed(duel, CustomDuelOps.turn_number(duel), CustomDuelOps.PHASE_M2, p, 2866, "helpoemer_discard", {})
@@ -1350,6 +1371,8 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				CustomDuelOps.shuffle_deck(duel, opp)
 		3097: # Granadora: take 2000 dmg
 			CustomDuelOps.damage(duel, p, 2000, false)
+		3002: # Zolga destroyed: not a Tribute (see on_sent_to_gy)
+			CustomDuelOps.pflags(duel, p)["zolga_destroyed"] = true
 		3126: # Balloon Lizard: counters x 400 damage to the controller of the card that destroyed it
 			var bl_counters: Dictionary = CustomDuelOps.state(duel)["counters"]
 			var bl_key: String = ""
@@ -1404,9 +1427,14 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 			if gi >= 0:
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, CustomDuelOps.LOC_DECK)
 				CustomDuelOps.shuffle_deck(duel, p)
-		3002: # Zolga: Tributed for a Tribute Summon -> gain 2000 LP
+		3002: # Zolga: only when Tributed for a Tribute Summon. on_destroyed runs first for destruction (battle or effect),
+			# so a destroyed Zolga must not gain the 2000 LP.
 			if from_loc < 5:
-				CustomDuelOps.heal(duel, p, 2000)
+				var zg_pf: Dictionary = CustomDuelOps.pflags(duel, p)
+				if bool(zg_pf.get("zolga_destroyed", false)):
+					zg_pf["zolga_destroyed"] = false
+				else:
+					CustomDuelOps.heal(duel, p, 2000)
 		3020, 3056: # Fear from the Dark / Despair from the Dark: opp effect -> SS
 			if opp_effect and (from_loc == CustomDuelOps.LOC_HAND or from_loc == CustomDuelOps.LOC_DECK) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)

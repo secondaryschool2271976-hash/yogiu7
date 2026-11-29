@@ -675,7 +675,10 @@ func f5a31a0(p: int) -> int:
 				var def_raw: int = cards.id_of(m.u16(b + 2) & 0xfff) & 0xffff
 				if def_raw > 0:
 					CustomCardEffects.on_destroyed(self, other, def_raw, true, false)
+			# Same battle record as Core (duel_port_m): the battle-end hooks read the destroyed monster from it.
+			CustomDuelOps.state(self)["battle_rec"] = {"atk_idx": m.u16(a + 2) & 0xfff, "def_idx": 0 if (m.u32(_JT_B) & 4) != 0 else (m.u16(b + 2) & 0xfff)}
 			CustomCardEffects.on_battle_end(self, p, za, other, -1 if (m.u32(_JT_B) & 4) != 0 else zb, dead_a, dead_b)
+			CustomDuelOps.state(self).erase("battle_rec")
 		1:
 			f579810()
 			fa = m.u16(a)
