@@ -411,6 +411,11 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	return z
 
 
+## Flip monsters whose effect only moves cards (move_pile_card, special_summon, change_control...), which replicate.
+## Not listed: 2814 (stat mod, runs on both), 2898 (counters, local), 2882 (token flag is local; needs its own port).
+const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 2967, 3059, 3065, 3069, 2805, 2728, 2754]
+
+
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
 	if cid in CustomDuelOps.HAND_REVEAL_IDS and not hand_synced and CustomDuelOps.net_remote_owner(duel, 1 - p):
 		CustomDuelOps.net_sync_hand(duel, 1 - p, func() -> void: on_summon_or_flip(duel, p, z, cid, kind, true))
@@ -429,8 +434,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
 	if fsd_neg:
 		duel.set_meta("negate_effects_now", true)
-	CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
-	CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
+	# Flip effects that only move cards (0xf0c2) run on the owner's machine; the other machine receives the moves.
+	# Without this both machines move the cards and the prompts go to the wrong screen.
+	var flip_remote_skip: bool = norm_kind in ["flip_summon", "flipped"] and cid in NET_OWNER_ONLY_FLIPS and CustomDuelOps.net_remote_owner(duel, p)
+	if not flip_remote_skip:
+		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
+		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
+	st_sof.erase("ss_src_loc")  # only valid for the hook of the summon that set it
 	duel.set_meta("negate_effects_now", false)
 	if not fsd_neg and norm_kind in ["flip_summon", "flipped"] and cid in [2713, 2716, 2739, 2751, 2765, 2788, 2819, 2823, 2832, 2850, 2982, 3107, 3120]:
 		CustomDuelOps.note_activation(duel, p, cid)
@@ -467,6 +477,7 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 	if prev_t != t or prev_ph != ph:
 		st["last_turn_seen"] = t
 		st["last_phase_seen"] = ph
+		CustomDuelOps.reseed_custom_rand(duel, t, ph)
 		if prev_t != t:
 			st["summoned_this_turn"] = {0: [], 1: []}
 			st["destroyed_this_turn"] = {0: [], 1: []}
