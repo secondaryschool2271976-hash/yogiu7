@@ -1966,6 +1966,8 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 		var moving_idx: int = zone_idx(duel, from_p, from_z)
 		duel.f54d570(to_p, origin, target)
 		mark_controller(duel, from_p, from_z, to_p, to_z, moving_idx)
+	# El rival aplica el cambio de control tal cual (op 2); la devolucion al final de turno la envia tambien quien la ejecuta.
+	net_rep_send_move(duel, 2, from_p, from_z, 0, to_p, 0, false, cid, 0, to_z)
 	if temporary_until_ep:
 		schedule_delayed(duel, turn_number(duel), PHASE_EP, to_p, 0, "return_control", {"from_p": to_p, "from_z": to_z, "orig_p": from_p})
 	return to_z
@@ -2024,6 +2026,7 @@ static func swap_control(duel, z0: int, z1: int) -> bool:
 		var swap_rec: Dictionary = state(duel).get_or_add("ctrl_rec", {})
 		swap_rec["1:%d" % z1] = {"idx": idx0, "p": 1}
 		swap_rec["0:%d" % z0] = {"idx": idx1, "p": 0}
+	net_rep_send_move(duel, 3, 0, z0, z1, 1, 0, false, 0, 0, 0)
 	return true
 
 
@@ -2166,7 +2169,7 @@ static func _mfd_fire(duel, target_p: int, target_z: int, src: int, seq: int) ->
 ## ultimo se toma solo) y `on_pick` recibe el Dictionary {p, z, idx}. El orden de candidatos es el del
 ## elegidor automatico, asi que sin jugador local (CPU, red, repeticion) o con un solo candidato se
 ## usa el mejor como antes. Sin candidatos no se llama a `on_pick`.
-static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable) -> void:
+static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable, pick_title := "") -> void:
 	var st_czt: Dictionary = state(duel)
 	var prev_scan: bool = bool(st_czt.get("_czt_scan", false))
 	st_czt["_czt_scan"] = true
@@ -2201,7 +2204,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			if int(c["z"]) < 5:
 				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
 			labels.append(lang_text("%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_ar, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_es, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_en, atk_txt]))
-		var title: String = lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
+		var title: String = pick_title if pick_title != "" else lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
 		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick):
 			return
 	hooked_pick.call(cands[0])
@@ -2229,11 +2232,32 @@ static func optional_queue(duel) -> Array:
 	return state(duel).get_or_add("optional_prompts", [])
 
 
+## True si p no es el jugador local, hay una maquina rival real (no una prueba de un solo motor) y estamos dentro de un
+## efecto de fase: ahi el efecto con pregunta solo lo ejecuta la maquina del dueno.
+static func _phase_hook_skip(duel, p: int) -> bool:
+	if int(state(duel).get("phase_hook", 0)) <= 0 or net_remote_auto:
+		return false
+	var local_p := 0
+	if is_joey(duel):
+		if duel.get("network_transport") == null:
+			return false
+		local_p = int(duel.get("net_local_player")) if duel.get("net_local_player") != null else 0
+	elif not (duel is Duel and int(duel.game_mode) == DuelBase.GAME_NETWORK):
+		return false
+	if not net_test_hook.is_valid() and DisplayServer.get_name() == "headless":
+		return false
+	return (p & 1) != local_p
+
+
 static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> bool:
 	var role: String = net_role(duel, p)
 	if role == "":
 		return _ask_optional_ui(duel, p, text, on_yes, on_no, extra, false)
 	if role == "none":
+		# Efecto de fase (Standby...) en la maquina del rival del dueno: el dueno decide en la suya y replica sus
+		# movimientos (0xf0c2/0xf0c3). Aqui la pregunta ni se hace ni se contesta: el efecto se omite.
+		if _phase_hook_skip(duel, p):
+			return true
 		return false
 	var solo: bool = role == "solo"
 	var seq: int = 0 if solo else _net_next_seq(duel)
@@ -2348,7 +2372,10 @@ static func net_role(duel, p: int) -> String:
 	if (p & 1) == local_p:
 		return "solo"
 	# Prueba con un solo motor (sin segunda maquina que conteste): el rival responde solo, como antes de las peticiones.
-	return "none" if net_remote_auto else "remote"
+	# Un efecto de fase (Standby...) corre en las dos maquinas y el dueno ya pregunta en la suya: aqui no hay peticion ni espera.
+	if net_remote_auto or int(state(duel).get("phase_hook", 0)) > 0:
+		return "none"
+	return "remote"
 
 
 ## Efectos que solo ejecuta la maquina del activador (una carta activada desde la mano con el menu: no hay eslabon ni
@@ -2452,7 +2479,9 @@ static func _net_rep_out(duel, packet: PackedByteArray) -> void:
 	if not is_joey(duel):
 		_net_transport(duel).send(packet)
 		return
-	state(duel).get_or_add("net_rep_out", []).append(packet)
+	# need: comandos 0xf041 que deben salir antes que el paquete (los ya en cola al crearlo).
+	var need: int = int(duel.get("_net_tx_sent")) + int(duel.m.u16(JoeyMem.QUEUE_COUNT))
+	state(duel).get_or_add("net_rep_out", []).append({"pk": packet, "need": need})
 
 
 static func _net_joey_idle(duel) -> bool:
@@ -2465,15 +2494,19 @@ static func net_rep_tick(duel) -> void:
 		return
 	var st = state(duel)
 	var out: Array = st.get("net_rep_out", [])
-	if not out.is_empty() and _net_joey_idle(duel):
+	if not out.is_empty():
 		var t: Object = _net_transport(duel)
-		while not out.is_empty():
-			var pk: PackedByteArray = out.pop_front()
+		var idle: bool = _net_joey_idle(duel)
+		var sent: int = int(duel.get("_net_tx_sent"))
+		# Un paquete sale cuando ya salieron los comandos que iban delante (o con la cola vacia), y antes que los posteriores.
+		while not out.is_empty() and (idle or int(out[0]["need"]) <= sent):
+			var ent: Dictionary = out.pop_front()
 			if t != null:
-				t.send(pk)
+				t.send(ent["pk"])
 	var inn: Array = st.get("net_rep_in", [])
 	while not inn.is_empty() and _net_joey_idle(duel):
-		_net_rep_apply(duel, inn.pop_front())
+		var ient: Dictionary = inn.pop_front()
+		_net_rep_apply(duel, ient["pk"])
 
 
 static func net_rep_send_order(duel, p: int) -> void:
@@ -2506,9 +2539,17 @@ static func net_rep_receive(duel, packet: PackedByteArray) -> void:
 	if packet.size() < 4:
 		return
 	if is_joey(duel):
-		state(duel).get_or_add("net_rep_in", []).append(packet)
+		state(duel).get_or_add("net_rep_in", []).append({"pk": packet, "k": int(duel.get("_net_rx_recv"))})
 		return
 	_net_rep_apply(duel, packet)
+
+
+## Joey: aplica los paquetes recibidos despues de `done` comandos 0xf041 como mucho (los que iban delante del siguiente comando).
+static func net_rep_apply_due(duel, done: int) -> void:
+	var inn: Array = state(duel).get("net_rep_in", [])
+	while not inn.is_empty() and int(inn[0]["k"]) <= done:
+		var ent: Dictionary = inn.pop_front()
+		_net_rep_apply(duel, ent["pk"])
 
 
 static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
@@ -2522,8 +2563,20 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 		var tp: int = packet.decode_u8(6) if joey else 1 - packet.decode_u8(6)
 		var floc: int = packet.decode_u8(4)
 		var cid: int = packet.decode_u16(10)
-		var at: int = _net_find_pile(duel, fp, floc, cid, packet.decode_u8(5))
-		if at >= 0:
+		var at: int = _net_find_pile(duel, fp, floc, cid, packet.decode_u8(5)) if op < 2 else -1
+		if op == 2:
+			# Cambio de control: floc es la zona de origen. Solo se aplica si ahi esta la misma carta.
+			if zone_id(duel, fp, floc) == cid:
+				change_control(duel, fp, floc, tp, false)
+		elif op == 3:
+			# Intercambio de control: floc y la posicion son las zonas del jugador 0 y del 1 de quien resolvio.
+			var za: int = packet.decode_u8(4)
+			var zb: int = packet.decode_u8(5)
+			if joey:
+				swap_control(duel, za, zb)
+			else:
+				swap_control(duel, zb, za)
+		elif at >= 0:
 			if op == 0:
 				move_pile_card(duel, fp, floc, at, tp, packet.decode_u8(7), packet.decode_u8(8) != 0)
 			else:

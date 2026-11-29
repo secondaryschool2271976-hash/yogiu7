@@ -745,6 +745,11 @@ func f5b9370(op: int, a: int, b: int, c: int) -> int:
 
 ## Cola FIFO para comandos 0xf041 recibidos mientras otro comando de red sigue activo.
 var _net_cmd_queue: Array[PackedInt32Array] = []
+## Orden entre los comandos 0xf041 y los paquetes personalizados 0xf0c2/0xf0c3 (CustomDuelOps): comandos 0xf041 enviados,
+## recibidos y terminados por este lado.
+var _net_tx_sent := 0
+var _net_rx_recv := 0
+var _net_rx_done := 0
 
 
 func _jj_net_queue_idle() -> bool:
@@ -761,9 +766,12 @@ func _jj_net_queue_idle() -> bool:
 ## 0x80 de a58260) y lo graba (449d50). Si ya hay un comando de red activo, lo encola en FIFO
 ## para no perder ni el comando ni su confirmacion 0xf042.
 func f5b93f0(op: int, a: int, b: int, c: int) -> int:
+	_net_rx_recv += 1
 	if (m.u32(_JJ_NET_FLAGS) & 0x80) != 0:
 		_net_cmd_queue.append(PackedInt32Array([op, a, b, c]))
 	else:
+		# Motor libre: los paquetes personalizados recibidos antes que este comando se aplican primero.
+		CustomDuelOps.net_rep_apply_due(self, _net_rx_done)
 		m.set_u16(_JJ_NET_PHASE, m.u16(_JJ_NET_PHASE) & 0xff00)
 		m.set_u16(_JJ_NET_CMD, op)
 		m.set_u16(_JJ_NET_CMD + 2, a)
@@ -808,7 +816,9 @@ func f5b9bf0() -> int:
 			return 1
 		_jj_next_net_phase()
 	f5bd050(0xf042, 0, 0, 0)
+	_net_rx_done += 1
 	if not _net_cmd_queue.is_empty():
+		CustomDuelOps.net_rep_apply_due(self, _net_rx_done)
 		var next_cmd: PackedInt32Array = _net_cmd_queue.pop_front()
 		m.set_u16(_JJ_NET_PHASE, m.u16(_JJ_NET_PHASE) & 0xff00)
 		m.set_u16(_JJ_NET_CMD, next_cmd[0])
@@ -847,6 +857,7 @@ func f5b9ca0() -> int:
 		m.set_u32(JoeyMem.CMD_STATE, m.u32(JoeyMem.CMD_STATE) | 0x4000)
 		if m.u8(JoeyMem.TURN) & 0x10:
 			f5bd090(0xf041, JoeyMem.CMD, 8)
+			_net_tx_sent += 1
 			m.set_u32(_JJ_NET_FLAGS, m.u32(_JJ_NET_FLAGS) & 0xfffffeff)
 		m.set_u32(JoeyMem.CMD_STATE, m.u32(JoeyMem.CMD_STATE) & 0xffffc000)
 		_jj_next_queue_phase()
