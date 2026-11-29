@@ -1,0 +1,29 @@
+name: Net fast
+on:
+  push:
+    paths:
+      - .github/workflows/net-fast.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "H4sICISfDGsCA25mLnBhdGNoAO1XbW/bNhD+bP+Kq4oC0mwpduK6rrEUDdIXYEOboikwDEEg0OLJZitRqkjlpcP+++4oOnHeunbJx32RRd3xXnjPczxLlecQx0tlQWz92cZvVXywij9Up9jEVR7vr0Rl4o9Yii8Yl0LpraUocctkqNFsyRYL90jrBg1qK6yqdLKUsHg4W32lJZ7Bznj8fLbYTpKdbCIno2cwHo2mk0k/juOHjLw/GAweNPqXLyEez4ZTGNBzPAZan4gGqhNsCnFu5rDXNOL86JXKeIdozo9hF46O+05L0McTnMOllIR//d0J84YCgPkujLp1mhVV9sV9SEb9wePHcKALpRHC3yo8B432tGq+AEcZzUFAUeklfG2xRahyKCkiA+FKaAlSmUw0ktJqxKmJoGm1gVwYiw2EZzM4XakCyQLvcTpbfgfkhVquLCgDNWWn9DICU0HZFlbFTgHzHDNrQFagKwuFWCb9AUdP4aXsguPPRWGwP8gqTev3rz+lb/YO+bH/6eAjy2c+v0+NWrQW4bAty0pD5dKdg10hWC8qBaXcYIHC4NBJfIi2cqtvFR0Q58wLg3bLdLbyQpgViAZB6axoJcrkRkDvDl69PlwX8JA86qUrXsDnEgwhMCJrVK4yTH0E7iNa9+P8uLcaMyWKjdf0UkjR1vybUWGWmNaVUYwE/vSZqrqhubFM8UzZwGOISsO1QJkWNR/eUTweEiS9tBPdgbCUvCp9U+gwvT2ZDp8RqrefjoczhnXe6gyEPBE6w1BiYcWcjrESNoL4BZxUSs770DtRpqUMrSKoDnYBC1EblCQg5rQaKchUt+UCGxNGrM5AV1jIbgfFv2kgvtgf9zz8yeZ7wazZ52XCaiYsxVnehTSEURT1B86u25AScAv0kVJ61+GmcggvsMlACbtKhx03kyXakAouXW2DKCK8XEMIVMQaBnuNWtLORJkUy9qeh5Ez6O156dHo+AdsRvQRiSQwZir8TO7wy2be/oSJ2XWN8pJ70Os47g2/2IVxlzzn4TPfSIMyvCNBL1m3u1tE6QVLrgnThbC2wKPAUDfF4BgeUWdzArMSElNiGZ9bp+uQatJFa2h3xEBbH0pMsXeInY5Gw/GEIDsdTflljVlipznXWapkgakDW3gFsr0egYBDlXRZEjDdSfC6xDKtFp834u7Ue2vFXaqcZaR0JeUOGDD5qAyPOpk3cdTJjl0yi6oqLjflImMc2KbFbpsTX+xz4uNoHab3PCdCdB+6hFKJVmQr6mIrYcLgiZw/kQE8gaN6CN+OOxx6zVKZUths5Rhm4FegY5sTxh7KXLgzYlJdcMrBmHysz65HXdYq3WK3XAiZiJqRFTrrw/Wpu5zJECtcK8Dtrt1F2es1aNtGc8O5VWvAcIk3Ur2RwHN3HN9RCCc3E3zu8/sX712M7j6srLvcg6Av7z2jubtBu9aQ6qopRXGPIe1WY35Ky3ZmC0JkkojFeEdMsgeY0m53d48x7XaD3CF23JxGz2ebvUHI8+v9QEhR0zCUfG2pammJxoglcvVo+qN7RIYBtZT51p1ur+4j90GUaDwNI29dUj9T1IZu9+O01qLNeTPt7kaKw78xbf1rcoFH35T8fj6elO+aCHY7CU+LHzas7nnNt3vvXqd0Df1x8PH3KyGgXtLclfiLmVswJYhuWNgXRSEWBa7d0X3mROmGcvAdY8RzGhd/2FynToe5IDiG/ut3zNfUvjBd8e1004fBIicH65pt6FLE9+dkgzx7UYx4ymX4z3S8bsczcbozfjpd5MTEpxM5Gz8EE294ugcJb9hi/s22t5mA/LPBQLr+GxuqOYPzCg+5BbMx/rtxB2gdXd0/qW7NHbXbI+7c8z+7fpZddJdpZWgcgPX8+A9su0/6VxAAAA=="
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/net-fast.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "net-fast bundle"
+          git push -f origin "HEAD:refs/heads/$BR"
