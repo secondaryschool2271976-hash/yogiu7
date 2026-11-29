@@ -132,6 +132,9 @@ func f5b8c60() -> int:
 					var raw_hand_id: int = cards.id_of(card & 0xfff) & 0xffff
 					if CustomCardEffects.handles(raw_hand_id) and CustomCardEffects.can_activate(self, p, raw_hand_id, CustomDuelOps.LOC_HAND, z, {"pile_i": z}):
 						CustomDuelOps.note_activation(self, p, raw_hand_id)
+						# Red: el rival ejecuta el mismo efecto (0xf0c1), asi su estado coincide con el nuestro.
+						if get("network_transport") != null:
+							CustomDuelOps.net_send_hand_act(self, raw_hand_id, z, p)
 						CustomCardEffects.resolve_chain_link(self, p, raw_hand_id, CustomDuelOps.LOC_HAND, z, {"pile_i": z})
 						_jw_clear_window()
 						return 0

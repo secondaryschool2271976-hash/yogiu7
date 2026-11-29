@@ -302,6 +302,11 @@ func frame() -> bool:
 		# Una rutina pendiente no puede simularse como exito en una partida interactiva.
 		if not unported_calls.is_empty():
 			return false
+		# Eleccion del rival en un efecto propio (duelo en red): el duelo espera su respuesta.
+		if game_mode == GAME_NETWORK and CustomDuelOps.net_wait_tick(self):
+			return true
+		if game_mode == GAME_NETWORK and CustomDuelOps.net_hand_act_tick(self):
+			return true
 		_place_scenario_field()
 		var active := f53dbf0() == 0
 		CustomCardEffects.on_phase_tick(self, m.u8(0xa133f2) & 1, (m.u8(0xa133f2) >> 1) & 7)

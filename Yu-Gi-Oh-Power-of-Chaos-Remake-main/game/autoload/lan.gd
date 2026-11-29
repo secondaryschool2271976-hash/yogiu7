@@ -47,6 +47,11 @@ const ANNOUNCE_EVERY := 0.5
 const COUNTED := [0xf002, 0xf003, 0xf041, 0xf042, 0xf043, 0xf051, 0xf052, 0xf053, 0xf054, 0xf055,
 		0xf056, 0xf05a, 0xf05b, 0xf071, 0xf073, 0xf081, 0xf082, 0xf091, 0xf092, 0xf0a1, 0xf0a2]
 
+## Eleccion de un jugador en un efecto propio: u16 tipo, u16 secuencia, s32 respuesta, s32 valor.
+const CUSTOM_PICK := 0xf0c0
+## Respuestas recibidas aun no consumidas: secuencia -> [respuesta, valor].
+var custom_inbox := {}
+
 enum State { IDLE, HOSTING, BROWSING, JOINING, CONNECTED, CLOSED, CLOSING }
 enum Transport { ENET, RELAY }
 
@@ -450,6 +455,16 @@ func send(packet: PackedByteArray) -> bool:
 	return _put_raw_packet(packet)
 
 
+## Saca la respuesta del rival con esa secuencia ([respuesta, valor]) o [] si aun no llego.
+func take_custom(seq: int) -> Array:
+	_poll()
+	if not custom_inbox.has(seq):
+		return []
+	var r: Array = custom_inbox[seq]
+	custom_inbox.erase(seq)
+	return r
+
+
 ## Ayuda: arma tipo + datos y lo envia.
 func send_message(kind: int, payload := PackedByteArray()) -> bool:
 	var packet := PackedByteArray()
@@ -505,6 +520,7 @@ func _log(text: String) -> void:
 
 
 func _reset(player_name: String, game_id: String) -> void:
+	custom_inbox = {}
 	transport = Transport.ENET
 	online_url = ""
 	room_code = ""
@@ -592,6 +608,11 @@ func _handle_game_packet(packet: PackedByteArray) -> void:
 		return
 	if kind == CLOSE_ACK:
 		_close_ack_received = true
+		return
+	if kind == CUSTOM_PICK:
+		# Eleccion del rival en un efecto propio (CustomDuelOps): no es un paquete del motor.
+		if packet.size() >= 12:
+			custom_inbox[int(packet.decode_u16(2))] = [packet.decode_s32(4), packet.decode_s32(8)]
 		return
 	received_packets += 1
 	_incoming.append(packet)

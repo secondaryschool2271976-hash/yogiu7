@@ -16,6 +16,8 @@ var ui_target_selection_mask := 0
 ## pone aqui su funcion (p, texto, al_aceptar) -> bool y la cola de preguntas pendientes.
 ## Sin adaptador (headless, repeticion, pruebas) el efecto se activa solo.
 var custom_prompt: Callable = Callable()
+## Duelo en red: jugador nativo (indice absoluto) de esta maquina; CustomDuelOps.net_role decide con el quien elige.
+var net_local_player := 0
 var custom_prompt_queue: Array = []
 
 ## Consulta optativa del renderer: espera de objetos de presentacion, no reglas.
