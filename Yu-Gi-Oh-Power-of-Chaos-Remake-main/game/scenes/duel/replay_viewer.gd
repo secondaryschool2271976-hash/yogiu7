@@ -822,6 +822,7 @@ func _start(i: int) -> void:
 	if _duel is JoeyPresentationAdapter:
 		var adapter := _duel as JoeyPresentationAdapter
 		adapter.presentation_visual = _visual
+		_visual.net_fast = int(adapter.game_mode) == int(JoeyPresentationAdapter.GAME_NETWORK)
 		adapter.engine.visual_busy_query = Callable(adapter, "query_visual_busy")
 		adapter.engine.visual_object_query = Callable(adapter, "query_visual_object").bind(_visual)
 	_finished = false

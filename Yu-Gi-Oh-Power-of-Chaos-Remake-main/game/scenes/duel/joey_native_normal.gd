@@ -38,6 +38,7 @@ func _ready() -> void:
 			adapter.quick_messages = preload("res://scenes/duel/joey_native_quick_messages.gd").new()
 			add_child(adapter.quick_messages)
 		adapter.presentation_visual = _visual
+		_visual.net_fast = int(adapter.game_mode) == int(JoeyPresentationAdapter.GAME_NETWORK)
 		adapter.engine.visual_busy_query = Callable(adapter, "query_visual_busy")
 		adapter.engine.visual_object_query = Callable(adapter, "query_visual_object").bind(_visual)
 		adapter.engine.visual_phase_hover_query = Callable(self, "_native_phase_hover")
