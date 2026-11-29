@@ -13,6 +13,8 @@ var hovered := false
 var action := -1
 var pressed := false
 var _sprite := Sprite2D.new()
+const POINTER_LAYER := 900
+var _pointer_layer: CanvasLayer
 var _waves: Array[Dictionary] = []
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
@@ -39,10 +41,16 @@ func _ready() -> void:
 	visible = show_pointer
 	_sprite.centered = false
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(_sprite)
 	if _waves_only:
+		add_child(_sprite)
 		_sprite.hide()
 		return
+	# The pointer sprite lives in its own top CanvasLayer so it draws above every modal and
+	# dropdown overlay layer (those sit on layers 92-120). Below the scene wipe (1000).
+	_pointer_layer = CanvasLayer.new()
+	_pointer_layer.layer = POINTER_LAYER
+	add_child(_pointer_layer)
+	_pointer_layer.add_child(_sprite)
 	add_to_group("duel_cursors")
 	if hide_system_mouse:
 		if _mouse_owners == 0: _original_mouse_mode = Input.mouse_mode
@@ -212,6 +220,7 @@ func _refresh() -> void:
 	var index := resource_index(action, pressed)
 	var path: String = "common/cursor/" + resource(index)
 	_sprite.texture = Assets.texture(path) if Assets.exists(path) else null
+	_sprite.visible = is_visible_in_tree()
 	var shown: Vector2 = _blend.at("pointer", pointer_position)
 	_sprite.position = (shown if _tick_driven else pointer_position) - hotspot(index)
 

@@ -425,9 +425,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	st_sof["effect_source_p"] = prev_src
 
 
+## Los efectos de fase (Standby, End Phase...) corren en las dos maquinas. Las preguntas del rival que salen de ahi no se
+## envian como peticion 0xf0c4 (no hay quien las espere en la otra maquina): net_role devuelve "none" para el rival, como antes.
 static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
 	if duel == null:
 		return
+	var st_hook = CustomDuelOps.state(duel)
+	st_hook["phase_hook"] = int(st_hook.get("phase_hook", 0)) + 1
+	_on_phase_tick_inner(duel, turn_p, ph)
+	st_hook["phase_hook"] = int(st_hook.get("phase_hook", 0)) - 1
+
+
+static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 	CustomDuelOps.run_after_queue(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	var st = CustomDuelOps.state(duel)

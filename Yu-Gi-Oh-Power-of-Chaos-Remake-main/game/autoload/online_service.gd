@@ -614,6 +614,9 @@ func _close_presence() -> void:
 
 
 func send_duel_invite(target_id: String, room_code: String, game_id := "joey", pool := "") -> void:
+	if is_instance_valid(Game) and Game.is_in_match():
+		cancel_challenge()
+		return
 	var eff_pool: String = "sandbox" if (all_cards_unlocked or pool == "sandbox" or (pool == "" and effective_pool() == "sandbox")) else "competitive"
 	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed or not presence_connected:
 		_pending_challenge_target = target_id.strip_edges()
@@ -645,6 +648,8 @@ func decline_duel_invite(from_id: String, room_code: String) -> void:
 
 
 func challenge_player(target_id: String, game_id := "joey", pool := "") -> int:
+	if is_instance_valid(Game) and Game.is_in_match():
+		return ERR_BUSY
 	if not is_logged_in():
 		return ERR_UNAUTHORIZED
 	if _ws == null:
@@ -820,6 +825,10 @@ func _on_ws_message(text: String) -> void:
 			var inv_pool: String = str(msg.get("pool", "competitive"))
 			if inv_pool not in ["competitive", "sandbox"]:
 				inv_pool = "competitive"
+			# En un duelo no se aceptan desafios: se rechaza solo, sin aviso en pantalla.
+			if is_instance_valid(Game) and Game.is_in_match():
+				decline_duel_invite(f_id, r_code)
+				return
 			_show_global_invite_toast(f_id, f_name, r_code, g_id, inv_pool)
 			duel_invite_received.emit(f_id, f_name, r_code, g_id, inv_pool)
 		"invite_declined":

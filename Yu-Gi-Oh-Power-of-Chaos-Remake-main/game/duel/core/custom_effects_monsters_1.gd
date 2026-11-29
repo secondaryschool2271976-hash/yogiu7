@@ -698,8 +698,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						for zz in 5:
 							if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
 								CustomDuelOps.destroy_zone(duel, opp, zz)
-					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != fz, false, false, ob_finish)
-				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, ob_second)
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != fz, false, false, ob_finish,
+							CustomDuelOps.lang_text("اختر الوحش الثاني للتضحية به (2 من 2)", "Elige el segundo monstruo para sacrificar (2 de 2)", "Choose the 2nd monster to Tribute (2 of 2)"))
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, ob_second,
+					CustomDuelOps.lang_text("اختر وحشاً للتضحية به (1 من 2). يمكنك اختيار العملاق نفسه", "Elige un monstruo para sacrificar (1 de 2). Puedes elegir al propio Obelisco", "Choose a monster to Tribute (1 of 2). Obelisk itself may be chosen"))
 		2501: # Ra pay 1000 LP destroy 1
 			if CustomDuelOps.pay_lp(duel, p, 1000):
 				var pick_run676 := func(pick) -> void:
