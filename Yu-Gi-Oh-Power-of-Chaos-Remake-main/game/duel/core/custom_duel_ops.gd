@@ -3247,7 +3247,13 @@ static func _net_ctrl_defer(duel, packet: PackedByteArray) -> void:
 	if not is_joey(duel):
 		return
 	if n >= 600:
-		DnaDebugLog.add("ctl op2 dropped after retries")
+		DnaDebugLog.add("net op%d dropped after retries" % packet.decode_u8(2))
+		if packet.decode_u8(2) == 1:
+			# Last resort for a Special Summon whose source card never showed up here: put the card on the field by id, so both
+			# boards show the monster (the card stays in the pile on this machine).
+			var lp: int = packet.decode_u8(6)
+			var lf: int = packet.decode_u8(9)
+			special_summon_by_id(duel, lp, packet.decode_u16(10), -1, -1, (lf & 2) != 0, (lf & 1) != 0, packet.decode_u8(12))
 		return
 	st.get_or_add("net_ctrl_retry", []).append({"pk": packet, "n": n + 1})
 
@@ -3440,6 +3446,10 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 		elif op == 20:
 			# Absolute LP after a custom effect.
 			set_lp(duel, fp, packet.decode_s32(6))
+		elif at < 0 and (op == 0 or op == 1 or op == 7):
+			# The source card is not in that pile here yet (the engine's own commands, e.g. the cost, are still being applied).
+			DnaDebugLog.add("net op%d source missing p%d loc%d id %d" % [op, fp, floc, cid])
+			_net_ctrl_defer(duel, packet)
 		elif at >= 0:
 			if op == 0:
 				move_pile_card(duel, fp, floc, at, tp, packet.decode_u8(7), packet.decode_u8(8) != 0)
@@ -3447,9 +3457,21 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				set_st_from_pile(duel, fp, floc, at, tp, (packet.decode_u8(9) & 2) != 0)
 			else:
 				var fl: int = packet.decode_u8(9)
+				# The zone chosen by the resolving machine still holds a card here (e.g. the Level Up! / LV monster that the engine's
+				# own command is still sending to the Graveyard): wait for it instead of summoning into another zone, which would
+				# leave the two boards with the monster in different zones (later zone-indexed packets then miss it).
+				var fz1: int = packet.decode_u8(12)
+				if joey and int(st.get("net_ctrl_n", 0)) < 120 and fz1 < 5 and zone_idx(duel, tp, fz1) != 0 and floc != LOC_FUSION:
+					DnaDebugLog.add("net op1 zone %d of p%d still occupied, waiting" % [fz1, tp])
+					_net_ctrl_defer(duel, packet)
+					st["net_apply"] = maxi(0, int(st.get("net_apply", 0)) - 1)
+					return
 				# La zona que eligio quien resolvio viaja en el paquete: sin ella el rival recalcula con su tablero
 				# (que puede ir un comando por detras) y la invocacion cae en otra zona o se pierde.
-				special_summon_from_pile(duel, fp, floc, at, tp, (fl & 2) != 0, (fl & 1) != 0, packet.decode_u8(12))
+				var ss_z: int = special_summon_from_pile(duel, fp, floc, at, tp, (fl & 2) != 0, (fl & 1) != 0, packet.decode_u8(12))
+				if ss_z < 0:
+					DnaDebugLog.add("net op1 summon refused p%d id %d" % [tp, cid])
+					_net_ctrl_defer(duel, packet)
 	elif kind == NET_ORDER_KIND:
 		var p: int = packet.decode_u8(2) if joey else 1 - packet.decode_u8(2)
 		var n: int = packet.decode_u8(3)

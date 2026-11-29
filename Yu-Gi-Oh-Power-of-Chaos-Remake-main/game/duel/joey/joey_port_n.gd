@@ -173,6 +173,9 @@ func f575750(_unused: int, a: int, b: int) -> int:
 		var bit: int = ((sp << 4) + sz) & 0x1f
 		m.set_u32(_JM_ZMASK, m.u32(_JM_ZMASK) & ~(1 << bit))
 		f56b360(((sz & 0xff) << 8) | sp, ((dz & 0xff) << 8) | dp)
+		# Custom per-zone state (set/temp/perm ATK-DEF, zone flags, counters, equips) is keyed "p:z": move it with the monster, as Core 0x83 and CustomDuelOps.change_control do.
+		if sz < 5 and dz < 5:
+			CustomDuelOps.move_zone_state(self, sp, sz, dp, dz)
 		var lm: Dictionary = CustomDuelOps.state(self).get_or_add("link_moved", {})
 		var lm_key: String = "%d:%d" % [dp, dz]
 		if link_driven:

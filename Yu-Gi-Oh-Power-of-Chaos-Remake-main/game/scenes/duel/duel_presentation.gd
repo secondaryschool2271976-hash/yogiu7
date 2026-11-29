@@ -1323,7 +1323,7 @@ func advance(delta: float) -> void:
 			_begin()
 	if active.is_empty() and pending.is_empty() and overlays.is_empty() and _sacrifice.is_empty() and _battle["state"] == 0 and not _shade_moving():
 		_clock = 0
-		if _duel_ref != null and not _duel_ref.busy() and not table.objects_busy() and table.detached.is_empty():
+		if _duel_ref != null and not (_duel_ref.has_method("busy") and _duel_ref.call("busy")) and not table.objects_busy() and table.detached.is_empty():
 			for hp in range(2):
 				var mem_hand := DuelCardTable.memory_hand(_duel_ref, hp)
 				if table.hand[hp].size() == mem_hand.size():
@@ -2011,7 +2011,7 @@ func _render() -> void:
 		return
 	var mode: String = active["mode"]
 	var t = clampf(float(frame) / active["frames"], 0, 1)
-	var center: Vector2 = active["center"]
+	var center: Vector2 = active.get("center", Vector2.ZERO)
 	match mode:
 		"zone_marker_joey":
 			# 449850: dos marcas contrarrotando con el reloj global de dibujo.

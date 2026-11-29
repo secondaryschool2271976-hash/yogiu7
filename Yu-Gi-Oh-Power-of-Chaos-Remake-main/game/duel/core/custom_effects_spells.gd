@@ -237,7 +237,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		3132: # Red-Eyes Insight
 			return CustomDuelOps.can_hopt(duel, p, 3132) and _red_eyes_insight_cost(duel, p) != Vector2i(-1, -1) and _red_eyes_insight_target(duel, p) >= 0
 		3130: # Level Up!
-			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and _level_up_zone(duel, p) >= 0 # c25290459 has no once-per-turn limit
+			return _level_up_zone(duel, p) >= 0 # c25290459: no once-per-turn limit; the sent LV monster frees its own zone, so a full field is fine
 		2507: # Ancient Chant
 			if loc == CustomDuelOps.LOC_GRAVE:
 				return CustomDuelOps.can_hopt(duel, p, 2507)
