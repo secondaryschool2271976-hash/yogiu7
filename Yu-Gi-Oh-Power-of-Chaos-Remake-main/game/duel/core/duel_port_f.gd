@@ -141,6 +141,9 @@ func f53a400() -> int:
 						var raw_id := cards.id_of(index) & 0xffff
 						if CustomCardEffects.handles(raw_id) and CustomCardEffects.can_activate(self, p, raw_id, CustomDuelOps.LOC_HAND, z, {}):
 							CustomDuelOps.note_activation(self, p, raw_id)
+							# Red: el rival ejecuta el mismo efecto (0xf0c1), asi su estado coincide con el nuestro.
+							if game_mode == GAME_NETWORK:
+								CustomDuelOps.net_send_hand_act(self, raw_id, z, p)
 							CustomCardEffects.resolve_chain_link(self, p, raw_id, CustomDuelOps.LOC_HAND, z, {"hand_slot": z})
 							_f_card_action_finish()
 							return 0
@@ -246,6 +249,15 @@ func _net_receive(dst: int, limit: int) -> int:
 	var packet: PackedByteArray = net.receive()
 	if packet.size() < 2:
 		return 0
+	if packet.decode_u16(0) == CustomDuelOps.NET_PICK_KIND:
+		CustomDuelOps.net_stash(self, packet)
+		return 0
+	if packet.decode_u16(0) == CustomDuelOps.NET_HAND_ACT_KIND:
+		CustomDuelOps.net_stash_hand_act(self, packet)
+		return 0
+	if packet.decode_u16(0) in [CustomDuelOps.NET_MOVE_KIND, CustomDuelOps.NET_ORDER_KIND]:
+		CustomDuelOps.net_rep_receive(self, packet)
+		return 0
 	for i in mini(packet.size(), limit):
 		m.set_u8(dst + i, packet[i])
 	return packet.size()
@@ -279,6 +291,8 @@ func _core_net_queue_idle() -> bool:
 func net_waiting() -> bool:
 	if (m.u16(0xa16180) & 0x100) == 0:
 		return false
+	if CustomDuelOps.net_wait_pending(self):
+		return true
 	if _core_pending_f0a2 or not _core_pending_f0a1.is_empty():
 		return true
 	if not dialog_open.is_empty() or not list_open.is_empty():

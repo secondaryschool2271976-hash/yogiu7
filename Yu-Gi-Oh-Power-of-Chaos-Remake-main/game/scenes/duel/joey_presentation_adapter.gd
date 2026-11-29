@@ -130,6 +130,7 @@ func start_normal(decks: Array[Dictionary], opts: int, rand_seed: int, mode := G
 		if forced_local != "": local_native_player = forced_local.to_int() & 1
 	else:
 		local_native_player = int(engine.network_transport.is_host)
+		engine.net_local_player = local_native_player
 	engine.init_application()
 	native_version = engine.f44baa0()
 	m.set_u32(0xa114b4, 0)
@@ -413,6 +414,11 @@ func frame() -> bool:
 		engine.m.set_u32(JoeyEngine.GAME_KIND, game_mode)
 	if _done:
 		return false
+	# Eleccion del rival en un efecto propio (duelo en red): el duelo espera su respuesta.
+	if game_mode == GAME_NETWORK and CustomDuelOps.net_wait_tick(engine):
+		return true
+	if game_mode == GAME_NETWORK and dialog_open.is_empty() and list_open.is_empty() and CustomDuelOps.net_hand_act_tick(engine):
+		return true
 	if not list_open.is_empty() or not dialog_open.is_empty():
 		if game_mode == GAME_NETWORK and engine.m.u8(JoeyMem.TURN) & 0x10:
 			if engine.f5bd2d0() == 0:
@@ -944,11 +950,11 @@ func _open_native_dialog() -> void:
 ## Pregunta Si/No de un efecto opcional personalizado. Solo para el jugador local de un duelo
 ## normal (no demostracion). Devuelve false si no se pregunta: el efecto se activa solo.
 func open_custom_prompt(p: int, text: String, yes: Callable, no := Callable(), extra := {}) -> bool:
-	if p != local_native_player or game_mode != GAME_NORMAL or Game.joey_demo or DisplayServer.get_name() == "headless":
+	if p != local_native_player or not (game_mode == GAME_NORMAL or game_mode == GAME_NETWORK) or Game.joey_demo or DisplayServer.get_name() == "headless":
 		return false
 	if not dialog_open.is_empty() or not list_open.is_empty():
 		# Solo se encola tras otra pregunta propia; con un dialogo nativo el efecto se activa solo.
-		if dialog_open.has("custom_yes") or dialog_open.has("custom_done") or not engine.custom_prompt_queue.is_empty():
+		if game_mode == GAME_NETWORK or dialog_open.has("custom_yes") or dialog_open.has("custom_done") or not engine.custom_prompt_queue.is_empty():
 			engine.custom_prompt_queue.append({"text": text, "yes": yes, "no": no, "extra": extra})
 			return true
 		return false
