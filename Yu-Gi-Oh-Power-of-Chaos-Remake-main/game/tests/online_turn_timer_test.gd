@@ -52,10 +52,14 @@ func _run() -> void:
 	_advance(t, 100.0, 1)
 	_check("turno del rival descuenta", t.opponent_turn_left < 21.0, "opp_left=%f" % t.opponent_turn_left)
 	_check("turno del rival no da colgado antes de tiempo", not t.opponent_stalled, "opponent_stalled=true")
-	_advance(t, 25.0, 1)
-	_check("rival colgado tras el limite", t.opponent_turn_left <= 0.0, "opp_left=%f" % t.opponent_turn_left)
-	_advance(t, 11.0, 1)
-	_check("rival colgado tras la gracia", t.opponent_stalled, "opponent_stalled=false")
+	_advance(t, 25.0, 1, false, false, false, false, 5.0)
+	_check("tiempo del rival agotado", t.opponent_turn_left <= 0.0, "opp_left=%f" % t.opponent_turn_left)
+	_advance(t, 11.0, 1, false, false, false, false, 5.0)
+	_check("turno lento con paquetes no da colgado", not t.opponent_stalled, "opponent_stalled=true")
+	_advance(t, 200.0, 1, false, false, false, false, 5.0)
+	_check("turno lento con paquetes nunca da colgado", not t.opponent_stalled, "opponent_stalled=true")
+	_advance(t, 131.0, 1)
+	_check("rival sin enviar nada 130 s da colgado", t.opponent_stalled, "opponent_stalled=false")
 
 	# 3. Ventana de respuesta durante el turno del rival: se responde "No" sola a los 25 s.
 	t = OnlineTurnTimer.new()

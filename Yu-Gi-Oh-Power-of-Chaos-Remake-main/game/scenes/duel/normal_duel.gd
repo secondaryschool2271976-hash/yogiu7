@@ -1182,6 +1182,10 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 func _handle_online_disconnect() -> void:
 	if _forfeit_handled:
 		return
+	if _online_timer_enabled and Lan.peer_forfeited:
+		# El rival se dio la victoria por mi tiempo agotado: para mi es derrota, no "rival desconectado".
+		_finish_online_forfeit_win("timeout", true)
+		return
 	if _online_timer_enabled and Lan.peer_left_reason != "" and not Lan.peer_left_reason.begins_with("local_"):
 		_finish_online_forfeit_win(Lan.peer_left_reason)
 		return
@@ -1192,9 +1196,11 @@ func _handle_online_disconnect() -> void:
 	Game.lan_lost(game)
 
 
-func _finish_online_forfeit_win(reason: String) -> void:
+func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	if _forfeit_handled or _result != null:
 		return
+	if not lost and reason == "timeout":
+		Lan.send_forfeit_claim()
 	_forfeit_handled = true
 	_finished = true
 	_online_auto_ending = false
@@ -1214,7 +1220,9 @@ func _finish_online_forfeit_win(reason: String) -> void:
 	Lan.close()
 	_cached_resume_snapshot.clear()
 	DuelResume.clear()
-	if Assets.lang == "a":
+	if lost:
+		_text = "انتهى وقتك — خسرت المبارزة!" if Assets.lang == "a" else ("Se agotó tu tiempo — perdiste." if Assets.lang == "s" else "You timed out — you lose.")
+	elif Assets.lang == "a":
 		_text = "انتهى وقت الخصم — فزت بالمبارزة!" if reason == "timeout" else "انقطع اتصال الخصم — فزت بالمبارزة!"
 	elif Assets.lang == "s":
 		_text = "Se agotó el tiempo del rival — ¡ganaste!" if reason == "timeout" else "El rival se desconectó — ¡ganaste!"
@@ -1229,7 +1237,7 @@ func _finish_online_forfeit_win(reason: String) -> void:
 	banner.add_theme_constant_override("shadow_offset_x", 1)
 	banner.add_theme_constant_override("shadow_offset_y", 1)
 	banner.text = _text
-	Game.record_duel_result(1)
+	Game.record_duel_result(2 if lost else 1)
 	if _visual != null:
 		_visual.end_banner = ""
 		_visual._shade_on = true
@@ -1237,7 +1245,7 @@ func _finish_online_forfeit_win(reason: String) -> void:
 		_visual._shade_draw_c = 0x100
 		_visual._render()
 	_result = DuelResult.new()
-	_result.setup(game, 1, _duel.m.u32(0xa114b4) & ~0x100, false)
+	_result.setup(game, 2 if lost else 1, _duel.m.u32(0xa114b4) & ~0x100, false)
 	_result.finished.connect(func() -> void:
-		Game.finish_normal_duel(game, Game.match_outcome if Game.duel_mode in [0, 1, 3] else 1))
+		Game.finish_normal_duel(game, Game.match_outcome if Game.duel_mode in [0, 1, 3] else (2 if lost else 1)))
 	add_child(_result)

@@ -6,9 +6,10 @@ class_name OnlineTurnTimer
 ##   - Quien tiene el turno dispone de TURN_LIMIT_SEC; al llegar a 0 su lado cierra el turno solo.
 ##   - Mientras el rival tiene el turno y yo tengo una ventana abierta (respuesta a una carta,
 ##     cadena), se responde "No" sola a los RESPONSE_LIMIT_SEC: nadie retiene al otro.
-##   - El reloj del rival se cuenta tambien en mi lado. Si su turno pasa de
-##     TURN_LIMIT_SEC + OPPONENT_GRACE_SEC, o si mi reloj lleva STALL_SEC pausado esperandole
-##     sin que llegue nada, el rival esta colgado: `opponent_stalled`.
+##   - El reloj del rival se cuenta tambien en mi lado, pero agotar el tiempo de un turno solo
+##     CIERRA ESE TURNO (lo hace su maquina); nunca pierde el duelo.
+##   - `opponent_stalled` (derrota por abandono) solo si de verdad no llega nada del rival: STALL_SEC
+##     seguidos sin paquetes ni avance del motor, en su turno o con mi reloj pausado esperandole.
 ##
 ## El estado se lee desde la escena despues de `step()` (paused, auto_decline, auto_ending,
 ## turn_left, opponent_turn_left, opponent_stalled).
@@ -73,8 +74,7 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 		else:
 			response_wait = 0.0
 			opponent_turn_left = maxf(0.0, opponent_turn_left - delta)
-			if opponent_turn_left <= 0.0:
-				stall_elapsed += delta
+			stall_elapsed += delta
 	else:
 		response_wait = 0.0
 		if net_waiting and not local_prompt_open and not auto_ending:
@@ -95,5 +95,5 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 					auto_ending = false
 					auto_elapsed = 0.0
 					turn_left = AUTO_RETRY_TURN_SEC
-	if stall_elapsed >= OPPONENT_GRACE_SEC or wait_stuck >= STALL_SEC:
+	if stall_elapsed >= STALL_SEC or wait_stuck >= STALL_SEC:
 		opponent_stalled = true

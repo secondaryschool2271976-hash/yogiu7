@@ -37,6 +37,9 @@ const HELLO := 0xfe01
 ## por la aplicacion, antes de desconectar ENet y retirar sus colas internas.
 const CLOSE_NOTICE := 0xfe02
 const CLOSE_ACK := 0xfe03
+## Aviso de quien se da la victoria por tiempo agotado del rival, antes de cerrar: el otro lado lo cuenta como derrota y no
+## como "rival desconectado" (que daba victoria a los dos).
+const FORFEIT_NOTICE := 0xfe04
 const CLOSE_TIMEOUT_MS := 5000
 const ONLINE_PING_EVERY := 10.0
 const ONLINE_CONNECT_TIMEOUT_MS := 60000
@@ -72,6 +75,8 @@ var online_pool := "competitive"
 var status_error := ""
 var status_detail := ""
 var peer_left_reason := ""
+## true si el rival aviso de que se dio la victoria por tiempo agotado (FORFEIT_NOTICE).
+var peer_forfeited := false
 ## Partidas encontradas al buscar: {name, game, address, port, seen}.
 var sessions: Array[Dictionary] = []
 ## Contador de paquetes en curso de Joey (5bd0f0): +1 al enviar, -1 al recibir los tipos de
@@ -368,6 +373,13 @@ func _begin_closing() -> void:
 		_close_deadline = Time.get_ticks_msec() + CLOSE_TIMEOUT_MS
 
 
+## Antes de cerrar por tiempo agotado del rival: el rival no cuenta nuestro cierre como victoria suya.
+func send_forfeit_claim() -> void:
+	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
+	if has_link and _remote_peer != 0 and state == State.CONNECTED:
+		_send_control(FORFEIT_NOTICE)
+
+
 func _send_close_notice() -> void:
 	if not _close_notice_sent:
 		_close_notice_sent = true
@@ -528,6 +540,7 @@ func _reset(player_name: String, game_id: String) -> void:
 	status_error = ""
 	status_detail = ""
 	peer_left_reason = ""
+	peer_forfeited = false
 	_ws_opened = false
 	_ws_role_sent = false
 	_ws_paired = false
@@ -597,6 +610,9 @@ func _handle_game_packet(packet: PackedByteArray) -> void:
 	var kind: int = packet.decode_u16(0)
 	if kind == HELLO:
 		_on_hello(packet)
+		return
+	if kind == FORFEIT_NOTICE:
+		peer_forfeited = true
 		return
 	if kind == CLOSE_NOTICE:
 		_remote_close_requested = true
