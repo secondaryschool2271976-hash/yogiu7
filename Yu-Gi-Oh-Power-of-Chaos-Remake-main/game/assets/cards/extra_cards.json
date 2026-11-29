@@ -834,6 +834,62 @@
       "frame_type": "obelisk",
       "card_shape": "god_blue",
       "custom_effect": true
+    },
+    {
+      "index": 1116,
+      "internal_id": 2501,
+      "password": "10000010",
+      "names": {
+        "eng": "The Winged Dragon of Ra",
+        "ara": "تنين رع المجنح",
+        "spa": "El Dragón Alado de Ra",
+        "fra": "Le Dragon Ailé de Râ",
+        "ger": "Der geflügelte Drache von Ra",
+        "ita": "Drago Alato di Ra",
+        "jpn": "ラーの翼神竜"
+      },
+      "descriptions": {
+        "eng": "Cannot be Special Summoned. Requires 3 Tributes to Normal Summon (cannot be Normal Set). This card's Normal Summon cannot be negated. When Normal Summoned, other cards and effects cannot be activated. When this card is Normal Summoned: You can pay LP so that you only have 100 left; this card gains ATK/DEF equal to the amount of LP paid. You can pay 1000 LP, then target 1 monster on the field; destroy that target.",
+        "ara": "لا يمكن استدعاؤه بشكل خاص. يتطلب 3 تضحيات لاستدعائه بشكل عادي (لا يمكن وضعه بشكل محجوب). \n(1) لا يمكن إلغاء استدعائه العادي. (2) عند استدعائه بشكل عادي، لا يمكن تفعيل تأثير ولا بطاقة. \n(3) عند استدعائه بشكل عادي، يمكنك دفع نقاط حياة بحيث يتبقى لك 100 فقط؛ تكسب هذه البطاقة نقاط هجوم/دفاع مساوية للنقاط المدفوعة. \n(4) يمكنك دفع 1000 نقاط حياة، ثم استهدف وحشًا 1 في الملعب؛ دمره.",
+        "spa": "No puede ser Invocado de Modo Especial. Requiere 3 Sacrificios para ser Invocado de Modo Normal (no puede ser Colocado de Modo Normal). La Invocación Normal de esta carta no puede ser negada. Cuando es Invocado de Modo Normal, no se pueden activar otras cartas ni efectos. Cuando esta carta es Invocada de Modo Normal: puedes pagar LP hasta que sólo te queden 100; esta carta gana ATK/DEF iguales a la cantidad de LP pagados. Puedes pagar 1000 LP, y después seleccionar 1 monstruo en el Campo; destruye ese objetivo.",
+        "fra": "Non Invocable Spécialement. Nécessite 3 Sacrifices pour son Invocation Normale (non Posable Normalement). L'Invocation Normale de cette carte ne peut pas être annulée. Lorsqu'elle est Invoquée Normalement, les autres cartes et effets ne peuvent pas être activés. Lorsque cette carte est Invoquée Normalement : vous pouvez payer des LP jusqu'à n'en avoir plus que 100 ; cette carte gagne une ATK/DEF égales au montant des LP payés. Vous pouvez payer 1000 LP, puis ciblez 1 monstre sur le Terrain ; détruisez la cible.",
+        "ger": "Kann nicht als Spezialbeschwörung beschworen werden. Erfordert 3 Tribute, um als Normalbeschwörung beschworen zu werden. (Kann nicht Normal gesetzt werden.) Die Normalbeschwörung dieser Karte kann nicht annulliert werden. Wenn diese Karte als Normalbeschwörung beschworen wird, können keine anderen Karten und Effekte aktiviert werden. Wenn diese Karte als Normalbeschwörung beschworen wird: Du kannst LP zahlen, sodass du nur noch 100 hast; diese Karte erhält ATK/DEF in Höhe der gezahlten LP. Du kannst 1000 LP zahlen und dann 1 Monster auf dem Spielfeld wählen; zerstöre jenes gewählte Ziel.",
+        "ita": "Non può essere Evocato Specialmente. Richiede 3 Tributi per essere Evocato Normalmente (non può essere Posizionato Normalmente). L'Evocazione Normale di questa carta non può essere annullata. Quando viene Evocato Normalmente, non possono essere attivate altre carte o effetti. Quando questa carta viene Evocata Normalmente: puoi pagare LP fino a che te ne rimangono solo 100; questa carta guadagna ATK/DEF pari all'ammontare di LP pagati. Puoi pagare 1000 LP, poi scegliere come bersaglio 1 mostro sul Terreno; distruggi quel bersaglio.",
+        "jpn": "このカードは特殊召喚できない。このカードを通常召喚する場合、３体をリリースして召喚しなければならない。①：このカードの召喚は無効化されない。②：このカードの召喚成功時にお互いは他のカードの効果を発動できない。③：このカードが召喚した時、１００ＬＰになるようにＬＰを払って発動できる。このカードの攻撃力・守備力は払った数値分アップする。④：１０００ＬＰを払い、フィールドのモンスター１体を対象として発動できる。そのモンスターを破壊する。"
+      },
+      "atk": 4000,
+      "defense": 4000,
+      "level": 10,
+      "attribute": "divine",
+      "type_id": 1,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_10000010.webp",
+      "prop": 4095156624,
+      "monster_kind": "effect",
+      "divine": true,
+      "effect_alias": 0,
+      "ygojson_id": "5fbc36da-e1cc-44d6-8b2b-4b8ccf1eb1ba",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "series": [
+        "e857129c-f40b-4e55-88ae-9d2c1f82b78d",
+        "b6acb7c0-c4d0-48f4-8219-1678b7cf54df",
+        "f0ae0594-bf25-481e-9933-ea6067a5af6a"
+      ],
+      "frame_type": "ra",
+      "card_shape": "god_gold",
+      "custom_effect": true
     }
   ]
 }

@@ -32,7 +32,7 @@ func _run() -> void:
 		check(mini_tex != null and mini_tex.get_size() == Vector2(50, 72), "mini arabic Ra texture decodes at 50x72")
 	var card_db := root.get_node("CardDB")
 	# Only the Egyptian god cards are enabled on top of the originals (one per commit, see git log).
-	var expected_extra_ids: Array[int] = [2500]
+	var expected_extra_ids: Array[int] = [2500, 2501]
 	var actual_extra_ids: Array[int] = []
 	if card_db != null:
 		for extra_card: Dictionary in card_db.extra_cards:
