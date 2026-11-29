@@ -415,8 +415,8 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 ## Not listed: 2814 (stat mod, runs on both), 2898 (counters, local), 2882 (token flag is local; needs its own port).
 # Summon-triggered effects (normal/tribute/special) whose effect only moves cards through replicated ops (0xf0c2):
 # same treatment as the flips above, so the other machine neither prompts nor moves the card a second time.
-const NET_OWNER_ONLY_SUMMONS: Array[int] = [2702, 2855]
-const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 2967, 3059, 3065, 3069, 2805, 2728, 2754, 2800, 2882, 3098]
+const NET_OWNER_ONLY_SUMMONS: Array[int] = [2702, 2855, 2675, 2693, 2699, 2732, 2738, 3088, 3159, 3174, 2523, 2532]
+const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 2967, 3059, 3065, 3069, 2805, 2728, 2754, 2800, 2882, 3098, 2675, 2732, 2738, 3088, 3128]
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
@@ -629,10 +629,11 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5 \
 			and (CustomDuelOps.has_faceup_id(duel, 0, 2949) or CustomDuelOps.has_faceup_id(duel, 1, 2949)):
 		if CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z) == CustomDuelOps.eff_atk(duel, def_p & 1, def_z):
-			if CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2949):
-				CustomDuelOps.zflags(duel, atk_p & 1, atk_z)["indest_battle"] = true
-			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949):
-				CustomDuelOps.zflags(duel, def_p & 1, def_z)["indest_battle"] = true
+			# A turn number (not `true`): the End Phase cleanup erases non-bool values. `true` stayed on the monster for good.
+			if CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2949) and not bool(CustomDuelOps.zflags(duel, atk_p & 1, atk_z).get("indest_battle", false)):
+				CustomDuelOps.zflags(duel, atk_p & 1, atk_z)["indest_battle"] = CustomDuelOps.turn_number(duel)
+			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949) and not bool(CustomDuelOps.zflags(duel, def_p & 1, def_z).get("indest_battle", false)):
+				CustomDuelOps.zflags(duel, def_p & 1, def_z)["indest_battle"] = CustomDuelOps.turn_number(duel)
 	st_ds["in_damage_step"] = prev_ds
 
 
@@ -642,13 +643,10 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 		CustomDuelOps.state(duel)["union_battle_dmg"] = [dmg_p & 1, amount]
 	# The Secret of the Bandit (2789): el monstruo elegido hace descartar al rival cada vez que le
 	# hace dano de batalla ese turno.
-	if amount > 0 and not CustomDuelOps.is_joey(duel):
-		var bf: int = duel.m.u32(0xa114c0)
-		var bap := bf & 1
-		var baz := (bf >> 8) & 7
-		if baz < 5 and (dmg_p & 1) != bap \
-				and int(CustomDuelOps.zflags(duel, bap, baz).get("bandit_discard_turn", -1)) == CustomDuelOps.turn_number(duel):
-			CustomDuelOps.discard_random(duel, dmg_p & 1, 1)
+	# dmg_p/dmg_z is the monster that INFLICTS the damage and opp_p the player who takes it (Core and Joey call it that way).
+	if amount > 0 and dmg_z >= 0 and dmg_z < 5 and (dmg_p & 1) != (opp_p & 1) \
+			and int(CustomDuelOps.zflags(duel, dmg_p & 1, dmg_z).get("bandit_discard_turn", -1)) == CustomDuelOps.turn_number(duel):
+		CustomDuelOps.discard_random(duel, opp_p & 1, 1)
 	# Begone, Knave! (3103): el monstruo que hace dano de batalla vuelve a la mano al terminar la batalla.
 	if amount > 0 and (CustomDuelOps.has_faceup_id(duel, 0, 3103) or CustomDuelOps.has_faceup_id(duel, 1, 3103)):
 		CustomDuelOps.state(duel)["knave_bounce"] = [dmg_p & 1, dmg_z]
@@ -895,6 +893,14 @@ static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 		return false
 	if int(zf.get("cannot_attack_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return false
+	# Array of Revealing Light (2760): a monster of the declared Type cannot attack the turn it is Summoned.
+	if int(zf.get("summoned_turn", -1)) == CustomDuelOps.turn_number(duel) and CustomDuelOps.zone_idx(duel, p & 1, z) != 0:
+		var arl_race: int = CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p & 1, z))
+		for arl_pl in 2:
+			for arl_z in range(5, 10):
+				if CustomDuelOps.zone_id(duel, arl_pl, arl_z) == 2760 and CustomDuelOps.is_face_up(duel, arl_pl, arl_z) \
+						and int(CustomDuelOps.zflags(duel, arl_pl, arl_z).get("declared_race", -1)) == arl_race:
+					return false
 	# Thunderforce Attack (2666): "you can only attack with 1 monster this turn".
 	var pf_atk: Dictionary = CustomDuelOps.pflags(duel, p & 1)
 	var t_atk: int = CustomDuelOps.turn_number(duel)
@@ -1106,6 +1112,9 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 						break
 			if found_g >= need_g and total_g > 0:
 				fixed_g[key_g] = {"cid": cid, "atk": total_g * 2 if cid == 3030 else total_g}
+				# The owner's machine decides the value; the peer overwrites its own guess with it (op 21).
+				if not CustomDuelOps.net_remote_owner(duel, p):
+					CustomDuelOps.net_send_fixed_atk(duel, p, z, cid, int(fixed_g[key_g]["atk"]))
 		if fixed_g.has(key_g):
 			var rec_g: Dictionary = fixed_g[key_g]
 			if int(rec_g.get("cid", 0)) == cid:
