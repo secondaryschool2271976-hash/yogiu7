@@ -1651,6 +1651,25 @@ func _l_remote_advance() -> void:
 	var flags := m.u16(0xa16092)
 	m.set_u16(0xa16092, (((flags & 0xfe00) + 0x200) ^ (flags & 0x1ff)) & 0xffff)
 
+## Como f5697e0(0) pero sobre la accion recibida (0xa160be) y con un descriptor temporal: no pisa la accion que se muestra.
+func _l_remote_can_respond() -> bool:
+	var scratch := m.local(0x14)
+	m.copy(scratch, 0xa160be, 0x14)
+	var kind := m.u16(scratch + 2) >> 10
+	for z in range(5, 10):
+		var index := m.u16(DuelMem.zone(0, z)) & 0xfff
+		if index != 0:
+			if f551990(index) > 1 and f5691b0(scratch, 0, z) != 0 and f569500(0, index, kind) != 0:
+				return true
+	if (m.u16(0xa133f2) & 1) == 0:
+		for hand in m.u8(0xa11946):
+			var index := m.u16(0xa11fb8 + hand * 4) & 0xfff
+			if index != 0:
+				if f551990(index) > 1 and f569370(scratch, 0, hand) != 0 and f569500(0, index, kind) != 0:
+					return true
+	return false
+
+
 ## FUN_0056a460: respuesta local a la ventana de cadena del rival remoto (duelo en red). Mismas
 ## piezas que la ventana local 569c30: pregunta Si/No (5417e0 + 540d60), cursor sobre el
 ## tablero (57a060/5407e0/53a160/5407b0/540bb0/53a1a0) y manejadores de la carta (5aaa48/4c).
@@ -1659,6 +1678,11 @@ func f56a460() -> int:
 	var responding := (m.u8(0xa16094) & 1) != 0
 	match m.u16(0xa16092) >> 9:
 		0:
+			if not responding and not _l_remote_can_respond():
+				# El rival pregunto por una carta boca abajo suya que no sabia si valia; con los datos reales aqui no hay
+				# ninguna respuesta posible: se contesta "No" al instante en vez de abrir la pregunta y hacerle esperar.
+				f53ed60(0xf055, 0, 0, 0)
+				return 1
 			if not responding:
 				f569940(0xa160be, m.local(256))
 				dialog_format(int(_response_text["msg"]), _response_text["subs"])

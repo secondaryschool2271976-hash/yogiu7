@@ -140,7 +140,9 @@ func _ready() -> void:
 		_bundled_importer = true
 	if _bundled_importer:
 		_python.text = bundled
-	_python.visible = not _bundled_importer and not _tools_failed
+	# The importer command field stays (the import reads its text) but is no longer drawn: it
+	# overlapped the Online button and the "python" word confused players.
+	_python.visible = false
 	_style_control(_convert)
 	_convert.disabled = true
 	_convert.pressed.connect(_start)
@@ -311,26 +313,24 @@ func _layout() -> void:
 	# Dock 1: Online Mode + Lucky Wheel + Ready Decks / Sets Wheel + Card Code
 	_layout_feature_dock(_origin.y + 338.0)
 	# Dock 2: Resources & Android setup (clean gap below 2-row Dock 1)
-	var actions_y := 468.0 if _python.visible else 438.0
+	# Below the Online button (it ends at about y=476). The "more resources" and Android
+	# buttons are not shown on the PC main screen; Import .pck sits to the right side.
+	var actions_y := 486.0
 	_python.position = _origin + Vector2(250, 430)
 	_python.size = Vector2(300, 30)
-	var actions: Array[Button] = [_resources, _android]
-	if _import_pck.visible: actions.push_front(_import_pck)
-	if _convert.visible: actions.push_front(_convert)
-	var min_btn_w := 148.0 if actions.size() >= 3 else 190.0
-	var total_width := 14.0 * (actions.size() - 1)
-	for action in actions:
-		action.size = Vector2(maxf(min_btn_w, action.get_combined_minimum_size().x), 34)
-		total_width += action.size.x
-	var x := (800.0 - total_width) * 0.5
-	for action in actions:
-		action.position = _origin + Vector2(x, actions_y)
-		x += action.size.x + 14.0
-	_status.position = _origin + Vector2(90, actions_y + 42)
-	_status.size = Vector2(620, 22)
+	_resources.visible = false
+	_android.visible = false
+	if _convert.visible:
+		_convert.size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34)
+		_convert.position = _origin + Vector2((800.0 - _convert.size.x) * 0.5, actions_y)
+	if _import_pck.visible:
+		_import_pck.size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34)
+		_import_pck.position = _origin + Vector2(800.0 - 24.0 - _import_pck.size.x, actions_y)
+	_status.position = _origin + Vector2(100, actions_y - 2)
+	_status.size = Vector2(500, 22)
 	if _error_link.visible:
-		_status.size.x = 510
-	_error_link.position = _origin + Vector2(622, actions_y + 45)
+		_status.size.x = 500
+	_error_link.position = _origin + Vector2(300, actions_y + 24)
 
 
 func _choose(index: int) -> void:

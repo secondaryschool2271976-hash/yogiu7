@@ -1561,7 +1561,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.change_control(duel, opp, int(pick["z"]), p, true)
 				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 1, true, true, pick_run1474)
 		2770: # Fiber Jar FLIP: shuffle all hands/fields/GYs & draw 5 each
-			if kind == "flip_summon" or kind == "flipped":
+			# En red el volteo se dispara en las dos maquinas: solo ejecuta la del dueno; sus movimientos (0xf0c2/0xf0c3)
+			# y sus robos (comandos del motor) le llegan a la otra. Si no, el rival roba por su cuenta y se descuadra.
+			if (kind == "flip_summon" or kind == "flipped") and not CustomDuelOps.net_remote_owner(duel, p):
 				for pl in 2:
 					for zz in 11:
 						if CustomDuelOps.zone_idx(duel, pl, zz) != 0:
@@ -1572,7 +1574,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 						CustomDuelOps.move_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, gi, pl, CustomDuelOps.LOC_DECK)
 					CustomDuelOps.shuffle_deck(duel, pl)
 				for pl in 2:
-					CustomDuelOps.draw(duel, pl, 5)
+					CustomDuelOps.draw_replicated(duel, pl, 5)
 		2794: # Des Lacooda: Flip Summon -> draw 1
 			if kind == "flip_summon":
 				CustomDuelOps.draw(duel, p, 1)
@@ -1584,6 +1586,18 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, _def_p: int, _def_z:
 	var cid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	if not can_attack(duel, atk_p, atk_z, cid):
 		return false
+	# Toon Dark Magician Girl (c90960358, e5/e6): si el rival controla un Toon boca arriba, no puede atacar directo y solo
+	# puede atacar monstruos Toon boca arriba.
+	if cid == 2669 and not CustomDuelOps.is_skill_drain_active(duel):
+		var dmg_opp_toon := false
+		for tzz in 5:
+			if CustomDuelOps.zone_idx(duel, def_p, tzz) != 0 and CustomDuelOps.is_face_up(duel, def_p, tzz) and CustomDuelOps.zone_id(duel, def_p, tzz) in CustomDuelOps.TOON_IDS:
+				dmg_opp_toon = true
+		if dmg_opp_toon:
+			if _def_z < 0 or _def_z > 4:
+				return false
+			if not CustomDuelOps.is_face_up(duel, def_p, _def_z) or not (CustomDuelOps.zone_id(duel, def_p, _def_z) in CustomDuelOps.TOON_IDS):
+				return false
 	if not CustomDuelOps.is_skill_drain_active(duel):
 		if _def_z >= 0 and CustomDuelOps.has_faceup_id(duel, def_p, 2616): # Mirror Force Dragon: destroy all opp cards when a monster you control is targeted for an attack
 			for zz in 5:
@@ -2341,7 +2355,8 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 static func can_direct_attack(duel, p: int, _z: int, cid: int) -> bool:
 	if cid == 2768 or cid == 2795: # Inaba White Rabbit / Servant of Catabolism
 		return true
-	if cid in TOON_MONSTERS_M1 and CustomDuelOps.has_toon_world(duel, p):
+	# Toon Dark Magician Girl (c90960358, e4): ataca directo si el rival no controla Toon boca arriba; no pide Toon World.
+	if cid in TOON_MONSTERS_M1 and (cid == 2669 or CustomDuelOps.has_toon_world(duel, p)):
 		var opp = 1 - (p & 1)
 		for zz in 5:
 			if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz) and CustomDuelOps.zone_id(duel, opp, zz) in CustomDuelOps.TOON_IDS:

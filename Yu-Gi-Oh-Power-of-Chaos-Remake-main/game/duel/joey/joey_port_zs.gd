@@ -40,6 +40,9 @@ func f444140(target: int) -> int:
 	if packet.size() >= 2 and packet.decode_u16(0) == CustomDuelOps.NET_HAND_ACT_KIND:
 		CustomDuelOps.net_stash_hand_act(self, packet)
 		return 0
+	if packet.size() >= 2 and packet.decode_u16(0) in [CustomDuelOps.NET_HANDREQ_KIND, CustomDuelOps.NET_HANDRESP_KIND]:
+		CustomDuelOps.net_hand_receive(self, packet)
+		return 0
 	if packet.size() >= 2 and packet.decode_u16(0) in [CustomDuelOps.NET_MOVE_KIND, CustomDuelOps.NET_ORDER_KIND]:
 		CustomDuelOps.net_rep_receive(self, packet)
 		return 0

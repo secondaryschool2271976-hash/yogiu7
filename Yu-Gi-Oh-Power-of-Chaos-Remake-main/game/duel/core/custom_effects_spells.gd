@@ -919,9 +919,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.pflags(duel, p)["max_attackers_turn"] = t
 			return true
 		2673: # Toon Table of Contents
-			var ti = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.TOON_IDS)
-			if ti >= 0:
-				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ti)
+			# c89997728: 1 carta "Toon" del Deck a la mano, a eleccion del jugador.
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.TOON_IDS, true, func(ti: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ti))
 			return true
 		2679: # Wave-Motion Cannon
 			if loc == CustomDuelOps.LOC_FIELD_ST:

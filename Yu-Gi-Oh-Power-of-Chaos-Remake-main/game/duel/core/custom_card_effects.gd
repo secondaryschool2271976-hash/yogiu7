@@ -227,7 +227,25 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 
 
 static func resolve_chain_link(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	# Un eslabon lo resuelve solo la maquina de su dueno: los cambios de ATK/DEF que haga se replican (0xf0c2, op 5).
+	var st_own = CustomDuelOps.state(duel)
+	var own: bool = not CustomDuelOps.net_remote_owner(duel, p)
+	if own:
+		st_own["owner_resolve"] = int(st_own.get("owner_resolve", 0)) + 1
+	var res: bool = _resolve_chain_link_inner(duel, p, cid, loc, z, ctx)
+	if own:
+		st_own["owner_resolve"] = maxi(0, int(st_own.get("owner_resolve", 0)) - 1)
+	return res
+
+
+static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
 	p &= 1
+	# Efecto que mira la mano del rival (en red): primero se pide su mano real, luego se resuelve.
+	if cid in CustomDuelOps.HAND_REVEAL_IDS and not bool(ctx.get("_hand_synced", false)) and CustomDuelOps.net_remote_owner(duel, 1 - p):
+		var ctx_h: Dictionary = ctx.duplicate()
+		ctx_h["_hand_synced"] = true
+		CustomDuelOps.net_sync_hand(duel, 1 - p, func() -> void: resolve_chain_link(duel, p, cid, loc, z, ctx_h))
+		return true
 	if z >= 0 and z <= 10:
 		CustomDuelOps._present(duel, "card_effect", {"p": p, "zone": z, "card": cid, "flags": 2})
 	var handled = false
@@ -393,7 +411,10 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	return z
 
 
-static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
+static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
+	if cid in CustomDuelOps.HAND_REVEAL_IDS and not hand_synced and CustomDuelOps.net_remote_owner(duel, 1 - p):
+		CustomDuelOps.net_sync_hand(duel, 1 - p, func() -> void: on_summon_or_flip(duel, p, z, cid, kind, true))
+		return
 	# Los disparados por Invocacion/Volteo tambien son efectos que resuelven: marcan el origen
 	# para que Mirror Force Dragon (2616) vea los objetivos elegidos por el rival.
 	var st_sof = CustomDuelOps.state(duel)
