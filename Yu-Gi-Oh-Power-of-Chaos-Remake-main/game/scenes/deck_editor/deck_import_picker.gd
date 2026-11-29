@@ -29,6 +29,11 @@ var _count_lbl: Label = null
 var _done := false
 var _btns: Array[Button] = []
 var _drag_last := Vector2.ZERO
+## Two tabs side by side: ready decks (right) and photo decks (left). One list shows at a time.
+var _tab_ready: Button = null
+var _tab_photo: Button = null
+var _list_ready: VBoxContainer = null
+var _list_photo: VBoxContainer = null
 
 
 func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = []) -> void:
@@ -114,6 +119,21 @@ func _build_ui() -> void:
 	hint.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
 	root.add_child(hint)
 
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 10)
+	root.add_child(tabs)
+	# Left tab: photo decks. Right tab: ready decks (as asked by the user, in every language).
+	_tab_photo = _make_button(_tr("المجموعات المصورة", "Mazos con foto", "Photo decks"), false)
+	_tab_photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_photo.pressed.connect(_show_tab.bind(false))
+	tabs.add_child(_tab_photo)
+	_btns.append(_tab_photo)
+	_tab_ready = _make_button(_tr("المجموعات الجاهزة", "Mazos listos", "Ready decks"), false)
+	_tab_ready.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_ready.pressed.connect(_show_tab.bind(true))
+	tabs.add_child(_tab_ready)
+	_btns.append(_tab_ready)
+
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.custom_minimum_size = Vector2(0, 300)
@@ -121,33 +141,24 @@ func _build_ui() -> void:
 	_scroll.get_v_scroll_bar().custom_minimum_size.x = 26
 	root.add_child(_scroll)
 
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", ROW_GAP)
-	_scroll.add_child(list)
+	_list_ready = _new_list()
+	_list_photo = _new_list()
+	_scroll.add_child(_list_ready)
+	_scroll.add_child(_list_photo)
 
-	if _total() == 0:
-		var empty := Label.new()
-		empty.text = _tr("لا توجد مجموعات محفوظة. استخدم زر ملف YDC بالأسفل.",
-				"No hay mazos guardados. Usa el botón de archivo YDC.",
-				"No saved decks. Use the YDC file button below.")
-		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.add_theme_font_override("font", Assets.ui_font())
-		empty.add_theme_font_size_override("font_size", 16)
-		empty.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
-		list.add_child(empty)
-	if not _presets.is_empty():
-		list.add_child(_section_title(_tr("المجموعات الجاهزة", "Mazos listos", "Ready decks")))
+	if _presets.is_empty():
+		_list_ready.add_child(_empty_label(_tr("لا توجد مجموعات جاهزة.", "No hay mazos listos.", "No ready decks.")))
 	for i in _presets.size():
 		var row := _make_row(i)
-		list.add_child(row)
+		_list_ready.add_child(row)
 		_rows.append(row)
-	if not _files.is_empty():
-		list.add_child(_section_title(_tr("المجموعات المستوردة", "Mazos importados", "Imported decks")))
+	if _files.is_empty():
+		_list_photo.add_child(_empty_label(_tr("لا توجد مجموعات مصورة محفوظة. استخدم زر ملف YDC بالأسفل.",
+				"No hay mazos guardados. Usa el botón de archivo YDC.",
+				"No saved decks. Use the YDC file button below.")))
 	for i in _files.size():
 		var row := _make_row(_presets.size() + i)
-		list.add_child(row)
+		_list_photo.add_child(row)
 		_rows.append(row)
 
 	_count_lbl = Label.new()
@@ -179,7 +190,49 @@ func _build_ui() -> void:
 	_import_btn.pressed.connect(_confirm)
 	bar.add_child(_import_btn)
 	_btns.append(_import_btn)
+	_show_tab(not _presets.is_empty() or _files.is_empty())
 	_refresh()
+
+
+func _new_list() -> VBoxContainer:
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", ROW_GAP)
+	return list
+
+
+func _empty_label(text: String) -> Label:
+	var empty := Label.new()
+	empty.text = text
+	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	empty.add_theme_font_override("font", Assets.ui_font())
+	empty.add_theme_font_size_override("font_size", 16)
+	empty.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	return empty
+
+
+func _show_tab(ready: bool) -> void:
+	_list_ready.visible = ready
+	_list_photo.visible = not ready
+	if _scroll != null:
+		_scroll.scroll_vertical = 0
+	_style_tab(_tab_ready, ready)
+	_style_tab(_tab_photo, not ready)
+
+
+func _style_tab(b: Button, active: bool) -> void:
+	for state: String in ["normal", "hover", "pressed"]:
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.07, 0.30, 0.34, 0.98) if active else DialogTheme.SURFACE
+		if state != "normal" and not active:
+			st.bg_color = DialogTheme.SURFACE_HOVER
+		st.border_color = DialogTheme.GOLD if active else Color(0.30, 0.45, 0.62, 0.9)
+		st.set_border_width_all(3 if active else 1)
+		st.set_corner_radius_all(10)
+		st.content_margin_left = 12
+		st.content_margin_right = 12
+		b.add_theme_stylebox_override(state, st)
 
 
 func _make_row(i: int) -> Control:
@@ -345,7 +398,7 @@ func _button_at(point: Vector2) -> Button:
 	for c in _circles:
 		if not is_instance_valid(c):
 			continue
-		if not c.get_global_rect().grow(6.0).has_point(point):
+		if not c.is_visible_in_tree() or not c.get_global_rect().grow(6.0).has_point(point):
 			continue
 		if _scroll != null and not area.has_point(point):
 			continue
