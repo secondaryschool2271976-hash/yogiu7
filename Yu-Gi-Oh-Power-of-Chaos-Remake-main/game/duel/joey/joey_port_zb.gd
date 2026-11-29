@@ -275,6 +275,10 @@ func f5986a0() -> int:
 	var at := 0xa55d28 if chain else 0
 	match m.u8(0xa55cea) & 127:
 		0:
+			if not chain and f597a00(m.u32(JoeyMem.MODE) & 1) == 0:
+				# Con los datos reales de este lado no hay ninguna respuesta posible: "No" al instante, sin abrir la pregunta.
+				f5bd050(0xf055, 0, 0, 0)
+				return 1
 			var text := m.local(256)
 			if chain:
 				f5bdf40(text, 7 if f4025d0(m.u16(at)) & 0xffff < 21 else 8, f402290(m.u16(at)))
