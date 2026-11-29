@@ -18,6 +18,11 @@ func _zm_fusion_row(index: int) -> Array:
 
 func f5918c0(index: int, material: int) -> int:
 	material &= 0xffff
+	var extra_mats: Array[int] = ExtraCardEffects.fusion_materials(cards.id_of(index & 0xfff) & 0xffff)
+	if not extra_mats.is_empty():
+		if material < extra_mats.size():
+			return f402460(extra_mats[material])
+		return 0
 	var row := _zm_fusion_row(index)
 	if not row.is_empty() and material < row[1]:
 		return f402460(m.u16(row[0] + 2 + material * 2))
@@ -27,6 +32,9 @@ func f5918c0(index: int, material: int) -> int:
 
 
 func f5919b0(index: int) -> int:
+	var extra_mats: Array[int] = ExtraCardEffects.fusion_materials(cards.id_of(index & 0xfff) & 0xffff)
+	if not extra_mats.is_empty():
+		return extra_mats.size()
 	var row := _zm_fusion_row(index)
 	return 0 if row.is_empty() else int(row[1])
 
@@ -50,8 +58,15 @@ func f591a10(player: int, card_id: int, exclude_a: int, exclude_b: int) -> int:
 				if not hand and f56c460(player, slot) != 0: continue
 				if f56b440(index, JoeyMem.ident(entry)) != 0: continue
 				var matches := false
+				var sm := -1
+				if not substitute:
+					sm = ExtraCardEffects.spec_match(cards, index, card_id, not hand, (f591ca0(player, exclude_a) & 0xfff) if (exclude_a & 0xffff) != 0xffff else 0)
 				if substitute:
 					matches = f568580(index) != 0
+				elif sm >= 0:
+					matches = sm == 1
+				elif card_id >= 2500:
+					matches = (cards.id_of(index) & 0xffff) == card_id
 				else:
 					var raw_id := cards.id_of(index) & 0xffff
 					matches = ((effect_card_id(index) & 0xffff) in [card_id, card_id + 2000]) or (raw_id in [card_id, card_id + 2000])
@@ -63,11 +78,12 @@ func f591a10(player: int, card_id: int, exclude_a: int, exclude_b: int) -> int:
 func f591d10(player: int, index: int, out: int) -> int:
 	if (f4025d0(index) & 0xffff) >= 21 or (f402740(index) & 0xffff) != 2: return 0
 	if f56b440(index & 0xffff, 0xffffffff) != 0: return 0
-	var mats: Array[int] = []
-	var row := _zm_fusion_row(index)
-	if row.is_empty(): return 0
-	for i in int(row[1]):
-		mats.append(m.u16(row[0] + 2 + i * 2))
+	var mats: Array[int] = ExtraCardEffects.fusion_materials(cards.id_of(index & 0xfff) & 0xffff)
+	if mats.is_empty():
+		var row := _zm_fusion_row(index)
+		if row.is_empty(): return 0
+		for i in int(row[1]):
+			mats.append(m.u16(row[0] + 2 + i * 2))
 	var refs: Array[int] = []
 	for i in mats.size():
 		var ref := f591a10(player, mats[i], refs[0] if refs.size() else 0xffff, refs[1] if refs.size() > 1 else 0xffff)
@@ -78,6 +94,10 @@ func f591d10(player: int, index: int, out: int) -> int:
 	for ref in refs:
 		substitutes += int(f568580(f591ca0(player, ref)) != 0)
 	if substitutes > 1: return 0
+	var mat_idxs: Array = []
+	for ref in refs:
+		mat_idxs.append(f591ca0(player, ref) & 0xfff)
+	CustomDuelOps.record_fusion_check(self, player, cards.id_of(index & 0xfff) & 0xffff, mat_idxs)
 	if _s32(f56a030(player)) >= 0: return 1
 	for ref in refs:
 		if ref & 0x4000 and f569e10(player, ref & 0xfff) != 0: return 1

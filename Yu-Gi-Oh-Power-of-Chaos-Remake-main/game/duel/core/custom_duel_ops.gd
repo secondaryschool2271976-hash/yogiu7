@@ -1,14 +1,90 @@
 class_name CustomDuelOps
 extends RefCounted
-## Shared duel primitives used by both the shared Core engine (Duel / DuelMem) and the native
-## Joey engine (JoeyEngine / JoeyMem): per-duel state flags, zone/pile access, stat reads,
-## movement helpers, optional prompts and ritual monster matching.
+## Unified, zero-cycle runtime primitives and extended duel state tracker for custom YGOJSON cards
+## across both the shared Core engine (Duel / DuelMem) and the native Joey engine (JoeyEngine / JoeyMem).
 
+const PHASE_DP := 0
+const PHASE_SP := 1
+const PHASE_M1 := 2
+const PHASE_BP := 3
+const PHASE_M2 := 4
+const PHASE_EP := 5
+
+const LOC_FIELD_MONSTER := 0
+const LOC_FIELD_ST := 5
+const LOC_FIELD_SPELL := 10
 const LOC_HAND := 11
 const LOC_FUSION := 12
 const LOC_DECK := 13
 const LOC_GRAVE := 14
 const LOC_BANISH := 15
+
+## Known archetype & name-group IDs spanning both native (0..2499) and YGOJSON expansion (2500..3129).
+const EXODIA_IDS := [0x10, 0x11, 0x12, 0x13, 0x14, 2530, 2573, 2574, 2575, 2657, 2660, 2674]
+const FORBIDDEN_ONE_IDS := [0x10, 0x11, 0x12, 0x13, 0x14]
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108]
+const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175]
+const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
+const AMAZONESS_IDS := [2907, 2940, 2945, 2955, 2968, 2972, 2981]
+const SACRED_BEAST_IDS := [2513, 2514, 2525, 2577, 2589, 2594, 2595, 2624, 2677]
+const PHANTASM_IDS := [2513, 2514, 2595, 2624, 2625]
+const EGYPTIAN_GOD_IDS := [2500, 2501, 2502]
+const WICKED_GOD_IDS := [2661, 2662, 2663]
+const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620]
+const RED_EYES_IDS := [81, 2081, 2627, 2628, 3131, 3132, 3133, 3134, 3135, 3136, 3138, 3139, 3140, 3141, 3142, 3176]
+const DARK_MAGICIAN_IDS := [34, 2034, 759, 2542, 2543, 2544, 2669, 2970]
+const TOON_IDS := [60, 61, 62, 63, 726, 727, 728, 766, 2667, 2668, 2669, 2670, 2671, 2672, 2673]
+const HARPIE_IDS := [61, 62]
+const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685]
+const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009, 3022, 3023, 3035, 3042, 3048, 3057, 3058]
+const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
+const CYBER_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2602, 2623, 2668, 3025]
+const HORUS_IDS := [2590, 2591, 2592, 2593]
+const ARMED_DRAGON_IDS := [2508, 2509, 2510, 2511, 2512]
+const SILENT_MAGICIAN_IDS := [2635, 2636, 2637, 2638]
+const SILENT_SWORDSMAN_IDS := [2639, 2640, 2641, 2642, 2643]
+const GANDORA_IDS := [2581, 2582, 2583, 2584, 2585]
+const LV_IDS := [2508, 2509, 2510, 2511, 2512, 2591, 2592, 2593, 2636, 2637, 2640, 2641, 2642, 2681, 2682, 2683, 2684, 2685]
+const NINJA_IDS := [3098]
+const MILLENNIUM_IDS := [2578, 2586, 2601, 2608, 2609, 2610, 2611, 2612, 2613, 2614, 2633, 2634, 2680]
+const SHINING_SARC_IDS := [2543, 2582, 2618, 2638, 2640, 2643]
+const GUARDIAN_IDS := [2588, 2835, 2993, 2995, 3026, 3028, 3060, 3062]
+const ARSENAL_SUMMONER_EXCLUDED := [40, 6, 551, 235, 1076]
+const OJAMA_IDS := [2999]
+const UNION_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
+const DISCARD_COST_IDS := [2535, 2598, 2605, 2613, 2721, 2758, 2780, 2802, 2837, 2847, 2869, 2925, 2961, 3010, 3014, 3151, 3166]
+const FLIP_EFFECT_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098]
+const SPIRIT_IDS := [2675, 2700, 2701, 2703, 2730, 2732, 2733, 2735, 2763, 2767, 2768, 2885]
+const FLIP_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098]
+const DARK_SCORPION_IDS := [2550, 2836, 2894, 3006, 3032, 3049, 3050, 3061]
+const NEPHTHYS_IDS := [2526, 2630]
+const SUN_GOD_IDS := [2652, 2664]
+const FAVORITE_IDS := [2683]
+const EYES_RESTRICT_IDS := [730, 1334, 2614]
+const SPHINX_IDS := [2835, 2909, 2910]
+const GADGET_IDS := []
+const MAGNET_IDS := []
+
+const NATIVE_MONSTER_REBORN := 1008
+const NATIVE_POT_OF_GREED := 1010
+const NATIVE_POLYMERIZATION := 1003
+const NATIVE_MIRROR_FORCE := 1056
+const NATIVE_TOON_WORLD := 954
+const NATIVE_CRUSH_CARD := 660
+const NATIVE_UMI := 333
+const NATIVE_UMIIRUKA := 1126
+const NATIVE_GRADIUS := 1339
+const NATIVE_BUSTER_BLADER := 808
+const NATIVE_RELINQUISHED := 730
+const NATIVE_DARK_MAGICIAN := [34, 2034]
+const NATIVE_DARK_MAGICIAN_GIRL := 759
+const NATIVE_MAGICIAN_BLACK_CHAOS := 721
+const NATIVE_BLUE_EYES := [0, 2000]
+const NATIVE_BEUD := 379
+const NATIVE_RED_EYES := [81, 2081]
+const NATIVE_HARPIE_LADY := 61
+const NATIVE_SUMMONED_SKULL := 21
+const NATIVE_FLAME_SWORDSMAN := 14
 
 static var _states := {}
 
@@ -40,6 +116,8 @@ static func _new_state() -> Dictionary:
 		"summoned_this_turn": {0: [], 1: []},
 		"destroyed_this_turn": {0: [], 1: []},
 		"sent_gy_this_turn": {0: [], 1: []},
+		"trib_log": [],      # {"p", "serial", "turn", "cid", "face_up"}: tributes through tribute_zone
+		"resolve_serial": 0, # bumped per effect resolution so simultaneous tributes share a serial
 		"last_turn_seen": -1,
 		"last_phase_seen": -1,
 		"pending_win": -1,    # -1 none, 0 p0 wins, 1 p1 wins, 2 draw
@@ -53,10 +131,28 @@ static func state(duel) -> Dictionary:
 	return _states[key]
 
 
+## El motor de consulta de la presentacion Joey es una copia de la memoria: comparte el estado de los efectos
+## propios del motor real (bonos de ATK, valor fijado de Maju Garzett...) para que la pantalla muestre lo mismo.
+static func share_state(src, dst) -> void:
+	if src == null or dst == null:
+		return
+	_states[dst.get_instance_id()] = state(src)
+
+
 static func reset_duel(duel) -> void:
 	if duel == null:
 		return
 	_states[duel.get_instance_id()] = _new_state()
+
+
+static func clear_all_states() -> void:
+	_states.clear()
+
+
+static func turn_player(duel) -> int:
+	if is_joey(duel):
+		return duel.m.u8(JoeyMem.TURN) & 1
+	return duel.m.u8(0xa133f2) & 1
 
 
 static func turn_number(duel) -> int:
@@ -68,6 +164,45 @@ static func turn_number(duel) -> int:
 
 ## True when the player already Normal Summoned or Set a monster this turn (the engine's own flag:
 ## Core bit 0x10 of the player byte at +8, Joey bit 20 of the player flags at 0xa56430).
+static func normal_summon_used(duel, p: int) -> bool:
+	if is_joey(duel):
+		return (duel.m.u32(0xa56430 + (p & 1) * JoeyMem.PLAYER_SIZE) & 0x100000) != 0
+	return (duel.m.u8(DuelMem.pl(p & 1) + 8) & 0x10) != 0
+
+
+static func clear_normal_summon_used(duel, p: int) -> void:
+	if is_joey(duel):
+		var at: int = 0xa56430 + (p & 1) * JoeyMem.PLAYER_SIZE
+		duel.m.set_u32(at, duel.m.u32(at) & ~0x100000)
+	else:
+		var b: int = DuelMem.pl(p & 1) + 8
+		duel.m.set_u8(b, duel.m.u8(b) & ~0x10)
+
+
+## Joey solo ENCOLA los comandos de traslado (send_zone_to_gy...): la zona sigue ocupada en memoria hasta que
+## el motor procesa la cola. Lo que dependa de la zona ya libre (Invocar en su lugar) se aplaza con esto: en Joey
+## corre cuando la cola esta vacia y sin comando en curso (on_phase_tick); en Core es inmediato.
+static func after_queue(duel, then: Callable) -> void:
+	if not is_joey(duel):
+		then.call()
+		return
+	var pend: Array = duel.get_meta("after_queue", [])
+	pend.append(then)
+	duel.set_meta("after_queue", pend)
+
+
+## Ejecuta lo aplazado por after_queue si la cola de comandos de Joey ya esta vacia.
+static func run_after_queue(duel) -> void:
+	if duel == null or not is_joey(duel) or not duel.has_meta("after_queue"):
+		return
+	var pend: Array = duel.get_meta("after_queue", [])
+	if pend.is_empty():
+		return
+	if duel.m.u16(JoeyMem.QUEUE_COUNT) != 0 or (duel.m.u32(JoeyMem.CMD_STATE) & 0x4000) != 0:
+		return
+	duel.set_meta("after_queue", [])
+	for cb in pend:
+		(cb as Callable).call()
 
 
 static func phase(duel) -> int:
@@ -111,6 +246,9 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 		return heal(duel, p, amount)
 	if int(pf.get("halve_damage_turn", 0)) == turn_number(duel):
 		amount = int(amount / 2)
+	# Dark Room of Nightmare (2880): el rival del controlador recibe 300 mas por cada dano de efecto.
+	if not is_battle and has_faceup_id(duel, 1 - p, 2880):
+		amount += 300
 	if amount <= 0:
 		return 0
 	var st = state(duel)
@@ -119,7 +257,70 @@ static func damage(duel, p: int, amount: int, is_battle := false) -> int:
 		duel.f5784e0(p, mini(amount, 0xffff))
 	else:
 		duel.f54ef90(p, mini(amount, 0xffff))
+	_guardian_slime_after_damage(duel, p)
 	return amount
+
+
+static func battle_damage(duel, p: int, amount: int) -> int:
+	p &= 1
+	if amount <= 0:
+		return 0
+	var pf = pflags(duel, p)
+	if int(pf.get("no_battle_damage_turn", 0)) == turn_number(duel):
+		return 0
+	if int(pf.get("halve_damage_turn", 0)) == turn_number(duel):
+		amount = int(amount / 2)
+	if amount <= 0:
+		return 0
+	var st = state(duel)
+	st["last_damage"][p] = amount
+	if is_joey(duel):
+		duel.f5784a0(p, mini(amount, 0xffff))
+	else:
+		duel.f54ef90(p, mini(amount, 0xffff))
+	_guardian_slime_after_damage(duel, p)
+	return amount
+
+
+## Guardian Slime (2588): al recibir dano de batalla o de efecto puede Invocarse a si mismo
+## desde la mano (una vez por turno, ranura 2 para no compartir limite con sus otros efectos).
+static func _guardian_slime_after_damage(duel, p: int) -> void:
+	p &= 1
+	if not can_opt(duel, p, 2588, 2):
+		return
+	if free_monster_zone(duel, p) < 0:
+		return
+	if find_pile_index_by_id(duel, p, LOC_HAND, 2588) < 0:
+		return
+	var body := func() -> void:
+		if not can_opt(duel, p, 2588, 2):
+			return
+		var hi := find_pile_index_by_id(duel, p, LOC_HAND, 2588)
+		if hi < 0 or free_monster_zone(duel, p) < 0:
+			return
+		mark_opt(duel, p, 2588, 2)
+		special_summon_from_pile(duel, p, LOC_HAND, hi, p, true, false)
+	optional_effect(duel, p, 2588, body)
+
+
+## Egyptian God Slime (2554): zona del God Slime boca arriba que controla `p`, o -1.
+static func _god_slime_zone(duel, p: int) -> int:
+	p &= 1
+	for z in 5:
+		var idx = zone_idx(duel, p, z)
+		if idx != 0 and raw_id(duel, idx) == 2554 and is_face_up(duel, p, z):
+			return z
+	return -1
+
+
+## Wedju Temple (2680) boca arriba en la Zona de Magias/Trampas de `p`.
+static func _has_wedju_temple(duel, p: int) -> bool:
+	p &= 1
+	for z in range(5, 10):
+		var idx = zone_idx(duel, p, z)
+		if idx != 0 and raw_id(duel, idx) == 2680 and is_face_up(duel, p, z):
+			return true
+	return false
 
 
 static func heal(duel, p: int, amount: int) -> int:
@@ -127,8 +328,8 @@ static func heal(duel, p: int, amount: int) -> int:
 	if amount <= 0:
 		return 0
 	var opp = 1 - p
-	# Bad Reaction to Simochi / Nurse Reficule equivalent
-	if has_faceup_id(duel, opp, 2777) or has_faceup_id(duel, 0, 2777):
+	# Bad Reaction to Simochi (2734): LP gain of the controller's opponent becomes damage
+	if has_faceup_id(duel, opp, 2734):
 		return damage(duel, p, amount, false)
 	if is_joey(duel):
 		duel.f5787f0(p, mini(amount, 0xffff))
@@ -138,6 +339,29 @@ static func heal(duel, p: int, amount: int) -> int:
 		if duel.has_method("present"):
 			duel.present("lp_total", {"p": p, "from": before, "to": get_lp(duel, p), "amount": amount, "native_silent": false})
 	return amount
+
+
+static func pay_lp(duel, p: int, amount: int) -> bool:
+	p &= 1
+	if amount <= 0:
+		return true
+	var cur = get_lp(duel, p)
+	if cur <= amount and amount > 0:
+		if cur < amount:
+			return false
+	if is_joey(duel):
+		duel.f5784e0(p, mini(amount, 0xffff))
+	else:
+		var after = maxi(0, cur - amount)
+		set_lp(duel, p, after)
+		if duel.has_method("present"):
+			duel.present("lp_total", {"p": p, "from": cur, "to": after, "amount": -amount, "native_silent": false})
+	record_lp_paid(duel, p, amount)
+	return true
+
+
+static func can_pay_lp(duel, p: int, amount: int) -> bool:
+	return get_lp(duel, p) > amount or (amount == 0)
 
 
 static func pflags(duel, p: int) -> Dictionary:
@@ -156,11 +380,66 @@ static func zflags(duel, p: int, z: int) -> Dictionary:
 	return st["zone_flags"][k]
 
 
+static func clear_zone_state(duel, p: int, z: int) -> void:
+	var st = state(duel)
+	var k = "%d:%d" % [p & 1, z]
+	st["temp_atk"].erase(k)
+	st["temp_def"].erase(k)
+	st["perm_atk"].erase(k)
+	st["perm_def"].erase(k)
+	st["set_atk"].erase(k)
+	st["set_def"].erase(k)
+	st["zone_flags"].erase(k)
+	st["trap_monsters"].erase(k)
+	for ck in st["counters"].keys():
+		if str(ck).begins_with(k + ":"):
+			st["counters"].erase(ck)
+	for ek in st["equip_links"].keys():
+		var link: Dictionary = st["equip_links"][ek]
+		if (int(link.get("target_p", -1)) == (p & 1) and int(link.get("target_z", -1)) == z) or ek == k:
+			# Battle-Scarred (3077): la Trampa y el monstruo que eligio se destruyen mutuamente.
+			if int(link.get("card_id", 0)) == 3077:
+				var bs_parts: PackedStringArray = str(ek).split(":")
+				var bs_eq_p: int = (int(bs_parts[0]) & 1) if bs_parts.size() >= 1 else -1
+				var bs_eq_z: int = int(bs_parts[1]) if bs_parts.size() >= 2 else -1
+				var bs_tp: int = int(link.get("target_p", -1))
+				var bs_tz: int = int(link.get("target_z", -1))
+				st["equip_links"].erase(ek)
+				if ek == k:
+					if bs_tz >= 0 and zone_idx(duel, bs_tp, bs_tz) != 0:
+						destroy_zone(duel, bs_tp, bs_tz)
+				elif bs_eq_z >= 0 and zone_idx(duel, bs_eq_p, bs_eq_z) != 0:
+					destroy_zone(duel, bs_eq_p, bs_eq_z)
+				continue
+			# Big Bang Shot (2950): when this card leaves the field, banish the equipped monster.
+			if ek == k and int(link.get("card_id", 0)) == 2950:
+				var bb_tp: int = int(link.get("target_p", -1))
+				var bb_tz: int = int(link.get("target_z", -1))
+				st["equip_links"].erase(ek)
+				if bb_tp >= 0 and bb_tz >= 0 and bb_tz < 5 and zone_idx(duel, bb_tp, bb_tz) != 0:
+					banish_zone(duel, bb_tp, bb_tz)
+				continue
+			# Morale Boost (3076): al salir del campo una Magia de Equipo, su controlador recibe 1000.
+			if ek == k and bool(link.get("equip_spell", false)):
+				var eq_parts: PackedStringArray = str(ek).split(":")
+				if eq_parts.size() >= 1:
+					var eq_owner := int(eq_parts[0]) & 1
+					if has_faceup_id(duel, eq_owner, 3076):
+						damage(duel, eq_owner, 1000)
+			st["equip_links"].erase(ek)
+
+
+# --- Card & Prop Queries -------------------------------------------------------------------------
+
 static func raw_id(duel, idx: int) -> int:
 	idx &= 0xfff
 	if idx == 0:
 		return 0
 	return duel.cards.id_of(idx) & 0xffff
+
+
+static func card_idx(duel, cid: int) -> int:
+	return duel.cards.index_of(cid & 0xffff)
 
 
 static func prop_of(duel, idx: int) -> int:
@@ -185,6 +464,121 @@ static func is_monster(duel, idx: int) -> bool:
 
 static func is_spell(duel, idx: int) -> bool:
 	return idx > 0 and ctype(duel, idx) == 0x16
+
+
+static func is_trap(duel, idx: int) -> bool:
+	return idx > 0 and ctype(duel, idx) == 0x15
+
+
+static func is_extra_deck_monster(duel, idx: int) -> bool:
+	if not is_monster(duel, idx):
+		return false
+	return ((prop_of(duel, idx) >> 18) & 3) == 2
+
+
+static func is_ritual_monster(duel, idx: int) -> bool:
+	if not is_monster(duel, idx):
+		return false
+	var cid = raw_id(duel, idx)
+	if cid in [2526, 2966, 3046, 3071, 3084, 3129]:
+		return true
+	return ((prop_of(duel, idx) >> 18) & 3) == 3
+
+
+static func is_effect_monster(duel, idx: int) -> bool:
+	if not is_monster(duel, idx):
+		return false
+	return ((prop_of(duel, idx) >> 18) & 3) == 1
+
+
+static func is_normal_monster(duel, idx: int) -> bool:
+	if not is_monster(duel, idx):
+		return false
+	return ((prop_of(duel, idx) >> 18) & 3) == 0
+
+
+static func monster_race(duel, idx: int) -> int:
+	if idx == 0:
+		return 0
+	# D. Tribe (2796): todos los monstruos del campo son Dragon ese turno.
+	var tn := turn_number(duel)
+	if int(pflags(duel, 0).get("all_monsters_dragon_turn", -1)) == tn \
+			or int(pflags(duel, 1).get("all_monsters_dragon_turn", -1)) == tn:
+		return 1
+	return ctype(duel, idx)
+
+
+static func monster_attr(duel, idx: int) -> int:
+	var ov: Dictionary = state(duel).get("attr_ov", {})
+	if ov.has(idx) and int(ov[idx][1]) == turn_number(duel):
+		return int(ov[idx][0])
+	if is_monster(duel, idx):
+		return (prop_of(duel, idx) >> 29) & 7
+	return 0
+
+
+static func monster_level(duel, idx: int) -> int:
+	var t = ctype(duel, idx)
+	if t == 0x18:
+		return 10
+	if t >= 0x15:
+		return 0
+	var lvl: int = (prop_of(duel, idx) >> 25) & 0xf
+	# Demotion (2964): el monstruo equipado baja 2 Niveles.
+	for dk in state(duel)["equip_links"].keys():
+		var dlink: Dictionary = state(duel)["equip_links"][dk]
+		if int(dlink.get("card_id", 0)) == 2964 and int(dlink.get("target_p", -1)) >= 0 \
+				and zone_idx(duel, int(dlink.get("target_p", -1)), int(dlink.get("target_z", -1))) == idx:
+			return maxi(1, lvl - 2)
+	# Cost Down (3010): los monstruos en la mano bajan 2 niveles durante ese turno.
+	var cd_t := turn_number(duel)
+	for cdp in 2:
+		if int(pflags(duel, cdp).get("cost_down_turn", -1)) != cd_t:
+			continue
+		var cd_hand: int = (JoeyMem.pl(cdp) + JoeyMem.P_HAND) if is_joey(duel) else (DuelMem.pl(cdp) + DuelMem.P_HAND)
+		var cd_n: int = duel.m.u8((JoeyMem.pl(cdp) + JoeyMem.P_HAND_N) if is_joey(duel) else (DuelMem.pl(cdp) + DuelMem.P_HAND_N))
+		for cdi in cd_n:
+			if (duel.m.u16(cd_hand + cdi * 4) & 0xfff) == idx:
+				return maxi(1, lvl - 2)
+	# Cyber Dragon Drei (2533): Cyber Dragons become Level 5 for the rest of that turn.
+	var zf_all: Dictionary = state(duel).get("zone_flags", {})
+	if zf_all.is_empty():
+		return lvl
+	for p in 2:
+		for z in 5:
+			if zone_idx(duel, p, z) != idx:
+				continue
+			var key := "%d:%d" % [p, z]
+			if not zf_all.has(key):
+				continue
+			var zf: Dictionary = zf_all[key]
+			# Brain Controller (2523): ese monstruo pasa al Nivel declarado (permanente mientras este en el Campo).
+			if int(zf.get("set_level_to", 0)) >= 1:
+				return int(zf.get("set_level_to"))
+			if bool(zf.get("set_level_5", false)):
+				return 5
+			# Cyber Dragon Herz (2534): su Nivel pasa a 5 hasta el final de ese turno.
+			if int(zf.get("set_level_5_turn", -1)) == turn_number(duel):
+				return 5
+	return lvl
+
+
+static func base_atk(duel, idx: int) -> int:
+	var t = ctype(duel, idx)
+	if t == 0x18:
+		return 4000
+	if t >= 0x15 and t <= 0x17:
+		return 0
+	return ((prop_of(duel, idx) >> 9) & 0x1ff) * 10
+
+
+static func base_def(duel, idx: int) -> int:
+	var t = ctype(duel, idx)
+	if t == 0x18:
+		return 4000
+	if t >= 0x15 and t <= 0x17:
+		return 0
+	return (prop_of(duel, idx) & 0x1ff) * 10
 
 
 static func zone_addr(duel, p: int, z: int) -> int:
@@ -241,20 +635,6 @@ static func eff_def(duel, p: int, z: int) -> int:
 	return maxi(0, int(duel.m.u32(out + 8))) if duel.m.u32(out + 8) < 0x80000000 else 0
 
 
-## Tipo efectivo del monstruo en la zona (con cambios vivos como DNA Surgery): byte bajo
-## de la palabra de tipo/atributo que calculan 546470 (yugi/kaiba) y 56dd30 (joey).
-static func eff_type(duel, p: int, z: int) -> int:
-	var idx = zone_idx(duel, p, z)
-	if idx == 0 or z >= 5:
-		return 0
-	var out: int = duel.m.local(12)
-	if is_joey(duel):
-		duel.f56dd30(p & 1, z, out)
-		return duel.m.u8(out + 2) & 0xff
-	duel.f546470(p & 1, z, out)
-	return duel.m.u8(out + 2) & 0x1f
-
-
 static func pile_count(duel, p: int, loc: int) -> int:
 	p &= 1
 	if is_joey(duel):
@@ -305,12 +685,6 @@ static func free_monster_zone(duel, p: int) -> int:
 ## destruidas (ahi no se puede colocar nada); el motor guarda esa marca en los cinco bits bajos
 ## de la ficha de jugador (Yugi) o en las marcas de su lista de bloqueos (Joey), asi que la
 ## comprobacion se delega en la rutina del motor que ya mira las dos cosas.
-
-
-## 1 si la zona de monstruo se puede usar: vacia y sin inutilizar. Algunas cartas dejan zonas
-## destruidas (ahi no se puede colocar nada); el motor guarda esa marca en los cinco bits bajos
-## de la ficha de jugador (Yugi) o en las marcas de su lista de bloqueos (Joey), asi que la
-## comprobacion se delega en la rutina del motor que ya mira las dos cosas.
 static func monster_zone_usable(duel, p: int, z: int) -> bool:
 	p &= 1
 	if z < 0 or z > 4 or zone_idx(duel, p, z) != 0:
@@ -324,11 +698,253 @@ static func monster_zone_usable(duel, p: int, z: int) -> bool:
 	return true
 
 
+static func free_st_zone(duel, p: int) -> int:
+	p &= 1
+	for z in range(5, 10):
+		if zone_idx(duel, p, z) == 0:
+			return z
+	return -1
+
+
+static func count_monsters(duel, p: int, face_up_only := false) -> int:
+	var n = 0
+	for z in 5:
+		if zone_idx(duel, p, z) != 0 and (not face_up_only or is_face_up(duel, p, z)):
+			n += 1
+	return n
+
+
+static func count_st(duel, p: int, include_field := false) -> int:
+	var n = 0
+	var lim = 11 if include_field else 10
+	for z in range(5, lim):
+		if zone_idx(duel, p, z) != 0:
+			n += 1
+	return n
+
+
 static func has_faceup_id(duel, p: int, cid: int) -> bool:
 	for z in 11:
 		if zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) and zone_id(duel, p, z) == cid:
 			return true
 	return false
+
+
+static func count_faceup_id(duel, p: int, cid: int) -> int:
+	var n = 0
+	for z in 11:
+		if zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) and zone_id(duel, p, z) == cid:
+			n += 1
+	return n
+
+
+static func card_name(duel, cid: int) -> String:
+	if Engine.get_main_loop() != null:
+		var root = Engine.get_main_loop().get("root") as Node
+		if root != null:
+			var db = root.get_node_or_null("CardDB")
+			if db != null and db.has_method("get_card_by_internal_id"):
+				var info: Dictionary = db.get_card_by_internal_id(cid)
+				if not info.is_empty():
+					return str(info.get("name", ""))
+	return ""
+
+
+static func name_matches(duel, idx: int, substr: String) -> bool:
+	var cid = raw_id(duel, idx)
+	if cid <= 0:
+		return false
+	var low = substr.to_lower()
+	match low:
+		"exodia": return cid in EXODIA_IDS
+		"forbidden one": return cid in FORBIDDEN_ONE_IDS
+		"hero", "elemental hero": return cid in HERO_IDS
+		"gravekeeper": return cid in GRAVEKEEPER_IDS
+		"amazoness": return cid in AMAZONESS_IDS
+		"sacred beast": return cid in SACRED_BEAST_IDS
+		"egyptian god": return cid in EGYPTIAN_GOD_IDS
+		"wicked": return cid in WICKED_GOD_IDS
+		"blue-eyes": return cid in BLUE_EYES_IDS
+		"red-eyes": return cid in RED_EYES_IDS
+		"dark magician": return cid in DARK_MAGICIAN_IDS
+		"toon": return cid in TOON_IDS
+		"sphinx": return cid in SPHINX_IDS
+		"harpie": return cid in HARPIE_IDS
+		"kuriboh": return cid in KURIBOH_IDS
+		"archfiend": return cid in ARCHFIEND_IDS
+		"cyber dragon": return cid in CYBER_DRAGON_IDS
+		"gadget": return cid in GADGET_IDS
+		"magnet": return cid in MAGNET_IDS
+		"lv": return cid in LV_IDS
+		"ninja": return cid in NINJA_IDS
+		# Sengenjin (2632) se trata siempre como carta "Millennium".
+		"millennium": return cid in MILLENNIUM_IDS or cid == 2632
+		"shining sarcophagus": return cid in SHINING_SARC_IDS
+		"guardian": return cid in GUARDIAN_IDS
+		"ojama": return cid in OJAMA_IDS
+		"union": return cid in UNION_IDS
+		"dark scorpion": return cid in DARK_SCORPION_IDS
+	var nm = card_name(duel, cid).to_lower()
+	if nm != "":
+		return nm.find(low) >= 0
+	return false
+
+
+# --- HOPT / OPT / OPD / Counters / Stat Mods -----------------------------------------------------
+
+static func can_hopt(duel, p: int, cid: int, slot := 0) -> bool:
+	var st = state(duel)
+	var k = "%d:%d" % [p & 1, cid]
+	if slot != 0:
+		k += ":%d" % slot
+	return int(st["hopt"].get(k, -1)) != turn_number(duel)
+
+
+static func mark_hopt(duel, p: int, cid: int, slot := 0) -> void:
+	var k = "%d:%d" % [p & 1, cid]
+	if slot != 0:
+		k += ":%d" % slot
+	state(duel)["hopt"][k] = turn_number(duel)
+
+
+## The Breaking Ruin God (2653): true when p tributed 2+ of their monsters at the same time
+## this turn (a single effect resolution, to activate a card or effect) and "Obelisk the
+## Tormentor" is face-up on p's field now or was a face-up tribute in that same group.
+static func brg_tribute_trigger(duel, p: int) -> bool:
+	var t := turn_number(duel)
+	var groups := {}
+	for e in state(duel)["trib_log"]:
+		if int(e.get("p", -1)) != (p & 1) or int(e.get("turn", -1)) != t:
+			continue
+		var sr := int(e.get("serial", -1))
+		if not groups.has(sr):
+			groups[sr] = {"n": 0, "obelisk": false}
+		groups[sr]["n"] = int(groups[sr]["n"]) + 1
+		if int(e.get("cid", 0)) == 2500 and bool(e.get("face_up", false)):
+			groups[sr]["obelisk"] = true
+	for sr in groups:
+		if int(groups[sr]["n"]) >= 2 and (bool(groups[sr]["obelisk"]) or has_faceup_id(duel, p, 2500)):
+			return true
+	return false
+
+
+static func can_opt(duel, p: int, cid: int, slot := 0) -> bool:
+	var k = "%d:%d:%d" % [p & 1, cid, slot]
+	return int(state(duel)["opt"].get(k, -1)) != turn_number(duel)
+
+
+static func mark_opt(duel, p: int, cid: int, slot := 0) -> void:
+	state(duel)["opt"]["%d:%d:%d" % [p & 1, cid, slot]] = turn_number(duel)
+
+
+static func can_opd(duel, p: int, cid: int) -> bool:
+	return not state(duel)["opd"].has("%d:%d" % [p & 1, cid])
+
+
+static func mark_opd(duel, p: int, cid: int) -> void:
+	state(duel)["opd"]["%d:%d" % [p & 1, cid]] = true
+
+
+static func add_counter(duel, p: int, z: int, kind: String, delta := 1) -> int:
+	var st = state(duel)
+	var k = "%d:%d:%s" % [p & 1, z, kind]
+	var val = maxi(0, int(st["counters"].get(k, 0)) + delta)
+	st["counters"][k] = val
+	if is_face_up(duel, p, z):
+		if is_joey(duel):
+			var zo = JoeyMem.zone(p & 1, z)
+			duel.m.set_u16(zo + JoeyMem.Z_COUNTER, maxi(0, duel.m.u16(zo + JoeyMem.Z_COUNTER) + delta))
+		else:
+			var zn = DuelMem.zone(p & 1, z)
+			var cur: int = duel.m.u16(zn + 6)
+			var cnt = clampi(((cur >> 2) & 0xf) + delta, 0, 15)
+			duel.m.set_u16(zn + 6, (cur & 0xffc3) | (cnt << 2))
+	return val
+
+
+static func get_counter(duel, p: int, z: int, kind: String) -> int:
+	return int(state(duel)["counters"].get("%d:%d:%s" % [p & 1, z, kind], 0))
+
+
+static func add_stat_mod(duel, p: int, z: int, atk_delta: int, def_delta: int, until_ep := true) -> void:
+	var st = state(duel)
+	var k = "%d:%d" % [p & 1, z]
+	if until_ep:
+		var t = turn_number(duel)
+		if atk_delta != 0:
+			if not st["temp_atk"].has(k):
+				st["temp_atk"][k] = []
+			st["temp_atk"][k].append([atk_delta, t])
+		if def_delta != 0:
+			if not st["temp_def"].has(k):
+				st["temp_def"][k] = []
+			st["temp_def"][k].append([def_delta, t])
+	else:
+		st["perm_atk"][k] = int(st["perm_atk"].get(k, 0)) + atk_delta
+		st["perm_def"][k] = int(st["perm_def"].get(k, 0)) + def_delta
+
+
+static func set_stat_val(duel, p: int, z: int, atk_val: int, def_val: int, until_ep := true) -> void:
+	var st = state(duel)
+	var k = "%d:%d" % [p & 1, z]
+	var exp = turn_number(duel) if until_ep else -1
+	if atk_val >= 0:
+		st["set_atk"][k] = [atk_val, exp]
+	if def_val >= 0:
+		st["set_def"][k] = [def_val, exp]
+
+
+static func schedule_delayed(duel, target_turn: int, target_phase: int, p: int, cid: int, action: String, data := {}) -> void:
+	state(duel)["delayed"].append({
+		"turn": target_turn,
+		"phase": target_phase,
+		"p": p & 1,
+		"card_id": cid,
+		"action": action,
+		"data": data,
+	})
+
+
+# --- Deterministic RNG (Coin & Dice) -------------------------------------------------------------
+
+static func coin_toss(duel, p := 0) -> int:
+	var r = 0
+	if duel.rng != null:
+		r = duel.rng.rand() & 1
+	else:
+		r = randi() & 1
+	# Second Coin Toss (2726): una vez por turno se puede repetir el lanzamiento.
+	if has_faceup_id(duel, p, 2726) and r == 0 and can_opt(duel, p, 2726, 0):
+		mark_opt(duel, p, 2726, 0)
+		if duel.rng != null:
+			r = duel.rng.rand() & 1
+		else:
+			r = randi() & 1
+	state(duel)["last_coin"] = r # 1 = Heads, 0 = Tails
+	return r
+
+
+static func dice_roll(duel, p := 0) -> int:
+	var r = 1
+	if duel.rng != null:
+		r = (duel.rng.rand() % 6) + 1
+	else:
+		r = (randi() % 6) + 1
+	state(duel)["last_die"] = r
+	# Dice Re-Roll (3068): una vez por turno, el lanzamiento se puede repetir.
+	var dr_t: int = turn_number(duel)
+	for dr_pl in 2:
+		var dr_pf: Dictionary = pflags(duel, dr_pl)
+		if int(dr_pf.get("dice_reroll_turn", -1)) != dr_t or int(dr_pf.get("dice_reroll_used_turn", -1)) == dr_t:
+			continue
+		dr_pf["dice_reroll_used_turn"] = dr_t
+		if duel.rng != null:
+			r = (duel.rng.rand() % 6) + 1
+		else:
+			r = (randi() % 6) + 1
+		state(duel)["last_die"] = r
+		break
+	return r
 
 
 static func declare_win(duel, winner_p: int) -> void:
@@ -344,7 +960,6 @@ static func declare_win(duel, winner_p: int) -> void:
 
 # --- Card & Zone Mutations (Core + Joey Safe Primitives) -----------------------------------------
 
-
 static func draw(duel, p: int, count: int) -> int:
 	p &= 1
 	if count <= 0:
@@ -354,12 +969,43 @@ static func draw(duel, p: int, count: int) -> int:
 		declare_win(duel, 1 - p)
 		return 0
 	var actual = mini(count, deck_n)
+	var hand_before := pile_count(duel, p, LOC_HAND)
 	if is_joey(duel):
 		duel.f578b60(p, actual)
 	else:
 		duel.f54f470(p, actual)
 	if count > deck_n:
 		declare_win(duel, 1 - p)
+	# Heart of the Underdog (3120): si robas un Monstruo Normal en tu Draw Phase, roba 1 mas.
+	if actual > 0 and not bool(pflags(duel, p).get("underdog_busy", false)) \
+			and phase(duel) == PHASE_DP and turn_player(duel) == p \
+			and has_faceup_id(duel, p, 3120) and can_hopt(duel, p, 3120):
+		var hand_after := pile_count(duel, p, LOC_HAND)
+		var drew_normal := false
+		for i in range(hand_before, hand_after):
+			var hidx := pile_idx(duel, p, LOC_HAND, i)
+			if hidx != 0 and is_monster(duel, hidx) and is_normal_monster(duel, hidx):
+				drew_normal = true
+		if drew_normal:
+			mark_hopt(duel, p, 3120)
+			pflags(duel, p)["underdog_busy"] = true
+			draw(duel, p, 1)
+			pflags(duel, p)["underdog_busy"] = false
+	return actual
+
+
+static func mill(duel, p: int, count: int, trigger := 1) -> int:
+	p &= 1
+	if count <= 0:
+		return 0
+	var deck_n = pile_count(duel, p, LOC_DECK)
+	var actual = mini(count, deck_n)
+	if actual <= 0:
+		return 0
+	if is_joey(duel):
+		duel.f578bb0(p, actual, trigger)
+	else:
+		duel.f54f4c0(p, actual, trigger)
 	return actual
 
 
@@ -367,10 +1013,13 @@ static func shuffle_deck(duel, p: int) -> void:
 	p &= 1
 	if pile_count(duel, p, LOC_DECK) <= 1:
 		return
+	if int(state(duel).get("net_apply", 0)) > 0:
+		return  # el rival aplica el orden que envio el que resuelve (0xf0c3)
 	if is_joey(duel):
 		duel.f568d80(p, 3)
 	else:
 		duel.f5426d0(p, 3)
+	net_rep_send_order(duel, p)
 
 
 static func _core_take_pile_entry(duel, p: int, loc: int, i: int, out_addr: int) -> bool:
@@ -463,15 +1112,19 @@ static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, 
 		if not _core_take_pile_entry(duel, from_p, from_loc, i, tmp):
 			return 0
 		_core_put_pile_entry(duel, to_p, to_loc, tmp, to_bottom)
+	net_rep_send_move(duel, 0, from_p, from_loc, i, to_p, to_loc, to_bottom, cid, 0, 0)
+	if to_loc == LOC_BANISH:
+		note_banished(duel, to_p, cid)
 	if to_loc == LOC_GRAVE:
 		var list: Array = state(duel)["sent_gy_this_turn"][to_p]
 		list.append(cid)
 		# Skull Invitation (0x51a): el motor lo avisa en sus envios al Cementerio, pero estos
 		# movimientos (mazo, mano...) no pasan por el, asi que se avisa aqui: 300 por carta.
-		if is_joey(duel):
-			duel.f59d6e0(to_p, 1)
-		else:
-			duel.f56e2e0(to_p, 1)
+		if int(state(duel).get("net_apply", 0)) == 0:  # los puntos de vida los replica el motor
+			if is_joey(duel):
+				duel.f59d6e0(to_p, 1)
+			else:
+				duel.f56e2e0(to_p, 1)
 	var dst_slot: int = 0 if to_bottom else maxi(0, pile_count(duel, to_p, to_loc) - 1)
 	_present(duel, "move", {
 		"p": from_p,
@@ -484,6 +1137,26 @@ static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, 
 	return idx
 
 
+## Cards banished this turn through the custom ops (D.D. Scout Plane 3090 checks it in the End Phase).
+static func note_banished(duel, p: int, cid: int) -> void:
+	var rec: Dictionary = state(duel).get_or_add("banished_rec", {})
+	var t: int = turn_number(duel)
+	if int(rec.get("t", -1)) != t:
+		rec.clear()
+		rec["t"] = t
+	var key: String = str(p & 1)
+	var lst: Array = rec.get_or_add(key, [])
+	lst.append(cid)
+
+
+static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
+	var rec: Dictionary = state(duel).get("banished_rec", {})
+	if int(rec.get("t", -1)) != turn_number(duel):
+		return false
+	var lst: Array = rec.get(str(p & 1), [])
+	return cid in lst
+
+
 static func sync_visuals(duel) -> void:
 	if duel == null:
 		return
@@ -493,16 +1166,537 @@ static func sync_visuals(duel) -> void:
 		duel.present("table_sync", {})
 
 
+static func _count_dragon_discard(duel, p: int, idx: int) -> void:
+	p &= 1
+	if idx == 0 or int(pflags(duel, p).get("super_rejuv_turn", -1)) != turn_number(duel):
+		return
+	if ctype(duel, idx) == 1: # Dragon
+		var pf = pflags(duel, p)
+		pf["dragons_discarded_turn"] = int(pf.get("dragons_discarded_turn", 0)) + 1
+
+
+static func discard_hand_slot(duel, p: int, hand_i: int, trigger := 1) -> int:
+	p &= 1
+	if hand_i < 0 or hand_i >= pile_count(duel, p, LOC_HAND):
+		return 0
+	var idx = pile_idx(duel, p, LOC_HAND, hand_i)
+	_count_dragon_discard(duel, p, idx)
+	if is_joey(duel):
+		move_pile_card(duel, p, LOC_HAND, hand_i, p, LOC_GRAVE)
+	elif duel.f543010(0, 0x453) > 0 or duel.f543010(1, 0x453) > 0:
+		duel.f54e680(p, hand_i, trigger, 1)
+	else:
+		# The engine's own discard (f54e680) is a queued command applied by hand slot later, so a discard issued while a
+		# summon or another discard is in progress hit the wrong card. The card is moved by its exact entry instead, and
+		# the engine's discard triggers are kept.
+		var d_addr: int = duel.f5419b0(p, LOC_HAND, hand_i)
+		var d_e32: int = duel.m.u32(d_addr)
+		var d_eid: int = duel.effect_card_id(d_e32 & 0xfff)
+		move_pile_card(duel, p, LOC_HAND, hand_i, p, LOC_GRAVE)
+		var d_activate: bool = d_eid in [0x1de, 0x412, 0x4da] or (d_eid in [0x215, 0x1ce] and trigger != 0 and ((d_e32 >> 12) & 1) == p)
+		if d_activate:
+			duel.f53baa0((((d_e32 & 0xfffff74d) << 19) | (d_e32 & 0xfff) | 0x3a6e0000) & 0xffffffff, 0)
+		duel.f56e050(1 - p, 1)
+	return idx
+
+
+## Discards up to `count` cards (all by default) from the hand, from the last slot down. Core's discard does not
+## remove the card from the pile right away, so never loop on pile_count() here.
+static func discard_hand_n(duel, p: int, count := 99) -> void:
+	var n: int = mini(count, pile_count(duel, p & 1, LOC_HAND))
+	var i: int = pile_count(duel, p & 1, LOC_HAND) - 1
+	while n > 0 and i >= 0:
+		discard_hand_slot(duel, p & 1, i)
+		i -= 1
+		n -= 1
+
+
+static func discard_random(duel, p: int, count := 1) -> int:
+	p &= 1
+	var done = 0
+	for _k in count:
+		var n = pile_count(duel, p, LOC_HAND)
+		if n <= 0:
+			break
+		var r: int = (duel.rng.rand() % n) if duel.rng != null else (randi() % n)
+		if discard_hand_slot(duel, p, r, 1) > 0:
+			done += 1
+	return done
+
+
+static func send_zone_to_gy(duel, p: int, z: int) -> bool:
+	p &= 1
+	var idx = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	var cid = raw_id(duel, idx)
+	if is_joey(duel):
+		duel.f577b30(p, z)
+	else:
+		var tmp: int = duel.m.local(4)
+		duel.f541cb0(tmp, DuelMem.zone(p, z))
+		var pbit = 0x8000 if p != 0 else 0
+		if cid >= 0x780 and cid < 2000:
+			duel.f54e250(p, z, 1)
+		else:
+			duel.f544300(tmp)
+			duel.f54ca50(p, z, 1)
+			duel.f542c40(p, z)
+			if duel.has_method("present"):
+				duel.present("zone_clear", {"p": p, "zone": z, "card": cid})
+			duel.issue(pbit | 0x90, z, 0, 0)
+	clear_zone_state(duel, p, z)
+	state(duel)["sent_gy_this_turn"][p].append(cid)
+	sync_visuals(duel)
+	return true
+
+
+## Negates the attack that is being declared and ends the battle, the same two commands the
+## original issues for its own attack-cancelling cards (Core FUN_005595f0, Joey FUN_0058cf50):
+## 0x35 releases the attacker, 0x37 closes the battle. Works for both engines.
+static func negate_attack(duel, effect_p: int, atk_p: int, atk_z: int) -> bool:
+	if atk_z < 0 or atk_z >= 5:
+		return false
+	var atk_bit: int = 0x8000 if (atk_p & 1) != 0 else 0
+	var eff_bit: int = 0x8000 if (effect_p & 1) != 0 else 0
+	if is_joey(duel):
+		duel.f5b9170(atk_bit | 0x35, atk_z, 1, 0)
+		duel.f5b9170(eff_bit | 0x37, 0, 0, 0)
+	else:
+		duel.issue(atk_bit | 0x35, atk_z, 1, 0)
+		duel.issue(eff_bit | 0x37, 0, 0, 0)
+	return true
+
+
+## Battle damage that player recv_p would take from the attack atk_p/atk_z against def_p/def_z
+## (def_z < 0 = direct attack). Mirrors the engine's own rule: ATK vs ATK, ATK vs DEF only with
+## piercing. Used to decide whether Nutrient Z can be activated.
+## Susa Soldier (2733): the Battle Damage it inflicts is halved (rounded up). `inf_p/inf_z` is the monster inflicting it.
+static func scale_battle_damage(duel, inf_p: int, inf_z: int, amount: int) -> int:
+	if amount > 0 and inf_z >= 0 and inf_z < 5 and zone_idx(duel, inf_p, inf_z) != 0 and is_face_up(duel, inf_p, inf_z) \
+			and zone_id(duel, inf_p, inf_z) == 2733 and not is_skill_drain_active(duel):
+		return (amount + 1) / 2
+	return amount
+
+
+static func battle_damage_to(duel, recv_p: int, atk_p: int, atk_z: int, def_p: int, def_z: int) -> int:
+	var amount: int = _battle_damage_calc(duel, recv_p, atk_p, atk_z, def_p, def_z)
+	amount = scale_battle_damage(duel, atk_p if (recv_p & 1) != (atk_p & 1) else def_p, atk_z if (recv_p & 1) != (atk_p & 1) else def_z, amount)
+	# Rod of the Mind's Eye (3079): el dano de batalla del monstruo equipado pasa a ser 1000.
+	if amount > 0 and equipped_with(duel, atk_p, atk_z, 3079):
+		return 1000
+	return amount
+
+
+## Verdadero si el monstruo en p/z lleva equipada la carta cid.
+static func equipped_with(duel, p: int, z: int, cid: int) -> bool:
+	for ek in state(duel)["equip_links"].keys():
+		var link: Dictionary = state(duel)["equip_links"][ek]
+		if int(link.get("card_id", 0)) == cid \
+				and int(link.get("target_p", -1)) == (p & 1) and int(link.get("target_z", -1)) == z:
+			return true
+	return false
+
+
+static func _battle_damage_calc(duel, recv_p: int, atk_p: int, atk_z: int, def_p: int, def_z: int) -> int:
+	if atk_z < 0 or atk_z >= 5 or zone_idx(duel, atk_p, atk_z) == 0:
+		return 0
+	var atk: int = eff_atk(duel, atk_p, atk_z)
+	if def_z < 0 or def_z >= 5 or zone_idx(duel, def_p, def_z) == 0:
+		return atk if (recv_p & 1) == (def_p & 1) else 0
+	if is_atk_pos(duel, def_p, def_z):
+		var datk: int = eff_atk(duel, def_p, def_z)
+		if atk > datk:
+			return (atk - datk) if (recv_p & 1) == (def_p & 1) else 0
+		if atk < datk:
+			return (datk - atk) if (recv_p & 1) == (atk_p & 1) else 0
+		return 0
+	var ddef: int = eff_def(duel, def_p, def_z)
+	if atk > ddef:
+		if CustomCardEffects.has_pierce(duel, atk_p, atk_z) and (recv_p & 1) == (def_p & 1):
+			return atk - ddef
+		return 0
+	if atk < ddef and (recv_p & 1) == (atk_p & 1):
+		return ddef - atk
+	return 0
+
+
+## Zona del monstruo al que esta equipada la Union que ocupa `p:z` (-1 si no hay enlace).
+static func union_host_zone(duel, p: int, z: int) -> int:
+	var link: Dictionary = state(duel).get("equip_links", {}).get("%d:%d" % [p & 1, z], {})
+	if link.is_empty() or int(link.get("target_p", -1)) != (p & 1):
+		return -1
+	return int(link.get("target_z", -1))
+
+
+## Union monster `union_id` equipada al monstruo `p:z` (usa los enlaces de equipo del estado).
+static func union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
+	var links: Dictionary = state(duel).get("equip_links", {})
+	for ek in links.keys():
+		var link: Dictionary = links[ek]
+		if int(link.get("card_id", 0)) == union_id \
+				and int(link.get("target_p", -1)) == (p & 1) and int(link.get("target_z", -1)) == z:
+			return true
+	return false
+
+
+## Ultima comprobacion de materiales de fusion de `fid` para p (indices de carta de cada material). Se guarda al
+## validar la fusion (la eleccion final es la ultima validacion de esa fusion) y se consume al invocarla.
+static func record_fusion_check(duel, p: int, fid: int, mat_idxs: Array) -> void:
+	state(duel).get_or_add("fusion_check", {})["%d:%d" % [p & 1, fid]] = mat_idxs
+
+
+static func take_fusion_check(duel, p: int, fid: int) -> Array:
+	var fc: Dictionary = state(duel).get("fusion_check", {})
+	var k: String = "%d:%d" % [p & 1, fid]
+	var out: Array = fc.get(k, [])
+	fc.erase(k)
+	return out
+
+
+## Elemental HERO Tempest: el monstruo elegido no puede ser destruido en batalla mientras Tempest siga boca arriba.
+static func tempest_protects(duel, p: int, idx: int) -> bool:
+	var tp: Dictionary = state(duel).get("tempest_prot", {})
+	var tidx: int = int(tp.get("%d:%d" % [p & 1, idx], 0))
+	if tidx == 0:
+		return false
+	for zz in 5:
+		if zone_idx(duel, p, zz) == tidx and is_face_up(duel, p, zz):
+			return true
+	return false
+
+
+## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
+static func battle_indestructible(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return false
+	var v = zflags(duel, p, z).get("indest_battle", false)
+	if v is bool and v:
+		return true
+	if (v is int or v is float) and int(v) == turn_number(duel):
+		return true
+	return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+
+
+static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
+	p &= 1
+	var idx = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	var zf = zflags(duel, p, z)
+	if by_battle and bool(zf.get("indest_battle", false)):
+		return false
+	if by_battle and z < 5 and tempest_protects(duel, p, idx):
+		return false
+	# Armityle the Chaos Phantasm (2513, 2514): no puede ser destruido en batalla.
+	if by_battle and raw_id(duel, idx) in [2513, 2514]:
+		return false
+	# Non-Spellcasting Area (3004): los Monstruos Normales boca arriba no reciben efectos de Magia.
+	if not by_battle and z < 5 and is_face_up(duel, p, z) and is_normal_monster(duel, idx) \
+			and str(state(duel).get("effect_source", "")) == "spell" \
+			and (has_faceup_id(duel, 0, 3004) or has_faceup_id(duel, 1, 3004)):
+		return false
+	# Cobra Jar (2882): si su Token de Serpiente Venenosa muere en batalla, el rival recibe 500.
+	if by_battle and bool(zf.get("poisonous_snake_token", false)):
+		damage(duel, 1 - (p & 1), 500)
+	if not by_battle and bool(zf.get("indest_effect", false)):
+		return false
+	# Sengenjin Wakes (2633): no puede ser destruido por efectos de monstruo.
+	if not by_battle and str(state(duel).get("effect_source", "")) not in ["spell", "trap"] \
+			and bool(zf.get("indest_monster_effect", false)):
+		return false
+	# Shield of the Millennium Dynasty (2634): no puede ser destruido por efectos de Magia/Trampa.
+	if not by_battle and str(state(duel).get("effect_source", "")) in ["spell", "trap"] \
+			and bool(zf.get("indest_st_effect", false)):
+		return false
+	# Heart of Clear Water (2756): el monstruo equipado no puede ser destruido por un efecto que lo elige.
+	if not by_battle and bool(zf.get("indest_targeted", false)) and bool(state(duel).get("effect_targeted", false)):
+		return false
+	# Fusion Sword Murasame Blade (2729): mientras esta equipada no puede ser destruida por efectos.
+	if not by_battle and z >= 5 and z <= 9 and raw_id(duel, idx) == 2729:
+		return false
+	# Unstoppable Exodia Incarnate (2660): no puede ser destruido por efectos del rival.
+	if not by_battle and bool(zf.get("indest_opp_effect", false)) \
+			and int(state(duel).get("effect_source_p", -1)) == 1 - p:
+		return false
+	# Blaze Cannon (2517) y el Ra revivido por Ancient Chant: el monstruo no puede ser afectado
+	# por otras cartas ese turno, asi que no lo destruye ningun efecto.
+	if not by_battle and int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
+		return false
+	# D. D. Dragon (3036): a Spell/Trap effect that does not target it cannot destroy it.
+	if not by_battle and str(state(duel).get("effect_source", "")) in ["spell", "trap"] \
+			and not bool(state(duel).get("effect_targeted", false)) and bool(zf.get("nontarget_st_immune", false)):
+		return false
+	# Frontier Wiseman (2731): a Warrior protected from Spell effects is not destroyed by them.
+	if not by_battle and str(state(duel).get("effect_source", "")) == "spell" and bool(zf.get("spell_immune", false)):
+		return false
+	# Timidity (2834): mientras esta activa nadie puede destruir Magias/Trampas boca abajo.
+	if z >= 5 and z <= 9 and not is_face_up(duel, p, z) \
+			and (int(pflags(duel, 0).get("timidity_until_turn", -1)) >= turn_number(duel) \
+			or int(pflags(duel, 1).get("timidity_until_turn", -1)) >= turn_number(duel)):
+		return false
+	if bool(zf.get("indest_once", false)):
+		zf["indest_once"] = false
+		return false
+	# Ojama Trio (3015): cada Ojama Token destruido hace 300 de dano a su controlador.
+	if bool(zf.get("ojama_token", false)):
+		damage(duel, p, 300, false)
+	# Different Dimension Gate (3043): al ser destruida devuelve al campo los monstruos que desterro.
+	var ddg: Array = zf.get("ddg_ids", [])
+	if not ddg.is_empty():
+		zf.erase("ddg_ids")
+		for entry in ddg:
+			var dp := int(entry[0]) & 1
+			var bid := int(entry[1])
+			if bid <= 0 or free_monster_zone(duel, dp) < 0:
+				continue
+			var gi := find_pile_index_by_id(duel, dp, LOC_BANISH, bid)
+			if gi >= 0:
+				special_summon_from_pile(duel, dp, LOC_BANISH, gi, dp)
+	# Monstruos Union (2690, 2692, 2914 y compania): si el monstruo equipado fuera a ser destruido,
+	# se destruye la carta Union en su lugar y el monstruo se queda en el campo.
+	if z < 5:
+		for ek in state(duel)["equip_links"].keys():
+			var ulink: Dictionary = state(duel)["equip_links"][ek]
+			if int(ulink.get("target_p", -1)) != p or int(ulink.get("target_z", -1)) != z:
+				continue
+			var uparts: PackedStringArray = str(ek).split(":")
+			if uparts.size() < 2:
+				continue
+			var uep := int(uparts[0]) & 1
+			var uez := int(uparts[1])
+			if bool(zflags(duel, uep, uez).get("union_equipped", false)) and zone_idx(duel, uep, uez) != 0:
+				destroy_zone(duel, uep, uez)
+				return false
+	var cid = raw_id(duel, idx)
+	# Wedju Temple (2680): un monstruo "Millennium" destruido se coloca en la Zona de Magias/Trampas
+	# boca arriba en lugar del Cementerio. Se recoloca desde el Cementerio, asi que el tablero final es
+	# el correcto (la carta no se queda en el Cementerio).
+	if z < 5:
+		# The Level is remembered because the card may not be in the GY yet when its "destroyed" effects run (Pandemonium 3078)
+		state(duel).get_or_add("destroyed_levels", {})[str(p * 10000 + cid)] = monster_level(duel, idx)
+	var wedju_place: bool = z < 5 and cid in MILLENNIUM_IDS and _has_wedju_temple(duel, p) and free_st_zone(duel, p) >= 0
+	if is_joey(duel):
+		var info: int = duel.m.local(0x14)
+		duel.m.set_u16(info, idx)
+		duel.m.set_u16(info + 2, p)
+		duel.f577880(info, p, z)
+	else:
+		duel.f54de00(p, z, 1, 1)
+	clear_zone_state(duel, p, z)
+	state(duel)["destroyed_this_turn"][p].append(cid)
+	state(duel)["sent_gy_this_turn"][p].append(cid)
+	if wedju_place:
+		var wi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+		if wi >= 0 and free_st_zone(duel, p) >= 0:
+			set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
+	return true
+
+
+static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
+	p &= 1
+	if zone_idx(duel, p, z) == 0:
+		return false
+	note_banished(duel, p, zone_id(duel, p, z))
+	if is_joey(duel):
+		duel.f5778f0(p, z, 1 if face_down else 0)
+	else:
+		duel.f54e340(p, z, 1 if face_down else 0)
+	clear_zone_state(duel, p, z)
+	return true
+
+
+static func banish_from_pile(duel, p: int, loc: int, i: int) -> int:
+	return move_pile_card(duel, p, loc, i, p, LOC_BANISH)
+
+
+static func bounce_zone(duel, p: int, z: int) -> bool:
+	p &= 1
+	if zone_idx(duel, p, z) == 0:
+		return false
+	if is_joey(duel):
+		duel.f5779d0(p, z, p, 0)
+	else:
+		duel.f54e420(p, z, 0)
+	clear_zone_state(duel, p, z)
+	# Spring of Rebirth (2784): su controlador gana 500 cada vez que un monstruo vuelve a la mano.
+	for pl in 2:
+		if has_faceup_id(duel, pl, 2784):
+			heal(duel, pl, 500)
+	return true
+
+
+static func spin_zone(duel, p: int, z: int, to_bottom := false) -> bool:
+	p &= 1
+	var idx: int = zone_idx(duel, p, z)
+	if idx == 0:
+		return false
+	var cid: int = raw_id(duel, idx)
+	var entry_val: int = zone_entry(duel, p, z)
+	var owner: int = (entry_val >> 12) & 1
+	var dst_slot: int = 0 if to_bottom else pile_count(duel, owner, LOC_DECK)
+	if is_joey(duel):
+		var tmp: int = duel.m.local(4)
+		var entry: int = duel.m.u32(JoeyMem.zone(p, z))
+		duel.m.set_u32(tmp, entry)
+		duel.f570790(p, z, 0)
+		duel.f5708d0(owner, LOC_DECK, 1 if to_bottom else 0, tmp)
+		_present(duel, "move", {
+			"p": p,
+			"card": cid,
+			"from": (p & 1) | ((z & 0xf) << 1),
+			"to": (owner & 1) | ((LOC_DECK & 0xf) << 1) | ((dst_slot & 0xff) << 5),
+			"reason": 0,
+		})
+	else:
+		if to_bottom:
+			var tmp: int = duel.m.local(4)
+			var entry: int = duel.m.u32(DuelMem.zone(p, z))
+			duel.m.set_u32(tmp, entry)
+			duel.f54ca50(p, z, 0)
+			duel.f542c40(p, z)
+			duel.f5425a0(owner, tmp)
+			_present(duel, "move", {
+				"p": p,
+				"card": cid,
+				"from": (p & 1) | ((z & 0xf) << 1),
+				"to": (owner & 1) | ((LOC_DECK & 0xf) << 1) | ((dst_slot & 0xff) << 5),
+				"reason": 0,
+			})
+		else:
+			duel.f54e510(p, z)
+	clear_zone_state(duel, p, z)
+	sync_visuals(duel)
+	return true
+
+
+static func tribute_zone(duel, p: int, z: int) -> bool:
+	p &= 1
+	var idx = zone_idx(duel, p, z)
+	if idx == 0 or z >= 5:
+		return false
+	# Ojama Trio (3015) y Multiplication of Ants (3111): sus fichas no se pueden ofrendar.
+	if bool(zflags(duel, p, z).get("cannot_tribute", false)):
+		return false
+	var cid = raw_id(duel, idx)
+	state(duel)["trib_log"].append({"p": p, "serial": int(state(duel).get("resolve_serial", 0)), "turn": turn_number(duel), "cid": cid, "face_up": is_face_up(duel, p, z)})
+	if is_joey(duel):
+		# f577cf0 solo encola el comando de ofrenda y no vacia la zona: se manda la carta
+		# al cementerio por la misma ruta que la destruccion (576960) y se comprueba.
+		duel.f577b90(p, z)
+		if duel.m.u32(JoeyMem.zone(p, z)) & 0xfff != 0:
+			duel.f577b30(p, z)
+	else:
+		duel.f54ea40(p, z)
+	clear_zone_state(duel, p, z)
+	state(duel)["sent_gy_this_turn"][p].append(cid)
+	sync_visuals(duel)
+	return true
+
+
+static func add_from_pile_to_hand(duel, p: int, loc: int, i: int) -> int:
+	var owner = p & 1
+	var idx = move_pile_card(duel, owner, loc, i, owner, LOC_HAND)
+	if idx > 0 and loc == LOC_DECK:
+		shuffle_deck(duel, owner)
+	return idx
+
+
+static func send_from_deck_to_gy(duel, p: int, i: int) -> int:
+	var owner = p & 1
+	var idx = move_pile_card(duel, owner, LOC_DECK, i, owner, LOC_GRAVE)
+	if idx > 0:
+		shuffle_deck(duel, owner)
+	return idx
+
+
+## Kaiser Colosseum (2930): the opponent of its controller can't place a monster if that would give them more monsters
+## than the controller has (the controller needs at least 1 monster).
+static func colosseum_blocks(duel, p: int) -> bool:
+	p &= 1
+	var c: int = 1 - p
+	if not has_faceup_id(duel, c, 2930):
+		return false
+	var mine: int = count_monsters(duel, c, false)
+	return mine >= 1 and count_monsters(duel, p, false) + 1 > mine
+
+
+## Amazoness Fighter (2945) and Gravekeeper's Vassal (2890): battle damage taken by `recv_p`, given the two monsters
+## in the battle. Returns the amount to apply.
+static func adjust_battle_damage_taken(duel, recv_p: int, atk_p: int, atk_z: int, def_p: int, def_z: int, amount: int) -> int:
+	if amount <= 0 or is_skill_drain_active(duel):
+		return amount
+	for side in 2:
+		var sp: int = atk_p if side == 0 else def_p
+		var sz: int = atk_z if side == 0 else def_z
+		if sz >= 0 and sz < 5 and (sp & 1) == (recv_p & 1) and zone_idx(duel, sp, sz) != 0 and is_face_up(duel, sp, sz) and zone_id(duel, sp, sz) == 2945:
+			return 0
+	return amount
+
+
+## True if the controller `side_p` has a face-up monster with id `cid` among the two monsters in the battle.
+static func battle_side_has(duel, side_p: int, cid: int, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
+	for side in 2:
+		var sp: int = atk_p if side == 0 else def_p
+		var sz: int = atk_z if side == 0 else def_z
+		if sz >= 0 and sz < 5 and (sp & 1) == (side_p & 1) and zone_idx(duel, sp, sz) != 0 and is_face_up(duel, sp, sz) and zone_id(duel, sp, sz) == cid:
+			return true
+	return false
+
+
+## Final battle damage for one battle: x = damage to the attacker's player `atk_p`, y = damage to `def_p`.
+## Susa Soldier (2733) halves what it inflicts, Amazoness Swords Woman (2981) sends the damage its controller would
+## take to the opponent, Amazoness Fighter (2945) stops the damage its controller would take.
+## `atk_cid` / `def_cid` are the ids of the two battling monsters when the caller knows them (the Core engine has
+## already cleared a destroyed monster's zone by the time damage is applied); -1 reads them from the zones.
+static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, to_atk_raw: int, to_def_raw: int, atk_cid := -1, def_cid := -1) -> Vector2i:
+	if atk_cid < 0:
+		atk_cid = zone_id(duel, atk_p, atk_z) if (atk_z >= 0 and atk_z < 5 and zone_idx(duel, atk_p, atk_z) != 0 and is_face_up(duel, atk_p, atk_z)) else 0
+	if def_cid < 0:
+		def_cid = zone_id(duel, def_p, def_z) if (def_z >= 0 and def_z < 5 and zone_idx(duel, def_p, def_z) != 0 and is_face_up(duel, def_p, def_z)) else 0
+	var drain: bool = is_skill_drain_active(duel)
+	var to_atk: int = to_atk_raw
+	var to_def: int = to_def_raw
+	if not drain:
+		if def_cid == 2733 and to_atk > 0:
+			to_atk = (to_atk + 1) / 2
+		if atk_cid == 2733 and to_def > 0:
+			to_def = (to_def + 1) / 2
+	if drain:
+		return Vector2i(to_atk, to_def)
+	var a_sw: bool = atk_cid == 2981
+	var d_sw: bool = def_cid == 2981
+	var res_a: int = 0 if a_sw else to_atk
+	var res_d: int = 0 if d_sw else to_def
+	if a_sw and not d_sw:
+		res_d += to_atk
+	if d_sw and not a_sw:
+		res_a += to_def
+	if atk_cid == 2945:
+		res_a = 0
+	if def_cid == 2945:
+		res_d = 0
+	return Vector2i(res_a, res_d)
+
+
 static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false) -> int:
 	src_p &= 1
 	target_p &= 1
+	if colosseum_blocks(duel, target_p):
+		return -1
 	var z = free_monster_zone(duel, target_p)
 	if z < 0:
 		return -1
+	if loc != LOC_FUSION and int(pflags(duel, target_p).get("ss_fusion_only_turn", -1)) == turn_number(duel):
+		return -1  # Elemental HERO Blazeman: cannot Special Summon except Fusion Monsters this turn
 	var idx = pile_idx(duel, src_p, loc, i)
 	if idx == 0:
 		return -1
 	var cid: int = raw_id(duel, idx)
+	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
+	if loc == LOC_FUSION and not bool(state(duel).get("mf_keep", false)):
+		take_fusion_check(duel, target_p, cid)  # invocacion que no es de fusion: no deja materiales
 	var tmp: int = duel.m.local(4)
 	if is_joey(duel):
 		var src: int = duel.f5700f0(src_p, loc, i)
@@ -518,6 +1712,7 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 			duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) | 2)
 		else:
 			duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) & ~2)
+	net_rep_send_move(duel, 1, src_p, loc, i, target_p, 0, false, cid, (1 if def_pos else 0) | ((1 if face_up else 0) << 1), z)
 	if loc == LOC_DECK:
 		shuffle_deck(duel, src_p)
 	state(duel)["summoned_this_turn"][target_p].append(cid)
@@ -532,6 +1727,156 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags})
 	sync_visuals(duel)
 	return z
+
+
+static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false) -> int:
+	p &= 1
+	var z = free_monster_zone(duel, p)
+	if z < 0:
+		return -1
+	var idx = card_idx(duel, cid)
+	if idx <= 0:
+		idx = card_idx(duel, 0x780) # fallback token index
+	if idx <= 0:
+		return -1
+	var tmp: int = duel.m.local(4)
+	var entry = ((p & 1) << 12) | (idx & 0xfff)
+	duel.m.set_u32(tmp, entry)
+	if is_joey(duel):
+		duel.f568610(p, z, tmp, 1 if def_pos else 0, 1 if face_up else 0)
+	else:
+		duel.f5422b0(p, z, tmp, 1 if def_pos else 0, 1 if face_up else 0)
+		var zn = DuelMem.zone(p, z)
+		if face_up:
+			duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) | 2)
+	if atk >= 0 or def_val >= 0:
+		set_stat_val(duel, p, z, atk, def_val, false)
+	var flags: int = (1 if def_pos else 0) | ((1 if face_up else 0) << 1)
+	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags})
+	sync_visuals(duel)
+	return z
+
+
+## Core and Joey queue summons and moves: the zone stays empty in memory until the queue runs, so several summons or
+## control changes in one resolution would pick the same zone. Zones handed out recently (and still empty) are skipped.
+static func reserve_free_monster_zone(duel, p: int) -> int:
+	p &= 1
+	var tk_pend: Dictionary = duel.get_meta("pending_token_zones", {})
+	var tk_now: int = Time.get_ticks_msec()
+	for tk_k in tk_pend.keys():
+		var tk_pz: int = int(tk_k) % 5
+		var tk_pp: int = int(tk_k) / 5
+		if zone_idx(duel, tk_pp, tk_pz) != 0 or tk_now - int(tk_pend[tk_k]) > 1500:
+			tk_pend.erase(tk_k)
+	var rz: int = -1
+	for tk_z in 5:
+		if monster_zone_usable(duel, p, tk_z) and not tk_pend.has(p * 5 + tk_z):
+			rz = tk_z
+			break
+	if rz >= 0:
+		tk_pend[p * 5 + rz] = tk_now
+		duel.set_meta("pending_token_zones", tk_pend)
+	return rz
+
+
+static func spawn_token(duel, p: int, token_type := 0, def_pos := false, custom_atk := -1, custom_def := -1) -> int:
+	p &= 1
+	var z = free_monster_zone(duel, p)
+	if z < 0:
+		return -1
+	if colosseum_blocks(duel, p):
+		return -1
+	var tid = 0x780 + clampi(token_type, 0, 3)
+	if is_joey(duel):
+		var z2 = special_summon_by_id(duel, p, tid, custom_atk, custom_def, true, def_pos)
+		return z2
+	z = reserve_free_monster_zone(duel, p)
+	if z < 0:
+		return -1
+	var b = (1 if def_pos else 0) if token_type == 0 else clampi(token_type, 0, 3)
+	if def_pos and (b == 0 or b == 3):
+		b = 1
+	elif not def_pos and (b == 1 or b == 2):
+		b = 0
+	var pbit = 0x8000 if p != 0 else 0
+	duel.issue(pbit | 0xa5, z, b, 0)
+	if custom_atk >= 0 or custom_def >= 0:
+		set_stat_val(duel, p, z, custom_atk, custom_def, false)
+	return z
+
+
+static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val := 0, type_id := 15, attr := 0, lv := 4) -> int:
+	p &= 1
+	var mz = free_monster_zone(duel, p)
+	if mz < 0:
+		return -1
+	var st_idx = zone_idx(duel, p, st_z)
+	if st_idx == 0:
+		return -1
+	var cid = raw_id(duel, st_idx)
+	var tmp: int = duel.m.local(4)
+	duel.m.set_u32(tmp, duel.m.u32(zone_addr(duel, p, st_z)))
+	if is_joey(duel):
+		duel.f570790(p, st_z, 0)
+		duel.f568610(p, mz, tmp, 0, 1)
+	else:
+		duel.f542c40(p, st_z)
+		duel.f5422b0(p, mz, tmp, 0, 1)
+		duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
+	set_stat_val(duel, p, mz, atk, def_val, false)
+	state(duel)["trap_monsters"]["%d:%d" % [p, mz]] = {
+		"card_id": cid, "type": type_id, "attr": attr, "lv": lv, "atk": atk, "def": def_val,
+	}
+	_present(duel, "move", {
+		"p": p,
+		"card": cid,
+		"from": (p & 1) | ((st_z & 0xf) << 1),
+		"to": (p & 1) | ((mz & 0xf) << 1) | 0x8000,
+		"reason": 1,
+	})
+	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2})
+	sync_visuals(duel)
+	return mz
+
+
+static func set_st_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := false) -> int:
+	src_p &= 1
+	target_p &= 1
+	var idx = pile_idx(duel, src_p, loc, i)
+	if idx == 0:
+		return -1
+	var cid: int = raw_id(duel, idx)
+	var is_field = (ctype(duel, idx) == 0x16 and csub(duel, idx) == 2)
+	var tz = 10 if is_field else free_st_zone(duel, target_p)
+	if tz < 0:
+		return -1
+	if is_field and zone_idx(duel, target_p, 10) != 0:
+		destroy_zone(duel, target_p, 10)
+	var tmp: int = duel.m.local(4)
+	if is_joey(duel):
+		var src: int = duel.f5700f0(src_p, loc, i)
+		duel.f5675c0(tmp, src)
+		duel.f570790(src_p, loc, i)
+		duel.f5686e0(target_p, tz, tmp, 1 if face_up else 0)
+	else:
+		if not _core_take_pile_entry(duel, src_p, loc, i, tmp):
+			return -1
+		if is_field:
+			duel.f5423a0(target_p, 0, tmp, 1 if face_up else 0)
+		else:
+			duel.f5423a0(target_p, tz - 5, tmp, 1 if face_up else 0)
+	if loc == LOC_DECK:
+		shuffle_deck(duel, src_p)
+	_present(duel, "move", {
+		"p": src_p,
+		"card": cid,
+		"from": (src_p & 1) | ((loc & 0xf) << 1) | ((i & 0xff) << 5),
+		"to": (target_p & 1) | ((tz & 0xf) << 1) | (0x8000 if face_up else 0),
+		"reason": 0,
+	})
+	_present(duel, "card_effect" if face_up else "set", {"p": target_p, "zone": tz, "card": cid, "flags": 2 if face_up else 0})
+	sync_visuals(duel)
+	return tz
 
 
 static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -> void:
@@ -562,10 +1907,24 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -
 	var was_def: bool = (cur & 1) != 0
 	var now_up: bool = (next & 2) != 0
 	var now_def: bool = (next & 1) != 0
-	duel.m.set_u16(addr + 6, next)
-	if not is_joey(duel):
-		if def_pos >= 0:
-			duel.f54e660(p, z, def_pos, 1)
+	if is_joey(duel):
+		duel.m.set_u16(addr + 6, next)
+	else:
+		# Core: el comando nativo 0x7f (f54e660) ALTERNA la posicion (bit 0) y, si su argumento no es 0 y la carta esta
+		# boca abajo, la gira boca arriba. Escribir aqui tambien el bit 0 hacia que el comando lo deshiciera (Book of
+		# Moon dejaba el monstruo otra vez boca arriba en ataque). Aqui solo se escribe el bit boca arriba/abajo y el
+		# cambio de posicion lo hace el comando nativo, que ademas no gira boca arriba una carta que debe quedar boca abajo.
+		duel.m.set_u16(addr + 6, (cur & ~2) | (next & 2))
+		if was_def != now_def:
+			# The native command only toggles once the queue runs; a repeated enforce tick would toggle it back
+			var pp: Dictionary = duel.get_meta("pos_pending", {})
+			var pk: String = "%d:%d" % [p, z]
+			var pnow: int = Time.get_ticks_msec()
+			if pp.has(pk) and int(pp[pk].get("def", -1)) == (1 if now_def else 0) and pnow - int(pp[pk].get("t", 0)) < 500:
+				return
+			pp[pk] = {"def": 1 if now_def else 0, "t": pnow}
+			duel.set_meta("pos_pending", pp)
+			duel.f54e660(p, z, 1 if now_up else 0, 1)
 	if was_up != now_up:
 		_present(duel, "flip", {"p": p, "zone": z, "b": 1 if now_up else 0, "flags": cur & 3, "native_target_flags": next & 3})
 	elif was_def != now_def and is_joey(duel):
@@ -573,8 +1932,835 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -
 	sync_visuals(duel)
 
 
-static func _open_optional_prompt(duel, text: String, on_yes: Callable, on_no := Callable()) -> void:
+static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_until_ep := true) -> int:
+	from_p &= 1
+	to_p &= 1
+	if from_p == to_p or from_z < 0 or from_z >= 5:
+		return -1
+	if zone_idx(duel, from_p, from_z) == 0:
+		return -1
+	var to_z: int = reserve_free_monster_zone(duel, to_p)
+	if to_z < 0:
+		return -1
+	if bool(zflags(duel, from_p, from_z).get("cannot_switch_control", false)):
+		return -1
+	var cid: int = zone_id(duel, from_p, from_z)
+	var was_face = is_face_up(duel, from_p, from_z)
+	var was_def = not is_atk_pos(duel, from_p, from_z)
+	var tmp: int = duel.m.local(4)
+	duel.m.set_u32(tmp, zone_entry(duel, from_p, from_z))
+	if is_joey(duel):
+		duel.f570790(from_p, from_z, 0)
+		duel.f568610(to_p, to_z, tmp, 1 if was_def else 0, 1 if was_face else 0)
+		_present(duel, "move", {
+			"p": from_p,
+			"card": cid,
+			"from": (from_p & 1) | ((from_z & 0xf) << 1),
+			"to": (to_p & 1) | ((to_z & 0xf) << 1) | ((1 if was_def else 0) << 14) | ((1 if was_face else 0) << 15),
+			"reason": 0,
+		})
+		sync_visuals(duel)
+	else:
+		var origin = ((from_z & 0xff) << 8) | from_p
+		var target = ((to_z & 0xff) << 8) | to_p
+		var moving_idx: int = zone_idx(duel, from_p, from_z)
+		duel.f54d570(to_p, origin, target)
+		mark_controller(duel, from_p, from_z, to_p, to_z, moving_idx)
+	if temporary_until_ep:
+		schedule_delayed(duel, turn_number(duel), PHASE_EP, to_p, 0, "return_control", {"from_p": to_p, "from_z": to_z, "orig_p": from_p})
+	return to_z
+
+
+## Core: el motor recalcula el controlador de cada monstruo cada fotograma (f54c6e0) y devuelve al
+## dueno original cualquier monstruo cuyo control no venga de una carta nativa de control. Aqui se
+## anota el nuevo controlador del monstruo (por indice de carta) para que f54c6e0 lo respete.
+static func mark_controller(duel, from_p: int, from_z: int, to_p: int, to_z: int, known_idx := 0) -> void:
+	var rec: Dictionary = state(duel).get_or_add("ctrl_rec", {})
+	rec.erase("%d:%d" % [from_p & 1, from_z])
+	var idx: int = known_idx if known_idx != 0 else zone_idx(duel, to_p, to_z)
+	if idx != 0:
+		rec["%d:%d" % [to_p & 1, to_z]] = {"idx": idx, "p": to_p & 1}
+
+
+## Controlador anotado para el monstruo que ahora esta en p/z, o -1 si no hay nota valida.
+static func recorded_controller(duel, p: int, z: int) -> int:
+	var rec: Dictionary = state(duel).get("ctrl_rec", {})
+	var key: String = "%d:%d" % [p & 1, z]
+	if not rec.has(key):
+		return -1
+	var r: Dictionary = rec[key]
+	if int(r["idx"]) != zone_idx(duel, p, z) or int(r["p"]) != (p & 1):
+		rec.erase(key)
+		return -1
+	return int(r["p"])
+
+
+static func swap_control(duel, z0: int, z1: int) -> bool:
+	if zone_idx(duel, 0, z0) == 0 or zone_idx(duel, 1, z1) == 0:
+		return false
+	if bool(zflags(duel, 0, z0).get("cannot_switch_control", false)) or bool(zflags(duel, 1, z1).get("cannot_switch_control", false)):
+		return false
+	if is_joey(duel):
+		var e0 = zone_entry(duel, 0, z0)
+		var e1 = zone_entry(duel, 1, z1)
+		var f0 = is_face_up(duel, 0, z0)
+		var d0 = not is_atk_pos(duel, 0, z0)
+		var f1 = is_face_up(duel, 1, z1)
+		var d1 = not is_atk_pos(duel, 1, z1)
+		var t0: int = duel.m.local(4)
+		var t1: int = duel.m.local(4)
+		duel.m.set_u32(t0, e0)
+		duel.m.set_u32(t1, e1)
+		duel.f570790(0, z0, 0)
+		duel.f570790(1, z1, 0)
+		duel.f568610(1, z1, t0, 1 if d0 else 0, 1 if f0 else 0)
+		duel.f568610(0, z0, t1, 1 if d1 else 0, 1 if f1 else 0)
+		_present(duel, "zone_swap", {"p": 0, "a": (z0 << 8) | 0, "b": (z1 << 8) | 1})
+		sync_visuals(duel)
+	else:
+		var idx0: int = zone_idx(duel, 0, z0)
+		var idx1: int = zone_idx(duel, 1, z1)
+		duel.f54d6c0(0, (z0 << 8) | 0, (z1 << 8) | 1)
+		var swap_rec: Dictionary = state(duel).get_or_add("ctrl_rec", {})
+		swap_rec["1:%d" % z1] = {"idx": idx0, "p": 1}
+		swap_rec["0:%d" % z0] = {"idx": idx1, "p": 0}
+	return true
+
+
+static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> void:
+	eq_p &= 1
+	tgt_p &= 1
+	var cid = zone_id(duel, eq_p, eq_z)
+	var is_equip_spell := is_spell(duel, zone_idx(duel, eq_p, eq_z))
+	state(duel)["equip_links"]["%d:%d" % [eq_p, eq_z]] = {"target_p": tgt_p, "target_z": tgt_z, "card_id": cid, "equip_spell": is_equip_spell}
+	# Morale Boost (3076): quien equipa una Magia de Equipo gana 1000 LP.
+	if is_equip_spell and has_faceup_id(duel, eq_p, 3076):
+		heal(duel, eq_p, 1000)
+	if not is_joey(duel):
+		var origin = ((eq_z & 0xff) << 8) | eq_p
+		var target = ((tgt_z & 0xff) << 8) | tgt_p
+		duel.f54e730(eq_p, origin, target)
+	else:
+		var zo = JoeyMem.zone(tgt_p, tgt_z)
+		var n: int = duel.m.u16(zo + JoeyMem.Z_LINKS_N)
+		if n < 32:
+			duel.m.set_u16(zo + JoeyMem.Z_LINK_REF + n * 2, ((eq_z & 0xff) << 8) | eq_p)
+			duel.m.set_u8(zo + JoeyMem.Z_LINK_KIND + n * 2, 1)
+			duel.m.set_u16(zo + JoeyMem.Z_LINKS_N, n + 1)
+		_present(duel, "cmd84", {"p": eq_p, "a": ((eq_z & 0xff) << 8) | eq_p, "b": ((tgt_z & 0xff) << 8) | tgt_p, "card": cid})
+		sync_visuals(duel)
+
+
+static func get_equip_target(duel, eq_p: int, eq_z: int) -> Dictionary:
+	var k = "%d:%d" % [eq_p & 1, eq_z]
+	var st = state(duel)
+	if st["equip_links"].has(k):
+		return st["equip_links"][k]
+	if not is_joey(duel):
+		var t: int = duel.f546020(eq_p & 1, eq_z)
+		if (t & 0xffff) != 0xffff:
+			return {"target_p": t & 0xff, "target_z": (t >> 8) & 0xff}
+	return {}
+
+
+# --- Heuristic Target & Pile Selectors ------------------------------------------------------------
+
+## Metalsilver Armor (2924): zona del monstruo equipado con la carta que controla `p`, o -1.
+static func metalsilver_target_zone(duel, p: int) -> int:
+	var links: Dictionary = state(duel).get("equip_links", {})
+	for ek in links.keys():
+		var link: Dictionary = links[ek]
+		if int(link.get("card_id", 0)) == 2924 and int(link.get("target_p", -1)) == (p & 1):
+			return int(link.get("target_z", -1))
+	return -1
+
+
+static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := true, target_opp := true) -> Dictionary:
+	var sides: Array = [1 - (owner_p & 1), owner_p & 1] if target_opp else [owner_p & 1, 1 - (owner_p & 1)]
+	var best_score = -999999
+	var best = {}
+	var tn := turn_number(duel)
+	for pl in sides:
+		for z in 11:
+			var idx = zone_idx(duel, pl, z)
+			if idx == 0:
+				continue
+			# Mayakashi Metamorphosis (2605): el monstruo elegido no puede ser objetivo ese turno.
+			# Obelisk (2500) y Sphere Mode (2503): el rival no puede elegirlos como objetivo de efectos.
+			var zf_t := zflags(duel, pl, z)
+			if pl != (owner_p & 1) and (int(zf_t.get("untargetable_until_turn", -1)) >= tn or bool(zf_t.get("untargetable", false))):
+				continue
+			# Metalsilver Armor (2924): contra su controlador solo se puede elegir el monstruo equipado.
+			if pl != (owner_p & 1) and z < 5:
+				var armor_z := metalsilver_target_zone(duel, pl)
+				if armor_z >= 0 and z != armor_z:
+					continue
+			# Egyptian God Slime (2554): el rival solo puede elegir ese monstruo.
+			if pl != (owner_p & 1) and z < 5:
+				var slime_z := _god_slime_zone(duel, pl)
+				if slime_z >= 0 and z != slime_z:
+					continue
+			if filter.call(duel, pl, z, idx):
+				var score = 0
+				if z < 5:
+					score = eff_atk(duel, pl, z) + monster_level(duel, idx) * 10
+				else:
+					score = 2000 if is_face_up(duel, pl, z) else 1500
+				if pl == (owner_p & 1) and target_opp:
+					score -= 10000
+				elif pl != (owner_p & 1) and not target_opp:
+					score -= 10000
+				if not prefer_highest:
+					score = -score
+				if score > best_score:
+					best_score = score
+					best = {"p": pl, "z": z, "idx": idx}
+	# Elegir zona es la primitiva de "seleccionar objetivo": marca el efecto como dirigido.
+	if not best.is_empty() and str(state(duel).get("effect_source", "")) != "":
+		state(duel)["effect_targeted"] = true
+	# Mirror Force Dragon (2616): un llamador directo toma `best` como objetivo ya elegido.
+	# Dentro de choose_zone_then el disparo va en la eleccion final, no en cada sondeo.
+	if not best.is_empty() and not bool(state(duel).get("_czt_scan", false)):
+		mirror_force_dragon_on_target(duel, int(best["p"]), int(best["z"]))
+	return best
+
+
+## Mirror Force Dragon (2616): "cuando un monstruo que controlas es elegido como objetivo de
+## un ataque o del efecto de una carta del rival: puedes destruir todas las cartas que controle
+## tu adversario". Esta es la mitad del efecto que falta: el objetivo de un efecto del rival.
+## Se llama desde la primitiva de eleccion de objetivo (choose_zone / choose_zone_then), asi
+## que cubre todos los efectos personalizados que eligen una zona, en Core y en Joey.
+## Solo durante la resolucion real de un efecto del rival (effect_source_p; las comprobaciones
+## de can_activate no disparan), una vez por resolucion, y apagado bajo Skill Drain.
+static func mirror_force_dragon_on_target(duel, target_p: int, target_z: int) -> void:
+	var st: Dictionary = state(duel)
+	_mfd_fire(duel, target_p, target_z, int(st.get("effect_source_p", -1)), int(st.get("resolution_seq", 0)))
+
+
+## El origen y la resolucion vienen dados porque la eleccion interactiva (ask_pick) puede
+## contestarse despues de que la resolucion haya terminado y limpiado effect_source_p.
+static func _mfd_fire(duel, target_p: int, target_z: int, src: int, seq: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5:
+		return
+	if src < 0 or (src & 1) == target_p:
+		return
+	if is_skill_drain_active(duel):
+		return
+	if not has_faceup_id(duel, target_p, 2616):
+		return
+	var st: Dictionary = state(duel)
+	var fire_key := "mfd_fired_%d_%d" % [seq, target_p]
+	if bool(st.get(fire_key, false)):
+		return
+	st[fire_key] = true
+	var opp := 1 - target_p
+	optional_effect(duel, target_p, 2616, func() -> void:
+		for zz in 11:
+			if zone_idx(duel, opp, zz) != 0:
+				destroy_zone(duel, opp, zz)
+	)
+
+
+## Igual que choose_zone, pero el jugador local elige el objetivo (Si = este, No = el siguiente; el
+## ultimo se toma solo) y `on_pick` recibe el Dictionary {p, z, idx}. El orden de candidatos es el del
+## elegidor automatico, asi que sin jugador local (CPU, red, repeticion) o con un solo candidato se
+## usa el mejor como antes. Sin candidatos no se llama a `on_pick`.
+static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable) -> void:
+	var st_czt: Dictionary = state(duel)
+	var prev_scan: bool = bool(st_czt.get("_czt_scan", false))
+	st_czt["_czt_scan"] = true
+	var cands: Array = []
+	var excluded: Array = []
+	while cands.size() < 11:
+		var ex: Array = excluded
+		var wrapped := func(d, pl, z, idx) -> bool:
+			return not ([pl, z] in ex) and bool(filter.call(d, pl, z, idx))
+		var c: Dictionary = choose_zone(duel, owner_p, wrapped, prefer_highest, target_opp)
+		if c.is_empty():
+			break
+		cands.append(c)
+		excluded.append([int(c["p"]), int(c["z"])])
+	st_czt["_czt_scan"] = prev_scan
+	if cands.is_empty():
+		return
+	# Mirror Force Dragon (2616): el disparo va con la carta elegida de verdad, no con el sondeo.
+	# El origen y la resolucion se fijan ahora: la respuesta de ask_pick puede llegar despues.
+	var src_at_pick := int(st_czt.get("effect_source_p", -1))
+	var seq_at_pick := int(st_czt.get("resolution_seq", 0))
+	var hooked_pick := func(pick: Dictionary) -> void:
+		_mfd_fire(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), src_at_pick, seq_at_pick)
+		on_pick.call(pick)
+	if cands.size() >= 2:
+		var labels: Array = []
+		for c in cands:
+			var side_ar: String = "ملعبك" if int(c["p"]) == (owner_p & 1) else "الخصم"
+			var side_es: String = "tuyo" if int(c["p"]) == (owner_p & 1) else "del rival"
+			var side_en: String = "yours" if int(c["p"]) == (owner_p & 1) else "opponent's"
+			var atk_txt := ""
+			if int(c["z"]) < 5:
+				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
+			labels.append(lang_text("%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_ar, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_es, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_en, atk_txt]))
+		var title: String = lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
+		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick):
+			return
+	hooked_pick.call(cands[0])
+
+
+## Pregunta Si/No al jugador local para un efecto opcional ("puedes"). Si se puede preguntar
+## (duelo normal Yugi/Kaiba, turno del jugador 0, con ventana) devuelve true y `on_yes` se
+## ejecuta SOLO si contesta Si (el motor queda en espera mientras el cuadro esta abierto).
+## Si no se puede preguntar (CPU, LAN/online, repeticion, Joey o sin pantalla) devuelve false y
+## quien llama debe aplicar el comportamiento automatico de siempre.
+## Texto de la pregunta Si/No de un efecto opcional ("puedes") de una carta.
+static func effect_prompt(duel, cid: int) -> String:
+	var nm: String = card_name(duel, cid)
+	if Assets.lang == "a":
+		return "هل تريد تفعيل تأثير %s؟" % nm
+	if Assets.lang == "s":
+		return "¿Activar el efecto de %s?" % nm
+	return "Activate the effect of %s?" % nm
+
+
+## Cola de preguntas pendientes: la del motor Joey vive en el propio motor.
+static func optional_queue(duel) -> Array:
+	if is_joey(duel):
+		return duel.custom_prompt_queue
+	return state(duel).get_or_add("optional_prompts", [])
+
+
+static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> bool:
+	var role: String = net_role(duel, p)
+	if role == "":
+		return _ask_optional_ui(duel, p, text, on_yes, on_no, extra, false)
+	if role == "none":
+		return false
+	var solo: bool = role == "solo"
+	var seq: int = 0 if solo else _net_next_seq(duel)
+	if role == "remote":
+		_net_register(duel, {"seq": seq, "kind": "opt", "yes": on_yes, "no": on_no, "extra": extra})
+		return true
+	# Jugador local en red: la respuesta se envia al rival antes de aplicarla aqui (en un efecto solo del activador,
+	# "solo", no hay nada que enviar: el rival no ejecuta el efecto).
+	var holder: Variant = extra.get("declare_holder", null)
+	var yes_n := func() -> void:
+		if solo:
+			net_scope_begin(duel)
+		else:
+			net_send_pick(duel, seq, 1, _net_holder_val(holder))
+		if on_yes.is_valid():
+			on_yes.call()
+		if solo:
+			net_scope_end(duel)
+	var no_n := func() -> void:
+		if solo:
+			net_scope_begin(duel)
+		else:
+			net_send_pick(duel, seq, 0, _net_holder_val(holder))
+		if on_no.is_valid():
+			on_no.call()
+		if solo:
+			net_scope_end(duel)
+	if net_test_hook.is_valid():
+		var ans: Dictionary = net_test_hook.call("opt", text, extra)
+		if holder is Array and ans.has("val"):
+			(holder as Array)[0] = int(ans["val"])
+		if bool(ans.get("yes", false)):
+			yes_n.call()
+		else:
+			no_n.call()
+		return true
+	if _ask_optional_ui(duel, p, text, yes_n, no_n, extra, true):
+		return true
+	if not solo:
+		net_send_pick(duel, seq, -1, 0)
+	return false
+
+
+static func _ask_optional_ui(duel, p: int, text: String, on_yes: Callable, on_no: Callable, extra: Dictionary, net: bool) -> bool:
+	if is_joey(duel):
+		var hook: Callable = duel.custom_prompt
+		if hook.is_valid():
+			return bool(hook.call(p & 1, text, on_yes, on_no, extra))
+		return false
+	if not (duel is Duel):
+		return false
+	if not net and ((p & 1) != 0 or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1):
+		return false
+	if DisplayServer.get_name() == "headless":
+		return false
+	var st = state(duel)
+	var queue: Array = st.get_or_add("optional_prompts", [])
+	var busy: bool = not duel.dialog_open.is_empty() or not duel.list_open.is_empty()
+	if busy:
+		# Solo se encola detras de otra pregunta propia; con un dialogo del motor se actua solo (en red se encola siempre:
+		# el rival espera la respuesta).
+		if net or duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done") or not queue.is_empty():
+			queue.append({"text": text, "yes": on_yes, "no": on_no, "extra": extra})
+			return true
+		return false
+	_open_optional_prompt(duel, text, on_yes, on_no, extra)
+	return true
+
+
+# --- Elecciones del jugador en duelos en red -------------------------------------------------
+# Cada lado se ve como jugador 0 (Core) o usa indices absolutos (Joey); las dos maquinas ejecutan
+# el mismo efecto con el mismo orden de preguntas. El jugador que elige contesta en su pantalla y
+# envia (secuencia, respuesta, valor) por 0xf0c0; la otra maquina espera esa secuencia con el
+# motor detenido y aplica el mismo resultado.
+const NET_PICK_KIND := 0xf0c0
+## Prueba: Callable(kind: String, text: String, extra: Dictionary) -> Dictionary {"yes": bool, "val": int}
+## que contesta por el jugador local sin pantalla (equipos de prueba de dos maquinas).
+static var net_test_hook: Callable = Callable()
+
+
+static func _net_transport(duel) -> Object:
+	if is_joey(duel):
+		return duel.get("network_transport")
+	return duel.get("net")
+
+
+## "" = no es un duelo en red; "local" = elige el jugador de esta maquina; "remote" = elige el rival y se espera
+## su respuesta; "none" = en red pero sin pantalla (eleccion automatica en las dos maquinas).
+static func net_role(duel, p: int) -> String:
+	var in_net := false
+	var local_p := 0
+	if is_joey(duel):
+		in_net = duel.get("network_transport") != null
+		local_p = int(duel.get("net_local_player")) if duel.get("net_local_player") != null else 0
+	elif duel is Duel:
+		in_net = int(duel.game_mode) == DuelBase.GAME_NETWORK
+	if not in_net:
+		return ""
+	if not net_test_hook.is_valid():
+		if DisplayServer.get_name() == "headless":
+			return "none"
+		if not is_joey(duel) and int(duel.auto_answer) != -1:
+			return "none"
+	# Cada eslabon o activacion la resuelve solo la maquina de su dueno: no hay secuencia ni espera. El jugador
+	# local elige en su pantalla; una eleccion del rival durante el efecto es automatica (no hay pregunta remota).
+	return "solo" if (p & 1) == local_p else "none"
+
+
+## Efectos que solo ejecuta la maquina del activador (una carta activada desde la mano con el menu: no hay eslabon ni
+## paquete, el rival solo recibe los comandos del motor que el efecto encola). Mientras dura el ambito las preguntas
+## son locales, sin secuencia ni espera, tambien las de las llamadas diferidas (se reabre el ambito al contestar).
+static func net_scope_begin(duel) -> void:
+	var st = state(duel)
+	st["net_scope"] = int(st.get("net_scope", 0)) + 1
+
+
+## Carta propia activada desde la mano con el menu (Core, red): la maquina del activador avisa al rival con 0xf0c1
+## (id de carta, ranura de la mano) y las dos ejecutan el mismo efecto personalizado: el del activador como jugador 0 y
+## el rival como jugador 1. Las elecciones se sincronizan con net_role/0xf0c0.
+const NET_HAND_ACT_KIND := 0xf0c1
+
+
+## Desactivado: el efecto lo resuelve solo la maquina del activador y el rival recibe los movimientos por
+## 0xf0c2/0xf0c3 (net_rep_*) y los comandos del motor. Ejecutarlo tambien en el rival duplicaria los efectos.
+const NET_HAND_ACT_REPLAY := false
+
+
+static func net_send_hand_act(duel, raw_id: int, slot: int, p: int) -> void:
+	var t: Object = _net_transport(duel)
+	if t == null or not NET_HAND_ACT_REPLAY:
+		return
+	var packet := PackedByteArray()
+	packet.resize(8)
+	packet.encode_u16(0, NET_HAND_ACT_KIND)
+	packet.encode_u16(2, raw_id & 0xffff)
+	packet.encode_u16(4, slot & 0xffff)
+	packet.encode_u16(6, p & 1)
+	t.send(packet)
+
+
+static func net_stash_hand_act(duel, packet: PackedByteArray) -> void:
+	if packet.size() < 8:
+		return
+	var acts: Array = state(duel).get_or_add("net_hand_acts", [])
+	acts.append({"raw": int(packet.decode_u16(2)), "z": int(packet.decode_u16(4)), "p": int(packet.decode_u16(6))})
+
+
+## Lo llama Duel.frame() en red: ejecuta, cuando el motor esta en reposo, la activacion desde la mano del rival.
+## true si el fotograma queda consumido.
+static func net_hand_act_tick(duel) -> bool:
+	var acts: Array = state(duel).get("net_hand_acts", [])
+	if acts.is_empty():
+		return false
+	var joey: bool = is_joey(duel)
+	if joey:
+		if bool(duel.get("ui_busy")) or not duel._jj_net_queue_idle():
+			return false
+	elif not (duel is Duel) or not duel.dialog_open.is_empty() or not duel.list_open.is_empty() or not duel._core_net_queue_idle():
+		return false
+	var a: Dictionary = acts.pop_front()
+	# Core ve a los dos lados como jugador 0 (el activador es el jugador 1 aqui); Joey usa indices absolutos.
+	var ap: int = int(a["p"]) if joey else 1 - int(a["p"])
+	var z: int = int(a["z"])
+	note_activation(duel, ap, int(a["raw"]))
+	CustomCardEffects.resolve_chain_link(duel, ap, int(a["raw"]), LOC_HAND, z, {"pile_i": z} if joey else {"hand_slot": z})
+	return true
+
+
+# --- Replicacion de movimientos directos (0xf0c2 mover/invocar, 0xf0c3 orden del mazo) ----------------------------
+# La maquina que resuelve el efecto envia cada movimiento directo de pila; la otra lo aplica sin reenviarlo
+# (net_apply) con el jugador espejado (Core) o absoluto (Joey). Las cartas se buscan por id con la ranura como pista.
+const NET_MOVE_KIND := 0xf0c2
+const NET_ORDER_KIND := 0xf0c3
+
+
+static func net_rep_active(duel) -> bool:
+	if int(state(duel).get("net_apply", 0)) > 0:
+		return false
+	if is_joey(duel):
+		return duel.get("network_transport") != null
+	return duel is Duel and int(duel.game_mode) == DuelBase.GAME_NETWORK and duel.get("net") != null
+
+
+static func net_rep_send_move(duel, op: int, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom: bool, cid: int, flags: int, zone: int) -> void:
+	if not net_rep_active(duel):
+		return
+	var packet := PackedByteArray()
+	packet.resize(16)
+	packet.encode_u16(0, NET_MOVE_KIND)
+	packet.encode_u8(2, op)
+	packet.encode_u8(3, from_p & 1)
+	packet.encode_u8(4, from_loc & 0xff)
+	packet.encode_u8(5, i & 0xff)
+	packet.encode_u8(6, to_p & 1)
+	packet.encode_u8(7, to_loc & 0xff)
+	packet.encode_u8(8, 1 if to_bottom else 0)
+	packet.encode_u8(9, flags & 0xff)
+	packet.encode_u16(10, cid & 0xffff)
+	packet.encode_u8(12, zone & 0xff)
+	_net_rep_out(duel, packet)
+
+
+## Joey: el motor reenvia sus comandos (0xf041) al sacarlos de la cola, mas tarde que el efecto personalizado, asi que
+## los movimientos directos se retienen hasta que la cola de este lado queda vacia (los comandos anteriores ya salieron)
+## y el receptor los aplica al quedar su motor en reposo. Core los envia y aplica al instante.
+static func _net_rep_out(duel, packet: PackedByteArray) -> void:
+	if not is_joey(duel):
+		_net_transport(duel).send(packet)
+		return
+	state(duel).get_or_add("net_rep_out", []).append(packet)
+
+
+static func _net_joey_idle(duel) -> bool:
+	return not bool(duel.get("ui_busy")) and duel._jj_net_queue_idle()
+
+
+## Cada fotograma en red (desde net_wait_tick): suelta los paquetes retenidos y aplica los recibidos cuando toca.
+static func net_rep_tick(duel) -> void:
+	if not is_joey(duel):
+		return
+	var st = state(duel)
+	var out: Array = st.get("net_rep_out", [])
+	if not out.is_empty() and _net_joey_idle(duel):
+		var t: Object = _net_transport(duel)
+		while not out.is_empty():
+			var pk: PackedByteArray = out.pop_front()
+			if t != null:
+				t.send(pk)
+	var inn: Array = st.get("net_rep_in", [])
+	while not inn.is_empty() and _net_joey_idle(duel):
+		_net_rep_apply(duel, inn.pop_front())
+
+
+static func net_rep_send_order(duel, p: int) -> void:
+	if not net_rep_active(duel):
+		return
+	var n: int = pile_count(duel, p, LOC_DECK)
+	var packet := PackedByteArray()
+	packet.resize(4 + n * 2)
+	packet.encode_u16(0, NET_ORDER_KIND)
+	packet.encode_u8(2, p & 1)
+	packet.encode_u8(3, n)
+	for k in n:
+		packet.encode_u16(4 + k * 2, raw_id(duel, pile_idx(duel, p, LOC_DECK, k)))
+	_net_rep_out(duel, packet)
+
+
+static func _net_find_pile(duel, p: int, loc: int, cid: int, hint: int, limit := -1) -> int:
+	var n: int = pile_count(duel, p, loc) if limit < 0 else mini(limit, pile_count(duel, p, loc))
+	if hint >= 0 and hint < n and raw_id(duel, pile_idx(duel, p, loc, hint)) == cid:
+		return hint
+	var best := -1
+	for k in n:
+		if raw_id(duel, pile_idx(duel, p, loc, k)) == cid and (best < 0 or absi(k - hint) < absi(best - hint)):
+			best = k
+	return best
+
+
+## Lo llama el receptor del motor al leer 0xf0c2/0xf0c3 (en el mismo orden que los comandos del motor).
+static func net_rep_receive(duel, packet: PackedByteArray) -> void:
+	if packet.size() < 4:
+		return
+	if is_joey(duel):
+		state(duel).get_or_add("net_rep_in", []).append(packet)
+		return
+	_net_rep_apply(duel, packet)
+
+
+static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
+	var kind: int = packet.decode_u16(0)
+	var joey: bool = is_joey(duel)
+	var st = state(duel)
+	st["net_apply"] = int(st.get("net_apply", 0)) + 1
+	if kind == NET_MOVE_KIND and packet.size() >= 16:
+		var op: int = packet.decode_u8(2)
+		var fp: int = packet.decode_u8(3) if joey else 1 - packet.decode_u8(3)
+		var tp: int = packet.decode_u8(6) if joey else 1 - packet.decode_u8(6)
+		var floc: int = packet.decode_u8(4)
+		var cid: int = packet.decode_u16(10)
+		var at: int = _net_find_pile(duel, fp, floc, cid, packet.decode_u8(5))
+		if at >= 0:
+			if op == 0:
+				move_pile_card(duel, fp, floc, at, tp, packet.decode_u8(7), packet.decode_u8(8) != 0)
+			else:
+				var fl: int = packet.decode_u8(9)
+				special_summon_from_pile(duel, fp, floc, at, tp, (fl & 2) != 0, (fl & 1) != 0)
+	elif kind == NET_ORDER_KIND:
+		var p: int = packet.decode_u8(2) if joey else 1 - packet.decode_u8(2)
+		var n: int = packet.decode_u8(3)
+		if n == pile_count(duel, p, LOC_DECK) and packet.size() >= 4 + n * 2:
+			# La cima es el indice 0 (Core y Joey). Se pasa a la cima cada carta, de la ultima a la primera: las ya
+			# movidas quedan delante (indices 0..j-1), asi que se busca solo desde el indice j.
+			for j in n:
+				var cid: int = packet.decode_u16(4 + (n - 1 - j) * 2)
+				var at := -1
+				for q in range(j, n):
+					if raw_id(duel, pile_idx(duel, p, LOC_DECK, q)) == cid:
+						at = q
+						break
+				if at < 0:
+					break
+				move_pile_card(duel, p, LOC_DECK, at, p, LOC_DECK, false)
+	st["net_apply"] = maxi(0, int(st.get("net_apply", 0)) - 1)
+	sync_visuals(duel)
+
+
+static func net_scope_end(duel) -> void:
+	var st = state(duel)
+	st["net_scope"] = maxi(0, int(st.get("net_scope", 0)) - 1)
+
+
+static func _net_next_seq(duel) -> int:
+	var st = state(duel)
+	var n: int = int(st.get("net_seq", 0)) + 1
+	st["net_seq"] = n
+	return n & 0xffff
+
+
+static func _net_holder_val(holder: Variant) -> int:
+	if holder is Array and (holder as Array).size() > 0:
+		return int((holder as Array)[0])
+	return 0
+
+
+static func net_send_pick(duel, seq: int, answer: int, val: int) -> void:
+	var t: Object = _net_transport(duel)
+	if t == null:
+		return
+	var packet := PackedByteArray()
+	packet.resize(12)
+	packet.encode_u16(0, NET_PICK_KIND)
+	packet.encode_u16(2, seq & 0xffff)
+	packet.encode_s32(4, answer)
+	packet.encode_s32(8, val)
+	t.send(packet)
+
+
+## Guarda una respuesta del rival leida por el motor (transportes sin take_custom).
+static func net_stash(duel, packet: PackedByteArray) -> void:
+	if packet.size() < 12:
+		return
+	var inbox: Dictionary = state(duel).get_or_add("net_inbox", {})
+	inbox[int(packet.decode_u16(2))] = [packet.decode_s32(4), packet.decode_s32(8)]
+
+
+static func _net_register(duel, entry: Dictionary) -> void:
+	var waits: Array = state(duel).get_or_add("net_wait", [])
+	waits.append(entry)
+
+
+static func net_wait_pending(duel) -> bool:
+	return not (state(duel).get("net_wait", []) as Array).is_empty() or not (state(duel).get("net_hand_acts", []) as Array).is_empty()
+
+
+## Lo llama el bucle de cada motor en red: true mientras se espera la eleccion del rival (el duelo no avanza).
+static func net_wait_tick(duel) -> bool:
+	net_rep_tick(duel)
+	var st = state(duel)
+	var waits: Array = st.get("net_wait", [])
+	if waits.is_empty():
+		return false
+	var head: Dictionary = waits[0]
+	var seq: int = int(head["seq"])
+	var t: Object = _net_transport(duel)
+	var got: Array = []
+	if t != null and t.has_method("take_custom"):
+		got = t.take_custom(seq)
+	else:
+		if is_joey(duel):
+			duel.f5bd2d0()
+		else:
+			duel.f53eda0()
+		var inbox: Dictionary = st.get_or_add("net_inbox", {})
+		if inbox.has(seq):
+			got = inbox[seq]
+			inbox.erase(seq)
+	if got.is_empty():
+		return true
+	waits.pop_front()
+	var ans: int = int(got[0])
+	var val: int = int(got[1])
+	if str(head["kind"]) == "pile":
+		(head["cb"] as Callable).call(val if ans >= 0 else -1)
+		return true
+	var extra: Dictionary = head["extra"]
+	var holder: Variant = extra.get("declare_holder", null)
+	if holder is Array and ans >= 0:
+		(holder as Array)[0] = val
+	var yes_cb: Callable = head["yes"]
+	var no_cb: Callable = head["no"]
+	if ans == 1 or (ans < 0 and not extra.has("declare_mode")):
+		if yes_cb.is_valid():
+			yes_cb.call()
+	elif no_cb.is_valid():
+		no_cb.call()
+	return true
+
+
+## "Declara 1 nombre de carta" (mode "name") o "declara 1 tipo" (mode "type": 0 monstruo, 1 magia,
+## 2 trampa). Al jugador local se le abre la pantalla de eleccion (card_name_picker.gd); on_pick recibe
+## el id de carta (o el tipo), o -1 si cerro sin elegir. Devuelve false si no se puede preguntar
+## (CPU, red, repeticion, sin pantalla): quien llama aplica entonces su eleccion automatica, por
+## ejemplo llamando on_pick(-1).
+static func ask_declare(duel, p: int, title: String, mode: String, on_pick: Callable) -> bool:
+	var holder: Array = [-1]
+	var yes := func() -> void:
+		on_pick.call(int(holder[0]))
+	var no := func() -> void:
+		on_pick.call(-1)
+	return ask_optional(duel, p, title, yes, no, {"declare_mode": mode, "declare_holder": holder})
+
+
+## Eleccion automatica para declarar un nombre de la propia mano/Deck (CPU, red, o cerrar la pantalla):
+## el id mas repetido en el Deck de `p` (empate: el menor id). 0 si no hay Deck.
+static func auto_declare_deck(duel, p: int) -> int:
+	var counts := {}
+	for i in pile_count(duel, p & 1, LOC_DECK):
+		var rid := raw_id(duel, pile_idx(duel, p & 1, LOC_DECK, i))
+		counts[rid] = int(counts.get(rid, 0)) + 1
+	var best := 0
+	var best_n := 0
+	for k in counts:
+		var n := int(counts[k])
+		if n > best_n or (n == best_n and int(k) < best):
+			best = int(k)
+			best_n = n
+	return best
+
+
+## Efecto "puedes" sin pila de eleccion: al jugador local se le pregunta Si/No; en los demas
+## casos (CPU, online, repeticion, headless) se ejecuta solo, como antes.
+static func optional_effect(duel, p: int, cid: int, body: Callable) -> void:
+	if not ask_optional(duel, p, effect_prompt(duel, cid), body):
+		body.call()
+
+
+## Igual, con un texto propio.
+static func optional_text(duel, p: int, text: String, body: Callable) -> void:
+	if not ask_optional(duel, p, text, body):
+		body.call()
+
+
+## El jugador local elige UNA entre varias cartas (Si = esta, No = la siguiente; la ultima se toma
+## sola). `tokens` es lo que recibe on_pick (indice de pila, zona...); `labels`, el texto de cada una.
+## Devuelve false si no se puede preguntar (menos de 2 opciones, CPU, red, repeticion, Joey de demo
+## o sin pantalla): quien llama aplica entonces la eleccion automatica de siempre.
+static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0) -> bool:
+	if labels.size() < 2 or labels.size() != tokens.size():
+		return false
+	# Pantalla de lista tocable (card_name_picker.gd, modo "list"): el jugador toca la carta que quiere.
+	# Cerrar sin elegir = la primera (la eleccion automatica de siempre).
+	var holder: Array = [-1]
+	var yes := func() -> void:
+		on_pick.call(tokens[clampi(int(holder[0]), 0, tokens.size() - 1)])
+	var no := func() -> void:
+		on_pick.call(tokens[0])
+	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels})
+
+
+## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
+static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick: Callable) -> bool:
+	var idxs: Array[int] = matching_pile_indices(duel, p, LOC_HAND, filter)
+	var labels: Array = []
+	var tokens: Array = []
+	for i in idxs:
+		labels.append(card_name(duel, raw_id(duel, pile_idx(duel, p, LOC_HAND, i))))
+		tokens.append(i)
+	return ask_pick(duel, p, title, labels, tokens, on_pick)
+
+
+## Coste "descarta 1 carta": el jugador local elige cual de su mano (Si = esta, No = la siguiente) y
+## `then` corre despues del descarte. Sin jugador local (CPU, red, repeticion) se descarta la
+## primera de la mano como antes y `then` corre al momento.
+static func discard_cost(duel, p: int, then: Callable, trigger := 1) -> void:
+	p &= 1
+	if pile_count(duel, p, LOC_HAND) <= 0:
+		then.call()
+		return
+	var on_pick := func(slot) -> void:
+		discard_hand_slot(duel, p, int(slot), trigger)
+		then.call()
+	var title: String = lang_text("اختر البطاقة التي ستتخلص منها", "Elige la carta que descartar", "Choose the card to discard")
+	if not ask_hand_pick(duel, p, title, func(_d, _idx, _s): return true, on_pick):
+		discard_hand_slot(duel, p, 0, trigger)
+		then.call()
+
+
+## Texto en el idioma activo (arabe, espanol, ingles).
+static func lang_text(ar: String, es: String, en: String) -> String:
+	if Assets.lang == "a":
+		return ar
+	if Assets.lang == "s":
+		return es
+	return en
+
+
+## "Activa 1 de estos efectos": se pregunta cada opcion en orden y solo vale la primera que se
+## acepte. Sin jugador local se ejecuta la opcion auto_index.
+static func optional_one_of(duel, p: int, texts: Array, bodies: Array, auto_index: int) -> void:
+	var done: Array = [false]
+	var first := true
+	for i in texts.size():
+		var body: Callable = bodies[i]
+		var gated := func() -> void:
+			if bool(done[0]):
+				return
+			done[0] = true
+			# Quita de la cola las demas opciones del mismo grupo.
+			var q: Array = optional_queue(duel)
+			for k in range(q.size() - 1, -1, -1):
+				if (q[k] as Dictionary).get("group", null) == done:
+					q.remove_at(k)
+			body.call()
+		if not ask_optional(duel, p, str(texts[i]), gated):
+			if first:
+				(bodies[auto_index] as Callable).call()
+			return
+		if not first:
+			var qq: Array = optional_queue(duel)
+			if not qq.is_empty():
+				(qq.back() as Dictionary)["group"] = done
+		first = false
+
+
+static func _open_optional_prompt(duel, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> void:
 	duel.dialog_open = {"type": 1, "msg": -1, "literal": text, "subs": [], "buttons": 2, "default": -1, "custom_yes": on_yes, "custom_no": on_no}
+	duel.dialog_open.merge(extra)
 	duel.present("dialog_open", duel.dialog_open.duplicate())
 
 
@@ -584,12 +2770,7 @@ static func next_optional_prompt(duel) -> void:
 	if queue.is_empty() or not duel.dialog_open.is_empty():
 		return
 	var nxt: Dictionary = queue.pop_front()
-	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()))
-
-
-## Pide al jugador que elija una carta de una pila con la ventana de lista del motor
-## (FUN_00407580). Devuelve true si la pregunta quedo abierta: al elegir, on_pick recibe el
-## indice de la carta en la pila, o -1 si cerro sin elegir. Solo para el jugador humano.
+	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), nxt.get("extra", {}))
 
 
 ## Pide al jugador que elija una carta de una pila con la ventana de lista del motor
@@ -598,12 +2779,48 @@ static func next_optional_prompt(duel) -> void:
 static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Callable) -> bool:
 	if not (duel is Duel):
 		return false
-	if (p & 1) != 0 or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1:
+	var role: String = net_role(duel, p)
+	if role == "none":
 		return false
-	if DisplayServer.get_name() == "headless":
+	if role == "":
+		if (p & 1) != 0 or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1:
+			return false
+		if DisplayServer.get_name() == "headless":
+			return false
+		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
+			return false
+	# La lista del motor (f407580) solo conoce Fusion/Deck/GY/Destierro; la mano usa la lista de toque.
+	if loc == LOC_HAND:
+		return ask_hand_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), filter, on_pick)
+	if loc < LOC_FUSION or loc > LOC_BANISH:
 		return false
-	if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
-		return false
+	var cb_pick: Callable = on_pick
+	if role != "":
+		if matching_pile_indices(duel, p, loc, filter).is_empty():
+			on_pick.call(-1)
+			return true
+		var solo: bool = role == "solo"
+		var seq: int = 0 if solo else _net_next_seq(duel)
+		if role == "remote":
+			_net_register(duel, {"seq": seq, "kind": "pile", "cb": on_pick})
+			return true
+		var fin := func(iv: int) -> void:
+			if solo:
+				net_scope_begin(duel)
+			else:
+				net_send_pick(duel, seq, 1 if iv >= 0 else -1, iv)
+			on_pick.call(iv)
+			if solo:
+				net_scope_end(duel)
+		if net_test_hook.is_valid():
+			var ans: Dictionary = net_test_hook.call("pile", "", {"loc": loc})
+			fin.call(int(ans.get("val", -1)))
+			return true
+		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
+			if not solo:
+				net_send_pick(duel, seq, -1, 0)
+			return false
+		cb_pick = fin
 	duel.f407580(p & 1, loc, 0, 0)
 	var m = duel.m
 	var n: int = m.u16(0xa11924)
@@ -623,12 +2840,42 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		on_pick.call(-1)
 		return true
 	duel.list_open = {"p": p & 1, "loc": loc, "mode": 1, "native_selection": true,
-		"selection_limit": 1, "custom_pick": {"keep": keep, "cb": on_pick}}
+		"selection_limit": 1, "custom_pick": {"keep": keep, "cb": cb_pick}}
 	duel.present("list_open", duel.list_open.duplicate())
 	return true
 
 
-## Cierra la lista de ask_pile_card: pasa la marca del jugador a la carta de la pila.
+## Human choice of one card from a pile: the local player picks from the engine list window (Core, normal duel);
+## CPU, net, replays, headless, Joey or a busy screen use the automatic pick like choose_pile_card. `on_pick` gets
+## the pile index and is not called when nothing matches.
+static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable) -> void:
+	var auto_i: int = choose_pile_card(duel, p, loc, filter, prefer_highest)
+	if auto_i < 0:
+		return
+	var on_list := func(i: int) -> void:
+		on_pick.call(i if i >= 0 else auto_i)
+	if not ask_pile_card(duel, p, loc, filter, on_list):
+		on_pick.call(auto_i)
+
+
+## Same as choose_pile_then for any player's pile (for example the opponent's GY or hand): the local player picks one of the
+## matching cards by name (Yes = this one, No = next). Without a local player (CPU, net, replay, headless, Joey without
+## prompt hook) the automatic pick is used. `on_pick` gets the pile index of `pile_p` and is not called when nothing matches.
+static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, title := "") -> void:
+	var auto_i: int = choose_pile_card(duel, pile_p, loc, filter, prefer_highest)
+	if auto_i < 0:
+		return
+	var idxs: Array[int] = matching_pile_indices(duel, pile_p, loc, filter)
+	if idxs.size() >= 2:
+		var labels: Array = []
+		var tokens: Array = []
+		for i in idxs:
+			labels.append(card_name(duel, raw_id(duel, pile_idx(duel, pile_p, loc, i))))
+			tokens.append(i)
+		var ttl: String = title if title != "" else lang_text("اختر البطاقة", "Elige la carta", "Choose the card")
+		if ask_pick(duel, owner_p, ttl, labels, tokens, on_pick):
+			return
+	on_pick.call(auto_i)
 
 
 ## Cierra la lista de ask_pile_card: pasa la marca del jugador a la carta de la pila.
@@ -647,6 +2894,183 @@ static func finish_pile_pick(duel, marks: int, pick: Dictionary) -> void:
 		(cb as Callable).call(idx)
 
 
+static func choose_pile_card(duel, p: int, loc: int, filter: Callable, prefer_highest := true) -> int:
+	p &= 1
+	var n = pile_count(duel, p, loc)
+	var best_i = -1
+	var best_score = -999999
+	for i in n:
+		var idx = pile_idx(duel, p, loc, i)
+		if idx == 0:
+			continue
+		if filter.call(duel, idx, i):
+			var s = base_atk(duel, idx) + monster_level(duel, idx) * 50 + (500 if is_spell(duel, idx) else 300)
+			if not prefer_highest:
+				s = -s
+			if s > best_score:
+				best_score = s
+				best_i = i
+	return best_i
+
+
+## Borra la marca de "ya ataco" del motor para (p, z). Con ella el monstruo puede volver a
+## atacar este turno (Gray Wing, Cyber Twin Dragon y demas cartas de dos ataques).
+static func clear_attacked(duel, p: int, z: int) -> void:
+	if z < 0 or z >= 5:
+		return
+	var m = duel.m
+	var bit: int = 1 << (z & 31)
+	if is_joey(duel):
+		# Joey marks the attacker with a QUEUED command (opcode 0x35 -> f56c180), so clear the bit only
+		# once the queue is empty or the mark would be set again after this refill.
+		var jp: int = p & 1
+		after_queue(duel, func() -> void:
+			var at: int = JoeyMem.pl(jp) + 0x10
+			duel.m.set_u16(at, (duel.m.u16(at) & ~bit) & 0xffff))
+	else:
+		# Core keeps "already attacked" as bit z of the u16 at player +0x16 (0xa1195a, see f5715c0 and
+		# f571810); the attack-choice mask is the u16 at +0x14 (f571c30).
+		var at2: int = DuelMem.pl(p & 1) + 0x16
+		m.set_u16(at2, (m.u16(at2) & ~bit) & 0xffff)
+		if duel.f571810(p & 1, z, 1) != 0:
+			var mk: int = DuelMem.pl(p & 1) + 0x14
+			m.set_u16(mk, (m.u16(mk) | bit) & 0xffff)
+
+
+static func matching_pile_indices(duel, p: int, loc: int, filter: Callable) -> Array[int]:
+	var out: Array[int] = []
+	for i in pile_count(duel, p, loc):
+		var idx = pile_idx(duel, p, loc, i)
+		if idx != 0 and filter.call(duel, idx, i):
+			out.append(i)
+	return out
+
+
+static func collect_matching_zones(duel, filter: Callable) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for pl in 2:
+		for z in 11:
+			var idx = zone_idx(duel, pl, z)
+			if idx != 0 and filter.call(duel, pl, z, idx):
+				out.append({"p": pl, "z": z, "idx": idx})
+	return out
+
+
+# --- Shared Helpers for Custom Effects ----------------------------------------------------------
+
+static func is_skill_drain_active(duel) -> bool:
+	# Fiend Skull Dragon (2757) negates Flip Effect monsters: custom_card_effects sets this flag only around their handlers
+	if bool(duel.get_meta("negate_effects_now", false)):
+		return true
+	return has_faceup_id(duel, 0, 2644) or has_faceup_id(duel, 1, 2644)
+
+
+## Timidity (2834): hasta el proximo End Phase del rival nadie puede destruir Magias/Trampas
+## boca abajo. Lo consulta destroy_zone.
+static func set_timidity(duel) -> void:
+	var until := turn_number(duel) + 1
+	pflags(duel, 0)["timidity_until_turn"] = until
+	pflags(duel, 1)["timidity_until_turn"] = until
+
+
+## Dark Ruler Ha Des (2744): niega los efectos de los monstruos destruidos en batalla con
+## monstruos Demonio que controles. El monstruo destruido ya esta en el cementerio cuando se
+## disparan sus efectos, asi que se consulta aqui, no en la zona.
+static func ha_des_negates(duel, owner_p: int, cid: int) -> bool:
+	var opp := 1 - (owner_p & 1)
+	if not has_faceup_id(duel, opp, 2744) or is_skill_drain_active(duel):
+		return false
+	for z in 5:
+		var idx = zone_idx(duel, opp, z)
+		if idx != 0 and is_face_up(duel, opp, z) and monster_race(duel, idx) == 3:
+			return true
+	return false
+
+
+static func is_necrovalley_active(duel) -> bool:
+	return has_faceup_id(duel, 0, 2846) or has_faceup_id(duel, 1, 2846)
+
+
+static func is_umi_active(duel) -> bool:
+	return (
+		has_faceup_id(duel, 0, 2697) or has_faceup_id(duel, 1, 2697)
+		or has_faceup_id(duel, 0, NATIVE_UMI) or has_faceup_id(duel, 1, NATIVE_UMI)
+		or (has_faceup_id(duel, 0, 2816) or has_faceup_id(duel, 1, 2816))
+	)
+
+
+static func has_toon_world(duel, p := -1) -> bool:
+	if p >= 0:
+		return has_faceup_id(duel, p & 1, NATIVE_TOON_WORLD)
+	return has_faceup_id(duel, 0, NATIVE_TOON_WORLD) or has_faceup_id(duel, 1, NATIVE_TOON_WORLD)
+
+
+static func is_divine_beast(duel, idx: int) -> bool:
+	var cid = raw_id(duel, idx)
+	return ctype(duel, idx) == 0x18 or cid in EGYPTIAN_GOD_IDS or cid in [2503, 2504, 2505, 2664]
+
+
+static func is_divine_beast_cid(duel, cid: int) -> bool:
+	if cid in EGYPTIAN_GOD_IDS or cid in [2503, 2504, 2505, 2664]:
+		return true
+	var idx: int = card_idx(duel, cid)
+	return idx > 0 and ctype(duel, idx) == 0x18
+
+
+## Soul Crossing (2649): si la Invocacion de Tributo uso monstruos del rival, hasta el final del
+## siguiente turno su dueño solo puede activar 1 carta o efecto por turno, sin contar los efectos
+## de monstruos Divine-Beast. El cerrojo vive en pflags; el recuento se reinicia cada turno.
+static func sc_apply_lock(duel, p: int) -> void:
+	var pf: Dictionary = pflags(duel, p & 1)
+	var t: int = turn_number(duel)
+	pf["sc_lock_until"] = t + 1
+	# La cuenta empieza al resolverse (spec CardScripts c5253985): ni la propia Soul Crossing ni
+	# lo activado antes en ese turno cuentan; queda 1 activacion para este turno y 1 para el siguiente.
+	pf["sc_count_turn"] = t
+	pf["sc_count"] = 0
+
+
+static func sc_lock_active(duel, p: int) -> bool:
+	return int(pflags(duel, p & 1).get("sc_lock_until", -1)) >= turn_number(duel)
+
+
+## Llamar al comprometer una activacion (entrada en la lista de efectos o resolucion directa).
+static func note_activation(duel, p: int, cid: int) -> void:
+	if cid <= 0 or is_divine_beast_cid(duel, cid):
+		return
+	var pf: Dictionary = pflags(duel, p & 1)
+	var t: int = turn_number(duel)
+	if int(pf.get("sc_count_turn", -1)) != t:
+		pf["sc_count_turn"] = t
+		pf["sc_count"] = 0
+	pf["sc_count"] = int(pf.get("sc_count", 0)) + 1
+
+
+## True cuando `p` ya gasto su unica activacion del turno bajo el cerrojo de Soul Crossing.
+static func activation_locked(duel, p: int) -> bool:
+	if not sc_lock_active(duel, p):
+		return false
+	var pf: Dictionary = pflags(duel, p & 1)
+	if int(pf.get("sc_count_turn", -1)) != turn_number(duel):
+		return false
+	return int(pf.get("sc_count", 0)) >= 1
+
+
+static func total_field_cards(duel, p: int) -> int:
+	return count_monsters(duel, p, false) + count_st(duel, p, true)
+
+
+static func count_total_monsters_on_field(duel) -> int:
+	return count_monsters(duel, 0, false) + count_monsters(duel, 1, false)
+
+
+static func find_zone_of_id(duel, p: int, cid: int, face_up_only := true) -> int:
+	for z in 11:
+		if zone_idx(duel, p, z) != 0 and (not face_up_only or is_face_up(duel, p, z)) and zone_id(duel, p, z) == cid:
+			return z
+	return -1
+
+
 static func find_pile_index_by_id(duel, p: int, loc: int, cid: int) -> int:
 	for i in pile_count(duel, p, loc):
 		if raw_id(duel, pile_idx(duel, p, loc, i)) == cid:
@@ -654,17 +3078,222 @@ static func find_pile_index_by_id(duel, p: int, loc: int, cid: int) -> int:
 	return -1
 
 
-## Whether the card at card_index is the Ritual Monster that ritual_id summons (the card itself
-## or its effect alias must match).
-static func matches_ritual_monster_core(duel, card_index: int, ritual_id: int) -> bool:
-	var idx = card_index & 0xfff
-	if idx == 0 or ritual_id <= 0:
-		return false
-	return duel.cards.id_of(idx) == ritual_id or (duel.effect_card_id(idx) & 0xffff) == ritual_id
+## Banishes the monster `cid` of player `p` from the Graveyard. The Core engine sends a battle-destroyed monster to
+## the GY after the battle hooks run, so when it is not there yet the banish is kept and retried (same turn only).
+static func banish_destroyed_from_gy(duel, p: int, cid: int) -> void:
+	var gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+	if gi >= 0:
+		banish_from_pile(duel, p, LOC_GRAVE, gi)
+		return
+	var pend: Array = state(duel).get_or_add("pending_gy_banish", [])
+	pend.append([p & 1, cid, turn_number(duel)])
 
 
-static func matches_ritual_monster_joey(duel, card_index: int, ritual_id: int) -> bool:
-	var idx = card_index & 0xfff
-	if idx == 0 or ritual_id <= 0:
+static func process_pending_gy_banish(duel) -> void:
+	var pend: Array = state(duel).get("pending_gy_banish", [])
+	if pend.is_empty():
+		return
+	var keep: Array = []
+	for e in pend:
+		var gi: int = find_pile_index_by_id(duel, int(e[0]), LOC_GRAVE, int(e[1]))
+		if gi >= 0:
+			banish_from_pile(duel, int(e[0]), LOC_GRAVE, gi)
+		elif int(e[2]) == turn_number(duel):
+			keep.append(e)
+	state(duel)["pending_gy_banish"] = keep
+
+
+static func pay_half_lp(duel, p: int) -> int:
+	var lp = get_lp(duel, p)
+	var cost := int(lp / 2)
+	if is_joey(duel):
+		if cost > 0:
+			duel.f5784e0(p & 1, mini(cost, 0xffff))
+	else:
+		set_lp(duel, p, lp - cost)
+		if duel.has_method("present"):
+			duel.present("lp_total", {"p": p & 1, "from": lp, "to": lp - cost, "amount": -cost, "native_silent": false})
+	record_lp_paid(duel, p, cost)
+	return cost
+
+
+static func record_lp_paid(duel, p: int, amount: int) -> void:
+	if amount <= 0:
+		return
+	var pf = pflags(duel, p)
+	var t = turn_number(duel)
+	if int(pf.get("lp_paid_turn_id", -1)) != t:
+		pf["lp_paid_last_turn"] = int(pf.get("lp_paid_this_turn", 0))
+		pf["lp_paid_this_turn"] = 0
+		pf["lp_paid_turn_id"] = t
+	pf["lp_paid_this_turn"] = int(pf.get("lp_paid_this_turn", 0)) + amount
+	_brain_controller_lp_trigger(duel, p)
+
+
+## Brain Controller (2523): "Si pagas LP (excepto durante la Damage Step): puedes seleccionar 1
+## monstruo boca arriba en el Campo y declarar un Nivel de 1 a 8; ese monstruo se convierte en ese
+## Nivel". Se engancha aqui porque record_lp_paid centraliza TODO pago de LP de la capa custom
+## (costes y efectos, Core y Joey). Una vez por turno (ranura opt 2; la busqueda usa la hopt).
+static func _brain_controller_lp_trigger(duel, p: int) -> void:
+	p &= 1
+	if bool(state(duel).get("in_damage_step", false)):
+		return
+	if is_skill_drain_active(duel):
+		return
+	if not can_opt(duel, p, 2523, 2):
+		return
+	var bc_z := -1
+	for zz in 5:
+		if zone_idx(duel, p, zz) != 0 and zone_id(duel, p, zz) == 2523 and is_face_up(duel, p, zz):
+			bc_z = zz
+			break
+	if bc_z < 0:
+		return
+	var has_target := false
+	for pl in 2:
+		for zz in 5:
+			if zone_idx(duel, pl, zz) != 0 and is_face_up(duel, pl, zz):
+				has_target = true
+	if not has_target:
+		return
+	var run := func() -> void:
+		if not can_opt(duel, p, 2523, 2):
+			return
+		mark_opt(duel, p, 2523, 2)
+		var on_target := func(tgt) -> void:
+			var tp: int = int(tgt["p"]) & 1
+			var tz: int = int(tgt["z"])
+			var on_level := func(lv) -> void:
+				zflags(duel, tp, tz)["set_level_to"] = int(lv)
+				sync_visuals(duel)
+			# Como el script oficial (AnnounceLevel con la actual excluida): no se puede
+			# declarar el Nivel que el monstruo ya tiene.
+			var cur_lv: int = monster_level(duel, int(tgt["idx"]))
+			var labels: Array = []
+			var levels: Array = []
+			for lv in range(1, 9):
+				if lv == cur_lv:
+					continue
+				labels.append(str(lv))
+				levels.append(lv)
+			var title: String = lang_text("أعلن عن مستوى من 1 إلى 8", "Declara un Nivel de 1 a 8", "Declare a Level from 1 to 8")
+			if levels.is_empty():
+				return
+			if not ask_pick(duel, p, title, labels, levels, on_level):
+				on_level.call(levels[0])
+		choose_zone_then(duel, p, func(d, _pl, zz, _idx): return zz < 5 and is_face_up(d, _pl, zz), true, true, on_target)
+	optional_effect(duel, p, 2523, run)
+
+
+static func roll_raw_die(duel) -> int:
+	if duel.rng != null:
+		return (duel.rng.rand() % 6) + 1
+	return (randi() % 6) + 1
+
+
+static func total_spell_counters(duel, p := -1) -> int:
+	var st = state(duel)
+	var total = 0
+	for k in st["counters"].keys():
+		var parts := str(k).split(":")
+		if parts.size() >= 3 and parts[2] == "spell":
+			if p < 0 or int(parts[0]) == (p & 1):
+				total += int(st["counters"][k])
+	return total
+
+
+static func remove_spell_counters(duel, p: int, need: int) -> bool:
+	if total_spell_counters(duel, p) < need:
 		return false
-	return duel.cards.id_of(idx) == ritual_id or (duel.effect_card_id(idx) & 0xffff) == ritual_id
+	var st = state(duel)
+	var rem = need
+	for k in st["counters"].keys():
+		if rem <= 0:
+			break
+		var parts := str(k).split(":")
+		if parts.size() >= 3 and parts[2] == "spell" and (p < 0 or int(parts[0]) == (p & 1)):
+			var cur := int(st["counters"][k])
+			if cur <= 0:
+				continue
+			var take = mini(cur, rem)
+			st["counters"][k] = cur - take
+			rem -= take
+			var owner_p := int(parts[0])
+			var tz := int(parts[1])
+			if tz >= 5 and zone_id(duel, owner_p, tz) == 2927 and st["counters"][k] == 0:
+				destroy_zone(duel, owner_p, tz)
+	return rem == 0
+
+
+static func equip_count_on_monster(duel, p: int, z: int) -> int:
+	var st = state(duel)
+	var n = 0
+	for ek in st["equip_links"].keys():
+		var link: Dictionary = st["equip_links"][ek]
+		if int(link.get("target_p", -1)) == (p & 1) and int(link.get("target_z", -1)) == z:
+			n += 1
+	if not is_joey(duel):
+		var zn = DuelMem.zone(p & 1, z)
+		n = maxi(n, duel.m.u16(zn + 0x88))
+	else:
+		var zo = JoeyMem.zone(p & 1, z)
+		n = maxi(n, duel.m.u16(zo + JoeyMem.Z_LINKS_N))
+	return n
+
+
+static func discard_matching_hand(duel, p: int, filter: Callable) -> int:
+	var i = choose_pile_card(duel, p, LOC_HAND, filter, false)
+	if i < 0:
+		return 0
+	return discard_hand_slot(duel, p, i, 1)
+
+
+## Eslabones ya anadidos a la cadena en curso (Core: lista activa 0xa15e80, contador 0xa15fc0;
+## Joey: lista en construccion 0xa558c0, contador 0xa55c84). Lo usa el "Eslabon 3+" de LV9.
+static func chain_depth(duel) -> int:
+	if is_joey(duel):
+		return duel.m.u16(0xa55c84)
+	return duel.m.u16(0xa15fc0)
+
+
+## Jugador del ultimo eslabon anadido a la cadena (-1 si no hay cadena).
+static func chain_last_player(duel) -> int:
+	var n := chain_depth(duel)
+	if n <= 0:
+		return -1
+	if is_joey(duel):
+		return duel.m.u16(0xa558c0 + (n - 1) * 20 + 2) & 1
+	return duel.m.u16(0xa15e80 + (n - 1) * 0x14 + 2) & 1
+
+
+## Winged Kuriboh LV9 (2684) boca arriba y no anulada por Skill Drain: las Magicas activadas
+## se excluyen en vez de mandarse al Cementerio.
+static func lv9_banish_active(duel) -> bool:
+	if is_skill_drain_active(duel):
+		return false
+	return has_faceup_id(duel, 0, 2684) or has_faceup_id(duel, 1, 2684)
+
+
+static func negate_chain_entry(duel, target_entry_idx: int, destroy_card := true) -> void:
+	if is_joey(duel):
+		if target_entry_idx < 0:
+			return
+		var j_entry: int = target_entry_idx if target_entry_idx >= 0xa55b40 else (0xa55b40 + target_entry_idx * 20)
+		duel.m.set_u16(j_entry + 4, duel.m.u16(j_entry + 4) | 4)
+		if destroy_card:
+			var j_ref: int = duel.m.u16(j_entry + 2)
+			var j_tp: int = ((j_ref >> 14) & 1) ^ (j_ref & 1)
+			var j_tz: int = (j_ref >> 1) & 31
+			if j_tz <= 10:
+				destroy_zone(duel, j_tp, j_tz)
+		return
+	if target_entry_idx < 0:
+		return
+	var entry: int = target_entry_idx if target_entry_idx >= 0xa15e80 else (0xa15e80 + target_entry_idx * 0x14)
+	duel.m.set_u8(entry + 4, duel.m.u8(entry + 4) | (0x0c if destroy_card else 0x04))
+	if destroy_card:
+		var flags: int = duel.m.u16(entry + 2)
+		var tp = flags & 1
+		var tloc = (flags >> 4) & 0x3f
+		if tloc <= 10:
+			destroy_zone(duel, tp, tloc)

@@ -1,0 +1,1151 @@
+class_name CustomCardEffects
+extends RefCounted
+## Unified entry-point facade coordinating all 589 custom YGOJSON cards (2500..3129)
+## across CustomEffectsTraps (97), CustomEffectsSpells (146), CustomEffectsMonsters1 (184),
+## CustomEffectsMonsters2 (162), and CustomDuelOps across both Core and Joey engines.
+
+
+static func all_registered_ids() -> Array[int]:
+	var out: Array[int] = []
+	for cid in CustomEffectsTraps.IDS:
+		out.append(cid)
+	for cid in CustomEffectsSpells.IDS:
+		out.append(cid)
+	for cid in CustomEffectsMonsters1.IDS:
+		out.append(cid)
+	for cid in CustomEffectsMonsters2.IDS:
+		out.append(cid)
+	return out
+
+
+## Cartas del juego original (id < 2500) cuyo efecto nativo no funciona y se sustituye por uno
+## personalizado: los dos motores las tratan como cartas sin fila nativa (ver f59dbe0 / f56e540).
+const NATIVE_OVERRIDES: Array[int] = [1532]
+
+
+static func overrides(cid: int) -> bool:
+	return cid in NATIVE_OVERRIDES
+
+
+static func handles(cid: int) -> bool:
+	if cid < 2500:
+		return overrides(cid)
+	return (
+		CustomEffectsTraps.handles(cid)
+		or CustomEffectsSpells.handles(cid)
+		or CustomEffectsMonsters1.handles(cid)
+		or CustomEffectsMonsters2.handles(cid)
+	)
+
+
+static func map_core_event(reason: int, other: int) -> String:
+	if other != 0:
+		return "chain_negate"
+	match reason:
+		5:
+			return "normal_summon"
+		6, 7:
+			return "summon"
+		13, 14, 15:
+			return "effect_damage_incoming"
+		16:
+			return "attack_declare"
+		17:
+			return "damage_step"
+		18:
+			return "destroyed_battle_gy"
+		19:
+			return "damage_calc"
+		20, 21, 27, 30:
+			return "destroyed_set"
+		25, 26, 29:
+			return "draw"
+	return "free"
+
+
+static func map_joey_event(ev_code: int, target: int) -> String:
+	if target != 0:
+		return "chain_negate"
+	match ev_code:
+		5:
+			return "normal_summon"
+		6, 7:
+			return "summon"
+		13, 14, 19, 20, 21:
+			return "damage_step"
+		16:
+			return "effect_damage_incoming"
+		18:
+			return "attack_declare"
+		22:
+			return "draw"
+		28:
+			return "destroyed_battle_gy"
+	return "free"
+
+
+static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
+	var flags: int = duel.m.u16(e + 2)
+	var p: int = flags & 1
+	var reason: int = (flags >> 10) & 0x3f
+	var ev: String = map_core_event(reason, other)
+	var ctx: Dictionary = {"event": ev, "other": other, "hand": hand, "target_link": -1, "target_card_id": 0,
+			"destroyed_id": int(CustomDuelOps.state(duel).get("last_destroyed_id", 0)), "destroyed_p": int(CustomDuelOps.state(duel).get("last_destroyed_p", -1)), "destroyed_battle": bool(CustomDuelOps.state(duel).get("last_destroyed_battle", false))}
+	if other != 0:
+		var oidx: int = duel.m.u16(other) & 0xfff
+		ctx["chain_p"] = duel.m.u8(other + 2) & 1
+		ctx["chain_cid"] = duel.cards.id_of(oidx) & 0xffff
+		ctx["target_card_id"] = ctx["chain_cid"]
+		if other >= 0xa15e80:
+			ctx["target_link"] = int((other - 0xa15e80) / 0x14)
+		var ot: int = CustomDuelOps.ctype(duel, oidx)
+		ctx["is_spell"] = (ot == 0x16)
+		ctx["is_trap"] = (ot == 0x15)
+		ctx["is_monster"] = (ot < 0x15)
+	if ev == "normal_summon" or ev == "summon":
+		var sdesc: int = duel.m.u32(0xa15be0)
+		var sp: int = sdesc & 1
+		var sz: int = (sdesc >> 1) & 31
+		ctx["summon_p"] = sp
+		ctx["summon_z"] = sz
+		ctx["summon_atk"] = CustomDuelOps.eff_atk(duel, sp, sz) if sz < 5 and CustomDuelOps.zone_idx(duel, sp, sz) != 0 else 0
+	elif ev == "attack_declare" or ev == "damage_step" or ev == "damage_calc":
+		var bflags: int = duel.m.u32(0xa114c0)
+		var ap: int = bflags & 1
+		var az: int = (bflags >> 8) & 7
+		var dp: int = (bflags >> 1) & 1
+		var dz: int = (bflags >> 11) & 7
+		ctx["atk_p"] = ap
+		ctx["atk_z"] = az
+		ctx["def_p"] = dp
+		ctx["def_z"] = dz
+		ctx["recv_p"] = p
+		ctx["amount"] = CustomDuelOps.battle_damage_to(duel, p, ap, az, dp, -1 if (bflags & 4) != 0 else dz)
+		if az < 5:
+			ctx["tribute_summoned"] = bool(CustomDuelOps.zflags(duel, ap, az).get("tribute_summoned", false))
+		if ev == "damage_calc":
+			# Core raises this window (reason 0x13) right after battle destroys are recorded and
+			# before on_destroyed runs, so read the battle records here for "destroyed by battle" traps.
+			var bd_atk_dead: bool = (duel.m.u8(0xa114c4 + ap * 12) & 8) != 0
+			var bd_def_dead: bool = (duel.m.u8(0xa114d0 - ap * 12) & 8) != 0 and (bflags & 4) == 0
+			var bd_atk_raw: int = duel.cards.id_of(duel.m.u16(0xa114c6 + ap * 12) & 0xfff) & 0xffff
+			var bd_def_raw: int = duel.cards.id_of(duel.m.u16(0xa114d2 - ap * 12) & 0xfff) & 0xffff
+			if bd_atk_dead and ap == (p & 1) and bd_atk_raw > 0:
+				ctx["battle_destroyed_now"] = true
+				ctx["owner_p"] = p & 1
+				ctx["destroyed_p"] = p & 1
+				ctx["destroyed_id"] = bd_atk_raw
+				ctx["destroyed_battle"] = true
+			elif bd_def_dead and dp == (p & 1) and bd_def_raw > 0:
+				ctx["battle_destroyed_now"] = true
+				ctx["owner_p"] = p & 1
+				ctx["destroyed_p"] = p & 1
+				ctx["destroyed_id"] = bd_def_raw
+				ctx["destroyed_battle"] = true
+	elif ev == "draw":
+		ctx["draw_p"] = CustomDuelOps.turn_player(duel)
+	elif ev == "effect_damage_incoming":
+		ctx["recv_p"] = p
+	elif ev == "destroyed_battle_gy":
+		ctx["owner_p"] = p
+	return ctx
+
+
+static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Dictionary:
+	var bits: int = duel.m.u16(effect + 2)
+	var p: int = ((bits >> 14) & 1) ^ (bits & 1)
+	var ev_code: int = (bits >> 6) & 0x3f
+	var ev: String = map_joey_event(ev_code, target)
+	var jb_st: Dictionary = CustomDuelOps.state(duel)
+	# Joey never raises code 28 on a battle kill. Event 0x15 (21) fires when the killed card reaches the GY
+	# (after on_destroyed(by_battle=true)), so treat it as "destroyed by battle" while that flag is still set.
+	var jb_now: bool = ev_code == 21 and target == 0 and bool(jb_st.get("last_destroyed_battle", false)) and int(jb_st.get("last_destroyed_turn", -1)) == CustomDuelOps.turn_number(duel) and int(jb_st.get("last_destroyed_p", -1)) == p
+	var ctx: Dictionary = {"event": ev, "other": target, "hand": flag, "target_link": -1, "target_card_id": 0, "battle_destroyed_now": jb_now, "owner_p": p if jb_now else -1,
+			"destroyed_id": int(CustomDuelOps.state(duel).get("last_destroyed_id", 0)), "destroyed_p": int(CustomDuelOps.state(duel).get("last_destroyed_p", -1)), "destroyed_battle": bool(CustomDuelOps.state(duel).get("last_destroyed_battle", false))}
+	if target != 0:
+		var tidx: int = duel.m.u16(target) & 0xfff
+		var tbits: int = duel.m.u16(target + 2)
+		ctx["chain_p"] = ((tbits >> 14) & 1) ^ (tbits & 1)
+		ctx["chain_cid"] = duel.cards.id_of(tidx) & 0xffff
+		ctx["target_card_id"] = ctx["chain_cid"]
+		if target >= 0xa55b40:
+			ctx["target_link"] = int((target - 0xa55b40) / 20)
+		var tt: int = CustomDuelOps.ctype(duel, tidx)
+		ctx["is_spell"] = (tt == 0x16)
+		ctx["is_trap"] = (tt == 0x15)
+		ctx["is_monster"] = (tt < 0x15)
+	if ev == "normal_summon" or ev == "summon":
+		var sdesc: int = duel.m.u32(0xa55080)
+		var sp: int = sdesc & 1
+		var sz: int = (sdesc >> 1) & 0x1f
+		ctx["summon_p"] = sp
+		ctx["summon_z"] = sz
+		ctx["summon_atk"] = CustomDuelOps.eff_atk(duel, sp, sz) if sz < 5 and CustomDuelOps.zone_idx(duel, sp, sz) != 0 else 0
+	elif ev == "attack_declare" or ev == "damage_step" or ev == "damage_calc":
+		var bflags: int = duel.m.u32(0xa57840)
+		var ap: int = bflags & 1
+		var az: int = (bflags >> 8) & 7
+		var dp: int = (bflags >> 1) & 1
+		var dz: int = (bflags >> 11) & 7
+		ctx["atk_p"] = ap
+		ctx["atk_z"] = az
+		ctx["def_p"] = dp
+		ctx["def_z"] = dz
+		ctx["recv_p"] = p
+		ctx["amount"] = CustomDuelOps.battle_damage_to(duel, p, ap, az, dp, -1 if (bflags & 4) != 0 else dz)
+		if az < 5:
+			ctx["tribute_summoned"] = bool(CustomDuelOps.zflags(duel, ap, az).get("tribute_summoned", false))
+	elif ev == "draw":
+		ctx["draw_p"] = CustomDuelOps.turn_player(duel)
+	elif ev == "effect_damage_incoming":
+		ctx["recv_p"] = p
+	elif ev == "destroyed_battle_gy":
+		ctx["owner_p"] = p
+	return ctx
+
+
+static func on_duel_reset(duel) -> void:
+	CustomDuelOps.reset_duel(duel)
+
+
+static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	if CustomDuelOps.activation_locked(duel, p) and not CustomDuelOps.is_divine_beast_cid(duel, cid):
+		return false  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
+	# Goblin of Greed (2986): neither player can activate an effect by discarding from the hand
+	if cid in CustomDuelOps.DISCARD_COST_IDS and (CustomDuelOps.has_faceup_id(duel, 0, 2986) or CustomDuelOps.has_faceup_id(duel, 1, 2986)) \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		return false
+	if CustomEffectsTraps.handles(cid):
+		return CustomEffectsTraps.can_activate(duel, p, cid, loc, z, ctx)
+	if CustomEffectsSpells.handles(cid):
+		return CustomEffectsSpells.can_activate(duel, p, cid, loc, z, ctx)
+	if CustomEffectsMonsters1.handles(cid):
+		return CustomEffectsMonsters1.can_activate(duel, p, cid, loc, z, ctx)
+	if CustomEffectsMonsters2.handles(cid):
+		return CustomEffectsMonsters2.can_activate(duel, p, cid, loc, z, ctx)
+	return false
+
+
+static func resolve_chain_link(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	p &= 1
+	if z >= 0 and z <= 10:
+		CustomDuelOps._present(duel, "card_effect", {"p": p, "zone": z, "card": cid, "flags": 2})
+	var handled = false
+	# Etiqueta de origen: destroy_zone la lee para las inmunidades a Magia/Trampa.
+	var st_src = CustomDuelOps.state(duel)
+	# Nueva resolucion: reinicia el disparo unico de Mirror Force Dragon (2616).
+	st_src["resolution_seq"] = int(st_src.get("resolution_seq", 0)) + 1
+	st_src["resolve_serial"] = int(st_src.get("resolve_serial", 0)) + 1
+	# Quien resuelve: destroy_zone lo lee para las inmunidades "del rival".
+	st_src["effect_source_p"] = p
+	# Resoluciones en la Damage Step (p.ej. Bark of Dark Ruler 2737): Brain Controller (2523)
+	# no se dispara por los LP pagados en ellas.
+	var ds_ev: bool = str(ctx.get("event", "")) in ["damage_step", "damage_calc"]
+	var prev_ds: bool = bool(st_src.get("in_damage_step", false))
+	if ds_ev:
+		st_src["in_damage_step"] = true
+	if CustomEffectsTraps.handles(cid):
+		st_src["effect_source"] = "trap"
+		st_src["effect_targeted"] = false
+		handled = CustomEffectsTraps.resolve(duel, p, cid, loc, z, ctx)
+		st_src["effect_source"] = ""
+	elif CustomEffectsSpells.handles(cid):
+		st_src["effect_source"] = "spell"
+		st_src["effect_targeted"] = false
+		# Timidity (2834): su resolucion solo deja la marca que consulta destroy_zone.
+		if cid == 2834:
+			CustomDuelOps.set_timidity(duel)
+		handled = CustomEffectsSpells.resolve(duel, p, cid, loc, z, ctx)
+		st_src["effect_source"] = ""
+		if handled:
+			CustomEffectsMonsters2.on_spell_resolved(duel, p)
+	elif CustomEffectsMonsters1.handles(cid):
+		CustomEffectsMonsters1.resolve(duel, p, cid, loc, z, ctx)
+		handled = true
+	elif CustomEffectsMonsters2.handles(cid):
+		CustomEffectsMonsters2.resolve(duel, p, cid, loc, z, ctx)
+		handled = true
+	if handled:
+		on_continuous_enforce(duel)
+		check_and_apply_win(duel)
+		CustomDuelOps.sync_visuals(duel)
+	if ds_ev:
+		st_src["in_damage_step"] = prev_ds
+	st_src["effect_source_p"] = -1
+	return handled
+
+
+## Lo llaman los motores al anadir un eslabon a la cadena (Core: f53b960 lista 1; Joey: f5ba310
+## lista 0). Winged Kuriboh LV9 (2684): con 2+ eslabones, el jugador que responde puede
+## Invocarla de Modo Especial desde la mano (Eslabon de Cadena 3 o mayor).
+static func on_chain_link_added(duel) -> void:
+	if CustomDuelOps.chain_depth(duel) < 2:
+		return
+	var last_p := CustomDuelOps.chain_last_player(duel)
+	if last_p < 0:
+		return
+	var rp := 1 - last_p
+	if CustomDuelOps.find_zone_of_id(duel, rp, 2684, true) >= 0:
+		return
+	if CustomDuelOps.free_monster_zone(duel, rp) < 0:
+		return
+	if CustomDuelOps.find_pile_index_by_id(duel, rp, CustomDuelOps.LOC_HAND, 2684) < 0:
+		return
+	CustomDuelOps.optional_effect(duel, rp, 2684, func():
+		var hi := CustomDuelOps.find_pile_index_by_id(duel, rp, CustomDuelOps.LOC_HAND, 2684)
+		if hi >= 0 and CustomDuelOps.free_monster_zone(duel, rp) >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, rp, CustomDuelOps.LOC_HAND, hi, rp))
+
+
+static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
+	if CustomEffectsMonsters1.handles(cid):
+		return CustomEffectsMonsters1.can_normal_summon(duel, p, cid, is_set)
+	if CustomEffectsMonsters2.handles(cid):
+		return CustomEffectsMonsters2.can_normal_summon(duel, p, cid, is_set)
+	return true
+
+
+## Elemental HERO Necroshade (3175): index of an unused Necroshade in the player's GY, or -1.
+static func _necroshade_gy(duel, p: int) -> int:
+	var used: Dictionary = CustomDuelOps.state(duel).get_or_add("necroshade_used", {})
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_GRAVE):
+		var gidx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_GRAVE, i)
+		if CustomDuelOps.raw_id(duel, gidx) == 3175 and not used.has(gidx):
+			return gidx
+	return -1
+
+
+## True if a Level 5+ Elemental HERO in hand (card index `idx`) can be Normal Summoned without Tributes
+## thanks to Necroshade in the GY (Core summon menu and summon flow).
+static func necroshade_free(duel, p: int, idx: int) -> bool:
+	if CustomDuelOps.is_skill_drain_active(duel):
+		return false
+	if not CustomDuelOps.is_monster(duel, idx) or CustomDuelOps.is_extra_deck_monster(duel, idx):
+		return false
+	if not CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS or CustomDuelOps.monster_level(duel, idx) < 5:
+		return false
+	return _necroshade_gy(duel, p) >= 0
+
+
+static func necroshade_consume(duel, p: int) -> void:
+	var gidx: int = _necroshade_gy(duel, p)
+	if gidx >= 0:
+		CustomDuelOps.state(duel).get_or_add("necroshade_used", {})[gidx] = true
+
+
+static func normal_tribute_requirement(cid: int) -> int:
+	if CustomEffectsMonsters1.handles(cid):
+		return CustomEffectsMonsters1.normal_tribute_requirement(cid)
+	return -1
+
+
+## Double Summon (3144): "1 additional Normal Summon/Set this turn". El motor tiene una sola bandera de
+## "ya Invoque/Coloque este turno" por jugador; la primera vez que esta puesta despues de ganar el efecto se
+## borra y se anota como gastado. Se llama al construir el menu de la mano (los dos motores) y al activar.
+static func double_summon_refresh(duel, p: int) -> void:
+	var pf: Dictionary = CustomDuelOps.pflags(duel, p & 1)
+	var t: int = CustomDuelOps.turn_number(duel)
+	if int(pf.get("double_summon_turn", -1)) != t or int(pf.get("double_summon_used", -1)) == t:
+		return
+	if CustomDuelOps.normal_summon_used(duel, p & 1):
+		CustomDuelOps.clear_normal_summon_used(duel, p & 1)
+		pf["double_summon_used"] = t
+
+
+## True si el jugador `p` no puede Invocar de Modo Normal ni Colocar monstruos ahora mismo: la propia
+## Lava Golem (solo el turno que se la Invoca de Modo Especial), Millennium Ankh y Non Aggression Area
+## (ver custom-cards-unsupported.md). Los menus de mano de los dos motores lo consultan para ocultar la
+## opcion.
+static func normal_locked(duel, p: int) -> bool:
+	var pf: Dictionary = CustomDuelOps.pflags(duel, p & 1)
+	var t: int = CustomDuelOps.turn_number(duel)
+	return int(pf.get("cannot_summon_until_turn", -1)) == t or int(pf.get("cannot_normal_summon_turn", -1)) == t
+
+
+## Millennium Ankh / Non Aggression Area tambien impiden Invocar de Modo Especial desde la mano.
+static func special_locked(duel, p: int) -> bool:
+	return int(CustomDuelOps.pflags(duel, p & 1).get("cannot_summon_until_turn", -1)) == CustomDuelOps.turn_number(duel) \
+			or CustomDuelOps.colosseum_blocks(duel, p)
+
+
+static func can_special_summon(duel, p: int, cid: int, loc: int, slot: int) -> bool:
+	if special_locked(duel, p):
+		return false
+	if CustomEffectsMonsters1.handles(cid):
+		return CustomEffectsMonsters1.can_special_summon(duel, p, cid, loc, slot)
+	if CustomEffectsMonsters2.handles(cid):
+		return CustomEffectsMonsters2.can_special_summon(duel, p, cid, loc, slot)
+	return false
+
+
+static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
+	var st_ss = CustomDuelOps.state(duel)
+	st_ss["resolve_serial"] = int(st_ss.get("resolve_serial", 0)) + 1
+	var z = -1
+	if CustomEffectsMonsters1.handles(cid):
+		z = CustomEffectsMonsters1.special_summon(duel, p, cid, loc, slot)
+	elif CustomEffectsMonsters2.handles(cid):
+		z = CustomEffectsMonsters2.special_summon(duel, p, cid, loc, slot)
+	if z >= 0:
+		on_continuous_enforce(duel)
+		check_and_apply_win(duel)
+		CustomDuelOps.sync_visuals(duel)
+	return z
+
+
+static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
+	# Los disparados por Invocacion/Volteo tambien son efectos que resuelven: marcan el origen
+	# para que Mirror Force Dragon (2616) vea los objetivos elegidos por el rival.
+	var st_sof = CustomDuelOps.state(duel)
+	var prev_src: int = int(st_sof.get("effect_source_p", -1))
+	st_sof["effect_source_p"] = p & 1
+	st_sof["resolution_seq"] = int(st_sof.get("resolution_seq", 0)) + 1
+	var norm_kind: String = "flip_summon" if kind == "flip" else kind
+	if norm_kind == "tribute" and z >= 0 and z < 5:
+		CustomDuelOps.zflags(duel, p & 1, z)["tribute_summoned"] = true
+	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
+	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
+			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
+	if fsd_neg:
+		duel.set_meta("negate_effects_now", true)
+	CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
+	CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
+	duel.set_meta("negate_effects_now", false)
+	if not fsd_neg and norm_kind in ["flip_summon", "flipped"] and cid in [2713, 2716, 2739, 2751, 2765, 2788, 2819, 2823, 2832, 2850, 2982, 3107, 3120]:
+		CustomDuelOps.note_activation(duel, p, cid)
+		resolve_chain_link(duel, p, cid, CustomDuelOps.LOC_FIELD_MONSTER, z, {"event": norm_kind})
+	# Stumbling (3119): cualquier monstruo que sea Invocado pasa a Posicion de Defensa boca arriba.
+	if z >= 0 and z < 5 and norm_kind in ["normal", "special", "tribute", "flip_summon"] \
+			and (CustomDuelOps.has_faceup_id(duel, 0, 3119) or CustomDuelOps.has_faceup_id(duel, 1, 3119)):
+		CustomDuelOps.change_position(duel, p & 1, z, 1, 1)
+	on_continuous_enforce(duel)
+	check_and_apply_win(duel)
+	if handles(cid):
+		CustomDuelOps.sync_visuals(duel)
+	st_sof["effect_source_p"] = prev_src
+
+
+static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
+	if duel == null:
+		return
+	CustomDuelOps.run_after_queue(duel)
+	CustomDuelOps.process_pending_gy_banish(duel)
+	var st = CustomDuelOps.state(duel)
+	var t = CustomDuelOps.turn_number(duel)
+	var prev_t := int(st.get("last_turn_seen", -1))
+	var prev_ph := int(st.get("last_phase_seen", -1))
+	if prev_t != t or prev_ph != ph:
+		st["last_turn_seen"] = t
+		st["last_phase_seen"] = ph
+		if prev_t != t:
+			st["summoned_this_turn"] = {0: [], 1: []}
+			st["destroyed_this_turn"] = {0: [], 1: []}
+			st["sent_gy_this_turn"] = {0: [], 1: []}
+			st["trib_log"] = []
+			st["battled_this_turn"] = []
+		if ph == CustomDuelOps.PHASE_DP:
+			_prepare_draw_phase(duel, turn_p, t)
+		elif ph == CustomDuelOps.PHASE_SP:
+			_reconcile_skipped_draw(duel, turn_p)
+			CustomEffectsTraps.on_standby_tick(duel, turn_p)
+			CustomEffectsSpells.on_standby_tick(duel, turn_p)
+			CustomEffectsMonsters1.on_standby_tick(duel, turn_p)
+			CustomEffectsMonsters2.on_standby_tick(duel, turn_p)
+		elif ph == CustomDuelOps.PHASE_EP:
+			CustomEffectsTraps.on_end_phase(duel, turn_p)
+			CustomEffectsSpells.on_end_phase(duel, turn_p)
+			CustomEffectsMonsters1.on_end_phase(duel, turn_p)
+			CustomEffectsMonsters2.on_end_phase(duel, turn_p)
+			_expire_temp_stats(st, t)
+			_clear_turn_level_flags(st)
+			_destroy_battled_monsters(duel, t)
+		_run_delayed_tasks(duel, t, ph)
+	on_continuous_enforce(duel)
+	check_and_apply_win(duel)
+
+
+## After the Struggle (2716): every monster that battled this turn is destroyed at the End Phase.
+static func _destroy_battled_monsters(duel, t: int) -> void:
+	var st = CustomDuelOps.state(duel)
+	var keys: Array = st.get("battled_this_turn", [])
+	if keys.is_empty():
+		return
+	var armed := false
+	for p in 2:
+		var pf: Dictionary = CustomDuelOps.pflags(duel, p)
+		if int(pf.get("destroy_battled_ep", -1)) == t:
+			pf.erase("destroy_battled_ep")
+			armed = true
+	if not armed:
+		return
+	for key in keys:
+		var parts: PackedStringArray = str(key).split(":")
+		if parts.size() != 2:
+			continue
+		var bp: int = int(parts[0])
+		var bz: int = int(parts[1])
+		if bz < 0 or bz >= 5:
+			continue
+		if CustomDuelOps.zone_idx(duel, bp, bz) != 0:
+			CustomDuelOps.destroy_zone(duel, bp, bz)
+
+
+## Cyber Dragon Drei makes Cyber Dragons Level 5 only until the end of the turn.
+static func _clear_turn_level_flags(st: Dictionary) -> void:
+	var zf_all: Dictionary = st.get("zone_flags", {})
+	for key in zf_all.keys():
+		var zf: Dictionary = zf_all[key]
+		if zf.has("set_level_5"):
+			zf.erase("set_level_5")
+
+
+static func on_continuous_enforce(duel) -> void:
+	CustomDuelOps.process_pending_gy_banish(duel)
+	CustomEffectsTraps.on_continuous_enforce(duel)
+	CustomEffectsSpells.on_continuous_enforce(duel)
+	CustomEffectsMonsters1.on_continuous_enforce(duel)
+	CustomEffectsMonsters2.on_continuous_enforce(duel)
+
+
+## A face-down Set Spell/Trap was destroyed (Dark Coffin 2792, Statue of the Wicked 2859): their effect triggers.
+static func on_set_card_destroyed(duel, p: int, cid: int, z: int) -> void:
+	if cid == 2792 or cid == 2859:
+		CustomDuelOps.note_activation(duel, p, cid)
+		resolve_chain_link(duel, p, cid, CustomDuelOps.LOC_FIELD_ST, z, {"event": "destroyed_set"})
+
+
+static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
+	CustomDuelOps.process_pending_gy_banish(duel)
+	var cid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
+	# Marshmallon (2603): remember whether it was face-down when attacked (before the flip).
+	if def_z >= 0 and def_z < 5 and CustomDuelOps.zone_id(duel, def_p & 1, def_z) == 2603:
+		if not CustomDuelOps.is_face_up(duel, def_p & 1, def_z):
+			CustomDuelOps.zflags(duel, def_p & 1, def_z)["was_fd_before_ds"] = true
+	if not can_attack(duel, atk_p, atk_z, cid):
+		return false
+	var pf_decl: Dictionary = CustomDuelOps.pflags(duel, atk_p & 1)
+	var t_decl: int = CustomDuelOps.turn_number(duel)
+	if int(pf_decl.get("max_attackers_turn", -1)) == t_decl and int(pf_decl.get("first_attacker_turn", -1)) != t_decl:
+		pf_decl["first_attacker_turn"] = t_decl
+		pf_decl["first_attacker_idx"] = CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z)
+	if not CustomEffectsMonsters1.on_attack_declare(duel, atk_p, atk_z, def_p, def_z):
+		return false
+	if not CustomEffectsMonsters2.on_attack_declare(duel, atk_p, atk_z, def_p, def_z):
+		return false
+	# Blaze Cannon (2517): el Ra que recibio sus efectos ese turno puede ofrendar los otros
+	# monstruos que no declararon ataque para ganar su ATK original combinado hasta el final del turno.
+	if atk_z >= 0 and atk_z < 5 and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0:
+		var bzf: Dictionary = CustomDuelOps.zflags(duel, atk_p & 1, atk_z)
+		if int(bzf.get("blaze_cannon_turn", -1)) == CustomDuelOps.turn_number(duel) \
+				and int(bzf.get("blaze_cannon_gain_used", -1)) != CustomDuelOps.turn_number(duel):
+			bzf["blaze_cannon_gain_used"] = CustomDuelOps.turn_number(duel)
+			var battled_now: Array = CustomDuelOps.state(duel).get("battled_this_turn", [])
+			var tribute_zs: Array = []
+			var gain_total := 0
+			for zz in 5:
+				if zz == atk_z or CustomDuelOps.zone_idx(duel, atk_p & 1, zz) == 0:
+					continue
+				if ("%d:%d" % [atk_p & 1, zz]) in battled_now:
+					continue
+				tribute_zs.append(zz)
+				gain_total += CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, atk_p & 1, zz))
+			if tribute_zs.size() > 0 and gain_total > 0:
+				var blaze_gain := func() -> void:
+					for zz in tribute_zs:
+						if CustomDuelOps.zone_idx(duel, atk_p & 1, zz) != 0:
+							CustomDuelOps.tribute_zone(duel, atk_p & 1, zz)
+					if CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0:
+						CustomDuelOps.add_stat_mod(duel, atk_p & 1, atk_z, gain_total, 0, false)
+				CustomDuelOps.ask_optional(duel, atk_p & 1, CustomDuelOps.lang_text(
+					"مدفع اللهب: هل تريد التضحية بباقي الوحوش التي لم تهجم لزيادة هجوم رع؟",
+					"Blaze Cannon: ¿Sacrificar los otros monstruos que no atacaron para subir el ATK de Ra?",
+					"Blaze Cannon: Tribute the other monsters that did not attack to boost Ra's ATK?"), blaze_gain)
+	# Also check opponent attack-trigger traps automatically if needed
+	return true
+
+
+static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, _is_direct := false) -> void:
+	# Marca de Damage Step: Brain Controller (2523) no se dispara por LP pagados aqui dentro.
+	var st_ds: Dictionary = CustomDuelOps.state(duel)
+	var prev_ds: bool = bool(st_ds.get("in_damage_step", false))
+	st_ds["in_damage_step"] = true
+	# Dark Scorpion Combination (3006): esos monstruos hacen exactamente 400 de dano de batalla
+	# cuando atacan directamente ese turno.
+	var fbd = CustomDuelOps.zflags(duel, atk_p & 1, atk_z).get("fixed_battle_dmg_turn", [])
+	if fbd is Array and fbd.size() == 2 and int(fbd[0]) == CustomDuelOps.turn_number(duel):
+		CustomDuelOps.set_stat_val(duel, atk_p & 1, atk_z, int(fbd[1]), -1, true)
+	CustomEffectsMonsters1.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
+	CustomEffectsMonsters2.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
+	# Kishido Spirit (2949): a monster you control is not destroyed in battle against a monster with the
+	# same ATK. Both stats are only in scope here, so the protection is decided now.
+	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5 \
+			and (CustomDuelOps.has_faceup_id(duel, 0, 2949) or CustomDuelOps.has_faceup_id(duel, 1, 2949)):
+		if CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z) == CustomDuelOps.eff_atk(duel, def_p & 1, def_z):
+			if CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2949):
+				CustomDuelOps.zflags(duel, atk_p & 1, atk_z)["indest_battle"] = true
+			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949):
+				CustomDuelOps.zflags(duel, def_p & 1, def_z)["indest_battle"] = true
+	st_ds["in_damage_step"] = prev_ds
+
+
+static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: int, is_direct := false) -> void:
+	# Se recuerda el dano de batalla para los Union que reaccionan a el (2947, 2975).
+	if amount > 0:
+		CustomDuelOps.state(duel)["union_battle_dmg"] = [dmg_p & 1, amount]
+	# The Secret of the Bandit (2789): el monstruo elegido hace descartar al rival cada vez que le
+	# hace dano de batalla ese turno.
+	if amount > 0 and not CustomDuelOps.is_joey(duel):
+		var bf: int = duel.m.u32(0xa114c0)
+		var bap := bf & 1
+		var baz := (bf >> 8) & 7
+		if baz < 5 and (dmg_p & 1) != bap \
+				and int(CustomDuelOps.zflags(duel, bap, baz).get("bandit_discard_turn", -1)) == CustomDuelOps.turn_number(duel):
+			CustomDuelOps.discard_random(duel, dmg_p & 1, 1)
+	# Begone, Knave! (3103): el monstruo que hace dano de batalla vuelve a la mano al terminar la batalla.
+	if amount > 0 and (CustomDuelOps.has_faceup_id(duel, 0, 3103) or CustomDuelOps.has_faceup_id(duel, 1, 3103)):
+		CustomDuelOps.state(duel)["knave_bounce"] = [dmg_p & 1, dmg_z]
+	CustomEffectsMonsters1.on_battle_damage(duel, dmg_p, dmg_z, opp_p, amount, is_direct)
+	CustomEffectsMonsters2.on_battle_damage(duel, dmg_p, dmg_z, opp_p, amount, is_direct)
+	CustomDuelOps.sync_visuals(duel)
+
+
+static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
+	CustomDuelOps.process_pending_gy_banish(duel)
+	# Begone, Knave! (3103): devuelve a la mano el monstruo que hizo dano de batalla.
+	var knave = CustomDuelOps.state(duel).get("knave_bounce", null)
+	if knave != null:
+		CustomDuelOps.state(duel).erase("knave_bounce")
+		if knave is Array and knave.size() >= 2:
+			CustomDuelOps.bounce_zone(duel, int(knave[0]), int(knave[1]))
+	var st_battle = CustomDuelOps.state(duel)
+	var battled: Array = st_battle.get("battled_this_turn", [])
+	battled.append("%d:%d" % [atk_p & 1, atk_z])
+	if def_z >= 0 and def_z < 5:
+		battled.append("%d:%d" % [def_p & 1, def_z])
+	st_battle["battled_this_turn"] = battled
+	CustomEffectsMonsters1.on_battle_end(duel, atk_p, atk_z, def_p, def_z, atk_destroyed, def_destroyed)
+	CustomEffectsMonsters2.on_battle_end(duel, atk_p, atk_z, def_p, def_z, atk_destroyed, def_destroyed)
+	# Un atacante con dos ataques recupera la accion una vez por turno, despues de la batalla y de
+	# sus efectos de batalla (BLS Envoy concede su segundo ataque ahi, al destruir un monstruo).
+	if atk_z >= 0 and atk_z < 5 and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0:
+		var acid: int = CustomDuelOps.zone_id(duel, atk_p & 1, atk_z)
+		if max_attacks(duel, atk_p & 1, atk_z, acid) > 1:
+			var azf: Dictionary = CustomDuelOps.zflags(duel, atk_p & 1, atk_z)
+			var a_turn: int = CustomDuelOps.turn_number(duel)
+			if int(azf.get("extra_atk_turn", -1)) != a_turn:
+				azf["extra_atk_turn"] = a_turn
+				azf["extra_atk_n"] = 0
+				azf["extra_atk_tgts"] = []
+			var a_tgts: Array = azf["extra_atk_tgts"]
+			if def_z >= 0 and def_z < 5 and not a_tgts.has(def_z):
+				a_tgts.append(def_z)
+			var a_more: bool = int(azf["extra_atk_n"]) < max_attacks(duel, atk_p & 1, atk_z, acid) - 1
+			if a_more and acid in [3070, 3150]:
+				# "Attacks each monster your opponent controls once each": only while an unattacked one remains.
+				a_more = false
+				for oz in 5:
+					if CustomDuelOps.zone_idx(duel, 1 - (atk_p & 1), oz) != 0 and not a_tgts.has(oz):
+						a_more = true
+			if a_more:
+				azf["extra_atk_n"] = int(azf["extra_atk_n"]) + 1
+				CustomDuelOps.clear_attacked(duel, atk_p & 1, atk_z)
+	# Union monsters equipped to the attacker: Des Dendle (2914) makes a Wicked Plant Token when the
+	# equipped monster destroys a monster in battle; Burning Beast (2947) destroys a face-up Spell/Trap
+	# and Freezing Beast (2975) a face-down one when the equipped monster inflicts battle damage.
+	if atk_z >= 0 and atk_z < 5 and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0:
+		if def_destroyed and CustomDuelOps.union_equipped_to(duel, atk_p & 1, atk_z, 2914):
+			CustomDuelOps.spawn_token(duel, atk_p & 1, 0, false, 800, 800)
+		if def_destroyed and CustomDuelOps.union_equipped_to(duel, atk_p & 1, atk_z, 2941): # Zombie Tiger
+			CustomDuelOps.discard_random(duel, 1 - (atk_p & 1), 1)
+		var udmg = CustomDuelOps.state(duel).get("union_battle_dmg", null)
+		if udmg is Array and udmg.size() >= 2 and int(udmg[0]) == (1 - (atk_p & 1)) and int(udmg[1]) > 0:
+			var up: int = atk_p & 1
+			if CustomDuelOps.union_equipped_to(duel, up, atk_z, 2947):
+				var face_up_st = func(d, pl, zz, idx): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and CustomDuelOps.is_face_up(d, pl, zz)
+				var pick_st = CustomDuelOps.choose_zone(duel, up, func(d, pl, zz, idx): return pl == (1 - up) and face_up_st.call(d, pl, zz, idx))
+				if pick_st.is_empty():
+					pick_st = CustomDuelOps.choose_zone(duel, up, face_up_st)
+				if not pick_st.is_empty():
+					CustomDuelOps.destroy_zone(duel, int(pick_st["p"]), int(pick_st["z"]))
+			if CustomDuelOps.union_equipped_to(duel, up, atk_z, 2975):
+				var down_st = func(d, pl, zz, idx): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and not CustomDuelOps.is_face_up(d, pl, zz)
+				var pick_dn = CustomDuelOps.choose_zone(duel, up, func(d, pl, zz, idx): return pl == (1 - up) and down_st.call(d, pl, zz, idx))
+				if pick_dn.is_empty():
+					pick_dn = CustomDuelOps.choose_zone(duel, up, down_st)
+				if not pick_dn.is_empty():
+					CustomDuelOps.destroy_zone(duel, int(pick_dn["p"]), int(pick_dn["z"]))
+		CustomDuelOps.state(duel).erase("union_battle_dmg")
+	# Continuous Destruction Punch (2956): the attacking monster is destroyed if it attacked a Defense
+	# Position monster you control whose DEF is higher than its ATK.
+	if def_z >= 0 and def_z < 5 and not def_destroyed and atk_z >= 0 and atk_z < 5 \
+			and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0 \
+			and CustomDuelOps.zone_idx(duel, def_p & 1, def_z) != 0 \
+			and CustomDuelOps.has_faceup_id(duel, def_p & 1, 2956) \
+			and not CustomDuelOps.is_atk_pos(duel, def_p & 1, def_z) \
+			and CustomDuelOps.eff_def(duel, def_p & 1, def_z) > CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z):
+		CustomDuelOps.destroy_zone(duel, atk_p & 1, atk_z, true)
+	# Blaze Cannon (2517): despues del calculo de dano, si ese Ra ataco, puede mandar al Cementerio
+	# todos los monstruos que controla el rival.
+	if atk_z >= 0 and atk_z < 5 and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0:
+		var bzf2: Dictionary = CustomDuelOps.zflags(duel, atk_p & 1, atk_z)
+		if int(bzf2.get("blaze_cannon_turn", -1)) == CustomDuelOps.turn_number(duel) \
+				and not bool(bzf2.get("blaze_cannon_wipe_used", false)):
+			bzf2["blaze_cannon_wipe_used"] = true
+			if CustomDuelOps.count_monsters(duel, 1 - (atk_p & 1), false) > 0:
+				var blaze_wipe := func() -> void:
+					for zz in 5:
+						if CustomDuelOps.zone_idx(duel, 1 - (atk_p & 1), zz) != 0:
+							CustomDuelOps.send_zone_to_gy(duel, 1 - (atk_p & 1), zz)
+				CustomDuelOps.ask_optional(duel, atk_p & 1, CustomDuelOps.lang_text(
+					"مدفع اللهب: هل تريد إرسال كل وحوش الخصم إلى المقبرة؟",
+					"Blaze Cannon: ¿Mandar al Cementerio todos los monstruos del rival?",
+					"Blaze Cannon: Send all monsters your opponent controls to the GY?"), blaze_wipe)
+	check_and_apply_win(duel)
+	CustomDuelOps.sync_visuals(duel)
+
+
+static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
+	# Ultima carta destruida: la usan las Trampas que reaccionan a una destruccion (Rope of Life).
+	var ld_st: Dictionary = CustomDuelOps.state(duel)
+	var ld_turn: int = CustomDuelOps.turn_number(duel)
+	# Joey fires a generic destroy hook (by_battle=false) after the battle hook for the same card:
+	# keep the battle flag when this is the same card, same owner, same turn.
+	var ld_keep: bool = not by_battle and bool(ld_st.get("last_destroyed_battle", false)) and int(ld_st.get("last_destroyed_id", 0)) == cid and int(ld_st.get("last_destroyed_p", -1)) == (p & 1) and int(ld_st.get("last_destroyed_turn", -1)) == ld_turn and int(ld_st.get("last_destroyed_calls", 0)) < 2
+	ld_st["last_destroyed_calls"] = (int(ld_st.get("last_destroyed_calls", 0)) + 1) if ld_keep else 1
+	ld_st["last_destroyed_id"] = cid
+	ld_st["last_destroyed_p"] = p & 1
+	ld_st["last_destroyed_turn"] = ld_turn
+	ld_st["last_destroyed_battle"] = by_battle or ld_keep
+	# Dark Ruler Ha Des (2744): un monstruo destruido en batalla por un Demonio del rival ve su
+	# efecto anulado, asi que no se dispara.
+	if by_battle and CustomDuelOps.ha_des_negates(duel, p, cid):
+		check_and_apply_win(duel)
+		return
+	CustomEffectsMonsters1.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
+	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
+	check_and_apply_win(duel)
+	if handles(cid):
+		CustomDuelOps.sync_visuals(duel)
+
+
+static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect := false) -> void:
+	CustomEffectsTraps.on_monster_sent_to_gy(duel, p, cid, from_loc < 11)
+	CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, from_loc, opp_effect)
+	CustomEffectsMonsters2.on_sent_to_gy(duel, p, cid, from_loc, opp_effect)
+	check_and_apply_win(duel)
+	if handles(cid):
+		CustomDuelOps.sync_visuals(duel)
+
+
+static func on_draw(duel, draw_p: int, count: int) -> void:
+	if _cancel_skipped_draw(duel, draw_p, count):
+		return
+	CustomEffectsMonsters1.on_draw(duel, draw_p, count)
+	# Pharaoh's Treasure (2856): la copia que se barajo boca arriba, al robarla, se manda al
+	# Cementerio y se recupera otra carta de alli.
+	var tpf: Dictionary = CustomDuelOps.pflags(duel, draw_p & 1)
+	if bool(tpf.get("pharaoh_treasure_armed", false)) and count > 0:
+		var hc: int = CustomDuelOps.pile_count(duel, draw_p & 1, CustomDuelOps.LOC_HAND)
+		for i in range(hc - 1, maxi(hc - 1 - count, -1), -1):
+			var tidx: int = CustomDuelOps.pile_idx(duel, draw_p & 1, CustomDuelOps.LOC_HAND, i)
+			if tidx != 0 and CustomDuelOps.raw_id(duel, tidx) == 2856:
+				tpf.erase("pharaoh_treasure_armed")
+				CustomDuelOps.discard_hand_slot(duel, draw_p & 1, i, 1)
+				var tgi: int = CustomDuelOps.choose_pile_card(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, func(d, ii, _s): return CustomDuelOps.raw_id(d, ii) != 2856)
+				if tgi >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tgi)
+				break
+
+
+## Yata-Garasu (2703) and Fenrir (3085) skip the opponent's next Draw Phase and Reckless Greed
+## (2827) skips two; Hino-Kagu-Tsuchi (2763) makes the opponent discard their hand there.
+## The engine draws on its own, so a skipped draw is undone: the card goes back on top of the
+## deck and nothing sees it.
+static func _prepare_draw_phase(duel, turn_p: int, t: int) -> void:
+	var st = CustomDuelOps.state(duel)
+	var p: int = turn_p & 1
+	var pf: Dictionary = CustomDuelOps.pflags(duel, p)
+	var scry_at: int = int(pf.get("maharaghi_scry_turn", -1))
+	if scry_at >= 0 and scry_at <= t:
+		pf.erase("maharaghi_scry_turn")
+		if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0:
+			var top_cid: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, 0)
+			var top_name: String = CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, top_cid))
+			var scry_msg: String = CustomDuelOps.lang_text(
+				"مهاجي: البطاقة العليا في مجموعتك هي %s. هل تريد إعادتها إلى أسفل المجموعة؟" % top_name,
+				"Maharaghi: la carta superior de tu Deck es %s. ¿Devolverla al fondo del Deck?" % top_name,
+				"Maharaghi: the top card of your Deck is %s. Return it to the bottom of the Deck?" % top_name)
+			var to_bottom := func() -> void:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, 0, p, CustomDuelOps.LOC_DECK, true)
+			CustomDuelOps.ask_optional(duel, p, scry_msg, to_bottom)
+	var skip := false
+	if int(pf.get("skip_dp_turn", -1)) == t:
+		pf.erase("skip_dp_turn")
+		skip = true
+	elif int(pf.get("skip_draw_phases", 0)) > 0:
+		pf["skip_draw_phases"] = int(pf["skip_draw_phases"]) - 1
+		skip = true
+	st["dp_skip_p"] = p if skip else -1
+	st["dp_hand_before"] = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+	if int(pf.get("discard_all_dp_turn", -1)) == t:
+		pf.erase("discard_all_dp_turn")
+		var hc: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+		for i in hc:
+			CustomDuelOps.discard_hand_slot(duel, p, 0, 1)
+
+
+## Si el motor ya habia robado antes de nuestro tick del Draw Phase, se deshace aqui.
+static func _reconcile_skipped_draw(duel, turn_p: int) -> void:
+	var st = CustomDuelOps.state(duel)
+	var p: int = int(st.get("dp_skip_p", -1))
+	if p < 0:
+		return
+	st["dp_skip_p"] = -1
+	var before: int = int(st.get("dp_hand_before", -1))
+	st["dp_hand_before"] = -1
+	if p != (turn_p & 1) or before < 0:
+		return
+	var now: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+	if now <= before:
+		return
+	CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, now - 1, p, CustomDuelOps.LOC_DECK, false)
+
+
+## Cancela el robo del Draw Phase cuando llega antes de que lo deshagamos en el Standby.
+static func _cancel_skipped_draw(duel, draw_p: int, count: int) -> bool:
+	var st = CustomDuelOps.state(duel)
+	if int(st.get("dp_skip_p", -1)) != (draw_p & 1):
+		return false
+	if CustomDuelOps.phase(duel) != CustomDuelOps.PHASE_DP:
+		return false
+	if int(st.get("dp_hand_before", -1)) != CustomDuelOps.pile_count(duel, draw_p & 1, CustomDuelOps.LOC_HAND):
+		return false
+	st["dp_skip_p"] = -1
+	st["dp_hand_before"] = -1
+	var n: int = count
+	while n > 0:
+		var hc: int = CustomDuelOps.pile_count(duel, draw_p & 1, CustomDuelOps.LOC_HAND)
+		if hc <= 0:
+			break
+		if CustomDuelOps.move_pile_card(duel, draw_p & 1, CustomDuelOps.LOC_HAND, hc - 1, draw_p & 1, CustomDuelOps.LOC_DECK, false) <= 0:
+			break
+		n -= 1
+	return true
+
+
+static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
+	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	var zf: Dictionary = CustomDuelOps.zflags(duel, p & 1, z)
+	if bool(zf.get("cannot_attack", false)):
+		return false
+	if int(zf.get("cannot_attack_turn", -1)) == CustomDuelOps.turn_number(duel):
+		return false
+	# Thunderforce Attack (2666): "you can only attack with 1 monster this turn".
+	var pf_atk: Dictionary = CustomDuelOps.pflags(duel, p & 1)
+	var t_atk: int = CustomDuelOps.turn_number(duel)
+	if int(pf_atk.get("max_attackers_turn", -1)) == t_atk and int(pf_atk.get("first_attacker_turn", -1)) == t_atk \
+			and int(pf_atk.get("first_attacker_idx", 0)) != CustomDuelOps.zone_idx(duel, p & 1, z):
+		return false
+	# Inferno Fire Blast (3135): "Red-Eyes B. Dragon" cannot attack the turn it was activated.
+	if id in CustomDuelOps.NATIVE_RED_EYES and int(CustomDuelOps.pflags(duel, p & 1).get("inferno_fire_blast_turn", -1)) == CustomDuelOps.turn_number(duel):
+		return false
+	# Diffusion Wave-Motion (2977): solo el monstruo elegido puede atacar ese turno.
+	var solo = CustomDuelOps.pflags(duel, p & 1).get("only_attacker_zone_turn", null)
+	if solo is Array and solo.size() >= 2 and int(solo[0]) == CustomDuelOps.turn_number(duel) and int(solo[1]) != z:
+		return false
+	return CustomEffectsMonsters1.can_attack(duel, p, z, id) and CustomEffectsMonsters2.can_attack(duel, p, z, id)
+
+
+## Whether the monster at atk_p/atk_z may attack the monster at def_p/def_z. Called from the
+## engines' attack-target checks (human selection, CPU choice, Joey FUN_0056bd80).
+## A Feint Plan (2759): nobody can attack face-down monsters this turn.
+## Marshmallon Glasses (2604): while its controller has "Marshmallon" (2603) in a Monster Zone,
+## only "Marshmallon" can be attacked.
+static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> bool:
+	if def_z < 0 or def_z >= 5 or CustomDuelOps.zone_idx(duel, def_p, def_z) == 0:
+		return true
+	var t: int = CustomDuelOps.turn_number(duel)
+	if not CustomDuelOps.is_face_up(duel, def_p, def_z):
+		if int(CustomDuelOps.pflags(duel, 0).get("cannot_attack_facedown_turn", -1)) == t \
+				or int(CustomDuelOps.pflags(duel, 1).get("cannot_attack_facedown_turn", -1)) == t:
+			return false
+	# Staunch Defender (3075): los monstruos del rival deben atacar al monstruo elegido ese turno.
+	var forced = CustomDuelOps.pflags(duel, atk_p & 1).get("must_attack_zone_turn", null)
+	if forced is Array and forced.size() >= 2 and int(forced[0]) == t \
+			and (def_p & 1) != (atk_p & 1) and int(forced[1]) != def_z:
+		return false
+	# Raregold Armor (2897): while its controller controls the equipped monster, the opponent can only attack that monster.
+	if (atk_p & 1) != (def_p & 1):
+		var rg_links: Dictionary = CustomDuelOps.state(duel).get("equip_links", {})
+		for rg_k in rg_links.keys():
+			var rg_l: Dictionary = rg_links[rg_k]
+			if int(rg_l.get("card_id", 0)) == 2897 and int(rg_l.get("target_p", -1)) == (def_p & 1):
+				var rg_tz: int = int(rg_l.get("target_z", -1))
+				if rg_tz >= 0 and rg_tz < 5 and CustomDuelOps.zone_idx(duel, def_p, rg_tz) != 0 and rg_tz != def_z:
+					return false
+	# Amazoness Tiger (2907): the opponent's monsters can't attack "Amazoness" monsters except Tiger itself.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2907) and CustomDuelOps.zone_id(duel, def_p, def_z) != 2907 \
+			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, def_z), "amazoness") \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		return false
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 2604) \
+			and CustomDuelOps.zone_id(duel, def_p, def_z) != 2603:
+		for z in 5:
+			if CustomDuelOps.zone_idx(duel, def_p, z) != 0 and CustomDuelOps.zone_id(duel, def_p, z) == 2603:
+				# the Glasses only count as a Spell/Trap in the back row
+				for sz in range(5, 10):
+					if CustomDuelOps.zone_idx(duel, def_p, sz) != 0 and CustomDuelOps.is_face_up(duel, def_p, sz) \
+							and CustomDuelOps.zone_id(duel, def_p, sz) == 2604:
+						return false
+	return true
+
+
+## Hieroglyph Lithograph (2808): the hand size limit of that player is 7 instead of 6.
+static func hand_limit(duel, p: int) -> int:
+	return 7 if bool(CustomDuelOps.pflags(duel, p & 1).get("hand_limit_7", false)) else 6
+
+
+## Dimension Fusion Destruction (2548): the controller takes no battle damage from attacks
+## involving the monster it Special Summoned. True when the monster at p/z carries that mark.
+static func battle_damage_blocked(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	return bool(CustomDuelOps.zflags(duel, p & 1, z).get("no_battle_dmg_to_controller", false))
+
+
+static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
+	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	var zf: Dictionary = CustomDuelOps.zflags(duel, p & 1, z)
+	if int(zf.get("cannot_direct_turn", -1)) == CustomDuelOps.turn_number(duel):
+		return false
+	if bool(zf.get("direct_atk", false)) or ExtraCardEffects._union_equipped_to(duel, p, z, 3082): # Shooting Star Bow - Ceal
+		return true
+	return CustomEffectsMonsters1.can_direct_attack(duel, p, z, id) or CustomEffectsMonsters2.can_direct_attack(duel, p, z, id)
+
+
+static func has_pierce(duel, p: int, z: int, cid := -1) -> bool:
+	# Meteorain (2953): los monstruos del jugador perforan durante ese turno.
+	if int(CustomDuelOps.pflags(duel, p & 1).get("piercing_turn", -1)) == CustomDuelOps.turn_number(duel):
+		return true
+	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	# Dragon's Rage (2745): los monstruos Dragon del jugador perforan mientras la trampa siga boca arriba.
+	if CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, z)) == 1 and CustomDuelOps.has_faceup_id(duel, p, 2745):
+		return true
+	return CustomEffectsMonsters1.has_pierce(duel, p, z, id) or CustomEffectsMonsters2.has_pierce(duel, p, z, id)
+
+
+static func max_attacks(duel, p: int, z: int, cid := -1) -> int:
+	var id = cid if cid >= 0 else CustomDuelOps.zone_id(duel, p, z)
+	var granted: int = int(CustomDuelOps.zflags(duel, p & 1, z).get("max_attacks", 0))
+	return maxi(maxi(CustomEffectsMonsters1.max_attacks(duel, p, z, id), CustomEffectsMonsters2.max_attacks(duel, p, z, id)), granted)
+
+
+static func check_win(duel) -> int:
+	var st = CustomDuelOps.state(duel)
+	var pending := int(st.get("pending_win", -1))
+	if pending >= 0:
+		return pending
+	var w1 = CustomEffectsMonsters1.check_win(duel)
+	if w1 >= 0:
+		return w1
+	return -1
+
+
+static func check_and_apply_win(duel) -> int:
+	var w = check_win(duel)
+	if w == 0 or w == 1:
+		CustomDuelOps.declare_win(duel, w)
+	return w
+
+
+## Exodius, Inferno Uria, Legendary Exodia Incarnate, Winged Kuriboh LV9, Maju Garzett, Great Maju
+## Garzett, Chaos Necromancer y Gren Maju Da Eiza: ATK/DEF impresos 0 y valor fijado por una cuenta.
+const STAT_SET_KEEPS_BONUS := [2575, 2594, 2657, 2684, 2991, 3030, 3086, 3121]
+
+
+static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) -> Vector2i:
+	p &= 1
+	var cid = CustomDuelOps.zone_id(duel, p, z)
+	var st = CustomDuelOps.state(duel)
+	var k = "%d:%d" % [p, z]
+	var t = CustomDuelOps.turn_number(duel)
+	var atk = cur_atk
+	var df = cur_def
+
+	if st["trap_monsters"].has(k):
+		var tm: Dictionary = st["trap_monsters"][k]
+		atk = int(tm.get("atk", atk))
+		df = int(tm.get("def", df))
+
+	var mod = {}
+	if CustomEffectsMonsters1.handles(cid) or cid != 0:
+		CustomEffectsMonsters1.modify_continuous(duel, p, z, cid, mod)
+	if CustomEffectsMonsters2.handles(cid):
+		CustomEffectsMonsters2.modify_continuous(duel, p, z, cid, mod)
+
+	# Monstruos con ATK/DEF impresos 0 cuyo valor sale de una cuenta: el equipo y demas bonos del
+	# motor (cur_atk/cur_def, sin base) se suman encima en vez de perderse (Axe of Despair...).
+	var keep_atk: int = cur_atk if cid in STAT_SET_KEEPS_BONUS else 0
+	var keep_def: int = cur_def if cid in STAT_SET_KEEPS_BONUS else 0
+	if mod.has("atk_set"):
+		atk = int(mod["atk_set"]) + keep_atk
+	if mod.has("def_set"):
+		df = int(mod["def_set"]) + keep_def
+	atk += int(mod.get("atk_delta", 0))
+	df += int(mod.get("def_delta", 0))
+	if bool(mod.get("half", false)):
+		atk = int(atk / 2)
+		df = int(df / 2)
+
+	# Maju Garzett (2991) y Great Maju Garzett (3030): su ATK sale de los monstruos ofrendados,
+	# que pueden llegar al Cementerio despues del aviso de invocacion. Por eso el valor se fija
+	# la primera vez que ya estan ahi, y no en el momento de la invocacion.
+	if cid == 2991 or cid == 3030:
+		# El valor se guarda por instancia de carta (indice de memoria), no por zona: los flags de
+		# zona se borran cuando otro monstruo sale del campo, y antes eso hacia que el ATK se
+		# recalculara con otro Cementerio y cambiara a mitad del duelo.
+		var st_g: Dictionary = CustomDuelOps.state(duel)
+		var fixed_g: Dictionary = st_g.get_or_add("garrzett_fixed", {})
+		var idx_g: int = CustomDuelOps.zone_idx(duel, p, z)
+		var key_g: String = "%d" % idx_g
+		# La marca de "pendiente" se guarda tambien por instancia de carta: los flags de zona se borran
+		# cuando los monstruos ofrendados salen del campo, justo despues de la invocacion.
+		var need_rec: Dictionary = st_g.get_or_add("garrzett_need", {})
+		if not fixed_g.has(key_g) and (int(CustomDuelOps.zflags(duel, p, z).get("garrzett_pending", 0)) != 0 or int(need_rec.get(key_g, 0)) != 0):
+			var need_g: int = 2 if cid == 2991 else 1
+			var gy_n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE)
+			var total_g: int = 0
+			var found_g: int = 0
+			for i in range(gy_n - 1, -1, -1):
+				var idx_pile: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+				if CustomDuelOps.is_monster(duel, idx_pile):
+					total_g += CustomDuelOps.base_atk(duel, idx_pile)
+					found_g += 1
+					if found_g >= need_g:
+						break
+			if found_g >= need_g and total_g > 0:
+				fixed_g[key_g] = {"cid": cid, "atk": total_g * 2 if cid == 3030 else total_g}
+		if fixed_g.has(key_g):
+			var rec_g: Dictionary = fixed_g[key_g]
+			if int(rec_g.get("cid", 0)) == cid:
+				atk = int(rec_g.get("atk", atk)) + keep_atk
+
+	if st["set_atk"].has(k):
+		var sa: Array = st["set_atk"][k]
+		if int(sa[1]) < 0 or int(sa[1]) >= t:
+			atk = int(sa[0])
+	if st["set_def"].has(k):
+		var sd: Array = st["set_def"][k]
+		if int(sd[1]) < 0 or int(sd[1]) >= t:
+			df = int(sd[0])
+
+	atk += int(st["perm_atk"].get(k, 0))
+	df += int(st["perm_def"].get(k, 0))
+
+	if st["temp_atk"].has(k):
+		for entry in st["temp_atk"][k]:
+			if int(entry[1]) >= t:
+				atk += int(entry[0])
+	if st["temp_def"].has(k):
+		for entry in st["temp_def"][k]:
+			if int(entry[1]) >= t:
+				df += int(entry[0])
+
+	return Vector2i(maxi(0, atk), maxi(0, df))
+
+
+static func _expire_temp_stats(st: Dictionary, t: int) -> void:
+	for map_name in ["temp_atk", "temp_def"]:
+		var mp: Dictionary = st[map_name]
+		for k in mp.keys():
+			var kept: Array = []
+			for e in mp[k]:
+				if int(e[1]) > t:
+					kept.append(e)
+			if kept.is_empty():
+				mp.erase(k)
+			else:
+				mp[k] = kept
+	for map_name2 in ["set_atk", "set_def"]:
+		var mp2: Dictionary = st[map_name2]
+		for k in mp2.keys():
+			var e: Array = mp2[k]
+			if int(e[1]) >= 0 and int(e[1]) <= t:
+				mp2.erase(k)
+
+
+static func _run_delayed_tasks(duel, cur_t: int, cur_ph: int) -> void:
+	var st = CustomDuelOps.state(duel)
+	var rem: Array = []
+	for task in st["delayed"]:
+		var tt := int(task.get("turn", 0))
+		var tp := int(task.get("phase", 0))
+		if cur_t > tt or (cur_t == tt and cur_ph >= tp):
+			_execute_delayed(duel, task)
+		else:
+			rem.append(task)
+	st["delayed"] = rem
+
+
+static func _execute_delayed(duel, task: Dictionary) -> void:
+	var action := str(task.get("action", ""))
+	var p := int(task.get("p", 0)) & 1
+	var cid := int(task.get("card_id", 0))
+	var data: Dictionary = task.get("data", {})
+	match action:
+		"return_control":
+			var fz := int(data.get("from_z", -1))
+			var fp := int(data.get("from_p", p))
+			var orig_p := int(data.get("orig_p", 1 - fp))
+			if fz >= 0 and CustomDuelOps.zone_idx(duel, fp, fz) != 0:
+				CustomDuelOps.change_control(duel, fp, fz, orig_p, false)
+		"return_sphere":
+			var sz := int(data.get("z", -1))
+			var orig_p := int(data.get("orig_p", 1 - p))
+			if sz >= 0 and CustomDuelOps.zone_id(duel, p, sz) == 2503:
+				CustomDuelOps.change_control(duel, p, sz, orig_p, false)
+		"revive_phoenix", "revive_vampire_lord", "revive_behemoth":
+			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
+				if gi >= 0:
+					var nz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false)
+					if nz >= 0:
+						if action == "revive_phoenix" and cid == 2630:
+							for pl in 2:
+								for zz in range(5, 11):
+									if CustomDuelOps.zone_idx(duel, pl, zz) != 0:
+										CustomDuelOps.destroy_zone(duel, pl, zz)
+						elif action == "revive_behemoth":
+							CustomDuelOps.set_stat_val(duel, p, nz, 1000, 1000, false)
+		"mucus_boost":
+			var mz := int(data.get("z", -1))
+			if mz >= 0 and CustomDuelOps.zone_id(duel, p, mz) == 2861 and CustomDuelOps.is_face_up(duel, p, mz):
+				CustomDuelOps.add_stat_mod(duel, p, mz, 1000, 0, false)
+		"helpoemer_discard":
+			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2866) >= 0:
+				CustomDuelOps.discard_random(duel, 1 - p, 1)
+		"capsule_resolve":
+			var cz := int(data.get("z", -1))
+			var bcid := int(data.get("card_id", 0))
+			if cz >= 0 and bcid > 0 and CustomDuelOps.zone_id(duel, p, cz) == 2809:
+				CustomDuelOps.destroy_zone(duel, p, cz)
+				var bi := CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_BANISH, bcid)
+				if bi >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_BANISH, bi, p, CustomDuelOps.LOC_HAND)
+		"final_countdown_win":
+			CustomDuelOps.declare_win(duel, p)
+		"banish_zone":
+			var bz := int(data.get("z", -1))
+			if bz >= 0 and CustomDuelOps.zone_idx(duel, p, bz) != 0:
+				CustomDuelOps.banish_zone(duel, p, bz)
+		"destroy_zone":
+			var dz := int(data.get("z", -1))
+			if dz >= 0 and CustomDuelOps.zone_idx(duel, p, dz) != 0:
+				CustomDuelOps.destroy_zone(duel, p, dz)
+		"return_banished_id":
+			var rid := int(data.get("card_id", 0))
+			if rid > 0:
+				var ri := CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_BANISH, rid)
+				if ri >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_BANISH, ri, p)
+	CustomDuelOps.sync_visuals(duel)

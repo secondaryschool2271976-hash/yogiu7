@@ -353,6 +353,11 @@ func f54c6e0(p: int, z: int, temporary: int) -> int:
 			var id := effect_card_id(reference) & 0xffff
 			if id in [0x42c, 0x228, 0x280, 0x5ea] or (id in [0x403, 0x4e7] and temporary == 0):
 				owner = extra & 1
+	# Cambios de control de efectos personalizados (CustomDuelOps.change_control / swap_control).
+	if z < 5:
+		var custom_owner: int = CustomDuelOps.recorded_controller(self, p & 1, z)
+		if custom_owner >= 0:
+			owner = custom_owner
 	return owner
 
 ## FUN_0054c860: emite el comando 0x86 conservando los tres argumentos reenviados.
@@ -460,6 +465,8 @@ func f54d2d0(p: int, z: int, trigger_effect: int, visual_effect: int) -> int:
 		issue(mask | 0x92, z, 2, 0)
 		if trigger_effect != 0 and flip:
 			f53baa0(((((z & 0x1f) | (p << 15) | 0x1640) << 16) | index) & 0xffffffff, 0)
+		if trigger_effect != 0 and CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+			CustomCardEffects.on_summon_or_flip(self, p & 1, z, cards.id_of(index) & 0xffff, "flipped")
 	return 0
 
 ## FUN_0054d420: cambia la posición y prepara efectos dependientes de ella.
@@ -476,6 +483,8 @@ func f54d420(p: int, z: int, position: int, flip_effect: int, mode: int) -> int:
 		f53baa0(descriptor, 0)
 	if flip_effect != 0 and position != 0 and (m.u8(zone + 6) & 2) == 0 and f541d10(id, 0) != 0 and f542f30(0, 0x5fa) == 0 and f542f30(1, 0x5fa) == 0:
 		f53baa0(descriptor, 0)
+	if flip_effect != 0 and position != 0 and (m.u8(zone + 6) & 2) == 0 and CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+		CustomCardEffects.on_summon_or_flip(self, p & 1, z, cards.id_of(index) & 0xffff, "flipped")
 	return 0
 
 ## FUN_0054d570: mueve una carta a una zona vacía, aplicando daños de control.
@@ -857,6 +866,7 @@ func f54f140(p: int, count: int, discard_spells: int) -> int:
 ## FUN_0054f470: robo normal sin descarte de magias.
 func f54f470(p: int, count: int) -> int:
 	var res := f54f140(p, count, 0)
+	CustomCardEffects.on_draw(self, p, count)
 	return res
 
 ## FUN_0054f490: retira cartas de la parte superior del mazo.

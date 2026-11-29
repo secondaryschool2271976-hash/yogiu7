@@ -1,0 +1,2057 @@
+class_name CustomEffectsSpells
+extends RefCounted
+## Faithful implementations for all 146 custom Spell cards (2507..3120) across Core and Joey.
+
+const IDS: Array[int] = [
+	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
+	2577, 2579, 2597, 2598, 2599, 2604, 2607, 2608, 2610, 2615,
+	2619, 2622, 2645, 2646, 2647, 2649, 2653, 2654, 2655, 2656,
+	2659, 2666, 2673, 2679, 2680, 2695, 2697, 2698, 2704, 2716,
+	2717, 2719, 2722, 2725, 2726, 2727, 2729, 2736, 2743, 2748,
+	2752, 2753, 2755, 2756, 2760, 2775, 2784, 2786, 2788, 2789,
+	2793, 2804, 2806, 2807, 2808, 2809, 2810, 2830, 2831, 2834,
+	2838, 2845, 2846, 2853, 2862, 2863, 2868, 2872, 2873, 2879,
+	2880, 2892, 2893, 2896, 2897, 2901, 2902, 2904, 2918, 2921,
+	2924, 2926, 2928, 2929, 2930, 2934, 2948, 2949, 2950, 2956,
+	2958, 2961, 2963, 2964, 2972, 2977, 2984, 2988, 3003, 3004,
+	3005, 3008, 3009, 3010, 3011, 3013, 3016, 3017, 3018, 3043,
+	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
+	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
+	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176,
+]
+
+
+## Level Up!: enviar 1 monstruo "LV" boca arriba que controlas al Cementerio; Invocar
+## especialmente 1 monstruo de tu mano o Deck nombrado en el texto del enviado, ignorando sus
+## condiciones de invocacion. La tabla sale del propio texto de cada monstruo LV del juego
+## (los nombres de carta entre comillas de su descripcion).
+const LEVEL_UP_TABLE := {
+	2508: 2512, 2510: 2511, 2511: 2512, 2512: 2511,
+	2591: 2592, 2592: 2593, 2593: 2592,
+	2636: 2637, 2637: 2636,
+	2640: 2641, 2641: 2642, 2642: 2641,
+	2683: 2681,
+}
+
+
+## Zona del monstruo LV que se puede enviar (y cuyo relevo esta en mano o Deck), o -1.
+static func _level_up_zone(duel, p: int) -> int:
+	for zz in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if idx == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
+			continue
+		var rid: int = CustomDuelOps.zone_id(duel, p, zz)
+		if not LEVEL_UP_TABLE.has(rid):
+			continue
+		var to_id: int = int(LEVEL_UP_TABLE[rid])
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, to_id) >= 0:
+			return zz
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, to_id) >= 0:
+			return zz
+	return -1
+
+
+## Red-Eyes Insight: the "Red-Eyes" monster to send, as (location, index) from the hand first,
+## then the Deck; (-1, -1) when there is none.
+static func _red_eyes_insight_cost(duel, p: int) -> Vector2i:
+	var pred := func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes")
+	var hi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, pred, false)
+	if hi >= 0:
+		return Vector2i(CustomDuelOps.LOC_HAND, hi)
+	var di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, pred, false)
+	if di >= 0:
+		return Vector2i(CustomDuelOps.LOC_DECK, di)
+	return Vector2i(-1, -1)
+
+
+## Red-Eyes Insight: a "Red-Eyes" Spell/Trap in the Deck, other than Red-Eyes Insight itself.
+static func _red_eyes_insight_target(duel, p: int) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return (CustomDuelOps.is_spell(d, idx) or CustomDuelOps.is_trap(d, idx)) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.raw_id(d, idx) != 3132)
+
+
+## Cards of the Red Stone: a Level 7 "Red-Eyes" monster in the hand (the cost).
+static func _red_stone_cost(duel, p: int) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) == 7, false)
+
+
+## Inferno Fire Blast: the zone of a "Red-Eyes B. Dragon" in the player's Monster Zone, or -1.
+static func _inferno_target(duel, p: int) -> int:
+	var pick: Dictionary = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NATIVE_RED_EYES, true, false)
+	if pick.is_empty():
+		return -1
+	return int(pick["z"])
+
+
+## Return of the Dragon Lords: a Level 7 or 8 Dragon monster in the GY.
+static func _dragon_lords_target(duel, p: int) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 1 and (CustomDuelOps.monster_level(d, idx) == 7 or CustomDuelOps.monster_level(d, idx) == 8))
+
+
+## Dark Factory of Mass Production (3143): indices de pila de 2 Monstruos Normales distintos del Cementerio
+## (o [] si no hay dos). Se eligen los dos antes de mover nada porque los indices cambian al mover.
+static func _factory_targets(duel, p: int) -> Array:
+	var fa: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_normal_monster(d, idx))
+	if fa < 0:
+		return []
+	var fb: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i): return CustomDuelOps.is_normal_monster(d, idx) and i != fa)
+	if fb < 0:
+		return []
+	return [fa, fb]
+
+
+## Monsters in a pile (The Breaking Ruin God needs at least one in the opponent's GY).
+static func _count_pile_monsters(duel, p: int, loc: int) -> int:
+	var n := 0
+	for i in CustomDuelOps.pile_count(duel, p & 1, loc):
+		if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p & 1, loc, i)):
+			n += 1
+	return n
+
+
+static func handles(cid: int) -> bool:
+	return cid in IDS or cid == 1532
+
+
+## Skull Lair (1532, nativa): monstruos del Cementerio propio.
+static func _lair_gy_monsters(duel, p: int) -> Array:
+	var out: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx):
+			out.append(i)
+	return out
+
+
+## Skull Lair: destierra `n` monstruos del Cementerio (el jugador local elige cuales) y luego corre `then`.
+static func _lair_banish(duel, p: int, n: int, then: Callable) -> void:
+	var idxs: Array = _lair_gy_monsters(duel, p)
+	if n <= 0 or idxs.is_empty():
+		then.call()
+		return
+	var step := func(i) -> void:
+		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(i))
+		_lair_banish(duel, p, n - 1, then)
+	if idxs.size() > n:
+		var labels: Array = []
+		for i in idxs:
+			labels.append(CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, int(i)))))
+		var title: String = CustomDuelOps.lang_text("اختر وحشًا من المقبرة لإزالته", "Elige un monstruo del Cementerio que desterrar", "Choose a monster in your GY to banish")
+		if CustomDuelOps.ask_pick(duel, p, title, labels, idxs, step):
+			return
+	step.call(idxs[0])
+
+
+static func _bond_pred() -> Callable:
+	return func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 4 and not CustomDuelOps.is_extra_deck_monster(d, idx)
+
+
+static func _fh_gy_count(duel, p: int) -> int:
+	var n: int = 0
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+			n += 1
+	return n
+
+
+static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
+	p &= 1
+	var opp = 1 - p
+	var ev := str(ctx.get("event", "free"))
+	var pf = CustomDuelOps.pflags(duel, p)
+	var t = CustomDuelOps.turn_number(duel)
+	if int(pf.get("cannot_activate_st_until_turn", -1)) >= t:
+		return false
+	if int(pf.get("locked_st_until_ep", -1)) == t:
+		return false
+	if cid == 3170: # Fifth Hope
+		return _fh_gy_count(duel, p) >= 5
+	if cid == 3171: # HERO's Bond
+		var hb_up: bool = false
+		for hb_pl in 2:
+			for hb_z in 5:
+				if CustomDuelOps.zone_idx(duel, hb_pl, hb_z) != 0 and CustomDuelOps.is_face_up(duel, hb_pl, hb_z) and CustomDuelOps.zone_id(duel, hb_pl, hb_z) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+					hb_up = true
+		return hb_up and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _bond_pred(), true) >= 0
+	if cid == 3160: # Hero Heart
+		return not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, false).is_empty()
+	if cid == 3161: # Burst Return
+		return CustomDuelOps.count_faceup_id(duel, p, 2557) > 0
+	if cid == 3162: # Fake Hero
+		return CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and not CustomDuelOps.is_extra_deck_monster(d, idx), true) >= 0
+	if cid == 3155: # E - Emergency Call
+		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true) >= 0
+	if cid == 3156: # A Hero Lives
+		return CustomDuelOps.count_monsters(duel, p, true) == 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 4, true) >= 0
+	match cid:
+		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
+			var lair_gy: int = _lair_gy_monsters(duel, p).size()
+			if lair_gy <= 0:
+				return false
+			for lair_p in 2:
+				for lair_z in 5:
+					var lair_idx: int = CustomDuelOps.zone_idx(duel, lair_p, lair_z)
+					if lair_idx != 0 and CustomDuelOps.is_face_up(duel, lair_p, lair_z):
+						var lair_lv: int = CustomDuelOps.monster_level(duel, lair_idx)
+						if lair_lv >= 1 and lair_lv <= lair_gy:
+							return true
+			return false
+		3134: # Cards of the Red Stone
+			return CustomDuelOps.can_hopt(duel, p, 3134) and _red_stone_cost(duel, p) >= 0 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) >= 2
+		3135: # Inferno Fire Blast
+			return _inferno_target(duel, p) >= 0
+		3144: # Double Summon: the extra Normal Summon/Set can only be gained once per turn
+			return int(CustomDuelOps.pflags(duel, p).get("double_summon_turn", -1)) != t
+		3143: # Dark Factory of Mass Production
+			return not CustomDuelOps.is_necrovalley_active(duel) and _factory_targets(duel, p).size() == 2
+		3137: # Return of the Dragon Lords
+			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _dragon_lords_target(duel, p) >= 0
+		3132: # Red-Eyes Insight
+			return CustomDuelOps.can_hopt(duel, p, 3132) and _red_eyes_insight_cost(duel, p) != Vector2i(-1, -1) and _red_eyes_insight_target(duel, p) >= 0
+		3130: # Level Up!
+			return CustomDuelOps.can_hopt(duel, p, 3130) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _level_up_zone(duel, p) >= 0
+		2507: # Ancient Chant
+			if loc == CustomDuelOps.LOC_GRAVE:
+				return CustomDuelOps.can_hopt(duel, p, 2507)
+			return CustomDuelOps.can_hopt(duel, p, 2507) and (_find_in_pile(duel, p, CustomDuelOps.LOC_DECK, [2501]) >= 0 or (not CustomDuelOps.is_necrovalley_active(duel) and _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, [2501]) >= 0))
+		2517: # Blaze Cannon
+			return CustomDuelOps.has_faceup_id(duel, p, 2501)
+		2520: # Book of Moon
+			return _has_faceup_monster_any(duel)
+		2522: # Brain Control
+			return CustomDuelOps.can_pay_lp(duel, p, 800) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.count_monsters(duel, opp, true) > 0
+		2530: # Contract with Exodia
+			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and _has_all_5_forbidden_in_gy(duel, p) and _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [2573]) >= 0
+		2547: # Dimension Fusion
+			return CustomDuelOps.can_pay_lp(duel, p, 2000) and ((CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0) or (CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_BANISH) > 0 and CustomDuelOps.free_monster_zone(duel, opp) >= 0))
+		2548: # Dimension Fusion Destruction
+			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and _can_summon_armityle_from_extra(duel, p)
+		2549: # Divine Evolution
+			for zz in 5:
+				var idx = CustomDuelOps.zone_idx(duel, p, zz)
+				if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+					var rid = CustomDuelOps.raw_id(duel, idx)
+					if (CustomDuelOps.is_divine_beast(duel, idx) or rid in CustomDuelOps.WICKED_GOD_IDS) and not bool(CustomDuelOps.zflags(duel, p, zz).get("divine_evolved", false)):
+						return true
+			return false
+		2571: # Enemy Controller
+			return CustomDuelOps.count_monsters(duel, opp, true) > 0
+		2576, 2577, 2597, 2604, 2610, 2619, 2645, 2646, 2679, 2680, 2697, 2698, 2726, 2753, 2760, 2784, 2788, 2804, 2807, 2810, 2838, 2845, 2846, 2880, 2929, 2930, 2934, 2948, 2949, 2956, 3004, 3009, 3051, 3076, 3078, 3091, 3119, 3120:
+			if cid == 2679 and loc == CustomDuelOps.LOC_FIELD_ST:
+				return int(CustomDuelOps.zflags(duel, p, z).get("wmc_counters", 0)) > 0
+			if cid == 2680 and loc == CustomDuelOps.LOC_FIELD_ST:
+				return CustomDuelOps.can_hopt(duel, p, 2680) and CustomDuelOps.free_st_zone(duel, p) >= 0 and _has_monster_in_hand(duel, p)
+			if cid == 2804 and loc == CustomDuelOps.LOC_FIELD_ST:
+				return CustomDuelOps.can_opt(duel, p, 2804, z) and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 2) >= 0
+			if cid == 2810 and loc == CustomDuelOps.LOC_FIELD_ST:
+				return CustomDuelOps.turn_player(duel) == p and CustomDuelOps.can_opt(duel, p, 2810, z) and CustomDuelOps.can_pay_lp(duel, p, 300)
+			if cid == 2929 and loc == CustomDuelOps.LOC_FIELD_ST:
+				return CustomDuelOps.count_monsters(duel, p, false) > 0
+			if cid == 2934 and loc == CustomDuelOps.LOC_FIELD_ST:
+				return CustomDuelOps.can_opt(duel, p, 2934, z) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_union_in_hand_lv4(duel, p) >= 0
+			if cid == 3009 and loc == CustomDuelOps.LOC_FIELD_ST:
+				return CustomDuelOps.can_opt(duel, p, 3009, z) and CustomDuelOps.can_pay_lp(duel, p, 500) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0
+			return true
+		2579: # Fist of Fate
+			return CustomDuelOps.can_hopt(duel, p, 2579) and CustomDuelOps.has_faceup_id(duel, p, 2500) and CustomDuelOps.count_monsters(duel, opp, true) > 0
+		2598: # Lightning Vortex
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.count_monsters(duel, opp, true) > 0
+		2599, 3112: # Magical Mallet / Reload
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0
+		2607: # Metamorphosis
+			return CustomDuelOps.count_monsters(duel, p, false) > 0 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION) > 0
+		2608: # Millennium Ankh
+			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_in_pile(duel, p, CustomDuelOps.LOC_FUSION, [2660]) >= 0 and _count_forbidden_available(duel, p) >= 5
+		2615: # Miracle Fusion
+			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and _can_miracle_fusion(duel, p)
+		3176: # Red-Eyes Fusion
+			return CustomDuelOps.can_hopt(duel, p, 3176) and _can_red_eyes_fusion(duel, p)
+		2622: # Obliterate!!! Blaze
+			for zz in 5:
+				var idx = CustomDuelOps.zone_idx(duel, p, zz)
+				if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.EXODIA_IDS and CustomDuelOps.monster_level(duel, idx) >= 10:
+					return true
+			return false
+		2647: # Smashing Ground
+			return CustomDuelOps.count_monsters(duel, opp, true) > 0
+		2649: # Soul Crossing
+			return CustomDuelOps.can_hopt(duel, p, 2649) and CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_M2] and _find_divine_in_hand(duel, p) >= 0 and (CustomDuelOps.count_monsters(duel, 0, false) + CustomDuelOps.count_monsters(duel, 1, false)) >= 3
+		2653: # The Breaking Ruin God
+			if loc == CustomDuelOps.LOC_GRAVE:
+				return CustomDuelOps.can_hopt(duel, p, 2653, 2) and CustomDuelOps.brg_tribute_trigger(duel, p) and _count_pile_monsters(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
+			return CustomDuelOps.can_hopt(duel, p, 2653) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel) and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [2500]) >= 0 or _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, [2500]) >= 0)
+		2654: # The Claw of Hermos
+			return false # no Fusion Monster in the card pool can only be summoned with The Claw of Hermos
+		2655: # The Eye of Timaeus
+			return CustomDuelOps.can_hopt(duel, p, 2655) and _has_dm_on_field(duel, p) and (_find_in_pile(duel, p, CustomDuelOps.LOC_FUSION, [2506, 2542]) >= 0)
+		2656: # The Fang of Critias
+			return CustomDuelOps.can_hopt(duel, p, 2656) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _can_fang_of_critias(duel, p) >= 0
+		2659: # The True Name
+			return CustomDuelOps.can_hopt(duel, p, 2659) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0
+		2666: # Thunderforce Attack
+			return CustomDuelOps.can_hopt(duel, p, 2666) and CustomDuelOps.has_faceup_id(duel, p, 2502) and CustomDuelOps.count_monsters(duel, opp, true) > 0
+		2673: # Toon Table of Contents
+			return _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.TOON_IDS) >= 0
+		2695: # Ookazi
+			return true
+		2704: # Double Snare
+			return CustomDuelOps.has_faceup_id(duel, opp, 2780) or CustomDuelOps.has_faceup_id(duel, opp, 2644) or CustomDuelOps.has_faceup_id(duel, p, 2780)
+		2716: # After the Struggle
+			return CustomDuelOps.turn_player(duel) == p and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_M1
+		2717: # Super Rejuvenation
+			return true
+		2719: # A Wingbeat of Giant Dragon
+			return not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 1 and CustomDuelOps.monster_level(d, idx) >= 5, true, false).is_empty()
+		2722: # Creature Swap
+			return CustomDuelOps.count_monsters(duel, p, false) > 0 and CustomDuelOps.count_monsters(duel, opp, false) > 0
+		2725: # Reinforcement of the Army
+			return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 and CustomDuelOps.monster_level(d, idx) <= 4) >= 0
+		2727: # Fengsheng Mirror
+			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
+		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096:
+			# Una carta ya activada boca arriba en la zona de magias/trampas no se
+			# puede volver a activar (evita reutilizar equipos como 3054 o 3081).
+			if loc == CustomDuelOps.LOC_FIELD_ST and z >= 5 and z <= 10 and CustomDuelOps.is_face_up(duel, p, z):
+				return false
+			if cid == 3008 or cid == 3052:
+				if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 0:
+					return false
+			return not _choose_equip_target(duel, p, cid).is_empty()
+		2736: # The Puppet Magic of Dark Ruler
+			return not CustomDuelOps.is_necrovalley_active(duel) and not _puppet_plan(duel, p).is_empty()
+		2743: # Emergency Provisions
+			return CustomDuelOps.count_st(duel, p, true) > 1
+		2748: # Dragon's Gunfire
+			return _has_race_on_field(duel, p, 1)
+		2752: # Magic Reflector
+			return CustomDuelOps.count_st(duel, p, true) > 1
+		2775: # Stamping Destruction
+			return _has_race_on_field(duel, p, 1) and (CustomDuelOps.count_st(duel, opp, true) > 0 or CustomDuelOps.count_st(duel, p, true) > 1)
+		2786: # The Warrior Returning Alive
+			return not CustomDuelOps.is_necrovalley_active(duel) and _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 15) >= 0
+		2789: # The Secret of the Bandit
+			return CustomDuelOps.turn_player(duel) == p and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_M1 and CustomDuelOps.count_monsters(duel, p, true) > 0
+		2793: # Book of Life
+			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 2) >= 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
+		2806: # Reversal Quiz
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0 and (CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) + CustomDuelOps.total_field_cards(duel, p)) > 1
+		2808: # Hieroglyph Lithograph
+			return CustomDuelOps.can_pay_lp(duel, p, 1000)
+		2809: # Different Dimension Capsule
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0
+		2830: # Book of Taiyou
+			return _has_facedown_monster_any(duel)
+		2831: # Question
+			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) >= 0
+		2834: # Timidity
+			return true
+		2853: # Reasoning
+			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0
+		2862: # Royal Tribute
+			return CustomDuelOps.is_necrovalley_active(duel)
+		2863: # Terraforming
+			return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 2) >= 0
+		2868: # Pyramid Energy
+			return CustomDuelOps.count_monsters(duel, p, true) > 0
+		2872: # Secret Pass to the Treasures
+			return not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) <= 1000, true, false).is_empty()
+		2873: # Dark Designator
+			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_DECK) > 0
+		2892: # Tribute Doll
+			return CustomDuelOps.count_monsters(duel, p, false) > 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) == 7) >= 0
+		2893: # Emblem of Dragon Destroyer
+			return _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, [CustomDuelOps.NATIVE_BUSTER_BLADER]) >= 0 or (not CustomDuelOps.is_necrovalley_active(duel) and _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, [CustomDuelOps.NATIVE_BUSTER_BLADER]) >= 0)
+		2896: # Gather Your Mind
+			return CustomDuelOps.can_hopt(duel, p, 2896) and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2896) >= 0
+		2901: # Poison of the Old Man
+			return true
+		2902: # Combination Attack
+			return CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP and not CustomDuelOps.state(duel)["equip_links"].is_empty()
+		2904, 3018, 3047, 3053, 3083: # Ritual Spells
+			return true
+		2918: # Double Spell
+			return _find_spell_in_pile(duel, p, CustomDuelOps.LOC_HAND) >= 0 and _find_spell_in_pile(duel, opp, CustomDuelOps.LOC_GRAVE) >= 0 and not CustomDuelOps.is_necrovalley_active(duel)
+		2921: # Mega Ton Magical Cannon
+			return CustomDuelOps.total_spell_counters(duel, p) >= 10
+		2926: # Jar Robber
+			return ev == "chain_negate" and int(ctx.get("target_card_id", 0)) == CustomDuelOps.NATIVE_POT_OF_GREED
+		2928: # Ante
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
+		2958: # My Body as a Shield
+			return ev == "chain_negate" and CustomDuelOps.can_pay_lp(duel, p, 1500) and bool(ctx.get("destroys_monster", false))
+		2961: # Dark Core
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and _has_faceup_monster_any(duel)
+		2963: # Autonomous Action Unit
+			return CustomDuelOps.can_pay_lp(duel, p, 1500) and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) >= 0
+		2972: # Amazoness Spellcaster
+			return not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.AMAZONESS_IDS, true, false).is_empty() and CustomDuelOps.count_monsters(duel, opp, true) > 0
+		2977: # Diffusion Wave-Motion
+			return CustomDuelOps.can_pay_lp(duel, p, 1000) and CustomDuelOps.count_monsters(duel, opp, false) > 0 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 7, true, false).is_empty()
+		2984: # Spellbook Organization
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) >= 1
+		2988: # A Deal with Dark Ruler
+			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [3070]) >= 0 or _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, [3070]) >= 0)
+		3003: # Dragged Down into the Grave
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
+		3005: # Fairy of the Spring
+			return not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3) >= 0
+		3010: # Cost Down
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0
+		3013: # Spell Reproduction
+			# activated from the hand, this card is itself one of the Spells counted in the hand
+			return _count_spells_in_pile(duel, p, CustomDuelOps.LOC_HAND) - (1 if loc == CustomDuelOps.LOC_HAND else 0) >= 2 and not CustomDuelOps.is_necrovalley_active(duel) and _find_spell_in_pile(duel, p, CustomDuelOps.LOC_GRAVE) >= 0
+		3017: # Falling Down
+			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.count_monsters(duel, opp, false) > 0
+		3043: # Different Dimension Gate
+			return CustomDuelOps.count_monsters(duel, p, false) > 0 and CustomDuelOps.count_monsters(duel, opp, false) > 0
+		3045: # Token Thanksgiving
+			return _count_tokens_on_field(duel) > 0
+		3050: # Mustering of the Dark Scorpions
+			return CustomDuelOps.has_faceup_id(duel, p, 2550) and CustomDuelOps.free_monster_zone(duel, p) >= 0
+		3055: # Checkmate
+			return CustomDuelOps.has_faceup_id(duel, p, 3023) and CustomDuelOps.count_monsters(duel, p, false) >= 2
+		3080: # Final Countdown
+			return CustomDuelOps.can_pay_lp(duel, p, 2000)
+		3095: # Ojama Delta Hurricane!!
+			return CustomDuelOps.has_faceup_id(duel, p, 2999) and CustomDuelOps.total_field_cards(duel, opp) > 0
+		3110: # Ultra Evolution Pill
+			return _has_race_on_field(duel, p, 20, false) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 9) >= 0
+		3111: # Multiplication of Ants
+			return _has_race_on_field(duel, p, 10, false)
+		3114: # Primal Seed
+			return (CustomDuelOps.has_faceup_id(duel, 0, 2515) or CustomDuelOps.has_faceup_id(duel, 1, 2515) or CustomDuelOps.has_faceup_id(duel, 0, 2527) or CustomDuelOps.has_faceup_id(duel, 1, 2527)) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) > 0
+		3117: # D.D. Designator
+			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
+		3118: # Gryphon's Feather Duster
+			return CustomDuelOps.count_st(duel, p, true) > 1
+	return false
+
+
+static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
+	p &= 1
+	var opp = 1 - p
+	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3170: # Fifth Hope: shuffle 5 Elemental HEROs from the GY into the Deck, draw 2 (3 if nothing else on field/hand)
+		if _fh_gy_count(duel, p) >= 5:
+			var fh_others: int = CustomDuelOps.count_monsters(duel, p, false) + CustomDuelOps.count_st(duel, p, true) + CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+			for fh_z in range(5, 11):
+				if CustomDuelOps.zone_idx(duel, p, fh_z) != 0 and CustomDuelOps.zone_id(duel, p, fh_z) == 3170:
+					fh_others -= 1
+			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3170) >= 0:
+				fh_others -= 1
+			for fh_n in 5:
+				var fh_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true)
+				if fh_i >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, fh_i, p, CustomDuelOps.LOC_DECK)
+			CustomDuelOps.shuffle_deck(duel, p)
+			CustomDuelOps.draw(duel, p, 3 if fh_others <= 0 else 2)
+		return true
+	if cid == 3171: # HERO's Bond: Special Summon 2 Level 4 or lower Elemental HEROs from the hand
+		var hb_a: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _bond_pred(), true)
+		if hb_a >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hb_a, p)
+			CustomDuelOps.after_queue(duel, func() -> void:
+				var hb_b: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _bond_pred(), true)
+				if hb_b >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hb_b, p))
+		return true
+	if cid == 3160: # Hero Heart: halve ATK until the end of the turn, can attack twice
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, false, func(pick) -> void:
+			var hz: int = int(pick["z"])
+			CustomDuelOps.add_stat_mod(duel, p, hz, -int(CustomDuelOps.eff_atk(duel, p, hz) / 2), 0)
+			CustomDuelOps.zflags(duel, p, hz)["multi_atk_2"] = t)
+		return true
+	if cid == 3161: # Burst Return: return every other face-up Elemental HERO on the field to the hand
+		for br_p in 2:
+			for br_z in 5:
+				var br_idx: int = CustomDuelOps.zone_idx(duel, br_p, br_z)
+				if br_idx != 0 and CustomDuelOps.is_face_up(duel, br_p, br_z) and CustomDuelOps.zone_id(duel, br_p, br_z) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.zone_id(duel, br_p, br_z) != 2557:
+					CustomDuelOps.bounce_zone(duel, br_p, br_z)
+		return true
+	if cid == 3162: # Fake Hero: Special Summon an Elemental HERO from the hand; it cannot attack and returns in the End Phase
+		var fh_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and not CustomDuelOps.is_extra_deck_monster(d, idx), true)
+		if fh_i >= 0:
+			var fh_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, fh_i)
+			var fh_z: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, fh_i, p)
+			if fh_z >= 0:
+				CustomDuelOps.after_queue(duel, func() -> void:
+					for zz in 5:
+						if CustomDuelOps.zone_idx(duel, p, zz) == fh_idx:
+							CustomDuelOps.zflags(duel, p, zz)["cannot_atk_turn"] = t
+							CustomDuelOps.zflags(duel, p, zz)["fake_hero_turn"] = t)
+		return true
+	if cid == 3155: # E - Emergency Call: add 1 Elemental HERO from the Deck
+		var ec_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true)
+		if ec_i >= 0:
+			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ec_i)
+			CustomDuelOps.shuffle_deck(duel, p)
+		return true
+	if cid == 3156: # A Hero Lives: pay half LP, Special Summon a Level 4 or lower Elemental HERO from the Deck
+		var hl_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 4, true)
+		if hl_i >= 0 and CustomDuelOps.count_monsters(duel, p, true) == 0:
+			CustomDuelOps.pay_half_lp(duel, p)
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hl_i, p)
+			CustomDuelOps.shuffle_deck(duel, p)
+		return true
+	match cid:
+		1532: # Skull Lair: elige el monstruo a destruir; su Nivel N = monstruos a desterrar del Cementerio
+			var lair_gy: int = _lair_gy_monsters(duel, p).size()
+			var lair_run := func(pick) -> void:
+				var lair_tp: int = int(pick["p"])
+				var lair_tz: int = int(pick["z"])
+				var lair_ti: int = int(pick["idx"])
+				var lair_after := func() -> void:
+					if CustomDuelOps.zone_idx(duel, lair_tp, lair_tz) == lair_ti:
+						CustomDuelOps.destroy_zone(duel, lair_tp, lair_tz)
+				_lair_banish(duel, p, CustomDuelOps.monster_level(duel, lair_ti), lair_after)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_level(d, idx) >= 1 and CustomDuelOps.monster_level(d, idx) <= lair_gy, true, true, lair_run)
+			return true
+		3134: # Cards of the Red Stone
+			CustomDuelOps.mark_hopt(duel, p, 3134)
+			var rs_cost: int = _red_stone_cost(duel, p)
+			if rs_cost < 0:
+				return true
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, rs_cost, p, CustomDuelOps.LOC_GRAVE)
+			CustomDuelOps.draw(duel, p, 2)
+			var rs_send: Callable = func() -> void:
+				var rs_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) == 7, false)
+				if rs_di >= 0:
+					CustomDuelOps.send_from_deck_to_gy(duel, p, rs_di)
+			if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3134), rs_send):
+				rs_send.call()
+			return true
+		3135: # Inferno Fire Blast
+			var if_z: int = _inferno_target(duel, p)
+			if if_z < 0:
+				return true
+			CustomDuelOps.damage(duel, opp, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, if_z)))
+			# "Red-Eyes B. Dragon" cannot attack the turn this card is activated.
+			for if_zz in 5:
+				if CustomDuelOps.zone_idx(duel, p, if_zz) != 0 and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, p, if_zz)) in CustomDuelOps.NATIVE_RED_EYES:
+					CustomDuelOps.zflags(duel, p, if_zz)["cannot_atk_turn"] = t
+			CustomDuelOps.pflags(duel, p)["inferno_fire_blast_turn"] = t
+			return true
+		3144: # Double Summon: custom_card_effects.double_summon_refresh clears the engine's "already Normal Summoned/Set" flag once
+			var ds_pf: Dictionary = CustomDuelOps.pflags(duel, p)
+			if int(ds_pf.get("double_summon_turn", -1)) != t:
+				ds_pf["double_summon_turn"] = t
+			CustomCardEffects.double_summon_refresh(duel, p)
+			return true
+		3143: # Dark Factory of Mass Production: add 2 Normal Monsters from the GY to the hand
+			if not CustomDuelOps.is_necrovalley_active(duel):
+				var df_t: Array = _factory_targets(duel, p)
+				if df_t.size() == 2:
+					# El indice mayor primero: mover uno desplaza los posteriores.
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, maxi(int(df_t[0]), int(df_t[1])))
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, mini(int(df_t[0]), int(df_t[1])))
+			return true
+		3137: # Return of the Dragon Lords (the GY replacement effect is not implemented)
+			var dl_i: int = _dragon_lords_target(duel, p)
+			if dl_i >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel):
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dl_i, p, true, false)
+			return true
+		3132: # Red-Eyes Insight
+			CustomDuelOps.mark_hopt(duel, p, 3132)
+			var ri_cost: Vector2i = _red_eyes_insight_cost(duel, p)
+			if ri_cost == Vector2i(-1, -1):
+				return true
+			if ri_cost.x == CustomDuelOps.LOC_HAND:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, ri_cost.y, p, CustomDuelOps.LOC_GRAVE)
+			else:
+				CustomDuelOps.send_from_deck_to_gy(duel, p, ri_cost.y)
+			var ri_i: int = _red_eyes_insight_target(duel, p)
+			if ri_i >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri_i)
+			return true
+		3130: # Level Up!
+			CustomDuelOps.mark_hopt(duel, p, 3130)
+			var lv_zone: int = _level_up_zone(duel, p)
+			if lv_zone < 0:
+				return true
+			var lv_sent: int = CustomDuelOps.zone_id(duel, p, lv_zone)
+			var lv_next: int = int(LEVEL_UP_TABLE.get(lv_sent, 0))
+			if lv_next == 0:
+				return true
+			CustomDuelOps.send_zone_to_gy(duel, p, lv_zone)
+			# Joey: el traslado al Cementerio sigue encolado; invocar despues, con la zona ya libre.
+			CustomDuelOps.after_queue(duel, func() -> void:
+				var lv_locs: Array[int] = [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]
+				for lv_loc: int in lv_locs:
+					var lv_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, lv_loc, lv_next)
+					if lv_i >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, lv_loc, lv_i, p, true, false)
+						return)
+			return true
+		2507: # Ancient Chant
+			CustomDuelOps.mark_hopt(duel, p, 2507)
+			if loc == CustomDuelOps.LOC_GRAVE:
+				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(ctx.get("pile_i", 0)))
+				CustomDuelOps.pflags(duel, p)["ancient_chant_ra_buff_turn"] = t
+				return true
+			var ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2501)
+			if ri >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri)
+			else:
+				ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2501)
+				if ri >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ri)
+			CustomDuelOps.pflags(duel, p)["extra_tribute_summon_turn"] = t
+			return true
+		2517: # Blaze Cannon
+			var rz = CustomDuelOps.find_zone_of_id(duel, p, 2501, true)
+			if rz >= 0:
+				CustomDuelOps.zflags(duel, p, rz)["unaffected_until_turn"] = t
+				CustomDuelOps.zflags(duel, p, rz)["blaze_cannon_turn"] = t
+			return true
+		2520: # Book of Moon
+			var moon_run := func(tgt) -> void:
+				CustomDuelOps.change_position(duel, int(tgt["p"]), int(tgt["z"]), 1, 0)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, moon_run)
+			return true
+		2522: # Brain Control
+			if CustomDuelOps.pay_lp(duel, p, 800):
+				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(tgt: Dictionary) -> void:
+					CustomDuelOps.change_control(duel, opp, tgt["z"], p, true))
+			return true
+		2530: # Contract with Exodia
+			var hi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2573)
+			if hi >= 0 and _has_all_5_forbidden_in_gy(duel, p):
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p)
+			return true
+		2547: # Dimension Fusion
+			if CustomDuelOps.pay_lp(duel, p, 2000):
+				for pl in [p, opp]:
+					while CustomDuelOps.free_monster_zone(duel, pl) >= 0:
+						var bi = CustomDuelOps.choose_pile_card(duel, pl, CustomDuelOps.LOC_BANISH, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx))
+						if bi < 0:
+							break
+						CustomDuelOps.special_summon_from_pile(duel, pl, CustomDuelOps.LOC_BANISH, bi, pl)
+			return true
+		2548: # Dimension Fusion Destruction
+			var arm_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2513)
+			if arm_i < 0:
+				arm_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2514)
+			if arm_i >= 0 and _consume_materials_anywhere(duel, p, [2677, 2589, 2624], true):
+				var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, arm_i, p)
+				if mz >= 0:
+					CustomDuelOps.zflags(duel, p, mz)["no_battle_dmg_to_controller"] = true
+			return true
+		2549: # Divine Evolution
+			for zz in 5:
+				var idx = CustomDuelOps.zone_idx(duel, p, zz)
+				if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+					var rid = CustomDuelOps.raw_id(duel, idx)
+					if (CustomDuelOps.is_divine_beast(duel, idx) or rid in CustomDuelOps.WICKED_GOD_IDS) and not bool(CustomDuelOps.zflags(duel, p, zz).get("divine_evolved", false)):
+						CustomDuelOps.zflags(duel, p, zz)["divine_evolved"] = true
+						CustomDuelOps.add_stat_mod(duel, p, zz, 1000, 1000, false)
+						break
+			return true
+		2571: # Enemy Controller
+			var can_steal = CustomDuelOps.count_monsters(duel, p, false) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(tgt: Dictionary) -> void:
+				if can_steal and CustomDuelOps.eff_atk(duel, opp, tgt["z"]) >= 1800:
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(sac: Dictionary) -> void:
+						if CustomDuelOps.tribute_zone(duel, p, sac["z"]):
+							CustomDuelOps.change_control(duel, opp, tgt["z"], p, true))
+				else:
+					var next_def = 1 if CustomDuelOps.is_atk_pos(duel, opp, tgt["z"]) else 0
+					CustomDuelOps.change_position(duel, opp, tgt["z"], next_def, 1))
+			return true
+		2576: # Fallen Paradise
+			if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
+				if CustomDuelOps.can_opt(duel, p, 2576, z) and _has_any_id_on_field(duel, p, [2677, 2589, 2624, 2513, 2514]):
+					CustomDuelOps.mark_opt(duel, p, 2576, z)
+					CustomDuelOps.draw(duel, p, 2)
+			return true
+		2577: # Fallen Paradise of the Sacred Beasts
+			if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
+				if CustomDuelOps.can_opt(duel, p, 2577, z) and _has_any_id_on_field(duel, p, CustomDuelOps.SACRED_BEAST_IDS):
+					CustomDuelOps.mark_opt(duel, p, 2577, z)
+					CustomDuelOps.draw(duel, p, 2)
+			return true
+		2579: # Fist of Fate
+			CustomDuelOps.mark_hopt(duel, p, 2579)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(tgt: Dictionary) -> void:
+				CustomDuelOps.zflags(duel, opp, tgt["z"])["negated"] = true
+				CustomDuelOps.destroy_zone(duel, opp, tgt["z"])
+				if CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_M2]:
+					for zz in range(5, 11):
+						if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
+							CustomDuelOps.destroy_zone(duel, opp, zz))
+			return true
+		2597: # Level Limit - Area B
+			_apply_level_limit_b(duel)
+			return true
+		2598: # Lightning Vortex
+			if CustomDuelOps.discard_matching_hand(duel, p, func(_d, _idx, _i): return true) > 0:
+				for zz in 5:
+					if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz):
+						CustomDuelOps.destroy_zone(duel, opp, zz)
+			return true
+		2599: # Magical Mallet: el jugador local elige una a una que cartas de SU mano baraja (Si/No); sin pantalla, toda la mano.
+			_mallet_ask(duel, p, 0, [])
+			return true
+		3112: # Reload: toda la mano.
+			var n = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+			var shuf = 0
+			for _k in n:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, 0, p, CustomDuelOps.LOC_DECK)
+				shuf += 1
+			CustomDuelOps.shuffle_deck(duel, p)
+			CustomDuelOps.draw(duel, p, shuf)
+			return true
+		2604: # Marshmallon Glasses
+			return true
+		2607: # Metamorphosis
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(tgt: Dictionary) -> void:
+				var lv: int = CustomDuelOps.monster_level(duel, int(tgt["idx"]))
+				if CustomDuelOps.tribute_zone(duel, p, tgt["z"]):
+					var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return CustomDuelOps.monster_level(d, idx) == lv)
+					if fi >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p))
+			return true
+		2608: # Millennium Ankh
+			var fi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2660)
+			if fi >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)
+				for zz in 5:
+					var idx = CustomDuelOps.zone_idx(duel, p, zz)
+					if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+						var rid = CustomDuelOps.raw_id(duel, idx)
+						var is_ex = (rid in CustomDuelOps.EXODIA_IDS and CustomDuelOps.monster_level(duel, idx) >= 10)
+						var is_mil = (rid in CustomDuelOps.MILLENNIUM_IDS)
+						if not is_ex and not is_mil:
+							CustomDuelOps.spin_zone(duel, p, zz, false)
+				CustomDuelOps.pflags(duel, p)["cannot_summon_until_turn"] = t
+				CustomDuelOps.shuffle_deck(duel, p)
+			return true
+		2610: # Millennium Revelation
+			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.can_opt(duel, p, 2610, 0):
+				var mr_pred: Callable = func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx)
+				var di = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, mr_pred)
+				if di >= 0:
+					CustomDuelOps.mark_opt(duel, p, 2610, 0)
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, mr_pred, true, func(dpick: int) -> void:
+						CustomDuelOps.discard_hand_slot(duel, p, dpick)
+						var ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_MONSTER_REBORN)
+						if ri >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri)
+						else:
+							ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN)
+							if ri >= 0:
+								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ri))
+				elif CustomDuelOps.can_opt(duel, p, 2610, 1):
+					CustomDuelOps.mark_opt(duel, p, 2610, 1)
+					CustomDuelOps.send_zone_to_gy(duel, p, z)
+					CustomDuelOps.pflags(duel, p)["reborn_ra_turn"] = t
+			return true
+		2615: # Miracle Fusion
+			_resolve_miracle_fusion(duel, p)
+			return true
+		3176: # Red-Eyes Fusion
+			CustomDuelOps.mark_hopt(duel, p, 3176)
+			_resolve_red_eyes_fusion(duel, p)
+			return true
+		2619: # Mound of the Bound Creator
+			if bool(ctx.get("sent_to_gy_destroyed", false)):
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx), true, func(di: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di))
+			return true
+		2622: # Obliterate!!! Blaze
+			var ez = -1
+			for zz in 5:
+				var idx = CustomDuelOps.zone_idx(duel, p, zz)
+				if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.EXODIA_IDS and CustomDuelOps.monster_level(duel, idx) >= 10:
+					ez = zz
+					break
+			if ez >= 0:
+				CustomDuelOps.zflags(duel, p, ez)["pierce"] = true
+				CustomDuelOps.pay_half_lp(duel, p)
+				for pl in 2:
+					for sz in range(5, 10):
+						if CustomDuelOps.zone_idx(duel, pl, sz) != 0 and not (pl == p and sz == z):
+							CustomDuelOps.destroy_zone(duel, pl, sz)
+				var eq_cnt = 0
+				for _k in 5:
+					var slot = CustomDuelOps.free_st_zone(duel, p)
+					if slot < 0:
+						break
+					var fi = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.FORBIDDEN_ONE_IDS)
+					var floc = CustomDuelOps.LOC_HAND
+					if fi < 0:
+						fi = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.FORBIDDEN_ONE_IDS)
+						floc = CustomDuelOps.LOC_DECK
+					if fi < 0:
+						break
+					var tz = CustomDuelOps.set_st_from_pile(duel, p, floc, fi, p, true)
+					if tz >= 0:
+						CustomDuelOps.link_equip(duel, p, tz, p, ez)
+						eq_cnt += 1
+				CustomDuelOps.add_stat_mod(duel, p, ez, eq_cnt * 2000, 0, false)
+				CustomDuelOps.pflags(duel, p)["locked_st_until_ep"] = t
+			return true
+		2645, 2646: # Skyscraper / Skyscraper 2 - Hero City
+			if cid == 2646 and CustomDuelOps.can_opt(duel, p, 2646, z) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var gi = _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.ELEMENTAL_HERO_IDS)
+				if gi >= 0:
+					CustomDuelOps.mark_opt(duel, p, 2646, z)
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+			return true
+		2647: # Smashing Ground
+			var best_z = -1
+			var best_def = -1
+			for zz in 5:
+				if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz):
+					var dv = CustomDuelOps.eff_def(duel, opp, zz)
+					if dv > best_def:
+						best_def = dv
+						best_z = zz
+			if best_z >= 0:
+				CustomDuelOps.destroy_zone(duel, opp, best_z)
+			return true
+		2649: # Soul Crossing
+			CustomDuelOps.mark_hopt(duel, p, 2649)
+			var gi = _find_divine_in_hand(duel, p)
+			if gi >= 0:
+				if CustomDuelOps.count_monsters(duel, opp, false) > 0:
+					var sc_yes := func() -> void: _soul_crossing_summon(duel, p, gi, true)
+					var sc_no := func() -> void: _soul_crossing_summon(duel, p, gi, false)
+					if CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("هل تستخدم وحوش الخصم كتقدمة؟", "¿Usar monstruos del adversario como Sacrificio?", "Tribute your opponent's monsters?"), sc_yes, sc_no):
+						return true
+				_soul_crossing_summon(duel, p, gi, true)
+			return true
+		2653: # The Breaking Ruin God
+			if loc == CustomDuelOps.LOC_GRAVE:
+				CustomDuelOps.mark_hopt(duel, p, 2653, 2)
+				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(ctx.get("pile_i", 0)))
+				var cnt = 0
+				var i = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE) - 1
+				while i >= 0:
+					if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, i)):
+						CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, i)
+						cnt += 1
+					i -= 1
+				if cnt > 0:
+					CustomDuelOps.damage(duel, opp, cnt * 500)
+				return true
+			CustomDuelOps.mark_hopt(duel, p, 2653)
+			var oi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2500)
+			var oloc = CustomDuelOps.LOC_HAND
+			if oi < 0:
+				oi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2500)
+				oloc = CustomDuelOps.LOC_GRAVE
+			if oi >= 0:
+				var mz = CustomDuelOps.special_summon_from_pile(duel, p, oloc, oi, p)
+				if mz >= 0:
+					CustomDuelOps.zflags(duel, p, mz)["unaffected_until_turn"] = t
+			return true
+		2654: # The Claw of Hermos
+			CustomDuelOps.mark_hopt(duel, p, 2654)
+			var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(_d, _idx, _i): return true)
+			if fi >= 0:
+				if CustomDuelOps.discard_matching_hand(duel, p, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) > 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)
+			return true
+		2655: # The Eye of Timaeus
+			CustomDuelOps.mark_hopt(duel, p, 2655)
+			var dmz = -1
+			for zz in 5:
+				if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) in [34, 2034, 759]:
+					dmz = zz
+					break
+			if dmz >= 0:
+				var fi = _find_in_pile(duel, p, CustomDuelOps.LOC_FUSION, [2542, 2506])
+				if fi >= 0:
+					CustomDuelOps.send_zone_to_gy(duel, p, dmz)
+					CustomDuelOps.after_queue(duel, func() -> void:
+						var mf_i: int = _find_in_pile(duel, p, CustomDuelOps.LOC_FUSION, [2542, 2506])
+						if mf_i >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, mf_i, p))
+			return true
+		2656: # The Fang of Critias
+			CustomDuelOps.mark_hopt(duel, p, 2656)
+			var fid = _can_fang_of_critias(duel, p)
+			if fid > 0:
+				var fi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+				if fi >= 0:
+					# Cost: send the listed Trap from hand or field to the GY
+					var fang_trap: int = CustomDuelOps.NATIVE_CRUSH_CARD if fid == 2551 else CustomDuelOps.NATIVE_MIRROR_FORCE
+					var fang_hi: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [fang_trap])
+					var fang_ok: bool = false
+					if fang_hi >= 0:
+						fang_ok = CustomDuelOps.discard_hand_slot(duel, p, fang_hi, 1) > 0
+					else:
+						var fang_z: int = CustomDuelOps.find_zone_of_id(duel, p, fang_trap, false)
+						if fang_z >= 0:
+							fang_ok = CustomDuelOps.send_zone_to_gy(duel, p, fang_z)
+					if fang_ok:
+						CustomDuelOps.after_queue(duel, func() -> void:
+							var fi2: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+							if fi2 >= 0:
+								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi2, p))
+			return true
+		2659: # The True Name
+			CustomDuelOps.mark_hopt(duel, p, 2659)
+			var tn_cb := func(decl: int) -> void:
+				var dn = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK)
+				if dn <= 0:
+					return
+				if decl < 0:
+					decl = CustomDuelOps.auto_declare_deck(duel, p)
+				var top_i: int = dn - 1
+				if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, top_i)) == decl:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, top_i)
+					var god_i = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx))
+					if god_i >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, god_i)
+				else:
+					CustomDuelOps.send_from_deck_to_gy(duel, p, top_i)
+			if not CustomDuelOps.ask_declare(duel, p, CustomDuelOps.lang_text("الاسم الحقيقي: أعلن اسم بطاقة", "El Nombre Verdadero: declara el nombre de una carta", "The True Name: declare a card name"), "name", tn_cb):
+				tn_cb.call(-1)
+			return true
+		2666: # Thunderforce Attack
+			CustomDuelOps.mark_hopt(duel, p, 2666)
+			var killed = 0
+			for zz in 5:
+				if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz) and CustomDuelOps.destroy_zone(duel, opp, zz):
+					killed += 1
+			if killed > 0 and CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_M2]:
+				CustomDuelOps.draw(duel, p, killed)
+				CustomDuelOps.pflags(duel, p)["max_attackers_turn"] = t
+			return true
+		2673: # Toon Table of Contents
+			var ti = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.TOON_IDS)
+			if ti >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ti)
+			return true
+		2679: # Wave-Motion Cannon
+			if loc == CustomDuelOps.LOC_FIELD_ST:
+				var c := int(CustomDuelOps.zflags(duel, p, z).get("wmc_counters", 0))
+				if c > 0:
+					CustomDuelOps.send_zone_to_gy(duel, p, z)
+					CustomDuelOps.damage(duel, opp, c * 1000)
+			else:
+				CustomDuelOps.zflags(duel, p, z)["wmc_counters"] = 0
+			return true
+		2680: # Wedju Temple
+			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.can_hopt(duel, p, 2680):
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(hi: int) -> void:
+					if CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true) >= 0:
+						CustomDuelOps.mark_hopt(duel, p, 2680)
+						var mi = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.MILLENNIUM_IDS)
+						if mi >= 0:
+							CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, mi, p, true))
+			return true
+		2695: # Ookazi
+			CustomDuelOps.damage(duel, opp, 800)
+			return true
+		2697, 2698, 2726, 2753, 2784, 2807, 2834, 2846, 2880, 2930, 2949, 2956, 3004, 3051, 3076, 3078, 3091, 3119, 3120:
+			return true
+		2704: # Double Snare
+			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return zz >= 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in [2644, 2780])
+			if not tgt.is_empty():
+				CustomDuelOps.destroy_zone(duel, tgt["p"], tgt["z"])
+			return true
+		2716: # After the Struggle
+			CustomDuelOps.pflags(duel, 0)["destroy_battled_ep"] = t
+			CustomDuelOps.pflags(duel, 1)["destroy_battled_ep"] = t
+			return true
+		2717: # Super Rejuvenation
+			CustomDuelOps.pflags(duel, p)["super_rejuv_turn"] = t
+			CustomDuelOps.pflags(duel, p)["dragons_discarded_turn"] = 0
+			return true
+		2719: # A Wingbeat of Giant Dragon
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 1 and CustomDuelOps.monster_level(d, idx) >= 5, false, false, func(drg: Dictionary) -> void:
+				CustomDuelOps.bounce_zone(duel, p, drg["z"])
+				for pl in 2:
+					for zz in range(5, 11):
+						if CustomDuelOps.zone_idx(duel, pl, zz) != 0 and not (pl == p and zz == z):
+							CustomDuelOps.destroy_zone(duel, pl, zz))
+			return true
+		2722: # Creature Swap
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(my_t: Dictionary) -> void:
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(op_t: Dictionary) -> void:
+					CustomDuelOps.swap_control(duel, my_t["z"] if p == 0 else op_t["z"], op_t["z"] if p == 0 else my_t["z"])
+					CustomDuelOps.zflags(duel, p, my_t["z"])["cannot_pos_turn"] = t
+					CustomDuelOps.zflags(duel, opp, op_t["z"])["cannot_pos_turn"] = t))
+			return true
+		2725: # Reinforcement of the Army
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 and CustomDuelOps.monster_level(d, idx) <= 4, true, func(wi: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, wi))
+			return true
+		2727: # Fengsheng Mirror
+			var si = _find_in_pile(duel, opp, CustomDuelOps.LOC_HAND, CustomDuelOps.SPIRIT_IDS)
+			if si >= 0:
+				CustomDuelOps.discard_hand_slot(duel, opp, si, 1)
+			return true
+		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096:
+			if cid == 3008 or cid == 3052:
+				if CustomDuelOps.discard_matching_hand(duel, p, func(_d, _idx, _i): return true) == 0:
+					return false
+			# The local human player picks the monster (choose_zone_then: Yes = this one, No = next); CPU, net and
+			# replays keep the automatic pick.
+			var eq_pred: Callable = _equip_target_pred(p, cid)
+			var eq_on_pick: Callable = func(tgt: Dictionary) -> void:
+				CustomDuelOps.link_equip(duel, p, z, tgt["p"], tgt["z"])
+				if cid == 2950:
+					CustomDuelOps.zflags(duel, tgt["p"], tgt["z"])["pierce"] = true
+				elif cid == 3008:
+					CustomDuelOps.zflags(duel, tgt["p"], tgt["z"])["max_attacks"] = 2
+				elif cid == 3082:
+					CustomDuelOps.zflags(duel, tgt["p"], tgt["z"])["direct_atk"] = true
+				elif cid == 2756:
+					# Heart of Clear Water: el equipado no muere en batalla ni por un efecto que lo elige,
+					# y esta carta se destruye si el equipado llega a 1300 ATK o mas.
+					CustomDuelOps.zflags(duel, tgt["p"], tgt["z"])["indest_battle"] = true
+					CustomDuelOps.zflags(duel, tgt["p"], tgt["z"])["indest_targeted"] = true
+					if CustomDuelOps.eff_atk(duel, tgt["p"], tgt["z"]) >= 1300:
+						CustomDuelOps.destroy_zone(duel, p, z)
+			CustomDuelOps.choose_zone_then(duel, p, eq_pred, true, false, eq_on_pick)
+			return true
+		2736: # The Puppet Magic of Dark Ruler
+			var pm_plan: Dictionary = _puppet_plan(duel, p)
+			if not pm_plan.is_empty():
+				var pm_id: int = int(pm_plan["id"])
+				for pm_z in pm_plan["zs"]:
+					CustomDuelOps.banish_zone(duel, p, int(pm_z))
+				CustomDuelOps.after_queue(duel, func() -> void:
+					var pm_gi: int = _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, [pm_id])
+					if pm_gi >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, pm_gi, p))
+			return true
+		2743: # Emergency Provisions
+			var sent = 0
+			for zz in range(5, 11):
+				if zz != z and CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.send_zone_to_gy(duel, p, zz):
+					sent += 1
+			if sent > 0:
+				CustomDuelOps.heal(duel, p, sent * 1000)
+			return true
+		2748: # Dragon's Gunfire
+			var gf_pred: Callable = func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_def(d, pl, zz) <= 800
+			if CustomDuelOps.choose_zone(duel, p, gf_pred).is_empty():
+				CustomDuelOps.damage(duel, opp, 800)
+			else:
+				CustomDuelOps.choose_zone_then(duel, p, gf_pred, true, true, func(tgt: Dictionary) -> void:
+					CustomDuelOps.destroy_zone(duel, opp, tgt["z"]))
+			return true
+		2752: # Magic Reflector
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz >= 5 and zz != z and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_spell(d, idx), true, false, func(tgt: Dictionary) -> void:
+				CustomDuelOps.add_counter(duel, p, tgt["z"], "reflector", 1))
+			return true
+		2760: # Array of Revealing Light
+			CustomDuelOps.zflags(duel, p, z)["declared_race"] = 18
+			return true
+		2775: # Stamping Destruction
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz >= 5, true, true, func(tgt: Dictionary) -> void:
+				if CustomDuelOps.destroy_zone(duel, opp, tgt["z"]):
+					CustomDuelOps.damage(duel, opp, 500))
+			return true
+		2786: # The Warrior Returning Alive
+			var wi = _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 15)
+			if wi >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, wi)
+			return true
+		2788: # Spiritual Energy Settle Machine
+			return true
+		2789: # The Secret of the Bandit
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
+				CustomDuelOps.zflags(duel, p, tgt["z"])["bandit_discard_turn"] = t)
+			return true
+		2793: # Book of Life
+			var zi = _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 2)
+			if zi >= 0:
+				CustomDuelOps.pick_pile_then(duel, p, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 2, true, func(zpick: int) -> void:
+					CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(bi: int) -> void:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, zpick, p)
+						CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, bi)))
+			else:
+				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(bi: int) -> void:
+					CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, bi))
+			return true
+		2804: # Call of the Mummy
+			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.can_opt(duel, p, 2804, z) and CustomDuelOps.count_monsters(duel, p, false) == 0:
+				var zi = _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 2)
+				if zi >= 0:
+					CustomDuelOps.mark_opt(duel, p, 2804, z)
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, zi, p)
+			return true
+		2806: # Reversal Quiz
+			CustomDuelOps.discard_hand_n(duel, p)
+			for zz in 11:
+				if zz != z and CustomDuelOps.zone_idx(duel, p, zz) != 0:
+					CustomDuelOps.send_zone_to_gy(duel, p, zz)
+			var dn = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK)
+			if dn > 0:
+				var idx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, dn - 1)
+				if CustomDuelOps.is_monster(duel, idx): # majority of decks: call monster
+					var lp0 = CustomDuelOps.get_lp(duel, p)
+					var lp1 = CustomDuelOps.get_lp(duel, opp)
+					CustomDuelOps.set_lp(duel, p, lp1)
+					CustomDuelOps.set_lp(duel, opp, lp0)
+			return true
+		2808: # Hieroglyph Lithograph
+			if CustomDuelOps.pay_lp(duel, p, 1000):
+				CustomDuelOps.pflags(duel, p)["hand_limit_7"] = true
+			return true
+		2809: # Different Dimension Capsule
+			var di = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(_d, _idx, _i): return true)
+			if di >= 0:
+				var bidx = CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_DECK, di)
+				CustomDuelOps.zflags(duel, p, z)["capsule_card_id"] = CustomDuelOps.raw_id(duel, bidx)
+				CustomDuelOps.schedule_delayed(duel, t + 4, CustomDuelOps.PHASE_SP, p, 2809, "capsule_resolve", {"p": p, "z": z, "card_id": CustomDuelOps.raw_id(duel, bidx)})
+			return true
+		2810: # Card Shuffle
+			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.can_opt(duel, p, 2810, z) and CustomDuelOps.pay_lp(duel, p, 300):
+				CustomDuelOps.mark_opt(duel, p, 2810, z)
+				CustomDuelOps.shuffle_deck(duel, p)
+			return true
+		2830: # Book of Taiyou
+			var taiyou_run := func(tgt) -> void:
+				CustomDuelOps.change_position(duel, int(tgt["p"]), int(tgt["z"]), 0, 1)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return zz < 5 and not CustomDuelOps.is_face_up(d, pl, zz), true, false, taiyou_run)
+			return true
+		2831: # Question
+			var bottom_idx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, 0)
+			if bottom_idx != 0 and CustomDuelOps.is_monster(duel, bottom_idx):
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, 0, p)
+			return true
+		2838: # Mirage of Nightmare
+			return true
+		2845: # Dark Snake Syndrome
+			CustomDuelOps.zflags(duel, p, z)["snake_dmg"] = 200
+			return true
+		2853: # Reasoning
+			var opp_guess = 4
+			var dn = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK)
+			while dn > 0:
+				dn -= 1
+				var idx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, dn)
+				if CustomDuelOps.is_monster(duel, idx):
+					if CustomDuelOps.monster_level(duel, idx) == opp_guess:
+						CustomDuelOps.send_from_deck_to_gy(duel, p, dn)
+					else:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, dn, p)
+					break
+				else:
+					CustomDuelOps.send_from_deck_to_gy(duel, p, dn)
+			return true
+		2862: # Royal Tribute
+			for pl in [p, opp]:
+				var i = CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_HAND) - 1
+				while i >= 0:
+					if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, pl, CustomDuelOps.LOC_HAND, i)):
+						CustomDuelOps.discard_hand_slot(duel, pl, i)
+					i -= 1
+			return true
+		2863: # Terraforming
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 2, true, func(fi: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, fi))
+			return true
+		2868: # Pyramid Energy
+			var pe_atk := func() -> void:
+				for zz in 5:
+					if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+						CustomDuelOps.add_stat_mod(duel, p, zz, 200, 0, true)
+			var pe_def := func() -> void:
+				for zz in 5:
+					if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+						CustomDuelOps.add_stat_mod(duel, p, zz, 0, 500, true)
+			CustomDuelOps.optional_one_of(duel, p, [
+				CustomDuelOps.lang_text("زيادة هجوم كل وحوشك +200؟", "¿+200 ATK a todos tus monstruos?", "+200 ATK to all your face-up monsters?"),
+				CustomDuelOps.lang_text("زيادة دفاع كل وحوشك +500؟", "¿+500 DEF a todos tus monstruos?", "+500 DEF to all your face-up monsters?")], [pe_atk, pe_def], 0)
+			return true
+		2872: # Secret Pass to the Treasures
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) <= 1000, true, false, func(tgt: Dictionary) -> void:
+				CustomDuelOps.zflags(duel, p, tgt["z"])["direct_atk_turn"] = t)
+			return true
+		2873: # Dark Designator
+			var mi = CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), false)
+			if mi >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, opp, CustomDuelOps.LOC_DECK, mi)
+			return true
+		2892: # Tribute Doll
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(sac: Dictionary) -> void:
+				if CustomDuelOps.tribute_zone(duel, p, sac["z"]):
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) == 7, true, func(hi: int) -> void:
+						var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p)
+						if mz >= 0:
+							CustomDuelOps.zflags(duel, p, mz)["cannot_attack_turn"] = t))
+			return true
+		2893: # Emblem of Dragon Destroyer
+			var bi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_BUSTER_BLADER)
+			if bi >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bi)
+			elif not CustomDuelOps.is_necrovalley_active(duel):
+				bi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_BUSTER_BLADER)
+				if bi >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, bi)
+			return true
+		2896: # Gather Your Mind
+			CustomDuelOps.mark_hopt(duel, p, 2896)
+			var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2896)
+			if gi >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, gi)
+			return true
+		2901: # Poison of the Old Man
+			if CustomDuelOps.get_lp(duel, p) <= 2000:
+				CustomDuelOps.heal(duel, p, 1200)
+			else:
+				CustomDuelOps.damage(duel, opp, 800)
+			return true
+		2902: # Combination Attack
+			for k in CustomDuelOps.state(duel)["equip_links"].keys():
+				var parts := str(k).split(":")
+				if parts.size() >= 2 and int(parts[0]) == p:
+					var eq_z := int(parts[1])
+					var link: Dictionary = CustomDuelOps.state(duel)["equip_links"][k]
+					if CustomDuelOps.zone_id(duel, p, eq_z) in CustomDuelOps.UNION_IDS and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+						var mz = CustomDuelOps.activate_trap_as_monster(duel, p, eq_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, eq_z)), CustomDuelOps.base_def(duel, CustomDuelOps.zone_idx(duel, p, eq_z)))
+						if mz >= 0:
+							CustomDuelOps.state(duel)["trap_monsters"].erase("%d:%d" % [p, mz])
+						CustomDuelOps.zflags(duel, link["target_p"], link["target_z"])["max_attacks"] = 2
+						break
+			return true
+		2904, 3018, 3047, 3053, 3083: # Ritual Spells (also synced natively via sync_ritual_table)
+			_resolve_ritual_spell(duel, p, cid)
+			return true
+		2918: # Double Spell
+			var hs = _find_spell_in_pile(duel, p, CustomDuelOps.LOC_HAND)
+			var gs = _find_spell_in_pile(duel, opp, CustomDuelOps.LOC_GRAVE)
+			if hs >= 0 and gs >= 0:
+				CustomDuelOps.discard_hand_slot(duel, p, hs)
+				var g_cid = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, gs))
+				if handles(g_cid):
+					resolve(duel, p, g_cid, loc, z, ctx)
+			return true
+		2921: # Mega Ton Magical Cannon
+			if CustomDuelOps.remove_spell_counters(duel, p, 10):
+				for zz in 11:
+					if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
+						CustomDuelOps.destroy_zone(duel, opp, zz)
+			return true
+		2926: # Jar Robber
+			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
+			CustomDuelOps.draw(duel, p, 1)
+			return true
+		2928: # Ante
+			var i0 = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) - 1
+			var i1 = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) - 1
+			if i0 >= 0 and i1 >= 0:
+				var lv0 = CustomDuelOps.monster_level(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, i0))
+				var lv1 = CustomDuelOps.monster_level(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, i1))
+				if lv0 < lv1:
+					CustomDuelOps.discard_hand_slot(duel, p, i0)
+					CustomDuelOps.damage(duel, p, 1000)
+				elif lv1 < lv0:
+					CustomDuelOps.discard_hand_slot(duel, opp, i1)
+					CustomDuelOps.damage(duel, opp, 1000)
+			return true
+		2929: # Mass Driver
+			if loc == CustomDuelOps.LOC_FIELD_ST:
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(sac: Dictionary) -> void:
+					if CustomDuelOps.tribute_zone(duel, p, sac["z"]):
+						CustomDuelOps.damage(duel, opp, 400))
+			return true
+		2934: # Frontline Base
+			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.can_opt(duel, p, 2934, z):
+				var ui = _find_union_in_hand_lv4(duel, p)
+				if ui >= 0:
+					CustomDuelOps.mark_opt(duel, p, 2934, z)
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ui, p)
+			return true
+		2948: # Senri Eye
+			return true
+		2958: # My Body as a Shield
+			if CustomDuelOps.pay_lp(duel, p, 1500):
+				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
+			return true
+		2961: # Dark Core
+			if CustomDuelOps.discard_matching_hand(duel, p, func(_d, _idx, _i): return true) > 0:
+				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(tgt: Dictionary) -> void:
+					CustomDuelOps.banish_zone(duel, tgt["p"], tgt["z"]))
+			return true
+		2963: # Autonomous Action Unit
+			if CustomDuelOps.pay_lp(duel, p, 1500):
+				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(gi: int) -> void:
+					var mz = CustomDuelOps.special_summon_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi, p, true, false)
+					if mz >= 0:
+						CustomDuelOps.link_equip(duel, p, z, p, mz))
+			return true
+		2972: # Amazoness Spellcaster
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.AMAZONESS_IDS, false, false, func(my_t: Dictionary) -> void:
+				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(op_t: Dictionary) -> void:
+					var a0 = CustomDuelOps.eff_atk(duel, p, my_t["z"])
+					var a1 = CustomDuelOps.eff_atk(duel, opp, op_t["z"])
+					CustomDuelOps.set_stat_val(duel, p, my_t["z"], a1, -1, true)
+					CustomDuelOps.set_stat_val(duel, opp, op_t["z"], a0, -1, true)))
+			return true
+		2977: # Diffusion Wave-Motion
+			if CustomDuelOps.pay_lp(duel, p, 1000):
+				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 7, true, false, func(tgt: Dictionary) -> void:
+					CustomDuelOps.zflags(duel, p, tgt["z"])["attack_all_turn"] = t
+					CustomDuelOps.pflags(duel, p)["only_attacker_zone_turn"] = [t, tgt["z"]])
+			return true
+		2984: # Spellbook Organization
+			return true
+		2988: # A Deal with Dark Ruler
+			var bi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3070)
+			var bloc = CustomDuelOps.LOC_HAND
+			if bi < 0:
+				bi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3070)
+				bloc = CustomDuelOps.LOC_DECK
+			if bi >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, bloc, bi, p)
+			return true
+		3003: # Dragged Down into the Grave
+			var r1 = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(_d, _idx, _i): return true, false)
+			var dd_title: String = CustomDuelOps.lang_text("اختر بطاقة من يد الخصم", "Elige una carta de la mano del rival", "Choose a card from the opponent's hand")
+			var dd_after := func(r0: int) -> void:
+				if r0 >= 0:
+					CustomDuelOps.discard_hand_slot(duel, opp, r0)
+				if r1 >= 0:
+					CustomDuelOps.discard_hand_slot(duel, p, r1)
+				CustomDuelOps.draw(duel, p, 1)
+				CustomDuelOps.draw(duel, opp, 1)
+			if CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
+				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_HAND, func(_d, _idx, _i): return true, true, dd_after, dd_title)
+			else:
+				dd_after.call(-1)
+			return true
+		3005: # Fairy of the Spring
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3, true, func(ei: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ei))
+			return true
+		3009: # Archfiend's Oath
+			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.can_opt(duel, p, 3009, z) and CustomDuelOps.pay_lp(duel, p, 500):
+				CustomDuelOps.mark_opt(duel, p, 3009, z)
+				var oath_cb := func(decl: int) -> void:
+					var dn = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK)
+					if dn <= 0:
+						return
+					if decl < 0:
+						decl = CustomDuelOps.auto_declare_deck(duel, p)
+					var top_i: int = dn - 1
+					if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, top_i)) == decl:
+						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, top_i)
+					else:
+						CustomDuelOps.send_from_deck_to_gy(duel, p, top_i)
+				if not CustomDuelOps.ask_declare(duel, p, CustomDuelOps.lang_text("حِلف آرشفِند: أعلن اسم بطاقة", "Juramento de Archidemonio: declara el nombre de una carta", "Archfiend's Oath: declare a card name"), "name", oath_cb):
+					oath_cb.call(-1)
+			return true
+		3010: # Cost Down
+			if CustomDuelOps.discard_matching_hand(duel, p, func(_d, _idx, _i): return true) > 0:
+				CustomDuelOps.pflags(duel, p)["cost_down_turn"] = t
+			return true
+		3013: # Spell Reproduction
+			var sr_ix: Array[int] = CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx))
+			sr_ix = sr_ix.slice(0, 2)
+			sr_ix.sort()
+			sr_ix.reverse()
+			for sr_i in sr_ix:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, sr_i, p, CustomDuelOps.LOC_GRAVE)
+			var si = _find_spell_in_pile(duel, p, CustomDuelOps.LOC_GRAVE)
+			if si >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, si)
+			return true
+		3017: # Falling Down
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(tgt: Dictionary) -> void:
+				var tz: int = CustomDuelOps.change_control(duel, opp, int(tgt["z"]), p, false)
+				if tz >= 0:
+					CustomDuelOps.link_equip(duel, p, z, p, tz))
+			return true
+		3043: # Different Dimension Gate
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(t0: Dictionary) -> void:
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(t1: Dictionary) -> void:
+					CustomDuelOps.zflags(duel, p, z)["ddg_ids"] = [[p, CustomDuelOps.raw_id(duel, t0["idx"])], [opp, CustomDuelOps.raw_id(duel, t1["idx"])]]
+					CustomDuelOps.banish_zone(duel, p, t0["z"])
+					CustomDuelOps.banish_zone(duel, opp, t1["z"])))
+			return true
+		3045: # Token Thanksgiving
+			var destroyed = 0
+			for pl in 2:
+				for zz in 5:
+					var rid = CustomDuelOps.zone_id(duel, pl, zz)
+					if rid >= 0x780 and rid < 2000 and CustomDuelOps.destroy_zone(duel, pl, zz):
+						destroyed += 1
+			if destroyed > 0:
+				CustomDuelOps.heal(duel, p, destroyed * 800)
+			return true
+		3050: # Mustering of the Dark Scorpions
+			for sc_id in [2836, 2894, 3032, 3049, 3061]:
+				if CustomDuelOps.free_monster_zone(duel, p) < 0:
+					break
+				var hi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, sc_id)
+				if hi >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p)
+			return true
+		3055: # Checkmate
+			var tk = CustomDuelOps.find_zone_of_id(duel, p, 3023, true)
+			if tk >= 0:
+				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS and CustomDuelOps.raw_id(d, idx) != 3023, false, false, func(sac: Dictionary) -> void:
+					if CustomDuelOps.tribute_zone(duel, p, sac["z"]):
+						CustomDuelOps.zflags(duel, p, tk)["direct_atk_turn"] = t)
+			return true
+		3080: # Final Countdown
+			if CustomDuelOps.pay_lp(duel, p, 2000):
+				CustomDuelOps.schedule_delayed(duel, t + 19, CustomDuelOps.PHASE_EP, p, 3080, "final_countdown_win", {"winner": p})
+			return true
+		3095: # Ojama Delta Hurricane!!
+			for zz in 11:
+				if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
+					CustomDuelOps.destroy_zone(duel, opp, zz)
+			return true
+		3110: # Ultra Evolution Pill
+			if _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 9) >= 0:
+				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 20, false, false, func(sac: Dictionary) -> void:
+					var di: int = _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 9)
+					if di >= 0 and CustomDuelOps.tribute_zone(duel, p, sac["z"]):
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, di, p))
+			return true
+		3111: # Multiplication of Ants
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 10, false, false, func(sac: Dictionary) -> void:
+				if CustomDuelOps.tribute_zone(duel, p, sac["z"]):
+					var ma_mark := func(tz: int) -> void:
+						if tz >= 0:
+							CustomDuelOps.zflags(duel, p, tz)["cannot_tribute"] = true
+					ma_mark.call(CustomDuelOps.spawn_token(duel, p, 0, false, 500, 1200))
+					# the second Token waits until the first is on the field, so it takes a different zone
+					CustomDuelOps.after_queue(duel, func() -> void:
+						ma_mark.call(CustomDuelOps.spawn_token(duel, p, 0, false, 500, 1200))))
+			return true
+		3114: # Primal Seed
+			CustomDuelOps.pick_pile_then(duel, p, p, CustomDuelOps.LOC_BANISH, func(_d, _idx, _i): return true, true, func(bi: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_BANISH, bi)
+				CustomDuelOps.pick_pile_then(duel, p, p, CustomDuelOps.LOC_BANISH, func(_d, _idx, _i): return true, true, func(bi2: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_BANISH, bi2)))
+			return true
+		3117: # D.D. Designator
+			var dd_cb := func(decl: int) -> void:
+				var hc: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
+				if decl < 0 and hc > 0:
+					decl = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, 0))
+				var found := -1
+				for hi in hc:
+					if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, hi)) == decl:
+						found = hi
+						break
+				if found >= 0:
+					CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_HAND, found)
+				else:
+					var own: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+					if own > 0:
+						var ri: int = (duel.rng.rand() % own) if duel.rng != null else 0
+						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_HAND, ri)
+			if not CustomDuelOps.ask_declare(duel, p, CustomDuelOps.lang_text("المحدد: أعلن اسم بطاقة", "D.D. Designador: declara el nombre de una carta", "D.D. Designator: declare a card name"), "name", dd_cb):
+				dd_cb.call(-1)
+			return true
+		3118: # Gryphon's Feather Duster
+			var destroyed = 0
+			for zz in range(5, 11):
+				if zz != z and CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.destroy_zone(duel, p, zz):
+					destroyed += 1
+			if destroyed > 0:
+				CustomDuelOps.heal(duel, p, destroyed * 500)
+			return true
+	return false
+
+
+static func on_standby_tick(duel, tp: int) -> void:
+	for pl in 2:
+		if CustomDuelOps.has_faceup_id(duel, pl, 2679) and pl == tp: # Wave-Motion Cannon
+			var wz = CustomDuelOps.find_zone_of_id(duel, pl, 2679, true)
+			if wz >= 0:
+				var c := int(CustomDuelOps.zflags(duel, pl, wz).get("wmc_counters", 0)) + 1
+				CustomDuelOps.zflags(duel, pl, wz)["wmc_counters"] = c
+		if CustomDuelOps.has_faceup_id(duel, pl, 2838) and pl != tp: # Mirage of Nightmare
+			var need = 4 - CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_HAND)
+			if need > 0:
+				var drawn = CustomDuelOps.draw(duel, pl, need)
+				CustomDuelOps.pflags(duel, pl)["mirage_discard"] = drawn
+		if CustomDuelOps.has_faceup_id(duel, pl, 2838) and pl == tp:
+			var md := int(CustomDuelOps.pflags(duel, pl).get("mirage_discard", 0))
+			if md > 0:
+				CustomDuelOps.pflags(duel, pl)["mirage_discard"] = 0
+				CustomDuelOps.discard_random(duel, pl, md)
+		if CustomDuelOps.has_faceup_id(duel, pl, 2845) and pl == tp: # Dark Snake Syndrome
+			var sz = CustomDuelOps.find_zone_of_id(duel, pl, 2845, true)
+			if sz >= 0:
+				var dmg := int(CustomDuelOps.zflags(duel, pl, sz).get("snake_dmg", 200))
+				CustomDuelOps.damage(duel, 0, dmg)
+				CustomDuelOps.damage(duel, 1, dmg)
+				CustomDuelOps.zflags(duel, pl, sz)["snake_dmg"] = mini(16000, dmg * 2)
+		if CustomDuelOps.has_faceup_id(duel, pl, 2948) and pl == tp: # Senri Eye
+			if CustomDuelOps.can_pay_lp(duel, pl, 100):
+				var se_run := func() -> void:
+					if CustomDuelOps.can_pay_lp(duel, pl, 100):
+						CustomDuelOps.pay_lp(duel, pl, 100)
+				CustomDuelOps.optional_text(duel, pl, CustomDuelOps.lang_text("هل تريد دفع 100 نقطة حياة للنظر في أول بطاقة من مجموعة الخصم؟", "¿Pagar 100 Puntos de Vida para mirar la carta de arriba del Deck del rival?", "Pay 100 Life Points to look at the top card of your opponent's Deck?"), se_run)
+		if CustomDuelOps.has_faceup_id(duel, pl, 3017) and pl != tp: # Falling Down: su controlador recibe 800 en la Standby Phase del rival
+			if not _has_archfiend_card(duel, pl):
+				# "Destroy this card unless you control an Archfiend card": checked here instead of at activation
+				for fd_z in range(5, 10):
+					if CustomDuelOps.zone_idx(duel, pl, fd_z) != 0 and CustomDuelOps.zone_id(duel, pl, fd_z) == 3017:
+						CustomDuelOps.destroy_zone(duel, pl, fd_z)
+						break
+			else:
+				CustomDuelOps.damage(duel, pl, 800)
+
+
+static func on_end_phase(duel, tp: int) -> void:
+	var t = CustomDuelOps.turn_number(duel)
+	for pl in 2:
+		if int(CustomDuelOps.pflags(duel, pl).get("super_rejuv_turn", -1)) == t:
+			var d_cnt := int(CustomDuelOps.pflags(duel, pl).get("dragons_discarded_turn", 0))
+			if d_cnt > 0:
+				CustomDuelOps.draw(duel, pl, d_cnt)
+		if CustomDuelOps.has_faceup_id(duel, pl, 2788) and pl == tp: # Spiritual Energy Settle Machine
+			var sz = CustomDuelOps.find_zone_of_id(duel, pl, 2788, true)
+			if sz >= 0 and CustomDuelOps.discard_matching_hand(duel, pl, func(_d, _idx, _i): return true) == 0:
+				CustomDuelOps.destroy_zone(duel, pl, sz)
+
+
+static func on_continuous_enforce(duel) -> void:
+	if CustomDuelOps.has_faceup_id(duel, 0, 2597) or CustomDuelOps.has_faceup_id(duel, 1, 2597):
+		_apply_level_limit_b(duel)
+
+
+static func _apply_level_limit_b(duel) -> void:
+	for pl in 2:
+		for zz in 5:
+			var idx = CustomDuelOps.zone_idx(duel, pl, zz)
+			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.monster_level(duel, idx) >= 4 and CustomDuelOps.is_atk_pos(duel, pl, zz):
+				CustomDuelOps.change_position(duel, pl, zz, 1, 1)
+
+
+static func _has_faceup_monster_any(duel) -> bool:
+	return CustomDuelOps.count_monsters(duel, 0, true) > 0 or CustomDuelOps.count_monsters(duel, 1, true) > 0
+
+
+static func _has_facedown_monster_any(duel) -> bool:
+	for pl in 2:
+		for zz in 5:
+			if CustomDuelOps.zone_idx(duel, pl, zz) != 0 and not CustomDuelOps.is_face_up(duel, pl, zz):
+				return true
+	return false
+
+
+static func _has_all_5_forbidden_in_gy(duel, p: int) -> bool:
+	for fid in CustomDuelOps.FORBIDDEN_ONE_IDS:
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, fid) < 0:
+			return false
+	return true
+
+
+static func _count_forbidden_available(duel, p: int) -> int:
+	var found = 0
+	for fid in CustomDuelOps.FORBIDDEN_ONE_IDS:
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, fid) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, fid) >= 0 or CustomDuelOps.find_zone_of_id(duel, p, fid, true) >= 0:
+			found += 1
+	return found
+
+
+static func _has_any_id_on_field(duel, p: int, ids: Array) -> bool:
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) in ids:
+			return true
+	return false
+
+
+static func _has_race_on_field(duel, p: int, race: int, face_up_only := true) -> bool:
+	for zz in 5:
+		var idx = CustomDuelOps.zone_idx(duel, p, zz)
+		if idx != 0 and (not face_up_only or CustomDuelOps.is_face_up(duel, p, zz)) and CustomDuelOps.monster_race(duel, idx) == race:
+			return true
+	return false
+
+
+static func _find_in_pile(duel, p: int, loc: int, ids: Array) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, loc, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in ids)
+
+
+## The Puppet Magic of Dark Ruler: a Fiend in the GY plus face-up monsters you control whose Levels add up exactly to its Level.
+static func _puppet_plan(duel, p: int) -> Dictionary:
+	var field_zs: Array = []
+	var field_lv: Array = []
+	for zz in 5:
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if fidx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+			field_zs.append(zz)
+			field_lv.append(CustomDuelOps.monster_level(duel, fidx))
+	if field_zs.is_empty():
+		return {}
+	var best: Dictionary = {}
+	for gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var gidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		if not CustomDuelOps.is_monster(duel, gidx) or CustomDuelOps.monster_race(duel, gidx) != 3:
+			continue
+		var need: int = CustomDuelOps.monster_level(duel, gidx)
+		if need <= 0:
+			continue
+		for mask in range(1, 1 << field_zs.size()):
+			var sum: int = 0
+			var zs: Array = []
+			for b in field_zs.size():
+				if mask & (1 << b):
+					sum += int(field_lv[b])
+					zs.append(field_zs[b])
+			if sum == need:
+				var cand: Dictionary = {"id": CustomDuelOps.raw_id(duel, gidx), "zs": zs, "lv": need}
+				if best.is_empty() or need > int(best["lv"]):
+					best = cand
+				break
+	return best
+
+
+static func _find_race_in_pile(duel, p: int, loc: int, race: int) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, loc, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == race)
+
+
+static func _find_spell_in_pile(duel, p: int, loc: int) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, loc, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx))
+
+
+static func _count_spells_in_pile(duel, p: int, loc: int) -> int:
+	var n = 0
+	for i in CustomDuelOps.pile_count(duel, p, loc):
+		if CustomDuelOps.is_spell(duel, CustomDuelOps.pile_idx(duel, p, loc, i)):
+			n += 1
+	return n
+
+
+static func _has_monster_in_hand(duel, p: int) -> bool:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, i)):
+			return true
+	return false
+
+
+static func _find_divine_in_hand(duel, p: int) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx))
+
+
+## Soul Crossing (2649): Invoca de Tributo 1 Divine-Beast de la mano con 3 Sacrificios; los del
+## rival son opcionales ("you can"). Si se uso algun monstruo del rival, aplica el cerrojo de
+## 1 activacion por turno hasta el final del siguiente turno. La Invocacion es de Tributo:
+## dispara los triggers "tribute" (p. ej. el pago de LP de Ra) sin gastar la Invocacion Normal.
+static func _soul_crossing_summon(duel, p: int, gi: int, use_opp: bool) -> void:
+	p &= 1
+	var opp: int = 1 - p
+	var cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, gi))
+	var tribs := 0
+	var used_opp := false
+	if use_opp:
+		for zz in 5:
+			if tribs < 3 and CustomDuelOps.zone_idx(duel, opp, zz) != 0:
+				if CustomDuelOps.tribute_zone(duel, opp, zz):
+					tribs += 1
+					used_opp = true
+	for zz in 5:
+		if tribs < 3 and CustomDuelOps.zone_idx(duel, p, zz) != 0:
+			if CustomDuelOps.tribute_zone(duel, p, zz):
+				tribs += 1
+	if tribs < 3:
+		return
+	var mz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi, p)
+	if mz < 0:
+		return
+	CustomCardEffects.on_summon_or_flip(duel, p, mz, cid, "tribute")
+	if used_opp:
+		CustomDuelOps.sc_apply_lock(duel, p)
+
+
+static func _find_union_in_hand_lv4(duel, p: int) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.UNION_IDS and CustomDuelOps.monster_level(d, idx) <= 4)
+
+
+static func _has_dm_on_field(duel, p: int) -> bool:
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) in [34, 2034, 759]:
+			return true
+	return false
+
+
+static func _has_archfiend_card(duel, p: int) -> bool:
+	for zz in 11:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.ARCHFIEND_IDS:
+			return true
+	return false
+
+
+static func _count_tokens_on_field(duel) -> int:
+	var n = 0
+	for pl in 2:
+		for zz in 5:
+			var rid = CustomDuelOps.zone_id(duel, pl, zz)
+			if rid >= 0x780 and rid < 2000:
+				n += 1
+	return n
+
+
+static func _can_summon_armityle_from_extra(duel, p: int) -> bool:
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2513) < 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2514) < 0:
+		return false
+	for mid in [2677, 2589, 2624]:
+		if CustomDuelOps.find_zone_of_id(duel, p, mid, false) < 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, mid) < 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, mid) < 0:
+			return false
+	return true
+
+
+static func _consume_materials_anywhere(duel, p: int, ids: Array, banish_them: bool) -> bool:
+	for mid in ids:
+		var zz = CustomDuelOps.find_zone_of_id(duel, p, mid, false)
+		if zz >= 0:
+			if banish_them:
+				CustomDuelOps.banish_zone(duel, p, zz)
+			else:
+				CustomDuelOps.send_zone_to_gy(duel, p, zz)
+			continue
+		var hi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, mid)
+		if hi >= 0:
+			if banish_them:
+				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi)
+			else:
+				CustomDuelOps.discard_hand_slot(duel, p, hi)
+			continue
+		var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, mid)
+		if gi >= 0 and banish_them:
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			continue
+		return false
+	return true
+
+
+## Miracle Fusion: Fusion Summon 1 "Elemental HERO" Fusion Monster from the Extra Deck, banishing the Fusion
+## Materials listed on it from the field or the GY. Devuelve las fuentes de los materiales de la receta `fid`
+## como [[true si es campo, zona o indice de Cementerio], ...], o [] si no se puede. Primero se usan los del
+## Cementerio (para no perder monstruos del campo).
+static func _miracle_sources(duel, p: int, fid: int) -> Array:
+	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+	if recipe.is_empty() or not (fid in CustomDuelOps.ELEMENTAL_HERO_IDS):
+		return []
+	var out: Array = []
+	var used_gy: Array = []
+	var used_z: Array = []
+	var first_idx: int = 0
+	for spec: int in recipe:
+		var found: Array = []
+		for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+			var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			if not (gi in used_gy) and _miracle_match(duel, gx, spec, false, first_idx):
+				found = [false, gi, gx]
+				break
+		if found.is_empty():
+			for zz in 5:
+				var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
+				if zx != 0 and not (zz in used_z) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx, spec, true, first_idx):
+					found = [true, zz, zx]
+					break
+		if found.is_empty():
+			return []
+		if found[0]:
+			used_z.append(found[1])
+		else:
+			used_gy.append(found[1])
+		if first_idx == 0:
+			first_idx = int(found[2])
+		out.append(found)
+	return out
+
+
+static func _miracle_match(duel, ix: int, spec: int, on_field: bool, first_ix: int) -> bool:
+	var sm: int = ExtraCardEffects.spec_match(duel.cards, ix, spec, on_field, first_ix)
+	if sm >= 0:
+		return sm == 1
+	return CustomDuelOps.raw_id(duel, ix) == spec
+
+
+static func _can_miracle_fusion(duel, p: int) -> bool:
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		if not _miracle_sources(duel, p, fid).is_empty():
+			return true
+	return false
+
+
+static func _resolve_miracle_fusion(duel, p: int) -> void:
+	var fi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return not _miracle_sources(d, p, CustomDuelOps.raw_id(d, idx)).is_empty())
+	if fi < 0:
+		return
+	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+	var srcs: Array = _miracle_sources(duel, p, fid)
+	if srcs.is_empty():
+		return
+	# Campo primero (las zonas no se mueven), luego Cementerio de mayor a menor indice (no cambia los demas).
+	for src: Array in srcs:
+		if src[0]:
+			CustomDuelOps.banish_zone(duel, p, int(src[1]))
+	var gys: Array = []
+	for src: Array in srcs:
+		if not src[0]:
+			gys.append(int(src[1]))
+	gys.sort()
+	gys.reverse()
+	for gi: int in gys:
+		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+	var mat_idxs: Array = []
+	for src: Array in srcs:
+		mat_idxs.append(int(src[2]))
+	var sfi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+	if sfi >= 0:
+		CustomDuelOps.record_fusion_check(duel, p, fid, mat_idxs)
+		CustomDuelOps.state(duel)["mf_keep"] = true
+		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p)
+		CustomDuelOps.state(duel)["mf_keep"] = false
+
+
+## Red-Eyes Fusion: Fusion Summon 1 Fusion Monster that lists a "Red-Eyes" monster as material, using monsters from
+## the hand, Deck or field. Returns the sources of the materials of recipe `fid` as [[0 field zone / 1 hand / 2 Deck,
+## zone or pile index, card index], ...], or [] if it can't be done. The field is used first, then the hand, then the Deck.
+static func _red_eyes_sources(duel, p: int, fid: int) -> Array:
+	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+	if recipe.is_empty():
+		return []
+	var lists_red_eyes: bool = false
+	for spec: int in recipe:
+		if spec in CustomDuelOps.RED_EYES_IDS:
+			lists_red_eyes = true
+	if not lists_red_eyes:
+		return []
+	var out: Array = []
+	var used: Array = []
+	var first_idx: int = 0
+	for spec: int in recipe:
+		var found: Array = []
+		for zz in 5:
+			var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
+			var zkey: String = "z:%d" % zz
+			if zx != 0 and not (zkey in used) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx, spec, true, first_idx):
+				found = [0, zz, zx, zkey]
+				break
+		for loc: int in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
+			if not found.is_empty():
+				break
+			for i in CustomDuelOps.pile_count(duel, p, loc):
+				var cx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+				var key: String = "%d:%d" % [loc, i]
+				if not (key in used) and _miracle_match(duel, cx, spec, false, first_idx):
+					found = [2 if loc == CustomDuelOps.LOC_DECK else 1, i, cx, key]
+					break
+			if not found.is_empty():
+				break
+		if found.is_empty():
+			return []
+		used.append(found[3])
+		if first_idx == 0:
+			first_idx = int(found[2])
+		out.append(found)
+	if CustomDuelOps.free_monster_zone(duel, p) < 0:
+		var frees: bool = false
+		for src: Array in out:
+			if int(src[0]) == 0:
+				frees = true
+		if not frees:
+			return []
+	return out
+
+
+static func _can_red_eyes_fusion(duel, p: int) -> bool:
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		if not _red_eyes_sources(duel, p, fid).is_empty():
+			return true
+	return false
+
+
+static func _resolve_red_eyes_fusion(duel, p: int) -> void:
+	var fi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return not _red_eyes_sources(d, p, CustomDuelOps.raw_id(d, idx)).is_empty())
+	if fi < 0:
+		return
+	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+	var srcs: Array = _red_eyes_sources(duel, p, fid)
+	if srcs.is_empty():
+		return
+	var mat_idxs: Array = []
+	for src: Array in srcs:
+		mat_idxs.append(int(src[2]))
+	# Field first (zones do not move), then hand and Deck from the highest index down (other indexes stay valid).
+	for src: Array in srcs:
+		if int(src[0]) == 0:
+			CustomDuelOps.send_zone_to_gy(duel, p, int(src[1]))
+	var hands: Array = []
+	var decks: Array = []
+	for src: Array in srcs:
+		if int(src[0]) == 1:
+			hands.append(int(src[1]))
+		elif int(src[0]) == 2:
+			decks.append(int(src[1]))
+	hands.sort()
+	hands.reverse()
+	decks.sort()
+	decks.reverse()
+	for hi: int in hands:
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
+	# Deck materials are moved without shuffling (a shuffle would make the next index stale), then shuffle once.
+	for di: int in decks:
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, di, p, CustomDuelOps.LOC_GRAVE)
+	if not decks.is_empty():
+		CustomDuelOps.shuffle_deck(duel, p)
+	var sfi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+	if sfi >= 0:
+		CustomDuelOps.record_fusion_check(duel, p, fid, mat_idxs)
+		CustomDuelOps.state(duel)["mf_keep"] = true
+		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p)
+		CustomDuelOps.state(duel)["mf_keep"] = false
+	# You cannot Normal or Special Summon other monsters the turn you activate this card.
+	CustomDuelOps.pflags(duel, p)["cannot_summon_until_turn"] = CustomDuelOps.turn_number(duel)
+
+
+static func _count_hero_materials(duel, p: int) -> int:
+	var n = 0
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+			n += 1
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+			n += 1
+	return n
+
+
+static func _can_fang_of_critias(duel, p: int) -> int:
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2551) >= 0 and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [CustomDuelOps.NATIVE_CRUSH_CARD]) >= 0 or CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_CRUSH_CARD, false) >= 0):
+		return 2551
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2616) >= 0 and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [CustomDuelOps.NATIVE_MIRROR_FORCE]) >= 0 or CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_MIRROR_FORCE, false) >= 0):
+		return 2616
+	# Tyrant Burst Dragon (2676) needs "Tyrant Wing", which is not in the card pool: it cannot be summoned.
+	return -1
+
+
+static func _equip_target_pred(p: int, cid: int) -> Callable:
+	return func(d, pl, zz, idx):
+		if pl != p or zz >= 5 or not CustomDuelOps.is_face_up(d, pl, zz):
+			return false
+		match cid:
+			2729: return CustomDuelOps.monster_race(d, idx) == 15
+			2879: return CustomDuelOps.eff_atk(d, pl, zz) <= 1000
+			3011: return CustomDuelOps.monster_race(d, idx) == 17
+			3096: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NINJA_IDS
+		return true
+
+
+static func _choose_equip_target(duel, p: int, cid: int) -> Dictionary:
+	return CustomDuelOps.choose_zone(duel, p, _equip_target_pred(p, cid), true, false)
+
+
+static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
+	var target_ids: Array = []
+	match cid:
+		2904: target_ids = [2966]
+		3018: target_ids = [3046]
+		3047: target_ids = [3071]
+		3053: target_ids = [3084] # DARK Ritual Monsters only
+		3083: target_ids = [3084]
+	var ri = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, target_ids)
+	if ri < 0:
+		return
+	var r_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, ri)
+	var r_id: int = CustomDuelOps.raw_id(duel, r_idx)
+	var need_lv: int = CustomDuelOps.monster_level(duel, r_idx)
+	# Tribute from the field first, then from the hand, until the total Levels reach the Ritual Monster's Level
+	var field_zs: Array = []
+	var total: int = 0
+	for zz in 5:
+		if total >= need_lv:
+			break
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if fidx != 0 and not bool(CustomDuelOps.zflags(duel, p, zz).get("cannot_tribute", false)):
+			total += CustomDuelOps.monster_level(duel, fidx)
+			field_zs.append(zz)
+	# Hand monsters: pick the cheapest set (least overshoot, then fewest cards) that covers the missing Levels
+	var hand_ids: Array = []
+	var hand_lvs: Array = []
+	for hs in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		if hs == ri:
+			continue
+		var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hs)
+		# Read the card data through the catalogue index of its id, so an instance number can never misread it
+		var h_cidx: int = CustomDuelOps.card_idx(duel, CustomDuelOps.raw_id(duel, hidx))
+		if h_cidx > 0 and CustomDuelOps.is_monster(duel, h_cidx) and not CustomDuelOps.is_extra_deck_monster(duel, h_cidx):
+			hand_ids.append(CustomDuelOps.raw_id(duel, hidx))
+			hand_lvs.append(CustomDuelOps.monster_level(duel, h_cidx))
+	var missing: int = maxi(0, need_lv - total)
+	var pick_ids: Array = []
+	if missing > 0:
+		var best_over: int = 999999
+		var best_cnt: int = 999999
+		var found: bool = false
+		var hn_c: int = mini(hand_ids.size(), 12)
+		for mask in range(1, 1 << hn_c):
+			var sum: int = 0
+			var cnt: int = 0
+			for b in hn_c:
+				if mask & (1 << b):
+					sum += int(hand_lvs[b])
+					cnt += 1
+			if sum >= missing and (sum - missing < best_over or (sum - missing == best_over and cnt < best_cnt)):
+				best_over = sum - missing
+				best_cnt = cnt
+				found = true
+				pick_ids = []
+				for b2 in hn_c:
+					if mask & (1 << b2):
+						pick_ids.append(hand_ids[b2])
+		if not found:
+			return
+	if need_lv <= 0:
+		return
+	for tz in field_zs:
+		CustomDuelOps.tribute_zone(duel, p, int(tz))
+	# one discard per queue step, always re-finding the card by id, so slot numbers never go stale
+	var rit_step: Array = [null]
+	rit_step[0] = func(k: int) -> void:
+		if k >= pick_ids.size():
+			var ri2: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [r_id])
+			if ri2 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ri2, p)
+			return
+		var di: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [int(pick_ids[k])])
+		if di >= 0:
+			# Ritual materials are Tributed, not discarded: move the exact pile entry to the GY
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, di, p, CustomDuelOps.LOC_GRAVE)
+		CustomDuelOps.after_queue(duel, func() -> void: (rit_step[0] as Callable).call(k + 1))
+	CustomDuelOps.after_queue(duel, func() -> void: (rit_step[0] as Callable).call(0))
+
+
+## Magical Mallet: pregunta por cada carta de la mano del activador si se baraja. `chosen` guarda las posiciones elegidas.
+static func _mallet_ask(duel, p: int, k: int, chosen: Array) -> void:
+	var n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+	if k >= n:
+		_mallet_finish(duel, p, chosen)
+		return
+	var cname: String = CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, k)))
+	var text: String = CustomDuelOps.lang_text(
+		"Magical Mallet (%d/%d)\nهل تخلط %s في الدك؟" % [k + 1, n, cname],
+		"Magical Mallet (%d/%d)\n¿Barajar %s en el Deck?" % [k + 1, n, cname],
+		"Magical Mallet (%d/%d)\nShuffle %s into the Deck?" % [k + 1, n, cname])
+	var yes := func() -> void:
+		var c2: Array = chosen.duplicate()
+		c2.append(k)
+		_mallet_ask(duel, p, k + 1, c2)
+	var no := func() -> void:
+		_mallet_ask(duel, p, k + 1, chosen)
+	if not CustomDuelOps.ask_optional(duel, p, text, yes, no):
+		# Sin dialogo posible (CPU, online, headless): se baraja el resto de la mano.
+		var rest: Array = chosen.duplicate()
+		for j in range(k, n):
+			rest.append(j)
+		_mallet_finish(duel, p, rest)
+
+
+static func _mallet_finish(duel, p: int, chosen: Array) -> void:
+	chosen.sort()
+	chosen.reverse()
+	var shuf: int = 0
+	for pos in chosen:
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, int(pos), p, CustomDuelOps.LOC_DECK)
+		shuf += 1
+	CustomDuelOps.shuffle_deck(duel, p)
+	CustomDuelOps.draw(duel, p, shuf)

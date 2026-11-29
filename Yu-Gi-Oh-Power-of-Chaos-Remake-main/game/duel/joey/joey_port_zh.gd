@@ -60,6 +60,12 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 			if special.has(id):
 				return _jh_state(special[id])
 			var kind := (m.u32(0xa57804) >> 3) & 15
+			# Custom Special-Summon-only monsters (level 5+): skip the generic tribute flow.
+			var raw_sp: int = int(cards.id_of(index & 0xffff)) & 0xffff
+			if set_card != 0 and kind in [10, 11] and CustomCardEffects.handles(raw_sp) \
+					and CustomCardEffects.can_special_summon(self, p, raw_sp, CustomDuelOps.LOC_HAND, hand):
+				f5adbf0(p, hand, f56a030(p), 0, face)
+				return _jh_done(1)
 			if id == 0x546 and kind in [10, 11]:
 				f5adbf0(p, hand, f56a030(p), 0, face)
 				return _jh_done(1)
@@ -96,7 +102,7 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 				return _jh_done()
 			_jh_next()
 			return _jh_select_tribute(3, p, set_card)
-		3, 4, 5, 11:
+		3, 4, 5, 11, 12:
 			if state == 4:
 				_jh_next()
 			return _jh_select_tribute(5 if state == 4 else state, p, set_card)
@@ -280,15 +286,20 @@ func _jh_select_tribute(state: int, p: int, set_card: int) -> int:
 	var z := m.u32(0xa5504c)
 	if state == 5 and q == ((m.u32(0xa55080) >> 28) & 1) and z == ((m.u32(0xa55080) >> 16) & 7):
 		return 0
+	if state == 12 and ((q == ((m.u32(0xa55080) >> 28) & 1) and z == ((m.u32(0xa55080) >> 16) & 7)) \
+			or (q == ((m.u32(0xa55080) >> 29) & 1) and z == ((m.u32(0xa55080) >> 19) & 7))):
+		return 0
 	if f56a0d0(p, q, z) == 0 and (set_card == 0 or f56a140(p, q, z) == 0):
 		return 0
-	if state != 5 and f56a000(p) == 0 and (q != p or f569e10(q, z) == 0):
+	if state != 5 and state != 12 and f56a000(p) == 0 and (q != p or f569e10(q, z) == 0):
 		return 0
 	if f5aa480() == 0:
 		return 0
 	f44ef40(1)
 	f486ca0(q, m.u32(0xa55048) + z)
-	_jh_pick(1 if state == 5 else 0, q, z)
+	_jh_pick(2 if state == 12 else 1 if state == 5 else 0, q, z)
+	if state == 5 and CustomCardEffects.normal_tribute_requirement(cards.id_of(m.u16(0xa57802) & 0xffff) & 0xffff) == 3:
+		return _jh_state(12)
 	return _jh_next() if state == 3 else _jh_state(15)
 
 

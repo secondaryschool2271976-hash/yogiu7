@@ -43,6 +43,16 @@ func _ju_pay_tributes() -> void:
 		var a := m.u32(_JU_ACTION)
 		if a & (0x2000000 << i):
 			f5b9170(((a >> (28 + i)) << 15) | 0x57, (a >> (16 + i * 3)) & 7, 0, 0)
+	# Maju Garzett / Great Maju Garzett: el ATK sale del ATK original de los monstruos ofrendados. Se anota ANTES
+	# de enviarlos al Cementerio (el traslado va encolado), no se adivina despues mirando el Cementerio.
+	var trib_atks: Array = []
+	var a0 := m.u32(_JU_ACTION)
+	for i in range(3):
+		if a0 & (0x2000000 << i):
+			var tidx: int = CustomDuelOps.zone_idx(self, (a0 >> (28 + i)) & 1, (a0 >> (16 + i * 3)) & 7)
+			if tidx != 0:
+				trib_atks.append(CustomDuelOps.base_atk(self, tidx))
+	CustomDuelOps.state(self).get_or_add("last_tribute_atks", {})[a0 & 1] = trib_atks
 	for i in range(3):
 		var a := m.u32(_JU_ACTION)
 		if a & (0x2000000 << i):
@@ -198,6 +208,7 @@ func _ju_error(p: int, code: int, value: int = 0) -> int:
 
 
 func f5aab90(p: int, card: int) -> int:
+	CustomCardEffects.double_summon_refresh(self, p)
 	if card & 0xffff == 0 or f402690(card) == 0:
 		return 0
 	if f56b440(card & 0xffff, 0xffffffff):
@@ -216,15 +227,30 @@ func f5aab90(p: int, card: int) -> int:
 	var result := 0
 	if s16(effect_card_id(card)) == 0x4e2 and m.u8(JoeyMem.pl(p) + 8) == 1 and f56a000(p):
 		result = normal
+	# Carta personalizada que no se Invoca de Modo Normal (p. ej. Armed Dragon LV10 White):
+	# no se ofrece el flujo de Ofrendas, aunque su Nivel pida 2.
+	var raw_ns_early := cards.id_of(card & 0xffff) & 0xffff
+	if CustomCardEffects.handles(raw_ns_early) \
+			and not CustomCardEffects.can_normal_summon(self, p, raw_ns_early, false) \
+			and not CustomCardEffects.can_normal_summon(self, p, raw_ns_early, true):
+		return 0
 	var level := f4026c0(card) & 0xffff
 	if level <= 4:
 		if f56a000(p) == 0:
 			return _ju_error(p, 0xb, result)
 	else:
-		if _s32(f56a200(p, 0xffffffff)) < (1 if level <= 6 else 2):
+		if _s32(f56a200(p, 0xffffffff)) < (3 if CustomCardEffects.normal_tribute_requirement(cards.id_of(card & 0xffff) & 0xffff) == 3 else 1 if level <= 6 else 2):
 			return _ju_error(p, 0, result)
 		if f5aab30(p, 0) == 0:
 			return _ju_error(p, 0xb, result)
+	var raw_ns := cards.id_of(card & 0xffff) & 0xffff
+	if CustomCardEffects.handles(raw_ns):
+		if not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
+			normal = 0
+		if not CustomCardEffects.can_normal_summon(self, p, raw_ns, true):
+			settable = 0
+	if CustomCardEffects.normal_locked(self, p):
+		return result
 	return result | settable | normal
 
 
@@ -261,6 +287,10 @@ func f5aae00(p: int, card: int) -> int:
 				ok = int(_s32(f569d50(1 - p)) > _s32(f569d50(p)) + 1)
 		0x5ea, 0x5eb, 0x5ec, 0x5ed, 0x5ee, 0x5ef: ok = f5ab640(p, card)
 		0x5f0: ok = f56a000(p)
+	if ok == 0:
+		var raw_ss := cards.id_of(card & 0xffff) & 0xffff
+		if CustomCardEffects.handles(raw_ss) and CustomCardEffects.can_special_summon(self, p, raw_ss, CustomDuelOps.LOC_HAND, -1):
+			ok = 1
 	return 0xc00 if ok else 0
 
 
@@ -444,6 +474,7 @@ func f5abd00() -> int:
 				elif id in [0x45e, 0x585]:
 					f578390(a & 1, card, (a >> 1) & 0x1f)
 					f577840(a & 1, (a >> 1) & 0x1f, 0, card)
+				CustomCardEffects.on_summon_or_flip(self, a & 1, (a >> 1) & 0x1f, cards.id_of(card) & 0xffff, "normal")
 			_ju_next()
 			return 0
 	return 1
@@ -581,6 +612,7 @@ func f5ac990() -> int:
 				if f57ee80(packed, ref & 0xff, ref):
 					f5b9170((a << 15) | 0xad, f4022e0(card), 0, 0)
 					f5ba490(packed, ref & 0xff, ref)
+			CustomCardEffects.on_summon_or_flip(self, a & 1, (a >> 1) & 0x1f, cards.id_of(card) & 0xffff, "flip")
 			_ju_next()
 			return 0
 		_:
@@ -603,6 +635,7 @@ func _ju_relocate_finish() -> int:
 		var ref := _ju_ref()
 		if s16(effect_card_id(m.u16(0xa55084))) in [0x4de, 0x5f6]:
 			f5ba490((((a & 0x3e) | (a << 16) | 0x1c40) << 15) | m.u16(0xa55084), ref & 0xff, ref)
+		CustomCardEffects.on_summon_or_flip(self, a & 1, (a >> 1) & 0x1f, cards.id_of(m.u16(0xa55084)) & 0xffff, "special")
 	_ju_next()
 	return 0
 
@@ -647,6 +680,14 @@ func f5ad350() -> int:
 	var a := m.u32(_JU_ACTION)
 	match _ju_step():
 		0:
+			var raw_hss := cards.id_of(m.u16(0xa55084)) & 0xffff
+			var hslot := (a >> 6) & 0xff
+			if CustomCardEffects.handles(raw_hss) and CustomCardEffects.can_special_summon(self, a & 1, raw_hss, CustomDuelOps.LOC_HAND, hslot):
+				CustomCardEffects.special_summon(self, a & 1, raw_hss, CustomDuelOps.LOC_HAND, hslot)
+				return 1
+			if CustomCardEffects.handles(raw_hss) and not CustomCardEffects.can_normal_summon(self, a & 1, raw_hss, false):
+				# Special-Summon-only custom card with its condition unmet: no generic Tribute flow.
+				return 1
 			if a & 0x4000:
 				f5b9170((a << 15) | 0xe6, f4022e0(m.u16(0xa55084)), 0, 5)
 			_ju_pay_tributes()

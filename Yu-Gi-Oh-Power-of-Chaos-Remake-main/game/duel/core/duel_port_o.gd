@@ -113,6 +113,8 @@ func f57e540(attacker: int, out: int) -> int:
 	for target in range(5):
 		if (m.u32(0xa1195c + target * 0x94) & 0xfff) == 0:
 			continue
+		if not CustomCardEffects.can_attack_target(self, 1, attacker, 0, target):
+			continue
 		f57e440(attacker, target, scratch)
 		if (m.u32(scratch) & 8) == 0:
 			continue
@@ -344,6 +346,8 @@ func f57ebc0(out_damage: int) -> int:
 		var level := f4457d0(index)
 		var tributes := 0
 		var cost := 0
+		if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3:
+			continue  # La IA no sabe ofrendar tres monstruos.
 		if level in [1, 2, 3, 4]:
 			if blocked:
 				continue
@@ -1137,6 +1141,8 @@ func _o_summon_from_hand(player: int, hand: int, fallback: int, immediate: bool,
 	var index := m.u16(0xa11fb8 + player * 0xd54 + hand * 4) & 0xfff
 	var position := int(f581cd0(index, fallback) == 0)
 	var level := f4457d0(index)
+	if not immediate and CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3:
+		return 0  # La IA no sabe ofrendar tres monstruos.
 	var slot := f543360(player)
 	var tributes := 0
 	var issuer := player

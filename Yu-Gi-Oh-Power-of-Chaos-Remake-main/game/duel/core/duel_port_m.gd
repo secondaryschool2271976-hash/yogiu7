@@ -182,6 +182,8 @@ func f571600(p: int, z: int) -> int:
 		0x27a, 0x182, 0x18c, 0x18d, 0x1a5, 0x1e7: return 1
 		0x2d6, 0x2d7, 0x2d8, 0x2fe: return 1 if f5438c0(1 - p) == 0 else 0
 		0x32c: return f543930(1 - p)
+	if CustomCardEffects.can_direct_attack(self, p, z):
+		return 1
 	return 0
 
 ## FUN_00571d30: comprueba si se puede entrar en batalla este turno.
@@ -823,8 +825,8 @@ func f576350() -> int:
 				issue((other << 15) | 0x4c, 0, 0, 0)
 				if f5431f0(p, 1, 0) > 0: f53baa0(f401ad0(0x5ea) | (other << 31) | 0x266e0000, 0)
 		_:
-			if f542f30(0, 0x593) < 1 and f542f30(1, 0x593) < 1 and m.u8(DuelMem.pl(p) + 2) > 6:
-				f53e830(p, m.u8(DuelMem.pl(p) + 2) - 6, 0, 0)
+			if f542f30(0, 0x593) < 1 and f542f30(1, 0x593) < 1 and m.u8(DuelMem.pl(p) + 2) > CustomCardEffects.hand_limit(self, p):
+				f53e830(p, m.u8(DuelMem.pl(p) + 2) - CustomCardEffects.hand_limit(self, p), 0, 0)
 			return 1
 	m.set_u8(0xa133fc, m.u8(0xa133fc) + 1)
 	return 0
@@ -1081,13 +1083,16 @@ func f570850(index: int, z: int, p: int = -1) -> int:
 	elif id == 0x2da or id == 0x536:
 		var enabled := allowed
 		allowed = 0
-		if f5451f0(p, z) == -1 and f543570(p) != -1:
+		if s16(f5451f0(p, z)) == -1 and f543570(p) != -1:
 			for target in range(5):
 				if f54f910(index, 1 - p, target) != 0:
 					allowed = enabled
 					break
 	elif id in [0xf, 0x191, 0x1a3, 0x1ac, 0x1f9, 0x2e6, 0x34d, 0x458, 0x596, 0x598, 0x599, 0x59f, 0x5a2, 0x5a4, 0x5e6]: allowed = f551cb0(p, z, 0)
 	else:
+		var raw_id := cards.id_of(index) & 0xffff
+		if CustomCardEffects.handles(raw_id) and CustomCardEffects.can_activate(self, p, raw_id, CustomDuelOps.LOC_FIELD_MONSTER, z, {}):
+			return 1
 		return 0
 	if allowed != 0:
 		return allowed
@@ -1162,6 +1167,11 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 				f4437a0(1)
 			elif f551cb0(0, z + 5, 0) != 0:
 				mask = 8
+	if mask == 0 and (m.u8(a + 6) & 2) != 0:
+		var raw_st: int = cards.id_of(index) & 0xffff
+		var st_loc: int = CustomDuelOps.LOC_FIELD_SPELL if z + 5 == 10 else CustomDuelOps.LOC_FIELD_ST
+		if CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, 0, raw_st, st_loc, z + 5, {}):
+			mask = 8
 	if type > 20 and type < 23 and (m.u16(0xa1194a) & 0xc000) != 0: mask = 0
 	return mask
 
@@ -1262,17 +1272,12 @@ func f574d20(p: int) -> int:
 	return 0
 
 func _m_battle_immune(duel, p: int, z: int) -> bool:
-	var v = CustomDuelOps.zflags(duel, p & 1, z).get("indest_battle", false)
-	if v is bool:
-		return v
-	if v is int or v is float:
-		return int(v) == CustomDuelOps.turn_number(duel)
-	return false
+	return CustomDuelOps.battle_indestructible(duel, p, z)
 
 
 func _m_battle_destroy(owner: int, z: int, id: int, index: int, opponent: int, other_z: int, other_id: int, snapshot: int, dest: int, owner_bits: int) -> void:
 	if other_id == 0x2f9: m.set_u8(DuelMem.pl(opponent) + 8, m.u8(DuelMem.pl(opponent) + 8) | 8)
-	if (id == 0x2da or id == 0x536) and f5451f0(owner, z) != -1:
+	if (id == 0x2da or id == 0x536) and s16(f5451f0(owner, z)) != -1:
 		f54e9e0(owner, z)
 		issue((owner << 15) | 0xa6, z, m.u16(snapshot), m.u16(snapshot + 2))
 		return
@@ -1306,8 +1311,10 @@ func f574420(p: int) -> int:
 	var defender := (flags >> 1) & 1
 	var source := (flags >> 8) & 7
 	var target := (flags >> 11) & 7
-	var own_damage := m.u16(0xa114ce + p * 12)
-	var other_damage := m.u16(0xa114da - p * 12)
+	# Susa Soldier (2733): its Battle Damage is halved (own_damage comes from the defender's monster, other_damage from the attacker's)
+	var final_dmg: Vector2i = CustomDuelOps.battle_damage_final(self, p, source, defender, target, m.u16(0xa114ce + p * 12), m.u16(0xa114da - p * 12), cards.id_of(m.u16(0xa114c6 + p * 12) & 0xfff) & 0xffff, 0 if (flags & 4) != 0 else (cards.id_of(m.u16(0xa114d2 - p * 12) & 0xfff) & 0xffff))
+	var own_damage: int = final_dmg.x
+	var other_damage: int = final_dmg.y
 	# ASM 574420: &a1194a + jugador*d54 + 2 = base del jugador +8.
 	var own_prevent := m.u16(DuelMem.pl(p) + 8) & 3
 	var other_prevent := m.u16(DuelMem.pl(defender) + 8) & 3
@@ -1317,7 +1324,8 @@ func f574420(p: int) -> int:
 			if own_damage != 0 and own_prevent == 0:
 				f54efe0(p, own_damage, (source << 8) | p, (target << 8) | defender)
 				if p != defender: _m_damage_trigger(p, defender, source, target, p, own_damage, true)
-				if effect_card_id(m.u16(0xa114c6 + p * 12)) == 0x2da and f5451f0(p, source) != -1 and other_prevent == 0: f54ef90(1 - p, own_damage)
+				if effect_card_id(m.u16(0xa114c6 + p * 12)) == 0x2da and s16(f5451f0(p, source)) != -1 and other_prevent == 0: f54ef90(1 - p, own_damage)
+				CustomCardEffects.on_battle_damage(self, defender, target, p, own_damage)
 			m.set_u8(0xa133f4, 1)
 			return 0
 		1:
@@ -1329,7 +1337,8 @@ func f574420(p: int) -> int:
 			if other_damage != 0 and other_prevent == 0:
 				f54efe0(defender, other_damage, (source << 8) | p, (target << 8) | defender)
 				if p != defender: _m_damage_trigger(p, defender, source, target, defender, other_damage, false)
-				if effect_card_id(m.u16(0xa114d2 - p * 12)) == 0x2da and f5451f0(defender, target) != -1 and own_prevent == 0: f54ef90(1 - defender, other_damage)
+				if effect_card_id(m.u16(0xa114d2 - p * 12)) == 0x2da and s16(f5451f0(defender, target)) != -1 and own_prevent == 0: f54ef90(1 - defender, other_damage)
+				CustomCardEffects.on_battle_damage(self, p, source, defender, other_damage)
 			m.set_u8(0xa133f4, 3)
 			return 0
 		10:
@@ -1375,6 +1384,20 @@ func f574420(p: int) -> int:
 				if (record & 0x40) != 0 and (record & 8) == 0:
 					var ref := ((source << 8) | p) if owner == p else ((target << 8) | defender)
 					f54c860(p, f401ad0(0x49e), ref, 3)
+			var atk_dead: bool = (m.u8(0xa114c4 + p * 12) & 8) != 0
+			var def_dead: bool = (m.u8(0xa114d0 - p * 12) & 8) != 0
+			if atk_dead:
+				var atk_raw: int = cards.id_of(m.u16(0xa114c6 + p * 12) & 0xfff) & 0xffff
+				if atk_raw > 0:
+					CustomCardEffects.on_destroyed(self, p, atk_raw, true, false)
+			if def_dead and (flags & 4) == 0:
+				var def_raw: int = cards.id_of(m.u16(0xa114d2 - p * 12) & 0xfff) & 0xffff
+				if def_raw > 0:
+					CustomCardEffects.on_destroyed(self, defender, def_raw, true, false)
+			# The engine has already cleared a destroyed monster's zone: keep the battle record for the hooks.
+			CustomDuelOps.state(self)["battle_rec"] = {"atk_idx": m.u16(0xa114c6 + p * 12) & 0xfff, "def_idx": 0 if (flags & 4) != 0 else (m.u16(0xa114d2 - p * 12) & 0xfff)}
+			CustomCardEffects.on_battle_end(self, p, source, defender, -1 if (flags & 4) != 0 else target, atk_dead, def_dead)
+			CustomDuelOps.state(self).erase("battle_rec")
 			return 1
 
 func f5736f0(p: int) -> int:
@@ -1404,6 +1427,7 @@ func f5736f0(p: int) -> int:
 					var a := DuelMem.zone(ref & 1, (ref >> 8) & 0xff)
 					if (m.u8(a + 0x8f) & 4) == 0 and effect_card_id(m.u16(a) & 0xfff) == 0x291:
 						f54eed0(ref & 0xff, m.u16(a) & 0xfff, ref >> 8)
+			CustomCardEffects.on_attack_declare(self, attacker, source, defender, -1 if (flags & 4) != 0 else target)
 			m.set_u8(0xa133f4, 1)
 			return 0
 		1:
@@ -1604,7 +1628,7 @@ func f572340(p: int) -> int:
 			var at := DuelMem.zone(1, z)
 			if (m.u8(at + 6) & 2) != 0 and (m.u32(at) & 0xfff) != 0 					and effect_card_id(m.u16(at) & 0xfff) == 0x52e and f543fc0() == 0x14d:
 				return 0
-			if f579890() != 0:
+			if f579890() != 0 and CustomCardEffects.can_attack_target(self, p, source, other, z):
 				m.set_u16(0xa114c0, m.u16(0xa114c0) ^ (((z << 11) ^ m.u16(0xa114c0)) & 0x3800))
 				m.set_u8(0xa133f4, state + 1)
 		if (m.u32(0xa114a8) & 0x102) != 0:
@@ -1653,6 +1677,8 @@ func f5732e0() -> int:
 	var state := m.u8(0xa133f4)
 	if state == 0:
 		if (m.u8(DuelMem.zone(owner, target) + 6) & 2) == 0:
+			if cards.id_of(m.u16(DuelMem.zone(owner, target)) & 0xfff) == 2603: # Marshmallon: attacked while face-down
+				CustomDuelOps.zflags(self, owner, target)["was_fd_before_ds"] = true
 			f54d2d0(owner, target, 0, 1)
 			f54ef60(owner, m.u32(DuelMem.zone(owner, target)) & 0xfff)
 			f56dd40(owner)
@@ -1690,16 +1716,6 @@ func f5732e0() -> int:
 	if state == 2:
 		f56a380(1 - p, 0x11, (((target << 8) | owner) << 16) | (source << 8) | p)
 		m.set_u8(0xa133f4, 3)
-		return 0
-	if state == 3:
-		# Tras la ventana de respuesta 0x11 el atacante puede haber pasado a defensa
-		# (p. ej. Kunai with Chain, 0x28a); sin ataque posible se cancela como en f571d90.
-		if f571810(p, source, 0) != 0:
-			return 1
-		f5715c0(p, source)
-		m.set_u32(0xa114c0, m.u32(0xa114c0) & 0xfffffffb)
-		m.set_u8(0xa133f4, 0)
-		m.set_u16(0xa133f2, (m.u16(0xa133f2) & 0x80ff) | 0x80)
 		return 0
 	return 1
 

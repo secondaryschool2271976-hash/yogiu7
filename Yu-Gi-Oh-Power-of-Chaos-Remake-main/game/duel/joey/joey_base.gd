@@ -16,6 +16,8 @@ var ui_target_selection_mask := 0
 ## pone aqui su funcion (p, texto, al_aceptar) -> bool y la cola de preguntas pendientes.
 ## Sin adaptador (headless, repeticion, pruebas) el efecto se activa solo.
 var custom_prompt: Callable = Callable()
+## Duelo en red: jugador nativo (indice absoluto) de esta maquina; CustomDuelOps.net_role decide con el quien elige.
+var net_local_player := 0
 var custom_prompt_queue: Array = []
 
 ## Consulta optativa del renderer: espera de objetos de presentacion, no reglas.
@@ -123,7 +125,7 @@ func effect_card_id(index: int) -> int:
 	return cards.effect_id_of(f4022e0(index) & 0xffff)
 
 
-## FUN_00402460: indice del id. Soporta las cartas del juego original.
+## FUN_00402460: indice del id. Soporta cartas nativas (0..3999) y ampliacion 1400.
 func f402460(card_id: int) -> int:
 	return cards.index_of(card_id)
 
@@ -446,7 +448,7 @@ func f5bfeb0(a: int, b: int, seed: int) -> int:
 			m.set_u16(JoeyMem.MODE, m.u16(JoeyMem.MODE) | 6)
 	m.set_u16(JoeyMem.MODE + 2, 0)
 	f5b9e50()
-	CustomDuelOps.reset_duel(self)
+	CustomCardEffects.on_duel_reset(self)
 	if m.u32(GAME_KIND) == 4 and f479b30() != 0:
 		m.set_u16(JoeyMem.MODE, m.u16(JoeyMem.MODE) ^ 1)
 	return 0

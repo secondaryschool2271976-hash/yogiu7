@@ -270,6 +270,7 @@ func _c5b9470_24() -> int:
 
 ## Joey 5b9470 caso 0x25 (opcodes 3a, codigo en 570f20): bit 5 de a57840.
 func _c5b9470_25() -> int:
+	DnaDebugLog.add("FB opcode 3a bit20 set")
 	m.set_u8(JoeyMem.BATTLE, m.u8(JoeyMem.BATTLE) | 0x20)
 	_jk_finish(_jk_s())
 	return 0

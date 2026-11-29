@@ -31,6 +31,15 @@ func f443e40(source: int, size: int) -> int:
 func f444140(target: int) -> int:
 	if network_transport == null: return 0
 	var packet: PackedByteArray = network_transport.receive()
+	if packet.size() >= 2 and packet.decode_u16(0) == CustomDuelOps.NET_PICK_KIND:
+		CustomDuelOps.net_stash(self, packet)
+		return 0
+	if packet.size() >= 2 and packet.decode_u16(0) == CustomDuelOps.NET_HAND_ACT_KIND:
+		CustomDuelOps.net_stash_hand_act(self, packet)
+		return 0
+	if packet.size() >= 2 and packet.decode_u16(0) in [CustomDuelOps.NET_MOVE_KIND, CustomDuelOps.NET_ORDER_KIND]:
+		CustomDuelOps.net_rep_receive(self, packet)
+		return 0
 	for i in packet.size(): m.set_u8(target + i, packet[i])
 	return packet.size()
 
@@ -102,6 +111,10 @@ func f5bdb20() -> int:
 	_net_cmd_queue.clear()
 	_pending_f0a1_packet.clear()
 	_pending_f0a2_reply = false
+	_net_ans_kind.clear()
+	_net_ans_arg.clear()
+	_net_ans_bytes.clear()
+	_net_f0a2_extra.clear()
 	return 0
 
 
@@ -208,8 +221,9 @@ func f5bd2d0() -> int:
 			m.set_u32(0xa58260, m.u32(0xa58260) | (0x10000 if op == 0xf082 else 0x40000))
 			m.copy(0xa55b40 + m.u8(0xa55c87) * 20, data, 20)
 		0xf0a1:
-			f5bcd60(m.u32(JoeyMem.MODE) & 1, value, data + 2, 8)
-			m.set_u8(0xa57810, m.u8(0xa57810) | 1)
+			if not _jv_f0a1_early(value, m.u16(data + 2)):
+				f5bcd60(m.u32(JoeyMem.MODE) & 1, value, data + 2, 8)
+				m.set_u8(0xa57810, m.u8(0xa57810) | 1)
 		0xf0a2:
 			m.copy(0xa57822, data, 16)
 			m.set_u32(0xa58260, m.u32(0xa58260) | 0x4000)

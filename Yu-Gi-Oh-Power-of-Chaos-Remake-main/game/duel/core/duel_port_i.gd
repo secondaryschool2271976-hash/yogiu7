@@ -441,13 +441,11 @@ func f557d10(a: int) -> int:
 ## FUN_00557e80: cambia posicion del objetivo de batalla y enlaza el objetivo propio.
 func f557e80(a: int) -> int:
 	var flags := m.u16(a + 2)
-	# 0x4000: declaracion de ataque; 0x4400: respuesta de la ventana de ataque (f551a40).
-	if (flags & 0xfc00) in [0x4000, 0x4400]:
+	if (flags & 0xfc00) == 0x4000:
 		var p := m.u8(a + 6)
 		var z := m.u8(a + 7)
 		var zone := DuelMem.zone(p & 1, z)
-		if (m.u32(zone) & 0xfff) != 0 and (m.u8(zone + 6) & 1) == 0 and (flags & 1) != p:
-			call("f54e660", p, z, 0, 0)
+		if (m.u32(zone) & 0xfff) != 0 and (m.u8(zone + 6) & 1) == 0 and (flags & 1) != p: call("f54e660", p, z, 0, 0)
 	if (m.u8(a + 10) & 7) == 1:
 		var target := m.u16(a + 12)
 		var zone := DuelMem.zone(target & 1, target >> 8)
@@ -619,7 +617,7 @@ func f55a230(a: int) -> int:
 		0x21b, 0x5a7: call("f54f470", m.u8(a + 2) & 1, 1)
 		0x3f2:
 			var p_draw := m.u8(a + 2) & 1
-			call("f54f470", p_draw, 2)
+			call("f54f470", p_draw, 2 + ExtraCardEffects.pot_of_greed_extra_draws_core(self, p_draw))
 	return 0x7f
 
 ## FUN_0055a4e0: enlaza el efecto a un objetivo boca arriba.
@@ -1457,6 +1455,8 @@ func f5596c0(a: int) -> int:
 			call("f57cc50", p, src, 1, 0, 0xb, index)
 			return 0x7d
 		0x7d:
+			# Espera a que el descriptor de invocacion (bit 0 de 0xa15bee) se consuma antes de elegir otro Dragon.
+			if (m.u8(0xa15bee) & 1) != 0: return 0x7d
 			m.set_u8(0xa15fe1, m.u8(0xa15fe1) + 1)
 			if m.u8(0xa15fe1) != 2 and f543330(p) != 0:
 				for i in range(m.u8(DuelMem.pl(p) + 2)):
@@ -1501,6 +1501,11 @@ func f55a550(a: int, b: int) -> int:
 			if f57a060(1) != 0:
 				var i := m.u32(0xa161ac)
 				var card := m.u16(0xa11fb8 + p * PS + i * 4) & 0xfff
+				var raw_ns: int = cards.id_of(card) & 0xffff
+				if CustomCardEffects.handles(raw_ns) and not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
+					# Carta que solo se Invoca de Modo Especial (Armed Dragon LV10 White): el
+					# flujo de Ofrendas por Nivel no aplica; se Invoca con su propio efecto.
+					return 0x7f
 				if call("f57a490", p, card) != 0 and f5421c0(card) == 0 and f579890() != 0:
 					m.set_u16(a + 12, i)
 					var prop := f401a20(card)
