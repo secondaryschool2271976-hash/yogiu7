@@ -278,6 +278,10 @@ func _jy_effect(address: int, args: Array) -> int:
 
 func f59dd90(effect: int, target: int, flag: int) -> int:
 	var idx := m.u16(effect)
+	var sc_bits: int = m.u16(effect + 2)
+	var sc_cp: int = ((sc_bits >> 14) & 1) ^ (sc_bits & 1)
+	if CustomDuelOps.activation_locked(self, sc_cp) and not CustomDuelOps.is_divine_beast(self, idx):
+		return 0  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
 	var row := _s32(f59dbe0(idx))
 	if row < 0:
 		var raw_id: int = cards.id_of(idx) & 0xffff

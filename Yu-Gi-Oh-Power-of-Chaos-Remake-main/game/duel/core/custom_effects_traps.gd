@@ -374,9 +374,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				_bottomless(duel, opp, tgt["z"])
 			return true
 		2529: # Compulsory Evacuation Device
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz < 5)
-			if not tgt.is_empty():
-				CustomDuelOps.bounce_zone(duel, tgt["p"], tgt["z"])
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, func(tgt: Dictionary) -> void:
+				CustomDuelOps.bounce_zone(duel, tgt["p"], tgt["z"]))
 			return true
 		2553: # Draining Shield
 			var az := int(ctx.get("atk_z", -1))
@@ -421,9 +420,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.send_from_deck_to_gy(duel, p, di)
 						sent = true
 				if sent:
-					var tgt = CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz < 5)
-					if not tgt.is_empty():
-						CustomDuelOps.bounce_zone(duel, tgt["p"], tgt["z"])
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, func(tgt: Dictionary) -> void:
+						CustomDuelOps.bounce_zone(duel, tgt["p"], tgt["z"]))
 			return true
 		2629: # Return from the Different Dimension
 			CustomDuelOps.pay_half_lp(duel, p)
@@ -535,9 +533,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.heal(duel, p, 4000)
 			return true
 		2724: # Ready for Intercepting
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) in [15, 18])
-			if not tgt.is_empty():
-				CustomDuelOps.change_position(duel, tgt["p"], tgt["z"], 1, 0)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) in [15, 18], true, true, func(tgt: Dictionary) -> void:
+				CustomDuelOps.change_position(duel, tgt["p"], tgt["z"], 1, 0))
 			return true
 		2734, 2745, 2769, 2860:
 			return true
@@ -586,14 +583,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.banish_from_pile(duel, side, CustomDuelOps.LOC_GRAVE, gi)
 			return true
 		2773: # Burst Breath
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 1, true, false)
-			if not tgt.is_empty():
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 1, true, false, func(tgt: Dictionary) -> void:
 				var cap = CustomDuelOps.eff_atk(duel, p, tgt["z"])
 				CustomDuelOps.tribute_zone(duel, p, tgt["z"])
 				for pl in 2:
 					for zz in 5:
 						if CustomDuelOps.zone_idx(duel, pl, zz) != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.eff_def(duel, pl, zz) <= cap:
-							CustomDuelOps.destroy_zone(duel, pl, zz)
+							CustomDuelOps.destroy_zone(duel, pl, zz))
 			return true
 		2774: # Fiend Comedian
 			var coin = CustomDuelOps.coin_toss(duel, p)
@@ -615,9 +611,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
 			return true
 		2787: # Blast with Chain
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false)
-			if not tgt.is_empty():
-				CustomDuelOps.link_equip(duel, p, z, tgt["p"], tgt["z"])
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
+				CustomDuelOps.link_equip(duel, p, z, tgt["p"], tgt["z"]))
 			return true
 		2791: # Pyro Clock of Destiny
 			if CustomDuelOps.is_joey(duel):
@@ -664,9 +659,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2802: # Raigeki Break
 			if CustomDuelOps.discard_matching_hand(duel, p, func(_d, _idx, _i): return true) > 0:
-				var tgt = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return not (pl == p and zz == z))
-				if not tgt.is_empty():
-					CustomDuelOps.destroy_zone(duel, tgt["p"], tgt["z"])
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return not (pl == p and zz == z), true, true, func(tgt: Dictionary) -> void:
+					CustomDuelOps.destroy_zone(duel, tgt["p"], tgt["z"]))
 			return true
 		2824: # Rite of Spirit
 			var gi = _find_archetype_in_gy(duel, p, CustomDuelOps.GRAVEKEEPER_IDS)
@@ -693,11 +687,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.add_stat_mod(duel, opp, zz, -500, -500, true)
 			return true
 		2852: # Nightmare Wheel
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5)
-			if not tgt.is_empty():
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(tgt: Dictionary) -> void:
 				CustomDuelOps.zflags(duel, opp, tgt["z"])["cannot_attack"] = true
 				CustomDuelOps.zflags(duel, opp, tgt["z"])["cannot_pos"] = true
-				CustomDuelOps.link_equip(duel, p, z, opp, tgt["z"])
+				CustomDuelOps.link_equip(duel, p, z, opp, tgt["z"]))
 			return true
 		2856: # Pharaoh's Treasure
 			if bool(ctx.get("drawn_treasure", false)):
@@ -805,14 +798,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.set_stat_val(duel, opp, sz, half_atk, -1, false)
 			return true
 		2952: # Physical Double
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz))
-			if not tgt.is_empty():
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(tgt: Dictionary) -> void:
 				var tid = CustomDuelOps.raw_id(duel, tgt["idx"])
 				var atk = CustomDuelOps.eff_atk(duel, opp, tgt["z"])
 				var defv = CustomDuelOps.eff_def(duel, opp, tgt["z"])
 				var mz = CustomDuelOps.special_summon_by_id(duel, p, tid, atk, defv, true, false)
 				if mz >= 0:
-					CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2952, "destroy_zone", {"p": p, "z": mz})
+					CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2952, "destroy_zone", {"p": p, "z": mz}))
 			return true
 		2953: # Meteorain
 			CustomDuelOps.pflags(duel, p)["piercing_turn"] = t
@@ -888,11 +880,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.zflags(duel, p, sz)["fixed_battle_dmg_turn"] = [t, 400]
 			return true
 		3007: # Altar for Tribute
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false)
-			if not tgt.is_empty():
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(tgt: Dictionary) -> void:
 				var batk = CustomDuelOps.base_atk(duel, tgt["idx"])
 				CustomDuelOps.send_zone_to_gy(duel, p, tgt["z"])
-				CustomDuelOps.heal(duel, p, batk)
+				CustomDuelOps.heal(duel, p, batk))
 			return true
 		3012: # Really Eternal Rest
 			for pl in 2:
@@ -926,11 +917,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.zflags(duel, opp, tz)["cannot_tribute"] = true
 			return true
 		3024: # Interdimensional Matter Transporter
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false)
-			if not tgt.is_empty():
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
 				var tid = CustomDuelOps.raw_id(duel, tgt["idx"])
 				CustomDuelOps.banish_zone(duel, p, tgt["z"])
-				CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3024, "return_banished_id", {"p": p, "card_id": tid})
+				CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3024, "return_banished_id", {"p": p, "card_id": tid}))
 			return true
 		3037: # Final Attack Orders
 			for pl in 2:
@@ -984,14 +974,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.damage(duel, opp, 1000)
 			return true
 		3075: # Staunch Defender
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false)
-			if not tgt.is_empty():
-				CustomDuelOps.pflags(duel, opp)["must_attack_zone_turn"] = [t, tgt["z"]]
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
+				CustomDuelOps.pflags(duel, opp)["must_attack_zone_turn"] = [t, tgt["z"]])
 			return true
 		3077: # Battle-Scarred
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and (CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS), true, false)
-			if not tgt.is_empty():
-				CustomDuelOps.link_equip(duel, p, z, p, tgt["z"])
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and (CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS), true, false, func(tgt: Dictionary) -> void:
+				CustomDuelOps.link_equip(duel, p, z, p, tgt["z"]))
 			return true
 		3102: # Trap Jammer
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
@@ -1006,10 +994,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		3105: # Spatial Collapse
 			return true
 		3106: # Destruction Ring
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), false, false)
-			if not tgt.is_empty() and CustomDuelOps.destroy_zone(duel, p, tgt["z"]):
-				CustomDuelOps.damage(duel, 0, 1000)
-				CustomDuelOps.damage(duel, 1, 1000)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), false, false, func(tgt: Dictionary) -> void:
+				if CustomDuelOps.destroy_zone(duel, p, tgt["z"]):
+					CustomDuelOps.damage(duel, 0, 1000)
+					CustomDuelOps.damage(duel, 1, 1000))
 			return true
 		3107: # Blasting the Ruins
 			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) >= 30:
@@ -1054,11 +1042,17 @@ static func on_standby_tick(duel, tp: int) -> void:
 			var opp = 1 - pl
 			var hc = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
 			if hc > 0:
-				var idx = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, 0)
-				var guess: int = (duel.rng.rand() % 3) if duel.rng != null else 0
-				var actual = 1 if CustomDuelOps.is_spell(duel, idx) else (2 if CustomDuelOps.is_trap(duel, idx) else 0)
-				if guess == actual:
-					CustomDuelOps.damage(duel, opp, 700)
+				var of_cb := func(decl: int) -> void:
+					var hn: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
+					if hn <= 0:
+						return
+					var idx = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, 0)
+					var guess: int = decl if decl >= 0 else ((duel.rng.rand() % 3) if duel.rng != null else 0)
+					var actual = 1 if CustomDuelOps.is_spell(duel, idx) else (2 if CustomDuelOps.is_trap(duel, idx) else 0)
+					if guess == actual:
+						CustomDuelOps.damage(duel, opp, 700)
+				if not CustomDuelOps.ask_declare(duel, pl, CustomDuelOps.lang_text("قراءة الطالع المشؤومة: خمّن نوع بطاقة من يد الخصم", "Buenaventura Ominosa: nombra el tipo de una carta de la mano rival", "Ominous Fortunetelling: call the type of a card in your opponent's hand"), "type", of_cb):
+					of_cb.call(-1)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2779) and pl == tp: # Spirit's Invitation
 			var iz = CustomDuelOps.find_zone_of_id(duel, pl, 2779, true)
 			if iz >= 0:

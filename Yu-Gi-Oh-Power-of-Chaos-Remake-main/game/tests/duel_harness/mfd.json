@@ -1,0 +1,178 @@
+{
+ "scenarios": [
+  {
+   "name": "mfd_book_core",
+   "hand": [
+    [],
+    [
+     2520
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2616,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 5,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 5,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2520,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.field.0": 2616,
+    "p0.field.1": 5
+   }
+  },
+  {
+   "name": "mfd_brain_core",
+   "hand": [
+    [],
+    [
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2616,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 5,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2522,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.lp": 7200,
+    "p0.field.0": 0,
+    "p1.grave.has:5": true
+   }
+  },
+  {
+   "name": "mfd_own_core",
+   "hand": [
+    [
+     2520
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2616,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 5,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2887,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.field.5": 2887,
+    "p0.field.0": 2616,
+    "p0.field.1": 5
+   }
+  },
+  {
+   "name": "mfd_book_joey",
+   "hand": [
+    [
+     5
+    ],
+    [
+     5,
+     5,
+     2520
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2616
+    },
+    {
+     "p": 0,
+     "card": 5
+    },
+    {
+     "p": 1,
+     "card": 5
+    },
+    {
+     "p": 1,
+     "card": 5
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 2520,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p1.field.0": 2616,
+    "p1.field.1": 5
+   },
+   "fusion": [
+    [
+     2616
+    ],
+    []
+   ]
+  }
+ ]
+}

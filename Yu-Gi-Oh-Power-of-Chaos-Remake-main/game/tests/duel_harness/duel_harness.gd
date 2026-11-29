@@ -170,8 +170,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# them face-up in attack position (see the f568610 argument-order bug).
 		for jf in sc.get("jfield", []):
 			var jp: int = 1 - int(jf.get("p", 0))
-			var ji: int = CustomDuelOps.find_pile_index_by_id(eng, jp, 11, _id(jf["card"]))
-			var jz: int = CustomDuelOps.special_summon_from_pile(eng, jp, 11, ji, jp, true, false)
+			var jloc: int = 11
+			var ji: int = CustomDuelOps.find_pile_index_by_id(eng, jp, jloc, _id(jf["card"]))
+			if ji < 0:
+				# Los monstruos de fusion no se reparten en la mano: se buscan en su mazo.
+				jloc = CustomDuelOps.LOC_FUSION
+				ji = CustomDuelOps.find_pile_index_by_id(eng, jp, jloc, _id(jf["card"]))
+			if ji < 0:
+				print("  !! jfield card ", jf["card"], " not in hand or fusion pile")
+				failures += 1
+				continue
+			var jz: int = CustomDuelOps.special_summon_from_pile(eng, jp, jloc, ji, jp, true, false)
 			var ja: int = CustomDuelOps.zone_addr(eng, jp, jz)
 			eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 2)
 		for jg in sc.get("jgy", []):
@@ -195,6 +204,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var p: int = int(act.get("p", 0))
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
+	var act_kind: String = str(act.get("kind", "activate"))
+	if act_kind == "pay_lp" or act_kind == "damage_step_pay_lp":
+		# Brain Controller (2523) tests: paga LP directamente por la capa custom; la variante
+		# damage_step simula estar dentro de la Damage Step (el efecto 2 no debe dispararse).
+		var amt: int = int(act.get("amount", 0))
+		for _t in int(act.get("times", 1)):
+			if act_kind == "damage_step_pay_lp":
+				var st_ds: Dictionary = CustomDuelOps.state(eng)
+				var prev_ds: bool = bool(st_ds.get("in_damage_step", false))
+				st_ds["in_damage_step"] = true
+				CustomDuelOps.pay_lp(eng, p, amt)
+				st_ds["in_damage_step"] = prev_ds
+			else:
+				CustomDuelOps.pay_lp(eng, p, amt)
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
+		_check_expect(eng, sc)
+		return
 	var cid: int = _id(act["card"])
 	var loc: int = int(LOC.get(str(act.get("loc", "hand")), 11))
 	var z: int = int(act.get("z", -1))
@@ -342,6 +369,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for _k in 200: duel.frame()
 		duel.run_until_idle(4000)
 		print("   STATE ", _state(eng))
+		return
+	if str(act.get("kind", "activate")) == "soul_crossing":
+		# Soul Crossing (2649): resolve it, then probe the 1-activation lock across turns.
+		# Probes: {"lock":true} | {"set_turn":N} | {"can_custom":cid,"loc":"hand"}
+		#         {"auto_validate":true} | {"auto_append":true} (native engine paths, Core/Joey)
+		if CustomDuelOps.is_joey(eng):
+			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		# Real play appends the activation to the effect list (f53b960/f5ba310), which counts it.
+		CustomDuelOps.note_activation(eng, p, 2649)
+		var rr: bool = CustomCardEffects.resolve_chain_link(eng, p, 2649, 11, 0, ctx)
+		print("  SC resolve=%s | %s" % [str(rr), _state(eng)])
+		duel.run_until_idle(4000)
+		print("  SC settled | %s" % _state(eng))
+		for probe in act.get("probes", []):
+			_sc_probe(eng, p, probe)
 		return
 	if str(act.get("kind", "activate")) == "lock_check":
 		# Direct-call: resolve the card's chain link, then print summon locks and the attack gate.
@@ -942,6 +984,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("afterEP: ", _state(eng))
 		_check_expect(eng, sc)
 		return
+	if str(act.get("kind", "activate")) == "lv9_probe":
+		# Simula `links` eslabones en la cadena del Core y dispara el hook de LV9 (2684).
+		var n0: int = int(act.get("links", 2))
+		for li in n0:
+			var e2: int = 0xa15e80 + li * 0x14
+			eng.m.set_u16(e2, 1)
+			eng.m.set_u16(e2 + 2, li & 1)
+		eng.m.set_u16(0xa15fc0, n0)
+		CustomCardEffects.on_chain_link_added(eng)
+		eng.m.set_u16(0xa15fc0, 0)
+		duel.run_until_idle(4000)
+		for _k in 60: duel.frame()
+		print("after lv9_probe: ", _state(eng))
+		_check_expect(eng, sc)
+		return
 	if str(act.get("kind", "activate")) == "standby":
 		CustomEffectsMonsters1.on_standby_tick(eng, p)
 		duel.run_until_idle(4000)
@@ -966,6 +1023,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  unported(eng): ", eng.unported_calls, " unported(adapter): ", duel.unported_calls, " z0 idx=", CustomDuelOps.zone_idx(eng, p, 0), " hand_n=", CustomDuelOps.pile_count(eng, p, 11), " gy_n=", CustomDuelOps.pile_count(eng, p, 14))
 			print("after:  ", _state(eng))
 			_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "seq":
+		# Core: several activate steps in one duel; per-step expect_can optional.
+		for stp in act.get("steps", []):
+			var sp: int = int(stp.get("p", 0))
+			var scid: int = _id(stp["card"])
+			var sloc: int = int(LOC.get(str(stp.get("loc", "hand")), 11))
+			var sz: int = int(stp.get("z", -1))
+			var sctx: Dictionary = (stp.get("ctx", {}) as Dictionary).duplicate()
+			if sloc != 0 and sloc != 5 and sloc != 10:
+				var spi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, sloc, scid)
+				sctx["pile_i"] = spi
+				if spi < 0:
+					print("  !! seq: card %d not in loc %d" % [scid, sloc])
+					failures += 1
+					return
+			elif sz < 0:
+				for zz in 11:
+					if CustomDuelOps.zone_id(eng, sp, zz) == scid:
+						sz = zz
+						break
+			var s_can: bool = CustomCardEffects.can_activate(eng, sp, scid, sloc, sz, sctx)
+			print("  seq can_activate(%d loc=%d z=%d): %s" % [scid, sloc, sz, str(s_can)])
+			var s_want: Variant = stp.get("expect_can", null)
+			if s_want != null and bool(s_want) != s_can:
+				print("  !! seq expected can_activate == ", s_want)
+				failures += 1
+			if s_can:
+				var s_handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, scid, sloc, sz, sctx)
+				duel.run_until_idle(4000)
+				print("  seq resolved: ", s_handled, " | ", _state(eng))
+		_check_expect(eng, sc)
 		return
 	var can: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, ctx)
 	print("can_activate: ", can)
@@ -1001,6 +1090,95 @@ func _same(a: Variant, b: Variant) -> bool:
 	return str(a) == str(b)
 
 
+var _sc_native_idx := 0
+
+
+func _sc_find_native(eng, p: int) -> int:
+	# First native spell whose activation validates for `p` (used as the lock probe card).
+	if _sc_native_idx > 0:
+		return _sc_native_idx
+	var joey: bool = CustomDuelOps.is_joey(eng)
+	for i in range(1, 0x1000):
+		if joey:
+			if (eng.f4025d0(i) & 0xffff) != 0x16:
+				continue
+			if _s32_j(eng, eng.f59dbe0(i)) < 0:
+				continue
+			var cand: int = eng._jw_candidate((p << 31) | (11 << 16) | i, 0)
+			if eng.f59dd90(cand, 0, 1) != 0:
+				_sc_native_idx = i
+				break
+		else:
+			if eng.ctype(i) != 0x16:
+				continue
+			if eng.f56e540(i) < 0:
+				continue
+			var e: int = eng.m.local(20)
+			eng.m.set_u16(e, i)
+			eng.m.set_u16(e + 2, p & 1)
+			if eng.f551a40(e, 0, 1) != 0:
+				_sc_native_idx = i
+				break
+	print("  SC native probe card idx=%d raw=%d" % [_sc_native_idx, eng.cards.id_of(_sc_native_idx) & 0xffff if _sc_native_idx > 0 else 0])
+	return _sc_native_idx
+
+
+func _s32_j(eng, v: int) -> int:
+	return v - 0x100000000 if v >= 0x80000000 else v
+
+
+func _sc_probe(eng, p: int, probe: Dictionary) -> void:
+	var joey: bool = CustomDuelOps.is_joey(eng)
+	if probe.has("set_turn"):
+		var t: int = int(probe["set_turn"])
+		if joey:
+			eng.m.set_u16(0xa577f8, t)
+		else:
+			eng.m.set_u16(0xa133f0, t)
+		print("  SC turn := %d" % t)
+		return
+	if bool(probe.get("lock", false)):
+		for lp in [0, 1]:
+			var pf: Dictionary = CustomDuelOps.pflags(eng, lp)
+			print("  SC lock p=%d active=%s locked=%s until=%s count=%s count_turn=%s turn=%d" % [lp, str(CustomDuelOps.sc_lock_active(eng, lp)), str(CustomDuelOps.activation_locked(eng, lp)), str(pf.get("sc_lock_until", -1)), str(pf.get("sc_count", 0)), str(pf.get("sc_count_turn", -1)), CustomDuelOps.turn_number(eng)])
+		return
+	if probe.has("can_custom"):
+		var cc: int = _id(probe["can_custom"])
+		var cloc: int = int(LOC.get(str(probe.get("loc", "hand")), 11))
+		var pi: int = CustomDuelOps.find_pile_index_by_id(eng, p, cloc, cc) if cloc != 0 else -1
+		print("  SC can_custom p=%d cid=%d loc=%d -> %s" % [p, cc, cloc, str(CustomCardEffects.can_activate(eng, p, cc, cloc, int(probe.get("z", -1)), {"pile_i": maxi(pi, 0)}))])
+		return
+	var nidx: int = _sc_find_native(eng, 1 - p)
+	if nidx <= 0:
+		print("  SC no native probe card found")
+		return
+	if bool(probe.get("auto_validate", false)):
+		for lp in [1 - p, p]:
+			if joey:
+				var cand2: int = eng._jw_candidate((lp << 31) | (11 << 16) | nidx, 0)
+				print("  SC validate p=%d -> f59dd90=%d (locked=%s)" % [lp, eng.f59dd90(cand2, 0, 1), str(CustomDuelOps.activation_locked(eng, lp))])
+			else:
+				var e2: int = eng.m.local(20)
+				eng.m.set_u16(e2, nidx)
+				eng.m.set_u16(e2 + 2, lp & 1)
+				print("  SC validate p=%d -> f551a40=%d (locked=%s)" % [lp, eng.f551a40(e2, 0, 1), str(CustomDuelOps.activation_locked(eng, lp))])
+		return
+	if bool(probe.get("auto_append", false)):
+		if joey:
+			var before_j: int = eng.m.u16(0xa55c84)
+			var rj: int = eng.f5ba310(0, (p << 31) | (11 << 16) | nidx, 0, 0)
+			var appended_j: bool = eng.m.u16(0xa55c84) != before_j
+			eng.m.set_u16(0xa55c84, before_j)
+			print("  SC append p=%d -> ret=%d appended=%s (locked=%s)" % [p, rj, str(appended_j), str(CustomDuelOps.activation_locked(eng, p))])
+		else:
+			var before_c: int = eng.m.u16(0xa15fc2)
+			var rc: int = eng.f53b960(0, (p << 31) | (11 << 16) | nidx, 0)
+			var appended_c: bool = eng.m.u16(0xa15fc2) != before_c
+			eng.m.set_u16(0xa15fc2, before_c)
+			print("  SC append p=%d -> ret=%d appended=%s (locked=%s)" % [p, rc, str(appended_c), str(CustomDuelOps.activation_locked(eng, p))])
+		return
+
+
 func _set_phase(duel: Duel, ph: int) -> void:
 	var v := duel.m.u16(0xa133f2)
 	duel.m.set_u16(0xa133f2, (v & ~0xe) | ((ph & 7) << 1))
@@ -1013,6 +1191,8 @@ func _query(duel, q: String) -> Variant:
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
 		"field": return CustomDuelOps.zone_id(duel, p, int(parts[2]))
+		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
+		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
 		"winner": return duel.winner()
 		_:

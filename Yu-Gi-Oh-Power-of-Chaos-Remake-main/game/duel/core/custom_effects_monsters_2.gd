@@ -317,7 +317,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 				var mp: int = CustomDuelOps.phase(duel)
 				if CustomDuelOps.turn_player(duel) != p or (mp != CustomDuelOps.PHASE_M1 and mp != CustomDuelOps.PHASE_M2):
 					return false
-				return CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 99999999) >= 0 or false # Red-Eyes Fusion is not in the card pool: no valid target
+				return CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3176) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3176) >= 0
 			return false
 		2823: # Gravekeeper's Watcher (hand negate opp discard effect)
 			return ev == "chain_negate" and loc == CustomDuelOps.LOC_HAND and bool(ctx.get("opp_discards", false)) and int(ctx.get("chain_p", -1)) == opp
@@ -487,7 +487,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if mt_g >= 0:
 					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, mt_g)
 				for mt_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
-					var mt_f: int = CustomDuelOps.find_pile_index_by_id(duel, p, mt_loc, 99999999)
+					var mt_f: int = CustomDuelOps.find_pile_index_by_id(duel, p, mt_loc, 3176)
 					if mt_f >= 0:
 						CustomDuelOps.add_from_pile_to_hand(duel, p, mt_loc, mt_f)
 						break
@@ -589,9 +589,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if int(link.get("target_p", -1)) == p and int(link.get("target_z", -1)) == z:
 					var parts := str(ek).split(":")
 					CustomDuelOps.send_zone_to_gy(duel, int(parts[0]), int(parts[1]))
-					var pick = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true)
-					if not pick.is_empty():
-						CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(pick: Dictionary) -> void:
+						CustomDuelOps.destroy_zone(duel, opp, int(pick["z"])))
 					break
 		2997: # Sasuke Samurai #2
 			CustomDuelOps.mark_opt(duel, p, 2997, z)
@@ -1074,13 +1073,17 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 			if is_direct:
 				CustomDuelOps.discard_random(duel, opp_p, 1)
 		2906: # Great Phantom Thief: discard matching card in hand
-			# No name picker yet: the name of the first card in hand is "declared", and every copy is discarded
-			var gp_n: int = CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_HAND)
-			if gp_n > 0:
-				var gp_id: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp_p, CustomDuelOps.LOC_HAND, 0))
+			var gp_cb := func(decl: int) -> void:
+				var gp_n: int = CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_HAND)
+				if gp_n <= 0:
+					return
+				# Sin eleccion (CPU, red, cerrar la pantalla): se "declara" el nombre de la primera carta.
+				var gp_id: int = decl if decl >= 0 else CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp_p, CustomDuelOps.LOC_HAND, 0))
 				for gp_i in range(gp_n - 1, -1, -1):
 					if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp_p, CustomDuelOps.LOC_HAND, gp_i)) == gp_id:
 						CustomDuelOps.discard_hand_slot(duel, opp_p, gp_i, 1)
+			if not CustomDuelOps.ask_declare(duel, dmg_p, CustomDuelOps.lang_text("لص الطيف العظيم: أعلن اسم بطاقة", "Gran Ladrón Fantasma: declara el nombre de una carta", "Great Phantom Thief: declare a card name"), "name", gp_cb):
+				gp_cb.call(-1)
 		3027: # Mefist: discard 1 random
 			CustomDuelOps.discard_random(duel, opp_p, 1)
 		3032: # Dark Scorpion - Gorg the Strong

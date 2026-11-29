@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "bc_joey: LP payment declares Level 1 on the opponent monster (Joey engine)",
+   "hand": [
+    [
+     2523
+    ],
+    [
+     5
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2523
+    },
+    {
+     "p": 1,
+     "card": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "pay_lp",
+    "amount": 500
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p0.level.0": 1,
+    "p1.canopt.2523.2": false
+   }
+  },
+  {
+   "name": "bc_joey_damage_step: payment during the Damage Step does NOT trigger (Joey)",
+   "hand": [
+    [
+     2523
+    ],
+    [
+     5
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2523
+    },
+    {
+     "p": 1,
+     "card": 5
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_step_pay_lp",
+    "amount": 500
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p0.level.0": 4,
+    "p1.canopt.2523.2": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,120 @@
+{
+ "scenarios": [
+  {
+   "name": "bc_opp: LP payment declares Level 1 on the opponent monster (HOPT on 2nd payment)",
+   "field": [
+    [
+     {
+      "card": 2523,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "pay_lp",
+    "amount": 500,
+    "times": 2
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p0.field.0": 2523,
+    "p0.canopt.2523.2": false,
+    "p1.level.0": 1,
+    "p1.level.1": 3
+   }
+  },
+  {
+   "name": "bc_damage_step: payment during the Damage Step does NOT trigger",
+   "field": [
+    [
+     {
+      "card": 2523,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "damage_step_pay_lp",
+    "amount": 500
+   },
+   "expect": {
+    "p0.lp": 7500,
+    "p0.canopt.2523.2": true,
+    "p1.level.0": 4
+   }
+  },
+  {
+   "name": "bc_own: only own monsters are legal targets",
+   "field": [
+    [
+     {
+      "card": 2523,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 5,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "pay_lp",
+    "amount": 500
+   },
+   "expect": {
+    "p0.lp": 7500,
+    "p0.level.1": 1,
+    "p0.canopt.2523.2": false
+   }
+  },
+  {
+   "name": "bc_no_bc: no Brain Controller, nothing happens",
+   "field": [
+    [],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "pay_lp",
+    "amount": 500
+   },
+   "expect": {
+    "p0.lp": 7500,
+    "p1.level.0": 4
+   }
+  }
+ ]
+}

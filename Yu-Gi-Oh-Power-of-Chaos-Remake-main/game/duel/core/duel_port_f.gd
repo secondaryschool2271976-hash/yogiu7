@@ -140,6 +140,7 @@ func f53a400() -> int:
 						var id := effect_card_id(index)
 						var raw_id := cards.id_of(index) & 0xffff
 						if CustomCardEffects.handles(raw_id) and CustomCardEffects.can_activate(self, p, raw_id, CustomDuelOps.LOC_HAND, z, {}):
+							CustomDuelOps.note_activation(self, p, raw_id)
 							CustomCardEffects.resolve_chain_link(self, p, raw_id, CustomDuelOps.LOC_HAND, z, {"hand_slot": z})
 							_f_card_action_finish()
 							return 0
@@ -1353,7 +1354,9 @@ func _f_resolve_remove(entry: int, negated: bool) -> void:
 	var flags := m.u16(entry + 2)
 	var p := flags & 1
 	var loc := (flags >> 4) & 0x3f
-	var alternate := f543010(0, 0x453) > 0 or f543010(1, 0x453) > 0
+	# Winged Kuriboh LV9 (2684): las Magicas activadas se excluyen en vez de ir al Cementerio.
+	var lv9_banish: bool = ctype(moving & 0xfff) == 0x16 and CustomDuelOps.lv9_banish_active(self)
+	var alternate := f543010(0, 0x453) > 0 or f543010(1, 0x453) > 0 or lv9_banish
 	if alternate:
 		issue((flags << 15) | 0x7e, moving & 0xffff, moving >> 16, loc)
 	else:
