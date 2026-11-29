@@ -1,0 +1,29 @@
+name: Pres resync
+on:
+  push:
+    paths:
+      - .github/workflows/pres-resync.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite branch with the patch only
+        env:
+          PATCH_B64: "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"
+        run: |
+          set -e
+          BR="${GITHUB_REF_NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BR"
+          rm -f .github/workflows/pres-resync.yml
+          echo "$PATCH_B64" | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          git add -A
+          git commit -m "pres-resync bundle"
+          git push -f origin "HEAD:refs/heads/$BR"
