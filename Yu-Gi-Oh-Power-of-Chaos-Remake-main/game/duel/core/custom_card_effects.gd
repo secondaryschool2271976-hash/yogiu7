@@ -1118,7 +1118,16 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 		# La marca de "pendiente" se guarda tambien por instancia de carta: los flags de zona se borran
 		# cuando los monstruos ofrendados salen del campo, justo despues de la invocacion.
 		var need_rec: Dictionary = st_g.get_or_add("garrzett_need", {})
-		if not fixed_g.has(key_g) and (int(CustomDuelOps.zflags(duel, p, z).get("garrzett_pending", 0)) != 0 or int(need_rec.get(key_g, 0)) != 0):
+		# A packet (op 21) that arrived before this machine had the monster waits in the inbox; take it now.
+		if not fixed_g.has(key_g):
+			var inbox_g: Array = st_g.get("garrzett_inbox", [])
+			for ib in range(inbox_g.size()):
+				var ent_g: Dictionary = inbox_g[ib]
+				if int(ent_g["p"]) == p and int(ent_g["cid"]) == cid:
+					fixed_g[key_g] = {"cid": cid, "atk": int(ent_g["atk"])}
+					inbox_g.remove_at(ib)
+					break
+		if not fixed_g.has(key_g) and not CustomDuelOps.net_remote_owner(duel, p) and (int(CustomDuelOps.zflags(duel, p, z).get("garrzett_pending", 0)) != 0 or int(need_rec.get(key_g, 0)) != 0):
 			var need_g: int = 2 if cid == 2991 else 1
 			var gy_n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE)
 			var total_g: int = 0
@@ -1132,9 +1141,15 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 						break
 			if found_g >= need_g and total_g > 0:
 				fixed_g[key_g] = {"cid": cid, "atk": total_g * 2 if cid == 3030 else total_g}
-				# The owner's machine decides the value; the peer overwrites its own guess with it (op 21).
-				if not CustomDuelOps.net_remote_owner(duel, p):
-					CustomDuelOps.net_send_fixed_atk(duel, p, z, cid, int(fixed_g[key_g]["atk"]))
+		# The owner's machine decides the value and sends it (op 21). Sent up to 3 times, 3 s apart, because a packet sent while
+		# another one was being applied, or before the peer had the monster, is lost.
+		if fixed_g.has(key_g) and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.net_rep_active(duel):
+			var sent_g: Dictionary = st_g.get_or_add("garrzett_sent", {})
+			var srec: Array = sent_g.get(key_g, [0, -100000])
+			var now_ms: int = Time.get_ticks_msec()
+			if int(srec[0]) < 3 and now_ms - int(srec[1]) >= 3000:
+				CustomDuelOps.net_send_fixed_atk(duel, p, z, cid, int(fixed_g[key_g]["atk"]))
+				sent_g[key_g] = [int(srec[0]) + 1, now_ms]
 		if fixed_g.has(key_g):
 			var rec_g: Dictionary = fixed_g[key_g]
 			if int(rec_g.get("cid", 0)) == cid:

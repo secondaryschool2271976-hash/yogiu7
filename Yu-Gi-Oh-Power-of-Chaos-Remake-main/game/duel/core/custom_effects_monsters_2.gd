@@ -718,6 +718,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 ## Joey anota el ATK original de los monstruos ofrendados al pagarlos (`last_tribute_atks`). Si esta anotado, el
 ## ATK de Maju Garzett (suma de 2) / Great Maju Garzett (el doble de 1) se fija ya, sin leer el Cementerio.
 static func _garzett_fix_from_tributes(duel, p: int, z: int, cid: int) -> bool:
+	# The rival's Garzett: its owner's machine decides the ATK and sends it (op 21); a local value here would be 0 or a guess.
+	if CustomDuelOps.net_remote_owner(duel, p):
+		return false
 	var st: Dictionary = CustomDuelOps.state(duel)
 	var rec: Dictionary = st.get("last_tribute_atks", {})
 	var atks: Array = rec.get(p & 1, [])
