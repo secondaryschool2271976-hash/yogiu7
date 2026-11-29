@@ -61,8 +61,8 @@ jobs:
           [IO.File]::WriteAllText($path, $text)
       - name: Build Android APK
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.EDITION3_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.EDITION3_KEYSTORE_PASSWORD }}
           ANDROID_KEYSTORE_ALIAS: edition3
         run: |
           $presetPath = (Resolve-Path "game/export_presets.cfg").Path
@@ -76,11 +76,11 @@ jobs:
           $keytool = Join-Path $java "bin/keytool.exe"
           $key = Join-Path $env:RUNNER_TEMP "signing.keystore"
           # Edition 3 uses its own private signing key. No key is stored in this repo:
-          # it must come from CI secrets (ANDROID_KEYSTORE_BASE64 + ANDROID_KEYSTORE_PASSWORD).
+          # it must come from CI secrets (EDITION3_KEYSTORE_BASE64 + EDITION3_KEYSTORE_PASSWORD).
           $expectedSha = ''
           $secretB64 = $env:ANDROID_KEYSTORE_BASE64
           if (-not $secretB64 -or -not $env:ANDROID_KEYSTORE_PASSWORD) {
-            Write-Error "Missing ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD secrets for the edition3 signing key"
+            Write-Error "Missing EDITION3_KEYSTORE_BASE64 / EDITION3_KEYSTORE_PASSWORD secrets for the edition3 signing key"
             exit 1
           }
           [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($secretB64))
