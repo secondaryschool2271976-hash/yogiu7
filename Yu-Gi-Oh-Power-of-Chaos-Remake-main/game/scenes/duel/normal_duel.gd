@@ -611,11 +611,37 @@ func _input(event: InputEvent) -> void:
 func _show_dialog() -> void:
 	if _dialog_box != null and is_instance_valid(_dialog_box):
 		return
+	if _duel.dialog_open.has("declare_holder"):
+		_show_declare_picker()
+		return
 	_dialog_box = null
 	var window: Node2D = preload("res://scenes/duel/duel_dialog_window.gd").new()
 	window.setup(self, _duel, game, _dialog_text(_duel.dialog_open))
 	add_child(window)
 	_dialog_box = window
+
+
+## Pantalla de "declarar nombre / tipo de carta" (card_name_picker.gd). El motor espera con un
+## dialogo Si/No propio: elegir = Si (el valor va en declare_holder), cerrar = No (eleccion automatica).
+var _declare_picker: CanvasLayer = null
+
+
+func has_online_modal() -> bool:
+	return _declare_picker != null and is_instance_valid(_declare_picker)
+
+
+func _show_declare_picker() -> void:
+	if _declare_picker != null and is_instance_valid(_declare_picker):
+		return
+	var holder: Array = _duel.dialog_open["declare_holder"]
+	var picker: CanvasLayer = preload("res://scenes/duel/card_name_picker.gd").new()
+	var done := func(value: int) -> void:
+		_declare_picker = null
+		holder[0] = value
+		_answer_dialog(1 if value >= 0 else 0)
+	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done)
+	_declare_picker = picker
+	add_child(picker)
 
 
 ## Texto del cuadro con las sustituciones del motor (DuelBase._dialog_subs): el nombre de una

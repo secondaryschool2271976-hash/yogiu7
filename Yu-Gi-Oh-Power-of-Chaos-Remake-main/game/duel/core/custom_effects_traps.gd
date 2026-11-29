@@ -1054,11 +1054,17 @@ static func on_standby_tick(duel, tp: int) -> void:
 			var opp = 1 - pl
 			var hc = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
 			if hc > 0:
-				var idx = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, 0)
-				var guess: int = (duel.rng.rand() % 3) if duel.rng != null else 0
-				var actual = 1 if CustomDuelOps.is_spell(duel, idx) else (2 if CustomDuelOps.is_trap(duel, idx) else 0)
-				if guess == actual:
-					CustomDuelOps.damage(duel, opp, 700)
+				var of_cb := func(decl: int) -> void:
+					var hn: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
+					if hn <= 0:
+						return
+					var idx = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_HAND, 0)
+					var guess: int = decl if decl >= 0 else ((duel.rng.rand() % 3) if duel.rng != null else 0)
+					var actual = 1 if CustomDuelOps.is_spell(duel, idx) else (2 if CustomDuelOps.is_trap(duel, idx) else 0)
+					if guess == actual:
+						CustomDuelOps.damage(duel, opp, 700)
+				if not CustomDuelOps.ask_declare(duel, pl, CustomDuelOps.lang_text("قراءة الطالع المشؤومة: خمّن نوع بطاقة من يد الخصم", "Buenaventura Ominosa: nombra el tipo de una carta de la mano rival", "Ominous Fortunetelling: call the type of a card in your opponent's hand"), "type", of_cb):
+					of_cb.call(-1)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2779) and pl == tp: # Spirit's Invitation
 			var iz = CustomDuelOps.find_zone_of_id(duel, pl, 2779, true)
 			if iz >= 0:

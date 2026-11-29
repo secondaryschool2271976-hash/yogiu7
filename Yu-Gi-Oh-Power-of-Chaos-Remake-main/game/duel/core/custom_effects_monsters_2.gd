@@ -1074,13 +1074,17 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 			if is_direct:
 				CustomDuelOps.discard_random(duel, opp_p, 1)
 		2906: # Great Phantom Thief: discard matching card in hand
-			# No name picker yet: the name of the first card in hand is "declared", and every copy is discarded
-			var gp_n: int = CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_HAND)
-			if gp_n > 0:
-				var gp_id: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp_p, CustomDuelOps.LOC_HAND, 0))
+			var gp_cb := func(decl: int) -> void:
+				var gp_n: int = CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_HAND)
+				if gp_n <= 0:
+					return
+				# Sin eleccion (CPU, red, cerrar la pantalla): se "declara" el nombre de la primera carta.
+				var gp_id: int = decl if decl >= 0 else CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp_p, CustomDuelOps.LOC_HAND, 0))
 				for gp_i in range(gp_n - 1, -1, -1):
 					if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp_p, CustomDuelOps.LOC_HAND, gp_i)) == gp_id:
 						CustomDuelOps.discard_hand_slot(duel, opp_p, gp_i, 1)
+			if not CustomDuelOps.ask_declare(duel, dmg_p, CustomDuelOps.lang_text("لص الطيف العظيم: أعلن اسم بطاقة", "Gran Ladrón Fantasma: declara el nombre de una carta", "Great Phantom Thief: declare a card name"), "name", gp_cb):
+				gp_cb.call(-1)
 		3027: # Mefist: discard 1 random
 			CustomDuelOps.discard_random(duel, opp_p, 1)
 		3032: # Dark Scorpion - Gorg the Strong
