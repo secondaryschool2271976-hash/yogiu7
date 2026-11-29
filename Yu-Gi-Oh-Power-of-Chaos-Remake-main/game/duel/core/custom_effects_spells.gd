@@ -476,7 +476,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				for fh_i in fh_sl:
 					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, int(fh_i), p, CustomDuelOps.LOC_DECK)
 				CustomDuelOps.shuffle_deck(duel, p)
-				CustomDuelOps.draw(duel, p, 3 if fh_others <= 0 else 2))
+				CustomDuelOps.draw_replicated(duel, p, 3 if fh_others <= 0 else 2))
 		return true
 	if cid == 3171: # HERO's Bond: Special Summon 2 Level 4 or lower Elemental HEROs from the hand
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, _bond_pred(), true, func(hb_a: int) -> void:
@@ -542,7 +542,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				return true
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, rs_flt_h, false, func(rs_cost: int) -> void:
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, rs_cost, p, CustomDuelOps.LOC_GRAVE)
-				CustomDuelOps.draw(duel, p, 2)
+				CustomDuelOps.draw_replicated(duel, p, 2)
 				var rs_send: Callable = func() -> void:
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, rs_flt_h, false, func(rs_di: int) -> void:
 						CustomDuelOps.send_from_deck_to_gy(duel, p, rs_di))
@@ -626,6 +626,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if rz >= 0:
 				CustomDuelOps.zflags(duel, p, rz)["unaffected_until_turn"] = t
 				CustomDuelOps.zflags(duel, p, rz)["blaze_cannon_turn"] = t
+				# destroy_zone lee la inmunidad en la maquina que resuelve el efecto: el rival tambien la necesita.
+				CustomDuelOps.net_send_flag(duel, p, rz, "unaffected_until_turn", t)
+				CustomDuelOps.net_send_flag(duel, p, rz, "blaze_cannon_turn", t)
 			return true
 		2520: # Book of Moon
 			var moon_run := func(tgt) -> void:
@@ -659,6 +662,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, arm_i, p)
 				if mz >= 0:
 					CustomDuelOps.zflags(duel, p, mz)["no_battle_dmg_to_controller"] = true
+					CustomDuelOps.net_send_flag(duel, p, mz, "no_battle_dmg_to_controller", 1)
 			return true
 		2549: # Divine Evolution
 			for zz in 5:
@@ -667,6 +671,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					var rid = CustomDuelOps.raw_id(duel, idx)
 					if (CustomDuelOps.is_divine_beast(duel, idx) or rid in CustomDuelOps.WICKED_GOD_IDS) and not bool(CustomDuelOps.zflags(duel, p, zz).get("divine_evolved", false)):
 						CustomDuelOps.zflags(duel, p, zz)["divine_evolved"] = true
+						CustomDuelOps.net_send_flag(duel, p, zz, "divine_evolved", 1)
 						CustomDuelOps.add_stat_mod(duel, p, zz, 1000, 1000, false)
 						break
 			return true
@@ -691,13 +696,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
 				if CustomDuelOps.can_opt(duel, p, 2576, z) and _has_any_id_on_field(duel, p, [2677, 2589, 2624, 2513, 2514]):
 					CustomDuelOps.mark_opt(duel, p, 2576, z)
-					CustomDuelOps.draw(duel, p, 2)
+					CustomDuelOps.draw_replicated(duel, p, 2)
 			return true
 		2577: # Fallen Paradise of the Sacred Beasts
 			if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
 				if CustomDuelOps.can_opt(duel, p, 2577, z) and _has_any_id_on_field(duel, p, CustomDuelOps.SACRED_BEAST_IDS):
 					CustomDuelOps.mark_opt(duel, p, 2577, z)
-					CustomDuelOps.draw(duel, p, 2)
+					CustomDuelOps.draw_replicated(duel, p, 2)
 			return true
 		2579: # Fist of Fate
 			CustomDuelOps.mark_hopt(duel, p, 2579)
@@ -729,7 +734,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, 0, p, CustomDuelOps.LOC_DECK)
 				shuf += 1
 			CustomDuelOps.shuffle_deck(duel, p)
-			CustomDuelOps.draw(duel, p, shuf)
+			CustomDuelOps.draw_replicated(duel, p, shuf)
 			return true
 		2604: # Marshmallon Glasses
 			return true
@@ -876,7 +881,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if oi >= 0:
 				var mz = CustomDuelOps.special_summon_from_pile(duel, p, oloc, oi, p)
 				if mz >= 0:
-					CustomDuelOps.zflags(duel, p, mz)["unaffected_until_turn"] = t
+					CustomDuelOps.zone_flag_int(duel, p, mz, "unaffected_until_turn", t)
 			return true
 		2654: # The Claw of Hermos
 			CustomDuelOps.mark_hopt(duel, p, 2654)
@@ -949,7 +954,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz) and CustomDuelOps.destroy_zone(duel, opp, zz):
 					killed += 1
 			if killed > 0 and CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_M2]:
-				CustomDuelOps.draw(duel, p, killed)
+				CustomDuelOps.draw_replicated(duel, p, killed)
 				CustomDuelOps.pflags(duel, p)["max_attackers_turn"] = t
 			return true
 		2673: # Toon Table of Contents
@@ -1149,7 +1154,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2808: # Hieroglyph Lithograph
 			if CustomDuelOps.pay_lp(duel, p, 1000):
-				CustomDuelOps.pflags(duel, p)["hand_limit_7"] = true
+				CustomDuelOps.set_pflag_net(duel, p, "hand_limit_7", true)
 			return true
 		2809: # Different Dimension Capsule
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(_d, _idx, _i): return true, true, func(di: int) -> void:
@@ -1194,7 +1199,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2838: # Mirage of Nightmare
 			return true
 		2845: # Dark Snake Syndrome
-			CustomDuelOps.zflags(duel, p, z)["snake_dmg"] = 200
+			CustomDuelOps.set_zflag_net(duel, p, z, "snake_dmg", 200)
 			return true
 		2853: # Reasoning (c58577036): the OPPONENT declares the Level (1-12)
 			var rs_run := func(opp_guess: int) -> void:
@@ -1322,7 +1327,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2926: # Jar Robber
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
-			CustomDuelOps.draw(duel, p, 1)
+			CustomDuelOps.draw_replicated(duel, p, 1)
 			return true
 		2928: # Ante (c34236961): each player picks 1 card from their own hand
 			var an_fin := func(i0: int, i1: int) -> void:
@@ -1387,8 +1392,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2977: # Diffusion Wave-Motion
 			if CustomDuelOps.pay_lp(duel, p, 1000):
 				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 7, true, false, func(tgt: Dictionary) -> void:
-					CustomDuelOps.zflags(duel, p, tgt["z"])["attack_all_turn"] = t
-					CustomDuelOps.pflags(duel, p)["only_attacker_zone_turn"] = [t, tgt["z"]])
+					CustomDuelOps.net_set_zflag(duel, p, tgt["z"], CustomDuelOps.ZF_ATTACK_ALL, t)
+					CustomDuelOps.net_set_pflag(duel, p, CustomDuelOps.PF_ONLY_ATTACKER, t, int(tgt["z"])))
 			return true
 		2984: # Spellbook Organization
 			return true
@@ -1408,8 +1413,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.discard_hand_slot(duel, opp, r0)
 				if r1 >= 0:
 					CustomDuelOps.discard_hand_slot(duel, p, r1)
-				CustomDuelOps.draw(duel, p, 1)
-				CustomDuelOps.draw(duel, opp, 1)
+				CustomDuelOps.draw_replicated(duel, p, 1)
+				CustomDuelOps.draw_replicated(duel, opp, 1)
 			var dd_second := func(r0: int) -> void:
 				if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0:
 					var dd_pick_r1 := func(r1: int) -> void:
@@ -1446,7 +1451,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		3010: # Cost Down
 			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0:
 				CustomDuelOps.discard_cost(duel, p, func() -> void:
-					CustomDuelOps.pflags(duel, p)["cost_down_turn"] = t)
+					CustomDuelOps.net_set_pflag(duel, p, CustomDuelOps.PF_COST_DOWN, t))
 			return true
 		3013: # Spell Reproduction: the player chooses the 2 Spells to send, then the Spell in the GY
 			var sr_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_spell(d, idx)
@@ -2293,4 +2298,4 @@ static func _mallet_finish(duel, p: int, chosen: Array) -> void:
 		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, int(pos), p, CustomDuelOps.LOC_DECK)
 		shuf += 1
 	CustomDuelOps.shuffle_deck(duel, p)
-	CustomDuelOps.draw(duel, p, shuf)
+	CustomDuelOps.draw_replicated(duel, p, shuf)

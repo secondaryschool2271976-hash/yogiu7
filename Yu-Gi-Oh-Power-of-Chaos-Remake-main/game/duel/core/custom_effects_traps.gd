@@ -497,7 +497,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, r_idx, p, CustomDuelOps.LOC_DECK, false)
 				for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
 					if CustomDuelOps.is_divine_beast(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)):
-						CustomDuelOps.draw(duel, p, 1)
+						CustomDuelOps.draw_replicated(duel, p, 1)
 						break
 				return true
 			var si = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2502)
@@ -506,7 +506,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			for pl in [p, opp]:
 				var need = 6 - CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_HAND)
 				if need > 0:
-					CustomDuelOps.draw(duel, pl, need)
+					CustomDuelOps.draw_replicated(duel, pl, need)
 			return true
 		2707: # Life Absorbing Machine (continuous standby heal)
 			return true
@@ -641,10 +641,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.link_equip(duel, p, z, tgt["p"], tgt["z"]))
 			return true
 		2791: # Pyro Clock of Destiny
-			if CustomDuelOps.is_joey(duel):
-				duel.m.set_u16(0xa577f8, duel.m.u16(0xa577f8) + 1)
-			else:
-				duel.m.set_u16(0xa133f0, duel.m.u16(0xa133f0) + 1)
+			CustomDuelOps.advance_turn_counter_net(duel)
 			return true
 		2792: # Dark Coffin
 			# The opponent of the trap's owner selects and executes 1 of the 2 effects.
@@ -672,7 +669,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				dc_destroy.call()
 			return true
 		2796: # D. Tribe
-			CustomDuelOps.pflags(duel, p)["all_monsters_dragon_turn"] = t
+			CustomDuelOps.set_pflag_net(duel, p, "all_monsters_dragon_turn", t)
 			return true
 		2797, 2799: # Curse of Royal / Tutan Mask
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
@@ -693,8 +690,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
 			return true
 		2827: # Reckless Greed
-			CustomDuelOps.draw(duel, p, 2)
-			CustomDuelOps.pflags(duel, p)["skip_draw_phases"] = int(CustomDuelOps.pflags(duel, p).get("skip_draw_phases", 0)) + 2
+			CustomDuelOps.draw_replicated(duel, p, 2)
+			CustomDuelOps.set_pflag_net(duel, p, "skip_draw_phases", int(CustomDuelOps.pflags(duel, p).get("skip_draw_phases", 0)) + 2)
 			return true
 		2828, 2832, 2867:
 			return true
@@ -726,7 +723,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if loc == CustomDuelOps.LOC_FIELD_ST:
 				CustomDuelOps.spin_zone(duel, p, z, false)
 				CustomDuelOps.shuffle_deck(duel, p)
-				CustomDuelOps.pflags(duel, p)["pharaoh_treasure_armed"] = true
+				CustomDuelOps.set_pflag_net(duel, p, "pharaoh_treasure_armed", true)
 			return true
 		2858: # Trap Dustshoot
 			var ds_filter := func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)
@@ -740,17 +737,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2869: # Non Aggression Area
 			CustomDuelOps.discard_cost(duel, p, func() -> void:
-				CustomDuelOps.pflags(duel, opp)["cannot_summon_until_turn"] = t + 1)
+				CustomDuelOps.set_pflag_net(duel, opp, "cannot_summon_until_turn", t + 1))
 			return true
 		2871: # Disturbance Strategy
 			var hc = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
 			while CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
 				CustomDuelOps.move_pile_card(duel, opp, CustomDuelOps.LOC_HAND, 0, opp, CustomDuelOps.LOC_DECK)
 			CustomDuelOps.shuffle_deck(duel, opp)
-			CustomDuelOps.draw(duel, opp, hc)
+			CustomDuelOps.draw_replicated(duel, opp, hc)
 			return true
 		2875: # Barrel Behind the Door
-			CustomDuelOps.pflags(duel, p)["reflect_effect_damage_once"] = true
+			CustomDuelOps.set_pflag_net(duel, p, "reflect_effect_damage_once", true)
 			return true
 		2887: # Rope of Life
 			CustomDuelOps.state(duel)["last_destroyed_battle"] = false
@@ -790,6 +787,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var host = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != un_z, true, false)
 				var eq_slot = CustomDuelOps.free_st_zone(duel, p)
 				if not host.is_empty() and eq_slot >= 0:
+					var un_cid: int = CustomDuelOps.zone_id(duel, p, un_z)
 					var tmp: int = duel.m.local(4)
 					duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, un_z))
 					if CustomDuelOps.is_joey(duel):
@@ -798,6 +796,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					else:
 						duel.f542c40(p, un_z)
 						duel.f5423a0(p, eq_slot - 5, tmp, 1)
+					CustomDuelOps.net_rep_send_zone_move(duel, p, un_z, p, eq_slot, un_cid, true, false)
 					CustomDuelOps.link_equip(duel, p, eq_slot, host["p"], host["z"])
 			return true
 		2920: # Secret Barrel
@@ -879,7 +878,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			_enforce_rivalry(duel)
 			return true
 		2980: # Thunder of Ruler
-			CustomDuelOps.pflags(duel, opp)["skip_bp_turn"] = t
+			CustomDuelOps.net_set_pflag(duel, opp, CustomDuelOps.PF_SKIP_BP, t)
 			return true
 		2982: # Exhausting Spell
 			var st = CustomDuelOps.state(duel)
@@ -903,8 +902,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			for sc_id in [2550, 2894, 3049, 3032, 3061]:
 				var sz = CustomDuelOps.find_zone_of_id(duel, p, sc_id, true)
 				if sz >= 0:
-					CustomDuelOps.zflags(duel, p, sz)["direct_atk_turn"] = t
-					CustomDuelOps.zflags(duel, p, sz)["fixed_battle_dmg_turn"] = [t, 400]
+					CustomDuelOps.net_set_zflag(duel, p, sz, CustomDuelOps.ZF_DIRECT_ATK, t)
+					CustomDuelOps.net_set_zflag(duel, p, sz, CustomDuelOps.ZF_FIXED_BATTLE_DMG, t, 400)
 			return true
 		3007: # Altar for Tribute
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(tgt: Dictionary) -> void:
@@ -937,8 +936,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			for _k in 3:
 				var tz = CustomDuelOps.spawn_token(duel, opp, 0, true, 0, 1000)
 				if tz >= 0:
-					CustomDuelOps.zflags(duel, opp, tz)["ojama_token"] = true
-					CustomDuelOps.zflags(duel, opp, tz)["cannot_tribute"] = true
+					CustomDuelOps.net_set_zflag(duel, opp, tz, CustomDuelOps.ZF_OJAMA_TOKEN, 1)
+					CustomDuelOps.net_set_zflag(duel, opp, tz, CustomDuelOps.ZF_CANNOT_TRIBUTE, 1)
 			return true
 		3024: # Interdimensional Matter Transporter
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
@@ -989,7 +988,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.shuffle_deck(duel, p)
 			return true
 		3068: # Dice Re-Roll
-			CustomDuelOps.pflags(duel, p)["dice_reroll_turn"] = t
+			CustomDuelOps.set_pflag_net(duel, p, "dice_reroll_turn", t)
 			return true
 		3073: # Blast Held by a Tribute
 			var hit = false
@@ -1002,7 +1001,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		3075: # Staunch Defender
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(tgt: Dictionary) -> void:
-				CustomDuelOps.pflags(duel, opp)["must_attack_zone_turn"] = [t, tgt["z"]])
+				CustomDuelOps.set_pflag_net(duel, opp, "must_attack_zone_turn", [t, int(tgt["z"])]))
 			return true
 		3077: # Battle-Scarred
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and (CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS), true, false, func(tgt: Dictionary) -> void:
@@ -1061,7 +1060,7 @@ static func on_spirit_returned(duel, pl: int) -> void:
 
 static func on_standby_tick(duel, tp: int) -> void:
 	for pl in 2:
-		if CustomDuelOps.has_faceup_id(duel, pl, 2707) and pl == tp: # Life Absorbing Machine
+		if CustomDuelOps.has_faceup_id(duel, pl, 2707) and pl == tp and not CustomDuelOps.net_remote_owner(duel, pl): # Life Absorbing Machine
 			var paid := int(CustomDuelOps.pflags(duel, pl).get("lp_paid_last_turn", 0))
 			if paid > 0:
 				CustomDuelOps.heal(duel, pl, int(paid / 2))
@@ -1080,7 +1079,7 @@ static func on_standby_tick(duel, tp: int) -> void:
 						CustomDuelOps.damage(duel, opp, 700)
 				if not CustomDuelOps.ask_declare(duel, pl, CustomDuelOps.lang_text("قراءة الطالع المشؤومة: خمّن نوع بطاقة من يد الخصم", "Buenaventura Ominosa: nombra el tipo de una carta de la mano rival", "Ominous Fortunetelling: call the type of a card in your opponent's hand"), "type", of_cb):
 					of_cb.call(-1)
-		if CustomDuelOps.has_faceup_id(duel, pl, 2779) and pl == tp: # Spirit's Invitation
+		if CustomDuelOps.has_faceup_id(duel, pl, 2779) and pl == tp and not CustomDuelOps.net_remote_owner(duel, pl): # Spirit's Invitation
 			var iz = CustomDuelOps.find_zone_of_id(duel, pl, 2779, true)
 			if iz >= 0:
 				if CustomDuelOps.can_pay_lp(duel, pl, 500):

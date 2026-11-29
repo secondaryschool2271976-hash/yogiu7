@@ -159,6 +159,10 @@ func f575750(_unused: int, a: int, b: int) -> int:
 		# entera, zona origen vacia y referencias de vinculos al nuevo sitio (56b360).
 		var card: int = m.u32(src) & 0xfff
 		var flags: int = m.u8(src + 6)
+		var net_cid: int = CustomDuelOps.zone_id(self, sp, sz)
+		var net_bk: String = "%d:%d" % [sp, sz]
+		var net_ba: int = int(CustomDuelOps.state(self)["perm_atk"].get(net_bk, 0))
+		var net_bd: int = int(CustomDuelOps.state(self)["perm_def"].get(net_bk, 0))
 		var owner: int = (m.u32(src) >> 12) & 1
 		m.copy(dst, src, JoeyMem.ZONE_SIZE)
 		f5bddf0(src, JoeyMem.ZONE_SIZE)
@@ -178,6 +182,10 @@ func f575750(_unused: int, a: int, b: int) -> int:
 			"reason": 0,
 		})
 		CustomDuelOps.sync_visuals(self)
+		# Native control move (Change of Heart and its return at End Phase): the engine sends no command for it, so the peer
+		# never saw the move. Replicate as op 2 (ignored while applying a packet from the peer).
+		if sp != dp:
+			CustomDuelOps.net_rep_send_move(self, 2, sp, sz, 0, dp, 0, false, net_cid, 0, dz, net_ba, net_bd)
 		f575570(a, b)
 	return 0
 

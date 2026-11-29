@@ -35,6 +35,11 @@ var _replay_seed := 0
 var _lan := false
 ## Cartel de espera del rival en red (Joey 456360).
 var _wait_label: DuelWaitLabel = null
+## Debounce of the "waiting for opponent" banner and of the paused HUD caption: net_waiting() and the presentation state
+## flip from frame to frame while the opponent plays, which made the text flicker. On after 0.25 s steady, off after 0.6 s steady.
+var _wait_on_t := 0.0
+var _wait_off_t := 0.0
+var _wait_shown := false
 const ONLINE_TURN_LIMIT_SEC := OnlineTurnTimer.TURN_LIMIT_SEC
 const ONLINE_OPPONENT_GRACE_SEC := OnlineTurnTimer.OPPONENT_GRACE_SEC
 ## Reloj del duelo en red (turno propio, respuesta a una carta del rival y espera del rival).
@@ -286,7 +291,18 @@ func _process(_delta: float) -> void:
 		_start_banner_ack = true
 	if _wait_label != null:
 		# 44ba10: sin cartel mientras hay objetos de presentacion activos.
-		_wait_label.waiting = not presenting and _duel.net_waiting()
+		var raw_wait: bool = not presenting and _duel.net_waiting()
+		if raw_wait:
+			_wait_on_t += _delta
+			_wait_off_t = 0.0
+			if _wait_on_t >= 0.25:
+				_wait_shown = true
+		else:
+			_wait_off_t += _delta
+			_wait_on_t = 0.0
+			if _wait_off_t >= 0.6:
+				_wait_shown = false
+		_wait_label.waiting = _wait_shown
 	if _online_timer_enabled and not _finished and _result == null:
 		_step_online_timer(_delta, presenting)
 		if _forfeit_handled:

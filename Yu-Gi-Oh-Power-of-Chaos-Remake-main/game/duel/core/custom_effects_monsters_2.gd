@@ -67,6 +67,7 @@ static func _equip_monster_to(duel, p: int, loc: int, slot: int, tz: int) -> boo
 	if eq_z < 0 or tz < 0:
 		return false
 	if loc == CustomDuelOps.LOC_FIELD_MONSTER:
+		var eqm_cid: int = CustomDuelOps.zone_id(duel, p, slot)
 		var tmp: int = duel.m.local(4)
 		duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, slot))
 		if CustomDuelOps.is_joey(duel):
@@ -75,12 +76,13 @@ static func _equip_monster_to(duel, p: int, loc: int, slot: int, tz: int) -> boo
 		else:
 			duel.f542c40(p, slot)
 			duel.f5423a0(p, eq_z - 5, tmp, 1)
+		CustomDuelOps.net_rep_send_zone_move(duel, p, slot, p, eq_z, eqm_cid, true, false)
 	else:
 		eq_z = CustomDuelOps.set_st_from_pile(duel, p, loc, slot, p, true)
 		if eq_z < 5:
 			return false
 	CustomDuelOps.link_equip(duel, p, eq_z, p, tz)
-	CustomDuelOps.zflags(duel, p, eq_z)["union_equipped"] = true
+	CustomDuelOps.set_zflag_net(duel, p, eq_z, "union_equipped", true)
 	return true
 
 
@@ -409,7 +411,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var khost := CustomDuelOps.union_host_zone(duel, p, z)
 		if khost >= 0 and CustomDuelOps.can_opt(duel, p, cid, z):
 			CustomDuelOps.mark_opt(duel, p, cid, z)
-			CustomDuelOps.zflags(duel, p, khost)["direct_atk_turn"] = t
+			CustomDuelOps.net_set_zflag(duel, p, khost, CustomDuelOps.ZF_DIRECT_ATK, t)
 			CustomDuelOps.send_zone_to_gy(duel, p, z)
 		return
 	if cid in FLIP_DOWN_CYCLE_IDS and loc == CustomDuelOps.LOC_FIELD_MONSTER:
@@ -432,8 +434,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				else:
 					duel.f542c40(p, z)
 					duel.f5423a0(p, eq_z - 5, tmp, 1)
+				# El rival recibe el traslado (op 10) y el enlace (op 9); su copia dejaba la carta en la zona de monstruo.
+				CustomDuelOps.net_rep_send_zone_move(duel, p, z, p, eq_z, cid, true, false)
 				CustomDuelOps.link_equip(duel, p, eq_z, p, tz)
-				CustomDuelOps.zflags(duel, p, eq_z)["union_equipped"] = true
+				CustomDuelOps.net_set_zflag(duel, p, eq_z, CustomDuelOps.ZF_UNION_EQUIPPED, 1)
 		elif loc == CustomDuelOps.LOC_FIELD_ST:
 			var mz = CustomDuelOps.free_monster_zone(duel, p)
 			if mz >= 0:
@@ -446,6 +450,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					duel.f542c40(p, z)
 					duel.f5422b0(p, mz, tmp, 0, 1)
 					duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
+				# Al desequipar basta el traslado: el receptor borra el enlace de la zona de origen (op 10).
+				CustomDuelOps.net_rep_send_zone_move(duel, p, z, p, mz, cid, true, false)
 		return
 	match cid:
 		3174: # Elemental HERO Blazeman: send an Elemental HERO from the Deck to the GY, copy its Attribute and ATK/DEF
@@ -551,7 +557,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.discard_hand_slot(duel, p, hi, 1)
 				for zz in 5:
 					if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.GRAVEKEEPER_IDS:
-						CustomDuelOps.zflags(duel, p, zz)["indest_battle"] = CustomDuelOps.turn_number(duel)
+						CustomDuelOps.set_zflag_net(duel, p, zz, "indest_battle", CustomDuelOps.turn_number(duel))
 		2884: # Great Dezard -> Tribute -> SS Fushioh Richie
 			CustomDuelOps.tribute_zone(duel, p, z)
 			for srcloc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
@@ -578,6 +584,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var eq_z = CustomDuelOps.free_st_zone(duel, p)
 				if eq_z < 0:
 					return
+				var ur_cid: int = CustomDuelOps.zone_id(duel, opp, int(pick["z"]))
 				var tmp: int = duel.m.local(4)
 				duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, opp, int(pick["z"])))
 				if CustomDuelOps.is_joey(duel):
@@ -586,7 +593,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				else:
 					duel.f542c40(opp, int(pick["z"]))
 					duel.f5423a0(p, eq_z - 5, tmp, 1)
+				# El rival recibe el traslado (op 10) y el enlace (op 9): sin ellos la carta se queda en su zona y aqui se copia.
+				CustomDuelOps.net_rep_send_zone_move(duel, opp, int(pick["z"]), p, eq_z, ur_cid, true, false)
 				CustomDuelOps.link_equip(duel, p, eq_z, p, z)
+				CustomDuelOps.net_rep_send_move(duel, 9, p, eq_z, 0, p, 0, false, ur_cid, 0, z)
 				CustomDuelOps.zflags(duel, p, eq_z)["union_stolen"] = true
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == opp and zz < 5 and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.UNION_IDS, true, true, ur_run)
 		2925: # Tribe-Infecting Virus
@@ -639,7 +649,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if bi >= 0:
 					var bz = CustomDuelOps.special_summon_from_pile(duel, p, srcloc, bi, p, true, false)
 					if bz >= 0:
-						CustomDuelOps.zflags(duel, p, bz)["cannot_atk_turn"] = t
+						CustomDuelOps.net_set_zflag(duel, p, bz, CustomDuelOps.ZF_CANNOT_ATK, t)
 					break
 		2995: # Guardian Ceal
 			var st = CustomDuelOps.state(duel)
@@ -654,8 +664,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2997: # Sasuke Samurai #2
 			CustomDuelOps.mark_opt(duel, p, 2997, z)
 			if CustomDuelOps.pay_lp(duel, p, 800):
-				CustomDuelOps.pflags(duel, 0)["locked_st_until_ep"] = t
-				CustomDuelOps.pflags(duel, 1)["locked_st_until_ep"] = t
+				CustomDuelOps.net_set_pflag(duel, 0, CustomDuelOps.PF_LOCKED_ST, t)
+				CustomDuelOps.net_set_pflag(duel, 1, CustomDuelOps.PF_LOCKED_ST, t)
 		3046: # Legendary Flame Lord
 			if CustomDuelOps.get_counter(duel, p, z, "spell") >= 3:
 				CustomDuelOps.add_counter(duel, p, z, "spell", -3)
@@ -895,7 +905,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			if kind == "flip_summon" or kind == "flipped":
 				var tz = CustomDuelOps.spawn_token(duel, p, 0, false, 1200, 1200)
 				if tz >= 0:
-					CustomDuelOps.zflags(duel, p, tz)["poisonous_snake_token"] = true
+					CustomDuelOps.set_zflag_net(duel, p, tz, "poisonous_snake_token", true)
 		2885: # Dark Dust Spirit: destroy all other face-up monsters
 			for pl in 2:
 				for zz in 5:
