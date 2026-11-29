@@ -2238,7 +2238,9 @@ static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := 
 	var solo: bool = role == "solo"
 	var seq: int = 0 if solo else _net_next_seq(duel)
 	if role == "remote":
-		_net_register(duel, {"seq": seq, "kind": "opt", "yes": on_yes, "no": on_no, "extra": extra})
+		if not net_send_request(duel, seq, text, extra):
+			return false
+		_net_register(duel, {"seq": seq, "kind": "opt", "yes": on_yes, "no": on_no, "extra": extra, "t0": Time.get_ticks_msec()})
 		return true
 	# Jugador local en red: la respuesta se envia al rival antes de aplicarla aqui (en un efecto solo del activador,
 	# "solo", no hay nada que enviar: el rival no ejecuta el efecto).
@@ -2312,6 +2314,9 @@ const NET_PICK_KIND := 0xf0c0
 ## Prueba: Callable(kind: String, text: String, extra: Dictionary) -> Dictionary {"yes": bool, "val": int}
 ## que contesta por el jugador local sin pantalla (equipos de prueba de dos maquinas).
 static var net_test_hook: Callable = Callable()
+## Prueba: true si no hay segunda maquina que conteste las peticiones 0xf0c4 (un solo motor con transporte): el rival
+## responde automaticamente y no se espera. En produccion siempre false.
+static var net_remote_auto := false
 
 
 static func _net_transport(duel) -> Object:
@@ -2337,9 +2342,13 @@ static func net_role(duel, p: int) -> String:
 			return "none"
 		if not is_joey(duel) and int(duel.auto_answer) != -1:
 			return "none"
-	# Cada eslabon o activacion la resuelve solo la maquina de su dueno: no hay secuencia ni espera. El jugador
-	# local elige en su pantalla; una eleccion del rival durante el efecto es automatica (no hay pregunta remota).
-	return "solo" if (p & 1) == local_p else "none"
+	# Cada eslabon o activacion la resuelve solo la maquina de su dueno. El jugador local elige en su pantalla ("solo",
+	# sin secuencia). Si la eleccion es del rival, esta maquina le envia una peticion (0xf0c4) y espera su respuesta
+	# (0xf0c0, "remote"); si no llega a tiempo se usa la respuesta automatica.
+	if (p & 1) == local_p:
+		return "solo"
+	# Prueba con un solo motor (sin segunda maquina que conteste): el rival responde solo, como antes de las peticiones.
+	return "none" if net_remote_auto else "remote"
 
 
 ## Efectos que solo ejecuta la maquina del activador (una carta activada desde la mano con el menu: no hay eslabon ni
@@ -2540,6 +2549,102 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 	sync_visuals(duel)
 
 
+# --- Peticion de eleccion al rival (0xf0c4) -----------------------------------------------------------------------
+# Una eleccion del rival durante un efecto que resuelve esta maquina: se envia (secuencia, texto, modo, opciones); la otra
+# maquina muestra la pregunta a su jugador y contesta con 0xf0c0 (secuencia, respuesta, valor). Mientras tanto el que resuelve
+# espera con el motor detenido (net_wait_tick); sin respuesta en NET_REQUEST_TIMEOUT_MS, o si el rival se desconecta, se aplica
+# la respuesta automatica (como si no hubiera pantalla).
+const NET_REQUEST_KIND := 0xf0c4
+const NET_REQUEST_TIMEOUT_MS := 90000
+const _NET_MODES := ["", "name", "type", "list"]
+
+
+static func net_send_request(duel, seq: int, text: String, extra: Dictionary) -> bool:
+	var t: Object = _net_transport(duel)
+	if t == null:
+		return false
+	var mode_i: int = _NET_MODES.find(str(extra.get("declare_mode", "")))
+	var opts: Array = extra.get("declare_options", []) if mode_i == 3 else []
+	var tb: PackedByteArray = text.to_utf8_buffer()
+	var packet := PackedByteArray()
+	packet.resize(8)
+	packet.encode_u16(0, NET_REQUEST_KIND)
+	packet.encode_u16(2, seq & 0xffff)
+	packet.encode_u8(4, maxi(mode_i, 0))
+	packet.encode_u8(5, mini(opts.size(), 255))
+	packet.encode_u16(6, tb.size())
+	packet.append_array(tb)
+	for k in mini(opts.size(), 255):
+		var ob: PackedByteArray = str(opts[k]).to_utf8_buffer()
+		var head := PackedByteArray()
+		head.resize(2)
+		head.encode_u16(0, ob.size())
+		packet.append_array(head)
+		packet.append_array(ob)
+	return bool(t.send(packet))
+
+
+static func net_req_receive(duel, packet: PackedByteArray) -> void:
+	if packet.size() < 8:
+		return
+	var q: Array = state(duel).get_or_add("net_req_in", [])
+	var seq: int = packet.decode_u16(2)
+	var mode_i: int = packet.decode_u8(4)
+	var n: int = packet.decode_u8(5)
+	var tl: int = packet.decode_u16(6)
+	var at: int = 8
+	var text: String = packet.slice(at, at + tl).get_string_from_utf8()
+	at += tl
+	var opts: Array = []
+	for k in n:
+		if at + 2 > packet.size():
+			break
+		var ol: int = packet.decode_u16(at)
+		at += 2
+		opts.append(packet.slice(at, at + ol).get_string_from_utf8())
+		at += ol
+	q.append({"seq": seq, "mode": _NET_MODES[clampi(mode_i, 0, 3)], "text": text, "opts": opts})
+
+
+## Muestra al jugador local la peticion del rival cuando su pantalla esta libre y contesta con 0xf0c0.
+static func net_req_tick(duel) -> void:
+	var st = state(duel)
+	var q: Array = st.get("net_req_in", [])
+	if q.is_empty() or bool(st.get("net_req_busy", false)):
+		return
+	var joey: bool = is_joey(duel)
+	if joey:
+		if not _net_joey_idle(duel):
+			return
+	elif not (duel is Duel) or not duel.dialog_open.is_empty() or not duel.list_open.is_empty() or not duel._core_net_queue_idle():
+		return
+	var req: Dictionary = q.pop_front()
+	var seq: int = int(req["seq"])
+	var holder: Array = [-1]
+	var extra := {}
+	if str(req["mode"]) != "":
+		extra = {"declare_mode": str(req["mode"]), "declare_holder": holder}
+		if str(req["mode"]) == "list":
+			extra["declare_options"] = req["opts"]
+	st["net_req_busy"] = true
+	var done := func(answer: int) -> void:
+		st["net_req_busy"] = false
+		net_send_pick(duel, seq, answer, int(holder[0]))
+	var yes := func() -> void:
+		done.call(1)
+	var no := func() -> void:
+		done.call(0)
+	if net_test_hook.is_valid():
+		var ans: Dictionary = net_test_hook.call("opt", str(req["text"]), extra)
+		if str(req["mode"]) != "" and ans.has("val"):
+			holder[0] = int(ans["val"])
+		done.call(1 if bool(ans.get("yes", false)) else 0)
+		return
+	var local_p: int = int(duel.get("net_local_player")) if joey and duel.get("net_local_player") != null else 0
+	if not _ask_optional_ui(duel, local_p, str(req["text"]), yes, no, extra, true):
+		done.call(-1)
+
+
 static func net_scope_end(duel) -> void:
 	var st = state(duel)
 	st["net_scope"] = maxi(0, int(st.get("net_scope", 0)) - 1)
@@ -2591,6 +2696,7 @@ static func net_wait_pending(duel) -> bool:
 ## Lo llama el bucle de cada motor en red: true mientras se espera la eleccion del rival (el duelo no avanza).
 static func net_wait_tick(duel) -> bool:
 	net_rep_tick(duel)
+	net_req_tick(duel)
 	var st = state(duel)
 	var waits: Array = st.get("net_wait", [])
 	if waits.is_empty():
@@ -2610,8 +2716,16 @@ static func net_wait_tick(duel) -> bool:
 		if inbox.has(seq):
 			got = inbox[seq]
 			inbox.erase(seq)
+	var timed_out := false
 	if got.is_empty():
-		return true
+		var dead := true
+		if t != null:
+			dead = bool(t.get("terminated"))
+		var waited: int = Time.get_ticks_msec() - int(head.get("t0", Time.get_ticks_msec()))
+		if not dead and waited < NET_REQUEST_TIMEOUT_MS:
+			return true
+		timed_out = true
+		got = [-1, 0]
 	waits.pop_front()
 	var ans: int = int(got[0])
 	var val: int = int(got[1])
@@ -2777,10 +2891,27 @@ static func next_optional_prompt(duel) -> void:
 ## (FUN_00407580). Devuelve true si la pregunta quedo abierta: al elegir, on_pick recibe el
 ## indice de la carta en la pila, o -1 si cerro sin elegir. Solo para el jugador humano.
 static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Callable) -> bool:
-	if not (duel is Duel):
-		return false
 	var role: String = net_role(duel, p)
 	if role == "none":
+		return false
+	# Joey (y la eleccion del rival en red): sin la lista del motor, se elige por nombre con la pantalla de lista.
+	if (is_joey(duel) and role != "") or role == "remote":
+		if loc < LOC_FUSION or loc > LOC_BANISH:
+			return false
+		var jidx: Array[int] = matching_pile_indices(duel, p, loc, filter)
+		if jidx.is_empty():
+			on_pick.call(-1)
+			return true
+		if jidx.size() == 1:
+			on_pick.call(jidx[0])
+			return true
+		var jlabels: Array = []
+		var jtokens: Array = []
+		for i in jidx:
+			jlabels.append(card_name(duel, raw_id(duel, pile_idx(duel, p, loc, i))))
+			jtokens.append(i)
+		return ask_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), jlabels, jtokens, on_pick)
+	if not (duel is Duel):
 		return false
 	if role == "":
 		if (p & 1) != 0 or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1:
@@ -2915,6 +3046,16 @@ static func choose_pile_card(duel, p: int, loc: int, filter: Callable, prefer_hi
 
 ## Borra la marca de "ya ataco" del motor para (p, z). Con ella el monstruo puede volver a
 ## atacar este turno (Gray Wing, Cyber Twin Dragon y demas cartas de dos ataques).
+## true si el monstruo ya ataco este turno (Obelisk, c10000000: GetAttackAnnouncedCount()==0). Misma marca que clear_attacked.
+static func has_attacked(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var bit: int = 1 << (z & 31)
+	if is_joey(duel):
+		return (duel.m.u16(JoeyMem.pl(p & 1) + 0x10) & bit) != 0
+	return (duel.m.u16(DuelMem.pl(p & 1) + 0x16) & bit) != 0
+
+
 static func clear_attacked(duel, p: int, z: int) -> void:
 	if z < 0 or z >= 5:
 		return

@@ -48,7 +48,8 @@ static func normal_tribute_requirement(cid: int) -> int:
 # Twin-Headed Wolf (2777): its effect (negate Flip effects of monsters it destroys by battle) is not implemented.
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	p &= 1
-	if cid in [2500, 2501, 2502, 2503, 2661, 2662, 2663] and is_set:
+	# c10000000/c10000010/c10000020: aux.AddNormalSetProcedure(c) -> Obelisk, Ra and Slifer can be Normal Set (3 Tributes).
+	if cid in [2503, 2661, 2662, 2663] and is_set:
 		return false
 	if cid in [2504, 2505, 2508, 2509, 2512, 2515, 2516, 2518, 2525, 2527, 2528, 2573, 2574, 2575, 2581, 2585, 2589, 2593, 2594, 2595, 2602, 2624, 2625, 2627, 2635, 2637, 2639, 2642, 2648, 2657, 2669, 2677, 2682, 2683, 2706, 2790]:
 		if cid == 2574 and not is_set:
@@ -491,7 +492,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	match cid:
 		2500: # Obelisk: Tribute 2 monsters, destroy all opp monsters
-			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.count_monsters(duel, p, false) >= 3
+			# c10000000: cost = Release 2 monsters you control (Obelisk itself may be one) and Obelisk has not attacked
+			# this turn; target = the opponent controls a monster.
+			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.count_monsters(duel, p, false) >= 2 \
+				and CustomDuelOps.count_monsters(duel, opp, false) > 0 and not CustomDuelOps.has_attacked(duel, p, z)
 		2501: # Ra: Pay 1000 LP destroy 1 monster (or LP->100 on summon handled in trigger)
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_pay_lp(duel, p, 1000) and CustomDuelOps.count_total_monsters_on_field(duel) > 0
 		2503: # Sphere Mode: Tribute to SS Ra
@@ -683,23 +687,24 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
-		2500: # Obelisk destroy all opp monsters
-			for zz in 5:
-				if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and zz != z:
-					pass
-			var to_trib = _collect_monster_zones(duel, p, func(_d, _pl, zz, _idx): return zz != z)
-			if to_trib.size() >= 2:
-				CustomDuelOps.tribute_zone(duel, p, to_trib[0])
-				CustomDuelOps.tribute_zone(duel, p, to_trib[1])
-				for zz in 5:
-					if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
-						CustomDuelOps.destroy_zone(duel, opp, zz)
+		2500: # Obelisk: Release 2 monsters you control (the player picks them, Obelisk itself allowed), destroy all opp monsters
+			if CustomDuelOps.count_monsters(duel, p, false) >= 2:
 				CustomDuelOps.zflags(duel, p, z)["cannot_atk_turn"] = t
+				var ob_second := func(first) -> void:
+					var fz: int = int(first["z"])
+					var ob_finish := func(second) -> void:
+						CustomDuelOps.tribute_zone(duel, p, fz)
+						CustomDuelOps.tribute_zone(duel, p, int(second["z"]))
+						for zz in 5:
+							if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
+								CustomDuelOps.destroy_zone(duel, opp, zz)
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != fz, false, false, ob_finish)
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, ob_second)
 		2501: # Ra pay 1000 LP destroy 1
 			if CustomDuelOps.pay_lp(duel, p, 1000):
 				var pick_run676 := func(pick) -> void:
 					CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
-				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return zz < 5 and not (pl == p and zz == z), true, true, pick_run676)
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, pick_run676)
 		2503: # Sphere Mode -> Tribute to SS Ra (4000/4000)
 			var controller = p
 			CustomDuelOps.tribute_zone(duel, controller, z)
@@ -1275,8 +1280,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	# Reactive Slifer on opponent's summoned Attack Position monster
 	if (kind == "normal" or kind == "tribute" or kind == "special") and CustomDuelOps.is_atk_pos(duel, p, z) and CustomDuelOps.has_faceup_id(duel, opp, 2502):
 		if not CustomDuelOps.is_skill_drain_active(duel):
+			# c10000020: destroyed only if its ATK was not 0 before and is 0 after the -2000.
+			var slifer_pre_atk: int = CustomDuelOps.eff_atk(duel, p, z)
 			CustomDuelOps.add_stat_mod(duel, p, z, -2000, 0, false)
-			if CustomDuelOps.eff_atk(duel, p, z) <= 0:
+			if slifer_pre_atk != 0 and CustomDuelOps.eff_atk(duel, p, z) <= 0:
 				CustomDuelOps.destroy_zone(duel, p, z)
 				return
 

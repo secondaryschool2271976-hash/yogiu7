@@ -252,6 +252,9 @@ func _net_receive(dst: int, limit: int) -> int:
 	if packet.decode_u16(0) == CustomDuelOps.NET_PICK_KIND:
 		CustomDuelOps.net_stash(self, packet)
 		return 0
+	if packet.decode_u16(0) == CustomDuelOps.NET_REQUEST_KIND:
+		CustomDuelOps.net_req_receive(self, packet)
+		return 0
 	if packet.decode_u16(0) == CustomDuelOps.NET_HAND_ACT_KIND:
 		CustomDuelOps.net_stash_hand_act(self, packet)
 		return 0
