@@ -471,6 +471,13 @@ func waiting_for_player() -> bool:
 		and engine.m.u8(0xa577fd) == 1 and engine.m.u8(0xa577ff) in [1, 21]
 
 
+## Online: more commands are waiting behind the running one (own queue, or received 0xf041 queue), so the engine can tick faster.
+func net_burst() -> bool:
+	if engine == null or game_mode != GAME_NETWORK or not dialog_open.is_empty() or not list_open.is_empty():
+		return false
+	return engine.m.u16(JoeyMem.QUEUE_COUNT) > 1 or not engine._net_cmd_queue.is_empty()
+
+
 func is_running() -> bool:
 	return engine != null and (engine.m.u32(JoeyMem.CMD_STATE) & JoeyMem.CMD_RUNNING) != 0
 
