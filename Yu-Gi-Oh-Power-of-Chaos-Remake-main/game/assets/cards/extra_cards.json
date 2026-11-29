@@ -4940,7 +4940,7 @@
         "jpn": "三幻魔の失楽園"
       },
       "descriptions": {
-        "eng": "Thrice per turn: You can send 3 other cards of the same type (Monster, Spell, or Trap) from your hand and/or face-up field to the GY, then you can Special Summon 1 \"Sacred Beast\" monster from your hand, Deck, GY, or banishment, and if you do, it is unaffected by your opponent's activated Spell/Trap effects. If you control a \"Sacred Beast\" monster whose original Level is 10: You can draw 2 cards. You can only use this effect of \"Fallen Paradise of the Sacred Beasts\" once per turn.",
+        "eng": "Up to thrice per turn, during your Main Phase: You can send 3 other cards of the same type (Monster, Spell, or Trap) from your hand and/or face-up field to the GY, then you can Special Summon 1 \"Sacred Beast\" monster from your hand, Deck, GY, or banishment, and if you do, it is unaffected by your opponent's activated Spell/Trap effects. If you control a \"Sacred Beast\" monster whose original Level is 10: You can draw 2 cards. You can only use this effect of \"Fallen Paradise of the Sacred Beasts\" once per turn.",
         "ara": "(1) ثلاث مرات كل دور: يمكنك إرسال 3 بطاقات أخرى من نفس النوع (وحش أو سحر أو فخ) من يدك و/أو مكشوفين في ملعبك إلى المقبرة، ثم يمكنك أن تستدعي بشكل خاص وحش 1 \"الوحش العظيم\" مستبعد لك أو من يدك أو مجموعتك أو مقبرتك، وإذا فعلت، فلن يتأثر بالتأثيرات المفعلة لبطاقات سحر/فخ خصمك.\n(2) إذا كنت تتحكم بوحش \"الوحش العظيم\" مستواه الأصلي 10: فيمكنك سحب بطاقتين 2.\nيمكنك فقط استخدام هذا التأثير لـ\"بستان الوحش العظيم\" مرة كل دور.",
         "spa": "Up to thrice per turn, during your Main Phase: You can send 3 other cards of the same type (Monster, Spell, or Trap) from your hand and/or face-up field to the GY, then you can Special Summon 1 \"Sacred Beast\" monster from your hand, Deck, GY, or banishment, and if you do, it is unaffected by your opponent's activated Spell/Trap effects. If you control a \"Sacred Beast\" monster whose original Level is 10: You can draw 2 cards. You can only use this effect of \"Fallen Paradise of the Sacred Beasts\" once per turn."
       },
@@ -6842,7 +6842,7 @@
         "jpn": "ミレニアム・アイズ・サクリファイス"
       },
       "descriptions": {
-        "eng": "\"Relinquished\" + 1 Effect Monster\nOnce per turn, when your opponent activates a monster effect (Quick Effect): You can target 1 Effect Monster in your opponent's field or GY; equip that target to this card you control. Gains ATK/DEF equal to that equipped monster's. Monsters with the same original name as that equipped monster cannot attack, also their effects are negated.",
+        "eng": "\"Relinquished\" + 1 Effect Monster\nOnce per turn, when your opponent activates a monster effect (Quick Effect): You can target 1 Effect Monster your opponent controls or in their GY; equip that target to this card you control. Gains ATK/DEF equal to that equipped monster's. Monsters with that equipped monster's original name cannot attack, also their effects on the field and their activated effects are negated.",
         "ara": "\"المنبوذ\" + وحش تأثير \nمرة واحدة كل دور، عندما يفعّل خصمك  تأثير وحش(تأثير سريع): يمكنك استهداف وحش 1 تأثير يتحكم به خصمك أو في مقبرته؛ جهز ذلك الهدف لهذه البطاقة التي تتحكم بها. تكسب هذه البطاقة هجوم/دفاع الوحوش التي جهزتها بها. الوحوش التي تحمل اسم الوحش المجهز لا يمكنها الهجوم، كما تلغى تاثيرتهم وهم في الملعب.",
         "spa": "\"Renunciado\" + 1 Monstruo de Efecto\nUna vez por turno, cuando tu adversario activa el efecto de un monstruo (Efecto Rápido): puedes seleccionar 1 Monstruo de Efecto en el Campo o Cementerio de tu adversario; equipa ese objetivo a esta carta que controlas. Gana ATK/DEF iguales al de ese monstruo equipado. Los monstruos con el mismo nombre original que ese monstruo equipado no pueden atacar, y además sus efectos son negados.",
         "fra": "\"Le Renoncé\" + 1 Monstre à Effet\nUne fois par tour, lorsque votre adversaire active un effet de monstre (Effet Rapide) : vous pouvez cibler 1 Monstre à Effet dans le Terrain ou Cimetière de votre adversaire ; équipez la cible à cette carte que vous contrôlez. Gagne une ATK/DEF égales à celles du monstre équipé. Les monstres du même nom d'origine que le monstre équipé ne peuvent pas attaquer, et aussi, leurs effets sont annulés.",
@@ -7431,7 +7431,7 @@
         "jpn": "幻魔皇ラビエル－天界蹂躙拳"
       },
       "descriptions": {
-        "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned (from your hand) by Tributing 3 monsters. You can only use each of the following effects of \"Raviel, Lord of Phantasms - Shimmering Scraper\" once per turn.\n● (Quick Effect): You can discard this card and target 1 \"Raviel, Lord of Phantasms\" you control; for the rest of this turn, its ATK becomes double its current ATK, also it can attack all monsters your opponent controls once each.\n● If this card is in your GY: You can Tribute 1 monster; add this card to your hand.",
+        "eng": "(This card is not treated as a \"Scrap\" card.) Cannot be Normal Summoned/Set. Must be Special Summoned (from your hand) by Tributing 3 monsters. You can only use each of the following effects of \"Raviel, Lord of Phantasms - Shimmering Scraper\" once per turn.\n● (Quick Effect): You can discard this card and target 1 \"Raviel, Lord of Phantasms\" you control; for the rest of this turn, its ATK becomes double its current ATK, also it can attack all monsters your opponent controls once each.\n● If this card is in your GY: You can Tribute 1 monster; add this card to your hand.",
         "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص (من يدك) بالتضحية بـ3 وحوش. يمكنك فقط استخدام كل من التأثيرات التالية لـ\"راڤييل، سيد الأشباح - الضارب المزلزل\" مرة كل دور.\n● (تأثير سريع): يمكنك رمي هذه البطاقة واستهدف 1 \"راڤييل، سيد الأشباح\" تتحكم به؛ لبقية هذا الدور، تصبح نقاط هجومه ضعف نقاط هجومه الحالية، أيضاً يمكنه الهجوم على كل من وحوش خصمك، مرة لكل واحد.\n● إذا كانت هذه البطاقة في مقبرتك: يمكنك التضحية بوحش 1؛ أضف هذه البطاقة إلى يدك.",
         "spa": "No puede ser Invocado de Modo Normal/Colocado. Debe ser Invocado de Modo Especial (desde tu mano) Sacrificando 3 monstruos. Sólo puedes usar cada uno de los siguientes efectos de \"Raviel, Señor de Fantasmas - Rascador Reluciente\" una vez por turno.\n● (Efecto Rápido): puedes descartar esta carta y seleccionar 1 \"Raviel, Señor de Fantasmas\" que controles; por el resto de este turno, su ATK se convierte en el doble de su ATK en este momento, y además éste puede atacar a todos los monstruos que controle tu adversario una vez cada uno.\n● Si esta carta está en tu Cementerio: puedes Sacrificar 1 monstruo; añade esta carta a tu mano.",
         "fra": "Ni Invocable Normalement ni Posable Normalement. Uniquement Invocable Spécialement (depuis votre main) en Sacrifiant 3 monstres. Vous ne pouvez utiliser chacun des effets suivants de \"Raviel, Empereur des Phantasmes - Frappe Chatoyante\" qu'une fois par tour.\n● (Effet Rapide) : vous pouvez défausser cette carte et cibler 1 \"Raviel, Empereur des Phantasmes\" que vous contrôlez ; le reste de ce tour, son ATK devient le double de son ATK actuelle, et aussi, il peut attaquer une fois tous les monstres contrôlés par votre adversaire.\n● Si cette carte est dans votre Cimetière : vous pouvez Sacrifier 1 monstre ; ajoutez cette carte à votre main.",
@@ -16265,7 +16265,7 @@
         "jpn": "王家の呪い"
       },
       "descriptions": {
-        "eng": "Negate the activation and the effect of a Spell or Trap Card that includes the effect of destroying 1 Spell or Trap Card and destroy it.",
+        "eng": "When a Spell/Trap Card is activated that targets 1 Spell/Trap on the field (and no other cards) and would destroy it: Negate the activation, and if you do, destroy that card.",
         "ara": "عندما يتم تفعيل بطاقة سحر/فخ تستهدف سحر/فخ 1 في الملعب (ولا أية بطاقات أخرى): ألغ التفعيل، وإذا فعلت، فدمر تلك البطاقة.",
         "spa": "Niega la activación de una carta que incluya el efecto de destruir 1 Carta Mágica o de Trampa y destrúyela.",
         "fra": "Annulez l'activation d'une Carte Magie ou Piège qui inclut comme effet la destruction d'1 Carte Magie ou Piège et détruisez-la.",
@@ -22754,7 +22754,7 @@
         "jpn": "同族感染ウィルス"
       },
       "descriptions": {
-        "eng": "Discard 1 card, then declare 1 Monster Type; destroy all monsters on the field with the declared Type.",
+        "eng": "Discard 1 card, then declare 1 Monster Type; destroy all face-up monsters on the field with the declared Type.",
         "ara": "ارمِ بطاقة 1 من يدك و أعلن عن نوع 1 للوحوش. دمّر كل الوحوش المكشوفة من النوع المُعلَن في الملعب.",
         "spa": "Descarta 1 carta de tu mano y declara 1 Tipo de Monstruo para destruir todos los monstruos boca arriba del Tipo declarado en el Campo.",
         "fra": "Défaussez 1 carte de votre main et déclarez 1 Type de monstre. Détruisez tous les monstres face recto du Type déclaré sur le Terrain.",
@@ -33513,7 +33513,7 @@
         "ara": "حجر الأسطورة الأسود"
       },
       "descriptions": {
-        "eng": "You can Tribute this card; Special Summon 1 Level 7 or lower \"Red-Eyes\" monster from your Deck, except \"Red-Eyes B. Chick\". If this card is in your Graveyard: You can target 1 Level 7 or lower \"Red-Eyes\" monster in your Graveyard, except \"Red-Eyes B. Chick\"; shuffle it into the Deck, and if you do, add this card to your hand. You can only use 1 \"The Black Stone of Legend\" effect per turn, and only once that turn.",
+        "eng": "You can Tribute this card; Special Summon 1 Level 7 or lower \"Red-Eyes\" monster from your Deck. If this card is in your Graveyard: You can target 1 Level 7 or lower \"Red-Eyes\" monster in your Graveyard; shuffle it into the Deck, and if you do, add this card to your hand. You can only use 1 \"The Black Stone of Legend\" effect per turn, and only once that turn.",
         "ara": "(1) يمكنك التضحية بهذه البطاقة؛استدعِ وحشًا 1 \"أحمر العينين\" من المستوى 7 أو أقل بشكل خاص من مجموعتك، باستثناء \"فرخ التنين الأسود\". (2) إذا كانت هذه البطاقة في مقبرتك: فيمكنك استهداف وحش 1 \"أحمر العينين\" من المستوى 7 أو أقل في مقبرتك؛ اخلطه في المجموعة، وإذا فعلت، فأضف هذه البطاقة إلى يدك. يمكنك فقط استخدام تأثير 1 لـ\"حجر الأسطورة الأسود\" مرة كل الدور، وفقط ذلك الدور."
       },
       "atk": 0,
@@ -33677,7 +33677,7 @@
         "ara": "الوايفرن أحمر العينين"
       },
       "descriptions": {
-        "eng": "During your End Phase, if you did not Normal Summon/Set a monster this turn: You can banish this card from your Graveyard; Special Summon 1 \"Red-Eyes\" monster from your Graveyard, except \"Red-Eyes B. Chick\".",
+        "eng": "Once per turn, during your End Phase: You can banish this card from your GY, then target 1 \"Red-Eyes\" monster in your GY; Special Summon that target. You cannot Normal Summon/Set during the turn you activate this effect.",
         "ara": "خلال مرحلة نهايتك، إذا لم تستدع وحشًا بشكل عادي/محجوب هذا الدور: فيمكنك استبعاد هذه البطاقة من مقبرتك؛ استدع وحشًا 1 \"أحمر العينين\" بشكل خاص من مقبرتك."
       },
       "atk": 1800,
@@ -33794,7 +33794,7 @@
         "ara": "معالج البخار، بطل العناصر"
       },
       "descriptions": {
-        "eng": "\"Elemental HERO Burstinatrix\" + \"Elemental HERO Bubbleman\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. When this card destroys a monster by battle and sends it to the Graveyard: Gain Life Points equal to the ATK of that destroyed monster in the Graveyard.",
+        "eng": "\"Elemental HERO Burstinatrix\" + \"Elemental HERO Bubbleman\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. When this card destroys a monster by battle and sends it to the Graveyard: Gain LP equal to that monster's original ATK in the GY.",
         "ara": "\"سيدة انفجار بطل العناصر\" + \"رجل الفقاعات، بطل العناصر\" يجب استدعاؤه بالدمج. عندما تدمر هذه البطاقة وحشًا بالمعركة وترسله إلى المقبرة: فإنك تكسب نقاط حياة مساوية لنقاط هجوم ذلك الوحش المدمّر في المقبرة."
       },
       "atk": 1800,
@@ -35013,6 +35013,44 @@
       "series": [],
       "frame_type": "effect",
       "card_shape": "effect",
+      "custom_effect": true
+    },
+    {
+      "index": 1791,
+      "internal_id": 3176,
+      "password": "6172122",
+      "names": {
+        "eng": "Red-Eyes Fusion",
+        "ara": "دمج أحمر العينين"
+      },
+      "descriptions": {
+        "eng": "Fusion Summon 1 Fusion Monster that lists a \"Red-Eyes\" monster as material from your Extra Deck, using monsters from your hand, Deck, or field as Fusion Materials, and if you do, its name becomes \"Red-Eyes B. Dragon\". You cannot Normal or Special Summon other monsters the turn you activate this card. You can only activate 1 \"Red-Eyes Fusion\" per turn.",
+        "ara": "استدعِ بالدمج وحش دمج 1 يذكر وحش \"أحمر العينين\" كمادة، من مجموعتك الإضافية، باستخدام وحوش من يدك أو مجموعتك أو ملعبك كمواد دمج، وإن فعلت يصبح اسمه \"تنين الأحمر العينين الأسود\". لا يمكنك الاستدعاء العادي أو الخاص لوحوش أخرى في الدور الذي تفعّل فيه هذه البطاقة. يمكنك تفعيل بطاقة \"دمج أحمر العينين\" واحدة فقط في كل دور."
+      },
+      "atk": 0,
+      "defense": 0,
+      "level": 0,
+      "attribute": "spell",
+      "type_id": 22,
+      "kind_bits": 0,
+      "category": "spell",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_6172122.webp",
+      "prop": 23068672,
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [],
+      "monster_card_types": [],
+      "divine": false,
+      "series": [],
+      "frame_type": "spell",
+      "card_shape": "spell_normal",
       "custom_effect": true
     }
   ],

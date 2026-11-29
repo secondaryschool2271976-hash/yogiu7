@@ -152,6 +152,11 @@ func f53b960(list: int, code: int, extra: int) -> int:
 		m.set_u16(buf + 6, extra)
 		m.set_u16(buf + 8, extra >> 16)
 		return f53ea40(0xf072, buf, 10)
+	var sc_pl: int = (code >> 31) & 1
+	var sc_idx: int = code & 0xffff
+	var sc_cid: int = cards.id_of(sc_idx) & 0xffff
+	if sc_cid > 0 and CustomDuelOps.activation_locked(self, sc_pl) and not CustomDuelOps.is_divine_beast(self, sc_idx):
+		return 0  # Soul Crossing: el jugador ya activo su carta/efecto de este turno
 	var e: int
 	if list == 0:
 		e = 0xa15c00 + m.u16(0xa15fc2) * 0x14
@@ -168,6 +173,8 @@ func f53b960(list: int, code: int, extra: int) -> int:
 		m.set_u16(0xa15fc2, m.u16(0xa15fc2) + 1)
 	else:
 		m.set_u16(0xa15fc0, m.u16(0xa15fc0) + 1)
+		CustomCardEffects.on_chain_link_added(self)
+	CustomDuelOps.note_activation(self, sc_pl, sc_cid)
 	var w := m.u16(e + 2)
 	if (w & 0x3f0) > 0xa0:
 		return w & 0x3f0

@@ -45,6 +45,7 @@ func f59ff50(a: int, b: int, c: int) -> int:
 			var g_idx: int = CustomDuelOps.pile_idx(self, b & 1, CustomDuelOps.LOC_GRAVE, gi)
 			var g_cid: int = cards.id_of(g_idx) & 0xffff
 			if g_cid in [2507, 2625, 2650, 2653, 2658, 3138, 3139] and CustomCardEffects.can_activate(self, b & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
+				CustomDuelOps.note_activation(self, b & 1, g_cid)
 				CustomCardEffects.resolve_chain_link(self, b & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi})
 				_jw_clear_window()
 				return 0
@@ -130,6 +131,7 @@ func f5b8c60() -> int:
 						return 0
 					var raw_hand_id: int = cards.id_of(card & 0xfff) & 0xffff
 					if CustomCardEffects.handles(raw_hand_id) and CustomCardEffects.can_activate(self, p, raw_hand_id, CustomDuelOps.LOC_HAND, z, {"pile_i": z}):
+						CustomDuelOps.note_activation(self, p, raw_hand_id)
 						CustomCardEffects.resolve_chain_link(self, p, raw_hand_id, CustomDuelOps.LOC_HAND, z, {"pile_i": z})
 						_jw_clear_window()
 						return 0
@@ -219,6 +221,11 @@ func f5ba310(chain: int, entry: int, arg: int, extra: int) -> int:
 		m.set_u16(packet + 10, arg)
 		f5bd090(0xf072, packet, 12)
 		return 0
+	var sc_cp: int = ((entry >> 24) & 1) ^ ((entry >> 31) & 1)
+	var sc_idx: int = entry & 0xffff
+	var sc_cid: int = cards.id_of(sc_idx) & 0xffff
+	if sc_cid > 0 and CustomDuelOps.activation_locked(self, sc_cp) and not CustomDuelOps.is_divine_beast(self, sc_idx):
+		return 0  # Soul Crossing: el jugador ya activo su carta/efecto de este turno
 	var counter := 0xa55c84 if chain == 0 else 0xa55c80
 	var at := (0xa558c0 if chain == 0 else 0xa55b40) + m.u16(counter) * 20
 	f5bddf0(at, 20)
@@ -228,7 +235,10 @@ func f5ba310(chain: int, entry: int, arg: int, extra: int) -> int:
 	m.set_u16(at + 4, (arg & 255) << 5)
 	m.set_u32(at + 16, extra)
 	m.set_u16(counter, m.u16(counter) + 1)
+	CustomDuelOps.note_activation(self, sc_cp, sc_cid)
 	_jw_mark(at)
+	if chain == 0:
+		CustomCardEffects.on_chain_link_added(self)
 	return 0
 
 func f5ba490(entry: int, arg: int, extra: int) -> int:

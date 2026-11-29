@@ -1,0 +1,227 @@
+{
+ "scenarios": [
+  {
+   "name": "LV9: no chain -> cannot activate from hand",
+   "hand": [
+    [
+     2684,
+     81
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2684,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "LV9: chain link 1 response (target_link 0) -> cannot activate",
+   "hand": [
+    [
+     2684,
+     81
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2684,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "other": 1,
+     "target_link": 0,
+     "chain_p": 1,
+     "is_spell": true
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "LV9: chain link 3+ (target_link 1) -> Special Summon itself",
+   "hand": [
+    [
+     2684,
+     81
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    [
+     2507,
+     2517
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2684,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "other": 1,
+     "target_link": 1,
+     "chain_p": 1,
+     "is_spell": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2684,
+    "p0.hand.count": 5,
+    "p0.atk.0": 1000
+   }
+  },
+  {
+   "name": "LV9: already controlling a face-up copy -> cannot activate",
+   "hand": [
+    [
+     2684,
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2684,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2684,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "other": 1,
+     "target_link": 1,
+     "chain_p": 1,
+     "is_spell": true
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "LV9: no free monster zone -> cannot activate",
+   "hand": [
+    [
+     2684
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 95,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 96,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 97,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2684,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "other": 1,
+     "target_link": 1,
+     "chain_p": 1,
+     "is_spell": true
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
+  },
+  {
+   "name": "LV9: chain hook summons it for the responding player",
+   "hand": [
+    [
+     2684,
+     81
+    ],
+    [
+     47
+    ]
+   ],
+   "grave": [
+    [],
+    [
+     2507
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2684,
+    "loc": "hand",
+    "kind": "lv9_probe",
+    "links": 2
+   },
+   "expect": {
+    "p0.field.0": 2684,
+    "p0.hand.count": 5
+   }
+  },
+  {
+   "name": "LV9: chain hook does nothing with only 1 link",
+   "hand": [
+    [
+     2684,
+     81
+    ],
+    [
+     47
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2684,
+    "loc": "hand",
+    "kind": "lv9_probe",
+    "links": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.count": 6
+   }
+  }
+ ]
+}

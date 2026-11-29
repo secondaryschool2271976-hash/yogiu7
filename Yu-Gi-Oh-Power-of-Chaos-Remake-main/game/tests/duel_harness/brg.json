@@ -1,0 +1,35 @@
+{
+ "scenarios": [
+  {
+   "name": "brg_gy_needs_tribute2",
+   "hand": [[], []],
+   "field": [[{"card": 2500, "zone": 0, "c": 0}, {"card": 47, "zone": 1, "c": 0}, {"card": 47, "zone": 2, "c": 0}], []],
+   "grave": [[2653], [47, 81]],
+   "act": {"p": 0, "card": 2653, "loc": "grave"},
+   "expect_can": false
+  },
+  {
+   "name": "brg_gy_after_tribute2",
+   "hand": [[], []],
+   "field": [[{"card": 2500, "zone": 0, "c": 0}, {"card": 47, "zone": 1, "c": 0}, {"card": 47, "zone": 2, "c": 0}], []],
+   "grave": [[2653], [47, 81]],
+   "act": {"p": 0, "kind": "seq", "card": 2500, "loc": "field", "steps": [
+    {"p": 0, "card": 2500, "loc": "field", "expect_can": true},
+    {"p": 0, "card": 2653, "loc": "grave", "expect_can": true}
+   ]},
+   "expect": {"p1.lp": 7000, "p1.grave.count": 0, "p0.grave.has:2653": false, "p0.banish.has:2653": true, "p0.field.0": 2500, "p0.field.1": 0, "p0.field.2": 0}
+  },
+  {
+   "name": "brg_each_effect_opt",
+   "hand": [[2653, 2500], []],
+   "field": [[{"card": 2500, "zone": 0, "c": 0}, {"card": 47, "zone": 1, "c": 0}, {"card": 47, "zone": 2, "c": 0}], []],
+   "grave": [[2653], [47, 81]],
+   "act": {"p": 0, "kind": "seq", "card": 2653, "loc": "hand", "steps": [
+    {"p": 0, "card": 2653, "loc": "hand", "expect_can": true},
+    {"p": 0, "card": 2500, "loc": "field", "expect_can": true},
+    {"p": 0, "card": 2653, "loc": "grave", "expect_can": true}
+   ]},
+   "expect": {"p1.lp": 7000, "p0.banish.has:2653": true}
+  }
+ ]
+}

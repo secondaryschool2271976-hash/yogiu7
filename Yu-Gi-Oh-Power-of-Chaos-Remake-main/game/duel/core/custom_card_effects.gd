@@ -209,6 +209,8 @@ static func on_duel_reset(duel) -> void:
 
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	if CustomDuelOps.activation_locked(duel, p) and not CustomDuelOps.is_divine_beast_cid(duel, cid):
+		return false  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
 	# Goblin of Greed (2986): neither player can activate an effect by discarding from the hand
 	if cid in CustomDuelOps.DISCARD_COST_IDS and (CustomDuelOps.has_faceup_id(duel, 0, 2986) or CustomDuelOps.has_faceup_id(duel, 1, 2986)) \
 			and not CustomDuelOps.is_skill_drain_active(duel):
@@ -231,8 +233,17 @@ static func resolve_chain_link(duel, p: int, cid: int, loc: int, z: int, ctx := 
 	var handled = false
 	# Etiqueta de origen: destroy_zone la lee para las inmunidades a Magia/Trampa.
 	var st_src = CustomDuelOps.state(duel)
+	# Nueva resolucion: reinicia el disparo unico de Mirror Force Dragon (2616).
+	st_src["resolution_seq"] = int(st_src.get("resolution_seq", 0)) + 1
+	st_src["resolve_serial"] = int(st_src.get("resolve_serial", 0)) + 1
 	# Quien resuelve: destroy_zone lo lee para las inmunidades "del rival".
 	st_src["effect_source_p"] = p
+	# Resoluciones en la Damage Step (p.ej. Bark of Dark Ruler 2737): Brain Controller (2523)
+	# no se dispara por los LP pagados en ellas.
+	var ds_ev: bool = str(ctx.get("event", "")) in ["damage_step", "damage_calc"]
+	var prev_ds: bool = bool(st_src.get("in_damage_step", false))
+	if ds_ev:
+		st_src["in_damage_step"] = true
 	if CustomEffectsTraps.handles(cid):
 		st_src["effect_source"] = "trap"
 		st_src["effect_targeted"] = false
@@ -258,8 +269,32 @@ static func resolve_chain_link(duel, p: int, cid: int, loc: int, z: int, ctx := 
 		on_continuous_enforce(duel)
 		check_and_apply_win(duel)
 		CustomDuelOps.sync_visuals(duel)
+	if ds_ev:
+		st_src["in_damage_step"] = prev_ds
 	st_src["effect_source_p"] = -1
 	return handled
+
+
+## Lo llaman los motores al anadir un eslabon a la cadena (Core: f53b960 lista 1; Joey: f5ba310
+## lista 0). Winged Kuriboh LV9 (2684): con 2+ eslabones, el jugador que responde puede
+## Invocarla de Modo Especial desde la mano (Eslabon de Cadena 3 o mayor).
+static func on_chain_link_added(duel) -> void:
+	if CustomDuelOps.chain_depth(duel) < 2:
+		return
+	var last_p := CustomDuelOps.chain_last_player(duel)
+	if last_p < 0:
+		return
+	var rp := 1 - last_p
+	if CustomDuelOps.find_zone_of_id(duel, rp, 2684, true) >= 0:
+		return
+	if CustomDuelOps.free_monster_zone(duel, rp) < 0:
+		return
+	if CustomDuelOps.find_pile_index_by_id(duel, rp, CustomDuelOps.LOC_HAND, 2684) < 0:
+		return
+	CustomDuelOps.optional_effect(duel, rp, 2684, func():
+		var hi := CustomDuelOps.find_pile_index_by_id(duel, rp, CustomDuelOps.LOC_HAND, 2684)
+		if hi >= 0 and CustomDuelOps.free_monster_zone(duel, rp) >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, rp, CustomDuelOps.LOC_HAND, hi, rp))
 
 
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
@@ -344,6 +379,8 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, slot: int) -> b
 
 
 static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
+	var st_ss = CustomDuelOps.state(duel)
+	st_ss["resolve_serial"] = int(st_ss.get("resolve_serial", 0)) + 1
 	var z = -1
 	if CustomEffectsMonsters1.handles(cid):
 		z = CustomEffectsMonsters1.special_summon(duel, p, cid, loc, slot)
@@ -357,6 +394,12 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
+	# Los disparados por Invocacion/Volteo tambien son efectos que resuelven: marcan el origen
+	# para que Mirror Force Dragon (2616) vea los objetivos elegidos por el rival.
+	var st_sof = CustomDuelOps.state(duel)
+	var prev_src: int = int(st_sof.get("effect_source_p", -1))
+	st_sof["effect_source_p"] = p & 1
+	st_sof["resolution_seq"] = int(st_sof.get("resolution_seq", 0)) + 1
 	var norm_kind: String = "flip_summon" if kind == "flip" else kind
 	if norm_kind == "tribute" and z >= 0 and z < 5:
 		CustomDuelOps.zflags(duel, p & 1, z)["tribute_summoned"] = true
@@ -369,6 +412,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
 	duel.set_meta("negate_effects_now", false)
 	if not fsd_neg and norm_kind in ["flip_summon", "flipped"] and cid in [2713, 2716, 2739, 2751, 2765, 2788, 2819, 2823, 2832, 2850, 2982, 3107, 3120]:
+		CustomDuelOps.note_activation(duel, p, cid)
 		resolve_chain_link(duel, p, cid, CustomDuelOps.LOC_FIELD_MONSTER, z, {"event": norm_kind})
 	# Stumbling (3119): cualquier monstruo que sea Invocado pasa a Posicion de Defensa boca arriba.
 	if z >= 0 and z < 5 and norm_kind in ["normal", "special", "tribute", "flip_summon"] \
@@ -378,6 +422,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	check_and_apply_win(duel)
 	if handles(cid):
 		CustomDuelOps.sync_visuals(duel)
+	st_sof["effect_source_p"] = prev_src
 
 
 static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
@@ -396,6 +441,7 @@ static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
 			st["summoned_this_turn"] = {0: [], 1: []}
 			st["destroyed_this_turn"] = {0: [], 1: []}
 			st["sent_gy_this_turn"] = {0: [], 1: []}
+			st["trib_log"] = []
 			st["battled_this_turn"] = []
 		if ph == CustomDuelOps.PHASE_DP:
 			_prepare_draw_phase(duel, turn_p, t)
@@ -464,6 +510,7 @@ static func on_continuous_enforce(duel) -> void:
 ## A face-down Set Spell/Trap was destroyed (Dark Coffin 2792, Statue of the Wicked 2859): their effect triggers.
 static func on_set_card_destroyed(duel, p: int, cid: int, z: int) -> void:
 	if cid == 2792 or cid == 2859:
+		CustomDuelOps.note_activation(duel, p, cid)
 		resolve_chain_link(duel, p, cid, CustomDuelOps.LOC_FIELD_ST, z, {"event": "destroyed_set"})
 
 
@@ -518,6 +565,10 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 
 
 static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, _is_direct := false) -> void:
+	# Marca de Damage Step: Brain Controller (2523) no se dispara por LP pagados aqui dentro.
+	var st_ds: Dictionary = CustomDuelOps.state(duel)
+	var prev_ds: bool = bool(st_ds.get("in_damage_step", false))
+	st_ds["in_damage_step"] = true
 	# Dark Scorpion Combination (3006): esos monstruos hacen exactamente 400 de dano de batalla
 	# cuando atacan directamente ese turno.
 	var fbd = CustomDuelOps.zflags(duel, atk_p & 1, atk_z).get("fixed_battle_dmg_turn", [])
@@ -534,6 +585,7 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 				CustomDuelOps.zflags(duel, atk_p & 1, atk_z)["indest_battle"] = true
 			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949):
 				CustomDuelOps.zflags(duel, def_p & 1, def_z)["indest_battle"] = true
+	st_ds["in_damage_step"] = prev_ds
 
 
 static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: int, is_direct := false) -> void:

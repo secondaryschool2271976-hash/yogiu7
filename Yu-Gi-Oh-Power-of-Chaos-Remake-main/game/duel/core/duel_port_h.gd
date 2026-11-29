@@ -791,6 +791,8 @@ func f551a40(e: int, other: int, hand: int) -> int:
 			return 0
 	var p := m.u8(e + 2) & 1
 	var raw_id := cards.id_of(idx) & 0xffff
+	if CustomDuelOps.activation_locked(self, p) and not CustomDuelOps.is_divine_beast(self, idx):
+		return 0  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
 	if row < 0 and CustomCardEffects.handles(raw_id):
 		var z_raw: int = (m.u16(e + 2) >> 4) & 0x3f
 		var loc: int = CustomDuelOps.LOC_HAND if hand != 0 or z_raw == 11 else (CustomDuelOps.LOC_FIELD_MONSTER if z_raw < 5 else (CustomDuelOps.LOC_FIELD_ST if z_raw < 10 else (CustomDuelOps.LOC_FIELD_SPELL if z_raw == 10 else CustomDuelOps.LOC_GRAVE)))

@@ -31,7 +31,7 @@ const PHANTASM_IDS := [2513, 2514, 2595, 2624, 2625]
 const EGYPTIAN_GOD_IDS := [2500, 2501, 2502]
 const WICKED_GOD_IDS := [2661, 2662, 2663]
 const BLUE_EYES_IDS := [0, 2000, 379, 2518, 2519, 2620]
-const RED_EYES_IDS := [81, 2081, 2627, 2628, 3131, 3132, 3133, 3134, 3135, 3136, 3138, 3139, 3140, 3141, 3142]
+const RED_EYES_IDS := [81, 2081, 2627, 2628, 3131, 3132, 3133, 3134, 3135, 3136, 3138, 3139, 3140, 3141, 3142, 3176]
 const DARK_MAGICIAN_IDS := [34, 2034, 759, 2542, 2543, 2544, 2669, 2970]
 const TOON_IDS := [60, 61, 62, 63, 726, 727, 728, 766, 2667, 2668, 2669, 2670, 2671, 2672, 2673]
 const HARPIE_IDS := [61, 62]
@@ -116,6 +116,8 @@ static func _new_state() -> Dictionary:
 		"summoned_this_turn": {0: [], 1: []},
 		"destroyed_this_turn": {0: [], 1: []},
 		"sent_gy_this_turn": {0: [], 1: []},
+		"trib_log": [],      # {"p", "serial", "turn", "cid", "face_up"}: tributes through tribute_zone
+		"resolve_serial": 0, # bumped per effect resolution so simultaneous tributes share a serial
 		"last_turn_seen": -1,
 		"last_phase_seen": -1,
 		"pending_win": -1,    # -1 none, 0 p0 wins, 1 p1 wins, 2 draw
@@ -550,6 +552,9 @@ static func monster_level(duel, idx: int) -> int:
 			if not zf_all.has(key):
 				continue
 			var zf: Dictionary = zf_all[key]
+			# Brain Controller (2523): ese monstruo pasa al Nivel declarado (permanente mientras este en el Campo).
+			if int(zf.get("set_level_to", 0)) >= 1:
+				return int(zf.get("set_level_to"))
 			if bool(zf.get("set_level_5", false)):
 				return 5
 			# Cyber Dragon Herz (2534): su Nivel pasa a 5 hasta el final de ese turno.
@@ -787,14 +792,40 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 
 # --- HOPT / OPT / OPD / Counters / Stat Mods -----------------------------------------------------
 
-static func can_hopt(duel, p: int, cid: int) -> bool:
+static func can_hopt(duel, p: int, cid: int, slot := 0) -> bool:
 	var st = state(duel)
 	var k = "%d:%d" % [p & 1, cid]
+	if slot != 0:
+		k += ":%d" % slot
 	return int(st["hopt"].get(k, -1)) != turn_number(duel)
 
 
-static func mark_hopt(duel, p: int, cid: int) -> void:
-	state(duel)["hopt"]["%d:%d" % [p & 1, cid]] = turn_number(duel)
+static func mark_hopt(duel, p: int, cid: int, slot := 0) -> void:
+	var k = "%d:%d" % [p & 1, cid]
+	if slot != 0:
+		k += ":%d" % slot
+	state(duel)["hopt"][k] = turn_number(duel)
+
+
+## The Breaking Ruin God (2653): true when p tributed 2+ of their monsters at the same time
+## this turn (a single effect resolution, to activate a card or effect) and "Obelisk the
+## Tormentor" is face-up on p's field now or was a face-up tribute in that same group.
+static func brg_tribute_trigger(duel, p: int) -> bool:
+	var t := turn_number(duel)
+	var groups := {}
+	for e in state(duel)["trib_log"]:
+		if int(e.get("p", -1)) != (p & 1) or int(e.get("turn", -1)) != t:
+			continue
+		var sr := int(e.get("serial", -1))
+		if not groups.has(sr):
+			groups[sr] = {"n": 0, "obelisk": false}
+		groups[sr]["n"] = int(groups[sr]["n"]) + 1
+		if int(e.get("cid", 0)) == 2500 and bool(e.get("face_up", false)):
+			groups[sr]["obelisk"] = true
+	for sr in groups:
+		if int(groups[sr]["n"]) >= 2 and (bool(groups[sr]["obelisk"]) or has_faceup_id(duel, p, 2500)):
+			return true
+	return false
 
 
 static func can_opt(duel, p: int, cid: int, slot := 0) -> bool:
@@ -1544,6 +1575,7 @@ static func tribute_zone(duel, p: int, z: int) -> bool:
 	if bool(zflags(duel, p, z).get("cannot_tribute", false)):
 		return false
 	var cid = raw_id(duel, idx)
+	state(duel)["trib_log"].append({"p": p, "serial": int(state(duel).get("resolve_serial", 0)), "turn": turn_number(duel), "cid": cid, "face_up": is_face_up(duel, p, z)})
 	if is_joey(duel):
 		# f577cf0 solo encola el comando de ofrenda y no vacia la zona: se manda la carta
 		# al cementerio por la misma ruta que la destruccion (576960) y se comprueba.
@@ -2080,7 +2112,48 @@ static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := 
 	# Elegir zona es la primitiva de "seleccionar objetivo": marca el efecto como dirigido.
 	if not best.is_empty() and str(state(duel).get("effect_source", "")) != "":
 		state(duel)["effect_targeted"] = true
+	# Mirror Force Dragon (2616): un llamador directo toma `best` como objetivo ya elegido.
+	# Dentro de choose_zone_then el disparo va en la eleccion final, no en cada sondeo.
+	if not best.is_empty() and not bool(state(duel).get("_czt_scan", false)):
+		mirror_force_dragon_on_target(duel, int(best["p"]), int(best["z"]))
 	return best
+
+
+## Mirror Force Dragon (2616): "cuando un monstruo que controlas es elegido como objetivo de
+## un ataque o del efecto de una carta del rival: puedes destruir todas las cartas que controle
+## tu adversario". Esta es la mitad del efecto que falta: el objetivo de un efecto del rival.
+## Se llama desde la primitiva de eleccion de objetivo (choose_zone / choose_zone_then), asi
+## que cubre todos los efectos personalizados que eligen una zona, en Core y en Joey.
+## Solo durante la resolucion real de un efecto del rival (effect_source_p; las comprobaciones
+## de can_activate no disparan), una vez por resolucion, y apagado bajo Skill Drain.
+static func mirror_force_dragon_on_target(duel, target_p: int, target_z: int) -> void:
+	var st: Dictionary = state(duel)
+	_mfd_fire(duel, target_p, target_z, int(st.get("effect_source_p", -1)), int(st.get("resolution_seq", 0)))
+
+
+## El origen y la resolucion vienen dados porque la eleccion interactiva (ask_pick) puede
+## contestarse despues de que la resolucion haya terminado y limpiado effect_source_p.
+static func _mfd_fire(duel, target_p: int, target_z: int, src: int, seq: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5:
+		return
+	if src < 0 or (src & 1) == target_p:
+		return
+	if is_skill_drain_active(duel):
+		return
+	if not has_faceup_id(duel, target_p, 2616):
+		return
+	var st: Dictionary = state(duel)
+	var fire_key := "mfd_fired_%d_%d" % [seq, target_p]
+	if bool(st.get(fire_key, false)):
+		return
+	st[fire_key] = true
+	var opp := 1 - target_p
+	optional_effect(duel, target_p, 2616, func() -> void:
+		for zz in 11:
+			if zone_idx(duel, opp, zz) != 0:
+				destroy_zone(duel, opp, zz)
+	)
 
 
 ## Igual que choose_zone, pero el jugador local elige el objetivo (Si = este, No = el siguiente; el
@@ -2088,6 +2161,9 @@ static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := 
 ## elegidor automatico, asi que sin jugador local (CPU, red, repeticion) o con un solo candidato se
 ## usa el mejor como antes. Sin candidatos no se llama a `on_pick`.
 static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable) -> void:
+	var st_czt: Dictionary = state(duel)
+	var prev_scan: bool = bool(st_czt.get("_czt_scan", false))
+	st_czt["_czt_scan"] = true
 	var cands: Array = []
 	var excluded: Array = []
 	while cands.size() < 11:
@@ -2099,19 +2175,30 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			break
 		cands.append(c)
 		excluded.append([int(c["p"]), int(c["z"])])
+	st_czt["_czt_scan"] = prev_scan
 	if cands.is_empty():
 		return
+	# Mirror Force Dragon (2616): el disparo va con la carta elegida de verdad, no con el sondeo.
+	# El origen y la resolucion se fijan ahora: la respuesta de ask_pick puede llegar despues.
+	var src_at_pick := int(st_czt.get("effect_source_p", -1))
+	var seq_at_pick := int(st_czt.get("resolution_seq", 0))
+	var hooked_pick := func(pick: Dictionary) -> void:
+		_mfd_fire(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), src_at_pick, seq_at_pick)
+		on_pick.call(pick)
 	if cands.size() >= 2:
 		var labels: Array = []
 		for c in cands:
 			var side_ar: String = "ملعبك" if int(c["p"]) == (owner_p & 1) else "الخصم"
 			var side_es: String = "tuyo" if int(c["p"]) == (owner_p & 1) else "del rival"
 			var side_en: String = "yours" if int(c["p"]) == (owner_p & 1) else "opponent's"
-			labels.append(lang_text("%s (%s)" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_ar], "%s (%s)" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_es], "%s (%s)" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_en]))
+			var atk_txt := ""
+			if int(c["z"]) < 5:
+				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
+			labels.append(lang_text("%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_ar, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_es, atk_txt], "%s (%s)%s" % [card_name(duel, raw_id(duel, int(c["idx"]))), side_en, atk_txt]))
 		var title: String = lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
-		if ask_pick(duel, owner_p, title, labels, cands, on_pick):
+		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick):
 			return
-	on_pick.call(cands[0])
+	hooked_pick.call(cands[0])
 
 
 ## Pregunta Si/No al jugador local para un efecto opcional ("puedes"). Si se puede preguntar
@@ -2136,11 +2223,11 @@ static func optional_queue(duel) -> Array:
 	return state(duel).get_or_add("optional_prompts", [])
 
 
-static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable()) -> bool:
+static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> bool:
 	if is_joey(duel):
 		var hook: Callable = duel.custom_prompt
 		if hook.is_valid():
-			return bool(hook.call(p & 1, text, on_yes, on_no))
+			return bool(hook.call(p & 1, text, on_yes, on_no, extra))
 		return false
 	if not (duel is Duel):
 		return false
@@ -2154,11 +2241,42 @@ static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := 
 	if busy:
 		# Solo se encola detras de otra pregunta propia; con un dialogo del motor se actua solo.
 		if duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done") or not queue.is_empty():
-			queue.append({"text": text, "yes": on_yes, "no": on_no})
+			queue.append({"text": text, "yes": on_yes, "no": on_no, "extra": extra})
 			return true
 		return false
-	_open_optional_prompt(duel, text, on_yes, on_no)
+	_open_optional_prompt(duel, text, on_yes, on_no, extra)
 	return true
+
+
+## "Declara 1 nombre de carta" (mode "name") o "declara 1 tipo" (mode "type": 0 monstruo, 1 magia,
+## 2 trampa). Al jugador local se le abre la pantalla de eleccion (card_name_picker.gd); on_pick recibe
+## el id de carta (o el tipo), o -1 si cerro sin elegir. Devuelve false si no se puede preguntar
+## (CPU, red, repeticion, sin pantalla): quien llama aplica entonces su eleccion automatica, por
+## ejemplo llamando on_pick(-1).
+static func ask_declare(duel, p: int, title: String, mode: String, on_pick: Callable) -> bool:
+	var holder: Array = [-1]
+	var yes := func() -> void:
+		on_pick.call(int(holder[0]))
+	var no := func() -> void:
+		on_pick.call(-1)
+	return ask_optional(duel, p, title, yes, no, {"declare_mode": mode, "declare_holder": holder})
+
+
+## Eleccion automatica para declarar un nombre de la propia mano/Deck (CPU, red, o cerrar la pantalla):
+## el id mas repetido en el Deck de `p` (empate: el menor id). 0 si no hay Deck.
+static func auto_declare_deck(duel, p: int) -> int:
+	var counts := {}
+	for i in pile_count(duel, p & 1, LOC_DECK):
+		var rid := raw_id(duel, pile_idx(duel, p & 1, LOC_DECK, i))
+		counts[rid] = int(counts.get(rid, 0)) + 1
+	var best := 0
+	var best_n := 0
+	for k in counts:
+		var n := int(counts[k])
+		if n > best_n or (n == best_n and int(k) < best):
+			best = int(k)
+			best_n = n
+	return best
 
 
 ## Efecto "puedes" sin pila de eleccion: al jugador local se le pregunta Si/No; en los demas
@@ -2178,21 +2296,17 @@ static func optional_text(duel, p: int, text: String, body: Callable) -> void:
 ## sola). `tokens` es lo que recibe on_pick (indice de pila, zona...); `labels`, el texto de cada una.
 ## Devuelve false si no se puede preguntar (menos de 2 opciones, CPU, red, repeticion, Joey de demo
 ## o sin pantalla): quien llama aplica entonces la eleccion automatica de siempre.
-static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, k := 0) -> bool:
+static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0) -> bool:
 	if labels.size() < 2 or labels.size() != tokens.size():
 		return false
-	var text: String = lang_text(
-		"%s\n%s\nنعم = هذه البطاقة، لا = البطاقة التالية." % [title, str(labels[k])],
-		"%s\n%s\nSí = esta carta, No = la siguiente." % [title, str(labels[k])],
-		"%s\n%s\nYes = this card, No = the next one." % [title, str(labels[k])])
-	var pick := func() -> void:
-		on_pick.call(tokens[k])
-	var nxt := func() -> void:
-		if k + 2 >= labels.size():
-			on_pick.call(tokens[labels.size() - 1])
-		elif not ask_pick(duel, p, title, labels, tokens, on_pick, k + 1):
-			on_pick.call(tokens[k + 1])
-	return ask_optional(duel, p, text, pick, nxt)
+	# Pantalla de lista tocable (card_name_picker.gd, modo "list"): el jugador toca la carta que quiere.
+	# Cerrar sin elegir = la primera (la eleccion automatica de siempre).
+	var holder: Array = [-1]
+	var yes := func() -> void:
+		on_pick.call(tokens[clampi(int(holder[0]), 0, tokens.size() - 1)])
+	var no := func() -> void:
+		on_pick.call(tokens[0])
+	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels})
 
 
 ## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
@@ -2260,8 +2374,9 @@ static func optional_one_of(duel, p: int, texts: Array, bodies: Array, auto_inde
 		first = false
 
 
-static func _open_optional_prompt(duel, text: String, on_yes: Callable, on_no := Callable()) -> void:
+static func _open_optional_prompt(duel, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> void:
 	duel.dialog_open = {"type": 1, "msg": -1, "literal": text, "subs": [], "buttons": 2, "default": -1, "custom_yes": on_yes, "custom_no": on_no}
+	duel.dialog_open.merge(extra)
 	duel.present("dialog_open", duel.dialog_open.duplicate())
 
 
@@ -2271,7 +2386,7 @@ static func next_optional_prompt(duel) -> void:
 	if queue.is_empty() or not duel.dialog_open.is_empty():
 		return
 	var nxt: Dictionary = queue.pop_front()
-	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()))
+	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), nxt.get("extra", {}))
 
 
 ## Pide al jugador que elija una carta de una pila con la ventana de lista del motor
@@ -2285,6 +2400,11 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 	if DisplayServer.get_name() == "headless":
 		return false
 	if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
+		return false
+	# La lista del motor (f407580) solo conoce Fusion/Deck/GY/Destierro; la mano usa la lista de toque.
+	if loc == LOC_HAND:
+		return ask_hand_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), filter, on_pick)
+	if loc < LOC_FUSION or loc > LOC_BANISH:
 		return false
 	duel.f407580(p & 1, loc, 0, 0)
 	var m = duel.m
@@ -2308,6 +2428,39 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		"selection_limit": 1, "custom_pick": {"keep": keep, "cb": on_pick}}
 	duel.present("list_open", duel.list_open.duplicate())
 	return true
+
+
+## Human choice of one card from a pile: the local player picks from the engine list window (Core, normal duel);
+## CPU, net, replays, headless, Joey or a busy screen use the automatic pick like choose_pile_card. `on_pick` gets
+## the pile index and is not called when nothing matches.
+static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable) -> void:
+	var auto_i: int = choose_pile_card(duel, p, loc, filter, prefer_highest)
+	if auto_i < 0:
+		return
+	var on_list := func(i: int) -> void:
+		on_pick.call(i if i >= 0 else auto_i)
+	if not ask_pile_card(duel, p, loc, filter, on_list):
+		on_pick.call(auto_i)
+
+
+## Same as choose_pile_then for any player's pile (for example the opponent's GY or hand): the local player picks one of the
+## matching cards by name (Yes = this one, No = next). Without a local player (CPU, net, replay, headless, Joey without
+## prompt hook) the automatic pick is used. `on_pick` gets the pile index of `pile_p` and is not called when nothing matches.
+static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, title := "") -> void:
+	var auto_i: int = choose_pile_card(duel, pile_p, loc, filter, prefer_highest)
+	if auto_i < 0:
+		return
+	var idxs: Array[int] = matching_pile_indices(duel, pile_p, loc, filter)
+	if idxs.size() >= 2:
+		var labels: Array = []
+		var tokens: Array = []
+		for i in idxs:
+			labels.append(card_name(duel, raw_id(duel, pile_idx(duel, pile_p, loc, i))))
+			tokens.append(i)
+		var ttl: String = title if title != "" else lang_text("اختر البطاقة", "Elige la carta", "Choose the card")
+		if ask_pick(duel, owner_p, ttl, labels, tokens, on_pick):
+			return
+	on_pick.call(auto_i)
 
 
 ## Cierra la lista de ask_pile_card: pasa la marca del jugador a la carta de la pila.
@@ -2442,6 +2595,52 @@ static func is_divine_beast(duel, idx: int) -> bool:
 	return ctype(duel, idx) == 0x18 or cid in EGYPTIAN_GOD_IDS or cid in [2503, 2504, 2505, 2664]
 
 
+static func is_divine_beast_cid(duel, cid: int) -> bool:
+	if cid in EGYPTIAN_GOD_IDS or cid in [2503, 2504, 2505, 2664]:
+		return true
+	var idx: int = card_idx(duel, cid)
+	return idx > 0 and ctype(duel, idx) == 0x18
+
+
+## Soul Crossing (2649): si la Invocacion de Tributo uso monstruos del rival, hasta el final del
+## siguiente turno su dueño solo puede activar 1 carta o efecto por turno, sin contar los efectos
+## de monstruos Divine-Beast. El cerrojo vive en pflags; el recuento se reinicia cada turno.
+static func sc_apply_lock(duel, p: int) -> void:
+	var pf: Dictionary = pflags(duel, p & 1)
+	var t: int = turn_number(duel)
+	pf["sc_lock_until"] = t + 1
+	# La cuenta empieza al resolverse (spec CardScripts c5253985): ni la propia Soul Crossing ni
+	# lo activado antes en ese turno cuentan; queda 1 activacion para este turno y 1 para el siguiente.
+	pf["sc_count_turn"] = t
+	pf["sc_count"] = 0
+
+
+static func sc_lock_active(duel, p: int) -> bool:
+	return int(pflags(duel, p & 1).get("sc_lock_until", -1)) >= turn_number(duel)
+
+
+## Llamar al comprometer una activacion (entrada en la lista de efectos o resolucion directa).
+static func note_activation(duel, p: int, cid: int) -> void:
+	if cid <= 0 or is_divine_beast_cid(duel, cid):
+		return
+	var pf: Dictionary = pflags(duel, p & 1)
+	var t: int = turn_number(duel)
+	if int(pf.get("sc_count_turn", -1)) != t:
+		pf["sc_count_turn"] = t
+		pf["sc_count"] = 0
+	pf["sc_count"] = int(pf.get("sc_count", 0)) + 1
+
+
+## True cuando `p` ya gasto su unica activacion del turno bajo el cerrojo de Soul Crossing.
+static func activation_locked(duel, p: int) -> bool:
+	if not sc_lock_active(duel, p):
+		return false
+	var pf: Dictionary = pflags(duel, p & 1)
+	if int(pf.get("sc_count_turn", -1)) != turn_number(duel):
+		return false
+	return int(pf.get("sc_count", 0)) >= 1
+
+
 static func total_field_cards(duel, p: int) -> int:
 	return count_monsters(duel, p, false) + count_st(duel, p, true)
 
@@ -2513,6 +2712,62 @@ static func record_lp_paid(duel, p: int, amount: int) -> void:
 		pf["lp_paid_this_turn"] = 0
 		pf["lp_paid_turn_id"] = t
 	pf["lp_paid_this_turn"] = int(pf.get("lp_paid_this_turn", 0)) + amount
+	_brain_controller_lp_trigger(duel, p)
+
+
+## Brain Controller (2523): "Si pagas LP (excepto durante la Damage Step): puedes seleccionar 1
+## monstruo boca arriba en el Campo y declarar un Nivel de 1 a 8; ese monstruo se convierte en ese
+## Nivel". Se engancha aqui porque record_lp_paid centraliza TODO pago de LP de la capa custom
+## (costes y efectos, Core y Joey). Una vez por turno (ranura opt 2; la busqueda usa la hopt).
+static func _brain_controller_lp_trigger(duel, p: int) -> void:
+	p &= 1
+	if bool(state(duel).get("in_damage_step", false)):
+		return
+	if is_skill_drain_active(duel):
+		return
+	if not can_opt(duel, p, 2523, 2):
+		return
+	var bc_z := -1
+	for zz in 5:
+		if zone_idx(duel, p, zz) != 0 and zone_id(duel, p, zz) == 2523 and is_face_up(duel, p, zz):
+			bc_z = zz
+			break
+	if bc_z < 0:
+		return
+	var has_target := false
+	for pl in 2:
+		for zz in 5:
+			if zone_idx(duel, pl, zz) != 0 and is_face_up(duel, pl, zz):
+				has_target = true
+	if not has_target:
+		return
+	var run := func() -> void:
+		if not can_opt(duel, p, 2523, 2):
+			return
+		mark_opt(duel, p, 2523, 2)
+		var on_target := func(tgt) -> void:
+			var tp: int = int(tgt["p"]) & 1
+			var tz: int = int(tgt["z"])
+			var on_level := func(lv) -> void:
+				zflags(duel, tp, tz)["set_level_to"] = int(lv)
+				sync_visuals(duel)
+			# Como el script oficial (AnnounceLevel con la actual excluida): no se puede
+			# declarar el Nivel que el monstruo ya tiene.
+			var cur_lv: int = monster_level(duel, int(tgt["idx"]))
+			var labels: Array = []
+			var levels: Array = []
+			for lv in range(1, 9):
+				if lv == cur_lv:
+					continue
+				labels.append(str(lv))
+				levels.append(lv)
+			var title: String = lang_text("أعلن عن مستوى من 1 إلى 8", "Declara un Nivel de 1 a 8", "Declare a Level from 1 to 8")
+			if levels.is_empty():
+				return
+			if not ask_pick(duel, p, title, labels, levels, on_level):
+				on_level.call(levels[0])
+		choose_zone_then(duel, p, func(d, _pl, zz, _idx): return zz < 5 and is_face_up(d, _pl, zz), true, true, on_target)
+	optional_effect(duel, p, 2523, run)
 
 
 static func roll_raw_die(duel) -> int:
@@ -2576,6 +2831,32 @@ static func discard_matching_hand(duel, p: int, filter: Callable) -> int:
 	if i < 0:
 		return 0
 	return discard_hand_slot(duel, p, i, 1)
+
+
+## Eslabones ya anadidos a la cadena en curso (Core: lista activa 0xa15e80, contador 0xa15fc0;
+## Joey: lista en construccion 0xa558c0, contador 0xa55c84). Lo usa el "Eslabon 3+" de LV9.
+static func chain_depth(duel) -> int:
+	if is_joey(duel):
+		return duel.m.u16(0xa55c84)
+	return duel.m.u16(0xa15fc0)
+
+
+## Jugador del ultimo eslabon anadido a la cadena (-1 si no hay cadena).
+static func chain_last_player(duel) -> int:
+	var n := chain_depth(duel)
+	if n <= 0:
+		return -1
+	if is_joey(duel):
+		return duel.m.u16(0xa558c0 + (n - 1) * 20 + 2) & 1
+	return duel.m.u16(0xa15e80 + (n - 1) * 0x14 + 2) & 1
+
+
+## Winged Kuriboh LV9 (2684) boca arriba y no anulada por Skill Drain: las Magicas activadas
+## se excluyen en vez de mandarse al Cementerio.
+static func lv9_banish_active(duel) -> bool:
+	if is_skill_drain_active(duel):
+		return false
+	return has_faceup_id(duel, 0, 2684) or has_faceup_id(duel, 1, 2684)
 
 
 static func negate_chain_entry(duel, target_entry_idx: int, destroy_card := true) -> void:
