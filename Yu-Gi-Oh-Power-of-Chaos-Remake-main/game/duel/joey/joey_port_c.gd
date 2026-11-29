@@ -313,6 +313,7 @@ func f56c180(p: int, z: int) -> int:
 			return 0
 	var at := JoeyMem.pl(p) + 0x10
 	m.set_u16(at, m.u16(at) | ((1 << (z & 0x1f)) & 0xffff))
+	CustomDuelOps.note_attacked(self, p, z)
 	return 0
 
 

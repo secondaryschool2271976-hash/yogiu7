@@ -107,6 +107,8 @@ func position_preview(point: Vector2) -> int:
 func _request_answer(value: int) -> void:
 	if _t < 0:
 		return
+	if game == "joey" and type == 4:
+		DnaDebugLog.add("DLG answer=%d" % value)
 	begin_close()
 	scene._answer_dialog(value)
 
@@ -484,6 +486,10 @@ func _over_window(at: Vector2) -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if game == "joey" and type == 4 and (event is InputEventMouseButton or event is InputEventScreenTouch):
+		var dbg_pressed: bool = bool((event as InputEventMouseButton).pressed) if event is InputEventMouseButton else bool((event as InputEventScreenTouch).pressed)
+		var dbg_pos: Vector2 = (event as InputEventMouseButton).position if event is InputEventMouseButton else (event as InputEventScreenTouch).position
+		DnaDebugLog.add("DLG %s p=%s pos=%d,%d root=%s t=%d fb=%d done=%s hov=%d" % [event.get_class(), dbg_pressed, int(dbg_pos.x), int(dbg_pos.y), Game.has_active_root_dialog(), _t, _feedback, _icons != null and _icons.complete, _hover])
 	if Game.has_active_root_dialog():
 		return
 	var is_touch := OS.has_feature("mobile") or "--mobile-controls=true" in OS.get_cmdline_user_args() or bool(event.get_meta("platform_touch", false))

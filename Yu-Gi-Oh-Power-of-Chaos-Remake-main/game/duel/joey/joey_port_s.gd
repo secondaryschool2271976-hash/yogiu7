@@ -185,6 +185,9 @@ func f5a5a40() -> int:
 		0:
 			if m.u32(JoeyMem.pl(p) + 0x6d0) & 0x800000:
 				return 1
+			# Timeater (2843, c44913552): its victim skips that Main Phase 1 (flag skip_mp1_turn set when it destroyed a monster by battle).
+			if int(CustomDuelOps.pflags(self, p & 1).get("skip_mp1_turn", -1)) == CustomDuelOps.turn_number(self):
+				return 1
 			f5b9170((m.u16(JoeyMem.TURN) << 15) | 0x52, 0, 0, 0)
 			m.set_u16(0xa57804, m.u16(0xa57804) & 0xfffc)
 			_js_next_phase()
@@ -194,6 +197,10 @@ func f5a5a40() -> int:
 				f5bf9a0(3, 2)
 				_js_phase(20)
 			else:
+				var skip_pf: Dictionary = CustomDuelOps.pflags(self, p & 1)
+				skip_pf.erase("skip_next_bp")
+				if int(skip_pf.get("skip_bp_turn", -1)) == CustomDuelOps.turn_number(self):
+					skip_pf.erase("skip_bp_turn")
 				f5bf800(0xe6)
 				f5bf9a0(1, 0)
 				_js_next_phase()

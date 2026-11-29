@@ -609,7 +609,10 @@ func f58cdf0(ctx: int) -> int:
 		f577840(p, (m.u16(ctx + 2) >> 1) & 31, 0, m.u16(ctx))
 	else:
 		var dst := ((free & 255) << 8) | ((m.u8(0xa57840) >> 1) & 1)
+		# Plain gift of a card to a side: no control link, so f5743f0 must not send it back.
+		CustomDuelOps.state(self)["jn_plain_move"] = true
 		f575750(p, _zp_ref(ctx), dst)
+		CustomDuelOps.state(self)["jn_plain_move"] = false
 		f574990(p, dst, m.u16(0xa57840) & 0x701)
 	f5b9170(0x39, 0, 0, 0)
 	return 0

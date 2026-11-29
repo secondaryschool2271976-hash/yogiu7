@@ -276,7 +276,23 @@ func f5743f0(p: int, z: int) -> int:
 		return 0
 	var q := f56c210(p, z)
 	if (q & 0xffffffff) == (p & 0xffffffff):
-		return 0
+		# A monster the port moved because of a control link keeps bit 0 of its zone state, which makes the owner xor
+		# bit report the current side even after the link ends. Only for those monsters (link_moved), judge without the bit.
+		var lm: Dictionary = CustomDuelOps.state(self).get("link_moved", {})
+		var lm_key: String = "%d:%d" % [p, z]
+		if not lm.has(lm_key):
+			return 0
+		var sat := JoeyMem.zone(p, 0) + 0x8c + z * JoeyMem.ZONE_SIZE
+		var sv := m.u32(sat)
+		if int(lm[lm_key]) != (m.u32(JoeyMem.zone(p, z)) & 0xfff) or (sv & 1) == 0:
+			lm.erase(lm_key)
+			return 0
+		m.set_u32(sat, sv & ~1)
+		var q2 := f56c210(p, z)
+		m.set_u32(sat, sv)
+		if (q2 & 0xffffffff) == (p & 0xffffffff):
+			return 0
+		q = q2
 	var free := f56a030(q)
 	if _s32(free) == -1:
 		f577840(p, z, 1, 0)

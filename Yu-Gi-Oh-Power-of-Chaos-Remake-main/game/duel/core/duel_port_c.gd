@@ -1162,6 +1162,8 @@ func f548730() -> int:
 			if dz >= 5:
 				m.set_u16(dst + 6, m.u16(dst + 6) & 0xfffe)
 			f548690((sz << 8) | sp, (dz << 8) | dp)
+			if sz < 5 and dz < 5:
+				CustomDuelOps.move_zone_state(self, sp, sz, dp, dz)
 			finish()
 	return 0
 
@@ -1199,6 +1201,8 @@ func f548910() -> int:
 			f548690(a, t)
 			f548690(b, a)
 			f548690(t, b)
+			if az < 5 and bz < 5:
+				CustomDuelOps.swap_zone_state(self, ap, az, bp, bz)
 			finish()
 	return 0
 
