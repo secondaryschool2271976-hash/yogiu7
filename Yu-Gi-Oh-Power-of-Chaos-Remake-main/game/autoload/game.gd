@@ -336,6 +336,18 @@ func open_online_modal() -> void:
 		_screen.call("open_online_modal")
 
 
+## true si el jugador esta dentro de un duelo/match (offline u online, incluido el janken y la intro). No cuenta la demo ni el visor de repeticiones.
+func is_in_match() -> bool:
+	if joey_demo or not is_instance_valid(_screen) or _screen.get_script() == null:
+		return false
+	var file_name: String = str(_screen.get_script().resource_path).get_file()
+	if file_name in ["normal_duel.gd", "joey_native_normal.gd", "joey_native_duel.gd", "bust_up_scene.gd", "bust_up_rival.gd", "janken_scene.gd", "janken_kaiba.gd", "janken_joey.gd"]:
+		return true
+	if file_name == "lan_connect.gd" and is_instance_valid(Lan) and Lan.is_online() and Lan.players() >= 2:
+		return true
+	return false
+
+
 func can_surrender_match() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return false
