@@ -185,6 +185,7 @@ func f575750(_unused: int, a: int, b: int) -> int:
 		# Native control move (Change of Heart and its return at End Phase): the engine sends no command for it, so the peer
 		# never saw the move. Replicate as op 2 (ignored while applying a packet from the peer).
 		if sp != dp:
+			DnaDebugLog.add("ctl op2 send p%d z%d -> p%d z%d id %d" % [sp, sz, dp, dz, net_cid])
 			CustomDuelOps.net_rep_send_move(self, 2, sp, sz, 0, dp, 0, false, net_cid, 0, dz, net_ba, net_bd)
 		f575570(a, b)
 	return 0

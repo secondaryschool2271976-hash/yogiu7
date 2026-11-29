@@ -3070,6 +3070,13 @@ static func net_rep_tick(duel) -> void:
 			var ent: Dictionary = out.pop_front()
 			if t != null:
 				t.send(ent["pk"])
+	var retry: Array = st.get("net_ctrl_retry", [])
+	if not retry.is_empty() and _net_joey_idle(duel):
+		st["net_ctrl_retry"] = []
+		for rent in retry:
+			st["net_ctrl_n"] = int(rent["n"])
+			_net_rep_apply(duel, rent["pk"])
+		st["net_ctrl_n"] = 0
 	var inn: Array = st.get("net_rep_in", [])
 	while not inn.is_empty() and _net_joey_idle(duel):
 		var ient: Dictionary = inn.pop_front()
@@ -3215,6 +3222,16 @@ static func net_rep_apply_due(duel, done: int) -> void:
 		_net_rep_apply(duel, ent["pk"])
 
 
+## Control-change packet (op 2) that could not be applied yet: retried every idle frame, at most 600 times.
+static func _net_ctrl_defer(duel, packet: PackedByteArray) -> void:
+	var st: Dictionary = state(duel)
+	var n: int = int(st.get("net_ctrl_n", 0))
+	if n >= 600:
+		DnaDebugLog.add("ctl op2 dropped after retries")
+		return
+	st.get_or_add("net_ctrl_retry", []).append({"pk": packet, "n": n + 1})
+
+
 static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 	var kind: int = packet.decode_u16(0)
 	var joey: bool = is_joey(duel)
@@ -3317,7 +3334,14 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 						st["perm_def"][sk2] = bd
 					elif st["perm_def"].has(sk2):
 						st["perm_def"].erase(sk2)
-				change_control(duel, fp, cz, tp, false, packet.decode_u8(12))
+				var cc_z: int = change_control(duel, fp, cz, tp, false, packet.decode_u8(12))
+				DnaDebugLog.add("ctl op2 applied p%d z%d -> p%d (res %d)" % [fp, cz, tp, cc_z])
+				if cc_z < 0:
+					_net_ctrl_defer(duel, packet)
+			else:
+				# The monster is not there yet (the engine's own commands are still being applied): try again on the next frames.
+				DnaDebugLog.add("ctl op2 source missing p%d z%d id %d" % [fp, cz, cid])
+				_net_ctrl_defer(duel, packet)
 		elif op == 9:
 			# Equipo sobre un monstruo del rival: la carta equipo esta en la zona floc de fp, el monstruo en la zona [5] de tp.
 			var tz9: int = packet.decode_u8(12) if packet.size() > 12 else 0
@@ -3378,6 +3402,11 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 			if zone_id(duel, fp, gz21) == cid:
 				var gf21: Dictionary = st.get_or_add("garrzett_fixed", {})
 				gf21["%d" % zone_idx(duel, fp, gz21)] = {"cid": cid, "atk": packet.decode_s16(14)}
+			else:
+				# This machine does not have the monster there yet: keep the value until it does (taken in modify_post_stats).
+				var ib21: Array = st.get_or_add("garrzett_inbox", [])
+				if ib21.size() < 8:
+					ib21.append({"p": fp, "cid": cid, "atk": packet.decode_s16(14)})
 		elif op == 19:
 			# Battle position / face-up bit of a zone changed by an effect.
 			_apply_pos_flags(duel, fp, packet.decode_u8(5), packet.decode_s16(6))
