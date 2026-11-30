@@ -220,6 +220,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if sc.get("dbg_eng", false):
 		print("  eng class=", eng.get_script().resource_path, " is_joey=", CustomDuelOps.is_joey(eng), " hand_n=", CustomDuelOps.pile_count(eng, 0, 11), " deck_n=", CustomDuelOps.pile_count(eng, 0, 13))
 		print("  eng state: ", _state(eng))
+	if sc.has("clear_hand"):
+		var chp: int = int(sc["clear_hand"])
+		while CustomDuelOps.pile_count(eng, chp, 11) > 0:
+			CustomDuelOps.discard_hand_slot(eng, chp, 0, 0)
+		print("  CLEAR_HAND p%d -> %s" % [chp, _state(eng).substr(0, 140)])
 	var p: int = int(act.get("p", 0))
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
