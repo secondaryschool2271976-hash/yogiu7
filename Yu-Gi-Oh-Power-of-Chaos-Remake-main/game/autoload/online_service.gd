@@ -987,6 +987,58 @@ func _build_global_invite_toast() -> void:
 	btns.add_child(_global_invite_decline_btn)
 
 
+var _top_notice: PanelContainer = null
+var _top_notice_label: Label = null
+var _top_notice_token := 0
+
+
+func version_mismatch_text() -> String:
+	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
+	if lang == "a":
+		return "الإصدارات غير متوافقة، يرجى التحديث لآخر إصدار"
+	if lang == "s":
+		return "Las versiones son incompatibles, actualiza a la última versión"
+	return "Versions are incompatible, please update to the latest version"
+
+
+## Aviso corto en la parte superior de la pantalla. No captura el raton y se retira solo.
+func show_top_notice(text: String, seconds := 7.0) -> void:
+	if not is_instance_valid(_global_invite_layer):
+		return
+	if _top_notice == null or not is_instance_valid(_top_notice):
+		_top_notice = PanelContainer.new()
+		_top_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.25, 0.07, 0.07, 0.97)
+		box.border_color = Color(0.95, 0.45, 0.4, 1.0)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(10)
+		box.set_content_margin_all(12)
+		_top_notice.add_theme_stylebox_override("panel", box)
+		_top_notice_label = Label.new()
+		_top_notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_top_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_top_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_top_notice_label.add_theme_font_size_override("font_size", 16)
+		_top_notice_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.85))
+		if is_instance_valid(Assets):
+			_top_notice_label.add_theme_font_override("font", Assets.ui_font(700))
+		_top_notice.add_child(_top_notice_label)
+		_global_invite_layer.add_child(_top_notice)
+	var vp: Rect2 = get_viewport().get_visible_rect()
+	var w: float = minf(560.0, vp.size.x - 24.0)
+	_top_notice_label.text = text
+	_top_notice_label.custom_minimum_size = Vector2(w - 24.0, 0.0)
+	_top_notice.show()
+	_top_notice.reset_size()
+	_top_notice.position = Vector2(maxf(12.0, vp.get_center().x - _top_notice.size.x * 0.5), 14.0).floor()
+	_top_notice_token += 1
+	var token := _top_notice_token
+	get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		if token == _top_notice_token and is_instance_valid(_top_notice):
+			_top_notice.hide())
+
+
 func _edition_label(g: String) -> String:
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
 	if lang == "a":

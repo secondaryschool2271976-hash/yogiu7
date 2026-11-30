@@ -68,19 +68,41 @@ static func _texture(game: String, filename: String) -> Texture2D:
 	var assets := _assets()
 	return assets.texture("%s/duel/field/%s.png" % [game, filename])
 
+static var _borrowed := {}
+
+## A terrain the mode has no art for (Yugi: 7 of 15, Kaiba: 14 of 15) uses Joey's art for that terrain, fitted to the mode's own
+## normal board size. If Joey's art is not installed the mode's normal board is shown, as before.
 static func texture_for(game: String, id: int) -> Texture2D:
-	# Each mode keeps its own look: a terrain the mode does not have (e.g. Umiiruka's water in Yugi, 7 terrains)
-	# shows the mode's normal board, never another game's art (that turned Yugi into the Joey look).
 	if id >= 0 and id < int(TERRAIN_COUNTS.get(game, 0)):
 		var native_tex := _texture(game, resource_name(id))
 		if native_tex != null:
 			return native_tex
-	return _texture(game, "fie_normal")
+	var normal := _texture(game, "fie_normal")
+	if game != "joey" and id >= 0 and id < int(TERRAIN_COUNTS["joey"]):
+		var key := "%s:%d" % [game, id]
+		if _borrowed.has(key):
+			return _borrowed[key]
+		var joey_tex := _texture("joey", resource_name(id))
+		if joey_tex != null:
+			var result: Texture2D = joey_tex
+			if normal != null and joey_tex.get_size() != normal.get_size():
+				var img := joey_tex.get_image()
+				if img != null:
+					img = img.duplicate()
+					img.resize(int(normal.get_width()), int(normal.get_height()), Image.INTERPOLATE_LANCZOS)
+					result = ImageTexture.create_from_image(img)
+			_borrowed[key] = result
+			return result
+	return normal
 
 
 static func banner_texture_for(game: String, id: int) -> Texture2D:
 	if id >= 0 and id < int(TERRAIN_COUNTS.get(game, 0)):
-		return _texture(game, resource_name(id) + "_f?")
+		var own := _texture(game, resource_name(id) + "_f?")
+		if own != null:
+			return own
+	if game != "joey" and id >= 0 and id < int(TERRAIN_COUNTS["joey"]):
+		return _texture("joey", resource_name(id) + "_f?")
 	return null
 
 static func intermediate_texture(game: String) -> Texture2D:

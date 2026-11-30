@@ -3,6 +3,7 @@ extends Control
 var _version := Label.new()
 var _status := Label.new()
 var _github := LinkButton.new()
+var _kofi := LinkButton.new()
 var _licenses := LinkButton.new()
 var _row := HBoxContainer.new()
 var _dialog := ConfirmationDialog.new()
@@ -25,6 +26,7 @@ const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 
 
 const TELEGRAM_URL := "https://t.me/games2creator"
+const KOFI_URL := "https://ko-fi.com/abdo_310"
 
 
 func _ready() -> void:
@@ -33,18 +35,21 @@ func _ready() -> void:
 	_version.hide()
 	_row.add_child(_version)
 	_row.add_child(_github)
+	_row.add_child(_kofi)
 	_row.add_child(_licenses)
 	add_child(_row)
 	add_child(_status)
 	add_child(_dialog)
 	DialogTheme.apply(_dialog)
 	_setup_repo_dialog()
-	for control in [_version, _status, _github, _licenses]:
+	for control in [_version, _status, _github, _kofi, _licenses]:
 		control.add_theme_font_override("font", Assets.ui_font(700))
 		control.add_theme_font_size_override("font_size", 13)
 		control.add_theme_color_override("font_color", Color(0.76, 0.86, 0.96))
 	_github.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	_kofi.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	_github.pressed.connect(_on_github_pressed)
+	_kofi.pressed.connect(_on_kofi_pressed)
 	_licenses.pressed.connect(_open_licenses)
 	_setup_review()
 	_dialog.confirmed.connect(_confirm)
@@ -113,6 +118,10 @@ func _on_github_pressed() -> void:
 	OS.shell_open(TELEGRAM_URL)
 
 
+func _on_kofi_pressed() -> void:
+	OS.shell_open(KOFI_URL)
+
+
 func _tr(ar: String, es: String, en: String) -> String:
 	if Assets.lang == "a":
 		return ar
@@ -144,8 +153,10 @@ func refresh() -> void:
 	_version.text = ""
 	_version.hide()
 	_github.text = _tr("📢 قناة التليجرام · t.me/games2creator ↗", "📢 Canal de Telegram · t.me/games2creator ↗", "📢 Telegram Channel · t.me/games2creator ↗")
+	_kofi.text = _tr("☕ ادعم المطور · Ko-fi ↗", "☕ Apoya al desarrollador · Ko-fi ↗", "☕ Support the developer · Ko-fi ↗")
 	_licenses.text = _tr("التراخيص", "Licencias", "Licenses")
 	_github.tooltip_text = TELEGRAM_URL
+	_kofi.tooltip_text = KOFI_URL
 	_licenses.tooltip_text = Tips.text("licenses", Assets.lang)
 	_status.text = hint()
 	_status.visible = _status.text != ""

@@ -5,9 +5,35 @@ extends CanvasLayer
 ## arriba. Transporte: paquete CHAT de Lan (ENet o rele, sin cambios de servidor).
 
 const PANEL_W := 250
-const BTN_SIZE := Vector2(44, 72)
+const BTN_SIZE := Vector2(44, 44)
 const GOLD := Color(0.85, 0.70, 0.28, 0.96)
 const DARK := Color(0.04, 0.06, 0.12, 0.94)
+
+## Globo de chat dibujado en codigo (sin recurso grafico): bocadillo con
+## cola y tres puntos, en el dorado del panel.
+class BubbleIcon:
+	extends Control
+	var bubble := Color(0.85, 0.70, 0.28, 0.96)
+	var dots := Color(0.04, 0.06, 0.12, 0.94)
+	var _box := StyleBoxFlat.new()
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_box.bg_color = bubble
+		_box.set_corner_radius_all(5)
+	func _draw() -> void:
+		var bw := 22.0
+		var bh := 15.0
+		var rect := Rect2((size.x - bw) / 2.0, (size.y - bh) / 2.0 - 2.0, bw, bh)
+		draw_style_box(_box, rect)
+		var tail := PackedVector2Array([
+			Vector2(rect.position.x + 4.0, rect.end.y - 1.0),
+			Vector2(rect.position.x + 3.0, rect.end.y + 6.0),
+			Vector2(rect.position.x + 11.0, rect.end.y - 1.0),
+		])
+		draw_colored_polygon(tail, bubble)
+		for i in 3:
+			draw_circle(Vector2(rect.position.x + 6.0 + float(i) * 5.0, rect.position.y + bh / 2.0), 1.6, dots)
+
 
 var _open := false
 var _unread := 0
@@ -55,9 +81,8 @@ func _build_button() -> void:
 	btn.offset_right = -4.0
 	btn.offset_top = -BTN_SIZE.y / 2.0
 	btn.offset_bottom = BTN_SIZE.y / 2.0
-	btn.text = lang_text("دردشة", "Chat", "Chat")
-	btn.add_theme_font_override("font", Assets.ui_font(700))
-	btn.add_theme_font_size_override("font_size", 11)
+	btn.tooltip_text = lang_text("دردشة", "Chat", "Chat")
+	btn.accessibility_name = btn.tooltip_text
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(DARK.r, DARK.g, DARK.b, 0.82)
 	style.border_color = GOLD
@@ -70,6 +95,9 @@ func _build_button() -> void:
 	btn.add_theme_color_override("font_hover_color", GOLD)
 	btn.pressed.connect(_toggle)
 	add_child(btn)
+	var icon := BubbleIcon.new()
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	btn.add_child(icon)
 	var badge := Label.new()
 	badge.anchor_left = 1.0
 	badge.anchor_right = 1.0

@@ -326,6 +326,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _modal_handles("handle_mobile_drag", event):
 			return
+		# El chat del duelo en red atiende sus propios arrastres (scroll de la lista).
+		if is_instance_valid(Game._screen) and Game._screen.has_method("chat_mobile_drag"):
+			if Game._screen.chat_mobile_drag(event):
+				return
 		if is_instance_valid(Game._screen) and Game._screen.has_method("handle_mobile_search_drag"):
 			if Game._screen.handle_mobile_search_drag(event, _scene_point(event.position)):
 				return
@@ -353,6 +357,12 @@ func _input(event: InputEvent) -> void:
 		if _modal_handles("handle_mobile_touch", event):
 			get_viewport().set_input_as_handled()
 			return
+		# El chat del duelo en red atiende sus propios toques: sin este desvio el
+		# toque se tomaba como toque de carta aunque el panel este por encima.
+		if is_instance_valid(Game._screen) and Game._screen.has_method("chat_mobile_touch"):
+			if Game._screen.chat_mobile_touch(event):
+				get_viewport().set_input_as_handled()
+				return
 		if is_instance_valid(Game._screen) and Game._screen.has_method("handle_mobile_search_touch"):
 			if Game._screen.handle_mobile_search_touch(event, _scene_point(event.position)):
 				get_viewport().set_input_as_handled()

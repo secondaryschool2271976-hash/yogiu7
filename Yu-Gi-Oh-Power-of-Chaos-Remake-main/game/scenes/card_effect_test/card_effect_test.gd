@@ -76,6 +76,7 @@ func _ready() -> void:
 	_refresh("")
 	_update_slots()
 	_apply_side()
+	add_child(BuildInfo.make_label())
 
 
 func _txt(eng: String, ara: String, spa: String) -> String:

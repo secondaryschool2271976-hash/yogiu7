@@ -62,6 +62,7 @@ func _init(game_id := "joey") -> void:
 
 
 func _ready() -> void:
+	add_child(BuildInfo.make_label())
 	_font = Assets.ui_font(700)
 	_minimal_online_ui = auto_online
 	if not _minimal_online_ui:
@@ -443,6 +444,8 @@ func _wait_step() -> void:
 				return
 			if Lan.terminated:
 				# La conexion del invitado no llego a establecerse.
+				if Lan.status_error == "version_mismatch":
+					Online.show_top_notice(Online.version_mismatch_text())
 				if auto_online:
 					_state = 8
 					_t = 0

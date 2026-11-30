@@ -23,6 +23,9 @@ var net_fast := false
 const NET_FAST_FACTOR := 8.0
 ## Tribute Summon online: the tribute mark release, the flight to the zone and the set/summon flash are included.
 const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summon", "special", "special_summon", "flip", "change_position", "joey_summon", "joey_summon_exit"]
+## Tope de espera por voz (0,5 s a 30 t/s): la voz sigue sonando en segundo
+## plano, pero el retrato/grito no congela el duelo hasta el final de la frase.
+const VOICE_WAIT_CAP := 15
 var displayed_lp := [-1, -1]
 var played: Dictionary = {}
 var _chain: Dictionary = {}
@@ -227,7 +230,10 @@ func enqueue(e: Dictionary, duel: Duel) -> void:
 			Audio.play_sfx("%s/voice/internal/%s.wav" % [game, sound])
 		return
 	if kind == "lp_popup":
-		if not _lp_number.has(p):
+		# Dano de combate: la cifra retenida la pone battle_result sobre la carta;
+		# el popup suelto (zona 7) es solo para dano de efectos. Sin este filtro un
+		# golpe monstruo contra monstruo mostraba el numero dos veces.
+		if not _lp_number.has(p) and _battle_damage_zone(p) == -2:
 			_lp_number[p] = {"zone": -1, "amount": int(e.amount), "start": visual_tick}
 		return
 	if kind == "lp_popup_clear":
@@ -1043,6 +1049,27 @@ var _phase_was_battle := false
 var _lp_number := {}
 
 
+## Zona del combate que daña a `p` segun un battle_result activo o en cola.
+## -1: daño directo (se dibuja en la posicion del jugador); -2: ningun combate
+## cubre a este jugador (dano de efecto).
+func _battle_damage_zone(p: int) -> int:
+	var items: Array = []
+	if not active.is_empty(): items.append(active)
+	items.append_array(pending)
+	for item: Dictionary in items:
+		if item.get("mode", "") != "battle_result" or not item.has("damage"): continue
+		var damages: Array = item["damage"]
+		for side in mini(damages.size(), 2):
+			if int(damages[side]) == 0: continue
+			var recipient: int = int(item.get("defender", side)) if game != "joey" and side != int(item.get("p", 0)) else side
+			if (recipient & 1) != (p & 1): continue
+			if int(item.get("target_zone", -1)) == -1: return -1
+			var z: int = int(item.get("source_zone", 0)) if side == int(item.get("p", 0)) else int(item.get("target_zone", -1))
+			if item.get("native_impact", false) and item.has("result_flags") and (int(item["result_flags"][side]) & 0x18) != 0: z = -1
+			return z
+	return -2
+
+
 func _clear_unconsumed_lp_numbers() -> void:
 	if _lp_number.is_empty():
 		return
@@ -1379,9 +1406,14 @@ func _active_finished() -> bool:
 		var path: String = active.get("sound", "%s/voice/internal/%s.wav" % [game, active.get("sound_file", "")])
 		if active.get("mode", "") == "portrait_native":
 			if frame < 33: return false
+			# La reaccion no retiene el duelo mas alla del tope: la voz termina en
+			# segundo plano mientras el juego continua.
+			if frame >= 33 + VOICE_WAIT_CAP: return true
 			if active.has("sound_after"):
 				if not active.get("sound_after_played", false): return false
 				path = active["sound_after"]
+			return Audio.sfx_finished(path)
+		if frame >= VOICE_WAIT_CAP: return true
 		return Audio.sfx_finished(path)
 	return frame >= active.get("frames", 0)
 
@@ -1730,6 +1762,12 @@ func _begin() -> void:
 	if mode == "lp_total":
 		active["number_zone"] = _lp_number.get(active["p"], {}).get("zone", -1)
 		settled = _lp_number.has(active["p"])
+		# Sin cifra retenida pero con combate a la vista (llego antes, o un clear
+		# se la llevo): la cantidad se ancla a la carta del combate igualmente en
+		# vez de caer a la posicion del jugador como si fuera un ataque directo.
+		var battle_zone := _battle_damage_zone(active["p"])
+		if battle_zone != -2:
+			active["number_zone"] = battle_zone
 		active["settled"] = settled
 		# 45d840 conserva el popup retenido del combate; 45d750 cuenta el daño
 		# completo aunque los LP lleguen a cero antes de terminar el descuento.
