@@ -22,6 +22,14 @@ const TYPE_NAMES_AR := {
 	21: "بطاقة فخ", 22: "بطاقة سحر", 23: "طقوس", 24: "إله",
 }
 const KIND_SUFFIX_AR := {"effect": "/تأثير", "fusion": "/اندماج", "ritual": "/طقوس"}
+const TYPE_NAMES_EN := {
+	1: "Dragon", 2: "Zombie", 3: "Fiend", 4: "Pyro", 5: "Sea Serpent", 6: "Rock",
+	7: "Machine", 8: "Fish", 9: "Dinosaur", 10: "Insect", 11: "Beast",
+	12: "Beast-Warrior", 13: "Plant", 14: "Aqua", 15: "Warrior", 16: "Winged Beast",
+	17: "Fairy", 18: "Spellcaster", 19: "Thunder", 20: "Reptile", 24: "Divine-Beast",
+}
+## Razas de monstruo ofrecidas en el filtro (type_id de card_prop.bin; 24 = divino)
+const RACE_FILTER_IDS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24]
 
 ## Grupos del editor de mazos, en el orden de las gemas del original:
 ## oro = normal, rojo = efecto, verde = magia, rosa = trampa, azul = ritual.
@@ -656,9 +664,17 @@ static func card_attribute_key(card: Dictionary) -> String:
 	return ""
 
 
-func matches_filters(card: Dictionary, normalized_query: String, attr_filter := "all", type_filter := "all", sub_filter := "all") -> bool:
+func matches_filters(card: Dictionary, normalized_query: String, attr_filter := "all", type_filter := "all", sub_filter := "all", race_filter := "all") -> bool:
 	if not matches_search(card, normalized_query):
 		return false
+	if race_filter != "" and race_filter != "all":
+		if str(card.get("category", "")) != "monster":
+			return false
+		var race_id := int(card.get("type_id", 0))
+		if bool(card.get("divine", false)):
+			race_id = 24
+		if str(race_id) != race_filter:
+			return false
 	if attr_filter != "" and attr_filter != "all":
 		if card_attribute_key(card) != attr_filter:
 			return false
@@ -802,6 +818,27 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 		{"id": "spell", "label": "Spell Cards"},
 		{"id": "trap", "label": "Trap Cards"},
 	]
+
+
+static func race_filter_options(lang: String) -> Array[Dictionary]:
+	var all_label := "All Monster Types"
+	var names: Dictionary = TYPE_NAMES_EN
+	if lang == "a":
+		all_label = "كل أنواع الوحوش"
+		names = TYPE_NAMES_AR
+	elif lang == "s":
+		all_label = "Todos los tipos de monstruo"
+		names = TYPE_NAMES
+	var options: Array[Dictionary] = [{"id": "all", "label": all_label}]
+	for type_id: int in RACE_FILTER_IDS:
+		var label := str(names.get(type_id, ""))
+		if label.is_empty():
+			if lang == "s" and type_id == 24:
+				label = "Bestia Divina"
+			else:
+				label = str(TYPE_NAMES_EN.get(type_id, "Type %d" % type_id))
+		options.append({"id": str(type_id), "label": label})
+	return options
 
 
 func _build_name_sort_ranks(language: String) -> Dictionary:
