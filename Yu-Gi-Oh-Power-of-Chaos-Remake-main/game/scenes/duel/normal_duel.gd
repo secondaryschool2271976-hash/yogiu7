@@ -256,9 +256,11 @@ func _ready() -> void:
 	_duel.input_right_held_query = func() -> bool: return PlatformInput.mouse_pressed(MOUSE_BUTTON_RIGHT)
 	_setup_presentation(true)
 	# Duelos en red (online o LAN): la presentacion acelerada aplica a todos los
-	# juegos, no solo a Joey en red.
+	# juegos, no solo a Joey en red. The general pacing layer speeds every event;
+	# net_fast still accelerates long move/summon queues on top.
 	if _lan and _visual != null:
 		_visual.net_fast = true
+		_visual.set_online_pacing(true)
 	_help = DuelHelp.new()
 	_help.setup(game)
 	add_child(_help)
