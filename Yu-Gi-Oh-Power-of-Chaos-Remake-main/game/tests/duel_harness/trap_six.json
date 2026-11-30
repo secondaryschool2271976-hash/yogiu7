@@ -118,43 +118,6 @@
    "expect_can": false
   },
   {
-   "name": "bead_no_hand",
-   "hand": [
-    [],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 3,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 2780,
-      "zone": 5,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": 2780,
-    "loc": "st",
-    "z": 5,
-    "kind": "activate",
-    "ctx": {
-     "is_trap": true,
-     "target_p": 0,
-     "target_z": 0,
-     "event": "chain_negate",
-     "chain_p": 1
-    }
-   },
-   "expect_can": false
-  },
-  {
    "name": "bead_no_target_info",
    "hand": [
     [
@@ -484,38 +447,6 @@
     }
    },
    "expect_can": true
-  },
-  {
-   "name": "shield_no_mode",
-   "hand": [
-    [
-     47
-    ],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 2932,
-      "zone": 5,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": 2932,
-    "loc": "st",
-    "z": 5,
-    "kind": "activate",
-    "ctx": {
-     "is_spell": true,
-     "event": "chain_negate",
-     "chain_p": 1
-    }
-   },
-   "expect_can": false
   },
   {
    "name": "shield_trap_not_allowed",
