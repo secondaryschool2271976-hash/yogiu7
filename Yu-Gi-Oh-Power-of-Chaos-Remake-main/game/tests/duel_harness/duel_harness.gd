@@ -930,6 +930,37 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 			print("  JM battle %d (dz=%d): atk_mask_before=0x%x after=0x%x bit_az=%d | %s" % [bi2 + 1, mdz, mask_before, eng.m.u16(mpl + 0x10), (eng.m.u16(mpl + 0x10) >> maz) & 1, _state(eng)])
 		return
+	if str(act.get("kind", "activate")) == "joey_chain_ctx":
+		# Joey: builds a real chain entry (0xa55b40) for chain_card from the opponent's hand, records its target with the
+		# engine's own f5929f0 (tp = scenario player of the target, tz = its zone), then runs build_joey_ctx and can_activate
+		# for the card in act.card (engine owner p, already mapped). Optional tp2/tz2 adds a second target (f5929f0 again).
+		var opj: int = 1 - p
+		var ccid: int = _id(act["chain_card"])
+		var cpi: int = CustomDuelOps.find_pile_index_by_id(eng, opj, 11, ccid)
+		if cpi < 0:
+			print("  !! chain_card %d not in the opponent's hand" % ccid)
+			failures += 1
+			return
+		var centry: int = 0xa55b40 + int(act.get("link", 0)) * 20
+		for bi in 20: eng.m.set_u8(centry + bi, 0)
+		eng.m.set_u16(centry, CustomDuelOps.pile_idx(eng, opj, 11, cpi))
+		eng.m.set_u16(centry + 2, (opj & 1) | (11 << 1) | (cpi << 6))
+		if act.has("tz"):
+			eng.f5929f0(centry, 1 - int(act.get("tp", 0)), int(act["tz"]))
+		if act.has("tz2"):
+			eng.f5929f0(centry, 1 - int(act.get("tp2", 0)), int(act["tz2"]))
+		var cef: int = eng.m.local(32)
+		for bi in 32: eng.m.set_u8(cef + bi, 0)
+		var czone: int = CustomDuelOps.zone_addr(eng, p, z)
+		eng.m.set_u16(cef, eng.m.u16(czone) & 0xfff)
+		eng.m.set_u16(cef + 2, (p & 1) | (z << 1))
+		var cjc: Dictionary = CustomCardEffects.build_joey_ctx(eng, cef, centry, 0)
+		var cca: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, cjc)
+		print("  JCTX n=%d ev=%s chain_p=%s is_trap=%s is_spell=%s target_p=%s target_z=%s t1m=%s t1st=%s destroys_st=%s -> can_activate(%d)=%s" % [eng.m.u16(centry + 4) >> 13, str(cjc.get("event")), str(cjc.get("chain_p")), str(cjc.get("is_trap")), str(cjc.get("is_spell")), str(cjc.get("target_p")), str(cjc.get("target_z")), str(cjc.get("targets_1_monster")), str(cjc.get("targets_1_st")), str(cjc.get("destroys_st")), cid, str(cca)])
+		if act.has("expect_can") and bool(act["expect_can"]) != cca:
+			print("  !! expected can_activate == ", act["expect_can"])
+			failures += 1
+		return
 	if str(act.get("kind", "activate")) == "joey_battle":
 		# Joey: run the real battle sub-phase table (f5a4090) for attacker zone az vs defender zone dz.
 		# act.p is the JSON attacker player (engine index is 1 - p, already applied to p above).

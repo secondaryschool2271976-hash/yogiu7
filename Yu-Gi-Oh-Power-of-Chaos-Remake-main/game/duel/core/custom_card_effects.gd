@@ -217,6 +217,25 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 		ctx["destroys_st"] = chain_cid_j in CHAIN_DESTROYS_ST_IDS
 		ctx["opp_discards"] = chain_cid_j in CHAIN_HANDES_SELF_IDS
 		_joey_chain_trace(duel, ev, target, int(ctx["chain_cid"]))
+		# Joey chain entries keep their card targets as u16 refs at +6 + slot*2 (f583470/f592a50): bit 0 = engine player,
+		# bits 4-7 = zone, count in the top 3 bits of the u16 at +4. Engine-absolute, same keys as the Core builder.
+		if target >= 0xa55b40:
+			var jt_n: int = duel.m.u16(target + 4) >> 13
+			if jt_n >= 1 and jt_n <= 7:
+				var jt_ref: int = duel.m.u16(target + 6)
+				var jt_p: int = jt_ref & 1
+				var jt_z: int = (jt_ref & 0xff) >> 4
+				var jt_single: bool = jt_n == 1
+				if jt_z >= 5 and jt_z < 10:
+					ctx["targets_1_st"] = jt_single
+				elif jt_z < 5:
+					ctx["target_p"] = jt_p
+					ctx["target_z"] = jt_z
+					var jt_ix: int = CustomDuelOps.zone_idx(duel, jt_p, jt_z)
+					if jt_ix != 0 and CustomDuelOps.is_monster(duel, jt_ix):
+						ctx["targets_1_monster"] = jt_single
+						ctx["targets_single_monster"] = jt_single
+						ctx["targets_sarc_or_mentor"] = CustomDuelOps.raw_id(duel, jt_ix) in CustomDuelOps.SHINING_SARC_IDS
 	if ev == "normal_summon" or ev == "summon":
 		var sdesc: int = duel.m.u32(0xa55080)
 		var sp: int = sdesc & 1
