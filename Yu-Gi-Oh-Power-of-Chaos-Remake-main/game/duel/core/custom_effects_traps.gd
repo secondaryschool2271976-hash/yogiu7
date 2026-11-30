@@ -134,7 +134,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		2796: # D. Tribe
 			return CustomDuelOps.count_monsters(duel, p, false) > 0
 		2797: # Curse of Royal
-			return ev == "chain_negate" and bool(ctx.get("destroys_st", false))
+			return ev == "chain_negate" and bool(ctx.get("destroys_st", false)) and bool(ctx.get("targets_1_st", false))
 		2798: # Trap of Board Eraser
 			return ev == "effect_damage_incoming" and int(ctx.get("recv_p", -1)) == p
 		2799: # Tutan Mask

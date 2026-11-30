@@ -38,6 +38,14 @@ static func handles(cid: int) -> bool:
 	)
 
 
+## Chain-card categories read by the negate/redirect cards (their official conditions look at the chain link's
+## operation info: "would destroy a monster", "would destroy a Spell/Trap", "could make them discard"). Spell/Trap
+## activations only, curated from the official scripts (ygopro-scripts): ids are the game's internal card ids.
+const CHAIN_DESTROYS_MONSTER_IDS := [335, 336, 660, 684, 939, 1001, 1005, 1022, 1023, 1037, 1056, 1067, 1097, 1157, 1211, 1213, 1301, 1322, 1425, 1451, 1536, 1548, 2521, 2598, 2647, 2748, 2773, 2787, 2802, 2828, 2829, 2867, 2978, 3012, 3073, 3106, 3165, 3168, 3172, 655, 1135]
+const CHAIN_DESTROYS_ST_IDS := [671, 1004, 1009, 1061, 1062, 1067, 1079, 1094, 1134, 1135, 1158, 1545, 2704, 2719, 2775, 2787, 2802, 2916, 2921, 3118]
+const CHAIN_HANDES_SELF_IDS := [590, 968, 1025, 1221]
+
+
 static func map_core_event(reason: int, other: int) -> String:
 	if other != 0:
 		return "chain_negate"
@@ -103,10 +111,16 @@ static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 		ctx["is_spell"] = (ot == 0x16)
 		ctx["is_trap"] = (ot == 0x15)
 		ctx["is_monster"] = (ot < 0x15)
+		var chain_cid_c: int = int(ctx["chain_cid"])
+		ctx["destroys_monster"] = chain_cid_c in CHAIN_DESTROYS_MONSTER_IDS
+		ctx["destroys_st"] = chain_cid_c in CHAIN_DESTROYS_ST_IDS
+		ctx["opp_discards"] = chain_cid_c in CHAIN_HANDES_SELF_IDS
 		# Core chain entries keep their card target as (player, zone) bytes at +6/+7 (0 = no target recorded).
 		if other >= 0xa15e80 and duel.m.u16(other + 6) != 0:
 			var tgt_p: int = duel.m.u8(other + 6)
 			var tgt_z: int = duel.m.u8(other + 7)
+			if tgt_p <= 1 and tgt_z >= 5 and tgt_z < 10:
+				ctx["targets_1_st"] = duel.m.u16(other + 8) == 0
 			if tgt_p <= 1 and tgt_z < 5:
 				ctx["target_p"] = tgt_p
 				ctx["target_z"] = tgt_z
@@ -136,6 +150,14 @@ static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 		ctx["def_z"] = dz
 		ctx["recv_p"] = p
 		ctx["amount"] = CustomDuelOps.battle_damage_to(duel, p, ap, az, dp, -1 if (bflags & 4) != 0 else dz)
+		# Battling monsters seen from the card owner (Bark of Dark Ruler, Fiend-battle traps).
+		var direct_atk: bool = (bflags & 4) != 0
+		if ap == (p & 1):
+			ctx["my_z"] = az
+			ctx["opp_z"] = -1 if direct_atk else dz
+		else:
+			ctx["my_z"] = -1 if direct_atk else dz
+			ctx["opp_z"] = az
 		if az < 5:
 			ctx["tribute_summoned"] = bool(CustomDuelOps.zflags(duel, ap, az).get("tribute_summoned", false))
 		if ev == "damage_calc":
@@ -190,6 +212,10 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 		ctx["is_spell"] = (tt == 0x16)
 		ctx["is_trap"] = (tt == 0x15)
 		ctx["is_monster"] = (tt < 0x15)
+		var chain_cid_j: int = int(ctx["chain_cid"])
+		ctx["destroys_monster"] = chain_cid_j in CHAIN_DESTROYS_MONSTER_IDS
+		ctx["destroys_st"] = chain_cid_j in CHAIN_DESTROYS_ST_IDS
+		ctx["opp_discards"] = chain_cid_j in CHAIN_HANDES_SELF_IDS
 	if ev == "normal_summon" or ev == "summon":
 		var sdesc: int = duel.m.u32(0xa55080)
 		var sp: int = sdesc & 1
@@ -209,6 +235,14 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 		ctx["def_z"] = dz
 		ctx["recv_p"] = p
 		ctx["amount"] = CustomDuelOps.battle_damage_to(duel, p, ap, az, dp, -1 if (bflags & 4) != 0 else dz)
+		# Battling monsters seen from the card owner (Bark of Dark Ruler, Fiend-battle traps).
+		var direct_atk: bool = (bflags & 4) != 0
+		if ap == (p & 1):
+			ctx["my_z"] = az
+			ctx["opp_z"] = -1 if direct_atk else dz
+		else:
+			ctx["my_z"] = -1 if direct_atk else dz
+			ctx["opp_z"] = az
 		if az < 5:
 			ctx["tribute_summoned"] = bool(CustomDuelOps.zflags(duel, ap, az).get("tribute_summoned", false))
 	elif ev == "draw":
@@ -818,6 +852,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 		return
 	CustomEffectsMonsters1.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
 	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
+	# Mound of the Bound Creator (2619): "When this card on the field is destroyed by card effect and sent to the GY:
+	# you can add 1 DIVINE monster from your Deck to your hand".
+	if cid == 2619 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
+		resolve_chain_link(duel, p, 2619, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
 	check_and_apply_win(duel)
 	if handles(cid):
 		CustomDuelOps.sync_visuals(duel)
@@ -827,6 +865,11 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect := f
 	CustomEffectsTraps.on_monster_sent_to_gy(duel, p, cid, from_loc < 11)
 	CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, from_loc, opp_effect)
 	CustomEffectsMonsters2.on_sent_to_gy(duel, p, cid, from_loc, opp_effect)
+	# Obliterate!!! (2621): "If this card is sent from the Spell & Trap Zone to the GY: add 1 Forbidden One / Exodia from
+	# your GY to your hand" (once per turn, shared with its other effect).
+	if cid == 2621 and from_loc == CustomDuelOps.LOC_FIELD_ST and not CustomDuelOps.net_remote_owner(duel, p) \
+			and CustomDuelOps.can_hopt(duel, p, 2621) and CustomEffectsTraps._find_in_gy(duel, p, CustomDuelOps.EXODIA_IDS) >= 0:
+		resolve_chain_link(duel, p, 2621, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy": true})
 	check_and_apply_win(duel)
 	if handles(cid):
 		CustomDuelOps.sync_visuals(duel)
