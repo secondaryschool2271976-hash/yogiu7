@@ -431,6 +431,33 @@ static func move_zone_state(duel, fp: int, fz: int, tp: int, tz: int) -> void:
 			link["target_z"] = tz
 
 
+## El estado por zona es de la carta que la ocupa. Cuando una zona queda vacia (destruccion nativa,
+## rebote, tributo...) ese estado no debe heredarlo la siguiente carta: se barre aqui. Llamado desde
+## on_destroyed y on_continuous_enforce; los caminos que vacian la zona antes del aviso quedan
+## cubiertos por el barrido, y el que avisa antes de vaciar (f54de00) limpia a mano tras f54ca50.
+static func sweep_empty_zone_state(duel) -> void:
+	var st = state(duel)
+	var keys := {}
+	for tbl in ["temp_atk", "temp_def", "perm_atk", "perm_def", "set_atk", "set_def", "zone_flags", "trap_monsters"]:
+		var d: Dictionary = st.get(tbl, {})
+		for k in d.keys():
+			keys[str(k)] = true
+	for ck in st.get("counters", {}).keys():
+		var cs := str(ck)
+		var first := cs.find(":")
+		var second := cs.find(":", first + 1)
+		if first > 0 and second > first:
+			keys[cs.substr(0, second)] = true
+	for k in keys.keys():
+		var parts := str(k).split(":")
+		if parts.size() != 2:
+			continue
+		var pp: int = int(parts[0]) & 1
+		var zz: int = int(parts[1])
+		if zz >= 0 and zz < 11 and zone_idx(duel, pp, zz) == 0:
+			clear_zone_state(duel, pp, zz)
+
+
 static func clear_zone_state(duel, p: int, z: int) -> void:
 	var st = state(duel)
 	var k = "%d:%d" % [p & 1, z]
@@ -533,9 +560,23 @@ static func csub(duel, idx: int) -> int:
 	return (prop_of(duel, idx) >> 17) & 7
 
 
+## Estado trampa-monstruo ("<p>:<z>") de la zona que ahora mismo tiene la carta idx, o {} si no es
+## una trampa convertida en monstruo (Metal Reflect Slime...). La carta sigue siendo Trampa, pero en
+## el campo tambien cuenta como monstruo con el tipo/atributo/nivel del estado.
+static func trap_monster_at(duel, idx: int) -> Dictionary:
+	if idx == 0:
+		return {}
+	var tm_all: Dictionary = state(duel).get("trap_monsters", {})
+	for k in tm_all.keys():
+		var parts := str(k).split(":")
+		if parts.size() == 2 and zone_idx(duel, int(parts[0]) & 1, int(parts[1])) == idx:
+			return tm_all[k]
+	return {}
+
+
 static func is_monster(duel, idx: int) -> bool:
 	var t = ctype(duel, idx)
-	return idx > 0 and (t > 0 and t < 0x15 or t == 0x18)
+	return idx > 0 and (t > 0 and t < 0x15 or t == 0x18 or not trap_monster_at(duel, idx).is_empty())
 
 
 static func is_spell(duel, idx: int) -> bool:
@@ -581,6 +622,9 @@ static func monster_race(duel, idx: int) -> int:
 	if int(pflags(duel, 0).get("all_monsters_dragon_turn", -1)) == tn \
 			or int(pflags(duel, 1).get("all_monsters_dragon_turn", -1)) == tn:
 		return 1
+	var tm_r: Dictionary = trap_monster_at(duel, idx)
+	if not tm_r.is_empty():
+		return int(tm_r.get("type", ctype(duel, idx)))
 	return ctype(duel, idx)
 
 
@@ -588,6 +632,9 @@ static func monster_attr(duel, idx: int) -> int:
 	var ov: Dictionary = state(duel).get("attr_ov", {})
 	if ov.has(idx) and int(ov[idx][1]) == turn_number(duel):
 		return int(ov[idx][0])
+	var tm_a: Dictionary = trap_monster_at(duel, idx)
+	if not tm_a.is_empty():
+		return int(tm_a.get("attr", 0))
 	if is_monster(duel, idx):
 		return (prop_of(duel, idx) >> 29) & 7
 	return 0
@@ -597,6 +644,13 @@ static func monster_level(duel, idx: int) -> int:
 	var t = ctype(duel, idx)
 	if t == 0x18:
 		return 10
+	var tm_l: Dictionary = trap_monster_at(duel, idx)
+	if not tm_l.is_empty():
+		# A Legendary Ocean (2697) tambien baja 1 Nivel a las trampas-monstruo de AGUA.
+		var tmlv: int = int(tm_l.get("lv", 0))
+		if tmlv >= 2 and int(tm_l.get("attr", -1)) == 3 and (has_faceup_id(duel, 0, 2697) or has_faceup_id(duel, 1, 2697)):
+			tmlv -= 1
+		return tmlv
 	if t >= 0x15:
 		return 0
 	var lvl: int = (prop_of(duel, idx) >> 25) & 0xf

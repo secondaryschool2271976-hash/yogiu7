@@ -618,6 +618,7 @@ static func _clear_turn_level_flags(st: Dictionary) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	CustomDuelOps.sweep_empty_zone_state(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	CustomEffectsTraps.on_continuous_enforce(duel)
 	CustomEffectsSpells.on_continuous_enforce(duel)
@@ -835,6 +836,8 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
+	# Batalla: la zona ya esta vacia al llegar aqui; el estado por zona no debe heredarlo la siguiente carta.
+	CustomDuelOps.sweep_empty_zone_state(duel)
 	# Ultima carta destruida: la usan las Trampas que reaccionan a una destruccion (Rope of Life).
 	var ld_st: Dictionary = CustomDuelOps.state(duel)
 	var ld_turn: int = CustomDuelOps.turn_number(duel)

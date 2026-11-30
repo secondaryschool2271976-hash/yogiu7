@@ -118,6 +118,8 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 	CustomCardEffects.on_destroyed(self, p, raw_destroyed, false, true)
 	CustomCardEffects.on_sent_to_gy(self, p, raw_destroyed, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 	f54ca50(p, z, 1)
+	# La zona ya quedo vacia: el estado por zona (trampas-monstruo, bonus, banderas) no se hereda.
+	CustomDuelOps.clear_zone_state(self, p, z)
 	if was_set_facedown:
 		CustomCardEffects.on_set_card_destroyed(self, p, raw_destroyed, z)
 	return 0
