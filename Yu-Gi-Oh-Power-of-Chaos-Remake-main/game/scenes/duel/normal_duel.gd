@@ -9,6 +9,7 @@ var _ui_reported := false
 ## Clics desde el ultimo fotograma del motor (0x200 izquierdo, 0x100 derecho; ver 0x5407f0).
 var _press_bits := 0
 var _chat_panel: CanvasLayer = null
+var _chat_touch_finger := -1
 var _press_last_msec := 0
 const PRESS_BUFFER_MS := 1000
 ## Ventana de la lista de seleccion (duel_list_window.gd) mientras existe.
@@ -378,7 +379,10 @@ func _process(_delta: float) -> void:
 		return
 	var hover := _hover_input()
 	var phase_hover := _phase_hover()
-	var max_loop_steps := maxi(steps, 6) if _lan else steps
+	# Hasta 6 pasos por fotograma tambien sin red: las cuentas atras del motor
+	# (preparacion del ataque, relojes entre comandos) no esperan a la pantalla;
+	# el bucle se corta en cuanto hay evento visual, ventana o turno del jugador.
+	var max_loop_steps := maxi(steps, 6)
 	for step_idx in range(max_loop_steps):
 		if _lan:
 			Lan._poll()
@@ -641,6 +645,53 @@ func _input(event: InputEvent) -> void:
 			_press_bits |= 0x100
 		if _press_bits != 0:
 			_press_last_msec = Time.get_ticks_msec()
+
+
+## Tactil movil: mobile_pointer consume los toques de pantalla antes de que la
+## interfaz los vea; los que caen sobre el chat se reenvian aqui como clics
+## sinteticos en coordenadas nativas del duelo (las mismas del panel).
+func chat_mobile_touch(event: InputEventScreenTouch) -> bool:
+	if _chat_panel == null or not is_instance_valid(_chat_panel):
+		return false
+	if event.pressed:
+		if not _chat_panel.covers(_window_point(event.position)):
+			return false
+		_chat_touch_finger = event.index
+		_chat_forward_click(event.position, true)
+		return true
+	if event.index == _chat_touch_finger:
+		_chat_touch_finger = -1
+		_chat_forward_click(event.position, false)
+		return true
+	return false
+
+
+func chat_mobile_drag(event: InputEventScreenDrag) -> bool:
+	if _chat_panel == null or not is_instance_valid(_chat_panel) or event.index != _chat_touch_finger:
+		return false
+	var motion := InputEventMouseMotion.new()
+	motion.position = _window_point(event.position)
+	motion.global_position = motion.position
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	get_viewport().push_input(motion, true)
+	return true
+
+
+func _chat_forward_click(point: Vector2, pressed: bool) -> void:
+	var click := InputEventMouseButton.new()
+	click.position = _window_point(point)
+	click.global_position = click.position
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = pressed
+	click.device = InputEvent.DEVICE_ID_EMULATION
+	get_viewport().push_input(click, true)
+
+
+## Punto tactil de la ventana -> coordenadas nativas del duelo (las del panel).
+func _window_point(point: Vector2) -> Vector2:
+	if is_instance_valid(Game._screen_host) and Game._screen_host.has_method("duel_transform"):
+		return Game._screen_host.duel_transform().affine_inverse() * point
+	return point
 
 
 ## Ventana del cuadro de dialogo del original (duel_dialog_window.gd; 431db0, 431ee0, 432050,

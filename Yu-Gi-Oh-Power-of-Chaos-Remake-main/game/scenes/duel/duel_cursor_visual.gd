@@ -63,6 +63,13 @@ func _ready() -> void:
 ## al primer evento de raton real (no el sintetizado por el toque, marcado con platform_touch) se
 ## muestra el puntero del juego.
 func _input(event: InputEvent) -> void:
+	# While a root dialog or the online challenge toast is open, the scenes' own _input returns early
+	# (Game.has_active_root_dialog) and stops tracking the mouse, so the drawn pointer froze while
+	# clicks still reached the dialog. Keep the pointer following the real mouse in that case.
+	if event is InputEventMouseMotion and not _waves_only and show_pointer and is_visible_in_tree() \
+			and Game.has_active_root_dialog():
+		update(get_local_mouse_position(), false, -1, PlatformInput.mouse_pressed(MOUSE_BUTTON_LEFT))
+		return
 	if show_pointer or _waves_only or not OS.has_feature("mobile"): return
 	if event is InputEventMouse and not bool(event.get_meta("platform_touch", false)) and event.device != InputEvent.DEVICE_ID_EMULATION:
 		show_pointer = true

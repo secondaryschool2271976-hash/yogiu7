@@ -23,12 +23,15 @@ static func make_label(top_right := false) -> Label:
 	label.text = text()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.focus_mode = Control.FOCUS_NONE
-	label.modulate = Color(1, 1, 1, 0.4)
-	label.add_theme_font_size_override("font_size", 11)
-	label.size = Vector2(240, 16)
+	label.size = Vector2(240, 18)
 	if top_right:
+		# En el duelo: pequena y tenue, sin tapar tablero ni el boton de chat.
+		label.modulate = Color(1, 1, 1, 0.65)
+		label.add_theme_font_size_override("font_size", 12)
 		label.position = Vector2(552, 6)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	else:
-		label.position = Vector2(8, 580)
+		label.modulate = Color(1, 1, 1, 0.9)
+		label.add_theme_font_size_override("font_size", 14)
+		label.position = Vector2(8, 578)
 	return label

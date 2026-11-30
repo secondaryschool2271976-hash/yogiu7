@@ -385,6 +385,9 @@ func _save_initial_deck_ydc() -> void:
 
 func _load_deck() -> void:
 	var saved := SaveData.deck(game)
+	var draft: Variant = SaveData.data.get("deck_drafts", {}).get(game)
+	if not _swap and draft is Dictionary:
+		saved = draft
 	for zone in ["main", "side", "fusion"]:
 		var ids: Array = []
 		for id in saved.get(zone, []):
@@ -2402,8 +2405,18 @@ func _autosave_deck() -> void:
 		return
 	SaveData.set_deck(game, _deck.duplicate(true))
 	_store_criteria()
+	SaveData.data.get_or_add("deck_drafts", {}).erase(game)
 	SaveData.save()
 	_dirty = false
+
+
+## Si la escena se cierra de golpe (p. ej. se acepta un desafio online) con un mazo aun no valido, la edicion se guarda como borrador
+## y se recupera al reabrir el editor, en vez de perderse. El mazo guardado no cambia.
+func _exit_tree() -> void:
+	if _swap or _leaving or not _dirty or _deck_valid(_deck):
+		return
+	SaveData.data.get_or_add("deck_drafts", {})[game] = _deck.duplicate(true)
+	SaveData.save()
 
 
 func _leave() -> void:
@@ -2426,6 +2439,7 @@ func _leave() -> void:
 	_leaving = true
 	set_process(false)
 	SaveData.set_deck(game, _deck.duplicate(true))
+	SaveData.data.get_or_add("deck_drafts", {}).erase(game)
 	_dirty = false
 	_save_settings()
 	SaveData.save()
