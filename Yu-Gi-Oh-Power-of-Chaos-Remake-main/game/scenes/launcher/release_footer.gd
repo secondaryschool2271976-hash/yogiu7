@@ -119,7 +119,7 @@ func _style_kofi() -> void:
 	_kofi.focus_mode = Control.FOCUS_NONE
 	_kofi.clip_text = true
 	_kofi.add_theme_font_override("font", Assets.ui_font(700))
-	_kofi.add_theme_font_size_override("font_size", 15)
+	_kofi.add_theme_font_size_override("font_size", 14)
 	_kofi.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	_kofi.add_theme_color_override("font_hover_color", Color.WHITE)
 	_kofi.add_theme_color_override("font_pressed_color", Color.WHITE)
@@ -130,8 +130,8 @@ func _style_kofi() -> void:
 		style.draw_center = state != "focus"
 		style.set_border_width_all(1)
 		style.set_corner_radius_all(8)
-		style.content_margin_left = 10
-		style.content_margin_right = 10
+		style.content_margin_left = 6
+		style.content_margin_right = 6
 		style.content_margin_top = 6
 		style.content_margin_bottom = 6
 		_kofi.add_theme_stylebox_override(state, style)
@@ -198,7 +198,7 @@ func _layout() -> void:
 	_row.position = Vector2((screen.x - _row.size.x) / 2.0, screen.y - 50)
 	# Far-left, vertically centered side tab. The rotated shape stays in the edge margin,
 	# so it does not cover the game logos even on narrow phone screens.
-	var kofi_long := clampf(screen.x * 0.22, 88.0, 112.0)
+	var kofi_long := clampf(screen.x * 0.25, 112.0, 136.0)
 	var kofi_thin := 30.0
 	_kofi.size = Vector2(kofi_long, kofi_thin)
 	_kofi.pivot_offset = _kofi.size * 0.5
