@@ -8,6 +8,7 @@ var _event_pos := 0
 var _ui_reported := false
 ## Clics desde el ultimo fotograma del motor (0x200 izquierdo, 0x100 derecho; ver 0x5407f0).
 var _press_bits := 0
+var _chat_panel: CanvasLayer = null
 var _press_last_msec := 0
 const PRESS_BUFFER_MS := 1000
 ## Ventana de la lista de seleccion (duel_list_window.gd) mientras existe.
@@ -254,6 +255,9 @@ func _ready() -> void:
 	add_child(_help)
 	if _online_timer_enabled:
 		_setup_online_timer_hud()
+	if _lan:
+		_chat_panel = preload("res://scenes/duel/duel_chat_panel.gd").new()
+		add_child(_chat_panel)
 	Audio.play_music(preload("res://scenes/duel/duel_music.gd").path(game, Game.duel_mode, _shown_lp()))
 	_redraw()
 
@@ -629,6 +633,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and _duel != null:
 		if not _duel.dialog_open.is_empty() and int(_duel.dialog_open.get("type", 0)) not in [8, 9]:
 			return  # la ventana del cuadro atiende sus propios clics
+		if _chat_panel != null and is_instance_valid(_chat_panel) and _chat_panel.covers(event.position):
+			return  # el boton y el panel de chat atienden sus propios clics
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_press_bits |= 0x200
 		elif event.button_index == MOUSE_BUTTON_RIGHT:

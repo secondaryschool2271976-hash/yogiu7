@@ -1,0 +1,234 @@
+extends CanvasLayer
+## Chat entre los jugadores de un duelo en red (online o LAN). Un boton flotante
+## en el borde derecho (no tapa el tablero) abre un panel lateral con los
+## mensajes enviados y recibidos, un cuadro para escribir y un boton de cerrar
+## arriba. Transporte: paquete CHAT de Lan (ENet o rele, sin cambios de servidor).
+
+const PANEL_W := 250
+const BTN_SIZE := Vector2(44, 72)
+const GOLD := Color(0.85, 0.70, 0.28, 0.96)
+const DARK := Color(0.04, 0.06, 0.12, 0.94)
+
+var _open := false
+var _unread := 0
+var _button: Button
+var _badge: Label
+var _panel: PanelContainer
+var _list: RichTextLabel
+var _scroll: ScrollContainer
+var _edit: LineEdit
+
+
+static func lang_text(ar: String, es: String, en: String) -> String:
+	if Assets.lang == "a":
+		return ar
+	if Assets.lang == "s":
+		return es
+	return en
+
+
+func _ready() -> void:
+	layer = 110
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_button()
+	_build_panel()
+	Lan.chat_received.connect(_on_chat)
+
+
+## true si el punto (coordenadas del viewport) cae sobre el boton o el panel
+## abierto: normal_duel no debe entregar esos clics al motor.
+func covers(pos: Vector2) -> bool:
+	if _button != null and _button.visible and _button.get_global_rect().has_point(pos):
+		return true
+	if _open and _panel != null and _panel.visible and _panel.get_global_rect().has_point(pos):
+		return true
+	return false
+
+
+func _build_button() -> void:
+	var btn := Button.new()
+	btn.anchor_left = 1.0
+	btn.anchor_right = 1.0
+	btn.anchor_top = 0.5
+	btn.anchor_bottom = 0.5
+	btn.offset_left = -BTN_SIZE.x - 4.0
+	btn.offset_right = -4.0
+	btn.offset_top = -BTN_SIZE.y / 2.0
+	btn.offset_bottom = BTN_SIZE.y / 2.0
+	btn.text = lang_text("دردشة", "Chat", "Chat")
+	btn.add_theme_font_override("font", Assets.ui_font(700))
+	btn.add_theme_font_size_override("font_size", 11)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(DARK.r, DARK.g, DARK.b, 0.82)
+	style.border_color = GOLD
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	btn.add_theme_stylebox_override("normal", style)
+	btn.add_theme_stylebox_override("hover", style)
+	btn.add_theme_stylebox_override("pressed", style)
+	btn.add_theme_color_override("font_color", GOLD)
+	btn.add_theme_color_override("font_hover_color", GOLD)
+	btn.pressed.connect(_toggle)
+	add_child(btn)
+	var badge := Label.new()
+	badge.anchor_left = 1.0
+	badge.anchor_right = 1.0
+	badge.anchor_top = 0.5
+	badge.anchor_bottom = 0.5
+	badge.offset_left = -BTN_SIZE.x - 2.0
+	badge.offset_right = -BTN_SIZE.x + 14.0
+	badge.offset_top = -BTN_SIZE.y / 2.0 - 6.0
+	badge.offset_bottom = -BTN_SIZE.y / 2.0 + 10.0
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_theme_font_override("font", Assets.ui_font(700))
+	badge.add_theme_font_size_override("font_size", 10)
+	badge.add_theme_color_override("font_color", Color.WHITE)
+	var badge_style := StyleBoxFlat.new()
+	badge_style.bg_color = Color(0.75, 0.12, 0.12, 0.95)
+	badge_style.set_corner_radius_all(8)
+	badge.add_theme_stylebox_override("normal", badge_style)
+	badge.visible = false
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(badge)
+	_button = btn
+	_badge = badge
+
+
+func _build_panel() -> void:
+	var panel := PanelContainer.new()
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = -PANEL_W - 8.0
+	panel.offset_right = -8.0
+	panel.offset_top = 8.0
+	panel.offset_bottom = -8.0
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = DARK
+	panel_style.border_color = GOLD
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(6)
+	panel_style.content_margin_left = 6.0
+	panel_style.content_margin_right = 6.0
+	panel_style.content_margin_top = 6.0
+	panel_style.content_margin_bottom = 6.0
+	panel.add_theme_stylebox_override("panel", panel_style)
+	panel.visible = false
+	add_child(panel)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	panel.add_child(vbox)
+	# Cabecera: titulo a la izquierda y cerrar arriba a la derecha.
+	var header := HBoxContainer.new()
+	vbox.add_child(header)
+	var title := Label.new()
+	title.text = lang_text("دردشة الدور", "Chat del duelo", "Duel chat")
+	title.add_theme_font_override("font", Assets.ui_font(700))
+	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_color_override("font_color", GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close_btn := Button.new()
+	close_btn.text = "X"
+	close_btn.custom_minimum_size = Vector2(28, 22)
+	close_btn.add_theme_font_override("font", Assets.ui_font(700))
+	close_btn.add_theme_font_size_override("font_size", 12)
+	close_btn.add_theme_color_override("font_color", GOLD)
+	var close_style := StyleBoxFlat.new()
+	close_style.bg_color = Color(0.15, 0.05, 0.05, 0.9)
+	close_style.border_color = GOLD
+	close_style.set_border_width_all(1)
+	close_style.set_corner_radius_all(4)
+	close_btn.add_theme_stylebox_override("normal", close_style)
+	close_btn.add_theme_stylebox_override("hover", close_style)
+	close_btn.add_theme_stylebox_override("pressed", close_style)
+	close_btn.pressed.connect(_toggle)
+	header.add_child(close_btn)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+	var list := RichTextLabel.new()
+	list.bbcode_enabled = true
+	list.fit_content = true
+	list.scroll_following = true
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_font_override("normal_font", Assets.ui_font(400))
+	list.add_theme_font_size_override("normal_font_size", 11)
+	list.add_theme_color_override("default_color", Color(0.92, 0.92, 0.92))
+	scroll.add_child(list)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	vbox.add_child(row)
+	var edit := LineEdit.new()
+	edit.max_length = Lan.CHAT_MAX_LEN
+	edit.placeholder_text = lang_text("اكتب رسالة...", "Escribe un mensaje...", "Type a message...")
+	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.add_theme_font_override("font", Assets.ui_font(400))
+	edit.add_theme_font_size_override("font_size", 11)
+	edit.text_submitted.connect(func(_t: String) -> void: _send())
+	row.add_child(edit)
+	var send_btn := Button.new()
+	send_btn.text = lang_text("أرسل", "Enviar", "Send")
+	send_btn.add_theme_font_override("font", Assets.ui_font(700))
+	send_btn.add_theme_font_size_override("font_size", 11)
+	send_btn.add_theme_color_override("font_color", GOLD)
+	send_btn.add_theme_stylebox_override("normal", close_style)
+	send_btn.add_theme_stylebox_override("hover", close_style)
+	send_btn.add_theme_stylebox_override("pressed", close_style)
+	send_btn.pressed.connect(_send)
+	row.add_child(send_btn)
+	_panel = panel
+	_list = list
+	_scroll = scroll
+	_edit = edit
+
+
+func _toggle() -> void:
+	_open = not _open
+	_panel.visible = _open
+	if _open:
+		_unread = 0
+		_badge.visible = false
+
+
+func _send() -> void:
+	if Lan.send_chat(_edit.text):
+		_append(true, Lan.local_name, Lan.sanitize_chat(_edit.text))
+		_edit.text = ""
+		_edit.placeholder_text = lang_text("اكتب رسالة...", "Escribe un mensaje...", "Type a message...")
+	else:
+		# Ritmo limitado o sin sesion: se conserva el texto para reintentar.
+		_edit.placeholder_text = lang_text("انتظر لحظة...", "Espera un momento...", "Wait a moment...")
+
+
+func _on_chat(sender: String, text: String) -> void:
+	_append(false, sender, text)
+	if not _open:
+		_unread += 1
+		_badge.text = str(mini(_unread, 9)) + ("+" if _unread > 9 else "")
+		_badge.visible = true
+
+
+static func _escape(text: String) -> String:
+	return text.replace("[", "[lb]")
+
+
+func _append(mine: bool, sender: String, text: String) -> void:
+	var color := "#d9b23f" if mine else "#6fb7ff"
+	var who := lang_text("أنا", "Yo", "Me") if mine else sender
+	_list.append_text("[color=%s]%s:[/color] %s\n" % [color, _escape(who), _escape(text)])
+
+
+func _process(_delta: float) -> void:
+	# En Android el teclado virtual tapa la parte baja: se levanta el panel.
+	if _open and _edit != null and _edit.has_focus():
+		var kb := DisplayServer.virtual_keyboard_get_height()
+		if kb > 0:
+			var win := DisplayServer.window_get_size()
+			var scale_y := float(win.y) / 600.0 if win.y > 0 else 1.0
+			_panel.offset_bottom = -8.0 - float(kb) / scale_y
+			return
+	if _panel != null:
+		_panel.offset_bottom = -8.0

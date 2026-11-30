@@ -32,7 +32,7 @@ const MAGIC := "POCLAN2"
 ## Version del protocolo de red. SUBIR en cada version que cambie paquetes o reglas de sincronizacion: dos compilaciones con
 ## numeros distintos se rechazan al conectar (mensaje "version_mismatch"). Las compilaciones antiguas no la envian (saludo con
 ## MAGIC): las nuevas las rechazan, y como el saludo nuevo usa HELLO_MAGIC las antiguas tambien rechazan a las nuevas.
-const PROTOCOL_VERSION := 2
+const PROTOCOL_VERSION := 3
 const HELLO_MAGIC := "POCLAN3"
 ## Saludo propio del port: nombre y juego de cada lado. En DirectPlay lo daba el mensaje de
 ## creacion de jugador (0xffff0007, nombre en +0x50/+0x60 del objeto de sesion). Va fuera del
@@ -45,6 +45,12 @@ const CLOSE_ACK := 0xfe03
 ## Aviso de quien se da la victoria por tiempo agotado del rival, antes de cerrar: el otro lado lo cuenta como derrota y no
 ## como "rival desconectado" (que daba victoria a los dos).
 const FORFEIT_NOTICE := 0xfe04
+## Chat entre los jugadores del duelo: u16 tipo + UTF-8 del texto, ya saneado y
+## limitado por el emisor; se vuelve a sanear al recibir. Requiere
+## PROTOCOL_VERSION 3: una compilacion antigua lo meteria en la cola del motor.
+const CHAT := 0xfe05
+const CHAT_MAX_LEN := 200
+const CHAT_MIN_INTERVAL_MS := 2000
 const CLOSE_TIMEOUT_MS := 5000
 const ONLINE_PING_EVERY := 10.0
 const ONLINE_CONNECT_TIMEOUT_MS := 60000
@@ -71,6 +77,7 @@ signal sessions_changed
 signal connected
 signal session_lost
 signal room_code_ready(code: String)
+signal chat_received(sender: String, text: String)
 
 var state := State.IDLE
 var transport := Transport.ENET
@@ -110,6 +117,7 @@ var _ws_ping_clock := 0.0
 var _ws_connect_deadline := 0
 var _ws_connect_attempt := 0
 var _ws_retry_not_before := 0
+var _chat_last_send_msec := 0
 var _ws_last_rx_msec := 0
 var _lost_pending := false
 var _close_requested := false
@@ -488,6 +496,32 @@ func take_custom(seq: int) -> Array:
 	return r
 
 
+## Quita controles y limita el largo: defensa propia aunque el emisor ya sanea.
+static func sanitize_chat(text: String) -> String:
+	var out := ""
+	for ch in text.strip_edges():
+		var c: int = ch.unicode_at(0)
+		if c < 0x20 or c == 0x7f:
+			continue
+		out += ch
+		if out.length() >= CHAT_MAX_LEN:
+			break
+	return out
+
+
+## Envia un mensaje de chat al rival (una vez cada CHAT_MIN_INTERVAL_MS; el
+## texto vacio o saneado a vacio no se envia).
+func send_chat(text: String) -> bool:
+	var clean := sanitize_chat(text)
+	if clean == "" or state != State.CONNECTED:
+		return false
+	var now := Time.get_ticks_msec()
+	if now - _chat_last_send_msec < CHAT_MIN_INTERVAL_MS:
+		return false
+	_chat_last_send_msec = now
+	return send_message(CHAT, clean.to_utf8_buffer())
+
+
 ## Ayuda: arma tipo + datos y lo envia.
 func send_message(kind: int, payload := PackedByteArray()) -> bool:
 	var packet := PackedByteArray()
@@ -560,6 +594,7 @@ func _reset(player_name: String, game_id: String) -> void:
 	_ws_connect_deadline = 0
 	_ws_connect_attempt = 0
 	_ws_retry_not_before = 0
+	_chat_last_send_msec = 0
 	_ws_last_rx_msec = 0
 	_lost_pending = false
 	_close_requested = false
@@ -637,6 +672,11 @@ func _handle_game_packet(packet: PackedByteArray) -> void:
 		return
 	if kind == CLOSE_ACK:
 		_close_ack_received = true
+		return
+	if kind == CHAT:
+		var chat_text := sanitize_chat(packet.slice(2).get_string_from_utf8())
+		if chat_text != "":
+			chat_received.emit(remote_name, chat_text)
 		return
 	if kind == CUSTOM_PICK:
 		# Eleccion del rival en un efecto propio (CustomDuelOps): no es un paquete del motor.
