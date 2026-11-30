@@ -84,6 +84,14 @@ func f591d10(player: int, index: int, out: int) -> int:
 		if row.is_empty(): return 0
 		for i in int(row[1]):
 			mats.append(m.u16(row[0] + 2 + i * 2))
+	if ExtraCardEffects.EXTRA_FUSION_N.has(cards.id_of(index & 0xfff) & 0xffff):
+		var pool: Array = []
+		for slot in 5:
+			var zix := m.u32(JoeyMem.zone(player, slot)) & 0xfff
+			if zix != 0 and f56c460(player, slot) == 0: pool.append(zix)
+		for slot in m.u8(JoeyMem.pl(player) + JoeyMem.P_HAND_N):
+			pool.append(m.u32(JoeyMem.pl(player) + JoeyMem.P_HAND + slot * 4) & 0xfff)
+		if not ExtraCardEffects.fusion_n_pool_ok(cards, cards.id_of(index & 0xfff) & 0xffff, pool): return 0
 	var refs: Array[int] = []
 	for i in mats.size():
 		var ref := f591a10(player, mats[i], refs[0] if refs.size() else 0xffff, refs[1] if refs.size() > 1 else 0xffff)

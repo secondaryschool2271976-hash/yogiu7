@@ -19,6 +19,7 @@ var _close_btn: Button
 var _code_box: PanelContainer
 var _code_label: Label
 var _status_label: Label
+var _rtt_label: Label
 
 var _trigger_btn := Button.new()
 var _trigger_pressed := false
@@ -363,6 +364,13 @@ func _ready() -> void:
 	_status_label.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	root_box.add_child(_status_label)
 
+	_rtt_label = Label.new()
+	_rtt_label.add_theme_font_size_override("font_size", 11)
+	_rtt_label.add_theme_color_override("font_color", Color(0.72, 0.78, 0.90, 0.85))
+	_rtt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_rtt_label.visible = false
+	root_box.add_child(_rtt_label)
+
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	root_box.add_child(footer)
@@ -575,6 +583,11 @@ func _process(_delta: float) -> void:
 	_trigger_btn.position = Vector2(bounds.end.x - _trigger_btn.size.x - 10.0, bounds.position.y + 8.0)
 	var show_trigger: bool = not _modal_open and not Game.has_active_root_dialog()
 	_trigger_btn.visible = show_trigger
+	if _rtt_label != null and is_instance_valid(_rtt_label):
+		var rtt: int = Lan.rtt_msec
+		_rtt_label.visible = Lan.is_online() and rtt >= 0
+		if rtt >= 0:
+			_rtt_label.text = "RTT: %d ms" % rtt
 	if not _waiting:
 		return
 	if Lan.players() == 2:

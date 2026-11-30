@@ -228,6 +228,19 @@ func _record_custom_fusion(p: int, index: int, out_addr: int, n: int) -> void:
 	CustomDuelOps.record_fusion_check(self, p, cards.id_of(index & 0xfff) & 0xffff, idxs)
 
 
+## 4+ material fusions: the hand plus face-up monsters of p must hold every material (see CustomFusionN).
+func _fusion_n_pool_ok(p: int, index: int) -> bool:
+	var q := (p & 1) * PS
+	var pool: Array = []
+	for z in 5:
+		var ix := m.u16(0xa1195c + q + z * 0x94) & 0xfff
+		if ix != 0:
+			pool.append(ix)
+	for i in m.u8(0xa11946 + q):
+		pool.append(m.u16(0xa11fb8 + q + i * 4) & 0xfff)
+	return ExtraCardEffects.fusion_n_pool_ok(cards, cards.id_of(index & 0xfff) & 0xffff, pool)
+
+
 ## FUN_00563e50: 1 si p tiene los materiales para invocar por fusion la carta `index`
 ## (tablas de 0x5aa890, dos materiales, y 0x5aa9d0, tres). Los codigos de los materiales
 ## (ver FUN_00563c20) quedan en out_addr (u16[2] o u16[3]).
@@ -235,6 +248,8 @@ func f563e50(p: int, index: int, out_addr: int) -> int:
 	if ctype(index) >= 0x15 or (f541950(index) & 0xffff) != 2:
 		return 0
 	var extra_mats: Array[int] = ExtraCardEffects.fusion_materials(cards.id_of(index & 0xfff) & 0xffff)
+	if ExtraCardEffects.EXTRA_FUSION_N.has(cards.id_of(index & 0xfff) & 0xffff) and not _fusion_n_pool_ok(p, index):
+		return 0
 	if extra_mats.size() == 2:
 		var er1 := f563c20(p, extra_mats[0], 0xffff, 0xffff)
 		m.set_u16(out_addr + 2, er1)
