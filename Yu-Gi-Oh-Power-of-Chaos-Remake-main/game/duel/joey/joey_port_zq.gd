@@ -1588,6 +1588,7 @@ func f5921c0(param_1: int, param_2: int) -> int:
 				uVar14 = ((_v23) & 0xffffffff)
 				_pc = 109
 			111:
+				CustomDuelOps.state(self)["fusion_gate"] = (sVar3 == 0x60b)
 				_pc = 110 if (int(_zq_signed(sVar3, 32) == _zq_signed(0x60b, 32))) != 0 else 107
 			112:
 				var _v24: int = effect_card_id(m.u16(param_1))

@@ -44,7 +44,28 @@ const EXTRA_FUSION_RECIPES := {
 	2772: [2742, 2731], # Dark Balter the Terrible (Possessed Dark Soul + Frontier Wiseman)
 	2881: [2651, 2854], # Reaper on the Nightmare (Spirit Reaper + Nightmare Horse)
 	3000: [34, 14], # Dark Flare Knight (Dark Magician + Flame Swordsman)
+	# Recipes from the official scripts (ygopro-scripts), previously missing.
+	2506: [34, 9004], # Amulet Dragon (c75380687): "Dark Magician" + 1 Dragon
+	2542: [759, 9004], # Dark Magician Girl the Dragon Knight (c43892408): "Dark Magician Girl" + 1 Dragon
+	2546: [34, 9007], # Dark Paladin - Wave-Motion (c53038955): "Dark Magician" + 1 Level 7 or higher monster
+	2554: [9010, 9009], # Egyptian God Slime (c42166000): 1 Aqua + 1 Level 10 WATER (narrow one first)
+	2614: [730, 9008], # Millennium-Eyes Restrict (c41578483): "Relinquished" + 1 Effect Monster
+	2539: [9006, 9006, 9006], # Cyber End Dragon the Decisive Strike Dragon (c30275298): 3 Machines with 2100+ ATK
 }
+
+## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
+## first 3 (see fusion_materials) and the rest are paid by CustomFusionN when the monster is summoned.
+const EXTRA_FUSION_N := {
+	2580: [9004, 9004, 9004, 9004, 9004], # Five-Headed Dragon (c99267150): 5 Dragon monsters
+	2660: [9005, 9005, 9005, 9005, 9005], # The Unstoppable Exodia Incarnate (c83257450): 5 "Forbidden One" monsters
+}
+const SPEC_DRAGON := 9004
+const SPEC_FORBIDDEN_ONE := 9005
+const SPEC_MACHINE_2100 := 9006
+const SPEC_LEVEL7 := 9007
+const SPEC_EFFECT := 9008
+const SPEC_AQUA := 9009
+const SPEC_WATER_LV10 := 9010
 
 ## Materiales genericos de las recetas de fusion (ids falsos, no son cartas):
 ## 9001 = cualquier "Elemental HERO"; 9002 = cualquier monstruo Guerrero; 9003 = "Elemental HERO" con Atributo
@@ -62,6 +83,20 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	var prop: int = cards.prop(ix & 0xfff)
 	if spec == 2561:
 		return 1 if raw_id == 2561 or (raw_id == 2562 and on_field) else 0
+	if spec >= SPEC_DRAGON and spec <= SPEC_WATER_LV10:
+		var t: int = (prop >> 20) & 0x1f
+		if not (t > 0 and t < 0x15 or t == 0x18):
+			return 0
+		match spec:
+			SPEC_DRAGON: return 1 if t == 1 else 0
+			SPEC_FORBIDDEN_ONE:
+				var nid: int = (raw_id - 2000) if (raw_id >= 2000 and raw_id < 2500) else raw_id
+				return 1 if nid >= 0x10 and nid <= 0x14 else 0
+			SPEC_MACHINE_2100: return 1 if t == 7 and ((prop >> 9) & 0x1ff) * 10 >= 2100 else 0
+			SPEC_LEVEL7: return 1 if ((prop >> 25) & 0xf) >= 7 else 0
+			SPEC_EFFECT: return 1 if ((prop >> 18) & 3) == 1 else 0
+			SPEC_AQUA: return 1 if t == 14 else 0
+			SPEC_WATER_LV10: return 1 if ((prop >> 29) & 7) == 3 and ((prop >> 25) & 0xf) == 10 else 0
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
@@ -78,6 +113,11 @@ static var _in_avatar_calc := false
 
 static func fusion_materials(raw_id: int) -> Array[int]:
 	var out: Array[int] = []
+	if EXTRA_FUSION_N.has(raw_id):
+		var n_list: Array = EXTRA_FUSION_N[raw_id]
+		for k in 3:
+			out.append(int(n_list[k]))
+		return out
 	if EXTRA_FUSION_RECIPES.has(raw_id):
 		var raw_list: Variant = EXTRA_FUSION_RECIPES[raw_id]
 		if raw_list is Array:
@@ -1080,3 +1120,16 @@ static func _exodia_fixed(duel, p: int, z: int) -> Dictionary:
 			CustomDuelOps.net_send_fixed_atk(duel, p, z, 2574, int(fx[key]["atk"]), int(fx[key]["def"]))
 			sent[key] = [int(srec[0]) + 1, now_ms]
 	return fx[key]
+
+
+## 4+ material fusions: true if the cards in `pool` (card indexes from the hand and face-up monsters) hold enough
+## matching materials for the whole recipe of `fid`. Always true for recipes of 3 or fewer (native flow checks).
+static func fusion_n_pool_ok(cards, fid: int, pool: Array) -> bool:
+	if not EXTRA_FUSION_N.has(fid):
+		return true
+	var recipe: Array = EXTRA_FUSION_N[fid]
+	var n := 0
+	for ix: Variant in pool:
+		if spec_match(cards, int(ix), int(recipe[0]), true, 0) == 1:
+			n += 1
+	return n >= recipe.size()

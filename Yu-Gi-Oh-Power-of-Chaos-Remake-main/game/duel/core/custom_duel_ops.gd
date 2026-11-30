@@ -1630,6 +1630,7 @@ static func union_equipped_to(duel, p: int, z: int, union_id: int) -> bool:
 ## validar la fusion (la eleccion final es la ultima validacion de esa fusion) y se consume al invocarla.
 static func record_fusion_check(duel, p: int, fid: int, mat_idxs: Array) -> void:
 	state(duel).get_or_add("fusion_check", {})["%d:%d" % [p & 1, fid]] = mat_idxs
+	state(duel)["fusion_gate"] = false
 
 
 static func take_fusion_check(duel, p: int, fid: int) -> Array:

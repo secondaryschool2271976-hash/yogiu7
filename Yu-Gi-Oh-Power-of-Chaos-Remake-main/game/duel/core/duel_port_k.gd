@@ -569,6 +569,7 @@ func _k_fusion_consume(e: int) -> int:
 	var v := m.u32(0xa16104)
 	var n := m.u8(0xa16106) & 3
 	var cursor := (v >> 18) & 3
+	CustomDuelOps.state(self)["fusion_gate"] = s16(effect_card_id(m.u16(e))) == 0x60b
 	if cursor == n:
 		for i in range(n - 1, -1, -1):
 			var loc := m.u16(0xa1610e + i * 2)

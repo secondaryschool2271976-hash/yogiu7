@@ -1465,6 +1465,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		zf["ss_turn_hist"] = hist
 		if cid == 2560 or cid == 2564 or cid == 2569 or cid == 2539:
 			_note_fusion_materials(duel, p, z, cid)
+		CustomFusionN.on_special_summon(duel, p, z, cid)
 	if cid in SPIRIT_MONSTERS_M1 and (kind == "normal" or kind == "tribute" or kind == "flip_summon" or kind == "flipped"):
 		zf["spirit_return_turn"] = t
 
