@@ -269,6 +269,10 @@ var _filter_attr := "all"
 var _filter_type := "all"
 var _filter_sub := "all"
 var _filter_race := "all"
+var _filter_attr_multi: Array[String] = []
+var _filter_type_multi: Array[String] = []
+var _filter_sub_multi: Array[String] = []
+var _filter_race_multi: Array[String] = []
 var _search_btn: Button
 var _search_box: HBoxContainer
 var _search_edit: LineEdit
@@ -414,7 +418,7 @@ func _apply_view() -> void:
 	var current := _trunk_card()
 	_view.clear()
 	for card in _trunk:
-		if (_filter == "all" or CardDB.group_of(card) == _filter_group(_filter)) and CardDB.matches_filters(card, _search_query, _filter_attr, _filter_type, _filter_sub, _filter_race):
+		if (_filter == "all" or CardDB.group_of(card) == _filter_group(_filter)) and CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race")):
 			_view.append(card)
 	if _sort != "default":
 		_sort_records(_view, func(card): return _native_sort_key(card, _sort))
@@ -1275,7 +1279,7 @@ func _update_search_button_label() -> void:
 		return
 	var is_arabic := Assets.lang == "a"
 	var base := "بحث وفلترة" if is_arabic else ("Buscar y filtrar" if Assets.lang == "s" else "Search & Filter")
-	var active := not _search_query.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_sub != "all" or _filter_race != "all"
+	var active := not _search_query.is_empty() or not _filter_attr_multi.is_empty() or not _filter_type_multi.is_empty() or not _filter_sub_multi.is_empty() or not _filter_race_multi.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_sub != "all" or _filter_race != "all"
 	_search_btn.text = ("%s (%d)" % [base, _view.size()]) if active else base
 
 
@@ -1288,36 +1292,65 @@ func _filter_option_label(options: Array[Dictionary], target_id: String) -> Stri
 	return ""
 
 
+func _filter_multi(mode: String) -> Array[String]:
+	match mode:
+		"attr": return _filter_attr_multi
+		"type": return _filter_type_multi
+		"sub": return _filter_sub_multi
+		"race": return _filter_race_multi
+	return []
+
+
+func _filter_value(mode: String) -> Variant:
+	var multi := _filter_multi(mode)
+	if not multi.is_empty():
+		return multi
+	match mode:
+		"attr": return _filter_attr
+		"type": return _filter_type
+		"sub": return _filter_sub
+		"race": return _filter_race
+	return "all"
+
+
+func _filter_button_text(options: Array[Dictionary], base_id: String, multi: Array[String]) -> String:
+	if multi.size() > 1:
+		return ("%d محدد" % multi.size()) if Assets.lang == "a" else (("%d sel." % multi.size()) if Assets.lang == "s" else ("%d selected" % multi.size()))
+	if multi.size() == 1:
+		return _filter_option_label(options, multi[0])
+	return _filter_option_label(options, base_id)
+
+
 func _update_filter_button_labels() -> void:
 	var is_arabic: bool = Assets.lang == "a"
 	var dropdown_open: bool = _has_open_filter_dropdown()
 	if _filter_attr_btn != null:
 		var attr_open: bool = dropdown_open and _filter_dropdown_mode == "attr"
 		var attr_arrow: String = "▴" if attr_open else "▾"
-		var attr_label: String = _filter_option_label(CardDB.attribute_filter_options(Assets.lang), _filter_attr)
+		var attr_label: String = _filter_button_text(CardDB.attribute_filter_options(Assets.lang), _filter_attr, _filter_attr_multi)
 		_filter_attr_btn.text = ("%s  %s" % [attr_arrow, attr_label]) if is_arabic else ("%s  %s" % [attr_label, attr_arrow])
-		var attr_style: StyleBoxFlat = _filter_opt_active_style if (_filter_attr != "all" or attr_open) else _filter_opt_normal_style
+		var attr_style: StyleBoxFlat = _filter_opt_active_style if (not _filter_attr_multi.is_empty() or _filter_attr != "all" or attr_open) else _filter_opt_normal_style
 		_filter_attr_btn.add_theme_stylebox_override("normal", attr_style)
 	if _filter_type_btn != null:
 		var type_open: bool = dropdown_open and _filter_dropdown_mode == "type"
 		var type_arrow: String = "▴" if type_open else "▾"
-		var type_label: String = _filter_option_label(CardDB.type_filter_options(Assets.lang), _filter_type)
+		var type_label: String = _filter_button_text(CardDB.type_filter_options(Assets.lang), _filter_type, _filter_type_multi)
 		_filter_type_btn.text = ("%s  %s" % [type_arrow, type_label]) if is_arabic else ("%s  %s" % [type_label, type_arrow])
-		var type_style: StyleBoxFlat = _filter_opt_active_style if (_filter_type != "all" or type_open) else _filter_opt_normal_style
+		var type_style: StyleBoxFlat = _filter_opt_active_style if (not _filter_type_multi.is_empty() or _filter_type != "all" or type_open) else _filter_opt_normal_style
 		_filter_type_btn.add_theme_stylebox_override("normal", type_style)
 	if _filter_sub_btn != null:
 		var sub_open: bool = dropdown_open and _filter_dropdown_mode == "sub"
 		var sub_arrow: String = "▴" if sub_open else "▾"
-		var sub_label: String = _filter_option_label(CardDB.subtype_filter_options(Assets.lang), _filter_sub)
+		var sub_label: String = _filter_button_text(CardDB.subtype_filter_options(Assets.lang), _filter_sub, _filter_sub_multi)
 		_filter_sub_btn.text = ("%s  %s" % [sub_arrow, sub_label]) if is_arabic else ("%s  %s" % [sub_label, sub_arrow])
-		var sub_style: StyleBoxFlat = _filter_opt_active_style if (_filter_sub != "all" or sub_open) else _filter_opt_normal_style
+		var sub_style: StyleBoxFlat = _filter_opt_active_style if (not _filter_sub_multi.is_empty() or _filter_sub != "all" or sub_open) else _filter_opt_normal_style
 		_filter_sub_btn.add_theme_stylebox_override("normal", sub_style)
 	if _filter_race_btn != null:
 		var race_open: bool = dropdown_open and _filter_dropdown_mode == "race"
 		var race_arrow: String = "▴" if race_open else "▾"
-		var race_label: String = _filter_option_label(CardDB.race_filter_options(Assets.lang), _filter_race)
+		var race_label: String = _filter_button_text(CardDB.race_filter_options(Assets.lang), _filter_race, _filter_race_multi)
 		_filter_race_btn.text = ("%s  %s" % [race_arrow, race_label]) if is_arabic else ("%s  %s" % [race_label, race_arrow])
-		var race_style: StyleBoxFlat = _filter_opt_active_style if (_filter_race != "all" or race_open) else _filter_opt_normal_style
+		var race_style: StyleBoxFlat = _filter_opt_active_style if (not _filter_race_multi.is_empty() or _filter_race != "all" or race_open) else _filter_opt_normal_style
 		_filter_race_btn.add_theme_stylebox_override("normal", race_style)
 
 
@@ -1345,6 +1378,7 @@ func _open_filter_dropdown(mode: String) -> void:
 	elif mode == "race":
 		options = CardDB.race_filter_options(Assets.lang)
 		current_id = _filter_race
+	var selected_ids := _filter_multi(mode)
 	if _filter_dropdown_title != null:
 		if mode == "attr":
 			_filter_dropdown_title.text = "اختر السمة" if is_arabic else ("Seleccionar atributo" if Assets.lang == "s" else "Select Attribute")
@@ -1366,7 +1400,7 @@ func _open_filter_dropdown(mode: String) -> void:
 			btn.text = opt_label
 			btn.custom_minimum_size = Vector2(130.0 if mode == "race" else 198.0, 34)
 			btn.visible = true
-			var selected: bool = opt_id == current_id
+			var selected: bool = (selected_ids.is_empty() and opt_id == current_id) or selected_ids.has(opt_id)
 			btn.add_theme_stylebox_override("normal", _filter_opt_active_style if selected else _filter_opt_normal_style)
 			btn.add_theme_stylebox_override("hover", _filter_opt_active_style if selected else _filter_opt_hover_style)
 			btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.62, 1.0) if selected else Color(0.96, 0.94, 0.88, 1.0))
@@ -1401,45 +1435,105 @@ func _on_filter_dropdown_item_pressed(idx: int) -> void:
 	_select_filter_option(_filter_option_ids[idx])
 
 
+func _selected_filter_ids(mode: String) -> Array[String]:
+	return CardDB._filter_values(_filter_value(mode))
+
+
+func _toggle_filter_selection(mode: String, opt_id: String) -> Array[String]:
+	var selected := _filter_multi(mode)
+	if opt_id == "all":
+		selected.clear()
+	else:
+		var at := selected.find(opt_id)
+		if at >= 0:
+			selected.remove_at(at)
+		else:
+			selected.append(opt_id)
+	match mode:
+		"attr": _filter_attr = "all" if selected.is_empty() else (selected.back() if opt_id != "all" else "all")
+		"type": _filter_type = "all" if selected.is_empty() else (selected.back() if opt_id != "all" else "all")
+		"sub": _filter_sub = "all" if selected.is_empty() else (selected.back() if opt_id != "all" else "all")
+		"race": _filter_race = "all" if selected.is_empty() else (selected.back() if opt_id != "all" else "all")
+	return selected
+
+
+func _type_allows_race(type_id: String) -> bool:
+	return type_id in ["monster", "normal", "effect", "fusion", "ritual"]
+
+
+func _prune_incompatible_subtypes() -> void:
+	var type_ids := _selected_filter_ids("type")
+	if type_ids.is_empty():
+		return
+	var compatible: Array[String] = []
+	for sub_id: String in _filter_sub_multi:
+		var category := sub_id.get_slice(":", 0)
+		if type_ids.has(category):
+			compatible.append(sub_id)
+	_filter_sub_multi = compatible
+	if _filter_sub_multi.is_empty():
+		_filter_sub = "all"
+	elif not _filter_sub_multi.has(_filter_sub):
+		_filter_sub = _filter_sub_multi.back()
+
+
+func _clear_race_filter() -> void:
+	_filter_race = "all"
+	_filter_race_multi.clear()
+
+
+func _clear_subtype_filter() -> void:
+	_filter_sub = "all"
+	_filter_sub_multi.clear()
+
+
 func _select_filter_option(opt_id: String) -> void:
 	var mode: String = _filter_dropdown_mode
 	if mode == "attr":
-		_filter_attr = opt_id
-		if _filter_attr != "all" and _filter in ["spell", "trap"]:
+		var attrs := _toggle_filter_selection(mode, opt_id)
+		if not attrs.is_empty() and _filter in ["spell", "trap"]:
 			_filter = "all"
 	elif mode == "type":
-		_filter_type = opt_id
-		if _filter_type != "all" and _filter != "all":
+		var types := _toggle_filter_selection(mode, opt_id)
+		if not types.is_empty() and _filter != "all":
 			_filter = "all"
-		if _filter_type != "all" and _filter_sub != "all" and not _sub_fits_type(_filter_sub, _filter_type):
-			_filter_sub = "all"
-		if _filter_type in ["spell", "trap"]:
-			_filter_race = "all"
+		_prune_incompatible_subtypes()
+		if not types.is_empty():
+			var allows_race := false
+			for type_id: String in types:
+				if _type_allows_race(type_id):
+					allows_race = true
+					break
+			if not allows_race:
+				_clear_race_filter()
 	elif mode == "sub":
-		_filter_sub = opt_id
-		if _filter_sub != "all":
+		var subs := _toggle_filter_selection(mode, opt_id)
+		if not subs.is_empty():
 			_filter_type = "all"
-			_filter_race = "all"
+			_filter_type_multi.clear()
+			_clear_race_filter()
 			if _filter != "all":
 				_filter = "all"
 	elif mode == "race":
-		_filter_race = opt_id
-		if _filter_race != "all":
-			if _filter_type in ["spell", "trap"]:
+		var races := _toggle_filter_selection(mode, opt_id)
+		if not races.is_empty():
+			var type_ids := _selected_filter_ids("type")
+			var allows_race := type_ids.is_empty()
+			for type_id: String in type_ids:
+				if _type_allows_race(type_id):
+					allows_race = true
+					break
+			if not allows_race:
 				_filter_type = "all"
-			if _filter_sub != "all":
-				_filter_sub = "all"
+				_filter_type_multi.clear()
+			_clear_subtype_filter()
 			if _filter in ["spell", "trap"]:
 				_filter = "all"
 	else:
 		return
-	_close_filter_dropdown()
+	_open_filter_dropdown(mode)
 	_refresh_filtered_view()
 	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
-
-
-func _sub_fits_type(sub_id: String, type_id: String) -> bool:
-	return type_id in ["spell", "trap"] and sub_id.begins_with(type_id + ":")
 
 
 func _toggle_search_popup() -> void:
@@ -1467,6 +1561,10 @@ func _reset_search_and_filters() -> void:
 	_filter_type = "all"
 	_filter_sub = "all"
 	_filter_race = "all"
+	_filter_attr_multi.clear()
+	_filter_type_multi.clear()
+	_filter_sub_multi.clear()
+	_filter_race_multi.clear()
 	_close_filter_dropdown()
 	_clear_search(true)
 	_update_filter_button_labels()
@@ -1504,9 +1602,9 @@ func _on_search_submitted(text: String) -> void:
 
 func _confirm_search(raw_text: String) -> void:
 	_sync_search_text(raw_text, _search_popup != null and _search_popup.visible)
-	if _view.is_empty() and _filter != "all" and (not _search_query.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_sub != "all" or _filter_race != "all"):
+	if _view.is_empty() and _filter != "all" and (not _search_query.is_empty() or not _filter_attr_multi.is_empty() or not _filter_type_multi.is_empty() or not _filter_sub_multi.is_empty() or not _filter_race_multi.is_empty() or _filter_attr != "all" or _filter_type != "all" or _filter_sub != "all" or _filter_race != "all"):
 		for card in _trunk:
-			if CardDB.matches_filters(card, _search_query, _filter_attr, _filter_type, _filter_sub, _filter_race):
+			if CardDB.matches_filters(card, _search_query, _filter_value("attr"), _filter_value("type"), _filter_value("sub"), _filter_value("race")):
 				_filter = "all"
 				_apply_view()
 				break
@@ -3893,7 +3991,7 @@ func _advance_new() -> void:
 		active[row] = true
 		var a: Dictionary
 		if not _new_rows.has(row):
-			a = {"frame": 0, "counter": 5, "phase": 0, "alpha": 0}
+			a = {"frame": 0, "counter": 5, "phase": 0, "alpha": 0, "age": 0}
 			_new_rows[row] = a
 		else:
 			a = _new_rows[row]
@@ -3909,6 +4007,11 @@ func _advance_new() -> void:
 		elif phase >= 192:
 			a.alpha = DuelVisualMath.cos_fx((phase - 192) * 2) >> 8
 		a.phase = (phase + 4) & 255
+		a.age = int(a.get("age", 0)) + 1
+		# One full native blink cycle is enough to consider the card seen. Mark it in
+		# memory only; the existing deck-editor leave path persists it with the save.
+		if int(a.age) >= 64:
+			SaveData.mark_seen(id)
 	for row in _new_rows.keys():
 		if not active.has(row):
 			_new_rows.erase(row)

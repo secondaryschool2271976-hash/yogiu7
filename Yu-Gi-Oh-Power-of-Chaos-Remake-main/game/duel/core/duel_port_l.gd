@@ -1285,9 +1285,16 @@ func _l_summon_step(delta := 1) -> void:
 	m.set_u8(0xa1340d, m.u8(0xa1340d) + delta)
 
 
+## Mascara de seleccion de tributos para el jugador que invoca. En hot-seat P1 tambien es
+## humano; la mascara nativa fija 0xf0 solo acepta cartas de P0 y dejaba su invocacion
+## con tributo esperando un clic imposible.
+func _l_tribute_mask() -> int:
+	return 0xf0 << ((m.u8(0xa1340f) & 1) << 4)
+
+
 ## Cursor sobre un monstruo propio que se puede sacrificar y clic (0x56eb4a-0x56eb77).
 func _l_tribute_pick() -> bool:
-	return f57a060(0xf0) != 0 and f544210(m.u32(0xa161a4), m.u32(0xa161ac)) != 0 and f579890() != 0
+	return f57a060(_l_tribute_mask()) != 0 and f544210(m.u32(0xa161a4), m.u32(0xa161ac)) != 0 and f579890() != 0
 
 
 ## Cuadro Si/No de los sacrificios (DAT_005ad288 = mensaje 1, DAT_005ad28c = mensaje 2).
@@ -1412,7 +1419,7 @@ func f56e6e0(mode: int, alternate: int) -> int:
 				f464d20()
 				_l_tribute_question(0x5ad28c, 1)
 				return 0
-			if f57a060(0xf0) == 0:
+			if f57a060(_l_tribute_mask()) == 0:
 				return 0
 			var first := m.u16(0xa13406)
 			if first == (((cur_p & 0xff) << 8) | (cur_i & 0xff)):

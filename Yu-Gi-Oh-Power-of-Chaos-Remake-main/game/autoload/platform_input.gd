@@ -137,6 +137,9 @@ func _touch_position(position: Vector2) -> Vector2:
 	if is_instance_valid(Game._screen_host) and Game._screen_host.has_method("duel_transform"):
 		var container: Transform2D = Game._screen_host.duel_transform()
 		return container.affine_inverse() * position
+	# Keep synthetic mouse input in scene coordinates on scaled Android screens too.
+	if is_instance_valid(Game._screen) and Game._screen.is_inside_tree():
+		return Game._screen.get_global_transform_with_canvas().affine_inverse() * position
 	return position
 
 

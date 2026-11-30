@@ -116,6 +116,10 @@ func _scene_point(point: Vector2) -> Vector2:
 		return point
 	if is_instance_valid(Game._screen_host) and Game._screen_host.has_method("duel_transform"):
 		return Game._screen_host.duel_transform().affine_inverse() * point
+	# Android stretch scales the root canvas to physical pixels. Convert the raw touch
+	# back to the active scene's 800x600 coordinates before testing its native rects.
+	if is_instance_valid(Game._screen) and Game._screen.is_inside_tree():
+		return Game._screen.get_global_transform_with_canvas().affine_inverse() * point
 	return point
 
 func _screen_script_path() -> String:

@@ -578,6 +578,14 @@ func _error_message(code: String) -> String:
 		_: return _t("err_connect")
 
 
+func _rtt_color(rtt: int) -> Color:
+	if rtt <= 80:
+		return Color(0.30, 0.95, 0.36, 1.0)
+	if rtt <= 160:
+		return Color(1.0, 0.82, 0.18, 1.0)
+	return Color(1.0, 0.24, 0.20, 1.0)
+
+
 func _process(_delta: float) -> void:
 	var bounds: Rect2 = get_viewport().get_visible_rect()
 	_trigger_btn.position = Vector2(bounds.end.x - _trigger_btn.size.x - 10.0, bounds.position.y + 8.0)
@@ -588,6 +596,7 @@ func _process(_delta: float) -> void:
 		_rtt_label.visible = Lan.is_online() and rtt >= 0
 		if rtt >= 0:
 			_rtt_label.text = "RTT: %d ms" % rtt
+			_rtt_label.add_theme_color_override("font_color", _rtt_color(rtt))
 	if not _waiting:
 		return
 	if Lan.players() == 2:
