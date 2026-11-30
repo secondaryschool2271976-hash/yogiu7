@@ -861,6 +861,7 @@ func open_card_effect_test(opts := {}) -> void:
 	var opp_game: String = str(opts.get("game", "yugi"))
 	if opp_game not in GAMES or not Paths.has_game(opp_game):
 		opp_game = "yugi"
+	card_test_scenario["hot_seat"] = bool(opts.get("hot_seat", false)) and opp_game in ["yugi", "kaiba"]
 	rival_deck = choose_rival_deck(opp_game)
 	current_game = opp_game
 	# El escenario de prueba solo lo entiende normal_duel (tambien para Joey).

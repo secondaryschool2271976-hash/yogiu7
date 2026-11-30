@@ -37,6 +37,8 @@ var _replay_options := 0
 var _replay_seed := 0
 ## Duelo LAN (Game.duel_mode 3 con sesion activa).
 var _lan := false
+## Card Effect Test Core: este dispositivo controla los dos lados del duelo normal.
+var _hot_seat := false
 ## Cartel de espera del rival en red (Joey 456360).
 var _wait_label: DuelWaitLabel = null
 ## Debounce of the "waiting for opponent" banner and of the paused HUD caption: net_waiting() and the presentation state
@@ -115,6 +117,9 @@ func _ready() -> void:
 		_log.text = "بيانات محرك المبارزة غير موجودة." if Assets.lang == "a" else ("Faltan los datos del motor de duelo." if Assets.lang == "s" else "Duel engine data is missing.")
 		_log.visible = true
 		return
+	_hot_seat = ["yugi", "kaiba"].has(game) and bool(Game.card_test_scenario.get("hot_seat", false)) and Game.duel_mode == 0
+	if _duel is Duel:
+		_duel.hot_seat = _hot_seat
 	if not _resume_snapshot.is_empty():
 		if DuelResume.restore_duel(_duel, _resume_snapshot):
 			_lan = false
@@ -210,6 +215,8 @@ func _ready() -> void:
 		if scenario.seed >= 0:
 			rand_seed = scenario.seed
 		_source = ("السيناريو: " if Assets.lang == "a" else ("Escenario: " if Assets.lang == "s" else "Scenario: ")) + scenario_name
+		if _hot_seat:
+			_source += " · " + ("التحكم بالجانبين" if Assets.lang == "a" else ("Ambos lados" if Assets.lang == "s" else "Both sides"))
 	# Duelo LAN de Joey (D17, modo 3): mazo del rival recibido con 0xf004 y semilla de la
 	# sesion (0xf005); cada lado se ve como jugador 0 y el rival llega por la red.
 	_lan = Game.duel_mode == 3 and Lan.active()
@@ -527,7 +534,8 @@ func _help_pos(h: Dictionary) -> Vector2:
 
 ## El turno del humano espera su entrada: fase principal o de batalla sin comandos en curso.
 func _waiting_for_player() -> bool:
-	return (_duel.m.u16(0xa133f2) & 1) == 0 and not _duel.is_running() 			and _duel.m.u16(DuelMem.QUEUE_COUNT) == 0 and _duel.m.u8(0xa16180) >= 2 			and _duel.m.u8(0xa16180) < 8
+	var local_turn := _hot_seat or (_duel.m.u16(0xa133f2) & 1) == 0
+	return local_turn and not _duel.is_running() 			and _duel.m.u16(DuelMem.QUEUE_COUNT) == 0 and _duel.m.u8(0xa16180) >= 2 			and _duel.m.u8(0xa16180) < 8
 
 
 ## Objeto bajo el cursor tal como lo ve el original: jugador, ubicacion, posicion y la carta
@@ -797,7 +805,20 @@ func _redraw() -> void:
 	var turn := _duel.m.u16(0xa133f2)
 	var phase := (turn >> 1) & 7
 	var phase_label: String = _localized_phases()[phase] if phase < 6 else "-"
-	if Assets.lang == "a":
+	if _hot_seat:
+		var active_side := "الجانب العلوي" if turn & 1 else "الجانب السفلي"
+		if Assets.lang == "s":
+			active_side = "lado superior" if turn & 1 else "lado inferior"
+		elif Assets.lang != "a":
+			active_side = "top side" if turn & 1 else "bottom side"
+		if Assets.lang == "a":
+			_info.text = "التحكم بالجانبين · الدور: %s · %s" % [active_side, phase_label]
+		elif Assets.lang == "s":
+			_info.text = "Ambos lados · Turno: %s · %s" % [active_side, phase_label]
+		else:
+			_info.text = "Both sides · Turn: %s · %s" % [active_side, phase_label]
+		_info.visible = true
+	elif Assets.lang == "a":
 		_info.text = "الدور: %s · %s" % ["الكمبيوتر" if turn & 1 else "دورك", phase_label]
 	elif Assets.lang == "s":
 		_info.text = "Turno: %s · %s" % ["CPU" if turn & 1 else "tuyo", phase_label]
@@ -812,12 +833,12 @@ func _redraw() -> void:
 func _phase_glow() -> int:
 	if _duel == null or _finished or not _duel.dialog_open.is_empty() or not _hover_card.is_empty():
 		return -1
-	if (_duel.m.u16(0xa133f2) & 1) != 0 or not _waiting_for_player() or (_visual != null and _visual.busy()):
+	if (not _hot_seat and (_duel.m.u16(0xa133f2) & 1) != 0) or not _waiting_for_player() or (_visual != null and _visual.busy()):
 		return -1
 	if (_duel.m.u8(0xa13408) & 2) != 0:
 		return -1
 	var hover := _phase_hover()
-	if _ph_phase == 2 and hover == 3 and _duel.f571d30(0) != 0:
+	if _ph_phase == 2 and hover == 3 and _duel.f571d30((_duel.m.u16(0xa133f2) & 1) if _hot_seat else 0) != 0:
 		return 3
 	if _ph_phase == 3 and hover == 4:
 		return 4
