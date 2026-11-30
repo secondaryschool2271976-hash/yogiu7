@@ -48,6 +48,10 @@ const FORFEIT_NOTICE := 0xfe04
 const CLOSE_TIMEOUT_MS := 5000
 const ONLINE_PING_EVERY := 10.0
 const ONLINE_CONNECT_TIMEOUT_MS := 60000
+## Reintentos al conectar con el rele: la instancia gratuita de Render se
+## duerme entre sesiones y el primer intento puede fallar o expirar.
+const ONLINE_CONNECT_MAX_ATTEMPTS := 3
+const ONLINE_CONNECT_RETRY_DELAY_MS := 2000
 ## Un anfitrion desaparece de la lista si no se le oye en este tiempo (segundos).
 const SESSION_TIMEOUT := 3.0
 const ANNOUNCE_EVERY := 0.5
@@ -104,6 +108,8 @@ var _ws_paired := false
 var _ws_claim_code := ""
 var _ws_ping_clock := 0.0
 var _ws_connect_deadline := 0
+var _ws_connect_attempt := 0
+var _ws_retry_not_before := 0
 var _ws_last_rx_msec := 0
 var _lost_pending := false
 var _close_requested := false
@@ -552,6 +558,8 @@ func _reset(player_name: String, game_id: String) -> void:
 	_ws_claim_code = ""
 	_ws_ping_clock = 0.0
 	_ws_connect_deadline = 0
+	_ws_connect_attempt = 0
+	_ws_retry_not_before = 0
 	_ws_last_rx_msec = 0
 	_lost_pending = false
 	_close_requested = false
@@ -680,6 +688,35 @@ func _poll() -> void:
 		_lose()
 
 
+## Reintenta la conexion WebSocket con el rele (Render duerme la instancia
+## gratuita): hasta ONLINE_CONNECT_MAX_ATTEMPTS intentos con una pausa corta.
+## Devuelve true mientras el reintento este en curso o programado.
+func _retry_ws_connect() -> bool:
+	if transport != Transport.RELAY or _ws_opened or _ws_paired:
+		return false
+	if _ws_connect_attempt >= ONLINE_CONNECT_MAX_ATTEMPTS - 1:
+		return false
+	var now := Time.get_ticks_msec()
+	if _ws_retry_not_before == 0:
+		_ws_retry_not_before = now + ONLINE_CONNECT_RETRY_DELAY_MS
+	if now < _ws_retry_not_before:
+		return true
+	_ws_retry_not_before = 0
+	_ws_connect_attempt += 1
+	if _ws != null and _ws.get_ready_state() in [WebSocketPeer.STATE_CONNECTING, WebSocketPeer.STATE_OPEN]:
+		_ws.close()
+	_ws = WebSocketPeer.new()
+	_ws.outbound_buffer_size = 65536
+	_ws.inbound_buffer_size = 65536
+	var err: int = _ws.connect_to_url(joined_address)
+	if err != OK:
+		_ws = null
+		return false
+	_ws_connect_deadline = Time.get_ticks_msec() + ONLINE_CONNECT_TIMEOUT_MS
+	_log("reintento conexion online %d/%d -> %s" % [_ws_connect_attempt + 1, ONLINE_CONNECT_MAX_ATTEMPTS, joined_address])
+	return true
+
+
 func _poll_relay() -> void:
 	if _ws == null:
 		return
@@ -687,8 +724,9 @@ func _poll_relay() -> void:
 	var ws_state: int = _ws.get_ready_state()
 	if ws_state == WebSocketPeer.STATE_CONNECTING:
 		if _ws_connect_deadline > 0 and Time.get_ticks_msec() >= _ws_connect_deadline:
-			status_error = "timeout"
-			_finish_close(true)
+			if not _retry_ws_connect():
+				status_error = "timeout"
+				_finish_close(true)
 		return
 	if ws_state == WebSocketPeer.STATE_OPEN:
 		_ws_opened = true
@@ -726,6 +764,8 @@ func _poll_relay() -> void:
 			_lose()
 			return
 	if ws_state == WebSocketPeer.STATE_CLOSING or ws_state == WebSocketPeer.STATE_CLOSED:
+		if not _ws_opened and not _ws_paired and _retry_ws_connect():
+			return
 		if not _ws_opened and status_error == "":
 			status_error = "connect_failed"
 		if _ws_paired:

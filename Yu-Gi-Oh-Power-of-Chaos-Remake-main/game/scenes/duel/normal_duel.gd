@@ -8,6 +8,8 @@ var _event_pos := 0
 var _ui_reported := false
 ## Clics desde el ultimo fotograma del motor (0x200 izquierdo, 0x100 derecho; ver 0x5407f0).
 var _press_bits := 0
+var _press_last_msec := 0
+const PRESS_BUFFER_MS := 1000
 ## Ventana de la lista de seleccion (duel_list_window.gd) mientras existe.
 var _list_window: Node2D = null
 ## Panel de fases (objeto DAT_005af874, 0x4614b0): phase.txt da las posiciones x*1000+y
@@ -243,6 +245,10 @@ func _ready() -> void:
 	_phase_mask = mask_tex.get_image() if mask_tex != null else null
 	_duel.input_right_held_query = func() -> bool: return PlatformInput.mouse_pressed(MOUSE_BUTTON_RIGHT)
 	_setup_presentation(true)
+	# Duelos en red (online o LAN): la presentacion acelerada aplica a todos los
+	# juegos, no solo a Joey en red.
+	if _lan and _visual != null:
+		_visual.net_fast = true
 	_help = DuelHelp.new()
 	_help.setup(game)
 	add_child(_help)
@@ -316,8 +322,10 @@ func _process(_delta: float) -> void:
 		if _lan and not _finished and not (_duel is JoeyPresentationAdapter):
 			if _duel.has_method("f53eda0"):
 				_duel.call("f53eda0")
-		# El motor no lee el raton mientras la presentacion lo detiene: el clic se pierde.
-		if steps > 0: _press_bits = 0
+		# El motor no lee el raton mientras la presentacion lo detiene: el clic
+		# reciente se conserva un instante y se entrega al terminar la animacion.
+		if steps > 0 and _press_bits != 0 and Time.get_ticks_msec() - _press_last_msec > PRESS_BUFFER_MS:
+			_press_bits = 0
 		return
 	if _start_banner_ack:
 		if steps > 0:
@@ -625,6 +633,8 @@ func _input(event: InputEvent) -> void:
 			_press_bits |= 0x200
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			_press_bits |= 0x100
+		if _press_bits != 0:
+			_press_last_msec = Time.get_ticks_msec()
 
 
 ## Ventana del cuadro de dialogo del original (duel_dialog_window.gd; 431db0, 431ee0, 432050,
@@ -838,6 +848,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var bit: int = preload("res://core/duel_input.gd").bits(event, game)
 		if bit != 0:
 			_press_bits |= bit
+			_press_last_msec = Time.get_ticks_msec()
 			if bit & 0xfff00f0:
 				_duel.ui_key_cursor = true
 	elif event is InputEventMouseMotion and _duel != null:
