@@ -1,0 +1,35 @@
+{
+  "scenarios": [
+    {
+      "name": "core lv3 standby, lv5 in hand",
+      "hand": [
+        [
+          2641
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2640,
+            "zone": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": 2640,
+        "loc": "field",
+        "kind": "standby_tick",
+        "turn_p": 0,
+        "z": 0
+      },
+      "expect": {
+        "p0.field.0": 2641,
+        "p0.atk.0": 2300,
+        "p0.grave.has:2640": true
+      }
+    }
+  ]
+}

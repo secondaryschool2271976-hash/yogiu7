@@ -72,7 +72,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		2605: # Mayakashi Metamorphosis
 			return CustomDuelOps.can_hopt(duel, p, 2605) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel) and _mayakashi_target(duel, p) >= 0
 		2606: # Metal Reflect Slime
-			return CustomDuelOps.free_monster_zone(duel, p) >= 0
+			# Solo desde la zona de Magia/Trampas (una Trampa nunca se activa desde la mano).
+			return loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.free_monster_zone(duel, p) >= 0
 		2621: # Obliterate!!!
 			if loc == CustomDuelOps.LOC_FIELD_ST:
 				return true
@@ -401,7 +402,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var mz = CustomDuelOps.activate_trap_as_monster(duel, p, z, 0, 3000, 14, 3, 10, true)
 			if mz >= 0:
 				CustomDuelOps.set_zflag_net(duel, p, mz, "cannot_attack", true)
-			return true
+			return mz >= 0
 		2621: # Obliterate!!!
 			if loc == CustomDuelOps.LOC_GRAVE or bool(ctx.get("sent_to_gy", false)):
 				CustomDuelOps.mark_hopt(duel, p, 2621)

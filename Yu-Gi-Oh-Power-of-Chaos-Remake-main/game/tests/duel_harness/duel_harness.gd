@@ -44,6 +44,9 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "dna_net":
 			_dna_net(data, sc)
 			continue
+		if str(sc.get("kind", "")) == "net_mrs":
+			_net_mrs(data, sc)
+			continue
 		_scenario(data, sc)
 	print("== %d scenarios, %d failed" % [ran, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -203,9 +206,25 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(2000)
 			print("  jst set %s -> zone %d" % [str(jt["card"]), tz2])
 		print("  joey field set: ", _state(eng))
+	# "pretm": pre-activate a trap monster through the real shared procedure (activate_trap_as_monster),
+	# so battle/destroy scenarios start from the true post-activation state. Scenario p (flipped for Joey).
+	for tme in sc.get("pretm", []):
+		var tpp2: int = int(tme.get("p", 0))
+		if eng != duel:
+			tpp2 = 1 - tpp2
+		var tmzz: int = CustomDuelOps.activate_trap_as_monster(eng, tpp2, int(tme.get("st", 5)), int(tme.get("atk", 0)), int(tme.get("def", 0)), int(tme.get("type", 15)), int(tme.get("attr", 0)), int(tme.get("lv", 4)), bool(tme.get("def_pos", false)))
+		if tmzz >= 0 and bool(tme.get("cannot_attack", false)):
+			CustomDuelOps.zflags(eng, tpp2, tmzz)["cannot_attack"] = true
+		print("  pretm p=%d st=%d -> monster zone %d | %s" % [tpp2, int(tme.get("st", 5)), tmzz, _state(eng)])
+	duel.run_until_idle(2000)
 	if sc.get("dbg_eng", false):
 		print("  eng class=", eng.get_script().resource_path, " is_joey=", CustomDuelOps.is_joey(eng), " hand_n=", CustomDuelOps.pile_count(eng, 0, 11), " deck_n=", CustomDuelOps.pile_count(eng, 0, 13))
 		print("  eng state: ", _state(eng))
+	if sc.has("clear_hand"):
+		var chp: int = int(sc["clear_hand"])
+		while CustomDuelOps.pile_count(eng, chp, 11) > 0:
+			CustomDuelOps.discard_hand_slot(eng, chp, 0, 0)
+		print("  CLEAR_HAND p%d -> %s" % [chp, _state(eng).substr(0, 140)])
 	var p: int = int(act.get("p", 0))
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
@@ -287,6 +306,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var outa: int = eng.m.local(40)
 			var okk: int = eng.f563e50(p, fidx, outa)
 			print("  FG fusion pile[%d] idx=%d raw=%d f563e50=%d out=0x%x/0x%x" % [fi2, fidx, CustomDuelOps.raw_id(eng, fidx), okk, eng.m.u32(outa), eng.m.u32(outa + 4)])
+		print("  FG dbg eff=0x%x ctype=%d f541950=%d" % [eng.effect_card_id(CustomDuelOps.pile_idx(eng, p, 12, 0)), eng.ctype(CustomDuelOps.pile_idx(eng, p, 12, 0)), eng.f541950(CustomDuelOps.pile_idx(eng, p, 12, 0)) & 0xffff])
 		print("  FG hand: ", _pile(eng, p, 11), " fusion: ", _pile(eng, p, 12), " eff_card_0x60b=", eng.f401ad0(0x60b))
 		eng.m.set_u8(0xa1340d, 0)
 		for st3 in 6:
@@ -411,6 +431,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.f54e250(p, nz, 1)
 		duel.run_until_idle(2000)
 		print("  NDESTROY p=%d z=%d now id=%d | %s" % [p, nz, CustomDuelOps.zone_id(eng, p, nz), _state(eng)])
+		if act.has("then_summon"):
+			var tsid: int = _id(act["then_summon"])
+			var tdi: int = CustomDuelOps.find_pile_index_by_id(eng, p, 13, tsid)
+			if tdi >= 0:
+				CustomDuelOps.move_pile_card(eng, p, 13, tdi, p, 11)
+			var thi: int = CustomDuelOps.find_pile_index_by_id(eng, p, 11, tsid)
+			if thi >= 0:
+				var tsz: int = CustomDuelOps.special_summon_from_pile(eng, p, 11, thi, p, true, false)
+				duel.run_until_idle(2000)
+				print("  then_summon %d -> zone %d atk=%d def=%d can_attack=%s" % [tsid, tsz, CustomDuelOps.eff_atk(eng, p, tsz), CustomDuelOps.eff_def(eng, p, tsz), str(CustomCardEffects.can_attack(eng, p, tsz))])
+		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "standby_tick":
 		# Both engines: run the real Standby Phase pass (CustomCardEffects.on_phase_tick, PHASE_SP) for turn_p.
@@ -426,9 +457,57 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cause_id: int = int(act.get("cause", 335))
 		var cidx2: int = int(duel.cards.index_of(cause_id)) & 0xfff
 		CustomCardEffects.on_continuous_enforce(eng)
-		var rj: int = eng.f576360(p, jz2, 0, cidx2)
+		var jinfo: int = eng.m.local(4)
+		eng.m.set_u16(jinfo, cidx2)
+		eng.m.set_u16(jinfo + 2, p & 1)
+		var jmask: int = 1 << (((p & 1) << 4) + jz2)
+		var rj: int = eng.f576960(jinfo, jmask, 0xe, 2)
 		duel.run_until_idle(2000)
 		print("  JNDESTROY p=%d z=%d cause=%d(idx=%d) ret=%d now=%d | %s" % [p, jz2, cause_id, cidx2, rj, CustomDuelOps.zone_id(eng, p, jz2), _state(eng)])
+		if act.has("then_summon"):
+			var jts: int = _id(act["then_summon"])
+			var jtd: int = CustomDuelOps.find_pile_index_by_id(eng, p, 13, jts)
+			if jtd >= 0:
+				CustomDuelOps.move_pile_card(eng, p, 13, jtd, p, 11)
+			var jth: int = CustomDuelOps.find_pile_index_by_id(eng, p, 11, jts)
+			if jth >= 0:
+				var jtz: int = CustomDuelOps.special_summon_from_pile(eng, p, 11, jth, p, true, false)
+				duel.run_until_idle(2000)
+				print("  then_summon %d -> zone %d atk=%d def=%d can_attack=%s" % [jts, jtz, CustomDuelOps.eff_atk(eng, p, jtz), CustomDuelOps.eff_def(eng, p, jtz), str(CustomCardEffects.can_attack(eng, p, jtz))])
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "set_activate_probe":
+		# Core only: real native Set of act.card from the hand (f53a400 action 4, which stamps the set
+		# turn), then the native validated activation append (f53b960) on every face-down S/T, at the
+		# current turn and the next. Compares a just-set trap with a deal-placed (old) one.
+		if CustomDuelOps.is_joey(eng):
+			print("  SETPROBE not supported on Joey (no native S/T set entry ported)")
+			return
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		var psi9: int = CustomDuelOps.find_pile_index_by_id(eng, p, 11, cid)
+		if psi9 >= 0:
+			var pxi9: int = CustomDuelOps.pile_idx(eng, p, 11, psi9)
+			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (4 << 2))
+			eng.m.set_u8(0xa1340f, (11 << 1) | (p & 1))
+			eng.m.set_u8(0xa13410, psi9)
+			eng.m.set_u16(0xa13404, pxi9)
+			eng.m.set_u8(0xa1340d, 0)
+			var srt9: int = eng.f53a400()
+			duel.run_until_idle(2000)
+			print("  SETPROBE native set ret=%d | %s" % [srt9, _state(eng)])
+		for tt2 in 2:
+			if tt2 == 1:
+				eng.m.set_u16(0xa133f0, eng.m.u16(0xa133f0) + 1)
+			for zz3 in range(5, 10):
+				var zid3: int = CustomDuelOps.zone_id(eng, p, zz3)
+				if zid3 == 0 or CustomDuelOps.is_face_up(eng, p, zz3):
+					continue
+				var sidx3: int = CustomDuelOps.zone_idx(eng, p, zz3)
+				var before3: int = eng.m.u16(0xa15fc2)
+				var ra3: int = eng.f53b960(0, (p << 31) | (5 << 16) | sidx3, 0)
+				var app3: bool = eng.m.u16(0xa15fc2) != before3
+				eng.m.set_u16(0xa15fc2, before3)
+				print("  SETPROBE zone=%d id=%d turn=%d append ret=%d appended=%s" % [zz3, zid3, CustomDuelOps.turn_number(eng), ra3, str(app3)])
 		return
 	if str(act.get("kind", "activate")) == "zone_probe":
 		# Core/Joey: after the scenario setup, enforce continuous effects and print protection flags of a field zone.
@@ -482,6 +561,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
 			duel.run_until_idle(3000)
 			print("   AFTER ", _state(eng))
+		return
+	if str(act.get("kind", "activate")) == "fmenu":
+		# Core: field-card / fusion-deck menu masks for Fusion Gate (f5710d0, f570e50, f5712b0).
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		var fz: int = eng.m.u16(DuelMem.zone(p, 10)) & 0xfff
+		print("  FMENU field-spell zone idx=%d raw=%d flags=0x%x f543fc0=0x%x mode=0x%x" % [fz, CustomDuelOps.raw_id(eng, fz), eng.m.u8(DuelMem.zone(p, 10) + 6), eng.f543fc0(), eng.m.u32(0xa114b4)])
+		for lc in [10, 12]:
+			eng.m.set_u32(0xa161a4, p)
+			eng.m.set_u32(0xa161a8, lc)
+			eng.m.set_u32(0xa161ac, 0 if lc == 10 else 0)
+			var hi: int = eng._m_hover_index()
+			var ee: int = eng.m.local(20)
+			eng.m.clear(ee, 20)
+			eng.m.set_u16(ee, eng.f401ad0(0x60b))
+			var tt: int = eng.m.local(8)
+			print("  FMENU dbg f56e660=%d f552e00=%d f563e50(fusion)=%d fusn=%d" % [eng.f56e660(0), eng.f552e00(ee), eng.f563e50(0, hi, tt), eng.m.u8(0xa11949)])
+			eng.m.set_u16(0xa1340a, 0)
+			var r13: int = eng.f5713b0()
+			print("  FMENU f5713b0 loc=%d ret=%d a1340a=0x%x" % [lc, r13, eng.m.u16(0xa1340a)])
+			print("  FMENU loc=%d hover=%d f5710d0(0)=0x%x f5710d0(1)=0x%x f5712b0=0x%x" % [lc, hi, eng.f5710d0(0, 0, hi), eng.f5710d0(1, 0, hi), eng.f5712b0()])
 		return
 	if str(act.get("kind", "activate")) == "joey_menu":
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
@@ -856,6 +955,43 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 			print("  JM battle %d (dz=%d): atk_mask_before=0x%x after=0x%x bit_az=%d | %s" % [bi2 + 1, mdz, mask_before, eng.m.u16(mpl + 0x10), (eng.m.u16(mpl + 0x10) >> maz) & 1, _state(eng)])
 		return
+	if str(act.get("kind", "activate")) == "joey_chain_ctx":
+		# Joey: builds a real chain entry (0xa55b40) for chain_card from the opponent's hand, records its target with the
+		# engine's own f5929f0 (tp = scenario player of the target, tz = its zone), then runs build_joey_ctx and can_activate
+		# for the card in act.card (engine owner p, already mapped). Optional tp2/tz2 adds a second target (f5929f0 again).
+		var opj: int = 1 - p
+		var ccid: int = _id(act["chain_card"])
+		var cpi: int = CustomDuelOps.find_pile_index_by_id(eng, opj, 11, ccid)
+		if cpi < 0:
+			print("  !! chain_card %d not in the opponent's hand" % ccid)
+			failures += 1
+			return
+		var centry: int = 0xa55b40 + int(act.get("link", 0)) * 20
+		for bi in 20: eng.m.set_u8(centry + bi, 0)
+		eng.m.set_u16(centry, CustomDuelOps.pile_idx(eng, opj, 11, cpi))
+		eng.m.set_u16(centry + 2, (opj & 1) | (11 << 1) | (cpi << 6))
+		if act.has("tz"):
+			eng.f5929f0(centry, 1 - int(act.get("tp", 0)), int(act["tz"]))
+		if act.has("tz2"):
+			eng.f5929f0(centry, 1 - int(act.get("tp2", 0)), int(act["tz2"]))
+		if act.has("raw_refs"):
+			# Raw refs as seen in a real online trace (Monster Reborn entry: count 2, refs 0x163c / 0x0d00).
+			var rr_arr: Array = act["raw_refs"]
+			eng.m.set_u16(centry + 4, (rr_arr.size() << 13) | (eng.m.u16(centry + 4) & 0x1fff))
+			for ri in rr_arr.size():
+				eng.m.set_u16(centry + 6 + ri * 2, int(rr_arr[ri]))
+		var cef: int = eng.m.local(32)
+		for bi in 32: eng.m.set_u8(cef + bi, 0)
+		var czone: int = CustomDuelOps.zone_addr(eng, p, z)
+		eng.m.set_u16(cef, eng.m.u16(czone) & 0xfff)
+		eng.m.set_u16(cef + 2, (p & 1) | (z << 1))
+		var cjc: Dictionary = CustomCardEffects.build_joey_ctx(eng, cef, centry, 0)
+		var cca: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, cjc)
+		print("  JCTX n=%d ev=%s chain_p=%s is_trap=%s is_spell=%s target_p=%s target_z=%s t1m=%s t1st=%s destroys_st=%s -> can_activate(%d)=%s" % [eng.m.u16(centry + 4) >> 13, str(cjc.get("event")), str(cjc.get("chain_p")), str(cjc.get("is_trap")), str(cjc.get("is_spell")), str(cjc.get("target_p")), str(cjc.get("target_z")), str(cjc.get("targets_1_monster")), str(cjc.get("targets_1_st")), str(cjc.get("destroys_st")), cid, str(cca)])
+		if act.has("expect_can") and bool(act["expect_can"]) != cca:
+			print("  !! expected can_activate == ", act["expect_can"])
+			failures += 1
+		return
 	if str(act.get("kind", "activate")) == "joey_battle":
 		# Joey: run the real battle sub-phase table (f5a4090) for attacker zone az vs defender zone dz.
 		# act.p is the JSON attacker player (engine index is 1 - p, already applied to p above).
@@ -1128,6 +1264,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if CustomDuelOps.zone_id(eng, sp, zz) == scid:
 						sz = zz
 						break
+			if stp.has("turn"):
+				if CustomDuelOps.is_joey(eng):
+					eng.m.set_u16(0xa577f8, int(stp["turn"]))
+				else:
+					eng.m.set_u16(0xa133f0, int(stp["turn"]))
 			var s_can: bool = CustomCardEffects.can_activate(eng, sp, scid, sloc, sz, sctx)
 			print("  seq can_activate(%d loc=%d z=%d): %s" % [scid, sloc, sz, str(s_can)])
 			var s_want: Variant = stp.get("expect_can", null)
@@ -1140,6 +1281,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  seq resolved: ", s_handled, " | ", _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act.has("turn"):
+		if CustomDuelOps.is_joey(eng):
+			eng.m.set_u16(0xa577f8, int(act["turn"]))
+		else:
+			eng.m.set_u16(0xa133f0, int(act["turn"]))
+		print("  turn := %d" % int(act["turn"]))
 	var can: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, ctx)
 	print("can_activate: ", can)
 	var expect_can: Variant = sc.get("expect_can", null)
@@ -1278,6 +1425,12 @@ func _query(duel, q: String) -> Variant:
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
+		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
+		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
+		"attr": return CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
+		"canatk": return CustomCardEffects.can_attack(duel, p, int(parts[2]))
+		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
+		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"winner": return duel.winner()
 		_:
 			var loc: int = LOC[parts[1]]
@@ -1364,6 +1517,9 @@ func _flow(duel: Duel, flow: Dictionary) -> void:
 				duel.ui_answer(int(flow["answer"]))
 			if prompts > 30:
 				break
+		if flow.has("dlg_ans") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+			print("  frame %d dialog: %s -> answer %d" % [i, str(duel.dialog_open).substr(0, 160), int(flow["dlg_ans"])])
+			duel.answer_dialog(int(flow["dlg_ans"]))
 		var st := _state(duel) + " sb=%x atk=%x dlg=%s run=%s" % [duel.m.u8(0xa133f4), duel.m.u32(0xa114c0), str(duel.dialog_open), str(duel.is_running())]
 		if st != last:
 			print("  f%d %s" % [i, st])
@@ -1499,4 +1655,97 @@ func _dna_net(data: String, sc: Dictionary) -> void:
 	var ok: bool = answered and (ne.m.u16(0xa57822) & 0xff) == answer and (ne.m.u32(0xa57810) & 2) == 0 and (oe.m.u32(0xa57810) & 2) == 0
 	print("  CHECK answered=", answered, " other.a57822=", ne.m.u16(0xa57822), " other.req_pending=", (ne.m.u32(0xa57810) & 2) != 0, " owner.req_pending=", (oe.m.u32(0xa57810) & 2) != 0, " => ", "PASS" if ok else "FAIL")
 	if not ok:
+		failures += 1
+
+
+## Two Joey engines linked by LoopT. The owner Sets Metal Reflect Slime (2606) face-down through the
+## shared ops (which replicate), then activates it through the real custom resolve; the guest must
+## converge to the same trap-monster state via the net_rep packets. Scenario keys: owner (native
+## player, default 0), boot (frames), settle (frames).
+func _net_mrs(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "net_mrs")))
+	var va := JoeyPresentationAdapter.create_native(data)
+	var vb := JoeyPresentationAdapter.create_native(data)
+	if va == null or vb == null:
+		printerr("create_native failed (check --data)")
+		failures += 1
+		return
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A(host)"
+	tb.tag = "B(guest)"
+	ta.peer = tb
+	tb.peer = ta
+	var decks: Array[Dictionary] = []
+	for _p in 2:
+		var main := _filler()
+		main.append(2606)
+		decks.append({"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	va.start_network(decks, 0, 1234, ta)
+	vb.start_network(decks, 0, 1234, tb)
+	for i in int(sc.get("boot", 3000)):
+		ta.frame_no = i
+		tb.frame_no = i
+		va.frame()
+		vb.frame()
+	print("  after boot: ", _dna_net_state("A", va))
+	print("  after boot: ", _dna_net_state("B", vb))
+	var owner_native := int(sc.get("owner", 0))
+	var owner_view: JoeyPresentationAdapter = va if va.local_native_player == owner_native else vb
+	var other_view: JoeyPresentationAdapter = vb if owner_view == va else va
+	var oe = owner_view.engine
+	var ne = other_view.engine
+	# Owner-only setup; the net packets must bring the guest to the same state.
+	var di: int = CustomDuelOps.find_pile_index_by_id(oe, owner_native, 13, 2606)
+	if di < 0:
+		print("  setup: 2606 not in owner's deck")
+		failures += 1
+		return
+	CustomDuelOps.move_pile_card(oe, owner_native, 13, di, owner_native, 11)
+	var hi: int = CustomDuelOps.find_pile_index_by_id(oe, owner_native, 11, 2606)
+	var set_z: int = CustomDuelOps.set_st_from_pile(oe, owner_native, 11, hi, owner_native, false)
+	print("  owner set MRS -> st zone %d" % set_z)
+	for i in 200:
+		ta.frame_no = 3000 + i
+		tb.frame_no = 3000 + i
+		va.frame()
+		vb.frame()
+	print("  after set owner: ", _state(oe))
+	print("  after set other: ", _state(ne))
+	var oz := -1
+	for zz in range(5, 10):
+		if CustomDuelOps.zone_id(oe, owner_native, zz) == 2606:
+			oz = zz
+			break
+	var can: bool = CustomCardEffects.can_activate(oe, owner_native, 2606, 5, oz, {})
+	print("  owner can_activate=%s (st zone %d)" % [str(can), oz])
+	var resolved: bool = false
+	if can:
+		resolved = CustomCardEffects.resolve_chain_link(oe, owner_native, 2606, 5, oz, {})
+	print("  owner resolved=%s" % str(resolved))
+	for i in int(sc.get("settle", 800)):
+		ta.frame_no = 3200 + i
+		tb.frame_no = 3200 + i
+		va.frame()
+		vb.frame()
+	var mz_o := -1
+	var mz_n := -1
+	for zz2 in 5:
+		if CustomDuelOps.zone_id(oe, owner_native, zz2) == 2606:
+			mz_o = zz2
+		if CustomDuelOps.zone_id(ne, owner_native, zz2) == 2606:
+			mz_n = zz2
+	print("  END owner: ", _state(oe))
+	print("  END other: ", _state(ne))
+	var ok2: bool = resolved and mz_o >= 0 and mz_o == mz_n
+	if mz_o >= 0 and mz_n >= 0:
+		var same_stats: bool = CustomDuelOps.eff_atk(oe, owner_native, mz_o) == CustomDuelOps.eff_atk(ne, owner_native, mz_n) \
+			and CustomDuelOps.eff_def(oe, owner_native, mz_o) == CustomDuelOps.eff_def(ne, owner_native, mz_n) \
+			and CustomCardEffects.can_attack(oe, owner_native, mz_o) == CustomCardEffects.can_attack(ne, owner_native, mz_n)
+		print("  CHECK zone owner=%d other=%d atk=%d/%d def=%d/%d can_atk=%s/%s stats_match=%s" % [mz_o, mz_n, CustomDuelOps.eff_atk(oe, owner_native, mz_o), CustomDuelOps.eff_atk(ne, owner_native, mz_n), CustomDuelOps.eff_def(oe, owner_native, mz_o), CustomDuelOps.eff_def(ne, owner_native, mz_n), str(CustomCardEffects.can_attack(oe, owner_native, mz_o)), str(CustomCardEffects.can_attack(ne, owner_native, mz_n)), str(same_stats)])
+		ok2 = ok2 and same_stats
+	print("  => ", "PASS" if ok2 else "FAIL")
+	if not ok2:
 		failures += 1

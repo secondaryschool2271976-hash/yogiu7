@@ -2242,13 +2242,17 @@ static func _evolve_optional(duel, p: int, z: int, from_id: int, to_id: int) -> 
 		text = "Activate the effect of %s?\nIt will be sent to the Graveyard and %s will be Special Summoned." % [from_name, to_name]
 	# ask_optional pone la pregunta en cola si hay otra abierta; sin jugador local (CPU, red,
 	# repeticion, headless) la evolucion se activa sola.
-	if not CustomDuelOps.ask_optional(duel, p, text, do_evolve):
+	var asked: bool = CustomDuelOps.ask_optional(duel, p, text, do_evolve)
+	if from_id == 2640 or from_id == 2641:
+		CustomCardEffects._trace_append("SW_ASK from=%d p=%d asked=%s role=%s\n" % [from_id, p, str(asked), CustomDuelOps.net_role(duel, p)])
+	if not asked:
 		do_evolve.call()
 
 
 static func on_standby_tick(duel, turn_p: int) -> void:
 	turn_p &= 1
 	var t = CustomDuelOps.turn_number(duel)
+	CustomCardEffects.silent_sw_trace(duel, turn_p)
 	for z in 5:
 		if CustomDuelOps.zone_idx(duel, turn_p, z) == 0 or not CustomDuelOps.is_face_up(duel, turn_p, z):
 			continue
@@ -2294,7 +2298,12 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 					if si >= 0:
 						_evolve_optional(duel, turn_p, z, 2640, 2641)
 			2641: # Silent Swordsman LV5 -> LV7 after direct dmg
-				if int(CustomDuelOps.zflags(duel, turn_p, z).get("lv5_direct_turn", 999999)) < t:
+				var lv5_zf: Dictionary = CustomDuelOps.zflags(duel, turn_p, z)
+				var lv5_hit: bool = int(lv5_zf.get("lv5_direct_turn", 999999)) < t
+				if lv5_hit:
+					# c74388798 flag lasts only until the end of your next turn: this is the one Standby Phase it can be used in.
+					lv5_zf["lv5_direct_turn"] = 999999
+				if lv5_hit:
 					var si = CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_DECK, 2642)
 					var sl = CustomDuelOps.LOC_DECK
 					if si < 0:
@@ -2482,7 +2491,8 @@ static func on_continuous_enforce(duel) -> void:
 		for zz in 5:
 			var widx = CustomDuelOps.zone_idx(duel, pl, zz)
 			if widx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.monster_race(duel, widx) == 15: # Frontier Wiseman: protect Warriors from Spells
-				CustomDuelOps.zflags(duel, pl, zz)["spell_immune"] = has_wiseman
+				# Silent Swordsman LV5 (c74388798 EFFECT_IMMUNE_EFFECT, Spells of the opponent): same flag, Wiseman must not clear it.
+				CustomDuelOps.zflags(duel, pl, zz)["spell_immune"] = has_wiseman or (CustomDuelOps.zone_id(duel, pl, zz) == 2641 and not CustomDuelOps.is_skill_drain_active(duel))
 		var pf = CustomDuelOps.pflags(duel, pl)
 		var had_serp := bool(pf.get("serpentine_on_field", false))
 		var now_serp = CustomDuelOps.find_zone_of_id(duel, pl, 2762, true) >= 0

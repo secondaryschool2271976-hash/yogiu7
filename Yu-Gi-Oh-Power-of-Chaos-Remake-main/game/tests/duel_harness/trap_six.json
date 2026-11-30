@@ -1,0 +1,664 @@
+{
+ "scenarios": [
+  {
+   "name": "bead_trap_targets_dragon",
+   "hand": [
+    [
+     47
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2780,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "bead_spell_not_allowed",
+   "hand": [
+    [
+     47
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2780,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "bead_target_not_dragon",
+   "hand": [
+    [
+     47
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2780,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "bead_no_target_info",
+   "hand": [
+    [
+     47
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2780,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "tutan_targets_zombie",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 23,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2799,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2799,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "tutan_trap_targets_zombie",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2799,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2799,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "tutan_target_not_zombie",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2799,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2799,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "dramatic_targets_amazoness",
+   "hand": [
+    [
+     47
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2945,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2971,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "dramatic_not_amazoness",
+   "hand": [
+    [
+     47
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2971,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "dramatic_no_hand_monster",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2945,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2971,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "target_p": 0,
+     "target_z": 0,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "shield_mode1_targets_monster",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "targets_1_monster": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "shield_mode2_spell_in_hand",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "shield_trap_not_allowed",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true,
+     "targets_1_monster": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "curse_destroys_st_one_target",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2797,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2797,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "destroys_st": true,
+     "targets_1_st": true,
+     "target_p": 0,
+     "target_z": 6,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "curse_no_destroy",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2797,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2797,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "targets_1_st": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "curse_not_single_st",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2797,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2797,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "destroys_st": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "zero_negates_targeting",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2643,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2643,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "target_p": 0,
+     "target_z": 0,
+     "targets_sarc_or_mentor": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "zero_not_targeted",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2643,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2643,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  }
+ ]
+}

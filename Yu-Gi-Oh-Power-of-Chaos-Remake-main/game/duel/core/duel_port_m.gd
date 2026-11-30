@@ -1016,6 +1016,10 @@ func f5713b0() -> int:
 	if loc in [0, 5, 10]:
 		eligible = index != 0 and (p == 0 or (m.u8(DuelMem.zone(p & 1, loc + m.u32(0xa161ac)) + 6) & 2) != 0)
 	elif loc == 11: eligible = (p == 0 or f5450e0(p) != 0) and index != 0
+	elif loc == 12:
+		# Fusion Gate (0x60b): the Fusion deck card offers the Fusion action (f5710d0 loc 12 -> 0x200). Only when it is
+		# offered; otherwise the pile view below is kept.
+		eligible = p == 0 and index != 0 and f5710d0(0, 0, index) != 0
 	if eligible:
 		m.set_u8(0xa1340c, 0)
 		var mask := f5712b0()

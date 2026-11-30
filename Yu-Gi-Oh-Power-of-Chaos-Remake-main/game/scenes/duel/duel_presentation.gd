@@ -26,6 +26,21 @@ const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summ
 ## Tope de espera por voz (0,5 s a 30 t/s): la voz sigue sonando en segundo
 ## plano, pero el retrato/grito no congela el duelo hasta el final de la frase.
 const VOICE_WAIT_CAP := 15
+## Online (any engine): every event plays faster, not only the move/summon modes above. The duel
+## scene freezes the engine while an event plays, so this is the whole difference between an online
+## action and an offline one. 1.0 = native speed; raise ONLINE_RATE for snappier, lower for prettier.
+const ONLINE_RATE := 2.5
+## Online: a voice object waits for its clip to finish (Audio.sfx_finished). Hold a short beat
+## instead so a 3 s line does not stall the turn; the clip keeps playing on its own.
+const ONLINE_VOICE_FRAMES := 20
+var net_rate := 1.0
+var net_skip_voice_wait := false
+
+
+## Called by the duel scene when the match is online (relay or LAN).
+func set_online_pacing(on: bool) -> void:
+	net_rate = ONLINE_RATE if on else 1.0
+	net_skip_voice_wait = on
 var displayed_lp := [-1, -1]
 var played: Dictionary = {}
 var _chain: Dictionary = {}
@@ -1278,7 +1293,7 @@ func advance(delta: float) -> void:
 	visual_tick += elapsed
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
-	var clock_scale: float = NET_FAST_FACTOR if (net_fast and (String(active.get("mode", "")) in NET_FAST_MODES or (not pending.is_empty() and String(pending[0].get("mode", "")) in NET_FAST_MODES))) else 1.0
+	var clock_scale: float = NET_FAST_FACTOR if (net_fast and (String(active.get("mode", "")) in NET_FAST_MODES or (not pending.is_empty() and String(pending[0].get("mode", "")) in NET_FAST_MODES))) else net_rate
 	_clock += NativeClock.ticks(maxf(delta, 0)) * clock_scale
 	var stepped := false
 	while _clock >= 1 and (not active.is_empty() or not pending.is_empty() or not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0 or _shade_moving() or _chains_busy()):
@@ -1721,6 +1736,10 @@ func _begin() -> void:
 	if pending.is_empty(): return
 	active = pending.pop_front()
 	frame = 0
+	if net_skip_voice_wait and bool(active.get("wait_voice", false)):
+		# Online: do not freeze the duel for the whole voice clip, keep a short beat.
+		active["wait_voice"] = false
+		active["frames"] = mini(int(active.get("frames", 1)), ONLINE_VOICE_FRAMES)
 	_begin_objects()
 	if active["mode"] == "sacrifice_release":
 		if _sacrifice.has(active["key"]): _sacrifice[active["key"]]["release"] = true

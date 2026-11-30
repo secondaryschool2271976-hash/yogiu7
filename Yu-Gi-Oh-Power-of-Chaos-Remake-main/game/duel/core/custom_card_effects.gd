@@ -217,6 +217,34 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 		ctx["destroys_st"] = chain_cid_j in CHAIN_DESTROYS_ST_IDS
 		ctx["opp_discards"] = chain_cid_j in CHAIN_HANDES_SELF_IDS
 		_joey_chain_trace(duel, ev, target, int(ctx["chain_cid"]))
+		# Joey chain entries keep their card targets as u16 refs at +6 + slot*2 (f583470/f592a50): bit 0 = engine player,
+		# bits 4-7 = zone, count in the top 3 bits of the u16 at +4. Engine-absolute, same keys as the Core builder.
+		if target >= 0xa55b40:
+			var jt_n: int = duel.m.u16(target + 4) >> 13
+			if jt_n >= 1 and jt_n <= 7:
+				# Only refs that are field-card refs count (low nibble = plain player, zone card identity matches, as f583470 checks):
+				# a real Monster Reborn entry (cid 1008) holds count 2 with refs 0x163c / 0x0d00 that are not field cards.
+				var jt_slot: int = -1
+				for jt_s in jt_n:
+					var jt_r: int = duel.m.u16(target + 6 + jt_s * 2)
+					if (jt_r & 0xf) <= 1 and ((jt_r & 0xff) >> 4) < 10 and int(duel.f583470(target, jt_s, 0)) != 0:
+						jt_slot = jt_s
+						break
+				if jt_slot >= 0:
+					var jt_ref: int = duel.m.u16(target + 6 + jt_slot * 2)
+					var jt_p: int = jt_ref & 1
+					var jt_z: int = (jt_ref & 0xff) >> 4
+					var jt_single: bool = jt_n == 1
+					if jt_z >= 5:
+						ctx["targets_1_st"] = jt_single
+					else:
+						ctx["target_p"] = jt_p
+						ctx["target_z"] = jt_z
+						var jt_ix: int = CustomDuelOps.zone_idx(duel, jt_p, jt_z)
+						if jt_ix != 0 and CustomDuelOps.is_monster(duel, jt_ix):
+							ctx["targets_1_monster"] = jt_single
+							ctx["targets_single_monster"] = jt_single
+							ctx["targets_sarc_or_mentor"] = CustomDuelOps.raw_id(duel, jt_ix) in CustomDuelOps.SHINING_SARC_IDS
 	if ev == "normal_summon" or ev == "summon":
 		var sdesc: int = duel.m.u32(0xa55080)
 		var sp: int = sdesc & 1
@@ -355,6 +383,7 @@ static func on_chain_link_added(duel) -> void:
 	var last_p := CustomDuelOps.chain_last_player(duel)
 	if last_p < 0:
 		return
+	_core_link_trace(duel, last_p)
 	CustomEffectsMonsters1.on_millennium_chain(duel, last_p)
 	if CustomDuelOps.chain_depth(duel) < 2:
 		return
@@ -618,6 +647,7 @@ static func _clear_turn_level_flags(st: Dictionary) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	CustomDuelOps.sweep_empty_zone_state(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	CustomEffectsTraps.on_continuous_enforce(duel)
 	CustomEffectsSpells.on_continuous_enforce(duel)
@@ -835,6 +865,8 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
+	# Batalla: la zona ya esta vacia al llegar aqui; el estado por zona no debe heredarlo la siguiente carta.
+	CustomDuelOps.sweep_empty_zone_state(duel)
 	# Ultima carta destruida: la usan las Trampas que reaccionan a una destruccion (Rope of Life).
 	var ld_st: Dictionary = CustomDuelOps.state(duel)
 	var ld_turn: int = CustomDuelOps.turn_number(duel)
@@ -1372,6 +1404,58 @@ static var _jt_count := 0
 
 
 ## Diagnostic only: appends raw Joey chain memory to joey_chain_trace.txt in the storage dir (max 40 dumps).
+
+## TEMPORARY diagnostics (same file as _joey_chain_trace): Core chain link as it is added, and Silent Swordsman LV3/LV5 Standby state.
+static func _trace_append(text: String) -> void:
+	var path: String = Paths.storage_dir.path_join("joey_chain_trace.txt")
+	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_string(text)
+	f.close()
+
+
+static func _core_link_trace(duel, last_p: int) -> void:
+	if CustomDuelOps.is_joey(duel) or _jt_count >= 60:
+		return
+	var n: int = CustomDuelOps.chain_depth(duel)
+	if n < 1:
+		return
+	_jt_count += 1
+	var entry: int = 0xa15e80 + (n - 1) * 0x14
+	var idx: int = duel.m.u16(entry) & 0xfff
+	var hexs := PackedStringArray()
+	for i in 0x14:
+		hexs.append("%02x" % duel.m.u8(entry + i))
+	var zs := PackedStringArray()
+	for pl in 2:
+		for z in 5:
+			if CustomDuelOps.zone_idx(duel, pl, z) != 0:
+				zs.append("p%dz%d=%d%s" % [pl, z, CustomDuelOps.zone_id(duel, pl, z), "" if CustomDuelOps.is_face_up(duel, pl, z) else "(fd)"])
+	_trace_append("CORE_LINK n=%d last_p=%d cid=%d ctype=0x%x entry=%s field=%s\n" % [n, last_p, duel.cards.id_of(idx) & 0xffff, CustomDuelOps.ctype(duel, idx), " ".join(hexs), " ".join(zs)])
+
+
+static func silent_sw_trace(duel, turn_p: int) -> void:
+	if _jt_count >= 60:
+		return
+	for pl in 2:
+		for z in 5:
+			if CustomDuelOps.zone_idx(duel, pl, z) == 0:
+				continue
+			var cid: int = CustomDuelOps.zone_id(duel, pl, z)
+			if cid != 2640 and cid != 2641:
+				continue
+			_jt_count += 1
+			var zf: Dictionary = CustomDuelOps.zflags(duel, pl, z)
+			_trace_append("SW_STANDBY joey=%s turn_p=%d t=%d p=%d z=%d cid=%d faceup=%s summoned_turn=%s lv5_direct_turn=%s drain=%s lv5_deck=%d lv5_hand=%d lv7_deck=%d lv7_hand=%d role=%s local=%s\n" % [
+				str(CustomDuelOps.is_joey(duel)), turn_p, CustomDuelOps.turn_number(duel), pl, z, cid, str(CustomDuelOps.is_face_up(duel, pl, z)),
+				str(zf.get("summoned_turn", "none")), str(zf.get("lv5_direct_turn", "none")), str(CustomDuelOps.is_skill_drain_active(duel)),
+				CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_DECK, 2641), CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_HAND, 2641),
+				CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_DECK, 2642), CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_HAND, 2642),
+				CustomDuelOps.net_role(duel, pl), str(duel.get("net_local_player"))])
+
+
 static func _joey_chain_trace(duel, ev: String, target: int, cid: int) -> void:
 	if _jt_count >= 40 or target < 0xa55b40:
 		return
