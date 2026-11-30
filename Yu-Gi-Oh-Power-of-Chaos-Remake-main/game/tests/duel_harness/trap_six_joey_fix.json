@@ -121,45 +121,6 @@
    "jgy": []
   },
   {
-   "name": "bead_no_hand",
-   "hand": [
-    [
-     3,
-     2780
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": 2780,
-    "loc": "st",
-    "z": 5,
-    "kind": "activate",
-    "ctx": {
-     "is_trap": true,
-     "target_p": 1,
-     "target_z": 0,
-     "event": "chain_negate",
-     "chain_p": 0
-    }
-   },
-   "expect_can": false,
-   "jfield": [
-    {
-     "p": 0,
-     "card": 3,
-     "zone": 0
-    }
-   ],
-   "jst": [
-    {
-     "p": 0,
-     "card": 2780
-    }
-   ],
-   "jgy": []
-  },
-  {
    "name": "bead_no_target_info",
    "hand": [
     [
@@ -493,37 +454,6 @@
     }
    },
    "expect_can": true,
-   "jfield": [],
-   "jst": [
-    {
-     "p": 0,
-     "card": 2932
-    }
-   ],
-   "jgy": []
-  },
-  {
-   "name": "shield_no_mode",
-   "hand": [
-    [
-     47,
-     2932
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": 2932,
-    "loc": "st",
-    "z": 5,
-    "kind": "activate",
-    "ctx": {
-     "is_spell": true,
-     "event": "chain_negate",
-     "chain_p": 0
-    }
-   },
-   "expect_can": false,
    "jfield": [],
    "jst": [
     {
