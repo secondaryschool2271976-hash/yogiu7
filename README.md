@@ -5,6 +5,10 @@
 
 ---
 
+## Game data (for testing)
+
+- [Download YU_GI_OH_DATA.pck](https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file)
+
 ## 1. خطوات العمل الإلزامية بالترتيب عند بدء أي مهمة جديدة
 
 1. **الخطوة الأولى — قراءة ملفات المراجع الموثقة:**
