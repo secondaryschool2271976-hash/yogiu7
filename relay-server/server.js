@@ -1369,6 +1369,12 @@ const server = http.createServer((req, res) => {
   handleHttp(req, res);
 });
 
+// TCP_NODELAY on every accepted socket (plain HTTP and upgraded WebSocket alike):
+// duel commands are tiny and latency-bound, so Nagle batching only adds delay.
+server.on("connection", (socket) => {
+  socket.setNoDelay(true);
+});
+
 const wss = new WebSocketServer({
   server,
   maxPayload: MAX_PACKET_BYTES,
@@ -1862,6 +1868,20 @@ process.on("SIGINT", shutdown);
   server.listen(PORT, "0.0.0.0", () => {
     console.log(`[poc-online-relay] listening on 0.0.0.0:${PORT} (storage=${store.kind}, google=${googleAuthEnabled()})`);
   });
+
+  // Render free instances sleep after ~15 min without inbound traffic. A periodic
+  // request to our own public health endpoint keeps the relay warm without moving
+  // region or host. RENDER_EXTERNAL_URL is set automatically on Render; set
+  // SELF_PING_URL to override (locally neither is set, so this stays off).
+  const selfPingBase = (process.env.SELF_PING_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, "");
+  if (selfPingBase) {
+    const KEEP_AWAKE_EVERY_MS = 10 * 60 * 1000;
+    const keepAwakeTimer = setInterval(() => {
+      fetch(`${selfPingBase}/health`).catch(() => {});
+    }, KEEP_AWAKE_EVERY_MS);
+    keepAwakeTimer.unref();
+    console.log(`[poc-online-relay] keep-alive self ping every ${KEEP_AWAKE_EVERY_MS / 60000} min -> ${selfPingBase}/health`);
+  }
 })().catch((err) => {
   console.error("[poc-online-relay] failed to start:", err);
   process.exit(1);
