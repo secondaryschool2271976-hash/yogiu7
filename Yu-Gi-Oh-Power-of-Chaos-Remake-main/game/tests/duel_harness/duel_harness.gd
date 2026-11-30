@@ -457,7 +457,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cause_id: int = int(act.get("cause", 335))
 		var cidx2: int = int(duel.cards.index_of(cause_id)) & 0xfff
 		CustomCardEffects.on_continuous_enforce(eng)
-		var rj: int = eng.f576360(p, jz2, 0, cidx2)
+		var jinfo: int = eng.m.local(4)
+		eng.m.set_u16(jinfo, cidx2)
+		eng.m.set_u16(jinfo + 2, p & 1)
+		var jmask: int = 1 << (((p & 1) << 4) + jz2)
+		var rj: int = eng.f576960(jinfo, jmask, 0xe, 2)
 		duel.run_until_idle(2000)
 		print("  JNDESTROY p=%d z=%d cause=%d(idx=%d) ret=%d now=%d | %s" % [p, jz2, cause_id, cidx2, rj, CustomDuelOps.zone_id(eng, p, jz2), _state(eng)])
 		if act.has("then_summon"):
