@@ -23,6 +23,7 @@ func f57aca0() -> int:
 			for i in range(2):
 				if (desc & (0x2000000 << i)) != 0: issue((((desc >> (28 + i)) & 1) << 15) | 0x57, (desc >> (16 + i * 3)) & 7, 0, 0)
 			if not third.is_empty(): issue((int(third["p"]) << 15) | 0x57, int(third["z"]), 0, 0)
+			_n_note_tributes(p, desc, 2)
 			for i in range(2):
 				if (desc & (0x2000000 << i)) != 0: f54ea40((desc >> (28 + i)) & 1, (desc >> (16 + i * 3)) & 7)
 			if not third.is_empty(): f54ea40(int(third["p"]), int(third["z"]))
@@ -97,6 +98,7 @@ func f57c0c0() -> int:
 			if (desc & 0x4000) != 0: issue((desc << 15) | 0xe6, f401a70(idx), _n_summon_args(desc), 4)
 			for i in range(3):
 				if (desc & (0x2000000 << i)) != 0: issue((((desc >> (28 + i)) & 1) << 15) | 0x57, (desc >> (16 + i * 3)) & 7, 0, 0)
+			_n_note_tributes(p, desc, 3)
 			for i in range(3):
 				if (desc & (0x2000000 << i)) != 0: f54ea40((desc >> (28 + i)) & 1, (desc >> (16 + i * 3)) & 7)
 		1:
@@ -665,6 +667,19 @@ func f57a250(p: int, idx: int) -> int:
 	return 0
 
 ## FUN_0057c710: prepara el descriptor de invocación y su notificación remota.
+## Maju Garzett / Great Maju Garzett: the official ATK uses the printed ATK of the monsters Tributed for the Summon. It is noted
+## here, BEFORE they are sent to the Graveyard, from the zone they are really in (a monster taken with Change of Heart / Mind
+## Control is on the summoner's field but goes to its owner's Graveyard, so the summoner's Graveyard never holds it).
+func _n_note_tributes(summoner: int, desc: int, count: int) -> void:
+	var atks: Array = []
+	for i in range(count):
+		if (desc & (0x2000000 << i)) != 0:
+			var tidx: int = CustomDuelOps.zone_idx(self, (desc >> (28 + i)) & 1, (desc >> (16 + i * 3)) & 7)
+			if tidx != 0:
+				atks.append(CustomDuelOps.base_atk(self, tidx))
+	CustomDuelOps.state(self).get_or_add("last_tribute_atks", {})[summoner & 1] = atks
+
+
 func f57c710() -> int:
 	m.set_u16(0xa15bf0, m.u16(0xa15bf0) & 0x8000)
 	var p := m.u32(0xa15be0) & 1
@@ -1379,6 +1394,7 @@ func f57b140() -> int:
 				if desc & (1 << b):
 					var sh: int = 16 if b == 25 else 19
 					issue(((desc >> (b + 3)) << 15) | 0x57, (desc >> sh) & 7, 0, 0)
+			_n_note_tributes(desc & 1, desc, 2)
 			for b in [25, 26]:
 				if desc & (1 << b):
 					var sh: int = 16 if b == 25 else 19
