@@ -57,6 +57,10 @@ var _index: Array = []  # [id, texto normalizado], se construye una sola vez
 var _style_cache := {}
 var _search_timer: Timer
 var _pending_query := ""
+var _type_filter := "all"
+var _race_filter := "all"
+var _type_btn: Button
+var _race_btn: Button
 var _shown_limit := MAX_RESULTS
 var _more_btn: Button
 ## Colocacion elegida para lo que se anade al campo: 0 ataque, 1 defensa, 11 boca abajo (monstruos);
@@ -229,6 +233,27 @@ func _build() -> void:
 	search.add_theme_stylebox_override("normal", _flat(C_CARD))
 	search.add_theme_stylebox_override("focus", _flat(Color(1, 1, 0.92)))
 	col.add_child(search)
+
+	# Filtros por tipo (monstruo/hechizo/trampa/fusion...) y tipo de monstruo (Dragon...):
+	# un toque avanza a la siguiente opcion; se combinan con la busqueda.
+	var filter_row := HBoxContainer.new()
+	filter_row.add_theme_constant_override("separation", 8)
+	col.add_child(filter_row)
+	_type_btn = Button.new()
+	_type_btn.custom_minimum_size = Vector2(0, 46)
+	_type_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_type_btn.clip_text = true
+	_color_button(_type_btn, Color(0.33, 0.40, 0.56), 15)
+	_tap(_type_btn, func() -> void: _cycle_filter(true))
+	filter_row.add_child(_type_btn)
+	_race_btn = Button.new()
+	_race_btn.custom_minimum_size = Vector2(0, 46)
+	_race_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_race_btn.clip_text = true
+	_color_button(_race_btn, Color(0.33, 0.40, 0.56), 15)
+	_tap(_race_btn, func() -> void: _cycle_filter(false))
+	filter_row.add_child(_race_btn)
+	_update_filter_btns()
 
 	_status = _label("", 15)
 	col.add_child(_status)
@@ -797,6 +822,37 @@ func _card_matches(card: Dictionary, q: String) -> bool:
 	return false
 
 
+func _filter_label(options: Array, id: String) -> String:
+	for o: Dictionary in options:
+		if str(o.get("id", "")) == id:
+			return str(o.get("label", id))
+	return id
+
+
+func _update_filter_btns() -> void:
+	if _type_btn != null:
+		_type_btn.text = _filter_label(CardDB.type_filter_options(Assets.lang), _type_filter)
+	if _race_btn != null:
+		_race_btn.text = _filter_label(CardDB.race_filter_options(Assets.lang), _race_filter)
+
+
+func _cycle_filter(is_type: bool) -> void:
+	var options: Array = CardDB.type_filter_options(Assets.lang) if is_type else CardDB.race_filter_options(Assets.lang)
+	var cur := _type_filter if is_type else _race_filter
+	var idx := 0
+	for i in options.size():
+		if str((options[i] as Dictionary).get("id", "")) == cur:
+			idx = i
+			break
+	var nxt := str((options[(idx + 1) % options.size()] as Dictionary).get("id", "all"))
+	if is_type:
+		_type_filter = nxt
+	else:
+		_race_filter = nxt
+	_update_filter_btns()
+	_refresh(_pending_query)
+
+
 func _on_search_changed(query: String) -> void:
 	_pending_query = query
 	_search_timer.start()
@@ -813,7 +869,7 @@ func _build_index() -> void:
 		var parts: Array = []
 		for key in ["ara", "eng", "spa"]:
 			parts.append(_norm(str(names.get(key, ""))))
-		_index.append([cid, "\n".join(parts), _card_name(card)])
+		_index.append([cid, "\n".join(parts), _card_name(card), card])
 	# Todas las cartas; las de PINNED_IDS (reportadas como rotas) van primero, luego por id.
 	_index.sort_custom(func(a: Array, b: Array) -> bool:
 		var pa := PINNED_IDS.has(int(a[0]))
@@ -835,6 +891,8 @@ func _refresh(query: String, limit := MAX_RESULTS) -> void:
 	for entry: Array in _index:
 		var cid := int(entry[0])
 		if q != "" and not ((is_id and cid == int(q)) or str(entry[1]).contains(q)):
+			continue
+		if (_type_filter != "all" or _race_filter != "all") and not CardDB.matches_filters(entry[3], "", "all", _type_filter, "all", _race_filter):
 			continue
 		total += 1
 		if shown < limit:

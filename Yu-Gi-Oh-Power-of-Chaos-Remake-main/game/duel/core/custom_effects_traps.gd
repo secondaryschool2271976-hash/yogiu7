@@ -134,7 +134,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		2796: # D. Tribe
 			return CustomDuelOps.count_monsters(duel, p, false) > 0
 		2797: # Curse of Royal
-			return ev == "chain_negate" and bool(ctx.get("destroys_st", false))
+			return ev == "chain_negate" and bool(ctx.get("destroys_st", false)) and bool(ctx.get("targets_1_st", false))
 		2798: # Trap of Board Eraser
 			return ev == "effect_damage_incoming" and int(ctx.get("recv_p", -1)) == p
 		2799: # Tutan Mask
@@ -1294,7 +1294,7 @@ static func _chain_targets_race(duel, ctx: Dictionary, race: int, is_trap_only :
 	var tz := int(ctx.get("target_z", -1))
 	if tp >= 0 and tz >= 0 and tz < 5:
 		var idx = CustomDuelOps.zone_idx(duel, tp, tz)
-		return idx != 0 and CustomDuelOps.monster_race(duel, idx) == race
+		return idx != 0 and CustomDuelOps.is_face_up(duel, tp, tz) and CustomDuelOps.monster_race(duel, idx) == race
 	return false
 
 
