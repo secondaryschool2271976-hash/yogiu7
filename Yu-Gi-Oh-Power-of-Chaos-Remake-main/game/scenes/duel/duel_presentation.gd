@@ -1658,7 +1658,7 @@ func _resync_idle_field() -> void:
 		_field_detached.erase("%d:%d" % [rp, rz])
 	table.revision += 1
 	_ctl_dbg = "ctl vis resync" + note
-	_ctl_dbg_until = visual_tick + 300
+	print("[diag] ", _ctl_dbg)
 
 
 ## A monster that changed side by an effect (Change of Heart, Snatch Steal and their return): once its flight ends the
@@ -1695,7 +1695,7 @@ func _reconcile_control_move() -> bool:
 			str(int(old_obj["card"])) if not old_obj.is_empty() else "-",
 			str(int(new_obj["card"])) if not new_obj.is_empty() else "-",
 			"(moving)" if new_obj.has("moving") else "", str(changed)]
-	_ctl_dbg_until = visual_tick + 300
+	print("[diag] ", _ctl_dbg)
 	return changed
 
 
@@ -2100,13 +2100,6 @@ func _render() -> void:
 		add_child(shade)
 	if end_banner != "":
 		BasicEffects._asset(self, end_banner, Vector2(400, 300))
-	if _ctl_dbg != "" and visual_tick <= _ctl_dbg_until:
-		var dbg_label := Label.new()
-		dbg_label.text = _ctl_dbg
-		dbg_label.position = Vector2(6, 280)
-		dbg_label.add_theme_font_size_override("font_size", 11)
-		dbg_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(dbg_label)
 	_render_chains()
 	_render_battle()
 	for key in _sacrifice:
