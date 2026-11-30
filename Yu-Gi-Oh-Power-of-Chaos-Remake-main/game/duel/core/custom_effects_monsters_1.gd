@@ -1654,7 +1654,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2583) and CustomDuelOps.get_lp(duel, p) > 1:
 				# c100463002: "You can pay half your LP" (optional); damage only if something was destroyed; the ATK gain needs the damage.
 				var gb_run := func() -> void:
-					if CustomDuelOps.zone_id(duel, p, z) != 2583:
+					if CustomDuelOps.zone_id(duel, p, z) != 2583 or not CustomDuelOps.can_hopt(duel, p, 2583):
 						return
 					CustomDuelOps.mark_hopt(duel, p, 2583)
 					CustomDuelOps.pay_half_lp(duel, p)
@@ -1675,6 +1675,11 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				var gx_run := func() -> void:
 					if CustomDuelOps.zone_id(duel, p, z) != 2584:
 						return
+					# Resolves once per Summon: a second run (field already empty) must not overwrite the ATK with 0.
+					var gx_key: String = "gx_done_%d_%d" % [CustomDuelOps.zone_idx(duel, p, z), CustomDuelOps.turn_number(duel)]
+					if bool(CustomDuelOps.state(duel).get(gx_key, false)):
+						return
+					CustomDuelOps.state(duel)[gx_key] = true
 					var max_o: int = 0
 					for pl in 2:
 						for zz in 5:
