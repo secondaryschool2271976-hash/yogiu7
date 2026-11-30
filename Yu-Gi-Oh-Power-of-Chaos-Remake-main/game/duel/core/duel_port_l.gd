@@ -111,7 +111,7 @@ func f56b5f0(e: int) -> int:
 					m.set_u8(0xa15fe2, 0xff)
 					m.set_u8(0xa15fe1, m.u32(0x5aa9f0 + row * 4) >> 26)
 					m.set_u8(0xa16114, m.u8(0xa15fe1)) # ASM 56b6ba: mov byte ptr
-					if p != 0:
+					if p != 0 and not hot_seat:
 						return 0x78
 					f5417e0(0xcf)
 					f540d60(9, m.u8(0xa15fe1))
@@ -180,7 +180,7 @@ func f567f30(e: int) -> int:
 	var p := m.u8(e + 2) & 1
 	if m.u8(0xa15fe5) == 0:
 		m.set_u8(e + 10, m.u8(e + 10) & 0xf8)
-		if p != 0:
+		if p != 0 and not hot_seat:
 			var z := f57d7d0(1 - p, -1, 1, 1)
 			if f544210(1 - p, z) == 0:
 				z = 4
@@ -258,13 +258,13 @@ func f570450(p: int, hand: int, index: int) -> int:
 							mask &= 0xffee
 					elif id == 0x5f0:
 						mask |= 0xc00
-				elif f56e660(0) == 0:
+				elif f56e660(p) == 0:
 					f4437a0(0xd)
 				else:
 					mask = 0xc00
-				if f56e660(0) == 0:
+				if f56e660(p) == 0:
 					mask &= 0xf3ff
-				if f56e600(0) == 0:
+				if f56e600(p) == 0:
 					mask &= 0xfffe
 			if id == 0x47:
 				if f5435a0(p, index) != 0 and f551c40(p, index, 11) != 0 and f543330(p) > 0 and (m.u8(DuelMem.pl(p & 1) + 8) & 0x10) == 0:
@@ -277,7 +277,7 @@ func f570450(p: int, hand: int, index: int) -> int:
 					mask &= ~0x1
 				if not CustomCardEffects.can_normal_summon(self, p, raw_h, true):
 					mask &= ~0x10
-				if f56e660(0) != 0 and CustomCardEffects.can_special_summon(self, p, raw_h, CustomDuelOps.LOC_HAND, hand):
+				if f56e660(p) != 0 and CustomCardEffects.can_special_summon(self, p, raw_h, CustomDuelOps.LOC_HAND, hand):
 					mask |= 0xc00
 				if CustomCardEffects.can_activate(self, p, raw_h, CustomDuelOps.LOC_HAND, hand, {}):
 					mask |= 8
@@ -292,7 +292,7 @@ func f570450(p: int, hand: int, index: int) -> int:
 				f4437a0(5)
 		else:
 			f4437a0(6)
-	if (m.u8(0xa133f2) & 1) == 0 and kind == 0x16 and ((f401a20(index) >> 17) & 7) == 5 and f5435a0(p, index) != 0 and f551c40(p, index, 11) != 0:
+	if (m.u8(0xa133f2) & 1) == (p & 1) and kind == 0x16 and ((f401a20(index) >> 17) & 7) == 5 and f5435a0(p, index) != 0 and f551c40(p, index, 11) != 0:
 		mask |= 8
 	if kind == 0x16 and (mask & 8) != 0 and (f542f30(0, 0x49c) > 0 or f542f30(1, 0x49c) > 0):
 		mask &= 0xfff7
@@ -427,7 +427,7 @@ func f569100(e: int) -> int:
 
 ## FUN_00568300: seleccion de objetivo tipo 7; CPU busca por ATK/DEF.
 func f568300(e: int) -> int:
-	if (m.u8(e + 2) & 1) != 0:
+	if (m.u8(e + 2) & 1) != 0 and not hot_seat:
 		var z := f564f30(e, 0, 1, 1, -1)
 		m.set_u8(e + 10, m.u8(e + 10) & 0xf8)
 		if z >= 0:
@@ -1024,7 +1024,7 @@ func f569c30() -> int:
 		m.set_u8(0xa16091, 1)
 		state = 1
 	if state == 1:
-		if (m.u16(0xa16092) & 0x10) != 0:
+		if (m.u16(0xa16092) & 0x10) != 0 and not (hot_seat and ((m.u16(0xa16092) >> 4) & 1) == 1):
 			m.set_u8(0xa16091, 100 if (m.u16(0xa16180) & 0x100) != 0 else 200)
 			return 0
 		# FUN_00569940 forma el texto de la pregunta (presentacion); FUN_005417e0 + Si/No.
@@ -1047,7 +1047,8 @@ func f569c30() -> int:
 		# 569c30 caso 10 (como 53bd50): llama a 57a060 pero decide por el objeto bajo el cursor
 		# (5407e0); sin objeto, o con la tecla 2, borra la accion y el clic derecho vuelve a la
 		# pregunta Si/No (estado 1).
-		f57a060(0xe if (m.u16(0xa133f2) & 1) != 0 else 0xf)
+		var responder := (m.u16(0xa16092) >> 4) & 1
+		f57a060((0xf if (m.u16(0xa133f2) & 1) == responder else 0xe) << (responder << 4))
 		ui_target_selection_mask = 0
 		if f5407e0() != 0 and (m.u32(0xa114a8) & 2) == 0:
 			var p := m.u32(0xa161a4)

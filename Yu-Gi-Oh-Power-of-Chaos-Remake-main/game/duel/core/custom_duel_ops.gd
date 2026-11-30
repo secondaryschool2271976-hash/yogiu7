@@ -2832,7 +2832,8 @@ static func _ask_optional_ui(duel, p: int, text: String, on_yes: Callable, on_no
 		return false
 	if not (duel is Duel):
 		return false
-	if not net and ((p & 1) != 0 or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1):
+	var local_side_ok := (p & 1) == 0 or ((p & 1) == 1 and bool(duel.hot_seat))
+	if not net and (not local_side_ok or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1):
 		return false
 	if DisplayServer.get_name() == "headless":
 		return false
@@ -4058,7 +4059,8 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 	if not (duel is Duel):
 		return false
 	if role == "":
-		if (p & 1) != 0 or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1:
+		var local_side_ok := (p & 1) == 0 or ((p & 1) == 1 and bool(duel.hot_seat))
+		if not local_side_ok or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1:
 			return false
 		if DisplayServer.get_name() == "headless":
 			return false
