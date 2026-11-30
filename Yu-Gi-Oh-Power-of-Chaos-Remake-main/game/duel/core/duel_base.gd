@@ -13,6 +13,8 @@ const GAME_REPLAY := 4
 
 const MODE_REPLAY := 1   ## bits 12-13 de 0xa114b4
 const MODE_NETWORK := 3
+## Card Effect Test: un solo dispositivo controla los dos lados de un duelo normal Core.
+const MODE_HOT_SEAT := 2
 
 var m := DuelMem.new()
 var animation_mailbox := preload("res://core/duel_animation_mailbox.gd").new(m)
@@ -24,6 +26,8 @@ var game_mode := GAME_NORMAL
 var rules_game := "yugi"
 ## Version del encabezado de repeticion YDR.
 var native_version := 100
+## Solo Card Effect Test (Core normal): ambos lados son humanos en este dispositivo.
+var hot_seat := false
 ## Eventos de presentacion (animaciones, sonidos, textos) para la escena del duelo.
 var events: Array[Dictionary] = []
 ## Comandos emitidos en esta partida (lo que el original graba en la repeticion).

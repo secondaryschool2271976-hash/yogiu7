@@ -72,6 +72,8 @@ var _st_c: Array = [[], []]
 var _pos_btn: Button
 var _opp_btn: Button
 var _opp_game := "yugi"
+var _hot_seat_btn: Button
+var _hot_seat := false
 
 
 func _ready() -> void:
@@ -210,6 +212,14 @@ func _build() -> void:
 		_deck_btns.append(db)
 	_update_deck_buttons()
 
+	_hot_seat_btn = Button.new()
+	_hot_seat_btn.custom_minimum_size = Vector2(0, 50)
+	_hot_seat_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hot_seat_btn.clip_text = true
+	_tap(_hot_seat_btn, _toggle_hot_seat)
+	col.add_child(_hot_seat_btn)
+	_update_hot_seat_btn()
+
 	_pos_btn = Button.new()
 	_pos_btn.custom_minimum_size = Vector2(0, 50)
 	_pos_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -345,12 +355,48 @@ func _update_opp_btn() -> void:
 	_color_button(_opp_btn, C_OPP.darkened(0.1), 16)
 
 
+func _hot_seat_supported() -> bool:
+	return _opp_game in ["yugi", "kaiba"]
+
+
+func _update_hot_seat_btn() -> void:
+	if _hot_seat_btn == null:
+		return
+	var supported := _hot_seat_supported()
+	if not supported:
+		_hot_seat = false
+	_hot_seat_btn.disabled = not supported
+	if supported:
+		var state := _txt("ON", "مفعّل", "activado") if _hot_seat else _txt("OFF", "غير مفعّل", "desactivado")
+		_hot_seat_btn.text = "%s: %s" % [_txt("Control both sides", "التحكم بالجانبين", "Controlar ambos lados"), state]
+		_color_button(_hot_seat_btn, C_ADD if _hot_seat else Color(0.35, 0.40, 0.62), 15)
+	else:
+		_hot_seat_btn.text = _txt("Control both sides: Joey not supported yet", "التحكم بالجانبين: جوي غير مدعوم بعد", "Controlar ambos lados: Joey aún no compatible")
+		_color_button(_hot_seat_btn, Color(0.45, 0.48, 0.56), 15)
+		_hot_seat_btn.add_theme_stylebox_override("disabled", _flat(Color(0.45, 0.48, 0.56)))
+		_hot_seat_btn.add_theme_color_override("font_disabled_color", Color(0.86, 0.88, 0.92))
+	_hot_seat_btn.tooltip_text = _txt("Joey is not supported yet. Use Yugi or Kaiba.", "جوي غير مدعوم بعد. استخدم يوغي أو كايبا.", "Joey aún no es compatible. Usa Yugi o Kaiba.") if not supported else ""
+
+
+func _toggle_hot_seat() -> void:
+	if not _hot_seat_supported():
+		_status.text = _txt("Both-sides control is not supported for Joey yet. Use Yugi or Kaiba.", "التحكم بالجانبين غير مدعوم لجوي بعد. استخدم يوغي أو كايبا.", "El control de ambos lados aún no está disponible para Joey. Usa Yugi o Kaiba.")
+		return
+	_hot_seat = not _hot_seat
+	_update_hot_seat_btn()
+	_status.text = _txt("Both sides enabled: you control the bottom and top sides.", "تم تفعيل التحكم بالجانبين: أنت تتحكم بالجانب السفلي والعلوي.", "Ambos lados activado: controlas el lado inferior y el superior.") if _hot_seat else _txt("Both sides disabled.", "تم إيقاف التحكم بالجانبين.", "Ambos lados desactivado.")
+
+
 func _cycle_opponent() -> void:
 	var games := _opp_games()
 	var i := games.find(_opp_game)
 	_opp_game = str(games[(i + 1) % games.size()])
 	_update_opp_btn()
-	_status.text = _txt("Opponent: %s" % _opp_label(_opp_game), "الخصم: %s" % _opp_label(_opp_game), "Rival: %s" % _opp_label(_opp_game))
+	_update_hot_seat_btn()
+	if not _hot_seat_supported():
+		_status.text = _txt("Both-sides control is not supported for Joey yet. Use Yugi or Kaiba.", "التحكم بالجانبين غير مدعوم لجوي بعد. استخدم يوغي أو كايبا.", "El control de ambos lados aún no está disponible para Joey. Usa Yugi o Kaiba.")
+	else:
+		_status.text = _txt("Opponent: %s" % _opp_label(_opp_game), "الخصم: %s" % _opp_label(_opp_game), "Rival: %s" % _opp_label(_opp_game))
 
 
 func _pos_name() -> String:
@@ -1006,4 +1052,6 @@ func _on_start() -> void:
 	if _lp_p.text.strip_edges().is_valid_int():
 		opts["lp_p"] = int(_lp_p.text.strip_edges())
 	opts["game"] = _opp_game
+	if _hot_seat and _hot_seat_supported():
+		opts["hot_seat"] = true
 	Game.open_card_effect_test(opts)

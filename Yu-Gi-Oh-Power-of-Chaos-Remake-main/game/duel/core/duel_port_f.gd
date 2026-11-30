@@ -1913,7 +1913,7 @@ func f53bd50(effect: int, p: int) -> int:
 		state = 1
 	match state:
 		1:
-			if p != 0:
+			if p != 0 and not hot_seat:
 				m.set_u8(0xa16090, 100 if (m.u8(0xa16181) & 1) != 0 else 200)
 				return 0
 			# Cuadro Si/No: mensaje 7 (monstruo) u 8 con el nombre de la carta (53fac0/401010).
@@ -1932,7 +1932,8 @@ func f53bd50(effect: int, p: int) -> int:
 			# 53bd50 caso 10: llama a 57a060 pero decide solo por el objeto bajo el cursor
 			# (5407e0); sin objeto, o con la tecla 2, borra la accion y el clic derecho vuelve
 			# a la pregunta Si/No (estado 1). Traza Frida 2026-10-08, comando 514.
-			f57a060(0xee if (m.u16(0xa133f2) & 1) != 0 else 0xf)
+			var responder := p & 1
+			f57a060((0xf if (m.u16(0xa133f2) & 1) == responder else 0xee) << (responder << 4))
 			ui_target_selection_mask = 0
 			if f5407e0() != 0 and (m.u32(0xa114a8) & 2) == 0:
 				var owner := m.u32(0xa161a4)
@@ -1942,8 +1943,8 @@ func f53bd50(effect: int, p: int) -> int:
 					m.set_u8(0xa1340c, 0)
 					present("card_menu_close")
 					if loc == 0 or loc == 5 or loc == 10 or loc == 11:
-						if owner == 0 and f5407b0() != 0:
-							var mask := f53bc40(effect, 0, loc, index)
+						if owner == responder and f5407b0() != 0:
+							var mask := f53bc40(effect, owner, loc, index)
 							m.set_u16(0xa1340a, mask)
 							m.set_u16(0xa13408, (m.u16(0xa13408) & 0xfffe) | int(mask != 0))
 					elif loc >= 12 and loc <= 15:
@@ -2013,7 +2014,7 @@ func f461350() -> int:
 	var shown := (m.u8(0xa133f2) >> 1) & 7
 	var hover := f460f80()
 	var result := -1
-	if shown == 2 and hover == 3 and f571d30(0) != 0:
+	if shown == 2 and hover == 3 and f571d30((m.u16(0xa133f2) & 1) if hot_seat else 0) != 0:
 		result = 3
 	if shown == 3 and hover == 4:
 		result = 4

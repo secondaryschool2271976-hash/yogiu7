@@ -95,7 +95,7 @@ func f572100(p: int) -> int:
 		m.set_u8(0xa133f4, st + 1)
 		return 0
 	if st == 1:
-		if p != 0:
+		if p != 0 and not hot_seat:
 			if call("f57eb90", 0) != 0:
 				m.set_u16(0xa114c0, ((m.u8(0xa1344c) & 0x70) << 4) | (m.u16(0xa114c0) & 0xf8cf))
 				return 1
@@ -1119,7 +1119,7 @@ func f570cb0(index: int, p: int) -> int:
 		else:
 			if (face & 2) == 0:
 				if (face & 1) == 0: mask = 0x20
-				if f56e600(0) != 0: mask |= 2
+				if f56e600(p) != 0: mask |= 2
 			else: mask = 0x20 if (face & 1) == 0 else 0x40
 		if (face & 2) != 0 and f570850(index, z, p) != 0: mask |= 8
 		return mask
@@ -1137,8 +1137,8 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 	if p < 0: p = m.u32(0xa161a4)
 	if z < 0: z = m.u32(0xa161ac)
 	if index < 0: index = m.u16(DuelMem.zone(p & 1, z + 5)) & 0xfff
-	if p != 0: return 0
-	var a := DuelMem.zone(0, z + 5)
+	if p != 0 and not hot_seat: return 0
+	var a := DuelMem.zone(p & 1, z + 5)
 	var type := (f401a20(index) >> 20) & 31
 	var phase := (m.u8(0xa133f2) >> 1) & 7
 	var mask := 0
@@ -1149,40 +1149,42 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 			f4437a0(4)
 			if (m.u8(a + 0x8f) & 2) != 0:
 				var speed := f53b880(index)
-				if ((phase == 2 or phase == 4) and (m.u8(0xa133f2) & 1) == 0) or speed == 5:
+				if ((phase == 2 or phase == 4) and (m.u8(0xa133f2) & 1) == (p & 1)) or speed == 5:
 					if f53b880(index) == 3:
 						f4437a0(10)
-					if f551c40(0, index, z + 5) != 0: mask = 8
+					if f551c40(p, index, z + 5) != 0: mask = 8
 				elif phase == 3:
 					f4437a0(5)
 		if phase == 1:
 			var id := effect_card_id(index)
-			if (m.u8(0xa133f2) & 1) == 0:
-				if id == 0x428 and (m.u8(a + 6) & 2) == 0 and f551cb0(0, z + 5, 2) != 0: mask = 8
-			elif id == 0x489 and f551cb0(1, z + 5, 2) != 0: mask = 8
+			if (m.u8(0xa133f2) & 1) == (p & 1):
+				if id == 0x428 and (m.u8(a + 6) & 2) == 0 and f551cb0(p, z + 5, 2) != 0: mask = 8
+			elif id == 0x489 and f551cb0(1 - p, z + 5, 2) != 0: mask = 8
 	elif type == 21:
 		if effect_card_id(index) in [0x594, 0x3f9, 0x52c, 0x5fc] or (m.u8(a + 6) & 2) == 0:
 			# Ayuda 4 y, si aun es el turno en que se coloco, ayuda 1 (help02).
 			f4437a0(4)
 			if (m.u8(a + 0x8f) & 2) == 0:
 				f4437a0(1)
-			elif f551cb0(0, z + 5, 0) != 0:
+			elif f551cb0(p, z + 5, 0) != 0:
 				mask = 8
 	if mask == 0 and (m.u8(a + 6) & 2) != 0:
 		var raw_st: int = cards.id_of(index) & 0xffff
 		var st_loc: int = CustomDuelOps.LOC_FIELD_SPELL if z + 5 == 10 else CustomDuelOps.LOC_FIELD_ST
-		if CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, 0, raw_st, st_loc, z + 5, {}):
+		if CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, {}):
 			mask = 8
 	if type > 20 and type < 23 and (m.u16(0xa1194a) & 0xc000) != 0: mask = 0
 	return mask
 
 func f571080(mask: int, index: int) -> int:
-	if m.u32(0xa161a8) == 5 and f551990(index) > 1 and m.u32(0xa161a4) == 0: return mask | f570e50(0, m.u32(0xa161ac), index)
+	if m.u32(0xa161a8) == 5 and f551990(index) > 1 and (m.u32(0xa161a4) == 0 or hot_seat): return mask | f570e50(m.u32(0xa161a4), m.u32(0xa161ac), index)
 	return mask
 
 func f5710d0(opponent: int, mask: int, index: int) -> int:
 	var loc := m.u32(0xa161a8)
 	var owner := m.u32(0xa161a4)
+	if hot_seat and loc in [0, 5, 10, 11] and owner != (m.u16(0xa133f2) & 1):
+		return 0
 	if loc in [0, 5, 10, 11]:
 		if (index & 0xffff) == 0: return 0
 		if owner == 0 or opponent != 0:
@@ -1592,7 +1594,7 @@ func f572340(p: int) -> int:
 		state = 2
 		m.set_u8(0xa133f4, state)
 	if state == 2:
-		if p != 0:
+		if p != 0 and not hot_seat:
 			if f57eb90(0) == 0:
 				issue(0x8035, source, 1, 0)
 				m.set_u8(0xa133f4, 0)
@@ -1613,7 +1615,7 @@ func f572340(p: int) -> int:
 		return 1
 	if state == 10:
 		# "Atacar directamente?" (0xdf) con Si/No; la CPU ataca directamente sin preguntar.
-		if p != 0: return _m_battle_direct(p, source)
+		if p != 0 and not hot_seat: return _m_battle_direct(p, source)
 		f5417e0(0xdf)
 		f540d60(1, 0)
 		m.set_u8(0xa133f4, state + 1)
@@ -1626,7 +1628,7 @@ func f572340(p: int) -> int:
 		# Objetivo con el cursor: monstruos del rival (mascara 0xf0 desplazada al jugador).
 		if f57a060(0xf0 << (((~m.u16(0xa133f2)) & 1) << 4)) != 0:
 			var z := m.u32(0xa161ac)
-			var at := DuelMem.zone(1, z)
+			var at := DuelMem.zone(other, z)
 			if (m.u8(at + 6) & 2) != 0 and (m.u32(at) & 0xfff) != 0 					and effect_card_id(m.u16(at) & 0xfff) == 0x52e and f543fc0() == 0x14d:
 				return 0
 			if f579890() != 0 and CustomCardEffects.can_attack_target(self, p, source, other, z):
@@ -1646,9 +1648,9 @@ func f572340(p: int) -> int:
 			m.set_u32(0xa133f2, ph ^ ((((ph >> 7) - 1) * 0x80 ^ ph) & 0x7f80))
 		return 0
 	if state == 30:
-		if (m.u16(0xa114b4) & 0x200) == 0 and p == 0:
+		if (m.u16(0xa114b4) & 0x200) == 0 and (p == 0 or hot_seat):
 			if f57a060(0xf00000) != 0:
-				var id := effect_card_id(m.u16(DuelMem.zone(1, m.u32(0xa161ac))) & 0xfff)
+				var id := effect_card_id(m.u16(DuelMem.zone(other, m.u32(0xa161ac))) & 0xfff)
 				if f541ce0(id) != 0 and f579890() != 0:
 					m.set_u16(0xa114c0, m.u16(0xa114c0) ^ (((m.u32(0xa161ac) << 11) ^ m.u16(0xa114c0)) & 0x3800))
 					m.set_u8(0xa133f4, 3)

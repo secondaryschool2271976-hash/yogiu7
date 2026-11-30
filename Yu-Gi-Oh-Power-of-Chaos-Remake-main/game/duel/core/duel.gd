@@ -228,7 +228,7 @@ func f541850(opts: int) -> int:
 	m.clear(0xa114a0, 0x18)
 	f53b6f0()
 	m.set_u32(0xa114b0, m.u32(0xa114b0) ^ ((m.u32(0xa114b0) ^ opts) & 1))
-	f53db10(0)
+	f53db10(MODE_HOT_SEAT if hot_seat and game_mode == GAME_NORMAL else 0)
 	return 0
 
 
