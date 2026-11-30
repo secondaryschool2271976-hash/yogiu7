@@ -60,6 +60,13 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 			if special.has(id):
 				return _jh_state(special[id])
 			var kind := (m.u32(0xa57804) >> 3) & 15
+			# Special-Summon-only custom card reached through a Normal Summon / Set action (online replay, AI, or a
+			# stale menu): never start the Tribute flow for it.
+			var raw_ns_guard: int = int(cards.id_of(index & 0xffff)) & 0xffff
+			if kind not in [10, 11] and CustomCardEffects.handles(raw_ns_guard) \
+					and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, false) \
+					and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, true):
+				return _jh_done()
 			# Custom Special-Summon-only monsters (level 5+): skip the generic tribute flow.
 			var raw_sp: int = int(cards.id_of(index & 0xffff)) & 0xffff
 			if set_card != 0 and kind in [10, 11] and CustomCardEffects.handles(raw_sp) \

@@ -103,6 +103,16 @@ func set_online_pool(pool: String) -> void:
 	session_changed.emit()
 
 
+## Revierte la marca del codigo de desbloqueo y devuelve el pool a competitivo.
+func clear_all_cards_unlocked() -> void:
+	var changed: bool = all_cards_unlocked or online_pool != "competitive"
+	all_cards_unlocked = false
+	online_pool = "competitive"
+	_save_session()
+	if changed:
+		session_changed.emit()
+
+
 func mark_all_cards_unlocked() -> void:
 	var changed: bool = (not all_cards_unlocked) or (online_pool != "sandbox")
 	all_cards_unlocked = true

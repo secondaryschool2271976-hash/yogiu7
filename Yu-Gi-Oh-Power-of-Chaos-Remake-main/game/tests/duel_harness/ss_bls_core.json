@@ -1,0 +1,6 @@
+{"scenarios":[
+{"name":"core bls L+D gy menu","hand":[[2515,1,5,81],[]],"grave":[[1,5],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_menu"}},
+{"name":"core bls 2 mons menu","hand":[[2515,81,81],[]],"field":[[{"card":81,"zone":0},{"card":81,"zone":1}],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_menu"}},
+{"name":"core bls 2 mons normal act","hand":[[2515,81,81],[]],"field":[[{"card":81,"zone":0},{"card":81,"zone":1}],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action","action":0}},
+{"name":"core bls L+D special act10","hand":[[2515,1,5,81],[]],"grave":[[1,5],[]],"act":{"p":0,"card":2515,"loc":"hand","kind":"core_hand_action","action":10}}
+]}

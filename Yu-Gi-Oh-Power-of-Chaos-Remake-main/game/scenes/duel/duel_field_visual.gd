@@ -69,45 +69,18 @@ static func _texture(game: String, filename: String) -> Texture2D:
 	return assets.texture("%s/duel/field/%s.png" % [game, filename])
 
 static func texture_for(game: String, id: int) -> Texture2D:
-	var fname := resource_name(id)
+	# Each mode keeps its own look: a terrain the mode does not have (e.g. Umiiruka's water in Yugi, 7 terrains)
+	# shows the mode's normal board, never another game's art (that turned Yugi into the Joey look).
 	if id >= 0 and id < int(TERRAIN_COUNTS.get(game, 0)):
-		var native_tex := _texture(game, fname)
+		var native_tex := _texture(game, resource_name(id))
 		if native_tex != null:
 			return native_tex
-	if id >= 0 and id < NAMES.size():
-		for fallback_game: String in ["joey", "kaiba", "yugi"]:
-			if fallback_game == game:
-				continue
-			if id < int(TERRAIN_COUNTS.get(fallback_game, 0)):
-				var fb_tex := _texture(fallback_game, fname)
-				if fb_tex != null:
-					return fb_tex
-	var normal_tex := _texture(game, "fie_normal")
-	if normal_tex != null:
-		return normal_tex
-	for fallback_game: String in ["joey", "kaiba", "yugi"]:
-		if fallback_game == game:
-			continue
-		var fb_normal := _texture(fallback_game, "fie_normal")
-		if fb_normal != null:
-			return fb_normal
-	return null
+	return _texture(game, "fie_normal")
 
 
 static func banner_texture_for(game: String, id: int) -> Texture2D:
-	var fname := resource_name(id) + "_f?"
 	if id >= 0 and id < int(TERRAIN_COUNTS.get(game, 0)):
-		var native_tex := _texture(game, fname)
-		if native_tex != null:
-			return native_tex
-	if id >= 0 and id < NAMES.size():
-		for fallback_game: String in ["joey", "kaiba", "yugi"]:
-			if fallback_game == game:
-				continue
-			if id < int(TERRAIN_COUNTS.get(fallback_game, 0)):
-				var fb_tex := _texture(fallback_game, fname)
-				if fb_tex != null:
-					return fb_tex
+		return _texture(game, resource_name(id) + "_f?")
 	return null
 
 static func intermediate_texture(game: String) -> Texture2D:

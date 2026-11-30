@@ -1,0 +1,3 @@
+{"scenarios":[
+{"name":"joey bls banish cost own gy","hand":[[2515,1,5,81],[]],"jgy":[{"p":0,"card":1},{"p":0,"card":5}],"act":{"p":0,"ep":1,"card":2515,"loc":"hand","kind":"joey_hand_action","kind_code":10}}
+]}

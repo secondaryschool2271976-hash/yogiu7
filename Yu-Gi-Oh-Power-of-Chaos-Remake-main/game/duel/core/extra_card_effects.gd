@@ -545,8 +545,6 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 		2539:
 			# Cyber End Dragon, the Final Strike Dragon: +500 ATK per Machine in GY
 			atk_add = _core_gy_type(duel, p, 7) * 500
-		2573:
-			atk_add = _core_gy_exodia(duel, p) * 500
 		2574:
 			m.set_u32(out + 4, maxi(4000, _core_top_gy_stat_sum(duel, p, 5, false)))
 			m.set_u32(out + 8, maxi(4000, _core_top_gy_stat_sum(duel, p, 5, true)))
@@ -917,8 +915,6 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 				v[0] += 300
 		2539:
 			v[0] += _joey_gy_type(duel, p, 7) * 500
-		2573:
-			v[0] += _joey_gy_exodia(duel, p) * 500
 		2574:
 			m.set_u32(out + 4, maxi(4000, _joey_top_gy_stat_sum(duel, p, 5, false)))
 			m.set_u32(out + 8, maxi(4000, _joey_top_gy_stat_sum(duel, p, 5, true)))

@@ -73,6 +73,7 @@ func _t(key: String) -> String:
 			"err_room_full": return "الغرفة ممتلئة بالفعل."
 			"err_game_mismatch": return "اللاعب الآخر يستخدم إصدار لعبة مختلف."
 			"err_timeout": return "انتهت مهلة الاتصال بالسيرفر. حاول مرة أخرى."
+			"err_version": return "إصدار اللعبة عندك أو عند خصمك قديم أو مختلف. حدّث اللعبة لآخر إصدار عند الطرفين حتى تقدروا تلعبوا أونلاين."
 			"err_expired": return "انتهت مدة انتظار الغرفة."
 			"err_connect": return "تعذر الاتصال بالسيرفر. تأكد من الرابط ومن الإنترنت."
 			"err_ip_fail": return "تعذر الاتصال بعنوان الـ IP. تأكد أن المضيف فتح غرفة Wi-Fi على نفس الشبكة."
@@ -107,6 +108,7 @@ func _t(key: String) -> String:
 			"err_room_full": return "La sala ya está llena."
 			"err_game_mismatch": return "El rival está usando otro juego."
 			"err_timeout": return "Tiempo de espera agotado al conectar."
+			"err_version": return "La versión del juego tuya o de tu rival es distinta. Actualicen el juego a la última versión para jugar en línea."
 			"err_expired": return "La sala expiró por inactividad."
 			"err_connect": return "No se pudo conectar al servidor. Revisa la URL e Internet."
 			"err_ip_fail": return "No se pudo conectar a esa IP. Comprueba la red Wi-Fi."
@@ -140,6 +142,7 @@ func _t(key: String) -> String:
 		"err_room_full": return "That room is already full."
 		"err_game_mismatch": return "Host is running a different game."
 		"err_timeout": return "Connection timed out. Please try again."
+		"err_version": return "Your game version and your opponent's do not match. Both players must update to the latest version to play online."
 		"err_expired": return "Room expired while waiting."
 		"err_connect": return "Could not reach server. Check the URL and Internet."
 		"err_ip_fail": return "Could not connect to that IP. Ensure host is on the same Wi-Fi."
@@ -554,6 +557,8 @@ func _on_copy_code() -> void:
 
 
 func _error_message(code: String) -> String:
+	if code == "version_mismatch":
+		return _t("err_version")
 	if _waiting_kind == "direct_ip":
 		return _t("err_ip_fail")
 	match code:

@@ -478,7 +478,7 @@ func f5abd00() -> int:
 				elif id in [0x45e, 0x585]:
 					f578390(a & 1, card, (a >> 1) & 0x1f)
 					f577840(a & 1, (a >> 1) & 0x1f, 0, card)
-				CustomCardEffects.on_summon_or_flip(self, a & 1, (a >> 1) & 0x1f, cards.id_of(card) & 0xffff, "normal")
+				CustomCardEffects.on_summon_or_flip(self, a & 1, (a >> 1) & 0x1f, cards.id_of(card) & 0xffff, "tribute" if (a & 0xe000000) != 0 else "normal")
 			_ju_next()
 			return 0
 	return 1

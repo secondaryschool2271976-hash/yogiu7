@@ -1,0 +1,4 @@
+{"scenarios":[
+{"name":"native destroy on Necross (5 pieces)","hand":[[],[]],"field":[[{"card":2573,"zone":0,"c":0},{"card":81,"zone":1,"c":0}],[]],"grave":[[16,17,18,19,20],[]],"act":{"p":0,"card":2573,"loc":"field","kind":"native_destroy","z":0}},
+{"name":"native destroy on normal monster","hand":[[],[]],"field":[[{"card":2573,"zone":0,"c":0},{"card":81,"zone":1,"c":0}],[]],"grave":[[16,17,18,19,20],[]],"act":{"p":0,"card":2573,"loc":"field","kind":"native_destroy","z":1}}
+]}

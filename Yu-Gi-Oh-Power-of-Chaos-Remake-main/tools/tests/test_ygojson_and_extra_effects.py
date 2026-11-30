@@ -526,7 +526,8 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		self.assertIn("static func banner_texture_for(", fv_text)
 		self.assertIn('"fie_normal"', fv_text)
 		self.assertIn("banner_texture_for(game, id)", fv_text)
-		self.assertIn('for fallback_game: String in ["joey", "kaiba", "yugi"]:', fv_text)
+		# A mode never borrows another game's terrain art (Yugi must keep the Yugi look).
+		self.assertNotIn("fallback_game", fv_text)
 
 	def test_deck_persistence_cross_pack_and_unicode_names(self) -> None:
 		save_path = REPO_ROOT / "game/autoload/save_data.gd"

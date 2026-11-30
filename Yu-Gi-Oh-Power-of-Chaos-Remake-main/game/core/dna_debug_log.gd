@@ -7,7 +7,19 @@ static var _layer: CanvasLayer = null
 static var _stamp: int = 0
 
 
+## Console only (no on-screen overlay): for lines that fire in normal play.
+static func note(text: String) -> void:
+	print("[diag] ", text)
+
+
+## On-screen overlay is off by default. Enable with env var YGO_DIAG_OVERLAY=1. Console output always stays.
+static var overlay_enabled: bool = OS.get_environment("YGO_DIAG_OVERLAY") == "1"
+
+
 static func add(text: String) -> void:
+	print("[diag] ", text)
+	if not overlay_enabled:
+		return
 	var loop: MainLoop = Engine.get_main_loop()
 	if not (loop is SceneTree):
 		return

@@ -204,6 +204,7 @@ func _t(key: String) -> String:
 			"google_unconfigured": return "تسجيل جوجل غير مفعّل على السيرفر حالياً. يمكنك الدخول بحساب أو كضيف."
 			"connecting": return "جاري الاتصال بالسيرفر... (قد يستغرق لحظات لو السيرفر كان في وضع السكون)"
 			"err_net": return "تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى."
+			"err_version": return "إصدار اللعبة عندك أو عند خصمك قديم أو مختلف. حدّث اللعبة لآخر إصدار عند الطرفين حتى تقدروا تلعبوا أونلاين."
 			"err_creds": return "اسم المستخدم أو كلمة المرور غير صحيحة."
 			"err_user": return "اسم المستخدم يجب أن يكون 3-24 حرفاً إنجليزياً أو أرقاماً."
 			"err_pass": return "كلمة المرور يجب أن تكون 6 أحرف على الأقل."
@@ -344,6 +345,7 @@ func _t(key: String) -> String:
 			"google_unconfigured": return "Google Sign-In no está configurado en el servidor. Usa Cuenta o Invitado."
 			"connecting": return "Conectando al servidor..."
 			"err_net": return "No se pudo conectar al servidor."
+			"err_version": return "La versión del juego tuya o de tu rival es distinta. Actualicen el juego a la última versión para jugar en línea."
 			"err_creds": return "Usuario o contraseña incorrectos."
 			"err_user": return "Usuario inválido (3-24 letras/números)."
 			"err_pass": return "Contraseña mínima de 6 caracteres."
@@ -483,6 +485,7 @@ func _t(key: String) -> String:
 		"google_unconfigured": return "Google Sign-In is not enabled on this server. Use Account or Guest."
 		"connecting": return "Connecting to server... (Render free tier may take ~30s to wake up)"
 		"err_net": return "Could not reach server. Check your internet connection."
+		"err_version": return "Your game version and your opponent's do not match. Both players must update to the latest version to play online."
 		"err_creds": return "Invalid username or password."
 		"err_user": return "Username must be 3-24 letters/numbers."
 		"err_pass": return "Password must be at least 6 characters."
@@ -3303,6 +3306,7 @@ func _lan_error_text(code: String) -> String:
 				return _t("err_pool_mismatch_sandbox")
 			return _t("err_pool_mismatch_comp")
 		"expired": return _t("room_expired")
+		"version_mismatch": return _t("err_version")
 		"timeout": return _t("room_timeout")
 		_: return _t("err_net")
 

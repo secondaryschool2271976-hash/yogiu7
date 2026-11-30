@@ -27,3 +27,4 @@ content.cfg
 PoC Data/
 android-builder.json
 *.import
+game/build_version.txt

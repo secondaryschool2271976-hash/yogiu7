@@ -62,6 +62,8 @@ var _tip_paragraph := TextParagraph.new()
 var _font: Font = Assets.ui_font(700)
 var _reset_dialog := ConfirmationDialog.new()
 var _reset_result := AcceptDialog.new()
+var _revert_dialog := ConfirmationDialog.new()
+var _revert_result := AcceptDialog.new()
 var _export_dialog := FileDialog.new()
 var _import_dialog := FileDialog.new()
 var _ydc_dialog := FileDialog.new()
@@ -77,6 +79,10 @@ func _ready() -> void:
 	add_child(_reset_dialog)
 	add_child(_reset_result)
 	_reset_dialog.confirmed.connect(_confirm_reset)
+	add_child(_revert_dialog)
+	add_child(_revert_result)
+	_revert_dialog.confirmed.connect(_confirm_revert)
+	_revert_result.ok_button_text = "OK"
 	_export_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
 	_export_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_export_dialog.use_native_dialog = true
@@ -106,6 +112,8 @@ func _ready() -> void:
 	add_child(_cloud_dialog)
 	DialogTheme.apply(_reset_dialog, true)
 	DialogTheme.apply(_reset_result)
+	DialogTheme.apply(_revert_dialog, true)
+	DialogTheme.apply(_revert_result)
 	DialogTheme.apply(_cloud_dialog)
 	_reset_result.ok_button_text = "OK"
 	CloudSync.changed.connect(_cloud_changed)
@@ -201,6 +209,19 @@ func _repo_row() -> int:
 	return _reset_row() + 3
 
 
+## Fila Codigo de carta: canjear; a un lado, pequeno, el boton para revertir el
+## desbloqueo por codigo, solo si hay copia de la coleccion anterior. No cambia el
+## resto del panel: reparte la misma fila, como Partida/Importar .pck.
+func _code_rect(choice: String) -> Rect2:
+	var box := _control_rect(_code_row())
+	if not SaveData.has_unlock_snapshot():
+		return box if choice == "card_code" else Rect2()
+	var width := mini(96, int(box.size.x * 0.3))
+	if choice == "revert":
+		return Rect2(box.end.x - width, box.position.y, width, box.size.y)
+	return Rect2(box.position, Vector2(box.size.x - width - 6.0, box.size.y))
+
+
 ## Recursos por paquete .pck: Importar .pck sustituye el paquete (p. ej. para añadir Kaiba).
 func _pack_available() -> bool:
 	return FileAccess.file_exists(Paths.user_content_pack_path())
@@ -260,7 +281,9 @@ func _option_rect(row: int) -> Rect2:
 
 func _hit(pos: Vector2) -> String:
 	if panel_open:
-		if _control_rect(_code_row()).has_point(pos):
+		if _code_rect("revert").has_point(pos):
+			return "revert_unlock"
+		if _code_rect("card_code").has_point(pos):
 			return "card_code"
 		for choice in ["export_save", "import_save", "import_ydc", "export_ydc"]:
 			if _backup_rect(choice).has_point(pos):
@@ -362,6 +385,9 @@ func _input(event: InputEvent) -> void:
 				_focused_row = _code_row()
 				_open_panel(false)
 				card_code_requested.emit()
+			"revert_unlock":
+				_focused_row = _code_row()
+				_request_revert()
 			"menu":
 				pointer_mode = "menu"
 				_focused_row = OPTION_KEYS.size() + 1
@@ -717,6 +743,25 @@ func _confirm_reset() -> void:
 	_reset_result.popup_centered()
 
 
+func _request_revert() -> void:
+	_revert_dialog.title = _tr("إلغاء فتح البطاقات", "Revertir desbloqueo", "Revert unlock")
+	_revert_dialog.dialog_text = _tr("ستعود مجموعتك كما كانت قبل كود الفتح وستفقد النسخ الإضافية.\nهل أنت متأكد؟", "Tu colección volverá a como estaba antes del código y perderás las copias extra.\n¿Seguro?", "Your collection goes back to how it was before the unlock code and you lose the extra copies.\nAre you sure?")
+	_revert_dialog.ok_button_text = "YES"
+	_revert_dialog.cancel_button_text = "NO"
+	_revert_dialog.popup_centered()
+	_revert_dialog.get_cancel_button().grab_focus()
+
+
+func _confirm_revert() -> void:
+	var ok := SaveData.revert_unlock_all()
+	if ok and is_instance_valid(Online):
+		Online.clear_all_cards_unlocked()
+	_revert_result.title = _tr("تمت الاستعادة", "Colección restaurada", "Collection restored") if ok else _tr("لا توجد نسخة", "Sin copia previa", "No snapshot")
+	_revert_result.dialog_text = _tr("عادت مجموعتك الحقيقية.", "Tu colección real ha vuelto.", "Your real collection is back.") if ok else _tr("لا توجد مجموعة محفوظة قبل الكود.", "No hay colección guardada anterior al código.", "There is no saved collection from before the code.")
+	_revert_result.popup_centered()
+	queue_redraw()
+
+
 ## Un conflicto surgido al volver al selector se pregunta en cuanto aparece.
 func _cloud_changed() -> void:
 	if CloudSync.state == "conflict" and not _cloud_dialog.visible and not _reset_dialog.visible and not _reset_result.visible:
@@ -858,7 +903,7 @@ func _draw_cloud_badge(c: Vector2, r: float, hot: bool) -> void:
 
 
 func _dialog_visible() -> bool:
-	return _reset_dialog.visible or _reset_result.visible or _cloud_dialog.visible or _export_dialog.visible or _import_dialog.visible or _ydc_dialog.visible or _ydc_export_dialog.visible
+	return _reset_dialog.visible or _reset_result.visible or _revert_dialog.visible or _revert_result.visible or _cloud_dialog.visible or _export_dialog.visible or _import_dialog.visible or _ydc_dialog.visible or _ydc_export_dialog.visible
 
 
 func _clear_tooltip() -> void:
@@ -1042,12 +1087,18 @@ func _draw_panel() -> void:
 	_round_rect(ydc_exp_box, STONE, 7, GOLD if ydc_exp_hot else Color(CYAN, 0.35))
 	var ydc_exp_label := "Export .ydc"
 	_label_mid(ydc_exp_label, ydc_exp_box.get_center() - Vector2(_font.get_string_size(ydc_exp_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
-	var code_box := _control_rect(_code_row())
+	var code_box := _code_rect("card_code")
 	var code_hot := _hover == "card_code" or _focused_row == _code_row()
 	_label_mid(_tr("كود البطاقة", "Código de carta", "Card code"), Vector2(r.position.x + 36, code_box.get_center().y), 16, CYAN_SOFT)
 	_round_rect(code_box, Color(0.08, 0.22, 0.34, 0.92), 7, GOLD if code_hot else Color(CYAN, 0.55))
 	var code_label := _tr("أدخل كود البطاقة…", "Canjear código…", "Enter card code…")
 	_label_mid(code_label, code_box.get_center() - Vector2(_font.get_string_size(code_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 2.0, 0), 15, Color.WHITE if code_hot else GOLD_LIGHT)
+	if SaveData.has_unlock_snapshot():
+		var revert_box := _code_rect("revert")
+		var revert_hot := _hover == "revert_unlock"
+		_round_rect(revert_box, Color(0.24, 0.04, 0.07), 7, GOLD if revert_hot else Color(GOLD, 0.35))
+		var revert_label := _tr("إلغاء الفتح", "Revertir", "Revert")
+		_label_mid(revert_label, revert_box.get_center() - Vector2(_font.get_string_size(revert_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
 	if LauncherSettings.improved_card_texts or arabic:
 		var foot := r.end.y - 26
 		draw_line(Vector2(r.position.x + 36, foot - 14), Vector2(r.end.x - 36, foot - 14), Color(CYAN, 0.2), 1.0, true)

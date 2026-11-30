@@ -1530,6 +1530,9 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 			net_rep_send_move(duel, 22, p, z, 0, p, 0, false, cid, 0, z)
 	clear_zone_state(duel, p, z)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
+	# This path skips the on_sent_to_gy dispatch that destruction reaches. Ra must still wake Immortal Phoenix (2504) in the GY.
+	if cid == 2501 and zone_idx(duel, p, z) == 0:
+		CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, LOC_FIELD_MONSTER, false)
 	sync_visuals(duel)
 	return true
 
@@ -1653,6 +1656,20 @@ static func tempest_protects(duel, p: int, idx: int) -> bool:
 				return true
 		return false
 	return false
+
+
+## True if a NATIVE card effect (original Spell/Trap, e.g. Dark Hole, Raigeki, Trap Hole) must not destroy the face-up
+## custom monster in (p, z): Exodia Necross / Shield of the Millennium Dynasty ("cannot be destroyed by Spell/Trap effects")
+## and monsters with a general "cannot be destroyed by effects" flag. The native destroy primitives never looked at
+## the custom protection flags (destroy_zone does, but native cards do not go through it).
+static func native_effect_destroy_blocked(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+		return false
+	if is_skill_drain_active(duel):
+		return false
+	var zf = zflags(duel, p, z)
+	return bool(zf.get("indest_st_effect", false)) or bool(zf.get("indest_effect", false))
 
 
 ## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
@@ -3292,7 +3309,7 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 					# Diagnostico: la pila local no tenia la carta y se ha sobrescrito una ranura con su id
 					# (el recuento no cambia). Si el recuento del mazo se queda igual tras una invocacion
 					# especial que roba del mazo, es esta rama.
-					DnaDebugLog.add("net op%d fallback p%d loc%d id %d slot %d (missing in local pile)" % [op, fp, floc, cid, at])
+					DnaDebugLog.note("net op%d fallback p%d loc%d id %d slot %d (missing in local pile)" % [op, fp, floc, cid, at])
 		if op == 4:
 			# Invocacion Especial por id (fichas, monstruos de Trampa...): sin carta de origen en una pila.
 			var fl4: int = packet.decode_u8(9)

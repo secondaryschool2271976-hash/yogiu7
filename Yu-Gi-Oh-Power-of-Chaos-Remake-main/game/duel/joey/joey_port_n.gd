@@ -441,6 +441,10 @@ func f576360(p: int, z: int, deep: int, e: int) -> int:
 	var index := f570230(p, z, 0)
 	if (f4025d0(e) & 0xffff) == 0x16 and f56c460(p, z) != 0:
 		return 0
+	# Custom "cannot be destroyed by Spell/Trap effects" monsters (Exodia Necross, Shield of the Millennium Dynasty)
+	# and "cannot be destroyed by effects" monsters: a Spell/Trap cause never marks them.
+	if ((f4025d0(e) & 0xffff) == 0x15 or (f4025d0(e) & 0xffff) == 0x16) and CustomDuelOps.native_effect_destroy_blocked(self, p, z):
+		return 0
 	if (index & 0xffff) == 0:
 		return 0
 	var shift := (p << 4) & 0xffffffff

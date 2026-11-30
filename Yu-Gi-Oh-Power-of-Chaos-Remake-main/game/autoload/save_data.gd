@@ -140,13 +140,34 @@ static func is_playable_card(cid: int) -> bool:
 
 
 ## Equivalente al parche "Desbloquear todas las cartas": 3 copias de cada carta con arte.
+## Guarda la coleccion real en pre_unlock (solo la primera vez) para poder revertir.
 func unlock_all() -> void:
+	if not has_unlock_snapshot() and data.get("collection", null) is Dictionary:
+		data["pre_unlock"] = data["collection"].duplicate(true)
 	data.erase("starter_pending")
 	for card in CardDB.cards:
 		if CardDB.has_card_art(card) and int(card.get("pack", 0)) != 0:
 			var key := str(int(card["internal_id"]))
 			data["collection"][key] = maxi(3, card_count(int(card["internal_id"])))
 	save()
+
+
+## Hay copia de la coleccion anterior al codigo de desbloqueo.
+func has_unlock_snapshot() -> bool:
+	return data.get("pre_unlock", null) is Dictionary
+
+
+## Restaura la coleccion anterior al codigo y limpia la marca de desbloqueo.
+## No devuelve starter_pending: el mazo inicial ya se entrego.
+func revert_unlock_all() -> bool:
+	var snap: Variant = data.get("pre_unlock", null)
+	if not (snap is Dictionary):
+		return false
+	data["collection"] = snap.duplicate(true)
+	data.erase("pre_unlock")
+	data["all_cards_unlocked"] = false
+	save()
+	return true
 
 
 ## Sustituye la partida por la del original: system.dat (coleccion, vistas, estadisticas,

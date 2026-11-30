@@ -709,7 +709,7 @@ func f57cb60(p: int, card: int, a: int, b: int, flags: int, lo: int, hi: int) ->
 	m.set_u16(0xa15be4, m.u16(card) & 0xfff)
 	f541cb0(0xa15be8, card)
 	m.set_u16(0xa15bee, (m.u16(0xa15bee) & 0xfff3) | 0x10)
-	m.set_u16(0xa15bec, flags | 4)
+	m.set_u16(0xa15bec, flags | 4 | (0x20 if lo == 14 else 0))
 	f57c710()
 	return 0
 
@@ -724,7 +724,7 @@ func f57cc50(p: int, card: int, a: int, flags: int, lo: int, hi: int) -> int:
 	m.set_u16(0xa15be4, m.u16(card) & 0xfff)
 	f541cb0(0xa15be8, card)
 	m.set_u16(0xa15bee, (m.u16(0xa15bee) & 0xfff7) | 0x14)
-	m.set_u16(0xa15bec, flags | 4)
+	m.set_u16(0xa15bec, flags | 4 | (0x20 if lo == 14 else 0))
 	f57c710()
 	return 0
 
