@@ -548,10 +548,6 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 		2574:
 			m.set_u32(out + 4, maxi(4000, _core_top_gy_stat_sum(duel, p, 5, false)))
 			m.set_u32(out + 8, maxi(4000, _core_top_gy_stat_sum(duel, p, 5, true)))
-		2583, 2584:
-			atk_add = maxi(2400, maxi(_core_top_gy_stat_sum(duel, p, 1, false), _core_highest_other_atk(duel, p, z)))
-		2588:
-			def_add = maxi(1000, _core_highest_other_atk(duel, p, z, opp))
 		2660:
 			atk_add = m.u16(pl + DuelMem.P_LP)
 		2661:
@@ -918,10 +914,6 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 		2574:
 			m.set_u32(out + 4, maxi(4000, _joey_top_gy_stat_sum(duel, p, 5, false)))
 			m.set_u32(out + 8, maxi(4000, _joey_top_gy_stat_sum(duel, p, 5, true)))
-		2583, 2584:
-			v[0] += maxi(2400, maxi(_joey_top_gy_stat_sum(duel, p, 1, false), _joey_highest_other_atk(duel, p, z)))
-		2588:
-			v[1] += maxi(1000, _joey_highest_other_atk(duel, p, z, opp))
 		2660:
 			v[0] += m.u16(pl + JoeyMem.P_LP)
 		2661:
