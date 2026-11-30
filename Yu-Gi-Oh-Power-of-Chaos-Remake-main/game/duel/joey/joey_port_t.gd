@@ -370,7 +370,13 @@ func f5a2990(p: int) -> int:
 							return 0
 		1:
 			f579810()
-			var jt_final: Vector2i = CustomDuelOps.battle_damage_final(self, p, _jt_atk(), other, _jt_def(), m.u32(a + 12), m.u32(b + 12)) # Susa 2733, Swords Woman 2981, Fighter 2945
+			# Like Core (duel_port_m): pass the battling cards' ids from the battle records, because a monster destroyed in this
+			# battle (Amazoness Swords Woman 2981 losing the fight) is no longer readable from its zone.
+			var jt_aidx: int = m.u16(a + 2) & 0xfff
+			var jt_didx: int = m.u16(b + 2) & 0xfff
+			var jt_acid: int = (cards.id_of(jt_aidx) & 0xffff) if jt_aidx != 0 else -1
+			var jt_dcid: int = 0 if (m.u32(_JT_B) & 4) != 0 else ((cards.id_of(jt_didx) & 0xffff) if jt_didx != 0 else -1)
+			var jt_final: Vector2i = CustomDuelOps.battle_damage_final(self, p, _jt_atk(), other, _jt_def(), m.u32(a + 12), m.u32(b + 12), jt_acid, jt_dcid) # Susa 2733, Swords Woman 2981, Fighter 2945
 			var dmg_a: int = jt_final.x
 			var dmg_b: int = jt_final.y
 			f578540(m.u8(a) >> 6 & 1 ^ p, dmg_a, b, a)
