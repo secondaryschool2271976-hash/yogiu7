@@ -672,12 +672,16 @@ func f57a250(p: int, idx: int) -> int:
 ## Control is on the summoner's field but goes to its owner's Graveyard, so the summoner's Graveyard never holds it).
 func _n_note_tributes(summoner: int, desc: int, count: int) -> void:
 	var atks: Array = []
+	var ids: Array = []
 	for i in range(count):
 		if (desc & (0x2000000 << i)) != 0:
 			var tidx: int = CustomDuelOps.zone_idx(self, (desc >> (28 + i)) & 1, (desc >> (16 + i * 3)) & 7)
 			if tidx != 0:
 				atks.append(CustomDuelOps.base_atk(self, tidx))
+				ids.append(CustomDuelOps.raw_id(self, tidx))
 	CustomDuelOps.state(self).get_or_add("last_tribute_atks", {})[summoner & 1] = atks
+	# Guardian Tryce (3026) revives the monster it was Tribute Summoned with; Joey notes the ids the same way (joey_port_u).
+	CustomDuelOps.state(self).get_or_add("last_tribute_ids", {})[summoner & 1] = ids
 
 
 func f57c710() -> int:
