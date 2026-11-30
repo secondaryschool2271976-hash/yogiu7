@@ -949,6 +949,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.f5929f0(centry, 1 - int(act.get("tp", 0)), int(act["tz"]))
 		if act.has("tz2"):
 			eng.f5929f0(centry, 1 - int(act.get("tp2", 0)), int(act["tz2"]))
+		if act.has("raw_refs"):
+			# Raw refs as seen in a real online trace (Monster Reborn entry: count 2, refs 0x163c / 0x0d00).
+			var rr_arr: Array = act["raw_refs"]
+			eng.m.set_u16(centry + 4, (rr_arr.size() << 13) | (eng.m.u16(centry + 4) & 0x1fff))
+			for ri in rr_arr.size():
+				eng.m.set_u16(centry + 6 + ri * 2, int(rr_arr[ri]))
 		var cef: int = eng.m.local(32)
 		for bi in 32: eng.m.set_u8(cef + bi, 0)
 		var czone: int = CustomDuelOps.zone_addr(eng, p, z)

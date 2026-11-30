@@ -222,20 +222,29 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 		if target >= 0xa55b40:
 			var jt_n: int = duel.m.u16(target + 4) >> 13
 			if jt_n >= 1 and jt_n <= 7:
-				var jt_ref: int = duel.m.u16(target + 6)
-				var jt_p: int = jt_ref & 1
-				var jt_z: int = (jt_ref & 0xff) >> 4
-				var jt_single: bool = jt_n == 1
-				if jt_z >= 5 and jt_z < 10:
-					ctx["targets_1_st"] = jt_single
-				elif jt_z < 5:
-					ctx["target_p"] = jt_p
-					ctx["target_z"] = jt_z
-					var jt_ix: int = CustomDuelOps.zone_idx(duel, jt_p, jt_z)
-					if jt_ix != 0 and CustomDuelOps.is_monster(duel, jt_ix):
-						ctx["targets_1_monster"] = jt_single
-						ctx["targets_single_monster"] = jt_single
-						ctx["targets_sarc_or_mentor"] = CustomDuelOps.raw_id(duel, jt_ix) in CustomDuelOps.SHINING_SARC_IDS
+				# Only refs that are field-card refs count (low nibble = plain player, zone card identity matches, as f583470 checks):
+				# a real Monster Reborn entry (cid 1008) holds count 2 with refs 0x163c / 0x0d00 that are not field cards.
+				var jt_slot: int = -1
+				for jt_s in jt_n:
+					var jt_r: int = duel.m.u16(target + 6 + jt_s * 2)
+					if (jt_r & 0xf) <= 1 and ((jt_r & 0xff) >> 4) < 10 and int(duel.f583470(target, jt_s, 0)) != 0:
+						jt_slot = jt_s
+						break
+				if jt_slot >= 0:
+					var jt_ref: int = duel.m.u16(target + 6 + jt_slot * 2)
+					var jt_p: int = jt_ref & 1
+					var jt_z: int = (jt_ref & 0xff) >> 4
+					var jt_single: bool = jt_n == 1
+					if jt_z >= 5:
+						ctx["targets_1_st"] = jt_single
+					else:
+						ctx["target_p"] = jt_p
+						ctx["target_z"] = jt_z
+						var jt_ix: int = CustomDuelOps.zone_idx(duel, jt_p, jt_z)
+						if jt_ix != 0 and CustomDuelOps.is_monster(duel, jt_ix):
+							ctx["targets_1_monster"] = jt_single
+							ctx["targets_single_monster"] = jt_single
+							ctx["targets_sarc_or_mentor"] = CustomDuelOps.raw_id(duel, jt_ix) in CustomDuelOps.SHINING_SARC_IDS
 	if ev == "normal_summon" or ev == "summon":
 		var sdesc: int = duel.m.u32(0xa55080)
 		var sp: int = sdesc & 1
