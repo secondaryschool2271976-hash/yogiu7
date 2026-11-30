@@ -1328,6 +1328,16 @@ func f56e6e0(mode: int, alternate: int) -> int:
 					and not CustomCardEffects.can_normal_summon(self, p, raw_card, true):
 				_l_action_end()
 				return 0
+			if raw_card == 2574:
+				# Exodia the Legendary Defender: Tribute Summon with 5 Tributes (never Set, never Special). The 5 picks are paid by
+				# custom code; state 0x70 waits for them and then runs the native Normal Summon with no Tributes.
+				if mode != 1 or alternate != 0 or not CustomCardEffects.can_normal_summon(self, p, raw_card, false):
+					_l_action_end()
+					return 0
+				CustomDuelOps.state(self).erase("exodia_result")
+				m.set_u8(0xa1340d, 0x70)
+				CustomEffectsMonsters1.exodia_pay(self, p, func(ok: bool) -> void: CustomDuelOps.state(self)["exodia_result"] = 1 if ok else 2)
+				return 0
 			var special := {0x4e9: 0x50, 0x175: 0x1e, 0x34d: 0x28, 0x5ea: 0x32, 0x5eb: 0x3c,
 					0x5ec: 0x46, 0x5ed: 0x46, 0x5ee: 0x46, 0x5ef: 0x46}
 			if special.has(id):
@@ -1440,6 +1450,16 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			f465720(cur_p, cur_loc + cur_i)
 			CustomDuelOps.state(self)["third_tribute"] = {"p": cur_p & 1, "z": cur_i & 7, "idx": index & 0xfff}
 			m.set_u8(0xa1340d, 0x61)
+			return 0
+		0x70:
+			var exo_res: int = int(CustomDuelOps.state(self).get("exodia_result", 0))
+			if exo_res == 0:
+				return 0
+			CustomDuelOps.state(self).erase("exodia_result")
+			if exo_res == 2:
+				_l_action_end()
+				return 0
+			_l_summon_done(mode, false, f543360(p), 0)
 			return 0
 		0x61:
 			var tributes3 := m.u16(0xa13406)

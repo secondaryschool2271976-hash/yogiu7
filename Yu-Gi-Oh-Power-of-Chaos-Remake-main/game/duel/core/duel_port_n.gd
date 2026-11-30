@@ -816,7 +816,7 @@ func f57cd30(p: int, hand: int, zone: int, pos: int, mode: int) -> int:
 
 ## FUN_0057d060: exige uno o dos tributos según nivel y tipo.
 func f57d060(idx: int) -> int:
-	if CustomCardEffects.normal_tribute_requirement(cards.id_of(idx) & 0xffff) == 3:
+	if CustomCardEffects.normal_tribute_requirement(cards.id_of(idx) & 0xffff) >= 3:
 		return 0  # La IA no sabe ofrendar tres monstruos (Slifer, Obelisk, Ra...).
 	var prop := f401a20(idx)
 	var typ := (prop >> 20) & 31
@@ -1138,7 +1138,7 @@ func f57a490(p: int, idx: int) -> int:
 			f4437a0(11)  # FUN_004437a0: ayuda del original.
 		return 0
 	var tributes := f544280(p, 0xffffffff)
-	if tributes > (0 if (CustomCardEffects.normal_tribute_requirement(raw_id) == 3 and CustomCardEffects.has_god_slime(self, p)) else 2 if CustomCardEffects.normal_tribute_requirement(raw_id) == 3 else 0 if level <= 6 else 1):
+	if tributes > (4 if CustomCardEffects.normal_tribute_requirement(raw_id) == 5 else 0 if (CustomCardEffects.normal_tribute_requirement(raw_id) == 3 and CustomCardEffects.has_god_slime(self, p)) else 2 if CustomCardEffects.normal_tribute_requirement(raw_id) == 3 else 0 if level <= 6 else 1):
 		return 1
 	if p == 0:
 		f4437a0(0)  # FUN_004437a0: ayuda del original.

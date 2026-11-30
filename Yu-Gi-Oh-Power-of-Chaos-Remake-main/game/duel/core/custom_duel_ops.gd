@@ -3128,8 +3128,8 @@ static func net_rep_tick(duel) -> void:
 
 ## Maju Garzett / Great Maju Garzett: the ATK is computed from the Tributed monsters' original ATK on each machine's own Graveyard
 ## copy; the owner's value is sent so the opponent shows the same number (op 21: zone [12], card id [10], ATK s16 [14]).
-static func net_send_fixed_atk(duel, p: int, z: int, cid: int, atk: int) -> void:
-	net_rep_send_move(duel, 21, p, 0, 0, p, 0, false, cid, 0, z, atk, 0)
+static func net_send_fixed_atk(duel, p: int, z: int, cid: int, atk: int, def_v := 0) -> void:
+	net_rep_send_move(duel, 21, p, 0, 0, p, 0, false, cid, 0, z, atk, def_v)
 
 
 ## Movimiento zona -> zona de una carta (monstruo a zona de Magia/Trampa y viceversa): op 16. Los efectos que mueven
@@ -3469,7 +3469,15 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 		elif op == 21:
 			# Fixed ATK of Maju Garzett / Great Maju Garzett from the owner's machine.
 			var gz21: int = packet.decode_u8(12)
-			if zone_id(duel, fp, gz21) == cid:
+			if cid == 2574:
+				# Exodia the Legendary Defender: ATK and DEF totals of its Tributes (DEF travels in the second s16).
+				if zone_id(duel, fp, gz21) == cid:
+					st.get_or_add("exodia_fixed", {})["%d" % zone_idx(duel, fp, gz21)] = {"cid": cid, "atk": packet.decode_s16(14), "def": packet.decode_s16(16)}
+				else:
+					var ib21e: Array = st.get_or_add("garrzett_inbox", [])
+					if ib21e.size() < 8:
+						ib21e.append({"p": fp, "cid": cid, "atk": packet.decode_s16(14), "def": packet.decode_s16(16)})
+			elif zone_id(duel, fp, gz21) == cid:
 				var gf21: Dictionary = st.get_or_add("garrzett_fixed", {})
 				gf21["%d" % zone_idx(duel, fp, gz21)] = {"cid": cid, "atk": packet.decode_s16(14)}
 			else:

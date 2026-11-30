@@ -67,6 +67,15 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 					and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, false) \
 					and not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, true):
 				return _jh_done()
+			if raw_ns_guard == 2574:
+				# Exodia the Legendary Defender: Tribute Summon with 5 Tributes (never Set). Custom picks pay them, state 0x70 waits
+				# and then runs the native Normal Summon with no Tributes.
+				if set_card != 0 or not CustomCardEffects.can_normal_summon(self, p, raw_ns_guard, false):
+					return _jh_done()
+				CustomDuelOps.state(self).erase("exodia_result")
+				_jh_state(0x70)
+				CustomEffectsMonsters1.exodia_pay(self, p, func(ok: bool) -> void: CustomDuelOps.state(self)["exodia_result"] = 1 if ok else 2)
+				return 0
 			# Custom Special-Summon-only monsters (level 5+): skip the generic tribute flow.
 			var raw_sp: int = int(cards.id_of(index & 0xffff)) & 0xffff
 			if set_card != 0 and kind in [10, 11] and CustomCardEffects.handles(raw_sp) \
@@ -143,6 +152,18 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 				f5adbf0(p, hand, dest, tributes, face)
 				return _jh_done(1)
 			f5ad740(p, hand, dest, tributes, face)
+			if announce:
+				f579930(p, 0x11, 1)
+			return _jh_done(1)
+		0x70:
+			var exo_res: int = int(CustomDuelOps.state(self).get("exodia_result", 0))
+			if exo_res == 0:
+				return 0
+			CustomDuelOps.state(self).erase("exodia_result")
+			var exo_dest := f56a030(p)
+			if exo_res == 2 or _s32(exo_dest) < 0:
+				return _jh_done()
+			f5ad740(p, hand, exo_dest, 0, face)
 			if announce:
 				f579930(p, 0x11, 1)
 			return _jh_done(1)

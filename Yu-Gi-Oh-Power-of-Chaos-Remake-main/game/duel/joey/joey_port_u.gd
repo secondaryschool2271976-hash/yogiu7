@@ -243,7 +243,7 @@ func f5aab90(p: int, card: int) -> int:
 		if f56a000(p) == 0:
 			return _ju_error(p, 0xb, result)
 	else:
-		if _s32(f56a200(p, 0xffffffff)) < ((1 if CustomCardEffects.has_god_slime(self, p) else 3) if CustomCardEffects.normal_tribute_requirement(cards.id_of(card & 0xffff) & 0xffff) == 3 else 1 if level <= 6 else 2):
+		if _s32(f56a200(p, 0xffffffff)) < ((1 if CustomCardEffects.has_god_slime(self, p) else 3) if CustomCardEffects.normal_tribute_requirement(cards.id_of(card & 0xffff) & 0xffff) == 3 else 5 if CustomCardEffects.normal_tribute_requirement(cards.id_of(card & 0xffff) & 0xffff) == 5 else 1 if level <= 6 else 2):
 			return _ju_error(p, 0, result)
 		if f5aab30(p, 0) == 0:
 			return _ju_error(p, 0xb, result)

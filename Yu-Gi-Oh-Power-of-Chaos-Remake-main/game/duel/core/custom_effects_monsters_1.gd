@@ -42,7 +42,98 @@ static func is_spirit(cid: int) -> bool:
 static func normal_tribute_requirement(cid: int) -> int:
 	if cid in [2500, 2501, 2502, 2503, 2661, 2662, 2663]:
 		return 3
+	if cid == 2574: # Exodia the Legendary Defender (c5008836): Tribute Summon with 5 Tributes.
+		return 5
 	return -1
+
+
+## Exodia the Legendary Defender (c5008836): "Cannot be Special Summoned. Must be Tribute Summoned with 5 Tributes. Its ATK/DEF
+## become the total of the original ATK/DEF of the monsters Tributed for its Summon." The player picks 5 of their own monsters
+## (the picks are paid here, before the native zero-Tribute Normal Summon runs), and the totals wait in `exodia_pending` until
+## the summon fires on_summon_or_flip. `on_done` gets true (paid, summon next) or false (cancelled or not enough Tributes).
+static func _exodia_eligible(duel, p: int, picked: Array) -> Array:
+	var out: Array = []
+	for z in 5:
+		if CustomDuelOps.zone_idx(duel, p, z) == 0 or picked.has(z):
+			continue
+		if bool(CustomDuelOps.zflags(duel, p, z).get("cannot_tribute", false)):
+			continue
+		out.append(z)
+	return out
+
+
+static func exodia_pay(duel, p: int, on_done: Callable) -> void:
+	p &= 1
+	if _exodia_eligible(duel, p, []).size() < 5:
+		on_done.call(false)
+		return
+	var go := func() -> void:
+		_exodia_collect(duel, p, [], on_done)
+	var q: String = CustomDuelOps.lang_text("هل تقدّم 5 وحوش قرابين لاستدعاء إكسوديا المدافع الأسطوري؟", "¿Ofrendar 5 monstruos para invocar a Exodia, el Defensor Legendario?", "Tribute 5 monsters to Summon Exodia the Legendary Defender?")
+	var no := func() -> void:
+		on_done.call(false)
+	if not CustomDuelOps.ask_optional(duel, p, q, go, no):
+		go.call()
+
+
+static func _exodia_collect(duel, p: int, picked: Array, on_done: Callable) -> void:
+	var need: int = 5 - picked.size()
+	var elig: Array = _exodia_eligible(duel, p, picked)
+	if elig.size() < need:
+		on_done.call(false)
+		return
+	if need > 0 and elig.size() > need:
+		var labels: Array = []
+		var tokens: Array = []
+		for z in elig:
+			var idx: int = CustomDuelOps.zone_idx(duel, p, z)
+			var nm: String = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, idx))
+			if not CustomDuelOps.is_face_up(duel, p, z):
+				nm = CustomDuelOps.lang_text("وحش مقلوب", "Monstruo boca abajo", "Face-down monster")
+			labels.append("%s  ATK %d" % [nm, CustomDuelOps.base_atk(duel, idx)])
+			tokens.append(z)
+		var title: String = CustomDuelOps.lang_text("اختر قربانًا (%d من 5)" % (picked.size() + 1), "Elige una Ofrenda (%d de 5)" % (picked.size() + 1), "Choose a Tribute (%d of 5)" % (picked.size() + 1))
+		var on_pick := func(tok) -> void:
+			picked.append(int(tok))
+			_exodia_collect(duel, p, picked, on_done)
+		if CustomDuelOps.ask_pick(duel, p, title, labels, tokens, on_pick):
+			return
+		# No prompt available (CPU, replay, headless): the weakest monsters.
+		var order: Array = elig.duplicate()
+		order.sort_custom(func(a, b) -> bool: return CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, a)) < CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, b)))
+		picked.append(int(order[0]))
+		_exodia_collect(duel, p, picked, on_done)
+		return
+	if need > 0:
+		picked.append_array(elig)
+	# Totals are read BEFORE the Tributes leave the field (a stolen monster goes to its owner's Graveyard).
+	var atk_sum: int = 0
+	var def_sum: int = 0
+	for z in picked:
+		var idx2: int = CustomDuelOps.zone_idx(duel, p, int(z))
+		atk_sum += maxi(0, CustomDuelOps.base_atk(duel, idx2))
+		def_sum += maxi(0, CustomDuelOps.base_def(duel, idx2))
+	for z in picked:
+		CustomDuelOps.tribute_zone(duel, p, int(z))
+	CustomDuelOps.state(duel).get_or_add("exodia_pending", {})[p] = {"atk": atk_sum, "def": def_sum}
+	# Joey queues the Tribute commands: the Summon waits until the zones are really free.
+	CustomDuelOps.after_queue(duel, func() -> void: on_done.call(true))
+
+
+## The Exodia that was just Tribute Summoned keeps the totals per card instance (its zone flags are wiped when other monsters
+## leave). The owner's machine sends them to the other machine (op 21).
+static func exodia_fix_on_summon(duel, p: int, z: int) -> void:
+	p &= 1
+	var st: Dictionary = CustomDuelOps.state(duel)
+	var pend: Dictionary = st.get("exodia_pending", {})
+	if not pend.has(p) or CustomDuelOps.net_remote_owner(duel, p):
+		return
+	var rec: Dictionary = pend[p]
+	pend.erase(p)
+	var key: String = "%d" % CustomDuelOps.zone_idx(duel, p, z)
+	st.get_or_add("exodia_fixed", {})[key] = {"cid": 2574, "atk": int(rec["atk"]), "def": int(rec["def"])}
+	if CustomDuelOps.net_rep_active(duel):
+		CustomDuelOps.net_send_fixed_atk(duel, p, z, 2574, int(rec["atk"]), int(rec["def"]))
 
 
 # Twin-Headed Wolf (2777): its effect (negate Flip effects of monsters it destroys by battle) is not implemented.
@@ -1366,6 +1457,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	zf["summoned_turn"] = t
+	if cid == 2574 and (kind == "normal" or kind == "tribute"):
+		exodia_fix_on_summon(duel, p, z)
 	if kind == "special":
 		var hist: Array = zf.get("ss_turn_hist", [])
 		hist.append(t)
