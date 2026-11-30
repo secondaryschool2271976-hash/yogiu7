@@ -3,7 +3,7 @@ extends Control
 var _version := Label.new()
 var _status := Label.new()
 var _github := LinkButton.new()
-var _kofi := LinkButton.new()
+var _kofi := Button.new()
 var _licenses := LinkButton.new()
 var _row := HBoxContainer.new()
 var _dialog := ConfirmationDialog.new()
@@ -35,9 +35,9 @@ func _ready() -> void:
 	_version.hide()
 	_row.add_child(_version)
 	_row.add_child(_github)
-	_row.add_child(_kofi)
 	_row.add_child(_licenses)
 	add_child(_row)
+	add_child(_kofi)
 	add_child(_status)
 	add_child(_dialog)
 	DialogTheme.apply(_dialog)
@@ -47,7 +47,7 @@ func _ready() -> void:
 		control.add_theme_font_size_override("font_size", 13)
 		control.add_theme_color_override("font_color", Color(0.76, 0.86, 0.96))
 	_github.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
-	_kofi.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	_style_kofi()
 	_github.pressed.connect(_on_github_pressed)
 	_kofi.pressed.connect(_on_kofi_pressed)
 	_licenses.pressed.connect(_open_licenses)
@@ -114,6 +114,29 @@ func _save_repo_dialog() -> void:
 		Updates.check()
 
 
+func _style_kofi() -> void:
+	# Main-screen support entry: one obvious button, always at the far left edge.
+	_kofi.focus_mode = Control.FOCUS_NONE
+	_kofi.clip_text = true
+	_kofi.add_theme_font_override("font", Assets.ui_font(700))
+	_kofi.add_theme_font_size_override("font_size", 15)
+	_kofi.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	_kofi.add_theme_color_override("font_hover_color", Color.WHITE)
+	_kofi.add_theme_color_override("font_pressed_color", Color.WHITE)
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = DialogTheme.SURFACE_HOVER if state in ["hover", "pressed"] else DialogTheme.SURFACE
+		style.border_color = Color(DialogTheme.CYAN, 0.28) if state == "disabled" else (Color(DialogTheme.CYAN, 0.58) if state == "normal" else DialogTheme.GOLD)
+		style.draw_center = state != "focus"
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(8)
+		style.content_margin_left = 10
+		style.content_margin_right = 10
+		style.content_margin_top = 6
+		style.content_margin_bottom = 6
+		_kofi.add_theme_stylebox_override(state, style)
+
+
 func _on_github_pressed() -> void:
 	OS.shell_open(TELEGRAM_URL)
 
@@ -153,7 +176,7 @@ func refresh() -> void:
 	_version.text = ""
 	_version.hide()
 	_github.text = _tr("📢 قناة التليجرام · t.me/games2creator ↗", "📢 Canal de Telegram · t.me/games2creator ↗", "📢 Telegram Channel · t.me/games2creator ↗")
-	_kofi.text = _tr("☕ ادعم المطور · Ko-fi ↗", "☕ Apoya al desarrollador · Ko-fi ↗", "☕ Support the developer · Ko-fi ↗")
+	_kofi.text = "ادعم المطور"
 	_licenses.text = _tr("التراخيص", "Licencias", "Licenses")
 	_github.tooltip_text = TELEGRAM_URL
 	_kofi.tooltip_text = KOFI_URL
@@ -173,6 +196,14 @@ func _layout() -> void:
 	var screen := get_viewport_rect().size
 	_row.size = _row.get_combined_minimum_size()
 	_row.position = Vector2((screen.x - _row.size.x) / 2.0, screen.y - 50)
+	# Far-left, vertically centered side tab. The rotated shape stays in the edge margin,
+	# so it does not cover the game logos even on narrow phone screens.
+	var kofi_long := clampf(screen.x * 0.22, 88.0, 112.0)
+	var kofi_thin := 30.0
+	_kofi.size = Vector2(kofi_long, kofi_thin)
+	_kofi.pivot_offset = _kofi.size * 0.5
+	_kofi.rotation = -PI * 0.5
+	_kofi.position = Vector2(kofi_thin * 0.5, screen.y * 0.5) - _kofi.pivot_offset
 	_status.size = _status.get_minimum_size()
 	_status.position = Vector2((screen.x - _status.size.x) / 2.0, screen.y - 28)
 
