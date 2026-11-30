@@ -505,9 +505,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2508: # Armed Dragon LV10: Send 1 hand card, destroy all face-up opp monsters
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.count_monsters(duel, opp, true) > 0
 		2511, 2512: # Armed Dragon LV5 / LV7
+			# c46384672 / c73879377 cfilter: the monster discarded as cost must leave at least one face-up opponent monster with ATK <= its ATK.
 			if loc != CustomDuelOps.LOC_FIELD_MONSTER or CustomDuelOps.count_monsters(duel, opp, false) == 0:
 				return false
-			return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx), true) >= 0
+			return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return _armed_discard_ok(d, p, idx), true) >= 0
 		2514: # Armityle Phantom of Fury: give control to opponent
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_opt(duel, p, 2514, z) and CustomDuelOps.free_monster_zone(duel, opp) >= 0 and CustomDuelOps.turn_player(duel) == p and CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_M2]
 		2515, 2528: # BLS Envoy / Chaos Sorcerer banish 1 monster
@@ -744,14 +745,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.discard_cost(duel, p, ad_after)
 		2511: # Armed Dragon LV5 send 1 monster -> destroy opp monster w/ ATK <= sent
 			# The player picks the monster to send (it decides which targets qualify), like LV7 below.
-			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx), true, func(hi: int) -> void:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return _armed_discard_ok(d, p, idx), true, func(hi: int) -> void:
 				var satk = CustomDuelOps.base_atk(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
 				var pick_run708 := func(pick) -> void:
 					CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
 				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) <= satk, true, true, pick_run708))
 		2512: # Armed Dragon LV7 send 1 monster -> destroy all opp monsters w/ ATK <= sent
-			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx), true, func(hi: int) -> void:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return _armed_discard_ok(d, p, idx), true, func(hi: int) -> void:
 				var satk = CustomDuelOps.base_atk(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
 				for zz in 5:
@@ -2656,6 +2657,18 @@ static func _collect_faceup_st_sub(duel, p: int, cat: int, sub: int) -> Array[in
 			if sub < 0 or CustomDuelOps.csub(duel, idx) == sub:
 				out.append(zz)
 	return out
+
+
+## Armed Dragon LV5/LV7 cost filter (official cfilter): a monster in hand whose ATK has a face-up opponent monster with ATK <= it.
+static func _armed_discard_ok(duel, p: int, idx: int) -> bool:
+	if not CustomDuelOps.is_monster(duel, idx):
+		return false
+	var satk: int = maxi(0, CustomDuelOps.base_atk(duel, idx))
+	var opp: int = 1 - (p & 1)
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz) and CustomDuelOps.eff_atk(duel, opp, zz) <= satk:
+			return true
+	return false
 
 
 static func _find_attr_in_gy(duel, p: int, attr: int) -> int:

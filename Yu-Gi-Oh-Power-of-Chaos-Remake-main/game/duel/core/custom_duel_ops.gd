@@ -4028,8 +4028,10 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 	if role == "none":
 		return false
 	# Joey (y la eleccion del rival en red): sin la lista del motor, se elige por nombre con la pantalla de lista.
-	if (is_joey(duel) and role != "") or role == "remote":
-		if loc < LOC_FUSION or loc > LOC_BANISH:
+	# Joey has no engine list window: pick by name with the prompt hook, also offline (role ""); without the hook ask_pick
+	# returns false and the caller falls back to the automatic pick. (Offline Joey used to skip this: the computer chose.)
+	if is_joey(duel) or role == "remote":
+		if loc != LOC_HAND and (loc < LOC_FUSION or loc > LOC_BANISH):
 			return false
 		var jidx: Array[int] = matching_pile_indices(duel, p, loc, filter)
 		if jidx.is_empty():
