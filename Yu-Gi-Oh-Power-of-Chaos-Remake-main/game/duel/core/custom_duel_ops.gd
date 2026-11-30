@@ -1369,7 +1369,7 @@ static func _present(duel, kind: String, data: Dictionary = {}) -> void:
 		duel.present(kind, data)
 
 
-static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom := false) -> int:
+static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, to_loc: int, to_bottom := false, quiet := false) -> int:
 	from_p &= 1
 	to_p &= 1
 	if i < 0 or i >= pile_count(duel, from_p, from_loc):
@@ -1400,15 +1400,18 @@ static func move_pile_card(duel, from_p: int, from_loc: int, i: int, to_p: int, 
 				duel.f59d6e0(to_p, 1)
 			else:
 				duel.f56e2e0(to_p, 1)
-	var dst_slot: int = 0 if to_bottom else maxi(0, pile_count(duel, to_p, to_loc) - 1)
-	_present(duel, "move", {
-		"p": from_p,
-		"card": cid,
-		"from": (from_p & 1) | ((from_loc & 0xf) << 1) | ((i & 0xff) << 5),
-		"to": (to_p & 1) | ((to_loc & 0xf) << 1) | ((dst_slot & 0xff) << 5) | 0x8000,
-		"reason": 0,
-	})
-	sync_visuals(duel)
+	# quiet: movimiento interno (el orden del mazo que envia 0xf0c3). No se presenta: una carta que sale y vuelve
+	# al mazo por cada carta del mazo hacia parpadear el contador del mazo en la maquina que aplica el paquete.
+	if not quiet:
+		var dst_slot: int = 0 if to_bottom else maxi(0, pile_count(duel, to_p, to_loc) - 1)
+		_present(duel, "move", {
+			"p": from_p,
+			"card": cid,
+			"from": (from_p & 1) | ((from_loc & 0xf) << 1) | ((i & 0xff) << 5),
+			"to": (to_p & 1) | ((to_loc & 0xf) << 1) | ((dst_slot & 0xff) << 5) | 0x8000,
+			"reason": 0,
+		})
+		sync_visuals(duel)
 	return idx
 
 
@@ -1522,6 +1525,9 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 			if duel.has_method("present"):
 				duel.present("zone_clear", {"p": p, "zone": z, "card": cid})
 			duel.issue(pbit | 0x90, z, 0, 0)
+			# Command 0x90 is a no-op for the receiving machine, so the clear above only happened here. The opponent's
+			# machine sends the same card to its Graveyard when it applies this packet (op 22).
+			net_rep_send_move(duel, 22, p, z, 0, p, 0, false, cid, 0, z)
 	clear_zone_state(duel, p, z)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
 	sync_visuals(duel)
@@ -2393,7 +2399,10 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 		var origin = ((from_z & 0xff) << 8) | from_p
 		var target = ((to_z & 0xff) << 8) | to_p
 		var moving_idx: int = zone_idx(duel, from_p, from_z)
-		duel.f54d570(to_p, origin, target)
+		# Applying the other machine's op 2: its own 0x83 arrives through the engine command stream, so issuing another one
+		# here would be forwarded back and move the card a second time (the monster vanishes or jumps between the fields).
+		if int(state(duel).get("net_apply", 0)) == 0:
+			duel.f54d570(to_p, origin, target)
 		mark_controller(duel, from_p, from_z, to_p, to_z, moving_idx)
 	# El rival aplica el cambio de control tal cual (op 2); la devolucion al final de turno la envia tambien quien la ejecuta.
 	net_rep_send_move(duel, 2, from_p, from_z, 0, to_p, 0, false, cid, 0, to_z, boost_a, boost_d)
@@ -3280,6 +3289,10 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				if hidx != 0:
 					var haddr: int = pile_addr(duel, fp, floc, at)
 					duel.m.set_u32(haddr, (duel.m.u32(haddr) & 0xfffff000) | hidx)
+					# Diagnostico: la pila local no tenia la carta y se ha sobrescrito una ranura con su id
+					# (el recuento no cambia). Si el recuento del mazo se queda igual tras una invocacion
+					# especial que roba del mazo, es esta rama.
+					DnaDebugLog.add("net op%d fallback p%d loc%d id %d slot %d (missing in local pile)" % [op, fp, floc, cid, at])
 		if op == 4:
 			# Invocacion Especial por id (fichas, monstruos de Trampa...): sin carta de origen en una pila.
 			var fl4: int = packet.decode_u8(9)
@@ -3373,7 +3386,14 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 					if zone_idx(duel, tp, dz2) != 0 and zone_id(duel, tp, dz2) == cid:
 						on_dest = true
 						break
-				if not on_dest:
+				if on_dest:
+					# The engine's 0x83 already moved it here: still note the new controller (the engine recomputes it every
+					# frame and would hand the monster back) and its permanent bonuses.
+					for dz3 in 5:
+						if zone_idx(duel, tp, dz3) != 0 and zone_id(duel, tp, dz3) == cid:
+							mark_controller(duel, fp, cz, tp, dz3, 0)
+							break
+				else:
 					_net_ctrl_defer(duel, packet)
 		elif op == 9:
 			# Equipo sobre un monstruo del rival: la carta equipo esta en la zona floc de fp, el monstruo en la zona [5] de tp.
@@ -3440,6 +3460,17 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				var ib21: Array = st.get_or_add("garrzett_inbox", [])
 				if ib21.size() < 8:
 					ib21.append({"p": fp, "cid": cid, "atk": packet.decode_s16(14)})
+		elif op == 22:
+			# Core: a card sent from the field to the Graveyard by a custom effect (send_zone_to_gy).
+			var z22: int = floc
+			if zone_idx(duel, fp, z22) == 0 or zone_id(duel, fp, z22) != cid:
+				z22 = -1
+				for zz22 in 11:
+					if zone_idx(duel, fp, zz22) != 0 and zone_id(duel, fp, zz22) == cid:
+						z22 = zz22
+						break
+			if z22 >= 0:
+				send_zone_to_gy(duel, fp, z22)
 		elif op == 19:
 			# Battle position / face-up bit of a zone changed by an effect.
 			_apply_pos_flags(duel, fp, packet.decode_u8(5), packet.decode_s16(6))
@@ -3475,7 +3506,8 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 	elif kind == NET_ORDER_KIND:
 		var p: int = packet.decode_u8(2) if joey else 1 - packet.decode_u8(2)
 		var n: int = packet.decode_u8(3)
-		if n == pile_count(duel, p, LOC_DECK) and packet.size() >= 4 + n * 2:
+		var dn: int = pile_count(duel, p, LOC_DECK)
+		if n == dn and packet.size() >= 4 + n * 2:
 			# La cima es el indice 0 (Core y Joey). Se pasa a la cima cada carta, de la ultima a la primera: las ya
 			# movidas quedan delante (indices 0..j-1), asi que se busca solo desde el indice j.
 			for j in n:
@@ -3486,8 +3518,13 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 						at = q
 						break
 				if at < 0:
+					DnaDebugLog.add("net order p%d card %d missing after %d (local deck differs)" % [p, cid, j])
 					break
-				move_pile_card(duel, p, LOC_DECK, at, p, LOC_DECK, false)
+				move_pile_card(duel, p, LOC_DECK, at, p, LOC_DECK, false, true)
+		else:
+			# Diagnostico: el orden se descarta entero cuando el recuento no coincide, y desde ahi los dos
+			# mazos pueden quedar en ordenes distintos (robo distinto mas adelante).
+			DnaDebugLog.add("net order p%d dropped n=%d local=%d size=%d" % [p, n, dn, packet.size()])
 	st["net_apply"] = maxi(0, int(st.get("net_apply", 0)) - 1)
 	sync_visuals(duel)
 

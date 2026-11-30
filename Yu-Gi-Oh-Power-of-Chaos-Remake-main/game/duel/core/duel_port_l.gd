@@ -1385,6 +1385,12 @@ func f56e6e0(mode: int, alternate: int) -> int:
 				_l_tribute_question(0x5ad28c, 1)
 				return 0
 			if _l_tribute_pick():
+				if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3 and CustomCardEffects.is_god_slime_zone(self, cur_p, cur_i):
+					# Egyptian God Slime counts as 3 Tributes by itself: finish with this single Tribute (state 12).
+					f465720(cur_p, cur_loc + cur_i)
+					m.set_u16(0xa13406, (((cur_p << 4) & 0xff) | (cur_i & 0xf)) & 0xff)
+					m.set_u8(0xa1340d, 12)
+					return 0
 				m.set_u16(0xa13406, ((cur_p & 0xff) << 8) | (cur_i & 0xff))
 				f465720(cur_p, cur_loc + cur_i)
 				_l_summon_step()
@@ -1411,8 +1417,10 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			return 0
 		6:
 			var tributes := m.u16(0xa13406)
-			if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3:
-				# Slifer, Obelisk, Ra, Wicked trio...: hace falta un tercer tributo.
+			if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3 \
+					and not CustomCardEffects.is_god_slime_zone(self, (tributes >> 4) & 1, tributes & 7) \
+					and not CustomCardEffects.is_god_slime_zone(self, (tributes >> 12) & 1, (tributes >> 8) & 7):
+				# Slifer, Obelisk, Ra, Wicked trio...: hace falta un tercer tributo (not when one of the two is God Slime).
 				m.set_u8(0xa1340d, 0x60)
 				return 0
 			_l_summon_done(mode, alternate != 0, tributes & 7, tributes | 0x8080)

@@ -299,10 +299,13 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 ## lista 0). Winged Kuriboh LV9 (2684): con 2+ eslabones, el jugador que responde puede
 ## Invocarla de Modo Especial desde la mano (Eslabon de Cadena 3 o mayor).
 static func on_chain_link_added(duel) -> void:
-	if CustomDuelOps.chain_depth(duel) < 2:
+	if CustomDuelOps.chain_depth(duel) < 1:
 		return
 	var last_p := CustomDuelOps.chain_last_player(duel)
 	if last_p < 0:
+		return
+	CustomEffectsMonsters1.on_millennium_chain(duel, last_p)
+	if CustomDuelOps.chain_depth(duel) < 2:
 		return
 	var rp := 1 - last_p
 	if CustomDuelOps.find_zone_of_id(duel, rp, 2684, true) >= 0:
@@ -351,6 +354,19 @@ static func necroshade_consume(duel, p: int) -> void:
 	var gidx: int = _necroshade_gy(duel, p)
 	if gidx >= 0:
 		CustomDuelOps.state(duel).get_or_add("necroshade_used", {})[gidx] = true
+
+
+## Egyptian God Slime (2554, c42166000): "can be treated as 1 or 3 Tributes". For the cards that need 3 Tributes
+## (normal_tribute_requirement == 3) one face-up God Slime on the controller's field is enough.
+static func is_god_slime_zone(duel, p: int, z: int) -> bool:
+	return z >= 0 and z < 5 and CustomDuelOps.zone_idx(duel, p & 1, z) != 0 and CustomDuelOps.is_face_up(duel, p & 1, z) and CustomDuelOps.zone_id(duel, p & 1, z) == 2554 and not CustomDuelOps.is_skill_drain_active(duel)
+
+
+static func has_god_slime(duel, p: int) -> bool:
+	for z in 5:
+		if is_god_slime_zone(duel, p, z):
+			return true
+	return false
 
 
 static func normal_tribute_requirement(cid: int) -> int:

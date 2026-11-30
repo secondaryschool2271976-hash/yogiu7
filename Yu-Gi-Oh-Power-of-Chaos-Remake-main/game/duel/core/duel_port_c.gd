@@ -70,10 +70,13 @@ func f543ee0(where: int, link: int, kind: int) -> int:
 	var z := (where >> 8) & 0xff
 	var zone := 0xa1195c + (where & 1) * PS + z * 0x94
 	var n := m.u16(zone + 0x88)
+	# El tipo es el byte bajo; el alto (p. ej. el jugador dueno del vinculo de control, c = 0x103 en Change of Heart) es
+	# dato extra. Comparar el u16 entero no encontraba nunca el vinculo en la maquina receptora.
+	var tag := kind & 0xff
 	for i in n:
-		if m.u8(zone + 0x48 + i * 2) != (kind & 0xffff):
+		if m.u8(zone + 0x48 + i * 2) != tag:
 			continue
-		match kind & 0xffff:
+		match tag:
 			4, 5, 6, 7, 9, 10, 0xb, 0xc:
 				pass
 			_:
@@ -1140,7 +1143,13 @@ func f548730() -> int:
 	match step():
 		0:
 			if sz < 0xb and dz < 0xb:
-				next_step()
+				# Online, both machines' f54e6b0 can queue the same control move in the same
+				# frame. The second copy finds the source already emptied and would copy
+				# the empty zone over the card that just arrived. Ignore it.
+				if sz < 5 and (m.u32(DuelMem.zone(sp & 1, sz)) & 0xfff) == 0:
+					finish()
+				else:
+					next_step()
 			else:
 				finish()
 		1:

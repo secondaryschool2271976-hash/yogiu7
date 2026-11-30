@@ -585,8 +585,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if loc == CustomDuelOps.LOC_HAND:
 				return CustomDuelOps.can_hopt(duel, p, cid) and CustomDuelOps.free_st_zone(duel, p) >= 0
 			if loc == CustomDuelOps.LOC_FIELD_ST:
+				if cid in [2578, 2601]:
+					return false # c63947968 / c37552929: the Continuous Spell effect is a trigger on the opponent's chain (on_millennium_chain), not an ignition
 				var has_ankh = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2608) >= 0
-				return CustomDuelOps.can_hopt(duel, p, cid) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and (has_ankh or CustomDuelOps.can_pay_lp(duel, p, 2000))
+				# 2633/2634/2586: the hand effect and the Continuous Spell effect each have their own once-per-turn (slot 1).
+				var st_slot: int = 1 if cid in [2586, 2633, 2634] else 0
+				return CustomDuelOps.can_hopt(duel, p, cid, st_slot) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and (has_ankh or CustomDuelOps.can_pay_lp(duel, p, 2000))
 			return false
 		2581, 2582, 2585: # Gandora / Gandora-G / Gigarays
 			if cid == 2582 and not CustomDuelOps.can_hopt(duel, p, 2582, 1):
@@ -957,35 +961,26 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, pick_run873)
 		2578, 2586, 2601, 2633, 2634: # Millennium hand <-> S/T
-			CustomDuelOps.mark_hopt(duel, p, cid)
+			CustomDuelOps.mark_hopt(duel, p, cid, 1 if (loc == CustomDuelOps.LOC_FIELD_ST and cid in [2586, 2633, 2634]) else 0)
 			if loc == CustomDuelOps.LOC_HAND:
 				var slot_i := int(ctx.get("hand_slot", CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, cid)))
 				if slot_i >= 0:
 					CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_HAND, slot_i, p, true)
 			elif loc == CustomDuelOps.LOC_FIELD_ST:
 				var has_ankh = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2608) >= 0
-				if has_ankh or CustomDuelOps.pay_lp(duel, p, 2000):
-					var mz = CustomDuelOps.special_summon_from_st(duel, p, z)
-					if mz >= 0:
-						if cid == 2578:
-							var best = CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true)
-							if not best.is_empty():
-								CustomDuelOps.heal(duel, p, int(CustomDuelOps.eff_atk(duel, int(best["p"]), int(best["z"])) / 2))
-						elif cid == 2586:
-							var wi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2680)
-							if wi >= 0:
-								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, wi)
-						elif cid == 2633:
-							# "then you can add 1 \"Millennium\" monster": optional, the player picks the card.
-							var sg_flt := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS and CustomDuelOps.is_monster(d, idx)
-							var sg_run := func() -> void:
-								CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sg_flt, true, func(mi: int) -> void:
-									CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mi))
-							CustomDuelOps.optional_effect(duel, p, 2633, sg_run)
-						elif cid == 2634:
-							var ai = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2608)
-							if ai >= 0:
-								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ai)
+				var can_lp: bool = CustomDuelOps.can_pay_lp(duel, p, 2000)
+				var mil_cost := func(use_ankh: bool) -> void:
+					# Official cost: pay 2000 LP, or reveal Millennium Ankh from the hand (a choice when both are possible).
+					if not use_ankh and not CustomDuelOps.pay_lp(duel, p, 2000):
+						return
+					_millennium_st_summon(duel, p, cid, z)
+				if has_ankh and can_lp:
+					var asked: bool = CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("كشف أنخ الألفية (لا LP)؟ أو دفع 2000 LP", "Revelar Ankh del Milenio o pagar 2000 LP", "Reveal Millennium Ankh, or pay 2000 LP"), [CustomDuelOps.lang_text("كشف أنخ", "Revelar Ankh", "Reveal Ankh"), CustomDuelOps.lang_text("دفع 2000 LP", "Pagar 2000 LP", "Pay 2000 LP")], [true, false], mil_cost)
+					if not asked:
+						mil_cost.call(true)
+				elif has_ankh or can_lp:
+					mil_cost.call(has_ankh)
+
 		2581, 2582: # Gandora / Gandora-G pay half LP banish all other cards
 			if cid == 2582:
 				CustomDuelOps.mark_hopt(duel, p, 2582, 1) # each Gandora-G effect has its own once per turn
@@ -1821,16 +1816,16 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 		CustomDuelOps.mark_opt(duel, def_p, 2771, def_z)
 		CustomDuelOps.pay_lp(duel, def_p, 2000)
 		CustomDuelOps.add_stat_mod(duel, def_p, def_z, 3000, 0, true)
-	if dcid == 2588 and CustomDuelOps.can_hopt(duel, def_p, 2588): # Guardian Slime +opp ATK to DEF
+	if dcid == 2588 and CustomDuelOps.can_hopt(duel, def_p, 2588, 1): # Guardian Slime +opp ATK to DEF (own once per turn)
 		var gs_run1 := func() -> void:
-			if CustomDuelOps.can_hopt(duel, def_p, 2588):
-				CustomDuelOps.mark_hopt(duel, def_p, 2588)
+			if CustomDuelOps.can_hopt(duel, def_p, 2588, 1):
+				CustomDuelOps.mark_hopt(duel, def_p, 2588, 1)
 				CustomDuelOps.add_stat_mod(duel, def_p, def_z, 0, CustomDuelOps.eff_atk(duel, atk_p, atk_z), true)
 		CustomDuelOps.optional_effect(duel, def_p, 2588, gs_run1)
-	if acid == 2588 and def_z >= 0 and CustomDuelOps.can_hopt(duel, atk_p, 2588):
+	if acid == 2588 and def_z >= 0 and CustomDuelOps.can_hopt(duel, atk_p, 2588, 1):
 		var gs_run2 := func() -> void:
-			if CustomDuelOps.can_hopt(duel, atk_p, 2588):
-				CustomDuelOps.mark_hopt(duel, atk_p, 2588)
+			if CustomDuelOps.can_hopt(duel, atk_p, 2588, 1):
+				CustomDuelOps.mark_hopt(duel, atk_p, 2588, 1)
 				CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 0, CustomDuelOps.eff_atk(duel, def_p, def_z), true)
 		CustomDuelOps.optional_effect(duel, atk_p, 2588, gs_run2)
 
@@ -2088,9 +2083,9 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 				if gi >= 0:
 					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
 		2588: # Guardian Slime: sent from hand or field to GY -> add Ra S/T
-			if (from_loc < 11 or from_loc == CustomDuelOps.LOC_HAND) and CustomDuelOps.can_hopt(duel, p, 2588) and not CustomDuelOps.net_remote_owner(duel, p):
+			if (from_loc < 11 or from_loc == CustomDuelOps.LOC_HAND) and CustomDuelOps.can_hopt(duel, p, 2588, 2) and not CustomDuelOps.net_remote_owner(duel, p):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2507, 2517, 2604, 2652, 2659], true, func(si: int) -> void:
-					CustomDuelOps.mark_hopt(duel, p, 2588)
+					CustomDuelOps.mark_hopt(duel, p, 2588, 2)
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, si))
 static func on_draw(duel, draw_p: int, count: int) -> void:
 	var opp = 1 - (draw_p & 1)
@@ -2835,6 +2830,77 @@ static func _find_armed_lv10_combo(duel, p: int) -> Array:
 	# Banish GY cards from the highest index down so earlier indexes stay valid.
 	best.sort_custom(func(a, b): return (str(a["where"]) == "field" and str(b["where"]) != "field") or (str(a["where"]) == str(b["where"]) and int(a["idx"]) > int(b["idx"])))
 	return best
+
+
+## Millennium monster in the Continuous Spell zone: Special Summon it and apply its follow-up.
+## 2586/2633/2634 (after the cost), 2578/2601 (trigger, no cost).
+static func _millennium_st_summon(duel, p: int, cid: int, z: int) -> void:
+	if CustomDuelOps.free_monster_zone(duel, p) < 0:
+		return
+	var mz: int = CustomDuelOps.special_summon_from_st(duel, p, z)
+	if mz < 0:
+		return
+	if cid == 2578:
+		# "then, you can gain LP equal to half the ATK of 1 face-up monster on the field with ATK != 0"
+		var fm_run := func() -> void:
+			var best: Dictionary = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) != 0, true, true)
+			if not best.is_empty():
+				CustomDuelOps.heal(duel, p, int(CustomDuelOps.eff_atk(duel, int(best["p"]), int(best["z"])) / 2))
+		CustomDuelOps.optional_effect(duel, p, 2578, fm_run)
+	elif cid == 2601:
+		# "Until the end of this turn, your opponent cannot target your Level 5+ Illusion/Spellcaster monsters with card effects"
+		# (applied to the ones on the field now; this game has no separate Illusion type, so Spellcaster)
+		var tn: int = CustomDuelOps.turn_number(duel)
+		for zz in 5:
+			var mi: int = CustomDuelOps.zone_idx(duel, p, zz)
+			if mi != 0 and CustomDuelOps.monster_race(duel, mi) == 18 and CustomDuelOps.monster_level(duel, mi) >= 5:
+				CustomDuelOps.set_zflag_net(duel, p, zz, "untargetable_until_turn", tn)
+	elif cid == 2586:
+		# "then, you can add 1 Wedju Temple from your Deck to your hand": optional
+		var wj_run := func() -> void:
+			var wi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2680)
+			if wi >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, wi)
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2680) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 2586, wj_run)
+	elif cid == 2633:
+		# "then you can add 1 \"Millennium\" monster": optional, the player picks the card.
+		var sg_flt := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS and CustomDuelOps.is_monster(d, idx)
+		var sg_run := func() -> void:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sg_flt, true, func(mi: int) -> void:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mi))
+		CustomDuelOps.optional_effect(duel, p, 2633, sg_run)
+	elif cid == 2634:
+		# "then you can add 1 Millennium Ankh": optional (c01164211 SelectYesNo).
+		var sh_run := func() -> void:
+			var ai: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2608)
+			if ai >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ai)
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2608) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 2634, sh_run)
+
+
+## 2578 / 2601 (c63947968 / c37552929): while this card is a face-up Continuous Spell and the opponent
+## activates a card or effect (a new chain link by the other player), its controller may Special Summon it.
+## Own once-per-turn (hopt slot 1). Called from CustomCardEffects.on_chain_link_added.
+static func on_millennium_chain(duel, last_p: int) -> void:
+	var rp: int = 1 - last_p
+	if CustomDuelOps.is_skill_drain_active(duel) or CustomDuelOps.free_monster_zone(duel, rp) < 0:
+		return
+	for cid in [2578, 2601]:
+		for zz in range(5, 10):
+			if CustomDuelOps.zone_idx(duel, rp, zz) == 0 or CustomDuelOps.zone_id(duel, rp, zz) != cid or not CustomDuelOps.is_face_up(duel, rp, zz):
+				continue
+			if not CustomDuelOps.can_hopt(duel, rp, cid, 1):
+				continue
+			var st_z: int = zz
+			var st_cid: int = int(cid)
+			CustomDuelOps.optional_effect(duel, rp, st_cid, func() -> void:
+				if CustomDuelOps.zone_id(duel, rp, st_z) != st_cid or not CustomDuelOps.can_hopt(duel, rp, st_cid, 1):
+					return
+				CustomDuelOps.mark_hopt(duel, rp, st_cid, 1)
+				_millennium_st_summon(duel, rp, st_cid, st_z))
+			break
 
 
 static func _find_god_slime_tribute(duel, p: int) -> int:

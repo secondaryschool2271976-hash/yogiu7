@@ -298,7 +298,14 @@ func _jh_select_tribute(state: int, p: int, set_card: int) -> int:
 	f44ef40(1)
 	f486ca0(q, m.u32(0xa55048) + z)
 	_jh_pick(2 if state == 12 else 1 if state == 5 else 0, q, z)
-	if state == 5 and CustomCardEffects.normal_tribute_requirement(cards.id_of(m.u16(0xa57802) & 0xffff) & 0xffff) == 3:
+	var three: bool = CustomCardEffects.normal_tribute_requirement(cards.id_of(m.u16(0xa57802) & 0xffff) & 0xffff) == 3
+	if three and state in [3, 5] and CustomCardEffects.is_god_slime_zone(self, q, z):
+		return _jh_state(15) # Egyptian God Slime counts as 3 Tributes by itself
+	if state == 5 and three:
+		var s_first_p: int = (m.u32(0xa55080) >> 28) & 1
+		var s_first_z: int = (m.u32(0xa55080) >> 16) & 7
+		if CustomCardEffects.is_god_slime_zone(self, s_first_p, s_first_z):
+			return _jh_state(15)
 		return _jh_state(12)
 	return _jh_next() if state == 3 else _jh_state(15)
 

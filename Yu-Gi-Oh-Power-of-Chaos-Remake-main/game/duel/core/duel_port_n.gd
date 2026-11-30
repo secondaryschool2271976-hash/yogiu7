@@ -1119,7 +1119,7 @@ func f57a490(p: int, idx: int) -> int:
 			f4437a0(11)  # FUN_004437a0: ayuda del original.
 		return 0
 	var tributes := f544280(p, 0xffffffff)
-	if tributes > (2 if CustomCardEffects.normal_tribute_requirement(raw_id) == 3 else 0 if level <= 6 else 1):
+	if tributes > (0 if (CustomCardEffects.normal_tribute_requirement(raw_id) == 3 and CustomCardEffects.has_god_slime(self, p)) else 2 if CustomCardEffects.normal_tribute_requirement(raw_id) == 3 else 0 if level <= 6 else 1):
 		return 1
 	if p == 0:
 		f4437a0(0)  # FUN_004437a0: ayuda del original.
