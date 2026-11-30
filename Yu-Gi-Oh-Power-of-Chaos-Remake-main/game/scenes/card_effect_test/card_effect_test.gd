@@ -305,6 +305,14 @@ func _build() -> void:
 	start.pressed.connect(_on_start)
 	row.add_child(start)
 
+	var trace := Button.new()
+	trace.text = _txt("Send trace", "إرسال التتبع", "Enviar rastro")
+	trace.custom_minimum_size = Vector2(150, 56)
+	trace.clip_text = true
+	_color_button(trace, C_GY, 17)
+	_tap(trace, _on_trace)
+	row.add_child(trace)
+
 	var back := Button.new()
 	back.text = _txt("Back", "رجوع", "Volver")
 	back.custom_minimum_size = Vector2(130, 56)
@@ -908,6 +916,56 @@ func _refresh(query: String, limit := MAX_RESULTS) -> void:
 		_tap(_more_btn, func() -> void: _refresh(qq, lim))
 		_list_box.add_child(_more_btn)
 	_status.text = _txt("%d cards" % total, "%d بطاقة" % total, "%d cartas" % total)
+
+
+func _trace_status_path() -> String:
+	return Paths.storage_dir.path_join("joey_chain_trace.txt")
+
+
+## The diagnostic writes into the app's private storage. Android players cannot reach that
+## folder, so Android opens the system save picker; desktop players get the full path on screen
+## and in the clipboard.
+func _on_trace() -> void:
+	var src := _trace_status_path()
+	if not FileAccess.file_exists(src):
+		_status.text = _txt("No trace yet. Start the chain test first.", "لا يوجد ملف تتبع بعد. ابدأ اختبار السلسلة أولاً.", "Aún no hay rastro. Empieza la prueba de cadena primero.")
+		return
+	if OS.has_feature("android"):
+		var docs := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+		var err := DisplayServer.file_dialog_show(
+			_txt("Save trace", "حفظ التتبع", "Guardar rastro"),
+			docs,
+			"joey_chain_trace.txt",
+			false,
+			DisplayServer.FILE_DIALOG_MODE_SAVE_FILE,
+			PackedStringArray(["*.txt"]),
+			_on_trace_saved
+		)
+		if err != OK:
+			_status.text = _txt("Could not open Android's save picker. Trace: %s" % src, "تعذر فتح نافذة الحفظ في Android. الملف: %s" % src, "No se pudo abrir el selector de guardado de Android. Rastro: %s" % src)
+		return
+	DisplayServer.clipboard_set(src)
+	_status.text = _txt("Trace file: %s (path copied)" % src, "ملف التتبع: %s (تم نسخ المسار)" % src, "Archivo de rastro: %s (ruta copiada)" % src)
+
+
+func _on_trace_saved(ok: bool, selected_paths: Array, _filter_index: int) -> void:
+	if not ok:
+		_status.text = _txt("Trace not saved.", "لم يتم حفظ التتبع.", "Rastro no guardado.")
+		return
+	if selected_paths.is_empty():
+		_status.text = _txt("No save location was chosen.", "لم يتم اختيار مكان للحفظ.", "No se eligió una ubicación.")
+		return
+	var data := FileAccess.get_file_as_bytes(_trace_status_path())
+	if data.is_empty():
+		_status.text = _txt("Trace is empty or unreadable.", "ملف التتبع فارغ أو غير قابل للقراءة.", "El rastro está vacío o no se puede leer.")
+		return
+	var out := FileAccess.open(str(selected_paths[0]), FileAccess.WRITE)
+	if out == null:
+		_status.text = _txt("Could not write the trace to the chosen location.", "تعذر كتابة ملف التتبع في المكان المختار.", "No se pudo escribir el rastro en la ubicación elegida.")
+		return
+	out.store_buffer(data)
+	out.close()
+	_status.text = _txt("Trace saved. Send joey_chain_trace.txt in Telegram.", "تم حفظ التتبع. أرسل joey_chain_trace.txt في Telegram.", "Rastro guardado. Envía joey_chain_trace.txt por Telegram.")
 
 
 func _on_start() -> void:
