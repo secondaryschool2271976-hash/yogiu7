@@ -216,6 +216,7 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 		ctx["destroys_monster"] = chain_cid_j in CHAIN_DESTROYS_MONSTER_IDS
 		ctx["destroys_st"] = chain_cid_j in CHAIN_DESTROYS_ST_IDS
 		ctx["opp_discards"] = chain_cid_j in CHAIN_HANDES_SELF_IDS
+		_joey_chain_trace(duel, ev, target, int(ctx["chain_cid"]))
 	if ev == "normal_summon" or ev == "summon":
 		var sdesc: int = duel.m.u32(0xa55080)
 		var sp: int = sdesc & 1
@@ -1365,3 +1366,26 @@ static func _execute_delayed(duel, task: Dictionary) -> void:
 				if ri >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_BANISH, ri, p)
 	CustomDuelOps.sync_visuals(duel)
+
+
+static var _jt_count := 0
+
+
+## Diagnostic only: appends raw Joey chain memory to joey_chain_trace.txt in the storage dir (max 40 dumps).
+static func _joey_chain_trace(duel, ev: String, target: int, cid: int) -> void:
+	if _jt_count >= 40 or target < 0xa55b40:
+		return
+	_jt_count += 1
+	var line := "ev=%s cid=%d entry=%d\n" % [ev, cid, int((target - 0xa55b40) / 20)]
+	for base in [0xa55b40, 0xa55c00]:
+		var hexs := PackedStringArray()
+		for i in 0x100:
+			hexs.append("%02x" % duel.m.u8(base + i))
+		line += "%x: %s\n" % [base, " ".join(hexs)]
+	var path: String = Paths.storage_dir.path_join("joey_chain_trace.txt")
+	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_string(line)
+	f.close()
