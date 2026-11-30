@@ -299,6 +299,7 @@ func f577000(id: int) -> int:
 		0x58c: return 1000
 		1099: return 2000
 		0x482: return 700
+		0x46b: return 100   # Messenger of Peace: pay 100 LP each Standby Phase or destroy it (Joey f5a8040 has it)
 		0x590: return 500
 	return 0
 
@@ -427,7 +428,7 @@ func f577670() -> int:
 				var a := DuelMem.zone(p, z)
 				if (m.u32(a) & 0xfff) != 0 and (m.u8(a + 6) & 2) != 0:
 					var id := effect_card_id(m.u16(a) & 0xfff)
-					if id in [0x58c, 1099, 0x482, 0x590]:
+					if id in [0x58c, 1099, 0x482, 0x590, 0x46b]:
 						if f577000(id) <= m.u16(DuelMem.pl(p)):
 							m.set_u8(0xa133fc, 110)
 							return 0

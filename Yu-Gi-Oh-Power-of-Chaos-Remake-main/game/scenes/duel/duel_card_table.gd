@@ -183,6 +183,9 @@ func take(duel: Duel, p: int, loc: int, i: int) -> Dictionary:
 		var obj = {"card": int(pile["top"]), "face": loc != DuelMem.LOC_DECK, "defense": false, "owner": p}
 		var mem := memory_pile(duel, p, loc)
 		pile["count"] = maxi(0, int(pile["count"]) - 1)
+		# The flip (cmd 0x20) turns over the TOP card; once that card leaves, the next one is face-down again.
+		# Cyber Jar flips the deck 5 times per player: toggling without this left the deck face-up (cards shown).
+		if loc == DuelMem.LOC_DECK and pile.has("face"): pile["face"] = false
 		pile["top"] = mem["top"] if int(mem["count"]) == int(pile["count"]) else _pile_top_below(duel, p, loc, int(pile["count"]))
 		return obj
 	return {}

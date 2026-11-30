@@ -41,3 +41,10 @@ Duels start in Main Phase 1, turn 1; override with `"phase"`.
 - Joey native engine: `--game=joey` starts a duel and `can_activate` runs, but its scenario loader only applies hand
   and LP, and `summon_post`/`gy_post` did not move cards there either, so field-dependent tests do not work on Joey yet.
 - `summon_post` / `gy_post` (`[[p0],[p1]]`): cards put on the field / in the GY after the deal through the effect ops.
+
+## Special Summon audit scenarios (ss_*.json)
+
+`menu_sweep` (both engines) moves each id from the deck to the hand and prints the hand-menu mask (Normal 0x1, Set 0x10,
+Special 0xc00); `ss_menu_sweep_*` lists the custom/base Special-Summon-only cards. Joey uses `--game=joey` (engine player
+is 1 - scenario player). `core_menu` / `core_hand_action` drive the Core hand mask and card-action handler,
+`zone_probe` prints protection flags, `native_destroy` runs the native destroy primitive (Core). Needs `--data` as above.

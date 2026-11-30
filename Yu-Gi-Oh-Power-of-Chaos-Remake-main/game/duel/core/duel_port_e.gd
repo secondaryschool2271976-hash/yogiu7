@@ -126,6 +126,9 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 ## FUN_0054e250: destruye la carta de la zona z; si era una de las piezas 0x5f8/0x605-0x608 y
 ## sigue la 0x5f8 en el campo, destruye tambien las otras piezas de magia/trampa.
 func f54e250(p: int, z: int, a3: int) -> int:
+	# Native effect destruction: honor the custom "cannot be destroyed by Spell/Trap/card effects" flags.
+	if CustomDuelOps.native_effect_destroy_blocked(self, p, z):
+		return 0
 	var q := (p & 1) * PS
 	var ix := m.u16(0xa1195c + z * 0x94 + q) & 0xfff
 	f54de00(p, z, 1, 1 if (a3 & 0xffff) != 0 else 0)

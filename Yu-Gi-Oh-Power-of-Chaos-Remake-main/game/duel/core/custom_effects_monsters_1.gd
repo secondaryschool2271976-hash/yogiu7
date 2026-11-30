@@ -2077,6 +2077,14 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 							CustomDuelOps.add_from_pile_to_hand(duel, p, srcloc, ci)
 							break
 				CustomDuelOps.optional_effect(duel, p, 2534, herz_gy_run)
+		2501: # c10000090 Immortal Phoenix (2504): "The Winged Dragon of Ra" sent from the field to your GY while it is in your GY -> Special Summon it
+			if from_loc < 11 and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var phx_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2504)
+				if phx_gi >= 0:
+					CustomDuelOps.after_queue(duel, func() -> void:
+						var gi2: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2504)
+						if gi2 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi2, p, true, false))
 		2544, 2575: # Dark Magician of Chaos / Exodius leave field -> banish instead
 			if from_loc < 11:
 				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)

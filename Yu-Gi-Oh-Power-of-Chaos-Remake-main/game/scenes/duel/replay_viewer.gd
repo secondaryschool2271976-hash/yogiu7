@@ -751,6 +751,7 @@ func _ready() -> void:
 	bg.size = Vector2(800, 600)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	add_child(BuildInfo.make_label(true))
 	_setup_detail()
 	_setup_field()
 	_kaiba_demo = game == "kaiba" and kind == "demo"
@@ -1050,7 +1051,7 @@ func _redraw() -> void:
 			_pile_top_card(p, DuelMem.LOC_GRAVE, grave, grave_top)
 			_register_card(grave_top, CARD_SIZE, p, 14, int(grave["count"]) - 1, int(grave["top"]), true)
 			_count(JoeyPile.base_position(p, 14) if game == "joey" else DuelGeometry.GRAVE[p], int(grave["count"]))
-		if game == "kaiba" and int(table.piles[p][DuelMem.LOC_BANISH]["count"]) > 0:
+		if game in ["kaiba", "yugi"] and int(table.piles[p][DuelMem.LOC_BANISH]["count"]) > 0:
 			_excluded_pile(p, int(table.piles[p][DuelMem.LOC_BANISH]["count"]))
 		if game == "joey" and int(table.piles[p][DuelMem.LOC_BANISH]["count"]) > 0:
 			_draw_joey_excluded_pile(p, table.piles[p][DuelMem.LOC_BANISH])
@@ -1159,24 +1160,30 @@ func _count(center: Vector2, n: int, centered := false) -> void:
 func _excluded_pile(p: int, count: int) -> void:
 	var center := DuelGeometry.location(p, 15)
 	var hover: bool = _hover_card.get("p", -1) == p and _hover_card.get("loc", -1) == 15
+	# Kaiba ships the excluded-pile art; Yugi and Joey have none of their own (only joey/kaiba have
+	# jyogai_*). The live table inherits this drawing (normal_duel extends this scene), so in a Yugi duel
+	# the button borrows Kaiba's art. If that art is ever missing, fall back to the mode's own grave card
+	# so the banished pile is still visible instead of silently disappearing with its count.
 	var tex := Assets.texture("kaiba/duel/card/jyogai_%s%d.png" % ["ji" if p == 0 else "ai", 3 if hover and _pointer_pressed else 1])
-	if tex == null: return
-	var sprite := Sprite2D.new()
-	sprite.texture = tex
-	sprite.position = center
-	_board.add_child(sprite)
-	if hover:
-		var add := Sprite2D.new()
-		add.texture = tex
-		add.position = center
-		add.modulate = Color(1, 1, 1, 0.25)
-		if _shared_add_material == null:
-			_shared_add_material = CanvasItemMaterial.new()
-			_shared_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		add.material = _shared_add_material
-		_board.add_child(add)
+	if tex == null:
+		tex = Assets.texture("%s/duel/card/grave.png" % game)
+	if tex != null:
+		var sprite := Sprite2D.new()
+		sprite.texture = tex
+		sprite.position = center
+		_board.add_child(sprite)
+		if hover:
+			var add := Sprite2D.new()
+			add.texture = tex
+			add.position = center
+			add.modulate = Color(1, 1, 1, 0.25)
+			if _shared_add_material == null:
+				_shared_add_material = CanvasItemMaterial.new()
+				_shared_add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			add.material = _shared_add_material
+			_board.add_child(add)
 	_count(center, count, true)
-	_register_card(center, tex.get_size(), p, 15, 0, 0, false)
+	_register_card(center, tex.get_size() if tex != null else CARD_SIZE, p, 15, 0, 0, false)
 
 
 ## Joey 43d670/43d4d0: deck.txt da el punto activo de cada imagen de excluidas.

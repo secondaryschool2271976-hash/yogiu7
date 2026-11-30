@@ -962,6 +962,15 @@ func f55f520(e: int) -> int:
 	var p: int = m.u8(e + 12)
 	var z: int = m.u8(e + 13)
 	if m.u8(0xa15fe0) == 0x7f:
+		# Mystic Box (0x4bd) gives the monster away for good. The control link (tag 3, new controller in the high byte,
+		# read by f54c6e0) is queued BEFORE the move, on the source zone: command 0x83 copies the whole zone (links
+		# included), so the card arrives already tagged. Queued after the move, the tag appeared ~6 frames later and the
+		# other machine's f54e6b0 saw the moved card without it and sent it back (bounce).
+		if (effect_card_id(m.u16(e)) & 0xffff) == 0x4bd \
+				and (m.u32(DuelMem.zone(m.u8(e + 14) & 1, m.u8(e + 15))) & 0xfff) != 0 \
+				and (m.u32(DuelMem.zone(m.u8(e + 12) & 1, m.u8(e + 13))) & 0xfff) == 0:
+			var new_p: int = m.u8(e + 12) & 1
+			f54c860(m.u8(e + 14) & 1, m.u16(e), (m.u8(e + 15) << 8) | (m.u8(e + 14) & 1), (new_p << 8) | 3)
 		f54d570(m.u8(e + 2) & 1, m.u16(e + 14), m.u16(e + 12))
 	elif m.u8(0xa15fe0) == 0x80 and (m.u32(DuelMem.zone(p & 1, z)) & 0xfff) != 0 and (m.u32(DuelMem.zone(m.u8(e + 14) & 1, m.u8(e + 15))) & 0xfff) != 0 and p != (m.u8(e + 2) & 1) and m.u8(e + 14) == (m.u8(e + 2) & 1):
 		f555570(p, z)

@@ -1,0 +1,5 @@
+{"scenarios":[
+{"name":"core 3046 flame lord menu","hand":[[3046],[]],"act":{"p":0,"card":3046,"loc":"hand","kind":"core_menu"}},
+{"name":"core 3071 shinato menu","hand":[[3071],[]],"act":{"p":0,"card":3071,"loc":"hand","kind":"core_menu"}},
+{"name":"core 3046 normal action0","hand":[[3046],[]],"act":{"p":0,"card":3046,"loc":"hand","kind":"core_hand_action","action":0}}
+]}

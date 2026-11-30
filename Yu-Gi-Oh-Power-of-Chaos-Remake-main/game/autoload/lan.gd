@@ -29,6 +29,11 @@ const BEACON_PORT := 47626
 ## Si el puerto esta ocupado (otra instancia en el mismo equipo) se prueba el siguiente.
 const PORT_TRIES := 8
 const MAGIC := "POCLAN2"
+## Version del protocolo de red. SUBIR en cada version que cambie paquetes o reglas de sincronizacion: dos compilaciones con
+## numeros distintos se rechazan al conectar (mensaje "version_mismatch"). Las compilaciones antiguas no la envian (saludo con
+## MAGIC): las nuevas las rechazan, y como el saludo nuevo usa HELLO_MAGIC las antiguas tambien rechazan a las nuevas.
+const PROTOCOL_VERSION := 2
+const HELLO_MAGIC := "POCLAN3"
 ## Saludo propio del port: nombre y juego de cada lado. En DirectPlay lo daba el mensaje de
 ## creacion de jugador (0xffff0007, nombre en +0x50/+0x60 del objeto de sesion). Va fuera del
 ## rango del juego.
@@ -410,7 +415,7 @@ func _send_hello() -> void:
 	var payload := PackedByteArray()
 	payload.resize(2)
 	payload.encode_u16(0, HELLO)
-	payload.append_array(("%s\n%s\n%s" % [MAGIC, game, local_name]).to_utf8_buffer())
+	payload.append_array(("%s\n%s\n%s\n%d" % [HELLO_MAGIC, game, local_name, PROTOCOL_VERSION]).to_utf8_buffer())
 	if _put_raw_packet(payload):
 		_hello_sent = true
 
@@ -800,7 +805,16 @@ func _on_peer_connected(id: int) -> void:
 
 func _on_hello(packet: PackedByteArray) -> void:
 	var parts := packet.slice(2).get_string_from_utf8().split("\n")
-	if parts.size() < 3 or parts[0] != MAGIC or parts[1] != game:
+	if parts.size() >= 3 and parts[0] == MAGIC and parts[1] == game:
+		# Compilacion antigua (saludo sin version): no se juega contra ella.
+		_log("rival con version antigua del protocolo (sin numero), actual %d" % PROTOCOL_VERSION)
+		_reject_version("old")
+		return
+	if parts.size() >= 4 and parts[0] == HELLO_MAGIC and parts[1] == game and parts[3] != str(PROTOCOL_VERSION):
+		_log("version de protocolo distinta: rival %s, propia %d" % [parts[3], PROTOCOL_VERSION])
+		_reject_version(parts[3])
+		return
+	if parts.size() < 4 or parts[0] != HELLO_MAGIC or parts[1] != game:
 		# Otro programa u otro juego: no es un rival valido.
 		_log("saludo invalido: %s" % str(parts))
 		_lost_pending = true
@@ -810,6 +824,13 @@ func _on_hello(packet: PackedByteArray) -> void:
 	_hello_received = true
 	state = State.CONNECTED
 	connected.emit()
+
+
+## Rechaza al rival por version distinta: la sesion se cierra antes de `connected`, sin duelo.
+func _reject_version(remote_version: String) -> void:
+	status_error = "version_mismatch"
+	status_detail = remote_version
+	_lost_pending = true
 
 
 func _on_peer_disconnected(id: int) -> void:

@@ -90,6 +90,7 @@ func _ready() -> void:
 	# Sin esto el ColorRect se queda el raton y no llega a las ventanas modales (PocDialog).
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	add_child(BuildInfo.make_label(true))
 	_setup_detail()
 	_setup_field()
 	#481040: fases0xf0 (Kaiba/Yugi0xff), pilas0x100: las cartas tapan

@@ -8146,6 +8146,24 @@ func f58cfd0(param_1: int) -> int:
 	return 0
 
 
+## Mystic Box (0x4bd) gives the monster away for good: the source zone gets a control link (kind 0xd, ref = the
+## effect card, new controller in the byte after the kind) BEFORE the move, because f575750 copies the whole zone and
+## the card arrives already tagged. Without it f5743f0 sees no link and sends the monster back at once (bounce).
+func _zp_mystic_box_link(effect: int, target: int, new_owner: int) -> void:
+	if (effect_card_id(m.u16(effect) & 0xfff) & 0xffff) != 0x4bd:
+		return
+	var at := JoeyMem.zone(target & 1, (target >> 8) & 0xff)
+	if (m.u32(at) & 0xfff) == 0:
+		return
+	var n := m.u16(at + JoeyMem.Z_LINKS_N)
+	if n >= 0x20:
+		return
+	m.set_u16(at + JoeyMem.Z_LINK_REF + n * 2, m.u16(effect) & 0xfff)
+	m.set_u8(at + JoeyMem.Z_LINK_KIND + n * 2, 0xd)
+	m.set_u8(at + JoeyMem.Z_LINK_KIND + n * 2 + 1, new_owner & 1)
+	m.set_u16(at + JoeyMem.Z_LINKS_N, n + 1)
+
+
 func f58d220(param_1: int, param_2: int) -> int:
 	var bVar1: int = 0
 	var bVar2: int = 0
@@ -8929,6 +8947,7 @@ func f58dfe0(param_1: int) -> int:
 				_pc = 6
 			8:
 				var _v3: int = f5747e0(_zp_signed((_zp_signed(m.u8((((param_1 + (1) * 2)) & 0xffffffff)), 32) & _zp_signed(1, 32)), 32), m.u16(param_1), uVar2, (((((((((((((((uVar1) & 0xffffffff) & ((0xff) & 0xffffffff))) & 0xffffffff)) & 0xffffffff) << ((8) & 31))) & 0xffffffff)) & 0xffffffff) | ((0xd) & 0xffffffff))) & 0xffffffff))
+				_zp_mystic_box_link(param_1, uVar2, uVar1)
 				_pc = 7
 			9:
 				m.set_u32((_stack + 0), ((((((((((m.u16(((_zp_signed((_zp_signed(_zp_signed((_stack + 0), 32), 32) + _zp_signed(2, 32)), 32)) & 0xffffffff))) << 16) | ((_zp_signed(uVar1, 16)) & 0xffff))) & 0xffffffff) & ((0xffff00ff) & 0xffffffff))) & 0xffffffff)) & 0xffffffff))

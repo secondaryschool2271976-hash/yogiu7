@@ -321,6 +321,10 @@ static func on_chain_link_added(duel) -> void:
 
 
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
+	# Custom Ritual monsters (and custom Fusion monsters) can only be Special Summoned: the Joey native hand menu
+	# offered Normal Summon / Set for them because only the Core engine rejects non-effect kinds natively.
+	if cid in ExtraCardEffects.EXTRA_RITUAL_MONSTERS or ExtraCardEffects.EXTRA_FUSION_RECIPES.has(cid):
+		return false
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.can_normal_summon(duel, p, cid, is_set)
 	if CustomEffectsMonsters2.handles(cid):

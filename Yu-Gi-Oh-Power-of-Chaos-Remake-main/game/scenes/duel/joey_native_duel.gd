@@ -25,6 +25,7 @@ func _ready() -> void:
 	background.color = Color("14252c")
 	background.size = Vector2(800,600)
 	add_child(background)
+	add_child(BuildInfo.make_label(true))
 	_label("Joey · Duelo de monstruos normales", Vector2(20,10), 22)
 	_status.position = Vector2(20,43)
 	add_child(_status)

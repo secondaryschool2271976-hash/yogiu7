@@ -68,6 +68,7 @@ jobs:
           $presetText = [regex]::Replace($presetText, '(?m)^version/name="[^"]*"$', "version/name=`"0.48.$($env:GITHUB_RUN_NUMBER)-custom-android`"")
           [IO.File]::WriteAllText($presetPath, $presetText, [Text.UTF8Encoding]::new($false))
           Write-Host "Android package version/code=$verCode"
+          [IO.File]::WriteAllText("game/build_version.txt", "0.48.$($env:GITHUB_RUN_NUMBER)-custom-android", [Text.UTF8Encoding]::new($false))
           $java = if ($env:JAVA_HOME_21_X64) { $env:JAVA_HOME_21_X64 } elseif ($env:JAVA_HOME_17_X64) { $env:JAVA_HOME_17_X64 } else { $env:JAVA_HOME }
           $keytool = Join-Path $java "bin/keytool.exe"
           $key = Join-Path $env:RUNNER_TEMP "signing.keystore"

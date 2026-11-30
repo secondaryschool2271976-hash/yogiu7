@@ -390,7 +390,7 @@ func _load_deck() -> void:
 		for id in saved.get(zone, []):
 			ids.append(int(id))
 		_deck[zone] = ids
-		_deck_criteria[zone] = "default"
+		_deck_criteria[zone] = _stored_criterion(zone)
 	if not _swap:
 		# 458610 ->436e80: Deck.ydc activo tambien figura en el catalogo publico (diferido para no trabar la apertura en movil).
 		_save_initial_deck_ydc.call_deferred()
@@ -558,6 +558,32 @@ func _trunk_card() -> Dictionary:
 func _save_settings() -> void:
 	var settings: Dictionary = SaveData.data.get_or_add("settings", {})
 	settings["deck_sort"] = _sort
+	_store_criteria()
+
+
+## The per-zone deck sort choice (name, type, ...) is kept in the save so that reopening the editor
+## does not re-sort the deck back to "default" (which looked like the arrangement was lost).
+func _store_criteria() -> void:
+	var settings: Dictionary = SaveData.data.get_or_add("settings", {})
+	var all_crit: Variant = settings.get("deck_criteria", {})
+	if not all_crit is Dictionary:
+		all_crit = {}
+	(all_crit as Dictionary)[game] = _deck_criteria.duplicate()
+	settings["deck_criteria"] = all_crit
+
+
+func _stored_criterion(zone: String) -> String:
+	var settings: Variant = SaveData.data.get("settings", {})
+	if not settings is Dictionary:
+		return "default"
+	var all_crit: Variant = (settings as Dictionary).get("deck_criteria", {})
+	if not all_crit is Dictionary:
+		return "default"
+	var mine: Variant = (all_crit as Dictionary).get(game, {})
+	if not mine is Dictionary:
+		return "default"
+	var v: Variant = (mine as Dictionary).get(zone, "default")
+	return str(v) if v is String else "default"
 
 
 # --- construccion --------------------------------------------------------------------------
@@ -2375,6 +2401,7 @@ func _autosave_deck() -> void:
 	if _swap or not _deck_valid(_deck):
 		return
 	SaveData.set_deck(game, _deck.duplicate(true))
+	_store_criteria()
 	SaveData.save()
 	_dirty = false
 

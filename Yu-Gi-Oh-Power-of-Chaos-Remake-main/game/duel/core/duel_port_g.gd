@@ -351,7 +351,7 @@ func f54c6e0(p: int, z: int, temporary: int) -> int:
 				owner = reference & 0xff
 		elif tag in [3, 0xd, 0xe]:
 			var id := effect_card_id(reference) & 0xffff
-			if id in [0x42c, 0x228, 0x280, 0x5ea] or (id in [0x403, 0x4e7] and temporary == 0):
+			if id in [0x42c, 0x228, 0x280, 0x5ea, 0x3de, 0x4bd, 0x4ea] or (id in [0x403, 0x4e7] and temporary == 0):
 				owner = extra & 1
 	# Cambios de control de efectos personalizados (CustomDuelOps.change_control / swap_control).
 	if z < 5:

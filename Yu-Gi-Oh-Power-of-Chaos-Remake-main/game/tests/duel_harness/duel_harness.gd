@@ -183,6 +183,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var jz: int = CustomDuelOps.special_summon_from_pile(eng, jp, jloc, ji, jp, true, false)
 			var ja: int = CustomDuelOps.zone_addr(eng, jp, jz)
 			eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 2)
+		for jp2 in sc.get("jplace", []):
+			var pp2: int = 1 - int(jp2.get("p", 0))
+			var zz2: int = CustomDuelOps.special_summon_by_id(eng, pp2, _id(jp2["card"]), -1, -1, true, false, int(jp2.get("zone", -1)))
+			duel.run_until_idle(1000)
+			print("  jplace %s -> zone %d" % [str(jp2["card"]), zz2])
 		for jg in sc.get("jgy", []):
 			var gp: int = 1 - int(jg.get("p", 0))
 			var gi2: int = CustomDuelOps.find_pile_index_by_id(eng, gp, 11, _id(jg["card"]))
@@ -398,6 +403,85 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ATK zone %d: can_attack=%s on_attack_declare=%s" % [int(a_z), str(CustomCardEffects.can_attack(eng, p, int(a_z))), str(CustomCardEffects.on_attack_declare(eng, p, int(a_z), 1 - p, 0))])
 			for a_z in az:
 				print("  ATK again zone %d: can_attack=%s" % [int(a_z), str(CustomCardEffects.can_attack(eng, p, int(a_z)))])
+		return
+	if str(act.get("kind", "activate")) == "native_destroy":
+		# Core: run the native destroy primitive f54e250 (what native Spell/Trap effects call) on (p, z) after enforcing flags.
+		var nz: int = int(act.get("z", 0))
+		CustomCardEffects.on_continuous_enforce(eng)
+		eng.f54e250(p, nz, 1)
+		duel.run_until_idle(2000)
+		print("  NDESTROY p=%d z=%d now id=%d | %s" % [p, nz, CustomDuelOps.zone_id(eng, p, nz), _state(eng)])
+		return
+	if str(act.get("kind", "activate")) == "standby_tick":
+		# Both engines: run the real Standby Phase pass (CustomCardEffects.on_phase_tick, PHASE_SP) for turn_p.
+		var stp: int = int(act.get("turn_p", p))
+		CustomCardEffects.on_continuous_enforce(eng)
+		CustomCardEffects.on_phase_tick(eng, stp, CustomDuelOps.PHASE_SP)
+		duel.run_until_idle(2000)
+		print("  STANDBY turn_p=%d z=%d id=%d atk=%d | %s" % [stp, int(act.get("z", 0)), CustomDuelOps.zone_id(eng, stp, int(act.get("z", 0))), CustomDuelOps.eff_atk(eng, stp, int(act.get("z", 0))), _state(eng)])
+		return
+	if str(act.get("kind", "activate")) == "joey_native_destroy":
+		# Joey: run the native destroy primitive f576360 with a Spell/Trap cause (cause = a card id of that type).
+		var jz2: int = int(act.get("z", 0))
+		var cause_id: int = int(act.get("cause", 335))
+		var cidx2: int = int(duel.cards.index_of(cause_id)) & 0xfff
+		CustomCardEffects.on_continuous_enforce(eng)
+		var rj: int = eng.f576360(p, jz2, 0, cidx2)
+		duel.run_until_idle(2000)
+		print("  JNDESTROY p=%d z=%d cause=%d(idx=%d) ret=%d now=%d | %s" % [p, jz2, cause_id, cidx2, rj, CustomDuelOps.zone_id(eng, p, jz2), _state(eng)])
+		return
+	if str(act.get("kind", "activate")) == "zone_probe":
+		# Core/Joey: after the scenario setup, enforce continuous effects and print protection flags of a field zone.
+		var zq: int = int(act.get("z", 0))
+		CustomCardEffects.on_continuous_enforce(eng)
+		duel.run_until_idle(2000)
+		print("  ZPROBE p=%d z=%d id=%d flags=%s battle_indestructible=%s | %s" % [p, zq, CustomDuelOps.zone_id(eng, p, zq), str(CustomDuelOps.zflags(eng, p, zq)), str(CustomDuelOps.battle_indestructible(eng, p, zq)), _state(eng)])
+		return
+	if str(act.get("kind", "activate")) == "menu_sweep":
+		# Both engines: for each id, move the card from the deck to the hand and print the hand action mask
+		# (bit 0x1 Normal Summon, 0x10 Set, 0xc00 Special Summon). `ep` = engine player (Joey: 1 - scenario p).
+		var sep: int = int(act.get("ep", p))
+		var is_joey: bool = eng != duel
+		if is_joey:
+			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (2 << 1))
+		else:
+			eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (2 << 1))
+		for sid in act.get("ids", []):
+			var sidv: int = _id(sid)
+			var di: int = CustomDuelOps.find_pile_index_by_id(eng, sep, 13, sidv)
+			if di < 0:
+				print("SWEEPM %d NOT_IN_DECK" % sidv)
+				continue
+			CustomDuelOps.move_pile_card(eng, sep, 13, di, sep, 11)
+			var hi2: int = CustomDuelOps.find_pile_index_by_id(eng, sep, 11, sidv)
+			var hx: int = CustomDuelOps.pile_idx(eng, sep, 11, hi2)
+			var mk: int = 0
+			if is_joey:
+				mk = eng.f5a02a0(hx, sep, hi2)
+			else:
+				mk = eng.f570450(sep, hi2, hx)
+			print("SWEEPM %d %s mask=0x%x normal=%s set=%s ss=%s" % [sidv, _name_of(sidv), mk, str((mk & 1) != 0), str((mk & 0x10) != 0), str((mk & 0xc00) != 0)])
+			var hi3: int = CustomDuelOps.find_pile_index_by_id(eng, sep, 11, sidv)
+			CustomDuelOps.move_pile_card(eng, sep, 11, hi3, sep, 13)
+		return
+	if str(act.get("kind", "activate")) == "core_menu" or str(act.get("kind", "activate")) == "core_hand_action":
+		# Core only (Yugi/Kaiba): hand action mask f570450 and, for core_hand_action, the card action handler f53a400
+		# (action 0 = Normal Summon, 4 = Set, 10/11 = Special Summon ATK/DEF) like the UI after the menu pick.
+		var cpi: int = int(ctx["pile_i"])
+		var cidx: int = CustomDuelOps.pile_idx(eng, p, 11, cpi)
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		var cmask: int = eng.f570450(p, cpi, cidx)
+		print("  CMENU p=%d idx=%d id=%d lvl=%d mask=0x%x normal=%s set=%s ss=%s" % [p, cidx, CustomDuelOps.raw_id(eng, cidx), (eng.f401a20(cidx) >> 25) & 0xf, cmask, str((cmask & 1) != 0), str((cmask & 0x10) != 0), str((cmask & 0xc00) != 0)])
+		if str(act.get("kind", "activate")) == "core_hand_action":
+			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (int(act.get("action", 0)) << 2))
+			eng.m.set_u8(0xa1340f, (11 << 1) | (p & 1))
+			eng.m.set_u8(0xa13410, cpi)
+			eng.m.set_u16(0xa13404, cidx)
+			eng.m.set_u8(0xa1340d, 0)
+			var cret: int = eng.f53a400()
+			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
+			duel.run_until_idle(3000)
+			print("   AFTER ", _state(eng))
 		return
 	if str(act.get("kind", "activate")) == "joey_menu":
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
