@@ -114,6 +114,16 @@ var _ws_role_sent := false
 var _ws_paired := false
 var _ws_claim_code := ""
 var _ws_ping_clock := 0.0
+var _ws_ping_sent_msec := 0
+## RTT medido en ms (-1 = aun sin medicion). En ENet sale del propio ENet
+## (ACK de transporte de cada comando fiable); en el rele, del par ping/pong
+## de control cada ONLINE_PING_EVERY segundos. No cambia ningun paquete.
+var rtt_msec := -1
+var _rtt_samples := 0
+var _rtt_sum := 0
+var _rtt_max := 0
+var _rtt_log_clock := 0.0
+var _enet_rtt_clock := 0.0
 var _ws_connect_deadline := 0
 var _ws_connect_attempt := 0
 var _ws_retry_not_before := 0
@@ -477,6 +487,26 @@ func active() -> bool:
 
 ## 443e40/443e60: envia un paquete (tipo u16 + datos) al otro jugador, fiable y en orden.
 ## 5bd0f0(tipo, 1) cuenta los tipos que esperan respuesta.
+func _note_rtt(sample: int) -> void:
+	if sample <= 0:
+		return
+	rtt_msec = sample
+	_rtt_samples += 1
+	_rtt_sum += sample
+	_rtt_max = maxi(_rtt_max, sample)
+	_log("rtt muestra: %d ms" % sample)
+
+
+func rtt_avg_msec() -> int:
+	if _rtt_samples == 0:
+		return -1
+	return int(round(_rtt_sum / float(_rtt_samples)))
+
+
+func rtt_max_msec() -> int:
+	return _rtt_max if _rtt_samples > 0 else -1
+
+
 func send(packet: PackedByteArray) -> bool:
 	if packet.size() >= 2:
 		_count(packet.decode_u16(0), 1)
@@ -618,6 +648,13 @@ func _reset(player_name: String, game_id: String) -> void:
 	_remote_peer = 0
 	game_port = GAME_PORT
 	joined_address = ""
+	_ws_ping_sent_msec = 0
+	rtt_msec = -1
+	_rtt_samples = 0
+	_rtt_sum = 0
+	_rtt_max = 0
+	_rtt_log_clock = 0.0
+	_enet_rtt_clock = 0.0
 
 
 func _close_discovery() -> void:
@@ -636,7 +673,21 @@ func _process(delta: float) -> void:
 		_ws_ping_clock += delta
 		if _ws_ping_clock >= ONLINE_PING_EVERY:
 			_ws_ping_clock = 0.0
+			_ws_ping_sent_msec = Time.get_ticks_msec()
 			_ws.send_text('{"type":"ping"}')
+	if state == State.CONNECTED:
+		if transport == Transport.ENET and _peer != null and _remote_peer != 0:
+			_enet_rtt_clock += delta
+			if _enet_rtt_clock >= 1.0:
+				_enet_rtt_clock = 0.0
+				var ep := _peer.get_peer(_remote_peer)
+				if ep != null:
+					_note_rtt(int(ep.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)))
+		_rtt_log_clock += delta
+		if _rtt_log_clock >= 30.0:
+			_rtt_log_clock = 0.0
+			if _rtt_samples > 0:
+				_log("rtt: actual %d ms, media %d ms, max %d ms (%d muestras)" % [rtt_msec, rtt_avg_msec(), rtt_max_msec(), _rtt_samples])
 	if _discovery == null and _query == null:
 		return
 	_announce_clock += delta
@@ -869,7 +920,9 @@ func _on_relay_control(text: String) -> void:
 			_log("error online: %s (%s)" % [status_error, status_detail])
 			_finish_close(true)
 		"pong":
-			pass
+			if _ws_ping_sent_msec > 0:
+				_note_rtt(Time.get_ticks_msec() - _ws_ping_sent_msec)
+				_ws_ping_sent_msec = 0
 
 
 func _on_peer_connected(id: int) -> void:

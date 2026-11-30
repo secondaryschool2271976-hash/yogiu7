@@ -8,6 +8,18 @@ const PANEL_W := 250
 const BTN_SIZE := Vector2(44, 44)
 const GOLD := Color(0.85, 0.70, 0.28, 0.96)
 const DARK := Color(0.04, 0.06, 0.12, 0.94)
+const TOAST_W := 300
+const TOAST_SECS := 4.0
+## Mensajes rapidos predefinidos [ar, es, en]: se mandan por el camino de chat
+## normal (paquete CHAT con su limite de ritmo), sin cambios de protocolo.
+const QUICK_MESSAGES := [
+	["حظ سعيد", "Buena suerte", "Good luck"],
+	["لعبة جيدة", "Buen juego", "Good game"],
+	["حركة جميلة", "Buena jugada", "Nice move"],
+	["شكرا", "Gracias", "Thanks"],
+	["انتظر", "Espera", "Wait"],
+	["آسف", "Lo siento", "Sorry"],
+]
 
 ## Globo de chat dibujado en codigo (sin recurso grafico): bocadillo con
 ## cola y tres puntos, en el dorado del panel.
@@ -43,6 +55,9 @@ var _panel: PanelContainer
 var _list: RichTextLabel
 var _scroll: ScrollContainer
 var _edit: LineEdit
+var _toast: PanelContainer
+var _toast_label: Label
+var _toast_clock := 0.0
 
 
 static func lang_text(ar: String, es: String, en: String) -> String:
@@ -58,6 +73,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_button()
 	_build_panel()
+	_build_toast()
 	Lan.chat_received.connect(_on_chat)
 
 
@@ -186,6 +202,22 @@ func _build_panel() -> void:
 	list.add_theme_font_size_override("normal_font_size", 11)
 	list.add_theme_color_override("default_color", Color(0.92, 0.92, 0.92))
 	scroll.add_child(list)
+	# Fila de mensajes rapidos: un toque manda el preset por el chat normal.
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 4)
+	chips.add_theme_constant_override("v_separation", 4)
+	vbox.add_child(chips)
+	for preset in QUICK_MESSAGES:
+		var chip := Button.new()
+		chip.text = lang_text(preset[0], preset[1], preset[2])
+		chip.add_theme_font_override("font", Assets.ui_font(700))
+		chip.add_theme_font_size_override("font_size", 10)
+		chip.add_theme_color_override("font_color", GOLD)
+		chip.add_theme_stylebox_override("normal", close_style)
+		chip.add_theme_stylebox_override("hover", close_style)
+		chip.add_theme_stylebox_override("pressed", close_style)
+		chip.pressed.connect(_send_quick.bind(preset))
+		chips.add_child(chip)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	vbox.add_child(row)
@@ -213,12 +245,69 @@ func _build_panel() -> void:
 	_edit = edit
 
 
+## Aviso pequeño sobre el boton cuando llega un mensaje con el panel cerrado:
+## se muestra unos segundos y se oculta solo. No captura clics.
+func _build_toast() -> void:
+	var toast := PanelContainer.new()
+	toast.anchor_left = 1.0
+	toast.anchor_right = 1.0
+	toast.anchor_top = 0.5
+	toast.anchor_bottom = 0.5
+	toast.offset_left = -TOAST_W - 4.0
+	toast.offset_right = -4.0
+	toast.offset_top = -BTN_SIZE.y / 2.0 - 52.0
+	toast.offset_bottom = -BTN_SIZE.y / 2.0 - 14.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(DARK.r, DARK.g, DARK.b, 0.92)
+	style.border_color = GOLD
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 8.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
+	toast.add_theme_stylebox_override("panel", style)
+	toast.visible = false
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(toast)
+	var label := Label.new()
+	label.text_direction = Control.TEXT_DIRECTION_AUTO
+	label.clip_text = true
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", Assets.ui_font(400))
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", Color(0.93, 0.93, 0.93))
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.add_child(label)
+	_toast = toast
+	_toast_label = label
+
+
+func _show_toast(sender: String, text: String) -> void:
+	if _toast == null:
+		return
+	_toast_label.text = "%s: %s" % [sender, text]
+	_toast.visible = true
+	_toast.modulate.a = 1.0
+	_toast_clock = 0.0
+
+
+func _send_quick(preset: Array) -> void:
+	var text: String = lang_text(preset[0], preset[1], preset[2])
+	if Lan.send_chat(text):
+		_append(true, Lan.local_name, Lan.sanitize_chat(text))
+	else:
+		_edit.placeholder_text = lang_text("انتظر لحظة...", "Espera un momento...", "Wait a moment...")
+
+
 func _toggle() -> void:
 	_open = not _open
 	_panel.visible = _open
 	if _open:
 		_unread = 0
 		_badge.visible = false
+		if _toast != null:
+			_toast.visible = false
 
 
 func _send() -> void:
@@ -237,6 +326,7 @@ func _on_chat(sender: String, text: String) -> void:
 		_unread += 1
 		_badge.text = str(mini(_unread, 9)) + ("+" if _unread > 9 else "")
 		_badge.visible = true
+		_show_toast(sender, text)
 
 
 static func _escape(text: String) -> String:
@@ -250,6 +340,13 @@ func _append(mine: bool, sender: String, text: String) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _toast != null and _toast.visible:
+		_toast_clock += _delta
+		var left := TOAST_SECS - _toast_clock
+		if left <= 0.0:
+			_toast.visible = false
+		elif left < 1.0:
+			_toast.modulate.a = left
 	# En Android el teclado virtual tapa la parte baja: se levanta el panel.
 	if _open and _edit != null and _edit.has_focus():
 		var kb := DisplayServer.virtual_keyboard_get_height()

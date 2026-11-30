@@ -66,6 +66,7 @@ var _online_timer_border: ColorRect = null
 var _online_timer_who_label: Label = null
 var _online_timer_label: Label = null
 var _online_timer_bar: ColorRect = null
+var _online_rtt_label: Label = null
 var _resume_snapshot: Dictionary = {}
 var _cached_resume_snapshot: Dictionary = {}
 var _last_saved_executed := -1
@@ -962,6 +963,20 @@ func _setup_online_timer_hud() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bar)
 	add_child(panel)
+	var rtt_lbl := Label.new()
+	rtt_lbl.position = Vector2(708, 240)
+	rtt_lbl.size = Vector2(88, 14)
+	rtt_lbl.z_as_relative = false
+	rtt_lbl.z_index = 2000
+	rtt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rtt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rtt_lbl.add_theme_font_override("font", Assets.ui_font(700))
+	rtt_lbl.add_theme_font_size_override("font_size", 10)
+	rtt_lbl.add_theme_color_override("font_color", Color(0.78, 0.84, 0.96, 0.92))
+	rtt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rtt_lbl.visible = false
+	add_child(rtt_lbl)
+	_online_rtt_label = rtt_lbl
 	_online_timer_panel = panel
 	_online_timer_border = border
 	_online_timer_who_label = who_lbl
@@ -973,6 +988,10 @@ func _setup_online_timer_hud() -> void:
 
 
 func _refresh_online_timer_hud() -> void:
+	if _online_rtt_label != null and is_instance_valid(_online_rtt_label):
+		var rtt: int = Lan.rtt_msec
+		_online_rtt_label.text = ("%d ms" % rtt) if rtt >= 0 else ""
+		_online_rtt_label.visible = rtt >= 0 and _online_timer_enabled and not _finished and _result == null and not _forfeit_handled
 	if _online_timer_panel == null or not is_instance_valid(_online_timer_panel):
 		return
 	_online_timer_panel.visible = _online_timer_enabled and not _finished and _result == null and not _forfeit_handled
