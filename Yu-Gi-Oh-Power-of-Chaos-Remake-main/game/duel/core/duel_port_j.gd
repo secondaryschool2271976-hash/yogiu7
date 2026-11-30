@@ -972,12 +972,6 @@ func f55f520(e: int) -> int:
 			var new_p: int = m.u8(e + 12) & 1
 			f54c860(m.u8(e + 14) & 1, m.u16(e), (m.u8(e + 15) << 8) | (m.u8(e + 14) & 1), (new_p << 8) | 3)
 		f54d570(m.u8(e + 2) & 1, m.u16(e + 14), m.u16(e + 12))
-		# Mystic Box (0x4bd) gives the monster away for good: the zone it lands in gets a control link (tag 3, new controller
-		# in the high byte) that f54c6e0 honours. Without it every f54e6b0 pass returns the monster to its owner (the
-		# opponent's machine does it at once online, and then the card ping-pongs).
-		if (effect_card_id(m.u16(e)) & 0xffff) == 0x4bd:
-			var new_p: int = m.u8(e + 12) & 1
-			f54c860(new_p, m.u16(e), (m.u8(e + 13) << 8) | new_p, (new_p << 8) | 3)
 	elif m.u8(0xa15fe0) == 0x80 and (m.u32(DuelMem.zone(p & 1, z)) & 0xfff) != 0 and (m.u32(DuelMem.zone(m.u8(e + 14) & 1, m.u8(e + 15))) & 0xfff) != 0 and p != (m.u8(e + 2) & 1) and m.u8(e + 14) == (m.u8(e + 2) & 1):
 		f555570(p, z)
 		f56e3b0(m.u8(e + 2) & 1, p, z)
