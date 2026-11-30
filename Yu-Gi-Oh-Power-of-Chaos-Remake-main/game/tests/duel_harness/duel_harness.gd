@@ -306,6 +306,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var outa: int = eng.m.local(40)
 			var okk: int = eng.f563e50(p, fidx, outa)
 			print("  FG fusion pile[%d] idx=%d raw=%d f563e50=%d out=0x%x/0x%x" % [fi2, fidx, CustomDuelOps.raw_id(eng, fidx), okk, eng.m.u32(outa), eng.m.u32(outa + 4)])
+		print("  FG dbg eff=0x%x ctype=%d f541950=%d" % [eng.effect_card_id(CustomDuelOps.pile_idx(eng, p, 12, 0)), eng.ctype(CustomDuelOps.pile_idx(eng, p, 12, 0)), eng.f541950(CustomDuelOps.pile_idx(eng, p, 12, 0)) & 0xffff])
 		print("  FG hand: ", _pile(eng, p, 11), " fusion: ", _pile(eng, p, 12), " eff_card_0x60b=", eng.f401ad0(0x60b))
 		eng.m.set_u8(0xa1340d, 0)
 		for st3 in 6:
@@ -556,6 +557,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
 			duel.run_until_idle(3000)
 			print("   AFTER ", _state(eng))
+		return
+	if str(act.get("kind", "activate")) == "fmenu":
+		# Core: field-card / fusion-deck menu masks for Fusion Gate (f5710d0, f570e50, f5712b0).
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		var fz: int = eng.m.u16(DuelMem.zone(p, 10)) & 0xfff
+		print("  FMENU field-spell zone idx=%d raw=%d flags=0x%x f543fc0=0x%x mode=0x%x" % [fz, CustomDuelOps.raw_id(eng, fz), eng.m.u8(DuelMem.zone(p, 10) + 6), eng.f543fc0(), eng.m.u32(0xa114b4)])
+		for lc in [10, 12]:
+			eng.m.set_u32(0xa161a4, p)
+			eng.m.set_u32(0xa161a8, lc)
+			eng.m.set_u32(0xa161ac, 0 if lc == 10 else 0)
+			var hi: int = eng._m_hover_index()
+			var ee: int = eng.m.local(20)
+			eng.m.clear(ee, 20)
+			eng.m.set_u16(ee, eng.f401ad0(0x60b))
+			var tt: int = eng.m.local(8)
+			print("  FMENU dbg f56e660=%d f552e00=%d f563e50(fusion)=%d fusn=%d" % [eng.f56e660(0), eng.f552e00(ee), eng.f563e50(0, hi, tt), eng.m.u8(0xa11949)])
+			eng.m.set_u16(0xa1340a, 0)
+			var r13: int = eng.f5713b0()
+			print("  FMENU f5713b0 loc=%d ret=%d a1340a=0x%x" % [lc, r13, eng.m.u16(0xa1340a)])
+			print("  FMENU loc=%d hover=%d f5710d0(0)=0x%x f5710d0(1)=0x%x f5712b0=0x%x" % [lc, hi, eng.f5710d0(0, 0, hi), eng.f5710d0(1, 0, hi), eng.f5712b0()])
 		return
 	if str(act.get("kind", "activate")) == "joey_menu":
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
