@@ -98,6 +98,7 @@ static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 		ctx["target_card_id"] = ctx["chain_cid"]
 		if other >= 0xa15e80:
 			ctx["target_link"] = int((other - 0xa15e80) / 0x14)
+			ctx["target_entry"] = ctx["target_link"]
 		var ot: int = CustomDuelOps.ctype(duel, oidx)
 		ctx["is_spell"] = (ot == 0x16)
 		ctx["is_trap"] = (ot == 0x15)
@@ -109,6 +110,13 @@ static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 			if tgt_p <= 1 and tgt_z < 5:
 				ctx["target_p"] = tgt_p
 				ctx["target_z"] = tgt_z
+				var tgt_ix: int = CustomDuelOps.zone_idx(duel, tgt_p, tgt_z)
+				if tgt_ix != 0 and CustomDuelOps.is_monster(duel, tgt_ix):
+					# Exactly one target: the second target slot (+8) is empty.
+					var single: bool = duel.m.u16(other + 8) == 0
+					ctx["targets_1_monster"] = single
+					ctx["targets_single_monster"] = single
+					ctx["targets_sarc_or_mentor"] = CustomDuelOps.raw_id(duel, tgt_ix) in CustomDuelOps.SHINING_SARC_IDS
 	if ev == "normal_summon" or ev == "summon":
 		var sdesc: int = duel.m.u32(0xa15be0)
 		var sp: int = sdesc & 1
@@ -177,6 +185,7 @@ static func build_joey_ctx(duel, effect: int, target: int, flag: int) -> Diction
 		ctx["target_card_id"] = ctx["chain_cid"]
 		if target >= 0xa55b40:
 			ctx["target_link"] = int((target - 0xa55b40) / 20)
+			ctx["target_entry"] = ctx["target_link"]
 		var tt: int = CustomDuelOps.ctype(duel, tidx)
 		ctx["is_spell"] = (tt == 0x16)
 		ctx["is_trap"] = (tt == 0x15)
