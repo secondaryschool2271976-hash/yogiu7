@@ -102,6 +102,13 @@ static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 		ctx["is_spell"] = (ot == 0x16)
 		ctx["is_trap"] = (ot == 0x15)
 		ctx["is_monster"] = (ot < 0x15)
+		# Core chain entries keep their card target as (player, zone) bytes at +6/+7 (0 = no target recorded).
+		if other >= 0xa15e80 and duel.m.u16(other + 6) != 0:
+			var tgt_p: int = duel.m.u8(other + 6)
+			var tgt_z: int = duel.m.u8(other + 7)
+			if tgt_p <= 1 and tgt_z < 5:
+				ctx["target_p"] = tgt_p
+				ctx["target_z"] = tgt_z
 	if ev == "normal_summon" or ev == "summon":
 		var sdesc: int = duel.m.u32(0xa15be0)
 		var sp: int = sdesc & 1

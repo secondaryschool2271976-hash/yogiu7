@@ -1294,7 +1294,7 @@ static func _chain_targets_race(duel, ctx: Dictionary, race: int, is_trap_only :
 	var tz := int(ctx.get("target_z", -1))
 	if tp >= 0 and tz >= 0 and tz < 5:
 		var idx = CustomDuelOps.zone_idx(duel, tp, tz)
-		return idx != 0 and CustomDuelOps.monster_race(duel, idx) == race
+		return idx != 0 and CustomDuelOps.is_face_up(duel, tp, tz) and CustomDuelOps.monster_race(duel, idx) == race
 	return false
 
 
