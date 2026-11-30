@@ -140,8 +140,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 			return ev == "effect_damage_incoming" and int(ctx.get("recv_p", -1)) == p
 		2799: # Tutan Mask
 			return ev == "chain_negate" and _chain_targets_race(duel, ctx, 2, false)
-		2802: # Raigeki Break
-			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and (CustomDuelOps.total_field_cards(duel, opp) > 0 or CustomDuelOps.total_field_cards(duel, p) > 0)
+		2802: # Raigeki Break: needs a target OTHER than itself (the resolver already excludes it)
+			var own_cards: int = CustomDuelOps.total_field_cards(duel, p)
+			if loc == CustomDuelOps.LOC_FIELD_ST:
+				own_cards -= 1
+			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and (CustomDuelOps.total_field_cards(duel, opp) > 0 or own_cards > 0)
 		2824: # Rite of Spirit
 			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_archetype_in_gy(duel, p, CustomDuelOps.GRAVEKEEPER_IDS) >= 0
 		2827: # Reckless Greed
