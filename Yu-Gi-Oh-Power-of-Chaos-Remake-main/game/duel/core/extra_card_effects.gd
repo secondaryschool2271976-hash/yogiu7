@@ -546,12 +546,11 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			# Cyber End Dragon, the Final Strike Dragon: +500 ATK per Machine in GY
 			atk_add = _core_gy_type(duel, p, 7) * 500
 		2574:
-			m.set_u32(out + 4, maxi(4000, _core_top_gy_stat_sum(duel, p, 5, false)))
-			m.set_u32(out + 8, maxi(4000, _core_top_gy_stat_sum(duel, p, 5, true)))
-		2583, 2584:
-			atk_add = maxi(2400, maxi(_core_top_gy_stat_sum(duel, p, 1, false), _core_highest_other_atk(duel, p, z)))
-		2588:
-			def_add = maxi(1000, _core_highest_other_atk(duel, p, z, opp))
+			# Exodia the Legendary Defender (c5008836): ATK/DEF = totals of the Tributes of its Tribute Summon.
+			var exf: Dictionary = _exodia_fixed(duel, p, z)
+			if not exf.is_empty():
+				m.set_u32(out + 4, int(exf["atk"]))
+				m.set_u32(out + 8, int(exf["def"]))
 		2660:
 			atk_add = m.u16(pl + DuelMem.P_LP)
 		2661:
@@ -916,12 +915,10 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 		2539:
 			v[0] += _joey_gy_type(duel, p, 7) * 500
 		2574:
-			m.set_u32(out + 4, maxi(4000, _joey_top_gy_stat_sum(duel, p, 5, false)))
-			m.set_u32(out + 8, maxi(4000, _joey_top_gy_stat_sum(duel, p, 5, true)))
-		2583, 2584:
-			v[0] += maxi(2400, maxi(_joey_top_gy_stat_sum(duel, p, 1, false), _joey_highest_other_atk(duel, p, z)))
-		2588:
-			v[1] += maxi(1000, _joey_highest_other_atk(duel, p, z, opp))
+			var exf: Dictionary = _exodia_fixed(duel, p, z)
+			if not exf.is_empty():
+				m.set_u32(out + 4, int(exf["atk"]))
+				m.set_u32(out + 8, int(exf["def"]))
 		2660:
 			v[0] += m.u16(pl + JoeyMem.P_LP)
 		2661:
@@ -1056,3 +1053,30 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 	var custom_stats = CustomCardEffects.modify_post_stats(duel, p, z, int(m.u32(out + 4)), int(m.u32(out + 8)))
 	m.set_u32(out + 4, maxi(0, custom_stats.x))
 	m.set_u32(out + 8, maxi(0, custom_stats.y))
+
+
+## Exodia the Legendary Defender (2574): totals fixed when it was Tribute Summoned (custom_effects_monsters_1.exodia_fix_on_summon),
+## or sent by the owner's machine (op 21, waiting in the inbox until the monster is here). The owner's machine repeats the packet
+## up to 3 times, 3 s apart, because one sent while another was being applied is lost.
+static func _exodia_fixed(duel, p: int, z: int) -> Dictionary:
+	var st: Dictionary = CustomDuelOps.state(duel)
+	var fx: Dictionary = st.get_or_add("exodia_fixed", {})
+	var key: String = "%d" % CustomDuelOps.zone_idx(duel, p, z)
+	if not fx.has(key):
+		var inbox: Array = st.get("garrzett_inbox", [])
+		for ib in range(inbox.size()):
+			var ent: Dictionary = inbox[ib]
+			if int(ent["p"]) == p and int(ent["cid"]) == 2574:
+				fx[key] = {"cid": 2574, "atk": int(ent["atk"]), "def": int(ent.get("def", 0))}
+				inbox.remove_at(ib)
+				break
+	if not fx.has(key):
+		return {}
+	if not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.net_rep_active(duel):
+		var sent: Dictionary = st.get_or_add("exodia_sent", {})
+		var srec: Array = sent.get(key, [0, -100000])
+		var now_ms: int = Time.get_ticks_msec()
+		if int(srec[0]) < 3 and now_ms - int(srec[1]) >= 3000:
+			CustomDuelOps.net_send_fixed_atk(duel, p, z, 2574, int(fx[key]["atk"]), int(fx[key]["def"]))
+			sent[key] = [int(srec[0]) + 1, now_ms]
+	return fx[key]
