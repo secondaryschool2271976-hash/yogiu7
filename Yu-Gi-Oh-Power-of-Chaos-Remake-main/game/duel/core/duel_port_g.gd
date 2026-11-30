@@ -103,7 +103,9 @@ func f544210(p: int, z: int) -> int:
 	if index == 0:
 		return 0
 	var id := effect_card_id(index)
-	if id > 0x77f and id < 2000:
+	# Only the 0x781-0x782 tokens are refused as Tributes, as Joey's FUN_0056a0d0 does. Other tokens (e.g. the
+	# Slime Token 0x783 of Jam Breeding Machine) can be Tributed, as the official rules say.
+	if id == 0x781 or id == 0x782:
 		return 0
 	return f543390(p, z)
 

@@ -104,6 +104,8 @@ var _options: Node2D = null
 var _options_to := ""       # estado 5: "options" (entrar) o "main" (salir)
 var _pending_action := ""   # Native input changes phase after the current tick is drawn.
 var _offline_overlay: CanvasLayer = null
+var _search_button: Button = null
+var _search_modal: Control = null
 
 
 func _init(game_id: String, focus := "") -> void:
@@ -147,6 +149,7 @@ func _ready() -> void:
 	_ar_overlay.draw.connect(_draw_ar_menu_overlay)
 	_menu_root.add_child(_ar_overlay)
 	_setup_offline_overlay()
+	_setup_card_search()
 	if _retail:
 		var puz := _layout.index_of("title_puz_?.bmp")
 		_puzzle = Sprite2D.new()
@@ -214,6 +217,52 @@ func _setup_offline_overlay() -> void:
 	_offline_overlay.call("setup", game)
 	_offline_overlay.connect("closed", func() -> void: _idle = 0)
 	get_tree().root.add_child.call_deferred(_offline_overlay)
+
+
+func _assistant_tr(ar: String, es: String, en: String) -> String:
+	return ar if Assets.lang == "a" else (es if Assets.lang == "s" else en)
+
+
+func _setup_card_search() -> void:
+	_search_button = Button.new()
+	_search_button.position = Vector2(12, 10)
+	_search_button.size = Vector2(210, 38)
+	_search_button.custom_minimum_size = _search_button.size
+	_search_button.focus_mode = Control.FOCUS_NONE
+	_search_button.text = "🔎 " + _assistant_tr("ابحث عن بطاقة", "Buscar una carta", "Search for a card")
+	_search_button.add_theme_font_override("font", Assets.ui_font(700))
+	_search_button.add_theme_font_size_override("font_size", 14)
+	_search_button.add_theme_color_override("font_color", Color(1.0, 0.95, 0.76))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.08, 0.11, 0.22, 0.94)
+	normal.border_color = Color(0.18, 0.84, 1.0, 0.52)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(9)
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.14, 0.20, 0.36, 0.98)
+	hover.border_color = Color(0.96, 0.77, 0.28)
+	_search_button.add_theme_stylebox_override("normal", normal)
+	_search_button.add_theme_stylebox_override("hover", hover)
+	_search_button.add_theme_stylebox_override("pressed", hover)
+	_search_button.pressed.connect(func() -> void:
+		if _search_modal != null:
+			_search_button.visible = false
+			_search_modal.call("open"))
+	add_child(_search_button)
+	_search_modal = preload("res://scenes/title/card_search_assistant.gd").new()
+	_search_modal.call("setup", game)
+	_search_modal.connect("closed", func() -> void:
+		_idle = 0
+		_update_card_search_button())
+	add_child(_search_modal)
+	_update_card_search_button()
+
+
+func _update_card_search_button() -> void:
+	if _search_button == null:
+		return
+	var modal_open := _search_modal != null and bool(_search_modal.call("is_open"))
+	_search_button.visible = _menu_root.visible and _phase == "menu" and _menu == "main" and _modal == null and not modal_open and not _offline_overlay_open() and not Game.has_active_root_dialog()
 
 
 func _exit_tree() -> void:
@@ -446,8 +495,10 @@ func _process(delta: float) -> void:
 		_blend.nodes([_panel])
 		_options.draw_alpha = _blend.at("options", _options.alpha)
 		_options.queue_redraw()
+	_update_card_search_button()
 	if _offline_overlay != null and is_instance_valid(_offline_overlay):
-		_offline_overlay.call("set_trigger_allowed", _menu_root.visible and _phase == "menu" and _modal == null)
+		var search_open := _search_modal != null and bool(_search_modal.call("is_open"))
+		_offline_overlay.call("set_trigger_allowed", _menu_root.visible and _phase == "menu" and _modal == null and not search_open)
 	# Kaiba 4694b0 comprueba los mismos umbrales que Yugi 467000 (0x1c2 y 0x707) en su menu.
 	if (_retail or game == "kaiba") and _phase == "menu" and _menu == "main" and _modal == null and not _offline_overlay_open() \
 			and _idle >= IDLE_FRAMES and _state_frames >= MENU_DEMO_FRAMES:
