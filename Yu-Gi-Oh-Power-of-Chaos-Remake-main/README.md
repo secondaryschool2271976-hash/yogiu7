@@ -15,6 +15,8 @@
 >    - **2. `ProjectIgnis/BabelCDB` (قاعدة بيانات SQLite للنصوص والأرقام الرسمية):** `https://github.com/ProjectIgnis/BabelCDB`
 >    - **3. `iconmaster5326/YGOJSON` (قاعدة بيانات JSON المجمعة — فرع `aggregate`):** `https://github.com/iconmaster5326/YGOJSON`
 >    - **4. `YGOPRODeck JSON API v7` (بيانات وصور البطاقات):** `https://db.ygoprodeck.com/api/v7/cardinfo.php` *(تنبيه: يجب دائماً حفظ الصور محلياً داخل المشروع وعدم سحبها من الرابط مباشرة أثناء اللعب لتجنب حظر الـ IP)*.
+>    - **5. `duelists-unite/omega-releases` (مرجع إصدارات YGO Omega من Duelists Unite):** `https://github.com/duelists-unite/omega-releases` — الصفحة الرئيسية: `https://duelistsunite.org/` *(مرجع استشارة فقط؛ راجع الترخيص قبل نسخ أي كود أو بيانات)*.
+>    - **6. `Johanfer12/Yu-Gi-Oh-Power-of-Chaos-Remake` (مرجع Power of Chaos Remake):** `https://github.com/Johanfer12/Yu-Gi-Oh-Power-of-Chaos-Remake` *(مرجع استشارة فقط؛ راجع الترخيص قبل نسخ أي كود أو بيانات)*.
 > 3. **خريطة ملفات المحركين (Core + Joey) وتأثيرات البطاقات:**
 >    - الموزع الرئيسي للتأثيرات المخصصة (`cid >= 2500` فقط لحماية البطاقات الأصلية `0..2499`): `game/duel/core/custom_card_effects.gd`
 >    - العمليات والأنيميشن الموحدة للمحركين: `game/duel/core/custom_duel_ops.gd`

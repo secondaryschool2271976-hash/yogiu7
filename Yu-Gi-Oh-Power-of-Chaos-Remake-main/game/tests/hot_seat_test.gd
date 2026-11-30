@@ -43,6 +43,21 @@ func _run() -> void:
 	_check("hot-seat: mano P0 visible", hot.hand_face_up(0))
 	_check("hot-seat: mano P1 visible", hot.hand_face_up(1))
 
+	# Regresion: la mascara de tributos debe seguir al jugador humano que invoca.
+	# Con 0xf0 fija, P1 veia el monstruo pero el clic no lo seleccionaba.
+	var tribute_tables = tables_script.new()
+	tribute_tables.ids.resize(0x7ff)
+	tribute_tables.int_ids.resize(2000)
+	tribute_tables.props.resize(0x7ff)
+	tribute_tables.packs.resize(0x7ff)
+	tribute_tables.ids[1] = 1
+	var tribute_hot = duel_script.new(tribute_tables)
+	tribute_hot.m.set_u8(0xa1340f, ((11 << 1) | 1) & 0xff)
+	tribute_hot.m.set_u16(DuelMem.zone(1, 0), 1)
+	tribute_hot.m.set_u8(DuelMem.zone(1, 0) + 6, 3) # boca arriba, ataque
+	tribute_hot.set_frame_input(0x200, 0, {"p": 1, "loc": 0, "i": 0, "card": 1}, -1)
+	_check("hot-seat: P1 puede elegir un tributo", tribute_hot._l_tribute_pick())
+
 	var net = duel_script.new(tables_script.new())
 	net.rules_game = "yugi"
 	net.hot_seat = true

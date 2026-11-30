@@ -664,48 +664,68 @@ static func card_attribute_key(card: Dictionary) -> String:
 	return ""
 
 
-func matches_filters(card: Dictionary, normalized_query: String, attr_filter := "all", type_filter := "all", sub_filter := "all", race_filter := "all") -> bool:
+static func _filter_values(filter_value: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if filter_value is Array or filter_value is PackedStringArray:
+		for value: Variant in filter_value:
+			var id := str(value)
+			if id != "" and id != "all" and not out.has(id):
+				out.append(id)
+	elif filter_value != null:
+		var id := str(filter_value)
+		if id != "" and id != "all":
+			out.append(id)
+	return out
+
+
+func matches_filters(card: Dictionary, normalized_query: String, attr_filter: Variant = "all", type_filter: Variant = "all", sub_filter: Variant = "all", race_filter: Variant = "all") -> bool:
 	if not matches_search(card, normalized_query):
 		return false
-	if race_filter != "" and race_filter != "all":
+	var race_filters := _filter_values(race_filter)
+	if not race_filters.is_empty():
 		if str(card.get("category", "")) != "monster":
 			return false
 		var race_id := int(card.get("type_id", 0))
 		if bool(card.get("divine", false)):
 			race_id = 24
-		if str(race_id) != race_filter:
+		if not race_filters.has(str(race_id)):
 			return false
-	if attr_filter != "" and attr_filter != "all":
-		if card_attribute_key(card) != attr_filter:
+	var attr_filters := _filter_values(attr_filter)
+	if not attr_filters.is_empty() and not attr_filters.has(card_attribute_key(card)):
+		return false
+	var sub_filters := _filter_values(sub_filter)
+	if not sub_filters.is_empty():
+		var sub_matches := false
+		for sub_id: String in sub_filters:
+			var parts: PackedStringArray = sub_id.split(":")
+			if parts.size() == 2 and str(card.get("category", "")) == parts[0] and card_subcategory(card) == parts[1]:
+				sub_matches = true
+				break
+		if not sub_matches:
 			return false
-	if sub_filter != "" and sub_filter != "all":
-		var parts: PackedStringArray = sub_filter.split(":")
-		if parts.size() == 2:
-			if str(card.get("category", "")) != parts[0] or card_subcategory(card) != parts[1]:
-				return false
-	if type_filter != "" and type_filter != "all":
-		match type_filter:
-			"monster":
-				if str(card.get("category", "")) != "monster":
-					return false
-			"normal":
-				if group_of(card) != Group.NORMAL:
-					return false
-			"effect":
-				if group_of(card) != Group.EFFECT:
-					return false
-			"fusion":
-				if group_of(card) != Group.FUSION:
-					return false
-			"ritual":
-				if group_of(card) != Group.RITUAL:
-					return false
-			"spell":
-				if group_of(card) != Group.SPELL:
-					return false
-			"trap":
-				if group_of(card) != Group.TRAP:
-					return false
+	var type_filters := _filter_values(type_filter)
+	if not type_filters.is_empty():
+		var type_matches := false
+		for type_id: String in type_filters:
+			match type_id:
+				"monster":
+					type_matches = str(card.get("category", "")) == "monster"
+				"normal":
+					type_matches = group_of(card) == Group.NORMAL
+				"effect":
+					type_matches = group_of(card) == Group.EFFECT
+				"fusion":
+					type_matches = group_of(card) == Group.FUSION
+				"ritual":
+					type_matches = group_of(card) == Group.RITUAL
+				"spell":
+					type_matches = group_of(card) == Group.SPELL
+				"trap":
+					type_matches = group_of(card) == Group.TRAP
+			if type_matches:
+				break
+		if not type_matches:
+			return false
 	return true
 
 

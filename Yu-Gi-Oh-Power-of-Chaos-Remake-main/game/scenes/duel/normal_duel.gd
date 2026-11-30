@@ -943,62 +943,60 @@ func _setup_online_timer_hud() -> void:
 		_online_timer_panel.visible = _online_timer_enabled and not _finished and _result == null and not _forfeit_handled
 		return
 	var panel := Control.new()
-	panel.position = Vector2(708, 180)
-	panel.size = Vector2(88, 56)
+	# Compact top-left HUD: clear of the card preview, phase panel, hand and every field zone.
+	panel.position = Vector2(6, 6)
+	panel.size = Vector2(88, 40)
 	panel.z_as_relative = false
 	panel.z_index = 2000
 	panel.visible = true
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var border := ColorRect.new()
 	border.position = Vector2.ZERO
-	border.size = Vector2(88, 56)
+	border.size = Vector2(88, 40)
 	border.color = Color(0.85, 0.70, 0.28, 0.96)
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(border)
 	var bg := ColorRect.new()
 	bg.position = Vector2(2, 2)
-	bg.size = Vector2(84, 52)
+	bg.size = Vector2(84, 36)
 	bg.color = Color(0.04, 0.06, 0.12, 0.94)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
 	var who_lbl := Label.new()
-	who_lbl.position = Vector2(3, 3)
-	who_lbl.size = Vector2(82, 18)
+	who_lbl.position = Vector2(3, 2)
+	who_lbl.size = Vector2(82, 10)
 	who_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	who_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	who_lbl.add_theme_font_override("font", Assets.ui_font(700))
-	who_lbl.add_theme_font_size_override("font_size", 11)
+	who_lbl.add_theme_font_size_override("font_size", 8)
 	who_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(who_lbl)
 	var lbl := Label.new()
-	lbl.position = Vector2(3, 20)
-	lbl.size = Vector2(82, 26)
+	lbl.position = Vector2(3, 12)
+	lbl.size = Vector2(50, 22)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_override("font", Assets.ui_font(700))
-	lbl.add_theme_font_size_override("font_size", 17)
+	lbl.add_theme_font_size_override("font_size", 16)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(lbl)
+	var rtt_lbl := Label.new()
+	rtt_lbl.position = Vector2(52, 14)
+	rtt_lbl.size = Vector2(33, 18)
+	rtt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rtt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rtt_lbl.add_theme_font_override("font", Assets.ui_font(700))
+	rtt_lbl.add_theme_font_size_override("font_size", 8)
+	rtt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rtt_lbl.visible = false
+	panel.add_child(rtt_lbl)
 	var bar := ColorRect.new()
-	bar.position = Vector2(2, 49)
-	bar.size = Vector2(84, 5)
+	bar.position = Vector2(2, 36)
+	bar.size = Vector2(84, 3)
 	bar.color = Color(0.85, 0.70, 0.28, 0.96)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bar)
 	add_child(panel)
-	var rtt_lbl := Label.new()
-	rtt_lbl.position = Vector2(708, 240)
-	rtt_lbl.size = Vector2(88, 14)
-	rtt_lbl.z_as_relative = false
-	rtt_lbl.z_index = 2000
-	rtt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rtt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rtt_lbl.add_theme_font_override("font", Assets.ui_font(700))
-	rtt_lbl.add_theme_font_size_override("font_size", 10)
-	rtt_lbl.add_theme_color_override("font_color", Color(0.78, 0.84, 0.96, 0.92))
-	rtt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rtt_lbl.visible = false
-	add_child(rtt_lbl)
 	_online_rtt_label = rtt_lbl
 	_online_timer_panel = panel
 	_online_timer_border = border
@@ -1014,6 +1012,8 @@ func _refresh_online_timer_hud() -> void:
 	if _online_rtt_label != null and is_instance_valid(_online_rtt_label):
 		var rtt: int = Lan.rtt_msec
 		_online_rtt_label.text = ("%d ms" % rtt) if rtt >= 0 else ""
+		if rtt >= 0:
+			_online_rtt_label.add_theme_color_override("font_color", _online_rtt_color(rtt))
 		_online_rtt_label.visible = rtt >= 0 and _online_timer_enabled and not _finished and _result == null and not _forfeit_handled
 	if _online_timer_panel == null or not is_instance_valid(_online_timer_panel):
 		return
@@ -1050,6 +1050,14 @@ func _refresh_online_timer_hud() -> void:
 	if _online_timer_who_label != null and is_instance_valid(_online_timer_who_label):
 		_online_timer_who_label.add_theme_color_override("font_color", accent)
 	_online_timer_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.42) if (secs <= 10 and not is_paused_wait) else Color(1.0, 0.97, 0.88))
+
+
+func _online_rtt_color(rtt: int) -> Color:
+	if rtt <= 80:
+		return Color(0.30, 0.95, 0.36, 1.0)
+	if rtt <= 160:
+		return Color(1.0, 0.82, 0.18, 1.0)
+	return Color(1.0, 0.24, 0.20, 1.0)
 
 
 func _is_local_prompt_open(turn_owner: int) -> bool:
