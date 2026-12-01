@@ -79,7 +79,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 				return true
 			return CustomDuelOps.can_hopt(duel, p, 2621) and CustomDuelOps.count_total_monsters_on_field(duel) > 0 and _has_exodia_in_hand_or_deck(duel, p)
 		2629: # Return from the Different Dimension
-			return CustomDuelOps.get_lp(duel, p) > 1 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0
+			return CustomDuelOps.get_lp(duel, p) > 1 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0
 		2644: # Skill Drain
 			return CustomDuelOps.can_pay_lp(duel, p, 1000)
 		2650: # Soul Energy MAX!!!
