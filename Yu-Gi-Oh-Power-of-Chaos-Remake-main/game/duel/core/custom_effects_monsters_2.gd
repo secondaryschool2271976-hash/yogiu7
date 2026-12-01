@@ -1542,12 +1542,13 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 	match cid:
 		3140: # Black Metal Dragon: sent from the field to the GY -> add a Red-Eyes card from the Deck
 			if from_loc < 11:
-				var bm_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.name_matches(d, idx, "red-eyes"))
-				if bm_i >= 0:
+				var bm_flt := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "red-eyes")
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, bm_flt, true) >= 0:
 					var bm_add: Callable = func() -> void:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bm_i)
-					if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3140), bm_add):
-						bm_add.call()
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, bm_flt, true, func(bm_i: int) -> void:
+							if bm_i >= 0:
+								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bm_i))
+					CustomDuelOps.optional_effect(duel, p, 3140, bm_add)
 		3141: # Red-Eyes Baby Dragon: sent to the GY while equipped -> add a Level 1 Dragon
 			var bbp: Dictionary = CustomDuelOps.state(duel).get("bb_pending", {})
 			if from_loc < 5 and bbp.has(str(p)):
