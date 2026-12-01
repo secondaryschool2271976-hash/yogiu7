@@ -173,9 +173,47 @@ func reindex() -> void:
 			_scan(Paths.data_dir, "")
 			_save_index_cache()
 	_voice_packs.clear()
+	_voice_lang_cache.clear()
 	var voices: Variant = read_json("voice_manifest.json")
 	if voices is Dictionary:
 		_voice_packs = voices.get("games", {})
+	_add_indexed_voice_languages()
+
+
+## Un idioma de voz cuyos archivos estan en el indice (p. ej. voice/a/) cuenta como disponible
+## aunque voice_manifest.json no lo liste: basta copiar los archivos, sin editar el manifiesto.
+func _add_indexed_voice_languages() -> void:
+	var found := {}
+	for key: String in _index:
+		var parts := key.split("/")
+		if parts.size() == 5 and parts[1] == "voice" and parts[3] in ["stream", "internal"]:
+			found[parts[0] + "|" + parts[2]] = true
+	for entry: String in found:
+		var game := entry.get_slice("|", 0)
+		var code := entry.get_slice("|", 1)
+		var pack: Dictionary = _voice_packs.get(game, {})
+		var langs: Array = pack.get("languages", [])
+		if not langs.has(code):
+			langs.append(code)
+		pack["languages"] = langs
+		_voice_packs[game] = pack
+
+
+## Lineas de voz que se pidieron en el idioma activo y sonaron en otro (una vez por archivo).
+## Se escribe en user://voice_missing_<idioma>.log para saber que doblaje falta.
+var voice_fallbacks := {}
+
+
+func _note_voice_fallback(rel: String, used_language: String) -> void:
+	if voice_fallbacks.has(rel):
+		return
+	voice_fallbacks[rel] = used_language
+	var log_path := "user://voice_missing_%s.log" % lang
+	var f := FileAccess.open(log_path, FileAccess.READ_WRITE if FileAccess.file_exists(log_path) else FileAccess.WRITE)
+	if f != null:
+		f.seek_end()
+		f.store_line("%s (played from voice/%s)" % [rel, used_language])
+		f.close()
 
 
 func voice_language(game: String) -> String:
@@ -252,6 +290,8 @@ func resolve(rel_path: String) -> String:
 			var localized := "%s/voice/%s/%s/%s" % [parts[0], language, parts[2], parts[3]]
 			var voice := _lookup(localized)
 			if voice != "":
+				if language != lang and lang != "e" and _voice_has_language(parts[0], lang):
+					_note_voice_fallback(rel, str(language))
 				return voice
 	for ext in [".bmp", ".yga"]:
 		if rel.ends_with(ext):
@@ -262,6 +302,27 @@ func resolve(rel_path: String) -> String:
 			found = _lookup(rel.replace("?", LANG_FALLBACK))
 		return found
 	return _lookup(rel)
+
+
+## true si el juego tiene algun archivo de voz en ese idioma (solo entonces importa avisar de huecos).
+func _voice_has_language(game: String, code: String) -> bool:
+	return str(_voice_packs.get(game, {}).get("languages", [])).contains(code) and code != "e" and _voice_has_files(game, code)
+
+
+var _voice_lang_cache := {}
+
+
+func _voice_has_files(game: String, code: String) -> bool:
+	var k := game + "|" + code
+	if not _voice_lang_cache.has(k):
+		var prefix := "%s/voice/%s/" % [game, code]
+		var any := false
+		for key: String in _index:
+			if key.begins_with(prefix):
+				any = true
+				break
+		_voice_lang_cache[k] = any
+	return _voice_lang_cache[k]
 
 
 func _lookup(rel: String) -> String:
