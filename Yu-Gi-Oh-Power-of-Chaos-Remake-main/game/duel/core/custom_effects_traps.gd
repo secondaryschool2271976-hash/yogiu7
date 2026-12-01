@@ -828,8 +828,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2932: # Spell Shield Type-8
 			if bool(ctx.get("targets_1_monster", false)):
 				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
-			elif CustomDuelOps.discard_matching_hand(duel, p, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx)) > 0:
-				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
+			else:
+				# Cost: the player picks which Spell Card goes to the GY (no auto pick). No Spell in hand: nothing is paid, nothing is negated.
+				var ss_link: int = int(ctx.get("target_link", 0))
+				var ss_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_spell(d, idx)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ss_flt, false, func(hi: int) -> void:
+					if CustomDuelOps.discard_hand_slot(duel, p, hi, 1) > 0:
+						CustomDuelOps.negate_chain_entry(duel, ss_link, true))
 			return true
 		2944: # Anti-Spell
 			if CustomDuelOps.remove_spell_counters(duel, p, 2):
