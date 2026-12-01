@@ -1,0 +1,81 @@
+# REFERENCE: lessons learned from the testing tools and bugs
+
+Home for what went wrong in testing and how it was handled. Add new lessons here. The duel harness lives in
+`Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/`. The `--control`, `--strict` and trailer features below
+need the unified-expect harness change; until it is merged they are not in the harness.
+
+# Duel harness lessons (read before trusting a card test)
+
+Mistakes and traps met while improving the harness. Each entry says how it was found, what was done, and
+how sure we are. Labels: **executed** = seen in a real headless run; **code-read** = read in source only;
+**reported** = told to the writer by someone else and not reproduced by the writer.
+
+## A. Found and fixed by the unified-expect work (all executed)
+
+1. **Scenarios that passed without asserting anything.** A scenario with no `expect` (or whose handler
+   `return`ed before calling `_check_expect`) printed state and counted as run, never as failed. Found by
+   listing scenarios whose handler path had no check: in `redeyes.json` 6 of 16, in `core_regression.json` 5 of 31
+   (`cyberjar_flip`, `axe_feralimp`, `axe_elf`, `axe_redeyes`, `axe_gsos`). Fix: end-of-scenario LATE check,
+   `UNASSERTED` list in the trailer, `--strict` makes them fail. A direct-handler call with no assert is never a PASS.
+2. **expect_can was not counted.** Five "should not activate" scenarios only had `expect_can`, checked inline and
+   uncounted. Fix: `_check_bool` at every `expect_can` site (joey ctx, special_summon, seq, main path).
+3. **Unknown query results.** A query the harness cannot answer returns null. Compare-by-string let some of those
+   pass or fail by accident. Fix: null counts as a failure with the query shown. A malformed query path (too few
+   dot parts) still errors in GDScript; keep keys to the forms in README.
+4. **False controls.** A check that can never fail proves nothing. `--control` flips each passing expect
+   (bool negated, number +1, else a marker string) and requires the same evaluator to reject it; accepting it is a
+   CONTROL HOLE and fails the run. First version also flipped expects that already failed, which comes out true and
+   gave a fake hole; now only passing expects are flipped. Every new capability needs a `false_control` scenario
+   that must fail plus a good scenario that must pass (`unify_selftest.json`).
+5. **Hand count in fixtures.** `hand [81,81]` gives `p0.hand.count` 6 because the opening draw is added. Assert
+   `hand.has:<id>` instead of exact counts unless you control the draw.
+6. **Trailer.** Always read the last `== TRAILER` line: executed, asserted, unasserted, late, controls, caught,
+   holes, native_net_unsupported, failed. A run with `asserted=0` is not evidence.
+7. **dna_net / net_mrs are not unified.** They use their own internal PASS/FAIL. They are listed as NATIVE-NET in
+   the trailer, with no control and not counted as asserted. (Listing path executed in code; these scenarios were not run.)
+
+## B. Environment traps (executed)
+
+8. **SCRIPT ERROR / Parse Error spam on first run** (`Could not find type "Layout"`, autoloads failing, thousands of
+   `_screen_host` lines, run hangs until timeout). Cause: no global class cache in a fresh checkout. Fix: run once
+   `godot --headless --editor --quit --path game` and then run the harness. With the cache the run printed 0 SCRIPT ERROR lines.
+9. **Slow runs.** About 5 to 7 s per scenario on one core; a 31-scenario file does not fit a 2-minute tool limit.
+   Split into slices of ~6 scenarios (write subset JSON files; `--scenarios=` accepts an absolute path) and run them one
+   per command. Background jobs do not survive the end of a tool call.
+10. **Data.** The harness needs the extracted pack (`common/bin/*.bin`, `common/duel/yugi_image.bin`). Extract the
+    `.pck` with `ProjectSettings.load_resource_pack` and copy files out; point `--data` at the `data` folder.
+
+## C. Patches whose base blobs are missing (executed)
+
+11. The p16 and effon patches carry `index` lines against blobs `cba1429` and `58a911f` (results `2f62d9b`,
+    `67ce9b0`). None exist in the repo, all remote branches fetched. Baseline `2879fe6` has harness blob `7ecc914`.
+    `git apply --check` fails at hunk context (line 606 and 1388). They came from an unpublished local tree. Rule:
+    before relying on a patch, run `git cat-file -t <base blob>` and `git apply --check` on the baseline; if either
+    fails, regenerate the change against the baseline instead of forcing it. Do not trust author metadata in a
+    patch as proof of origin.
+12. Known baseline failures seen by the slice run (code-read equal to baseline logic, not run on baseline):
+    "Level Up AD3->AD5" (expected can_activate true, got false) and "Obelisk effect only 2 monsters" (expected false,
+    got true). Report them; do not hide them by editing the expectation.
+
+## D. Items reported by other agents (not reproduced by this writer)
+
+Everything in this section was relayed from other builders' reports. Treat each as reported, not executed here.
+
+- **CPU direct attack LP loss: fixture artifact, not a defect.** The CPU direct-attacks with the fixture's own
+  monster, so the damage equals that attacker's ATK. (reported by builder 4)
+- **Exodia 2660 "hang": instant win, not a bug.** The duel ended by the win condition. (reported)
+- **Silent Swordsman: not a bug.** The user's own deck had no LV5 monster, so the effect had nothing to search. (reported)
+- **650 Kunai with Chain: open, needs a card-side verdict.** In the attack-declaration window it resolves nothing
+  (empty target at 0xa16084, no +500, stays face-up) but resolves fine on main-phase activation. Reproduced
+  unpatched by builder 5. (reported)
+- **Battle dialog does not reopen after a main-phase 650 resolution.** Uninvestigated. (reported)
+- **950 Time Machine: open.** It never gets its trigger window after battle destruction. (reported by builder 5)
+- **Name helper conflict.** Builder 3's `idname` query and builder 4's `_name_of` clash; a known consolidation
+  conflict to settle when patches are merged. Code-read by this writer: `_id` resolves English names of extra cards
+  (ids 2500+) from `extra_cards.json`, original cards need numeric ids, an unknown name logs `push_error` and returns -1.
+  (conflict reported)
+- **Online two-client rig.** Plain battle damage is 1x on both clients (Yugi, Kaiba). Standby ATK buffs sync
+  (Infernalqueen Archfiend 2990, 900 to 1900 to 900 on both clients). ATK sync goes through
+  `CustomDuelOps._net_send_stat` only while `owner_resolve` is set. Hand-activated buffs are not tested yet.
+  (reported) Code-read by this writer: `dna_net` and `net_mrs` link two Joey engines in one process through `LoopT`,
+  which is not a real network, so latency, drops and real packet ordering are not covered.
