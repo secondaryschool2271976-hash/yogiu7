@@ -595,7 +595,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cidx: int = CustomDuelOps.pile_idx(eng, p, 11, cpi)
 		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
 		var cmask: int = eng.f570450(p, cpi, cidx)
-		print("  CMENU p=%d idx=%d id=%d lvl=%d mask=0x%x normal=%s set=%s ss=%s" % [p, cidx, CustomDuelOps.raw_id(eng, cidx), (eng.f401a20(cidx) >> 25) & 0xf, cmask, str((cmask & 1) != 0), str((cmask & 0x10) != 0), str((cmask & 0xc00) != 0)])
+		print("  CMENU p=%d idx=%d id=%d lvl=%d skind=%d mask=0x%x normal=%s set=%s ss=%s" % [p, cidx, CustomDuelOps.raw_id(eng, cidx), (eng.f401a20(cidx) >> 25) & 0xf, eng.f541950(cidx), cmask, str((cmask & 1) != 0), str((cmask & 0x10) != 0), str((cmask & 0xc00) != 0)])
 		if str(act.get("kind", "activate")) == "core_hand_action":
 			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (int(act.get("action", 0)) << 2))
 			eng.m.set_u8(0xa1340f, (11 << 1) | (p & 1))
