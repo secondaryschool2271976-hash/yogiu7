@@ -545,7 +545,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	st_sof["resolution_seq"] = int(st_sof.get("resolution_seq", 0)) + 1
 	var norm_kind: String = "flip_summon" if kind == "flip" else kind
 	if norm_kind == "tribute" and z >= 0 and z < 5:
-		CustomDuelOps.zflags(duel, p & 1, z)["tribute_summoned"] = true
+		CustomDuelOps.set_zflag_net(duel, p & 1, z, "tribute_summoned", true)
 	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
 	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
 			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
