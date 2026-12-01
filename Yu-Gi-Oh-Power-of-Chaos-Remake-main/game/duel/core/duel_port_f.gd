@@ -1847,8 +1847,15 @@ func f53eda0() -> int:
 			m.set_u8(0xa15bce, low)
 			_net_flag(0x2000000)
 		0xf072:
-			f53b960(m.u16(0xa15742), (m.u16(0xa15746) << 16) | m.u16(0xa15744),
-					(m.u16(0xa1574a) << 16) | m.u16(0xa15748))
+			# Response link from the rival: `extra` holds its targets (+6 player/zone, +8) in the sender's perspective; flip the
+			# player bytes so the entry is stored in this machine's view (the 0xf062 resend then flips it back for the sender).
+			var rx_lo := m.u16(0xa15748)
+			var rx_hi := m.u16(0xa1574a)
+			if rx_lo != 0:
+				rx_lo ^= 1
+				if rx_hi != 0:
+					rx_hi ^= 1
+			f53b960(m.u16(0xa15742), (m.u16(0xa15746) << 16) | m.u16(0xa15744), (rx_hi << 16) | rx_lo)
 		0xf073:
 			_net_flag(0x4000000)
 		0xf081, 0xf091:
