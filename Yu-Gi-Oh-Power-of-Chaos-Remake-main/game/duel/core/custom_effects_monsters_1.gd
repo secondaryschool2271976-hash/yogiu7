@@ -1445,14 +1445,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			elif loc == CustomDuelOps.LOC_FIELD_ST:
 				CustomDuelOps.special_summon_from_st(duel, p, z)
 		2705: # Woodland Sprite
-			var st = CustomDuelOps.state(duel)
-			for ek in st["equip_links"].keys():
-				var link: Dictionary = st["equip_links"][ek]
-				if int(link.get("target_p", -1)) == p and int(link.get("target_z", -1)) == z:
-					var parts := str(ek).split(":")
-					CustomDuelOps.send_zone_to_gy(duel, int(parts[0]), int(parts[1]))
-					CustomDuelOps.damage(duel, opp, 500, false)
-					break
+			# Cost: send 1 Equip Card equipped to this card to the GY. The player picks which one when it has more
+			# than one equipped (it used to take the first equip link).
+			var ws_links: Dictionary = CustomDuelOps.state(duel).get("equip_links", {})
+			var ws_pred := func(_d, pl, zz, _idx) -> bool:
+				var wkey: String = "%d:%d" % [pl, zz]
+				if not ws_links.has(wkey):
+					return false
+				var lk: Dictionary = ws_links[wkey]
+				return int(lk.get("target_p", -1)) == p and int(lk.get("target_z", -1)) == z
+			var ws_finish := func(zs: Array) -> void:
+				if zs.is_empty():
+					return
+				CustomDuelOps.send_zone_to_gy(duel, int(zs[0][0]), int(zs[0][1]))
+				CustomDuelOps.damage(duel, opp, 500, false)
+			CustomDuelOps.pick_zones_then(duel, p, ws_pred, 1, false, ws_finish,
+					CustomDuelOps.lang_text("اختر بطاقة التجهيز لإرسالها إلى المقبرة", "Elige la carta de Equipo para enviar al Cementerio", "Choose the Equip Card to send to the GY"))
 		2721: # Gray Wing
 			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0:
 				var gw_after := func() -> void:
