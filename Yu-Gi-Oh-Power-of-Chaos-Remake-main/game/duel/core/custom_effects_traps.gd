@@ -731,9 +731,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2856: # Pharaoh's Treasure
 			if bool(ctx.get("drawn_treasure", false)):
-				var gi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) != 2856)
-				if gi >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+				var pt_flt := func(d, idx, _i) -> bool: return CustomDuelOps.raw_id(d, idx) != 2856
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, pt_flt, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, pt_flt, true, func(gi: int) -> void:
+						if gi >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, gi))
 				return true
 			if loc == CustomDuelOps.LOC_FIELD_ST:
 				CustomDuelOps.spin_zone(duel, p, z, false)
