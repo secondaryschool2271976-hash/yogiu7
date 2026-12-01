@@ -2155,8 +2155,36 @@ func _state(duel) -> String:
 ## Shared live expect check, used by every scenario kind and step.
 ## Evaluates sc["expect"] against live state. In --control mode each key is also flipped to a
 ## deliberately false value and the same evaluator must reject it, else the check itself is untrustworthy.
+## expect may be a Dictionary (key -> value) or, as the p20 flip fixtures were written, a list of
+## "key==value" strings. Normalise both to a Dictionary so one evaluator serves every fixture.
+func _norm_expect(raw: Variant) -> Dictionary:
+	if raw is Dictionary:
+		return raw
+	var out := {}
+	if raw is Array:
+		for item in raw:
+			var s := str(item)
+			var cut := s.find("==")
+			if cut <= 0:
+				continue
+			out[s.substr(0, cut).strip_edges()] = _parse_lit(s.substr(cut + 2).strip_edges())
+	return out
+
+
+func _parse_lit(t: String) -> Variant:
+	if t == "true":
+		return true
+	if t == "false":
+		return false
+	if t.is_valid_int():
+		return int(t)
+	if t.is_valid_float():
+		return float(t)
+	return t
+
+
 func _check_expect(duel, sc: Dictionary) -> void:
-	var ex: Dictionary = sc.get("expect", {})
+	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
 	if ex.is_empty():
 		return
 	_sc_checks += 1
