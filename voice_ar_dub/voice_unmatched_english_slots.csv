@@ -27,4 +27,3 @@ yugi,yugi_68,I activate Magical Hats.,CPU flips set card Magical Hats (id 945)
 yugi,yugi_69,Big mistake. I'm sending your attack right back at you. I activate Magic Cylinder.,CPU flips set card Magic Cylinder (id 1214)
 yugi,yugi_71,I activate Chain Destruction.,CPU flips set card Chain Destruction (id 969)
 yugi,yugi_18,,Your monster destroyed (ATK>=2000 or fusion) | CPU activates a Trap-type card (random 18/19/20)
-yugi,yugi_57,,"Duel end screen: draw; random pick from lines 56-58 (bust-up screen, line used = 56 + random 0..2) | Duel end screen: you win; random pick from lines 57-59 (bust-up screen, line used = 57 + random 0..2)"
