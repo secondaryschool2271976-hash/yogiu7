@@ -26,6 +26,9 @@ const MENU_SOUND := true
 const DUEL_SCREENS := ["replay_viewer.gd", "bust_up_scene.gd", "bust_up_rival.gd", "janken_scene.gd", "janken_kaiba.gd", "janken_joey.gd", "joey_native_duel.gd"]
 const SFX_CHANNELS := 6
 const LAUNCHER_MUSIC_BUS := &"Launcher Music"
+## Buses propios: musica de fondo y voces de personajes se regulan por separado (ajustes del launcher).
+const MUSIC_BUS := &"BG Music"
+const VOICE_BUS := &"Character Voice"
 ## Niveles del volumen de opciones (0..15) a 0..127: DAT_005adb40.
 const LEVELS := [0, 35, 65, 85, 95, 104, 107, 110, 113, 115, 117, 119, 121, 123, 125, 127]
 
@@ -69,7 +72,13 @@ func reload_native_tables() -> void:
 func _setup_players() -> void:
 	AudioServer.add_bus()
 	AudioServer.set_bus_name(AudioServer.bus_count - 1, LAUNCHER_MUSIC_BUS)
-	_music.bus = "Master"
+	for bus_name: StringName in [MUSIC_BUS, VOICE_BUS]:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+	# La musica del launcher pasa por el bus de musica de fondo: un solo control para toda la musica.
+	AudioServer.set_bus_send(AudioServer.get_bus_index(LAUNCHER_MUSIC_BUS), MUSIC_BUS)
+	_music.bus = MUSIC_BUS
+	_speech.bus = VOICE_BUS
 	_music.finished.connect(func() -> void:
 		if _music_loop: _music.play())
 	add_child(_music)
@@ -80,6 +89,35 @@ func _setup_players() -> void:
 	add_child(_speech)
 	_speech.finished.connect(_advance_speech)
 	_sfx.append(_speech)
+
+
+## Porcentajes 0..100: 0 silencia ese bus. La musica del launcher cuelga del mismo ajuste de musica.
+func apply_mix(music_percent: int, voice_percent: int) -> void:
+	_set_bus_percent(MUSIC_BUS, music_percent)
+	_set_bus_percent(VOICE_BUS, voice_percent)
+
+
+func _set_bus_percent(bus_name: StringName, percent: int) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx < 0: return
+	AudioServer.set_bus_mute(idx, percent <= 0)
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(float(percent) / 100.0, 0.0001)))
+
+
+func bus_percent(bus_name: StringName) -> int:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx < 0 or AudioServer.is_bus_mute(idx): return 0
+	return roundi(db_to_linear(AudioServer.get_bus_volume_db(idx)) * 100.0)
+
+
+## Linea de voz de personaje: yugi_NN, joey_NN y kaNN en <juego>/voice/internal/.
+func is_voice_line(rel_path: String) -> bool:
+	var rel := rel_path.replace("\\", "/").to_lower()
+	var parts := rel.split("/")
+	if parts.size() != 4 or parts[1] != "voice" or parts[2] != "internal": return false
+	var stem: String = parts[3].get_basename()
+	var prefix := {"yugi": "yugi_", "joey": "joey_", "kaiba": "ka"}.get(parts[0], "") as String
+	return prefix != "" and stem.begins_with(prefix) and stem.substr(prefix.length()).is_valid_int()
 
 
 func set_launcher_music_muted(muted: bool) -> void:
@@ -203,6 +241,7 @@ func play_sfx(rel_path: String) -> void:
 			_fades.erase(p)
 			p.set_meta("native_audio_class", 2 if "/voice/stream/" in rel_path else 1)
 			p.stream = _load(path)
+			p.bus = VOICE_BUS if is_voice_line(rel_path) else &"Master"
 			p.volume_db = _db(rel_path)
 			p.play()
 			return

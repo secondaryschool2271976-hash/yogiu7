@@ -14,6 +14,9 @@ var frame_rate := 0
 var simulation_speed := 1.0
 var fast_play := false
 var improved_card_texts := false
+## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
+var music_percent := 100
+var voice_percent := 100
 var fullscreen_mode := Window.MODE_WINDOWED
 var windowed_mode := Window.MODE_MAXIMIZED
 var offline_difficulty := {"yugi": "auto", "kaiba": "auto", "joey": "auto"}
@@ -47,6 +50,9 @@ func reload_preferences() -> void:
 	simulation_speed = float(config.get_value("launcher", "simulation_speed", 1.0))
 	if simulation_speed not in [1.0, 2.0]: simulation_speed = 1.0
 	fast_play = bool(config.get_value("launcher", "fast_play", false))
+	music_percent = clampi(int(config.get_value("launcher", "bg_music_percent", 100)), 0, 100)
+	voice_percent = clampi(int(config.get_value("launcher", "voice_percent", 100)), 0, 100)
+	if is_instance_valid(Audio): Audio.apply_mix(music_percent, voice_percent)
 	improved_card_texts = bool(config.get_value("launcher", "improved_card_texts", false))
 	fullscreen_mode = int(config.get_value("launcher", "fullscreen_mode", Window.MODE_WINDOWED)) as Window.Mode
 	if fullscreen_mode not in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
@@ -69,6 +75,8 @@ func save_preferences() -> void:
 	config.set_value("launcher", "fps", frame_rate)
 	config.set_value("launcher", "simulation_speed", simulation_speed)
 	config.set_value("launcher", "fast_play", fast_play)
+	config.set_value("launcher", "bg_music_percent", music_percent)
+	config.set_value("launcher", "voice_percent", voice_percent)
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
 	for g: String in ["yugi", "kaiba", "joey"]:
 		config.set_value("offline", g + "_difficulty", str(offline_difficulty.get(g, "auto")))
@@ -76,6 +84,7 @@ func save_preferences() -> void:
 		config.set_value("offline", g + "_player_deck", str(offline_player_deck.get(g, "")))
 	var error := config.save(Paths.settings_path())
 	if error != OK: push_error("No se pudieron guardar los ajustes: " + error_string(error))
+	if is_instance_valid(Audio): Audio.apply_mix(music_percent, voice_percent)
 	apply_timing()
 
 

@@ -29,7 +29,7 @@ const ROW_TOP := 82.0             # primera fila bajo la cabecera del panel
 const ROW_PITCH := 43.0
 const CONTROL_X := 224.0          # columna de valores, alineada en todas las filas
 const KEY_STEP := 0.05
-const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back"]
+const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "music_vol", "voice_vol"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const TOOLTIP_DELAY := 0.45
 
@@ -173,7 +173,7 @@ func _settings_center() -> Vector2:
 
 
 func _panel_rect() -> Rect2:
-	var panel_size := Vector2(560, 590) if _mobile_controls() else Vector2(560, 580)
+	var panel_size := Vector2(560, 642) if _mobile_controls() else Vector2(560, 592)
 	return Rect2((_screen() - panel_size) / 2.0, panel_size)
 
 
@@ -181,8 +181,12 @@ func _row_top() -> float:
 	return 62.0 if _mobile_controls() else 66.0
 
 
+## Volumen de musica de fondo y de voces: pasos de 10 %.
+const VOLUME_KEYS := ["music_vol", "voice_vol"]
+
+
 func _row_pitch() -> float:
-	return 34.0 if _mobile_controls() else 36.0
+	return 33.0 if _mobile_controls() else 32.0
 
 
 func _mobile_controls() -> bool:
@@ -398,9 +402,14 @@ func _input(event: InputEvent) -> void:
 				_focused_row = 0
 				_dragging = true
 				_set_volume_from(local_pos.x)
-			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back":
-				_focused_row = OPTION_KEYS.find(_hit(local_pos)) + 1
-				_cycle_option(_focused_row - 1, 1)
+			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "music_vol", "voice_vol":
+				var clicked := _hit(local_pos)
+				_focused_row = OPTION_KEYS.find(clicked) + 1
+				# Volumenes: la mitad izquierda de la caja baja, la derecha sube.
+				var click_step := 1
+				if clicked in VOLUME_KEYS and local_pos.x < _control_rect(_focused_row).get_center().x:
+					click_step = -1
+				_cycle_option(_focused_row - 1, click_step)
 			"panel":
 				pass
 			_:
@@ -806,6 +815,10 @@ func _cycle_option(row: int, step: int) -> void:
 			queue_redraw()
 			return
 		8:
+			LauncherSettings.music_percent = wrapi(LauncherSettings.music_percent / 10 + step, 0, 11) * 10
+		9:
+			LauncherSettings.voice_percent = wrapi(LauncherSettings.voice_percent / 10 + step, 0, 11) * 10
+		10:
 			pointer_mode = "menu"
 			_save_pointer_mode()
 	LauncherSettings.save_preferences()
@@ -1013,9 +1026,9 @@ func _draw_panel() -> void:
 	var spanish := Assets.lang == "s"
 	var names := [Assets.port_label(2)]
 	names.append_array(
-		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة"] if arabic else (
-		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta"] if spanish else
-		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back"]))
+		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة", "موسيقى الخلفية", "أصوات الشخصيات"] if arabic else (
+		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta", "Música de fondo", "Voces"] if spanish else
+		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back", "Background music", "Character voices"]))
 	var aspects := (
 		["متوازن (ملء الشاشة)", "ممتد (ملء العرض)", "أصلي بدون خلفية", "إطار جانبي (Overlay)"] if arabic else (
 		["Equilibrado", "Estirado", "Original sin fondo", "Overlay"] if spanish else
@@ -1033,7 +1046,9 @@ func _draw_panel() -> void:
 		trans_label,
 		card_style_lbl,
 		bg_label,
-		back_label]
+		back_label,
+		"%d%%" % LauncherSettings.music_percent,
+		"%d%%" % LauncherSettings.voice_percent]
 	var keys := ["slider"] + OPTION_KEYS
 	for row in OPTION_KEYS.size() + 1:
 		var line := _row_rect(row)
