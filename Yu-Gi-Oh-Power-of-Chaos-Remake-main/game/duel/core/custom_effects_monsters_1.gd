@@ -1824,12 +1824,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.set_zflag_net(duel, p, z, "declared_race", best_r)
 		2702: # Marauding Captain: Normal Summon -> SS Lv<=4 from hand
 			if kind == "normal" and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var mc_pred := func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 4
+				# "You can Special Summon 1 Level 4 or lower monster from your hand": the player chooses which one.
+				var mc_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 4
 				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, mc_pred, true) >= 0:
 					var mc_run := func() -> void:
-						var hi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, mc_pred, true)
-						if hi >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true, false)
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, mc_pred, true, func(hi: int) -> void:
+							if hi >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true, false))
 					CustomDuelOps.optional_effect(duel, p, 2702, mc_run)
 		2728: # Shadow Tamer FLIP: control opp Fiend until EP
 			if kind == "flip_summon" or kind == "flipped":
