@@ -1595,9 +1595,9 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 				var ph_pred := func(d, idx, _s): return CustomDuelOps.monster_race(d, idx) == 10
 				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ph_pred, true) >= 0:
 					var ph_run := func() -> void:
-						var hi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ph_pred, true)
-						if hi >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true, false)
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ph_pred, true, func(hi: int) -> void:
+							if hi >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true, false))
 					CustomDuelOps.optional_effect(duel, p, 3115, ph_run)
 
 
