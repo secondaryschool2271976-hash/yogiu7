@@ -681,7 +681,7 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 		)
 		atk_delta += a_forces * ws_count * 200
 	var banner = _core_count_active_st_raw_id(duel, owner, 2807)
-	if banner > 0 and (m.u8(0xa133f2) & 1) == owner:
+	if banner > 0 and (m.u8(0xa133f2) & 1) == owner and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP: # Battle Phase only
 		atk_delta += banner * 200
 	var y_shield = _core_count_active_st_raw_id(duel, owner, 3091)
 	if y_shield > 0:
@@ -1042,7 +1042,7 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 		)
 		atk_delta += a_forces * ws_count * 200
 	var banner = _joey_count_active_st_raw_id(duel, owner, 2807)
-	if banner > 0 and (m.u8(JoeyMem.TURN) & 1) == owner:
+	if banner > 0 and (m.u8(JoeyMem.TURN) & 1) == owner and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP: # Battle Phase only
 		atk_delta += banner * 200
 	var y_shield = _joey_count_active_st_raw_id(duel, owner, 3091)
 	if y_shield > 0:
