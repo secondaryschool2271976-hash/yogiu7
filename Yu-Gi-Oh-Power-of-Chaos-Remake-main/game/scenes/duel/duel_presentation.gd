@@ -20,7 +20,7 @@ var frame := 0
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
-const NET_FAST_FACTOR := 3.0
+const NET_FAST_FACTOR := 1.0
 ## Tribute Summon online: the tribute mark release, the flight to the zone and the set/summon flash are included.
 const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summon", "special", "special_summon", "flip", "change_position", "joey_summon", "joey_summon_exit"]
 ## Tope de espera por voz (0,5 s a 30 t/s): la voz sigue sonando en segundo
@@ -32,13 +32,14 @@ const VOICE_WAIT_CAP := 15
 const ONLINE_RATE := 1.5
 ## Online: effect activation / chain / confirmation events play fast. The engine is frozen while they
 ## run, so their length is the wait the player feels between activating an effect and its confirmation.
-## Draws, flips and moves keep the slower ONLINE_RATE.
+## Draws, flips, moves and summons play at native speed (NET_FAST_FACTOR 1.0).
 const NET_EFFECT_RATE := 4.0
 const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wait", "wait"]
 ## Online: a voice object waits for its clip to finish (Audio.sfx_finished). Hold a short beat
 ## instead so a 3 s line does not stall the turn; the clip keeps playing on its own.
 const ONLINE_VOICE_FRAMES := 20
 var net_rate := 1.0
+var net_online := false
 
 
 ## EXPERIMENT (default off): true when the only thing playing is effect/chain/confirm events, so the
@@ -61,6 +62,7 @@ var net_skip_voice_wait := false
 ## Called by the duel scene when the match is online (relay or LAN).
 func set_online_pacing(on: bool) -> void:
 	net_rate = ONLINE_RATE if on else 1.0
+	net_online = on
 	net_skip_voice_wait = on
 var displayed_lp := [-1, -1]
 var played: Dictionary = {}
@@ -1315,7 +1317,7 @@ func advance(delta: float) -> void:
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
 	var clock_scale: float = NET_FAST_FACTOR if (net_fast and (String(active.get("mode", "")) in NET_FAST_MODES or (not pending.is_empty() and String(pending[0].get("mode", "")) in NET_FAST_MODES))) else net_rate
-	if net_rate > 1.0 and (String(active.get("mode", "")) in NET_EFFECT_MODES or (active.is_empty() and not pending.is_empty() and String(pending[0].get("mode", "")) in NET_EFFECT_MODES)):
+	if net_online and (String(active.get("mode", "")) in NET_EFFECT_MODES or (active.is_empty() and not pending.is_empty() and String(pending[0].get("mode", "")) in NET_EFFECT_MODES)):
 		clock_scale = maxf(clock_scale, NET_EFFECT_RATE)
 	_clock += NativeClock.ticks(maxf(delta, 0)) * clock_scale
 	var stepped := false

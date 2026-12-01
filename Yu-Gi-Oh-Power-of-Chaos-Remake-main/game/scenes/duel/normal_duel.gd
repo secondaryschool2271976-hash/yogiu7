@@ -68,6 +68,7 @@ var _online_timer_border: ColorRect = null
 var _online_timer_who_label: Label = null
 var _online_timer_label: Label = null
 var _online_timer_bar: ColorRect = null
+var _online_timer_bar_w := 76.0
 var _online_rtt_label: Label = null
 var _resume_snapshot: Dictionary = {}
 var _cached_resume_snapshot: Dictionary = {}
@@ -1100,66 +1101,56 @@ func _setup_online_timer_hud() -> void:
 	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
 		_online_timer_panel.visible = _online_timer_enabled and not _finished and _result == null and not _forfeit_handled
 		return
+	# Top-right corner, immediately left of the version label (BuildInfo top-right label, right-aligned
+	# at x=792, y=6). The box is sized to the "MM:SS" text, so nothing is under or over it.
+	var font_size := 12
+	var font: Font = Assets.ui_font(700)
+	var tw := font.get_string_size("00:00", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var pad := 4.0
+	var box_w := ceilf(tw) + pad * 2.0 + 2.0
+	var box_h := 20.0
+	var ver_w := 0.0
+	var ver := get_node_or_null("BuildVersionLabel") as Label
+	if ver != null:
+		ver_w = ver.get_theme_font("font").get_string_size(ver.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var right_edge := 792.0 - ver_w - 6.0
 	var panel := Control.new()
-	# Compact strip at the bottom-left, between the card description and the player LP gauge.
-	# The old top-left spot (6, 6) sat on top of the rival LP crystal and digits.
-	panel.position = Vector2(4, 527)
-	panel.size = Vector2(80, 20)
+	panel.position = Vector2(right_edge - box_w, 3)
+	panel.size = Vector2(box_w, box_h)
 	panel.z_as_relative = false
-	panel.z_index = 2000
+	panel.z_index = 4097
 	panel.visible = true
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var border := ColorRect.new()
-	border.position = Vector2.ZERO
-	border.size = Vector2(80, 20)
+	border.size = Vector2(box_w, box_h)
 	border.color = Color(0.85, 0.70, 0.28, 0.96)
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(border)
 	var bg := ColorRect.new()
-	bg.position = Vector2(2, 2)
-	bg.size = Vector2(76, 16)
+	bg.position = Vector2(1, 1)
+	bg.size = Vector2(box_w - 2.0, box_h - 2.0)
 	bg.color = Color(0.04, 0.06, 0.12, 0.94)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
-	var who_lbl := Label.new()
-	who_lbl.position = Vector2(2, 1)
-	who_lbl.size = Vector2(76, 7)
-	who_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	who_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	who_lbl.add_theme_font_override("font", Assets.ui_font(700))
-	who_lbl.add_theme_font_size_override("font_size", 6)
-	who_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(who_lbl)
 	var lbl := Label.new()
-	lbl.position = Vector2(2, 7)
-	lbl.size = Vector2(42, 10)
+	lbl.position = Vector2(1, 1)
+	lbl.size = Vector2(box_w - 2.0, box_h - 5.0)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_override("font", Assets.ui_font(700))
-	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_font_override("font", font)
+	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(lbl)
-	var rtt_lbl := Label.new()
-	rtt_lbl.position = Vector2(44, 8)
-	rtt_lbl.size = Vector2(34, 9)
-	rtt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rtt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rtt_lbl.add_theme_font_override("font", Assets.ui_font(700))
-	rtt_lbl.add_theme_font_size_override("font_size", 6)
-	rtt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rtt_lbl.visible = false
-	panel.add_child(rtt_lbl)
 	var bar := ColorRect.new()
-	bar.position = Vector2(2, 16)
-	bar.size = Vector2(76, 2)
+	bar.position = Vector2(1, box_h - 3.0)
+	bar.size = Vector2(box_w - 2.0, 2)
 	bar.color = Color(0.85, 0.70, 0.28, 0.96)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bar)
 	add_child(panel)
-	_online_rtt_label = rtt_lbl
+	_online_timer_bar_w = box_w - 2.0
 	_online_timer_panel = panel
 	_online_timer_border = border
-	_online_timer_who_label = who_lbl
 	_online_timer_label = lbl
 	_online_timer_bar = bar
 	if _online_turn_owner < 0 and _duel != null:
@@ -1196,7 +1187,7 @@ func _refresh_online_timer_hud() -> void:
 		_online_timer_who_label.text = who
 	_online_timer_label.text = time_str
 	var ratio := clampf(shown / ONLINE_TURN_LIMIT_SEC, 0.0, 1.0)
-	_online_timer_bar.size.x = 76.0 * ratio
+	_online_timer_bar.size.x = _online_timer_bar_w * ratio
 	var accent := Color(0.28, 0.82, 0.98, 0.96) if _online_turn_owner == 0 else Color(0.90, 0.74, 0.28, 0.94)
 	if is_paused_wait:
 		accent = Color(0.54, 0.90, 0.62, 0.96)
