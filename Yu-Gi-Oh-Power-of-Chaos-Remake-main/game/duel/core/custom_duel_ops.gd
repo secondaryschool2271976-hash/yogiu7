@@ -4670,6 +4670,15 @@ static func is_divine_beast(duel, idx: int) -> bool:
 	return ctype(duel, idx) == 0x18 or cid in EGYPTIAN_GOD_IDS or cid in [2503, 2504, 2505, 2664]
 
 
+## Millennium Revelation (2610): ids of The Winged Dragon of Ra (custom 2501, original 1912).
+const RA_IDS := [2501, 1912]
+
+
+## True while Millennium Revelation's second effect lets player p Monster Reborn Ra this turn.
+static func can_reborn_ra(duel, p: int, cid: int) -> bool:
+	return cid in RA_IDS and int(pflags(duel, p & 1).get("reborn_ra_turn", -1)) == turn_number(duel)
+
+
 static func is_divine_beast_cid(duel, cid: int) -> bool:
 	if cid in EGYPTIAN_GOD_IDS or cid in [2503, 2504, 2505, 2664]:
 		return true

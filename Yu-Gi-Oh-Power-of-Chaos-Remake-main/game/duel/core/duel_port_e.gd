@@ -505,7 +505,10 @@ func f56ba50(p: int, card_id: int, a3: int) -> int:
 			for pl in 2:
 				var pq := (pl & 1) * PS
 				_e_scan(0xa11948 + pq, 0xa12238 + pq, 4, func(at: int, i: int) -> bool:
-					return ctype(m.u16(at) & 0xfff) < 0x15 and f56b9e0(pl, i) != 0)
+					var rb_ix := m.u16(at) & 0xfff
+					# Millennium Revelation (2610) effect 2: this turn Monster Reborn may target The Winged Dragon of Ra (god type 0x18).
+					var rb_ra: bool = ctype(rb_ix) == 0x18 and CustomDuelOps.can_reborn_ra(self, p, cards.id_of(rb_ix) & 0xffff)
+					return (ctype(rb_ix) < 0x15 or rb_ra) and f56b9e0(pl, i) != 0)
 		0x3f3, 0x5e7:
 			if cid == 0x3f3:
 				no_filter = true

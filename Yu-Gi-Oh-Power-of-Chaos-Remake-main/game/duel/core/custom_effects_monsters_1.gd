@@ -1545,6 +1545,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		var hist: Array = zf.get("ss_turn_hist", [])
 		hist.append(t)
 		zf["ss_turn_hist"] = hist
+		if cid in CustomDuelOps.RA_IDS and CustomDuelOps.can_reborn_ra(duel, p, cid):
+			zf["reborn_ra_ss"] = t  # Millennium Revelation: must go to the GY in the End Phase
 		if cid == 2560 or cid == 2564 or cid == 2569 or cid == 2539:
 			_note_fusion_materials(duel, p, z, cid)
 		CustomFusionN.on_special_summon(duel, p, z, cid)
@@ -2461,6 +2463,10 @@ static func on_end_phase(duel, turn_p: int) -> void:
 					CustomDuelOps.bounce_zone(duel, pl, z)
 					CustomEffectsTraps.on_spirit_returned(duel, pl)
 					continue
+			# Millennium Revelation (2610): Ra Special Summoned with Monster Reborn goes to the GY this End Phase
+			if cid in CustomDuelOps.RA_IDS and int(zf.get("reborn_ra_ss", -1)) == t:
+				CustomDuelOps.send_zone_to_gy(duel, pl, z)
+				continue
 			# Obelisk / Slifer Special Summoned -> send to GY
 			if cid in [2500, 2502] and t in zf.get("ss_turn_hist", []):
 				CustomDuelOps.send_zone_to_gy(duel, pl, z)
