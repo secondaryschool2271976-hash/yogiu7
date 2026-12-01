@@ -1035,5 +1035,29 @@ func export_all_ready_made_decks_to_ydc(decks_list: Array) -> int:
 	return count
 
 
+## Prefijos con los que el launcher guarda los mazos preparados en saves/decks/: "Set_" y "Ready_"
+## (ruleta de conjuntos) y "Yugi_"/"Kaiba_"/"Joey_" (mazos predefinidos de cada personaje).
+## Esos archivos son copias de mazos preparados, no mazos que el jugador haya importado.
+const READY_MADE_DECK_PREFIXES := ["Set_", "Ready_", "Yugi_", "Kaiba_", "Joey_"]
 
 
+static func is_ready_made_deck_file(deck_name: String) -> bool:
+	var n := deck_name.strip_edges()
+	for prefix: String in READY_MADE_DECK_PREFIXES:
+		if n.begins_with(prefix):
+			return true
+	return false
+
+
+## Nombres que el dialogo de Importar muestra en la seccion de mazos importados: solo los mazos del
+## jugador (los que importo o guardo el mismo). Las copias de mazos preparados que el launcher deja
+## en saves/decks/ se quedan fuera: esos mazos viven en la pestana de mazos preparados.
+static func imported_deck_file_names(files: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for f: String in files:
+		if f.get_extension().to_lower() != "ydc":
+			continue
+		if is_ready_made_deck_file(f.get_basename()):
+			continue
+		out.append(f.get_basename())
+	return out

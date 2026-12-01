@@ -2938,9 +2938,10 @@ func _deck_files() -> PackedStringArray:
 	var out := PackedStringArray()
 	if not DirAccess.dir_exists_absolute(_decks_dir()):
 		return out
-	for f in DirAccess.get_files_at(_decks_dir()):
-		if f.get_extension().to_lower() == "ydc":
-			out.append(f.get_basename())
+	# Solo los mazos del jugador. El launcher deja en esta carpeta copias de los mazos preparados
+	# (ruleta de conjuntos y predefinidos de Yugi/Kaiba/Joey) y esos no son mazos importados: van en
+	# la pestana de mazos preparados, no en la de mazos importados.
+	out = SaveData.imported_deck_file_names(DirAccess.get_files_at(_decks_dir()))
 	# Lo importado o guardado mas recientemente va primero: entre los ~50 mazos preparados del
 	# juego, un mazo nuevo quedaba enterrado en orden alfabetico y parecia que no se importaba.
 	var arr: Array = Array(out)
@@ -3098,7 +3099,9 @@ func _import_external_many(paths: PackedStringArray) -> void:
 			_import_error(0x1029, "dlg_ok_ok_derr")
 			return
 		decks.append(res["deck"])
-		if not _deck_files().has(str(res.get("name", ""))):
+		# Se comprueba el archivo en disco: la lista de mazos importados oculta las copias de mazos
+		# preparados, asi que un archivo importado con ese nombre no apareceria en ella.
+		if not FileAccess.file_exists(_decks_dir().path_join(str(res.get("name", "")) + ".ydc")):
 			_import_error(0x1029, "dlg_ok_ok_derr")
 			return
 	if decks.is_empty():
