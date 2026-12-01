@@ -1337,14 +1337,49 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2904, 3018, 3047, 3053, 3083: # Ritual Spells (also synced natively via sync_ritual_table)
 			_resolve_ritual_spell(duel, p, cid)
 			return true
-		2918: # Double Spell
-			var hs = _find_spell_in_pile(duel, p, CustomDuelOps.LOC_HAND)
-			var gs = _find_spell_in_pile(duel, opp, CustomDuelOps.LOC_GRAVE)
-			if hs >= 0 and gs >= 0:
-				CustomDuelOps.discard_hand_slot(duel, p, hs)
-				var g_cid = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, gs))
+		2918: # Double Spell: discard 1 Spell (the player picks which), then use a Spell from the opponent's GY
+			# placed on your own field; it resolves from there and then goes to your GY.
+			var own_slot: int = int(ctx.get("pile_i", -1)) if loc == CustomDuelOps.LOC_HAND else -1
+			var ds_spells: Array = CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx))
+			var ds_hand: Array = []
+			for hi in ds_spells:
+				if hi != own_slot:
+					ds_hand.append(hi)
+			var ds_gy: Array = CustomDuelOps.matching_pile_indices(duel, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx))
+			var ds_use := func(gi: int) -> void:
+				var g_cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, gi))
+				var rz: int = CustomDuelOps.set_st_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi, p, true)
+				if rz < 0:
+					return
 				if handles(g_cid):
-					resolve(duel, p, g_cid, loc, z, ctx)
+					resolve(duel, p, g_cid, CustomDuelOps.LOC_FIELD_ST, rz, ctx)
+				# The copied Spell resolved from your field, so it goes to your GY afterwards.
+				if CustomDuelOps.zone_id(duel, p, rz) == g_cid:
+					CustomDuelOps.send_zone_to_gy(duel, p, rz)
+			var ds_pick := func() -> void:
+				if ds_gy.size() < 2:
+					ds_use.call(ds_gy[0])
+					return
+				var labels: Array = []
+				for gi in ds_gy:
+					labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, gi))))
+				var title: String = CustomDuelOps.lang_text("اختر بطاقة سحر من مقبرة الخصم", "Elige una Magia del Cementerio del rival", "Choose a Spell from the opponent's GY")
+				if not CustomDuelOps.ask_pick(duel, p, title, labels, ds_gy, func(gi: int) -> void: ds_use.call(gi)):
+					ds_use.call(ds_gy[0])
+			if not ds_hand.is_empty() and not ds_gy.is_empty():
+				if ds_hand.size() < 2:
+					CustomDuelOps.discard_hand_slot(duel, p, ds_hand[0])
+					ds_pick.call()
+				else:
+					var dlabels: Array = []
+					for hi in ds_hand:
+						dlabels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))))
+					var dtitle: String = CustomDuelOps.lang_text("اختر بطاقة سحر لتتخلص منها", "Elige la Magia que descartar", "Choose the Spell to discard")
+					if not CustomDuelOps.ask_pick(duel, p, dtitle, dlabels, ds_hand, func(hi: int) -> void:
+							CustomDuelOps.discard_hand_slot(duel, p, hi)
+							ds_pick.call()):
+						CustomDuelOps.discard_hand_slot(duel, p, ds_hand[0])
+						ds_pick.call()
 			return true
 		2921: # Mega Ton Magical Cannon
 			if CustomDuelOps.remove_spell_counters(duel, p, 10):
