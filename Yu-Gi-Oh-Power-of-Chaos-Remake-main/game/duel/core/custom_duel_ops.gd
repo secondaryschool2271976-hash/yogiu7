@@ -40,8 +40,10 @@ const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
 const CYBER_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2602, 2623, 2668, 3025]
 const HORUS_IDS := [2590, 2591, 2592, 2593]
-## Face-up cards with a continuous effect that negates Trap effects (Double Snare 2704 targets these): Jinzo, Royal Decree.
-const TRAP_NEGATOR_IDS := [751, 1033]
+## Face-up cards that have an effect negating Trap effects (Double Snare 2704 targets these). Source: Yugipedia "Card Rulings:Double Snare"
+## (https://yugipedia.com/wiki/Card_Rulings:Double_Snare) lists Jinzo, Royal Decree, The Dragon's Bead, Tyrant Dragon, Fiend Skull Dragon and
+## Sorcerer of Dark Magic as valid targets. Ryu Senshi (2741) can be targeted but negates the Spell, so it is deliberately not listed.
+const TRAP_NEGATOR_IDS := [751, 1033, 2780, 2785, 2757, 2648]
 const ARMED_DRAGON_IDS := [2508, 2509, 2510, 2511, 2512]
 const SILENT_MAGICIAN_IDS := [2635, 2636, 2637, 2638]
 const SILENT_SWORDSMAN_IDS := [2639, 2640, 2641, 2642, 2643]
