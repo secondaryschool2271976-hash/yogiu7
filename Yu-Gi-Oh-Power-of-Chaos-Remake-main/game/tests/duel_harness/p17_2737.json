@@ -1,0 +1,4 @@
+{"scenarios":[
+{"name":"2737 minimal: Fiend (Kuriboh 57 @300) vs Gaia 37 @2300, damage_step ctx","hand":[[],[]],"field":[[{"card":57,"zone":0,"c":0},{"card":2737,"zone":5,"c":0}],[{"card":37,"zone":0,"c":0}]],"grave":[[],[]],"deck_top":[[],[]],"act":{"p":0,"card":2737,"loc":"st","z":5,"kind":"activate","ctx":{"event":"damage_step","my_z":0,"opp_z":0}},"expect_can":true,"expect":{"p0.lp":6000,"p1.atk.0":300}},
+{"name":"2737 minimal: LP 1500 -> auto-pay (LP-100=1400)","hand":[[],[]],"field":[[{"card":57,"zone":0,"c":0},{"card":2737,"zone":5,"c":0}],[{"card":37,"zone":0,"c":0}]],"grave":[[],[]],"deck_top":[[],[]],"lp":[1500,8000],"act":{"p":0,"card":2737,"loc":"st","z":5,"kind":"activate","ctx":{"event":"damage_step","my_z":0,"opp_z":0}},"expect_can":true,"expect":{"p0.lp":100,"p1.atk.0":900}}
+]}

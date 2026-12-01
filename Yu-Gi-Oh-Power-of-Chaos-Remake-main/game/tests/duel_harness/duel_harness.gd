@@ -242,6 +242,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if sc.get("dbg_eng", false):
 		print("  eng class=", eng.get_script().resource_path, " is_joey=", CustomDuelOps.is_joey(eng), " hand_n=", CustomDuelOps.pile_count(eng, 0, 11), " deck_n=", CustomDuelOps.pile_count(eng, 0, 13))
 		print("  eng state: ", _state(eng))
+	CustomDuelOps.net_test_hook = Callable()  # a previous scenario's prompt hook must not leak into this one
+	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
+		# Core: answer ask_pick prompts through the two-machine test hook (network role "solo" for player 0, no second machine).
+		var cp_label: String = str(sc["prompt_pick"])
+		duel.game_mode = DuelBase.GAME_NETWORK
+		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
+			print("  PROMPT ", kind, " ", text.substr(0, 50), " mode=", extra.get("declare_mode", ""))
+			if str(extra.get("declare_mode", "")) == "list":
+				var cp_opts: Array = extra.get("declare_options", [])
+				return {"yes": true, "val": maxi(cp_opts.find(cp_label), 0)}
+			return {"yes": true, "val": 0}
+	if sc.has("prompt_pick") and CustomDuelOps.is_joey(eng):
+		# Joey only: answer the engine's custom prompts like a player. A "declare_mode: list" prompt (ask_pick) selects the option whose
+		# label equals prompt_pick; other prompts answer yes. The core Duel has no prompt surface headless (it falls back to its automatic choice).
+		var pp_label: String = str(sc["prompt_pick"])
+		eng.custom_prompt = func(_pl: int, text: String, on_yes: Callable, _on_no: Callable, extra: Dictionary) -> bool:
+			print("  PROMPT ", text.substr(0, 60), " mode=", extra.get("declare_mode", ""))
+			if str(extra.get("declare_mode", "")) == "list":
+				var opts: Array = extra.get("declare_options", [])
+				var hld: Array = extra.get("declare_holder", [])
+				var oi: int = opts.find(pp_label)
+				if hld.size() > 0:
+					hld[0] = maxi(oi, 0)
+			on_yes.call()
+			return true
 	if sc.has("clear_hand"):
 		var chp: int = int(sc["clear_hand"])
 		while CustomDuelOps.pile_count(eng, chp, 11) > 0:
