@@ -275,7 +275,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var fz: int = int(act.get("z", 0))
 		var fbefore: String = _state(eng)
 		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
-		duel.run_until_idle(4000)
+		if act.get("auto_dlg", false):
+			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("dlg_ans", 1)), int(act.get("ui_ans", 0)))
+		else:
+			duel.run_until_idle(4000)
 		print("NATIVE_FLIP before=", fbefore)
 		print("NATIVE_FLIP after=", _state(eng))
 		print("  NATIVE_FLIP ui_pending=", str(duel.ui_pending), " dialog=", str(duel.get("dialog_open")), " sel=", str(duel.get("selection")), " running=", str(duel.is_running()))
@@ -298,7 +301,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u16(0xa15bee, (eng.m.u16(0xa15bee) & ~0xfe0) | (8 << 5))
 		print("NATIVE_FLIP_SUMMON before=", sbefore, " desc=%x idx=%d" % [sdesc, sidx])
 		var sret: int = eng.f57b6e0()
-		duel.run_until_idle(4000)
+		if act.get("auto_dlg", false):
+			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("dlg_ans", 1)), int(act.get("ui_ans", 0)))
+		else:
+			duel.run_until_idle(4000)
 		print("NATIVE_FLIP_SUMMON ret=", sret, " after=", _state(eng))
 		if not eng.unported_calls.is_empty():
 			print("  NATIVE_FLIP_SUMMON unported(eng): ", eng.unported_calls)
@@ -1793,6 +1799,29 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 	if not duel.unported_calls.is_empty():
 		print("  unported engine calls: ", duel.unported_calls)
+
+
+## Drives the engine frame by frame answering native dialogs, list windows and player decisions, so
+## an original-path effect (the native chain) can resolve headless. Without answers the duel loop
+## stops at the first prompt, which is why a native flip looked like "no effect".
+func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int) -> void:
+	for i in frames:
+		if not eng.dialog_open.is_empty():
+			print("   AUTO_DLG f%d %s -> %d" % [i, str(eng.dialog_open).substr(0, 180), dlg_ans])
+			eng.answer_dialog(dlg_ans)
+		elif not eng.list_open.is_empty():
+			if eng.list_open.get("closing", false):
+				eng.list_gone()
+			else:
+				print("   AUTO_LIST f%d %s -> 0" % [i, str(eng.list_open).substr(0, 140)])
+				eng.list_close(0)
+		elif not eng.ui_pending.is_empty():
+			print("   AUTO_UI f%d %s -> %d" % [i, str(eng.ui_pending).substr(0, 140), ui_ans])
+			eng.ui_answer(ui_ans)
+		if not eng.frame():
+			print("   AUTO_DONE f%d" % i)
+			return
+	print("   AUTO_TIMEOUT after %d frames" % frames)
 
 
 func _name_of(id: int) -> String:
