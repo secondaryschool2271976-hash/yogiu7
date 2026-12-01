@@ -451,13 +451,25 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2624, 2625:
-			var zs = _collect_monster_zones(duel, p, func(d, _pl, _z, idx): return cid == 2625 or CustomDuelOps.monster_race(d, idx) == 3)
-			for i in 3:
-				CustomDuelOps.tribute_zone(duel, p, zs[i])
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			# Cost: Tribute 3 monsters. The player picks them one by one (it used to take the first three zones).
+			# With a prompt open the answer arrives later, so the Special Summon finishes inside `rav_finish`.
+			var rav_pred := func(d, _pl, _z, idx): return cid == 2625 or CustomDuelOps.monster_race(d, idx) == 3
+			var rav_z := [-1]
+			var rav_finish := func(zs: Array) -> void:
+				if zs.size() < 3:
+					return
+				for zp in zs:
+					CustomDuelOps.tribute_zone(duel, p, int(zp[1]))
+				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+				if rz >= 0:
+					rav_z[0] = rz
+					on_summon_or_flip(duel, p, rz, cid, "special")
+					CustomCardEffects.on_continuous_enforce(duel)
+					CustomCardEffects.check_and_apply_win(duel)
+					CustomDuelOps.sync_visuals(duel)
+			var rav_ask: bool = CustomDuelOps.pick_zones_then(duel, p, rav_pred, 3, false, rav_finish,
+					CustomDuelOps.lang_text("اختر وحشاً للتضحية به", "Elige un monstruo para sacrificar", "Choose a monster to Tribute"))
+			return -1 if rav_ask else int(rav_z[0])
 		2627:
 			CustomDuelOps.tribute_zone(duel, p, _find_red_eyes_zone(duel, p))
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
