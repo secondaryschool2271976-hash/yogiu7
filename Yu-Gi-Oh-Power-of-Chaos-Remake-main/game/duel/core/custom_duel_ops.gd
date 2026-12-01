@@ -2080,6 +2080,11 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 			to_def = (to_def + 1) / 2
 	if drain:
 		return Vector2i(to_atk, to_def)
+	# Rod of the Mind's Eye (3079): battle damage the equipped monster inflicts becomes 1000.
+	if equipped_with(duel, atk_p, atk_z, 3079) and to_def > 0:
+		to_def = 1000
+	if def_z >= 0 and def_z < 5 and equipped_with(duel, def_p, def_z, 3079) and to_atk > 0:
+		to_atk = 1000
 	# Neos Knight (2564, c72926163 EFFECT_NO_BATTLE_DAMAGE): neither player takes damage from battles involving it.
 	if atk_cid == 2564 or def_cid == 2564:
 		return Vector2i(0, 0)
