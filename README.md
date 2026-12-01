@@ -5,6 +5,12 @@
 
 ---
 
+## Online duel problems: reproduce them yourself first
+
+When an online problem is reported, read [docs/online-duel-testing.md](docs/online-duel-testing.md) and reproduce it with the
+headless harness (baseline versus patched) before asking the user to test. The file lists the data pack steps, Godot
+version, commands, scenario kinds, the one-job-at-a-time RAM limit, and what is proven and not proven.
+
 ## Game data (for testing)
 
 - [Download YU_GI_OH_DATA.pck](https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file)
