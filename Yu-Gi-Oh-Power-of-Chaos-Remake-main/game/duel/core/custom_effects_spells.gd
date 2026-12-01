@@ -904,8 +904,30 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.mark_hopt(duel, p, 2654)
 			var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(_d, _idx, _i): return true)
 			if fi >= 0:
-				if CustomDuelOps.discard_matching_hand(duel, p, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) > 0:
+				# Cost: send 1 monster from your hand or your field to the GY. The player picks the card and the place
+				# (it used to send the first monster in the hand, and never used the field).
+				var hm_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx)
+				var hm_go := func() -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)
+				var hm_hand := func() -> void:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, hm_flt, true, func(hi: int) -> void:
+						if CustomDuelOps.discard_hand_slot(duel, p, hi, 1) > 0:
+							hm_go.call())
+				var hm_zflt := func(_d, pl, zz, _idx) -> bool: return pl == p and zz < 5
+				var hm_field := func() -> void:
+					CustomDuelOps.choose_zone_then(duel, p, hm_zflt, false, false, func(pick: Dictionary) -> void:
+						if CustomDuelOps.send_zone_to_gy(duel, p, int(pick["z"])):
+							hm_go.call())
+				var hm_has_h: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, hm_flt, true) >= 0
+				var hm_has_f: bool = not CustomDuelOps.collect_matching_zones(duel, hm_zflt).is_empty()
+				if hm_has_h and hm_has_f:
+					CustomDuelOps.optional_one_of(duel, p, [
+						CustomDuelOps.lang_text("إرسال وحش من اليد إلى المقبرة؟", "¿Enviar un monstruo de la mano al Cementerio?", "Send a monster from your hand to the GY?"),
+						CustomDuelOps.lang_text("إرسال وحش من الملعب إلى المقبرة؟", "¿Enviar un monstruo del campo al Cementerio?", "Send a monster from your field to the GY?")], [hm_hand, hm_field], 0)
+				elif hm_has_h:
+					hm_hand.call()
+				elif hm_has_f:
+					hm_field.call()
 			return true
 		2655: # The Eye of Timaeus
 			CustomDuelOps.mark_hopt(duel, p, 2655)
