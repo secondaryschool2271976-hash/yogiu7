@@ -1234,7 +1234,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						break
 			else:
 				for _i in 2:
-					CustomDuelOps.spawn_token(duel, p, 0, false, 500, 500)
+					CustomDuelOps.spawn_token(duel, p, 3, false)
 				CustomDuelOps.pflags(duel, p)["ss_lock_until_ep"] = t
 				CustomDuelOps.pflags(duel, p)["ss_lock_kind"] = "divine"
 		2628: # Red-Eyes Darkness Metal Dragon
