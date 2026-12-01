@@ -1490,9 +1490,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, pred_agido, true)
 				if fi >= 0:
 					var agido_summon: Callable = func() -> void:
-						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fi, p, true, false)
-					if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3001), agido_summon):
-						agido_summon.call()
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, pred_agido, true, func(si: int) -> void:
+							if si >= 0:
+								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, si, p, true, false))
+					CustomDuelOps.optional_effect(duel, p, 3001, agido_summon)
 		3038: # Kaiser Glider: bounce 1 monster
 			var pick_run1131 := func(pick) -> void:
 				CustomDuelOps.bounce_zone(duel, int(pick["p"]), int(pick["z"]))
