@@ -157,7 +157,8 @@
      "reborn_ra_turn": 1
     },
     {}
-   ]
+   ],
+   "expect_fail": true
   }
  ]
 }

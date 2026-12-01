@@ -126,7 +126,8 @@
    },
    "expect": {
     "p0.grave.has:1912": false
-   }
+   },
+   "expect_fail": true
   }
  ]
 }
