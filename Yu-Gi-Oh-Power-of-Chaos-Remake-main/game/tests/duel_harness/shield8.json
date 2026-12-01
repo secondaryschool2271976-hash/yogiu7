@@ -1,0 +1,99 @@
+{
+ "scenarios": [
+  {
+   "name": "SS_two_spells",
+   "hand": [
+    [
+     335,
+     336
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "SS_no_spell",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": false
+  },
+  {
+   "name": "SS_one_spell",
+   "hand": [
+    [
+     335
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2932,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2932,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_spell": true,
+     "event": "chain_negate",
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  }
+ ]
+}
