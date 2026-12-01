@@ -65,9 +65,11 @@
    }
   },
   {
-   "name": "rev_faceup_e2_nohand",
+   "name": "rev_faceup_e2_nogod (Ra in GY, Monster Reborn in hand)",
    "hand": [
-    [],
+    [
+     1008
+    ],
     []
    ],
    "grave": [
