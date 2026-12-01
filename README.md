@@ -11,6 +11,10 @@ When an online problem is reported, read [docs/online-duel-testing.md](docs/onli
 headless harness (baseline versus patched) before asking the user to test. The file lists the data pack steps, Godot
 version, commands, scenario kinds, the one-job-at-a-time RAM limit, and what is proven and not proven.
 
+**Standing rule for card fixes (from the project owner):** every card fix must be actually tested after it is made, not only
+parse-checked. Test it in these 5 modes, in this order: **1. Joey, 2. Yugi, 3. Kaiba, 4. Online, 5. the Test screen**.
+In the report, say for each mode whether it was run, how (harness scenario, full client, or not possible here), and the result.
+
 ## Game data (for testing)
 
 - [Download YU_GI_OH_DATA.pck](https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file)

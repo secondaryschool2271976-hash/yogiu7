@@ -4,6 +4,13 @@ When an online problem is reported (a card does nothing online, a prompt is miss
 with the headless harness first. Do not ask the user to test before the receiver-level repro and the patched run are done.
 This file records what was actually run and what is not proven.
 
+## Standing rule for card fixes (from the project owner)
+
+Every card fix must be actually tested after it is made, not only parse-checked. Test it in 5 modes, in this order:
+1. Joey, 2. Yugi, 3. Kaiba, 4. Online, 5. the Test screen. Report for each mode whether it was run, how (harness scenario,
+full client, or not possible in the environment) and the result. The harness covers parts of modes 1, 2, 3 and 4 at the
+rules/receiver level only (see "Not proven"); the Test screen needs the real UI.
+
 ## Setup (proven)
 
 - Godot 4.7.2 stable, linux x86_64: `https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip`
