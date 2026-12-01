@@ -242,6 +242,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var tz2: int = CustomDuelOps.set_st_from_pile(eng, tp, 11, ti, tp, false)
 			duel.run_until_idle(2000)
 			print("  jst set %s -> zone %d" % [str(jt["card"]), tz2])
+		# Test-only: place a S/T FACE-UP in Joey (jst sets face-down). Needed for continuous traps/spells
+		# whose effect only applies while face-up (e.g. Fatal Abacus 2769).
+		for ju in sc.get("jst_up", []):
+			var up: int = 1 - int(ju.get("p", 0))
+			var ui: int = CustomDuelOps.find_pile_index_by_id(eng, up, 11, _id(ju["card"]))
+			var uz2: int = CustomDuelOps.set_st_from_pile(eng, up, 11, ui, up, true)
+			duel.run_until_idle(2000)
+			print("  jst_up place %s -> zone %d" % [str(ju["card"]), uz2])
 		print("  joey field set: ", _state(eng))
 	# "pretm": pre-activate a trap monster through the real shared procedure (activate_trap_as_monster),
 	# so battle/destroy scenarios start from the true post-activation state. Scenario p (flipped for Joey).
