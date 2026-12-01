@@ -787,11 +787,21 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.destroy_zone(duel, pl, zz)
 			return true
 		2917: # Hidden Spellbook
-			for _k in 2:
-				var si = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx))
-				if si >= 0:
-					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, si, p, CustomDuelOps.LOC_DECK)
-			CustomDuelOps.shuffle_deck(duel, p)
+			var hs_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_spell(d, idx)
+			var hs_move := func(i: int) -> void:
+				if i >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, i, p, CustomDuelOps.LOC_DECK)
+			var hs_second := func() -> void:
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, hs_flt, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, hs_flt, true, func(si: int) -> void:
+						hs_move.call(si)
+						CustomDuelOps.shuffle_deck(duel, p))
+				else:
+					CustomDuelOps.shuffle_deck(duel, p)
+			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, hs_flt, true) >= 0:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, hs_flt, true, func(fi: int) -> void:
+					hs_move.call(fi)
+					hs_second.call())
 			return true
 		2919: # Formation Union (c26931058): choose 1 of 2 effects: equip a Union to an appropriate monster, or unequip a Union and Special Summon it in ATK
 			var fu_eq_z := _fu_equip_union_zone(duel, p)
