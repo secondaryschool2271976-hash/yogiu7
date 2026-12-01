@@ -110,6 +110,12 @@ static func move_position(start: Vector2, target: Vector2, tick: int) -> Vector2
 	return DuelVisualMath.interpolate_fx(start, target, DuelVisualMath.cos_fx(phase - 128))
 
 func update(pos: Vector2, is_hovered: bool, action_id: int = -1, is_pressed: bool = false) -> void:
+	# While a root dialog or the online challenge popup is open the scenes stop reading the mouse (or keep
+	# re-sending their last position), so the drawn hand froze while clicks still worked. Whatever a scene
+	# passes, follow the real mouse then.
+	if not _waves_only and show_pointer and is_inside_tree() and is_instance_valid(Game) and Game.has_active_root_dialog() \
+			and not PointerGlide.active:
+		pos = get_local_mouse_position()
 	# Un movimiento físico interrumpe la interpolación programada (460060/45ff70).
 	if pos != pointer_position:
 		_scripted = false

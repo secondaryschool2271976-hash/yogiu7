@@ -55,6 +55,8 @@ var _pending_challenge_pool := "competitive"
 var _pending_invite_room_code := ""
 var _global_invite_layer: CanvasLayer = null
 var _global_invite_panel: PanelContainer = null
+var _global_invite_token := 0
+const INVITE_TOAST_SECONDS := 10
 var _global_invite_title: Label = null
 var _global_invite_body: Label = null
 var _global_invite_accept_btn: Button = null
@@ -1083,6 +1085,24 @@ func _show_global_invite_toast(from_id: String, from_name: String, room_code: St
 	_global_invite_panel.show()
 	_position_global_invite_toast()
 	_position_global_invite_toast.call_deferred()
+	_global_invite_token += 1
+	_run_invite_countdown(_global_invite_token, INVITE_TOAST_SECONDS, _global_invite_decline_btn.text)
+
+
+## The challenge popup closes itself after INVITE_TOAST_SECONDS and declines for the player, so the
+## challenger is not left waiting and nothing stays on screen. The Decline button shows the seconds left.
+func _run_invite_countdown(token: int, seconds: int, base_text: String) -> void:
+	var left := seconds
+	while left > 0:
+		if token != _global_invite_token or not is_instance_valid(_global_invite_panel) or not _global_invite_panel.visible:
+			return
+		_global_invite_decline_btn.text = "%s (%d)" % [base_text, left]
+		await get_tree().create_timer(1.0).timeout
+		left -= 1
+	if token != _global_invite_token or not is_instance_valid(_global_invite_panel) or not _global_invite_panel.visible:
+		return
+	_global_invite_decline_btn.text = base_text
+	_on_global_invite_decline()
 
 
 func _position_global_invite_toast() -> void:
@@ -1101,6 +1121,7 @@ func _position_global_invite_toast() -> void:
 
 
 func hide_global_invite_toast() -> void:
+	_global_invite_token += 1
 	_global_invite_data = {}
 	if is_instance_valid(_global_invite_panel):
 		_global_invite_panel.hide()
