@@ -244,6 +244,67 @@
    "expect": {
     "p0.field.5": 0
    }
+  },
+  {
+   "name": "CHOP5 original claim: GY has Rod of Silence - Kay'est (3081) -> equips it",
+   "deck_only": [
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3128,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3081
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3128,
+    "loc": "field",
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "summon",
+      "card": 3128,
+      "how": "flip_summon",
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 3081
+   }
   }
  ]
 }
