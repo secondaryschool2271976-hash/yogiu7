@@ -1231,7 +1231,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							CustomDuelOps.shuffle_deck(duel, opp)
 						else:
 							CustomDuelOps.add_from_pile_to_hand(duel, opp, CustomDuelOps.LOC_DECK, di)
-							CustomDuelOps.shuffle_deck(duel, opp), CustomDuelOps.lang_text("اختر وحشاً من دك الخاص", "Elige un monstruo de tu Deck", "Choose a monster from your Deck"))
+							CustomDuelOps.shuffle_deck(duel, opp))
 				if CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_DECK, ms_dflt, true) < 0:
 					ms_take.call()
 				elif not CustomDuelOps.ask_optional(duel, opp, CustomDuelOps.lang_text("اختيار وحش من دك الخاص (ميلينيوم سيكر)؟", "¿Elegir un monstruo de tu Deck (Millennium Seeker)?", "Choose a monster from your Deck (Millennium Seeker)?"), ms_chose, ms_take):
