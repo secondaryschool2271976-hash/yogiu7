@@ -30,6 +30,9 @@ static func make_label(top_right := false) -> Label:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.focus_mode = Control.FOCUS_NONE
 	label.size = Vector2(240, 18)
+	# Se suele anadir antes que el arte de la escena (titulo, fondos): sin z alto queda
+	# tapado y la version no se ve. Sigue bajo los CanvasLayer de dialogos y overlays.
+	label.z_index = 4096
 	if top_right:
 		# En el duelo: pequena y tenue, sin tapar tablero ni el boton de chat.
 		label.modulate = Color(1, 1, 1, 0.65)

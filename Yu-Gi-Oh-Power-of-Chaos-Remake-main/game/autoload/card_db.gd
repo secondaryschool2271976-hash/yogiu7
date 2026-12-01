@@ -591,6 +591,13 @@ static func normalize_search_text(raw: String) -> String:
 		# Strip Arabic diacritics (tashkeel) and tatweel
 		if (code >= 0x064b and code <= 0x065f) or code == 0x0670 or code == 0x0640:
 			continue
+		# Arabic-Indic and Extended Arabic-Indic digits fold to ASCII, so "٢٥٠٠" finds 2500.
+		if code >= 0x0660 and code <= 0x0669:
+			out += String.chr(0x30 + (code - 0x0660))
+			continue
+		if code >= 0x06f0 and code <= 0x06f9:
+			out += String.chr(0x30 + (code - 0x06f0))
+			continue
 		# Normalize Arabic Alef variants, Ta Marbuta, Alef Maksura, Hamza-on-Waw/Ya
 		match code:
 			0x0622, 0x0623, 0x0625, 0x0671:
