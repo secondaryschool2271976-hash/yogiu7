@@ -106,6 +106,13 @@ func _run() -> void:
 		var rival_hand: Array = hold_hand if _is_driver() else drv_hand
 		var w := duel.apply_scenario({"hands": [my_hand, rival_hand], "field": [mine, rival], "grave": [[], []], "lp": []})
 		_log("scenario warnings=%s" % str(w))
+	if _arg("pickhook", "") != "":
+		# Answers the in-effect prompts (ask_pick / ask_optional) that a headless client cannot show; logs every one.
+		var pick_i := int(_arg("pickhook", "0"))
+		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
+			var opts: Array = extra.get("declare_options", [])
+			_log("HOOK %s '%s' mode=%s options=%s -> val=%d" % [kind, text.substr(0, 40), str(extra.get("declare_mode", "")), str(opts), clampi(pick_i, 0, maxi(opts.size() - 1, 0))])
+			return {"yes": true, "val": clampi(pick_i, 0, maxi(opts.size() - 1, 0))}
 	_log("duel started")
 	while frames < max_frames:
 		Lan._poll()
@@ -247,6 +254,12 @@ class Tap extends RefCounted:
 		return Lan.players()
 	func close() -> void:
 		Lan.close()
+	## Production passes Lan itself, so the prompt-answer inbox (take_custom) and the dead-link flag must reach it through the tap too.
+	var terminated: bool:
+		get:
+			return Lan.terminated
+	func take_custom(seq: int) -> Array:
+		return Lan.take_custom(seq)
 
 
 var _last_packet_frame := 0
