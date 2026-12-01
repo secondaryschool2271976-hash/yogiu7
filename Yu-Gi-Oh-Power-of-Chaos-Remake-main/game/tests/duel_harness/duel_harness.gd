@@ -296,7 +296,32 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  PROMPT ", kind, " ", text.substr(0, 50), " mode=", extra.get("declare_mode", ""))
 			if str(extra.get("declare_mode", "")) == "list":
 				var cp_opts: Array = extra.get("declare_options", [])
-				return {"yes": true, "val": maxi(cp_opts.find(cp_label), 0)}
+				print("  PROMPT options: ", str(cp_opts))
+				var cp_idx := -1
+				for oi2 in cp_opts.size():
+					if str(cp_opts[oi2]).find(cp_label) >= 0:
+						cp_idx = oi2
+						break
+				if sc.has("expect_prompt_options"):
+					# The window must offer every candidate the rule names, not just the one we pick.
+					var cp_miss: Array = []
+					for want_o in sc["expect_prompt_options"]:
+						var found_o := false
+						for oo in cp_opts:
+							if str(oo).find(str(want_o)) >= 0:
+								found_o = true
+								break
+						if not found_o:
+							cp_miss.append(str(want_o))
+					if cp_miss.is_empty():
+						print("  PROMPT OPTIONS OK: ", str(sc["expect_prompt_options"]))
+					else:
+						print("  !! PROMPT OPTIONS missing: ", str(cp_miss), " offered=", str(cp_opts))
+						failures += 1
+				if cp_idx < 0:
+					print("  !! PROMPT option not found for pick '%s' in %s" % [cp_label, str(cp_opts)])
+					failures += 1
+				return {"yes": true, "val": maxi(cp_idx, 0)}
 			return {"yes": true, "val": 0}
 	if sc.has("prompt_pick") and CustomDuelOps.is_joey(eng):
 		# Joey only: answer the engine's custom prompts like a player. A "declare_mode: list" prompt (ask_pick) selects the option whose
