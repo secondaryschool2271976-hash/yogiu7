@@ -890,6 +890,12 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	ld_st["last_destroyed_p"] = p & 1
 	ld_st["last_destroyed_turn"] = ld_turn
 	ld_st["last_destroyed_battle"] = by_battle or ld_keep
+	# Fatal Abacus (2769) / Coffin Seller (2860): "each time a monster is sent from the field to the GY"
+	# also covers battle destruction. Core's battle path reaches only this hook (the effect-destruction
+	# path dispatches on_sent_to_gy separately), so the trap hook is called here for battle deaths.
+	# Joey already dispatches on_sent_to_gy for its battle deaths, so this stays Core-only.
+	if by_battle and not CustomDuelOps.is_joey(duel):
+		CustomEffectsTraps.on_monster_sent_to_gy(duel, p, cid, true)
 	# Dark Ruler Ha Des (2744): un monstruo destruido en batalla por un Demonio del rival ve su
 	# efecto anulado, asi que no se dispara.
 	if by_battle and (CustomDuelOps.ha_des_negates(duel, p, cid) or CustomDuelOps.obedient_fiend_negates(duel, p) or CustomDuelOps.baou_negates(duel, p)):
