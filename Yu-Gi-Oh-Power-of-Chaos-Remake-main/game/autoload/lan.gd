@@ -522,6 +522,7 @@ func send(packet: PackedByteArray) -> bool:
 	if packet.size() >= 2:
 		_count(packet.decode_u16(0), 1)
 		_log("envia %x (%d bytes)" % [packet.decode_u16(0), packet.size()])
+		NetLatencyTrace.mark("tx:%x" % packet.decode_u16(0))
 	if _remote_peer == 0 or terminated or state == State.CLOSING:
 		return false
 	return _put_raw_packet(packet)
@@ -581,6 +582,7 @@ func receive() -> PackedByteArray:
 	var packet: PackedByteArray = _incoming.pop_front()
 	_count(packet.decode_u16(0), 0)
 	_log("recibe %x (%d bytes)" % [packet.decode_u16(0), packet.size()])
+	NetLatencyTrace.mark("rx:%x" % packet.decode_u16(0))
 	return packet
 
 

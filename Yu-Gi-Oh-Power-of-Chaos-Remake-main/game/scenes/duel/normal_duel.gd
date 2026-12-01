@@ -237,6 +237,7 @@ func _ready() -> void:
 			printerr("Escenario ignorado en el duelo LAN")
 			scenario = null
 		_duel.start_network(decks, first, rand_seed, Lan)
+		_duel.command_popping.connect(_on_command_popping)
 		_wait_label = DuelWaitLabel.new()
 		_wait_label.setup(game)
 		_online_timer_enabled = true
@@ -320,6 +321,14 @@ func _process(_delta: float) -> void:
 	if _help != null: _help.show_between(_engine_clock)
 	var start_shade: bool = _visual != null and _visual._start_banner_shade
 	var presenting := _advance_visual(vis_delta)
+	if _lan:
+		if _press_bits != 0 and not NetLatencyTrace.active():
+			NetLatencyTrace.begin("action")
+		if presenting and not _was_presenting:
+			NetLatencyTrace.mark("anim_begin")
+		elif not presenting and _was_presenting:
+			NetLatencyTrace.mark("anim_end")
+		_was_presenting = presenting
 	if game in ["yugi", "kaiba"] and start_shade and not _visual._start_banner_shade:
 		_start_banner_ack = true
 	if _wait_label != null:
@@ -355,6 +364,10 @@ func _process(_delta: float) -> void:
 		# reciente se conserva un instante y se entrega al terminar la animacion.
 		if steps > 0 and _press_bits != 0 and Time.get_ticks_msec() - _press_last_msec > PRESS_BUFFER_MS:
 			_press_bits = 0
+		# En red el motor sigue avanzando mientras se reproduce el evento (ver NetResolveGate):
+		# sin esto cada comando de una accion espera su animacion y la confirmacion del rival.
+		if _lan and not _finished:
+			_net_step_through(steps)
 		return
 	if _start_banner_ack:
 		if steps > 0:
@@ -467,6 +480,13 @@ func _process(_delta: float) -> void:
 		return
 	if before != _duel.executed:
 		_redraw()
+	if _lan:
+		# La accion termina cuando el motor vuelve a pedir entrada al jugador local.
+		if NetLatencyTrace.active() and _waiting_for_player() and not _trace_open:
+			_trace_open = true
+			NetLatencyTrace.finish("input_open")
+		elif not _waiting_for_player():
+			_trace_open = false
 	save_resume_state(false)
 
 
@@ -546,6 +566,63 @@ func _help_pos(h: Dictionary) -> Vector2:
 		var n := _duel.m.u8(DuelMem.pl(p) + 2)
 		return _hand_positions.get(p * 256 + i, DuelGeometry.hand(p, i, n))
 	return DuelGeometry.location(p, loc, i)
+
+
+## Traza de latencia: un comando del motor sale de la cola (entrada del jugador o del rival).
+func _on_command_popping() -> void:
+	NetLatencyTrace.mark("cmd")
+
+
+## Ultimo estado de presentacion y de la traza de latencia (solo red).
+var _was_presenting := false
+var _trace_open := false
+
+
+## Cartel de inicio o de resultado en pantalla.
+func _banner_on_screen() -> bool:
+	if _visual == null:
+		return false
+	return _visual._start_banner_shade or str(_visual.active.get("mode", "")) == "banner"
+
+
+## Eventos que la presentacion tiene por delante (activo + cola + capas sueltas).
+func _presentation_backlog() -> int:
+	if _visual == null:
+		return 0
+	return _visual.pending.size() + _visual.overlays.size() + (0 if _visual.active.is_empty() else 1)
+
+
+## Pasos del motor mientras la presentacion reproduce algo, acotados por NetResolveGate.
+## No se entrega entrada: el motor avanza solo lo que ya estaba pedido (comandos y paquetes).
+func _net_step_through(steps: int) -> void:
+	# El cartel de inicio y el de resultado llevan su propio acuse: el motor no se les adelanta.
+	if _start_banner_ack or _banner_on_screen():
+		return
+	var budget := NetResolveGate.step_budget(true, true, not _duel.dialog_open.is_empty(),
+			not _duel.list_open.is_empty(), _waiting_for_player(), _presentation_backlog(), steps)
+	if budget <= 0:
+		return
+	NetLatencyTrace.mark("engine_step")
+	for _i in range(budget):
+		if _finished or _duel == null:
+			return
+		Lan._poll()
+		if not _duel.dialog_open.is_empty() or not _duel.list_open.is_empty():
+			return
+		if _waiting_for_player():
+			return
+		_duel.set_frame_input(0, 0, {}, -1)
+		var alive := _duel.frame()
+		_duel.set_frame_input(0, 0, {}, -1)
+		_collect_visual_events()
+		# Una rutina sin portar la trata el bucle normal (mensaje y fin), no este atajo.
+		if not _duel.unported_calls.is_empty():
+			return
+		if not alive:
+			_finished = true
+			return
+		if _presentation_backlog() > NetResolveGate.lookahead_events:
+			return
 
 
 ## El turno del humano espera su entrada: fase principal o de batalla sin comandos en curso.

@@ -52,6 +52,9 @@ class NativeSessionEngine extends JoeyReplayEngine:
 			owner.file_recorded.append(command)
 		return super.f449d50(buffer)
 
+## Objetos de presentacion que solo dibujan (no deciden nada): en red no detienen el motor.
+const VISUAL_ONLY_KINDS: Array[String] = ["effects", "markers", "field_effect"]
+
 var file_recorded: Array[PackedInt32Array] = []
 var file_recording_enabled := false
 
@@ -380,6 +383,10 @@ func _presentation_tick() -> int:
 ## 47c4b0: el número espera32 ticks incluso retenido; después un held no
 ## está ocupado. La cuenta liberada sigue ocupada mientras se anima en la mesa.
 func query_visual_busy(kind: String, p: int = 0, _zone: int = 0) -> bool:
+	# Online: los objetos que solo dibujan no detienen el motor (ver NetResolveGate). Los que
+	# deciden algo (dialog, zone, phase) siguen esperando como siempre.
+	if kind in VISUAL_ONLY_KINDS and game_mode == GAME_NETWORK and NetResolveGate.visual_wait_skipped():
+		return false
 	if kind == "modifier_shift": return Input.is_key_pressed(KEY_SHIFT)
 	if kind == "quick_message": return is_instance_valid(quick_messages) and quick_messages.busy(p)
 	if kind == "lp_held": return _lp_held.has(p)
