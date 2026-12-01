@@ -323,7 +323,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2695: # Ookazi
 			return true
 		2704: # Double Snare
-			return CustomDuelOps.has_faceup_id(duel, opp, 2780) or CustomDuelOps.has_faceup_id(duel, opp, 2644) or CustomDuelOps.has_faceup_id(duel, p, 2780)
+			for ds_p in 2:
+				for ds_z in 10:
+					if CustomDuelOps.is_trap_negator_at(duel, ds_p, ds_z):
+						return true
+			return false
 		2716: # After the Struggle
 			return CustomDuelOps.turn_player(duel) == p and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_M1
 		2717: # Super Rejuvenation
@@ -999,7 +1003,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2697, 2698, 2726, 2753, 2784, 2807, 2834, 2846, 2880, 2930, 2949, 2956, 3004, 3051, 3076, 3078, 3091, 3119, 3120:
 			return true
 		2704: # Double Snare
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return zz >= 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in [2644, 2780])
+			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return CustomDuelOps.is_trap_negator_at(d, pl, zz))
 			if not tgt.is_empty():
 				CustomDuelOps.destroy_zone(duel, tgt["p"], tgt["z"])
 			return true

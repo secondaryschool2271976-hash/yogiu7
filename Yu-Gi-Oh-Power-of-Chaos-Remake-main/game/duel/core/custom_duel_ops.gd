@@ -40,6 +40,8 @@ const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
 const CYBER_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2602, 2623, 2668, 3025]
 const HORUS_IDS := [2590, 2591, 2592, 2593]
+## Face-up cards with a continuous effect that negates Trap effects (Double Snare 2704 targets these): Jinzo, Royal Decree.
+const TRAP_NEGATOR_IDS := [751, 1033]
 const ARMED_DRAGON_IDS := [2508, 2509, 2510, 2511, 2512]
 const SILENT_MAGICIAN_IDS := [2635, 2636, 2637, 2638]
 const SILENT_SWORDSMAN_IDS := [2639, 2640, 2641, 2642, 2643]
@@ -863,6 +865,10 @@ static func has_faceup_id(duel, p: int, cid: int) -> bool:
 		if zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) and zone_id(duel, p, z) == cid:
 			return true
 	return false
+
+
+static func is_trap_negator_at(duel, p: int, z: int) -> bool:
+	return zone_idx(duel, p, z) != 0 and is_face_up(duel, p, z) and zone_id(duel, p, z) in TRAP_NEGATOR_IDS
 
 
 static func count_faceup_id(duel, p: int, cid: int) -> int:
