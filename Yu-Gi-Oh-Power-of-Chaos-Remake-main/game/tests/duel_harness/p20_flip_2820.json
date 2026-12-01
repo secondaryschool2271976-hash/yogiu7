@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "2820 Gravekeeper's Spy FLIP -> special summons 2823 from the Deck",
+   "name": "2820 Gravekeeper's Spy FLIP -> special summons a Gravekeeper with ATK<=1500 from the Deck (auto-pick = highest ATK, Spy 1200 over Watcher 1000)",
    "field": [
     [],
     [
@@ -24,7 +24,7 @@
     "kind": "native_flip_summon"
    },
    "expect": {
-    "p1.field.1": 2823
+    "p1.field.1": 2820
    }
   },
   {
@@ -80,8 +80,36 @@
     "id": 2820
    },
    "expect": {
-    "p1.field.1": 2823
+    "p1.field.1": 2820
    }
+  },
+  {
+   "field": [
+    [],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2823
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p1.field.1": 2823
+   },
+   "name": "CONTROL 2820: expects Watcher 2823 on the field (must fail, headless auto-pick is Spy)",
+   "expect_fail": true
   }
  ]
 }
