@@ -1712,15 +1712,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.optional_effect(duel, p, 2556, bub_run)
 		2560: # Flame Wingman Infernal Rage: add Favorite card
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2560):
+				# "You can add 1 card with 'Favorite' in its name from your Deck or GY to your hand": the player chooses.
 				var fav_pred := func(d, idx, _s): return CustomDuelOps.card_name(d, CustomDuelOps.raw_id(d, idx)).to_lower().contains("favorite")
-				var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, fav_pred, true)
-				var floc: int = CustomDuelOps.LOC_DECK
-				if fi < 0:
-					fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, fav_pred, true)
-					floc = CustomDuelOps.LOC_GRAVE
-				if fi >= 0:
-					CustomDuelOps.mark_hopt(duel, p, 2560)
-					CustomDuelOps.add_from_pile_to_hand(duel, p, floc, fi)
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, fav_pred, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, fav_pred, true, func(fi: int) -> void:
+						if fi >= 0:
+							CustomDuelOps.mark_hopt(duel, p, 2560)
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, fi))
+				elif CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, fav_pred, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, fav_pred, true, func(fi: int) -> void:
+						if fi >= 0:
+							CustomDuelOps.mark_hopt(duel, p, 2560)
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, fi))
 		2569: # Voltic Thunder: if opp has more cards, nuke field
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2569) and CustomDuelOps.total_field_cards(duel, opp) > CustomDuelOps.total_field_cards(duel, p):
 				# "You can destroy all other cards on the field" (optional in the text/Ignis).
