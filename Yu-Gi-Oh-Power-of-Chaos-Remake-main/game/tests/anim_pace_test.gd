@@ -1,0 +1,53 @@
+extends Node
+## Card animation pacing (draw / move / flip). Parent decision 9:52 PM: slow these three by ANIM_SLOW (1.75x),
+## summon / set / chain / effect / response pacing untouched. Prints ticks per event kind, before and after.
+const DP := preload("res://scenes/duel/duel_presentation.gd")
+var failed := 0
+
+func _ticks(frames: int, scale: float) -> int:
+	# display ticks needed for `frames` engine frames at clock scale `scale`
+	var clock := 0.0
+	var n := 0
+	var done := 0
+	while done < frames:
+		clock += scale
+		n += 1
+		while clock >= 1.0 and done < frames:
+			clock -= 1.0
+			done += 1
+	return n
+
+func _check(label: String, ok: bool) -> void:
+	if ok: print("  OK   ", label)
+	else:
+		failed += 1
+		print("  FAIL ", label)
+
+func _ready() -> void:
+	print("ANIM PACE: ANIM_SLOW=%.2f" % DP.ANIM_SLOW)
+	# kind, engine frames (draw = 1 wait + 8 move; move 24; flip 8; summon 33; set 22; chain 24)
+	var rows := [["draw/move flight", "move", 8], ["zone move (grave etc.)", "move", 24], ["flip", "flip", 8],
+		["change_position", "change_position", 8], ["summon", "summon", 33], ["set", "set", 22], ["card_effect", "card_effect", 33]]
+	for r in rows:
+		var mode: String = r[1]
+		for online in [false, true]:
+			var before := _ticks(int(r[2]), 4.0 if (online and mode in DP.NET_EFFECT_MODES) else 1.0)
+			var s: float = DP.clock_scale_for(online, false, mode, "")
+			var after := _ticks(int(r[2]), s)
+			print("  %-24s %s frames=%2d before=%2d ticks after=%2d ticks (scale %.3f)" % [r[0], "online " if online else "offline", r[2], before, after, s])
+	for online in [false, true]:
+		for m in ["move", "flip", "change_position"]:
+			_check("%s %s slowed to 1/ANIM_SLOW" % ["online" if online else "offline", m], is_equal_approx(DP.clock_scale_for(online, false, m, ""), 1.0 / DP.ANIM_SLOW))
+		for m in ["summon", "set", "special", "battle", "damage"]:
+			_check("%s %s untouched" % ["online" if online else "offline", m], is_equal_approx(DP.clock_scale_for(online, false, m, ""), 1.0))
+	for m in DP.NET_EFFECT_MODES:
+		_check("online %s still fast (response half untouched)" % m, is_equal_approx(DP.clock_scale_for(true, false, m, ""), DP.NET_EFFECT_RATE))
+		_check("offline %s untouched" % m, is_equal_approx(DP.clock_scale_for(false, false, m, ""), 1.0))
+	_check("online pending card_effect, nothing active stays fast", is_equal_approx(DP.clock_scale_for(true, false, "", "card_effect"), DP.NET_EFFECT_RATE))
+	# 8-frame flight must take about 1.75x the ticks (14, rounding gives 15)
+	var t8 := _ticks(8, DP.clock_scale_for(false, false, "move", ""))
+	_check("8-frame flight takes 14-15 ticks (8 x 1.75, tick rounding), got %d" % t8, t8 >= 14 and t8 <= 15)
+	# control: the unpatched scale (1.0) must NOT satisfy the slowdown check
+	_check("CONTROL: scale 1.0 is not the slowed scale", not is_equal_approx(1.0, 1.0 / DP.ANIM_SLOW))
+	print("ANIM PACE ", "PASS" if failed == 0 else "FAIL")
+	get_tree().quit(0 if failed == 0 else 1)
