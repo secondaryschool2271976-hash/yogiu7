@@ -1407,17 +1407,19 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					CustomDuelOps.optional_effect(duel, p, 3141, bb_summon)
 		3133: # Red-Eyes Alternative Black Dragon: SS a Level 7 or lower Red-Eyes from the GY
 			if (by_battle or opp_effect) and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var alt_gi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7 and CustomDuelOps.raw_id(d, idx) != 3133 and CustomDuelOps.raw_id(d, idx) != 2627, true)
-				if alt_gi >= 0:
+				var alt_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7 and CustomDuelOps.raw_id(d, idx) != 3133 and CustomDuelOps.raw_id(d, idx) != 2627
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, alt_flt, true) >= 0:
 					var alt_summon: Callable = func() -> void:
-						var alt_rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, alt_gi))
-						var alt_nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, alt_gi, p, true, false)
-						if alt_nz >= 0 and alt_rid in CustomDuelOps.NATIVE_RED_EYES:
-							# Its original ATK becomes doubled.
-							var alt_atk: int = CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, alt_nz))
-							CustomDuelOps.add_stat_mod(duel, p, alt_nz, alt_atk, 0, false)
-					if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3133), alt_summon):
-						alt_summon.call()
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, alt_flt, true, func(alt_gi: int) -> void:
+							if alt_gi < 0:
+								return
+							var alt_rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, alt_gi))
+							var alt_nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, alt_gi, p, true, false)
+							if alt_nz >= 0 and alt_rid in CustomDuelOps.NATIVE_RED_EYES:
+								# Its original ATK becomes doubled.
+								var alt_atk: int = CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, alt_nz))
+								CustomDuelOps.add_stat_mod(duel, p, alt_nz, alt_atk, 0, false))
+					CustomDuelOps.optional_effect(duel, p, 3133, alt_summon)
 		2803: # Newdoria
 			if by_battle:
 				var pick_run1069 := func(pick) -> void:
