@@ -63,6 +63,10 @@ func only_effect_events_playing() -> bool:
 			return false
 	return true
 var net_skip_voice_wait := false
+## Set by the scene: true while the engine has presentation events the scene has not handed over yet. A remote packet
+## (or any effect run outside the frame loop) changes engine memory before its events are collected; the idle
+## self-heal must not paint that change on the table first (the summoned monster showed before its summon).
+var uncollected_events := Callable()
 
 
 ## Called by the duel scene when the match is online (relay or LAN).
@@ -1687,6 +1691,9 @@ func _finish_objects() -> void:
 ## ghosts left by moves. Waits ~1.5 s of idle frames so legitimate leads of the table over the memory are not touched;
 ## a zone with a detached object (0x78 / 405020) waits 10 s.
 func _resync_idle_field() -> void:
+	if uncollected_events.is_valid() and bool(uncollected_events.call()):
+		_field_mismatch_ticks = 0
+		return
 	if _duel_ref == null or (_duel_ref.has_method("busy") and _duel_ref.call("busy")) or table.objects_busy():
 		_field_mismatch_ticks = 0
 		return

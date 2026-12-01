@@ -123,6 +123,7 @@ func _setup_presentation(conceal_hand: bool = false) -> void:
 		add_child(_life)
 	_life.setup(game)
 	_visual = preload("res://scenes/duel/duel_presentation.gd").new(game, conceal_hand)
+	_visual.uncollected_events = func() -> bool: return _duel != null and _visual_event_pos < _duel.events.size()
 	add_child(_visual)
 	_card_stats.setup(_duel, game, _visual.table)
 	_affect.setup(_duel, game)
