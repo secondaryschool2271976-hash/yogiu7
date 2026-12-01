@@ -1812,8 +1812,13 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 			eng.m.set_u32(0xa161a4, int(pick.get("p", 0)))
 			eng.m.set_u32(0xa161a8, int(pick.get("loc", 0)))
 			eng.m.set_u32(0xa161ac, int(pick.get("idx", 0)))
-			eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(pick.get("p", 0)), int(pick.get("hz", 0)))
-			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
+			if pick.get("natural", true):
+				eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(pick.get("p", 0)), int(pick.get("hz", 0)))
+				eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
+			else:
+				eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
+				eng.m.set_u16(0xa1340e, (int(pick.get("loc", 5)) << 9) | (int(pick.get("p", 0)) << 8))
+				eng.m.set_u8(0xa13410, int(pick.get("idx", 0)))
 		elif pick != null and i > int(pick.get("click_at", 3)) + int(pick.get("len", 8)):
 			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
 			eng.ui_hover_object = false

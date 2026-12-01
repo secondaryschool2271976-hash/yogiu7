@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "1521 Tornado Bird flip, click on opponent S/T with hz=5",
+   "name": "1521 flip, non-natural pick on opponent S/T (loc 5 idx 0)",
    "field": [
     [
      {
@@ -32,7 +32,7 @@
      "p": 0,
      "loc": 5,
      "idx": 0,
-     "hz": 5,
+     "natural": false,
      "click_at": 3,
      "len": 10
     }
