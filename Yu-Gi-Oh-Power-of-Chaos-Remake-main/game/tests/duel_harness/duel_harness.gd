@@ -13,6 +13,18 @@ const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st
 var failures := 0
 var ran := 0
 var _cards_by_name := {}
+# Unified live-expect bookkeeping (see _check_expect). All additive, test-only.
+var _control := false        # --control: flip every expect and require the check to fail
+var _strict := false         # --strict: scenarios with zero asserted expects count as failures
+var _cur = null              # duel of the scenario currently running
+var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
+var _asserted := 0           # individual expect keys evaluated (live)
+var _controls := 0           # flipped keys evaluated
+var _control_caught := 0     # flipped keys that the check correctly rejected
+var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
+var _late_checks := 0        # scenarios whose expect only ran at end-of-scenario (handler returned early)
+var _native_net: Array = []  # dna_net / net_mrs scenarios: own internal PASS/FAIL, NOT routed through the shared evaluator
+var _unasserted: Array = []  # scenario names that executed but asserted nothing
 
 
 func _arg(name: String, fallback := "") -> String:
@@ -38,11 +50,18 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 	_index_names()
+	_control = OS.get_cmdline_user_args().has("--control")
+	_strict = OS.get_cmdline_user_args().has("--strict")
 	for sc: Dictionary in parsed.get("scenarios", []):
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
 			continue
+		_cur = null
+		_sc_checks = 0
+		var _sc_name := str(sc.get("name", sc.get("card", "?")))
 		if str(sc.get("kind", "")) == "dna_net":
+			var f0 := failures
 			_dna_net(data, sc)
+			_native_net.append("%s [dna_net, own check, %s]" % [_sc_name, "FAIL" if failures > f0 else "internal-pass"])
 			continue
 		if str(sc.get("kind", "")) == "core_resp":
 			_core_resp(data, sc)
@@ -54,10 +73,18 @@ func _run() -> void:
 			_net_negate(data, sc)
 			continue
 		if str(sc.get("kind", "")) == "net_mrs":
+			var f1 := failures
 			_net_mrs(data, sc)
+			_native_net.append("%s [net_mrs, own check, %s]" % [_sc_name, "FAIL" if failures > f1 else "internal-pass"])
 			continue
 		_scenario(data, sc)
+		_finish_expect(sc, _sc_name)
 	print("== %d scenarios, %d failed" % [ran, failures])
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d" % [ran, _asserted, _unasserted.size(), _late_checks, "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures])
+	for nn in _native_net:
+		print("== NATIVE-NET (not unified, no control, not counted as asserted): ", nn)
+	for un in _unasserted:
+		print("== UNASSERTED (executed, NOT a PASS): ", un)
 	get_tree().quit(1 if failures > 0 else 0)
 
 
@@ -103,6 +130,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		printerr("Duel.create failed (check --data)")
 		failures += 1
 		return
+	_cur = duel
 	var hands := [_ids(sc.get("hand", [[], []])[0]), _ids(sc.get("hand", [[], []])[1])]
 	# "summon_post" / "gy_post": cards put on the field / in the GY after the deal through the
 	# effect ops. Works on the Joey engine too, whose scenario loader ignores field and grave.
@@ -997,9 +1025,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cjc: Dictionary = CustomCardEffects.build_joey_ctx(eng, cef, centry, 0)
 		var cca: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, cjc)
 		print("  JCTX n=%d ev=%s chain_p=%s is_trap=%s is_spell=%s target_p=%s target_z=%s t1m=%s t1st=%s destroys_st=%s -> can_activate(%d)=%s" % [eng.m.u16(centry + 4) >> 13, str(cjc.get("event")), str(cjc.get("chain_p")), str(cjc.get("is_trap")), str(cjc.get("is_spell")), str(cjc.get("target_p")), str(cjc.get("target_z")), str(cjc.get("targets_1_monster")), str(cjc.get("targets_1_st")), str(cjc.get("destroys_st")), cid, str(cca)])
-		if act.has("expect_can") and bool(act["expect_can"]) != cca:
-			print("  !! expected can_activate == ", act["expect_can"])
-			failures += 1
+		_check_bool("can_activate(joey ctx)", act.get("expect_can", null), cca)
 		return
 	if str(act.get("kind", "activate")) == "joey_battle":
 		# Joey: run the real battle sub-phase table (f5a4090) for attacker zone az vs defender zone dz.
@@ -1239,9 +1265,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var ok: bool = CustomCardEffects.can_special_summon(eng, p, cid, loc, slot)
 		print("can_special_summon: ", ok)
 		var want_ss: Variant = sc.get("expect_can", null)
-		if want_ss != null and bool(want_ss) != ok:
-			print("  !! expected can_special_summon == ", want_ss)
-			failures += 1
+		_check_bool("can_special_summon", want_ss, ok)
 		if ok:
 			var zone: int = CustomCardEffects.special_summon(eng, p, cid, loc, slot)
 			duel.run_until_idle(4000)
@@ -1281,9 +1305,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var s_can: bool = CustomCardEffects.can_activate(eng, sp, scid, sloc, sz, sctx)
 			print("  seq can_activate(%d loc=%d z=%d): %s" % [scid, sloc, sz, str(s_can)])
 			var s_want: Variant = stp.get("expect_can", null)
-			if s_want != null and bool(s_want) != s_can:
-				print("  !! seq expected can_activate == ", s_want)
-				failures += 1
+			_check_bool("seq can_activate", s_want, s_can)
 			if s_can:
 				var s_handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, scid, sloc, sz, sctx)
 				duel.run_until_idle(4000)
@@ -1299,9 +1321,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var can: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, ctx)
 	print("can_activate: ", can)
 	var expect_can: Variant = sc.get("expect_can", null)
-	if expect_can != null and bool(expect_can) != can:
-		print("  !! expected can_activate == ", expect_can)
-		failures += 1
+	_check_bool("can_activate", expect_can, can)
 	if can and not bool(sc.get("skip_resolve", false)):
 		var handled: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, loc, z, ctx)
 		var guard := 0
@@ -1472,12 +1492,94 @@ func _state(duel) -> String:
 	return " | ".join(s) + " | phase=%d turn=%d" % [CustomDuelOps.phase(duel), CustomDuelOps.turn_number(duel)]
 
 
+## Shared live expect check, used by every scenario kind and step.
+## Evaluates sc["expect"] against live state. In --control mode each key is also flipped to a
+## deliberately false value and the same evaluator must reject it, else the check itself is untrustworthy.
 func _check_expect(duel, sc: Dictionary) -> void:
-	for key in sc.get("expect", {}):
+	var ex: Dictionary = sc.get("expect", {})
+	if ex.is_empty():
+		return
+	_sc_checks += 1
+	var bad := _eval_expect(duel, ex, true)
+	failures += bad
+	_asserted += ex.size()
+	if _control:
+		# Only flip expects that really hold: flipping one that already fails would come out true.
+		var flipped := {}
+		for key in ex:
+			if _eval_expect(duel, {key: ex[key]}, false) == 0:
+				flipped[key] = _flip(ex[key])
+		if flipped.is_empty():
+			return
+		var caught := _eval_expect(duel, flipped, false)
+		_controls += flipped.size()
+		_control_caught += caught
+		if caught != flipped.size():
+			var holes := flipped.size() - caught
+			_control_holes += holes
+			failures += holes
+			print("  !! CONTROL HOLE: %d flipped expect(s) were accepted, check is not trustworthy" % holes)
+		else:
+			print("  CONTROL ok: %d/%d flipped expects rejected" % [caught, flipped.size()])
+
+
+## Shared boolean expectation (expect_can). Counts as an assertion; --control also checks the flipped value is rejected.
+func _check_bool(label: String, want: Variant, got: bool) -> void:
+	if want == null:
+		return
+	_sc_checks += 1
+	_asserted += 1
+	if bool(want) != got:
+		print("  !! expected %s == %s" % [label, want])
+		failures += 1
+		return
+	if _control:
+		_controls += 1
+		if (not bool(want)) != got:
+			_control_caught += 1
+			print("  CONTROL ok: flipped %s rejected" % label)
+		else:
+			_control_holes += 1
+			failures += 1
+			print("  !! CONTROL HOLE: flipped %s accepted" % label)
+
+
+## Returns the number of mismatching keys. loud=false suppresses per-key output (control runs).
+func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
+	var bad := 0
+	for key in ex:
 		var got: Variant = _query(duel, str(key))
-		var want: Variant = sc["expect"][key]
-		if not _same(got, want):
-			print("  !! expected %s == %s, got %s" % [key, want, got])
+		var want: Variant = ex[key]
+		if got == null or not _same(got, want):
+			bad += 1
+			if loud:
+				print("  !! expected %s == %s, got %s" % [key, want, got])
+	return bad
+
+
+func _flip(v: Variant) -> Variant:
+	if v is bool:
+		return not v
+	if v is int or v is float:
+		return int(v) + 1
+	return "__CONTROL_FALSE__:" + str(v)
+
+
+## After a scenario returns: make sure its expects ran. Handlers that return early never called
+## _check_expect, so run it once on the end state (labelled LATE). No asserts at all is reported, never a PASS.
+func _finish_expect(sc: Dictionary, name: String) -> void:
+	if ran == 0 or _cur == null:
+		return
+	var has_ex: bool = not sc.get("expect", {}).is_empty()
+	if has_ex and _sc_checks == 0:
+		_late_checks += 1
+		print("  LATE expect check (handler returned without asserting): ", name)
+		var eng = _cur.engine if _cur is JoeyPresentationAdapter else _cur
+		_check_expect(eng, sc)
+	elif not has_ex and _sc_checks == 0:
+		_unasserted.append(name)
+		print("  !! UNASSERTED: scenario '%s' executed but has no expect; direct handler output is not a PASS" % name)
+		if _strict:
 			failures += 1
 
 

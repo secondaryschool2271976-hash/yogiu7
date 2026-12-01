@@ -48,3 +48,12 @@ Duels start in Main Phase 1, turn 1; override with `"phase"`.
 Special 0xc00); `ss_menu_sweep_*` lists the custom/base Special-Summon-only cards. Joey uses `--game=joey` (engine player
 is 1 - scenario player). `core_menu` / `core_hand_action` drive the Core hand mask and card-action handler,
 `zone_probe` prints protection flags, `native_destroy` runs the native destroy primitive (Core). Needs `--data` as above.
+
+## Unified live expects (--control, --strict)
+
+Every scenario kind goes through one `_check_expect` (state queries) and `_check_bool` (`expect_can`). A handler that
+returns early without asserting gets a LATE check on the end state. Scenarios with no `expect` are listed as
+UNASSERTED and are never a PASS (`--strict` makes them failures). `--control` flips every passing expect to a
+deliberately false value and requires the same check to reject it; an accepted flip is a CONTROL HOLE (failure).
+The run ends with `== TRAILER executed=N asserted=N unasserted=N late=N | control=on controls=N caught=N holes=N | failed=N`.
+Self-test: `unify_selftest.json` (scenarios named `false_control` must fail; `good` ones must pass, also with `--control`).
