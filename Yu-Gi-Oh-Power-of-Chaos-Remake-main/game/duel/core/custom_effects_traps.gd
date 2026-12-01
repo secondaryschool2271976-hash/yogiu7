@@ -543,13 +543,27 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2734, 2745, 2769, 2860:
 			return true
 		2737: # Bark of Dark Ruler
-			var pay = mini(CustomDuelOps.get_lp(duel, p) - 100, 2000)
-			pay = int(pay / 100) * 100
-			if pay >= 100:
-				CustomDuelOps.pay_lp(duel, p, pay)
-				var opp_z := int(ctx.get("opp_z", -1))
-				if opp_z >= 0 and opp_z < 5:
-					CustomDuelOps.add_stat_mod(duel, opp, opp_z, -pay, -pay, true)
+			# "Pay LP in multiples of 100": the player chooses the amount (any multiple of 100 that leaves at least 100 LP).
+			# Without a prompt (CPU, headless) the old automatic amount is paid: min(LP - 100, 2000).
+			var bark_max: int = int((CustomDuelOps.get_lp(duel, p) - 100) / 100) * 100
+			var bark_opp_z := int(ctx.get("opp_z", -1))
+			var bark_run := func(amount) -> void:
+				var pay_n: int = int(amount)
+				if pay_n >= 100 and pay_n <= int((CustomDuelOps.get_lp(duel, p) - 100) / 100) * 100:
+					CustomDuelOps.pay_lp(duel, p, pay_n)
+					if bark_opp_z >= 0 and bark_opp_z < 5:
+						CustomDuelOps.add_stat_mod(duel, opp, bark_opp_z, -pay_n, -pay_n, true)
+			if bark_max >= 100:
+				var bark_labels: Array = []
+				var bark_tokens: Array = []
+				var bark_a: int = 100
+				while bark_a <= bark_max:
+					bark_labels.append(str(bark_a))
+					bark_tokens.append(bark_a)
+					bark_a += 100
+				var bark_title: String = CustomDuelOps.lang_text("اختر نقاط الحياة التي ستدفعها", "Elige los LP que pagar", "Choose the LP to pay")
+				if not CustomDuelOps.ask_pick(duel, p, bark_title, bark_labels, bark_tokens, bark_run):
+					bark_run.call(mini(bark_max, 2000))
 			return true
 		2747: # Drop Off
 			var hc = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)
