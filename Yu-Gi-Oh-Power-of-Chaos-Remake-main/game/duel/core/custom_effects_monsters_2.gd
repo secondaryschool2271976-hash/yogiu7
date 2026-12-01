@@ -1390,19 +1390,21 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 	match cid:
 		3141: # Red-Eyes Baby Dragon: destroyed by battle -> SS a Red-Eyes from the Deck, equip itself to it
 			if by_battle and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var bb_di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7)
-				if bb_di >= 0:
+				var bb_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, bb_flt, true) >= 0:
 					var bb_summon: Callable = func() -> void:
-						var bb_nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, bb_di, p, true, false)
-						CustomDuelOps.shuffle_deck(duel, p)
-						var bb_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3141)
-						if bb_nz >= 0 and bb_gi >= 0:
-							_equip_monster_to(duel, p, CustomDuelOps.LOC_GRAVE, bb_gi, bb_nz)
-						elif bb_nz >= 0:
-							# Destroyed by battle: the card is not in the GY yet, so the equip is finished when it gets there
-							CustomDuelOps.state(duel).get_or_add("bb_pending", {})[str(p)] = bb_nz
-					if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 3141), bb_summon):
-						bb_summon.call()
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, bb_flt, true, func(bb_di: int) -> void:
+							if bb_di < 0:
+								return
+							var bb_nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, bb_di, p, true, false)
+							CustomDuelOps.shuffle_deck(duel, p)
+							var bb_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3141)
+							if bb_nz >= 0 and bb_gi >= 0:
+								_equip_monster_to(duel, p, CustomDuelOps.LOC_GRAVE, bb_gi, bb_nz)
+							elif bb_nz >= 0:
+								# Destroyed by battle: the card is not in the GY yet, so the equip is finished when it gets there
+								CustomDuelOps.state(duel).get_or_add("bb_pending", {})[str(p)] = bb_nz)
+					CustomDuelOps.optional_effect(duel, p, 3141, bb_summon)
 		3133: # Red-Eyes Alternative Black Dragon: SS a Level 7 or lower Red-Eyes from the GY
 			if (by_battle or opp_effect) and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var alt_gi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7 and CustomDuelOps.raw_id(d, idx) != 3133 and CustomDuelOps.raw_id(d, idx) != 2627, true)
