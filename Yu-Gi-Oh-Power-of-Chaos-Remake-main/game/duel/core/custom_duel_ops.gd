@@ -4602,8 +4602,17 @@ static func is_umi_active(duel) -> bool:
 	return (
 		has_faceup_id(duel, 0, 2697) or has_faceup_id(duel, 1, 2697)
 		or has_faceup_id(duel, 0, NATIVE_UMI) or has_faceup_id(duel, 1, NATIVE_UMI)
-		or (has_faceup_id(duel, 0, 2816) or has_faceup_id(duel, 1, 2816))
+		or (not has_faceup_field_spell(duel) and (has_faceup_id(duel, 0, 2816) or has_faceup_id(duel, 1, 2816)))
 	)
+
+
+## Maiden of the Aqua (2816): "While there is no face-up Field Spell..." - true si alguna zona
+## de magia de campo (10) tiene una carta boca arriba.
+static func has_faceup_field_spell(duel) -> bool:
+	for p in 2:
+		if zone_idx(duel, p, LOC_FIELD_SPELL) != 0 and is_face_up(duel, p, LOC_FIELD_SPELL):
+			return true
+	return false
 
 
 static func has_toon_world(duel, p := -1) -> bool:

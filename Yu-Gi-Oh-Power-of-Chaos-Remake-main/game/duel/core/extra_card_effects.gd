@@ -659,8 +659,8 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 		if m_type == 3 and _core_has_active_raw_id(duel, owner, 2778, owner, z):
 			atk_delta += 700
 			def_delta += 700
-		# Maiden of the Aqua (2816): Umi field aura
-		if _core_has_active_raw_id(duel, 0, 2816) or _core_has_active_raw_id(duel, 1, 2816):
+		# Maiden of the Aqua (2816): Umi field aura (solo si no hay magia de campo boca arriba)
+		if not CustomDuelOps.has_faceup_field_spell(duel) and (_core_has_active_raw_id(duel, 0, 2816) or _core_has_active_raw_id(duel, 1, 2816)):
 			if m_type in [5, 8, 14, 19]:
 				atk_delta += 200
 				def_delta += 200
@@ -1021,7 +1021,7 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 		if m_type == 3 and _joey_has_active_raw_id(duel, owner, 2778, owner, z):
 			atk_delta += 700
 			def_delta += 700
-		if _joey_has_active_raw_id(duel, 0, 2816) or _joey_has_active_raw_id(duel, 1, 2816):
+		if not CustomDuelOps.has_faceup_field_spell(duel) and (_joey_has_active_raw_id(duel, 0, 2816) or _joey_has_active_raw_id(duel, 1, 2816)):
 			if m_type in [5, 8, 14, 19]:
 				atk_delta += 200
 				def_delta += 200
