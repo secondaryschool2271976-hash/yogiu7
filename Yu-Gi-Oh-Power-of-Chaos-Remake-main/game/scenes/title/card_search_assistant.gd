@@ -159,7 +159,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+var _searching := false
+
+
 func _run_search() -> void:
+	if _searching:
+		return
 	var text := _query.text.strip_edges()
 	DisplayServer.virtual_keyboard_hide()
 	for child: Node in _grid.get_children():
@@ -167,7 +172,11 @@ func _run_search() -> void:
 	if text.is_empty():
 		_status.text = _tr("اكتب وصف البطاقة أولاً.", "Escribe primero una descripción.", "Type a card description first.")
 		return
+	_searching = true
+	_status.text = _tr("جارٍ البحث...", "Buscando...", "Searching...")
+	await get_tree().process_frame
 	var results := SearchEngine.search(text, 12)
+	_searching = false
 	if results.is_empty():
 		_status.text = _tr("لا توجد نتائج واضحة. جرّب كلمات أبسط.", "No hay resultados claros. Prueba con palabras más simples.", "No clear results. Try simpler words.")
 		return
@@ -186,7 +195,7 @@ func _result_card(card: Dictionary) -> Control:
 	image.custom_minimum_size = Vector2(166, 158)
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.texture = CardDB.card_texture(int(card.get("internal_id", -1)), false, true)
+	image.texture = CardDB.card_texture(int(card.get("internal_id", -1)), false, false)
 	image.tooltip_text = CardDB.text(card, "names")
 	box.add_child(image)
 
