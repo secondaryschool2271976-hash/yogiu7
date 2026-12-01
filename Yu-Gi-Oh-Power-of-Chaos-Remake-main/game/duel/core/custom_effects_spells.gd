@@ -1848,26 +1848,26 @@ static func _soul_crossing_summon(duel, p: int, gi: int, use_opp: bool) -> void:
 	p &= 1
 	var opp: int = 1 - p
 	var cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, gi))
-	var tribs := 0
-	var used_opp := false
-	if use_opp:
-		for zz in 5:
-			if tribs < 3 and CustomDuelOps.zone_idx(duel, opp, zz) != 0:
-				if CustomDuelOps.tribute_zone(duel, opp, zz):
-					tribs += 1
-					used_opp = true
-	for zz in 5:
-		if tribs < 3 and CustomDuelOps.zone_idx(duel, p, zz) != 0:
-			if CustomDuelOps.tribute_zone(duel, p, zz):
-				tribs += 1
-	if tribs < 3:
-		return
-	var mz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi, p)
-	if mz < 0:
-		return
-	CustomCardEffects.on_summon_or_flip(duel, p, mz, cid, "tribute")
-	if used_opp:
-		CustomDuelOps.sc_apply_lock(duel, p)
+	# Cost: the 3 Tributes of the Tribute Summon. The player picks them from their own field and, when the effect
+	# allows it, from the opponent's (it used to take the first three zones of each side).
+	var sc_pred := func(_d, pl, zz, _idx) -> bool:
+		return zz < 5 and (pl == p or (use_opp and pl == opp))
+	var sc_finish := func(zs: Array) -> void:
+		if zs.size() < 3:
+			return
+		var used_opp := false
+		for zp in zs:
+			var zp_p: int = int(zp[0])
+			if CustomDuelOps.tribute_zone(duel, zp_p, int(zp[1])) and zp_p != p:
+				used_opp = true
+		var mz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi, p)
+		if mz < 0:
+			return
+		CustomCardEffects.on_summon_or_flip(duel, p, mz, cid, "tribute")
+		if used_opp:
+			CustomDuelOps.sc_apply_lock(duel, p)
+	CustomDuelOps.pick_zones_then(duel, p, sc_pred, 3, use_opp, sc_finish,
+			CustomDuelOps.lang_text("اختر وحشاً للتضحية به", "Elige un monstruo para sacrificar", "Choose a monster to Tribute"))
 
 
 static func _find_union_in_hand_lv4(duel, p: int) -> int:
