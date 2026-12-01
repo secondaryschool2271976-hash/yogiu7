@@ -1410,7 +1410,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.tribute_zone(duel, p, z)
 			var pick_run1191 := func(pick) -> void:
 				CustomDuelOps.add_stat_mod(duel, int(pick["p"]), int(pick["z"]), 700, 700, false)
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 3, true, false, pick_run1191)
+			# Its own zone is still occupied here (the engine clears it later), so it must be excluded explicitly or the
+			# +700 lands on the emptied zone of the Tribute.
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return zz < 5 and not (pl == p and zz == z) and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 3, true, false, pick_run1191)
 		2794: # Des Lacooda
 			CustomDuelOps.mark_opt(duel, p, 2794, z)
 			CustomDuelOps.change_position(duel, p, z, 1, 0)
