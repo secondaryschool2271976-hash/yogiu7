@@ -271,6 +271,57 @@ static func _evening_finish(duel, p: int, cid: int, loc: int, slot: int, attr: i
 
 ## Invocacion Especial cuyo coste envio monstruos del campo al Cementerio: en Joey ese traslado sigue encolado,
 ## asi que se invoca cuando la cola termina (Core: de inmediato). Devuelve la zona (Core) o 0 si se aplaza.
+static func _gigarays_cost(duel, p: int, loc: int, slot: int, cid: int) -> int:
+	var cands: Array = []  # [kind ("f" field zone / "h" hand slot), index, label]
+	var sfx_f: String = CustomDuelOps.lang_text(" (الملعب)", " (campo)", " (field)")
+	var sfx_h: String = CustomDuelOps.lang_text(" (اليد)", " (mano)", " (hand)")
+	for zz in _collect_monster_zones(duel, p, func(_d, _pl, _z, _idx): return true):
+		cands.append(["f", zz, CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, zz)) + sfx_f])
+	for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		if hi != slot and CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)):
+			cands.append(["h", hi, CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))) + sfx_h])
+	var finish := func(picks: Array) -> int:
+		var fz: Array = []
+		var hs: Array = []
+		for c in picks:
+			if c[0] == "f": fz.append(int(c[1]))
+			else: hs.append(int(c[1]))
+		for z in fz:
+			CustomDuelOps.send_zone_to_gy(duel, p, z)
+		hs.sort()
+		hs.reverse()
+		var cur_slot := slot
+		for hi in hs:
+			if hi < cur_slot:
+				cur_slot -= 1
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
+		return _summon_after_cost(duel, p, CustomDuelOps.LOC_HAND, cur_slot, cid)
+	if cands.size() < 2:
+		return finish.call(cands)
+	if cands.size() > 2:
+		var title: String = CustomDuelOps.lang_text("اختر وحشاً لإرساله إلى المقبرة", "Elige un monstruo para enviar al Cementerio", "Choose a monster to send to the GY")
+		var labels1: Array = []
+		for c in cands: labels1.append(c[2])
+		var second := func(first: Array) -> void:
+			var rest: Array = []
+			var labels2: Array = []
+			for c in cands:
+				if not (c[0] == first[0] and c[1] == first[1]):
+					rest.append(c)
+					labels2.append(c[2])
+			CustomDuelOps.ask_pick(duel, p, title + " (2/2)", labels2, rest, func(second_pick: Array) -> void: finish.call([first, second_pick]))
+		if CustomDuelOps.ask_pick(duel, p, title + " (1/2)", labels1, cands, second):
+			return -1
+	# No prompt possible (CPU, remote, replay) or exactly two candidates: automatic, field first then the hand.
+	var auto: Array = []
+	var fields: Array = cands.filter(func(c): return c[0] == "f")
+	fields.reverse()
+	var hands: Array = cands.filter(func(c): return c[0] == "h")
+	auto.append_array(fields)
+	auto.append_array(hands)
+	return finish.call(auto.slice(0, 2))
+
+
 static func _summon_after_cost(duel, p: int, loc: int, slot: int, cid: int) -> int:
 	var go := func() -> int:
 		var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
@@ -421,21 +472,9 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2585: # Gigarays Gandora
-			var sent = 0
-			var fzs = _collect_monster_zones(duel, p, func(_d, _pl, _z, _idx): return true)
-			while sent < 2 and not fzs.is_empty():
-				CustomDuelOps.send_zone_to_gy(duel, p, fzs.pop_back())
-				sent += 1
-			var cur_slot = slot
-			while sent < 2:
-				var hi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, s): return s != cur_slot and CustomDuelOps.is_monster(d, idx), false)
-				if hi < 0:
-					break
-				if hi < cur_slot:
-					cur_slot -= 1
-				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
-				sent += 1
-			return _summon_after_cost(duel, p, CustomDuelOps.LOC_HAND, cur_slot, cid)
+			# Cost: send 2 other monsters from your hand and/or field to the GY. The player picks both from ONE list
+			# (field and hand together); it used to take the field monsters first and then the lowest hand cards.
+			return _gigarays_cost(duel, p, loc, slot, cid)
 		2589:
 			var zones = _collect_faceup_st_sub(duel, p, 0x16, 4)
 			for i in 3:
