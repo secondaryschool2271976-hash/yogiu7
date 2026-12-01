@@ -1,0 +1,44 @@
+{
+ "_note": "1048 The Stern Mystic and 1521 Tornado Bird had no flip effect at all (native cards with no custom handler). Fixed by porting both into the custom flip hook and adding them to NATIVE_OVERRIDES.",
+ "scenarios": [
+  {
+   "name": "1048 The Stern Mystic FLIP: the opponent's face-down monster turns face-up",
+   "field": [[{"card": 37, "zone": 0, "c": 11}], [{"card": 1048, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.up.0": true}
+  },
+  {
+   "name": "CONTROL 1048: expects the opponent's card to stay face-down (must fail)",
+   "field": [[{"card": 37, "zone": 0, "c": 11}], [{"card": 1048, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.up.0": false},
+   "expect_fail": true
+  },
+  {
+   "name": "1048 The Stern Mystic: a face-down Spell/Trap on the field also turns face-up",
+   "field": [[{"card": 37, "zone": 0, "c": 0}, {"card": 2971, "zone": 5, "c": 1}], [{"card": 1048, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.up.5": true}
+  },
+  {
+   "name": "CONTROL 1048 S/T: expects the Spell/Trap to stay face-down (must fail)",
+   "field": [[{"card": 37, "zone": 0, "c": 0}, {"card": 2971, "zone": 5, "c": 1}], [{"card": 1048, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.up.5": false},
+   "expect_fail": true
+  },
+  {
+   "name": "1521 Tornado Bird FLIP: 2 Spell/Traps return to their owner's hand",
+   "field": [[{"card": 37, "zone": 0, "c": 0}, {"card": 2971, "zone": 5, "c": 1}, {"card": 2859, "zone": 6, "c": 1}], [{"card": 1521, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.field.5": 0, "p0.field.6": 0}
+  },
+  {
+   "name": "CONTROL 1521: expects the Spell/Trap to stay on the field (must fail)",
+   "field": [[{"card": 37, "zone": 0, "c": 0}, {"card": 2971, "zone": 5, "c": 1}, {"card": 2859, "zone": 6, "c": 1}], [{"card": 1521, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.field.5": 2971},
+   "expect_fail": true
+  }
+ ]
+}
