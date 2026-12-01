@@ -286,6 +286,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		return
 
+	if act_kind == "native_flip_summon":
+		# Flip Summon through the engine handler f57b6e0, case 8 (desc bit0 = player, bits 1-5 = zone).
+		var sz2: int = int(act.get("z", 0))
+		var sp2: int = p & 1
+		var sdesc: int = ((sz2 & 0x1f) << 1) | sp2
+		var sidx: int = eng.m.u16(DuelMem.zone(sp2, sz2)) & 0xfff
+		var sbefore: String = _state(eng)
+		eng.m.set_u32(0xa15be0, sdesc)
+		eng.m.set_u16(0xa15be4, sidx)
+		eng.m.set_u16(0xa15bee, (eng.m.u16(0xa15bee) & ~0xfe0) | (8 << 5))
+		print("NATIVE_FLIP_SUMMON before=", sbefore, " desc=%x idx=%d" % [sdesc, sidx])
+		var sret: int = eng.f57b6e0()
+		duel.run_until_idle(4000)
+		print("NATIVE_FLIP_SUMMON ret=", sret, " after=", _state(eng))
+		if not eng.unported_calls.is_empty():
+			print("  NATIVE_FLIP_SUMMON unported(eng): ", eng.unported_calls)
+		_check_expect(eng, sc)
+		return
 	var cid: int = _id(act["card"])
 	var loc: int = int(LOC.get(str(act.get("loc", "hand")), 11))
 	var z: int = int(act.get("z", -1))
