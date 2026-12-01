@@ -96,3 +96,20 @@ Fixture note: card id 0 (Yugi's Blue-Eyes) is treated as "no card" by scenarios;
 
 ### Rig: both sims must hold both hands
 `net_client.gd` now places the driver's hand and the holder's hand on both clients (local player is p0 on each side). Before, each client only knew its own hand, so the host's sim saw an empty guest hand and hand-conditioned responses (Dramatic Rescue needs a monster in hand) were never offered. Real play syncs both hands, so the old behaviour was a rig artifact.
+
+## Player card-pick prompts offline (`prompt_pick`, `expect_prompt_options`)
+
+A card effect that lets the player choose one card used to be untestable offline: headless has no list window, so
+`ask_pile_card`/`ask_pick` fall back to the automatic pick. The harness can now answer those prompts.
+
+- `"prompt_pick": "<text in the option label>"` installs a prompt hook and sets the duel to the network game mode with
+  no second machine, so the Core engine treats player 0 as the local chooser (net role "solo"). Every list prompt is
+  printed as `PROMPT options: [...]` and answered with the option whose label contains that text.
+- `"expect_prompt_options": ["a", "b"]` asserts the window offers every candidate the card text names, not only the
+  one the fixture picks. A missing option is a failure.
+- Without the fix, the run shows no `PROMPT` line and the effect applies the automatic pick (highest ATK, or the
+  lowest with `prefer_highest=false`), which is exactly what a fixture's false-expect control asserts.
+- Fixtures: `pick_2715_disappear.json` (Disappear 2715), `pick_2766_soul_demolition.json` (Soul Demolition 2766).
+  Both run with `--control`; the control scenario expects the highest-ATK card to be taken and must fail.
+- Limits: only the Core engine. Joey has its own `custom_prompt` path (`prompt_pick` also drives it) and the real
+  phone UI list window is not exercised.
