@@ -1087,9 +1087,8 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 		m.set_u32(out + 4, maxi(0, int(m.u32(out + 4)) + atk_delta))
 	if def_delta != 0:
 		m.set_u32(out + 8, maxi(0, int(m.u32(out + 8)) + def_delta))
-	if not skill_drain and raw_id != 2662 and _joey_dreadroot_active(duel):
-		m.set_u32(out + 4, duel.f5be050(m.u32(out + 4)))
-		m.set_u32(out + 8, duel.f5be050(m.u32(out + 8)))
+	# Wicked Dreadroot (2662): the halve is applied once, by modify_post_stats below (the shared
+	# path Core uses). Applying it here too quartered every other monster in Joey.
 	var custom_stats = CustomCardEffects.modify_post_stats(duel, p, z, int(m.u32(out + 4)), int(m.u32(out + 8)))
 	m.set_u32(out + 4, maxi(0, custom_stats.x))
 	m.set_u32(out + 8, maxi(0, custom_stats.y))
