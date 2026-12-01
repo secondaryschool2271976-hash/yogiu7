@@ -99,7 +99,12 @@ func _run() -> void:
 		else:
 			mine = [{"card": dragon, "zone": 1, "c": 0}, {"card": card, "zone": 5, "c": 1}]
 			rival = [{"card": trap, "zone": 5, "c": 1}] if _arg("mode", "hand") == "field" else []
-		var w := duel.apply_scenario({"hands": [[trap] if _is_driver() and _arg("mode", "hand") == "hand" else (([dragon, int(_arg("handmon", "0"))] if int(_arg("handmon", "0")) > 0 else [dragon]) if not _is_driver() else []), []], "field": [mine, rival], "grave": [[], []], "lp": []})
+		var drv_hand: Array = [trap] if _arg("mode", "hand") == "hand" else []
+		var hold_hand: Array = [dragon, int(_arg("handmon", "0"))] if int(_arg("handmon", "0")) > 0 else [dragon]
+		# both sims must agree on both hands (local player is p0 on each side), else the driver's sim cannot see the holder's hand
+		var my_hand: Array = drv_hand if _is_driver() else hold_hand
+		var rival_hand: Array = hold_hand if _is_driver() else drv_hand
+		var w := duel.apply_scenario({"hands": [my_hand, rival_hand], "field": [mine, rival], "grave": [[], []], "lp": []})
 		_log("scenario warnings=%s" % str(w))
 	_log("duel started")
 	while frames < max_frames:
