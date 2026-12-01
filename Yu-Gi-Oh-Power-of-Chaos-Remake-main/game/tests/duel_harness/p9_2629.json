@@ -1,0 +1,1 @@
+{"scenarios": [{"name": "2629 RFDD spells-only should not pay LP", "hand": [[2629], []], "banish": [[2929], []], "act": {"p": 0, "card": 2629, "loc": "hand", "z": -1}, "expect_can": false}, {"name": "2629 control: banished monster present, allowed", "hand": [[2629], []], "banish": [[49], []], "act": {"p": 0, "card": 2629, "loc": "hand", "z": -1}, "expect_can": true}]}
