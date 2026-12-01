@@ -17,7 +17,6 @@ yugi,yugi_04,"Luckily, I have this card.","CPU summons Summoned Skull (id 21), D
 yugi,yugi_13,Fusion.,Fusion performed by CPU (second line)
 yugi,yugi_15,Now you can't attack for three whole turns.,CPU activates Swords of Revealing Light (id 347): first line (random 15/16)
 yugi,yugi_17,Swords of Revealing Light,"same, closing line after first"
-yugi,yugi_22,,"CPU activates a Spell-type card (type 22, spell)"
 yugi,yugi_25,Monster Reborn,CPU flips set card Monster Reborn (id 1008)
 yugi,yugi_28,chain,"Game command 0x07 (direct, no portrait). Exact in-game trigger not named in code"
 yugi,yugi_41,Flip Summon!,CPU sets/places a monster type 3 (default summon line)
