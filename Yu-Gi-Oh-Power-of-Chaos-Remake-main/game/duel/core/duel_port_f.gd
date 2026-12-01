@@ -1827,6 +1827,12 @@ func f53eda0() -> int:
 			var at := 0xa15a48 + m.u16(0xa15742) * 0x14
 			m.copy(at, 0xa15744, 0x14)
 			m.set_u16(at + 2, m.u16(at + 2) ^ 1)
+			# The target bytes (+6 player, +8 second target player) arrive in the sender's perspective: flip them like the owner bit
+			# (0xf054 does the same), or Core custom responses (Dragon's Bead...) look at the wrong side of the field.
+			if m.u16(at + 6) != 0:
+				m.set_u8(at + 6, 1 - (m.u8(at + 6) & 1))
+				if m.u16(at + 8) != 0:
+					m.set_u8(at + 8, 1 - (m.u8(at + 8) & 1))
 		0xf063, 0xf064:
 			f403010(0xa15a48, 0 if kind == 0xf063 else 1)
 			_net_flag(0x8000000)
