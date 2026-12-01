@@ -1278,6 +1278,14 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 				CustomDuelOps.optional_effect(duel, dmg_p, 3061, dm_gy)
 
 
+static func _jackal_offer(duel, atk_p: int, def_p: int, dcid: int) -> void:
+	var jk_run := func() -> void:
+		var gi: int = CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid)
+		if gi >= 0:
+			CustomDuelOps.move_pile_card(duel, def_p, CustomDuelOps.LOC_GRAVE, gi, def_p, CustomDuelOps.LOC_DECK)
+	CustomDuelOps.optional_effect(duel, atk_p, 2889, jk_run)
+
+
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
@@ -1362,11 +1370,10 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			dzf["dezard_kills"] = int(dzf.get("dezard_kills", 0)) + 1
 		if acid == 2889: # Mystical Knight of Jackal
 			if CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid) >= 0:
-				var jk_run := func() -> void:
-					var gi: int = CustomDuelOps.find_pile_index_by_id(duel, def_p, CustomDuelOps.LOC_GRAVE, dcid)
-					if gi >= 0:
-						CustomDuelOps.move_pile_card(duel, def_p, CustomDuelOps.LOC_GRAVE, gi, def_p, CustomDuelOps.LOC_DECK)
-				CustomDuelOps.optional_effect(duel, atk_p, 2889, jk_run)
+				_jackal_offer(duel, atk_p, def_p, dcid)
+			else:
+				# Destroyed by battle: the card is not in the GY yet, so the offer is made when it gets there.
+				CustomDuelOps.state(duel).get_or_add("jk_pending", {})[str(atk_p)] = {"dp": def_p, "cid": dcid, "gy": CustomDuelOps.pile_count(duel, def_p, CustomDuelOps.LOC_GRAVE), "t": t}
 		if acid == 2938: # Helping Robo for Combat: draw 1 then return 1 to bottom
 			if CustomDuelOps.draw(duel, atk_p, 1) > 0 and CustomDuelOps.pile_count(duel, atk_p, CustomDuelOps.LOC_HAND) > 0:
 				# "return 1 card from your hand to the bottom of the Deck": the player picks it (it used to be hand slot 0).
@@ -1776,6 +1783,17 @@ static func on_end_phase(duel, turn_p: int) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	# Mystical Knight of Jackal (2889): offer the return once the battle-destroyed card has reached the GY
+	var jk_pend: Dictionary = CustomDuelOps.state(duel).get("jk_pending", {})
+	for jk_pk in jk_pend.keys():
+		var jk_e: Dictionary = jk_pend[jk_pk]
+		var jk_dp: int = int(jk_e["dp"])
+		if int(jk_e["t"]) != CustomDuelOps.turn_number(duel):
+			jk_pend.erase(jk_pk)
+			continue
+		if CustomDuelOps.pile_count(duel, jk_dp, CustomDuelOps.LOC_GRAVE) > int(jk_e["gy"]) and CustomDuelOps.find_pile_index_by_id(duel, jk_dp, CustomDuelOps.LOC_GRAVE, int(jk_e["cid"])) >= 0:
+			jk_pend.erase(jk_pk)
+			_jackal_offer(duel, int(jk_pk), jk_dp, int(jk_e["cid"]))
 	# Red-Eyes Baby Dragon (3141): finish the equip once the battle-destroyed card has reached the GY
 	var bb_pend: Dictionary = CustomDuelOps.state(duel).get("bb_pending", {})
 	for bb_pk in bb_pend.keys():

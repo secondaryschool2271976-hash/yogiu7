@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "st_native 686 Goblin Fan (kaiba) set fd then native activate face-up",
+   "hand": [
+    [
+     686
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 686,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 686
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 686
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.up.5": true,
+       "p0.field.5": 686
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native 686 CONTROL false-expect: expects still face-down after activation",
+   "expect_fail": true,
+   "hand": [
+    [
+     686
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 686,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 686
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "expect": {
+       "p0.up.5": false
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
