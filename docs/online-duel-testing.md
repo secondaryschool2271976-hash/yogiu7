@@ -64,6 +64,7 @@ sender's side) and passes with the flip.
 - Prompts: in headless mode the custom-effect code takes its no-screen branches (`DisplayServer.get_name() == "headless"`,
   `CustomDuelOps.net_test_hook`). A "no prompt online" report is reproduced through the receiver and `can_activate`, not by
   seeing a dialog.
+- The scripted driver (below) does show a prompt: `dialog_open` is read on the receiving client and logged as `PROMPT`.
 - Not covered by a scenario yet: other cards that read `ctx.target_p` / `target_z` (for example 2799, 2932, 2965, 3108, 2542).
 
 ## Latency trace
@@ -83,8 +84,61 @@ variable `YOGIU7_NET_TRACE=1` or an empty file `net_trace.flag` in the user data
   localhost was 16 ms. Driver: `tests/duel_harness/net_client.gd` / `.tscn` (patch "net_client").
   Run: start `PORT=8099 node server.js` in `relay-server` (after `npm install`), then one process with `--role=host` and, 3 s
   later, one with `--role=guest` (same `--codefile`, `--data`, `--relay=ws://127.0.0.1:8099`). Run both from the same game dir.
-- NOT proven: any scripted play after the deal (summon, set, activate, chain). The driver stops in Main Phase waiting for input.
-  Driving actions needs the UI-to-engine input path (`submit_original_input`, the hand action handler `f53a400` and the
-  menu masks) wired into the driver. The Joey native engine over the relay, the janken start, the real launcher scenes, and
-  latency numbers from `YOGIU7_NET_TRACE` (these come from `scenes/duel/normal_duel.gd`) are also not proven.
+- NOT proven: the Joey native engine over the relay, the janken start, the real launcher scenes, and latency numbers from
+  `YOGIU7_NET_TRACE` (these come from `scenes/duel/normal_duel.gd`). Latency was left unmeasured on purpose.
 - Do not use the public relay (`poc-online-relay.onrender.com`) for tests without the owner's say-so.
+
+## Scripted play over the relay (proven, Core engine, `yugi`)
+
+`tests/duel_harness/net_client.gd` plays a real duel turn between two headless clients over the local relay. One command
+starts the relay (if it is not running) and both clients:
+
+    cd Yu-Gi-Oh-Power-of-Chaos-Remake-main
+    game/tests/duel_harness/run_online_pair.sh <godot> <data dir> <tag> <frames> --scenario=link [options]
+
+Logs go to `/tmp/online-<tag>-host.log` and `-guest.log`. Add `--trace=1` to log every packet (opcode, frame).
+
+How it drives the engine (all through the same input path as the scene: `duel.set_frame_input(bits, 0, hover, phase)` before
+each `duel.frame()`):
+- Hover dictionary: `{p, loc, i, card}`. `loc` 0 = monster zone, 5 = spell/trap zone, 11 = hand; `i` is the zone or hand slot.
+  A click is bit `0x200` for one frame. The card menu mask is `0xa1340a` (bit 3 = activate). Phase buttons: hover argument `5` = End Phase.
+- Online, the guest moves first (turn byte bit 0 clear). `--driver=guest` (default) is the turn player. The other client is the responder.
+- `--scenario=link` places cards with `Duel.apply_scenario` on both machines, each seen as its own player 0:
+  the driver gets `--trap` (hand with `--mode=hand`, or set face-down on its field with `--mode=field`), the responder gets
+  `--dragon` on its field (zone 1, face-up) and `--card` set face-down (zone 5) and, in hand mode, a copy of `--dragon` in hand.
+- `--wait_turns=N`: both clients press End Phase until the driver has had N turns. Needed for an original Trap on the field: it
+  cannot be activated on the turn it was set, and it must be placed face-down (`"c": 1`).
+- The driver clicks the card, answers the engine's info box (`answer_dialog`), then hovers the responder's monster and clicks
+  to pick the target. The responder logs `PROMPT` when a Yes/No box opens. `--answer_host=1` answers Yes and the script then
+  hovers and clicks its own response card. Default answer is No (`--answer_<role>=N`).
+- Probes written to the log: `link0` (the local chain entry bytes), `entry` (the entry as the receiver stored it, with the
+  result of `can_activate` for `--card`), `watch` (dialog, list, chain, response state), `done` (final fields as each machine sees them).
+
+Worked example 1, Dramatic Rescue (2971). The driver activates Change of Heart (1027, an original spell) from hand on the
+responder's Amazoness Tiger (2907); the responder holds Dramatic Rescue face-down and a monster in hand:
+
+    game/tests/duel_harness/run_online_pair.sh <godot> <data> dr 500 --scenario=link --card=2971 --dragon=2907 --trap=1027 --mode=hand --answer_host=1
+
+- Before the fix (commit "Core custom responses: read the target ..." not applied): the responder sends `0xf065` (no response) about 4
+  frames after the entry arrives, no `PROMPT`. Change of Heart resolves: the Tiger ends on the driver's side.
+- After the fix: `PROMPT ... msg 8 card 1027` opens on the responder, `entry ... can_activate(2971)=true`, the response click
+  gets mask `0008`, Dramatic Rescue resolves and the Tiger leaves the responder's field.
+
+Worked example 2, The Dragon's Bead (2780). The driver (second turn) activates the set Ring of Destruction (939, an original
+Trap) on the responder's Black Dragon's Chick (3136); the responder holds the Bead face-down:
+
+    game/tests/duel_harness/run_online_pair.sh <godot> <data> bead 600 --scenario=link --dragon=3136 --trap=939 --mode=field --wait_turns=1 --answer_host=1
+
+- Before the fix: no prompt, the Chick is destroyed.
+- After the fix: `PROMPT ... card 939`, the Bead is chained, the Ring is negated and destroyed (entry flag +4 = 0x0c), the Chick stays.
+
+Root cause these examples found: an engine-native targeting card writes its target into the chain entry after the entry is built
+(+10 low bits = 1, +12 player, +13 zone, in the view of the machine that built it). `CustomCardEffects.build_core_ctx` only read
++6/+7, and the receiver's copy of the entry fills +6 with a flipped 0, so the Bead and Dramatic Rescue saw the wrong target or none.
+Custom targeting cards (for example Raigeki Break 2802, Brain Control 2522) record no target in the entry at all (the target is
+chosen at resolution), so a Trap-only response such as the Bead cannot see them either. Check this before calling it a bug.
+
+What these scripted runs prove: on the Core engine, over a real relay and the real `Lan` autoload, the packet flow
+(`0xf061/0xf062/0xf064`, `0xf065`), the response window decision, the Yes/No prompt state and the resolution result.
+What they do not prove: the on-screen prompt (headless, no scene), Joey/Kaiba/Test screen modes, janken, and any card other
+than those above. Per the standing rule, a card fix still needs the other four modes.
