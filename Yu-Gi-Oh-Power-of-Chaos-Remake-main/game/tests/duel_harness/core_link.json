@@ -6,10 +6,10 @@
    "expect_can": true
   },
   {
-   "name": "core_link control_flipped",
+   "name": "core_link double_flip_control",
    "kind": "core_link",
    "fix_target_flip": true,
-   "expect_can": true
+   "expect_can": false
   }
  ]
 }
