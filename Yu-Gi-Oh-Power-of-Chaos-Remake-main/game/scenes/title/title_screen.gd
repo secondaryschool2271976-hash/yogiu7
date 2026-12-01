@@ -849,8 +849,11 @@ func _duel_deck_ready() -> bool:
 	if not resolved.removed.is_empty():
 		# 5bea80 deja el mazo podado: el siguiente intento ya empieza si quedan 40 o más.
 		SaveData.apply_deck_prune(game, resolved.deck)
-	if _modal != null:
-		return false
+	if _modal != null and is_instance_valid(_modal):
+		# A modal already on screen must not swallow the deck error: close it and show the deck dialog,
+		# so an invalid deck always ends on a readable message instead of doing nothing.
+		_modal.queue_free()
+		_modal = null
 	_phase = "menu"
 	_c = 0
 	_pending_action = ""

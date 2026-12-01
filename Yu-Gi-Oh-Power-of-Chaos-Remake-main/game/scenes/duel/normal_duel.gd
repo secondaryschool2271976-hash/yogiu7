@@ -98,6 +98,63 @@ static func resolve_offline_player_deck(active: Dictionary) -> Dictionary:
 	# The editor deck cannot be used: say so instead of silently duelling with the starter deck.
 	return {"deck": {}, "kind": "error", "path": "", "error": "deck_size_%d" % size}
 
+## Deck problems stop the duel before it is built. Show a readable, wrapped dialog over the board and
+## return to the title menu when it is dismissed; the scene is never left frozen with no duel running.
+## n >= 0 is the current editor deck size; n == -1 means the original deck data is missing;
+## n == -2 means both duel decks could not be prepared.
+func _deck_error_dialog(n: int) -> void:
+	set_process(false)
+	var text := ""
+	if n >= 0:
+		text = ("لا يمكن بدء المبارزة: مجموعتك في محرر المجموعات تحتاج من 40 إلى 80 بطاقة (الحالية %d).\nافتح محرر المجموعات، عدّل مجموعتك، ثم حاول مرة أخرى." % n) if Assets.lang == "a" else (("No se puede empezar el duelo: tu mazo del editor necesita entre 40 y 80 cartas (ahora %d).\nAbre el editor de mazos, ajústalo y vuelve a intentarlo." % n) if Assets.lang == "s" else ("The duel can't start: your deck in the Deck Editor needs 40 to 80 cards (currently %d).\nOpen the Deck Editor, fix your deck, then try again." % n))
+	elif n == -1:
+		text = ("لا يمكن بدء المبارزة: مجموعة اللعبة الأصلية لـ %s غير موجودة." % game) if Assets.lang == "a" else (("No se puede empezar el duelo: falta el mazo original de " + game + ".") if Assets.lang == "s" else ("The duel can't start: the original " + game + " deck data is missing."))
+	else:
+		text = "تعذر تجهيز مجموعتي المبارزة." if Assets.lang == "a" else ("No se pudieron preparar los dos mazos del duelo." if Assets.lang == "s" else "Could not prepare both duel decks.")
+	var ok_text := "حسناً" if Assets.lang == "a" else ("Aceptar" if Assets.lang == "s" else "OK")
+	var layer := CanvasLayer.new()
+	layer.layer = 200
+	add_child(layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.72)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	margin.add_child(box)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.custom_minimum_size = Vector2(520, 0)
+	lbl.add_theme_font_size_override("font_size", 17)
+	lbl.add_theme_color_override("font_color", Color(0.93, 0.95, 1.0))
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(lbl)
+	var btn := Button.new()
+	btn.text = ok_text
+	btn.custom_minimum_size = Vector2(180, 44)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(btn)
+	btn.pressed.connect(func() -> void:
+		if is_instance_valid(Audio):
+			Audio.play_sfx("%s/voice/internal/decide.wav" % game)
+		Game.open_title(game))
+
+
 func _ready() -> void:
 	var dialogs: Variant = Assets.dialog_texts()
 	_dialogs = dialogs if dialogs is Array else []
@@ -172,8 +229,7 @@ func _ready() -> void:
 		var original: Variant = Assets.read_json("%s/file/%s.json" % [game, name])
 		if not original is Dictionary:
 			push_error("Mazo original no encontrado: %s/file/%s.json" % [game, name])
-			_log.text = ("المجموعة الأصلية لـ %s غير موجودة." % game) if Assets.lang == "a" else (("Falta el mazo original de " + game + ".") if Assets.lang == "s" else ("Missing original deck for " + game + "."))
-			_log.visible = true
+			_deck_error_dialog(-1)
 			return
 		decks.append({"main": PackedInt32Array(original.get("main", [])), "side": PackedInt32Array(original.get("side", [])), "fusion": PackedInt32Array(original.get("fusion", []))})
 	# Mazo de Yugi elegido por 0x437c60 al entrar desde el menu (cpu*.ydc convertido a json).
@@ -185,25 +241,24 @@ func _ready() -> void:
 		decks[1] = {"main": PackedInt32Array(rival.get("main", [])), "side": PackedInt32Array(rival.get("side", [])),
 				"fusion": PackedInt32Array(rival.get("fusion", []))}
 	var active: Dictionary = SaveData.data.get("decks", {}).get(game, {})
+	var is_lan_mode := Game.duel_mode == 3 and Lan.active()
 	# The offline player deck is always the deck built in the deck editor (SaveData decks[game]).
 	var sel := resolve_offline_player_deck(active)
-	if sel["kind"] == "error":
-		var n: int = active.get("main", []).size()
-		var msg := ("مجموعتك في المحرر تحتاج من 40 إلى 80 بطاقة (الحالية %d)." % n) if Assets.lang == "a" else (("Tu mazo del editor necesita entre 40 y 80 cartas (ahora %d)." % n) if Assets.lang == "s" else ("Your deck editor deck needs 40 to 80 cards (currently %d)." % n))
-		_log.text = msg
-		_log.visible = true
-		set_process(false)
-		return
 	if sel["kind"] == "active":
 		decks[0] = sel["deck"]
 		_source = (("مجموعتك النشطة · الخصم: " + (Game.rival_deck.get_file() if rival is Dictionary else "المجموعة الأصلية")) if Assets.lang == "a" else (("Tu mazo activo · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "mazo original")) if Assets.lang == "s" else ("Active deck · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "original deck"))))
-	else:
+	elif is_lan_mode or is_scenario:
+		# LAN duels and card-test scenarios bring their own decks further down: the editor deck never
+		# gates them. Fall back to the original starter deck here, exactly like Abdo.58.
 		_source = "المجموعات الأصلية (لا توجد مجموعة نشطة صالحة)" if Assets.lang == "a" else ("Mazos originales (sin mazo activo válido)" if Assets.lang == "s" else "Original decks (no valid active deck)")
+	else:
+		# Offline: the editor deck is the only player deck, so an out-of-range one cannot start a duel.
+		# Say it in a readable dialog and go back to the menu instead of leaving a frozen board.
+		_deck_error_dialog(active.get("main", []).size())
+		return
 	decks = _prepare_duel_decks(decks)
 	if decks.size() != 2:
-		_log.text = "تعذر تجهيز مجموعتي المبارزة." if Assets.lang == "a" else ("No se pudieron preparar los dos mazos del duelo." if Assets.lang == "s" else "Could not prepare both duel decks.")
-		_log.visible = true
-		set_process(false)
+		_deck_error_dialog(-2)
 		return
 	# Herramienta de desarrollo: --scenario=<nombre> prepara mano y campo (ver DuelScenario).
 	var scenario: DuelScenario = null
