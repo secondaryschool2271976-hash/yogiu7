@@ -422,7 +422,13 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2984: # Spellbook Organization
 			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) >= 1
 		2988: # A Deal with Dark Ruler
-			return CustomDuelOps.free_monster_zone(duel, p) >= 0 and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [3070]) >= 0 or _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, [3070]) >= 0)
+			var dwr_ok := false
+			for dwr_cid in (CustomDuelOps.state(duel)["sent_gy_this_turn"][p] as Array):
+				var dwr_ix: int = duel.cards.index_of(int(dwr_cid) & 0xffff)
+				if dwr_ix > 0 and ((duel.cards.prop(dwr_ix) >> 20) & 0x1f) < 0x15 and ((duel.cards.prop(dwr_ix) >> 25) & 0xf) >= 8:
+					dwr_ok = true
+					break
+			return dwr_ok and CustomDuelOps.free_monster_zone(duel, p) >= 0 and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [3070]) >= 0 or _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, [3070]) >= 0)
 		3003: # Dragged Down into the Grave
 			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) - (1 if loc == CustomDuelOps.LOC_HAND else 0) > 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
 		3005: # Fairy of the Spring
