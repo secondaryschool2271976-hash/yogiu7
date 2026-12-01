@@ -44,6 +44,9 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "dna_net":
 			_dna_net(data, sc)
 			continue
+		if str(sc.get("kind", "")) == "net_negate":
+			_net_negate(data, sc)
+			continue
 		if str(sc.get("kind", "")) == "net_mrs":
 			_net_mrs(data, sc)
 			continue
@@ -1748,4 +1751,83 @@ func _net_mrs(data: String, sc: Dictionary) -> void:
 		ok2 = ok2 and same_stats
 	print("  => ", "PASS" if ok2 else "FAIL")
 	if not ok2:
+		failures += 1
+
+
+## Two Joey engines linked by LoopT. Owner (native player) holds a set Dragon's Bead (2780) plus hand cards; a fake chain link
+## (entry 0, same bytes on both machines) stands for the opponent's targeting card. Both machines resolve the Bead link as the
+## engine does; then the suppress bit (+4 & 4) of the chain entry is read on each machine. `replicate: false` = baseline control.
+func _net_negate(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "net_negate")))
+	var va := JoeyPresentationAdapter.create_native(data)
+	var vb := JoeyPresentationAdapter.create_native(data)
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A(host)"
+	tb.tag = "B(guest)"
+	ta.peer = tb
+	tb.peer = ta
+	var decks: Array[Dictionary] = []
+	for _p in 2:
+		var main := _filler()
+		main.append(2780)
+		decks.append({"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	va.start_network(decks, 0, 1234, ta)
+	vb.start_network(decks, 0, 1234, tb)
+	for i in int(sc.get("boot", 3000)):
+		ta.frame_no = i
+		tb.frame_no = i
+		va.frame()
+		vb.frame()
+	var on := int(sc.get("owner", 0))
+	var ov: JoeyPresentationAdapter = va if va.local_native_player == on else vb
+	var nv: JoeyPresentationAdapter = vb if ov == va else va
+	var oe = ov.engine
+	var ne = nv.engine
+	var di: int = CustomDuelOps.find_pile_index_by_id(oe, on, 13, 2780)
+	CustomDuelOps.move_pile_card(oe, on, 13, di, on, 11)
+	var hi: int = CustomDuelOps.find_pile_index_by_id(oe, on, 11, 2780)
+	var set_z: int = CustomDuelOps.set_st_from_pile(oe, on, 11, hi, on, false)
+	for k in 2:
+		CustomDuelOps.move_pile_card(oe, on, 13, 0, on, 11)
+	for i in 200:
+		ta.frame_no = 3000 + i
+		tb.frame_no = 3000 + i
+		va.frame()
+		vb.frame()
+	print("  setup owner: ", _state(oe))
+	print("  setup other: ", _state(ne))
+	var hook := func(kind: String, _text: String, _extra: Dictionary) -> Dictionary:
+		return {"yes": true, "val": 0}
+	CustomDuelOps.net_test_hook = hook
+	var results := []
+	for eng in [oe, ne]:
+		# Fake chain link 0 of the opponent: ref with zone field 31 (> 10, so nothing is destroyed), same bytes on both machines.
+		var base: int = 0xa55b40
+		eng.m.set_u16(base + 2, (31 << 1) | (1 - on))
+		eng.m.set_u16(base + 4, 0)
+		var oz := -1
+		for zz in range(5, 10):
+			if CustomDuelOps.zone_id(oe, on, zz) == 2780:
+				oz = zz
+		var ctx := {"event": "chain_negate", "target_link": 0, "chain_p": 1 - on, "other": 1}
+		var r: bool = CustomCardEffects.resolve_chain_link(eng, on, 2780, 5, oz, ctx)
+		results.append(r)
+	for i in int(sc.get("settle", 800)):
+		ta.frame_no = 3200 + i
+		tb.frame_no = 3200 + i
+		va.frame()
+		vb.frame()
+	CustomDuelOps.net_test_hook = Callable()
+	var bo: int = oe.m.u16(0xa55b40 + 4) & 4
+	var bn: int = ne.m.u16(0xa55b40 + 4) & 4
+	print("  END owner: ", _state(oe))
+	print("  END other: ", _state(ne))
+	print("  CHECK suppress bit owner=%d other=%d resolved=%s" % [bo, bn, str(results)])
+	print("  packets A: ", str(ta.log.size()), " B: ", str(tb.log.size()))
+	var ok: bool = bo != 0 and bn != 0
+	print("  => ", "PASS" if ok else "FAIL")
+	if ok != bool(sc.get("expect_pass", true)):
 		failures += 1
