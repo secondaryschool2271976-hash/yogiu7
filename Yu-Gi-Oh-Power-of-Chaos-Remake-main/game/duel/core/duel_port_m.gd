@@ -1529,12 +1529,12 @@ func f5736f0(p: int) -> int:
 		34:
 			flags = ((m.u16(target_a) << 16) | (flags & 0xffff)) & 0xfffffff
 			if (m.u8(target_a + 6) & 2) == 0:
-				var bf_id2: int = cards.id_of(m.u16(target_a) & 0xfff) & 0xffff
-				f54d2d0(defender, target, 0, 1)
+				# Volteo por batalla: la misma llamada con trigger 1 que hacen el volteo boca arriba
+				# (f54d420) y la invocacion por volteo, para que el motor encadene la entrada nativa
+				# y el enganche custom igual que en esos dos caminos.
+				f54d2d0(defender, target, 1, 1)
 				f54ef60(defender, m.u16(target_a) & 0xfff)
 				f56dd40(defender)
-				if CustomCardEffects.handles(bf_id2):
-					CustomCardEffects.on_summon_or_flip(self, defender, target, bf_id2, "flipped")
 				flags = (flags & ~8) | ((f541d10(effect_card_id(flags >> 16), 1) & 1) << 3)
 				if f542f30(0, 0x5fa) != 0 or f542f30(1, 0x5fa) != 0: flags &= ~8
 			else: flags &= ~8
@@ -1692,12 +1692,11 @@ func f5732e0() -> int:
 			# Efecto de volteo por batalla: f54d2d0 se llama con trigger 0, asi que ni la entrada de cadena
 			# nativa ni el enganche custom se disparan. Las cartas custom (2500+) no existen para la tabla
 			# nativa (f541d10), asi que aqui se dispara su efecto de volteo.
-			var bf_id: int = cards.id_of(m.u16(DuelMem.zone(owner, target)) & 0xfff) & 0xffff
-			f54d2d0(owner, target, 0, 1)
+			# Volteo por batalla con trigger 1: el motor encadena la entrada nativa y el enganche
+			# custom igual que en el volteo boca arriba y en la invocacion por volteo.
+			f54d2d0(owner, target, 1, 1)
 			f54ef60(owner, m.u32(DuelMem.zone(owner, target)) & 0xfff)
 			f56dd40(owner)
-			if CustomCardEffects.handles(bf_id):
-				CustomCardEffects.on_summon_or_flip(self, owner, target, bf_id, "flipped")
 			m.set_u8(0xa133f4, 1)
 			return 0
 		m.set_u32(0xa114c0, flags & 0xffff)
