@@ -631,13 +631,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.set_pflag_net(duel, p, "cannot_attack_facedown_turn", t)
 			CustomDuelOps.set_pflag_net(duel, opp, "cannot_attack_facedown_turn", t)
 			return true
-		2766: # Soul Demolition
+		2766: # Soul Demolition: the activator picks which monster leaves the opponent's GY; the opponent's own
+		# target in this player's GY stays automatic (it is the opponent's choice).
 			if CustomDuelOps.can_pay_lp(duel, p, 500) and _has_race_on_field(duel, p, 3):
 				CustomDuelOps.pay_lp(duel, p, 500)
-				for side in [opp, p]:
-					var gi = CustomDuelOps.choose_pile_card(duel, side, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx))
+				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(gi: int) -> void:
 					if gi >= 0:
-						CustomDuelOps.banish_from_pile(duel, side, CustomDuelOps.LOC_GRAVE, gi)
+						CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi))
+				var gi2 = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx))
+				if gi2 >= 0:
+					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi2)
 			return true
 		2773: # Burst Breath
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 1, true, false, func(tgt: Dictionary) -> void:
