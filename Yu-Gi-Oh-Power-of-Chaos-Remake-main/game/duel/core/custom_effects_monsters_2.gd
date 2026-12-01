@@ -1233,9 +1233,8 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 		3049: # Dark Scorpion - Chick the Yellow
 			var dsc_pred := func(_d, _pl, zz, _idx): return zz < 10
 			var dsc_a := func() -> void:
-				var pk := CustomDuelOps.choose_zone(duel, dmg_p, dsc_pred, true, true)
-				if not pk.is_empty():
-					CustomDuelOps.bounce_zone(duel, int(pk["p"]), int(pk["z"]))
+				CustomDuelOps.choose_zone_then(duel, dmg_p, dsc_pred, true, true, func(pk: Dictionary) -> void:
+					CustomDuelOps.bounce_zone(duel, int(pk["p"]), int(pk["z"])))
 			var dsc_b := func() -> void:
 				var dn: int = CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_DECK)
 				if dn > 0:
