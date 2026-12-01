@@ -1038,14 +1038,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ei))
 		3062: # Guardian Elma: Summoned -> equip 1 Equip Spell from GY
 			if not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_st_zone(duel, p) >= 0:
-				var gi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3, true)
-				if gi >= 0:
-					var el_gi: int = gi
+				# "You can target 1 appropriate Equip Spell Card in your Graveyard": the player chooses which one.
+				var el_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, el_pred, true) >= 0:
 					var el_z: int = z
-					CustomDuelOps.optional_effect(duel, p, 3062, func() -> void:
-						var eq_z = CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, el_gi, p, true)
-						if eq_z >= 5:
-							CustomDuelOps.link_equip(duel, p, eq_z, p, el_z))
+					var el_run := func() -> void:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, el_pred, true, func(gi: int) -> void:
+							if gi < 0:
+								return
+							var eq_z = CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true)
+							if eq_z >= 5:
+								CustomDuelOps.link_equip(duel, p, eq_z, p, el_z))
+					CustomDuelOps.optional_effect(duel, p, 3062, el_run)
 		3065: # Des Feral Imp FLIP: shuffle 1 from GY into Deck
 			if (kind == "flip_summon" or kind == "flipped") and not CustomDuelOps.is_necrovalley_active(duel):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(_d, _idx, _s): return true, true, func(gi: int) -> void:
