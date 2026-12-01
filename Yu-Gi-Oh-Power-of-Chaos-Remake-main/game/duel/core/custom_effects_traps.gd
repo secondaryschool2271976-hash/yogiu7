@@ -1322,10 +1322,10 @@ static func _bottomless(duel, p: int, z: int) -> void:
 	if idx == 0:
 		return
 	var cid: int = CustomDuelOps.raw_id(duel, idx)
-	CustomDuelOps.destroy_zone(duel, p, z)
-	var gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
-	if gi >= 0:
-		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+	if not CustomDuelOps.destroy_zone(duel, p, z):
+		return
+	# The Core engine may not have placed the card in the GY yet: banish_destroyed_from_gy retries it (pending_gy_banish).
+	CustomDuelOps.banish_destroyed_from_gy(duel, p, cid)
 
 
 static func _count_pile_spells(duel, p: int, loc: int) -> int:
