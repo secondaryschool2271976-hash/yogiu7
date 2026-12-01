@@ -2120,6 +2120,26 @@ func _query(duel, q: String) -> Variant:
 				return 0
 			return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0))
 		"terrain": return duel.m.u8(0xa133ec) & 15
+		"events":
+			# Opt-in presentation-event expect: "p0.events.<kind>" counts engine presentation events of that kind
+			# for player p; "p0.events.<kind>.<zone>" also filters on the zone. Events accumulate for the whole
+			# scenario (headless has no presenter consuming them). "p0.cmds.<op>" below counts recorded commands.
+			var n_ev := 0
+			for ev in duel.events:
+				if str(ev.get("kind", "")) != parts[2]:
+					continue
+				if (int(ev.get("p", p)) & 1) != p:
+					continue
+				if parts.size() > 3 and int(ev.get("zone", -1)) != int(parts[3]):
+					continue
+				n_ev += 1
+			return n_ev
+		"cmds":
+			var n_cmd := 0
+			for c in duel.recorded:
+				if int(c[0]) == int(parts[2]):
+					n_cmd += 1
+			return n_cmd
 		_:
 			var loc: int = LOC[parts[1]]
 			if parts[2] == "count":
