@@ -1975,7 +1975,8 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 		for mm_side in [[atk_p, atk_z], [def_p, def_z]]:
 			var mm_zf: Dictionary = CustomDuelOps.zflags(duel, mm_side[0], mm_side[1])
 			if not (mm_zf.get("indest_battle", false) is bool and bool(mm_zf.get("indest_battle", false))):
-				mm_zf["indest_battle"] = mm_t # this turn only; the Maiden's own flag stays true
+				mm_zf["indest_battle"] = mm_t
+				mm_zf["mm2601_battle"] = mm_t # cleared in on_battle_end: per battle, not per turn
 	if acid == 2563 and def_z >= 0: # Neos Kluger pre-damage burn
 		CustomDuelOps.damage(duel, def_p, CustomDuelOps.eff_atk(duel, def_p, def_z), false)
 	if dcid == 2563 and atk_z >= 0: # Neos Kluger as the defender also battles an opponent's monster

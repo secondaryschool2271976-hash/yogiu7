@@ -1298,6 +1298,13 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.zflags(duel, atk_p, atk_z)["mirage_banish_turn"] = t
 		if dcid == 3034 and def_z >= 0:
 			CustomDuelOps.zflags(duel, def_p, def_z)["mirage_banish_turn"] = t
+	for mm_side2 in [[atk_p, atk_z], [def_p, def_z]]: # Maiden 2601: its per-battle indestructibility ends with the battle
+		if mm_side2[1] >= 0 and mm_side2[1] < 5:
+			var mm_zf2: Dictionary = CustomDuelOps.zflags(duel, mm_side2[0], mm_side2[1])
+			if mm_zf2.has("mm2601_battle"):
+				mm_zf2.erase("mm2601_battle")
+				if mm_zf2.get("indest_battle", false) is int:
+					mm_zf2.erase("indest_battle")
 	if acid == 2969: # Giant Orc: DEF at the END of the Battle Phase (applied by apply_bp_end_positions), then locked
 		CustomDuelOps.zflags(duel, atk_p, atk_z)["orc_def_pending_turn"] = t
 	if dcid == 2987 and bool(CustomDuelOps.zflags(duel, def_p, def_z).get("reflect_bounder_pop", false)):
