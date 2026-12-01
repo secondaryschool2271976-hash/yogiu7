@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "265 flip with 2 S/T on the OPPONENT side (p0)",
+   "name": "265 flip with 2 S/T on the OPPONENT side: no damage (counts the controller side)",
    "field": [
     [
      {
@@ -35,7 +35,7 @@
     "ui_ans": 0
    },
    "expect": {
-    "p0.lp": 7000
+    "p0.lp": 8000
    }
   }
  ]
