@@ -1120,11 +1120,12 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 		return false
 	if cid == 2822 and CustomDuelOps.is_necrovalley_active(duel): # Gravekeeper's Assailant ("Necrovalley" on either side of the field)
 		if not CustomDuelOps.choose_zone(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true).is_empty():
+			# El jugador elige el objetivo (voz 44513859): choose_zone_then abre la lista de
+			# candidatos y solo cae al primero cuando no hay nada que preguntar.
 			var ga_run := func() -> void:
-				var pk := CustomDuelOps.choose_zone(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true)
-				if not pk.is_empty():
+				CustomDuelOps.choose_zone_then(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(pk: Dictionary) -> void:
 					var cur_def: bool = not CustomDuelOps.is_atk_pos(duel, def_p, int(pk["z"]))
-					CustomDuelOps.change_position(duel, def_p, int(pk["z"]), 0 if cur_def else 1, -1)
+					CustomDuelOps.change_position(duel, def_p, int(pk["z"]), 0 if cur_def else 1, -1))
 			CustomDuelOps.optional_effect(duel, atk_p, 2822, ga_run)
 	if def_z >= 0 and CustomDuelOps.zone_id(duel, def_p, def_z) == 3157 and CustomDuelOps.is_face_up(duel, def_p, def_z) and _knospe_active(duel, def_p, def_z) and not CustomDuelOps.is_skill_drain_active(duel):
 		return false # Elemental HERO Knospe cannot be targeted for an attack
