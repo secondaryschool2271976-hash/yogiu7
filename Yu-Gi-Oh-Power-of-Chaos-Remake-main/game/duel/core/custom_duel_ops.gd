@@ -878,10 +878,10 @@ static func card_name(duel, cid: int) -> String:
 		var root = Engine.get_main_loop().get("root") as Node
 		if root != null:
 			var db = root.get_node_or_null("CardDB")
-			if db != null and db.has_method("get_card_by_internal_id"):
-				var info: Dictionary = db.get_card_by_internal_id(cid)
-				if not info.is_empty():
-					return str(info.get("name", ""))
+			if db != null and db.has_method("name_of"):
+				var nm_en: String = str(db.name_of(cid, "eng"))
+				if nm_en != "?":
+					return nm_en
 	return ""
 
 
