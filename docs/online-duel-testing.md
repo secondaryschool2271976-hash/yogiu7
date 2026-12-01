@@ -77,4 +77,14 @@ variable `YOGIU7_NET_TRACE=1` or an empty file `net_trace.flag` in the user data
 - `relay-server/server.js` (node 18+, packages `ws` and `pg`) runs locally with JSON storage when `DATABASE_URL` is empty.
   Clients take the relay address from `project.godot` `[online_duel] relay_url` or `Lan.default_relay_url()`.
   A local relay is the preferred test target. Do not create accounts on external services for testing without asking.
-- Status: a headless two-client run through the relay is NOT proven. See the section "Full-client rig status" below if present.
+- Proven (local relay, two headless Godot processes, real `Lan` autoload, Core engine, game `yugi`): the host gets a room
+  code, the guest joins, `Lan.state` is CONNECTED with 2 players, both start `Duel.start_network(decks, first, seed, Lan)`
+  (first = 1 on the host, 0 on the guest) and deal consistent mirrored hands (host 5/6, guest 6/5 cards). Lan RTT on
+  localhost was 16 ms. Driver: `tests/duel_harness/net_client.gd` / `.tscn` (patch "net_client").
+  Run: start `PORT=8099 node server.js` in `relay-server` (after `npm install`), then one process with `--role=host` and, 3 s
+  later, one with `--role=guest` (same `--codefile`, `--data`, `--relay=ws://127.0.0.1:8099`). Run both from the same game dir.
+- NOT proven: any scripted play after the deal (summon, set, activate, chain). The driver stops in Main Phase waiting for input.
+  Driving actions needs the UI-to-engine input path (`submit_original_input`, the hand action handler `f53a400` and the
+  menu masks) wired into the driver. The Joey native engine over the relay, the janken start, the real launcher scenes, and
+  latency numbers from `YOGIU7_NET_TRACE` (these come from `scenes/duel/normal_duel.gd`) are also not proven.
+- Do not use the public relay (`poc-online-relay.onrender.com`) for tests without the owner's say-so.
