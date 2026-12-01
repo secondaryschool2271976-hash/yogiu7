@@ -268,6 +268,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "native_flip":
+		# Drives the engine's own flip primitive f54d420 (the same one the position-change and
+		# flip-summon paths reach) so the real flip dispatch runs: the native chain entry plus the
+		# CustomCardEffects hook. act: {"p":..,"z":..,"position":1,"flip":1}
+		var fz: int = int(act.get("z", 0))
+		var fbefore: String = _state(eng)
+		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
+		duel.run_until_idle(4000)
+		print("NATIVE_FLIP before=", fbefore)
+		print("NATIVE_FLIP after=", _state(eng))
+		print("  NATIVE_FLIP ui_pending=", str(duel.ui_pending), " dialog=", str(duel.get("dialog_open")), " sel=", str(duel.get("selection")), " running=", str(duel.is_running()))
+		if not eng.unported_calls.is_empty():
+			print("  NATIVE_FLIP unported(eng): ", eng.unported_calls)
+		if not duel.unported_calls.is_empty():
+			print("  NATIVE_FLIP unported(duel): ", duel.unported_calls)
+		_check_expect(eng, sc)
+		return
+
 	var cid: int = _id(act["card"])
 	var loc: int = int(LOC.get(str(act.get("loc", "hand")), 11))
 	var z: int = int(act.get("z", -1))
