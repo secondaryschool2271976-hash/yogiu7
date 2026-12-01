@@ -173,8 +173,9 @@ func hint() -> String:
 
 
 func refresh() -> void:
-	_version.text = ""
-	_version.hide()
+	_version.text = BuildInfo.display()
+	_version.show()
+	_version.tooltip_text = _tr("نسخة اللعبة", "Versión del juego", "Game version")
 	_github.text = _tr("📢 قناة التليجرام · t.me/games2creator ↗", "📢 Canal de Telegram · t.me/games2creator ↗", "📢 Telegram Channel · t.me/games2creator ↗")
 	_kofi.text = "ادعم المطور"
 	_licenses.text = _tr("التراخيص", "Licencias", "Licenses")

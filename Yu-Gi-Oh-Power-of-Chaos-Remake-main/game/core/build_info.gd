@@ -16,6 +16,12 @@ static func text() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", "dev"))
 
 
+## Texto con una sola "v" inicial, para cualquier pantalla.
+static func display() -> String:
+	var stamp := text()
+	return stamp if stamp.begins_with("v") else "v" + stamp
+
+
 ## Esquina del rotulo: abajo a la izquierda (titulo) o arriba a la derecha (duelo).
 static func make_label(top_right := false) -> Label:
 	var label := Label.new()
@@ -45,10 +51,7 @@ static func make_badge() -> CanvasLayer:
 	layer.layer = 120
 	var label := Label.new()
 	label.name = "BuildVersionBadge"
-	var stamp := text()
-	if not stamp.begins_with("v"):
-		stamp = "v" + stamp
-	label.text = stamp
+	label.text = display()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.focus_mode = Control.FOCUS_NONE
 	label.add_theme_font_size_override("font_size", 20)
