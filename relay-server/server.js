@@ -366,6 +366,19 @@ function isOnline(playerId) {
   return Boolean(set && set.size > 0);
 }
 
+/** True while the player is in a paired, live duel room (both sockets open). Waiting/reserved rooms do not count. */
+function isInMatch(playerId) {
+  if (!playerId) return false;
+  for (const room of rooms.values()) {
+    if (!room.pairedAt) continue;
+    const h = room.host;
+    const g = room.guest;
+    if (!h || !g || h.readyState !== WebSocket.OPEN || g.readyState !== WebSocket.OPEN) continue;
+    if (h._playerId === playerId || g._playerId === playerId) return true;
+  }
+  return false;
+}
+
 function pushToPlayer(playerId, payload) {
   const set = onlineSockets.get(playerId);
   if (!set) return false;
@@ -424,6 +437,7 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
     authProvider: player.authProvider || "guest",
     avatarUrl: player.avatarUrl || "",
     online: isOnline(player.playerId),
+    inMatch: isInMatch(player.playerId),
     allCardsUnlocked: Boolean(player.allCardsUnlocked),
     stats: player.stats || {},
     lastSeenAt: player.lastSeenAt || 0,
@@ -1620,6 +1634,10 @@ wss.on("connection", (ws) => {
         sendWsJson(ws, { type: "invite_error", code: "bad_request" });
         return;
       }
+      if (isInMatch(targetId)) {
+        sendWsJson(ws, { type: "invite_error", code: "target_in_match", targetId });
+        return;
+      }
       const sender = await store.getPlayerById(ws._presenceId);
       if (!sender) return;
       const existingRoom = rooms.get(roomCode);
@@ -1693,6 +1711,7 @@ wss.on("connection", (ws) => {
         }
         reservedRoom.host = ws;
         reservedRoom.hostName = name;
+        ws._playerId = hostPlayerId || null;
         ws._roomCode = claimCode;
         ws._role = "host";
         sendWsJson(ws, { type: "hosted", code: claimCode, game, pool: reservedPool });
@@ -1730,6 +1749,7 @@ wss.on("connection", (ws) => {
         createdAt: Date.now(),
         pairedAt: 0
       });
+      ws._playerId = hostPlayerId || null;
       ws._roomCode = code;
       ws._role = "host";
       sendWsJson(ws, { type: "hosted", code, game, pool });
@@ -1774,6 +1794,7 @@ wss.on("connection", (ws) => {
       }
       room.guest = ws;
       room.guestName = name;
+      ws._playerId = guestPlayerId || null;
       ws._roomCode = code;
       ws._role = "guest";
 
