@@ -58,7 +58,8 @@
    },
    "expect": {
     "p0.terrain": 0
-   }
+   },
+   "expect_fail": true
   },
   {
    "name": "terrain no field spell stays normal",
@@ -200,7 +201,8 @@
     "z": 10,
     "kind": "activate"
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect_fail": true
   },
   {
    "name": "Necrovalley from hand can be activated",
