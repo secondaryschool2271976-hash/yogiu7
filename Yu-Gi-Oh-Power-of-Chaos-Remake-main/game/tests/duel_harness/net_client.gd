@@ -109,6 +109,8 @@ func _run() -> void:
 			duel.set_frame_input(0, 0, {}, -1)
 			_watch()
 		frames += 1
+		if NetLatencyTrace.active() and frames - _last_packet_frame > 20:
+			NetLatencyTrace.finish("settled")
 		if frames % 100 == 0 or not ok:
 			_log("frame %d ok=%s rx=%d rtt=%d %s" % [frames, str(ok), Lan.received_packets, Lan.rtt_msec, _brief()])
 		await get_tree().process_frame
@@ -180,6 +182,9 @@ func _drive_card(f: int) -> void:
 		var za: int = DuelMem.zone(0, 5)
 		_log("probe zone5 +6=%02x +8f=%02x f551cb0=%s f551c40=%s" % [duel.m.u8(za + 6), duel.m.u8(za + 0x8f), str(duel.f551cb0(0, 5, 0)), str(duel.f551c40(0, duel.m.u16(za) & 0xfff, 5))])
 	if press != 0:
+		if not NetLatencyTrace.active():
+			NetLatencyTrace.begin("action")
+			NetLatencyTrace.mark("click")
 		_log("click f=%d hover_card=%d mask=%04x cursor=%d" % [f, hover["card"], duel.m.u16(0xa1340a), duel.cursor_action])
 
 
@@ -210,11 +215,14 @@ class Tap extends RefCounted:
 	var owner_client
 	func send(p: PackedByteArray) -> bool:
 		owner_client._log("TX f=%d op=0x%x size=%d" % [owner_client.frames, p.decode_u16(0) if p.size() >= 2 else 0, p.size()])
+		NetLatencyTrace.mark("tx%x" % (p.decode_u16(0) if p.size() >= 2 else 0))
 		return Lan.send(p)
 	func receive() -> PackedByteArray:
 		var p: PackedByteArray = Lan.receive()
 		if p.size() >= 2:
 			owner_client._log("RX f=%d op=0x%x size=%d" % [owner_client.frames, p.decode_u16(0), p.size()])
+			NetLatencyTrace.mark("rx%x" % p.decode_u16(0))
+			owner_client._last_packet_frame = owner_client.frames
 		return p
 	func active() -> bool:
 		return Lan.active()
@@ -224,6 +232,7 @@ class Tap extends RefCounted:
 		Lan.close()
 
 
+var _last_packet_frame := 0
 var _last_entry := ""
 var _last_link := ""
 

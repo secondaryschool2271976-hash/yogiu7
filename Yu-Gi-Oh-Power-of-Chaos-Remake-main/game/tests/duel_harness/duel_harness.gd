@@ -1837,6 +1837,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				for rr in eng.recorded:
 					rc.append("%x:%x,%x,%x" % [rr[0] & 0xfff, rr[1], rr[2], rr[3]])
 				print("  ST_DBG commands issued so far: ", rc)
+				var qn: int = eng.m.u16(DuelMem.QUEUE_COUNT)
+				print("  ST_DBG queue_count=%d running=%s ui=%s dlg=%s" % [qn, str(duel.is_running()), str(duel.ui_pending).substr(0, 100), str(duel.dialog_open).substr(0, 100)])
+				for qi in mini(qn, 4):
+					var qa: int = DuelMem.QUEUE + qi * 8
+					print("   q%d op=0x%x a=0x%x b=0x%x c=0x%x" % [qi, eng.m.u16(qa) & 0xfff, eng.m.u16(qa + 2), eng.m.u16(qa + 4), eng.m.u16(qa + 6)])
 			print("  ST_NATIVE after ", sop, ": ", _state(eng))
 			print("  ST_EQ eq0=", eng.m.u16(DuelMem.zone(0,0)+0x88), " link0=%x" % eng.m.u16(DuelMem.zone(0,0)+8), " atk0=", CustomDuelOps.eff_atk(eng,0,0), " base0=", CustomDuelOps.base_atk(eng, CustomDuelOps.zone_idx(eng,0,0)), " gy_n=", CustomDuelOps.pile_count(eng,0,14))
 			_check_expect(eng, stp)
