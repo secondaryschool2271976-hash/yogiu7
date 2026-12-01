@@ -1,22 +1,15 @@
 ﻿character,english_file,english_transcript,where_it_plays
-joey,joey_18,,"CPU activates a Trap-type card (random among 15,16,18,19,20,21) | Your monster destroyed (ATK>=2400)"
 joey,joey_24,Change of heart.,CPU uses card Change of Heart (id 1027)
-joey,joey_33,अह,"CPU loses life points: 33-38 by damage size (33 smallest, 38 lethal)"
 joey,joey_38,Yeah!,"CPU loses life points: 33-38 by damage size (33 smallest, 38 lethal)"
 joey,joey_47,Uh-oh. This looks bad.,"same, alternate"
 joey,joey_49,A special summon?,Your command c=5
 joey,joey_51,ねえ。,You use a Spell-type card
-joey,joey_58,No!,"Duel end screen: draw; random pick from lines 56-58 (bust-up screen, line used = 56 + random 0..2) | Duel end screen: you win; random pick from lines 57-59 (bust-up screen, line used = 57 + random 0..2)"
 joey,joey_60,"Also,",(no call site found in code read)
 joey,joey_62,I summon Rocket Warrior!,CPU summons Rocket Warrior (id 1231)
 joey,joey_63,,CPU summons Alligator's Sword (id 760)
 joey,joey_64,I summon Panther Warrior!,CPU summons Panther Warrior (id 744) (special scene)
 kaiba,ka09,This card represents my pride and soul as a duelist. I summon my almighty Blue-Eyes White Dragon!,CPU summons Blue-Eyes (ids 0 / 2000): plays with gofuken shout
 kaiba,ka32,I returned my monster from the graveyard to the field.,CPU activates Monster Reborn (id 1008) (random 31/32)
-kaiba,ka34,अह,"CPU loses life points: 33-38 by damage size (33 smallest, 38 lethal)"
-kaiba,ka35,,"CPU loses life points: 33-38 by damage size (33 smallest, 38 lethal)"
-kaiba,ka36,,"CPU loses life points: 33-38 by damage size (33 smallest, 38 lethal)"
-kaiba,ka38,,"CPU loses life points: 33-38 by damage size (33 smallest, 38 lethal)"
 kaiba,ka41,Flip some in.,CPU summons a monster with command c=3 (default)
 kaiba,ka60,Also.,(no call site found in code read)
 kaiba,ka69,"It's my turn. Go, Blue-Eyes White Dragon!",(no call site found in code read)
@@ -27,9 +20,6 @@ yugi,yugi_17,Swords of Revealing Light,"same, closing line after first"
 yugi,yugi_22,,"CPU activates a Spell-type card (type 22, spell)"
 yugi,yugi_25,Monster Reborn,CPU flips set card Monster Reborn (id 1008)
 yugi,yugi_28,chain,"Game command 0x07 (direct, no portrait). Exact in-game trigger not named in code"
-yugi,yugi_34,,"CPU loses life points: 33/35 small hit with LP>4000, 34 medium, 36-38 bigger/low LP/lethal, by damage size"
-yugi,yugi_36,,"CPU loses life points: 33/35 small hit with LP>4000, 34 medium, 36-38 bigger/low LP/lethal, by damage size"
-yugi,yugi_37,,"CPU loses life points: 33/35 small hit with LP>4000, 34 medium, 36-38 bigger/low LP/lethal, by damage size"
 yugi,yugi_41,Flip Summon!,CPU sets/places a monster type 3 (default summon line)
 yugi,yugi_42,Flip.,Direct sound 0x47 (call 0x402d30)
 yugi,yugi_44,The effect activates at the same time.,Command 0xad on CPU side (variant b=0)
