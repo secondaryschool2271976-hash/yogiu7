@@ -1398,10 +1398,12 @@ func f574420(p: int) -> int:
 				var atk_raw: int = cards.id_of(m.u16(0xa114c6 + p * 12) & 0xfff) & 0xffff
 				if atk_raw > 0:
 					CustomCardEffects.on_destroyed(self, p, atk_raw, true, false)
+					CustomEffectsTraps.on_monster_sent_to_gy(self, p, atk_raw, true) # Fatal Abacus / Coffin Seller: the battle close skips on_sent_to_gy
 			if def_dead and (flags & 4) == 0:
 				var def_raw: int = cards.id_of(m.u16(0xa114d2 - p * 12) & 0xfff) & 0xffff
 				if def_raw > 0:
 					CustomCardEffects.on_destroyed(self, defender, def_raw, true, false)
+					CustomEffectsTraps.on_monster_sent_to_gy(self, defender, def_raw, true)
 			# The engine has already cleared a destroyed monster's zone: keep the battle record for the hooks.
 			CustomDuelOps.state(self)["battle_rec"] = {"atk_idx": m.u16(0xa114c6 + p * 12) & 0xfff, "def_idx": 0 if (flags & 4) != 0 else (m.u16(0xa114d2 - p * 12) & 0xfff)}
 			var pf_code: Variant = CustomDuelOps.state(self).get("pending_flip", null)
