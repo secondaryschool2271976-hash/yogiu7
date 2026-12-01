@@ -1503,10 +1503,21 @@ static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13}
 
 
+## Index+1 into duel_field_visual CUSTOM_ART_IDS of the face-up custom Field Spell that has its own background, else 0.
+const CUSTOM_ART_IDS := [2846, 2576, 2577, 2645, 2646, 2680, 2697, 2760, 3078, 2619]
+
+
+static func custom_art_code(duel) -> int:
+	if duel == null:
+		return 0
+	return int(state(duel).get("custom_art", 0))
+
+
 static func refresh_field_terrain(duel) -> void:
 	if duel == null:
 		return
 	var want := 0
+	var art := 0
 	var native_field := false
 	for fp in 2:
 		if not is_face_up(duel, fp, 10):
@@ -1516,17 +1527,24 @@ static func refresh_field_terrain(duel) -> void:
 			want = int(CUSTOM_FIELD_TERRAIN[fid])
 		elif fid < 2500:
 			native_field = true
+		if CUSTOM_ART_IDS.has(fid):
+			art = CUSTOM_ART_IDS.find(fid) + 1
+	if native_field:
+		art = 0
 	var st: Dictionary = state(duel)
 	var cur := int(st.get("custom_terrain", 0))
-	if native_field or want == cur:
-		if native_field and cur != 0:
+	var cur_art := int(st.get("custom_art", 0))
+	if native_field or (want == cur and art == cur_art):
+		if native_field and (cur != 0 or cur_art != 0):
 			st["custom_terrain"] = 0
+			st["custom_art"] = 0
 		return
 	st["custom_terrain"] = want
+	st["custom_art"] = art
 	if not is_joey(duel):
 		var v: int = duel.m.u16(0xa133ec)
 		duel.m.set_u16(0xa133ec, v ^ (((v & 0xff) ^ want) & 0xf))
-	_present(duel, "cmd11", {"p": 0, "a": want})
+	_present(duel, "cmd11", {"p": 0, "a": want | (art << 4)})
 
 
 
