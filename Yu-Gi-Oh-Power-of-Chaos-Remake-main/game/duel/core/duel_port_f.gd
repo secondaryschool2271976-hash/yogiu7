@@ -1829,7 +1829,8 @@ func f53eda0() -> int:
 			m.set_u16(at + 2, m.u16(at + 2) ^ 1)
 			# The target bytes (+6 player, +8 second target player) arrive in the sender's perspective: flip them like the owner bit
 			# (0xf054 does the same), or Core custom responses (Dragon's Bead...) look at the wrong side of the field.
-			if m.u16(at + 6) != 0:
+			# Only for custom cards (CustomCardEffects.handles): native cards keep the original bytes.
+			if m.u16(at + 6) != 0 and CustomCardEffects.handles(cards.id_of(m.u16(at) & 0xfff) & 0xffff):
 				m.set_u8(at + 6, 1 - (m.u8(at + 6) & 1))
 				if m.u16(at + 8) != 0:
 					m.set_u8(at + 8, 1 - (m.u8(at + 8) & 1))
@@ -1851,7 +1852,7 @@ func f53eda0() -> int:
 			# player bytes so the entry is stored in this machine's view (the 0xf062 resend then flips it back for the sender).
 			var rx_lo := m.u16(0xa15748)
 			var rx_hi := m.u16(0xa1574a)
-			if rx_lo != 0:
+			if rx_lo != 0 and CustomCardEffects.handles(cards.id_of(m.u16(0xa15744) & 0xfff) & 0xffff):
 				rx_lo ^= 1
 				if rx_hi != 0:
 					rx_hi ^= 1
