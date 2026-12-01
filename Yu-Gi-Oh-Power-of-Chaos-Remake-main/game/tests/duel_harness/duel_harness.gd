@@ -304,6 +304,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  NATIVE_FLIP_SUMMON unported(eng): ", eng.unported_calls)
 		_check_expect(eng, sc)
 		return
+	if act_kind == "direct_flip_body":
+		# Calls the custom flip hook directly, with no engine dispatch in between, to tell a broken
+		# effect body from a broken dispatch path. act: {"p":..,"z":..,"id":..,"how":"flipped"}
+		var dbz: int = int(act.get("z", 0))
+		var dbp: int = p & 1
+		var dbid: int = int(act.get("id", 0))
+		print("DIRECT_FLIP before=", _state(eng))
+		CustomCardEffects.on_summon_or_flip(eng, dbp, dbz, dbid, str(act.get("how", "flipped")))
+		duel.run_until_idle(4000)
+		print("DIRECT_FLIP after=", _state(eng))
+		if not eng.unported_calls.is_empty():
+			print("  DIRECT_FLIP unported(eng): ", eng.unported_calls)
+		_check_expect(eng, sc)
+		return
 	var cid: int = _id(act["card"])
 	var loc: int = int(LOC.get(str(act.get("loc", "hand")), 11))
 	var z: int = int(act.get("z", -1))
