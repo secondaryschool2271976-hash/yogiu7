@@ -412,19 +412,30 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				return true
 			if CustomDuelOps.can_hopt(duel, p, 2621):
 				CustomDuelOps.mark_hopt(duel, p, 2621)
-				var sent = false
-				var hi = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.EXODIA_IDS)
-				if hi >= 0:
-					CustomDuelOps.discard_hand_slot(duel, p, hi)
-					sent = true
-				else:
-					var di = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.EXODIA_IDS)
-					if di >= 0:
-						CustomDuelOps.send_from_deck_to_gy(duel, p, di)
-						sent = true
-				if sent:
+				# Cost: send 1 "Forbidden One" monster or "Exodia" card from your hand or Deck to the GY. The player
+				# picks the card and the pile (it used to take the first match in the hand, else the first in the Deck).
+				var ob_flt := func(d, idx, _i) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.EXODIA_IDS
+				var ob_after := func() -> void:
 					CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, func(tgt: Dictionary) -> void:
 						CustomDuelOps.bounce_zone(duel, tgt["p"], tgt["z"]))
+				var ob_hand := func() -> void:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ob_flt, true, func(hi: int) -> void:
+						CustomDuelOps.discard_hand_slot(duel, p, hi)
+						ob_after.call())
+				var ob_deck := func() -> void:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, ob_flt, true, func(di: int) -> void:
+						CustomDuelOps.send_from_deck_to_gy(duel, p, di)
+						ob_after.call())
+				var ob_has_h: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ob_flt, true) >= 0
+				var ob_has_d: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ob_flt, true) >= 0
+				if ob_has_h and ob_has_d:
+					CustomDuelOps.optional_one_of(duel, p, [
+						CustomDuelOps.lang_text("إرسال البطاقة من اليد إلى المقبرة؟", "¿Enviar la carta de la mano al Cementerio?", "Send the card from your hand to the GY?"),
+						CustomDuelOps.lang_text("إرسال البطاقة من الدك إلى المقبرة؟", "¿Enviar la carta del Deck al Cementerio?", "Send the card from your Deck to the GY?")], [ob_hand, ob_deck], 0)
+				elif ob_has_h:
+					ob_hand.call()
+				elif ob_has_d:
+					ob_deck.call()
 			return true
 		2629: # Return from the Different Dimension
 			CustomDuelOps.pay_half_lp(duel, p)
