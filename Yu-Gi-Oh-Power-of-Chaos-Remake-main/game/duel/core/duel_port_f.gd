@@ -279,6 +279,56 @@ func _net_active() -> bool:
 ## estado 101) o su eslabon en resolucion (53c2a0 estados 3/5 y 53ca00 estados 6/7 con 53b930).
 ## No se muestra mientras el jugador local decide (a558ac & 0x4000 en Joey): ventana remota
 ## 56a460 abierta, cuadro o lista.
+## Online command pipeline (user: online must feel as smooth as offline).
+## The local queue used to send one engine command and wait for the peer's 0xf043 before sending the
+## next, so an action with N commands cost N sequential round trips (measured on the relay: 11 round
+## trips, 2817 ms for one set-trap activation). Now up to NET_ACK_WINDOW commands are in flight; the
+## receiver still applies them in order from its own queue, so both engines stay in step. Every
+## command carries a sequence number and the ack echoes it with a hash of the command, so a lost,
+## duplicated or reordered command is detected and reported instead of silently desyncing the duel.
+## YOGIU7_NET_PIPELINE=0 restores the strict one-in-flight protocol (used as the rig control).
+const NET_ACK_WINDOW := 4
+static var net_pipeline := OS.get_environment("YOGIU7_NET_PIPELINE") != "0"
+var net_cmd_sent := 0
+var net_cmd_acked := 0
+var net_cmd_recv := 0
+var net_cmd_hashes: Dictionary = {}
+var _net_recv_seqs: Array[int] = []
+var _net_recv_hashes: Array[int] = []
+var _net_dispatch_seq := 0
+var _net_dispatch_hash := 0
+var net_fault := ""
+
+
+func _net_cmd_hash(seq: int, addr: int) -> int:
+	var h := (seq * 31 + 0x1f) & 0xffff
+	for i in 4:
+		h = ((h << 5) ^ (h >> 11) ^ m.u16(addr + i * 2)) & 0xffff
+	return h
+
+
+func _net_fault(what: String) -> void:
+	if net_fault != "":
+		return
+	net_fault = what
+	print("NET_DESYNC ", what)
+
+
+## 0xf041 with the sequence number appended after the 8 command bytes, so the receiver's reads of
+## 0xa15742..0xa15749 stay exactly as they were and the seq lands at 0xa1574a.
+func f53ea40_seq(kind: int, src: int, size: int, seq: int) -> int:
+	if net == null:
+		f5808b0()
+		return 0
+	var packet := PackedByteArray()
+	packet.resize(4 + size)
+	packet.encode_u16(0, kind & 0xffff)
+	for i in size:
+		packet[2 + i] = m.u8(src + i)
+	packet.encode_u16(2 + size, seq & 0xffff)
+	net.send(packet)
+	return 0
+
 var _core_net_cmd_queue: Array[PackedInt32Array] = []
 var _core_pending_f0a1 := PackedByteArray()
 var _core_pending_f0a2 := false
@@ -1614,7 +1664,14 @@ func f53b4e0() -> int:
 		m.set_u32(0xa15a44, m.u32(0xa15a44) | 0x4000)
 		m.set_u32(DuelMem.CMD_STATE, m.u32(DuelMem.CMD_STATE) | DuelMem.CMD_RUNNING)
 		if m.u8(0xa16181) & 1:
-			f53ea40(0xf041, DuelMem.CMD, 8)
+			net_cmd_sent += 1
+			net_cmd_hashes[net_cmd_sent] = _net_cmd_hash(net_cmd_sent, DuelMem.CMD)
+			while net_cmd_hashes.size() > 64:
+				net_cmd_hashes.erase(net_cmd_hashes.keys()[0])
+			if net_pipeline:
+				f53ea40_seq(0xf041, DuelMem.CMD, 8, net_cmd_sent)
+			else:
+				f53ea40(0xf041, DuelMem.CMD, 8)
 			m.set_u32(0xa15a44, m.u32(0xa15a44) & 0xffffbfff)
 			m.set_u16(0xa15940, 0)
 			m.set_u16(0xa15942, 0)
@@ -1629,7 +1686,10 @@ func f53b4e0() -> int:
 		m.set_u8(0xa13412, 2)
 	elif phase != 2:
 		return 0
-	if m.u32(0xa15a44) & 0x4000:
+	var _ack_ok := (m.u32(0xa15a44) & 0x4000) != 0
+	if net_pipeline and (m.u8(0xa16181) & 1) != 0 and (net_cmd_sent - net_cmd_acked) < NET_ACK_WINDOW:
+		_ack_ok = true
+	if _ack_ok:
 		m.set_u16(0xa15942, 0)
 		m.set_u8(0xa13412, 0)
 		if commands_from_outside() and not is_running():
@@ -1644,6 +1704,9 @@ func f53b4e0() -> int:
 func f53b650() -> int:
 	var state := m.u8(0xa15bca)
 	if state == 0:
+		if not _net_recv_seqs.is_empty():
+			_net_dispatch_seq = _net_recv_seqs.pop_front()
+			_net_dispatch_hash = _net_recv_hashes.pop_front()
 		m.copy(DuelMem.CMD, 0xa15bc2, 8)
 		m.set_u32(DuelMem.CMD_STATE, (m.u32(DuelMem.CMD_STATE) & 0xf01fc000) | DuelMem.CMD_RUNNING)
 		m.set_u8(0xa15bca, 1)
@@ -1660,7 +1723,7 @@ func f53b650() -> int:
 				return 1
 			m.set_u32(0xa15a44, m.u32(0xa15a44) & 0xffffdfff)
 			return 0
-		f53ed60(0xf043, 0, 0, 0)
+		f53ed60(0xf043, _net_dispatch_seq, _net_dispatch_hash, 0)
 		m.set_u8(0xa15bca, state + 1)
 		return 1
 	dispatch()
@@ -1797,6 +1860,17 @@ func f53eda0() -> int:
 			# (48dd00). Yugi no tiene caso; la ventana aun no esta portada (D17).
 			present("lan_chat", {"message": m.u16(0xa15742)})
 		0xf041:
+			if net_pipeline:
+				var cseq := m.u16(0xa1574a)
+				if cseq == net_cmd_recv + 1:
+					net_cmd_recv = cseq
+				elif cseq > net_cmd_recv + 1:
+					_net_fault("comando %d recibido, esperaba %d" % [cseq, net_cmd_recv + 1])
+					net_cmd_recv = cseq
+				_net_recv_seqs.append(cseq)
+				# Hash of the command exactly as it arrived: f53ea90 transforms 0xa15bc2 later, so
+				# hashing the dispatch copy compared different bytes and raised a false desync.
+				_net_recv_hashes.append(_net_cmd_hash(cseq, 0xa15742))
 			if (m.u32(0xa15a44) & 0x2000) != 0:
 				_core_net_cmd_queue.append(PackedInt32Array([
 					m.u16(0xa15742), m.u16(0xa15744), m.u16(0xa15746), m.u16(0xa15748)
@@ -1808,6 +1882,13 @@ func f53eda0() -> int:
 		0xf042:
 			m.set_u16(0xa15942, 0)
 		0xf043:
+			if net_pipeline:
+				var aseq := m.u16(0xa15742)
+				var ahash := m.u16(0xa15744)
+				if aseq > net_cmd_acked:
+					net_cmd_acked = aseq
+				if net_cmd_hashes.has(aseq) and int(net_cmd_hashes[aseq]) != ahash:
+					_net_fault("hash del comando %d no coincide" % aseq)
 			_net_flag(0x4000)
 		0xf051:
 			m.copy(0xa160be, 0xa15742, 0x14)

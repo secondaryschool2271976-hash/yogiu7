@@ -32,7 +32,7 @@ const MAGIC := "POCLAN2"
 ## Version del protocolo de red. SUBIR en cada version que cambie paquetes o reglas de sincronizacion: dos compilaciones con
 ## numeros distintos se rechazan al conectar (mensaje "version_mismatch"). Las compilaciones antiguas no la envian (saludo con
 ## MAGIC): las nuevas las rechazan, y como el saludo nuevo usa HELLO_MAGIC las antiguas tambien rechazan a las nuevas.
-const PROTOCOL_VERSION := 3
+const PROTOCOL_VERSION := 4
 const HELLO_MAGIC := "POCLAN3"
 ## Saludo propio del port: nombre y juego de cada lado. En DirectPlay lo daba el mensaje de
 ## creacion de jugador (0xffff0007, nombre en +0x50/+0x60 del objeto de sesion). Va fuera del
