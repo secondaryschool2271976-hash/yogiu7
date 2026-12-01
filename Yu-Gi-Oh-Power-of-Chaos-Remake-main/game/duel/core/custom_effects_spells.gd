@@ -710,7 +710,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2577: # Fallen Paradise of the Sacred Beasts
 			if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
-				if CustomDuelOps.can_opt(duel, p, 2577, z) and _has_any_id_on_field(duel, p, CustomDuelOps.SACRED_BEAST_IDS):
+				if CustomDuelOps.can_opt(duel, p, 2577, z) and _has_original_level_10_sacred_beast(duel, p):
 					CustomDuelOps.mark_opt(duel, p, 2577, z)
 					CustomDuelOps.draw_replicated(duel, p, 2)
 			return true
@@ -1768,6 +1768,16 @@ static func _count_forbidden_available(duel, p: int) -> int:
 		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, fid) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, fid) >= 0 or CustomDuelOps.find_zone_of_id(duel, p, fid, true) >= 0:
 			found += 1
 	return found
+
+
+## Fallen Paradise of the Sacred Beasts: "If you control a Sacred Beast monster whose original Level is 10".
+static func _has_original_level_10_sacred_beast(duel, p: int) -> bool:
+	for zz in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.SACRED_BEAST_IDS \
+				and ((CustomDuelOps.prop_of(duel, idx) >> 25) & 0xf) == 10:
+			return true
+	return false
 
 
 static func _has_any_id_on_field(duel, p: int, ids: Array) -> bool:
