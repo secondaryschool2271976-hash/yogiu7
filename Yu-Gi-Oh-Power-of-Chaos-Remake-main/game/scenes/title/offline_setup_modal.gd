@@ -259,21 +259,7 @@ func _build_modal() -> void:
 	_rival_btn.pressed.connect(func() -> void: _open_picker("rival"))
 	root_box.add_child(_rival_btn)
 
-	_player_lbl = _make_field_label()
-	root_box.add_child(_player_lbl)
-	_player_btn = Button.new()
-	_style_selector_button(_player_btn)
-	_player_btn.pressed.connect(func() -> void: _open_picker("player"))
-	root_box.add_child(_player_btn)
-
-	_note_lbl = Label.new()
-	_note_lbl.custom_minimum_size = Vector2(500, 0)
-	_note_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note_lbl.add_theme_font_override("font", Assets.ui_font(400))
-	_note_lbl.add_theme_font_size_override("font_size", 13)
-	_note_lbl.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.85))
-	root_box.add_child(_note_lbl)
+	# The player's offline deck is always the deck editor deck: no selector for it here.
 
 	var actions := HBoxContainer.new()
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -374,9 +360,7 @@ func _open_picker(kind: String) -> void:
 		selected = _rival_selected
 		_picker_title.text = _rival_lbl.text
 	else:
-		items = _player_items
-		selected = _player_selected
-		_picker_title.text = _player_lbl.text
+		return  # no player-deck picker: the duel always uses the deck editor deck
 
 	var rtl := _lang() == "a"
 	_picker_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if rtl else HORIZONTAL_ALIGNMENT_LEFT
@@ -536,7 +520,7 @@ func _refresh_selector_texts() -> void:
 	if _rival_selected >= 0 and _rival_selected < _rival_items.size():
 		var label := str(_rival_items[_rival_selected].get("label", ""))
 		_rival_btn.text = (arrow + label) if _lang() == "a" else (label + arrow)
-	if _player_selected >= 0 and _player_selected < _player_items.size():
+	if is_instance_valid(_player_btn) and _player_selected >= 0 and _player_selected < _player_items.size():
 		var label := str(_player_items[_player_selected].get("label", ""))
 		_player_btn.text = (arrow + label) if _lang() == "a" else (label + arrow)
 
@@ -560,25 +544,18 @@ func _populate() -> void:
 	)
 	_diff_lbl.text = _tr("1. مستوى صعوبة الخصم:", "1. Dificultad del rival:", "1. Opponent Difficulty:")
 	_rival_lbl.text = _tr("2. مجموعة الخصم الجاهزة:", "2. Mazo predefinido del rival:", "2. Opponent Preset Deck:")
-	_player_lbl.text = _tr("3. مجموعتك الجاهزة في الأوفلاين:", "3. Tu mazo predefinido (Offline):", "3. Your Ready-Made Offline Deck:")
-	_note_lbl.text = _tr(
-		"ملاحظة: اختيار مجموعة جاهزة لك ينطبق على المبارزات الأوفلاين فقط ولا يغيّر مجموعتك المحفوظة أو بطاقات الأونلاين.",
-		"Nota: Tu mazo predefinido solo aplica en modo offline y no modifica tu mazo guardado ni el modo Online.",
-		"Note: Preset player decks apply to offline duels only and never alter your saved deck or Online mode."
-	)
+
 	_reset_btn.text = _tr("إعادة للافتراضي", "Restablecer", "Reset Default")
 	_save_btn.text = _tr("حفظ وإغلاق", "Guardar", "Save & Close")
 
-	for lbl in [_title_lbl, _subtitle_lbl, _diff_lbl, _rival_lbl, _player_lbl, _note_lbl]:
+	for lbl in [_title_lbl, _subtitle_lbl, _diff_lbl, _rival_lbl]:
 		lbl.horizontal_alignment = align
 
 	_style_selector_button(_diff_btn)
 	_style_selector_button(_rival_btn)
-	_style_selector_button(_player_btn)
 
 	var saved_diff := LauncherSettings.get_offline_difficulty(_game) if is_instance_valid(LauncherSettings) else "auto"
 	var saved_rival := LauncherSettings.get_offline_rival_deck(_game) if is_instance_valid(LauncherSettings) else ""
-	var saved_player := LauncherSettings.get_offline_player_deck(_game) if is_instance_valid(LauncherSettings) else ""
 
 	# 1. Difficulty
 	_diff_items.clear()
@@ -615,17 +592,9 @@ func _populate() -> void:
 		if p == saved_rival:
 			_rival_selected = idx
 
-	# 3. Player ready-made decks
+	# 3. Player deck: no longer a choice; the duel always uses the deck editor deck.
 	_player_items.clear()
-	_player_items.append({"path": "", "label": _tr("مجموعتي الخاصة (من محرر المجموعات)", "Mi mazo personalizado (Editor)", "My Custom Deck (Deck Editor)")})
 	_player_selected = 0
-	for entry: Dictionary in RivalDeckChoice.available_presets(_game, false):
-		var p := str(entry.get("path", ""))
-		var label := str(entry.get(preset_key, entry.get("en", p.get_file())))
-		var idx := _player_items.size()
-		_player_items.append({"path": p, "label": label})
-		if p == saved_player:
-			_player_selected = idx
 
 	_refresh_selector_texts()
 
@@ -647,10 +616,8 @@ func _on_save() -> void:
 	var diff_id := str(_diff_items[diff_idx].get("id", "auto")) if diff_idx < _diff_items.size() else "auto"
 	var rival_idx := clampi(_rival_selected, 0, maxi(0, _rival_items.size() - 1))
 	var rival_path := str(_rival_items[rival_idx].get("path", "")) if rival_idx < _rival_items.size() else ""
-	var player_idx := clampi(_player_selected, 0, maxi(0, _player_items.size() - 1))
-	var player_path := str(_player_items[player_idx].get("path", "")) if player_idx < _player_items.size() else ""
 	if is_instance_valid(LauncherSettings):
-		LauncherSettings.set_offline_setup(_game, diff_id, rival_path, player_path)
+		LauncherSettings.set_offline_setup(_game, diff_id, rival_path, "")
 	if is_instance_valid(Audio):
 		Audio.play_sfx("%s/voice/internal/decide.wav" % _game)
 	close_modal()

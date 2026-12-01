@@ -88,6 +88,16 @@ func _create_duel() -> Duel:
 func _prepare_duel_decks(decks: Array[Dictionary]) -> Array[Dictionary]:
 	return decks
 
+## Offline player deck source. The deck built in the deck editor is SaveData decks[game]; a ready-made
+## preset file may override it. Returns {deck, kind, path, error}; kind is "preset", "active" or "original".
+static func resolve_offline_player_deck(active: Dictionary) -> Dictionary:
+	var size: int = active.get("main", []).size()
+	if size >= 40 and size <= 80:
+		return {"deck": {"main": PackedInt32Array(active.get("main", [])), "side": PackedInt32Array(active.get("side", [])),
+				"fusion": PackedInt32Array(active.get("fusion", []))}, "kind": "active", "path": "", "error": ""}
+	# The editor deck cannot be used: say so instead of silently duelling with the starter deck.
+	return {"deck": {}, "kind": "error", "path": "", "error": "deck_size_%d" % size}
+
 func _ready() -> void:
 	var dialogs: Variant = Assets.dialog_texts()
 	_dialogs = dialogs if dialogs is Array else []
@@ -175,15 +185,17 @@ func _ready() -> void:
 		decks[1] = {"main": PackedInt32Array(rival.get("main", [])), "side": PackedInt32Array(rival.get("side", [])),
 				"fusion": PackedInt32Array(rival.get("fusion", []))}
 	var active: Dictionary = SaveData.data.get("decks", {}).get(game, {})
-	var is_lan_mode := Game.duel_mode == 3 and Lan.active()
-	var preset_player_path := LauncherSettings.get_offline_player_deck(game) if (not is_lan_mode and not Game.joey_demo and not is_scenario and is_instance_valid(LauncherSettings)) else ""
-	var preset_player: Variant = Assets.read_json(preset_player_path) if (preset_player_path != "" and Assets.exists(preset_player_path)) else null
-	if preset_player is Dictionary and (preset_player as Dictionary).get("main", []).size() >= 40:
-		var pd: Dictionary = preset_player
-		decks[0] = {"main": PackedInt32Array(pd.get("main", [])), "side": PackedInt32Array(pd.get("side", [])), "fusion": PackedInt32Array(pd.get("fusion", []))}
-		_source = (("مجموعة جاهزة: " + preset_player_path.get_file()) if Assets.lang == "a" else (("Mazo listo: " + preset_player_path.get_file()) if Assets.lang == "s" else ("Preset deck: " + preset_player_path.get_file())))
-	elif active.get("main", []).size() >= 40 and active.get("main", []).size() <= 80:
-		decks[0] = {"main": PackedInt32Array(active.get("main", [])), "side": PackedInt32Array(active.get("side", [])), "fusion": PackedInt32Array(active.get("fusion", []))}
+	# The offline player deck is always the deck built in the deck editor (SaveData decks[game]).
+	var sel := resolve_offline_player_deck(active)
+	if sel["kind"] == "error":
+		var n: int = active.get("main", []).size()
+		var msg := ("مجموعتك في المحرر تحتاج من 40 إلى 80 بطاقة (الحالية %d)." % n) if Assets.lang == "a" else (("Tu mazo del editor necesita entre 40 y 80 cartas (ahora %d)." % n) if Assets.lang == "s" else ("Your deck editor deck needs 40 to 80 cards (currently %d)." % n))
+		_log.text = msg
+		_log.visible = true
+		set_process(false)
+		return
+	if sel["kind"] == "active":
+		decks[0] = sel["deck"]
 		_source = (("مجموعتك النشطة · الخصم: " + (Game.rival_deck.get_file() if rival is Dictionary else "المجموعة الأصلية")) if Assets.lang == "a" else (("Tu mazo activo · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "mazo original")) if Assets.lang == "s" else ("Active deck · rival: " + (Game.rival_deck.get_file() if rival is Dictionary else "original deck"))))
 	else:
 		_source = "المجموعات الأصلية (لا توجد مجموعة نشطة صالحة)" if Assets.lang == "a" else ("Mazos originales (sin mazo activo válido)" if Assets.lang == "s" else "Original decks (no valid active deck)")

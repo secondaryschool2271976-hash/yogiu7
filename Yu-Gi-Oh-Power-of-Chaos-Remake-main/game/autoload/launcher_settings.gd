@@ -56,7 +56,8 @@ func reload_preferences() -> void:
 		var d := str(config.get_value("offline", g + "_difficulty", "auto"))
 		offline_difficulty[g] = d if d in OFFLINE_DIFFICULTIES else "auto"
 		offline_rival_deck[g] = str(config.get_value("offline", g + "_rival_deck", ""))
-		offline_player_deck[g] = str(config.get_value("offline", g + "_player_deck", ""))
+		# Player deck is always the deck editor deck now: drop any preset saved by older builds.
+		offline_player_deck[g] = ""
 
 func save_preferences() -> void:
 	var config := ConfigFile.new()

@@ -836,10 +836,6 @@ func _run_selected() -> void:
 
 ## Jo48a150 ->44aa00: el duelo sólo empieza si la validación del mazo retorna cero.
 func _duel_deck_ready() -> bool:
-	if is_instance_valid(LauncherSettings):
-		var preset := LauncherSettings.get_offline_player_deck(game)
-		if preset != "" and Assets.exists(preset):
-			return true
 	if game != "joey":
 		return true
 	# Jo48a150 ->44aa00: pruning returns 0xb, as do invalid deck sizes.
