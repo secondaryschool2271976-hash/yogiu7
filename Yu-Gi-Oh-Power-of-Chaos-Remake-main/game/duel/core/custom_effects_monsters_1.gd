@@ -1671,19 +1671,23 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.optional_effect(duel, p, 2534, herz_run)
 		2535: # Nachster: SS 2100 ATK/DEF Machine from GY
 			if not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.can_hopt(duel, p, 2535):
-				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.monster_race(d, idx) == 7 and (CustomDuelOps.base_atk(d, idx) == 2100 or CustomDuelOps.base_def(d, idx) == 2100), true, func(gi: int) -> void:
-					if CustomDuelOps.free_monster_zone(duel, p) >= 0:
-						var nach_run := func() -> void:
-							if not CustomDuelOps.can_hopt(duel, p, 2535):
-								return
-							var gi2: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.monster_race(d, idx) == 7 and (CustomDuelOps.base_atk(d, idx) == 2100 or CustomDuelOps.base_def(d, idx) == 2100), true)
-							if gi2 < 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
-								return
-							CustomDuelOps.mark_hopt(duel, p, 2535)
-							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi2, p, true, false)
-							CustomDuelOps.pflags(duel, p)["ss_lock_until_ep"] = t
-							CustomDuelOps.pflags(duel, p)["ss_lock_kind"] = "machine"
-						CustomDuelOps.optional_effect(duel, p, 2535, nach_run))
+				var nach_flt := func(d, idx, _s) -> bool: return CustomDuelOps.monster_race(d, idx) == 7 and (CustomDuelOps.base_atk(d, idx) == 2100 or CustomDuelOps.base_def(d, idx) == 2100)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, nach_flt, true, func(gi: int) -> void:
+					if gi < 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
+						return
+					# The card the player picked, kept by id: the pile index can move before the answer arrives.
+					var nach_rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi))
+					var nach_run := func() -> void:
+						if not CustomDuelOps.can_hopt(duel, p, 2535):
+							return
+						var gi2: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, nach_rid)
+						if gi2 < 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
+							return
+						CustomDuelOps.mark_hopt(duel, p, 2535)
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi2, p, true, false)
+						CustomDuelOps.pflags(duel, p)["ss_lock_until_ep"] = t
+						CustomDuelOps.pflags(duel, p)["ss_lock_kind"] = "machine"
+					CustomDuelOps.optional_effect(duel, p, 2535, nach_run))
 		2539: # Cyber End Decisive Strike: search Limiter Removal for 4000 LP
 			if kind == "special" and bool(CustomDuelOps.state(duel).get("fused_light", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), false)) and CustomDuelOps.can_hopt(duel, p, 2539) and CustomDuelOps.can_pay_lp(duel, p, 4000):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.name_matches(d, idx, "limiter removal"), true, func(li: int) -> void:
