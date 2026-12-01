@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "1521 Tornado Bird flip: opponent S/T must leave the field",
+   "name": "1521 Tornado Bird flip, click on opponent S/T with hz=5",
    "field": [
     [
      {
@@ -27,7 +27,15 @@
     "auto_dlg": true,
     "frames": 200,
     "dlg_ans": 1,
-    "ui_ans": 0
+    "ui_ans": 0,
+    "pick": {
+     "p": 0,
+     "loc": 5,
+     "idx": 0,
+     "hz": 5,
+     "click_at": 3,
+     "len": 10
+    }
    },
    "expect": {
     "p0.field.5": 0

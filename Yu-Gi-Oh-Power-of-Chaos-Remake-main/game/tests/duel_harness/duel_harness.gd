@@ -276,7 +276,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var fbefore: String = _state(eng)
 		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("dlg_ans", 1)), int(act.get("ui_ans", 0)))
+			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("dlg_ans", 1)), int(act.get("ui_ans", 0)), act.get("pick", null))
 		else:
 			duel.run_until_idle(4000)
 		print("NATIVE_FLIP before=", fbefore)
@@ -1805,8 +1805,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 ## Drives the engine frame by frame answering native dialogs, list windows and player decisions, so
 ## an original-path effect (the native chain) can resolve headless. Without answers the duel loop
 ## stops at the first prompt, which is why a native flip looked like "no effect".
-func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int) -> void:
+func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = null) -> void:
 	for i in frames:
+		if pick != null and i >= int(pick.get("click_at", 3)) and i <= int(pick.get("click_at", 3)) + int(pick.get("len", 8)):
+			eng.ui_hover_object = true
+			eng.m.set_u32(0xa161a4, int(pick.get("p", 0)))
+			eng.m.set_u32(0xa161a8, int(pick.get("loc", 0)))
+			eng.m.set_u32(0xa161ac, int(pick.get("idx", 0)))
+			eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(pick.get("p", 0)), int(pick.get("hz", 0)))
+			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
+		elif pick != null and i > int(pick.get("click_at", 3)) + int(pick.get("len", 8)):
+			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
+			eng.ui_hover_object = false
 		if not eng.dialog_open.is_empty():
 			print("   AUTO_DLG f%d %s -> %d" % [i, str(eng.dialog_open).substr(0, 180), dlg_ans])
 			eng.answer_dialog(dlg_ans)
