@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "2820 attacked while face-down (battle flip): does the FLIP effect fire?",
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2823
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2820,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.1": 2823
+   }
+  }
+ ]
+}
