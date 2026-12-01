@@ -527,10 +527,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2707: # Life Absorbing Machine (continuous standby heal)
 			return true
-		2715: # Disappear
-			var gi = CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, func(_d, _idx, _i): return true)
-			if gi >= 0:
-				CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi)
+		2715: # Disappear: the player picks which card leaves the opponent's GY (any card there matches)
+			CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_GRAVE, func(_d, _idx, _i): return true, true, func(gi: int) -> void:
+				if gi >= 0:
+					CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi))
 			return true
 		2718: # Last Turn (c28566710): the player selects the monster that stays, the opponent selects the monster from the Deck
 			CustomDuelOps.pflags(duel, p)["last_turn_active"] = t
