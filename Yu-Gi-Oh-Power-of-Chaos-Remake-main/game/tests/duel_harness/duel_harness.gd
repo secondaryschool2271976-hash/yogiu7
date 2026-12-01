@@ -1149,6 +1149,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  AIB f%d ph=%d turn=%d | %s | last_destroyed=%s/%s/%s" % [fr, (eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.turn_number(eng), stn, str(stt2.get("last_destroyed_id", "-")), str(stt2.get("last_destroyed_p", "-")), str(stt2.get("last_destroyed_battle", "-"))])
 					lastst = stn
 		print("  AIB FINAL ph=%d | %s | dlg=%s" % [(eng.m.u16(0xa133f2) >> 1) & 7, _state(eng), str(duel.dialog_open).substr(0, 120)])
+		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "direct_check":
 		CustomCardEffects.on_continuous_enforce(eng)
