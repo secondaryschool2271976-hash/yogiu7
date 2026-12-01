@@ -35,6 +35,12 @@ const ONLINE_RATE := 1.0
 ## Draws, flips, moves and summons play at native speed (NET_FAST_FACTOR 1.0).
 const NET_EFFECT_RATE := 4.0
 const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wait", "wait"]
+## Card animation pacing (draw, move, flip), offline and online. The original engine's frame counts are
+## kept; the clock runs 1/ANIM_SLOW as fast while one of these plays, so an 8 frame flight takes 14 ticks
+## at 1.75. One-line tuning knob (user: draw/flip/move still too fast). Summon, set, chain, effect and
+## response pacing are NOT affected. A draw is queued as mode "move".
+const ANIM_SLOW := 1.75
+const ANIM_SLOW_MODES: Array[String] = ["move", "flip", "change_position"]
 ## Online: a voice object waits for its clip to finish (Audio.sfx_finished). Hold a short beat
 ## instead so a 3 s line does not stall the turn; the clip keeps playing on its own.
 const ONLINE_VOICE_FRAMES := 20
@@ -72,6 +78,8 @@ static func clock_scale_for(online: bool, fast: bool, active_mode: String, pendi
 		return 1.0
 	if online and (mode in NET_EFFECT_MODES):
 		return NET_EFFECT_RATE
+	if mode in ANIM_SLOW_MODES:
+		return 1.0 / ANIM_SLOW
 	if not online and fast and (mode in NET_FAST_MODES):
 		return NET_FAST_FACTOR
 	return 1.0
