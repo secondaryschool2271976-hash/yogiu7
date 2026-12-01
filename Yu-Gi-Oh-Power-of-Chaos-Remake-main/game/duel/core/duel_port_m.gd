@@ -1404,6 +1404,10 @@ func f574420(p: int) -> int:
 					CustomCardEffects.on_destroyed(self, defender, def_raw, true, false)
 			# The engine has already cleared a destroyed monster's zone: keep the battle record for the hooks.
 			CustomDuelOps.state(self)["battle_rec"] = {"atk_idx": m.u16(0xa114c6 + p * 12) & 0xfff, "def_idx": 0 if (flags & 4) != 0 else (m.u16(0xa114d2 - p * 12) & 0xfff)}
+			var pf_code: Variant = CustomDuelOps.state(self).get("pending_flip", null)
+			if pf_code != null:
+				CustomDuelOps.state(self).erase("pending_flip")
+				f53baa0(int(pf_code), 0)
 			CustomCardEffects.on_battle_end(self, p, source, defender, -1 if (flags & 4) != 0 else target, atk_dead, def_dead)
 			CustomDuelOps.state(self).erase("battle_rec")
 			return 1
@@ -1530,11 +1534,20 @@ func f5736f0(p: int) -> int:
 		34:
 			flags = ((m.u16(target_a) << 16) | (flags & 0xffff)) & 0xfffffff
 			if (m.u8(target_a + 6) & 2) == 0:
+				var bf_id2: int = cards.id_of(m.u16(target_a) & 0xfff) & 0xffff
 				f54d2d0(defender, target, 0, 1)
 				f54ef60(defender, m.u16(target_a) & 0xfff)
 				f56dd40(defender)
+				if CustomCardEffects.handles(bf_id2):
+					CustomCardEffects.on_summon_or_flip(self, defender, target, bf_id2, "flipped")
 				flags = (flags & ~8) | ((f541d10(effect_card_id(flags >> 16), 1) & 1) << 3)
 				if f542f30(0, 0x5fa) != 0 or f542f30(1, 0x5fa) != 0: flags &= ~8
+				# Bit 3 = efecto de volteo pendiente. Se guarda la entrada que encolaria f54d2d0 para
+				# encolarla al terminar la batalla (el efecto de volteo se resuelve despues del dano).
+				if (flags & 8) != 0:
+					var pf_idx: int = m.u16(target_a) & 0xfff
+					if pf_idx != 0:
+						CustomDuelOps.state(self)["pending_flip"] = ((((target & 0x1f) | (defender << 15) | 0x1640) << 16) | pf_idx) & 0xffffffff
 			else: flags &= ~8
 			m.set_u32(0xa114c0, flags)
 			m.set_u8(0xa133f4, 35)
@@ -1687,9 +1700,15 @@ func f5732e0() -> int:
 		if (m.u8(DuelMem.zone(owner, target) + 6) & 2) == 0:
 			if cards.id_of(m.u16(DuelMem.zone(owner, target)) & 0xfff) == 2603: # Marshmallon: attacked while face-down
 				CustomDuelOps.zflags(self, owner, target)["was_fd_before_ds"] = true
+			# Efecto de volteo por batalla: f54d2d0 se llama con trigger 0, asi que ni la entrada de cadena
+			# nativa ni el enganche custom se disparan. Las cartas custom (2500+) no existen para la tabla
+			# nativa (f541d10), asi que aqui se dispara su efecto de volteo.
+			var bf_id: int = cards.id_of(m.u16(DuelMem.zone(owner, target)) & 0xfff) & 0xffff
 			f54d2d0(owner, target, 0, 1)
 			f54ef60(owner, m.u32(DuelMem.zone(owner, target)) & 0xfff)
 			f56dd40(owner)
+			if CustomCardEffects.handles(bf_id):
+				CustomCardEffects.on_summon_or_flip(self, owner, target, bf_id, "flipped")
 			m.set_u8(0xa133f4, 1)
 			return 0
 		m.set_u32(0xa114c0, flags & 0xffff)

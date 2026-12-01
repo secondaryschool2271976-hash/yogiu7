@@ -1,0 +1,113 @@
+{
+ "scenarios": [
+  {
+   "name": "flip summon 500 Man-Eater Bug -> 37 destroyed",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL flip summon 500: expecting 37 to survive (must fail)",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.field.0": 37
+   }
+  },
+  {
+   "name": "flip summon custom 2842 Poison Mummy -> 500 damage",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2842,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.lp": 7500
+   }
+  },
+  {
+   "name": "flip summon custom 2933 Old Vindictive Magician -> destroy 37",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2933,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

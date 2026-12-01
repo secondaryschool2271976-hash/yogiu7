@@ -1347,6 +1347,33 @@ func f53c2a0() -> int:
 	return 1
 
 
+## La carta del descriptor acaba de quedar enlazada como equipo (un monstruo tiene un vinculo de
+## tipo 1 hacia su zona). El bono de equipo se lee de la carta presente en esa zona (f5460a0 via
+## f546470), asi que una carta enlazada no puede abandonar su zona al resolverse: el vinculo
+## quedaria apuntando a una zona vacia y el bono no se aplicaria nunca. Es el caso de las trampas
+## de equipo como Kunai con la cadena (0x28a), que el cuerpo del efecto enlaza igual que una magia
+## de equipo (f557e80 -> f54e730). El tipo de carta y el subtipo no lo distinguen: en los datos
+## Kunai es trampa normal (tipo 21, subtipo 0).
+func _f_equip_attached(entry: int) -> bool:
+	var flags := m.u16(entry + 2)
+	var p := flags & 1
+	var z := (flags >> 4) & 0x3f
+	if z > 10:
+		return false
+	var where := ((z & 0xff) << 8) | (p & 0xff)
+	for owner in 2:
+		for slot in 5:
+			var zone := DuelMem.zone(owner, slot)
+			if (m.u32(zone) & 0xfff) == 0:
+				continue
+			for i in m.u16(zone + 0x88):
+				if m.u8(zone + 0x48 + i * 2) != 1:
+					continue
+				if m.u16(zone + 8 + i * 2) == where:
+					return true
+	return false
+
+
 ## FUN_0053bb70: el efecto usa una magia/trampa que debe abandonar su ubicacion al resolverse.
 ## El descriptor se recibe en ESI, confirmado en ensamblador.
 func f53bb70(entry: int) -> int:
@@ -1380,6 +1407,17 @@ func _f_resolve_remove(entry: int, negated: bool) -> void:
 	var flags := m.u16(entry + 2)
 	var p := flags & 1
 	var loc := (flags >> 4) & 0x3f
+	# La carta quedo enlazada como equipo durante su propia resolucion (f557e80 -> f54e730 ->
+	# vinculo de tipo 1 hacia su zona). f53bb70 la desengancha ANTES de ejecutar el cuerpo (0x78 en
+	# f53ca00), asi que el vinculo apunta a una zona vacia y el bono de equipo (f5460a0 via
+	# f546470) no se aplicaria nunca. f53bb70 solo deja en el campo los subtipos 2-4 y las trampas
+	# de equipo como Kunai con la cadena (0x28a) son tipo 21 / subtipo 0, asi que se devuelve la
+	# carta a su zona en vez de mandarla al Cementerio.
+	if not negated and _f_equip_attached(entry):
+		var own := DuelMem.zone(p, loc)
+		if (m.u16(own) & 0xfff) == 0:
+			m.set_u16(own, (m.u16(own) & 0xf000) | (m.u16(entry) & 0xfff))
+		return
 	# Winged Kuriboh LV9 (2684): las Magicas activadas se excluyen en vez de ir al Cementerio.
 	var lv9_banish: bool = ctype(moving & 0xfff) == 0x16 and CustomDuelOps.lv9_banish_active(self)
 	var alternate := f543010(0, 0x453) > 0 or f543010(1, 0x453) > 0 or lv9_banish

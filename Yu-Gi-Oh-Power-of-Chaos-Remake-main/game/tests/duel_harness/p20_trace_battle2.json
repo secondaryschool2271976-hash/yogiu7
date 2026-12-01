@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "TRACE 500 battle flip trigger1 + answers",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 500,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 30,
+    "every": 1,
+    "raw": true,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

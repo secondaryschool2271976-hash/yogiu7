@@ -1,0 +1,45 @@
+{
+ "scenarios": [
+  {
+   "name": "TRACE 500 survives battle (Kuriboh 300 into fd 500): flip effect should kill p0 zone1 monster",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     },
+     {
+      "card": 601,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 57,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 500,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 30,
+    "every": 1,
+    "raw": true,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.1": 0
+   }
+  }
+ ]
+}
