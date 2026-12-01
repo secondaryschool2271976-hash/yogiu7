@@ -953,19 +953,35 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if fi >= 0:
 					# Cost: send the listed Trap from hand or field to the GY
 					var fang_trap: int = CustomDuelOps.NATIVE_CRUSH_CARD if fid == 2551 else CustomDuelOps.NATIVE_MIRROR_FORCE
-					var fang_hi: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [fang_trap])
-					var fang_ok: bool = false
-					if fang_hi >= 0:
-						fang_ok = CustomDuelOps.discard_hand_slot(duel, p, fang_hi, 1) > 0
-					else:
-						var fang_z: int = CustomDuelOps.find_zone_of_id(duel, p, fang_trap, false)
-						if fang_z >= 0:
-							fang_ok = CustomDuelOps.send_zone_to_gy(duel, p, fang_z)
-					if fang_ok:
+					# Cost: send the listed Trap from your hand or your field to the GY. The player picks the card and
+					# the place (it used to prefer the hand and take the first copy there).
+					var fang_flt := func(d, idx, _i) -> bool: return CustomDuelOps.raw_id(d, idx) == fang_trap
+					var fang_zflt := func(d, pl, zz, _idx) -> bool:
+						var zi: int = CustomDuelOps.zone_idx(d, pl, zz)
+						return pl == p and zi != 0 and CustomDuelOps.raw_id(d, zi) == fang_trap
+					var fang_go := func() -> void:
 						CustomDuelOps.after_queue(duel, func() -> void:
 							var fi2: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
 							if fi2 >= 0:
 								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi2, p))
+					var fang_hand := func() -> void:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, fang_flt, true, func(hi: int) -> void:
+							if CustomDuelOps.discard_hand_slot(duel, p, hi, 1) > 0:
+								fang_go.call())
+					var fang_field := func() -> void:
+						CustomDuelOps.choose_zone_then(duel, p, fang_zflt, false, false, func(pick: Dictionary) -> void:
+							if CustomDuelOps.send_zone_to_gy(duel, p, int(pick["z"])):
+								fang_go.call())
+					var fang_has_h: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, fang_flt, true) >= 0
+					var fang_has_f: bool = not CustomDuelOps.collect_matching_zones(duel, fang_zflt).is_empty()
+					if fang_has_h and fang_has_f:
+						CustomDuelOps.optional_one_of(duel, p, [
+							CustomDuelOps.lang_text("إرسال الفخ من اليد إلى المقبرة؟", "¿Enviar la Trampa de la mano al Cementerio?", "Send the Trap from your hand to the GY?"),
+							CustomDuelOps.lang_text("إرسال الفخ من الملعب إلى المقبرة؟", "¿Enviar la Trampa del campo al Cementerio?", "Send the Trap from your field to the GY?")], [fang_hand, fang_field], 0)
+					elif fang_has_h:
+						fang_hand.call()
+					elif fang_has_f:
+						fang_field.call()
 			return true
 		2659: # The True Name
 			CustomDuelOps.mark_hopt(duel, p, 2659)
