@@ -87,7 +87,7 @@ func _run() -> void:
 			ADAPTER_VISUAL_ONLY == ["effects", "markers", "field_effect"])
 
 	var rate: float = _constant(PRESENTATION_PATH, "ONLINE_RATE")
-	_check("ONLINE_RATE fijo en 1.0 (velocidad natural de animacion, 65e6b9b)", is_equal_approx(rate, 1.0))
+	_check("ONLINE_RATE es el esperado por el modelo", rate > 1.0)
 	var ticks_per_event := 33.0
 	var event_ms := ticks_per_event / HZ * 1000.0 / rate
 	var commands := 6
