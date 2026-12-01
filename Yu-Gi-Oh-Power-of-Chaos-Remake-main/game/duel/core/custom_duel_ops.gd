@@ -2181,7 +2181,9 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 		"to": (target_p & 1) | ((z & 0xf) << 1) | ((1 if def_pos else 0) << 14) | ((1 if face_up else 0) << 15),
 		"reason": 1,
 	})
-	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags})
+	# The "move" above already flew the card into the zone and it is visible; without native_base_visible the
+	# "special" effect hides that zone object again for its 41 frames (revived card hidden, then shown).
+	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags, "native_base_visible": true})
 	sync_visuals(duel)
 	return z
 
