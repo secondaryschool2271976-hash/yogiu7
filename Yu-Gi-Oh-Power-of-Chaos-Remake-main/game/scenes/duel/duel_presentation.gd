@@ -30,6 +30,11 @@ const VOICE_WAIT_CAP := 15
 ## scene freezes the engine while an event plays, so this is the whole difference between an online
 ## action and an offline one. 1.0 = native speed; raise ONLINE_RATE for snappier, lower for prettier.
 const ONLINE_RATE := 1.5
+## Online: effect activation / chain / confirmation events play fast. The engine is frozen while they
+## run, so their length is the wait the player feels between activating an effect and its confirmation.
+## Draws, flips and moves keep the slower ONLINE_RATE.
+const NET_EFFECT_RATE := 4.0
+const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wait", "wait"]
 ## Online: a voice object waits for its clip to finish (Audio.sfx_finished). Hold a short beat
 ## instead so a 3 s line does not stall the turn; the clip keeps playing on its own.
 const ONLINE_VOICE_FRAMES := 20
@@ -1294,6 +1299,8 @@ func advance(delta: float) -> void:
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
 	var clock_scale: float = NET_FAST_FACTOR if (net_fast and (String(active.get("mode", "")) in NET_FAST_MODES or (not pending.is_empty() and String(pending[0].get("mode", "")) in NET_FAST_MODES))) else net_rate
+	if net_rate > 1.0 and (String(active.get("mode", "")) in NET_EFFECT_MODES or (active.is_empty() and not pending.is_empty() and String(pending[0].get("mode", "")) in NET_EFFECT_MODES)):
+		clock_scale = maxf(clock_scale, NET_EFFECT_RATE)
 	_clock += NativeClock.ticks(maxf(delta, 0)) * clock_scale
 	var stepped := false
 	while _clock >= 1 and (not active.is_empty() or not pending.is_empty() or not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0 or _shade_moving() or _chains_busy()):
