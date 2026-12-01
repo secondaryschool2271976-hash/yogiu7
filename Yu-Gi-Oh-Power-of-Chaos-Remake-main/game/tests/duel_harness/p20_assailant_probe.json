@@ -1,0 +1,7 @@
+{"scenarios": [
+ {"name": "2822 probe: attack declare with Necrovalley, answer the list with 0",
+  "field": [[{"card": 37, "zone": 0, "c": 0}, {"card": 33, "zone": 1, "c": 0}, {"card": 2846, "zone": 5, "c": 0}],
+            [{"card": 2822, "zone": 0, "c": 0}]],
+  "act": {"kind": "ai_battle", "p": 1, "card": 2822, "loc": "field", "z": 0, "turn_p": 1, "bp": true,
+          "frames": 60, "dlg": true, "dlg_ans": 1, "list_ans": 0}}
+]}

@@ -1262,6 +1262,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					duel.answer_dialog(int(act["dlg_ans"]))
 				elif not duel.dialog_open.is_empty() and fr < 3:
 					print("   dialog content: ", str(duel.dialog_open).substr(0, 200))
+				if act.has("list_ans") and not duel.list_open.is_empty() and not duel.list_open.get("closing", false):
+					print("   LIST f%d body: %s -> answer %d" % [fr, str(duel.list_open).substr(0, 400), int(act["list_ans"])])
+					_sc_list_text = str(duel.list_open)
+					duel.list_close(int(act["list_ans"]))
+					duel.list_gone()
 			if act.has("pick") and fr >= 1 and fr <= int(act["pick"].get("click_at", 3)) + int(act["pick"].get("len", 1)):
 				var pk: Dictionary = act["pick"]
 				eng.ui_hover_object = true
@@ -1301,6 +1306,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					lastst = stn
 		print("  AIB FINAL ph=%d | %s | dlg=%s" % [(eng.m.u16(0xa133f2) >> 1) & 7, _state(eng), str(duel.dialog_open).substr(0, 120)])
 		if not eng.unported_calls.is_empty(): print("  AIB unported(eng): ", eng.unported_calls)
+		if act.has("expect_list"):
+			# The player's choice window must have been offered, with every candidate in it.
+			var want: Array = act["expect_list"]
+			var missing: Array = []
+			for w in want:
+				if _sc_list_text.find(str(w)) < 0:
+					missing.append(str(w))
+			if missing.is_empty():
+				print("  LIST OFFERED with all %d candidate(s): %s" % [want.size(), str(want)])
+			else:
+				print("  !! LIST PROMPT missing candidate(s): %s (offered body: %s)" % [str(missing), _sc_list_text.substr(0, 240)])
+				failures += 1
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "direct_check":
@@ -1929,6 +1946,7 @@ func _same(a: Variant, b: Variant) -> bool:
 	return str(a) == str(b)
 
 
+var _sc_list_text := ""   # last list prompt body seen in an ai_battle scenario (for expect_list)
 var _sc_native_idx := 0
 
 
