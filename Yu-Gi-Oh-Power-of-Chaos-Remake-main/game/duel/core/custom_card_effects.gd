@@ -20,7 +20,9 @@ static func all_registered_ids() -> Array[int]:
 
 ## Cartas del juego original (id < 2500) cuyo efecto nativo no funciona y se sustituye por uno
 ## personalizado: los dos motores las tratan como cartas sin fila nativa (ver f59dbe0 / f56e540).
-const NATIVE_OVERRIDES: Array[int] = [1532]
+## Native cards (id < 2500) whose effect the port implements in GDScript: the engine's dispatch only reaches
+## the custom hook for these ids. 1048 The Stern Mystic and 1521 Tornado Bird had no flip effect at all.
+const NATIVE_OVERRIDES: Array[int] = [1532, 1048, 1521]
 
 
 static func overrides(cid: int) -> bool:

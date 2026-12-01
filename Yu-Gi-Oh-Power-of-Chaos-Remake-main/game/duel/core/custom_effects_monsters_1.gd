@@ -1596,6 +1596,29 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		return
 
 	match cid:
+		1048: # The Stern Mystic FLIP: every face-down card on the field turns face-up; no flip effect is activated
+			if kind == "flip_summon" or kind == "flipped":
+				for fp in 2:
+					for fz in 11:
+						if CustomDuelOps.zone_idx(duel, fp, fz) == 0 or CustomDuelOps.is_face_up(duel, fp, fz):
+							continue
+						if fz < 5:
+							# A face-down monster stays in Defense Position, it only turns face-up.
+							CustomDuelOps.change_position(duel, fp, fz, 1, 1)
+						else:
+							# Spell/Trap zones: change_position only handles monsters, so set the face-up flag here.
+							var faddr: int = CustomDuelOps.zone_addr(duel, fp, fz)
+							duel.m.set_u8(faddr + 6, duel.m.u8(faddr + 6) | 2)
+				CustomDuelOps.sync_visuals(duel)
+		1521: # Tornado Bird FLIP: 2 Spell/Trap Cards on the field return to their owner's hand
+			if kind == "flip_summon" or kind == "flipped":
+				var tb_pred := func(_d, _pl, zz, idx): return zz >= 5 and zz < 10 and idx != 0
+				var tb_second := func(first_p: int, first_z: int) -> void:
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, idx): return zz >= 5 and zz < 10 and idx != 0 and not (pl == first_p and zz == first_z), true, true, func(second: Dictionary) -> void:
+						CustomDuelOps.bounce_zone(duel, int(second["p"]), int(second["z"])))
+				CustomDuelOps.choose_zone_then(duel, p, tb_pred, true, true, func(first: Dictionary) -> void:
+					CustomDuelOps.bounce_zone(duel, int(first["p"]), int(first["z"]))
+					tb_second.call(int(first["p"]), int(first["z"])))
 		2501: # Ra LP -> 100 ATK boost on Normal/Tribute Summon (opcional: "you can")
 			if kind == "normal" or kind == "tribute":
 				var cur_lp = CustomDuelOps.get_lp(duel, p)
