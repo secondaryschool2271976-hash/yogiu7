@@ -44,6 +44,9 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "dna_net":
 			_dna_net(data, sc)
 			continue
+		if str(sc.get("kind", "")) == "core_link":
+			_core_link(data, sc)
+			continue
 		if str(sc.get("kind", "")) == "net_negate":
 			_net_negate(data, sc)
 			continue
@@ -1803,7 +1806,8 @@ func _net_negate(data: String, sc: Dictionary) -> void:
 		return {"yes": true, "val": 0}
 	CustomDuelOps.net_test_hook = hook
 	var results := []
-	for eng in [oe, ne]:
+	var who: Array = [oe, ne] if str(sc.get("who", "both")) == "both" else ([oe] if str(sc.get("who")) == "owner" else [ne])
+	for eng in who:
 		# Fake chain link 0 of the opponent: ref with zone field 31 (> 10, so nothing is destroyed), same bytes on both machines.
 		var base: int = 0xa55b40
 		eng.m.set_u16(base + 2, (31 << 1) | (1 - on))
@@ -1830,4 +1834,69 @@ func _net_negate(data: String, sc: Dictionary) -> void:
 	var ok: bool = bo != 0 and bn != 0
 	print("  => ", "PASS" if ok else "FAIL")
 	if ok != bool(sc.get("expect_pass", true)):
+		failures += 1
+
+
+class StubNet extends RefCounted:
+	var inbox: Array = []
+	func active() -> bool:
+		return true
+	func send(_p: PackedByteArray) -> bool:
+		return true
+	func receive() -> PackedByteArray:
+		if inbox.is_empty():
+			return PackedByteArray()
+		return inbox.pop_front()
+
+
+## Core online: the turn player's machine re-sends the chain list with 0xf061/0xf062 (duel_port_f.gd state 7). The receiver
+## flips only the owner bit (+2); the target bytes (+6 player, +7 zone, +8) stay in the sender's perspective. Here machine B
+## (the non-turn player, holding The Dragon's Bead 2780 + a Dragon) receives a link from the rival that targets B's Dragon.
+## `fix_target_flip` = control: flip +6 the way 0xf054 does, to show can_activate would be true with a correct perspective.
+func _core_link(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "core_link")))
+	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
+	var decks: Array[Dictionary] = []
+	for p in 2:
+		decks.append({"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	var dragon := _id(sc.get("dragon", "Black Dragon's Chick"))
+	var field := [[{"card": dragon, "zone": 1, "c": 0}, {"card": 2780, "zone": 5, "c": 0}], [{"card": _id(sc.get("trap", 2521)), "zone": 5, "c": 0}]]
+	duel.start_normal(decks, 0, 1234)
+	duel.apply_scenario({"hands": [[], []], "field": field, "grave": [[], []], "lp": []})
+	duel.run_until_idle(4000)
+	print("  state: ", _state(duel))
+	var trap_idx: int = CustomDuelOps.zone_idx(duel, 1, 5)
+	# Entry as the sender (rival) holds it: owner bit 0 (its own p0), zone 5 in +2 bits 4-9, target = player 1 (B), zone 0.
+	var entry := PackedByteArray()
+	entry.resize(0x14)
+	entry.encode_u16(0, trap_idx)
+	entry.encode_u16(2, (5 << 4))
+	entry.encode_u16(4, 1 << 13)
+	entry.encode_u8(6, 1)
+	entry.encode_u8(7, 1)
+	var pk := PackedByteArray()
+	pk.resize(2 + 2 + 0x14)
+	pk.encode_u16(0, 0xf062)
+	pk.encode_u16(2, 0)
+	for i in 0x14:
+		pk[4 + i] = entry[i]
+	var net := StubNet.new()
+	net.inbox.append(pk)
+	duel.net = net
+	duel.f53eda0()
+	var got := 0xa15a48
+	print("  received entry: owner_bit=%d +6=%d +7=%d (sender perspective target was p=1; B's own Dragon is p=0)" % [duel.m.u16(got + 2) & 1, duel.m.u8(got + 6), duel.m.u8(got + 7)])
+	var dst := 0xa15e80
+	duel.m.copy(dst, got, 0x14)
+	if bool(sc.get("fix_target_flip", false)):
+		duel.m.set_u8(dst + 6, 1 - duel.m.u8(dst + 6))
+	duel.m.set_u16(0xa15fc0, 1)
+	var ctx: Dictionary = CustomCardEffects.build_core_ctx(duel, dst, dst, 0)
+	print("  ctx event=%s is_trap=%s target_p=%s target_z=%s" % [str(ctx.get("event")), str(ctx.get("is_trap")), str(ctx.get("target_p")), str(ctx.get("target_z"))])
+	var can: bool = CustomCardEffects.can_activate(duel, 0, 2780, CustomDuelOps.LOC_FIELD_ST, 5, ctx)
+	print("  can_activate(Dragon's Bead)=", can)
+	var want: bool = bool(sc.get("expect_can", true))
+	if can != want:
+		print("  !! expected can_activate == ", want)
 		failures += 1

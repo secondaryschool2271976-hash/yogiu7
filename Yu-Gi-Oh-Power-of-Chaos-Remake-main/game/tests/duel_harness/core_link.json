@@ -1,0 +1,15 @@
+{
+ "scenarios": [
+  {
+   "name": "core_link as_received",
+   "kind": "core_link",
+   "expect_can": true
+  },
+  {
+   "name": "core_link control_flipped",
+   "kind": "core_link",
+   "fix_target_flip": true,
+   "expect_can": true
+  }
+ ]
+}
