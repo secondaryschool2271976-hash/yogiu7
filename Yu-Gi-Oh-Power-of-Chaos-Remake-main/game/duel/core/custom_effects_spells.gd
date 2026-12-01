@@ -265,6 +265,16 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2571: # Enemy Controller
 			return CustomDuelOps.count_monsters(duel, opp, true) > 0
 		2576, 2577, 2597, 2604, 2610, 2619, 2645, 2646, 2679, 2680, 2697, 2698, 2726, 2753, 2760, 2784, 2788, 2804, 2807, 2810, 2838, 2845, 2846, 2880, 2929, 2930, 2934, 2948, 2949, 2956, 3004, 3009, 3051, 3076, 3078, 3091, 3119, 3120:
+			if cid == 2610 and loc == CustomDuelOps.LOC_FIELD_ST:
+				# Millennium Revelation: offered only when one of its two effects can really be used.
+				var mr_god: bool = CustomDuelOps.can_opt(duel, p, 2610, 0) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx)) >= 0 \
+					and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0)
+				var mr_ra: bool = false
+				if CustomDuelOps.can_opt(duel, p, 2610, 1) and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0:
+					for ra_id in CustomDuelOps.RA_IDS:
+						if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, ra_id) >= 0:
+							mr_ra = true
+				return mr_god or mr_ra
 			if cid == 2679 and loc == CustomDuelOps.LOC_FIELD_ST:
 				return int(CustomDuelOps.zflags(duel, p, z).get("wmc_counters", 0)) > 0
 			if cid == 2680 and loc == CustomDuelOps.LOC_FIELD_ST:
