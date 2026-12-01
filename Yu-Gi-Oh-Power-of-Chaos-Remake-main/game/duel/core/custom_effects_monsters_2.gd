@@ -853,9 +853,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				# Ignis c23927567/c24140059: the player SELECTS the card; under Necrovalley they may add it to the hand
 				# instead (Yes/No), otherwise shuffle and place it on top of the Deck.
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, pred_owl, true, func(si: int) -> void:
+					# La carta elegida se fija ANTES de barajar: despues de barajar, el indice si
+					# apunta a otra carta y se movia una cualquiera a la parte de arriba.
+					var owl_pick: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, si))
 					var owl_top := func() -> void:
 						CustomDuelOps.shuffle_deck(duel, p)
-						var ti: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, si)))
+						var ti: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, owl_pick)
 						if ti >= 0:
 							CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, ti, p, CustomDuelOps.LOC_DECK)
 					if CustomDuelOps.is_necrovalley_active(duel):
