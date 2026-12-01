@@ -2784,6 +2784,41 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	hooked_pick.call(cands[0])
 
 
+## Coste "elige N cartas del campo": el jugador local elige cada una con la ventana de lista (Si = esta,
+## No = la siguiente) y `on_done` recibe las zonas elegidas como [[p, z], ...] (menos de N si se agotan las
+## candidatas). Devuelve true si dejo una pregunta abierta: la respuesta llega mas tarde, asi que quien llama
+## NO debe seguir con lo que venia despues del coste; el resto (la Invocacion o el efecto) se termina dentro
+## de `on_done`. Sin jugador local (CPU, red sin pantalla, repeticion), con una sola candidata o sin
+## candidatas elige sola y devuelve false, como el elegidor automatico de siempre.
+static func pick_zones_then(duel, p: int, pred: Callable, n: int, target_opp: bool, on_done: Callable, title := "", chosen: Array = [], pending: Array = []) -> bool:
+	on_done = _own_cbn(duel, on_done)
+	if pending.is_empty():
+		pending.append(false)
+	if chosen.size() >= n:
+		on_done.call(chosen)
+		return bool(pending[0])
+	var taken: Array = chosen.duplicate()
+	var flt := func(d, pl, zz, idx) -> bool:
+		return not ([pl, zz] in taken) and bool(pred.call(d, pl, zz, idx))
+	# Solo se comprueba que queden candidatas: choose_zone marca el objetivo del efecto y dispara Mirror Force
+	# Dragon (2616), y una Ofrenda no es un objetivo.
+	if collect_matching_zones(duel, flt).is_empty():
+		on_done.call(chosen)
+		return bool(pending[0])
+	var answered: Array = [false]
+	var ttl: String = ""
+	if title != "":
+		ttl = "%s (%d/%d)" % [title, chosen.size() + 1, n]
+	choose_zone_then(duel, p, flt, false, target_opp, func(pick: Dictionary) -> void:
+		answered[0] = true
+		var nxt: Array = taken.duplicate()
+		nxt.append([int(pick["p"]), int(pick["z"])])
+		pick_zones_then(duel, p, pred, n, target_opp, on_done, title, nxt, pending), ttl)
+	if not answered[0]:
+		pending[0] = true
+	return bool(pending[0])
+
+
 ## Pregunta Si/No al jugador local para un efecto opcional ("puedes"). Si se puede preguntar
 ## (duelo normal Yugi/Kaiba, turno del jugador 0, con ventana) devuelve true y `on_yes` se
 ## ejecuta SOLO si contesta Si (el motor queda en espera mientras el cuadro esta abierto).
