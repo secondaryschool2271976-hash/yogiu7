@@ -1104,15 +1104,16 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.state(duel).get_or_add("garrzett_need", {})[str(CustomDuelOps.zone_idx(duel, p, z))] = 1
 		3128: # Chopman: Flip Summon -> equip 1 Equip Spell from GY
 			if kind == "flip_summon" and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_st_zone(duel, p) >= 0:
+				# "you can equip 1 Equip Spell Card in your Graveyard to this card": optional, the player chooses which one.
 				var ch_pred := func(d, idx, _s): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3
 				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ch_pred, true) >= 0:
 					var ch_run := func() -> void:
-						var gi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ch_pred, true)
-						if gi < 0 or CustomDuelOps.free_st_zone(duel, p) < 0 or CustomDuelOps.zone_id(duel, p, z) != 3128:
-							return
-						var eq_z: int = CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true)
-						if eq_z >= 5:
-							CustomDuelOps.link_equip(duel, p, eq_z, p, z)
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, ch_pred, true, func(gi: int) -> void:
+							if gi < 0 or CustomDuelOps.free_st_zone(duel, p) < 0 or CustomDuelOps.zone_id(duel, p, z) != 3128:
+								return
+							var eq_z: int = CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true)
+							if eq_z >= 5:
+								CustomDuelOps.link_equip(duel, p, eq_z, p, z))
 					CustomDuelOps.optional_effect(duel, p, 3128, ch_run)
 
 
