@@ -1596,6 +1596,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		return
 
 	match cid:
+		489: # Needle Ball FLIP: pay 2000 LP to inflict 1000 damage to the opponent (optional)
+			if kind == "flip_summon" or kind == "flipped":
+				if CustomDuelOps.can_pay_lp(duel, p, 2000):
+					var nb_run := func() -> void:
+						CustomDuelOps.pay_lp(duel, p, 2000)
+						CustomDuelOps.damage(duel, opp, 1000, false)
+					CustomDuelOps.optional_effect(duel, p, 489, nb_run)
 		1048: # The Stern Mystic FLIP: every face-down card on the field turns face-up; no flip effect is activated
 			if kind == "flip_summon" or kind == "flipped":
 				for fp in 2:
