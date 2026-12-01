@@ -950,56 +950,57 @@ func _setup_online_timer_hud() -> void:
 		_online_timer_panel.visible = _online_timer_enabled and not _finished and _result == null and not _forfeit_handled
 		return
 	var panel := Control.new()
-	# Compact top-left HUD: clear of the card preview, phase panel, hand and every field zone.
-	panel.position = Vector2(6, 6)
-	panel.size = Vector2(88, 40)
+	# Compact strip at the bottom-left, between the card description and the player LP gauge.
+	# The old top-left spot (6, 6) sat on top of the rival LP crystal and digits.
+	panel.position = Vector2(4, 527)
+	panel.size = Vector2(80, 20)
 	panel.z_as_relative = false
 	panel.z_index = 2000
 	panel.visible = true
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var border := ColorRect.new()
 	border.position = Vector2.ZERO
-	border.size = Vector2(88, 40)
+	border.size = Vector2(80, 20)
 	border.color = Color(0.85, 0.70, 0.28, 0.96)
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(border)
 	var bg := ColorRect.new()
 	bg.position = Vector2(2, 2)
-	bg.size = Vector2(84, 36)
+	bg.size = Vector2(76, 16)
 	bg.color = Color(0.04, 0.06, 0.12, 0.94)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bg)
 	var who_lbl := Label.new()
-	who_lbl.position = Vector2(3, 2)
-	who_lbl.size = Vector2(82, 10)
+	who_lbl.position = Vector2(2, 1)
+	who_lbl.size = Vector2(76, 7)
 	who_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	who_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	who_lbl.add_theme_font_override("font", Assets.ui_font(700))
-	who_lbl.add_theme_font_size_override("font_size", 8)
+	who_lbl.add_theme_font_size_override("font_size", 6)
 	who_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(who_lbl)
 	var lbl := Label.new()
-	lbl.position = Vector2(3, 12)
-	lbl.size = Vector2(50, 22)
+	lbl.position = Vector2(2, 7)
+	lbl.size = Vector2(42, 10)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_override("font", Assets.ui_font(700))
-	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_font_size_override("font_size", 9)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(lbl)
 	var rtt_lbl := Label.new()
-	rtt_lbl.position = Vector2(52, 14)
-	rtt_lbl.size = Vector2(33, 18)
+	rtt_lbl.position = Vector2(44, 8)
+	rtt_lbl.size = Vector2(34, 9)
 	rtt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rtt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	rtt_lbl.add_theme_font_override("font", Assets.ui_font(700))
-	rtt_lbl.add_theme_font_size_override("font_size", 8)
+	rtt_lbl.add_theme_font_size_override("font_size", 6)
 	rtt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rtt_lbl.visible = false
 	panel.add_child(rtt_lbl)
 	var bar := ColorRect.new()
-	bar.position = Vector2(2, 36)
-	bar.size = Vector2(84, 3)
+	bar.position = Vector2(2, 16)
+	bar.size = Vector2(76, 2)
 	bar.color = Color(0.85, 0.70, 0.28, 0.96)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(bar)
@@ -1044,7 +1045,7 @@ func _refresh_online_timer_hud() -> void:
 		_online_timer_who_label.text = who
 	_online_timer_label.text = time_str
 	var ratio := clampf(shown / ONLINE_TURN_LIMIT_SEC, 0.0, 1.0)
-	_online_timer_bar.size.x = 84.0 * ratio
+	_online_timer_bar.size.x = 76.0 * ratio
 	var accent := Color(0.28, 0.82, 0.98, 0.96) if _online_turn_owner == 0 else Color(0.90, 0.74, 0.28, 0.94)
 	if is_paused_wait:
 		accent = Color(0.54, 0.90, 0.62, 0.96)

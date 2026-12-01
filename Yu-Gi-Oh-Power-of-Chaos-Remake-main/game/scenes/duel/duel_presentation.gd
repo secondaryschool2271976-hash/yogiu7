@@ -20,7 +20,7 @@ var frame := 0
 var _clock := 0.0
 ## Online (Joey network duel): a long queue of moves (hand discards/draws) runs faster (x8 while a move/draw/discard flight is playing) so multi-card effects do not lag.
 var net_fast := false
-const NET_FAST_FACTOR := 8.0
+const NET_FAST_FACTOR := 3.0
 ## Tribute Summon online: the tribute mark release, the flight to the zone and the set/summon flash are included.
 const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summon", "special", "special_summon", "flip", "change_position", "joey_summon", "joey_summon_exit"]
 ## Tope de espera por voz (0,5 s a 30 t/s): la voz sigue sonando en segundo
@@ -29,7 +29,7 @@ const VOICE_WAIT_CAP := 15
 ## Online (any engine): every event plays faster, not only the move/summon modes above. The duel
 ## scene freezes the engine while an event plays, so this is the whole difference between an online
 ## action and an offline one. 1.0 = native speed; raise ONLINE_RATE for snappier, lower for prettier.
-const ONLINE_RATE := 2.5
+const ONLINE_RATE := 1.5
 ## Online: a voice object waits for its clip to finish (Audio.sfx_finished). Hold a short beat
 ## instead so a 3 s line does not stall the turn; the clip keeps playing on its own.
 const ONLINE_VOICE_FRAMES := 20
