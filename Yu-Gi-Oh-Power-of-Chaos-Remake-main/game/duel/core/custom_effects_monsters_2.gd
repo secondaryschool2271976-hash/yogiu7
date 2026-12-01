@@ -1432,12 +1432,16 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				CustomDuelOps.schedule_delayed(duel, CustomDuelOps.turn_number(duel) + (1 if CustomDuelOps.turn_player(duel) == (p & 1) else 0), CustomDuelOps.PHASE_M2, p, 2866, "helpoemer_discard", {})
 		2870: # Pyramid Turtle: SS Zombie <= 2000 DEF from Deck; efecto opcional ("puedes")
 			if by_battle and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var turtle_summon: Callable = func() -> void:
-					var zi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.monster_race(d, idx) == 2 and CustomDuelOps.base_def(d, idx) <= 2000, true)
-					if zi >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, zi, p, true, false)
-				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.effect_prompt(duel, 2870), turtle_summon):
-					turtle_summon.call()
+				# "You can Special Summon 1 Zombie monster with 2000 or less DEF from your Deck": optional, and the
+				# player chooses which Zombie (the automatic pick always took the highest ATK one).
+				var turtle_flt := func(d, idx, _s) -> bool: return CustomDuelOps.monster_race(d, idx) == 2 and CustomDuelOps.base_def(d, idx) <= 2000
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, turtle_flt, true) >= 0:
+					var turtle_summon: Callable = func() -> void:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, turtle_flt, true, func(zi: int) -> void:
+							if zi >= 0 and CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, zi, p, true, false) >= 0:
+								# A search from the Deck leaves the rest of the order known: shuffle like the other searches.
+								CustomDuelOps.shuffle_deck(duel, p))
+					CustomDuelOps.optional_effect(duel, p, 2870, turtle_summon)
 		2877: # Kryuel: coin toss destroy 1 opp monster
 			if by_battle and CustomDuelOps.coin_toss(duel, p) == 1:
 				var pick_run1098 := func(pick) -> void:
