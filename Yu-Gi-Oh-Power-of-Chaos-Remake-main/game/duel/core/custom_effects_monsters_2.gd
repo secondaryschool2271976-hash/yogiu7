@@ -1555,11 +1555,15 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 				if bbp_gi >= 0 and CustomDuelOps.zone_idx(duel, p, bbp_z) != 0:
 					_equip_monster_to(duel, p, CustomDuelOps.LOC_GRAVE, bbp_gi, bbp_z)
 			if from_loc == CustomDuelOps.LOC_FIELD_ST:
-				for bd_loc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
-					var bd_i: int = CustomDuelOps.choose_pile_card(duel, p, bd_loc, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 1 and CustomDuelOps.monster_level(d, idx) == 1 and CustomDuelOps.raw_id(d, idx) != 3141)
-					if bd_i >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, bd_loc, bd_i)
-						break
+				var bd_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 1 and CustomDuelOps.monster_level(d, idx) == 1 and CustomDuelOps.raw_id(d, idx) != 3141
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, bd_flt, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, bd_flt, true, func(bd_i: int) -> void:
+						if bd_i >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bd_i))
+				elif CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, bd_flt, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, bd_flt, true, func(bd_i: int) -> void:
+						if bd_i >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, bd_i))
 		2908: # Neko Mane King: during opp turn if sent to GY by opp effect -> End Phase
 			if opp_effect and CustomDuelOps.turn_player(duel) == opp:
 				CustomDuelOps.pflags(duel, opp)["force_ep_turn"] = CustomDuelOps.turn_number(duel)
