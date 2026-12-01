@@ -44,6 +44,9 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "dna_net":
 			_dna_net(data, sc)
 			continue
+		if str(sc.get("kind", "")) == "core_resp":
+			_core_resp(data, sc)
+			continue
 		if str(sc.get("kind", "")) == "core_link":
 			_core_link(data, sc)
 			continue
@@ -1899,4 +1902,44 @@ func _core_link(data: String, sc: Dictionary) -> void:
 	var want: bool = bool(sc.get("expect_can", true))
 	if can != want:
 		print("  !! expected can_activate == ", want)
+		failures += 1
+
+
+## Core online, response path: the non-turn machine sends its response link to the turn machine (0xf072, f53b960 net branch). The
+## owner bit in `code` is flipped by the sender, `extra` (+6 target player/zone, +8) is not. Here the turn machine A (P0, holds a
+## Dragon at zone 1) receives a Trap from the rival that targets that Dragon; the sender wrote target = (its p1, zone 1).
+## Expected stored entry on A: +6 = 0 (A's own side).
+func _core_resp(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "core_resp")))
+	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
+	var decks: Array[Dictionary] = []
+	for p in 2:
+		decks.append({"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	var dragon := _id("Black Dragon's Chick")
+	var field := [[{"card": dragon, "zone": 1, "c": 0}, {"card": 2780, "zone": 5, "c": 0}], [{"card": 2521, "zone": 5, "c": 0}]]
+	duel.start_normal(decks, 0, 1234)
+	duel.apply_scenario({"hands": [[], []], "field": field, "grave": [[], []], "lp": []})
+	duel.run_until_idle(4000)
+	var trap_idx: int = CustomDuelOps.zone_idx(duel, 1, 5)
+	var pk := PackedByteArray()
+	pk.resize(12)
+	pk.encode_u16(0, 0xf072)
+	pk.encode_u16(2, 1)
+	# code as received: low = card index; high word = zone 5 in bits 16-20 (owner bit 31 already flipped to the receiver's view = 1)
+	var code: int = trap_idx | (5 << 16) | (1 << 31)
+	pk.encode_u16(4, code & 0xffff)
+	pk.encode_u16(6, (code >> 16) & 0xffff)
+	pk.encode_u16(8, 1 | (1 << 8))
+	pk.encode_u16(10, 0)
+	var net := StubNet.new()
+	net.inbox.append(pk)
+	duel.net = net
+	duel.m.set_u16(0xa15fc0, 0)
+	duel.f53eda0()
+	var e := 0xa15e80
+	print("  stored on turn machine: count=%d owner=%d +6=%d +7=%d" % [duel.m.u16(0xa15fc0), duel.m.u16(e + 2) & 1, duel.m.u8(e + 6), duel.m.u8(e + 7)])
+	var ok: bool = duel.m.u16(0xa15fc0) == 1 and duel.m.u8(e + 6) == 0 and duel.m.u8(e + 7) == 1
+	print("  => ", "PASS" if ok else "FAIL")
+	if not ok:
 		failures += 1
