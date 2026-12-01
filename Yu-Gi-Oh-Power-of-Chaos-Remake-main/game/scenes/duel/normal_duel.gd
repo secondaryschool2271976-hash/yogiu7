@@ -278,6 +278,13 @@ func _process(_delta: float) -> void:
 	if _lan:
 		Lan._poll()
 	if _lan and not _finished and _result == null:
+		if Lan.is_online() and bool(_duel.get("engine") != null and _duel.engine.get("surrender_requested")):
+			_duel.engine.set("surrender_requested", false)
+			_finish_online_forfeit_win("surrender", true)
+			return
+		if Lan.peer_surrendered:
+			_finish_online_forfeit_win("surrender")
+			return
 		var net_lost := Lan.terminated or (_duel.m.u8(0xa133f2) & 0x10) != 0
 		if net_lost and _duel.winner() == 0:
 			_handle_online_disconnect()
@@ -1372,6 +1379,8 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 		return
 	if not lost and reason == "timeout":
 		Lan.send_forfeit_claim()
+	if lost and reason == "surrender":
+		Lan.send_surrender()
 	_forfeit_handled = true
 	_finished = true
 	_online_auto_ending = false
@@ -1391,7 +1400,12 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	Lan.close()
 	_cached_resume_snapshot.clear()
 	DuelResume.clear()
-	if lost:
+	if reason == "surrender":
+		if lost:
+			_text = "انسحبت من المبارزة — خسرت." if Assets.lang == "a" else ("Te rendiste — perdiste." if Assets.lang == "s" else "You surrendered — you lose.")
+		else:
+			_text = "انسحب الخصم — فزت بالمبارزة!" if Assets.lang == "a" else ("El rival se rindió — ¡ganaste!" if Assets.lang == "s" else "Opponent surrendered — you win!")
+	elif lost:
 		_text = "انتهى وقتك — خسرت المبارزة!" if Assets.lang == "a" else ("Se agotó tu tiempo — perdiste." if Assets.lang == "s" else "You timed out — you lose.")
 	elif Assets.lang == "a":
 		_text = "انتهى وقت الخصم — فزت بالمبارزة!" if reason == "timeout" else "انقطع اتصال الخصم — فزت بالمبارزة!"

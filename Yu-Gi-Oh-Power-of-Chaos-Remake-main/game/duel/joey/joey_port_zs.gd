@@ -3,6 +3,8 @@ extends JoeyPortZR
 ## Protocolo LAN de Joey, con índices de jugador absolutos como 5b93f0.
 ## El transporte implementa send/receive/players/close e is_host (Lan o tubería).
 var network_transport: Object
+## Set when the local player confirmed Surrender in an online duel; normal_duel.gd consumes it.
+var surrender_requested := false
 
 
 func f479b30() -> int:

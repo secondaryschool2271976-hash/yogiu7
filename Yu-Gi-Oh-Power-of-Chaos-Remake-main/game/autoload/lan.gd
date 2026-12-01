@@ -45,6 +45,8 @@ const CLOSE_ACK := 0xfe03
 ## Aviso de quien se da la victoria por tiempo agotado del rival, antes de cerrar: el otro lado lo cuenta como derrota y no
 ## como "rival desconectado" (que daba victoria a los dos).
 const FORFEIT_NOTICE := 0xfe04
+## El rival se rindio: la victoria es nuestra.
+const SURRENDER_NOTICE := 0xfe06
 ## Chat entre los jugadores del duelo: u16 tipo + UTF-8 del texto, ya saneado y
 ## limitado por el emisor; se vuelve a sanear al recibir. Requiere
 ## PROTOCOL_VERSION 3: una compilacion antigua lo meteria en la cola del motor.
@@ -93,6 +95,8 @@ var status_detail := ""
 var peer_left_reason := ""
 ## true si el rival aviso de que se dio la victoria por tiempo agotado (FORFEIT_NOTICE).
 var peer_forfeited := false
+## true si el rival se rindio (SURRENDER_NOTICE).
+var peer_surrendered := false
 ## Partidas encontradas al buscar: {name, game, address, port, seen}.
 var sessions: Array[Dictionary] = []
 ## Contador de paquetes en curso de Joey (5bd0f0): +1 al enviar, -1 al recibir los tipos de
@@ -409,6 +413,13 @@ func send_forfeit_claim() -> void:
 		_send_control(FORFEIT_NOTICE)
 
 
+## Rendicion voluntaria: avisa al rival antes de cerrar para que cuente como victoria suya.
+func send_surrender() -> void:
+	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
+	if has_link and _remote_peer != 0 and state == State.CONNECTED:
+		_send_control(SURRENDER_NOTICE)
+
+
 func _send_close_notice() -> void:
 	if not _close_notice_sent:
 		_close_notice_sent = true
@@ -616,6 +627,7 @@ func _reset(player_name: String, game_id: String) -> void:
 	status_detail = ""
 	peer_left_reason = ""
 	peer_forfeited = false
+	peer_surrendered = false
 	_ws_opened = false
 	_ws_role_sent = false
 	_ws_paired = false
@@ -712,6 +724,9 @@ func _handle_game_packet(packet: PackedByteArray) -> void:
 		return
 	if kind == FORFEIT_NOTICE:
 		peer_forfeited = true
+		return
+	if kind == SURRENDER_NOTICE:
+		peer_surrendered = true
 		return
 	if kind == CLOSE_NOTICE:
 		_remote_close_requested = true

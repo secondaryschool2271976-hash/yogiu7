@@ -173,7 +173,13 @@ func f5b8c60() -> int:
 			if m.u8(0xa57809) != 1:
 				return 0
 			if m.u16(0xa558b4) != 0:
-				f5b9170((m.u16(0xa5780a) & 0xff00) << 7 | 0x40, 1, 0, 0)
+				if get("network_transport") != null:
+					# Online: the LP-0 command is not mirrored to the rival and left both sides
+					# waiting on each other. Ask the duel scene for a real forfeit instead.
+					if p == (m.u32(JoeyMem.MODE) & 1):
+						set("surrender_requested", true)
+				else:
+					f5b9170((m.u16(0xa5780a) & 0xff00) << 7 | 0x40, 1, 0, 0)
 		10:
 			f59df40(1, 1, 0)
 			return 0
