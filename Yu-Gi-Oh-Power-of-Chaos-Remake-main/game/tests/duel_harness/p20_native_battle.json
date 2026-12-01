@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "NATIVE 500 Man-Eater Bug attacked while fd: flip effect destroys attacker 37 (defender survives)",
+   "name": "NATIVE 500 Man-Eater Bug attacked while fd: battle destroys 500, flip effect destroys attacker 37",
    "field": [
     [
      {
@@ -40,7 +40,7 @@
     }
    },
    "expect": {
-    "p0.field.0": 500,
+    "p0.field.0": 0,
     "p1.field.0": 0
    }
   },
@@ -89,7 +89,7 @@
    }
   },
   {
-   "name": "NATIVE 540 Hane-Hane attacked while fd: attacker 37 returns to hand",
+   "name": "NATIVE 540 Hane-Hane attacked while fd: flip effect returns attacker 37 to hand",
    "field": [
     [
      {
