@@ -38,8 +38,7 @@ Duels start in Main Phase 1, turn 1; override with `"phase"`.
 - The engine's own activation flow: chain building, chain responses, timing windows, triggers firing from real
   summons or battles, UI prompts and animations. Optional prompts are auto-answered by the Core engine.
 - The activated card itself is not moved to the GY by the harness (the engine does that in a real duel).
-- Joey native engine: `--game=joey` starts a duel and `can_activate` runs, but its scenario loader only applies hand
-  and LP, and `summon_post`/`gy_post` did not move cards there either, so field-dependent tests do not work on Joey yet.
+- Joey native engine: `--game=joey` places cards with `jfield` (monster from hand, `"down":true` for face-down), `jplace`, `jgy`, `jst`/`jst_up` (S/T), and flips with the `joey_flip` act. Joey indexes players the other way round, so `expect` uses engine indices (adapter p0 = engine p1). See `flip_joey_*.json`, `pick_joey_*.json`.
 - `summon_post` / `gy_post` (`[[p0],[p1]]`): cards put on the field / in the GY after the deal through the effect ops.
 
 ## Special Summon audit scenarios (ss_*.json)

@@ -245,6 +245,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var jz: int = CustomDuelOps.special_summon_from_pile(eng, jp, jloc, ji, jp, true, false)
 			var ja: int = CustomDuelOps.zone_addr(eng, jp, jz)
 			eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 2)
+			if jf.get("down", false):
+				eng.m.set_u8(ja + 6, eng.m.u8(ja + 6) & ~2)  # "down": the Joey monster starts face-down (flip tests)
 		for jp2 in sc.get("jplace", []):
 			var pp2: int = 1 - int(jp2.get("p", 0))
 			var zz2: int = CustomDuelOps.special_summon_by_id(eng, pp2, _id(jp2["card"]), -1, -1, true, false, int(jp2.get("zone", -1)))
@@ -367,6 +369,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomDuelOps.pay_lp(eng, p, amt)
 		duel.run_until_idle(4000)
 		print("after:  ", _state(eng))
+		_check_expect(eng, sc)
+		return
+	if act_kind == "joey_flip":
+		# Joey only: flip the face-down monster in zone z through the Joey engine's own position/flip primitive
+		# f575210 (the dispatcher that reaches CustomCardEffects.on_summon_or_flip "flipped"). act: {"p":..,"z":..}
+		var jfz: int = int(act.get("z", 0))
+		var jfb: String = _state(eng)
+		var jfr: int = eng.f575210(p, jfz, 1, 1, 0)
+		if act.get("auto_dlg", false):
+			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("dlg_ans", 1)), int(act.get("ui_ans", 0)), act.get("pick", null))
+		else:
+			duel.run_until_idle(4000)
+		print("JOEY_FLIP rc=%d before=%s" % [jfr, jfb])
+		print("JOEY_FLIP after=", _state(eng))
+		if not eng.unported_calls.is_empty():
+			print("  JOEY_FLIP unported(eng): ", eng.unported_calls)
 		_check_expect(eng, sc)
 		return
 	if act_kind == "native_flip":
