@@ -257,6 +257,8 @@ func _t(key: String) -> String:
 			"refresh": return "تحديث"
 			"online": return "متصل الآن"
 			"offline": return "أوفلاين"
+			"in_match": return "في مباراة"
+			"err_target_in_match": return "هذا اللاعب في مباراة الآن. جرّب لاحقاً."
 			"view_profile": return "الملف والأوراق"
 			"add_friend": return "+ إضافة صديق"
 			"pending_out": return "تم إرسال الطلب"
@@ -398,6 +400,8 @@ func _t(key: String) -> String:
 			"refresh": return "Actualizar"
 			"online": return "En línea"
 			"offline": return "Desconectado"
+			"in_match": return "En partida"
+			"err_target_in_match": return "Este jugador esta en una partida ahora. Prueba mas tarde."
 			"view_profile": return "Perfil y cartas"
 			"add_friend": return "+ Amigo"
 			"pending_out": return "Solicitud enviada"
@@ -538,6 +542,8 @@ func _t(key: String) -> String:
 		"refresh": return "Refresh"
 		"online": return "Online"
 		"offline": return "Offline"
+		"in_match": return "In a match"
+		"err_target_in_match": return "This player is in a match right now. Try again later."
 		"view_profile": return "Profile & Cards"
 		"add_friend": return "+ Add Friend"
 		"pending_out": return "Request Sent"
@@ -1949,6 +1955,7 @@ func _make_player_row(p: Dictionary) -> Control:
 	var pid: String = str(p.get("playerId", ""))
 	var pname: String = str(p.get("displayName", "Duelist"))
 	var is_on: bool = bool(p.get("online", false))
+	var in_match: bool = is_on and bool(p.get("inMatch", false))
 	var fstatus: String = str(p.get("friendStatus", "none"))
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
@@ -1963,7 +1970,7 @@ func _make_player_row(p: Dictionary) -> Control:
 
 	var dot := Label.new()
 	dot.text = "●"
-	dot.add_theme_color_override("font_color", Color(0.32, 0.95, 0.45) if is_on else Color(0.55, 0.52, 0.58))
+	dot.add_theme_color_override("font_color", Color(1.0, 0.62, 0.20) if in_match else (Color(0.32, 0.95, 0.45) if is_on else Color(0.55, 0.52, 0.58)))
 	row.add_child(dot)
 
 	var info := VBoxContainer.new()
@@ -1979,7 +1986,7 @@ func _make_player_row(p: Dictionary) -> Control:
 	var meta := Label.new()
 	var sandbox_suffix: String = (" · " + _t("pool_badge_sandbox")) if bool(p.get("allCardsUnlocked", false)) else ""
 	meta.text = "%s · %s: %d/%d · %s: %d%s" % [
-		_t("online") if is_on else _t("offline"),
+		_t("in_match") if in_match else (_t("online") if is_on else _t("offline")),
 		_t("cards_lbl"), ucards, _catalog_total_cards(),
 		_t("wins_lbl"), wins,
 		sandbox_suffix
@@ -2018,12 +2025,16 @@ func _make_player_row(p: Dictionary) -> Control:
 		var unread: int = int(Online.dm_unread.get(pid, 0))
 		dm_btn.text = "%s (%d)" % [_t("friend_chat_btn"), unread] if unread > 0 else _t("friend_chat_btn")
 		_style_accent_button(dm_btn, Color(0.16, 0.28, 0.52, 0.96), Color(0.22, 0.36, 0.65, 1.0), DialogTheme.GOLD)
-		dm_btn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on))
+		dm_btn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on, in_match))
 		row.add_child(dm_btn)
 		if is_on:
 			var ch_btn := Button.new()
 			ch_btn.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
-			ch_btn.pressed.connect(func() -> void: _start_challenge(pid, pname))
+			if in_match:
+				ch_btn.text = _t("in_match")
+				ch_btn.disabled = true
+			else:
+				ch_btn.pressed.connect(func() -> void: _start_challenge(pid, pname))
 			row.add_child(ch_btn)
 		if _hub_tab == "friends":
 			var rm_btn := Button.new()
@@ -2033,7 +2044,11 @@ func _make_player_row(p: Dictionary) -> Control:
 	if fstatus != "self" and fstatus != "friend" and is_on:
 		var ch2 := Button.new()
 		ch2.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
-		ch2.pressed.connect(func() -> void: _start_challenge(pid, pname))
+		if in_match:
+			ch2.text = _t("in_match")
+			ch2.disabled = true
+		else:
+			ch2.pressed.connect(func() -> void: _start_challenge(pid, pname))
 		row.add_child(ch2)
 
 	return card
@@ -2420,6 +2435,7 @@ func _render_profile_contents() -> void:
 	var pname: String = str(p.get("displayName", Online.display_name))
 	var is_self: bool = pid == Online.player_id
 	var is_on: bool = bool(p.get("online", is_self))
+	var in_match: bool = is_on and not is_self and bool(p.get("inMatch", false))
 	var fstatus: String = str(p.get("friendStatus", "self" if is_self else "none"))
 	var st_val: Variant = p.get("stats", {})
 	var st: Dictionary = st_val if st_val is Dictionary else {}
@@ -2445,6 +2461,8 @@ func _render_profile_contents() -> void:
 		_t("wins_lbl"), int(st.get("wins", 0)),
 		_t("losses_lbl"), int(st.get("losses", 0))
 	]
+	if in_match:
+		title_lbl.text += "  ·  " + _t("in_match")
 	title_lbl.add_theme_font_override("font", Assets.ui_font(700))
 	title_lbl.add_theme_font_size_override("font_size", 15)
 	top_r.add_child(title_lbl)
@@ -2487,7 +2505,7 @@ func _render_profile_contents() -> void:
 		elif fstatus == "friend":
 			var dm_pbtn := Button.new()
 			dm_pbtn.text = _t("friend_chat_btn")
-			dm_pbtn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on))
+			dm_pbtn.pressed.connect(func() -> void: _open_dm_modal(pid, pname, is_on, in_match))
 			top_r.add_child(dm_pbtn)
 			var rm := Button.new()
 			rm.text = _t("remove_friend")
@@ -2496,7 +2514,11 @@ func _render_profile_contents() -> void:
 		if is_on:
 			var ch := Button.new()
 			ch.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
-			ch.pressed.connect(func() -> void: _start_challenge(pid, pname))
+			if in_match:
+				ch.text = _t("in_match")
+				ch.disabled = true
+			else:
+				ch.pressed.connect(func() -> void: _start_challenge(pid, pname))
 			top_r.add_child(ch)
 
 	var sum_lbl := Label.new()
@@ -3005,7 +3027,7 @@ func _build_dm_panel() -> void:
 	bar.add_child(_dm_send_btn)
 
 
-func _open_dm_modal(pid: String, pname: String, is_on: bool) -> void:
+func _open_dm_modal(pid: String, pname: String, is_on: bool, in_match := false) -> void:
 	_dm_friend_id = pid
 	_dm_friend_name = pname
 	_dm_friend_online = is_on
@@ -3013,8 +3035,13 @@ func _open_dm_modal(pid: String, pname: String, is_on: bool) -> void:
 	Online.mark_dm_read(pid)
 	_refresh_hub_header()
 	_dm_title_lbl.text = "%s %s" % ["●" if is_on else "○", _t("dm_title") % [pname, pid]]
+	if in_match:
+		_dm_title_lbl.text += "  ·  " + _t("in_match")
 	_dm_challenge_btn.visible = is_on
 	_dm_challenge_btn.text = "%s (%s)" % [_t("challenge"), _game_short(_selected_game)]
+	_dm_challenge_btn.disabled = in_match
+	if in_match:
+		_dm_challenge_btn.text = _t("in_match")
 	for c in _dm_list.get_children():
 		c.queue_free()
 	var loading := Label.new()
@@ -3253,7 +3280,9 @@ func _on_invite_error_received(code: String, _target_id: String) -> void:
 		_challenge_banner.hide()
 	_refresh_hub_header()
 	_refresh_pool_selector_ui()
-	if code == "target_sandbox_only":
+	if code == "target_in_match":
+		_set_hub_status(_t("err_target_in_match"), Color(1.0, 0.65, 0.40))
+	elif code == "target_sandbox_only":
 		_set_hub_status(_t("err_target_sandbox_only"), Color(1.0, 0.65, 0.40))
 	elif code == "unlocked_account_sandbox_only":
 		_set_hub_status(_t("err_sandbox_only"), Color(1.0, 0.65, 0.40))
