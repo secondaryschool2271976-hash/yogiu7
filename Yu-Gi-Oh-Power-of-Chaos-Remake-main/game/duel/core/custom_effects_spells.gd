@@ -746,9 +746,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(tgt: Dictionary) -> void:
 				var lv: int = CustomDuelOps.monster_level(duel, int(tgt["idx"]))
 				if CustomDuelOps.tribute_zone(duel, p, tgt["z"]):
-					var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return CustomDuelOps.monster_level(d, idx) == lv)
-					if fi >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p))
+					# "Special Summon 1 Fusion Monster from your Extra Deck with the same Level": the player chooses it.
+					var mt_flt := func(d, idx, _i) -> bool: return CustomDuelOps.monster_level(d, idx) == lv
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, mt_flt, true, func(fi: int) -> void:
+						if fi >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)))
 			return true
 		2608: # Millennium Ankh
 			var fi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2660)
