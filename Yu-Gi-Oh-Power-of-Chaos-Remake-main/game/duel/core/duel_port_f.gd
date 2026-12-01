@@ -307,6 +307,17 @@ func _net_cmd_hash(seq: int, addr: int) -> int:
 	return h
 
 
+## Sequence check for the command pipeline. Returns "" when this is the command the peer owed us,
+## or a fault message when commands were lost or reordered on the way. Pure so it can be tested
+## without a duel: a lost command shows up as a gap, a repeated one as an old sequence number.
+static func net_seq_fault(expected: int, got: int) -> String:
+	if got == expected:
+		return ""
+	if got > expected:
+		return "comando %d recibido, esperaba %d" % [got, expected]
+	return "comando %d repetido, ya se aplico hasta %d" % [got, expected - 1]
+
+
 func _net_fault(what: String) -> void:
 	if net_fault != "":
 		return
@@ -1862,15 +1873,18 @@ func f53eda0() -> int:
 		0xf041:
 			if net_pipeline:
 				var cseq := m.u16(0xa1574a)
-				if cseq == net_cmd_recv + 1:
+				var seq_fault := net_seq_fault(net_cmd_recv + 1, cseq)
+				if seq_fault == "" or cseq > net_cmd_recv + 1:
+					if seq_fault != "":
+						_net_fault(seq_fault)
 					net_cmd_recv = cseq
-				elif cseq > net_cmd_recv + 1:
-					_net_fault("comando %d recibido, esperaba %d" % [cseq, net_cmd_recv + 1])
-					net_cmd_recv = cseq
-				_net_recv_seqs.append(cseq)
-				# Hash of the command exactly as it arrived: f53ea90 transforms 0xa15bc2 later, so
-				# hashing the dispatch copy compared different bytes and raised a false desync.
-				_net_recv_hashes.append(_net_cmd_hash(cseq, 0xa15742))
+					_net_recv_seqs.append(cseq)
+					# Hash of the command exactly as it arrived: f53ea90 transforms 0xa15bc2 later, so
+					# hashing the dispatch copy compared different bytes and raised a false desync.
+					_net_recv_hashes.append(_net_cmd_hash(cseq, 0xa15742))
+				else:
+					# Already applied: report it and do not dispatch it a second time.
+					_net_fault(seq_fault)
 			if (m.u32(0xa15a44) & 0x2000) != 0:
 				_core_net_cmd_queue.append(PackedInt32Array([
 					m.u16(0xa15742), m.u16(0xa15744), m.u16(0xa15746), m.u16(0xa15748)
