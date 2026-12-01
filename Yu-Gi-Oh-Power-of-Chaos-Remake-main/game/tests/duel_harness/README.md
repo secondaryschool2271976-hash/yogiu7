@@ -90,3 +90,6 @@ Added for hand/set-trap checks over the relay (host and guest are two processes,
 - The `done:` line prints field plus hand and GY of both players, so effects that move cards can be asserted from the logs.
 - Always run a control with a non-matching target (non-Dragon / non-Amazoness) and check `can_activate(...)=false`.
 - Limits: no art, layout or animation timing; Joey is not driven.
+
+Harness query added: `p0.atkpos.<zone>` (true when the monster is in attack position); used by flip_piper.json (Dragon Piper 39, kaiba).
+Fixture note: card id 0 (Yugi's Blue-Eyes) is treated as "no card" by scenarios; use 2000 for Blue-Eyes White Dragon. In scenario field entries `c`: 0 face-up attack, 1 face-up defense (S/T: face-down), 11 face-down defense.

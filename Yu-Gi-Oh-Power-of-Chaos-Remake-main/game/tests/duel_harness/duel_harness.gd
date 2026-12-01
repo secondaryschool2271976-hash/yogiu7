@@ -2103,6 +2103,7 @@ func _query(duel, q: String) -> Variant:
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
 		"field": return CustomDuelOps.zone_id(duel, p, int(parts[2]))
+		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
