@@ -1862,11 +1862,15 @@ func _core_link(data: String, sc: Dictionary) -> void:
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
 	var decks: Array[Dictionary] = []
 	for p in 2:
-		decks.append({"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+		var mainc := _filler()
+		for hid in _ids(sc.get("hand", [])):
+			mainc.append(hid)
+		decks.append({"main": mainc, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	var card := _id(sc.get("card", 2780))
 	var dragon := _id(sc.get("dragon", "Black Dragon's Chick"))
-	var field := [[{"card": dragon, "zone": 1, "c": 0}, {"card": 2780, "zone": 5, "c": 0}], [{"card": _id(sc.get("trap", 2521)), "zone": 5, "c": 0}]]
+	var field := [[{"card": dragon, "zone": 1, "c": 0}, {"card": card, "zone": 5, "c": 0}], [{"card": _id(sc.get("trap", 2521)), "zone": 5, "c": 0}]]
 	duel.start_normal(decks, 0, 1234)
-	duel.apply_scenario({"hands": [[], []], "field": field, "grave": [[], []], "lp": []})
+	duel.apply_scenario({"hands": [_ids(sc.get("hand", [])), []], "field": field, "grave": [[], []], "lp": []})
 	duel.run_until_idle(4000)
 	print("  state: ", _state(duel))
 	var trap_idx: int = CustomDuelOps.zone_idx(duel, 1, 5)
@@ -1897,8 +1901,8 @@ func _core_link(data: String, sc: Dictionary) -> void:
 	duel.m.set_u16(0xa15fc0, 1)
 	var ctx: Dictionary = CustomCardEffects.build_core_ctx(duel, dst, dst, 0)
 	print("  ctx event=%s is_trap=%s target_p=%s target_z=%s" % [str(ctx.get("event")), str(ctx.get("is_trap")), str(ctx.get("target_p")), str(ctx.get("target_z"))])
-	var can: bool = CustomCardEffects.can_activate(duel, 0, 2780, CustomDuelOps.LOC_FIELD_ST, 5, ctx)
-	print("  can_activate(Dragon's Bead)=", can)
+	var can: bool = CustomCardEffects.can_activate(duel, 0, card, CustomDuelOps.LOC_FIELD_ST, 5, ctx)
+	print("  can_activate(%d)=%s" % [card, str(can)])
 	var want: bool = bool(sc.get("expect_can", true))
 	if can != want:
 		print("  !! expected can_activate == ", want)
