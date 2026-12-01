@@ -534,12 +534,24 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 					CustomDuelOps.lang_text("اختر ساحراً للتضحية به", "Elige un Lanzador para sacrificar", "Choose a Spellcaster to Tribute"))
 			return -1 if sod_ask else int(sod_z[0])
 		2657:
-			var zs = _collect_monster_zones(duel, p, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.FORBIDDEN_ONE_IDS)
-			CustomDuelOps.tribute_zone(duel, p, zs[0])
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			# Cost: Tribute 1 "Forbidden One" monster. The player picks it when there is more than one on the field
+			# (it used to take the first zone).
+			var lei_pred := func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.FORBIDDEN_ONE_IDS
+			var lei_z := [-1]
+			var lei_finish := func(zs: Array) -> void:
+				if zs.is_empty():
+					return
+				CustomDuelOps.tribute_zone(duel, p, int(zs[0][1]))
+				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+				if rz >= 0:
+					lei_z[0] = rz
+					on_summon_or_flip(duel, p, rz, cid, "special")
+					CustomCardEffects.on_continuous_enforce(duel)
+					CustomCardEffects.check_and_apply_win(duel)
+					CustomDuelOps.sync_visuals(duel)
+			var lei_ask: bool = CustomDuelOps.pick_zones_then(duel, p, lei_pred, 1, false, lei_finish,
+					CustomDuelOps.lang_text("اختر وحشاً من عائلة المحظور للتضحية به", "Elige un monstruo Prohibido para sacrificar", "Choose a Forbidden One monster to Tribute"))
+			return -1 if lei_ask else int(lei_z[0])
 		2669:
 			var pick = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false)
 			CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
@@ -2170,7 +2182,20 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						cnt += 1
 				if cnt > 0:
 					var le_run := func() -> void:
-						CustomDuelOps.draw(duel, p, cnt)
+						# "reveal any number": the player chooses how many of them to reveal (it revealed them all).
+						if cnt < 2:
+							CustomDuelOps.draw(duel, p, cnt)
+							return
+						var le_labels: Array = []
+						var le_tokens: Array = []
+						for k in range(cnt + 1):
+							le_labels.append(CustomDuelOps.lang_text("اكشف %d" % k, "Revelar %d" % k, "Reveal %d" % k))
+							le_tokens.append(k)
+						var le_draw := func(n: int) -> void:
+							if n > 0:
+								CustomDuelOps.draw(duel, p, n)
+						if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("كم بطاقة من عائلة المحظور تكشف؟", "¿Cuántos monstruos Prohibido revelar?", "How many Forbidden One monsters to reveal?"), le_labels, le_tokens, le_draw):
+							le_draw.call(cnt)
 					CustomDuelOps.optional_effect(duel, p, 2657, le_run)
 		2663: # Wicked Eraser: destroy all cards on the field
 			for pl in 2:
