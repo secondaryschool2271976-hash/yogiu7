@@ -1970,6 +1970,12 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 	if dcid == 2580:
 		var opp_attr2 = CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z))
 		CustomDuelOps.zflags(duel, def_p, def_z)["indest_battle"] = opp_attr2 in [2, 3, 4, 5, 6]
+	if (acid == 2601 or dcid == 2601) and def_z >= 0 and not CustomDuelOps.is_skill_drain_active(duel): # Maiden of the Millennium Moon: neither monster can be destroyed by this battle
+		var mm_t: int = CustomDuelOps.turn_number(duel)
+		for mm_side in [[atk_p, atk_z], [def_p, def_z]]:
+			var mm_zf: Dictionary = CustomDuelOps.zflags(duel, mm_side[0], mm_side[1])
+			if not (mm_zf.get("indest_battle", false) is bool and bool(mm_zf.get("indest_battle", false))):
+				mm_zf["indest_battle"] = mm_t # this turn only; the Maiden's own flag stays true
 	if acid == 2563 and def_z >= 0: # Neos Kluger pre-damage burn
 		CustomDuelOps.damage(duel, def_p, CustomDuelOps.eff_atk(duel, def_p, def_z), false)
 	if dcid == 2563 and atk_z >= 0: # Neos Kluger as the defender also battles an opponent's monster
