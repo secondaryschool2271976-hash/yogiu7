@@ -2261,15 +2261,20 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 		2534: # Cyber Dragon Herz: add 1 other Cyber Dragon from Deck or GY
 			if CustomDuelOps.can_hopt(duel, p, 2534) and not CustomDuelOps.net_remote_owner(duel, p):
 				# "You can add...": efecto opcional; sin dialogo (CPU, sin pantalla) se ejecuta solo, como antes.
+				var herz_flt := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS and CustomDuelOps.raw_id(d, idx) != 2534
 				var herz_gy_run := func() -> void:
 					if not CustomDuelOps.can_hopt(duel, p, 2534):
 						return
 					CustomDuelOps.mark_hopt(duel, p, 2534)
-					for srcloc in [CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE]:
-						var ci = CustomDuelOps.choose_pile_card(duel, p, srcloc, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS and CustomDuelOps.raw_id(d, idx) != 2534, true)
-						if ci >= 0:
-							CustomDuelOps.add_from_pile_to_hand(duel, p, srcloc, ci)
-							break
+					# "from your Deck or GY": the player chooses the card; the GY is used when the Deck has none.
+					if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, herz_flt, true) >= 0:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, herz_flt, true, func(di: int) -> void:
+							if di >= 0:
+								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di))
+					else:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, herz_flt, true, func(gi: int) -> void:
+							if gi >= 0:
+								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, gi))
 				CustomDuelOps.optional_effect(duel, p, 2534, herz_gy_run)
 		2501: # c10000090 Immortal Phoenix (2504): "The Winged Dragon of Ra" sent from the field to your GY while it is in your GY -> Special Summon it
 			if from_loc < 11 and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
