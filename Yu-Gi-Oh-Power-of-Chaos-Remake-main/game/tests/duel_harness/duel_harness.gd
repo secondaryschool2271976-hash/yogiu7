@@ -1856,6 +1856,11 @@ func _query(duel, q: String) -> Variant:
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"winner": return duel.winner()
+		"top":
+			# id of the card on top of the Deck (pile index 0)
+			if CustomDuelOps.pile_count(duel, p, 13) == 0:
+				return 0
+			return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0))
 		_:
 			var loc: int = LOC[parts[1]]
 			if parts[2] == "count":

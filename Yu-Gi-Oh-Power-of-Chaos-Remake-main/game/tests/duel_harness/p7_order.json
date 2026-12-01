@@ -1,0 +1,131 @@
+{
+ "scenarios": [
+  {
+   "name": "P7 2667 order A: Toon World listed FIRST, tick: stays",
+   "field": [
+    [
+     {
+      "card": 954,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2667,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "steps": [
+    {
+     "op": "tick",
+     "turn_p": 0,
+     "ph": 0
+    },
+    {
+     "op": "print"
+    }
+   ],
+   "expect": {
+    "p0.field.0": 2667
+   },
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ]
+  },
+  {
+   "name": "P7 2667 order B: Toon World first, then destroyed: Cannon Soldier destroyed",
+   "field": [
+    [
+     {
+      "card": 954,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 2667,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "steps": [
+    {
+     "op": "print"
+    },
+    {
+     "op": "destroy",
+     "p": 0,
+     "z": 5
+    },
+    {
+     "op": "print"
+    }
+   ],
+   "expect": {
+    "p0.field.0": 0
+   },
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ]
+  },
+  {
+   "name": "P7 2667 order C: 2667 first then Toon World (old order) control",
+   "field": [
+    [
+     {
+      "card": 2667,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 954,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "steps": [
+    {
+     "op": "print"
+    }
+   ],
+   "expect": {
+    "p0.field.0": 2667
+   },
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "banish": [
+    [],
+    []
+   ]
+  }
+ ]
+}

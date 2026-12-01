@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE Mirror Force 467 at attack declaration",
+   "hand": [
+    [
+     467
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 467,
+    "steps": [
+     {
+      "op": "set",
+      "card": 467
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 467
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 800,
+      "dbg": false,
+      "dbg_frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}
