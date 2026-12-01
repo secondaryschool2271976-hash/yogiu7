@@ -1,0 +1,31 @@
+{
+ "scenarios": [
+  {
+   "name": "probe: auto pick in P1 GY and move it to the deck",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2901
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "loc": 14,
+    "kind": "probe_pile"
+   },
+   "expect": {
+    "p0.grave.count": 0
+   }
+  }
+ ]
+}

@@ -318,6 +318,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  DIRECT_FLIP unported(eng): ", eng.unported_calls)
 		_check_expect(eng, sc)
 		return
+	if act_kind == "probe_pile":
+		# Prints the automatic pile pick and then moves it by hand, to split a broken helper from a
+		# broken caller. act: {"p":..,"loc":..}
+		var ppz: int = p & 1
+		var ploc: int = int(act.get("loc", 14))
+		var auto: int = CustomDuelOps.choose_pile_card(eng, ppz, ploc, func(_d, _i, _s): return true, true)
+		print("PROBE_PILE before=", _state(eng), " auto=", auto, " n=", CustomDuelOps.pile_count(eng, ppz, ploc))
+		if auto >= 0:
+			CustomDuelOps.move_pile_card(eng, ppz, ploc, auto, ppz, CustomDuelOps.LOC_DECK)
+		duel.run_until_idle(2000)
+		print("PROBE_PILE after=", _state(eng))
+		_check_expect(eng, sc)
+		return
 	var cid: int = _id(act["card"])
 	var loc: int = int(LOC.get(str(act.get("loc", "hand")), 11))
 	var z: int = int(act.get("z", -1))
