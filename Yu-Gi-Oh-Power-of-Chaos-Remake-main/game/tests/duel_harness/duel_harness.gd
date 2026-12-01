@@ -1964,6 +1964,7 @@ func _query(duel, q: String) -> Variant:
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"winner": return duel.winner()
+		"decktop": return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0))
 		_:
 			var loc: int = LOC[parts[1]]
 			if parts[2] == "count":
@@ -1991,7 +1992,8 @@ func _state(duel) -> String:
 		var hand := _pile(duel, p, 11)
 		var gy := _pile(duel, p, 14)
 		var bn := _pile(duel, p, 15)
-		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s deck=%d" % [p, CustomDuelOps.get_lp(duel, p), hand, field, gy, bn, CustomDuelOps.pile_count(duel, p, 13)])
+		var dt: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0)) if CustomDuelOps.pile_count(duel, p, 13) > 0 else 0
+		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s deck=%d decktop=%d" % [p, CustomDuelOps.get_lp(duel, p), hand, field, gy, bn, CustomDuelOps.pile_count(duel, p, 13), dt])
 	return " | ".join(s) + " | phase=%d turn=%d" % [CustomDuelOps.phase(duel), CustomDuelOps.turn_number(duel)]
 
 
