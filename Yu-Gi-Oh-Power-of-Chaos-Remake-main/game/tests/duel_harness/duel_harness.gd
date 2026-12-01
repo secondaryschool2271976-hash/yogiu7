@@ -1715,7 +1715,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						elif stp.has("dlg_ans"):
 							duel.answer_dialog(int(stp["dlg_ans"]))
 					if not duel.list_open.is_empty() and stp.has("list_ans"):
-						duel.list_close(int(stp["list_ans"])); duel.list_gone()
+						_close_list_like_window(duel, stp); duel.list_gone()
 					if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
 						duel.ui_answer(int(stp["ui_ans"]))
 					if cpu_atk and not declared and (eng.m.u32(0xa114c0) != 0 or ((eng.m.u16(0xa133f2) >> 7) & 0xff) > 1):
@@ -1811,7 +1811,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(300)
 				duel.frame()
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
-					duel.list_close(int(stp["list_ans"])); duel.list_gone()
+					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
 					duel.answer_dialog(int(stp["dlg_ans"]))
 				if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
@@ -1846,7 +1846,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(50)
 				duel.frame()
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
-					duel.list_close(int(stp["list_ans"])); duel.list_gone()
+					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
 					duel.answer_dialog(int(stp["dlg_ans"]))
 				if stp.get("dbg", false) and sf2 < 6:
@@ -2737,3 +2737,12 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 	print("  => ", "PASS" if ok else "FAIL")
 	if not ok:
 		failures += 1
+
+
+## Closes an open selection list like the list window does: for a mode-1 (pick one) list the window first stores
+## the chosen entry with f4073a0(index) (0xa11622), then closes. `list_pick` (index) opts in to that; without it
+## the old behaviour (only list_close(list_ans)) is kept, so earlier scenarios do not change.
+func _close_list_like_window(duel, stp: Dictionary) -> void:
+	if stp.has("list_pick") and int(duel.list_open.get("mode", 0)) == 1:
+		duel.f4073a0(int(stp["list_pick"]))
+	duel.list_close(int(stp["list_ans"]))
