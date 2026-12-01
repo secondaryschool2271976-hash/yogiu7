@@ -471,11 +471,25 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 					CustomDuelOps.lang_text("اختر وحشاً للتضحية به", "Elige un monstruo para sacrificar", "Choose a monster to Tribute"))
 			return -1 if rav_ask else int(rav_z[0])
 		2627:
-			CustomDuelOps.tribute_zone(duel, p, _find_red_eyes_zone(duel, p))
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			# Cost: Tribute 1 "Red-Eyes Black Dragon". The player picks it when there is more than one face-up on
+			# the field (it used to take the first one). A prompt's answer arrives later, so the Special Summon
+			# finishes inside `rdd_finish`.
+			var rdd_pred := func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NATIVE_RED_EYES
+			var rdd_z := [-1]
+			var rdd_finish := func(zs: Array) -> void:
+				if zs.is_empty():
+					return
+				CustomDuelOps.tribute_zone(duel, p, int(zs[0][1]))
+				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+				if rz >= 0:
+					rdd_z[0] = rz
+					on_summon_or_flip(duel, p, rz, cid, "special")
+					CustomCardEffects.on_continuous_enforce(duel)
+					CustomCardEffects.check_and_apply_win(duel)
+					CustomDuelOps.sync_visuals(duel)
+			var rdd_ask: bool = CustomDuelOps.pick_zones_then(duel, p, rdd_pred, 1, false, rdd_finish,
+					CustomDuelOps.lang_text("اختر تنين العيون الحمراء للتضحية به", "Elige el Dragón de Ojos Rojos para sacrificar", "Choose the Red-Eyes Black Dragon to Tribute"))
+			return -1 if rdd_ask else int(rdd_z[0])
 		2628:
 			CustomDuelOps.mark_hopt(duel, p, 2628)
 			var rd_paid := [false]
