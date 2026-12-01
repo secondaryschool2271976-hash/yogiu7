@@ -113,3 +113,10 @@ A card effect that lets the player choose one card used to be untestable offline
   Both run with `--control`; the control scenario expects the highest-ATK card to be taken and must fail.
 - Limits: only the Core engine. Joey has its own `custom_prompt` path (`prompt_pick` also drives it) and the real
   phone UI list window is not exercised.
+
+## heal_pending_events (presenter self-heal vs uncollected events)
+
+`heal_pending_events.tscn` (run like choice_run: `-- --data=/tmp/gd2 --only="2870 Pyramid Turtle: destroyed"`). Runs the Pyramid Turtle
+deck summon, then drives a presenter (yugi, `net_fast = true`) idle for 8 ticks with engine memory ahead of the table. With
+`uncollected_events` true (events not yet collected by the scene) zone 1 must stay empty; with it false the heal must fire
+(the control). Before the fix the heal painted the summoned monster after 4 idle ticks online (ghost before the summon).
