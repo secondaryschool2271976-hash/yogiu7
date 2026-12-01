@@ -83,6 +83,8 @@ func _run() -> void:
 			mc.append(trap)
 			mc.append(dragon)
 			mc.append(dragon)
+			if int(_arg("handmon", "0")) > 0:
+				mc.append(int(_arg("handmon", "0")))
 			decks.append({"main": mc, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
 	var tap := Tap.new()
 	tap.owner_client = self
@@ -96,8 +98,8 @@ func _run() -> void:
 			rival = [{"card": dragon, "zone": 1, "c": 0}, {"card": card, "zone": 5, "c": 1}]
 		else:
 			mine = [{"card": dragon, "zone": 1, "c": 0}, {"card": card, "zone": 5, "c": 1}]
-			rival = []
-		var w := duel.apply_scenario({"hands": [[trap] if _is_driver() and _arg("mode", "hand") == "hand" else ([dragon] if not _is_driver() else []), []], "field": [mine, rival], "grave": [[], []], "lp": []})
+			rival = [{"card": trap, "zone": 5, "c": 1}] if _arg("mode", "hand") == "field" else []
+		var w := duel.apply_scenario({"hands": [[trap] if _is_driver() and _arg("mode", "hand") == "hand" else (([dragon, int(_arg("handmon", "0"))] if int(_arg("handmon", "0")) > 0 else [dragon]) if not _is_driver() else []), []], "field": [mine, rival], "grave": [[], []], "lp": []})
 		_log("scenario warnings=%s" % str(w))
 	_log("duel started")
 	while frames < max_frames:
@@ -114,7 +116,14 @@ func _run() -> void:
 		if frames % 100 == 0 or not ok:
 			_log("frame %d ok=%s rx=%d rtt=%d %s" % [frames, str(ok), Lan.received_packets, Lan.rtt_msec, _brief()])
 		await get_tree().process_frame
-	_log("done: hand=%s field=%s" % [str(duel.m.u8(0xa133f2)), _field()])
+	var piles := []
+	for pl in 2:
+		for loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+			var ids := []
+			for i in CustomDuelOps.pile_count(duel, pl, loc):
+				ids.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl, loc, i)))
+			piles.append("p%d.%s=%s" % [pl, "hand" if loc == CustomDuelOps.LOC_HAND else "gy", str(ids)])
+	_log("done: hand=%s field=%s %s" % [str(duel.m.u8(0xa133f2)), _field(), " ".join(piles)])
 	Lan.close()
 	get_tree().quit(0)
 
@@ -148,6 +157,9 @@ func _script_input(f: int) -> void:
 		# Answered Yes to the response question: the engine now waits for the player to point at the card to activate
 		# (own S/T slot 0 holds the response card). Hover it and click.
 		var rh := {"p": 0, "loc": 5, "i": 0, "card": duel.m.u16(duel.f5419b0(0, 5, 0)) & 0xfff}
+		if _is_driver() and duel.m.u16(0xa15fc0) >= 1:
+			# Driver responding in the rival's turn: once its trap is on the chain the engine asks for the target, pick the rival Dragon (zone 1).
+			rh = {"p": 1, "loc": 0, "i": 1, "card": duel.m.u16(duel.f5419b0(1, 0, 1)) & 0xfff}
 		_resp_ticks += 1
 		duel.set_frame_input(0x200 if _resp_ticks % 10 == 0 else 0, 0, rh, -1)
 		if _resp_ticks == 10:

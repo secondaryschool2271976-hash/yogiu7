@@ -79,3 +79,14 @@ refused and flips the card face-up. That forced case is in st_characterization.j
 ### trap_six.json
 Not a hang. 18 scenarios at ~5s each exit with rc=0 in ~91s ("18 scenarios, 0 failed").
 Earlier stalls were run timeouts shorter than the file's runtime.
+
+## Two-client rig: trap-over-relay scenario (`net_client.tscn --scenario=link`)
+
+Added for hand/set-trap checks over the relay (host and guest are two processes, `--relay=...`, `--codefile=...`).
+
+- `--mode=field --trap=<id>`: the driver sets a targeting trap (for example Ring of Destruction 939, kaiba) and targets the rival monster at zone 1.
+- `--card=<id>`: the holder's set response card (Dragon's Bead 2780, Dramatic Rescue 2971). `--dragon=<id>`: the monster on the holder's field (zone 1) and in its hand. `--handmon=<id>`: an extra monster added to the holder's deck and hand (needed for "special summon from hand" effects).
+- `--driver=guest|host`: who drives (default guest, which moves first). With `--driver=host` the host's trap is activated as a response in the guest's turn and the response branch picks the rival Dragon as target. This path is flaky (about half the runs stall with the trap face-up and unresolved); rerun and read `done:` before trusting a result.
+- The `done:` line prints field plus hand and GY of both players, so effects that move cards can be asserted from the logs.
+- Always run a control with a non-matching target (non-Dragon / non-Amazoness) and check `can_activate(...)=false`.
+- Limits: no art, layout or animation timing; Joey is not driven.
