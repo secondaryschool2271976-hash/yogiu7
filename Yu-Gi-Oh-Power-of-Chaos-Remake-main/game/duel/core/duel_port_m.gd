@@ -124,6 +124,7 @@ func f572100(p: int) -> int:
 	if st != 10:
 		var flags := m.u32(0xa114c0)
 		m.set_u32(0xa114c0, flags & 0xffffff4f)
+		CustomDuelOps.set_pflag_net(self, flags & 1, "battle_lo", (flags & 0xffffff4f) & 0xffff)
 		present("battle_cursor", {"zone": (flags >> 8) & 7})
 		return 1
 	var answer := m.u16(0xa16178)

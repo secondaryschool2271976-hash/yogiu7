@@ -3070,7 +3070,7 @@ const NET_ORDER_KIND := 0xf0c3
 
 ## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
 ## The key travels as an index into this list; append new keys at the END so both builds agree.
-const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned"]
+const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo"]
 
 
 static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Variant) -> void:
@@ -3455,6 +3455,12 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 					zflags(duel, fp, packet.decode_u8(12))[NET_FLAG_KEYS[fk]] = fval
 				else:
 					pflags(duel, fp)[NET_FLAG_KEYS[fk]] = fval
+					if NET_FLAG_KEYS[fk] == "battle_lo":
+						# The attacker's battle record (0xa114c0, low 16 bits) as seen by the defender: players flipped. Without it the defender's
+						# window check for a set trap (attack_declare ctx: atk_p, zones, tribute_summoned) reads an empty record and never offers it.
+						var bl: int = int(fval) & 0xffff
+						bl ^= 3
+						duel.m.set_u32(0xa114c0, (duel.m.u32(0xa114c0) & 0xffff0000) | bl)
 		elif op == 6:
 			# Magia/Trampa que se vuelve monstruo: zona de origen en [4], zona del monstruo en [12], stats y tipo en [14..20].
 			var tt: int = packet.decode_u8(18) if packet.size() >= 21 else 15
@@ -3524,6 +3530,11 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 					link_equip(duel, fp, floc, tp, tz9)
 				else:
 					# Core: el comando del motor (f54e730) ya llega por 0xf041; aqui solo el estado personalizado.
+					# La carta de equipo activada desde la mano llega al rival con el id de relleno de la mano oculta:
+					# sin su id real el calculo de ATK/DEF (extra_card_effects, equipos) no encuentra el bonus. Se revela aqui.
+					if cid > 0 and zone_id(duel, fp, floc) != cid and duel.cards.index_of(cid) != 0:
+						var zrev: int = DuelMem.zone(fp, floc)
+						duel.m.set_u16(zrev, (duel.m.u16(zrev) & 0xf000) | (duel.cards.index_of(cid) & 0xfff))
 					st["equip_links"]["%d:%d" % [fp, floc]] = {"target_p": tp, "target_z": tz9, "card_id": cid, "equip_spell": is_spell(duel, zone_idx(duel, fp, floc))}
 				apply_equip_flags(duel, cid, tp, tz9)
 		elif op == 17:
