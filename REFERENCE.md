@@ -96,8 +96,13 @@ Status words: **proven** = reproduced by a run reported to the writer, **unprove
    writing it with `set_zflag_net` (patch 0010, NOT merged to main). Symptom: Blast Held by a Tribute (3073) never fires
    online. Proven by report for the online rig, unmerged. (`NET_FLAG_KEYS` is at `duel/core/custom_duel_ops.gd:3025`,
    code-read.)
-3. **Online rig: no set trap opens a window on the defender.** Seen for 3073 and Hero Barrier (3163) in the
-   two-client rig. Cause unknown. OPEN.
+3. **Online rig: no set trap opened a window on the defender. Cause found (reported).** The battle record at `0xa114c0`
+   is filled only on the attacker's machine. The defender's context read atk_p 0 zone 0, so every attack trap
+   returned false and auto-answered No. Seen for 3073 and Hero Barrier (3163). Fix = patch 0011: the attacker sends
+   `battle_lo` flags through the pflag op, added to `NET_FLAG_KEYS`; needs patch 0010 (item 2). Patches 0010 and 0011 are
+   NOT merged. Proven (reported) on the Core two-client path, Yugi and Kaiba: 3073 fires and destroys the attacker,
+   and the false control behaves correctly. NOT run: Joey, offline, Test screen, host-as-attacker, decline path.
+   Treat those as unproven.
 4. **Candidate gap: 52 plain zflags/pflags not in `NET_FLAG_KEYS`.** Unconfirmed: they may fail to replicate online.
    List was not given to the writer; the rig agent holds it. UNPROVEN. How to rebuild it: grep writes of plain
    `zflags(...)[...]` / `pflags(...)[...]` assignments and subtract the keys in `NET_FLAG_KEYS`.
