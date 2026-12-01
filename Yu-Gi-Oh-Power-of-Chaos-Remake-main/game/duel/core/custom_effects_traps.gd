@@ -1033,11 +1033,21 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.set_pflag_net(duel, opp, "skip_next_bp", true)
 			return true
 		3067: # Ray of Hope
-			for _k in 2:
-				var li = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1)
-				if li >= 0:
-					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, li, p, CustomDuelOps.LOC_DECK)
-			CustomDuelOps.shuffle_deck(duel, p)
+			var rh_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1
+			var rh_move := func(i: int) -> void:
+				if i >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, i, p, CustomDuelOps.LOC_DECK)
+			var rh_second := func() -> void:
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, rh_flt, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, rh_flt, true, func(si: int) -> void:
+						rh_move.call(si)
+						CustomDuelOps.shuffle_deck(duel, p))
+				else:
+					CustomDuelOps.shuffle_deck(duel, p)
+			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, rh_flt, true) >= 0:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, rh_flt, true, func(fi: int) -> void:
+					rh_move.call(fi)
+					rh_second.call())
 			return true
 		3068: # Dice Re-Roll
 			CustomDuelOps.set_pflag_net(duel, p, "dice_reroll_turn", t)
