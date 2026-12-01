@@ -553,12 +553,23 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 					CustomDuelOps.lang_text("اختر وحشاً من عائلة المحظور للتضحية به", "Elige un monstruo Prohibido para sacrificar", "Choose a Forbidden One monster to Tribute"))
 			return -1 if lei_ask else int(lei_z[0])
 		2669:
-			var pick = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false)
-			CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			# Cost: Tribute 1 monster. The player picks it (the automatic picker chose one for him).
+			var tdm_pred := func(_d, pl, zz, _idx): return pl == p and zz < 5
+			var tdm_z := [-1]
+			var tdm_finish := func(zs: Array) -> void:
+				if zs.is_empty():
+					return
+				CustomDuelOps.tribute_zone(duel, p, int(zs[0][1]))
+				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+				if rz >= 0:
+					tdm_z[0] = rz
+					on_summon_or_flip(duel, p, rz, cid, "special")
+					CustomCardEffects.on_continuous_enforce(duel)
+					CustomCardEffects.check_and_apply_win(duel)
+					CustomDuelOps.sync_visuals(duel)
+			var tdm_ask: bool = CustomDuelOps.pick_zones_then(duel, p, tdm_pred, 1, false, tdm_finish,
+					CustomDuelOps.lang_text("اختر وحشاً للتضحية به", "Elige un monstruo para sacrificar", "Choose a monster to Tribute"))
+			return -1 if tdm_ask else int(tdm_z[0])
 		2683: # Winged Kuriboh LV6
 			CustomDuelOps.mark_hopt(duel, p, 2683)
 			var cur_slot = slot
