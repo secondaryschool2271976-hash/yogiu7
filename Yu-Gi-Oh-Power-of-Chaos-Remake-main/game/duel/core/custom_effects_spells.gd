@@ -996,9 +996,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var top_i: int = 0 # top of the Deck is pile index 0
 				if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, top_i)) == decl:
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, top_i)
-					var god_i = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx))
-					if god_i >= 0:
-						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, god_i)
+					# "you can add 1 Divine-Beast monster from your Deck to your hand": the player chooses it.
+					var god_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_divine_beast(d, idx)
+					if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, god_flt, true) >= 0:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, god_flt, true, func(god_i: int) -> void:
+							if god_i >= 0:
+								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, god_i))
 				else:
 					CustomDuelOps.send_from_deck_to_gy(duel, p, top_i)
 			if not CustomDuelOps.ask_declare(duel, p, CustomDuelOps.lang_text("الاسم الحقيقي: أعلن اسم بطاقة", "El Nombre Verdadero: declara el nombre de una carta", "The True Name: declare a card name"), "name", tn_cb):
