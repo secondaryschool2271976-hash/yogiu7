@@ -1,0 +1,14 @@
+{"scenarios":[
+ {"name":"JOEY 2585: hand-only, 3 other monsters, player picks Spy then Blue-Eyes via the combined list",
+  "hand":[[2585,2820,2000,2708],[]],
+  "prompt_pick":"Blue-Eyes White Dragon (hand)",
+  "act":{"kind":"special_summon","p":0,"card":2585,"loc":"hand","z":0,"ctx":{"pile_i":0}},
+  "expect_can":true,
+  "expect":{"p1.grave.has:2000":true,"p1.grave.has:2820":true,"p1.hand.has:2708":true,"p1.field.0":2585}},
+ {"name":"CONTROL JOEY 2585: expects Opticlops sent (the old lowest-hand-slot auto order) (must fail)",
+  "hand":[[2585,2820,2000,2708],[]],
+  "prompt_pick":"Blue-Eyes White Dragon (hand)",
+  "act":{"kind":"special_summon","p":0,"card":2585,"loc":"hand","z":0,"ctx":{"pile_i":0}},
+  "expect_can":true,
+  "expect":{"p1.grave.has:2708":true},"expect_fail":true}
+]}
