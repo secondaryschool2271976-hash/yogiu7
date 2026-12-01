@@ -515,13 +515,24 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2648:
-			var zs = _collect_monster_zones(duel, p, func(d, _pl, _z, idx): return CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 6)
-			for i in 2:
-				CustomDuelOps.tribute_zone(duel, p, zs[i])
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			# Cost: Tribute 2 Level 6 or higher Spellcasters. The player picks them (it used to take the first two).
+			var sod_pred := func(d, _pl, _z, idx): return CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 6
+			var sod_z := [-1]
+			var sod_finish := func(zs: Array) -> void:
+				if zs.size() < 2:
+					return
+				for zp in zs:
+					CustomDuelOps.tribute_zone(duel, p, int(zp[1]))
+				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+				if rz >= 0:
+					sod_z[0] = rz
+					on_summon_or_flip(duel, p, rz, cid, "special")
+					CustomCardEffects.on_continuous_enforce(duel)
+					CustomCardEffects.check_and_apply_win(duel)
+					CustomDuelOps.sync_visuals(duel)
+			var sod_ask: bool = CustomDuelOps.pick_zones_then(duel, p, sod_pred, 2, false, sod_finish,
+					CustomDuelOps.lang_text("اختر ساحراً للتضحية به", "Elige un Lanzador para sacrificar", "Choose a Spellcaster to Tribute"))
+			return -1 if sod_ask else int(sod_z[0])
 		2657:
 			var zs = _collect_monster_zones(duel, p, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.FORBIDDEN_ONE_IDS)
 			CustomDuelOps.tribute_zone(duel, p, zs[0])
