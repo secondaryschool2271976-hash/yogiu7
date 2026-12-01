@@ -934,9 +934,11 @@ static func on_draw(duel, draw_p: int, count: int) -> void:
 			if tidx != 0 and CustomDuelOps.raw_id(duel, tidx) == 2856:
 				tpf.erase("pharaoh_treasure_armed")
 				CustomDuelOps.discard_hand_slot(duel, draw_p & 1, i, 1)
-				var tgi: int = CustomDuelOps.choose_pile_card(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, func(d, ii, _s): return CustomDuelOps.raw_id(d, ii) != 2856)
-				if tgi >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tgi)
+				var tp_flt := func(d, ii, _s) -> bool: return CustomDuelOps.raw_id(d, ii) != 2856
+				if CustomDuelOps.choose_pile_card(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tp_flt, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tp_flt, true, func(tgi: int) -> void:
+						if tgi >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tgi))
 				break
 
 
