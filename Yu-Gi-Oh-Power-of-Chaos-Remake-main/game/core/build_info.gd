@@ -35,3 +35,27 @@ static func make_label(top_right := false) -> Label:
 		label.add_theme_font_size_override("font_size", 14)
 		label.position = Vector2(8, 578)
 	return label
+
+
+## Rotulo destacado de la pantalla principal: va en su propia capa para que
+## ningun arte, panel o efecto del titulo lo tape.
+static func make_badge() -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.name = "BuildVersionLayer"
+	layer.layer = 120
+	var label := Label.new()
+	label.name = "BuildVersionBadge"
+	var stamp := text()
+	if not stamp.begins_with("v"):
+		stamp = "v" + stamp
+	label.text = stamp
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.focus_mode = Control.FOCUS_NONE
+	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+	label.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.06, 0.95))
+	label.add_theme_constant_override("outline_size", 8)
+	label.size = Vector2(360, 30)
+	label.position = Vector2(12, 558)
+	layer.add_child(label)
+	return layer

@@ -115,7 +115,7 @@ func _init(game_id: String, focus := "") -> void:
 
 
 func _ready() -> void:
-	add_child(BuildInfo.make_label())
+	add_child(BuildInfo.make_badge())
 	_layout = Assets.layout(TitleArt.SCRIPT % game)
 	add_child(_cursor)
 	_mouse = get_local_mouse_position()
