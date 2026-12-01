@@ -468,18 +468,21 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if idx_o >= 0:
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, idx_o)
 				return true
-			var trib = 0
-			for zz in 5:
-				if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) != 2500 and trib < 2:
-					CustomDuelOps.tribute_zone(duel, p, zz)
-					trib += 1
-			if trib == 2:
+			# Cost: Tribute 2 other face-up monsters. The player picks them (it used to take the first two zones).
+			var se_pred := func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) != 2500
+			var se_finish := func(zs: Array) -> void:
+				if zs.size() < 2:
+					return
+				for zp in zs:
+					CustomDuelOps.tribute_zone(duel, p, int(zp[1]))
 				var destroyed = 0
 				for zz in 5:
 					if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.destroy_zone(duel, opp, zz):
 						destroyed += 1
 				if destroyed > 0:
 					CustomDuelOps.damage(duel, opp, 4000)
+			CustomDuelOps.pick_zones_then(duel, p, se_pred, 2, false, se_finish,
+					CustomDuelOps.lang_text("اختر وحشاً للتضحية به", "Elige un monstruo para sacrificar", "Choose a monster to Tribute"))
 			return true
 		2652: # Sun God Unification
 			var ra_z = CustomDuelOps.find_zone_of_id(duel, p, 2501, true)
