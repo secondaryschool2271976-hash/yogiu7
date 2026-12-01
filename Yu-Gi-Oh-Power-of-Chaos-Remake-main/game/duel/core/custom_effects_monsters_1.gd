@@ -1781,17 +1781,14 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return not CustomDuelOps.is_face_up(d, pl, zz), false, true, pick_run1405)
 		2617: # Mobius: Tribute Summon destroy up to 2 S/T
 			if kind == "tribute" and not CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true).is_empty():
+				# "You can target up to 2 Spells/Traps on the field": the player picks the targets.
 				var mob_run := func() -> void:
-					var mob_taken: Array = []
-					for _i in 2:
-						var mob_seen := mob_taken.duplicate()
-						var pick = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return zz >= 5 and not (mob_seen.has("%d:%d" % [pl, zz])), true, true)
-						if pick.is_empty():
-							break
-						mob_taken.append("%d:%d" % [int(pick["p"]), int(pick["z"])])
-					for mob_k in mob_taken:
-						var mob_parts: PackedStringArray = str(mob_k).split(":")
-						CustomDuelOps.destroy_zone(duel, int(mob_parts[0]), int(mob_parts[1]))
+					var mob_second := func(first_p: int, first_z: int) -> void:
+						CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return zz >= 5 and not (pl == first_p and zz == first_z), true, true, func(second: Dictionary) -> void:
+							CustomDuelOps.destroy_zone(duel, int(second["p"]), int(second["z"])))
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true, func(first: Dictionary) -> void:
+						CustomDuelOps.destroy_zone(duel, int(first["p"]), int(first["z"]))
+						mob_second.call(int(first["p"]), int(first["z"])))
 				CustomDuelOps.optional_effect(duel, p, 2617, mob_run)
 		2665: # Thestalos: Tribute Summon discard 1 random & burn lv*100
 			if kind == "tribute" and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
