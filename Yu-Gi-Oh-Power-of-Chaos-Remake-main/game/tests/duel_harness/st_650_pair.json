@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "CHECK: Kunai with Chain 650 activated in main phase, target own 3136; +500 applies (3136 -> 1300) and the trap stays face-up in its zone as the equip",
+   "hand": [
+    [
+     650
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 650,
+    "steps": [
+     {
+      "op": "set",
+      "card": 650
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1300,
+    "p0.field.5": 650,
+    "p0.grave.has:650": false
+   }
+  },
+  {
+   "name": "CONTROL Black Pendant 310 (native equip spell, same +500 table row) on 3136: 800 -> 1300, pendant stays in zone 5",
+   "hand": [
+    [
+     310
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 310,
+    "steps": [
+     {
+      "op": "set",
+      "card": 310
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1300,
+    "p0.field.5": 310,
+    "p0.grave.has:310": false
+   }
+  }
+ ]
+}

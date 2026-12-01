@@ -12,6 +12,7 @@ extends Node
 const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5}
 var failures := 0
 var ran := 0
+var characterized := 0
 var _cards_by_name := {}
 
 
@@ -47,8 +48,29 @@ func _run() -> void:
 		if str(sc.get("kind", "")) == "net_mrs":
 			_net_mrs(data, sc)
 			continue
+		var fail_before := failures
+		var ran_before := ran
 		_scenario(data, sc)
+		if bool(sc.get("characterization", false)):
+			# Characterization: records observed behavior only. Never counted as a pass or a failure, and the trailer says so.
+			var cfail := failures - fail_before
+			failures = fail_before
+			ran = ran_before
+			characterized += 1
+			print("  CHARACTERIZATION (not a PASS, excluded from the pass total): %s | observed-vs-recorded mismatches=%d" % [str(sc.get("name", "?")), cfail])
+			continue
+		if bool(sc.get("expect_fail", false)):
+			# Deliberate false-expect control: the scenario PASSES only if at least one check failed.
+			var got_fail := failures - fail_before
+			failures = fail_before
+			if got_fail == 0:
+				print("  !! CONTROL BROKEN: expect_fail scenario did not fail, so its checks cannot detect a wrong result")
+				failures += 1
+			else:
+				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted)" % got_fail)
 	print("== %d scenarios, %d failed" % [ran, failures])
+	if characterized > 0:
+		print("== %d characterization scenario(s) NOT counted above (observation only, not PASS)" % characterized)
 	get_tree().quit(1 if failures > 0 else 0)
 
 
@@ -1225,6 +1247,405 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "p16_steps":
+		for step in act.get("steps", []):
+			var sp: int = int(step.get("p", p))
+			var sz: int = int(step.get("z", 0))
+			var typ: String = str(step["op"])
+			if typ == "activate":
+				var sid: int = int(step["card"])
+				var sl: int = int(LOC.get(str(step.get("loc", "hand")), 11))
+				var ct: Dictionary = step.get("ctx", {}).duplicate()
+				ct["pile_i"] = CustomDuelOps.find_pile_index_by_id(eng, sp, sl, sid) if sl >= 11 else -1
+				var ok: bool = CustomCardEffects.can_activate(eng, sp, sid, sl, sz, ct)
+				print("STEP can ", sid, " = ", ok)
+				if ok != bool(step.get("can", true)):
+					failures += 1
+					print(" !! STEP can mismatch")
+				if ok and bool(step.get("resolve", true)):
+					var handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, sid, sl, sz, ct)
+					if not handled:
+						failures += 1
+						print(" !! STEP unhandled")
+			elif typ == "phase":
+				CustomCardEffects.on_phase_tick(eng, sp, int(step["phase"]))
+			elif typ == "draw":
+				CustomCardEffects.on_draw(eng, sp, int(step.get("n", 1)))
+			elif typ == "spell":
+				CustomEffectsMonsters2.on_spell_resolved(eng, sp)
+			elif typ == "enforce":
+				CustomCardEffects.on_continuous_enforce(eng)
+			elif typ == "damage":
+				CustomCardEffects.on_battle_damage(eng, sp, sz, 1-sp, int(step.get("n", 100)), bool(step.get("direct", true)))
+			elif typ == "sent":
+				CustomCardEffects.on_sent_to_gy(eng, sp, int(step["card"]), int(step.get("from", 11)), bool(step.get("opp", false)))
+			elif typ == "summon":
+				CustomCardEffects.on_summon_or_flip(eng, sp, sz, int(step["card"]), str(step.get("how", "special")))
+			elif typ == "turn":
+				eng.m.set_u16(0xa133f0, int(step["n"]))
+			elif typ == "trim":
+				while CustomDuelOps.pile_count(eng, sp, 11) > int(step["n"]):
+					CustomDuelOps.discard_hand_slot(eng, sp, CustomDuelOps.pile_count(eng, sp, 11)-1, 0)
+			elif typ == "destroy":
+				CustomDuelOps.destroy_zone(eng, sp, sz)
+			elif typ == "ss":
+				var si: int = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, int(step["card"]))
+				var can: bool = CustomCardEffects.can_special_summon(eng, sp, int(step["card"]), 11, si)
+				print("STEP ss can=", can)
+				if not can:
+					failures += 1
+					print(" !! SS unexpectedly false")
+				else:
+					CustomCardEffects.special_summon(eng, sp, int(step["card"]), 11, si)
+			elif typ == "source":
+				CustomDuelOps.state(eng)["effect_source"] = str(step.get("kind", "spell"))
+				CustomDuelOps.state(eng)["effect_targeted"] = bool(step.get("targeted", false))
+			elif typ == "damagecalc":
+				CustomCardEffects.on_damage_calc(eng, sp, sz, 1-sp, int(step.get("dz", 0)))
+			elif typ == "position":
+				CustomDuelOps.change_position(eng, sp, sz, int(step.get("mode", 1)))
+			elif typ == "effon":
+				for zz in 11:
+					var fa: int = DuelMem.zone(sp, zz) + 6
+					eng.m.set_u16(fa, eng.m.u16(fa) & ~0x1000)
+			elif typ == "dbgstat":
+				var dso: int = eng.m.local(12)
+				eng.f546470(sp, sz, dso)
+				print("DBGSTAT z=", sz, " out_id=", eng.cards.id_of(eng.m.u16(dso) & 0xfff), " mtype=", eng.m.u8(dso + 2) & 0x1f, " atk=", eng.m.u32(dso + 4), " maiden_active=", ExtraCardEffects._core_has_active_raw_id(eng, 0, 2816), " fs10=", CustomDuelOps.zone_id(eng, sp, 10), " fl0=", "%04x" % eng.m.u16(DuelMem.zone(sp, 0) + 6), " fl1=", "%04x" % eng.m.u16(DuelMem.zone(sp, sz) + 6))
+			elif typ == "probe":
+				for pp in 2:
+					for ii in CustomDuelOps.pile_count(eng, pp, 13):
+						var ix: int = CustomDuelOps.pile_idx(eng, pp, 13, ii)
+						print("PROBE p=",pp," i=",ii," id=",CustomDuelOps.raw_id(eng,ix)," type=",CustomDuelOps.ctype(eng,ix))
+			elif typ == "counter":
+				CustomDuelOps.add_counter(eng, sp, sz, "spell", int(step["n"]))
+			duel.run_until_idle(4000)
+			print("STEP ", typ, " ", _state(eng))
+			_check_expect(eng, step)
+		_check_expect(eng, sc)
+		return
+	if act_kind == "p15_native_effect":
+		var eidx: int = CustomDuelOps.pile_idx(eng, p, 11, int(ctx["pile_i"]))
+		var ee: int = eng.m.local(20)
+		eng.m.clear(ee, 20)
+		eng.m.set_u16(ee, eidx)
+		eng.m.set_u16(ee + 2, p | (11 << 4))
+		if act.has("target"):
+			eng.m.set_u8(ee + 10, 1)
+			eng.m.set_u16(ee + 12, int(act["target"][0]) | (int(act["target"][1]) << 8))
+		var row: int = eng.f56e540(eidx)
+		var fn: int = eng.effect_column(row, 4)
+		print("NATIVE row=", row, " fn=", fn)
+		eng.m.set_u16(0xa15fe0, 0x80)
+		for it in 12:
+			var rr: int = eng.invoke_original(fn, [ee, 0])
+			eng.m.set_u8(0xa15fe0, rr)
+			duel.run_until_idle(200)
+			print("NATIVE it=", it, " ret=", rr, " state=", _state(eng))
+			if rr == 0: break
+		_check_expect(eng, sc)
+		return
+
+	if act_kind == "st_native":
+		# Core only. Native Spell/Trap path through the card action handler f53a400 (the same entry the UI menu uses):
+		#   op "set"      : action 4 on a hand S/T (native Set, face-down placement, re-entered until the handler finishes)
+		#   op "activate" : action 3 on an S/T zone (native activation of a set or face-up card: flips it face-up and appends
+		#                   the chain entry), then the real engine frames resolve the chain
+		#   op "next_turn": advance the turn counter so a just-set card is no longer set-this-turn
+		#   op "expect_fd": assert a card id sits face-down in S/T zone z (fails otherwise)
+		# Every step may carry "expect" (same queries as the scenario). A DIRECT can_activate/resolve call is never used here.
+		if CustomDuelOps.is_joey(eng):
+			print("  ST_NATIVE not supported on Joey (no native S/T entry ported)")
+			failures += 1
+			return
+		for stp in act.get("steps", []):
+			var sop: String = str(stp["op"])
+			var spp: int = int(stp.get("p", p))
+			if sop == "set" or sop == "hand_activate":
+				var sid2: int = _id(stp["card"])
+				var shi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, sid2)
+				if shi < 0:
+					print("  !! ST_NATIVE ", sop, " card ", sid2, " not in hand")
+					failures += 1
+					continue
+				var sxi: int = CustomDuelOps.pile_idx(eng, spp, 11, shi)
+				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(stp.get("phase", act.get("phase", 2))) << 1))
+				var smask: int = eng.f570450(spp, shi, sxi)
+				print("  ST_NATIVE ", sop, " id=", sid2, " mask=0x%x set=%s" % [smask, str((smask & 0x10) != 0)])
+				if stp.has("expect_mask_set") and bool(stp["expect_mask_set"]) != ((smask & 0x10) != 0):
+					print("  !! ST_NATIVE expected set-bit ", stp["expect_mask_set"], " mask=0x%x" % smask)
+					failures += 1
+				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | ((4 if sop == "set" else 3) << 2))
+				eng.m.set_u8(0xa1340f, (11 << 1) | (spp & 1))
+				eng.m.set_u8(0xa13410, shi)
+				eng.m.set_u16(0xa13404, sxi)
+				eng.m.set_u8(0xa1340d, 0)
+			elif sop == "activate":
+				var az: int = int(stp["z"])
+				if az < 5 or az > 9:
+					print("  !! ST_NATIVE activate needs z in 5..9")
+					failures += 1
+					continue
+				var aidx: int = CustomDuelOps.zone_idx(eng, spp, az)
+				if aidx == 0:
+					print("  !! ST_NATIVE activate: empty zone ", az)
+					failures += 1
+					continue
+				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
+				eng.m.set_u8(0xa1340f, (5 << 1) | (spp & 1))
+				eng.m.set_u8(0xa13410, az - 5)
+				eng.m.set_u16(0xa13404, aidx)
+				eng.m.set_u8(0xa1340d, 0)
+				print("  ST_NATIVE activate zone=%d id=%d face_up_before=%s" % [az, CustomDuelOps.zone_id(eng, spp, az), str(CustomDuelOps.is_face_up(eng, spp, az))])
+			elif sop == "next_turn":
+				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
+				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).
+				for _tn in int(stp.get("n", 2)):
+					var tnp: int = 1 - (eng.m.u8(0xa133f2) & 1)
+					eng.m.set_u16(0xa133f0, eng.m.u16(0xa133f0) + 1)
+					eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | tnp | (int(stp.get("phase", 2)) << 1))
+					eng.issue((tnp << 15) | 0x01, 0, 0, 0)
+					duel.run_until_idle(500)
+				print("  ST_NATIVE turn -> ", CustomDuelOps.turn_number(eng), " turn_player=", eng.m.u8(0xa133f2) & 1)
+				_check_expect(eng, stp)
+				continue
+			elif sop == "st_menu":
+				# native on-field S/T menu mask (f5710d0 -> f570e50) for the card in zone z (5..9); 0x4 etc per engine, bits checked by mask_has/mask_not
+				var mz: int = int(stp["z"])
+				eng.m.set_u32(0xa161a4, spp)
+				eng.m.set_u32(0xa161a8, 5)
+				eng.m.set_u32(0xa161ac, mz - 5)
+				var midx: int = CustomDuelOps.zone_idx(eng, spp, mz)
+				var fm: int = eng.f5710d0(0, 0, midx)
+				print("  ST_NATIVE st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [mz, CustomDuelOps.zone_id(eng, spp, mz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, spp, mz)), fm])
+				if stp.has("mask_has") and (fm & int(stp["mask_has"])) != int(stp["mask_has"]):
+					print("  !! ST_NATIVE st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), fm])
+					failures += 1
+				if stp.has("mask_not") and (fm & int(stp["mask_not"])) != 0:
+					print("  !! ST_NATIVE st_menu has forbidden bits 0x%x (mask 0x%x)" % [fm & int(stp["mask_not"]), fm])
+					failures += 1
+				continue
+			elif sop == "attack":
+				# Native attack declaration. Enters the Battle Phase through the engine's outer state machine
+				# (main-phase handler f576e40 -> "to Battle Phase?" dialog 0xe5 answered 0 = Battle; 1 = next
+				# phase, 2 = back to main), picks the attacker with the field-menu attack action (mask bit 2 ->
+				# f53a400 action 2, the same entry the UI menu uses), then the engine's own battle sub-state
+				# machine (f575e50 dispatch) runs on real frames with a cursor click on the target zone. The
+				# chain/response window is the engine's own. Note f571d30: no Battle Phase on turn 0, so a
+				# next_turn step must run first when the scenario starts the duel.
+				# cpu:true - the step starts from OUR main phase instead: it answers the phase dialog with
+				# end_ans (default 1 = end the turn), then the engine's own CPU turn runs (its AI, f57eb90,
+				# declares the attacks) while the op only pumps frames and answers the defender's windows
+				# (dlg_ans / list_ans). p is the attacking player (the CPU).
+				var ap: int = spp
+				var az2: int = int(stp.get("z", 0))
+				var dz2: int = int(stp.get("dz", -1))
+				var cpu_atk: bool = bool(stp.get("cpu", false))
+				var tp2: int = eng.m.u8(0xa133f2) & 1
+				var ph2: int = (eng.m.u8(0xa133f2) >> 1) & 7
+				var want_tp: int = (1 - ap) if cpu_atk else ap
+				if tp2 != want_tp or (ph2 != 2 and ph2 != 4):
+					print("  !! ST_NATIVE attack: need main phase of player ", want_tp, " (turn=", tp2, " phase=", ph2, ")")
+					failures += 1
+					continue
+				if not cpu_atk and eng.m.u16(0xa133f0) == 0:
+					print("  !! ST_NATIVE attack: turn 0 has no Battle Phase (f571d30); run a next_turn step first")
+					failures += 1
+					continue
+				var declared := false
+				var dframe := 0
+				var alast := ""
+				var adbg: bool = stp.get("dbg", false)
+				var aframes: int = int(stp.get("frames", 200))
+				# jump the main-phase handler to its "to Battle Phase?" question (0xe5, or 0xe6 on turn 0).
+				# cpu mode keeps auto_answer interactive (-1) so every dialog really opens: the phase dialog
+				# gets end_ans (default 1 = end the turn), a response window (0xa16092 bit 0x40, kind in
+				# 0xa1608a) gets 1 when its kind is in win_kinds (default [0x10] = attack declaration) and 0
+				# otherwise; an accepted window then needs a cursor pick of the S/T zone (pick_i, loc 5).
+				eng.m.set_u8(0xa133fc, 10)
+				var win_kinds: Array = stp.get("win_kinds", [16])
+				if cpu_atk:
+					duel.auto_answer = int(stp.get("win_auto", -1))
+				for af in aframes:
+					var curph: int = (eng.m.u8(0xa133f2) >> 1) & 7
+					var hov := {}
+					var pressed := 0
+					if not cpu_atk and curph == 3 and declared and dz2 >= 0:
+						hov = {"p": 1 - ap, "loc": 0, "i": dz2, "card": eng.f5419b0(1 - ap, 0, dz2)}
+						pressed = 0x200
+					if cpu_atk and (eng.m.u16(0xa16092) & 0x40) != 0:
+						var wstate: int = eng.m.u8(0xa16091)
+						if wstate >= 10 and wstate < 0xf0 and (eng.m.u16(0xa1608a) & 0x3f) in win_kinds:
+							var pi: int = int(stp.get("pick_i", 0))
+							hov = {"p": 1 - ap, "loc": 5, "i": pi, "card": eng.f541a90(1 - ap, 5, pi)}
+							pressed = 0x200
+					if stp.has("eff_pick") and eng.m.u16(0xa15fc0) > 0 and eng.m.u8(0xa16091) != 0:
+						var epk: Dictionary = stp["eff_pick"]
+						var epp: int = int(epk.get("p", 0))
+						var epl: int = int(epk.get("loc", 0))
+						var epi: int = int(epk.get("i", 0))
+						hov = {"p": epp, "loc": epl, "i": epi, "card": eng.f541a90(epp, epl, epi)}
+						pressed = 0x200
+					duel.set_frame_input(pressed, 0, hov, -1)
+					duel.frame()
+					if not duel.dialog_open.is_empty():
+						if cpu_atk:
+							if (eng.m.u16(0xa16092) & 0x40) != 0:
+								var wk: int = eng.m.u16(0xa1608a) & 0x3f
+								duel.answer_dialog(1 if wk in win_kinds else 0)
+							else:
+								# end our turn (1 = advance); the CPU turn then runs natively
+								duel.answer_dialog(int(stp.get("end_ans", 1)))
+						elif curph != 3:
+							# "to Battle Phase?" -> 0 = Battle
+							duel.answer_dialog(int(stp.get("bp_ans", 0)))
+						elif stp.has("dlg_ans"):
+							duel.answer_dialog(int(stp["dlg_ans"]))
+					if not duel.list_open.is_empty() and stp.has("list_ans"):
+						duel.list_close(int(stp["list_ans"])); duel.list_gone()
+					if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
+						duel.ui_answer(int(stp["ui_ans"]))
+					if cpu_atk and not declared and (eng.m.u32(0xa114c0) != 0 or ((eng.m.u16(0xa133f2) >> 7) & 0xff) > 1):
+						# the CPU declared an attack by itself
+						declared = true
+						dframe = af
+						print("  ST_NATIVE cpu attack declared at af%d: a114c0=%x" % [af, eng.m.u32(0xa114c0)])
+					if not cpu_atk and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap:
+						declared = true
+						var aidx2: int = CustomDuelOps.zone_idx(eng, ap, az2)
+						eng.m.set_u32(0xa161a4, ap)
+						eng.m.set_u32(0xa161a8, 0)
+						eng.m.set_u32(0xa161ac, az2)
+						var amask: int = eng.f570cb0(aidx2, ap)
+						print("  ST_NATIVE attack z=%d id=%d atk=%d mask=0x%x" % [az2, CustomDuelOps.zone_id(eng, ap, az2), CustomDuelOps.eff_atk(eng, ap, az2), amask])
+						if stp.has("mask_has") and (amask & int(stp["mask_has"])) != int(stp["mask_has"]):
+							print("  !! ST_NATIVE attack mask missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), amask])
+							failures += 1
+						eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (2 << 2))
+						eng.m.set_u8(0xa1340f, (0 << 1) | (ap & 1))
+						eng.m.set_u8(0xa13410, az2)
+						eng.m.set_u16(0xa13404, aidx2)
+						eng.m.set_u8(0xa1340d, 0)
+						var aret: int = eng.f53a400()
+						print("  ST_NATIVE attack action ret=", aret, " sb=", eng.m.u8(0xa133f4), " a114c0=%x" % eng.m.u32(0xa114c0))
+					if adbg and af < int(stp.get("dbg_frames", 60)):
+						print("  ST_DBG af%d ph=%d os=%d st=%d ti=%d/%d bi=%d sb=%d a114c0=%x a16178=%d win=%x ch=%x s91=%d cn=%d s8aa=%x s8ae=%x ui=%s dlg=%s lst=%s %s" % [af, curph, eng.m.u8(0xa16180), eng.m.u8(0xa133fc), eng.m.u8(0xa13438), eng.m.u8(0xa13439), (eng.m.u16(0xa133f2) >> 7) & 0xff, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u16(0xa16178), eng.m.u16(0xa16092), eng.m.u16(0xa15fce), eng.m.u8(0xa16091), eng.m.u16(0xa15fc0), eng.m.u16(0xa160aa), eng.m.u16(0xa160ac), str(duel.ui_pending).substr(0,50), str(duel.dialog_open).substr(0,50), str(duel.list_open).substr(0,60), _state(eng)])
+					var asn := _state(eng)
+					if asn != alast:
+						print("  ST_NATIVE af%d %s" % [af, asn])
+						alast = asn
+					# Done when the battle sub-state index is back at entry 1 (f572100 attacker pick):
+					# every table handler reuses 0xa133f4 as scratch, so sb==1 alone fires mid-resolution.
+					# cpu mode: done when the CPU's battle ends (sub-state 12+ = end-of-battle, or phase left 3).
+					if declared and cpu_atk and af - dframe >= 5 and (curph != 3 or ((eng.m.u16(0xa133f2) >> 7) & 0xff) >= 12):
+						break
+					if declared and not cpu_atk and curph == 3 and ((eng.m.u16(0xa133f2) >> 7) & 0xff) == 1 and eng.m.u8(0xa133f4) <= 1 and af > int(stp.get("settle", 30)) and duel.dialog_open.is_empty() and duel.ui_pending.is_empty():
+						# attack resolution finished, back to picking attackers
+						break
+				if not declared:
+					print("  !! ST_NATIVE attack: ", "CPU never declared an attack" if cpu_atk else "never reached a Battle Phase for player %d" % ap, " (", _state(eng), ")")
+					failures += 1
+				print("  ST_NATIVE after attack: ", _state(eng), " os=", eng.m.u8(0xa16180), " st=", eng.m.u8(0xa133fc), " sb=", eng.m.u8(0xa133f4))
+				print("  ST_DIAG eq0=", eng.m.u16(DuelMem.zone(0,0)+0x88), " link0=%x" % eng.m.u16(DuelMem.zone(0,0)+8), " atk0=", CustomDuelOps.eff_atk(eng,0,0), " s90=", eng.m.u8(0xa16090), " pend=", eng.m.u16(0xa15fc2), " s5cf=", eng.m.u8(0xa15fcf), " s5fce=", eng.m.u16(0xa15fce), " s91=", eng.m.u8(0xa16091), " s92=%x" % eng.m.u16(0xa16092), " s8a=%x" % eng.m.u16(0xa1608a), " s8c=%x" % eng.m.u32(0xa1608c), " chain_n=", eng.m.u16(0xa15fc0), " s178=", eng.m.u16(0xa16178), " unported_duel=", duel.unported_calls, " unported_eng=", eng.unported_calls)
+				_check_expect(eng, stp)
+				continue
+			elif sop == "mask":
+				# native hand-menu mask of a hand card (0x1 Normal, 0x10 Set, others per engine); checks bits
+				var mhi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, _id(stp["card"]))
+				if mhi < 0:
+					print("  !! ST_NATIVE mask: card not in hand")
+					failures += 1
+					continue
+				var mmask: int = eng.f570450(spp, mhi, CustomDuelOps.pile_idx(eng, spp, 11, mhi))
+				print("  ST_NATIVE mask id=%s mask=0x%x" % [str(stp["card"]), mmask])
+				if stp.has("mask_has") and (mmask & int(stp["mask_has"])) != int(stp["mask_has"]):
+					print("  !! ST_NATIVE mask missing bits 0x%x" % int(stp["mask_has"]))
+					failures += 1
+				if stp.has("mask_not") and (mmask & int(stp["mask_not"])) != 0:
+					print("  !! ST_NATIVE mask has forbidden bits 0x%x" % (mmask & int(stp["mask_not"])))
+					failures += 1
+				continue
+			elif sop == "discard":
+				# real discard of a hand card (goes through the effect ops, fires send-to-GY hooks)
+				var dhi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, _id(stp["card"]))
+				if dhi >= 0:
+					CustomDuelOps.discard_hand_slot(eng, spp, dhi, 0)
+				duel.run_until_idle(2000)
+				print("  ST_NATIVE discard -> ", _state(eng))
+				_check_expect(eng, stp)
+				continue
+			elif sop == "expect_fd":
+				var ez: int = int(stp["z"])
+				var okfd: bool = CustomDuelOps.zone_id(eng, spp, ez) == _id(stp["card"]) and not CustomDuelOps.is_face_up(eng, spp, ez)
+				print("  ST_NATIVE expect_fd z=%d card=%s -> %s" % [ez, str(stp["card"]), str(okfd)])
+				if okfd != bool(stp.get("want", true)):
+					print("  !! ST_NATIVE expect_fd mismatch")
+					failures += 1
+				continue
+			else:
+				print("  !! ST_NATIVE unknown op ", sop)
+				failures += 1
+				continue
+			# drive the handler to completion (re-entrant, one step per frame) while answering prompts
+			if stp.get("dbg", false):
+				print("  ST_DBG pre-call action=", (eng.m.u32(0xa13408) >> 2) & 0xf, " loc=", eng.m.u8(0xa1340f) >> 1, " p=", eng.m.u8(0xa1340f) & 1, " z=", eng.m.u8(0xa13410), " index=", eng.m.u16(0xa13404), " zoneflag=%x" % eng.m.u8(DuelMem.zone(spp, eng.m.u8(0xa13410) + 5) + 6))
+			var spre: int = eng.m.u8(0xa1340d)
+			var sret: int = eng.f53a400()
+			var sg := 0
+			var slast := ""
+			var smulti: bool = sop == "set" or sop == "hand_activate"
+			while smulti and spre < 2 and sg < int(stp.get("max_reenter", 24)):
+				duel.run_until_idle(300)
+				duel.frame()
+				if not duel.list_open.is_empty() and stp.has("list_ans"):
+					duel.list_close(int(stp["list_ans"])); duel.list_gone()
+				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
+					duel.answer_dialog(int(stp["dlg_ans"]))
+				if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
+					duel.ui_answer(int(stp["ui_ans"]))
+				spre = eng.m.u8(0xa1340d)
+				sret = eng.f53a400()
+				sg += 1
+			print("  ST_NATIVE ", sop, " handler ret=", sret, " reenters=", sg, " pending_list=", eng.m.u16(0xa15fc2), " chain_list=", eng.m.u16(0xa15fc0), " step=", eng.m.u8(0xa1340d), " sb=", eng.m.u8(0xa133f4), " running=", duel.is_running())
+			# let the real chain resolve
+			duel.auto_answer = int(stp.get("auto_answer", act.get("auto_answer", 0)))
+			for sf2 in int(stp.get("frames", 200)):
+				# some resolutions need a cursor pick (e.g. 650 Kunai asks which of your
+				# monsters to boost): feed a zone click when the step asks for one.
+				var spk := {}
+				var spress := 0
+				if stp.has("pick_loc"):
+					var pkp: int = int(stp.get("pick_p", spp))
+					var pkl: int = int(stp["pick_loc"])
+					var pki: int = int(stp.get("pick_i", 0))
+					spk = {"p": pkp, "loc": pkl, "i": pki, "card": eng.f5419b0(pkp, pkl, pki)}
+					spress = 0x200
+				duel.set_frame_input(spress, 0, spk, -1)
+				duel.run_until_idle(50)
+				duel.frame()
+				if not duel.list_open.is_empty() and stp.has("list_ans"):
+					duel.list_close(int(stp["list_ans"])); duel.list_gone()
+				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
+					duel.answer_dialog(int(stp["dlg_ans"]))
+				if stp.get("dbg", false) and sf2 < 6:
+					print("  ST_DBG f", sf2, " stage=", eng.frame_stage, " st16180=", eng.m.u8(0xa16180), " pend=", eng.m.u16(0xa15fc2), " chain=", eng.m.u16(0xa15fc0), " 15fce=", eng.m.u16(0xa15fce), " 13412=%x" % eng.m.u16(0xa13412), " ui=", str(duel.ui_pending).substr(0,80), " dlg=", str(duel.dialog_open).substr(0,80))
+				var ssn: String = _state(eng)
+				if ssn != slast:
+					print("  ST_NATIVE f%d %s" % [sf2, ssn])
+					slast = ssn
+			if not duel.unported_calls.is_empty():
+				print("  ST_NATIVE unported_calls: ", duel.unported_calls)
+			if stp.get("dbg", false):
+				var rc: Array = []
+				for rr in eng.recorded:
+					rc.append("%x:%x,%x,%x" % [rr[0] & 0xfff, rr[1], rr[2], rr[3]])
+				print("  ST_DBG commands issued so far: ", rc)
+			print("  ST_NATIVE after ", sop, ": ", _state(eng))
+			print("  ST_EQ eq0=", eng.m.u16(DuelMem.zone(0,0)+0x88), " link0=%x" % eng.m.u16(DuelMem.zone(0,0)+8), " atk0=", CustomDuelOps.eff_atk(eng,0,0), " base0=", CustomDuelOps.base_atk(eng, CustomDuelOps.zone_idx(eng,0,0)), " gy_n=", CustomDuelOps.pile_count(eng,0,14))
+			_check_expect(eng, stp)
+		_check_expect(eng, sc)
+		return
+
 	if str(act.get("kind", "activate")) == "special_summon":
 		var slot: int = int(ctx.get("pile_i", z))
 		var ok: bool = CustomCardEffects.can_special_summon(eng, p, cid, loc, slot)

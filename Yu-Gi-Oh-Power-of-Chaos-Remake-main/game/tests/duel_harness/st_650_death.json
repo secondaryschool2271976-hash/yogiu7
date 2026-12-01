@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "CHECK: Kunai 650 equips 3136 (+500 -> 1300); the CPU (81, 2400) attacks and destroys it; the equip trap must follow it to the GY",
+   "hand": [
+    [
+     650
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 650,
+    "steps": [
+     {
+      "op": "set",
+      "card": 650
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "frames": 300
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 800,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:650": true,
+    "p0.field.5": 0,
+    "p0.grave.has:3136": true
+   }
+  }
+ ]
+}

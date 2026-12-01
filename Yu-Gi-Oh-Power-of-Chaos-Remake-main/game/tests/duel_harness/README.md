@@ -48,3 +48,25 @@ Duels start in Main Phase 1, turn 1; override with `"phase"`.
 Special 0xc00); `ss_menu_sweep_*` lists the custom/base Special-Summon-only cards. Joey uses `--game=joey` (engine player
 is 1 - scenario player). `core_menu` / `core_hand_action` drive the Core hand mask and card-action handler,
 `zone_probe` prints protection flags, `native_destroy` runs the native destroy primitive (Core). Needs `--data` as above.
+
+## Native Spell/Trap Set and activation (act.kind = "st_native", Core engine only)
+
+Drives the card action handler f53a400 (the UI menu entry), not can_activate/resolve_chain_link. Steps in `act.steps`:
+`set` (action 4 from hand, re-entered until done), `hand_activate`, `activate` (action 3 on S/T zone z=5..9: flips
+face-up, queues the chain entry, real frames resolve it), `next_turn`, `expect_fd`, `mask` (hand menu mask bits,
+`mask_has`/`mask_not`), `discard`. Step keys: `frames`, `dlg_ans`, `list_ans`, `ui_ans`, `dbg`, `expect`.
+`"expect_fail": true` on a scenario marks a deliberate false-expect control: it must fail, else the run fails.
+Joey engine is not supported (no native S/T set entry ported). Use `--game=kaiba` for 686.
+Files: st_native.json (default game), st_native_kaiba.json.
+
+### Same-turn rule for set traps (st_native)
+The guard against activating a trap on the turn it was set lives in the UI menu
+mask (f5710d0 -> f570e50, zone+0x8f bit 1, armed at turn start by command 0x01),
+NOT in the activation handler. Observed: mask 0x0 on the set turn, 0x8 after a
+real turn start. Forcing the handler (f53a400 action 3) on the set turn is NOT
+refused and flips the card face-up. That forced case is in st_characterization.json
+(runner marker "characterization": true, excluded from the pass total).
+
+### trap_six.json
+Not a hang. 18 scenarios at ~5s each exit with rc=0 in ~91s ("18 scenarios, 0 failed").
+Earlier stalls were run timeouts shorter than the file's runtime.
