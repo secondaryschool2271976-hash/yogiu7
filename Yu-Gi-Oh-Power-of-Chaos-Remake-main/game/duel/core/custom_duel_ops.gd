@@ -1497,6 +1497,39 @@ static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 	return cid in lst
 
 
+## Playfield look for custom Field Spells. The drawn field follows the terrain nibble at 0xa133ec; the engine only sets it
+## for the native field cards (f542ce0), so the extra Field Spells never changed it. terrain ids: 0 normal, 2 wasteland,
+## 3 mountain, 5 sea, 6 dark, 7 sanctuary, 11 desert, 12 shine, 13 dark (see duel_field_visual.gd NAMES).
+const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13}
+
+
+static func refresh_field_terrain(duel) -> void:
+	if duel == null:
+		return
+	var want := 0
+	var native_field := false
+	for fp in 2:
+		if not is_face_up(duel, fp, 10):
+			continue
+		var fid := zone_id(duel, fp, 10)
+		if CUSTOM_FIELD_TERRAIN.has(fid):
+			want = int(CUSTOM_FIELD_TERRAIN[fid])
+		elif fid < 2500:
+			native_field = true
+	var st: Dictionary = state(duel)
+	var cur := int(st.get("custom_terrain", 0))
+	if native_field or want == cur:
+		if native_field and cur != 0:
+			st["custom_terrain"] = 0
+		return
+	st["custom_terrain"] = want
+	if not is_joey(duel):
+		var v: int = duel.m.u16(0xa133ec)
+		duel.m.set_u16(0xa133ec, v ^ (((v & 0xff) ^ want) & 0xf))
+	_present(duel, "cmd11", {"p": 0, "a": want})
+
+
+
 static func sync_visuals(duel) -> void:
 	if duel == null:
 		return

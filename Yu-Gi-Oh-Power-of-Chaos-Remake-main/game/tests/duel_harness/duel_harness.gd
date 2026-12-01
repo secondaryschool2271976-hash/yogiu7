@@ -9,7 +9,7 @@ extends Node
 ## CustomCardEffects.can_activate() and resolve_chain_link() directly and prints the state.
 ## It does NOT run the engine's own activation flow (chain building, UI prompts, timing windows).
 
-const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5}
+const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5, "fspell": 10}
 var failures := 0
 var ran := 0
 var characterized := 0
@@ -602,6 +602,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var tsz: int = CustomDuelOps.special_summon_from_pile(eng, p, 11, thi, p, true, false)
 				duel.run_until_idle(2000)
 				print("  then_summon %d -> zone %d atk=%d def=%d can_attack=%s" % [tsid, tsz, CustomDuelOps.eff_atk(eng, p, tsz), CustomDuelOps.eff_def(eng, p, tsz), str(CustomCardEffects.can_attack(eng, p, tsz))])
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "terrain_check":
+		# Core only: run the continuous pass (refresh_field_terrain) and read the terrain nibble of 0xa133ec.
+		CustomCardEffects.on_continuous_enforce(eng)
+		var t_first: int = eng.m.u8(0xa133ec) & 15
+		var t_events: Array = []
+		for ev in eng.events: t_events.append(str(ev.get("kind", "")) + ":" + str(ev.get("a", "")))
+		print("  TERRAIN after enforce=%d events=%s" % [t_first, str(t_events)])
+		if bool(act.get("then_remove", false)):
+			CustomDuelOps.destroy_zone(eng, p, 10)
+			duel.run_until_idle(2000)
+			CustomCardEffects.on_continuous_enforce(eng)
+			print("  TERRAIN after removing the field spell=%d" % (eng.m.u8(0xa133ec) & 15))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "standby_tick":
@@ -2032,6 +2046,7 @@ func _query(duel, q: String) -> Variant:
 			if CustomDuelOps.pile_count(duel, p, 13) == 0:
 				return 0
 			return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0))
+		"terrain": return duel.m.u8(0xa133ec) & 15
 		_:
 			var loc: int = LOC[parts[1]]
 			if parts[2] == "count":

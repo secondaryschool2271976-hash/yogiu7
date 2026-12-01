@@ -299,7 +299,31 @@ static func on_duel_reset(duel) -> void:
 	CustomDuelOps.reset_duel(duel)
 
 
+## Continuous / Field Spells with no effect to activate once they are face-up: their effect is a hook elsewhere (stat
+## changes, protection, triggers). Offering "Activate" for them again replayed the activation animation and did nothing.
+const PASSIVE_FACEUP_IDS: Array[int] = [2619, 2645, 2697, 2698, 2726, 2753, 2784, 2807, 2846, 2880, 2930, 2949, 2956,
+		3004, 3051, 3076, 3078, 3091, 3119, 3120]
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	if (loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL) and z >= 5 and z <= 10 \
+			and CustomDuelOps.is_face_up(duel, p, z):
+		if cid in PASSIVE_FACEUP_IDS:
+			return false
+		# Array of Revealing Light: the Type is declared once, on activation.
+		if cid == 2760 and CustomDuelOps.zflags(duel, p, z).has("declared_race"):
+			return false
+		# Fallen Paradise / of the Sacred Beasts: the face-up effect is "draw 2", once per turn, with a monster condition.
+		if cid == 2576 or cid == 2577:
+			var fp_ids: Array = [2677, 2589, 2624, 2513, 2514] if cid == 2576 else CustomDuelOps.SACRED_BEAST_IDS
+			if not CustomDuelOps.can_opt(duel, p, cid, z):
+				return false
+			var fp_found := false
+			for fz in 5:
+				if CustomDuelOps.zone_idx(duel, p, fz) != 0 and CustomDuelOps.is_face_up(duel, p, fz) and CustomDuelOps.zone_id(duel, p, fz) in fp_ids:
+					fp_found = true
+			if not fp_found:
+				return false
 	if CustomDuelOps.activation_locked(duel, p) and not CustomDuelOps.is_divine_beast_cid(duel, cid):
 		return false  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
 	# Goblin of Greed (2986): neither player can activate an effect by discarding from the hand
@@ -661,6 +685,7 @@ static func _clear_turn_level_flags(st: Dictionary) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	CustomDuelOps.refresh_field_terrain(duel)
 	CustomDuelOps.sweep_empty_zone_state(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	CustomEffectsTraps.on_continuous_enforce(duel)

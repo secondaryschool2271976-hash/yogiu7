@@ -683,6 +683,13 @@ func _collect_native_events() -> void:
 					payload.erase("kind")
 				var mapped_kind: String = "special" if ev_kind == "special_summon" else ev_kind
 				_emit(mapped_kind, payload)
+			"cmd11":
+				# Custom Field Spell (duel_ops refresh_field_terrain): same view update as the native 449740 arm.
+				var custom_terrain := int(event.get("a", 0))
+				if custom_terrain != _field_target:
+					_field_target = custom_terrain
+					m.set_u16(0xa133ec, (m.u16(0xa133ec) & 0xfff0) | (custom_terrain & 15))
+					_emit("cmd11", {"p": 0, "a": custom_terrain})
 			"native_hand_shuffle":
 				var before := {}
 				for i in event.before:
