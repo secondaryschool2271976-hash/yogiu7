@@ -39,6 +39,22 @@ const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wa
 ## instead so a 3 s line does not stall the turn; the clip keeps playing on its own.
 const ONLINE_VOICE_FRAMES := 20
 var net_rate := 1.0
+
+
+## EXPERIMENT (default off): true when the only thing playing is effect/chain/confirm events, so the
+## duel scene may keep stepping the engine meanwhile. Moves, flips, summons, battle and sacrifice
+## visuals still freeze the engine as before.
+func only_effect_events_playing() -> bool:
+	if not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0:
+		return false
+	if active.is_empty() and pending.is_empty():
+		return false
+	if not active.is_empty() and not (String(active.get("mode", "")) in NET_EFFECT_MODES):
+		return false
+	for e in pending:
+		if not (String(e.get("mode", "")) in NET_EFFECT_MODES):
+			return false
+	return true
 var net_skip_voice_wait := false
 
 

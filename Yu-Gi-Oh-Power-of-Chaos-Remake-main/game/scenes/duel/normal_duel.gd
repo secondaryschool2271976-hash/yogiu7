@@ -340,6 +340,13 @@ func _process(_delta: float) -> void:
 		_step_online_timer(_delta, presenting)
 		if _forfeit_handled:
 			return
+	if presenting and _net_decouple_enabled() and _lan and _visual != null and _visual.only_effect_events_playing():
+		# EXPERIMENT (default off): do not freeze the engine while only effect/chain/confirm
+		# events animate. Invariants relied on: packets are still consumed in order by the same
+		# engine steps (only their timing moves earlier); no move/summon/flip/battle visual is
+		# playing, so no visual depends on engine state that the extra steps would change;
+		# the presentation queue is untouched, so events still play in order.
+		presenting = false
 	if presenting:
 		if _lan and not _finished and not (_duel is JoeyPresentationAdapter):
 			if _duel.has_method("f53eda0"):
@@ -1102,6 +1109,12 @@ func _safe_slot_card(p: int, loc: int, idx: int) -> int:
 	if ptr <= 0:
 		return 0
 	return _duel.m.u16(ptr) & 0xfff
+
+
+## Toggle: create an empty file named net_decouple.flag in the game's user:// folder, or set the
+## environment variable YOGIU7_NET_DECOUPLE=1. Remove it to go back to the default. Default off.
+func _net_decouple_enabled() -> bool:
+	return FileAccess.file_exists("user://net_decouple.flag") or OS.get_environment("YOGIU7_NET_DECOUPLE") == "1"
 
 
 func _step_online_timer(delta: float, presenting: bool) -> void:
