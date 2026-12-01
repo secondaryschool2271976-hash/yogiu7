@@ -1298,9 +1298,8 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.zflags(duel, atk_p, atk_z)["mirage_banish_turn"] = t
 		if dcid == 3034 and def_z >= 0:
 			CustomDuelOps.zflags(duel, def_p, def_z)["mirage_banish_turn"] = t
-	if acid == 2969: # Giant Orc -> DEF pos locked
-		CustomDuelOps.change_position(duel, atk_p, atk_z, 1, -1)
-		CustomDuelOps.zflags(duel, atk_p, atk_z)["lock_pos_until_turn"] = t + 2
+	if acid == 2969: # Giant Orc: DEF at the END of the Battle Phase (applied by apply_bp_end_positions), then locked
+		CustomDuelOps.zflags(duel, atk_p, atk_z)["orc_def_pending_turn"] = t
 	if dcid == 2987 and bool(CustomDuelOps.zflags(duel, def_p, def_z).get("reflect_bounder_pop", false)):
 		CustomDuelOps.destroy_zone(duel, def_p, def_z)
 	# Hyper Hammerhead / Kelbek: the bounce does not depend on the card itself surviving
@@ -1988,3 +1987,21 @@ static func _find_any_in_piles(duel, p: int, locs: Array, target_ids: Array) -> 
 			if idx >= 0:
 				return idx
 	return -1
+
+
+## Giant Orc (2969): "If this card attacks, it is changed to Defense Position at the end of the Battle Phase. It cannot
+## change its battle position until the end of your next turn." Runs once the duel has left the Battle Phase.
+static func apply_bp_end_positions(duel) -> void:
+	var t = CustomDuelOps.turn_number(duel)
+	for pl in 2:
+		for z in 5:
+			if CustomDuelOps.zone_idx(duel, pl, z) == 0:
+				continue
+			var zf: Dictionary = CustomDuelOps.zflags(duel, pl, z)
+			if int(zf.get("orc_def_pending_turn", -1)) != t:
+				continue
+			zf.erase("orc_def_pending_turn")
+			if CustomDuelOps.zone_id(duel, pl, z) != 2969:
+				continue
+			CustomDuelOps.change_position(duel, pl, z, 1, -1)
+			zf["lock_pos_until_turn"] = t + 2

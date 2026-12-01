@@ -602,6 +602,8 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			st["sent_gy_this_turn"] = {0: [], 1: []}
 			st["trib_log"] = []
 			st["battled_this_turn"] = []
+		if ph > CustomDuelOps.PHASE_BP:
+			CustomEffectsMonsters2.apply_bp_end_positions(duel)
 		if ph == CustomDuelOps.PHASE_DP:
 			_prepare_draw_phase(duel, turn_p, t)
 		elif ph == CustomDuelOps.PHASE_SP:
