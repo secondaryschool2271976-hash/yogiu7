@@ -172,12 +172,35 @@ func reindex() -> void:
 		if DirAccess.dir_exists_absolute(Paths.data_dir):
 			_scan(Paths.data_dir, "")
 			_save_index_cache()
+	_index_bundled_voice()
 	_voice_packs.clear()
 	_voice_lang_cache.clear()
 	var voices: Variant = read_json("voice_manifest.json")
 	if voices is Dictionary:
 		_voice_packs = voices.get("games", {})
 	_add_indexed_voice_languages()
+
+
+## Doblaje arabe empaquetado dentro del build (res://assets/voice_ar/<juego>/voice/a/internal/*.dubogg).
+## Se indexa como <juego>/voice/a/internal/<nombre>.ogg y tiene prioridad sobre la carpeta de datos.
+## La extension .dubogg evita el importador de Godot: el archivo viaja tal cual en el pck/APK.
+const BUNDLED_VOICE_ROOT := "res://assets/voice_ar"
+
+
+func _index_bundled_voice() -> void:
+	var root := DirAccess.open(BUNDLED_VOICE_ROOT)
+	if root == null:
+		return
+	for game in root.get_directories():
+		var dir_path := "%s/%s/voice/a/internal" % [BUNDLED_VOICE_ROOT, game]
+		var dir := DirAccess.open(dir_path)
+		if dir == null:
+			continue
+		for file_name in dir.get_files():
+			if file_name.get_extension().to_lower() != "dubogg":
+				continue
+			var rel := "%s/voice/a/internal/%s.ogg" % [game, file_name.get_basename()]
+			_index[rel.to_lower()] = dir_path.path_join(file_name)
 
 
 ## Un idioma de voz cuyos archivos estan en el indice (p. ej. voice/a/) cuenta como disponible
