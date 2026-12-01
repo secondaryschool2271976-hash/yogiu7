@@ -1681,7 +1681,19 @@ func _resync_idle_field() -> void:
 				if _field_detached.has("%d:%d" % [p, z]) and _field_mismatch_ticks < (30 if net_fast else 600):
 					continue
 				bad.append([p, z, mem_obj])
-	if bad.is_empty():
+	# Graveyard / banished pile image: the table's top and count follow the engine memory once idle. A move that
+	# reaches the pile after another move already took a card out of it (a monster Tribute Summoned and then
+	# revived at once, Gravekeeper's Chief) left the pile showing the card that is now on the field.
+	var pile_bad: Array = []
+	for pp in 2:
+		for pl in [DuelMem.LOC_GRAVE, DuelMem.LOC_BANISH]:
+			if table.inflight[pp].has(pl):
+				continue
+			var mem_pile := DuelCardTable.memory_pile(_duel_ref, pp, pl)
+			var tab_pile: Dictionary = table.piles[pp][pl]
+			if int(tab_pile["count"]) != int(mem_pile["count"]) or int(tab_pile["top"]) != int(mem_pile["top"]):
+				pile_bad.append([pp, pl, mem_pile])
+	if bad.is_empty() and pile_bad.is_empty():
 		_field_mismatch_ticks = 0
 		return
 	_field_mismatch_ticks += 1
@@ -1696,6 +1708,11 @@ func _resync_idle_field() -> void:
 		note += " p%dz%d %s>%s" % [rp, rz, str(int(before["card"])) if not before.is_empty() else "-", str(int((item[2] as Dictionary)["card"])) if not (item[2] as Dictionary).is_empty() else "-"]
 		table.field[rp][rz] = item[2]
 		_field_detached.erase("%d:%d" % [rp, rz])
+	for item: Array in pile_bad:
+		var fixed_pile: Dictionary = table.piles[item[0]][item[1]]
+		fixed_pile["count"] = int((item[2] as Dictionary)["count"])
+		fixed_pile["top"] = int((item[2] as Dictionary)["top"])
+		note += " pile p%d loc%d" % [item[0], item[1]]
 	table.revision += 1
 	_ctl_dbg = "ctl vis resync" + note
 	print("[diag] ", _ctl_dbg)
