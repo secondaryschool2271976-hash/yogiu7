@@ -938,18 +938,16 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							CustomDuelOps.add_counter(duel, pl, zz, "spell", 1)
 		2900: # Dark Cat with White Tail FLIP: bounce 2 opp + 1 yours
 			if kind == "flip_summon" or kind == "flipped":
-				var dc_picked: Array = []
-				for _i in 2:
-					var dc_taken := dc_picked.duplicate()
-					var pick = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5 and not (zz in dc_taken), true, true)
-					if pick.is_empty():
-						break
-					dc_picked.append(int(pick["z"]))
-				var dc_my = CustomDuelOps.choose_zone(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false)
-				for dc_z in dc_picked:
-					CustomDuelOps.bounce_zone(duel, opp, int(dc_z))
-				if not dc_my.is_empty():
-					CustomDuelOps.bounce_zone(duel, p, int(dc_my["z"]))
+				var dc_mine := func() -> void:
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(mine: Dictionary) -> void:
+						CustomDuelOps.bounce_zone(duel, int(mine["p"]), int(mine["z"])))
+				var dc_second := func(first_z: int) -> void:
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5 and zz != first_z, true, true, func(second: Dictionary) -> void:
+						CustomDuelOps.bounce_zone(duel, int(second["p"]), int(second["z"]))
+						dc_mine.call())
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(first: Dictionary) -> void:
+					CustomDuelOps.bounce_zone(duel, int(first["p"]), int(first["z"]))
+					dc_second.call(int(first["z"])))
 		2903: # Apprentice Magician: Summoned -> +1 Spell Counter
 			var pick_run737 := func(pick) -> void:
 				CustomDuelOps.add_counter(duel, int(pick["p"]), int(pick["z"]), "spell", 1)
