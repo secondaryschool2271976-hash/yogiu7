@@ -1052,9 +1052,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2697, 2698, 2726, 2753, 2784, 2807, 2834, 2846, 2880, 2930, 2949, 2956, 3004, 3051, 3076, 3078, 3091, 3119, 3120:
 			return true
 		2704: # Double Snare
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return CustomDuelOps.is_trap_negator_at(d, pl, zz))
-			if not tgt.is_empty():
-				CustomDuelOps.destroy_zone(duel, tgt["p"], tgt["z"])
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return CustomDuelOps.is_trap_negator_at(d, pl, zz), true, true, func(tgt: Dictionary) -> void:
+				CustomDuelOps.destroy_zone(duel, int(tgt["p"]), int(tgt["z"])))
 			return true
 		2716: # After the Struggle
 			CustomDuelOps.set_pflag_net(duel, 0, "destroy_battled_ep", t)
