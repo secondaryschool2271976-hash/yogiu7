@@ -1327,7 +1327,8 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.bounce_zone(duel, def_p, def_z)
 		elif dcid_rec == 3087 and not atk_destroyed:
 			CustomDuelOps.bounce_zone(duel, atk_p, atk_z)
-		elif dcid_rec == 3039 and not atk_destroyed:
+		elif (dcid_rec == 3039 or (dcid == 0 and int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0)) != 0 and CustomDuelOps.raw_id(duel, int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0))) == 3039)) and not atk_destroyed:
+			# Kelbek: "after damage calculation" the bounce also applies when Kelbek was destroyed (its zone is already empty).
 			CustomDuelOps.bounce_zone(duel, atk_p, atk_z)
 	if def_z >= 0 and not atk_destroyed and not def_destroyed:
 		if (dcid == 3019 or dcid == 2874) and not CustomDuelOps.is_atk_pos(duel, def_p, def_z):
