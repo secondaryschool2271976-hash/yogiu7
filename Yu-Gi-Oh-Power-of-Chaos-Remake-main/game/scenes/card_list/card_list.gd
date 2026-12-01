@@ -1289,6 +1289,10 @@ func handle_mobile_search_touch(event: InputEventScreenTouch, scene_pos: Vector2
 			if event.pressed:
 				_toggle_filter_dropdown("type")
 			return true
+		if _filter_race_btn != null and _popup_control_rect(_filter_race_btn).grow(4.0).has_point(scene_pos):
+			if event.pressed:
+				_toggle_filter_dropdown("race")
+			return true
 		if _has_open_filter_dropdown() and not _search_popup.get_rect().grow(6.0).has_point(scene_pos):
 			if event.pressed:
 				_close_filter_dropdown()
