@@ -1,0 +1,17 @@
+{
+ "_note": "Open failure, like flip_open_needleball.json: 1048 The Stern Mystic and 1521 Tornado Bird are native cards whose FLIP effects do nothing on yugi and kaiba through both the flip primitive (native_flip) and the flip-summon handler (native_flip_summon). No unported engine call is reported, so the engine's flip path runs and does nothing. Known-failing file: it exits non-zero until the cards are fixed.",
+ "scenarios": [
+  {
+   "name": "1048 The Stern Mystic FLIP: the opponent's face-down monster turns face-up (currently fails)",
+   "field": [[{"card": 37, "zone": 0, "c": 11}], [{"card": 1048, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.up.0": true}
+  },
+  {
+   "name": "1521 Tornado Bird FLIP: 2 Spell/Traps return to their owner's hand (currently fails)",
+   "field": [[{"card": 37, "zone": 0, "c": 0}, {"card": 2971, "zone": 5, "c": 1}, {"card": 2859, "zone": 6, "c": 1}], [{"card": 1521, "zone": 0, "c": 11}]],
+   "act": {"p": 1, "z": 0, "kind": "native_flip", "position": 1, "flip": 1},
+   "expect": {"p0.field.5": 0, "p0.field.6": 0}
+  }
+ ]
+}
