@@ -371,6 +371,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "net_destroyed":
+		# Core, one engine posing as the LOCAL machine (player 0) of an online duel while player act.p (1) is the REMOTE owner.
+		# Runs on_destroyed(by_battle) for the owner's card. The owner's machine replicates its own summon, so this machine must
+		# not move any card itself. act: {"p":1,"card":2870,"zone":0}
+		duel.game_mode = DuelBase.GAME_NETWORK
+		CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
+			return {"yes": true, "val": 0}
+		CustomEffectsMonsters2.on_destroyed(eng, p, int(act.get("card", 0)), true, false, -1)
+		duel.run_until_idle(4000)
+		CustomDuelOps.net_test_hook = Callable()
+		print("NET_DESTROYED after=", _state(eng))
+		_check_expect(eng, sc)
+		return
 	if act_kind == "joey_flip":
 		# Joey only: flip the face-down monster in zone z through the Joey engine's own position/flip primitive
 		# f575210 (the dispatcher that reaches CustomCardEffects.on_summon_or_flip "flipped"). act: {"p":..,"z":..}

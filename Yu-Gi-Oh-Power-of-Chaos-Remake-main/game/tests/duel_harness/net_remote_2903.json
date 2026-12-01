@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "NET 2903 remote owner: no local summon from the owner's deck (p1.field.1 stays empty)",
+   "field": [
+    [],
+    [
+     {
+      "card": 2903,
+      "zone": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2903
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2903,
+    "zone": 0
+   },
+   "expect": {
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "CONTROL 2903: expecting a Spellcaster summoned locally (must fail on fixed code)",
+   "field": [
+    [],
+    [
+     {
+      "card": 2903,
+      "zone": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2903
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2903,
+    "zone": 0
+   },
+   "expect": {
+    "p1.field.1": 2903
+   },
+   "expect_fail": true
+  }
+ ]
+}
