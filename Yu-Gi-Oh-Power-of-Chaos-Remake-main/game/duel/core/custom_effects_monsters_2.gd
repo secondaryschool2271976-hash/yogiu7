@@ -1277,6 +1277,14 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
+	# Kelbek (3039) / Hyper Hammerhead (3087): the bounce does not depend on the defender surviving, but
+	# the engine has already cleared a destroyed defender's zone, so dcid reads 0. Recover the destroyed
+	# defender's id from the battle record (set just before this hook) for that branch only.
+	var dcid_rec: int = dcid
+	if dcid == 0 and def_z >= 0 and def_destroyed:
+		var br_rec: Dictionary = CustomDuelOps.state(duel).get("battle_rec", {})
+		if int(br_rec.get("def_idx", 0)) != 0:
+			dcid_rec = CustomDuelOps.raw_id(duel, int(br_rec["def_idx"]))
 	var t = CustomDuelOps.turn_number(duel)
 	var rk_bn2: Dictionary = CustomDuelOps.state(duel).get("battle_now", {})
 	if not rk_bn2.is_empty():
@@ -1299,9 +1307,9 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	if def_z >= 0:
 		if acid == 3087 and not def_destroyed:
 			CustomDuelOps.bounce_zone(duel, def_p, def_z)
-		elif dcid == 3087 and not atk_destroyed:
+		elif dcid_rec == 3087 and not atk_destroyed:
 			CustomDuelOps.bounce_zone(duel, atk_p, atk_z)
-		elif dcid == 3039 and not atk_destroyed:
+		elif dcid_rec == 3039 and not atk_destroyed:
 			CustomDuelOps.bounce_zone(duel, atk_p, atk_z)
 	if def_z >= 0 and not atk_destroyed and not def_destroyed:
 		if (dcid == 3019 or dcid == 2874) and not CustomDuelOps.is_atk_pos(duel, def_p, def_z):
