@@ -19,7 +19,6 @@ yugi,yugi_15,Now you can't attack for three whole turns.,CPU activates Swords of
 yugi,yugi_17,Swords of Revealing Light,"same, closing line after first"
 yugi,yugi_25,Monster Reborn,CPU flips set card Monster Reborn (id 1008)
 yugi,yugi_28,chain,"Game command 0x07 (direct, no portrait). Exact in-game trigger not named in code"
-yugi,yugi_42,Flip.,Direct sound 0x47 (call 0x402d30)
 yugi,yugi_49,You're going to special summon?,(no call site found in code read)
 yugi,yugi_56,"It's a draw. Well then, why waste time? Let's duel again.","Duel end screen: draw; random pick from lines 56-58 (bust-up screen, line used = 56 + random 0..2)"
 yugi,yugi_60,Also,(no call site found in code read)
