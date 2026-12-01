@@ -1569,7 +1569,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
 		return false
 	var cid = raw_id(duel, idx)
 	if is_joey(duel):
@@ -1821,7 +1821,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 			and not bool(state(duel).get("effect_targeted", false)) and bool(zf.get("nontarget_st_immune", false)):
 		return false
 	# Frontier Wiseman (2731): a Warrior protected from Spell effects is not destroyed by them.
-	if not by_battle and str(state(duel).get("effect_source", "")) == "spell" and bool(zf.get("spell_immune", false)):
+	if not by_battle and spell_immune_at(duel, p, z):
 		return false
 	# Timidity (2834): mientras esta activa nadie puede destruir Magias/Trampas boca abajo.
 	if z >= 5 and z <= 9 and not is_face_up(duel, p, z) \
@@ -1907,7 +1907,7 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
 		return false
 	note_banished(duel, p, zone_id(duel, p, z))
 	if is_joey(duel):
@@ -1926,7 +1926,7 @@ static func bounce_zone(duel, p: int, z: int) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
 		return false
 	if is_joey(duel):
 		duel.f5779d0(p, z, p, 0)
@@ -2443,7 +2443,7 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 	to_p &= 1
 	if from_p == to_p or from_z < 0 or from_z >= 5:
 		return -1
-	if wildheart_trap_immune(duel, from_p, from_z):
+	if wildheart_trap_immune(duel, from_p, from_z) or spell_immune_at(duel, from_p, from_z):
 		return -1
 	if zone_idx(duel, from_p, from_z) == 0:
 		return -1
@@ -4452,6 +4452,19 @@ static func wedju_battle_place(duel, p: int, cid: int) -> void:
 
 ## Elemental HERO Wildheart (2570, c86188410): unaffected by Trap effects. Covers the zone-moving operations (destroy, GY, banish,
 ## bounce, control) and the choose_zone targeting, not stat changes.
+## Spell immunity (shared check): "unaffected by Spell effects" (flag spell_immune) or "unaffected by your opponent's Spell effects"
+## (flag spell_immune_opp, only when the resolving Spell belongs to the other player). Called wherever wildheart_trap_immune is.
+static func spell_immune_at(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "spell":
+		return false
+	if zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+		return false
+	var zf: Dictionary = zflags(duel, p, z)
+	if bool(zf.get("spell_immune", false)):
+		return true
+	return bool(zf.get("spell_immune_opp", false)) and int(state(duel).get("effect_source_p", -1)) == 1 - (p & 1)
+
+
 static func wildheart_trap_immune(duel, p: int, z: int) -> bool:
 	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "trap" or is_skill_drain_active(duel):
 		return false

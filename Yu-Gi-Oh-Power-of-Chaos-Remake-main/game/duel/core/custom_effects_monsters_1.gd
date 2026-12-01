@@ -2463,10 +2463,14 @@ static func on_continuous_enforce(duel) -> void:
 				zf["untargetable"] = true
 			if cid == 2601: # Maiden of the Millennium Moon: la batalla no la destruye (ni al rival que la combate)
 				zf["indest_battle"] = true
-			if cid == 2993: # Guardian Kay'est: no le afectan los efectos de Magia
+			if cid == 2993 or (cid == 2592 and not CustomDuelOps.is_skill_drain_active(duel)): # Kay'est / Horus LV6: unaffected by any Spell effect
 				zf["spell_immune"] = true
-			if CustomDuelOps.union_equipped_to(duel, pl, z, 2989): # Metallizing Parasite - Lunatite: el monstruo equipado no recibe Magias del rival
-				zf["spell_immune"] = true
+			zf.erase("spell_immune_opp") # opponent's Spells only: recomputed every enforce
+			if cid == 2641 or cid == 2637: # Silent Swordsman LV5 / Silent Magician LV8
+				if not CustomDuelOps.is_skill_drain_active(duel):
+					zf["spell_immune_opp"] = true
+			if CustomDuelOps.union_equipped_to(duel, pl, z, 2989): # Metallizing Parasite - Lunatite: the equipped monster ignores the OPPONENT's Spells
+				zf["spell_immune_opp"] = true
 			if cid in [2667, 2669, 2670, 2671, 2672] and not has_toon_w:
 				CustomDuelOps.destroy_zone(duel, pl, z)
 				continue
@@ -2491,8 +2495,8 @@ static func on_continuous_enforce(duel) -> void:
 		for zz in 5:
 			var widx = CustomDuelOps.zone_idx(duel, pl, zz)
 			if widx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.monster_race(duel, widx) == 15: # Frontier Wiseman: protect Warriors from Spells
-				# Silent Swordsman LV5 (c74388798 EFFECT_IMMUNE_EFFECT, Spells of the opponent): same flag, Wiseman must not clear it.
-				CustomDuelOps.zflags(duel, pl, zz)["spell_immune"] = has_wiseman or (CustomDuelOps.zone_id(duel, pl, zz) == 2641 and not CustomDuelOps.is_skill_drain_active(duel))
+				# Silent Swordsman LV5 now uses spell_immune_opp (set in the enforce loop above), so this loop only carries Wiseman.
+				CustomDuelOps.zflags(duel, pl, zz)["spell_immune"] = has_wiseman
 		var pf = CustomDuelOps.pflags(duel, pl)
 		var had_serp := bool(pf.get("serpentine_on_field", false))
 		var now_serp = CustomDuelOps.find_zone_of_id(duel, pl, 2762, true) >= 0
