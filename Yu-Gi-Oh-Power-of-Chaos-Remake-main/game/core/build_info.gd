@@ -57,11 +57,11 @@ static func make_badge() -> CanvasLayer:
 	label.text = display()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.focus_mode = Control.FOCUS_NONE
-	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_font_size_override("font_size", 24)
 	label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
 	label.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.06, 0.95))
 	label.add_theme_constant_override("outline_size", 8)
-	label.size = Vector2(360, 30)
-	label.position = Vector2(12, 558)
+	label.size = Vector2(420, 34)
+	label.position = Vector2(12, 548)
 	layer.add_child(label)
 	return layer
