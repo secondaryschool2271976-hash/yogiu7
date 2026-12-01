@@ -436,13 +436,25 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
 				sent += 1
 			return _summon_after_cost(duel, p, CustomDuelOps.LOC_HAND, cur_slot, cid)
-		2589, 2677:
-			var sub = 4 if cid == 2589 else -1
-			var cat = 0x16 if cid == 2589 else 0x15
-			var zones = _collect_faceup_st_sub(duel, p, cat, sub)
+		2589:
+			var zones = _collect_faceup_st_sub(duel, p, 0x16, 4)
 			for i in 3:
 				CustomDuelOps.send_zone_to_gy(duel, p, zones[i])
 			return _summon_after_cost(duel, p, loc, slot, cid)
+		2677:
+			# Cost: send 3 face-up Traps you control to the GY. The player picks them (it used to take the first
+			# three). A prompt's answer arrives later, so the Special Summon finishes inside `uria_finish`.
+			var uria_pred := func(d, pl, zz, idx): return pl == p and zz >= 5 and zz < 10 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.ctype(d, idx) == 0x15
+			var uria_z := [-1]
+			var uria_finish := func(zs: Array) -> void:
+				if zs.size() < 3:
+					return
+				for zp in zs:
+					CustomDuelOps.send_zone_to_gy(duel, p, int(zp[1]))
+				uria_z[0] = _summon_after_cost(duel, p, loc, slot, cid)
+			var uria_ask: bool = CustomDuelOps.pick_zones_then(duel, p, uria_pred, 3, false, uria_finish,
+					CustomDuelOps.lang_text("اختر فخاً لإرساله إلى المقبرة", "Elige una Trampa para enviar al Cementerio", "Choose a Trap to send to the GY"))
+			return -1 if uria_ask else int(uria_z[0])
 		2602:
 			var ei = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2538)
 			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_FUSION, ei)
