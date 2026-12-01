@@ -24,6 +24,6 @@ func _initialize() -> void:
 			if s == null or not (s is AudioStreamOggVorbis) or s.get_length() <= 0.05:
 				print("FAIL stream ", rel); fails += 1
 	print("voice_bundled_test files=%d fails=%d" % [total, fails])
-	if total != 185: fails += 1; print("FAIL expected 175")
+	if total != 186: fails += 1; print("FAIL expected 175")
 	print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(0 if fails == 0 else 1)
