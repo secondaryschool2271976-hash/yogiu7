@@ -1212,12 +1212,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if fr % int(act.get("every", 30)) == 0:
 				var stn: String = _state(eng)
 				if act.get("raw", false):
-					print("  AIB raw f%d a133f2=0x%x a133f4=%d a114c0=0x%x a16180=%d handler=0x%x dlg=%d lst=%d" % [fr, eng.m.u16(0xa133f2), eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u8(0xa16180), eng.m.u32(eng.m.u32(0xa0faf8) + eng.m.u8(0xa16180) * 4), duel.dialog_open.size(), duel.list_open.size()])
+					print("  AIB raw f%d a133f2=0x%x a133f4=%d a114c0=0x%x a16180=%d handler=0x%x dlg=%d lst=%d q=%d chain=%d res=%d t80=0x%x t84=0x%x ent=0x%x" % [fr, eng.m.u16(0xa133f2), eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u8(0xa16180), eng.m.u32(eng.m.u32(0xa0faf8) + eng.m.u8(0xa16180) * 4), duel.dialog_open.size(), duel.list_open.size(), eng.m.u16(0xa15fc2), eng.m.u16(0xa15fc0), eng.m.u16(0xa15fce), eng.m.u32(0xa16080), eng.m.u32(0xa16084), eng.m.u16(0xa15e80 + eng.m.u8(0xa15fcf) * 0x14)])
 				if act.get("raw", false): print("  AIB zflags p0z0=", str(CustomDuelOps.zflags(eng, 0, 0)))
 				if stn != lastst:
 					print("  AIB f%d ph=%d turn=%d | %s | last_destroyed=%s/%s/%s" % [fr, (eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.turn_number(eng), stn, str(stt2.get("last_destroyed_id", "-")), str(stt2.get("last_destroyed_p", "-")), str(stt2.get("last_destroyed_battle", "-"))])
 					lastst = stn
 		print("  AIB FINAL ph=%d | %s | dlg=%s" % [(eng.m.u16(0xa133f2) >> 1) & 7, _state(eng), str(duel.dialog_open).substr(0, 120)])
+		if not eng.unported_calls.is_empty(): print("  AIB unported(eng): ", eng.unported_calls)
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "direct_check":

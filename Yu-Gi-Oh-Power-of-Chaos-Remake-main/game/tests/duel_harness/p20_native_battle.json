@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "NATIVE 500 Man-Eater Bug attacked while fd: flip effect destroys attacker 37",
+   "name": "NATIVE 500 Man-Eater Bug attacked while fd: flip effect destroys attacker 37 (defender survives)",
    "field": [
     [
      {
@@ -26,15 +26,27 @@
     "z": 0,
     "turn_p": 1,
     "bp": true,
-    "frames": 120
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "natural": true,
+     "click_at": 3,
+     "len": 8
+    }
    },
    "expect": {
-    "p0.field.0": 0,
+    "p0.field.0": 500,
     "p1.field.0": 0
    }
   },
   {
-   "name": "CONTROL 500 battle flip: expecting attacker 37 to survive (must fail)",
+   "name": "CONTROL 500: expecting attacker 37 to stay on the field (must fail)",
+   "expect_fail": true,
    "field": [
     [
      {
@@ -59,12 +71,22 @@
     "z": 0,
     "turn_p": 1,
     "bp": true,
-    "frames": 120
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "natural": true,
+     "click_at": 3,
+     "len": 8
+    }
    },
    "expect": {
     "p1.field.0": 37
-   },
-   "expect_fail": true
+   }
   },
   {
    "name": "NATIVE 540 Hane-Hane attacked while fd: attacker 37 returns to hand",
@@ -92,11 +114,60 @@
     "z": 0,
     "turn_p": 1,
     "bp": true,
-    "frames": 120
+    "frames": 80,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "natural": true,
+     "click_at": 3,
+     "len": 8
+    }
    },
    "expect": {
     "p1.field.0": 0,
     "p1.hand.has:37": true
+   }
+  },
+  {
+   "name": "CUSTOM 2820 Gravekeeper's Spy attacked while fd: special summon from deck",
+   "field": [
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2823
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2820,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.1": 2820
    }
   }
  ]
