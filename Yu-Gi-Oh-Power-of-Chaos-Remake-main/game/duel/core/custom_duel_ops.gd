@@ -4123,7 +4123,38 @@ static func next_optional_prompt(duel) -> void:
 	if queue.is_empty() or not duel.dialog_open.is_empty():
 		return
 	var nxt: Dictionary = queue.pop_front()
+	if str(nxt.get("kind", "opt")) == "pile":
+		# Eleccion de carta de una pila guardada mientras se cerraba otra pregunta (ver ask_pile_card).
+		if not duel.list_open.is_empty():
+			queue.push_front(nxt)
+			return
+		if not _open_queued_pile_pick(duel, nxt):
+			(nxt["on_pick"] as Callable).call(-1)
+		return
 	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), nxt.get("extra", {}))
+
+
+## True si la pantalla esta ocupada por una pregunta nuestra que se esta cerrando: el jugador ya contesto
+## (por ejemplo el Si de un efecto "puedes") y el efecto corre dentro del cierre, antes de dialog_gone.
+static func _own_prompt_closing(duel) -> bool:
+	return duel.list_open.is_empty() and (duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done"))
+
+
+## Guarda una eleccion de carta pedida mientras se cierra otra pregunta nuestra: la lista del motor no cabe
+## hasta que el cuadro desaparece, asi que se abre despues desde next_optional_prompt. Sin esto la eleccion
+## caia en la automatica y el jugador no podia escoger (efectos "puedes" con "elige 1 carta").
+static func _queue_pile_pick(duel, p: int, loc: int, filter: Callable, on_pick: Callable) -> bool:
+	var q: Array = state(duel).get_or_add("optional_prompts", [])
+	q.append({"kind": "pile", "p": p & 1, "loc": loc, "filter": filter, "on_pick": on_pick})
+	return true
+
+
+## Abre la eleccion guardada. False si ya no se puede preguntar (sin pantalla, sin duelo): quien llama
+## aplica entonces la eleccion automatica.
+static func _open_queued_pile_pick(duel, entry: Dictionary) -> bool:
+	if not (duel is Duel) or not duel.dialog_open.is_empty() or not duel.list_open.is_empty():
+		return false
+	return ask_pile_card(duel, int(entry["p"]), int(entry["loc"]), entry["filter"], entry["on_pick"])
 
 
 ## Pide al jugador que elija una carta de una pila con la ventana de lista del motor
@@ -4162,6 +4193,9 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		if DisplayServer.get_name() == "headless":
 			return false
 		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
+			# Se pregunto dentro del cierre de otra pregunta nuestra: la lista no cabe ahora, se abre al cerrar.
+			if _own_prompt_closing(duel):
+				return _queue_pile_pick(duel, p, loc, filter, on_pick)
 			return false
 	# La lista del motor (f407580) solo conoce Fusion/Deck/GY/Destierro; la mano usa la lista de toque.
 	if loc == LOC_HAND:
@@ -4191,6 +4225,10 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 			fin.call(int(ans.get("val", -1)))
 			return true
 		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():
+			# Red: el jugador local elige en su maquina, asi que la eleccion se guarda igual que sin red y se abre
+			# cuando el cuadro termina de cerrarse (la secuencia "solo" no se envia, el rival no espera nada).
+			if solo and _own_prompt_closing(duel):
+				return _queue_pile_pick(duel, p, loc, filter, fin)
 			if not solo:
 				net_send_pick(duel, seq, -1, 0)
 			return false
