@@ -1,0 +1,132 @@
+{
+ "scenarios": [
+  {
+   "name": "rev_hand",
+   "hand": [
+    [
+     2610,
+     1912
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2610,
+    "loc": "hand",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:1912": false,
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "rev_faceup",
+   "hand": [
+    [
+     1912
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2610,
+    "loc": "st",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:1912": true,
+    "p0.field.5": 2610
+   }
+  },
+  {
+   "name": "rev_faceup_e2_nohand",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     1912
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2610,
+    "loc": "st",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:2610": true
+   }
+  },
+  {
+   "name": "CONTROL rev_faceup expects Ra NOT in GY (must fail)",
+   "hand": [
+    [
+     1912
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2610,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2610,
+    "loc": "st",
+    "phase": 2
+   },
+   "expect": {
+    "p0.grave.has:1912": false
+   }
+  }
+ ]
+}

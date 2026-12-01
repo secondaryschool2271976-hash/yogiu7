@@ -337,6 +337,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					hld[0] = maxi(oi, 0)
 			on_yes.call()
 			return true
+	if sc.has("set_pflags"):
+		# [[{k: v}, ...p0], [...p1]]: engine-level per-player custom flags set before the act (e.g. reborn_ra_turn)
+		for spf_p in 2:
+			var spf_d: Dictionary = (sc["set_pflags"] as Array)[spf_p] if spf_p < (sc["set_pflags"] as Array).size() else {}
+			for spf_k in spf_d:
+				CustomDuelOps.pflags(eng, spf_p)[str(spf_k)] = int(spf_d[spf_k])
 	if sc.has("clear_hand"):
 		var chp: int = int(sc["clear_hand"])
 		while CustomDuelOps.pile_count(eng, chp, 11) > 0:
@@ -1592,6 +1598,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u16(0xa13404, aidx)
 				eng.m.set_u8(0xa1340d, 0)
 				print("  ST_NATIVE activate zone=%d id=%d face_up_before=%s" % [az, CustomDuelOps.zone_id(eng, spp, az), str(CustomDuelOps.is_face_up(eng, spp, az))])
+			elif sop == "end_phase":
+				# run the custom End Phase hooks (turn player = p) like the engine does at the end of the turn
+				CustomEffectsTraps.on_end_phase(eng, spp)
+				CustomEffectsSpells.on_end_phase(eng, spp)
+				CustomEffectsMonsters1.on_end_phase(eng, spp)
+				CustomEffectsMonsters2.on_end_phase(eng, spp)
+				duel.run_until_idle(300)
+				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
+				_check_expect(eng, stp)
+				continue
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
 				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).
@@ -1817,6 +1833,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var pki: int = int(stp.get("pick_i", 0))
 					spk = {"p": pkp, "loc": pkl, "i": pki, "card": eng.f5419b0(pkp, pkl, pki)}
 					spress = 0x200
+				# picks: [{"f": frame, "p": p, "loc": loc, "i": index}] click one cursor target on that frame only
+				for spick in stp.get("picks", []):
+					if int(spick.get("f", -1)) == sf2:
+						var ppp: int = int(spick.get("p", spp))
+						var ppl: int = int(spick["loc"])
+						var ppi: int = int(spick["i"])
+						spk = {"p": ppp, "loc": ppl, "i": ppi, "card": eng.f5419b0(ppp, ppl, ppi)}
+						spress = 0x200
+						print("  ST_PICK f%d p=%d loc=%d i=%d" % [sf2, ppp, ppl, ppi])
 				duel.set_frame_input(spress, 0, spk, -1)
 				duel.run_until_idle(50)
 				duel.frame()
