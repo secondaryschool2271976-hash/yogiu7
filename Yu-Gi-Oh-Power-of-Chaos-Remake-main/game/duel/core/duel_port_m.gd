@@ -1345,7 +1345,7 @@ func f574420(p: int) -> int:
 				f54efe0(defender, other_damage, (source << 8) | p, (target << 8) | defender)
 				if p != defender: _m_damage_trigger(p, defender, source, target, defender, other_damage, false)
 				if effect_card_id(m.u16(0xa114d2 - p * 12)) == 0x2da and s16(f5451f0(defender, target)) != -1 and own_prevent == 0: f54ef90(1 - defender, other_damage)
-				CustomCardEffects.on_battle_damage(self, p, source, defender, other_damage)
+				CustomCardEffects.on_battle_damage(self, p, source, defender, other_damage, (flags & 4) != 0) # flags & 4 = direct attack
 			m.set_u8(0xa133f4, 3)
 			return 0
 		10:
