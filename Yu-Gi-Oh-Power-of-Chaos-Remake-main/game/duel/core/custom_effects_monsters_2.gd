@@ -1257,14 +1257,13 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 		3061: # Dark Scorpion - Meanae the Thorn
 			var dm_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.DARK_SCORPION_IDS
 			var dm_deck := func() -> void:
-				var di: int = CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_DECK, dm_pred, true)
-				if di >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, dmg_p, CustomDuelOps.LOC_DECK, di)
-					CustomDuelOps.shuffle_deck(duel, dmg_p)
+				CustomDuelOps.choose_pile_then(duel, dmg_p, CustomDuelOps.LOC_DECK, dm_pred, true, func(di: int) -> void:
+					if di >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, dmg_p, CustomDuelOps.LOC_DECK, di))
 			var dm_gy := func() -> void:
-				var gi2: int = CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_GRAVE, dm_pred, true)
-				if gi2 >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, dmg_p, CustomDuelOps.LOC_GRAVE, gi2)
+				CustomDuelOps.choose_pile_then(duel, dmg_p, CustomDuelOps.LOC_GRAVE, dm_pred, true, func(gi2: int) -> void:
+					if gi2 >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, dmg_p, CustomDuelOps.LOC_GRAVE, gi2))
 			var dm_has_deck: bool = CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_DECK, dm_pred, true) >= 0
 			var dm_has_gy: bool = CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_GRAVE, dm_pred, true) >= 0 and not CustomDuelOps.is_necrovalley_active(duel)
 			var dm_texts: Array = [
