@@ -116,9 +116,21 @@ static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 		ctx["destroys_st"] = chain_cid_c in CHAIN_DESTROYS_ST_IDS
 		ctx["opp_discards"] = chain_cid_c in CHAIN_HANDES_SELF_IDS
 		# Core chain entries keep their card target as (player, zone) bytes at +6/+7 (0 = no target recorded).
-		if other >= 0xa15e80 and duel.m.u16(other + 6) != 0:
-			var tgt_p: int = duel.m.u8(other + 6)
-			var tgt_z: int = duel.m.u8(other + 7)
+		# Engine-native targeting cards (Change of Heart, Ring of Destruction...) record the target after the entry is built:
+		# +10 low bits = 1 (single card), +12 player, +13 zone, both in the view of the machine that built the entry. The owner
+		# bit (+2) tells whose view that is: an entry owned by the rival (bit 1) was built on the other machine, so flip the
+		# player. The copy the receiver makes of such an entry also fills +6 with a flipped 0 (player 1), which is not a target.
+		var native_target := false
+		var tgt_p: int = 0
+		var tgt_z: int = 0
+		if other >= 0xa15a48 and (duel.m.u8(other + 10) & 7) == 1:
+			native_target = true
+			tgt_p = (duel.m.u8(other + 12) & 1) ^ (duel.m.u8(other + 2) & 1)
+			tgt_z = duel.m.u8(other + 13)
+		if native_target or (other >= 0xa15e80 and duel.m.u16(other + 6) != 0):
+			if not native_target:
+				tgt_p = duel.m.u8(other + 6)
+				tgt_z = duel.m.u8(other + 7)
 			if tgt_p <= 1 and tgt_z >= 5 and tgt_z < 10:
 				ctx["targets_1_st"] = duel.m.u16(other + 8) == 0
 			if tgt_p <= 1 and tgt_z < 5:
