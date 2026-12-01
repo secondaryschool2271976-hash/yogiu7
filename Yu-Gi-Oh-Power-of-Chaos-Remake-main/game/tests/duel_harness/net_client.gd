@@ -257,7 +257,7 @@ func _field() -> String:
 	for pl in 2:
 		for z in 10:
 			if CustomDuelOps.zone_idx(duel, pl, z) != 0:
-				out.append("p%dz%d=%d%s" % [pl, z, CustomDuelOps.zone_id(duel, pl, z), "" if CustomDuelOps.is_face_up(duel, pl, z) else "(fd)"])
+				out.append("p%dz%d=%d%s%s" % [pl, z, CustomDuelOps.zone_id(duel, pl, z), "" if CustomDuelOps.is_face_up(duel, pl, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(duel, pl, z)) if z < 5 else ""])
 	return " ".join(out)
 
 
