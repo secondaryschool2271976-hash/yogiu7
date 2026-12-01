@@ -1185,17 +1185,16 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 			if is_direct:
 				CustomDuelOps.discard_random(duel, opp_p, 1)
 		2894: # Cliff the Trap Remover
-			var cl_pick := CustomDuelOps.choose_zone(duel, dmg_p, func(_d, _pl, zz, _idx): return zz >= 5, true, true)
+			var cl_can := not CustomDuelOps.choose_zone(duel, dmg_p, func(_d, _pl, zz, _idx): return zz >= 5, true, true).is_empty()
 			var cl_a := func() -> void:
-				var pk := CustomDuelOps.choose_zone(duel, dmg_p, func(_d, _pl, zz, _idx): return zz >= 5, true, true)
-				if not pk.is_empty():
-					CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"]))
+				CustomDuelOps.choose_zone_then(duel, dmg_p, func(_d, _pl, zz, _idx): return zz >= 5, true, true, func(pk: Dictionary) -> void:
+					CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"])))
 			var cl_b := func() -> void:
 				CustomDuelOps.mill(duel, opp_p, 2, 1)
 			var cl_texts: Array = [
 				CustomDuelOps.lang_text("هل تريد تدمير بطاقة سحر/فخ على الملعب؟", "¿Destruir 1 carta de Magia/Trampa del campo?", "Destroy 1 Spell/Trap Card on the field?"),
 				CustomDuelOps.lang_text("هل تريد إرسال أول بطاقتين من مجموعة الخصم إلى المقبرة؟", "¿Enviar las 2 cartas de arriba del Deck del rival al Cementerio?", "Send the top 2 cards of your opponent's Deck to the Graveyard?")]
-			if cl_pick.is_empty():
+			if not cl_can:
 				CustomDuelOps.optional_text(duel, dmg_p, str(cl_texts[1]), cl_b)
 			else:
 				CustomDuelOps.optional_one_of(duel, dmg_p, cl_texts, [cl_a, cl_b], 0)
