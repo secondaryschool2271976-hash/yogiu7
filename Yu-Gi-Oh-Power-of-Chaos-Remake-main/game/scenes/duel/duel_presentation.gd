@@ -28,8 +28,8 @@ const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summ
 const VOICE_WAIT_CAP := 15
 ## Online (any engine): every event plays faster, not only the move/summon modes above. The duel
 ## scene freezes the engine while an event plays, so this is the whole difference between an online
-## action and an offline one. 1.0 = native speed; raise ONLINE_RATE for snappier, lower for prettier.
-const ONLINE_RATE := 1.5
+## action and an offline one. Must stay 1.0: online animations keep the offline speed (user rule).
+const ONLINE_RATE := 1.0
 ## Online: effect activation / chain / confirmation events play fast. The engine is frozen while they
 ## run, so their length is the wait the player feels between activating an effect and its confirmation.
 ## Draws, flips, moves and summons play at native speed (NET_FAST_FACTOR 1.0).
@@ -60,6 +60,23 @@ var net_skip_voice_wait := false
 
 
 ## Called by the duel scene when the match is online (relay or LAN).
+## Pacing rule (user, 6:01 PM): online, card animation speed (draw, flip, card movement) must be the
+## natural offline speed. Only execution and response waits - effect activation, chain, confirmations -
+## may run fast. So this is the single place that decides how fast an event plays:
+##   offline                  -> 1.0 (native, unchanged)
+##   online, effect/chain/wait -> NET_EFFECT_RATE
+##   online, anything else     -> 1.0 (native, same as offline)
+static func clock_scale_for(online: bool, fast: bool, active_mode: String, pending_mode: String) -> float:
+	var mode := active_mode if active_mode != "" else pending_mode
+	if mode == "":
+		return 1.0
+	if online and (mode in NET_EFFECT_MODES):
+		return NET_EFFECT_RATE
+	if not online and fast and (mode in NET_FAST_MODES):
+		return NET_FAST_FACTOR
+	return 1.0
+
+
 func set_online_pacing(on: bool) -> void:
 	net_rate = ONLINE_RATE if on else 1.0
 	net_online = on
@@ -1316,9 +1333,7 @@ func advance(delta: float) -> void:
 	visual_tick += elapsed
 	_prune_lp_numbers()
 	var field_tick := visual_tick - elapsed
-	var clock_scale: float = NET_FAST_FACTOR if (net_fast and (String(active.get("mode", "")) in NET_FAST_MODES or (not pending.is_empty() and String(pending[0].get("mode", "")) in NET_FAST_MODES))) else net_rate
-	if net_online and (String(active.get("mode", "")) in NET_EFFECT_MODES or (active.is_empty() and not pending.is_empty() and String(pending[0].get("mode", "")) in NET_EFFECT_MODES)):
-		clock_scale = maxf(clock_scale, NET_EFFECT_RATE)
+	var clock_scale: float = clock_scale_for(net_online, net_fast, String(active.get("mode", "")), "" if pending.is_empty() else String(pending[0].get("mode", "")))
 	_clock += NativeClock.ticks(maxf(delta, 0)) * clock_scale
 	var stepped := false
 	while _clock >= 1 and (not active.is_empty() or not pending.is_empty() or not overlays.is_empty() or not _sacrifice.is_empty() or _battle["state"] != 0 or _shade_moving() or _chains_busy()):
