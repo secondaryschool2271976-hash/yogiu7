@@ -1,0 +1,125 @@
+{
+  "scenarios": [
+    {
+      "name": "PROBE 950 Time Machine: set z5, CPU attacks and destroys 3136 by battle; accept every response-window kind (probe) and pick z5. If 950 triggers, 3136 returns to the field",
+      "hand": [
+        [
+          950
+        ],
+        [
+          2521
+        ]
+      ],
+      "field": [
+        [
+          {
+            "card": 3136,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 81,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "card": 950,
+        "steps": [
+          {
+            "op": "set",
+            "card": 950
+          },
+          {
+            "op": "expect_fd",
+            "z": 5,
+            "card": 950
+          },
+          {
+            "op": "attack",
+            "p": 1,
+            "cpu": true,
+            "frames": 400,
+            "dbg": true,
+            "dbg_frames": 800,
+            "dlg_ans": 1,
+            "list_ans": 0,
+            "win_kinds": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              45,
+              46,
+              47,
+              48,
+              49,
+              50,
+              51,
+              52,
+              53,
+              54,
+              55,
+              56,
+              57,
+              58,
+              59,
+              60,
+              61,
+              62,
+              63
+            ]
+          }
+        ]
+      },
+      "expect": {}
+    }
+  ]
+}

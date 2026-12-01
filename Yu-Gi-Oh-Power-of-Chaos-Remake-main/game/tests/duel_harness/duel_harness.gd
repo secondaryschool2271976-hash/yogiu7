@@ -1463,7 +1463,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				# 0xa1608a) gets 1 when its kind is in win_kinds (default [0x10] = attack declaration) and 0
 				# otherwise; an accepted window then needs a cursor pick of the S/T zone (pick_i, loc 5).
 				eng.m.set_u8(0xa133fc, 10)
-				var win_kinds: Array = stp.get("win_kinds", [16])
+				var win_kinds: Array = []
+				for wkx in stp.get("win_kinds", [16]):
+					win_kinds.append(int(wkx))
 				if cpu_atk:
 					duel.auto_answer = int(stp.get("win_auto", -1))
 				for af in aframes:
