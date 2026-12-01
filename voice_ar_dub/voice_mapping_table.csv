@@ -43,6 +43,7 @@ joey,joey_43.ogg,"You're attacked, triggered my effect.",2.72,Command 0xad CPU s
 joey,joey_44.ogg,The effects going to activate at the same time.,2.67,Command 0xad CPU side (b=0),سيفعل التأثير قي الوقت ذاته,,2.49,high,Filename only (effect activates at the same time),voice_ar_dub/joey/voice/a/internal/joey_44.ogg
 joey,joey_45.ogg,My Field Spell card activates.,2.07,CPU activates Spell-type card with sub-type 2,تتفعل ورقة سحر الميدان الخاصة بي,تتفاعل ورقة سحر الميدان الخاصة بي.,3.51,high,,voice_ar_dub/joey/voice/a/internal/joey_45.ogg
 joey,joey_46.ogg,No way. A trap?,1.5,You use a Trap-type card (random 46/47),غير معقول فخ!,غير معقول، فخ.,1.9,high,,voice_ar_dub/joey/voice/a/internal/joey_46.ogg
+joey,joey_47.ogg,Uh-oh. This looks bad.,,"same, alternate",user recording (Telegram),أوه، هذا يبدو سيئاً,2.19,high,User recording; transcript taken from the file name the user gave,voice_ar_dub/joey/voice/a/internal/joey_47.ogg
 joey,joey_48.ogg,You're going to tribute summon?,1.42,Your monster summoned (c=1/2),هل ستضحي بوحش؟,هل ستضحي بوحش؟,1.54,high,,voice_ar_dub/joey/voice/a/internal/joey_48.ogg
 joey,joey_50.ogg,"No, a fusion.",1.55,(no call site found in code read),لا! إنه اندماج,لا، إنه اندماج.,1.99,high,,voice_ar_dub/joey/voice/a/internal/joey_50.ogg
 joey,joey_52.ogg,What? Can't be.,1.37,"CPU's strong monster destroyed (ATK>=2000, level>4), also your summon c=4 direct, command 0xad on your side",ماذا هذا مستحيل,ماذا؟ هذا مستحيل.,2.3,high,,voice_ar_dub/joey/voice/a/internal/joey_52.ogg
