@@ -1325,11 +1325,15 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		if (dcid == 3019 or dcid == 2874) and not CustomDuelOps.is_atk_pos(duel, def_p, def_z):
 			if CustomDuelOps.eff_def(duel, def_p, def_z) > CustomDuelOps.eff_atk(duel, atk_p, atk_z):
 				CustomDuelOps.destroy_zone(duel, atk_p, atk_z)
-	if (acid == 3109 or dcid == 3109) and def_z >= 0: # Getsu Fuhma destroys Fiend/Zombie
-		var target_p = def_p if acid == 3109 else atk_p
-		var target_z = def_z if acid == 3109 else atk_z
-		var tr = CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, target_p, target_z))
-		if tr in [3, 2]:
+	# Getsu Fuhma: the engine has already cleared a destroyed monster's zone, so read its id from the battle record.
+	var gf_rec: Dictionary = CustomDuelOps.state(duel).get("battle_rec", {})
+	var gf_acid: int = acid if acid != 0 else (CustomDuelOps.raw_id(duel, int(gf_rec.get("atk_idx", 0))) if int(gf_rec.get("atk_idx", 0)) != 0 else 0)
+	var gf_dcid: int = dcid if dcid != 0 or def_z < 0 else (CustomDuelOps.raw_id(duel, int(gf_rec.get("def_idx", 0))) if int(gf_rec.get("def_idx", 0)) != 0 else 0)
+	if (gf_acid == 3109 or gf_dcid == 3109) and def_z >= 0: # Getsu Fuhma destroys Fiend/Zombie
+		var target_p = def_p if gf_acid == 3109 else atk_p
+		var target_z = def_z if gf_acid == 3109 else atk_z
+		var target_idx: int = CustomDuelOps.zone_idx(duel, target_p, target_z)
+		if target_idx != 0 and CustomDuelOps.monster_race(duel, target_idx) in [3, 2]:
 			CustomDuelOps.destroy_zone(duel, target_p, target_z)
 	if atk_destroyed and acid == 2850 and def_z >= 0 and CustomDuelOps.zone_idx(duel, def_p, def_z) != 0 and not CustomDuelOps.is_skill_drain_active(duel):
 		CustomDuelOps.destroy_zone(duel, def_p, def_z) # Yomi Ship attacked and was destroyed by that monster
