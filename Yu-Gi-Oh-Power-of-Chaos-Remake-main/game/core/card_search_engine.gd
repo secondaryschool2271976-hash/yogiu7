@@ -76,10 +76,6 @@ static var _hay_names: PackedStringArray = PackedStringArray()
 static var _hay_count := -1
 
 
-static func _norm(raw: String) -> String:
-	return CardDB.normalize_search_text(raw)
-
-
 static func _is_stop(t: String) -> bool:
 	if _stop_norm.is_empty():
 		for w: String in STOP_WORDS:
