@@ -1921,6 +1921,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 
 	if str(act.get("kind", "activate")) == "special_summon":
 		var slot: int = int(ctx.get("pile_i", z))
+		# Diagnostico opcional: que pila y hueco recibe el handler, y que ve por cada hueco del Cementerio.
+		if bool(sc.get("probe_piles", false)):
+			print("  probe loc=", loc, " slot=", slot, " gy_count=", CustomDuelOps.pile_count(eng, p, CustomDuelOps.LOC_GRAVE), " hand_count=", CustomDuelOps.pile_count(eng, p, CustomDuelOps.LOC_HAND))
+			for gi in CustomDuelOps.pile_count(eng, p, CustomDuelOps.LOC_GRAVE):
+				var gidx: int = CustomDuelOps.pile_idx(eng, p, CustomDuelOps.LOC_GRAVE, gi)
+				print("    gy[", gi, "] card_idx=", gidx, " raw_id=", CustomDuelOps.raw_id(eng, gidx))
+			for hi2 in CustomDuelOps.pile_count(eng, p, CustomDuelOps.LOC_HAND):
+				var hidx: int = CustomDuelOps.pile_idx(eng, p, CustomDuelOps.LOC_HAND, hi2)
+				print("    hand[", hi2, "] card_idx=", hidx, " raw_id=", CustomDuelOps.raw_id(eng, hidx))
 		var ok: bool = CustomCardEffects.can_special_summon(eng, p, cid, loc, slot)
 		print("can_special_summon: ", ok)
 		var want_ss: Variant = sc.get("expect_can", null)
