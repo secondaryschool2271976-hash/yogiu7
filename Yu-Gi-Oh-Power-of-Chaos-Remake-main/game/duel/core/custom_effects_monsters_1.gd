@@ -652,7 +652,23 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 					wk6["done"] = true)
 			if not bool(wk6["done"]):
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, int(wk6["slot"]), p, true, false)
+			# The cost can come out of the same pile the card sits in (hand or GY), so its index there
+			# moves. Look the card up by id in both piles after paying instead of trusting the index
+			# tracked across the callbacks, and fall back to the tracked slot only if it is nowhere.
+			var wk6_loc: int = loc
+			var wk6_slot: int = CustomDuelOps.find_pile_index_by_id(duel, p, loc, 2683)
+			if wk6_slot < 0:
+				for alt in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+					if alt == loc:
+						continue
+					var alt_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, alt, 2683)
+					if alt_i >= 0:
+						wk6_loc = alt
+						wk6_slot = alt_i
+						break
+			if wk6_slot < 0:
+				wk6_slot = int(wk6["slot"])
+			var z = CustomDuelOps.special_summon_from_pile(duel, p, wk6_loc, wk6_slot, p, true, false)
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
