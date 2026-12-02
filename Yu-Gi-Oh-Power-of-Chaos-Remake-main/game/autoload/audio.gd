@@ -31,7 +31,7 @@ const LAUNCHER_MUSIC_BUS := &"Launcher Music"
 const MUSIC_BUS := &"BG Music"
 const VOICE_BUS := &"Character Voice"
 const VOLUME_FLOOR_DB := -80.0
-var music_percent := 50
+var music_percent := 100
 var voice_percent := 100
 ## Niveles del volumen de opciones (0..15) a 0..127: DAT_005adb40.
 const LEVELS := [0, 35, 65, 85, 95, 104, 107, 110, 113, 115, 117, 119, 121, 123, 125, 127]
@@ -309,7 +309,7 @@ func set_voice_percent(percent: int) -> void:
 func load_saved_volumes() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
-	set_music_percent(roundi(clampf(float(config.get_value("launcher", "music_volume", 0.5)), 0.0, 1.0) * 100.0))
+	set_music_percent(roundi(clampf(float(config.get_value("launcher", "music_volume", 1.0)), 0.0, 1.0) * 100.0))
 	set_voice_percent(roundi(clampf(float(config.get_value("launcher", "voice_volume", 1.0)), 0.0, 1.0) * 100.0))
 
 
