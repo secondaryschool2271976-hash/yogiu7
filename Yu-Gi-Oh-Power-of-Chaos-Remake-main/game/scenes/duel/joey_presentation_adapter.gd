@@ -578,12 +578,17 @@ const ONLINE_DUMP_FILE := "user://online_events.txt"
 static var online_dump_on := false
 static var online_dump: PackedStringArray = PackedStringArray()
 static var _online_dump_flush_msec := 0
+## The file is rewritten at most this often, and only when an event was added since the last write.
+const ONLINE_DUMP_FLUSH_MSEC := 10000
+static var _online_dump_dirty := false
+static var online_dump_writes := 0
 
 
 static func online_dump_start(is_host: bool) -> void:
 	online_dump_on = true
 	online_dump = PackedStringArray()
 	online_dump.append("online event dump, host=%s" % str(is_host))
+	_online_dump_dirty = true
 
 
 static func online_dump_text() -> String:
@@ -591,12 +596,14 @@ static func online_dump_text() -> String:
 
 
 static func online_dump_flush(force := false) -> void:
-	if not online_dump_on or online_dump.size() == 0:
+	if not online_dump_on or online_dump.size() == 0 or not _online_dump_dirty:
 		return
 	var now := Time.get_ticks_msec()
-	if not force and now - _online_dump_flush_msec < 2000:
+	if not force and now - _online_dump_flush_msec < ONLINE_DUMP_FLUSH_MSEC:
 		return
 	_online_dump_flush_msec = now
+	_online_dump_dirty = false
+	online_dump_writes += 1
 	var file := FileAccess.open(ONLINE_DUMP_FILE, FileAccess.WRITE)
 	if file != null:
 		file.store_string(online_dump_text())
@@ -608,6 +615,7 @@ func _dump_event(kind: String, before: String, data: Dictionary) -> void:
 	online_dump.append(line)
 	while online_dump.size() > ONLINE_DUMP_MAX + 1:
 		online_dump.remove_at(1)
+	_online_dump_dirty = true
 	online_dump_flush()
 
 
