@@ -37,7 +37,10 @@ func _ready() -> void:
 			print("  %-24s %s frames=%2d before=%2d ticks after=%2d ticks (scale %.3f)" % [r[0], "online " if online else "offline", r[2], before, after, s])
 	for online in [false, true]:
 		for m in ["move", "flip", "change_position"]:
-			_check("%s %s slowed to 1/ANIM_SLOW" % ["online" if online else "offline", m], is_equal_approx(DP.clock_scale_for(online, false, m, ""), 1.0 / DP.ANIM_SLOW))
+			# Online "move" is (1/ANIM_SLOW)/ONLINE_MOVE_DELTA: the scene multiplies the online frame delta by
+			# ONLINE_MOVE_DELTA, so the two cancel and the wall-clock speed is 1/ANIM_SLOW, same as offline.
+			var want_scale: float = (1.0 / DP.ANIM_SLOW) / DP.ONLINE_MOVE_DELTA if (online and m == "move") else 1.0 / DP.ANIM_SLOW
+			_check("%s %s slowed to 1/ANIM_SLOW" % ["online" if online else "offline", m], is_equal_approx(DP.clock_scale_for(online, false, m, ""), want_scale))
 		for m in ["summon", "set", "special", "battle", "damage"]:
 			_check("%s %s untouched" % ["online" if online else "offline", m], is_equal_approx(DP.clock_scale_for(online, false, m, ""), 1.0))
 	for m in DP.NET_EFFECT_MODES:
@@ -48,6 +51,9 @@ func _ready() -> void:
 	var t8 := _ticks(8, DP.clock_scale_for(false, false, "move", ""))
 	var want8 := int(ceil(8.0 * DP.ANIM_SLOW))
 	_check("8-frame flight takes ceil(8 x ANIM_SLOW)=%d ticks (+1 for tick rounding), got %d" % [want8, t8], t8 >= want8 and t8 <= want8 + 1)
+	# The real requirement, in wall-clock terms: online move scale x the scene's online delta == the offline move scale.
+	# Fails if one constant changes without the other.
+	_check("online move x ONLINE_MOVE_DELTA == offline move (wall-clock speed equal)", is_equal_approx(DP.clock_scale_for(true, true, "move", "") * DP.ONLINE_MOVE_DELTA, DP.clock_scale_for(false, false, "move", "")))
 	# control: the unpatched scale (1.0) must NOT satisfy the slowdown check
 	_check("CONTROL: scale 1.0 is not the slowed scale", not is_equal_approx(1.0, 1.0 / DP.ANIM_SLOW))
 	print("ANIM PACE ", "PASS" if failed == 0 else "FAIL")
