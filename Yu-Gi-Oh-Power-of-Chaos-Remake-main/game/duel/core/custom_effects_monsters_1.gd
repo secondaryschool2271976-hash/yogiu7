@@ -2412,7 +2412,7 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 	p &= 1
 	match cid:
 		2534: # Cyber Dragon Herz: add 1 other Cyber Dragon from Deck or GY
-			if CustomDuelOps.can_hopt(duel, p, 2534) and not CustomDuelOps.net_remote_owner(duel, p):
+			if CustomDuelOps.can_hopt(duel, p, 2534):
 				# "You can add...": efecto opcional; sin dialogo (CPU, sin pantalla) se ejecuta solo, como antes.
 				var herz_flt := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS and CustomDuelOps.raw_id(d, idx) != 2534
 				var herz_gy_run := func() -> void:
@@ -2430,7 +2430,7 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, gi))
 				CustomDuelOps.optional_effect(duel, p, 2534, herz_gy_run)
 		2501: # c10000090 Immortal Phoenix (2504): "The Winged Dragon of Ra" sent from the field to your GY while it is in your GY -> Special Summon it
-			if from_loc < 11 and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			if from_loc < 11 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var phx_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2504)
 				if phx_gi >= 0:
 					CustomDuelOps.after_queue(duel, func() -> void:
@@ -2443,7 +2443,7 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 				if gi >= 0:
 					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
 		2588: # Guardian Slime: sent from hand or field to GY -> add Ra S/T
-			if (from_loc < 11 or from_loc == CustomDuelOps.LOC_HAND) and CustomDuelOps.can_hopt(duel, p, 2588, 2) and not CustomDuelOps.net_remote_owner(duel, p):
+			if (from_loc < 11 or from_loc == CustomDuelOps.LOC_HAND) and CustomDuelOps.can_hopt(duel, p, 2588, 2):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2507, 2517, 2604, 2652, 2659], true, func(si: int) -> void:
 					CustomDuelOps.mark_hopt(duel, p, 2588, 2)
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, si), true)
