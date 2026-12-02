@@ -373,6 +373,9 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	st_src["resolve_serial"] = int(st_src.get("resolve_serial", 0)) + 1
 	# Quien resuelve: destroy_zone lo lee para las inmunidades "del rival".
 	st_src["effect_source_p"] = p
+	# Eslabon de la cadena que se esta resolviendo (indice, -1 si la resolucion no viene de la cadena).
+	# Nada lo consume todavia: lo usara la negacion de tirada de los Archfiend para anular este eslabon.
+	st_src["resolving_entry"] = CustomDuelOps.resolving_chain_entry(duel)
 	# Resoluciones en la Damage Step (p.ej. Bark of Dark Ruler 2737): Brain Controller (2523)
 	# no se dispara por los LP pagados en ellas.
 	var ds_ev: bool = str(ctx.get("event", "")) in ["damage_step", "damage_calc"]

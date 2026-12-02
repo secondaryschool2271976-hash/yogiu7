@@ -4945,6 +4945,20 @@ static func chain_depth(duel) -> int:
 	return duel.m.u16(0xa15fc0)
 
 
+## Indice (0-based) del eslabon que el motor esta resolviendo ahora mismo (-1 si no hay cadena o no se
+## puede saber). Core: el bucle de resolucion lleva el cursor en 0xa15fcf sobre la lista 0xa15e80 con paso
+## 0x14 (ver f53c2a0, que lee la entrada con ese cursor y lo incrementa al terminar el eslabon). Joey: su
+## cursor de resolucion no esta identificado todavia, asi que se informa -1 en vez de adivinar.
+static func resolving_chain_entry(duel) -> int:
+	if is_joey(duel):
+		return -1
+	var n: int = duel.m.u16(0xa15fc0)
+	var i: int = duel.m.u8(0xa15fcf)
+	if i < 0 or i >= n:
+		return -1
+	return i
+
+
 ## Jugador del ultimo eslabon anadido a la cadena (-1 si no hay cadena).
 static func chain_last_player(duel) -> int:
 	var n := chain_depth(duel)
