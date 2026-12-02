@@ -1137,6 +1137,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  CTX destroyed=%s last_id=%s last_p=%s last_battle=%s" % [str(rd), str(stt.get("last_destroyed_id", "unset")), str(stt.get("last_destroyed_p", "unset")), str(stt.get("last_destroyed_battle", "unset"))])
 		duel.run_until_idle(4000)
 		print("  CTX after idle last_id=%s last_p=%s last_battle=%s | %s" % [str(stt.get("last_destroyed_id", "unset")), str(stt.get("last_destroyed_p", "unset")), str(stt.get("last_destroyed_battle", "unset")), _state(eng)])
+		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "ns_check":
 		var nsj := -1
