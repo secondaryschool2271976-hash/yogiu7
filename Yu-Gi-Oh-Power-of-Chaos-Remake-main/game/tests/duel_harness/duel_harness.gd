@@ -704,6 +704,36 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("NET_SPELL resolved=", nsr, " op13=", _net_op15(13), " op14=", _net_op15(14), " after=", _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "ctx_gate":
+		# Core posing as the LOCAL machine (player 0) of an online duel, player 1 is the remote owner. Checks the resolve_for_remote key:
+		# bit0 remote owner without key -> gate off, bit1 remote owner with key -> gate on, bit2 local owner -> gate on, bit3 strip removes
+		# the key from the copy and leaves the caller's dict alone, bit4 ctx without the key passes through unchanged, bit5 a real
+		# resolve_chain_link call for the remote owner leaves owner_resolve at 0 afterwards and sends no packet.
+		duel.game_mode = DuelBase.GAME_NETWORK
+		var cg_sink := GDScript.new()
+		cg_sink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\n"
+		cg_sink.reload()
+		_net_sink = cg_sink.new()
+		duel.net = _net_sink
+		CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
+			return {"yes": true, "val": 0}
+		var cg_bits := 0
+		if not CustomCardEffects.resolve_gate(eng, 1, {}): cg_bits |= 1
+		if CustomCardEffects.resolve_gate(eng, 1, {"resolve_for_remote": true}): cg_bits |= 2
+		if CustomCardEffects.resolve_gate(eng, 0, {}): cg_bits |= 4
+		var cg_in := {"resolve_for_remote": true, "x": 1}
+		var cg_out: Dictionary = CustomCardEffects.strip_local_ctx(cg_in)
+		if not cg_out.has("resolve_for_remote") and cg_out.get("x", 0) == 1 and cg_in.has("resolve_for_remote"): cg_bits |= 8
+		var cg_plain := {"x": 2}
+		if CustomCardEffects.strip_local_ctx(cg_plain) == cg_plain: cg_bits |= 16
+		CustomCardEffects.resolve_chain_link(eng, 1, 9999, CustomDuelOps.LOC_GRAVE, -1, {"resolve_for_remote": true})
+		if int(CustomDuelOps.state(eng).get("owner_resolve", 0)) == 0 and _net_sink.sent.size() == 0: cg_bits |= 32
+		print("CTX_GATE bits=", cg_bits)
+		_validated = cg_bits
+		_check_expect(eng, sc)
+		# the static hook holds a lambda; leaving it set at process exit aborts the engine (rc=134, heap corruption)
+		CustomDuelOps.net_test_hook = Callable()
+		return
 	if act_kind == "net_hopt":
 		# Core: once-per-turn markers written by an effect resolving here must reach the peer. The recording transport's packets are
 		# fed back into this engine (players flip on receive), so p0's markers show what the peer would hold. Queries: netop23,
