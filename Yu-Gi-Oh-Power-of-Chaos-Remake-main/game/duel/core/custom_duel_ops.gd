@@ -4977,6 +4977,30 @@ static func lv9_banish_active(duel) -> bool:
 	return has_faceup_id(duel, 0, 2684) or has_faceup_id(duel, 1, 2684)
 
 
+## Anula el eslabon y destruye la carta que lo origino, pero solo cuando esa carta esta identificada sin
+## ambiguedad. Con entrada de cadena, negate_chain_entry ya destruye la carta que la entrada nombra. Sin
+## entrada (resolucion llamada directamente), se usa la carta que la resolucion dejo en el estado, y solo si
+## sigue en el campo con ese mismo id. Si no se puede identificar, se anula sin destruir y queda la marca
+## negate_destroy_skipped: una destruccion equivocada es peor que una que falta.
+static func negate_entry_and_source(duel, entry_idx: int) -> void:
+	var st: Dictionary = state(duel)
+	if entry_idx >= 0:
+		negate_chain_entry(duel, entry_idx, true)
+		return
+	var src: Variant = st.get("resolving_card", null)
+	if src is Dictionary:
+		var sp: int = int(src.get("p", -1))
+		var sz: int = int(src.get("z", -1))
+		var scid: int = int(src.get("cid", 0))
+		if sp >= 0 and sp <= 1 and sz >= 0 and sz <= 10:
+			var zidx: int = zone_idx(duel, sp, sz)
+			if zidx != 0 and raw_id(duel, zidx) == scid:
+				destroy_zone(duel, sp, sz)
+				st["negate_destroyed_source"] = [sp, sz, scid]
+				return
+	st["negate_destroy_skipped"] = true
+
+
 static func negate_chain_entry(duel, target_entry_idx: int, destroy_card := true) -> void:
 	if is_joey(duel):
 		if target_entry_idx < 0:

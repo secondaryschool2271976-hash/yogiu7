@@ -376,6 +376,12 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	# Eslabon de la cadena que se esta resolviendo (indice, -1 si la resolucion no viene de la cadena).
 	# Nada lo consume todavia: lo usara la negacion de tirada de los Archfiend para anular este eslabon.
 	st_src["resolving_entry"] = CustomDuelOps.resolving_chain_entry(duel)
+	# Eslabon que este efecto toma como objetivo (lo usa la negacion de los Archfiend): ctx lo trae ya resuelto
+	# a indice o a direccion de entrada; -1 cuando el efecto no apunta a un eslabon.
+	st_src["resolving_target_entry"] = int(ctx.get("target_entry", ctx.get("target_link", -1)))
+	# Carta que resuelve este eslabon (jugador, id y sitio). La necesita la negacion de los Archfiend para
+	# destruir la carta del rival cuando el motor no le da la entrada de la cadena.
+	st_src["resolving_card"] = {"p": p, "cid": cid, "loc": loc, "z": z}
 	# Resoluciones en la Damage Step (p.ej. Bark of Dark Ruler 2737): Brain Controller (2523)
 	# no se dispara por los LP pagados en ellas.
 	var ds_ev: bool = str(ctx.get("event", "")) in ["damage_step", "damage_calc"]
