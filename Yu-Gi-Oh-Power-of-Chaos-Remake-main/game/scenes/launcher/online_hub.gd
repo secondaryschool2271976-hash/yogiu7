@@ -14,6 +14,7 @@ signal open_deck_editor_requested(game_id: String)
 signal open_classic_lan_requested(game_id: String)
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
+const RankedTab := preload("res://scenes/launcher/ranked_tab.gd")
 const CARDS_PER_PAGE := 36
 
 var _backdrop := ColorRect.new()
@@ -61,6 +62,8 @@ var _hub_copy_id_btn: Button
 var _game_switch_btns: Dictionary = {}
 var _tab_duel_btn: Button
 var _tab_players_btn: Button
+var _tab_ranked_btn: Button
+var _ranked_tab: RefCounted
 var _tab_friends_btn: Button
 var _tab_chat_btn: Button
 var _tab_profile_btn: Button
@@ -1338,6 +1341,14 @@ func _build_hub_panel(parent: Control) -> void:
 	_tab_players_btn.pressed.connect(func() -> void: _switch_tab("players"))
 	tabs.add_child(_tab_players_btn)
 
+	_tab_ranked_btn = Button.new()
+	_tab_ranked_btn.text = RankedTab.tab_label()
+	_tab_ranked_btn.clip_text = true   # never widen the six-tab row; truncate instead
+	_tab_ranked_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_ranked_btn.custom_minimum_size = Vector2(0, 36)
+	_tab_ranked_btn.pressed.connect(func() -> void: _switch_tab("ranked"))
+	tabs.add_child(_tab_ranked_btn)
+
 	_tab_friends_btn = Button.new()
 	_tab_friends_btn.text = _t("tab_friends")
 	_tab_friends_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1408,6 +1419,8 @@ func _refresh_hub_header() -> void:
 			btn.remove_theme_color_override("font_color")
 	_tab_duel_btn.disabled = _hub_tab == "duel"
 	_tab_players_btn.disabled = _hub_tab == "players"
+	if is_instance_valid(_tab_ranked_btn):
+		_tab_ranked_btn.disabled = _hub_tab == "ranked"
 	_tab_friends_btn.disabled = _hub_tab == "friends"
 	if is_instance_valid(_tab_chat_btn):
 		_tab_chat_btn.disabled = _hub_tab == "chat"
@@ -1434,6 +1447,9 @@ func _switch_tab(tab: String) -> void:
 	elif tab == "players":
 		_build_players_view()
 		_load_players()
+	elif tab == "ranked":
+		_ranked_tab = RankedTab.new()
+		_ranked_tab.build(_hub_content, _set_hub_status, func() -> bool: return _hub_tab == "ranked")
 	elif tab == "friends":
 		_build_friends_view()
 		_load_friends()
