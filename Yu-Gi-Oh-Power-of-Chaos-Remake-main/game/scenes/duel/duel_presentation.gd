@@ -1392,7 +1392,7 @@ func advance(delta: float) -> void:
 			else: counter_object["counter_animation"] = counter
 		# Simular el dibujo nativo de cada tick aunque delta agrupe varios ticks.
 		if active.get("mode", "") == "exodia": SpecialEffects.exodia_particles(active, frame)
-		if active.get("mode", "") == "joey_summon": PortraitEffects.tick_joey_summon(active)
+		if active.get("mode", "") == "joey_summon": PortraitEffects.tick_joey_summon(active, net_skip_voice_wait)
 		# 0x439a70: el rotulo de inicio apaga el sombreado cuando su contador (+8) pasa de 0x13f.
 		if active.get("mode", "") == "banner" and int(active.get("op", 0)) == 0x14 and frame * 8 > 0x13f:
 			_shade_on = false

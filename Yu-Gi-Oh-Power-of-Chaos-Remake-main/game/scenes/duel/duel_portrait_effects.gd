@@ -682,10 +682,13 @@ static var _eye_shine_shader: Shader
 static var _summon_background_shader: Shader
 
 ## Jo414cf0/414dc0: contador +4, voz en96, salida solo tras352 y el buffer terminado.
-static func tick_joey_summon(event: Dictionary) -> void:
+## `skip_voice_wait` (online): la frase sigue sonando en segundo plano y el objeto sale
+## solo con el contador, igual que ONLINE_VOICE_FRAMES con los retratos. Sin esto una
+## linea de ~3 s congela el duelo entero en cada invocacion especial.
+static func tick_joey_summon(event: Dictionary, skip_voice_wait := false) -> void:
 	var counter := int(event["counter"]) + 4
 	if counter == 96: Audio.play_sfx(event["summon_voice"])
-	if counter > 352 and counter < 65536 and Audio.sfx_finished(event["summon_voice"]): counter = 65536
+	if counter > 352 and counter < 65536 and (skip_voice_wait or Audio.sfx_finished(event["summon_voice"])): counter = 65536
 	event["counter"] = counter
 
 static func _render_joey_summon(owner: Node2D, event: Dictionary, frame: int) -> void:
