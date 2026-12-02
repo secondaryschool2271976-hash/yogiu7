@@ -623,34 +623,36 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			return -1 if tdm_ask else int(tdm_z[0])
 		2683: # Winged Kuriboh LV6
 			CustomDuelOps.mark_hopt(duel, p, 2683)
-			var cur_slot = slot
-			var banished = false
+			# The choice callbacks below run inside lambdas: GDScript captures a local scalar by value, so
+			# `cur_slot`/`banished` have to live in a Dictionary (a reference) or the handler reads them
+			# unchanged after the callback and returns -1 with the cost already paid.
+			var wk6 := {"slot": slot, "done": false}
 			var pred_gy = func(d, idx, i):
 				var rid = CustomDuelOps.raw_id(d, idx)
-				return not (loc == CustomDuelOps.LOC_GRAVE and i == cur_slot) and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
+				return not (loc == CustomDuelOps.LOC_GRAVE and i == int(wk6["slot"])) and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, pred_gy, false, func(gi: int) -> void:
-				if loc == CustomDuelOps.LOC_GRAVE and gi < cur_slot:
-					cur_slot -= 1
+				if loc == CustomDuelOps.LOC_GRAVE and gi < int(wk6["slot"]):
+					wk6["slot"] = int(wk6["slot"]) - 1
 				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
-				banished = true)
-			if not banished:
+				wk6["done"] = true)
+			if not bool(wk6["done"]):
 				var pred_fz = func(d, pl, zz, idx):
 					var rid = CustomDuelOps.raw_id(d, idx)
 					return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
 				CustomDuelOps.choose_zone_then(duel, p, pred_fz, false, false, func(fz: Dictionary) -> void:
 					CustomDuelOps.banish_zone(duel, p, int(fz["z"]))
-					banished = true)
-			if not banished:
+					wk6["done"] = true)
+			if not bool(wk6["done"]):
 				var pred_hand = func(d, idx, i):
-					return not (loc == CustomDuelOps.LOC_HAND and i == cur_slot) and CustomDuelOps.raw_id(d, idx) == 2681
+					return not (loc == CustomDuelOps.LOC_HAND and i == int(wk6["slot"])) and CustomDuelOps.raw_id(d, idx) == 2681
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, pred_hand, false, func(hi: int) -> void:
-					if loc == CustomDuelOps.LOC_HAND and hi < cur_slot:
-						cur_slot -= 1
+					if loc == CustomDuelOps.LOC_HAND and hi < int(wk6["slot"]):
+						wk6["slot"] = int(wk6["slot"]) - 1
 					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi)
-					banished = true)
-			if not banished:
+					wk6["done"] = true)
+			if not bool(wk6["done"]):
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, cur_slot, p, true, false)
+			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, int(wk6["slot"]), p, true, false)
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
