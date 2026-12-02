@@ -127,6 +127,14 @@ headless proves something else and can pass while testing nothing.
   mirror.
 - *`warnings=[]` means only "every named card was in the deck"*, not "the fixture landed". Verify after the deal that
   each hand really contains the card it names, and fail loudly when it does not.
+- *"Deal done" is not "the deal is finished".* The opening hand reaches four cards well before the deal stops delivering:
+  the fifth arrives about twenty frames later. Anything injected into a hand must wait until the hand has stopped
+  changing (this rig waits 45 frames), or the injection lands mid-deal and reads as an extra card. Symptom: a hand
+  with one more card than the fixture asked for.
+- *`--surrender_at` defaults to 300.* A scene run ends by itself there: the guest issues a real surrender and the duel
+  finishes on both machines. That looks exactly like a blocked response window, because the window that should have
+  opened later in the run never gets the chance. Raise it (or pass `--via=click`) when the run needs to reach a later
+  frame, and read the guest's `SURRENDER f=` line before blaming a card.
 - A list window needs `list_close` then `list_gone`; `answer_dialog` alone leaves it open (`--instant` hides bugs that
   need the dialog still open).
 - An act kind that forgets `_check_expect` runs its steps and checks nothing.
