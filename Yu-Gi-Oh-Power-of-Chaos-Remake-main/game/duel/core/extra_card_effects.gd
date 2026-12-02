@@ -715,8 +715,7 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 					atk_delta += 300
 				3081: # Rod of Silence - Kay'est (+500 DEF)
 					def_delta += 500
-				3082: # Shooting Star Bow - Ceal (-1000 ATK)
-					atk_delta -= 1000
+				# 3082 Shooting Star Bow - Ceal: -1000 ATK comes from the union branch above (_union_equipped_to); counting it here too applied it twice
 				3096: # Fuhma Shuriken (+700 ATK)
 					atk_delta += 700
 	if atk_delta != 0:
@@ -1072,8 +1071,7 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 					atk_delta += 300
 				3081:
 					def_delta += 500
-				3082:
-					atk_delta -= 1000
+				# 3082: counted by the union branch above
 				3096:
 					atk_delta += 700
 	if atk_delta != 0:
