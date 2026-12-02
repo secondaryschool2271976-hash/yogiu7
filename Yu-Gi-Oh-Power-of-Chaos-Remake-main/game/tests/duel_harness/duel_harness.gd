@@ -360,6 +360,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	var act_kind: String = str(act.get("kind", "activate"))
+	if str(act.get("kind", "activate")) == "can_attack_target":
+		# Legalidad de un objetivo de ataque: cada entrada de "targets" se compara con su "expect".
+		var cap: int = int(act.get("ap", 0))
+		var caz: int = int(act.get("az", 0))
+		for ct in act.get("targets", []):
+			var cr: bool = CustomCardEffects.can_attack_target(eng, cap, caz, int(ct.get("p", 0)), int(ct.get("z", 0)))
+			print("  ATKTGT p%d z%d -> %s" % [int(ct.get("p", 0)), int(ct.get("z", 0)), str(cr)])
+			if ct.has("expect") and bool(ct["expect"]) != cr:
+				print("  !! expected can_attack_target p", int(ct.get("p", 0)), " z", int(ct.get("z", 0)), " == ", str(ct["expect"]))
+				failures += 1
+		print("after:  ", _state(eng))
+		return
 	if act_kind == "pay_lp" or act_kind == "damage_step_pay_lp":
 		# Brain Controller (2523) tests: paga LP directamente por la capa custom; la variante
 		# damage_step simula estar dentro de la Damage Step (el efecto 2 no debe dispararse).
