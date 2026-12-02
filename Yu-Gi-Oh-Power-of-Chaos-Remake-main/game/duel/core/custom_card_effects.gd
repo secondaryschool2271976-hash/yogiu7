@@ -353,10 +353,26 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 	return false
 
 
+## Gate A: does this machine resolve the link as its owner (so its ATK/DEF changes are replicated)? ctx["resolve_for_remote"] is a LOCAL
+## decision by the calling effect code (this machine resolves a link whose owner is the remote player). ctx is only ever built by local
+## call sites, never from a packet, and strip_local_ctx removes the key before the inner resolver sees it.
+static func resolve_gate(duel, p: int, ctx: Dictionary) -> bool:
+	return not CustomDuelOps.net_remote_owner(duel, p) or bool(ctx.get("resolve_for_remote", false))
+
+
+static func strip_local_ctx(ctx: Dictionary) -> Dictionary:
+	if not ctx.has("resolve_for_remote"):
+		return ctx
+	var out: Dictionary = ctx.duplicate()
+	out.erase("resolve_for_remote")
+	return out
+
+
 static func resolve_chain_link(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
 	# Un eslabon lo resuelve solo la maquina de su dueno: los cambios de ATK/DEF que haga se replican (0xf0c2, op 5).
 	var st_own = CustomDuelOps.state(duel)
-	var own: bool = not CustomDuelOps.net_remote_owner(duel, p)
+	var own: bool = resolve_gate(duel, p, ctx)
+	ctx = strip_local_ctx(ctx)
 	if own:
 		st_own["owner_resolve"] = int(st_own.get("owner_resolve", 0)) + 1
 	var res: bool = _resolve_chain_link_inner(duel, p, cid, loc, z, ctx)
