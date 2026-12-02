@@ -22,15 +22,16 @@ func _run() -> void:
 	re.compile("(?i)" + BAD_EN)
 	var hits: PackedStringArray = []
 	var bosses := 0
+	# What the player reads: CardDB.text goes through the display override (pack cards 108/428 stay
+	# "Goddess ..." in the untouched pack file on purpose and read "Boss ..." here).
 	for card: Dictionary in db.cards:
 		for field in ["names", "descriptions"]:
-			var v: Dictionary = card.get(field, {})
-			var en := str(v.get("eng", ""))
+			var en: String = db.text(card, field, "eng")
 			if re.search(en) != null:
 				hits.append("%d %s" % [int(card.get("internal_id", 0)), field])
 			if en.contains("Boss"):
 				bosses += 1
-	_check("no God/Goddess/Deity/Divine in any English card name or text", hits.is_empty(), ", ".join(hits))
+	_check("no God/Goddess/Deity/Divine in any DISPLAYED English card name or text", hits.is_empty(), ", ".join(hits))
 	_check("English text now reads Boss (extra cards)", bosses >= 15, "bosses=%d" % bosses)
 	_check("2554 name", db.name_of(2554, "eng") == "Egyptian Boss Slime", db.name_of(2554, "eng"))
 	_check("2519 name", db.name_of(2519, "eng") == "Blue-Eyes Ultimate Dragon, the Boss-Surpassing Servant", db.name_of(2519, "eng"))
