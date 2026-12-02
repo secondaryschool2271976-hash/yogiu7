@@ -34,7 +34,11 @@ const ONLINE_RATE := 1.0
 ## run, so their length is the wait the player feels between activating an effect and its confirmation.
 ## Draws, flips, moves and summons play at native speed (NET_FAST_FACTOR 1.0).
 const NET_EFFECT_RATE := 4.0
-const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wait", "wait"]
+## Online: the LP counter is a wait the player sits through after the hit, but the number has to
+## stay readable, so it gets its own rate instead of NET_EFFECT_RATE. 2.0 halves the count: 3000
+## damage goes from 62 frames (2.07 s) to 31 frames (1.03 s). One-line tuning knob.
+const LP_RATE := 2.0
+const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wait", "wait", "battle_result"]
 ## Card animation pacing (draw, move, flip), offline and online. The original engine's frame counts are
 ## kept; the clock runs 1/ANIM_SLOW as fast while one of these plays, so an 8 frame flight takes 14 ticks
 ## at 1.75. One-line tuning knob: 1.0 = native engine speed, higher = slower. Lowered 1.75 -> 1.25 (user: offline card movement too slow). It applies offline AND online (clock_scale_for has no offline-only branch). Summon, set, chain, effect and
@@ -82,6 +86,9 @@ static func clock_scale_for(online: bool, fast: bool, active_mode: String, pendi
 		return 1.0
 	if online and (mode in NET_EFFECT_MODES):
 		return NET_EFFECT_RATE
+	if online and mode == "lp_total":
+		# The damage count, not the animation: it is the tail the player waits through.
+		return LP_RATE
 	if mode in ANIM_SLOW_MODES:
 		return 1.0 / ANIM_SLOW
 	if not online and fast and (mode in NET_FAST_MODES):
