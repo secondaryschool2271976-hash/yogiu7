@@ -1329,7 +1329,12 @@ static func draw_replicated(duel, p: int, count: int) -> int:
 		if move_pile_card(duel, p, LOC_DECK, 0, p, LOC_HAND) > 0:
 			drawn += 1
 	if drawn > 0:
+		# This machine alone resolves the draw (the other machine's receive of the move does not call on_draw), so counters
+		# that on_draw adds to the opponent's cards (Silent Magician LV4) must be sent like an owner-resolved effect's.
+		var st_d = state(duel)
+		st_d["owner_resolve"] = int(st_d.get("owner_resolve", 0)) + 1
 		CustomCardEffects.on_draw(duel, p, drawn)
+		st_d["owner_resolve"] = maxi(0, int(st_d.get("owner_resolve", 0)) - 1)
 	if count > deck_n:
 		declare_win(duel, 1 - p)
 	return drawn
