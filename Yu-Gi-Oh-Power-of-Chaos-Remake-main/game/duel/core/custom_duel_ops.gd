@@ -1705,6 +1705,24 @@ static func battle_damage_to(duel, recv_p: int, atk_p: int, atk_z: int, def_p: i
 
 
 ## Verdadero si el monstruo en p/z lleva equipada la carta cid.
+## "During damage calculation only" ATK bonus: applied as a temporary ATK change when the damage calculation starts and taken back by
+## end_battle_atk when the battle ends (a negative entry cancels it, so the owner's replicated op 5 packets stay symmetric).
+static func add_battle_atk(duel, p: int, z: int, delta: int) -> void:
+	if delta == 0 or zone_idx(duel, p, z) == 0:
+		return
+	add_stat_mod(duel, p, z, delta, 0, true)
+	state(duel).get_or_add("battle_atk_mods", []).append({"p": p & 1, "z": z, "delta": delta, "idx": zone_idx(duel, p, z), "turn": turn_number(duel)})
+
+
+static func end_battle_atk(duel) -> void:
+	var mods: Array = state(duel).get("battle_atk_mods", [])
+	state(duel)["battle_atk_mods"] = []
+	for md in mods:
+		# The monster may have left the zone (destroyed, bounced) and another one taken its place: only undo on the same card.
+		if int(md["turn"]) == turn_number(duel) and zone_idx(duel, int(md["p"]), int(md["z"])) == int(md["idx"]):
+			add_stat_mod(duel, int(md["p"]), int(md["z"]), -int(md["delta"]), 0, true)
+
+
 static func equipped_with(duel, p: int, z: int, cid: int) -> bool:
 	for ek in state(duel)["equip_links"].keys():
 		var link: Dictionary = state(duel)["equip_links"][ek]

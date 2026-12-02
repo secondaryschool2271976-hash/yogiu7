@@ -775,6 +775,22 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 	var fbd = CustomDuelOps.zflags(duel, atk_p & 1, atk_z).get("fixed_battle_dmg_turn", [])
 	if fbd is Array and fbd.size() == 2 and int(fbd[0]) == CustomDuelOps.turn_number(duel):
 		CustomDuelOps.set_stat_val(duel, atk_p & 1, atk_z, int(fbd[1]), -1, true)
+	# "During damage calculation only" ATK bonuses (not permanent stat changes): Skyscraper (2645), Buster Rancher (2879).
+	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5:
+		var dc_atk_id: int = CustomDuelOps.zone_id(duel, atk_p & 1, atk_z)
+		var dc_a: int = CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z)
+		var dc_d: int = CustomDuelOps.eff_atk(duel, def_p & 1, def_z)
+		# Skyscraper: an Elemental HERO attacks a monster with higher ATK, the attacker gains 1000 ATK.
+		if dc_atk_id in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2645) and dc_d > dc_a:
+			CustomDuelOps.add_battle_atk(duel, atk_p & 1, atk_z, 1000)
+		# Buster Rancher: the equipped monster gains 2500 ATK if the monster it battles is in Attack Position with 2500+ ATK,
+		# or in Defense Position with 2500+ DEF.
+		for br_side in [[atk_p & 1, atk_z, def_p & 1, def_z], [def_p & 1, def_z, atk_p & 1, atk_z]]:
+			if CustomDuelOps.equipped_with(duel, br_side[0], br_side[1], 2879):
+				var br_atkpos: bool = CustomDuelOps.is_atk_pos(duel, br_side[2], br_side[3])
+				var br_stat: int = CustomDuelOps.eff_atk(duel, br_side[2], br_side[3]) if br_atkpos else CustomDuelOps.eff_def(duel, br_side[2], br_side[3])
+				if br_stat >= 2500:
+					CustomDuelOps.add_battle_atk(duel, br_side[0], br_side[1], 2500)
 	CustomEffectsMonsters1.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	CustomEffectsMonsters2.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	# Kishido Spirit (2949): a monster you control is not destroyed in battle against a monster with the
@@ -809,6 +825,7 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 
 
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
+	CustomDuelOps.end_battle_atk(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	# Cards destroyed by battle and sent to the GY (Skyscraper 2 - Hero City, c47596607). Needs battle_rec (the zone is already cleared).
 	var bd_rec: Dictionary = CustomDuelOps.state(duel).get("battle_rec", {})

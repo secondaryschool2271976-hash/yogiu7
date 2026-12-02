@@ -690,7 +690,7 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 		# Necrovalley (2846): direct +500 ATK/DEF to Gravekeeper's monsters.
 		atk_delta += 500
 		def_delta += 500
-	if (_core_count_active_st_raw_id(duel, owner, 2645) > 0 or _core_count_active_st_raw_id(duel, owner, 2646) > 0) and raw_id in HERO_IDS:
+	if _core_count_active_st_raw_id(duel, owner, 2646) > 0 and raw_id in HERO_IDS: # (2645 Skyscraper is applied in damage calculation only: custom_card_effects.on_damage_calc)
 		if (m.u8(0xa133f2) & 1) == owner and _core_highest_other_atk(duel, p, z, opp) > int(m.u32(out + 4)):
 			atk_delta += 1000
 	# Extra Equip Spells & Equip Traps (direct stat modifiers without native alias subtraction).
@@ -708,9 +708,7 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 					atk_delta += 800
 				2787, 3011, 3016, 3052: # Blast with Chain / Cestus of Dagla / Gravity Axe - Grarl / Wicked-Breaking Flamberge - Baou (+500 ATK)
 					atk_delta += 500
-				2879: # Buster Rancher (+2500 vs >=2500 opponent monster)
-					if _core_highest_other_atk(duel, p, z, opp) >= 2500:
-						atk_delta += 2500
+				# 2879 Buster Rancher: +2500 only during damage calculation (custom_card_effects.on_damage_calc)
 				2950: # Big Bang Shot (+400 ATK)
 					atk_delta += 400
 				3008: # Twin Swords of Flashing Light - Tryce (-500 ATK)
@@ -1050,7 +1048,7 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 	if (_joey_count_active_st_raw_id(duel, 0, 2846) > 0 or _joey_count_active_st_raw_id(duel, 1, 2846) > 0) and raw_id in GRAVEKEEPER_IDS:
 		atk_delta += 500
 		def_delta += 500
-	if (_joey_count_active_st_raw_id(duel, owner, 2645) > 0 or _joey_count_active_st_raw_id(duel, owner, 2646) > 0) and raw_id in HERO_IDS:
+	if _joey_count_active_st_raw_id(duel, owner, 2646) > 0 and raw_id in HERO_IDS: # (2645 Skyscraper: damage calculation only, see custom_card_effects.on_damage_calc)
 		if (m.u8(JoeyMem.TURN) & 1) == owner and _joey_highest_other_atk(duel, p, z, opp) > int(m.u32(out + 4)):
 			atk_delta += 1000
 	# Extra Equip Spells & Equip Traps (direct stat modifiers without native alias subtraction).
@@ -1068,9 +1066,8 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 					atk_delta += 800
 				2787, 3011, 3016, 3052:
 					atk_delta += 500
-				2879:
-					if _joey_highest_other_atk(duel, p, z, opp) >= 2500:
-						atk_delta += 2500
+				2879: # damage calculation only (custom_card_effects.on_damage_calc)
+					pass
 				2950:
 					atk_delta += 400
 				3008:
