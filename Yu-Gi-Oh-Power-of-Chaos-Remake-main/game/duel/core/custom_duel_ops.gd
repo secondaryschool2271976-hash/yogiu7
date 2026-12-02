@@ -1965,6 +1965,9 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		# The Level is remembered because the card may not be in the GY yet when its "destroyed" effects run (Pandemonium 3078)
 		state(duel).get_or_add("destroyed_levels", {})[str(p * 10000 + cid)] = monster_level(duel, idx)
 	var wedju_place: bool = z < 5 and cid in MILLENNIUM_IDS and _has_wedju_temple(duel, p) and free_st_zone(duel, p) >= 0
+	# Remember which monster zone is being destroyed: its equip cards leave with it ("destroyed" hooks of the equips must tell that
+	# apart from the equip card itself being destroyed, e.g. 3054).
+	state(duel)["destroying_monster_zone"] = [p, z] if z < 5 else []
 	if is_joey(duel):
 		var info: int = duel.m.local(0x14)
 		duel.m.set_u16(info, idx)
@@ -1972,6 +1975,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		duel.f577880(info, p, z)
 	else:
 		duel.f54de00(p, z, 1, 1)
+	state(duel)["destroying_monster_zone"] = []
 	clear_zone_state(duel, p, z)
 	state(duel)["destroyed_this_turn"][p].append(cid)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
@@ -1986,6 +1990,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 			if wi >= 0 and free_st_zone(duel, p) >= 0:
 				set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
 		optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), wedju_run)
+	process_pending_gy_banish(duel)
 	return true
 
 
@@ -4944,6 +4949,17 @@ static func banish_destroyed_from_gy(duel, p: int, cid: int) -> void:
 	pend.append([p & 1, cid, turn_number(duel)])
 
 
+## Returns the card `cid` of player `p` from the Graveyard to the hand ("when destroyed and sent to the GY: return it to your hand").
+## Core sends a destroyed card to the GY after its destroyed hooks run, so when it is not there yet the return is kept and retried
+## (same turn only) by process_pending_gy_banish, which destroy_zone also runs once the card has landed.
+static func return_destroyed_to_hand_from_gy(duel, p: int, cid: int) -> void:
+	var gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, cid)
+	if gi >= 0:
+		move_pile_card(duel, p, LOC_GRAVE, gi, p, LOC_HAND)
+		return
+	state(duel).get_or_add("pending_gy_banish", []).append([p & 1, cid, turn_number(duel), "hand"])
+
+
 static func process_pending_gy_banish(duel) -> void:
 	var pend: Array = state(duel).get("pending_gy_banish", [])
 	if pend.is_empty():
@@ -4951,7 +4967,9 @@ static func process_pending_gy_banish(duel) -> void:
 	var keep: Array = []
 	for e in pend:
 		var gi: int = find_pile_index_by_id(duel, int(e[0]), LOC_GRAVE, int(e[1]))
-		if gi >= 0:
+		if gi >= 0 and e.size() > 3 and str(e[3]) == "hand":
+			move_pile_card(duel, int(e[0]), LOC_GRAVE, gi, int(e[0]), LOC_HAND)
+		elif gi >= 0:
 			banish_from_pile(duel, int(e[0]), LOC_GRAVE, gi)
 		elif int(e[2]) == turn_number(duel):
 			keep.append(e)

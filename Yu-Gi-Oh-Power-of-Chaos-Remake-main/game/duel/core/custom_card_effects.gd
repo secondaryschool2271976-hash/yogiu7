@@ -931,6 +931,23 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	CustomDuelOps.sync_visuals(duel)
 
 
+## True when the equip card `cid` of player p was itself destroyed while its equipped monster is still on the field (not when it fell
+## off because the monster left): the equip link still exists and the link's target zone is occupied.
+static func _equip_destroyed_while_target_stays(duel, p: int, cid: int) -> bool:
+	var links: Dictionary = CustomDuelOps.state(duel).get("equip_links", {})
+	for ek in links.keys():
+		var lk: Dictionary = links[ek]
+		var parts: PackedStringArray = str(ek).split(":")
+		if int(lk.get("card_id", 0)) != cid or parts.size() < 2 or (int(parts[0]) & 1) != (p & 1):
+			continue
+		var dmz: Array = CustomDuelOps.state(duel).get("destroying_monster_zone", [])
+		if dmz.size() == 2 and int(dmz[0]) == int(lk.get("target_p", -1)) and int(dmz[1]) == int(lk.get("target_z", -1)):
+			continue
+		if CustomDuelOps.zone_idx(duel, int(lk.get("target_p", 0)), int(lk.get("target_z", 0))) != 0:
+			return true
+	return false
+
+
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
 	# Batalla: la zona ya esta vacia al llegar aqui; el estado por zona no debe heredarlo la siguiente carta.
 	CustomDuelOps.sweep_empty_zone_state(duel)
@@ -962,6 +979,9 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	# you can add 1 DIVINE monster from your Deck to your hand".
 	if cid == 2619 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
 		resolve_chain_link(duel, p, 2619, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
+	# Butterfly Dagger - Elma (3054): "When this card is destroyed and sent to the GY while equipped: you can return this card to your hand".
+	if cid == 3054 and not CustomDuelOps.net_remote_owner(duel, p) and _equip_destroyed_while_target_stays(duel, p, 3054):
+		resolve_chain_link(duel, p, 3054, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
 	check_and_apply_win(duel)
 	if handles(cid):
 		CustomDuelOps.sync_visuals(duel)
