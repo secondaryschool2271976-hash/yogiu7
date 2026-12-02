@@ -2815,6 +2815,7 @@ static func _archfiend_on_target(duel, target_p: int, target_z: int) -> void:
 	var link: int = int(st.get("resolving_target_entry", -1))
 	if link < 0:
 		link = int(st.get("resolving_entry", -1))
+	mark_pick_negated(duel, target_p, target_z)
 	negate_entry_and_source(duel, link)
 
 
@@ -2841,6 +2842,7 @@ static func _fiend_skull_on_target(duel, target_p: int, target_z: int) -> void:
 	var link: int = int(st.get("resolving_target_entry", -1))
 	if link < 0:
 		link = int(st.get("resolving_entry", -1))
+	mark_pick_negated(duel, target_p, target_z)
 	negate_entry_and_source(duel, link)
 
 
@@ -2865,6 +2867,7 @@ static func _shining_dragon_on_target(duel, target_p: int, target_z: int) -> voi
 	if link < 0:
 		link = int(st.get("resolving_entry", -1))
 	optional_effect(duel, target_p, 2518, func() -> void:
+		mark_pick_negated(duel, target_p, target_z)
 		negate_entry_and_source(duel, link))
 
 
@@ -2945,6 +2948,9 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 		_fiend_skull_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 		_shining_dragon_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 		if _tyrant_negates_trap(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), trap_at_pick):
+			return
+		# El efecto quedo anulado en esta resolucion: no se aplica.
+		if pick_was_negated(duel, int(pick.get("p", -1)), int(pick.get("z", -1))):
 			return
 		on_pick.call(pick)
 		_reaper_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
@@ -5107,6 +5113,22 @@ static func lv9_banish_active(duel) -> bool:
 ## entrada (resolucion llamada directamente), se usa la carta que la resolucion dejo en el estado, y solo si
 ## sigue en el campo con ese mismo id. Si no se puede identificar, se anula sin destruir y queda la marca
 ## negate_destroy_skipped: una destruccion equivocada es peor que una que falta.
+## Marca de "esta eleccion quedo anulada en esta resolucion": la pone la rama que niega y la lee el cierre de
+## choose_zone_then para no aplicar el efecto. Se compara con resolution_seq, asi que no sobrevive a la
+## resolucion siguiente.
+static func mark_pick_negated(duel, p: int, z: int) -> void:
+	state(duel)["negated_pick"] = {"seq": int(state(duel).get("resolution_seq", 0)), "p": p & 1, "z": z}
+
+
+static func pick_was_negated(duel, p: int, z: int) -> bool:
+	var st: Dictionary = state(duel)
+	var np: Variant = st.get("negated_pick", null)
+	if not (np is Dictionary):
+		return false
+	var d: Dictionary = np
+	return int(d.get("seq", -1)) == int(st.get("resolution_seq", 0)) and int(d.get("p", -1)) == (p & 1) and int(d.get("z", -1)) == z
+
+
 static func negate_entry_and_source(duel, entry_idx: int) -> void:
 	var st: Dictionary = state(duel)
 	if entry_idx >= 0:
