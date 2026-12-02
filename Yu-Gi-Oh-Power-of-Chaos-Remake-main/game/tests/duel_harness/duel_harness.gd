@@ -694,13 +694,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.game_mode = DuelBase.GAME_NETWORK
 		if act.get("sink", false):
 			var rsink := GDScript.new()
-			rsink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\n"
+			rsink.source_code = "extends RefCounted\nvar sent: Array = []\nvar terminated := false\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\nfunc active() -> bool:\n\treturn true\nfunc take_custom(_seq: int) -> Array:\n\treturn [1, 0]\n"
 			rsink.reload()
 			_net_sink = rsink.new()
 			duel.net = _net_sink
 		CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
 			return {"yes": true, "val": 0}
-		CustomEffectsMonsters2.on_destroyed(eng, p, int(act.get("card", 0)), true, false, -1)
+		if str(act.get("hook", "")) == "gy":
+			CustomCardEffects.on_sent_to_gy(eng, p, int(act.get("card", 0)), int(act.get("from_loc", 0)), true)
+		elif str(act.get("hook", "")) == "destroyed":
+			CustomCardEffects.on_destroyed(eng, p, int(act.get("card", 0)), bool(act.get("by_battle", false)), true)
+		elif int(act.get("mod", 2)) == 1:
+			CustomEffectsMonsters1.on_destroyed(eng, p, int(act.get("card", 0)), true, false, -1)
+		else:
+			CustomEffectsMonsters2.on_destroyed(eng, p, int(act.get("card", 0)), true, false, -1)
 		duel.run_until_idle(4000)
 		CustomDuelOps.net_test_hook = Callable()
 		duel.net = null
