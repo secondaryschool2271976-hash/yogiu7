@@ -1476,7 +1476,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				# "End of your opponent's Battle Phase": if it died on its own controller's turn, that is the next turn.
 				CustomDuelOps.schedule_delayed(duel, CustomDuelOps.turn_number(duel) + (1 if CustomDuelOps.turn_player(duel) == (p & 1) else 0), CustomDuelOps.PHASE_M2, p, 2866, "helpoemer_discard", {})
 		2870: # Pyramid Turtle: SS Zombie <= 2000 DEF from Deck; efecto opcional ("puedes")
-			if by_battle and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			if by_battle and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				# "You can Special Summon 1 Zombie monster with 2000 or less DEF from your Deck": optional, and the
 				# player chooses which Zombie (the automatic pick always took the highest ATK one).
 				var turtle_flt := func(d, idx, _s) -> bool: return CustomDuelOps.monster_race(d, idx) == 2 and CustomDuelOps.base_def(d, idx) <= 2000
@@ -1493,7 +1493,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, pick_run1098)
 		2903: # Apprentice Magician: SS Lv<=2 Spellcaster FD DEF
-			if by_battle and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			if by_battle and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				# "You can Special Summon 1 Level 2 or lower Spellcaster from your Deck": optional, the player picks.
 				var ap_flt := func(d, idx, _s) -> bool: return CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) <= 2
 				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ap_flt, true) >= 0:
