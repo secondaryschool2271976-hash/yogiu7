@@ -399,7 +399,7 @@ func _db(rel_path: String) -> float:
 
 func _load(path: String) -> AudioStream:
 	if not _cache.has(path):
-		if path.get_extension().to_lower() == "ogg":
+		if path.get_extension().to_lower() in ["ogg", "dubogg"]:
 			var ogg := AudioStreamOggVorbis.load_from_file(path)
 			if ogg != null:
 				ogg.loop = false
