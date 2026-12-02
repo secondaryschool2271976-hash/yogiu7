@@ -23,9 +23,12 @@ var net_fast := false
 const NET_FAST_FACTOR := 1.0
 ## Tribute Summon online: the tribute mark release, the flight to the zone and the set/summon flash are included.
 const NET_FAST_MODES: Array[String] = ["move", "sacrifice_release", "set", "summon", "special", "special_summon", "flip", "change_position", "joey_summon", "joey_summon_exit"]
-## Tope de espera por voz (0,5 s a 30 t/s): la voz sigue sonando en segundo
-## plano, pero el retrato/grito no congela el duelo hasta el final de la frase.
-const VOICE_WAIT_CAP := 15
+## Offline: the duel waits for a character voice line to finish before the NEXT action starts (the
+## animation itself is not slowed). VOICE_WAIT_CAP is only the safety stop for a clip that never ends,
+## in ticks at 30/s. It was 15 (0.5 s), which let every bundled line (1-2 s) be overrun by the next
+## action. 150 = 5 s, above the longest bundled line (2.00 s). Raise it if a longer dub is added.
+## Online never waits (net_skip_voice_wait clears wait_voice in _begin).
+const VOICE_WAIT_CAP := 150
 ## Online (any engine): every event plays faster, not only the move/summon modes above. The duel
 ## scene freezes the engine while an event plays, so this is the whole difference between an online
 ## action and an offline one. Must stay 1.0: online animations keep the offline speed (user rule).
