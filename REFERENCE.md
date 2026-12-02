@@ -79,3 +79,78 @@ Everything in this section was relayed from other builders' reports. Treat each 
   `CustomDuelOps._net_send_stat` only while `owner_resolve` is set. Hand-activated buffs are not tested yet.
   (reported) Code-read by this writer: `dna_net` and `net_mrs` link two Joey engines in one process through `LoopT`,
   which is not a real network, so latency, drops and real packet ordering are not covered.
+
+## E. Two-client online duel testing (the rig)
+
+**What it is.** Two headless Godot 4.7.2 clients, one `--role=host` and one `--role=guest`, that connect through the
+local `relay-server` (`PORT=8099`, JSON storage) using the real `Lan` autoload, and run a real duel on both machines:
+either the Core packet driver (`--scenario=...`) or the real scene (`--rig=scene`, `scenes/duel/normal_duel.gd`).
+Results above that say "over the relay" or "two clients" were driven this way. `net_negate`, `net_mrs` and `dna_net` are
+NOT this rig: they link two engines inside one process through `LoopT`, so they prove receiver logic and nothing about
+the relay, ordering or timing.
+
+**What it can verify.** Packet flow and opcodes (`0xf041`, `0xf043`, `0xf061`, `0xf062`, `0xf064`, `0xf065`), the
+response-window decision on the machine that actually makes it, the Yes/No prompt state, and the resolution result as
+each machine sees it, including both clients agreeing on the final field and piles.
+
+**Limits, so nobody over-reads a green run.**
+- The data pack has no art. Animations and image-bound presentation are a floor, not the real thing, and latency
+  measured here is not the phone's latency.
+- Loopback only: one relay, no loss, no jitter, no real device.
+- The packet driver is Core-only. Core addresses (`0x...`) do not carry to Joey; Joey needs its own driver.
+- A direct handler call is not a whole-card pass. Resolution through the real chain is what counts.
+
+**How to run it**, from the folder that holds `game/`:
+
+    bash game/tests/duel_harness/run_online_pair.sh <godot> <data dir> <tag> <frames> [net_client args]
+
+Logs land in `/tmp/online-<tag>-{host,guest}.log`. The script starts `../relay-server` on 127.0.0.1:8099 if it is not
+already up, kills stray `net_client` processes, and passes the room code through `/tmp/online-room.txt`. Never point it
+at the production relay.
+
+Flags that matter: `--rig=scene` (real scene instead of the packet driver), `--lscen=link --lscen_at=1` (apply the card
+fixture to the scene at frame 1, before the deal), `--card` / `--dragon` / `--trap` / `--hand_mon`,
+`--mode=hand|field`, `--answer_host=1`, `--wait_turns=N`, `--data=DIR`, `--relay=ws://127.0.0.1:8099`,
+`--codefile=/tmp/online-room.txt`, `--frames=N`.
+
+**Prompt scenarios need a display.** Run them under `xvfb-run -a`. Headless never queues optional prompts
+(`custom_duel_ops` takes the automatic option when `DisplayServer.get_name() == "headless"`), so a prompt scenario run
+headless proves something else and can pass while testing nothing.
+
+**Fixture traps we hit** (each one produced a wrong conclusion before it was found):
+- *Applying the scenario after the deal.* `hands[]` only restacks the top of the deck in draw order, so once the
+  opening hand is drawn it seeds nothing. Symptom: the driver clicks a card it does not hold and the menu mask stays
+  `0000`. Apply at frame 1 and assert the hand was still empty.
+- *Seeding only your own hand.* Each machine's p0 is itself and p1 is the peer, so the peer keeps the random dealt
+  cards as its mirror of your hand. Symptom: the peer decides a response window from cards that were never in the
+  hand (a hand full of non-monsters), the window never opens, and nothing errors on either side. Seed own hand and
+  mirror.
+- *`warnings=[]` means only "every named card was in the deck"*, not "the fixture landed". Verify after the deal that
+  each hand really contains the card it names, and fail loudly when it does not.
+- A list window needs `list_close` then `list_gone`; `answer_dialog` alone leaves it open (`--instant` hides bugs that
+  need the dialog still open).
+- An act kind that forgets `_check_expect` runs its steps and checks nothing.
+- `ctx_probe` ignores `expect` blocks, so a probe scenario can be green with a wrong expectation.
+
+**Known limit of the scene rig: it cannot end a turn.** A phase press in `--rig=scene` reaches the engine with the chip
+hovered (the scene's own `_probe_phase` hook, driven from the harness, reports `phase_hover=5`), but the engine state
+byte `0xa16180` stays at 1 in that path instead of reaching 2..7, so `_waiting_for_player()` never becomes true and the
+turn does not advance. Any `--wait_turns` scenario (a Trap that must stay set for a turn, e.g. Ring of Destruction
+behind Dragon's Bead) therefore never reaches its window in the scene rig. Use the packet driver for those:
+`--scenario=link --mode=field --wait_turns=1` drives the phase through `set_frame_input(..., tab 5)` and works.
+
+**Debug switches** (both off by default, neither changes behaviour):
+- `YOGIU7_NET_TRACE=1` writes `user://net_latency.log` (on PC: `~/.local/share/PoCRemake/net_latency.log`). First line
+  is `# net_latency version=<build> duel_mode=<n> side=host|guest`; then one line per action with marks in ms from the
+  local input: `cmd`, `anim_begin`, `anim_end`, `tx:<op>`/`rx:<op>`, `input_open`. The file is truncated per run, so it
+  always holds exactly one run.
+- `YOGIU7_WINDOW_LOG=1` prints one stdout line each time a response window is not offered, for example:
+  `[chain] window suppressed state=11 f=0x1 chain_deny link=0x12c asked_p=1 turn_p=0 asked_is_turn=false hand_n=5 hand=[1136,1136,1136,1136,1136] st=[z5=1586(fd)] other_type=22`
+  **Not in the shipped build yet.** The switch is a local diagnostic patch (a gated print in
+  `game/duel/core/duel_port_f.gd`, state 11/13 branch) and is described here so whoever carries that patch forward
+  knows what it does. On a build without the patch the variable does nothing and prints nothing.
+
+**A suppressed window, read in one line.** The machine that owns the chain asked itself whether the *other* player could
+respond, using its own copy of that player's hand and S/T zones. Check first `asked_p` (is it the player you expected?)
+and then `hand=[...]`: if it holds no monster or hand-trap index, the question was never going to be asked, and the
+first thing to suspect is the fixture, not the card.
