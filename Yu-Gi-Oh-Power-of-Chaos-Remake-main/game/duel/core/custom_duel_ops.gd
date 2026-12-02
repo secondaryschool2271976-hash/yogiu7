@@ -2744,6 +2744,54 @@ static func mirror_force_dragon_on_target(duel, target_p: int, target_z: int) ->
 	var st: Dictionary = state(duel)
 	_mfd_fire(duel, target_p, target_z, int(st.get("effect_source_p", -1)), int(st.get("resolution_seq", 0)))
 	_reaper_on_target(duel, target_p, target_z)
+	_archfiend_on_target(duel, target_p, target_z)
+
+
+## Archfiend (2990, 2992, 3022, 3023, 3048, 3057, 3058): "When resolving an opponent's card effect that targets
+## this card, roll a six-sided die and negate that effect if you roll N, and if you do, destroy that card."
+## Darkbishop (3022) watches any "Archfiend" monster its controller has; the other six only themselves.
+const ARCHFIEND_NEGATE_ROLLS := {2990: [2, 5], 2992: [3], 3022: [1, 3, 6], 3023: [2, 5], 3048: [1, 3, 6], 3057: [3], 3058: [3]}
+
+
+static func _archfiend_on_target(duel, target_p: int, target_z: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+		return
+	var st: Dictionary = state(duel)
+	var src: int = int(st.get("effect_source_p", -1))
+	# Solo el efecto del rival: una resolucion propia no dispara la tirada.
+	if src < 0 or src == target_p:
+		return
+	var idx: int = zone_idx(duel, target_p, target_z)
+	if idx == 0 or not is_face_up(duel, target_p, target_z):
+		return
+	var rid: int = raw_id(duel, idx)
+	var owner_cid: int = 0
+	if ARCHFIEND_NEGATE_ROLLS.has(rid):
+		owner_cid = rid
+	elif rid in ARCHFIEND_IDS:
+		for zz in 5:
+			var zidx: int = zone_idx(duel, target_p, zz)
+			if zidx != 0 and is_face_up(duel, target_p, zz) and raw_id(duel, zidx) == 3022:
+				owner_cid = 3022
+				break
+	if owner_cid == 0:
+		return
+	# Una tirada por resolucion y objetivo, como el disparo unico de Mirror Force Dragon.
+	var key := "archf_%d_%d_%d" % [int(st.get("resolution_seq", 0)), target_p, target_z]
+	if bool(st.get(key, false)):
+		return
+	st[key] = true
+	var roll: int = dice_roll(duel, target_p)
+	if not (roll in ARCHFIEND_NEGATE_ROLLS[owner_cid]):
+		return
+	# Se anula el eslabon que el efecto del rival esta resolviendo: el objetivo que trae su contexto y, si no
+	# lo trae, el eslabon en resolucion. Anular aqui no deshace lo ya aplicado en esta misma resolucion; el
+	# motor salta el original cuando llega a esa entrada (f53c2a0 comprueba f53b930 antes de invoke_original).
+	var link: int = int(st.get("resolving_target_entry", -1))
+	if link < 0:
+		link = int(st.get("resolving_entry", -1))
+	negate_entry_and_source(duel, link)
 
 
 ## Spirit Reaper (2651, c23205979): after a card effect that targets it resolves, destroy it.
@@ -2819,6 +2867,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	var trap_at_pick: Variant = st_czt.get("effect_src_trap", [])
 	var hooked_pick := func(pick: Dictionary) -> void:
 		_mfd_fire(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), src_at_pick, seq_at_pick)
+		_archfiend_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 		if _tyrant_negates_trap(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), trap_at_pick):
 			return
 		on_pick.call(pick)
