@@ -256,6 +256,12 @@ Shape of every entry: what looked true / what was actually true / how it was set
 - The version needs three places per build: `project.godot` config/version, `export_presets.cfg` version/name and version/code (versionCode must strictly increase). `build_version.txt` is git-ignored and only used by the badge screenshot.
 - Gate scripts that run a background process die when the sandbox pauses ("started again from its saved files"). Poll in the same run or make the script resumable.
 
+## F11. Offline: the action ran ahead of the character voice (user report, Dec 3)
+- Looked true: the .72 offline speed-up (ANIM_SLOW 1.25) shortened waits that used to cover the voice.
+- Was true: no. The voice wait is `Audio.sfx_finished` in `DuelPresentation._active_finished()`, capped by `VOICE_WAIT_CAP`. The cap was 15 ticks (0.5 s) since a153681 (Abdo.44, Nov 30, before .72), so every line longer than 0.5 s was overrun by the next action. Measured in the English pack (executed, wav headers): all 26 Yugi, 20 of 21 Kaiba and 24 of 26 Joey lines are over 0.5 s, longest 2.00 s, median 1.1-1.4 s. The Arabic dub folder was not in this data pack, so Arabic line lengths are not measured.
+- Settled: `tests/voice_wait_test.tscn` (a scene, because the script needs the autoloads at compile time) keeps a line "playing" via the Audio speech queue and checks `_active_finished()` for every tick of a 2.00 s line, for the plain voice and the portrait reaction, on all three games. It failed 6 of 20 checks on the old cap (released at tick 15 and 48) and passes after the fix. Fix: `VOICE_WAIT_CAP` 15 -> 150 (5 s, safety stop only). Animation speed is untouched. Online is untouched: `_begin()` clears `wait_voice` when `net_skip_voice_wait` is set (code read, not run here).
+- Do instead: a hard cap on a wait must be above the longest real line. If a longer dub is added, raise `VOICE_WAIT_CAP`. Device audio and the real feel are not checked from this machine.
+
 ## G. External reference: Spine2D-Master-Duel (read-only check, parked)
 
 Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README reference table, row 5).
