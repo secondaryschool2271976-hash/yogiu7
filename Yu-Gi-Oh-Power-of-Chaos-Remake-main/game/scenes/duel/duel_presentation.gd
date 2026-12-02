@@ -45,6 +45,10 @@ const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wa
 ## response pacing are NOT affected. A draw is queued as mode "move".
 const ANIM_SLOW := 1.25
 const ANIM_SLOW_MODES: Array[String] = ["move", "flip", "change_position"]
+## Online: normal_duel multiplies every frame delta by this before the presentation sees it
+## (`vis_delta := _delta * (1.65 if _lan else 1.0)`). A card move cancels it below so an online
+## draw runs frame for frame like the offline one. Keep it equal to that multiplier.
+const ONLINE_MOVE_DELTA := 1.65
 ## Online: a voice object waits for its clip to finish (Audio.sfx_finished). Hold a short beat
 ## instead so a 3 s line does not stall the turn; the clip keeps playing on its own.
 const ONLINE_VOICE_FRAMES := 20
@@ -89,6 +93,10 @@ static func clock_scale_for(online: bool, fast: bool, active_mode: String, pendi
 	if online and mode == "lp_total":
 		# The damage count, not the animation: it is the tail the player waits through.
 		return LP_RATE
+	if online and mode == "move":
+		# Cancel the scene's online delta for card moves only: 1.65 x (1/ANIM_SLOW)/1.65 =
+		# 1/ANIM_SLOW, exactly the offline draw. Flip and change_position keep the plain value.
+		return (1.0 / ANIM_SLOW) / ONLINE_MOVE_DELTA
 	if mode in ANIM_SLOW_MODES:
 		return 1.0 / ANIM_SLOW
 	if not online and fast and (mode in NET_FAST_MODES):
