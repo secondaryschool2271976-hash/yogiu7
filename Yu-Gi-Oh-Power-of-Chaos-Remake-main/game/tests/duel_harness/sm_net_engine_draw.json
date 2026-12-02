@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "NET ENGINE draw (f54f470, the Pot of Greed / turn draw path) by opp: LV4 counter packet op15 sent",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "net_draw_counter",
+    "drawer": 1,
+    "n": 1,
+    "engine": true
+   },
+   "expect": {
+    "p0.netop15": 1,
+    "p0.counter.0": 1
+   }
+  },
+  {
+   "name": "CONTROL engine draw: expecting NO op15 (must fail)",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "net_draw_counter",
+    "drawer": 1,
+    "n": 1,
+    "engine": true
+   },
+   "expect": {
+    "p0.netop15": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "NET ENGINE draw by opp: Silent Magician Zero lv_bonus flag packet op11 sent",
+   "field": [
+    [
+     {
+      "card": 2638,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "net_draw_counter",
+    "drawer": 1,
+    "n": 1,
+    "engine": true
+   },
+   "expect": {
+    "p0.netop11": 1,
+    "p0.atk.0": 1500
+   }
+  },
+  {
+   "name": "CONTROL engine draw Zero: expecting NO op11 (must fail)",
+   "field": [
+    [
+     {
+      "card": 2638,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    [
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "net_draw_counter",
+    "drawer": 1,
+    "n": 1,
+    "engine": true
+   },
+   "expect": {
+    "p0.netop11": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

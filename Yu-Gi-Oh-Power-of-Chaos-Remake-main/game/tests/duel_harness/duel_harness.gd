@@ -424,7 +424,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_net_sink = sink.new()
 		duel.game_mode = DuelBase.GAME_NETWORK
 		duel.net = _net_sink
-		CustomDuelOps.draw_replicated(eng, int(act.get("drawer", 1)), int(act.get("n", 1)))
+		if act.get("engine", false):
+			eng.f54f470(int(act.get("drawer", 1)), int(act.get("n", 1)))
+		else:
+			CustomDuelOps.draw_replicated(eng, int(act.get("drawer", 1)), int(act.get("n", 1)))
 		duel.run_until_idle(4000)
 		duel.net = null
 		print("NET_DRAW_COUNTER op15=", _net_op15(), " after=", _state(eng))
@@ -2285,12 +2288,12 @@ func _set_phase(duel: Duel, ph: int) -> void:
 var _net_sink: Object = null
 
 
-func _net_op15() -> int:
+func _net_op15(op := 15) -> int:
 	var n := 0
 	if _net_sink == null:
 		return 0
 	for pk in _net_sink.sent:
-		if pk.size() > 2 and pk[2] == 15:
+		if pk.size() > 2 and pk[2] == op:
 			n += 1
 	return n
 
@@ -2313,6 +2316,7 @@ func _query(duel, q: String) -> Variant:
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"netop15": return _net_op15()
+		"netop11": return _net_op15(11)
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"winner": return duel.winner()
 		"decktop": return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0))
