@@ -1205,17 +1205,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var bd_texts: Array = []
 		for bq in CustomDuelOps.optional_queue(eng):
 			bd_texts.append(str((bq as Dictionary).get("text", bq)))
-		# Recorre las preguntas: imprime cada una, la contesta con act.answers y pasa a la siguiente.
+		# Las preguntas y las listas que abra el efecto las contesta el bombeo comun (_pump_choices), que
+		# maneja las dos cosas; antes este acto solo contestaba dialogos y dejaba la lista abierta.
 		var bd_seen: Array = bd_texts.duplicate()
-		var bd_ans: Array = act.get("answers", [])
-		for _bi in int(act.get("steps", 0)):
-			if duel.dialog_open.is_empty():
-				CustomDuelOps.next_optional_prompt(duel)
-			if duel.dialog_open.is_empty():
-				break
-			bd_seen.append(str(duel.dialog_open.get("literal", "")))
-			duel.answer_dialog(int(bd_ans[_bi]) if _bi < bd_ans.size() else 0)
-			duel.run_until_idle(200)
+		_pump_choices(duel, sc)
+		bd_seen.append_array(_choices_seen)
 		print("  DMG prompts=", bd_seen.size(), " ", str(bd_seen))
 		print("  DMG after: ", _state(eng))
 		for want in sc.get("expect_text", []):
@@ -2373,15 +2367,21 @@ func _parse_lit(t: String) -> Variant:
 ## Sin esto un escenario con eleccion nunca ejerce la eleccion del jugador: en headless la pregunta ni se
 ## encola y el llamador toma la eleccion automatica; con display la ventana se queda abierta y el efecto no
 ## se resuelve (el coste no se paga, la invocacion devuelve -1).
+var _choices_seen: Array = []
+
+
 func _pump_choices(duel, sc: Dictionary) -> void:
+	_choices_seen = []
 	if DisplayServer.get_name() == "headless":
 		return
 	if duel.get("dialog_open") == null:
 		return
-	if not sc.has("answers") and not sc.has("list_picks"):
+	# Las respuestas pueden venir en el escenario o dentro de act (las dos formas se usan ya).
+	var sc_act_c: Dictionary = sc.get("act", {})
+	var ans: Array = sc.get("answers", sc_act_c.get("answers", []))
+	var picks: Array = sc.get("list_picks", sc_act_c.get("list_picks", []))
+	if ans.is_empty() and picks.is_empty():
 		return
-	var ans: Array = sc.get("answers", [])
-	var picks: Array = sc.get("list_picks", [])
 	var ai := 0
 	var li := 0
 	for _n in int(sc.get("choice_steps", 10)):
@@ -2396,11 +2396,13 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			var a: int = int(ans[ai]) if ai < ans.size() else 0
 			ai += 1
 			print("  CHOICE dialog %d: %s" % [a, str(duel.dialog_open.get("literal", ""))])
+			_choices_seen.append("dialog:%d:%s" % [a, str(duel.dialog_open.get("literal", ""))])
 			duel.answer_dialog(a)
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
 			li += 1
 			print("  CHOICE list row %d (loc=%s)" % [row, str(duel.list_open.get("loc", -1))])
+			_choices_seen.append("list:%d" % row)
 			for _c in duel.f4073e0():
 				duel.f407540(_c, 0)
 			duel.f407540(row, 1)
