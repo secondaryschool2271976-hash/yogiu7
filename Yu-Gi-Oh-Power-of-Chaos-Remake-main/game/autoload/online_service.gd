@@ -417,7 +417,9 @@ func _build_collection_payload() -> Dictionary:
 			"monsters": monsters,
 			"spells": spells,
 			"traps": traps,
-			"last_game": Game.current_game if is_instance_valid(Game) and Game.current_game in ["yugi", "kaiba", "joey"] else "joey"
+			"last_game": Game.current_game if is_instance_valid(Game) and Game.current_game in ["yugi", "kaiba", "joey"] else "joey",
+			# Ranked (التصنيف): the relay stores and lists it; an older relay just drops the field.
+			"points": RankedStore.points()
 		}
 	}
 
@@ -706,7 +708,9 @@ func start_matchmaking(game_id: String, pool := "") -> bool:
 	_ws.send_text(JSON.stringify({
 		"type": "matchmaking_join",
 		"game": game_id,
-		"pool": eff_pool
+		"pool": eff_pool,
+		# Ranked matchmaking: the relay pairs players with close points (ignored by older relays).
+		"points": RankedStore.points()
 	}))
 	return true
 
