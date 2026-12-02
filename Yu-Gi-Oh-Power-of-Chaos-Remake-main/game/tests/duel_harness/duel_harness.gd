@@ -685,6 +685,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		for _kf in 30: duel.frame()
 		print("  AFTER ", _state(eng))
+	if act_kind == "net_spell":
+		# Core, one engine posing as the machine that RESOLVES a spell online: runs CustomEffectsSpells.resolve through a recording
+		# transport and counts what it sends. Queries "p0.netop13" / "p0.netop14" = zone / player flag packets.
+		# act: {"p":0,"card":3162,"loc":11,"z":0}
+		var ssink := GDScript.new()
+		ssink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\n"
+		ssink.reload()
+		_net_sink = ssink.new()
+		duel.game_mode = DuelBase.GAME_NETWORK
+		duel.net = _net_sink
+		CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
+			return {"yes": true, "val": 0}
+		var nsr: bool = CustomEffectsSpells.resolve(eng, p, int(act.get("card", 0)), int(act.get("loc", 11)), int(act.get("z", 0)), {})
+		duel.run_until_idle(4000)
+		CustomDuelOps.net_test_hook = Callable()
+		duel.net = null
+		print("NET_SPELL resolved=", nsr, " op13=", _net_op15(13), " op14=", _net_op15(14), " after=", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if act_kind == "net_destroyed":
@@ -3053,6 +3070,8 @@ func _query(duel, q: String) -> Variant:
 		"flag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
+		"netop13": return _net_op15(13)
+		"netop14": return _net_op15(14)
 		"netreq": return _net_req()
 		"validated": return _validated
 		"nsummon": return _nsummon
