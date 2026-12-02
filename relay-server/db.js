@@ -20,7 +20,8 @@ function defaultStats() {
     monsters: 0,
     spells: 0,
     traps: 0,
-    last_game: "joey"
+    last_game: "joey",
+    points: require("./ranked_match").DEFAULT_POINTS
   };
 }
 
