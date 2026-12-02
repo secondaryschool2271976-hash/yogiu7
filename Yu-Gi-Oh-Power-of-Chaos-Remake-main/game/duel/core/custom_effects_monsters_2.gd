@@ -578,13 +578,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var gk_run := func(pick: Dictionary) -> void:
 				CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
 				CustomDuelOps.damage(duel, opp, 700, false)
-			CustomDuelOps.choose_zone_then(duel, p, gk_pred, false, false, gk_run)
+			CustomDuelOps.choose_zone_then(duel, p, gk_pred, false, false, gk_run, "", true)
 		2899: # Magical Marionette
 			if CustomDuelOps.get_counter(duel, p, z, "spell") >= 2:
-				CustomDuelOps.add_counter(duel, p, z, "spell", -2)
+				# The cost (2 Spell Counters) is paid when the target is chosen, so Cancel pays nothing.
 				var pick_run471 := func(pick) -> void:
+					CustomDuelOps.add_counter(duel, p, z, "spell", -2)
 					CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
-				CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, pick_run471)
+				CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, pick_run471, "", true)
 		2911: # Union Rider
 			var ur_run := func(pick: Dictionary) -> void:
 				var eq_z = CustomDuelOps.free_st_zone(duel, p)

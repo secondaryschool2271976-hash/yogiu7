@@ -1427,7 +1427,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var pick_run1062 := func(pick) -> void:
 				CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
 				CustomDuelOps.damage(duel, opp, 500, false)
-			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, pick_run1062)
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, pick_run1062, "", true)
 		2676: # Tyrant Burst Dragon equip
 			var tb_run := func(pick: Dictionary) -> void:
 				var eq_z = CustomDuelOps.free_st_zone(duel, p)
@@ -1440,10 +1440,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.add_stat_mod(duel, p, tz, 400, 400, false)
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != z, true, false, tb_run, "", true)
 		2677: # Uria destroy 1 Set S/T
-			CustomDuelOps.mark_opt(duel, p, 2677, z)
+			# Once per turn is spent when the target is chosen, so Cancel leaves it available.
 			var pick_run1082 := func(pick) -> void:
+				CustomDuelOps.mark_opt(duel, p, 2677, z)
 				CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz >= 5 and zz < 10 and not CustomDuelOps.is_face_up(d, pl, zz), false, true, pick_run1082)
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz >= 5 and zz < 10 and not CustomDuelOps.is_face_up(d, pl, zz), false, true, pick_run1082, "", true)
 		2684: # Winged Kuriboh LV9: Special Summon itself from the hand
 			var hi9 := CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2684)
 			if hi9 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
