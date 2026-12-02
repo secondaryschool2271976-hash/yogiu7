@@ -508,7 +508,7 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 				var eq_parts: PackedStringArray = str(ek).split(":")
 				if eq_parts.size() >= 1:
 					var eq_owner := int(eq_parts[0]) & 1
-					if has_faceup_id(duel, eq_owner, 3076):
+					for _mb in morale_boost_count(duel):
 						damage(duel, eq_owner, 1000)
 			st["equip_links"].erase(ek)
 
@@ -2696,6 +2696,16 @@ static func apply_equip_flags(duel, cid: int, tgt_p: int, tgt_z: int) -> void:
 			zf["max_attacks"] = 3
 
 
+## Morale Boost (3076) works for any player's equip Spell: one effect per face-up copy on either side of the field.
+static func morale_boost_count(duel) -> int:
+	var n := 0
+	for pl in 2:
+		for z in range(5, 11):
+			if zone_idx(duel, pl, z) != 0 and is_face_up(duel, pl, z) and zone_id(duel, pl, z) == 3076:
+				n += 1
+	return n
+
+
 static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> void:
 	eq_p &= 1
 	tgt_p &= 1
@@ -2703,8 +2713,9 @@ static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> vo
 	var is_equip_spell := is_spell(duel, zone_idx(duel, eq_p, eq_z))
 	state(duel)["equip_links"]["%d:%d" % [eq_p, eq_z]] = {"target_p": tgt_p, "target_z": tgt_z, "card_id": cid, "equip_spell": is_equip_spell}
 	# Morale Boost (3076): quien equipa una Magia de Equipo gana 1000 LP.
-	if is_equip_spell and has_faceup_id(duel, eq_p, 3076) and int(state(duel).get("net_apply", 0)) == 0:
-		heal(duel, eq_p, 1000)
+	if is_equip_spell and int(state(duel).get("net_apply", 0)) == 0:
+		for _mb in morale_boost_count(duel):
+			heal(duel, eq_p, 1000)
 	# Equip on the OPPONENT's monster: the spell resolves only on its owner's machine, so the other machine gets the link and the
 	# per-zone flags through op 9 (0xf0c2).
 	# Always replicate the link (own-side equips too): the peer reads equip_links for Union bonuses, Level and targeting.
