@@ -26,9 +26,13 @@ const MENU_SOUND := true
 const DUEL_SCREENS := ["replay_viewer.gd", "bust_up_scene.gd", "bust_up_rival.gd", "janken_scene.gd", "janken_kaiba.gd", "janken_joey.gd", "joey_native_duel.gd"]
 const SFX_CHANNELS := 6
 const LAUNCHER_MUSIC_BUS := &"Launcher Music"
-## Buses propios: musica de fondo y voces de personajes se regulan por separado (ajustes del launcher).
+## Duel mix chosen in the launcher gear panel (0..100, step 1). Each has its own bus under Master,
+## so lowering one never lowers the other. Sound effects stay on Master at the original level.
 const MUSIC_BUS := &"BG Music"
 const VOICE_BUS := &"Character Voice"
+const VOLUME_FLOOR_DB := -80.0
+var music_percent := 50
+var voice_percent := 100
 ## Niveles del volumen de opciones (0..15) a 0..127: DAT_005adb40.
 const LEVELS := [0, 35, 65, 85, 95, 104, 107, 110, 113, 115, 117, 119, 121, 123, 125, 127]
 
@@ -58,6 +62,7 @@ var _game_speech_end := 0
 func _ready() -> void:
 	reload_native_tables()
 	_setup_players()
+	load_saved_volumes()
 	game_clock = Paths.cmdline_value("ui-replay") != ""
 
 
@@ -72,13 +77,13 @@ func reload_native_tables() -> void:
 func _setup_players() -> void:
 	AudioServer.add_bus()
 	AudioServer.set_bus_name(AudioServer.bus_count - 1, LAUNCHER_MUSIC_BUS)
-	for bus_name: StringName in [MUSIC_BUS, VOICE_BUS]:
+	for bus_name in [MUSIC_BUS, VOICE_BUS]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
-	# La musica del launcher pasa por el bus de musica de fondo: un solo control para toda la musica.
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	# La musica del launcher entra por el bus de musica: el deslizador la regula.
 	AudioServer.set_bus_send(AudioServer.get_bus_index(LAUNCHER_MUSIC_BUS), MUSIC_BUS)
 	_music.bus = MUSIC_BUS
-	_speech.bus = VOICE_BUS
 	_music.finished.connect(func() -> void:
 		if _music_loop: _music.play())
 	add_child(_music)
@@ -87,37 +92,9 @@ func _setup_players() -> void:
 		add_child(p)
 		_sfx.append(p)
 	add_child(_speech)
+	_speech.bus = VOICE_BUS
 	_speech.finished.connect(_advance_speech)
 	_sfx.append(_speech)
-
-
-## Porcentajes 0..100: 0 silencia ese bus. La musica del launcher cuelga del mismo ajuste de musica.
-func apply_mix(music_percent: int, voice_percent: int) -> void:
-	_set_bus_percent(MUSIC_BUS, music_percent)
-	_set_bus_percent(VOICE_BUS, voice_percent)
-
-
-func _set_bus_percent(bus_name: StringName, percent: int) -> void:
-	var idx := AudioServer.get_bus_index(bus_name)
-	if idx < 0: return
-	AudioServer.set_bus_mute(idx, percent <= 0)
-	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(float(percent) / 100.0, 0.0001)))
-
-
-func bus_percent(bus_name: StringName) -> int:
-	var idx := AudioServer.get_bus_index(bus_name)
-	if idx < 0 or AudioServer.is_bus_mute(idx): return 0
-	return roundi(db_to_linear(AudioServer.get_bus_volume_db(idx)) * 100.0)
-
-
-## Linea de voz de personaje: yugi_NN, joey_NN y kaNN en <juego>/voice/internal/.
-func is_voice_line(rel_path: String) -> bool:
-	var rel := rel_path.replace("\\", "/").to_lower()
-	var parts := rel.split("/")
-	if parts.size() != 4 or parts[1] != "voice" or parts[2] != "internal": return false
-	var stem: String = parts[3].get_basename()
-	var prefix := {"yugi": "yugi_", "joey": "joey_", "kaiba": "ka"}.get(parts[0], "") as String
-	return prefix != "" and stem.begins_with(prefix) and stem.substr(prefix.length()).is_valid_int()
 
 
 func set_launcher_music_muted(muted: bool) -> void:
@@ -240,8 +217,8 @@ func play_sfx(rel_path: String) -> void:
 		if not p.playing:
 			_fades.erase(p)
 			p.set_meta("native_audio_class", 2 if "/voice/stream/" in rel_path else 1)
+			p.bus = VOICE_BUS if is_character_voice(rel_path) else &"Master"
 			p.stream = _load(path)
-			p.bus = VOICE_BUS if is_voice_line(rel_path) else &"Master"
 			p.volume_db = _db(rel_path)
 			p.play()
 			return
@@ -293,16 +270,68 @@ func sfx_finished(rel_path: String) -> bool:
 	return true
 
 
-## Nivel de opciones 0..15 (DAT_00a10124 >> 4). Con 0 el original apaga el sonido (0x583d40).
-func set_option_volume(v: int) -> void:
-	level = LEVELS[clampi(v, 0, 15)]
-	_music.volume_db = _db(_music_rel_path)
-	if level == 0:
+## Perceptual curve: amplitude = (percent/100)^2, i.e. dB = 40*log10(percent/100).
+## 1 = -80 dB (floor), 10 = -40, 20 = -28, 50 = -12, 100 = 0. Only 0 is silent.
+static func percent_to_db(percent: int) -> float:
+	var p := clampi(percent, 0, 100)
+	if p <= 0:
+		return VOLUME_FLOOR_DB
+	return maxf(40.0 * log(p / 100.0) / log(10.0), VOLUME_FLOOR_DB)
+
+
+static func percent_to_amplitude(percent: int) -> float:
+	var p := clampi(percent, 0, 100) / 100.0
+	return p * p
+
+
+func _apply_bus(bus_name: StringName, percent: int) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		return
+	AudioServer.set_bus_volume_db(idx, percent_to_db(percent))
+	AudioServer.set_bus_mute(idx, percent <= 0)
+
+
+func set_music_percent(percent: int) -> void:
+	music_percent = clampi(percent, 0, 100)
+	_apply_bus(MUSIC_BUS, music_percent)
+
+
+func set_voice_percent(percent: int) -> void:
+	voice_percent = clampi(percent, 0, 100)
+	_apply_bus(VOICE_BUS, voice_percent)
+	if voice_percent <= 0:
 		_speech_queue.clear()
-		for p in _sfx:
-			p.stop()
-			_fades.erase(p)
-		_fades.erase(_music)
+		_speech.stop()
+
+
+## Same keys the launcher panel writes (launcher/music_volume and launcher/voice_volume, 0..1).
+func load_saved_volumes() -> void:
+	var config := ConfigFile.new()
+	config.load(Paths.settings_path())
+	set_music_percent(roundi(clampf(float(config.get_value("launcher", "music_volume", 0.5)), 0.0, 1.0) * 100.0))
+	set_voice_percent(roundi(clampf(float(config.get_value("launcher", "voice_volume", 1.0)), 0.0, 1.0) * 100.0))
+
+
+func save_volumes() -> void:
+	var config := ConfigFile.new()
+	config.load(Paths.settings_path())
+	config.set_value("launcher", "music_volume", music_percent / 100.0)
+	config.set_value("launcher", "voice_volume", voice_percent / 100.0)
+	config.save(Paths.settings_path())
+
+
+## Title Options slider (0..15, the original's 16 positions) writes the same two settings.
+## It never runs on its own at start, so it cannot reset a level set in the launcher.
+func set_option_volume(v: int) -> void:
+	var percent := roundi(clampi(v, 0, 15) * 100.0 / 15.0)
+	set_music_percent(percent)
+	set_voice_percent(percent)
+	save_volumes()
+
+
+func option_position() -> int:
+	return clampi(roundi(music_percent * 15.0 / 100.0), 0, 15)
 
 
 ## 5c1960/5c0a90: centesimas dB enteras, minimo5, contador duracion+1.
@@ -351,6 +380,12 @@ func _stop_faded(player: AudioStreamPlayer) -> void:
 		_music_rel_path = ""
 
 
+## Character speech (not sound effects, not music): the lines the original gates with fast play.
+func is_character_voice(rel_path: String) -> bool:
+	var path := rel_path.replace("\\", "/").to_lower()
+	return path.begins_with("yugi/voice/internal/yugi_") or path.begins_with("joey/voice/internal/joey_") or _is_kaiba_speech(path)
+
+
 func _db(rel_path: String) -> float:
 	if level <= 0:
 		return -INF
@@ -361,7 +396,7 @@ func _db(rel_path: String) -> float:
 
 func _load(path: String) -> AudioStream:
 	if not _cache.has(path):
-		if path.get_extension().to_lower() in ["ogg", "dubogg"]:
+		if path.get_extension().to_lower() == "ogg":
 			var ogg := AudioStreamOggVorbis.load_from_file(path)
 			if ogg != null:
 				ogg.loop = false

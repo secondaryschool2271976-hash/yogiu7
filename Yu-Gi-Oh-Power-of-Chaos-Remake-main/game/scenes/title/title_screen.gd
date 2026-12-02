@@ -207,7 +207,6 @@ func _build_options() -> void:
 		_options_to = "main"
 		_c = 0)
 	add_child(_options)
-	Audio.set_option_volume(_options.volume)
 
 
 func _setup_offline_overlay() -> void:

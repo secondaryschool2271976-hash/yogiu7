@@ -67,8 +67,8 @@ const COPY := {
 	],
 	"slider": [
 		"ضبط مستوى صوت موسيقى المشغّل.",
-		"Ajustar el volumen de la música del launcher.",
-		"Adjust the launcher music volume.",
+		"Ajustar el volumen de la música de fondo (launcher y duelos).",
+		"Adjust the background music volume (launcher and duels).",
 		"Die Lautstärke der Launcher-Musik einstellen.",
 		"Régler le volume de la musique du lanceur.",
 		"Regola il volume della musica del launcher.",
@@ -145,6 +145,15 @@ const COPY := {
 		"Basculer entre l’arrière-plan classique et le nouveau.",
 		"Passa dallo sfondo classico al nuovo sfondo del launcher.",
 		"クラシック背景と新しいランチャー背景を切り替えます。",
+	],
+	"voice_slider": [
+		"ضبط مستوى صوت الشخصيات في المبارزة (يصبح الصمت عند 0 فقط).",
+		"Ajustar el volumen de las voces de los personajes en el duelo (solo 0 silencia).",
+		"Adjust the character voice volume in duels (only 0 is silent).",
+		"Die Lautstärke der Charakterstimmen im Duell einstellen (nur 0 ist stumm).",
+		"Régler le volume des voix des personnages en duel (seul 0 coupe le son).",
+		"Regola il volume delle voci dei personaggi nei duelli (solo 0 è muto).",
+		"デュエル中のキャラクターボイスの音量を調整します（0のみ消音）。",
 	],
 	"card_back": [
 		"تغيير تصميم خلفية البطاقة في المبارزات والمجموعات.",

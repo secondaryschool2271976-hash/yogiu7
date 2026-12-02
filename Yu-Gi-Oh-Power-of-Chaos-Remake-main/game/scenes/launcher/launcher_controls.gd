@@ -28,8 +28,9 @@ const PANEL_SIZE := Vector2(560, 588)
 const ROW_TOP := 82.0             # primera fila bajo la cabecera del panel
 const ROW_PITCH := 43.0
 const CONTROL_X := 224.0          # columna de valores, alineada en todas las filas
-const KEY_STEP := 0.05
-const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "music_vol", "voice_vol"]
+const KEY_STEP := 0.01            # one percent per key press (ui_left / ui_right)
+const SLIDERS := 2                # row 0 = music volume, row 1 = voice volume; selectors start at row 2
+const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const TOOLTIP_DELAY := 0.45
 
@@ -44,7 +45,9 @@ const SVG_UPDATE := SVG_HEAD + "<path d='M20 7a9 9 0 1 0 1 9'/><polyline points=
 const SVG_CLOUD := SVG_HEAD + "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/><polyline points='10 13 12 11 14 13'/><line x1='12' y1='11' x2='12' y2='16'/></svg>"
 
 const DEFAULT_VOLUME := 0.5
-var volume := DEFAULT_VOLUME
+var volume := DEFAULT_VOLUME      # music, 0..1
+var voice_volume := 1.0           # character voices, 0..1
+var _drag_voice := false
 var muted := false
 var pointer_mode := "menu"
 var panel_open := false
@@ -125,6 +128,9 @@ func _ready() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
 	volume = clampf(float(config.get_value("launcher", "music_volume", saved.get("music_volume", DEFAULT_VOLUME))), 0.0, 1.0)
+	voice_volume = clampf(float(config.get_value("launcher", "voice_volume", saved.get("voice_volume", 1.0))), 0.0, 1.0)
+	Audio.set_music_percent(roundi(volume * 100.0))
+	Audio.set_voice_percent(roundi(voice_volume * 100.0))
 	muted = bool(config.get_value("launcher", "music_muted", saved.get("music_muted", false)))
 	pointer_mode = "menu"
 	for pair in [["sound", SVG_SOUND], ["muted", SVG_MUTED], ["gear", SVG_GEAR],
@@ -135,7 +141,7 @@ func _ready() -> void:
 
 ## Volumen efectivo de la musica (0..1).
 func level() -> float:
-	return 0.0 if muted else volume
+	return 0.0 if muted else Audio.percent_to_amplitude(roundi(volume * 100.0))
 
 
 func _process(delta: float) -> void:
@@ -173,20 +179,16 @@ func _settings_center() -> Vector2:
 
 
 func _panel_rect() -> Rect2:
-	var panel_size := Vector2(560, 642) if _mobile_controls() else Vector2(560, 592)
+	var panel_size := Vector2(560, 590) if _mobile_controls() else Vector2(560, 580)
 	return Rect2((_screen() - panel_size) / 2.0, panel_size)
 
 
 func _row_top() -> float:
-	return 62.0 if _mobile_controls() else 66.0
-
-
-## Volumen de musica de fondo y de voces: pasos de 10 %.
-const VOLUME_KEYS := ["music_vol", "voice_vol"]
+	return 58.0 if _mobile_controls() else 62.0
 
 
 func _row_pitch() -> float:
-	return 33.0 if _mobile_controls() else 32.0
+	return 30.0 if _mobile_controls() else 31.0
 
 
 func _mobile_controls() -> bool:
@@ -194,11 +196,11 @@ func _mobile_controls() -> bool:
 
 
 func _mode_rect(mode: String) -> Rect2:
-	return _control_rect(OPTION_KEYS.size() + 1) if mode == "menu" else Rect2()
+	return _control_rect(OPTION_KEYS.size() + SLIDERS) if mode == "menu" else Rect2()
 
 
 func _reset_row() -> int:
-	return (OPTION_KEYS.size() + 2) if _mobile_controls() else (OPTION_KEYS.size() + 1)
+	return (OPTION_KEYS.size() + SLIDERS + 1) if _mobile_controls() else (OPTION_KEYS.size() + SLIDERS)
 
 
 func _backup_row() -> int:
@@ -274,13 +276,13 @@ func _control_rect(row: int) -> Rect2:
 	return Rect2(x, line.get_center().y - 14.5, line.end.x - 14 - x, 29)
 
 
-func _slider_rect() -> Rect2:
-	var box := _control_rect(0)
+func _slider_rect(row := 0) -> Rect2:
+	var box := _control_rect(row)
 	return Rect2(box.position.x + 14, box.get_center().y - 4, box.size.x - 86, 8)
 
 
 func _option_rect(row: int) -> Rect2:
-	return _control_rect(row + 1)
+	return _control_rect(row + SLIDERS)
 
 
 func _hit(pos: Vector2) -> String:
@@ -301,6 +303,8 @@ func _hit(pos: Vector2) -> String:
 			return "close"
 		if _slider_rect().grow_individual(8, 12, 8, 12).has_point(pos):
 			return "slider"
+		if _slider_rect(1).grow_individual(8, 12, 8, 12).has_point(pos):
+			return "voice_slider"
 		for row in OPTION_KEYS.size():
 			if _option_rect(row).has_point(pos):
 				return OPTION_KEYS[row]
@@ -338,7 +342,7 @@ func _input(event: InputEvent) -> void:
 		else:
 			_clear_tooltip()
 		if _dragging:
-			_set_volume_from(local_pos.x)
+			_set_volume_from(local_pos.x, _drag_voice)
 		if panel_open or _hover != "":
 			get_viewport().set_input_as_handled()
 		return
@@ -394,22 +398,18 @@ func _input(event: InputEvent) -> void:
 				_request_revert()
 			"menu":
 				pointer_mode = "menu"
-				_focused_row = OPTION_KEYS.size() + 1
+				_focused_row = OPTION_KEYS.size() + SLIDERS
 				_save_pointer_mode()
 			"close", "outside":
 				_open_panel(false)
-			"slider":
-				_focused_row = 0
+			"slider", "voice_slider":
+				_drag_voice = _hit(local_pos) == "voice_slider"
+				_focused_row = 1 if _drag_voice else 0
 				_dragging = true
-				_set_volume_from(local_pos.x)
-			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "music_vol", "voice_vol":
-				var clicked := _hit(local_pos)
-				_focused_row = OPTION_KEYS.find(clicked) + 1
-				# Volumenes: la mitad izquierda de la caja baja, la derecha sube.
-				var click_step := 1
-				if clicked in VOLUME_KEYS and local_pos.x < _control_rect(_focused_row).get_center().x:
-					click_step = -1
-				_cycle_option(_focused_row - 1, click_step)
+				_set_volume_from(local_pos.x, _drag_voice)
+			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back":
+				_focused_row = OPTION_KEYS.find(_hit(local_pos)) + SLIDERS
+				_cycle_option(_focused_row - SLIDERS, 1)
 			"panel":
 				pass
 			_:
@@ -427,11 +427,10 @@ func _input(event: InputEvent) -> void:
 		_focused_row = wrapi(_focused_row + 1, 0, _code_row() + 1)
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		var step := -1 if event.is_action_pressed("ui_left") else 1
-		if _focused_row == 0:
-			_set_volume(volume + KEY_STEP * step)
-			_save()
+		if _focused_row < SLIDERS:
+			nudge_volume(_focused_row == 1, step)
 		elif _focused_row < _reset_row():
-			_cycle_option(_focused_row - 1, step)
+			_cycle_option(_focused_row - SLIDERS, step)
 		elif _focused_row == _reset_row() and _pack_available():
 			_save_choice = "pack" if _save_choice == "reset" else "reset"
 		elif _focused_row == _backup_row():
@@ -455,8 +454,8 @@ func _input(event: InputEvent) -> void:
 				_import_pack()
 			else:
 				_request_reset()
-		elif _focused_row >= 1:
-			_cycle_option(_focused_row - 1, 1)
+		elif _focused_row >= SLIDERS:
+			_cycle_option(_focused_row - SLIDERS, 1)
 	get_viewport().set_input_as_handled()
 
 
@@ -740,6 +739,9 @@ func _confirm_reset() -> void:
 		LauncherSettings.apply_timing()
 		Assets.set_language(Assets.preferred_language())
 		volume = DEFAULT_VOLUME
+		voice_volume = 1.0
+		Audio.set_music_percent(roundi(volume * 100.0))
+		Audio.set_voice_percent(roundi(voice_volume * 100.0))
 		muted = false
 		pointer_mode = "menu"
 		if is_instance_valid(Game._mobile_pointer):
@@ -815,10 +817,6 @@ func _cycle_option(row: int, step: int) -> void:
 			queue_redraw()
 			return
 		8:
-			LauncherSettings.music_percent = wrapi(LauncherSettings.music_percent / 10 + step, 0, 11) * 10
-		9:
-			LauncherSettings.voice_percent = wrapi(LauncherSettings.voice_percent / 10 + step, 0, 11) * 10
-		10:
 			pointer_mode = "menu"
 			_save_pointer_mode()
 	LauncherSettings.save_preferences()
@@ -839,16 +837,36 @@ func _toggle_mute() -> void:
 	_save()
 
 
-func _set_volume_from(x: float) -> void:
-	var r := _slider_rect()
-	_set_volume((x - r.position.x) / r.size.x)
+func _set_volume_from(x: float, voice := false) -> void:
+	var r := _slider_rect(1 if voice else 0)
+	var v := (x - r.position.x) / r.size.x
+	if voice:
+		_set_voice_volume(v)
+	else:
+		_set_volume(v)
+
+
+## Keyboard / controller: one percent per press, for either slider.
+func nudge_volume(voice: bool, step: int) -> void:
+	if voice:
+		_set_voice_volume(voice_volume + KEY_STEP * step)
+	else:
+		_set_volume(volume + KEY_STEP * step)
+	_save()
 
 
 func _set_volume(v: float) -> void:
 	volume = snappedf(clampf(v, 0.0, 1.0), 0.01)
+	Audio.set_music_percent(roundi(volume * 100.0))
 	# Subir el volumen desde el panel quita el silencio, como en cualquier mezclador.
 	if volume > 0.0 and muted:
 		muted = false
+	changed.emit()
+
+
+func _set_voice_volume(v: float) -> void:
+	voice_volume = snappedf(clampf(v, 0.0, 1.0), 0.01)
+	Audio.set_voice_percent(roundi(voice_volume * 100.0))
 	changed.emit()
 
 
@@ -856,6 +874,7 @@ func _save() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
 	config.set_value("launcher", "music_volume", volume)
+	config.set_value("launcher", "voice_volume", voice_volume)
 	config.set_value("launcher", "music_muted", muted)
 	var error := config.save(Paths.settings_path())
 	if error != OK:
@@ -928,9 +947,9 @@ func _track_tooltip(point: Vector2) -> void:
 	if key == "panel":
 		# Los rótulos explican el mismo ajuste sin ampliar su área de clic.
 		key = ""
-		for row in OPTION_KEYS.size() + 1:
+		for row in OPTION_KEYS.size() + SLIDERS:
 			if _row_rect(row).has_point(point):
-				key = "slider" if row == 0 else OPTION_KEYS[row - 1]
+				key = ["slider", "voice_slider"][row] if row < SLIDERS else OPTION_KEYS[row - SLIDERS]
 				break
 		if key == "" and _row_rect(_code_row()).has_point(point):
 			key = "card_code"
@@ -1024,11 +1043,11 @@ func _draw_panel() -> void:
 	_medallion(_close_center(), 15.0, "close", _hover == "close")
 	var arabic := Assets.lang == "a"
 	var spanish := Assets.lang == "s"
-	var names := [Assets.port_label(2)]
+	var names := [Assets.port_label(2), _tr("صوت الشخصيات", "Voces", "Voices")]
 	names.append_array(
-		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة", "موسيقى الخلفية", "أصوات الشخصيات"] if arabic else (
-		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta", "Música de fondo", "Voces"] if spanish else
-		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back", "Background music", "Character voices"]))
+		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة"] if arabic else (
+		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta"] if spanish else
+		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back"]))
 	var aspects := (
 		["متوازن (ملء الشاشة)", "ممتد (ملء العرض)", "أصلي بدون خلفية", "إطار جانبي (Overlay)"] if arabic else (
 		["Equilibrado", "Estirado", "Original sin fondo", "Overlay"] if spanish else
@@ -1046,24 +1065,22 @@ func _draw_panel() -> void:
 		trans_label,
 		card_style_lbl,
 		bg_label,
-		back_label,
-		"%d%%" % LauncherSettings.music_percent,
-		"%d%%" % LauncherSettings.voice_percent]
-	var keys := ["slider"] + OPTION_KEYS
-	for row in OPTION_KEYS.size() + 1:
+		back_label]
+	var keys := ["slider", "voice_slider"] + OPTION_KEYS
+	for row in OPTION_KEYS.size() + SLIDERS:
 		var line := _row_rect(row)
-		var hot: bool = _focused_row == row or _hover == keys[row] or (row == 0 and _dragging)
+		var hot: bool = _focused_row == row or _hover == keys[row] or (row < SLIDERS and _dragging and _drag_voice == (row == 1))
 		if _focused_row == row:
 			_round_rect(line, Color(CYAN, 0.08), 8)
 		_label_mid(names[row], Vector2(r.position.x + 36, line.get_center().y), 16, GOLD_LIGHT)
 		var box := _control_rect(row)
 		_round_rect(box, Color(0.032, 0.04, 0.095), 7, CYAN if hot else Color(CYAN, 0.35))
-		if row == 0:
-			_draw_slider()
+		if row < SLIDERS:
+			_draw_slider(row)
 		else:
-			_draw_selector(box, values[row - 1], hot)
+			_draw_selector(box, values[row - SLIDERS], hot)
 	if _mobile_controls():
-		_label_mid(_tr("التحكم باللمس", "Control táctil", "Touch controls"), Vector2(r.position.x + 36, _control_rect(OPTION_KEYS.size() + 1).get_center().y), 16, GOLD_LIGHT)
+		_label_mid(_tr("التحكم باللمس", "Control táctil", "Touch controls"), Vector2(r.position.x + 36, _control_rect(OPTION_KEYS.size() + SLIDERS).get_center().y), 16, GOLD_LIGHT)
 		var box := _mode_rect("menu")
 		_round_rect(box, Color(CYAN, 0.16), 7, CYAN)
 		var label := _tr("ضغطة واحدة للخيارات", "Un toque → menú", "Tap card → options")
@@ -1135,22 +1152,23 @@ func _draw_selector(box: Rect2, value: String, hot: bool) -> void:
 	_label_mid(value, Vector2(box.get_center().x - width / 2.0, y), 16, Color.WHITE if hot else GOLD_LIGHT)
 
 
-func _draw_slider() -> void:
-	var t := _slider_rect()
-	var on := not muted
+func _draw_slider(row := 0) -> void:
+	var t := _slider_rect(row)
+	var shown := voice_volume if row == 1 else volume
+	var on := not muted or row == 1
 	_round_rect(t, Color(0.0, 0.0, 0.0, 0.6), 4, Color(GOLD, 0.3))
-	if volume > 0.0:
-		_round_rect(Rect2(t.position, Vector2(maxf(t.size.x * volume, 8.0), t.size.y)), GOLD if on else Color(0.4, 0.35, 0.3), 4)
-	var knob := Vector2(t.position.x + t.size.x * volume, t.get_center().y)
-	var hot := _hover == "slider" or _dragging
+	if shown > 0.0:
+		_round_rect(Rect2(t.position, Vector2(maxf(t.size.x * shown, 8.0), t.size.y)), GOLD if on else Color(0.4, 0.35, 0.3), 4)
+	var knob := Vector2(t.position.x + t.size.x * shown, t.get_center().y)
+	var hot := _hover == ("voice_slider" if row == 1 else "slider") or (_dragging and _drag_voice == (row == 1))
 	var radius := 9.0 if hot else 8.0
 	draw_circle(knob + Vector2(1, 2), radius, Color(0, 0, 0, 0.5), true, -1.0, true)
 	draw_circle(knob, radius, GOLD_DARK, true, -1.0, true)
 	draw_circle(knob, radius - 1.5, GOLD_LIGHT if hot else GOLD, true, -1.0, true)
 	draw_circle(knob, 3, GOLD_DARK, true, -1.0, true)
-	var text := "%d%%" % roundi(volume * 100)
+	var text := "%d%%" % roundi(shown * 100)
 	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	_label_mid(text, Vector2(_control_rect(0).end.x - 16 - width, t.get_center().y), 16, GOLD_LIGHT)
+	_label_mid(text, Vector2(_control_rect(row).end.x - 16 - width, t.get_center().y), 16, GOLD_LIGHT)
 
 
 ## Texto centrado verticalmente en `left_mid.y` (por altura de letra, no por linea base).

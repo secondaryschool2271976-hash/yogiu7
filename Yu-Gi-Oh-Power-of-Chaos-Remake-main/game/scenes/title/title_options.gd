@@ -43,7 +43,8 @@ func _ready() -> void:
 	for i in _layout.items.size():
 		_tex.append(Assets.texture(_dir + _layout.resource(i)))
 	var saved: Dictionary = SaveData.data.get("options", {}).get(game, {})
-	volume = clampi(int(saved.get("volume", 15)), 0, 15)
+	# The launcher volume settings are the source: this screen shows and edits the same value.
+	volume = Audio.option_position()
 	bits = int(saved.get("display", 0))
 	if game == "joey":
 		card_set_full = bool(saved.get("card_set_full", Game.has_previous_cards("joey")))
