@@ -786,6 +786,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(2000)
 		print("  ZPROBE p=%d z=%d id=%d flags=%s battle_indestructible=%s | %s" % [p, zq, CustomDuelOps.zone_id(eng, p, zq), str(CustomDuelOps.zflags(eng, p, zq)), str(CustomDuelOps.battle_indestructible(eng, p, zq)), _state(eng)])
 		return
+	if str(act.get("kind", "activate")) == "bounce":
+		var bz: int = int(act.get("z", 0))
+		var br: bool = CustomDuelOps.bounce_zone(eng, p, bz)
+		print("  BOUNCE p%d z%d -> %s" % [p, bz, str(br)])
+		duel.run_until_idle(2000)
+		print("  BOUNCE after: ", _state(eng))
+		_check_expect(eng, sc)
+		return
 	if str(act.get("kind", "activate")) == "menu_sweep":
 		# Both engines: for each id, move the card from the deck to the hand and print the hand action mask
 		# (bit 0x1 Normal Summon, 0x10 Set, 0xc00 Special Summon). `ep` = engine player (Joey: 1 - scenario p).
@@ -1185,6 +1193,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if not hit:
 				print("  !! no prompt contains ", str(want), " | prompts were ", str(bd_seen))
 				failures += 1
+		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "ns_check":
 		var nsj := -1
