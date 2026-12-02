@@ -2402,7 +2402,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 				CustomDuelOps.mark_opd(duel, p, 2739)
 				CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2739, "revive_behemoth", {})
 		2746: # Troop Dragon: battle destroyed -> SS Troop Dragon from Deck
-			if by_battle and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			if by_battle and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var si = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2746)
 				if si >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si, p, true, false)
