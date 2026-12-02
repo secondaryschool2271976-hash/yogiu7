@@ -1078,7 +1078,7 @@ static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 	if int(zf.get("summoned_turn", -1)) == CustomDuelOps.turn_number(duel) and CustomDuelOps.zone_idx(duel, p & 1, z) != 0:
 		var arl_race: int = CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p & 1, z))
 		for arl_pl in 2:
-			for arl_z in range(5, 10):
+			for arl_z in range(5, 11): # Array of Revealing Light is a Field Spell (zone 10)
 				if CustomDuelOps.zone_id(duel, arl_pl, arl_z) == 2760 and CustomDuelOps.is_face_up(duel, arl_pl, arl_z) \
 						and int(CustomDuelOps.zflags(duel, arl_pl, arl_z).get("declared_race", -1)) == arl_race:
 					return false
