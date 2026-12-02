@@ -1239,6 +1239,9 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 				CustomDuelOps.optional_one_of(duel, dmg_p, gg_texts, [gg_a, gg_b], 0)
 		3049: # Dark Scorpion - Chick the Yellow
 			var dsc_pred := func(_d, _pl, zz, _idx): return zz < 10
+			var dsc_top_nm: String = ""
+			if CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_DECK) > 0:
+				dsc_top_nm = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp_p, CustomDuelOps.LOC_DECK, 0)))
 			var dsc_a := func() -> void:
 				CustomDuelOps.choose_zone_then(duel, dmg_p, dsc_pred, true, true, func(pk: Dictionary) -> void:
 					CustomDuelOps.bounce_zone(duel, int(pk["p"]), int(pk["z"])))
@@ -1246,16 +1249,18 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 				var dn: int = CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_DECK)
 				if dn > 0:
 					var top_i: int = 0 # top of the Deck is index 0
+					# "Look at the top card": el jugador tiene que ver de que carta decide, asi que el nombre
+					# va en las dos preguntas. dsc_top_nm ya se calculo arriba.
 					var keep := func() -> void:
 						pass
 					var to_bottom := func() -> void:
 						CustomDuelOps.move_pile_card(duel, opp_p, CustomDuelOps.LOC_DECK, top_i, opp_p, CustomDuelOps.LOC_DECK, true)
 					CustomDuelOps.optional_one_of(duel, dmg_p, [
-						CustomDuelOps.lang_text("الورقة العليا لمجموعة الخصم: اتركها في الأعلى؟", "Carta de arriba del Deck rival: ¿dejarla arriba?", "Opponent's top card: leave it on top?"),
-						CustomDuelOps.lang_text("ضعها في الأسفل؟", "¿Ponerla abajo?", "Put it on the bottom?")], [keep, to_bottom], 0)
+						CustomDuelOps.lang_text("البطاقة العليا: %s — اتركها في الأعلى؟" % dsc_top_nm, "Carta de arriba: %s — ¿dejarla arriba?" % dsc_top_nm, "Top card: %s — leave it on top?" % dsc_top_nm),
+						CustomDuelOps.lang_text("ضع %s في الأسفل؟" % dsc_top_nm, "¿Poner %s abajo?" % dsc_top_nm, "Put %s on the bottom?" % dsc_top_nm)], [keep, to_bottom], 0)
 			var dsc_texts: Array = [
 				CustomDuelOps.lang_text("هل تريد إعادة بطاقة من الملعب إلى اليد؟", "¿Devolver 1 carta del campo a la mano?", "Return 1 card on the field to the hand?"),
-				CustomDuelOps.lang_text("هل تريد النظر إلى أول بطاقة من مجموعة الخصم؟", "¿Mirar la carta de arriba del Deck rival?", "Look at the top card of your opponent's Deck?")]
+				CustomDuelOps.lang_text("هل تريد النظر إلى أول بطاقة من مجموعة الخصم؟ (%s)" % dsc_top_nm, "¿Mirar la carta de arriba del Deck rival? (%s)" % dsc_top_nm, "Look at the top card of your opponent's Deck? (%s)" % dsc_top_nm)]
 			if CustomDuelOps.choose_zone(duel, dmg_p, dsc_pred, true, true).is_empty():
 				CustomDuelOps.optional_text(duel, dmg_p, str(dsc_texts[1]), dsc_b)
 			else:
