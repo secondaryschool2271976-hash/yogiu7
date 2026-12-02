@@ -147,6 +147,34 @@ turn does not advance. Any `--wait_turns` scenario (a Trap that must stay set fo
 behind Dragon's Bead) therefore never reaches its window in the scene rig. Use the packet driver for those:
 `--scenario=link --mode=field --wait_turns=1` drives the phase through `set_frame_input(..., tab 5)` and works.
 
+**Measuring latency across two clients (all executed).**
+- *The two clients' absolute milliseconds are not on the same clock.* Godot's `Time.get_ticks_msec()` counts from the
+  engine's start, not from boot, so the two clients differ by however far apart they launched. Never subtract one
+  client's timestamp from the other's. Estimate the offset from the packets instead: pair the sender's `TX` of an
+  opcode with the receiver's `RX` of the same opcode in order, take the median difference as the offset, and read the
+  residuals as latency. On loopback with `--trace=1` that gave an offset of 4058 ms and residuals of median 0 ms,
+  p90 16 ms, max 23 ms for `0xf041`, and p90 2 ms for `0xf043`. Comparing raw timestamps in that same run produced a
+  fake "4.1 s for the damage to reach the defender" that was exactly the launch gap.
+- *Presentation and engine time follow wall delta, not frame count.* `normal_duel.gd` uses
+  `vis_delta = delta * 1.65` online, feeds `NativeClock.ticks(vis_delta)` at `HZ = 30`, and takes `int(_engine_clock)`
+  engine steps per frame capped at 4. Animation marks are therefore wall-true at any frame rate: `anim_begin` to
+  `anim_end` measured 221-388 ms across nine actions at about 10 fps, not multiples of a 98 ms frame. Do not scale
+  animation stages by fps/60.
+- *What a low frame rate does distort is the frame-bound part*: one packet poll per frame and engine steps quantised
+  per frame, so a packet that arrives just after a poll waits up to one frame. Report the measured fps next to any
+  scene-mode seconds. Under xvfb the scene rig runs at about 8.6 fps at default size and 10.2 fps at `640x360`.
+  A later executed result (reported by the rig, not reproduced by this writer) supersedes those two figures: on this 1-CPU box, with `LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe`, `--rendering-driver opengl3 --disable-vsync --print-fps` and `--resolution 400x300`, xvfb gives 46-55 fps. At 800x600 it gives 18-36 fps.
+- *A gap between trace marks can be the driver, not the game.* The scripted driver presses every N frames, and a
+  `cmd` mark only appears when a press becomes an engine command, so the stretch between the peer's reply and the next
+  `cmd` may just be the driver waiting for its next press. Print the driver's press timestamps against the trace
+  before calling a gap a stall.
+- *`--attack_turn=1` stalls the engine-only attack driver at phase 2*: the tab is clicked every 10 frames and the
+  phase never advances. The default `--attack_turn=2` walks phase 5 -> 0 -> 1 -> 2 -> 3 and attacks, on Abdo.71 and on
+  69700cf alike. Check that argument first when Battle Phase entry looks broken.
+- *`--stall=1` answers "is the engine stopped for a packet".* While a traced action is open it prints every 10 frames:
+  `net_waiting()`, the last opcode sent, the command queue, the phase and the turn byte. In the slow phase actions
+  measured so far `net_waiting` was false at every sample, so the engine was not stopped waiting for a packet.
+
 **Debug switches** (both off by default, neither changes behaviour):
 - `YOGIU7_NET_TRACE=1` writes `user://net_latency.log` (on PC: `~/.local/share/PoCRemake/net_latency.log`). First line
   is `# net_latency version=<build> duel_mode=<n> side=host|guest`; then one line per action with marks in ms from the
