@@ -1,0 +1,135 @@
+{
+  "scenarios": [
+    {
+      "name": "pcb_tribute_two",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2616,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 3051,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "summon_hook",
+        "z": 0,
+        "how": "tribute",
+        "card": 2616,
+        "loc": "field"
+      },
+      "expect": {
+        "p0.hand.count": 8,
+        "p0.deck.count": 34
+      }
+    },
+    {
+      "name": "pcb_normal_summon",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2616,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 3051,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "summon_hook",
+        "z": 0,
+        "how": "normal",
+        "card": 2616,
+        "loc": "field"
+      },
+      "expect": {
+        "p0.hand.count": 6,
+        "p0.deck.count": 36
+      }
+    },
+    {
+      "name": "pcb_low_level",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 5,
+            "zone": 0,
+            "c": 0
+          },
+          {
+            "card": 3051,
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "summon_hook",
+        "z": 0,
+        "how": "tribute",
+        "card": 5,
+        "loc": "field"
+      },
+      "expect": {
+        "p0.hand.count": 6,
+        "p0.deck.count": 36
+      }
+    },
+    {
+      "name": "pcb_no_card",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2616,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "summon_hook",
+        "z": 0,
+        "how": "tribute",
+        "card": 2616,
+        "loc": "field"
+      },
+      "expect": {
+        "p0.hand.count": 6,
+        "p0.deck.count": 35
+      }
+    }
+  ]
+}
