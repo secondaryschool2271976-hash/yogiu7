@@ -1674,7 +1674,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			elif typ == "summon":
 				CustomCardEffects.on_summon_or_flip(eng, sp, sz, int(step["card"]), str(step.get("how", "special")))
 			elif typ == "turn":
-				eng.m.set_u16(0xa133f0, int(step["n"]))
+				eng.m.set_u16(0xa577f8 if CustomDuelOps.is_joey(eng) else 0xa133f0, int(step["n"]))
 			elif typ == "trim":
 				while CustomDuelOps.pile_count(eng, sp, 11) > int(step["n"]):
 					CustomDuelOps.discard_hand_slot(eng, sp, CustomDuelOps.pile_count(eng, sp, 11)-1, 0)
