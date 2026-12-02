@@ -2345,7 +2345,56 @@ func _parse_lit(t: String) -> Variant:
 	return t
 
 
+## Contesta lo que el acto dejo abierto, antes de comprobar expect: dialogos opcionales con sc["answers"]
+## (0 = no, 1 = si) y la ventana de lista del motor marcando la fila sc["list_picks"] (por defecto la 0).
+## Sin esto un escenario con eleccion nunca ejerce la eleccion del jugador: en headless la pregunta ni se
+## encola y el llamador toma la eleccion automatica; con display la ventana se queda abierta y el efecto no
+## se resuelve (el coste no se paga, la invocacion devuelve -1).
+func _pump_choices(duel, sc: Dictionary) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if duel.get("dialog_open") == null:
+		return
+	if not sc.has("answers") and not sc.has("list_picks"):
+		return
+	var ans: Array = sc.get("answers", [])
+	var picks: Array = sc.get("list_picks", [])
+	var ai := 0
+	var li := 0
+	for _n in int(sc.get("choice_steps", 10)):
+		var has_d: bool = not duel.dialog_open.is_empty()
+		var has_l: bool = not duel.list_open.is_empty()
+		if not has_d and not has_l:
+			CustomDuelOps.next_optional_prompt(duel)
+			has_d = not duel.dialog_open.is_empty()
+			if not has_d:
+				return
+		if has_d:
+			var a: int = int(ans[ai]) if ai < ans.size() else 0
+			ai += 1
+			print("  CHOICE dialog %d: %s" % [a, str(duel.dialog_open.get("literal", ""))])
+			duel.answer_dialog(a)
+		else:
+			var row: int = int(picks[li]) if li < picks.size() else 0
+			li += 1
+			print("  CHOICE list row %d (loc=%s)" % [row, str(duel.list_open.get("loc", -1))])
+			for _c in duel.f4073e0():
+				duel.f407540(_c, 0)
+			duel.f407540(row, 1)
+			duel.list_close(1)
+			for _f in 120:
+				duel.frame()
+				if duel.list_open.is_empty():
+					break
+			# La ventana se cierra con la animacion de la UI, que en el harness no existe: se cierra a mano
+			# para que el callback de la eleccion corra (pagar el coste y seguir con el efecto).
+			if not duel.list_open.is_empty() and duel.has_method("list_gone"):
+				duel.list_gone()
+		duel.run_until_idle(600)
+
+
 func _check_expect(duel, sc: Dictionary) -> void:
+	_pump_choices(duel, sc)
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
 	if ex.is_empty():
 		return

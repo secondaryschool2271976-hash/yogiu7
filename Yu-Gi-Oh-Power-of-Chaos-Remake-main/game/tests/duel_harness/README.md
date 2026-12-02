@@ -48,7 +48,11 @@ silence. Run prompt scenarios as:
     xvfb-run -a <godot> --path game res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=...
 
 A scenario that needs a prompt declares it (`"needs_prompt": true`, or an act carrying `answers`, `expect_text`
-or `dlg_ans`) and now FAILS with its name when the display server is headless. `battle_damage` fires
+or `dlg_ans`) and now FAILS with its name when the display server is headless. When a scenario carries
+`answers` (0 = no, 1 = yes) and/or `list_picks` (row to mark in the engine's list window, default 0), the
+harness answers every prompt and list window the act left open BEFORE checking `expect`, so the player-choice
+path is exercised instead of the automatic one. The list window has no UI here, so it is closed by calling
+`list_gone()` after `list_close()`. `battle_damage` fires
 `on_battle_damage`, prints the prompts, answers them in order from `act.answers` and checks `expect_text`; the
 opt-in `"carddb": true` key installs a CardDB stub so `display_name()` resolves without the game UI.
 - The activated card itself is not moved to the GY by the harness (the engine does that in a real duel).
