@@ -2456,7 +2456,11 @@ static func spell_unaffected(duel, p: int, z: int) -> bool:
 		return false
 	if str(st.get("effect_source", "")) != "spell":
 		return false
-	return bool(zflags(duel, p, z).get("spell_immune", false))
+	# La inmunidad a Magias del rival se marca con una de dos claves y cual de las dos depende del bucle que
+	# la escribio (el muro de Wiseman o la del propio monstruo). Significan lo mismo, asi que valen las dos.
+	# No se acepta effect_immune: esa es otra cosa (todos los efectos, no solo las Magias del rival).
+	var zf_imm: Dictionary = zflags(duel, p, z)
+	return bool(zf_imm.get("spell_immune", false)) or bool(zf_imm.get("spell_immune_opp", false))
 
 
 static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -> void:
