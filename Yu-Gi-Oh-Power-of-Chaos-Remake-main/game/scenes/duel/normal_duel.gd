@@ -8,6 +8,8 @@ var _event_pos := 0
 var _ui_reported := false
 ## Clics desde el ultimo fotograma del motor (0x200 izquierdo, 0x100 derecho; ver 0x5407f0).
 var _press_bits := 0
+## Probe hook (tests only): --probe-phase=N forces the phase hover; -1 keeps normal behaviour.
+var _probe_phase := -1
 var _chat_panel: CanvasLayer = null
 var _chat_touch_finger := -1
 var _press_last_msec := 0
@@ -157,6 +159,9 @@ func _deck_error_dialog(n: int) -> void:
 
 
 func _ready() -> void:
+	var probe := Paths.cmdline_value("probe-phase")
+	if probe != "":
+		_probe_phase = probe.to_int()
 	var dialogs: Variant = Assets.dialog_texts()
 	_dialogs = dialogs if dialogs is Array else []
 	var bg := ColorRect.new()
@@ -728,6 +733,10 @@ func _hover_input() -> Dictionary:
 ## hoja 0 (pha_s_dr) no transparente (vtable +0x6c). Las fichas se solapan 8 px: gana la
 ## primera con pixel opaco.
 func _phase_hover() -> int:
+	# Probe hook (tests only, --probe-phase=N): headless cannot hit-test the phase sheet, so the
+	# probe forces the hovered cell. Inert unless the flag is passed.
+	if _probe_phase >= 0 and _duel != null and _duel.dialog_open.is_empty() and _duel.list_open.is_empty():
+		return _probe_phase
 	if _phase_busy() or _phase_mask == null or _finished or _result != null:
 		return -1
 	if _duel == null or not _duel.dialog_open.is_empty() or not _duel.list_open.is_empty():
@@ -773,6 +782,8 @@ func _phase_hover_kaiba(pos: Vector2i) -> int:
 
 ## 0x460b80: el panel esta animando (volteo de entrada o fundido de la fase actual).
 func _phase_busy() -> bool:
+	if _probe_phase >= 0:
+		return false
 	return _ph_intro < 0x200 or _ph_fade < 0x80
 
 
