@@ -1,0 +1,77 @@
+{
+ "scenarios": [
+  {
+   "name": "2757 trap targets it: trap negated and destroyed",
+   "hand": [
+    [],
+    [
+     2529
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2757,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2529,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p1.grave.has:2529": true
+   }
+  },
+  {
+   "name": "2757 spell targets it: spell not negated, 2757 stays",
+   "hand": [
+    [],
+    [
+     2520
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2757,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 5,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2520,
+    "loc": "hand"
+   },
+   "expect": {
+    "p1.grave.has:2520": false,
+    "p0.field.0": 2757
+   }
+  }
+ ]
+}
