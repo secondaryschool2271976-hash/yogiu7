@@ -2417,7 +2417,7 @@ static func on_draw(duel, draw_p: int, count: int) -> void:
 						CustomDuelOps.zflags(duel, opp, z)["lv4_ready_turn"] = CustomDuelOps.turn_number(duel)
 			elif cid == 2638: # Silent Magician Zero
 				var zf = CustomDuelOps.zflags(duel, opp, z)
-				zf["lv_bonus"] = int(zf.get("lv_bonus", 0)) + count
+				CustomDuelOps.zone_flag_int(duel, opp, z, "lv_bonus", count, true)
 
 
 ## Evolucion de Armed Dragon (LV3 -> LV5, LV5 -> LV7): efecto opcional. Al jugador local se le

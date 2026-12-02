@@ -868,7 +868,7 @@ func f54f140(p: int, count: int, discard_spells: int) -> int:
 ## FUN_0054f470: robo normal sin descarte de magias.
 func f54f470(p: int, count: int) -> int:
 	var res := f54f140(p, count, 0)
-	CustomCardEffects.on_draw(self, p, count)
+	CustomDuelOps.on_draw_replicated(self, p, count)
 	return res
 
 ## FUN_0054f490: retira cartas de la parte superior del mazo.

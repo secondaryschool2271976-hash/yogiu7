@@ -1313,6 +1313,19 @@ static func draw(duel, p: int, count: int) -> int:
 
 ## Robo que se replica por paquetes (0xf0c2, deck -> mano, por id de carta) en vez de por el comando del motor, que no
 ## llega al rival cuando el efecto lo resuelve la maquina del dueno. Fuera de la red es un robo normal.
+## on_draw for a draw that only THIS machine runs online (the other machine gets the moved cards, not an on_draw call):
+## counters and flags on_draw sets on the opponent's cards (Silent Magician LV4 / Zero) must be sent, so owner_resolve is raised
+## around it. Offline and in a received (net_apply) draw net_rep_active is false and this is a plain on_draw.
+static func on_draw_replicated(duel, p: int, count: int) -> void:
+	if not net_rep_active(duel):
+		CustomCardEffects.on_draw(duel, p, count)
+		return
+	var st_d = state(duel)
+	st_d["owner_resolve"] = int(st_d.get("owner_resolve", 0)) + 1
+	CustomCardEffects.on_draw(duel, p, count)
+	st_d["owner_resolve"] = maxi(0, int(st_d.get("owner_resolve", 0)) - 1)
+
+
 static func draw_replicated(duel, p: int, count: int) -> int:
 	p &= 1
 	if count <= 0:
@@ -1329,12 +1342,7 @@ static func draw_replicated(duel, p: int, count: int) -> int:
 		if move_pile_card(duel, p, LOC_DECK, 0, p, LOC_HAND) > 0:
 			drawn += 1
 	if drawn > 0:
-		# This machine alone resolves the draw (the other machine's receive of the move does not call on_draw), so counters
-		# that on_draw adds to the opponent's cards (Silent Magician LV4) must be sent like an owner-resolved effect's.
-		var st_d = state(duel)
-		st_d["owner_resolve"] = int(st_d.get("owner_resolve", 0)) + 1
-		CustomCardEffects.on_draw(duel, p, drawn)
-		st_d["owner_resolve"] = maxi(0, int(st_d.get("owner_resolve", 0)) - 1)
+		on_draw_replicated(duel, p, drawn)
 	if count > deck_n:
 		declare_win(duel, 1 - p)
 	return drawn
