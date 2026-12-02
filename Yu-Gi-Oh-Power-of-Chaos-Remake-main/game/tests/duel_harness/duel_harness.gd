@@ -1173,6 +1173,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  CTX after idle last_id=%s last_p=%s last_battle=%s | %s" % [str(stt.get("last_destroyed_id", "unset")), str(stt.get("last_destroyed_p", "unset")), str(stt.get("last_destroyed_battle", "unset")), _state(eng)])
 		_check_expect(eng, sc)
 		return
+	if str(act.get("kind", "activate")) == "card_event":
+		# Dispara el gancho que el motor llama para un suceso de carta, sin motor de duelo real:
+		#   event "flip" / "flip_summon" / "summon" -> on_summon_or_flip (los dos modulos)
+		#   event "tribute"                         -> on_summon_or_flip con kind tribute (Precious Cards)
+		#   event "sent_gy"                         -> on_sent_to_gy (from_loc + opp_effect)
+		#   event "spell"                           -> resolve_chain_link de una Magia
+		var ev: String = str(act.get("event", "flip"))
+		var ez: int = int(act.get("z", 0))
+		match ev:
+			"spell":
+				print("  EVENT spell resolve=", CustomCardEffects.resolve_chain_link(eng, p, cid, loc, ez, {}))
+			"sent_gy":
+				# loc dice donde esta la carta (la pila que resuelve el despacho), from_loc de donde se envio.
+				var floc: int = int(LOC.get(str(act.get("from_loc", "hand")), 11))
+				CustomEffectsMonsters2.on_sent_to_gy(eng, p, cid, floc, bool(act.get("opp_effect", true)))
+			_:
+				CustomEffectsMonsters1.on_summon_or_flip(eng, p, ez, cid, ev)
+				CustomEffectsMonsters2.on_summon_or_flip(eng, p, ez, cid, ev)
+		duel.run_until_idle(4000)
+		print("  EVENT ", ev, " -> ", _state(eng))
+		_check_expect(eng, sc)
+		return
 	if str(act.get("kind", "activate")) == "battle_damage":
 		# Dispara el efecto de dano de batalla de la carta de la zona y muestra las preguntas que deja en cola.
 		# expect_text: subcadenas que deben aparecer en alguna pregunta (una por entrada).
