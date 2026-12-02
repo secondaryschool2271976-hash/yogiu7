@@ -1290,7 +1290,9 @@ func _m_battle_destroy(owner: int, z: int, id: int, index: int, opponent: int, o
 		issue((owner << 15) | 0xa6, z, m.u16(snapshot), m.u16(snapshot + 2))
 		return
 	if other_id != 0xff and id != 0xff:
-		if id > 0x4e5 and id < 0x4e9:
+		# Solo Slate Warrior (0x4e6) y Electromagnetic Bagworm (0x4e7) tienen la clausula
+		# "el monstruo que la destruya pierde 500 ATK/DEF". Rigras Leever (0x4e8) no la tiene.
+		if id == 0x4e6 or id == 0x4e7:
 			f54eed0(owner, index, z)
 			f54c860(owner, index, (other_z << 8) | opponent, 9)
 		if other_id == 0x52f:

@@ -1386,6 +1386,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomCardEffects.on_continuous_enforce(eng)
 		print("DIRECT can_direct_attack=", CustomEffectsMonsters2.can_direct_attack(eng, p, z, cid))
 		return
+	if str(act.get("kind", "activate")) == "battle_destroy":
+		# Direct call of the engine battle-destroy handler: destroyed monster at (dp,dz) was
+		# destroyed in battle by the attacker at (ap,az). Prints state after the handler.
+		var bdp := int(act.get("dp", 1))
+		var bdz := int(act.get("dz", 0))
+		var bap := int(act.get("ap", 0))
+		var baz := int(act.get("az", 0))
+		var bdidx: int = CustomDuelOps.zone_idx(eng, bdp, bdz)
+		var baidx: int = CustomDuelOps.zone_idx(eng, bap, baz)
+		print("  BD destroyed id=%d attacker id=%d" % [CustomDuelOps.raw_id(eng, bdidx), CustomDuelOps.raw_id(eng, baidx)])
+		eng._m_battle_destroy(bdp, bdz, CustomDuelOps.raw_id(eng, bdidx), bdidx, bap, baz, CustomDuelOps.raw_id(eng, baidx), 0xa1160c, 0xa1160e, 0)
+		for _bf in 5: duel.frame()
+		print("  BD after: ", _state(eng))
+		_check_expect(eng, sc)
+		return
 	if str(act.get("kind", "activate")) == "battle_end":
 		# Direct call of on_battle_end for the attacker at (p, z); act keys: dz (-1 = direct), def_destroyed, atk_destroyed, repeat.
 		for _r in int(act.get("repeat", 1)):
