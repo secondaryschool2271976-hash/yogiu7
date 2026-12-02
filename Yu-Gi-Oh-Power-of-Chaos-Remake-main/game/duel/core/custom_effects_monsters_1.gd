@@ -2014,7 +2014,7 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, _def_p: int, _def_z:
 			var pick_run1520 := func(pick) -> void:
 				CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"]))
 			# c83575471: "destroy 1 card on the field" (cualquier carta, no solo las del rival).
-			CustomDuelOps.choose_zone_then(duel, atk_p, func(_d, _pl, _zz, _idx): return true, true, true, pick_run1520)
+			CustomDuelOps.choose_zone_then(duel, atk_p, func(_d, _pl, _zz, _idx): return true, true, true, pick_run1520, "", true)
 		2537: # Cyber Dragon Zwei: +300 ATK during Damage Step
 			if _def_z >= 0:
 				CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 300, 0, true)

@@ -3006,7 +3006,7 @@ static func _mfd_fire(duel, target_p: int, target_z: int, src: int, seq: int) ->
 ## ultimo se toma solo) y `on_pick` recibe el Dictionary {p, z, idx}. El orden de candidatos es el del
 ## elegidor automatico, asi que sin jugador local (CPU, red, repeticion) o con un solo candidato se
 ## usa el mejor como antes. Sin candidatos no se llama a `on_pick`.
-static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable, pick_title := "") -> void:
+static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable, pick_title := "", cancelable := false) -> void:
 	on_pick = _own_cbn(duel, on_pick)
 	var st_czt: Dictionary = state(duel)
 	var prev_scan: bool = bool(st_czt.get("_czt_scan", false))
@@ -3053,11 +3053,16 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			if int(c["z"]) < 5:
 				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
 			var shown_name: String = display_name(duel, raw_id(duel, int(c["idx"])))
-			if int(c["p"]) != (owner_p & 1) and not is_face_up(duel, int(c["p"]), int(c["z"])):
-				shown_name = lang_text("وحش مقلوب", "Monstruo boca abajo", "Face-down monster")
+			if not is_face_up(duel, int(c["p"]), int(c["z"])):
+				# A face-down card never shows its name in the list (monster or Spell/Trap, either side); the zone tells them apart.
+				var fd_z: int = int(c["z"])
+				if fd_z < 5:
+					shown_name = lang_text("وحش مقلوب %d" % (fd_z + 1), "Monstruo boca abajo %d" % (fd_z + 1), "Face-down monster %d" % (fd_z + 1))
+				else:
+					shown_name = lang_text("سحر/فخ مقلوب %d" % (fd_z - 4), "Magia/Trampa boca abajo %d" % (fd_z - 4), "Face-down Spell/Trap %d" % (fd_z - 4))
 			labels.append(lang_text("%s (%s)%s" % [shown_name, side_ar, atk_txt], "%s (%s)%s" % [shown_name, side_es, atk_txt], "%s (%s)%s" % [shown_name, side_en, atk_txt]))
 		var title: String = pick_title if pick_title != "" else lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
-		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick):
+		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick, 0, cancelable):
 			return
 	hooked_pick.call(cands[0])
 
@@ -4319,7 +4324,7 @@ static func ask_declare_race(duel, p: int, title: String, on_pick: Callable) -> 
 	return ask_pick(duel, p, title, labels, tokens, on_pick)
 
 
-static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0) -> bool:
+static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false) -> bool:
 	on_pick = _own_cbn(duel, on_pick)
 	if labels.size() < 2 or labels.size() != tokens.size():
 		return false
@@ -4329,7 +4334,9 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 	var yes := func() -> void:
 		on_pick.call(tokens[clampi(int(holder[0]), 0, tokens.size() - 1)])
 	var no := func() -> void:
-		on_pick.call(tokens[0])
+		# cancel_none (optional effects): the Cancel button picks nothing and the effect does not happen.
+		if not cancel_none:
+			on_pick.call(tokens[0])
 	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels})
 
 
