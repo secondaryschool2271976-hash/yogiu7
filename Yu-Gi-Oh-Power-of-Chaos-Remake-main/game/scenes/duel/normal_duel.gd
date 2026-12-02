@@ -612,6 +612,7 @@ func _start_result() -> void:
 	var winner := _duel.winner()
 	# 0x53d9d0 -> 0x437440: resultado del duelo y, en match, el global.
 	Game.record_duel_result(winner)
+	RankedDuel.begin_result(get_instance_id(), winner)
 	# 0x435410: el cartel pasa a la escena de resultado (que lo encoge si gana; en match,
 	# siempre, junto al tablero).
 	if winner == 1 or Game.duel_mode == 1:
@@ -1583,6 +1584,7 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	banner.add_theme_constant_override("shadow_offset_y", 1)
 	banner.text = _text
 	Game.record_duel_result(2 if lost else 1)
+	RankedDuel.settle_forfeit(get_instance_id(), lost)
 	if _visual != null:
 		_visual.end_banner = ""
 		_visual._shade_on = true
