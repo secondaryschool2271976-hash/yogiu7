@@ -1438,7 +1438,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				# Tyrant Burst Dragon: el monstruo equipado gana 400 ATK/DEF y puede atacar 3 veces (max_attacks lo pone
 				# apply_equip_flags en las dos maquinas).
 				CustomDuelOps.add_stat_mod(duel, p, tz, 400, 400, false)
-			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != z, true, false, tb_run)
+			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5 and zz != z, true, false, tb_run, "", true)
 		2677: # Uria destroy 1 Set S/T
 			CustomDuelOps.mark_opt(duel, p, 2677, z)
 			var pick_run1082 := func(pick) -> void:
@@ -1885,10 +1885,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				var mob_run := func() -> void:
 					var mob_second := func(first_p: int, first_z: int) -> void:
 						CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return zz >= 5 and not (pl == first_p and zz == first_z), true, true, func(second: Dictionary) -> void:
-							CustomDuelOps.destroy_zone(duel, int(second["p"]), int(second["z"])))
+							CustomDuelOps.destroy_zone(duel, int(second["p"]), int(second["z"])), "", true)
 					CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz >= 5, true, true, func(first: Dictionary) -> void:
 						CustomDuelOps.destroy_zone(duel, int(first["p"]), int(first["z"]))
-						mob_second.call(int(first["p"]), int(first["z"])))
+						mob_second.call(int(first["p"]), int(first["z"])), "", true)
 				CustomDuelOps.optional_effect(duel, p, 2617, mob_run)
 		2665: # Thestalos: Tribute Summon discard 1 random & burn lv*100
 			if kind == "tribute" and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0:
@@ -1942,7 +1942,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				var pick_run1458 := func(pick) -> void:
 					var cur_def = not CustomDuelOps.is_atk_pos(duel, opp, int(pick["z"]))
 					CustomDuelOps.change_position(duel, opp, int(pick["z"]), 0 if cur_def else 1, -1)
-				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, pick_run1458)
+				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, pick_run1458, "", true)
 		2735: # Maharaghi: mark scry before next Draw Phase
 			if kind != "special":
 				CustomDuelOps.pflags(duel, p)["maharaghi_scry_turn"] = t + 1

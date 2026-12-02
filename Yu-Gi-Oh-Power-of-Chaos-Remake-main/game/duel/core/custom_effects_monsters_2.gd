@@ -1195,7 +1195,7 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 			var cl_can := not CustomDuelOps.choose_zone(duel, dmg_p, func(_d, _pl, zz, _idx): return zz >= 5, true, true).is_empty()
 			var cl_a := func() -> void:
 				CustomDuelOps.choose_zone_then(duel, dmg_p, func(_d, _pl, zz, _idx): return zz >= 5, true, true, func(pk: Dictionary) -> void:
-					CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"])))
+					CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"])), "", true)
 			var cl_b := func() -> void:
 				CustomDuelOps.mill(duel, opp_p, 2, 1)
 			var cl_texts: Array = [
@@ -1244,7 +1244,7 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 				dsc_top_nm = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp_p, CustomDuelOps.LOC_DECK, 0)))
 			var dsc_a := func() -> void:
 				CustomDuelOps.choose_zone_then(duel, dmg_p, dsc_pred, true, true, func(pk: Dictionary) -> void:
-					CustomDuelOps.bounce_zone(duel, int(pk["p"]), int(pk["z"])))
+					CustomDuelOps.bounce_zone(duel, int(pk["p"]), int(pk["z"])), "", true)
 			var dsc_b := func() -> void:
 				var dn: int = CustomDuelOps.pile_count(duel, opp_p, CustomDuelOps.LOC_DECK)
 				if dn > 0:
