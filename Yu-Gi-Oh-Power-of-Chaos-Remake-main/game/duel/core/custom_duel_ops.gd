@@ -2746,6 +2746,7 @@ static func mirror_force_dragon_on_target(duel, target_p: int, target_z: int) ->
 	_reaper_on_target(duel, target_p, target_z)
 	_archfiend_on_target(duel, target_p, target_z)
 	_fiend_skull_on_target(duel, target_p, target_z)
+	_shining_dragon_on_target(duel, target_p, target_z)
 
 
 ## Archfiend (2990, 2992, 3022, 3023, 3048, 3057, 3058): "When resolving an opponent's card effect that targets
@@ -2819,6 +2820,30 @@ static func _fiend_skull_on_target(duel, target_p: int, target_z: int) -> void:
 	if link < 0:
 		link = int(st.get("resolving_entry", -1))
 	negate_entry_and_source(duel, link)
+
+
+## Blue-Eyes Shining Dragon (2518): "When a card or effect is activated that targets this card (Quick Effect):
+## You can negate that effect." Es opcional y vale para cualquier carta o efecto, no solo Magias y Trampas.
+static func _shining_dragon_on_target(duel, target_p: int, target_z: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+		return
+	var st: Dictionary = state(duel)
+	var src: int = int(st.get("effect_source_p", -1))
+	if src < 0 or src == target_p:
+		return
+	var idx: int = zone_idx(duel, target_p, target_z)
+	if idx == 0 or raw_id(duel, idx) != 2518 or not is_face_up(duel, target_p, target_z):
+		return
+	var key := "besd_%d_%d_%d" % [int(st.get("resolution_seq", 0)), target_p, target_z]
+	if bool(st.get(key, false)):
+		return
+	st[key] = true
+	var link: int = int(st.get("resolving_target_entry", -1))
+	if link < 0:
+		link = int(st.get("resolving_entry", -1))
+	optional_effect(duel, target_p, 2518, func() -> void:
+		negate_entry_and_source(duel, link))
 
 
 ## Spirit Reaper (2651, c23205979): after a card effect that targets it resolves, destroy it.
@@ -2896,6 +2921,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 		_mfd_fire(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), src_at_pick, seq_at_pick)
 		_archfiend_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 		_fiend_skull_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
+		_shining_dragon_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 		if _tyrant_negates_trap(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), trap_at_pick):
 			return
 		on_pick.call(pick)
