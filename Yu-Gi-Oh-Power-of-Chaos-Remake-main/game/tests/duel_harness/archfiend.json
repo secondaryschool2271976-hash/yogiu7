@@ -37,7 +37,9 @@
     "z": 5
    },
    "expect": {
-    "p1.grave.has:2529": true
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 2990
    }
   },
   {
@@ -118,7 +120,9 @@
     "z": 5
    },
    "expect": {
-    "p1.grave.has:2529": true
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 2992
    }
   },
   {
@@ -204,7 +208,9 @@
     "z": 5
    },
    "expect": {
-    "p1.grave.has:2529": true
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3048
    }
   },
   {
@@ -290,7 +296,9 @@
     "z": 5
    },
    "expect": {
-    "p1.grave.has:2529": true
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3023
    }
   },
   {
@@ -371,7 +379,9 @@
     "z": 5
    },
    "expect": {
-    "p1.grave.has:2529": true
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3048
    }
   },
   {
@@ -452,7 +462,9 @@
     "z": 5
    },
    "expect": {
-    "p1.grave.has:2529": true
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3057
    }
   },
   {
@@ -533,7 +545,9 @@
     "z": 5
    },
    "expect": {
-    "p1.grave.has:2529": true
+    "p1.grave.has:2529": true,
+    "p0.up.0": true,
+    "p0.field.0": 3058
    }
   },
   {
