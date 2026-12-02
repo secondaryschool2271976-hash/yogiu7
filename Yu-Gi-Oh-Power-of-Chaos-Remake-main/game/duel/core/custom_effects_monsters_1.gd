@@ -627,9 +627,14 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			# `cur_slot`/`banished` have to live in a Dictionary (a reference) or the handler reads them
 			# unchanged after the callback and returns -1 with the cost already paid.
 			var wk6 := {"slot": slot, "done": false}
+			# The monster cannot pay its own cost. It is excluded by identity (the card index of the slot it was
+			# handed in) instead of by the (loc, slot) pair the caller passed: when that pair does not match the
+			# pile the card is really in, the old test stopped excluding the card and, with it in front, the
+			# chooser saw no material at all and the handler returned -1 before paying anything.
+			var wk6_own: int = CustomDuelOps.pile_idx(duel, p, loc, slot) if slot >= 0 and slot < CustomDuelOps.pile_count(duel, p, loc) else 0
 			var pred_gy = func(d, idx, i):
 				var rid = CustomDuelOps.raw_id(d, idx)
-				return not (loc == CustomDuelOps.LOC_GRAVE and i == int(wk6["slot"])) and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
+				return idx != wk6_own and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, pred_gy, false, func(gi: int) -> void:
 				if loc == CustomDuelOps.LOC_GRAVE and gi < int(wk6["slot"]):
 					wk6["slot"] = int(wk6["slot"]) - 1
@@ -644,7 +649,7 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 					wk6["done"] = true)
 			if not bool(wk6["done"]):
 				var pred_hand = func(d, idx, i):
-					return not (loc == CustomDuelOps.LOC_HAND and i == int(wk6["slot"])) and CustomDuelOps.raw_id(d, idx) == 2681
+					return idx != wk6_own and CustomDuelOps.raw_id(d, idx) == 2681
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, pred_hand, false, func(hi: int) -> void:
 					if loc == CustomDuelOps.LOC_HAND and hi < int(wk6["slot"]):
 						wk6["slot"] = int(wk6["slot"]) - 1
