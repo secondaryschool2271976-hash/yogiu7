@@ -2504,6 +2504,9 @@ static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -
 	if spell_unaffected(duel, p, z):
 		return
 	var zf_pos: Dictionary = zflags(duel, p, z)
+	# Gravity Axe - Grarl (3016): monsters controlled by the equip card's opponent cannot change their battle position.
+	if z < 5 and has_faceup_id(duel, 1 - p, 3016):
+		return
 	if int(zf_pos.get("lock_pos_until_turn", -1)) > turn_number(duel):
 		return
 	if bool(zf_pos.get("cannot_pos", false)):
