@@ -19,7 +19,7 @@ const TYPE_NAMES_AR := {
 	7: "آلة", 8: "سمك", 9: "ديناصور", 10: "حشرة", 11: "وحش",
 	12: "وحش محارب", 13: "نبات", 14: "مائي", 15: "محارب", 16: "وحش مجنح",
 	17: "جنية", 18: "ساحر", 19: "رعد", 20: "زاحف",
-	21: "بطاقة فخ", 22: "بطاقة سحر", 23: "طقوس", 24: "إله",
+	21: "بطاقة فخ", 22: "بطاقة سحر", 23: "طقوس", 24: "زعيم",
 }
 const KIND_SUFFIX_AR := {"effect": "/تأثير", "fusion": "/اندماج", "ritual": "/طقوس"}
 const TYPE_NAMES_EN := {
@@ -547,7 +547,7 @@ func type_text(card: Dictionary) -> String:
 	var abil := card_abilities(card)
 	var base_type := ""
 	if bool(card.get("divine", false)) or int(card.get("type_id", 0)) == 24:
-		base_type = "إله وحش" if Assets.lang == "a" else ("Bestia Divina" if Assets.lang == "s" else "Divine-Beast")
+		base_type = "وحش زعيم" if Assets.lang == "a" else ("Bestia Divina" if Assets.lang == "s" else "Divine-Beast")
 	else:
 		base_type = type_name(int(card.get("type_id", 0)))
 
@@ -746,7 +746,7 @@ static func attribute_filter_options(lang: String) -> Array[Dictionary]:
 			{"id": "water", "label": "الماء (WATER)"},
 			{"id": "earth", "label": "الأرض (EARTH)"},
 			{"id": "wind", "label": "الرياح (WIND)"},
-			{"id": "divine", "label": "إلهي (DIVINE)"},
+			{"id": "divine", "label": "الزعيم (DIVINE)"},
 		]
 	if lang == "s":
 		return [
