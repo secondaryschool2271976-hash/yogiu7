@@ -351,6 +351,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomDuelOps.discard_hand_slot(eng, chp, 0, 0)
 		print("  CLEAR_HAND p%d -> %s" % [chp, _state(eng).substr(0, 140)])
 	var p: int = int(act.get("p", 0))
+	if sc.has("rng_seed"):
+		# Siembra el generador de efectos (custom_rand) para que la tirada de dado del escenario sea conocida.
+		# No sustituye la tirada: dice_roll sigue siendo el unico camino, solo con la secuencia sembrada.
+		var rr_s := MsvcRand.new()
+		rr_s.srand(int(sc["rng_seed"]))
+		CustomDuelOps.state(eng)["custom_rng"] = rr_s
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	var act_kind: String = str(act.get("kind", "activate"))
