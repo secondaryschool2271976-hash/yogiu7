@@ -33,14 +33,14 @@ func _initialize() -> void:
 	ls.music_percent = 100; ls.voice_percent = 100
 	ls.reload_preferences()
 	check("recarga: musica 20, voz 80", ls.music_percent == 20 and ls.voice_percent == 80)
-	check("recarga aplica el bus de musica", Audio.music_percent == 20 and Audio.voice_percent == 80)
+	check("recarga aplica el bus de musica", audio.music_percent == 20 and audio.voice_percent == 80)
 	var cfg := ConfigFile.new(); cfg.load(root.get_node("Paths").settings_path())
 	check("en el archivo de ajustes", int(cfg.get_value("launcher", "bg_music_percent", -1)) == 20 and int(cfg.get_value("launcher", "voice_percent", -1)) == 80)
 	# Clasificacion de voces en los tres juegos.
 	for rel in ["yugi/voice/internal/yugi_22.wav", "joey/voice/internal/joey_01.ogg", "kaiba/voice/internal/ka09.wav"]:
-		check("voz: " + rel, audio.is_voice_line(rel))
+		check("voz: " + rel, audio.is_character_voice(rel))
 	for rel in ["yugi/voice/internal/return.wav", "yugi/voice/stream/bgm.wav", "kaiba/voice/internal/ka.wav", "common/sfx/hit.wav"]:
-		check("no es voz: " + rel, not audio.is_voice_line(rel))
+		check("no es voz: " + rel, not audio.is_character_voice(rel))
 	# Limites.
 	ls.music_percent = 999; ls.voice_percent = -5; ls.save_preferences(); ls.reload_preferences()
 	check("limites 0..100", ls.music_percent == 100 and ls.voice_percent == 0)
