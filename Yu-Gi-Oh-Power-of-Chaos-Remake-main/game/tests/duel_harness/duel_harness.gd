@@ -2370,11 +2370,28 @@ func _parse_lit(t: String) -> Variant:
 var _choices_seen: Array = []
 
 
+## La ventana (dialogo o lista) vive en el objeto de presentacion. En Joey el acto entrega el motor, que no
+## tiene ventana: sin esto el bombeo mira el motor, no ve la pregunta y el efecto opcional se queda esperando
+## una respuesta que nunca llega (la carta resuelve a medias, p.ej. Book of Moon gira pero Mirror Force
+## Dragon no destruye). El adaptador se alcanza por recording_owner, que create_native deja puesto.
+func _ui_owner(duel):
+	if not CustomDuelOps.is_joey(duel):
+		return duel
+	var ro = duel.get("recording_owner")
+	if ro == null:
+		return duel
+	var r = ro.get_ref() if ro is WeakRef else ro
+	if r == null or r.get("dialog_open") == null:
+		return duel
+	return r
+
+
 func _pump_choices(duel, sc: Dictionary) -> void:
 	_choices_seen = []
 	if DisplayServer.get_name() == "headless":
 		return
-	if duel.get("dialog_open") == null:
+	var ui = _ui_owner(duel)
+	if ui.get("dialog_open") == null:
 		return
 	# Las respuestas pueden venir en el escenario o dentro de act (las dos formas se usan ya).
 	var sc_act_c: Dictionary = sc.get("act", {})
@@ -2385,41 +2402,50 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 	var ai := 0
 	var li := 0
 	for _n in int(sc.get("choice_steps", 10)):
-		var has_d: bool = not duel.dialog_open.is_empty()
-		var has_l: bool = not duel.list_open.is_empty()
+		var has_d: bool = not ui.dialog_open.is_empty()
+		var has_l: bool = not ui.list_open.is_empty()
 		if not has_d and not has_l:
-			CustomDuelOps.next_optional_prompt(duel)
-			has_d = not duel.dialog_open.is_empty()
+			if ui != duel:
+				# Joey: la cola vive en el motor y la ventana la abre el adaptador.
+				if ui.has_method("_next_custom_prompt"):
+					ui._next_custom_prompt()
+			else:
+				CustomDuelOps.next_optional_prompt(duel)
+			has_d = not ui.dialog_open.is_empty()
 			if not has_d:
 				return
 		if has_d:
 			var a: int = int(ans[ai]) if ai < ans.size() else 0
 			ai += 1
-			print("  CHOICE dialog %d: %s" % [a, str(duel.dialog_open.get("literal", ""))])
-			_choices_seen.append("dialog:%d:%s" % [a, str(duel.dialog_open.get("literal", ""))])
-			duel.answer_dialog(a)
+			print("  CHOICE dialog %d: %s" % [a, str(ui.dialog_open.get("literal", ""))])
+			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
+			ui.answer_dialog(a)
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
 			li += 1
-			print("  CHOICE list row %d (loc=%s)" % [row, str(duel.list_open.get("loc", -1))])
+			print("  CHOICE list row %d (loc=%s)" % [row, str(ui.list_open.get("loc", -1))])
 			_choices_seen.append("list:%d" % row)
-			for _c in duel.f4073e0():
-				duel.f407540(_c, 0)
-			duel.f407540(row, 1)
-			duel.list_close(1)
+			for _c in ui.f4073e0():
+				ui.f407540(_c, 0)
+			ui.f407540(row, 1)
+			ui.list_close(1)
 			for _f in 120:
-				duel.frame()
-				if duel.list_open.is_empty():
+				ui.frame()
+				if ui.list_open.is_empty():
 					break
 			# La ventana se cierra con la animacion de la UI, que en el harness no existe: se cierra a mano
 			# para que el callback de la eleccion corra (pagar el coste y seguir con el efecto).
-			if not duel.list_open.is_empty() and duel.has_method("list_gone"):
-				duel.list_gone()
-		duel.run_until_idle(600)
+			if not ui.list_open.is_empty() and ui.has_method("list_gone"):
+				ui.list_gone()
+		ui.run_until_idle(600)
 
 
 func _check_expect(duel, sc: Dictionary) -> void:
 	_pump_choices(duel, sc)
+	# Lo que las respuestas movieron: sin esto el "after:" impreso es el estado ANTES de contestar y no
+	# se ve si la eleccion hizo algo.
+	if not _choices_seen.is_empty():
+		print("  after choices: ", _state(duel))
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
 	if ex.is_empty():
 		return
