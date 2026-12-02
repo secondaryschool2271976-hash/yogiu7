@@ -220,6 +220,11 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		var eq_id := int(GUARDIAN_EQUIP_REQ[cid])
 		if not CustomDuelOps.has_faceup_id(duel, p, eq_id):
 			return false
+		# With its equip up a Guardian's condition is met, so a Special Summon is legal; the
+		# generic "no route" answer below would refuse it. Grarl is the exception: its own
+		# clause narrows it to "only card in hand", which the match arm below still applies.
+		if cid != 3028:
+			return true
 	match cid:
 		3133: # Red-Eyes Alternative Black Dragon: Tribute 1 "Red-Eyes" from hand or field
 			if loc != CustomDuelOps.LOC_HAND or not CustomDuelOps.can_hopt(duel, p, 3133):
