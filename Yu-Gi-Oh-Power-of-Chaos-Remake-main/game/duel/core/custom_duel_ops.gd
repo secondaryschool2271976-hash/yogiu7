@@ -1081,6 +1081,8 @@ static func get_counter(duel, p: int, z: int, kind: String) -> int:
 
 
 static func add_stat_mod(duel, p: int, z: int, atk_delta: int, def_delta: int, until_ep := true) -> void:
+	if spell_unaffected(duel, p, z):
+		return
 	var st = state(duel)
 	var k = "%d:%d" % [p & 1, z]
 	if until_ep:
@@ -1174,6 +1176,8 @@ static func _net_send_counter(duel, p: int, z: int, kind: String, delta: int) ->
 
 
 static func set_stat_val(duel, p: int, z: int, atk_val: int, def_val: int, until_ep := true) -> void:
+	if spell_unaffected(duel, p, z):
+		return
 	var st = state(duel)
 	var k = "%d:%d" % [p & 1, z]
 	var exp = turn_number(duel) if until_ep else -1
@@ -2439,8 +2443,26 @@ static func zone_flag_int(duel, p: int, z: int, key: String, value: int, add := 
 	net_rep_send_move(duel, 11, p, 0, 0, p, 0, false, 0, code | (0x80 if add else 0), z, value, 0)
 
 
+## "Unaffected by your opponent's Spell effects" (2641 Silent Swordsman LV5 y el muro de Wiseman): mientras
+## resuelve una Magia del rival, el monstruo no se ve afectado. destroy_zone ya miraba spell_immune para no
+## destruirlo; esto cubre lo demas que una Magia puede hacerle (posicion y ATK/DEF).
+static func spell_unaffected(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5:
+		return false
+	var st: Dictionary = state(duel)
+	var src: int = int(st.get("effect_source_p", -1))
+	if src < 0 or src == p:
+		return false
+	if str(st.get("effect_source", "")) != "spell":
+		return false
+	return bool(zflags(duel, p, z).get("spell_immune", false))
+
+
 static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -> void:
 	p &= 1
+	if spell_unaffected(duel, p, z):
+		return
 	var zf_pos: Dictionary = zflags(duel, p, z)
 	if int(zf_pos.get("lock_pos_until_turn", -1)) > turn_number(duel):
 		return
