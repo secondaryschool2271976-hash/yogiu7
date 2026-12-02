@@ -7,6 +7,7 @@ const path = require("node:path");
 const { WebSocketServer, WebSocket } = require("ws");
 const { createStore } = require("./db");
 const { adminPanelHtml } = require("./admin_ui");
+const ranked = require("./ranked_match");
 
 /** @type {Array<{ code: string, ar: string, en: string, arNorm: string, enNorm: string }>} */
 let cardIndex = [];
@@ -254,7 +255,9 @@ function sanitizeStats(raw, collection) {
     monsters: nonNeg(s.monsters),
     spells: nonNeg(s.spells),
     traps: nonNeg(s.traps),
-    last_game: lastGame
+    last_game: lastGame,
+    // Ranked points (client-reported, like wins/losses); missing or invalid => default.
+    points: ranked.normalizePoints(s.points)
   };
 }
 
@@ -556,6 +559,75 @@ function leaveRoom(ws, reason) {
     other._role = null;
     if (other.readyState === WebSocket.OPEN) {
       sendWsJson(other, { type: "peer_left", reason: reason || "disconnected" });
+    }
+  }
+}
+
+/**
+ * Reserves a room for two queued players and tells both (match_found). `a` and `b` are queue-like
+ * entries { ws, playerId, displayName }. Returns false (nobody notified) when no room code is free.
+ */
+function createMatchRoom(queueKey, game, pool, a, b) {
+  const code = generateRoomCode();
+  if (!code) return false;
+  if (a.ws) a.ws._matchmakingGame = null;
+  if (b.ws) b.ws._matchmakingGame = null;
+  rooms.set(code, {
+    code,
+    game,
+    pool,
+    reserved: true,
+    host: null,
+    hostName: "",
+    guest: null,
+    guestName: "",
+    createdAt: Date.now(),
+    pairedAt: 0
+  });
+  const firstIsHost = crypto.randomInt(0, 2) === 0;
+  sendWsJson(a.ws, {
+    type: "match_found",
+    game,
+    pool,
+    roomCode: code,
+    isHost: firstIsHost,
+    opponentId: b.playerId,
+    opponentName: b.displayName
+  });
+  sendWsJson(b.ws, {
+    type: "match_found",
+    game,
+    pool,
+    roomCode: code,
+    isHost: !firstIsHost,
+    opponentId: a.playerId,
+    opponentName: a.displayName
+  });
+  return true;
+}
+
+/** Re-checks waiting players so a window that widened with time pairs them (a queue never hangs). */
+function sweepMatchmaking() {
+  const now = Date.now();
+  for (const queueKey of Object.keys(matchmakingQueues)) {
+    const queue = matchmakingQueues[queueKey];
+    for (let i = queue.length - 1; i >= 0; i -= 1) {
+      const item = queue[i];
+      if (!item.ws || item.ws.readyState !== WebSocket.OPEN) {
+        queue.splice(i, 1);
+      }
+    }
+    while (queue.length > 1 && rooms.size < MAX_ROOMS) {
+      const pair = ranked.findSweepPair(queue, now);
+      if (!pair) break;
+      const [i, j] = pair;
+      const second = queue.splice(j, 1)[0];
+      const first = queue.splice(i, 1)[0];
+      const [pool, game] = queueKey.split(":");
+      if (!createMatchRoom(queueKey, game, pool, first, second)) {
+        queue.push(first, second);
+        break;
+      }
     }
   }
 }
@@ -1505,51 +1577,21 @@ wss.on("connection", (ws) => {
           queue.splice(i, 1);
         }
       }
+      const myPoints = ranked.normalizePoints(msg.points);
       if (queue.length > 0 && rooms.size < MAX_ROOMS) {
-        const pickIndex = crypto.randomInt(0, queue.length);
-        const rival = queue.splice(pickIndex, 1)[0];
-        if (rival && rival.ws) rival.ws._matchmakingGame = null;
-        const code = generateRoomCode();
-        if (!code) {
-          queue.push(rival);
-          if (rival && rival.ws) rival.ws._matchmakingGame = queueKey;
-          sendWsJson(ws, { type: "matchmaking_error", code: "server_full" });
+        // Ranked: the closest player by points who is inside the window (was: random pick).
+        const pickIndex = ranked.pickRival(queue, myPoints, Date.now());
+        if (pickIndex !== -1) {
+          const rival = queue.splice(pickIndex, 1)[0];
+          const mine = { ws, playerId: me.playerId, displayName: me.displayName };
+          if (!createMatchRoom(queueKey, game, pool, rival, mine)) {
+            queue.push(rival);
+            sendWsJson(ws, { type: "matchmaking_error", code: "server_full" });
+          }
           return;
         }
-        rooms.set(code, {
-          code,
-          game,
-          pool,
-          reserved: true,
-          host: null,
-          hostName: "",
-          guest: null,
-          guestName: "",
-          createdAt: Date.now(),
-          pairedAt: 0
-        });
-        const firstIsHost = crypto.randomInt(0, 2) === 0;
-        sendWsJson(rival.ws, {
-          type: "match_found",
-          game,
-          pool,
-          roomCode: code,
-          isHost: firstIsHost,
-          opponentId: me.playerId,
-          opponentName: me.displayName
-        });
-        sendWsJson(ws, {
-          type: "match_found",
-          game,
-          pool,
-          roomCode: code,
-          isHost: !firstIsHost,
-          opponentId: rival.playerId,
-          opponentName: rival.displayName
-        });
-        return;
       }
-      queue.push({ ws, playerId: me.playerId, displayName: me.displayName, joinedAt: Date.now() });
+      queue.push({ ws, playerId: me.playerId, displayName: me.displayName, points: myPoints, joinedAt: Date.now() });
       ws._matchmakingGame = queueKey;
       sendWsJson(ws, { type: "matchmaking_queued", game, pool, queueSize: queue.length });
       return;
@@ -1819,6 +1861,9 @@ wss.on("connection", (ws) => {
     leavePresence(ws);
   });
 });
+
+const matchmakingSweepTimer = setInterval(sweepMatchmaking, ranked.MATCH_SWEEP_MS);
+matchmakingSweepTimer.unref();
 
 const heartbeatTimer = setInterval(() => {
   for (const ws of wss.clients) {
