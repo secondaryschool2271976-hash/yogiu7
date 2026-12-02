@@ -147,6 +147,17 @@ func _filler() -> PackedInt32Array:
 func _scenario(data: String, sc: Dictionary) -> void:
 	ran += 1
 	var name := str(sc.get("name", sc.get("card", "?")))
+	# Las preguntas opcionales (ask_optional) NO se encolan con DisplayServer headless: el efecto ejecuta la
+	# opcion automatica y el escenario "pasa" probando otra cosa. Un escenario que depende de una pregunta
+	# tiene que fallar aqui, con su nombre, en vez de pasar en silencio.
+	var sc_act_p: Dictionary = sc.get("act", {})
+	var sc_needs_prompt: bool = bool(sc.get("needs_prompt", false)) or sc_act_p.has("answers") or sc_act_p.has("expect_text") or sc_act_p.has("dlg_ans")
+	if sc_needs_prompt and DisplayServer.get_name() == "headless":
+		print("=== %s" % name)
+		print("  !! this scenario needs a prompt, but the display server is headless and optional prompts are never")
+		print("  !! queued headless (the automatic option runs instead). Run it under: xvfb-run -a <godot> ...")
+		failures += 1
+		return
 	if bool(sc.get("carddb", false)) and get_tree().root.get_node_or_null("CardDB") == null:
 		# Stub minimo de CardDB para escenarios que comprueban TEXTO con el nombre de una carta: sin el,
 		# display_name() devuelve "" en headless y la comprobacion no probaria nada. Solo se crea cuando el

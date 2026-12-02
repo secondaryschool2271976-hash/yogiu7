@@ -36,7 +36,21 @@ Duels start in Main Phase 1, turn 1; override with `"phase"`.
 ## What it does not cover
 
 - The engine's own activation flow: chain building, chain responses, timing windows, triggers firing from real
-  summons or battles, UI prompts and animations. Optional prompts are auto-answered by the Core engine.
+  summons or battles, UI prompts and animations.
+
+## Prompts need a display (xvfb), not headless
+
+Optional prompts (`ask_optional` -> `optional_text` / `optional_one_of`) are NEVER queued when
+`DisplayServer.get_name() == "headless"` (custom_duel_ops.gd): the effect runs its automatic option instead. A
+scenario that depends on a prompt therefore proves something else when it runs headless, and it used to pass in
+silence. Run prompt scenarios as:
+
+    xvfb-run -a <godot> --path game res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=...
+
+A scenario that needs a prompt declares it (`"needs_prompt": true`, or an act carrying `answers`, `expect_text`
+or `dlg_ans`) and now FAILS with its name when the display server is headless. `battle_damage` fires
+`on_battle_damage`, prints the prompts, answers them in order from `act.answers` and checks `expect_text`; the
+opt-in `"carddb": true` key installs a CardDB stub so `display_name()` resolves without the game UI.
 - The activated card itself is not moved to the GY by the harness (the engine does that in a real duel).
 - Joey native engine: `--game=joey` places cards with `jfield` (monster from hand, `"down":true` for face-down), `jplace`, `jgy`, `jst`/`jst_up` (S/T), and flips with the `joey_flip` act. Joey indexes players the other way round, so `expect` uses engine indices (adapter p0 = engine p1). See `flip_joey_*.json`, `pick_joey_*.json`.
 - `summon_post` / `gy_post` (`[[p0],[p1]]`): cards put on the field / in the GY after the deal through the effect ops.
