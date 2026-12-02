@@ -438,11 +438,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Runs on_destroyed(by_battle) for the owner's card. The owner's machine replicates its own summon, so this machine must
 		# not move any card itself. act: {"p":1,"card":2870,"zone":0}
 		duel.game_mode = DuelBase.GAME_NETWORK
+		if act.get("sink", false):
+			var rsink := GDScript.new()
+			rsink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\n"
+			rsink.reload()
+			_net_sink = rsink.new()
+			duel.net = _net_sink
 		CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
 			return {"yes": true, "val": 0}
 		CustomEffectsMonsters2.on_destroyed(eng, p, int(act.get("card", 0)), true, false, -1)
 		duel.run_until_idle(4000)
 		CustomDuelOps.net_test_hook = Callable()
+		duel.net = null
+		print("NET_DESTROYED after=", _state(eng), " requests=", _net_req())
+		_check_expect(eng, sc)
+		return
+	if false:
 		print("NET_DESTROYED after=", _state(eng))
 		_check_expect(eng, sc)
 		return
@@ -2288,6 +2299,16 @@ func _set_phase(duel: Duel, ph: int) -> void:
 var _net_sink: Object = null
 
 
+func _net_req() -> int:
+	var n := 0
+	if _net_sink == null:
+		return 0
+	for pk in _net_sink.sent:
+		if pk.size() >= 2 and pk.decode_u16(0) == CustomDuelOps.NET_REQUEST_KIND:
+			n += 1
+	return n
+
+
 func _net_op15(op := 15) -> int:
 	var n := 0
 	if _net_sink == null:
@@ -2317,6 +2338,7 @@ func _query(duel, q: String) -> Variant:
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
+		"netreq": return _net_req()
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"winner": return duel.winner()
 		"decktop": return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0))
