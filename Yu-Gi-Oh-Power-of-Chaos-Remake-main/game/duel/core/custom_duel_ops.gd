@@ -2745,6 +2745,7 @@ static func mirror_force_dragon_on_target(duel, target_p: int, target_z: int) ->
 	_mfd_fire(duel, target_p, target_z, int(st.get("effect_source_p", -1)), int(st.get("resolution_seq", 0)))
 	_reaper_on_target(duel, target_p, target_z)
 	_archfiend_on_target(duel, target_p, target_z)
+	_fiend_skull_on_target(duel, target_p, target_z)
 
 
 ## Archfiend (2990, 2992, 3022, 3023, 3048, 3057, 3058): "When resolving an opponent's card effect that targets
@@ -2788,6 +2789,32 @@ static func _archfiend_on_target(duel, target_p: int, target_z: int) -> void:
 	# Se anula el eslabon que el efecto del rival esta resolviendo: el objetivo que trae su contexto y, si no
 	# lo trae, el eslabon en resolucion. Anular aqui no deshace lo ya aplicado en esta misma resolucion; el
 	# motor salta el original cuando llega a esa entrada (f53c2a0 comprueba f53b930 antes de invoke_original).
+	var link: int = int(st.get("resolving_target_entry", -1))
+	if link < 0:
+		link = int(st.get("resolving_entry", -1))
+	negate_entry_and_source(duel, link)
+
+
+## Fiend Skull Dragon (2757): "Negate any Trap effects that target this card on the field, and if you do,
+## destroy that Trap Card." Solo Trampas del rival y no es opcional: no hay eleccion que preguntar.
+static func _fiend_skull_on_target(duel, target_p: int, target_z: int) -> void:
+	target_p &= 1
+	if target_z < 0 or target_z >= 5 or is_skill_drain_active(duel):
+		return
+	var st: Dictionary = state(duel)
+	var src: int = int(st.get("effect_source_p", -1))
+	if src < 0 or src == target_p:
+		return
+	# La fuente tiene que ser una Trampa en resolucion (effect_source lo marca el resolutor de Trampas).
+	if str(st.get("effect_source", "")) != "trap":
+		return
+	var idx: int = zone_idx(duel, target_p, target_z)
+	if idx == 0 or raw_id(duel, idx) != 2757 or not is_face_up(duel, target_p, target_z):
+		return
+	var key := "fskull_%d_%d_%d" % [int(st.get("resolution_seq", 0)), target_p, target_z]
+	if bool(st.get(key, false)):
+		return
+	st[key] = true
 	var link: int = int(st.get("resolving_target_entry", -1))
 	if link < 0:
 		link = int(st.get("resolving_entry", -1))
@@ -2868,6 +2895,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	var hooked_pick := func(pick: Dictionary) -> void:
 		_mfd_fire(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), src_at_pick, seq_at_pick)
 		_archfiend_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
+		_fiend_skull_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
 		if _tyrant_negates_trap(duel, int(pick.get("p", -1)), int(pick.get("z", -1)), trap_at_pick):
 			return
 		on_pick.call(pick)
