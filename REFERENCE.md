@@ -162,3 +162,68 @@ behind Dragon's Bead) therefore never reaches its window in the scene rig. Use t
 respond, using its own copy of that player's hand and S/T zones. Check first `asked_p` (is it the player you expected?)
 and then `hand=[...]`: if it holds no monster or hand-trap index, the question was never going to be asked, and the
 first thing to suspect is the fixture, not the card.
+
+
+# F. Mistakes, root causes and conclusions (standing rule: add an entry as it happens)
+
+Shape of every entry: what looked true / what was actually true / how it was settled / what to do instead.
+"Source" says who observed it. Entries marked "reported" were not reproduced by the person who wrote them down.
+
+## F1. A YGO_TRACE debug line was left in the working tree, and a patch cut from it failed on the build tree
+- Looked true: a gated trace print is harmless, so patches can be cut from the working tree.
+- Was true: `git format-patch` carried the trace lines as context. `git am --3way` then built a "fake ancestor" and failed ("could not build fake ancestor") on the build tree. `git apply --check` failed at the same context.
+- Settled: the fixer regenerated the patch without the trace lines and it applied clean.
+- Do instead: cut every patch on a clean branch off the build base, strip instrumentation first. Source: fixer (reported), reproduced here on the Turtle patch 0002 (11:30).
+
+## F2. Gating a destroy hook on `net_remote_owner` skipped the only run (Pyramid Turtle 2870, Apprentice Magician 2903)
+- Looked true: `not net_remote_owner` leaves the summon to the owner's machine.
+- Was true: a battle or effect destroy hook runs once, on the resolving machine only. The gate skipped the only run, so nothing happened. Headless runs hid it.
+- Settled: the gate was dropped. The resolving machine asks the remote owner (request packet) and summons on the answer. Two real machines, non-headless, confirmed both directions with exactly one summon (reported by the rig).
+- Do instead: never gate a hook on `net_remote_owner` without proving which machines run it. Treat headless output as no evidence about that gate.
+
+## F3. A gate was called wrong because `dmg_p` was misread (Group 2 battle-damage gates)
+- Looked true: `dmg_p` is the damaged player.
+- Was true: `dmg_p` is the owner of the monster that dealt the damage. The gate was correct.
+- Do instead: read the call site before calling a gate wrong. Source: fixer (reported).
+
+## F4. `draw_replicated` was thought to be the Silent Magician draw path
+- Looked true: draws go through `draw_replicated`, so bumping `owner_resolve` there sends the LV4 counter packet.
+- Was true: Pot of Greed and the turn draw use the engine draw (`duel_port_g.gd` f54f470), which only the drawing machine runs. The first fix (52ac5b7) was on the wrong path. The replacement (ca56e9d) adds `on_draw_replicated` and uses it at the engine draw, Joey's port and `draw_replicated`.
+- Settled: failing-first test `sm_net_engine_draw` (op15 for 2636, op11 for 2638, with controls).
+- Do instead: prove the path with a trace before writing the failing test.
+
+## F5. A fixture key "hands" was used where the key is "hand"
+- Was true: the unknown key is ignored silently, so the scenario ran with the wrong setup.
+- Do instead: read the harness before inventing keys.
+
+## F6. Optional prompts: headless evolves, a display run does not (Silent Magician LV4, found 12:04)
+- Looked true: `sm_lv4_lv8` failing on a display run (xvfb) meant the card or the fix was broken. I first reported it as a failure.
+- Was true: headless never queues `ask_optional` and takes the automatic choice, so the evolve runs. With a display the prompt window stays open and the harness never answers, so the effect does not resolve. The SMTRACE lines are identical up to the standby tick.
+- Settled: a copy of the scenario with `"answers": [1]` in each act, run under xvfb on Kaiba, gives 3 of 3 pass, "CHOICE dialog 1: Activate the effect of Silent Magician LV4?", and the control fails as designed. The card is fine and the harness did not answer.
+- Do instead: any card with an optional prompt needs `"answers"` in its act when run on a display. A pass or fail in only one of headless/display is a harness question first. (Same family as F2: headless is not evidence for gate behaviour.)
+- Joey: the `p16_steps` fixture does not place the card on Joey's engine (field stays empty, `atk=0`). Joey fixtures use a different form (see `*_joey.json`). Not run to a result for Joey.
+
+## F7. "Online is already 1.65x faster than offline, so the pacing model is not the whole story" (latency agent's conclusion, via parent)
+- Looked true: online and offline play the same animation speed, so quoted latencies compare directly.
+- Was true: `normal_duel.gd:366` multiplies the frame delta by 1.65 on host and guest alike, so an event plays 1.65x faster online than offline on both screens. Any figure quoted as if both were equal is off by that factor. The earlier 2.07 s / 1.03 s numbers for 3000 damage were offline-equivalent. Real online figures: 1.25 s today and 0.63 s after 0004.
+- Do instead: state whether a latency figure is offline-equivalent or measured online. Not reproduced by this writer.
+
+## F8. "The engine stops while a packet is outstanding, and that is the stuck feeling" (latency agent's conclusion, via parent)
+- Was true: `adapter:239 net_waiting()` is true while a 0xf0a1/0xf0a2 is pending or the remote-priority field is set, and `normal_duel` (~line 500) breaks the frame loop then, so the engine is not stepping. Request/response ops (0xf0c4 choice, 0xf0c5 real hand, 0xf0a1/f0a2 hand acts) block the acting side on a real round trip. Both answer paths only answer when the peer's engine is idle.
+- So online latency = the animation chain + one round trip + however long the peer takes to go idle. Only the first term is pacing.
+- Do instead: do not tune pacing alone and call latency fixed. Measure input-to-input on two real clients. Not reproduced by this writer.
+
+## F9. anim_pace_test went stale when 0005 changed the online move formula (found 11:58)
+- Looked true: `anim_pace_test` run as a script (rc=1, no RESULT line) was "just how that test runs", so the standing gate did not flag it.
+- Was true: it is a scene test (`res://tests/anim_pace_test.tscn`). Run as a script it returns rc=1 and nothing useful. Run as a scene it showed one real FAIL: "online move slowed to 1/ANIM_SLOW", because 0005 made online move (1/ANIM_SLOW)/ONLINE_MOVE_DELTA (0.485 vs 0.8).
+- Settled: the latency agent said the formula is intended and the test was stale. The test now expects the 0005 formula and has a check that online move scale x ONLINE_MOVE_DELTA equals the offline move scale. Scene run: rc=0, PASS, 30 OK checks (da1e04f).
+- Do instead: run anim_pace_test via its scene in every gate. The new equality check fails if one constant changes without the other.
+
+## F10. Smaller traps, all seen in this release work
+- Hollow green: several `--script` unit tests (audio_mix_test, audio_volume_dub_test, boss_wording_test, card_search_engine_test, cyber_jar_limit_test, net_trace_setting_test) print no RESULT line, so the gate shows `rc=0 |` with an empty tail. rc=0 is the evidence, not the text. A scenario with a wrong or ignored key (F5) can also be green with no check made.
+- Negated-trap cell: a CONTROL scenario is built to fail (for example "expected 2636 got 2637"). That failure is the pass condition. Do not count it as a red test, and do not delete it.
+- Headless `net_remote_owner`: see F2.
+- Gofile: the user chose a public host for release files. Public links only, one file per link, verified anonymously (web_fetch), re-upload on CRAWL_EMPTY_CONTENT. Anyone with the link can download.
+- Never push to main: AutoDeploY restarts the live relay. Releases are built from the local `b68/consolidated` tree. Bundles carry the tree to other agents.
+- The version needs three places per build: `project.godot` config/version, `export_presets.cfg` version/name and version/code (versionCode must strictly increase). `build_version.txt` is git-ignored and only used by the badge screenshot.
+- Gate scripts that run a background process die when the sandbox pauses ("started again from its saved files"). Poll in the same run or make the script resumable.
