@@ -1223,6 +1223,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				failures += 1
 		_check_expect(eng, sc)
 		return
+	if str(act.get("kind", "activate")) == "summon_hook":
+		# Dispara on_summon_or_flip de la zona indicada con el tipo de invocacion de act.how ("tribute",
+		# "normal", "special", "flipped"). Prueba el enganche de la carta, no la invocacion del motor: no se
+		# paga tributo ni se mueve nada, solo corre lo que la carta hace al ser invocada.
+		var sh_z: int = int(act.get("z", 0))
+		var sh_how: String = str(act.get("how", "tribute"))
+		var sh_cid: int = CustomDuelOps.zone_id(eng, p, sh_z)
+		print("  SUMMONHOOK p=%d z=%d id=%d how=%s" % [p, sh_z, sh_cid, sh_how])
+		CustomEffectsMonsters1.on_summon_or_flip(eng, p, sh_z, sh_cid, sh_how)
+		duel.run_until_idle(4000)
+		print("  SUMMONHOOK after: ", _state(eng))
+		_check_expect(eng, sc)
+		return
 	if str(act.get("kind", "activate")) == "ns_check":
 		var nsj := -1
 		for pj in CustomDuelOps.pile_count(eng, p, 11):
