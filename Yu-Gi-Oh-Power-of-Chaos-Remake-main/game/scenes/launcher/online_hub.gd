@@ -1759,7 +1759,61 @@ func _build_duel_view() -> void:
 			open_classic_lan_requested.emit("joey"))
 		wrow.add_child(lan_btn)
 
+	_build_trace_row(body)
 	_refresh_pool_selector_ui()
+
+
+## Latency trace: off by default. One line says what it records; the button saves the log with
+## the system file picker (same route as the save export) so it can be attached to a message.
+func _trace_text(ar: String, es: String, en: String) -> String:
+	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
+	if lang == "a": return ar
+	return es if lang == "s" else en
+
+
+func _build_trace_row(body: VBoxContainer) -> void:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	body.add_child(box)
+	var cb := CheckBox.new()
+	cb.text = _trace_text("تسجيل زمن الاستجابة (للتشخيص)", "Registrar la latencia (diagnostico)", "Record latency trace (diagnostics)")
+	cb.button_pressed = LauncherSettings.net_trace
+	cb.toggled.connect(func(on: bool) -> void: LauncherSettings.set_net_trace(on))
+	box.add_child(cb)
+	var note := Label.new()
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 12)
+	note.text = _trace_text(
+		"يسجّل توقيت كل حركة أونلاين (اللمس، الأنيميشن، الإرسال والاستقبال) في ملف نصي، بدون أسماء أو دردشة أو بيانات حساب. مغلق افتراضياً.",
+		"Guarda el tiempo de cada accion online (toque, animacion, envio y recepcion) en un archivo de texto, sin nombres, chat ni datos de cuenta. Apagado por defecto.",
+		"Records the timing of each online action (tap, animation, network send and receive) to a text file. No names, chat or account data. Off by default.")
+	box.add_child(note)
+	var btn := Button.new()
+	btn.text = _trace_text("حفظ ملف التتبع", "Guardar archivo de traza", "Save trace file")
+	btn.pressed.connect(_on_save_trace_pressed)
+	box.add_child(btn)
+
+
+func _on_save_trace_pressed() -> void:
+	if not FileAccess.file_exists(NetLatencyTrace.LOG_PATH):
+		_set_hub_status(_trace_text("لا يوجد تتبع بعد: فعّل الخيار والعب دويل أونلاين.", "Aun no hay traza: activa la opcion y juega un duelo online.", "No trace yet: turn it on and play an online duel."), Color(1.0, 0.52, 0.45))
+		return
+	var dlg := FileDialog.new()
+	dlg.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	dlg.access = FileDialog.ACCESS_FILESYSTEM
+	dlg.use_native_dialog = true
+	dlg.current_file = "net_latency.log"
+	dlg.filters = PackedStringArray(["*.log;Latency log;text/plain"])
+	dlg.file_selected.connect(func(path: String) -> void:
+		var err := NetLatencyTrace.export_to(path)
+		if err == OK:
+			_set_hub_status(_trace_text("تم حفظ ملف التتبع.", "Archivo de traza guardado.", "Trace file saved."), Color(0.65, 0.95, 0.65))
+		else:
+			_set_hub_status(_trace_text("تعذر حفظ الملف: ", "No se pudo guardar: ", "Could not save: ") + error_string(err), Color(1.0, 0.52, 0.45))
+		dlg.queue_free())
+	dlg.canceled.connect(func() -> void: dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_file_dialog()
 
 
 func _refresh_pool_selector_ui() -> void:

@@ -13,6 +13,8 @@ var card_back := "classic"
 var frame_rate := 0
 var simulation_speed := 1.0
 var fast_play := false
+## Online latency trace (hub online switch). Off by default; see core/net_latency_trace.gd.
+var net_trace := false
 var improved_card_texts := false
 ## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
 var music_percent := 100
@@ -52,6 +54,7 @@ func reload_preferences() -> void:
 	simulation_speed = float(config.get_value("launcher", "simulation_speed", 1.0))
 	if simulation_speed not in [1.0, 2.0]: simulation_speed = 1.0
 	fast_play = bool(config.get_value("launcher", "fast_play", false))
+	net_trace = bool(config.get_value("launcher", "net_trace", false))
 	music_percent = clampi(int(config.get_value("launcher", "bg_music_percent", 100)), 0, 100)
 	voice_percent = clampi(int(config.get_value("launcher", "voice_percent", 100)), 0, 100)
 	if is_instance_valid(Audio):
@@ -84,6 +87,7 @@ func save_preferences() -> void:
 	config.set_value("launcher", "fps", frame_rate)
 	config.set_value("launcher", "simulation_speed", simulation_speed)
 	config.set_value("launcher", "fast_play", fast_play)
+	config.set_value("launcher", "net_trace", net_trace)
 	config.set_value("launcher", "bg_music_percent", music_percent)
 	config.set_value("launcher", "voice_percent", voice_percent)
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
@@ -99,6 +103,12 @@ func save_preferences() -> void:
 		Audio.set_voice_percent(voice_percent)
 		Audio.save_volumes()
 	apply_timing()
+
+
+func set_net_trace(on: bool) -> void:
+	net_trace = on
+	save_preferences()
+	NetLatencyTrace.set_enabled(on)
 
 
 func set_dub_language(code: String) -> void:
