@@ -690,9 +690,7 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 		# Necrovalley (2846): direct +500 ATK/DEF to Gravekeeper's monsters.
 		atk_delta += 500
 		def_delta += 500
-	if _core_count_active_st_raw_id(duel, owner, 2646) > 0 and raw_id in HERO_IDS: # (2645 Skyscraper is applied in damage calculation only: custom_card_effects.on_damage_calc)
-		if (m.u8(0xa133f2) & 1) == owner and _core_highest_other_atk(duel, p, z, opp) > int(m.u32(out + 4)):
-			atk_delta += 1000
+	# 2646 Skyscraper 2 - Hero City has no stat bonus in its text (only the GY effect); 2645 is handled in custom_card_effects.on_damage_calc
 	# Extra Equip Spells & Equip Traps (direct stat modifiers without native alias subtraction).
 	if (m.u32(0xa133ec) & 0x100) == 0:
 		for i in m.u16(zone + 0x88):
@@ -1048,9 +1046,7 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 	if (_joey_count_active_st_raw_id(duel, 0, 2846) > 0 or _joey_count_active_st_raw_id(duel, 1, 2846) > 0) and raw_id in GRAVEKEEPER_IDS:
 		atk_delta += 500
 		def_delta += 500
-	if _joey_count_active_st_raw_id(duel, owner, 2646) > 0 and raw_id in HERO_IDS: # (2645 Skyscraper: damage calculation only, see custom_card_effects.on_damage_calc)
-		if (m.u8(JoeyMem.TURN) & 1) == owner and _joey_highest_other_atk(duel, p, z, opp) > int(m.u32(out + 4)):
-			atk_delta += 1000
+	# 2646 Skyscraper 2 - Hero City has no stat bonus in its text (only the GY effect); 2645 is handled in custom_card_effects.on_damage_calc
 	# Extra Equip Spells & Equip Traps (direct stat modifiers without native alias subtraction).
 	if (m.u32(0xa577ec) & 0x10000) == 0:
 		for i in m.u16(zo + JoeyMem.Z_LINKS_N):
