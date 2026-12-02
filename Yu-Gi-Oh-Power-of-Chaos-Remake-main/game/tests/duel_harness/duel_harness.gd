@@ -704,6 +704,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("NET_SPELL resolved=", nsr, " op13=", _net_op15(13), " op14=", _net_op15(14), " after=", _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "net_hopt":
+		# Core: once-per-turn markers written by an effect resolving here must reach the peer. The recording transport's packets are
+		# fed back into this engine (players flip on receive), so p0's markers show what the peer would hold. Queries: netop23,
+		# "p0.canhopt.<cid>", "p0.canopt.<cid>.<slot>", "p0.canopd.<cid>".
+		var hsink := GDScript.new()
+		hsink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\n"
+		hsink.reload()
+		_net_sink = hsink.new()
+		duel.game_mode = DuelBase.GAME_NETWORK
+		duel.net = _net_sink
+		CustomDuelOps.mark_hopt(eng, 1, 2534)
+		CustomDuelOps.mark_hopt(eng, 1, 2588, 2)
+		CustomDuelOps.mark_opt(eng, 1, 2726, 0)
+		CustomDuelOps.mark_opd(eng, 1, 2739)
+		var hpk: Array = _net_sink.sent.duplicate()
+		duel.net = null
+		for hp in hpk:
+			CustomDuelOps._net_rep_apply(eng, hp)
+		print("NET_HOPT sent=", hpk.size(), " op23=", _net_op15(23))
+		_check_expect(eng, sc)
+		return
 	if act_kind == "net_destroyed":
 		# Core, one engine posing as the LOCAL machine (player 0) of an online duel while player act.p (1) is the REMOTE owner.
 		# Runs on_destroyed(by_battle) for the owner's card. The owner's machine replicates its own summon, so this machine must
@@ -3070,6 +3091,9 @@ func _query(duel, q: String) -> Variant:
 		"flag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
+		"netop23": return _net_op15(23)
+		"canhopt": return CustomDuelOps.can_hopt(duel, p, int(parts[2]), int(parts[3]) if parts.size() > 3 else 0)
+		"canopd": return CustomDuelOps.can_opd(duel, p, int(parts[2]))
 		"netop13": return _net_op15(13)
 		"netop14": return _net_op15(14)
 		"netreq": return _net_req()
