@@ -19,7 +19,8 @@
    "expect": {
     "p0.field.0": 2683
    },
-   "probe_piles": true
+   "probe_piles": true,
+   "needs_prompt": true
   },
   {
    "name": "partB 2683 SS from hand, slot 0, Winged Kuriboh in GY",
@@ -46,7 +47,8 @@
    "expect": {
     "p0.field.0": 2683
    },
-   "probe_piles": true
+   "probe_piles": true,
+   "needs_prompt": true
   },
   {
    "name": "partB 2683 SS from GY, slot 0, Winged Kuriboh in hand",
@@ -73,7 +75,8 @@
    "expect": {
     "p0.field.0": 2683
    },
-   "probe_piles": true
+   "probe_piles": true,
+   "needs_prompt": true
   },
   {
    "name": "partB 2683 SS from GY, slot 1, Winged Kuriboh before it in the GY",
@@ -100,7 +103,8 @@
    "expect": {
     "p0.field.0": 2683
    },
-   "probe_piles": true
+   "probe_piles": true,
+   "needs_prompt": true
   }
  ]
 }

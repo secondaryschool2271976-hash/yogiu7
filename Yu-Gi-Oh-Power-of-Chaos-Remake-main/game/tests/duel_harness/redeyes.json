@@ -22,7 +22,10 @@
     "loc": "st",
     "z": 5
    },
-   "expect_can": false
+   "expect_can": false,
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Spirit: Red-Eyes B. Dragon in GY",
@@ -55,7 +58,10 @@
    "expect_can": true,
    "expect": {
     "p0.field.0": 81
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Insight: Red-Eyes in hand, Red-Eyes S/T in deck",
@@ -81,7 +87,10 @@
    "expect": {
     "p0.grave.has:81": true,
     "p0.hand.has:3131": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Insight: no Red-Eyes monster (should not activate)",
@@ -102,7 +111,10 @@
     "card": "Red-Eyes Insight",
     "loc": "hand"
    },
-   "expect_can": false
+   "expect_can": false,
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Alternative Black Dragon: SS from hand tributing Red-Eyes on field",
@@ -131,7 +143,10 @@
    "expect_can": true,
    "expect": {
     "p0.grave.has:81": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Alternative Black Dragon: no Red-Eyes to tribute (should not)",
@@ -147,7 +162,10 @@
     "loc": "hand",
     "kind": "special_summon"
    },
-   "expect_can": false
+   "expect_can": false,
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Cards of the Red Stone: Lv7 Red-Eyes in hand",
@@ -166,7 +184,10 @@
    "expect_can": true,
    "expect": {
     "p0.grave.has:81": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Inferno Fire Blast: B. Dragon on field",
@@ -194,7 +215,10 @@
    "expect_can": true,
    "expect": {
     "p1.lp": 5600
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Inferno Fire Blast: no B. Dragon (should not)",
@@ -209,7 +233,10 @@
     "card": "Inferno Fire Blast",
     "loc": "hand"
    },
-   "expect_can": false
+   "expect_can": false,
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Return of the Dragon Lords: Lv7 Dragon in GY",
@@ -233,7 +260,10 @@
    "expect_can": true,
    "expect": {
     "p0.field.0": 81
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Black Dragon's Chick: on field, B. Dragon in hand",
@@ -262,7 +292,10 @@
    "expect_can": true,
    "expect": {
     "p0.grave.has:3136": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Black Stone of Legend: tribute on field, SS Red-Eyes from deck",
@@ -292,7 +325,10 @@
     "loc": "field",
     "z": 0
    },
-   "expect_can": true
+   "expect_can": true,
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Black Stone of Legend: from GY, shuffle Red-Eyes back, add itself",
@@ -315,7 +351,10 @@
    "expect_can": true,
    "expect": {
     "p0.hand.has:3138": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Black Meteor Dragon: SS from hand sending Lv5+ Normal (Dark Magician)",
@@ -334,7 +373,10 @@
    "expect_can": true,
    "expect": {
     "p0.grave.has:34": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Black Meteor Dragon: no Normal Lv5+ (should not)",
@@ -349,7 +391,10 @@
     "card": "Red-Eyes Black Meteor Dragon",
     "loc": "hand"
    },
-   "expect_can": false
+   "expect_can": false,
+   "answers": [
+    1
+   ]
   },
   {
    "name": "Inferno Fire Blast (summon_post variant, works on --game=joey)",
@@ -373,7 +418,10 @@
    "expect_can": true,
    "expect": {
     "p1.lp": 5600
-   }
+   },
+   "answers": [
+    1
+   ]
   }
  ]
 }

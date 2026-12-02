@@ -37,7 +37,10 @@
    },
    "expect": {
     "p1.grave.has:2529": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "2518 targeted by its own controller's spell: not negated",
@@ -70,7 +73,10 @@
    },
    "expect": {
     "p0.field.0": 2518
-   }
+   },
+   "answers": [
+    1
+   ]
   }
  ]
 }
