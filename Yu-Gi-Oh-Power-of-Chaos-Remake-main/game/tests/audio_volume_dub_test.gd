@@ -93,8 +93,9 @@ func _run() -> void:
 	_check("12 / 17 persist and reload to the buses", audio.music_percent == 12 and audio.voice_percent == 17)
 
 	# --- title Options writes the same setting
+	audio.set_voice_percent(17)
 	audio.set_option_volume(12)
-	_check("title Options step 12 sets both settings (80%)", audio.music_percent == 80 and audio.voice_percent == 80)
+	_check("title Options step 12 sets music only (80%), voice untouched", audio.music_percent == 80 and audio.voice_percent == 17)
 	audio.set_music_percent(12)
 	_check("title Options shows the launcher value, not 15", audio.option_position() == 2, str(audio.option_position()))
 	var title_src := FileAccess.get_file_as_string("res://scenes/title/title_screen.gd")

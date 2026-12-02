@@ -28,6 +28,15 @@ func _initialize() -> void:
 	check("voz 60: bus musica sigue en 0 dB", absf(AudioServer.get_bus_volume_db(mi)) < 0.01)
 	ls.music_percent = 0; ls.voice_percent = 100; ls.save_preferences()
 	check("musica 0: bus musica mudo, voz no", AudioServer.is_bus_mute(mi) and not AudioServer.is_bus_mute(vi))
+	# Title Options slider: music only, never the voice bus (regression: it used to set both).
+	ls.music_percent = 10; ls.voice_percent = 100; ls.save_preferences()
+	audio.set_option_volume(3)
+	print("D title slider=3 | Duel Music %.2f dB | Duel Voice %.2f dB" % [AudioServer.get_bus_volume_db(mi), AudioServer.get_bus_volume_db(vi)])
+	check("opciones 3: bus musica baja", AudioServer.get_bus_volume_db(mi) < -1.0)
+	check("opciones 3: bus voz sigue en 0 dB", absf(AudioServer.get_bus_volume_db(vi)) < 0.01)
+	check("opciones 3: voz guardada sigue en 100", audio.voice_percent == 100)
+	check("opciones 3: posicion del deslizador = 3", audio.option_position() == 3)
+	check("opciones 3: el panel muestra la misma musica", ls.music_percent == audio.music_percent)
 	# Guardado y recarga.
 	ls.music_percent = 20; ls.voice_percent = 80; ls.save_preferences()
 	ls.music_percent = 100; ls.voice_percent = 100

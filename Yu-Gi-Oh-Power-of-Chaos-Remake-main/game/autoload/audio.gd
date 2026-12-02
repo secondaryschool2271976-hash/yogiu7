@@ -321,12 +321,15 @@ func save_volumes() -> void:
 	config.save(Paths.settings_path())
 
 
-## Title Options slider (0..15, the original's 16 positions) writes the same two settings.
+## Title Options slider (0..15, the original's 16 positions) controls the MUSIC bus only. The voice
+## level has its own slider (launcher gear panel) and this one must never write it. It writes the same
+## music key the gear panel uses, so both show the same value.
 ## It never runs on its own at start, so it cannot reset a level set in the launcher.
 func set_option_volume(v: int) -> void:
 	var percent := roundi(clampi(v, 0, 15) * 100.0 / 15.0)
 	set_music_percent(percent)
-	set_voice_percent(percent)
+	if is_instance_valid(LauncherSettings):
+		LauncherSettings.music_percent = music_percent
 	save_volumes()
 
 
