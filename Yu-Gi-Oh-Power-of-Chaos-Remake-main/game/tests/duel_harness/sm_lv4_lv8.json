@@ -1,0 +1,168 @@
+{
+ "scenarios": [
+  {
+   "name": "LV4 counters from the OPPONENT's draws (5 draws, on_draw path) -> next standby LV8 is Special Summoned",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2637
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1
+     },
+     {
+      "op": "draw",
+      "p": 1,
+      "n": 5
+     },
+     {
+      "op": "turn",
+      "n": 3
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ],
+    "card": 2636,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 2637
+   }
+  },
+  {
+   "name": "LV4 counters arrive WITHOUT on_draw (5 added like a received counter packet) -> next standby",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2637
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1
+     },
+     {
+      "op": "counter",
+      "p": 0,
+      "z": 0,
+      "n": 5
+     },
+     {
+      "op": "turn",
+      "n": 3
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ],
+    "card": 2636,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 2637
+   }
+  },
+  {
+   "name": "CONTROL LV4 on_draw path expects LV4 still on field (must fail)",
+   "field": [
+    [
+     {
+      "card": 2636,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2637
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "turn",
+      "n": 1
+     },
+     {
+      "op": "draw",
+      "p": 1,
+      "n": 5
+     },
+     {
+      "op": "turn",
+      "n": 3
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ],
+    "card": 2636,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 2636
+   },
+   "expect_fail": true
+  }
+ ]
+}
