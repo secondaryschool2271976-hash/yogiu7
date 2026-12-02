@@ -1195,6 +1195,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.answer_dialog(int(bd_ans[_bi]) if _bi < bd_ans.size() else 0)
 			duel.run_until_idle(200)
 		print("  DMG prompts=", bd_seen.size(), " ", str(bd_seen))
+		print("  DMG after: ", _state(eng))
 		for want in sc.get("expect_text", []):
 			var hit: bool = false
 			for bt in bd_seen:
