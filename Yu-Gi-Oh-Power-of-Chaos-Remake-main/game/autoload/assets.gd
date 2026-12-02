@@ -5,6 +5,7 @@ extends Node
 ## - ".bmp"/".yga" se resuelven al ".png" convertido.
 ## - "?" es la letra de idioma; si el recurso no existe en ese idioma se usa el ingles.
 
+const _EnglishBoss := preload("res://translations/english_boss.gd")
 const LANG_FALLBACK := "e"
 const LANGUAGES := {"a": "العربية", "s": "Español", "e": "English", "g": "Deutsch", "f": "Français", "i": "Italiano", "j": "日本語"}
 const TEXT_LANGUAGES := {"a": "ara", "s": "spa", "e": "eng", "g": "ger", "f": "fra", "i": "ita", "j": "jpn"}
@@ -294,7 +295,7 @@ func text_language() -> String:
 func dialog_texts() -> Variant:
 	var texts: Variant = read_json("common/db/dlg_%s.json" % text_language())
 	if texts != null:
-		return texts
+		return _EnglishBoss.localize_dialog_array(texts) if lang == "e" and texts is Array else texts
 	var fallback: Variant = read_json("common/db/dlg_eng.json")
 	if lang == "a" and fallback is Array:
 		return ArabicDialogs.localize_dialog_array(fallback)

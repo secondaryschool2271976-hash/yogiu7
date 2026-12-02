@@ -26,7 +26,7 @@ const TYPE_NAMES_EN := {
 	1: "Dragon", 2: "Zombie", 3: "Fiend", 4: "Pyro", 5: "Sea Serpent", 6: "Rock",
 	7: "Machine", 8: "Fish", 9: "Dinosaur", 10: "Insect", 11: "Beast",
 	12: "Beast-Warrior", 13: "Plant", 14: "Aqua", 15: "Warrior", 16: "Winged Beast",
-	17: "Fairy", 18: "Spellcaster", 19: "Thunder", 20: "Reptile", 24: "Divine-Beast",
+	17: "Fairy", 18: "Spellcaster", 19: "Thunder", 20: "Reptile", 24: "Boss-Beast",
 }
 ## Razas de monstruo ofrecidas en el filtro (type_id de card_prop.bin; 24 = divino)
 const RACE_FILTER_IDS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24]
@@ -547,7 +547,7 @@ func type_text(card: Dictionary) -> String:
 	var abil := card_abilities(card)
 	var base_type := ""
 	if bool(card.get("divine", false)) or int(card.get("type_id", 0)) == 24:
-		base_type = "وحش زعيم" if Assets.lang == "a" else ("Bestia Divina" if Assets.lang == "s" else "Divine-Beast")
+		base_type = "وحش زعيم" if Assets.lang == "a" else ("Bestia Divina" if Assets.lang == "s" else "Boss-Beast")
 	else:
 		base_type = type_name(int(card.get("type_id", 0)))
 
@@ -767,7 +767,7 @@ static func attribute_filter_options(lang: String) -> Array[Dictionary]:
 		{"id": "water", "label": "WATER"},
 		{"id": "earth", "label": "EARTH"},
 		{"id": "wind", "label": "WIND"},
-		{"id": "divine", "label": "DIVINE"},
+		{"id": "divine", "label": "BOSS"},
 	]
 
 

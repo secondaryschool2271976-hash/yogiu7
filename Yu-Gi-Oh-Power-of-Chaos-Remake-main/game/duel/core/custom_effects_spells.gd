@@ -808,7 +808,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var mr_can2: bool = CustomDuelOps.can_opt(duel, p, 2610, 1)
 				if mr_can1 and mr_can2:
 					# Yes = send a Divine-Beast and add Monster Reborn; No = send this card to the GY (Ra Monster Reborn).
-					var mr_q: String = CustomDuelOps.lang_text("إرسال وحش زعيم من اليد لإضافة إحياء الوحش؟ (لا = إرسال هذه البطاقة للمقبرة)", "¿Enviar una Bestia Divina de la mano para añadir Monster Reborn? (No = mandar esta carta al Cementerio)", "Send a Divine-Beast from your hand to add Monster Reborn? (No = send this card to the GY)")
+					var mr_q: String = CustomDuelOps.lang_text("إرسال وحش زعيم من اليد لإضافة إحياء الوحش؟ (لا = إرسال هذه البطاقة للمقبرة)", "¿Enviar una Bestia Divina de la mano para añadir Monster Reborn? (No = mandar esta carta al Cementerio)", "Send a Boss-Beast from your hand to add Monster Reborn? (No = send this card to the GY)")
 					if not CustomDuelOps.ask_optional(duel, p, mr_q, mr_e1, mr_e2):
 						mr_e1.call()
 				elif mr_can1:

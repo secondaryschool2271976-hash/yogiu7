@@ -1397,7 +1397,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					ra_disc.call()
 				else:
 					CustomDuelOps.optional_one_of(duel, p, [
-						CustomDuelOps.lang_text("التخلص من بطاقة زعيم الشمس أخرى؟", "¿Descartar otra carta Sun God?", "Discard another Sun God card?"),
+						CustomDuelOps.lang_text("التخلص من بطاقة زعيم الشمس أخرى؟", "¿Descartar otra carta Sun God?", "Discard another Sun Boss card?"),
 						CustomDuelOps.lang_text("كفى", "Basta", "Stop here")], [ra_disc, ra_finish], 1)
 			(ra_step[0] as Callable).call()
 		2667: # Toon Cannon Soldier

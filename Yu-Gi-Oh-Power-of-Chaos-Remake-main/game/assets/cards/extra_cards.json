@@ -1856,12 +1856,12 @@
       "internal_id": 2519,
       "password": "91461780",
       "names": {
-        "eng": "Blue-Eyes Ultimate Dragon, the God-Surpassing Servant",
+        "eng": "Blue-Eyes Ultimate Dragon, the Boss-Surpassing Servant",
         "ara": "التنين الأقصى أزرق العينين، الخادم المطلق",
         "spa": "Blue-Eyes Ultimate Dragon, the God-Surpassing Servant"
       },
       "descriptions": {
-        "eng": "\"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\"\r\nCannot be destroyed by card effects, also unaffected by your opponent's activated effects during your opponent's turn. Can make up to 3 attacks during each Battle Phase. Once per Chain, during the Battle Phase (Quick Effect): You can target 1 monster that was Special Summoned this turn, or 1 face-down card, that your opponent controls; destroy it. You can only use this effect of \"Blue-Eyes Ultimate Dragon, the God-Surpassing Servant\" thrice per turn.",
+        "eng": "\"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\"\r\nCannot be destroyed by card effects, also unaffected by your opponent's activated effects during your opponent's turn. Can make up to 3 attacks during each Battle Phase. Once per Chain, during the Battle Phase (Quick Effect): You can target 1 monster that was Special Summoned this turn, or 1 face-down card, that your opponent controls; destroy it. You can only use this effect of \"Blue-Eyes Ultimate Dragon, the Boss-Surpassing Servant\" thrice per turn.",
         "ara": "\"التنين الأبيض أزرق العينين\" + \"التنين الأبيض أزرق العينين\" + \"التنين الأبيض أزرق العينين\"\n(1) لا يمكن تدميره بتأثيرات البطاقات، أيضًا لا يتأثر بالتأثيرات المفعلة من قبل خصمك خلال دور خصمك.\n(2) يمكن لهذه البطاقة القيام بما يصل إلى 3 هجمات خلال كل مرحلة معركة.\n(3) مرة كل سلسلة، خلال مرحلة المعركة (تأثير سريع): يمكنك استهداف وحش 1 تم استدعاؤه بشكل خاص هذا الدور، أو بطاقة 1 محجوبة، يتحكم بها خصمك؛ دمرها. يمكنك فقط استخدام هذا التأثير لـ\"التنين الأقصى أزرق العينين، الخادم المطلق\" ثلاث مرات كل دور.",
         "spa": "\"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\" + \"Blue-Eyes White Dragon\"\r\nCannot be destroyed by card effects, also unaffected by your opponent's activated effects during your opponent's turn. Can make up to 3 attacks during each Battle Phase. Once per Chain, during the Battle Phase (Quick Effect): You can target 1 monster that was Special Summoned this turn, or 1 face-down card, that your opponent controls; destroy it. You can only use this effect of \"Blue-Eyes Ultimate Dragon, the God-Surpassing Servant\" thrice per turn."
       },
@@ -3405,7 +3405,7 @@
       "internal_id": 2549,
       "password": "07373632",
       "names": {
-        "eng": "Divine Evolution",
+        "eng": "Boss Evolution",
         "ara": "التطور السماوي",
         "spa": "Evolución Divina",
         "fra": "L'Évolution de Dieu",
@@ -3414,7 +3414,7 @@
         "jpn": "神の進化"
       },
       "descriptions": {
-        "eng": "This card's activation and effect cannot be negated. Choose 1 monster you control whose original Type is Divine-Beast or whose original name is \"The Wicked Avatar\", \"The Wicked Dreadroot\", or \"The Wicked Eraser\", except a monster(s) already affected by \"Divine Evolution\", and it gains 1000 ATK/DEF, its effect activations and its activated effects cannot be negated, also it gains the following effect.\n● When this card declares an attack: You can make your opponent send 1 monster they control to the GY (their choice).",
+        "eng": "This card's activation and effect cannot be negated. Choose 1 monster you control whose original Type is Boss-Beast or whose original name is \"The Wicked Avatar\", \"The Wicked Dreadroot\", or \"The Wicked Eraser\", except a monster(s) already affected by \"Boss Evolution\", and it gains 1000 ATK/DEF, its effect activations and its activated effects cannot be negated, also it gains the following effect.\n● When this card declares an attack: You can make your opponent send 1 monster they control to the GY (their choice).",
         "ara": "لا يمكن إلغاء تفعيل وتأثير هذه البطاقة. اختر وحشًا 1 تتحكم به ولم يُطبق عليه تأثير \"التطور السماوي\"، ونوعه الأصلي هو كائن مقدس أو اسمه الأصلي \"التجسيد الشرير\" أو \"خادم الجزع الشرير\" أو \"الماحي الشرير\"، وإذا فعلت، فإنه يكسب 1000 نقطة هجوم /دفاع، كما لا يمكن إلغاء تفعيل تأثيراته ولا تأثيراته المُفَعلة، كما يكسب هذا التأثير.\n●عندما تُعلِن هذه البطاقة عن هجوم: يمكنك جعل خصمك يرسل وحشًا 1 يتحكم به إلى المقبرة (اختياره).",
         "spa": "La activación y el efecto de esta carta no pueden ser negados. Elige 1 monstruo que tú controles cuyo Tipo original sea Bestia Divina o cuyo nombre original sea \"El Avatar Malvado\", \"La Raizmuerta Malvada\", o \"El Borrador Malvado\", excepto monstruos que ya sean afectados por \"Evolución Divina\", y éste gana 1000 ATK/DEF, la activación de sus efectos y de sus efectos activados no pueden ser negadas, y además gana el siguiente efecto.\n● Cuando esta carta declara un ataque: puedes hacer que tu adversario mande al Cementerio 1 monstruo que controle (a su elección).",
         "fra": "L'activation et l'effet de cette carte ne peuvent pas être annulés. Choisissez 1 monstre que vous contrôlez dont le Type d'origine est Bête Divine ou dont le nom d'origine est \"Avatar le Démon de l'Enfer\", \"Deadroot le Démon de l'Enfer\" ou \"Eraser le Démon de l'Enfer\" (les monstres déjà affectés par \"L'Évolution de Dieu\" exclus), et il gagne 1000 ATK/DEF, ses activations d'effet et ses effets activés ne peuvent pas être annulés, et aussi, il gagne l'effet suivant.\n● Lorsque cette carte déclare une attaque : vous pouvez faire envoyer à votre adversaire 1 monstre qu'il contrôle au Cimetière (son choix).",
@@ -3658,7 +3658,7 @@
       "internal_id": 2554,
       "password": "42166000",
       "names": {
-        "eng": "Egyptian God Slime",
+        "eng": "Egyptian Boss Slime",
         "ara": "هلاميّ الحكيم المصري",
         "spa": "Dios Egipcio Limo",
         "fra": "Dieu Égyptien Slime",
@@ -3667,7 +3667,7 @@
         "jpn": "神・スライム"
       },
       "descriptions": {
-        "eng": "1 Aqua monster + 1 Level 10 WATER monsterMust first be either Fusion Summoned, or Special Summoned from your Extra Deck by Tributing 1 Level 10 Aqua monster with 0 ATK. This card can be treated as 1 or 3 Tributes for the Tribute Summon of a monster. Cannot be destroyed by battle. Your opponent's monsters cannot target for attacks, and your opponent cannot target with card effects, any monsters you control, except \"Egyptian God Slime\".",
+        "eng": "1 Aqua monster + 1 Level 10 WATER monsterMust first be either Fusion Summoned, or Special Summoned from your Extra Deck by Tributing 1 Level 10 Aqua monster with 0 ATK. This card can be treated as 1 or 3 Tributes for the Tribute Summon of a monster. Cannot be destroyed by battle. Your opponent's monsters cannot target for attacks, and your opponent cannot target with card effects, any monsters you control, except \"Egyptian Boss Slime\".",
         "ara": "وحش بحري 1 + وحش ماء 1 من المستوى 10\n يجب أولاً استدعاؤه إما بالدمج، أو بشكل خاص (من مجموعتك الإضافية) عبر التضحية بوحش بحري 1 من المستوى 10 بهجوم 0. \n(1) يمكن معاملته كـ3 تضحيات لاستدعاء التضحية.\n(2) لا يمكن تدميره بالمعركة. \n(3) لا يمكن لخصمك استهداف وحش تتحكم به لهجوم أو بتأثير بطاقة غير \"هلاميّ الحكيم المصري\".",
         "spa": "1 monstruo Aqua + 1 monstruo de AGUA de Nivel 10\nDebe ser primero Invocado por Fusión, o Invocado de Modo Especial desde tu Deck Extra Sacrificando 1 monstruo Aqua de Nivel 10 con 0 ATK. Esta carta puede ser tratada como 1 o 3 Sacrificios para la Invocación por Sacrificio de un monstruo. No puede ser destruida en batalla. Los monstruos de tu adversario no pueden seleccionar para ataques, ni tu adversario puede seleccionar con efectos de cartas, a ningún monstruo que controles, excepto \"Dios Egipcio Limo\".",
         "fra": "1 monstre Aqua + 1 monstre EAU de Niveau 10\nDoit d'abord être soit Invoquée par Fusion, soit Invoquée Spécialement depuis votre Extra Deck en Sacrifiant 1 monstre Aqua de Niveau 10 avec 0 ATK. Cette carte peut être traitée comme 1 ou 3 Sacrifices pour l'Invocation Sacrifice d'un monstre. Non destructible au combat. Les monstres de votre adversaire ne peuvent pas cibler avec une attaque, et votre adversaire ne peut pas cibler avec des effets de carte, les monstres que vous contrôlez (\"Dieu Égyptien Slime\" exclu).",
@@ -5600,7 +5600,7 @@
       "internal_id": 2590,
       "password": "99307040",
       "names": {
-        "eng": "Horus the Black Flame Deity",
+        "eng": "Horus the Black Flame Boss",
         "ara": "حورس سيد اللهب الأسود",
         "spa": "Horus la Deidad de la Llama Negra",
         "fra": "Horus Divinité de la Flamme Noire",
@@ -5609,7 +5609,7 @@
         "jpn": "ホルスの黒炎神"
       },
       "descriptions": {
-        "eng": "If you control a \"Horus\" monster and \"King's Sarcophagus\": You can reveal this card in your hand, then send 1 card from your hand or field to the GY; send 1 card on the field to the GY. If a face-up \"Horus\" monster(s) you control, except \"Horus the Black Flame Deity\", or a face-up \"King's Sarcophagus\" you control, leaves the field by an opponent's card effect (except during the Damage Step): You can Special Summon this card from your hand, then you can send all other monsters on the field to the GY. You can only use each effect of \"Horus the Black Flame Deity\" once per turn.",
+        "eng": "If you control a \"Horus\" monster and \"King's Sarcophagus\": You can reveal this card in your hand, then send 1 card from your hand or field to the GY; send 1 card on the field to the GY. If a face-up \"Horus\" monster(s) you control, except \"Horus the Black Flame Boss\", or a face-up \"King's Sarcophagus\" you control, leaves the field by an opponent's card effect (except during the Damage Step): You can Special Summon this card from your hand, then you can send all other monsters on the field to the GY. You can only use each effect of \"Horus the Black Flame Boss\" once per turn.",
         "ara": "إذا كنت تتحكم بوحش \"حورس\" و \"الناووس الفرعوني\": فيمكنك كشف هذه البطاقة في يدك وإرسال بطاقة 1 من يدك أو ملعبك إلى المقبرة؛ أرسل بطاقة 1 من الملعب إلى المقبرة. إذا غادر \"الناووس الفرعوني\"، و/أو وحش(وحوش) \"حورس\" باستثناء \"حورس سيد اللهب الأسود\"، تتحكم به من الملعب بتأثير بطاقة للخصم: فيمكنك استدعاء هذه البطاقة بشكل خاص من يدك، ثم يمكنك إرسال كل الوحوش الأخرى التي في الملعب إلى المقبرة. يمكنك فقط استخدام كل تأثير لـ\"حورس سيد اللهب الأسود\" مرة كل دور.",
         "spa": "Si controlas un monstruo \"Horus\" y \"Sarcófago del Rey\": puedes mostrar esta carta en tu mano, y después manda al Cementerio 1 carta en tu mano o Campo; manda al Cementerio 1 carta en el Campo. Si uno o más monstruos \"Horus\" boca arriba que controlas, excepto \"Horus la Deidad de la Llama Negra\", o un \"Sarcófago del Rey\" boca arriba que controlas, dejan el Campo por el efecto de una carta del adversario (excepto durante el Damage Step): puedes Invocar esta carta de Modo Especial desde tu mano, y después puedes mandar al Cementerio todos los demás monstruos en el Campo. Sólo puedes usar cada efecto de \"Horus la Deidad de la Llama Negra\" una vez por turno.",
         "fra": "Si vous contrôlez \"Sarcophage du Roi\" et un monstre \"Horus\" : vous pouvez révéler cette carte dans votre main, puis envoyez 1 carte depuis votre main ou Terrain au Cimetière ; envoyez 1 carte sur le Terrain au Cimetière. Si un ou plusieurs monstres \"Horus\" face recto que vous contrôlez (\"Horus Divinité de la Flamme Noire\" exclu) ou \"Sarcophage du Roi\" face recto que vous contrôlez quittent le Terrain par un effet de carte de l'adversaire (sauf durant la Damage Step) : vous pouvez Invoquer Spécialement cette carte depuis votre main, puis vous pouvez envoyer tous les autres monstres sur le Terrain au Cimetière. Vous ne pouvez utiliser chaque effet de \"Horus Divinité de la Flamme Noire\" qu'une fois par tour.",
@@ -6623,7 +6623,7 @@
         "jpn": "千年の啓示"
       },
       "descriptions": {
-        "eng": "You can send 1 Divine-Beast monster from your hand to the GY; add 1 \"Monster Reborn\" from your Deck or GY to your hand. You can send this face-up card to the GY; this turn, you can Special Summon \"The Winged Dragon of Ra\" from your GY with \"Monster Reborn\", ignoring its Summoning conditions. During the End Phase of the turn this effect was activated, you must send \"The Winged Dragon of Ra\" you control that was Special Summoned with \"Monster Reborn\" to the GY. You can only use each effect of \"Millennium Revelation\" once per turn.",
+        "eng": "You can send 1 Boss-Beast monster from your hand to the GY; add 1 \"Monster Reborn\" from your Deck or GY to your hand. You can send this face-up card to the GY; this turn, you can Special Summon \"The Winged Dragon of Ra\" from your GY with \"Monster Reborn\", ignoring its Summoning conditions. During the End Phase of the turn this effect was activated, you must send \"The Winged Dragon of Ra\" you control that was Special Summoned with \"Monster Reborn\" to the GY. You can only use each effect of \"Millennium Revelation\" once per turn.",
         "ara": "(1) يمكنك إرسال وحش 1 بعنصر سماوي من يدك إلى المقبرة؛  أضف 1 \"ولاّدة الوحوش\" من مجموعتك أو مقبرتك إلى يدك. يمكنك استخدام كل تأثير لـ\"رؤيا الألفية\" مرة كل دور. \n(2) يمكنك إرسال هذه البطاقة المكشوفة إلى المقبرة؛ في هذا الدور، يمكنك استدعاء \"تنين رع المجنح\" بشكل خاص من مقبرتك بـ\"ولاّدة الوحوش\"، متجاهلاً شروط استدعائه. خلال مرحلة النهاية في الدور الذي فَعَّلت فيه هذا التأثير، يجب عليك إرسال \"تنين رع المجنح\" الذي تتحكم به المُستدعى بشكل خاص بـ\"ولاّدة الوحوش\" إلى المقبرة.",
         "spa": "Puedes mandar al Cementerio 1 monstruo Bestia Divina en tu mano; añade a tu mano 1 \"Monstruo Renacido\" en tu Deck o Cementerio. Puedes mandar al Cementerio esta carta boca arriba; este turno, puedes Invocar de Modo Especial \"El Dragón Alado de Ra\" desde tu Cementerio con \"Monstruo Renacido\", ignorando sus condiciones de Invocación. Durante la End Phase del turno en el que este efecto fue activado, debes mandar al Cementerio \"El Dragón Alado de Ra\" que controles que fue Invocado de Modo Especial con \"Monstruo Renacido\". Sólo puedes usar cada efecto de \"Revelación del Milenio\" una vez por turno.",
         "fra": "Vous pouvez envoyer 1 monstre Bête Divine depuis votre main au Cimetière ; ajoutez 1 \"Monster Reborn\" depuis votre Deck ou Cimetière à votre main. Vous pouvez envoyer cette carte face recto au Cimetière ; ce tour, vous pouvez Invoquer Spécialement \"Le Dragon Ailé de Râ\" depuis votre Cimetière avec \"Monster Reborn\", en ignorant ses conditions d'Invocation. Durant la End Phase du tour où cet effet a été activé, vous devez envoyer \"Le Dragon Ailé de Râ\" que vous contrôlez qui a été Invoqué Spécialement avec \"Monster Reborn\" au Cimetière. Vous ne pouvez utiliser chaque effet de \"Révélation Millénaire\" qu'une fois par tour.",
@@ -7113,7 +7113,7 @@
         "jpn": "神縛りの塚"
       },
       "descriptions": {
-        "eng": "Level 10 or higher monsters on the field cannot be targeted or destroyed by card effects. If a Level 10 or higher monster destroys a monster by battle and sends it to the GY: The player who controlled the destroyed monster takes 1000 damage. When this card on the field is destroyed by card effect and sent to the GY: You can add 1 DIVINE monster from your Deck to your hand.",
+        "eng": "Level 10 or higher monsters on the field cannot be targeted or destroyed by card effects. If a Level 10 or higher monster destroys a monster by battle and sends it to the GY: The player who controlled the destroyed monster takes 1000 damage. When this card on the field is destroyed by card effect and sent to the GY: You can add 1 BOSS monster from your Deck to your hand.",
         "ara": "لا يمكن استهداف وحوش المستوى 10 أو أعلى في الملعب أو تدميرها بتأثيرات البطاقات.  إذا دمَّر وحش من المستوى 10 أو أعلى في الملعب وحشاً  بالمعركة وأرسله إلى المقبرة: فإن اللاعب الذي يتحكم بالوحش المُتَدمر يتلقى 1000 نقطة ضرر. عند تدمير هذه البطاقة الموجودة في الملعب بتأثير بطاقة وتُرسل إلى المقبرة: يمكنك إضافة وحش من عنصر مقدس  من مجموعتك إلى يدك.",
         "spa": "Los monstruos de Nivel 10 o mayor en el Campo no pueden ser seleccionados o destruidos por efectos de cartas. Si un monstruo de Nivel 10 o mayor destruye un monstruo en batalla y lo manda al Cementerio: el jugador que controlaba el monstruo destruido recibe 1000 puntos de daño. Cuando esta carta en el Campo es destruida por efecto de una carta y mandada al Cementerio: puedes añadir a tu mano 1 monstruo de DIVINIDAD en tu Deck.",
         "fra": "Les monstres de min. Niveau 10 sur le Terrain ne peuvent être ni ciblés ni détruits par des effets de carte. Si un monstre de min. Niveau 10 détruit un monstre au combat et l'envoie au Cimetière : le joueur qui contrôlait le monstre détruit reçoit 1000 points de dommages. Lorsque cette carte sur le Terrain est détruite par un effet de carte et envoyée au Cimetière : vous pouvez ajouter 1 monstre DIVIN depuis votre Deck à votre main.",
@@ -7487,7 +7487,7 @@
         "jpn": "リアクター・スライム"
       },
       "descriptions": {
-        "eng": "During your Main Phase: You can activate this effect; Special Summon 2 \"Slime Tokens\" (Aqua/WATER/Level 1/ATK 500/DEF 500), also you cannot Normal or Special Summon for the rest of this turn, except Divine-Beast monsters. During the Battle Phase (Quick Effect): You can Tribute this card; Set 1 \"Metal Reflect Slime\" from your hand, Deck, or GY. It can be activated this turn. You can only use each effect of \"Reactor Slime\" once per turn.",
+        "eng": "During your Main Phase: You can activate this effect; Special Summon 2 \"Slime Tokens\" (Aqua/WATER/Level 1/ATK 500/DEF 500), also you cannot Normal or Special Summon for the rest of this turn, except Boss-Beast monsters. During the Battle Phase (Quick Effect): You can Tribute this card; Set 1 \"Metal Reflect Slime\" from your hand, Deck, or GY. It can be activated this turn. You can only use each effect of \"Reactor Slime\" once per turn.",
         "ara": "(1) خلال مرحلتك الرئيسية: يمكنك استدعاء 2 من\"رمز الهلامي\" بشكل خاص (بحري/ماء/مستوى 1/هجوم 500 /دفاع 500)، أيضاً لا يمكنك الاستدعاء لبقية الدور، باستثناء وحوش من نوع سماوي . \n(2) خلال مرحلة المعركة (تأثير سريع): يمكنك التضحية بهذه البطاقة؛ ضع بطاقة 1 \"هلاميّ العاكس المعدني\" محجوبة من يدك أو مجموعتك أو مقبرتك إلى منطقة سحر/فخ لك، أيضاً يمكنك تفعيلها هذا الدور. يمكنك استخدام كل تأثير لـ\"هلاميّ المُفاعِل\" مرة كل دور.",
         "spa": "Durante tu Main Phase: puedes activar este efecto; Invoca de Modo Especial 2 \"Ficha de Gelatina\" (Aqua/AGUA/Nivel 1/ATK 500/DEF 500) y además, por el resto de este turno no puedes Invocar monstruos de Modo Normal o Especial, excepto monstruos Bestia Divina. Durante la Battle Phase (Efecto Rápido): puedes Sacrificar esta carta; Coloca, desde tu mano, Deck o Cementerio, 1 \"Limo Reflectametal\". Éste puede ser activado este turno. Sólo puedes usar cada efecto de \"Limo Reactor\" una vez por turno.",
         "fra": "Durant votre Main Phase : vous pouvez activer cet effet ; Invoquez Spécialement 2 \"Jeton de Slime\" (Aqua/EAU/Niveau 1/ATK 500/DEF 500), et aussi, vous ne pouvez Invoquer ni Normalement ni Spécialement de monstres (monstres Bête Divine exclus) le reste de ce tour. Durant la Battle Phase (Effet Rapide) : vous pouvez Sacrifier cette carte ; Posez 1 \"Slime Métallique\" depuis votre main, Deck ou Cimetière. Il peut être activé ce tour. Vous ne pouvez utiliser chaque effet de \"Réacteur Slime\" qu'une fois par tour.",
@@ -8721,7 +8721,7 @@
         "jpn": "交差する魂"
       },
       "descriptions": {
-        "eng": "During the Main Phase: Immediately after this effect resolves, Tribute Summon 1 Divine-Beast monster. When you do, you can Tribute a monster(s) your opponent controls, even though you do not control them, but if you Tribute Summon this way, apply this effect.\n● Until the end of the next turn after this card resolves, you can only activate 1 card or effect per turn, not counting the effects of Divine-Beast monsters.\nYou can only activate 1 \"Soul Crossing\" per turn.",
+        "eng": "During the Main Phase: Immediately after this effect resolves, Tribute Summon 1 Boss-Beast monster. When you do, you can Tribute a monster(s) your opponent controls, even though you do not control them, but if you Tribute Summon this way, apply this effect.\n● Until the end of the next turn after this card resolves, you can only activate 1 card or effect per turn, not counting the effects of Boss-Beast monsters.\nYou can only activate 1 \"Soul Crossing\" per turn.",
         "ara": "خلال المرحلة الرئيسية: بعد تنفيذ هذا التأثير، استدع بالتضحية وحش كائن مقدس 1. عندما تَفعَل، يمكنك أيضًا التضحية بوحش(وحوش) التي يتحكم بها خصمك، بالرغم من أنك لا تتحكم بها، ولكن إذا اِستَدعَيتَ بالتضحية بهذه الطريقة، طبق هذا التأثير.\n● حتى نهاية الدور التالي بعد تنفيذ هذه البطاقة، يمكنك فقط تفعيل بطاقة 1 أو تأثيراً 1 كل دور، لا تُحتَسَب تأثيرات الوحوش من نوع كائن المقدس. \nيمكنك فقط تفعيل \"تقاطع الأرواح\" واحدة لكل دور.",
         "spa": "Durante la Main Phase: inmediatamente después de que se resuelva este efecto, Invoca por Sacrificio 1 monstruo Bestia Divina. Cuando lo haces, puedes Sacrificar uno o más monstruos que controle tu adversario, aunque tú no los controles, pero si Invocas por Sacrificio de esta forma, aplica este efecto.\n● Hasta el final del próximo turno después de que esta carta se resuelva, sólo puedes activar 1 carta o efecto por turno, sin contar los efectos de monstruos Bestia Divina.\nSólo puedes activar 1 \"Cruce de Almas\" por turno.",
         "fra": "Durant la Main Phase : immédiatement après la résolution de cet effet, Invoquez par Sacrifice 1 monstre Bête Divine. Lorsque vous le faites, vous pouvez Sacrifier un ou plusieurs monstres contrôlés par votre adversaire, même si vous ne les contrôlez pas, mais si vous Invoquez par Sacrifice de cette façon, appliquez cet effet.\n● Jusqu'à la fin du prochain tour après la résolution de cette carte, vous ne pouvez activer qu'1 carte ou effet par tour, sans prendre en compte les effets des monstres Bête Divine.\nVous ne pouvez activer qu'1 \"Croisement d'Âmes\" par tour.",
@@ -8769,7 +8769,7 @@
         "jpn": "ソウルエナジーＭＡＸ！！"
       },
       "descriptions": {
-        "eng": "If you control \"Obelisk the Tormentor\" whose original Attribute is DIVINE in your Monster Zone: Tribute 2 other face-up monsters; destroy as many monsters your opponent controls as possible, and if you do, inflict 4000 damage to your opponent. During the Main or Battle Phase: You can banish this card from your GY; add 1 \"Obelisk the Tormentor\" from your Deck or GY to your hand, then immediately after this effect resolves, you can Normal Summon 1 \"Obelisk the Tormentor\". You can only use each effect of \"Soul Energy MAX!!!\" once per turn.",
+        "eng": "If you control \"Obelisk the Tormentor\" whose original Attribute is BOSS in your Monster Zone: Tribute 2 other face-up monsters; destroy as many monsters your opponent controls as possible, and if you do, inflict 4000 damage to your opponent. During the Main or Battle Phase: You can banish this card from your GY; add 1 \"Obelisk the Tormentor\" from your Deck or GY to your hand, then immediately after this effect resolves, you can Normal Summon 1 \"Obelisk the Tormentor\". You can only use each effect of \"Soul Energy MAX!!!\" once per turn.",
         "ara": "إذا كنت تتحكم بـ\"العملاق المعذب\" عنصره الأصلي سماوي: ضحِ بوحشين 2 مكشوفين، باستثناء \"العملاق المعذب\" ذاك؛ دمر أكبر عدد ممكن من الوحوش التي يتحكم بها خصمك، وإذا فعلت، فألحق 4000 نقطة ضرر بخصمك. خلال المرحلة الرئيسية أو مرحلة المعركة: يمكنك استبعاد هذه البطاقة من مقبرتك؛ أضف 1 \"العملاق المعذب\" من مجموعتك أو مقبرتك إلى يدك، ثم، فورًا بعد تنفيذ هذا التأثير، يمكنك استدعاء 1 \"العملاق المعذب\" بشكل عادي. يمكنك فقط استخدام كل تأثير لـ\"طاقة الروح القصوى!!\" مرة كل دور.",
         "spa": "Si controlas \"Obelisco el Atormentador\" en tu Zona de Monstruos cuyo Atributo original sea DIVINIDAD: Sacrifica otros 2 monstruos boca arriba; destruye tantos monstruos que controle tu adversario como sea posible y, si lo haces, inflige 4000 puntos de daño a tu adversario. Durante la Main o Battle Phase: puedes desterrar esta carta en tu Cementerio; añade a tu mano 1 \"Obelisco el Atormentador\" en tu Deck o Cementerio e inmediatamente después de que se resuelva este efecto, puedes Invocar de Modo Normal 1 \"Obelisco el Atormentador\". Sólo puedes usar cada efecto de \"¡Energía de Alma MAX!\" una vez por turno.",
         "fra": "Si vous contrôlez \"Obelisk, le Tourmenteur\" dont l'Attribut d'origine est DIVIN dans votre Zone Monstre : Sacrifiez 2 autres monstres face recto ; détruisez autant de monstres contrôlés par votre adversaire que possible, et si vous le faites, infligez 4000 points de dommages à votre adversaire. Durant la Main ou Battle Phase : vous pouvez bannir cette carte depuis votre Cimetière ; ajoutez 1 \"Obelisk, le Tourmenteur\" depuis votre Deck ou Cimetière à votre main, puis immédiatement après la résolution de cet effet, vous pouvez Invoquer Normalement 1 \"Obelisk, le Tourmenteur\". Vous ne pouvez utiliser chaque effet de \"MAX d'Énergie des Âmes !!!\" qu'une fois par tour.",
@@ -8862,7 +8862,7 @@
       "internal_id": 2652,
       "password": "77432167",
       "names": {
-        "eng": "Sun God Unification",
+        "eng": "Sun Boss Unification",
         "ara": "اتحاد وحش الشمس",
         "spa": "Unificación del Dios Solar",
         "fra": "Unification du Dieu du Soleil",
@@ -8913,7 +8913,7 @@
       "internal_id": 2653,
       "password": "85182315",
       "names": {
-        "eng": "The Breaking Ruin God",
+        "eng": "The Breaking Ruin Boss",
         "ara": "سيد الدمار الساحق",
         "spa": "El Dios de la Ruina Destructora",
         "fra": "Le Dieu de la Ruine Destructeur",
@@ -8922,7 +8922,7 @@
         "jpn": "粉砕せし破壊神"
       },
       "descriptions": {
-        "eng": "The activation of this card, or its effects, cannot be negated, nor can its effects be negated. Special Summon 1 \"Obelisk the Tormentor\" from your hand or GY, and if you do, it is unaffected by your opponent's card effects this turn. If you Tribute 2 or more monsters you control at the same time to activate your card or effect, while you control \"Obelisk the Tormentor\": You can banish this card from your GY; banish all monsters in your opponent's GY, and if you do, inflict 500 damage to your opponent for each. You can only use each effect of \"The Breaking Ruin God\" once per turn.",
+        "eng": "The activation of this card, or its effects, cannot be negated, nor can its effects be negated. Special Summon 1 \"Obelisk the Tormentor\" from your hand or GY, and if you do, it is unaffected by your opponent's card effects this turn. If you Tribute 2 or more monsters you control at the same time to activate your card or effect, while you control \"Obelisk the Tormentor\": You can banish this card from your GY; banish all monsters in your opponent's GY, and if you do, inflict 500 damage to your opponent for each. You can only use each effect of \"The Breaking Ruin Boss\" once per turn.",
         "ara": "لا يمكن إلغاء تفعيل هذه البطاقة ولا تأثيراتها. استدعِ 1 \"العملاق المعذب\" بشكل خاص من يدك أو مقبرتك، وإذا فعلت، فلن يتأثر بتأثيرات بطاقات خصمك لهذا الدور. إذا ضحيت بوحشين 2 أو أكثر تتحكم بهما في نفس الوقت لتفعيل بطاقة لك أو تأثيرها بينما تتحكم بـ\"العملاق المعذب\": يمكنك استبعاد هذه البطاقة من مقبرتك؛ استبعد كل الوحوش التي في مقبرة خصمك، وإذا فعلت، فألحق 500 نقطة ضرر بخصمك لكل منهم. يمكنك فقط استخدام كل تأثير لـ\"سيد الدمار الساحق\" مرة كل دور.",
         "spa": "La activación de esta carta, o de sus efectos, no puede ser negada, ni tampoco sus efectos. Invoca de Modo Especial, desde tu mano o Cementerio, 1 \"Obelisco el Atormentador\" y, si lo haces, este turno no es afectado por efectos de cartas de tu adversario. Si Sacrificas 2 o más monstruos que controles al mismo tiempo para activar tu carta o efecto, mientras controles \"Obelisco el Atormentador\": puedes desterrar esta carta en tu Cementerio; destierra todos los monstruos en el Cementerio de tu adversario y, si lo haces, inflige 500 puntos de daño a tu adversario por cada uno. Sólo puedes usar cada efecto de \"El Dios de la Ruina Destructora\" una vez por turno.",
         "fra": "Ni l'activation de cette carte, ni l'activation des effets de cette carte, ni ses effets ne peuvent être annulés. Invoquez Spécialement 1 \"Obelisk, le Tourmenteur\" depuis votre main ou Cimetière, et si vous le faites, il n'est pas affecté par des effets de carte de votre adversaire ce tour. Si vous Sacrifiez min. 2 monstres que vous contrôlez en même temps pour activer votre carte ou effet, tant que vous contrôlez \"Obelisk, le Tourmenteur\" : vous pouvez bannir cette carte depuis votre Cimetière ; bannissez tous les monstres dans le Cimetière de votre adversaire, et si vous le faites, infligez 500 points de dommages à votre adversaire pour chacun d'eux. Vous ne pouvez utiliser chaque effet de \"Le Dieu de la Ruine Destructeur\" qu'une fois par tour.",
@@ -9168,7 +9168,7 @@
       "internal_id": 2658,
       "password": "59094601",
       "names": {
-        "eng": "The Revived Sky God",
+        "eng": "The Revived Sky Boss",
         "ara": "إحياء حكيم السماء",
         "spa": "El Dios del Cielo Resurrecto",
         "fra": "Le Dieu Céleste Ressuscité",
@@ -9177,7 +9177,7 @@
         "jpn": "蘇りし天空神"
       },
       "descriptions": {
-        "eng": "The activation of this card, or its effects, cannot be negated, nor can its effects be negated. Special Summon 1 \"Slifer the Sky Dragon\" from your GY, then each player draws until they have 6 cards in their hand. You can banish this card from your GY; place 1 \"Monster Reborn\" from your Deck or GY on top of your Deck, then, if a Divine-Beast monster is in your GY, draw 1 card. You can only use each effect of \"The Revived Sky God\" once per turn.",
+        "eng": "The activation of this card, or its effects, cannot be negated, nor can its effects be negated. Special Summon 1 \"Slifer the Sky Dragon\" from your GY, then each player draws until they have 6 cards in their hand. You can banish this card from your GY; place 1 \"Monster Reborn\" from your Deck or GY on top of your Deck, then, if a Boss-Beast monster is in your GY, draw 1 card. You can only use each effect of \"The Revived Sky Boss\" once per turn.",
         "ara": "لا يمكن إلغاء تفعيل هذه البطاقة ولا تأثيراتها. استدعِ 1 \"سلايفر تنين السماء\"  بشكل خاص من مقبرتك، ثم يسحب كل لاعب حتى يملك 6 بطاقات في يده. يمكنك استبعاد هذه البطاقة من مقبرتك؛ ضع 1 \"ولاّدة الوحوش\" من مجموعتك أو مقبرتك في أعلى مجموعتك، ثم، إذا كان هناك وحش من نوع كائن مقدس في مقبرتك، اسحب بطاقة 1. يمكنك فقط استخدام كل تأثير لـ\"إحياء حكيم السماء\" مرة كل دور.",
         "spa": "La activación de esta carta, o de sus efectos, no puede ser negada, ni tampoco sus efectos. Invoca de Modo Especial, desde tu Cementerio, 1 \"Slifer el Dragón del Cielo\", y después cada jugador roba hasta tener 6 cartas en su mano. Puedes desterrar esta carta en tu Cementerio; pon en la parte superior de tu Deck 1 \"Monstruo Renacido\" en tu Deck o Cementerio y después, si un monstruo Bestia Divina está en tu Cementerio, roba 1 carta. Sólo puedes usar cada efecto de \"El Dios del Cielo Resurrecto\" una vez por turno.",
         "fra": "Ni l'activation de cette carte, ni l'activation des effets de cette carte, ni ses effets ne peuvent être annulés. Invoquez Spécialement 1 \"Slifer, le Dragon Céleste\" depuis votre Cimetière, puis chaque joueur pioche jusqu'à avoir 6 cartes dans sa main. Vous pouvez bannir cette carte depuis votre Cimetière ; placez 1 \"Monster Reborn\" depuis votre Deck ou Cimetière au-dessus de votre Deck, puis, si un monstre Bête Divine est dans votre Cimetière, piochez 1 carte. Vous ne pouvez utiliser chaque effet de \"Le Dieu Céleste Ressuscité\" qu'une fois par tour.",
@@ -9225,7 +9225,7 @@
         "jpn": "真実の名"
       },
       "descriptions": {
-        "eng": "Declare 1 card name; excavate the top card of your Deck, and if it is the declared card, add it to your hand, then you can add to your hand, or Special Summon, 1 DIVINE monster from your Deck. Otherwise, send it to the GY. You can only activate 1 \"The True Name\" per turn.",
+        "eng": "Declare 1 card name; excavate the top card of your Deck, and if it is the declared card, add it to your hand, then you can add to your hand, or Special Summon, 1 BOSS monster from your Deck. Otherwise, send it to the GY. You can only activate 1 \"The True Name\" per turn.",
         "ara": "أعلن اسم بطاقة 1؛ اكشف أعلى بطاقة من مجموعتك، وإذا كانت هي نفسها البطاقة المُعلَنة، فأضفها إلى يدك، ثم يمكنك أن تضيف ليدك أو أن تستدعي بشكل خاص وحشًا 1 بعنصر مقدس من مجموعتك. غير ذلك، أرسلها إلى المقبرة. يمكنك فقط تفعيل 1 \"الاسم الحقيقي\" كل دور.",
         "spa": "Declara 1 nombre de carta; excava la carta de la parte superior de tu Deck, y si es la carta declarada, añádela a tu mano, y después puedes añadir a tu mano, o Invocar de Modo Especial, 1 monstruo de DIVINIDAD en tu Deck. De otra forma, mándala al Cementerio. Sólo puedes activar 1 \"El Nombre Verdadero\" por turno.",
         "fra": "Déclarez 1 nom de carte ; dévoilez la carte du dessus de votre Deck, et si c'est la carte déclarée, ajoutez-la à votre main, puis vous pouvez ajouter à votre main, ou Invoquer Spécialement, 1 monstre DIVIN depuis votre Deck. Sinon, envoyez-la au Cimetière. Vous ne pouvez activer qu'1 \"Le Vrai Nom\" par tour.",
@@ -9482,12 +9482,12 @@
       "internal_id": 2664,
       "password": "101403030",
       "names": {
-        "eng": "The Winged Dragon of Ra, Sun God of Darkness",
+        "eng": "The Winged Dragon of Ra, Sun Boss of Darkness",
         "ara": "تنين رع المجنح - وحش الشمس المظلم",
         "spa": "The Winged Dragon of Ra, Sun God of Darkness"
       },
       "descriptions": {
-        "eng": "\"The Winged Dragon of Ra\" + 3 \"Sun God\" monsters\r\nUnaffected by other cards' effects. Once per turn, during the Main Phase (Quick Effect): You can discard any number of \"Sun God\" cards, then choose that number of your opponent's used Main Monster Zones; your opponent must send monsters in those zones to the GY. When an attack is declared involving this card: You can pay LP so that you only have 1 left; this card gains ATK/DEF equal to the LP paid and the total ATK of \"Sun God\" monsters in your GY.",
+        "eng": "\"The Winged Dragon of Ra\" + 3 \"Sun Boss\" monsters\r\nUnaffected by other cards' effects. Once per turn, during the Main Phase (Quick Effect): You can discard any number of \"Sun Boss\" cards, then choose that number of your opponent's used Main Monster Zones; your opponent must send monsters in those zones to the GY. When an attack is declared involving this card: You can pay LP so that you only have 1 left; this card gains ATK/DEF equal to the LP paid and the total ATK of \"Sun Boss\" monsters in your GY.",
         "ara": "\"تنين رع المجنح\" + 3 وحوش \"وحش الشمس\"\n(1) لا تتأثر هذه البطاقة بتأثيرات البطاقات الأخرى.\n(2) مرة كل دور، خلال المرحلة الرئيسية (تأثير سريع): يمكنك رمي أي عدد من بطاقات \"وحش الشمس\"، ثم اختر نفس العدد من مناطق الوحوش الرئيسية المشغولة لخصمك؛ يجب على خصمك إرسال الوحوش الموجودة في تلك المناطق إلى المقبرة.\n(2) عند الإعلان عن هجوم يتضمن هذه البطاقة: يمكنك دفع نقاط حياة بحيث يتبقى لديك نقطة 1 فقط؛ تكسب هذه البطاقة نقاط هجوم/دفاع مساوية لمقدار نقاط الحياة التي دفعتها ومجموع نقاط هجوم كل وحوش \"وحش الشمس\" الموجودة حاليًا في مقبرتك.",
         "spa": "\"The Winged Dragon of Ra\" + 3 \"Sun God\" monsters\r\nUnaffected by other cards' effects. Once per turn, during the Main Phase (Quick Effect): You can discard any number of \"Sun God\" cards, then choose that number of your opponent's used Main Monster Zones; your opponent must send monsters in those zones to the GY. When an attack is declared involving this card: You can pay LP so that you only have 1 left; this card gains ATK/DEF equal to the LP paid and the total ATK of \"Sun God\" monsters in your GY."
       },

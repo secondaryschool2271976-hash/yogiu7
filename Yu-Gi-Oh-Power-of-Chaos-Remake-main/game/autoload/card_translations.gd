@@ -2,6 +2,7 @@ extends Node
 ## Optional, reviewed Spanish card text from community sources. Original data stays intact.
 signal changed
 
+const _EnglishBoss := preload("res://translations/english_boss.gd")
 const CATALOG_PATH := "res://translations/spanish-card-catalog.json"
 const ARABIC_PACK_PATH := "res://translations/arabic-cards.json"
 const SOURCE := "https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=%s&request_locale=%s"
@@ -241,6 +242,8 @@ func text(card: Dictionary, field: String, language: String) -> String:
 	if field not in ["names", "descriptions"] or card.is_empty():
 		return ""
 	var id := str(int(card.get("internal_id", -1)))
+	if language == "eng":
+		return _EnglishBoss.card_name(int(id)) if field == "names" else ""
 	if language == "ara":
 		var ar_entry: Dictionary = _find_arabic_entry(card, id)
 		if not ar_entry.is_empty():
