@@ -147,6 +147,21 @@ func _filler() -> PackedInt32Array:
 func _scenario(data: String, sc: Dictionary) -> void:
 	ran += 1
 	var name := str(sc.get("name", sc.get("card", "?")))
+	if bool(sc.get("carddb", false)) and get_tree().root.get_node_or_null("CardDB") == null:
+		# Stub minimo de CardDB para escenarios que comprueban TEXTO con el nombre de una carta: sin el,
+		# display_name() devuelve "" en headless y la comprobacion no probaria nada. Solo se crea cuando el
+		# escenario lo pide, para no cambiar el comportamiento de los demas.
+		var gs_db := GDScript.new()
+		gs_db.source_code = "extends Node\nvar names := {}\nfunc get_card_by_internal_id(cid: int) -> Dictionary:\n\tif not names.has(cid):\n\t\treturn {}\n\treturn {\"name\": names[cid]}\nfunc by_id(cid: int) -> Dictionary:\n\treturn get_card_by_internal_id(cid)\nfunc name_of(cid: int) -> String:\n\treturn str(names.get(cid, \"\"))\n"
+		gs_db.reload()
+		var db := Node.new()
+		db.name = "CardDB"
+		db.set_script(gs_db)
+		var byid := {}
+		for k in _cards_by_name:
+			byid[int(_cards_by_name[k])] = k
+		db.names = byid
+		get_tree().root.add_child(db)
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
 	if duel == null:
 		printerr("Duel.create failed (check --data)")
@@ -1138,6 +1153,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		print("  CTX after idle last_id=%s last_p=%s last_battle=%s | %s" % [str(stt.get("last_destroyed_id", "unset")), str(stt.get("last_destroyed_p", "unset")), str(stt.get("last_destroyed_battle", "unset")), _state(eng)])
 		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "battle_damage":
+		# Dispara el efecto de dano de batalla de la carta de la zona y muestra las preguntas que deja en cola.
+		# expect_text: subcadenas que deben aparecer en alguna pregunta (una por entrada).
+		var bd_z: int = int(act.get("z", 0))
+		var bd_amt: int = int(act.get("amount", 100))
+		CustomDuelOps.optional_queue(eng).clear()
+		CustomEffectsMonsters2.on_battle_damage(eng, p, bd_z, 1 - p, bd_amt, bool(act.get("direct", false)))
+		var bd_texts: Array = []
+		for bq in CustomDuelOps.optional_queue(eng):
+			bd_texts.append(str((bq as Dictionary).get("text", bq)))
+		# Recorre las preguntas: imprime cada una, la contesta con act.answers y pasa a la siguiente.
+		var bd_seen: Array = bd_texts.duplicate()
+		var bd_ans: Array = act.get("answers", [])
+		for _bi in int(act.get("steps", 0)):
+			if duel.dialog_open.is_empty():
+				CustomDuelOps.next_optional_prompt(duel)
+			if duel.dialog_open.is_empty():
+				break
+			bd_seen.append(str(duel.dialog_open.get("literal", "")))
+			duel.answer_dialog(int(bd_ans[_bi]) if _bi < bd_ans.size() else 0)
+			duel.run_until_idle(200)
+		print("  DMG prompts=", bd_seen.size(), " ", str(bd_seen))
+		for want in sc.get("expect_text", []):
+			var hit: bool = false
+			for bt in bd_seen:
+				if str(bt).find(str(want)) >= 0:
+					hit = true
+					break
+			if not hit:
+				print("  !! no prompt contains ", str(want), " | prompts were ", str(bd_seen))
+				failures += 1
 		return
 	if str(act.get("kind", "activate")) == "ns_check":
 		var nsj := -1
