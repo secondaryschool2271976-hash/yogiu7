@@ -415,6 +415,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "net_draw_counter":
+		# Core, one engine posing as the machine that RESOLVES an effect draw online (draw_replicated). A recording transport
+		# stands in for the wire. Queries: "p0.netop15" = number of counter packets (op 15) sent, "p0.counter.<z>" = spell counters.
+		var sink := GDScript.new()
+		sink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> void:\n\tsent.append(pk)\n"
+		sink.reload()
+		_net_sink = sink.new()
+		duel.game_mode = DuelBase.GAME_NETWORK
+		duel.net = _net_sink
+		CustomDuelOps.draw_replicated(eng, int(act.get("drawer", 1)), int(act.get("n", 1)))
+		duel.run_until_idle(4000)
+		duel.net = null
+		print("NET_DRAW_COUNTER op15=", _net_op15(), " after=", _state(eng))
+		_check_expect(eng, sc)
+		return
 	if act_kind == "net_destroyed":
 		# Core, one engine posing as the LOCAL machine (player 0) of an online duel while player act.p (1) is the REMOTE owner.
 		# Runs on_destroyed(by_battle) for the owner's card. The owner's machine replicates its own summon, so this machine must
@@ -2267,6 +2282,19 @@ func _set_phase(duel: Duel, ph: int) -> void:
 	duel.m.set_u16(0xa133f2, (v & ~0xe) | ((ph & 7) << 1))
 
 
+var _net_sink: Object = null
+
+
+func _net_op15() -> int:
+	var n := 0
+	if _net_sink == null:
+		return 0
+	for pk in _net_sink.sent:
+		if pk.size() > 2 and pk[2] == 15:
+			n += 1
+	return n
+
+
 ## Query like "p0.hand.count", "p0.grave.has:3131", "p1.lp", "p0.field.3" (zone id)
 func _query(duel, q: String) -> Variant:
 	var parts := q.split(".")
@@ -2284,6 +2312,8 @@ func _query(duel, q: String) -> Variant:
 		"canatk": return CustomCardEffects.can_attack(duel, p, int(parts[2]))
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
+		"netop15": return _net_op15()
+		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"winner": return duel.winner()
 		"decktop": return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0))
 		"top":
