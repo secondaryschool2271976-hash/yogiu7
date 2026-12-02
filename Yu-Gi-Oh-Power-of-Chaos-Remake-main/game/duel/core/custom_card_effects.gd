@@ -1141,6 +1141,12 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, def_p, def_z), "amazoness") \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
+	# Vilepawn Archfiend (3058): the opponent's monsters cannot attack any "Archfiend" monster you control,
+	# except Vilepawn itself.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, 3058) and CustomDuelOps.zone_id(duel, def_p, def_z) != 3058 \
+			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)) in CustomDuelOps.ARCHFIEND_IDS \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		return false
 	if (atk_p & 1) != (def_p & 1) and not CustomDuelOps.is_skill_drain_active(duel):
 		var tg_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
 		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
