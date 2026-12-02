@@ -155,6 +155,15 @@ const COPY := {
 		"Regola il volume delle voci dei personaggi nei duelli (solo 0 è muto).",
 		"デュエル中のキャラクターボイスの音量を調整します（0のみ消音）。",
 	],
+	"dub": [
+		"اختيار لغة الدبلجة (الصوت): العربية أو الإنجليزية، بدون تغيير لغة اللعبة.",
+		"Elegir el idioma del doblaje (voces): árabe o inglés, sin cambiar el idioma del juego.",
+		"Choose the dub language (voices): Arabic or English, without changing the game language.",
+		"Sprache der Synchronisation (Stimmen) wählen: Arabisch oder Englisch, ohne die Spielsprache zu ändern.",
+		"Choisir la langue du doublage (voix) : arabe ou anglais, sans changer la langue du jeu.",
+		"Scegli la lingua del doppiaggio (voci): arabo o inglese, senza cambiare la lingua del gioco.",
+		"吹き替え（音声）の言語をアラビア語か英語から選びます。ゲームの言語は変わりません。",
+	],
 	"card_back": [
 		"تغيير تصميم خلفية البطاقة في المبارزات والمجموعات.",
 		"Cambiar el diseño del reverso de las cartas en duelos y barajas.",

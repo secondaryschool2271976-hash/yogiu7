@@ -30,7 +30,7 @@ const ROW_PITCH := 43.0
 const CONTROL_X := 224.0          # columna de valores, alineada en todas las filas
 const KEY_STEP := 0.01            # one percent per key press (ui_left / ui_right)
 const SLIDERS := 2                # row 0 = music volume, row 1 = voice volume; selectors start at row 2
-const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back"]
+const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const TOOLTIP_DELAY := 0.45
 
@@ -407,7 +407,7 @@ func _input(event: InputEvent) -> void:
 				_focused_row = 1 if _drag_voice else 0
 				_dragging = true
 				_set_volume_from(local_pos.x, _drag_voice)
-			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back":
+			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub":
 				_focused_row = OPTION_KEYS.find(_hit(local_pos)) + SLIDERS
 				_cycle_option(_focused_row - SLIDERS, 1)
 			"panel":
@@ -817,6 +817,13 @@ func _cycle_option(row: int, step: int) -> void:
 			queue_redraw()
 			return
 		8:
+			# Dub: only the voice set. UI language and card text language are not touched.
+			var dub_now := Assets.dub_lang()
+			LauncherSettings.set_dub_language("e" if dub_now == "a" else "a")
+			changed.emit()
+			queue_redraw()
+			return
+		9:
 			pointer_mode = "menu"
 			_save_pointer_mode()
 	LauncherSettings.save_preferences()
@@ -1045,9 +1052,9 @@ func _draw_panel() -> void:
 	var spanish := Assets.lang == "s"
 	var names := [Assets.port_label(2), _tr("صوت الشخصيات", "Voces", "Voices")]
 	names.append_array(
-		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة"] if arabic else (
-		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta"] if spanish else
-		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back"]))
+		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة", "الدبلجة"] if arabic else (
+		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta", "Doblaje"] if spanish else
+		["Aspect", "FPS", "Simulation", "Quick play", "Translations", "Card style", "Background", "Card back", "Dubbing"]))
 	var aspects := (
 		["متوازن (ملء الشاشة)", "ممتد (ملء العرض)", "أصلي بدون خلفية", "إطار جانبي (Overlay)"] if arabic else (
 		["Equilibrado", "Estirado", "Original sin fondo", "Overlay"] if spanish else
@@ -1065,7 +1072,8 @@ func _draw_panel() -> void:
 		trans_label,
 		card_style_lbl,
 		bg_label,
-		back_label]
+		back_label,
+		"العربية" if Assets.dub_lang() == "a" else "English"]
 	var keys := ["slider", "voice_slider"] + OPTION_KEYS
 	for row in OPTION_KEYS.size() + SLIDERS:
 		var line := _row_rect(row)

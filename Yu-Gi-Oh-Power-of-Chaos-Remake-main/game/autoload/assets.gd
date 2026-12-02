@@ -42,6 +42,9 @@ func port_label(index: int) -> String:
 
 
 var lang := "a"
+## Voice (dub) language chosen in the launcher: "a", "e", or "" to follow the UI language.
+## It never changes `lang`, so UI and card text keep their own language.
+var dub_override := ""
 var _index := {}        # ruta relativa en minusculas -> ruta absoluta
 var _textures := {}     # ruta absoluta -> Texture2D
 var _layouts := {}      # ruta absoluta -> Layout
@@ -240,11 +243,15 @@ func _note_voice_fallback(rel: String, used_language: String) -> void:
 		f.close()
 
 
+func dub_lang() -> String:
+	return dub_override if dub_override in ["a", "e"] else lang
+
+
 func voice_language(game: String) -> String:
 	var pack: Dictionary = _voice_packs.get(game, {})
 	var available: Array = pack.get("languages", [])
-	if available.has(lang):
-		return lang
+	if available.has(dub_lang()):
+		return dub_lang()
 	return str(pack.get("default", ""))
 
 
@@ -308,13 +315,14 @@ func resolve(rel_path: String) -> String:
 	var parts := rel.split("/")
 	if parts.size() == 4 and parts[1] == "voice" and parts[2] in ["stream", "internal"]:
 		var pack: Dictionary = _voice_packs.get(parts[0], {})
-		var choices: Array = [lang, pack.get("default", ""), "e"]
+		var dub := dub_lang()
+		var choices: Array = [dub, pack.get("default", ""), "e"]
 		choices.append_array(pack.get("languages", []))
 		for language in choices:
 			var localized := "%s/voice/%s/%s/%s" % [parts[0], language, parts[2], parts[3]]
 			var voice := _lookup(localized)
 			if voice != "":
-				if language != lang and lang != "e" and _voice_has_language(parts[0], lang):
+				if language != dub and dub != "e" and _voice_has_language(parts[0], dub):
 					_note_voice_fallback(rel, str(language))
 				return voice
 	for ext in [".bmp", ".yga"]:

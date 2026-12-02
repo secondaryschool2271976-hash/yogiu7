@@ -17,6 +17,8 @@ var improved_card_texts := false
 ## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
 var music_percent := 100
 var voice_percent := 100
+## Voice (dub) language: "a", "e" or "" (follow the UI language). Only the voice set; not the UI or card text.
+var dub_language := ""
 var fullscreen_mode := Window.MODE_WINDOWED
 var windowed_mode := Window.MODE_MAXIMIZED
 var offline_difficulty := {"yugi": "auto", "kaiba": "auto", "joey": "auto"}
@@ -52,8 +54,15 @@ func reload_preferences() -> void:
 	fast_play = bool(config.get_value("launcher", "fast_play", false))
 	music_percent = clampi(int(config.get_value("launcher", "bg_music_percent", 100)), 0, 100)
 	voice_percent = clampi(int(config.get_value("launcher", "voice_percent", 100)), 0, 100)
-	if is_instance_valid(Audio): Audio.apply_mix(music_percent, voice_percent)
+	if is_instance_valid(Audio):
+		# Audio owns the live levels (launcher/music_volume, launcher/voice_volume).
+		Audio.load_saved_volumes()
+		music_percent = Audio.music_percent
+		voice_percent = Audio.voice_percent
 	improved_card_texts = bool(config.get_value("launcher", "improved_card_texts", false))
+	dub_language = str(config.get_value("launcher", "dub_language", ""))
+	if dub_language not in ["a", "e"]: dub_language = ""
+	Assets.dub_override = dub_language
 	fullscreen_mode = int(config.get_value("launcher", "fullscreen_mode", Window.MODE_WINDOWED)) as Window.Mode
 	if fullscreen_mode not in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
 		fullscreen_mode = Window.MODE_WINDOWED
@@ -78,14 +87,24 @@ func save_preferences() -> void:
 	config.set_value("launcher", "bg_music_percent", music_percent)
 	config.set_value("launcher", "voice_percent", voice_percent)
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
+	config.set_value("launcher", "dub_language", dub_language)
 	for g: String in ["yugi", "kaiba", "joey"]:
 		config.set_value("offline", g + "_difficulty", str(offline_difficulty.get(g, "auto")))
 		config.set_value("offline", g + "_rival_deck", str(offline_rival_deck.get(g, "")))
 		config.set_value("offline", g + "_player_deck", str(offline_player_deck.get(g, "")))
 	var error := config.save(Paths.settings_path())
 	if error != OK: push_error("No se pudieron guardar los ajustes: " + error_string(error))
-	if is_instance_valid(Audio): Audio.apply_mix(music_percent, voice_percent)
+	if is_instance_valid(Audio):
+		Audio.set_music_percent(music_percent)
+		Audio.set_voice_percent(voice_percent)
+		Audio.save_volumes()
 	apply_timing()
+
+
+func set_dub_language(code: String) -> void:
+	dub_language = code if code in ["a", "e"] else ""
+	Assets.dub_override = dub_language
+	save_preferences()
 
 
 func set_bg_style(style: String) -> void:
