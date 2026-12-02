@@ -28,8 +28,8 @@ const SFX_CHANNELS := 6
 const LAUNCHER_MUSIC_BUS := &"Launcher Music"
 ## Duel mix chosen in the launcher gear panel (0..100, step 1). Each has its own bus under Master,
 ## so lowering one never lowers the other. Sound effects stay on Master at the original level.
-const MUSIC_BUS := &"BG Music"
-const VOICE_BUS := &"Character Voice"
+const MUSIC_BUS := &"Duel Music"
+const VOICE_BUS := &"Duel Voice"
 const VOLUME_FLOOR_DB := -80.0
 var music_percent := 100
 var voice_percent := 100
