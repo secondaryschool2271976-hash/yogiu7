@@ -255,3 +255,14 @@ Shape of every entry: what looked true / what was actually true / how it was set
 - Never push to main: AutoDeploY restarts the live relay. Releases are built from the local `b68/consolidated` tree. Bundles carry the tree to other agents.
 - The version needs three places per build: `project.godot` config/version, `export_presets.cfg` version/name and version/code (versionCode must strictly increase). `build_version.txt` is git-ignored and only used by the badge screenshot.
 - Gate scripts that run a background process die when the sandbox pauses ("started again from its saved files"). Poll in the same run or make the script resumable.
+
+## G. External reference: Spine2D-Master-Duel (read-only check, parked)
+
+Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README reference table, row 5).
+- **What it is (read in a shallow clone, not run):** a web viewer for Spine2D card animations from Yu-Gi-Oh! Master Duel. HTML + Spine Player 4.x, with a small Python static server (`server.py`, `spine.bat`).
+- **Content:** `spines/` has about 1604 folders (about 1.7 GB of a 3.3 GB repo), one looping animation per card (`P<id>JS.json`, atlas, png). Folder ids are Master Duel ids, not card passwords.
+- **Not in it:** no netcode, no duel or summon/attack timing, no card effects, no Exodia win sequence (searched for network code in the HTML and server, none).
+- **Licence:** none. The README says "educational purposes only"; the assets are Konami's Master Duel assets, so there is a licence risk.
+- **Style:** a different art style from the Power of Chaos look this project reproduces.
+- **Status: parked** until the online latency work is done. The user wants animated card art from it afterwards. Do not copy code or assets into the project before the user decides.
+- Source: user request (Telegram, Dec 2 2026), repo checked by a task agent. Label: code-read.
