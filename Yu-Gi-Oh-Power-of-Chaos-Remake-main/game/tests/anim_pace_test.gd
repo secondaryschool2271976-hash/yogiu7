@@ -46,7 +46,8 @@ func _ready() -> void:
 	_check("online pending card_effect, nothing active stays fast", is_equal_approx(DP.clock_scale_for(true, false, "", "card_effect"), DP.NET_EFFECT_RATE))
 	# 8-frame flight must take about 1.75x the ticks (14, rounding gives 15)
 	var t8 := _ticks(8, DP.clock_scale_for(false, false, "move", ""))
-	_check("8-frame flight takes 14-15 ticks (8 x 1.75, tick rounding), got %d" % t8, t8 >= 14 and t8 <= 15)
+	var want8 := int(ceil(8.0 * DP.ANIM_SLOW))
+	_check("8-frame flight takes ceil(8 x ANIM_SLOW)=%d ticks (+1 for tick rounding), got %d" % [want8, t8], t8 >= want8 and t8 <= want8 + 1)
 	# control: the unpatched scale (1.0) must NOT satisfy the slowdown check
 	_check("CONTROL: scale 1.0 is not the slowed scale", not is_equal_approx(1.0, 1.0 / DP.ANIM_SLOW))
 	print("ANIM PACE ", "PASS" if failed == 0 else "FAIL")
