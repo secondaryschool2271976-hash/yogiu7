@@ -87,7 +87,9 @@ func _run() -> void:
 			ADAPTER_VISUAL_ONLY == ["effects", "markers", "field_effect"])
 
 	var rate: float = _constant(PRESENTATION_PATH, "ONLINE_RATE")
-	_check("ONLINE_RATE es el esperado por el modelo", rate > 1.0)
+	## This tree pins ONLINE_RATE to 1.0 (natural animation speed, 65e6b9b); the patch was written
+	## against main, where the rate is > 1.0. The gate advance is independent of the rate.
+	_check("ONLINE_RATE sigue fijo en 1.0 en este arbol", is_equal_approx(rate, 1.0))
 	var ticks_per_event := 33.0
 	var event_ms := ticks_per_event / HZ * 1000.0 / rate
 	var commands := 6
