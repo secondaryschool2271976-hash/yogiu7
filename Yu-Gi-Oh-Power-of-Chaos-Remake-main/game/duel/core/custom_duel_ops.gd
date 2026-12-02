@@ -1025,6 +1025,7 @@ static func mark_hopt(duel, p: int, cid: int, slot := 0) -> void:
 	if slot != 0:
 		k += ":%d" % slot
 	state(duel)["hopt"][k] = turn_number(duel)
+	_net_send_once(duel, 0, p, cid, slot)
 
 
 ## The Breaking Ruin God (2653): true when p tributed 2+ of their monsters at the same time
@@ -1055,6 +1056,13 @@ static func can_opt(duel, p: int, cid: int, slot := 0) -> bool:
 
 static func mark_opt(duel, p: int, cid: int, slot := 0) -> void:
 	state(duel)["opt"]["%d:%d:%d" % [p & 1, cid, slot]] = turn_number(duel)
+	_net_send_once(duel, 1, p, cid, slot)
+
+
+## Once-per-turn / once-per-duel marker (kind 0 HOPT, 1 OPT, 2 OPD) written here: the peer gets it too (op 23), so an effect the
+## resolving machine ran for the other player's card cannot be used again on the owner's machine in the same turn.
+static func _net_send_once(duel, kind: int, p: int, cid: int, slot: int) -> void:
+	net_rep_send_move(duel, 23, p, 0, 0, p, 0, false, cid, kind, slot & 0xff, 0, 0)
 
 
 static func can_opd(duel, p: int, cid: int) -> bool:
@@ -1063,6 +1071,7 @@ static func can_opd(duel, p: int, cid: int) -> bool:
 
 static func mark_opd(duel, p: int, cid: int) -> void:
 	state(duel)["opd"]["%d:%d" % [p & 1, cid]] = true
+	_net_send_once(duel, 2, p, cid, 0)
 
 
 ## Tipos de contador que viajan en 0xf0c2 op 11 (el byte de tipo es el indice de esta tabla).
@@ -3896,6 +3905,16 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				add_stat_mod(duel, fp, sz, sa, sd, sk == 0)
 			else:
 				set_stat_val(duel, fp, sz, sa, sd, sk == 2)
+		elif op == 23:
+			# Once-per-turn marker (kind in [9]: 0 HOPT, 1 OPT, 2 OPD; slot in [12]) written by the machine that ran the effect.
+			var ok23: int = packet.decode_u8(9)
+			var sl23: int = packet.decode_u8(12)
+			if ok23 == 0:
+				mark_hopt(duel, fp, cid, sl23)
+			elif ok23 == 1:
+				mark_opt(duel, fp, cid, sl23)
+			else:
+				mark_opd(duel, fp, cid)
 		elif op == 13 or op == 14:
 			# Flag escrito por el efecto del dueno (set_zflag_net / set_pflag_net).
 			var fk: int = packet.decode_u16(10)
