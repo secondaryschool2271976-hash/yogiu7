@@ -29,9 +29,23 @@ func f5975c0(at: int, p: int, kind: int, z: int) -> int:
 		12, 13, 14, 15: return f5a0010(p, kind) | f5a0070(at, m.u32(0xa55044), m.u32(0xa55048))
 	return 0
 
+var _resp_at: int = 0
+var _resp_loc: int = -1
+var _resp_z: int = -1
+
 func f5976f0(p: int, index: int, event: int) -> int:
-	if CustomCardEffects.handles(cards.id_of(index) & 0xffff):
-		return 1
+	var custom_cid: int = cards.id_of(index) & 0xffff
+	if CustomCardEffects.handles(custom_cid):
+		# Summon / chain-response windows (events 5/6/7): a custom card only counts as a responder when it can really
+		# activate with the ctx the activation path builds; otherwise it is not a responder.
+		if event in [5, 6, 7] and _resp_at != 0 and _resp_loc >= 0:
+			var hand_flag: int = 1 if _resp_loc == CustomDuelOps.LOC_HAND else 0
+			var rctx: Dictionary = CustomCardEffects.build_joey_ctx(self, _resp_at, 0, hand_flag)
+			# A custom card has no native effect row: the native match below would count any monster (f402690) as a
+			# responder, so a custom card that cannot activate here is not a responder at all.
+			return 1 if CustomCardEffects.can_activate(self, p, custom_cid, _resp_loc, _resp_z, rctx) else 0
+		else:
+			return 1
 	match event:
 		1:
 			if _jv_ai(p):
@@ -59,13 +73,25 @@ func f597a00(p: int) -> int:
 	for owner in range(2):
 		for z in range(10):
 			var index := m.u16(JoeyMem.zone(owner, z)) & 0xfff
-			if index != 0 and f57e160(at, p, owner, z) != 0 and f5976f0(p, index, (m.u32(at + 2) >> 6) & 63) != 0:
-				return 1
+			if index != 0 and f57e160(at, p, owner, z) != 0:
+				_resp_at = at
+				_resp_loc = CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else (CustomDuelOps.LOC_FIELD_ST if z < 10 else CustomDuelOps.LOC_GRAVE)
+				_resp_z = z if z <= 10 else -1
+				var rr: int = f5976f0(p, index, (m.u32(at + 2) >> 6) & 63)
+				_resp_at = 0
+				if rr != 0:
+					return 1
 	if p == m.u8(JoeyMem.TURN) & 1:
 		for z in range(m.u8(JoeyMem.pl(p) + 8)):
 			var index := m.u16(0xa56434 + (p & 1) * 0xd44 + z * 4) & 0xfff
-			if index != 0 and f57e220(at, p, z) != 0 and f5976f0(p, index, (m.u32(at + 2) >> 6) & 63) != 0:
-				return 1
+			if index != 0 and f57e220(at, p, z) != 0:
+				_resp_at = at
+				_resp_loc = CustomDuelOps.LOC_HAND
+				_resp_z = -1
+				var hr: int = f5976f0(p, index, (m.u32(at + 2) >> 6) & 63)
+				_resp_at = 0
+				if hr != 0:
+					return 1
 	return 0
 
 func f597b50(text: int) -> int:
