@@ -938,7 +938,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
 		var pi3: int = int(ctx["pile_i"])
 		for ep in [p, 1 - p]:
-			var eidx2: int = CustomDuelOps.pile_idx(eng, ep, 11, pi3)
+			var eidx2: int = CustomDuelOps.pile_idx(eng, ep, int(act.get("loc", 11)), pi3)
 			if eidx2 == 0:
 				continue
 			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
@@ -948,6 +948,35 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var a_spec: int = eng.f5aae00(ep, eidx2)
 			print("  MENU ep=%d idx=%d id=%d MODE=0x%x f5a02a0=0x%x f5aab90(normal/set)=0x%x f5aae00(special)=0x%x lvl=%d" % [ep, eidx2, CustomDuelOps.raw_id(eng, eidx2), eng.m.u8(JoeyMem.MODE), a_menu, a_norm, a_spec, eng.f4026c0(eidx2) & 0xffff])
 			print("    custom: handles=%s can_normal(false)=%s can_normal(true)=%s can_ss(hand)=%s" % [str(CustomCardEffects.handles(CustomDuelOps.raw_id(eng, eidx2))), str(CustomCardEffects.can_normal_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), false)), str(CustomCardEffects.can_normal_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), true)), str(CustomCardEffects.can_special_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), 11, pi3))])
+		return
+	if str(act.get("kind", "activate")) == "joey_zone_menu":
+		# Joey only: S/T zone action mask (f5a08f0) for the card in zone z (5..9, 10 = field spell) of engine player ep.
+		var epz: int = int(act.get("ep", 1 - p))
+		var zz: int = int(act.get("z", 10))
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		var zidx: int = eng.m.u32(JoeyMem.zone(epz, zz)) & 0xfff
+		_validated = eng.f5a08f0(zidx, epz, zz - 5) if zidx != 0 else -1
+		print("  JZMENU ep=%d z=%d idx=%d id=%d mask=0x%x flags=0x%x" % [epz, zz, zidx, CustomDuelOps.raw_id(eng, zidx), _validated, eng.m.u16(JoeyMem.zone(epz, zz) + 6)])
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "joey_gate_drive":
+		# Joey only: drive the native Fusion Gate effect resolver (f5916e0 -> f5921c0, a state machine) for the face-up Gate in zone z.
+		var epg: int = int(act.get("ep", 1 - p))
+		var zg: int = int(act.get("z", 10))
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		var gidx: int = eng.m.u32(JoeyMem.zone(epg, zg)) & 0xfff
+		var eg: int = eng.m.local(20)
+		eng.m.clear(eg, 20)
+		eng.m.set_u16(eg, gidx)
+		eng.m.set_u16(eg + 2, (epg & 1) | ((zg & 31) << 1) | 0x1000)
+		eng.m.set_u16(eg + 4, eng._zi_identity(epg, zg) * 32)
+		eng.m.set_u8(0xa55c8a, 0x80)  # resolver state byte (f5921c0 dispatch): 0x80 = start
+		for itg in int(act.get("iters", 8)):
+			var rg: int = eng.f5916e0(eg, 0)
+			duel.run_until_idle(500)
+			print("  JGATE it=%d ret=%d st=0x%x ui=%s | %s" % [itg, rg, eng.m.u32(0xa55d3c), str(duel.ui_pending).substr(0, 100), _state(eng)])
+			if rg == 0: break
+		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "joey_hand_action":
 		# Joey only: run the hand action handler f59df40 (summon/set/special) like the UI would after the menu pick.
