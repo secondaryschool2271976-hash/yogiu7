@@ -338,7 +338,7 @@ static func _god_slime_zone(duel, p: int) -> int:
 ## Wedju Temple (2680) boca arriba en la Zona de Magias/Trampas de `p`.
 static func _has_wedju_temple(duel, p: int) -> bool:
 	p &= 1
-	for z in range(5, 10):
+	for z in range(5, 11):
 		var idx = zone_idx(duel, p, z)
 		if idx != 0 and raw_id(duel, idx) == 2680 and is_face_up(duel, p, z):
 			return true

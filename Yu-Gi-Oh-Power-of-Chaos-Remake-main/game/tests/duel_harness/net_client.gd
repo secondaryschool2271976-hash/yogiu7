@@ -381,8 +381,9 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	Game.current_game = game
 	Game.duel_mode = 3
 	var main := PackedInt32Array()
+	var filler: PackedStringArray = _arg("filler", "2521,2522").split(",")
 	for i in 40:
-		main.append(2521 + (i % 2))
+		main.append(int(filler[i % filler.size()]))
 	if _arg("hand_ids", "") != "":
 		for hs3 in _arg("hand_ids", "").split(","):
 			main.append(int(hs3))
@@ -455,8 +456,12 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 							_log("PICKER buttons=%d texts=%s" % [btns.size(), str(btns.map(func(b): return b.text))])
 							if pick_i < btns.size():
 								var b: Button = btns[pick_i]
-								var c: Vector2 = b.get_global_rect().get_center()
-								_log("REAL TAP #%d row %d '%s' at %s" % [_tap_count, pick_i, b.text, str(c)])
+								var c0: Vector2 = b.get_global_rect().get_center()
+								var csz2 := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+								var wsz2 := Vector2(get_window().size)
+								var sc3: float = minf(wsz2.x / csz2.x, wsz2.y / csz2.y)
+								var c: Vector2 = c0 * sc3 + (wsz2 - csz2 * sc3) / 2.0
+								_log("REAL TAP #%d row %d '%s' at canvas %s window %s" % [_tap_count, pick_i, b.text, str(c0), str(c)])
 								for pressed in [true, false]:
 									var ev := InputEventMouseButton.new()
 									ev.button_index = MOUSE_BUTTON_LEFT
@@ -474,7 +479,57 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 					if probe_picker_seen == 130:
 						_shot("%s_after" % probe)
 				elif pd.dialog_open.is_empty() and (probe != "sky" or _sky_stage == 4):
-					scene.set("_hover_card", {"p": 0, "loc": 5, "i": 0, "id": pd.m.u16(pd.f5419b0(0, 5, 0)) & 0xfff, "known": true})
+					if _arg("hov_zone", "") != "":
+						# Real pointer: move the mouse over the zone's centre, then press and release the left button.
+						if _act_fired:
+							if frames % 60 == 0: _log("PROBE waiting for picker/effect: %s dlg=%s" % [_probe_state(pd), str(pd.dialog_open).substr(0, 120)])
+							await get_tree().process_frame
+							continue
+						if frames % 12 == 0 and probe_clicks < 40:
+							probe_clicks += 1
+							var zc0: Vector2 = DuelGeometry.zone(0, int(_arg("hov_zone", "10")), game)
+							if _arg("hov_id", "") != "":
+								for h in (scene.get("_hit_cards") as Array):
+									if int(h["id"]) == int(_arg("hov_id", "0")) and int(h["p"]) == 0:
+										zc0 = (h["rect"] as Rect2).get_center()
+							var csz := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+							var wsz := Vector2(get_window().size)
+							var sc2: float = minf(wsz.x / csz.x, wsz.y / csz.y)
+							var zc: Vector2 = zc0 * sc2 + (wsz - csz * sc2) / 2.0
+							for ev0 in [0, 1, 2]:
+								var evm: InputEvent
+								if ev0 == 0:
+									var mv := InputEventMouseMotion.new()
+									mv.position = zc
+									mv.global_position = zc
+									evm = mv
+								else:
+									var mb := InputEventMouseButton.new()
+									mb.button_index = MOUSE_BUTTON_LEFT
+									mb.pressed = ev0 == 1
+									mb.position = zc
+									mb.global_position = zc
+									evm = mb
+								Input.parse_input_event(evm)
+								await get_tree().process_frame
+								await get_tree().process_frame
+								if ev0 == 0:
+									# Like a player: keep the pointer on the card until the action cursor shows an action.
+									var waited := 0
+									while (pd.cursor_action == 0 or (_arg("want_action", "") != "" and pd.cursor_action != int(_arg("want_action", "0")))) and waited < 60:
+										waited += 1
+										await get_tree().process_frame
+									_log("pointer settled after %d frames cursor_action=%d" % [waited, pd.cursor_action])
+									if pd.cursor_action > 0: _act_fired = true
+							_log("duel cursor_action=%d mask=%04x act=%08x phase=%d turnbyte=%02x dlg=%s" % [pd.cursor_action, pd.m.u16(0xa1340a), pd.m.u32(0xa13408), (pd.m.u16(0xa133f2) >> 1) & 7, pd.m.u8(0xa133f2), str(pd.dialog_open).substr(0,60)])
+							_log("CANACT 2649=%s 2680=%s phase=%d" % [str(CustomCardEffects.can_activate(pd, 0, 2649, 5, 0, {})), str(CustomCardEffects.can_activate(pd, 0, 2680, 10, 0, {})), CustomDuelOps.phase(pd)])
+							_log("ROLE auto_answer=%s game_mode=%s role=%s hook=%s hot=%s" % [str(pd.auto_answer), str(pd.game_mode), CustomDuelOps.net_role(pd, 0), str(CustomDuelOps.net_test_hook.is_valid()), str(pd.hot_seat)])
+							_log("AFTER-CLICK dialog=%s list_open=%s picker=%s hand=%s" % [str(pd.dialog_open).substr(0,200), str(pd.list_open).substr(0,100), str(scene.get("_declare_picker")), str(range(CustomDuelOps.pile_count(pd, 0, CustomDuelOps.LOC_HAND)).map(func(i): return CustomDuelOps.raw_id(pd, CustomDuelOps.pile_idx(pd, 0, CustomDuelOps.LOC_HAND, i))))])
+							_log("hit_card(zc)=%s pointer=%s" % [str(scene.call("_hit_card", zc0)), str(scene.get("_pointer_pos"))])
+							_log("probe REAL mouse click zone=%s at %s hover=%s hits=%s st=%s" % [_arg("hov_zone", "10"), str(zc), str(scene.get("_hover_card")), str((scene.get("_hit_cards") as Array).map(func(h): return "%d/%d/%d:%s" % [h["p"], h["loc"], h["i"], str(h["rect"])])), _probe_state(pd)])
+						continue
+					var hi := int(_arg("hov_i", "0"))
+					scene.set("_hover_card", {"p": 0, "loc": 5, "i": hi, "id": pd.m.u16(pd.f5419b0(0, 5, hi)) & 0xfff, "known": true})
 					if frames % 12 == 0 and probe_clicks < 40:
 						probe_clicks += 1
 						scene.set("_press_bits", 0x201 if game == "joey" else 0x200)
@@ -557,6 +612,7 @@ func _probe_state(d) -> String:
 
 
 var _sky_stage := 0
+var _act_fired := false
 var _sky_wait := 0
 var _sky_atk := 0
 var _sky_n := 0
@@ -626,8 +682,11 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 		"wed":
 			# 2680 Wedju Temple set in zone 5; the 3 Millennium monsters stay on the deck top
 			# (apply_scenario moves hands to the top and the deal only draws 5).
-			mine = [{"card": 2680, "zone": 5, "c": 1}]
-			hand = [2586, 2601, 2602]
+			mine = [{"card": 2680, "zone": 10, "c": 0}]
+			hand = [2586, 2705]
+		"sc2":
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
+			hand = []
 		"sc":
 			# 2649 Soul Crossing set in zone 5 with 4 tribute candidates and Obelisk in hand.
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}, {"card": 2649, "zone": 5, "c": 1}]
