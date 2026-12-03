@@ -410,6 +410,8 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				_log("probe scenario %s warnings=%s" % [probe, str(w)])
 				_log("PROBE state0 %s" % _probe_state(scene.get("_duel")))
 				_log("NAMES card_name(2511)=[%s] display_name(2511)=[%s] card_name(2512)=[%s]" % [CustomDuelOps.card_name(scene.get("_duel"), 2511), CustomDuelOps.display_name(scene.get("_duel"), 2511), CustomDuelOps.card_name(scene.get("_duel"), 2512)])
+			if probe == "sky" and frames > 40:
+				_sky_step(scene.get("_duel"))
 			if frames == 60 and role == "guest" and probe == "evo":
 				CustomEffectsMonsters1.on_standby_tick(scene.get("_duel"), 0)
 				_log("evo: on_standby_tick fired")
@@ -461,14 +463,14 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 						_log("PROBE state+%d %s dialog=%s" % [probe_picker_seen, _probe_state(pd), str(pd.dialog_open).substr(0, 120)])
 					if probe_picker_seen == 130:
 						_shot("%s_after" % probe)
-				elif pd.dialog_open.is_empty():
+				elif pd.dialog_open.is_empty() and (probe != "sky" or _sky_stage == 4):
 					scene.set("_hover_card", {"p": 0, "loc": 5, "i": 0, "id": pd.m.u16(pd.f5419b0(0, 5, 0)) & 0xfff, "known": true})
 					if frames % 12 == 0 and probe_clicks < 40:
 						probe_clicks += 1
-						scene.set("_press_bits", 0x200)
+						scene.set("_press_bits", 0x201 if game == "joey" else 0x200)
 						scene.set("_press_last_msec", Time.get_ticks_msec())
 						_log("probe click f=%d" % frames)
-				else:
+				elif probe != "sky":
 					_log("PROBE dialog (non-picker) f=%d %s" % [frames, str(pd.dialog_open).substr(0, 200)])
 		if role == "guest" and probe == "" and _arg("via", "engine") == "click" and frames >= sf and not done:
 			# Real UI path: hover own deck (loc 13), click until the "Surrender?" Yes/No opens, answer Yes.
@@ -544,6 +546,54 @@ func _probe_state(d) -> String:
 	return " | ".join(parts)
 
 
+var _sky_stage := 0
+var _sky_wait := 0
+var _sky_atk := 0
+var _sky_n := 0
+## Joey Skyscraper 2: place cards from the hand (same as the harness jfield), run the engine's own battle step table twice
+## (two HEROes destroyed by battle), then stage 4 lets the guest click the Skyscraper 2 card in the real scene.
+func _sky_step(d) -> void:
+	var eng = d.engine
+	var na: int = d._native_player(0) if role == "guest" else d._native_player(1)
+	var nb: int = 1 - na
+	if _sky_stage == 0:
+		if CustomDuelOps.find_pile_index_by_id(eng, na, 11, 2555) < 0 or CustomDuelOps.find_pile_index_by_id(eng, na, 11, 2646) < 0 or CustomDuelOps.find_pile_index_by_id(eng, nb, 11, 2561) < 0:
+			_sky_wait += 1
+			if _sky_wait % 30 == 1: _log("SKY waiting for hands na=%d: %s" % [na, _probe_state(d)])
+			return
+		for pair in [[na, 2555], [na, 2556], [nb, 2561], [nb, 2561]]:
+			var pl: int = pair[0]
+			var ji: int = CustomDuelOps.find_pile_index_by_id(eng, pl, 11, pair[1])
+			var jz: int = CustomDuelOps.special_summon_from_pile(eng, pl, 11, ji, pl, true, false)
+			var ja: int = CustomDuelOps.zone_addr(eng, pl, jz)
+			eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 2)
+		var ti: int = CustomDuelOps.find_pile_index_by_id(eng, na, 11, 2646)
+		var tz: int = CustomDuelOps.set_st_from_pile(eng, na, 11, ti, na, true)
+		_log("SKY placed st_zone=%d na=%d | %s" % [tz, na, _probe_state(d)])
+		_sky_stage = 1
+		_sky_wait = 0
+		return
+	if _sky_stage == 1 or _sky_stage == 2:
+		_sky_wait += 1
+		if _sky_wait < 40: return
+		if _sky_wait == 40:
+			var az: int = _sky_atk
+			eng.m.set_u32(0xa57840, (nb & 1) | (na << 1) | (az << 8) | (az << 11))
+			eng.m.set_u16(0xa57810, 0)
+			eng.m.set_u16(0xa577fc, 0)
+			eng.m.set_u16(0xa5799e, 0)
+			_log("SKY battle %d start | %s" % [_sky_atk, _probe_state(d)])
+		var rr: int = eng.f5a4090(nb)
+		d.run_until_idle(2000)
+		if _sky_wait % 20 == 0: _log("SKY b%d w=%d rr=%d turn=0x%x step=0x%x B=0x%x | %s dlg=%s" % [_sky_atk, _sky_wait, rr, eng.m.u16(JoeyMem.TURN), eng.m.u16(0xa577fc), eng.m.u32(0xa57840), _probe_state(d), str(d.dialog_open).substr(0, 80)])
+		if _sky_wait > 140 or (CustomDuelOps.zone_id(eng, na, _sky_atk) == 0 and _sky_wait > 80):
+			_log("SKY battle %d done | %s" % [_sky_atk, _probe_state(d)])
+			_sky_atk += 1
+			_sky_wait = 0
+			_sky_stage += 1
+			if _sky_stage == 3: _sky_stage = 4
+		return
+
 ## Mirrored cells: each machine sees itself as P0 (as in the attack scenario).
 func _probe_scenario(name: String, driver: bool) -> Dictionary:
 	var mine: Array = []
@@ -563,6 +613,11 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 		"lv":
 			mine = [{"card": 2508, "zone": 0, "c": 0}, {"card": 2591, "zone": 1, "c": 0}, {"card": 3130, "zone": 5, "c": 1}]
 			hand = [2512, 2592]
+	if name == "sky":
+		# Joey applies only hands and LP from a scenario: A (guest side) holds the HEROes and Skyscraper 2, B the attackers.
+		var ha: Array = [2555, 2556, 2646]
+		var hb: Array = [2561, 2561]
+		return {"hands": [ha, hb] if driver else [hb, ha], "field": [[], []], "grave": [[], []], "lp": []}
 	if driver:
 		return {"hands": [hand, []], "field": [mine, rival], "grave": [[], []], "lp": []}
 	return {"hands": [[], hand], "field": [rival, mine], "grave": [[], []], "lp": []}
