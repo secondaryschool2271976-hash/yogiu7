@@ -1011,7 +1011,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var menu6: int = eng.f5a02a0(eidx4, ep4, pi4)
 		print("   menu_before=0x%x" % menu6)
 		duel.run_until_idle(4000)
-		for _k6 in 60: duel.frame()
+		for _k6 in 60:
+			duel.frame()
+			if act.has("answer") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
+				print("   DIALOG ", str(duel.dialog_open).substr(0, 300), " -> answer ", int(act["answer"]))
+				duel.answer_dialog(int(act["answer"]))
+				duel.run_until_idle(4000)
+		for _k6b in 200:
+			duel.frame()
+			if act.has("answer") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
+				print("   DIALOG2 ", str(duel.dialog_open).substr(0, 300), " -> answer ", int(act["answer"]))
+				duel.answer_dialog(int(act["answer"]))
+				duel.run_until_idle(4000)
 		# dlg_answer: answer native Yes/No dialogs the way a player would (1 = Yes), then let the queue run again.
 		if act.has("dlg_answer"):
 			for _dk in 4:
