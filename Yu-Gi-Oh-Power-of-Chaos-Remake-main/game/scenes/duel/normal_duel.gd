@@ -433,6 +433,21 @@ func _process(_delta: float) -> void:
 		# playing, so no visual depends on engine state that the extra steps would change;
 		# the presentation queue is untouched, so events still play in order.
 		presenting = false
+	if _lan and _duel is JoeyPresentationAdapter and not _finished:
+		# Entrada de Joey en red, con pestillo. Se abre cuando el motor espera al jugador, no hay
+		# carta viajando y el motor ya ha entregado todos sus eventos a la imagen; y NO se cierra
+		# hasta que el motor acepta un comando. Un movimiento nuevo despues de la apertura no la
+		# vuelve a cerrar: pertenece al mismo comando del que ya se le solto.
+		if not _waiting_for_player():
+			_joey_input_latch = false
+		elif not _card_motion_busy() and _visual_event_pos >= _duel.events.size():
+			_joey_input_latch = true
+		if _joey_input_latch:
+			presenting = false
+		elif _card_motion_busy() or _visual_event_pos < _duel.events.size():
+			# Carta viajando, o eventos del motor aun sin entregar a la cola (la cola se lee un
+			# fotograma antes de que el paso los añada): se mantiene cerrada.
+			presenting = true
 	if presenting:
 		if _lan and not _finished and not (_duel is JoeyPresentationAdapter):
 			if _duel.has_method("f53eda0"):
@@ -701,6 +716,29 @@ func _net_step_through(steps: int) -> void:
 			return
 		if _presentation_backlog() > NetResolveGate.lookahead_events:
 			return
+
+
+## Pestillo de la entrada de Joey en red: true = entrada abierta para esta espera. Solo lo cierra
+## que el motor deje de esperar al jugador (comando aceptado); el movimiento no lo re-arma.
+var _joey_input_latch := false
+
+const MOTION_MODES: Array[String] = ["move", "flip", "change_position"]
+
+## Lo que la entrada espera en Joey: la carta viajando o girando en la mesa, el equivalente al
+## buzon de Yugi. Objetos con `moving` o contador, sin pilas (card_objects_busy(false)), eventos
+## de movimiento en curso o en cola, y la batalla. Fuera quedan invocar, especiales, efectos,
+## `set` (dibujo de la colocacion: la carta ya esta en la zona) y las pilas.
+func _card_motion_busy() -> bool:
+	if _visual == null:
+		return false
+	if _visual.card_objects_busy(false):
+		return true
+	if String(_visual.active.get("mode", "")) in MOTION_MODES:
+		return true
+	for event: Dictionary in _visual.pending:
+		if String(event.get("mode", event.get("kind", ""))) in MOTION_MODES:
+			return true
+	return int(_visual._battle.get("state", 0)) != 0
 
 
 ## El turno del humano espera su entrada: fase principal o de batalla sin comandos en curso.
