@@ -366,9 +366,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if sz >= 0 and sz < 5 and CustomDuelOps.zone_idx(duel, opp, sz) != 0 and CustomDuelOps.eff_atk(duel, opp, sz) >= 1500:
 				_bottomless(duel, opp, sz)
 				return true
-			var tgt = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.eff_atk(d, pl, zz) >= 1500)
-			if not tgt.is_empty():
-				_bottomless(duel, opp, tgt["z"])
+			# No summon event: the player picks which monster (ATK 1500 or more) is destroyed and banished.
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.eff_atk(d, pl, zz) >= 1500, true, true, func(tgt: Dictionary) -> void:
+				_bottomless(duel, opp, tgt["z"]))
 			return true
 		2529: # Compulsory Evacuation Device
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, func(tgt: Dictionary) -> void:
@@ -435,14 +435,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2629: # Return from the Different Dimension
 			CustomDuelOps.pay_half_lp(duel, p)
-			while CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var bi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx))
-				if bi < 0:
-					break
-				var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_BANISH, bi, p)
-				if mz < 0:
-					break
-				CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2629, "banish_zone", {"p": p, "z": mz})
+			# "As many of your banished monsters as possible": when there are more than free zones, the player picks each one.
+			var rd_pred := func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)
+			var rd_step: Array = [null]
+			rd_step[0] = func() -> void:
+				if CustomDuelOps.free_monster_zone(duel, p) < 0:
+					return
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_BANISH, rd_pred, true, func(bi: int) -> void:
+					var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_BANISH, bi, p)
+					if mz < 0:
+						return
+					CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2629, "banish_zone", {"p": p, "z": mz})
+					(rd_step[0] as Callable).call())
+			(rd_step[0] as Callable).call()
 			return true
 		2631: # Sakuretsu Armor
 			var az := int(ctx.get("atk_z", -1))
@@ -530,9 +535,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2707: # Life Absorbing Machine (continuous standby heal)
 			return true
 		2715: # Disappear
-			var gi = CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, func(_d, _idx, _i): return true)
-			if gi >= 0:
-				CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi)
+			# "Banish 1 card from your opponent's GY": the activator picks it.
+			CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_GRAVE, func(_d, _idx, _i): return true, true, func(gi: int) -> void:
+				CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi))
 			return true
 		2718: # Last Turn (c28566710): the player selects the monster that stays, the opponent selects the monster from the Deck
 			CustomDuelOps.pflags(duel, p)["last_turn_active"] = t
@@ -562,13 +567,23 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2734, 2745, 2769, 2860:
 			return true
 		2737: # Bark of Dark Ruler
-			var pay = mini(CustomDuelOps.get_lp(duel, p) - 100, 2000)
-			pay = int(pay / 100) * 100
-			if pay >= 100:
-				CustomDuelOps.pay_lp(duel, p, pay)
-				var opp_z := int(ctx.get("opp_z", -1))
-				if opp_z >= 0 and opp_z < 5:
-					CustomDuelOps.add_stat_mod(duel, opp, opp_z, -pay, -pay, true)
+			var pay_max: int = int(mini(CustomDuelOps.get_lp(duel, p) - 100, 2000) / 100) * 100
+			if pay_max >= 100:
+				var bk_run := func(pay: int) -> void:
+					if pay < 100 or not CustomDuelOps.can_pay_lp(duel, p, pay):
+						return
+					CustomDuelOps.pay_lp(duel, p, pay)
+					var opp_z := int(ctx.get("opp_z", -1))
+					if opp_z >= 0 and opp_z < 5:
+						CustomDuelOps.add_stat_mod(duel, opp, opp_z, -pay, -pay, true)
+				# "Pay LP (in multiples of 100)": the player picks the amount (the old code always paid the maximum, up to 2000).
+				var bk_labels: Array = []
+				var bk_tokens: Array = []
+				for bk_k in range(1, pay_max / 100 + 1):
+					bk_labels.append("%d LP" % (bk_k * 100))
+					bk_tokens.append(bk_k * 100)
+				if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر مقدار نقاط الحياة التي ستدفعها", "Elige los Puntos de Vida a pagar", "Choose the Life Points to pay"), bk_labels, bk_tokens, bk_run):
+					bk_run.call(pay_max)
 			return true
 		2747: # Drop Off
 			var hc = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND)

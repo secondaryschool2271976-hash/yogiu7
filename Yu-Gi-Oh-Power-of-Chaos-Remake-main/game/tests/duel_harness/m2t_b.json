@@ -1,0 +1,4 @@
+{"scenarios": [
+{"name": "c2715 Disappear: activator picks opp GY card", "hand": [[], []], "grave": [[], [2510, 2528, 2544]], "field": [[{"card": 2715, "zone": 5, "c": 0}], []], "act": {"p": 0, "card": 2715, "loc": "field", "z": 5, "kind": "activate"}, "picks": {"opt": [2]}},
+{"name": "c2629 Return: 3 banished, 2 free zones, player picks", "hand": [[], []], "grave": [[], []], "banish": [[2510, 2528, 2544], []], "field": [[{"card": 2629, "zone": 5, "c": 0}, {"card": 2690, "zone": 0}, {"card": 2686, "zone": 1}, {"card": 2690, "zone": 2}], []], "act": {"p": 0, "card": 2629, "loc": "field", "z": 5, "kind": "activate"}, "picks": {"pile": [2, 0]}}
+]}

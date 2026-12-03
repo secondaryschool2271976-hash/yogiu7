@@ -1,0 +1,4 @@
+{"scenarios": [
+{"name": "c2900 Dark Cat flip: player picks 2 opp monsters (3rd/2nd) and own (2nd)", "hand": [[], []], "grave": [[], []], "field": [[{"card": 2900, "zone": 3}, {"card": 2686, "zone": 4}, {"card": 2690, "zone": 2}], [{"card": 2510, "zone": 0}, {"card": 2528, "zone": 1}, {"card": 2544, "zone": 2}]], "act": {"p": 0, "card": 2900, "loc": "field", "z": 3, "kind": "summon_trigger", "how": "flip_summon"}, "picks": {"opt": [2, 1, 1]}},
+{"name": "c3159 Stratos: Summon, 2 other HEROs, player picks which 2 of 3 opp spells/traps", "hand": [[], []], "grave": [[], []], "deck_top": [[3150, 3151], []], "field": [[{"card": 3159, "zone": 0}, {"card": 3150, "zone": 1}, {"card": 3151, "zone": 2}], [{"card": 2521, "zone": 5, "c": 0}, {"card": 2522, "zone": 6, "c": 0}, {"card": 2523, "zone": 7, "c": 0}]], "act": {"p": 0, "card": 3159, "loc": "field", "z": 0, "kind": "summon_trigger", "how": "normal"}, "picks": {"opt": [0, 1, 1, 1]}}
+]}

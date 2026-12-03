@@ -970,10 +970,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2654: # The Claw of Hermos
 			CustomDuelOps.mark_hopt(duel, p, 2654)
-			var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(_d, _idx, _i): return true)
-			if fi >= 0:
-				if CustomDuelOps.discard_matching_hand(duel, p, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)) > 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)
+			# The player picks the monster to discard (cost) and the Fusion Monster to Special Summon.
+			var ch_mon := func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)
+			var ch_any := func(_d, _idx, _i): return true
+			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, ch_any) >= 0:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ch_mon, false, func(hi: int) -> void:
+					CustomDuelOps.discard_hand_slot(duel, p, hi, 1)
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, ch_any, true, func(fi: int) -> void:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)))
 			return true
 		2655: # The Eye of Timaeus: el jugador elige el monstruo "Dark Magician"; la Fusion debe ser la que lo nombra
 			CustomDuelOps.mark_hopt(duel, p, 2655)
@@ -1135,9 +1139,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
 			return true
 		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096:
-			if cid == 3008 or cid == 3052:
-				if CustomDuelOps.discard_matching_hand(duel, p, func(_d, _idx, _i): return true) == 0:
-					return false
+			var eq_cost: bool = cid == 3008 or cid == 3052
+			if eq_cost and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 0:
+				return false
 			# The local human player picks the monster (choose_zone_then: Yes = this one, No = next); CPU, net and
 			# replays keep the automatic pick.
 			var eq_pred: Callable = _equip_target_pred(p, cid)
@@ -1148,7 +1152,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					# Heart of Clear Water: destroyed if the equipped monster has 1300 ATK or more.
 					if CustomDuelOps.eff_atk(duel, tgt["p"], tgt["z"]) >= 1300:
 						CustomDuelOps.destroy_zone(duel, p, z)
-			CustomDuelOps.choose_zone_then(duel, p, eq_pred, true, false, eq_on_pick)
+			if eq_cost:
+				# "Discard 1 card" cost: the player picks the card, then the monster to equip.
+				CustomDuelOps.discard_cost(duel, p, func() -> void: CustomDuelOps.choose_zone_then(duel, p, eq_pred, true, false, eq_on_pick))
+			else:
+				CustomDuelOps.choose_zone_then(duel, p, eq_pred, true, false, eq_on_pick)
 			return true
 		2736: # The Puppet Magic of Dark Ruler: el jugador elige el demonio objetivo del Cementerio
 			# y el set de monstruos boca arriba a desterrar (suma exacta de niveles).
@@ -1782,8 +1790,11 @@ static func on_end_phase(duel, tp: int) -> void:
 				CustomDuelOps.draw_replicated(duel, pl, d_cnt)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2788) and pl == tp: # Spiritual Energy Settle Machine
 			var sz = CustomDuelOps.find_zone_of_id(duel, pl, 2788, true)
-			if sz >= 0 and CustomDuelOps.discard_matching_hand(duel, pl, func(_d, _idx, _i): return true) == 0:
-				CustomDuelOps.destroy_zone(duel, pl, sz)
+			if sz >= 0:
+				if CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_HAND) == 0:
+					CustomDuelOps.destroy_zone(duel, pl, sz)
+				else:
+					CustomDuelOps.discard_cost(duel, pl, func() -> void: pass) # the controller picks the card to discard
 
 
 static func on_continuous_enforce(duel) -> void:
