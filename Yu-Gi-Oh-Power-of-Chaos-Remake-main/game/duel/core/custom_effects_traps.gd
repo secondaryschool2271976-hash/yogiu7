@@ -470,14 +470,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, idx_o)
 				return true
 			# The player picks each of the 2 Tributes (was the first two in zone order).
-			var trib_paid: bool = CustomEffectsMonsters1._pay_tribute_picks(duel, p, 2, func(d, pl, zz, _idx): return CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) != 2500)
-			if trib_paid:
+			var se_kill := func() -> void:
 				var destroyed = 0
 				for zz in 5:
 					if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.destroy_zone(duel, opp, zz):
 						destroyed += 1
 				if destroyed > 0:
 					CustomDuelOps.damage(duel, opp, 4000)
+			if CustomEffectsMonsters1._pay_zone_picks(duel, p, 2, func(d, pl, zz, _idx): return CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) != 2500, "tribute", se_kill) == 0:
+				se_kill.call()
 			return true
 		2652: # Sun God Unification
 			var ra_z = CustomDuelOps.find_zone_of_id(duel, p, 2501, true)

@@ -327,12 +327,11 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			return z
 		2515, 2527, 2528:
 			# Cost "banish 1 LIGHT and 1 DARK monster from your GY": the player picks each one.
-			if not _pay_gy_attr_banish(duel, p, [1, 2]):
+			var gb_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			var gb_r: int = _pay_gy_attr_banish(duel, p, [1, 2], gb_fin)
+			if gb_r != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2516: # BLS Envoy Evening Twilight
 			# Coste: desterrar TODOS los LUZ o TODOS los OSCURIDAD del Cementerio (misma cantidad de
 			# cada uno). Con jugador local elige (Si = LUZ, No = OSCURIDAD); sin el, LUZ como antes.
@@ -397,12 +396,10 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 		2554: # Egyptian God Slime
 			if _find_god_slime_tribute(duel, p) < 0:
 				return -1
-			if not _pay_tribute_picks(duel, p, 1, func(d, pl, zz, idx): return CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 14 and CustomDuelOps.monster_level(d, idx) == 10 and CustomDuelOps.eff_atk(d, pl, zz) == 0):
+			var tp_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 1, func(d, pl, zz, idx): return CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 14 and CustomDuelOps.monster_level(d, idx) == 10 and CustomDuelOps.eff_atk(d, pl, zz) == 0, "tribute", tp_fin) != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2575: # Exodius
 			for i in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
 				var idx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
@@ -462,7 +459,8 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var sub = 4 if cid == 2589 else -1
 			var cat = 0x16 if cid == 2589 else 0x15
 			var zones = _collect_faceup_st_sub(duel, p, cat, sub)
-			if not _pay_st_picks(duel, p, 3, zones):
+			var st_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 3, func(_d, _pl, zz, _idx): return zones.has(zz) and zz >= 5, "gy", st_fin, 10) != 0:
 				return -1
 			return _summon_after_cost(duel, p, loc, slot, cid)
 		2602:
@@ -473,65 +471,43 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2624, 2625:
-			if not _pay_tribute_picks(duel, p, 3, func(d, _pl, _z, idx): return cid == 2625 or CustomDuelOps.monster_race(d, idx) == 3):
+			var tp_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 3, func(d, _pl, _z, idx): return cid == 2625 or CustomDuelOps.monster_race(d, idx) == 3, "tribute", tp_fin) != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2627:
-			if not _pay_tribute_picks(duel, p, 1, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NATIVE_RED_EYES):
+			var tp_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 1, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NATIVE_RED_EYES, "tribute", tp_fin) != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2628:
 			CustomDuelOps.mark_hopt(duel, p, 2628)
-			var rd_paid := [false]
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 1, false, false, func(pick: Dictionary) -> void:
-				CustomDuelOps.banish_zone(duel, p, int(pick["z"]))
-				rd_paid[0] = true)
-			if not rd_paid[0]:
+			var rd_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 1, func(d, _pl, zz, idx): return CustomDuelOps.is_face_up(d, p, zz) and CustomDuelOps.monster_race(d, idx) == 1, "banish", rd_fin) != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2635, 2639:
 			var need_race = 18 if cid == 2635 else 15
-			var sm_paid := [false]
-			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == need_race, false, false, func(pick: Dictionary) -> void:
-				CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
-				sm_paid[0] = true)
-			if not sm_paid[0]:
+			var sm_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 1, func(d, _pl, _zz, idx): return CustomDuelOps.monster_race(d, idx) == need_race, "tribute", sm_fin) != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2648:
-			if not _pay_tribute_picks(duel, p, 2, func(d, _pl, _z, idx): return CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 6):
+			var tp_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 2, func(d, _pl, _z, idx): return CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 6, "tribute", tp_fin) != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2657:
-			if not _pay_tribute_picks(duel, p, 1, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.FORBIDDEN_ONE_IDS):
+			var tp_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 1, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.FORBIDDEN_ONE_IDS, "tribute", tp_fin) != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2669:
 			# Cost "Tribute 1 monster": the player picks it.
-			if not _pay_tribute_picks(duel, p, 1, func(_d, _pl, _z, _idx): return true):
+			var tp_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			if _pay_zone_picks(duel, p, 1, func(_d, _pl, _z, _idx): return true, "tribute", tp_fin) != 0:
 				return -1
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2683: # Winged Kuriboh LV6
 			CustomDuelOps.mark_hopt(duel, p, 2683)
 			var cur_slot = slot
@@ -2780,22 +2756,75 @@ static func pick_hand_or_deck(duel, p: int, flt: Callable, on_pick: Callable, ha
 		run_d.call()
 
 
-## Special Summon cost "Tribute N": the player picks each Tribute (they were the first zones in order). Same shape as the
-## 2635/2639 cost: choose_zone_then per pick (the candidates already picked are excluded), the Tributes leave together.
-## Returns false when fewer than `count` picks were made (the cost is not paid).
-static func _pay_tribute_picks(duel, p: int, count: int, pred: Callable) -> bool:
+## Pays a cost of `count` zone picks one at a time (mode "tribute": Tribute, "gy": send to the GY, "banish": banish).
+## A real picker answers LATER, so the cost cannot be read back right after asking. Returns -1 when the cost cannot
+## be paid (nothing happened), 0 when every pick was answered at once (the cost is paid, the caller carries on),
+## 1 when a picker is still open: `on_paid` runs after the last answer (the caller returns -1 now).
+static func _pay_zone_picks(duel, p: int, count: int, pred: Callable, mode: String, on_paid: Callable, zone_max := 5) -> int:
+	var eligible := 0
+	for zz in zone_max:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and bool(pred.call(duel, p, zz, CustomDuelOps.zone_idx(duel, p, zz))):
+			eligible += 1
+	if eligible < count:
+		return -1
 	var picked: Array = []
-	for _i in count:
-		var done := [false]
+	var ctl := {"async": false, "done": false}
+	var step: Array = [Callable()]
+	step[0] = func() -> void:
+		if picked.size() >= count:
+			for z in picked:
+				if mode == "tribute":
+					CustomDuelOps.tribute_zone(duel, p, int(z))
+				elif mode == "banish":
+					CustomDuelOps.banish_zone(duel, p, int(z))
+				else:
+					CustomDuelOps.send_zone_to_gy(duel, p, int(z))
+			if bool(ctl["async"]):
+				on_paid.call()
+			else:
+				ctl["done"] = true
+			return
 		var taken: Array = picked.duplicate()
-		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and not taken.has(zz) and bool(pred.call(d, pl, zz, idx)), false, false, func(pick: Dictionary) -> void:
+		var before: int = picked.size()
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < zone_max and not taken.has(zz) and bool(pred.call(d, pl, zz, idx)), false, false, func(pick: Dictionary) -> void:
 			picked.append(int(pick["z"]))
-			done[0] = true)
-		if not done[0]:
-			return false
-	for z in picked:
-		CustomDuelOps.tribute_zone(duel, p, int(z))
-	return true
+			(step[0] as Callable).call())
+		if picked.size() == before and not bool(ctl["done"]):
+			ctl["async"] = true
+	(step[0] as Callable).call()
+	if bool(ctl["done"]):
+		return 0
+	return 1 if bool(ctl["async"]) else -1
+
+
+## Special Summon cost "banish 1 monster of each listed Attribute from your GY": the player picks each one.
+## Same return convention as _pay_zone_picks.
+static func _pay_gy_attr_banish(duel, p: int, attrs: Array, on_paid: Callable) -> int:
+	for a in attrs:
+		if _find_attr_in_gy(duel, p, int(a)) < 0:
+			return -1
+	var ctl := {"async": false, "done": false}
+	var step: Array = [Callable()]
+	var idx_i: Array = [0]
+	step[0] = func() -> void:
+		if int(idx_i[0]) >= attrs.size():
+			if bool(ctl["async"]):
+				on_paid.call()
+			else:
+				ctl["done"] = true
+			return
+		var at: int = int(attrs[int(idx_i[0])])
+		var before: int = int(idx_i[0])
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == at, false, func(gi: int) -> void:
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			idx_i[0] = int(idx_i[0]) + 1
+			(step[0] as Callable).call())
+		if int(idx_i[0]) == before and not bool(ctl["done"]):
+			ctl["async"] = true
+	(step[0] as Callable).call()
+	if bool(ctl["done"]):
+		return 0
+	return 1 if bool(ctl["async"]) else -1
 
 
 ## "Add 1 card from your Deck or GY to your hand": the player picks the pile (when both have a match) and the card.
@@ -2816,40 +2845,6 @@ static func _pick_deck_or_gy_to_hand(duel, p: int, flt: Callable) -> void:
 		run_d.call()
 	elif has_g:
 		run_g.call()
-
-
-## Special Summon cost "banish 1 monster of each listed Attribute from your GY": the player picks each one.
-## Returns false when a pick is missing (nothing is banished then).
-static func _pay_gy_attr_banish(duel, p: int, attrs: Array) -> bool:
-	for a in attrs:
-		if _find_attr_in_gy(duel, p, int(a)) < 0:
-			return false
-	var picked: Array = []
-	for a in attrs:
-		var done := [false]
-		var at: int = int(a)
-		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == at, false, func(gi: int) -> void:
-			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
-			done[0] = true)
-		if not done[0]:
-			return false
-	return true
-
-
-## Special Summon cost "send N face-up Spells/Traps to the GY": the player picks each one from `allowed` (zones 5-9).
-static func _pay_st_picks(duel, p: int, count: int, allowed: Array) -> bool:
-	var picked: Array = []
-	for _i in count:
-		var done := [false]
-		var taken: Array = picked.duplicate()
-		CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and allowed.has(zz) and not taken.has(zz), false, false, func(pick: Dictionary) -> void:
-			picked.append(int(pick["z"]))
-			done[0] = true)
-		if not done[0]:
-			return false
-	for z in picked:
-		CustomDuelOps.send_zone_to_gy(duel, p, int(z))
-	return true
 
 
 static func _collect_monster_zones(duel, p: int, pred: Callable) -> Array[int]:

@@ -427,6 +427,14 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				_log("NAMES card_name(2511)=[%s] display_name(2511)=[%s] card_name(2512)=[%s]" % [CustomDuelOps.card_name(scene.get("_duel"), 2511), CustomDuelOps.display_name(scene.get("_duel"), 2511), CustomDuelOps.card_name(scene.get("_duel"), 2512)])
 			if probe == "sky" and frames > 40:
 				_sky_step(scene.get("_duel"))
+			if frames == int(_arg("resolve_at", "60")) and role == "guest" and _arg("resolve", "") != "":
+				# --resolve=<card id> [--resolve_loc=5 --resolve_z=5]: resolve that card's custom effect on the guest (local player = p0), so its
+				# pickers open in the REAL scene and are tapped by the picker code below (--tap=i,j,...).
+				var rd = scene.get("_duel")
+				var rcid := int(_arg("resolve", "0"))
+				_log("resolve %d: can_activate=%s" % [rcid, str(CustomCardEffects.can_activate(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true}))])
+				CustomCardEffects.resolve_chain_link(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true})
+				_log("resolve %d returned; state %s" % [rcid, _probe_state(rd)])
 			if frames == 60 and role == "guest" and probe == "evo":
 				CustomEffectsMonsters1.on_standby_tick(scene.get("_duel"), 0)
 				_log("evo: on_standby_tick fired")
@@ -695,6 +703,10 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 			# (apply_scenario moves hands to the top and the deal only draws 5).
 			mine = [{"card": 2680, "zone": 10, "c": 0}]
 			hand = [2586, 2705]
+		"se":
+			# 2650 Soul Energy MAX: Obelisk + 3 more monsters, trap in zone 5 (face-up for the direct resolve).
+			mine = [{"card": 2500, "zone": 0, "c": 0}, {"card": 2686, "zone": 1, "c": 0}, {"card": 2690, "zone": 2, "c": 0}, {"card": 2692, "zone": 3, "c": 0}, {"card": 2650, "zone": 5, "c": 0}]
+			rival = [{"card": 2510, "zone": 0, "c": 0}]
 		"sc2":
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
 			hand = []
