@@ -9,7 +9,7 @@ extends Node
 ## CustomCardEffects.can_activate() and resolve_chain_link() directly and prints the state.
 ## It does NOT run the engine's own activation flow (chain building, UI prompts, timing windows).
 
-const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5, "fspell": 10}
+const LOC := {"fusion": 12, "hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5, "fspell": 10}
 var failures := 0
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
 var _nsummon: int = -1  # mask on the Gate itself (fmenu), asserted as p0.nsummon
@@ -216,11 +216,35 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  warn: ", w)
 	duel.run_until_idle(4000)
 	# Banished cards: move from deck to banish after the deal.
+	# Joey's scenario loader ignores grave, and its engine indexes players the other way round, so the
+	# grave and banish piles are filled on the engine (scenario p -> engine 1 - p) from the deck.
+	var pile_eng = duel.engine if duel is JoeyPresentationAdapter else duel
+	var pile_joey: bool = pile_eng != duel
 	for p in 2:
+		var pe: int = 1 - p if pile_joey else p
+		if pile_joey:
+			for gid in _ids(sc.get("grave", [[], []])[p]):
+				var gl: int = CustomDuelOps.LOC_DECK
+				var gi0: int = CustomDuelOps.find_pile_index_by_id(pile_eng, pe, gl, gid)
+				if gi0 < 0:
+					gl = CustomDuelOps.LOC_HAND
+					gi0 = CustomDuelOps.find_pile_index_by_id(pile_eng, pe, gl, gid)
+				if gi0 >= 0:
+					CustomDuelOps.move_pile_card(pile_eng, pe, gl, gi0, pe, CustomDuelOps.LOC_GRAVE)
+				else:
+					print("  !! grave card ", gid, " not found in the deck")
+					failures += 1
 		for id in _ids(sc.get("banish", [[], []])[p]):
-			var i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, id)
+			var i: int = CustomDuelOps.find_pile_index_by_id(pile_eng, pe, CustomDuelOps.LOC_DECK, id)
+			var src_loc: int = CustomDuelOps.LOC_DECK
+			if i < 0 and pile_joey:  # the deal already drew it into the hand
+				src_loc = CustomDuelOps.LOC_HAND
+				i = CustomDuelOps.find_pile_index_by_id(pile_eng, pe, src_loc, id)
 			if i >= 0:
-				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, i, p, CustomDuelOps.LOC_BANISH)
+				CustomDuelOps.move_pile_card(pile_eng, pe, src_loc, i, pe, CustomDuelOps.LOC_BANISH)
+			elif pile_joey:
+				print("  !! banish card ", id, " not found in the deck")
+				failures += 1
 	for pp in 2:
 		for id in post_summon[pp]:
 			var hi: int = CustomDuelOps.find_pile_index_by_id(duel, pp, CustomDuelOps.LOC_HAND, id)
@@ -325,12 +349,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
 		# Core: answer ask_pick prompts through the two-machine test hook (network role "solo" for player 0, no second machine).
 		var cp_label: String = str(sc["prompt_pick"])
+		var cp_seq: Array = sc.get("prompt_picks", [])
+		var cp_n: Array = [0]
 		duel.game_mode = DuelBase.GAME_NETWORK
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
 			print("  PROMPT ", kind, " ", text.substr(0, 50), " mode=", extra.get("declare_mode", ""))
 			if str(extra.get("declare_mode", "")) == "list":
 				var cp_opts: Array = extra.get("declare_options", [])
 				print("  PROMPT options: ", str(cp_opts))
+				if cp_n[0] < cp_seq.size():
+					cp_label = str(cp_seq[cp_n[0]])
+				cp_n[0] += 1
 				var cp_idx := -1
 				for oi2 in cp_opts.size():
 					if str(cp_opts[oi2]).find(cp_label) >= 0:
@@ -378,12 +407,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Joey only: answer the engine's custom prompts like a player. A "declare_mode: list" prompt (ask_pick) selects the option whose
 		# label equals prompt_pick; other prompts answer yes. The core Duel has no prompt surface headless (it falls back to its automatic choice).
 		var pp_label: String = str(sc["prompt_pick"])
+		var pp_seq: Array = sc.get("prompt_picks", [])
+		var pp_n: Array = [0]
 		eng.custom_prompt = func(_pl: int, text: String, on_yes: Callable, _on_no: Callable, extra: Dictionary) -> bool:
 			print("  PROMPT ", text.substr(0, 60), " mode=", extra.get("declare_mode", ""))
 			if str(extra.get("declare_mode", "")) == "list":
 				var opts: Array = extra.get("declare_options", [])
 				var hld: Array = extra.get("declare_holder", [])
-				var oi: int = opts.find(pp_label)
+				print("  PROMPT options: ", str(opts))
+				if pp_n[0] < pp_seq.size():
+					pp_label = str(pp_seq[pp_n[0]])
+				pp_n[0] += 1
+				var oi: int = -1
+				for oj in opts.size():
+					if str(opts[oj]).find(pp_label) >= 0:
+						oi = oj
+						break
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
 			on_yes.call()
@@ -755,9 +794,44 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "native_destroy":
 		# Core: run the native destroy primitive f54e250 (what native Spell/Trap effects call) on (p, z) after enforcing flags.
 		var nz: int = int(act.get("z", 0))
+		if act.has("pre_resolve"):
+			# Resolve this card first (through the real effect resolver), then destroy on (p, z). Used for Ojama Trio tokens.
+			var pre: Dictionary = act["pre_resolve"]
+			var pre_p: int = int(pre.get("p", 0))
+			var pre_c: int = _id(pre["card"])
+			var pre_loc: int = int(LOC.get(str(pre.get("loc", "st")), 5))
+			var pre_ok: bool = CustomCardEffects.can_activate(eng, pre_p, pre_c, pre_loc, int(pre.get("z", 5)), {})
+			print("  PRE can_activate(%d): %s" % [pre_c, str(pre_ok)])
+			_check_bool("pre can_activate", pre.get("expect_can", null), pre_ok)
+			if pre_ok:
+				CustomCardEffects.resolve_chain_link(eng, pre_p, pre_c, pre_loc, int(pre.get("z", 5)), {})
+				duel.run_until_idle(2000)
+			print("  PRE after=", _state(eng))
+			print("  PRE set_atk=", str(CustomDuelOps.state(eng)["set_atk"]), " set_def=", str(CustomDuelOps.state(eng)["set_def"]), " flags1:0=", str(CustomDuelOps.zflags(eng, 1, 0)))
+			if pre.has("expect"):
+				var pe: Dictionary = pre["expect"]
+				_asserted += pe.size()
+				failures += _eval_expect(eng, pe, true)
 		CustomCardEffects.on_continuous_enforce(eng)
-		eng.f54e250(p, nz, 1)
+		if bool(act.get("custom_destroy", false)):
+			CustomDuelOps.destroy_zone(eng, p, nz, bool(act.get("by_battle", false)))
+		elif bool(act.get("empty_only", false)) and not CustomDuelOps.is_joey(eng):
+			var ez: int = DuelMem.zone(p, nz)
+			eng.m.set_u16(ez, eng.m.u16(ez) & 0xf000) # the zone is already empty when the battle hook is told (Core duel_port_m)
+		else:
+			eng.f54e250(p, nz, 1)
+		if bool(act.get("empty_only", false)) and act.has("then_on_destroyed"):
+			# same call, no frame in between: the engine's battle code tells the hook right after emptying the zone
+			var od0: Dictionary = act["then_on_destroyed"]
+			CustomCardEffects.on_destroyed(eng, p, int(od0.get("cid", 0)), bool(od0.get("by_battle", true)), false)
+			act = act.duplicate()
+			act.erase("then_on_destroyed")
 		duel.run_until_idle(2000)
+		if act.has("then_on_destroyed"):
+			# The engine's battle path: the zone is already empty when the hook is told (Core duel_port_m, Joey joey_port_t).
+			var od: Dictionary = act["then_on_destroyed"]
+			CustomCardEffects.on_destroyed(eng, p, int(od.get("cid", 0)), bool(od.get("by_battle", true)), false)
+			duel.run_until_idle(2000)
 		print("  NDESTROY p=%d z=%d now id=%d | %s" % [p, nz, CustomDuelOps.zone_id(eng, p, nz), _state(eng)])
 		if act.has("then_summon"):
 			var tsid: int = _id(act["then_summon"])
@@ -797,6 +871,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Joey: run the native destroy primitive f576360 with a Spell/Trap cause (cause = a card id of that type).
 		var jz2: int = int(act.get("z", 0))
 		var cause_id: int = int(act.get("cause", 335))
+		if act.has("pre_resolve"):
+			# Same pre_resolve as native_destroy (Core), with the Joey player flip applied to pre.p.
+			var jpre: Dictionary = act["pre_resolve"]
+			var jpre_p: int = 1 - int(jpre.get("p", 0))
+			var jpre_c: int = _id(jpre["card"])
+			var jpre_loc: int = int(LOC.get(str(jpre.get("loc", "st")), 5))
+			var jpre_ok: bool = CustomCardEffects.can_activate(eng, jpre_p, jpre_c, jpre_loc, int(jpre.get("z", 5)), {})
+			print("  PRE can_activate(%d): %s" % [jpre_c, str(jpre_ok)])
+			_check_bool("pre can_activate", jpre.get("expect_can", null), jpre_ok)
+			if jpre_ok:
+				CustomCardEffects.resolve_chain_link(eng, jpre_p, jpre_c, jpre_loc, int(jpre.get("z", 5)), {})
+				duel.run_until_idle(2000)
+			print("  PRE after=", _state(eng))
+			if jpre.has("expect"):
+				var jpe: Dictionary = jpre["expect"]
+				_asserted += jpe.size()
+				failures += _eval_expect(eng, jpe, true)
 		var cidx2: int = int(duel.cards.index_of(cause_id)) & 0xfff
 		CustomCardEffects.on_continuous_enforce(eng)
 		var jinfo: int = eng.m.local(4)
@@ -1132,6 +1223,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	if str(act.get("kind", "activate")) == "joey_hand_action":
 		# Joey only: run the hand action handler f59df40 (summon/set/special) like the UI would after the menu pick.
+		for zf4 in act.get("zflag", []):
+			# test-only: preset a zone flag on ENGINE player zf4.p (e.g. an Ojama Knight lock mask) before the hand action
+			CustomDuelOps.zflags(eng, int(zf4["p"]), int(zf4["z"]))[str(zf4["key"])] = zf4["value"]
 		var pi4: int = int(ctx["pile_i"])
 		var ep4: int = int(act.get("ep", p))
 		var eidx4: int = CustomDuelOps.pile_idx(eng, ep4, 11, pi4)
@@ -1529,6 +1623,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	if str(act.get("kind", "activate")) == "joey_ai":
 		# Joey: make engine player p the AI attacker and let the real per-frame step (f5bc620) run its battle handler.
+		for zf5 in act.get("zflag", []):
+			CustomDuelOps.zflags(eng, int(zf5["p"]), int(zf5["z"]))[str(zf5["key"])] = zf5["value"]
 		var tb := ""
 		for hi in 14: tb += "%d=0x%x " % [hi, eng.m.u32(0x5efb78 + hi * 4)]
 		print("  JA AI handler table ", tb)
@@ -1628,6 +1724,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u16(0xa57810, 0)
 		eng.m.set_u16(0xa577fc, 0)
 		eng.m.set_u16(0xa5799e, 0)
+		# turn_hi: start the battle table at this sub-phase index (TURN high byte), skipping the
+		# UI-driven declaration step 1 that waits for f481a10 input (no UI in the harness).
+		if act.has("turn_hi"):
+			eng.m.set_u8(JoeyMem.TURN + 1, int(act["turn_hi"]))
+		# force_ans: answer the native confirm-dialog slot 0xa558b4 whenever the engine cleared it.
+		var force_ans: int = int(act.get("force_ans", -1))
 		var tw: int = eng.m.u16(0xa57800)
 		var tpa: int = 0
 		var tbl2 := ""
@@ -1635,6 +1737,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  JB table ", tbl2)
 		var last := ""
 		for fr in int(act.get("frames", 200)):
+			if force_ans >= 0 and eng.m.u16(0xa558b4) == 0 and eng.m.u8(0xa53774) != 0:
+				eng.m.set_u16(0xa558b4, force_ans)
+			if act.get("ui_target", false):
+				# Step 3 of the declaration table is the native target selector: it only advances when the
+				# cursor sits on the defender and the confirm key is held (what the UI adapter feeds).
+				if eng.m.u8(0xa577fc) == 3 and fr < 40:
+					eng.ui_enabled = true
+					eng.ui_set_cursor(op, 0, dz2)
+					eng.ui_press(0x1)
 			var rr: int = eng.f5a4090(p)
 			var q0: int = (eng.m.u32(0xa55c94) >> 8) & 0x7f
 			if q0 != 0 or eng.m.u32(0xa55c94) & 0x8000: print("  JB f%d POST-BATTLE-STEP queue=%d hold=0x%x ev0=0x%x" % [fr, q0, eng.m.u32(0xa55c94), eng.m.u8(0xa55c96)])
@@ -2457,6 +2568,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn["p"]), int(cn["z"]), str(cn.get("kind", "spell"))]] = int(cn["n"])
 	for zf2 in act.get("zflag", []):
 		CustomDuelOps.zflags(eng, int(zf2["p"]), int(zf2["z"]))[str(zf2["key"])] = zf2["value"]
+	if bool(sc.get("clear_engine_dialog", false)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.has("custom_yes"):
+		# The fixture leaves the engine's own dialog (opening-phase message) open; a custom effect prompt cannot queue behind it.
+		print("  HARNESS cleared a pre-existing engine dialog: ", str(duel.dialog_open).substr(0, 120))
+		duel.dialog_open = {}
 	var can: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, ctx)
 	print("can_activate: ", can)
 	var expect_can: Variant = sc.get("expect_can", null)
@@ -2655,6 +2770,10 @@ func _query(duel, q: String) -> Variant:
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
+		"zlock": return CustomOjama.zone_locked(duel, p, int(parts[2]))
+		"zflag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
+		"usable": return CustomDuelOps.monster_zone_usable(duel, p, int(parts[2]))
+		"freezone": return CustomDuelOps.free_monster_zone(duel, p)
 		"field": return CustomDuelOps.zone_id(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))

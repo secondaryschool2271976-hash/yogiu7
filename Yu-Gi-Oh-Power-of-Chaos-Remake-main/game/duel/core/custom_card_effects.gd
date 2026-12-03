@@ -582,7 +582,7 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 ## Not listed: 2814 (stat mod, runs on both), 2898 (counters, local), 2882 (token flag is local; needs its own port).
 # Summon-triggered effects (normal/tribute/special) whose effect only moves cards through replicated ops (0xf0c2):
 # same treatment as the flips above, so the other machine neither prompts nor moves the card a second time.
-const NET_OWNER_ONLY_SUMMONS: Array[int] = [2702, 2855, 2675, 2693, 2699, 2732, 2738, 3088, 3159, 3174, 2523, 2532]
+const NET_OWNER_ONLY_SUMMONS: Array[int] = [2702, 2855, 2675, 2693, 2699, 2732, 2738, 3088, 3159, 3174, 2523, 2532, 3179, 3180]
 const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 2967, 3059, 3065, 3069, 2805, 2728, 2754, 2800, 2882, 3098, 2675, 2732, 2738, 3088, 3128]
 
 
@@ -967,6 +967,18 @@ static func _equip_destroyed_while_target_stays(duel, p: int, cid: int) -> bool:
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := false, was_tributed_for_p := -1) -> void:
+	# Ojama Trio (3015): "each time 1 is destroyed, its controller takes 300 damage". A Token destroyed in battle (Core) or by a native effect (Joey) reaches this hook with its
+	# zone already empty (destroy_zone, which charges its own destruction and sets destroying_monster_zone, is not on that path): the Token's flag is still in the zone state
+	# until the sweep below, so charge one flagged empty zone here and drop its state so a second Token dying in the same battle is its own hit.
+	# Joey's native destroy primitive (f576960) only emits the transfer command before this hook runs, so the flagged zone still holds the Token
+	# when the hook fires: charge that zone too (empty flagged zone OR flagged zone holding this Token), then drop its state either way.
+	if cid >= 0x780 and cid <= 0x784 and (CustomDuelOps.state(duel).get("destroying_monster_zone", []) as Array).is_empty():
+		for ot_z in 5:
+			var ot_zc: int = CustomDuelOps.zone_idx(duel, p, ot_z)
+			if (ot_zc == 0 or CustomDuelOps.raw_id(duel, ot_zc) == cid) and bool(CustomDuelOps.zflags(duel, p, ot_z).get("ojama_token", false)):
+				CustomDuelOps.clear_zone_state(duel, p, ot_z)
+				CustomDuelOps.damage(duel, p, 300, false)
+				break
 	# Batalla: la zona ya esta vacia al llegar aqui; el estado por zona no debe heredarlo la siguiente carta.
 	CustomDuelOps.sweep_empty_zone_state(duel)
 	# Ultima carta destruida: la usan las Trampas que reaccionan a una destruccion (Rope of Life).

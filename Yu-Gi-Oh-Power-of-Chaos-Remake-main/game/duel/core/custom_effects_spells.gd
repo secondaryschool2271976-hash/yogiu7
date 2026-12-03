@@ -17,7 +17,7 @@ const IDS: Array[int] = [
 	3005, 3008, 3009, 3010, 3011, 3013, 3016, 3017, 3018, 3043,
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
-	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176,
+	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181,
 ]
 
 
@@ -463,8 +463,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.has_faceup_id(duel, p, 3023) and CustomDuelOps.count_monsters(duel, p, false) >= 2
 		3080: # Final Countdown
 			return CustomDuelOps.can_pay_lp(duel, p, 2000)
-		3095: # Ojama Delta Hurricane!!
-			return CustomDuelOps.has_faceup_id(duel, p, 2999) and CustomDuelOps.total_field_cards(duel, opp) > 0
+		3095: # Ojama Delta Hurricane!!: only while "Ojama Green", "Ojama Yellow" and "Ojama Black" are all face-up on your field
+			return CustomDuelOps.has_faceup_id(duel, p, 2999) and CustomDuelOps.has_faceup_id(duel, p, 3177) and CustomDuelOps.has_faceup_id(duel, p, 3178) and CustomDuelOps.total_field_cards(duel, opp) > 0
+		3181: # Ojama Match
+			return CustomOjama.can_activate(duel, p, loc, z, ctx)
 		3110: # Ultra Evolution Pill
 			return _has_race_on_field(duel, p, 20, false) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 9) >= 0
 		3111: # Multiplication of Ants
@@ -1649,6 +1651,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if CustomDuelOps.pay_lp(duel, p, 2000):
 				CustomDuelOps.schedule_delayed(duel, t + 19, CustomDuelOps.PHASE_EP, p, 3080, "final_countdown_win", {"winner": p})
 			return true
+		3181: # Ojama Match
+			return CustomOjama.resolve(duel, p, loc, z, ctx)
 		3095: # Ojama Delta Hurricane!!
 			for zz in 11:
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0:

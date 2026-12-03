@@ -54,7 +54,7 @@ const MILLENNIUM_IDS := [2578, 2586, 2601, 2608, 2609, 2610, 2611, 2612, 2613, 2
 const SHINING_SARC_IDS := [2543, 2582, 2618, 2638, 2640, 2643]
 const GUARDIAN_IDS := [2588, 2835, 2993, 2995, 3026, 3028, 3060, 3062]
 const ARSENAL_SUMMONER_EXCLUDED := [40, 6, 551, 235, 1076]
-const OJAMA_IDS := [2999]
+const OJAMA_IDS := [2999, 3015, 3095, 3177, 3178, 3179, 3180, 3181]
 const UNION_IDS := [2690, 2692, 2914, 2915, 2939, 2941, 2947, 2959, 2974, 2975, 2989]
 const DISCARD_COST_IDS := [2535, 2598, 2605, 2613, 2721, 2758, 2780, 2802, 2837, 2847, 2869, 2925, 2961, 3010, 3014, 3151, 3166]
 const FLIP_EFFECT_IDS := [2728, 2754, 2770, 2800, 2805, 2818, 2819, 2820, 2826, 2842, 2882, 2898, 2900, 2923, 2933, 2960, 2967, 3059, 3065, 3069, 3098]
@@ -174,6 +174,15 @@ static func normal_summon_used(duel, p: int) -> bool:
 	if is_joey(duel):
 		return (duel.m.u32(0xa56430 + (p & 1) * JoeyMem.PLAYER_SIZE) & 0x100000) != 0
 	return (duel.m.u8(DuelMem.pl(p & 1) + 8) & 0x10) != 0
+
+
+static func set_normal_summon_used(duel, p: int) -> void:
+	if is_joey(duel):
+		var at: int = 0xa56430 + (p & 1) * JoeyMem.PLAYER_SIZE
+		duel.m.set_u32(at, duel.m.u32(at) | 0x100000)
+	else:
+		var b: int = DuelMem.pl(p & 1) + 8
+		duel.m.set_u8(b, duel.m.u8(b) | 0x10)
 
 
 static func clear_normal_summon_used(duel, p: int) -> void:
@@ -493,6 +502,11 @@ static func sweep_empty_zone_state(duel) -> void:
 		var pp: int = int(parts[0]) & 1
 		var zz: int = int(parts[1])
 		if zz >= 0 and zz < 11 and zone_idx(duel, pp, zz) == 0:
+			# a Token whose summon command is still queued owns the zone (reserve_free_monster_zone): keep the stats and flags
+			# spawn_token / the Token's card just set (Ojama Trio, Multiplication of Ants), or the Token would lose them
+			var tk_wait: Dictionary = duel.get_meta("pending_token_zones", {})
+			if zz < 5 and tk_wait.has(pp * 5 + zz) and Time.get_ticks_msec() - int(tk_wait[pp * 5 + zz]) <= 1500:
+				continue
 			clear_zone_state(duel, pp, zz)
 
 
@@ -2367,15 +2381,17 @@ static func spawn_token(duel, p: int, token_type := 0, def_pos := false, custom_
 		return -1
 	if colosseum_blocks(duel, p):
 		return -1
-	var tid = 0x780 + clampi(token_type, 0, 3)
+	var tid = 0x780 + clampi(token_type, 0, 4)  # 4 = Ojama Token (extra card 1924, Beast/LIGHT/Lv2)
 	if is_joey(duel):
 		var z2 = special_summon_by_id(duel, p, tid, custom_atk, custom_def, true, def_pos)
 		return z2
 	z = reserve_free_monster_zone(duel, p)
 	if z < 0:
 		return -1
-	var b = (1 if def_pos else 0) if token_type == 0 else clampi(token_type, 0, 3)
-	if def_pos and (b == 0 or b == 3):
+	var b = (1 if def_pos else 0) if token_type == 0 else clampi(token_type, 0, 4)
+	if token_type == 4:
+		b = 4
+	elif def_pos and (b == 0 or b == 3):
 		b = 1
 	elif not def_pos and (b == 1 or b == 2):
 		b = 0
@@ -3420,7 +3436,7 @@ const NET_ORDER_KIND := 0xf0c3
 
 ## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
 ## The key travels as an index into this list; append new keys at the END so both builds agree.
-const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo"]
+const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo", "ojama_lock", "ancient_chant_ra_buff_turn"]
 
 
 ## Flag replication, NAME form (op 23). The key travels as text and the value as JSON, so any flag an effect
@@ -3839,7 +3855,13 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				if (packet.decode_u8(9) & 2) != 0:
 					fval = [fv, packet.decode_s16(16)]
 				if op == 13:
-					zflags(duel, fp, packet.decode_u8(12))[NET_FLAG_KEYS[fk]] = fval
+					var fz: int = packet.decode_u8(12)
+					zflags(duel, fp, fz)[NET_FLAG_KEYS[fk]] = fval
+					if NET_FLAG_KEYS[fk] in ["ojama_token", "cannot_tribute"] and fz < 5 and zone_idx(duel, fp, fz) == 0:
+						# The Token's summon command can still be in flight on this machine; keep the flag from the stale-zone sweep.
+						var fk_pend: Dictionary = duel.get_meta("pending_token_zones", {})
+						fk_pend[fp * 5 + fz] = Time.get_ticks_msec()
+						duel.set_meta("pending_token_zones", fk_pend)
 				else:
 					pflags(duel, fp)[NET_FLAG_KEYS[fk]] = fval
 					if NET_FLAG_KEYS[fk] == "battle_lo":

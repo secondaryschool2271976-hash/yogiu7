@@ -57,6 +57,10 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 	f54dcf0(p, z)
 	var pbit := 0x8000 if p != 0 else 0
 	if (f401a70(ix) & 0xffff) >= 0x780 and (f401a70(ix) & 0xffff) < 0x7d0:
+		# Ojama Trio Token (3015) destroyed by a native effect: this Token branch never reaches the destroy hooks, so its 300 damage is charged
+		# here. destroy_zone charges its own and sets destroying_monster_zone around this call.
+		if z < 5 and bool(CustomDuelOps.zflags(self, p, z).get("ojama_token", false)) and (CustomDuelOps.state(self).get("destroying_monster_zone", []) as Array).is_empty():
+			CustomDuelOps.damage(self, p, 300, false)
 		issue(pbit | 0x79, z, a3, 0)
 		f54ca50(p, z, 1)
 		return 0

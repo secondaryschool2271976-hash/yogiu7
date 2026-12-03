@@ -164,6 +164,10 @@ var _scenario_grave: Array[PackedInt32Array] = []
 func _place_scenario_field() -> void:
 	if (_scenario_field.is_empty() and _scenario_grave.is_empty() and _scenario_lp.is_empty()) or m.u8(0xa16180) < 2 or is_running() or m.u16(DuelMem.QUEUE_COUNT) != 0:
 		return
+	# Online the state byte reaches 2 before the network deal has run (it waits for the rival's deck), and the deal's
+	# command 0x10 then wipes the GY and field just placed. Wait for both opening hands (the deal is finished) first.
+	if game_mode == GAME_NETWORK and (m.u8(DuelMem.pl(0) + DuelMem.P_HAND_N) == 0 or m.u8(DuelMem.pl(1) + DuelMem.P_HAND_N) == 0):
+		return
 	for p in mini(_scenario_lp.size(), 2):
 		m.set_u16(DuelMem.pl(p), clampi(int(_scenario_lp[p]), 1, 0xffff))
 	_scenario_lp.clear()

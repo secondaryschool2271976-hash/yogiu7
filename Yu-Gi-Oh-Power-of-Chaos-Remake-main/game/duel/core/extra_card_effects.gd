@@ -50,6 +50,8 @@ const EXTRA_FUSION_RECIPES := {
 	2546: [34, 9007], # Dark Paladin - Wave-Motion (c53038955): "Dark Magician" + 1 Level 7 or higher monster
 	2554: [9010, 9009], # Egyptian God Slime (c42166000): 1 Aqua + 1 Level 10 WATER (narrow one first)
 	2614: [730, 9008], # Millennium-Eyes Restrict (c41578483): "Relinquished" + 1 Effect Monster
+	3179: [2999, 3177, 3178], # Ojama King: "Ojama Green" + "Ojama Yellow" + "Ojama Black"
+	3180: [9011, 9011], # Ojama Knight: 1 "Ojama" monster + 1 "Ojama" monster
 	2539: [9006, 9006, 9006], # Cyber End Dragon the Decisive Strike Dragon (c30275298): 3 Machines with 2100+ ATK
 }
 
@@ -66,6 +68,8 @@ const SPEC_LEVEL7 := 9007
 const SPEC_EFFECT := 9008
 const SPEC_AQUA := 9009
 const SPEC_WATER_LV10 := 9010
+const SPEC_OJAMA := 9011
+const OJAMA_MONSTER_IDS := [2999, 3177, 3178, 3179, 3180]
 
 ## Materiales genericos de las recetas de fusion (ids falsos, no son cartas):
 ## 9001 = cualquier "Elemental HERO"; 9002 = cualquier monstruo Guerrero; 9003 = "Elemental HERO" con Atributo
@@ -83,6 +87,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	var prop: int = cards.prop(ix & 0xfff)
 	if spec == 2561:
 		return 1 if raw_id == 2561 or (raw_id == 2562 and on_field) else 0
+	if spec == SPEC_OJAMA:
+		return 1 if raw_id in OJAMA_MONSTER_IDS else 0
 	if spec >= SPEC_DRAGON and spec <= SPEC_WATER_LV10:
 		var t: int = (prop >> 20) & 0x1f
 		if not (t > 0 and t < 0x15 or t == 0x18):

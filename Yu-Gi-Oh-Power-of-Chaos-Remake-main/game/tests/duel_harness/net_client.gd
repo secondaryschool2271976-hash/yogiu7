@@ -10,6 +10,19 @@ var role := ""
 var frames := 0
 
 
+func _dump(tag: String) -> void:
+	var out := []
+	for pl in 2:
+		for loc_n in [["deck", CustomDuelOps.LOC_DECK], ["hand", CustomDuelOps.LOC_HAND], ["gy", CustomDuelOps.LOC_GRAVE], ["ban", CustomDuelOps.LOC_BANISH]]:
+			var ids := []
+			for di in CustomDuelOps.pile_count(duel, pl, loc_n[1]):
+				var rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl, loc_n[1], di))
+				if loc_n[0] != "deck" or rid < 2521 or rid > 2522:
+					ids.append(rid)
+			out.append("p%d.%s(%d)=%s" % [pl, loc_n[0], CustomDuelOps.pile_count(duel, pl, loc_n[1]), str(ids)])
+	_log("DUMP %s %s" % [tag, " ".join(out)])
+
+
 func _arg(name: String, fallback := "") -> String:
 	var prefix := "--%s=" % name
 	for a in OS.get_cmdline_user_args():
@@ -101,6 +114,15 @@ func _run() -> void:
 			if int(_arg("handmon", "0")) > 0:
 				mc.append(int(_arg("handmon", "0")))
 			decks.append({"main": mc, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	if scen == "gyact":
+		# The GY card must exist in the deck: apply_scenario moves it to the grave after the deal.
+		for _p in 2:
+			decks[_p]["main"].append(int(_arg("card", "2507")))
+			for xs in _arg("extra", "").split(",", false):
+				decks[_p]["main"].append(int(xs))
+			# --deckadd=a,b : extra cards left in the Deck; --gyadd=a,b : extra cards that start in the driver's GY (not banished)
+			for xd in (_arg("deckadd", "") + "," + _arg("gyadd", "") + "," + _arg("oppgy", "")).split(",", false):
+				decks[_p]["main"].append(int(xd))
 	var tap := Tap.new()
 	tap.owner_client = self
 	duel.start_network(decks, 1 if role == "host" else 0, 1234, tap if _arg("trace", "0") == "1" else Lan)
@@ -118,6 +140,8 @@ func _run() -> void:
 			sa_gy = [[2842, 2901, 2902], [2901, 2902]]
 		var sa_w := duel.apply_scenario({"hands": [[card] if _is_driver() else [], [] if _is_driver() else [card]], "field": [[{"card": 2907, "zone": 0, "c": 0}], sa_rival], "grave": sa_gy, "lp": []})
 		_log("setact scenario warnings=%s" % str(sa_w))
+	if scen == "gyact":
+		_dump("after_start_network")
 	if scen == "link":
 		# Each machine sees itself as P0. Host holds the targeting Trap (set), guest holds the Dragon and the response card (set).
 		var dragon_c := 11 if int(_arg("dragonfd", "0")) > 0 else 0  # 11 = face-down defense (see kitab.json 2830 case); 1 is an invalid state the engine sweeps
@@ -142,16 +166,155 @@ func _run() -> void:
 			rival_gy = [2907] if _is_driver() else [2842]
 		var w := duel.apply_scenario({"hands": [my_hand, rival_hand], "field": [mine, rival], "grave": [my_gy, rival_gy], "lp": []})
 		_log("scenario warnings=%s" % str(w))
+	if scen == "kinglock":
+		# Ojama King (--card, default 3179) face-up on the driver's side, three monsters on the other side. The driver summons
+		# it through CustomOjama.on_summon at frame 150 (headless: automatic zones); both machines log the lock they see.
+		var kc := int(_arg("card", "3179"))
+		var kmine: Array = []
+		var krival: Array = []
+		if _is_driver():
+			kmine = [{"card": kc, "zone": 0, "c": 0}]
+			krival = [{"card": 2000, "zone": 0, "c": 0}, {"card": 81, "zone": 2, "c": 0}]
+		else:
+			kmine = [{"card": 2000, "zone": 0, "c": 0}, {"card": 81, "zone": 2, "c": 0}]
+			krival = [{"card": kc, "zone": 0, "c": 0}]
+		var kw := duel.apply_scenario({"hands": [[], []], "field": [kmine, krival], "grave": [[], []], "lp": []})
+		_log("kinglock scenario warnings=%s" % str(kw))
+	if scen == "gyact":
+		# Card (--card, default 2507) in the driver's Graveyard; the driver activates its GY effect at frame 150
+		# through the same path as the Core card menu (f53a400 action 3, loc 14). Both machines log what they see.
+		var gc := int(_arg("card", "2507"))
+		var gyl: Array = [gc]
+		for xg in _arg("gyadd", "").split(",", false):
+			gyl.append(int(xg))
+		var oppl: Array = []
+		for xo in _arg("oppgy", "").split(",", false):
+			oppl.append(int(xo))
+		var gmine: Array = gyl if _is_driver() else oppl.duplicate()
+		var grival: Array = oppl.duplicate() if _is_driver() else gyl
+		# --extra=a,b,c : these cards also start in the driver's GY and are banished at frame 120 (replicated move), e.g. 3 Ojamas for Match
+		for xs2 in _arg("extra", "").split(",", false):
+			if _is_driver(): gmine.append(int(xs2))
+			else: grival.append(int(xs2))
+		# --field=a,b,c : the driver's monsters on zones 0.. (both machines agree on who owns them); no field arg = empty field
+		var fl: Array = []
+		var fi := 0
+		for xf in _arg("field", "").split(",", false):
+			fl.append({"card": int(xf), "zone": fi, "c": 0})
+			fi += 1
+		var gw := duel.apply_scenario({"hands": [[], []], "field": [fl if _is_driver() else [], [] if _is_driver() else fl], "grave": [gmine, grival], "lp": []})
+		_log("gyact scenario warnings=%s" % str(gw))
 	if _arg("pickhook", "") != "":
 		# Answers the in-effect prompts (ask_pick / ask_optional) that a headless client cannot show; logs every one.
 		var pick_i := int(_arg("pickhook", "0"))
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
 			var opts: Array = extra.get("declare_options", [])
 			_log("HOOK %s '%s' mode=%s options=%s -> val=%d" % [kind, text.substr(0, 40), str(extra.get("declare_mode", "")), str(opts), clampi(pick_i, 0, maxi(opts.size() - 1, 0))])
+			if kind == "pile" and _arg("pilepick", "auto") == "auto":
+				# the pile hook has no filter: a raw index 0 would pick whatever sits first in the pile (e.g. the activating card itself). -1 = the effect's own automatic pick
+				return {"yes": true, "val": -1}
 			return {"yes": true, "val": clampi(pick_i, 0, maxi(opts.size() - 1, 0))}
 	_log("duel started")
 	while frames < max_frames:
 		Lan._poll()
+		if scen == "kinglock" and (frames == 150 or frames == 600):
+			if frames == 150 and _is_driver():
+				CustomOjama.on_summon(duel, 0, 0, int(_arg("card", "3179")), "special")
+				_log("kinglock: on_summon called on driver")
+			if frames == 600:
+				var lk := []
+				for pl in 2:
+					for zz in 5:
+						lk.append("p%dz%d=%s" % [pl, zz, str(CustomOjama.zone_locked(duel, pl, zz))])
+				_log("kinglock RESULT field=%s locks=%s" % [_field(), " ".join(lk)])
+		if scen == "gyact" and frames >= 100 and not _gy_repaired:
+			_gy_repaired = true
+			# The deal can finish after apply_scenario ran (the card is then left in the Deck or Hand): put any scenario GY
+			# card that is not in the owner's GY there now, locally on both machines (same data on both, so they still agree).
+			var want: Array = [int(_arg("card", "2507"))]
+			for xg3 in (_arg("gyadd", "") + "," + _arg("extra", "")).split(",", false):
+				want.append(int(xg3))
+			var owner_p: int = 0 if _is_driver() else 1
+			var have: Array = []
+			for gi4 in CustomDuelOps.pile_count(duel, owner_p, CustomDuelOps.LOC_GRAVE):
+				have.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, owner_p, CustomDuelOps.LOC_GRAVE, gi4)))
+			for wid in want:
+				if wid in have:
+					have.erase(wid)
+					continue
+				var rl := CustomDuelOps.LOC_DECK
+				var ri: int = CustomDuelOps.find_pile_index_by_id(duel, owner_p, rl, wid)
+				if ri < 0:
+					rl = CustomDuelOps.LOC_HAND
+					ri = CustomDuelOps.find_pile_index_by_id(duel, owner_p, rl, wid)
+				var rr2 := -1
+				if ri >= 0:
+					rr2 = CustomDuelOps.move_pile_card(duel, owner_p, rl, ri, owner_p, CustomDuelOps.LOC_GRAVE)
+				_log("gyact REPAIR: %d was not in GY, found loc=%d idx=%d -> %d" % [wid, rl, ri, rr2])
+		if scen == "gyact" and frames in [1, 10, 30, 60]:
+			_dump("f%d" % frames)
+		if scen == "gyact" and frames in [30, 60, 100, 140]:
+			var dn := CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_DECK)
+			var fnd := -1
+			for dk in dn:
+				if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, 0, CustomDuelOps.LOC_DECK, dk)) == int(_arg("card", "2507")):
+					fnd = dk
+			_log("gyact probe f=%d deckn=%d card_at=%d gyn=%d a16180=%02x" % [frames, dn, fnd, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE), duel.m.u8(0xa16180)])
+		if scen == "gyact" and frames == 120 and _is_driver() and _arg("extra", "") != "":
+			for xs3 in _arg("extra", "").split(",", false):
+				var gn: int = CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE)
+				for gi in gn:
+					if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, 0, CustomDuelOps.LOC_GRAVE, gi)) == int(xs3):
+						CustomDuelOps.banish_from_pile(duel, 0, CustomDuelOps.LOC_GRAVE, gi)
+						break
+			_log("gyact: banished extras, banish n=%d" % CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_BANISH))
+		if scen == "gyact" and frames == 130 and _is_driver() and _arg("tribute", "") != "":
+			# --tribute=1,2 : the driver Tributes these zones in ONE resolution (same op the Obelisk effect uses), for 2653
+			CustomDuelOps.state(duel)["resolve_serial"] = int(CustomDuelOps.state(duel).get("resolve_serial", 0)) + 1
+			for xt in _arg("tribute", "").split(",", false):
+				_log("gyact: tribute zone %s -> %s" % [xt, str(CustomDuelOps.tribute_zone(duel, 0, int(xt)))])
+			_log("gyact: pre %s lp0=%d lp1=%d" % [_field(), CustomDuelOps.get_lp(duel, 0), CustomDuelOps.get_lp(duel, 1)])
+		if scen == "gyact" and (frames == 150 or frames == 600):
+			if frames == 150 and _is_driver():
+				var gy_i: int = duel._m_gy_act_pick(0)
+				_log("gyact: pick=%d" % gy_i)
+				_log("gyact probe: deck1008=%d gy1008=%d deck3131=%d gy3131=%d gyn=%d nv=%s hopt2658=%s" % [CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_DECK, 1008), CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_GRAVE, 1008), CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_DECK, 3131), CustomDuelOps.find_pile_index_by_id(duel, 0, CustomDuelOps.LOC_GRAVE, 3131), CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE), str(CustomDuelOps.is_necrovalley_active(duel)), str(CustomDuelOps.can_hopt(duel, 0, 2658))])
+				if gy_i >= 0:
+					var gy_idx: int = CustomDuelOps.pile_idx(duel, 0, CustomDuelOps.LOC_GRAVE, gy_i)
+					var gy_cid: int = CustomDuelOps.raw_id(duel, gy_idx)
+					CustomDuelOps.note_activation(duel, 0, gy_cid)
+					CustomCardEffects.resolve_chain_link(duel, 0, gy_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gy_i})
+					_log("gyact: activated cid=%d" % gy_cid)
+			if frames == 600:
+				var gb := []
+				for pl in 2:
+					var bb := []
+					for bi in CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_BANISH):
+						bb.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl, CustomDuelOps.LOC_BANISH, bi)))
+					gb.append("p%d=%s" % [pl, str(bb)])
+				var gf := []
+				for pl in 2:
+					gf.append("p%d.flag=%s hopt2507=%s" % [pl, str(CustomDuelOps.pflags(duel, pl).get("ancient_chant_ra_buff_turn", -1)), str(CustomDuelOps.can_hopt(duel, pl, 2507))])
+				_log("gyact RESULT banish=%s %s lp0=%d lp1=%d gy0=%d gy1=%d" % [" ".join(gb), " ".join(gf), CustomDuelOps.get_lp(duel, 0), CustomDuelOps.get_lp(duel, 1), CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE), CustomDuelOps.pile_count(duel, 1, CustomDuelOps.LOC_GRAVE)])
+		if scen == "trio" and frames in [150, 250, 600]:
+			# Ojama Trio (3015) resolved by the driver: 3 Tokens on the rival side; at 250 the driver destroys one (rival controller takes 300).
+			if frames == 150 and _is_driver():
+				CustomCardEffects.resolve_chain_link(duel, 0, 3015, CustomDuelOps.LOC_FIELD_ST, -1, {})
+				_log("trio: resolved on driver")
+			if frames == 250 and _is_driver():
+				_log("trio pre-destroy %s lp0=%d lp1=%d" % [_field(), CustomDuelOps.get_lp(duel, 0), CustomDuelOps.get_lp(duel, 1)])
+				for tz in 5:
+					if bool(CustomDuelOps.zflags(duel, 1, tz).get("ojama_token", false)):
+						CustomDuelOps.destroy_zone(duel, 1, tz, _arg("battle", "0") == "1")
+						_log("trio: destroyed token at rival zone %d" % tz)
+						break
+			if frames == 600:
+				var tk := []
+				for pl in 2:
+					for tz2 in 5:
+						if bool(CustomDuelOps.zflags(duel, pl, tz2).get("ojama_token", false)):
+							tk.append("p%dz%d" % [pl, tz2])
+				_log("trio RESULT lp0=%d lp1=%d tokens=%s field=%s" % [CustomDuelOps.get_lp(duel, 0), CustomDuelOps.get_lp(duel, 1), str(tk), _field()])
 		if scen == "link" or scen == "setact":
 			_script_input(frames)
 		var ok: bool = duel.frame()
@@ -171,6 +334,18 @@ func _run() -> void:
 			for i in CustomDuelOps.pile_count(duel, pl, loc):
 				ids.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl, loc, i)))
 			piles.append("p%d.%s=%s" % [pl, "hand" if loc == CustomDuelOps.LOC_HAND else "gy", str(ids)])
+	for pl2 in 2:
+		var bz := []
+		for bi3 in CustomDuelOps.pile_count(duel, pl2, CustomDuelOps.LOC_BANISH):
+			bz.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl2, CustomDuelOps.LOC_BANISH, bi3)))
+		_log("final p%d banish=%s deck=%d" % [pl2, str(bz), CustomDuelOps.pile_count(duel, pl2, CustomDuelOps.LOC_DECK)])
+	for pl3 in 2:
+		var dk := []
+		for di in CustomDuelOps.pile_count(duel, pl3, CustomDuelOps.LOC_DECK):
+			var rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl3, CustomDuelOps.LOC_DECK, di))
+			if rid < 2521 or rid > 2522:
+				dk.append(rid)
+		_log("final p%d deck non-filler=%s" % [pl3, str(dk)])
 	_log("done: hand=%s field=%s %s" % [str(duel.m.u8(0xa133f2)), _field(), " ".join(piles)])
 	Lan.close()
 	get_tree().quit(0)
@@ -182,6 +357,7 @@ func _brief() -> String:
 
 
 var _last_watch := ""
+var _gy_repaired := false
 
 
 ## Scripted turn-player input (host only): hover the set Trap in S/T slot 0 and click it, then click again on whatever the cursor offers.

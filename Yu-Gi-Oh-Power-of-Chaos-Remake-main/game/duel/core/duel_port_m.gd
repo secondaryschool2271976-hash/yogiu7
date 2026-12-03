@@ -1017,6 +1017,7 @@ func f5713b0() -> int:
 	if loc in [0, 5, 10]:
 		eligible = index != 0 and (p == 0 or (m.u8(DuelMem.zone(p & 1, loc + m.u32(0xa161ac)) + 6) & 2) != 0)
 	elif loc == 11: eligible = (p == 0 or f5450e0(p) != 0) and index != 0
+	elif loc == 14: eligible = p == 0 and _m_gy_act_pick(0) >= 0
 	elif loc == 12:
 		# Fusion Gate (0x60b): the Fusion deck card offers the Fusion action (f5710d0 loc 12 -> 0x200). Only when it is
 		# offered; otherwise the pile view below is kept.
@@ -1215,6 +1216,8 @@ func f5710d0(opponent: int, mask: int, index: int) -> int:
 			m.set_u16(e, f401ad0(0x60b))
 			if f552e00(e) != 0: return mask | 0x200
 	elif loc == 13: return 0x80 if (m.u8(0xa133f2) & 0xe) == 0 else 0
+	elif loc == 14:
+		if owner == 0 and _m_gy_act_pick(0) >= 0: return mask | 8
 	return mask
 
 func f574d20(p: int) -> int:

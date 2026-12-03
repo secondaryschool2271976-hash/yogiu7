@@ -77,6 +77,19 @@ func f53f860(index: int) -> int:
 				total += 1
 	return total
 
+## Graveyard activation in Core (Yugi/Kaiba). The original Core engine has no such action; Joey wires the same
+## ids in joey_port_w.gd. Clicking your own Graveyard offers Activate when one of these cards can use its GY effect.
+const GY_ACT_IDS := [2507, 2625, 2650, 2653, 2658, 3138, 3139, 3181]
+
+func _m_gy_act_pick(p: int) -> int:
+	var n: int = CustomDuelOps.pile_count(self, p & 1, CustomDuelOps.LOC_GRAVE)
+	for gi in range(n):
+		var g_idx: int = CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_GRAVE, gi)
+		var g_cid: int = cards.id_of(g_idx) & 0xffff
+		if g_cid in GY_ACT_IDS and CustomCardEffects.can_activate(self, p & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
+			return gi
+	return -1
+
 ## FUN_0053a400: ejecuta la accion elegida en el menu de una carta.
 func f53a400() -> int:
 	var action := (m.u32(0xa13408) >> 2) & 0xf
@@ -101,6 +114,15 @@ func f53a400() -> int:
 			m.set_u32(0xa13408, m.u32(0xa13408) & 0xfffffffd)
 			return action
 		3:
+			if loc == 14:
+				var gy_i: int = _m_gy_act_pick(p)
+				if gy_i >= 0:
+					var gy_idx: int = CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_GRAVE, gy_i)
+					var gy_cid: int = cards.id_of(gy_idx) & 0xffff
+					CustomDuelOps.note_activation(self, p, gy_cid)
+					CustomCardEffects.resolve_chain_link(self, p, gy_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gy_i})
+				_f_card_action_finish()
+				return 0
 			var packed := m.u16(0xa1340e)
 			match loc:
 				0:

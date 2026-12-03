@@ -1,0 +1,153 @@
+extends Node
+## Interactive real-scene rig. Starts the Test-screen duel (Game.open_card_effect_test) and executes
+## command lines appended to /tmp/rig/cmd. Mouse input is real X11 input through xdotool (xvfb), screenshots
+## are the rendered viewport. Usage: xvfb-run -a godot --path game res://tests/duel_harness/scene_rig.tscn -- --data=DIR --opts=FILE
+const CMD := "/tmp/rig/cmd"
+const OUT := "/tmp/rig/out.log"
+var _seen := 0
+var _frames := 0
+var _shots := 0
+
+func _arg(k: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % k):
+			return a.substr(k.length() + 3)
+	return ""
+
+func _say(s: String) -> void:
+	var f := FileAccess.open(OUT, FileAccess.READ_WRITE) if FileAccess.file_exists(OUT) else FileAccess.open(OUT, FileAccess.WRITE)
+	f.seek_end()
+	f.store_line(s)
+	f.close()
+	print("RIG ", s)
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute("/tmp/rig")
+	for p in [CMD, OUT]:
+		var f := FileAccess.open(p, FileAccess.WRITE); f.close()
+	await get_tree().create_timer(1.0).timeout
+	var opts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_arg("opts")))
+	if opts.has("lang"): Assets.set_language(str(opts["lang"]))
+	Game.open_card_effect_test(opts)
+	_say("started fps=%d win=%s" % [Engine.get_frames_per_second(), str(DisplayServer.window_get_size())])
+
+func _scr() -> Node:
+	return Game._screen
+
+func _duel():
+	var s := _scr()
+	return s._duel if s != null and "_duel" in s else null
+
+func _pile(d, p: int, loc: int) -> Array:
+	var out := []
+	for i in CustomDuelOps.pile_count(d, p, loc):
+		out.append(CustomDuelOps.raw_id(d, CustomDuelOps.pile_idx(d, p, loc, i)))
+	return out
+
+func _state() -> String:
+	var d = _duel()
+	if d == null: return "no duel"
+	var s := []
+	for p in 2:
+		var field := {}
+		for z in 11:
+			var id := CustomDuelOps.zone_id(d, p, z)
+			if id != 0 and CustomDuelOps.zone_idx(d, p, z) != 0:
+				field[z] = "%d%s%s" % [id, "" if CustomDuelOps.is_face_up(d, p, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(d, p, z)) if z < 5 else ""]
+		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s deck=%d fusion=%s" % [p, CustomDuelOps.get_lp(d, p), _pile(d, p, 11), field, _pile(d, p, 14), _pile(d, p, 15), CustomDuelOps.pile_count(d, p, 13), _pile(d, p, 12)])
+	var dlg: String = str(d.dialog_open).substr(0, 260)
+	return " | ".join(s) + " | phase=%d turn=%d | dlg=%s list=%s ui_pending=%d sel_mask=%d wait=%s" % [CustomDuelOps.phase(d), CustomDuelOps.turn_number(d), dlg, str(d.list_open.keys()), d.ui_pending.size(), d.ui_target_selection_mask, str(_scr()._waiting_for_player())]
+
+func _x(args: Array) -> void:
+	var out := []
+	OS.execute("xdotool", args, out)
+
+func _click(x: int, y: int, right := false) -> void:
+	# real X11 pointer: move, small settle, press, release
+	_x(["mousemove", str(x), str(y)])
+	OS.delay_msec(250)
+	_x(["click", "3" if right else "1"])
+
+func _cards() -> Array:
+	var s := _scr()
+	var out := []
+	if s != null and "_hit_cards" in s:
+		for c in s._hit_cards:
+			var r: Rect2 = c["rect"]
+			out.append("p%d loc%d i%d id%s @%d,%d" % [int(c.get("p", -1)), int(c.get("loc", -1)), int(c.get("i", -1)), str(c.get("id", "?")), int(r.get_center().x), int(r.get_center().y)])
+	return out
+
+func _exec(line: String) -> void:
+	var a := line.strip_edges().split(" ", false)
+	if a.is_empty(): return
+	match a[0]:
+		"state": _say("STATE " + _state())
+		"cards": _say("CARDS " + "; ".join(_cards()))
+		"shot":
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			var p := "/tmp/rig/%s.png" % a[1]
+			img.save_png(p)
+			_say("SHOT " + p)
+		"click": _click(int(a[1]), int(a[2]))
+		"rclick": _click(int(a[1]), int(a[2]), true)
+		"move": _x(["mousemove", a[1], a[2]])
+		"find":  # find loc: click the card whose p/loc/i match: find P LOC I [right]
+			for c in _scr()._hit_cards:
+				if int(c.get("p", -1)) == int(a[1]) and int(c.get("loc", -1)) == int(a[2]) and int(c.get("i", -1)) == int(a[3]):
+					var r: Rect2 = c["rect"]
+					_click(int(r.get_center().x), int(r.get_center().y), a.size() > 4)
+					_say("CLICKED p%s loc%s i%s" % [a[1], a[2], a[3]])
+					return
+			_say("NOT FOUND %s" % line)
+		"zone":  # click empty zone P Z
+			var pos: Vector2 = DuelGeometry.zone(int(a[1]), int(a[2]), _scr().game)
+			_click(int(pos.x), int(pos.y))
+			_say("ZONECLICK %s" % str(pos))
+		"key": _x(["key", a[1]])
+		"pos":
+			var d = _duel()
+			var o := []
+			for pp in 2:
+				for z in 5:
+					if CustomDuelOps.zone_id(d, pp, z) != 0:
+						o.append("p%d z%d id%d atkpos=%s faceup=%s" % [pp, z, CustomDuelOps.zone_id(d, pp, z), str(CustomDuelOps.is_atk_pos(d, pp, z)), str(CustomDuelOps.is_face_up(d, pp, z))])
+			_say("POS " + "; ".join(o))
+		"mv":  # mv P FROM_LOC I TO_LOC : engine-level move of one pile card (test setup, e.g. hand -> banish)
+			var dd = _duel()
+			var r: int = CustomDuelOps.move_pile_card(dd, int(a[1]), int(a[2]), int(a[3]), int(a[1]), int(a[4]))
+			_say("MV %s -> %d" % [line, r])
+		"idmv":  # idmv P ID TO_LOC : move the card with this id from deck/hand to a pile on the ENGINE (Joey: player index is swapped)
+			var d2 = _duel()
+			var eng = d2.engine if d2 is JoeyPresentationAdapter else d2
+			var pe: int = (1 - int(a[1])) if eng != d2 else int(a[1])
+			var src := CustomDuelOps.LOC_DECK
+			var ix: int = CustomDuelOps.find_pile_index_by_id(eng, pe, src, int(a[2]))
+			if ix < 0:
+				src = CustomDuelOps.LOC_HAND
+				ix = CustomDuelOps.find_pile_index_by_id(eng, pe, src, int(a[2]))
+			var rr := -1
+			if ix >= 0: rr = CustomDuelOps.move_pile_card(eng, pe, src, ix, pe, int(a[3]))
+			_say("IDMV %s src=%d ix=%d -> %d" % [line, src, ix, rr])
+		"lockset":  # lockset P Z MASK : set the Ojama zone-lock mask on the King/Knight standing at player P zone Z (test setup)
+			var d3 = _duel()
+			CustomDuelOps.zflags(d3, int(a[1]), int(a[2]))["ojama_lock"] = int(a[3])
+			_say("LOCKSET %s locked=%s" % [line, str([CustomOjama.zone_locked(d3, 1 - int(a[1]), 0), CustomOjama.zone_locked(d3, 1 - int(a[1]), 1), CustomOjama.zone_locked(d3, 1 - int(a[1]), 2)])])
+		"trib":  # trib P Z1 Z2 ... : tribute these monsters in ONE effect resolution (same serial) through CustomDuelOps.tribute_zone (test setup)
+			var d4 = _duel()
+			CustomDuelOps.state(d4)["resolve_serial"] = int(CustomDuelOps.state(d4).get("resolve_serial", 0)) + 1
+			var oks := []
+			for zi in range(2, a.size()):
+				oks.append(CustomDuelOps.tribute_zone(d4, int(a[1]), int(a[zi])))
+			_say("TRIB %s -> %s log=%s brg=%s" % [line, str(oks), str(CustomDuelOps.state(d4)["trib_log"]), str(CustomDuelOps.brg_tribute_trigger(d4, int(a[1])))])
+		"quit": get_tree().quit()
+		_: _say("unknown " + line)
+
+func _process(_d: float) -> void:
+	_frames += 1
+	if _frames % 5 != 0 or not FileAccess.file_exists(CMD): return
+	var lines := FileAccess.get_file_as_string(CMD).split("\n", false)
+	while _seen < lines.size():
+		var l := lines[_seen]
+		_seen += 1
+		await _exec(l)

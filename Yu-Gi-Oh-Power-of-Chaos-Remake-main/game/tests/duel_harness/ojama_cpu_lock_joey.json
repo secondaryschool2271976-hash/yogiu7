@@ -1,0 +1,118 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY CPU (MODE 6) Normal Summons Ojama Yellow while Knight locks zones 0-2: lands in zone 3",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     3180
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 3180,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3177,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 0,
+    "cpu": true,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "ojama_lock",
+      "value": 7
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.3": 3177,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p1.field.2": 0
+   }
+  },
+  {
+   "name": "JOEY human path, Knight locks zones 0-2: Ojama Yellow lands in zone 3 (zones 0-2 empty)",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     3180
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 3180,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3177,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 0,
+    "cpu": false,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "ojama_lock",
+      "value": 7
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.3": 3177,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p1.field.2": 0
+   }
+  },
+  {
+   "name": "control: no lock, human path lands in zone 0, so the zone-3 expectation must fail",
+   "hand": [
+    [
+     3177
+    ],
+    [
+     3180
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 3180,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3177,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 0,
+    "cpu": false,
+    "zflag": []
+   },
+   "expect": {
+    "p1.field.3": 3177
+   },
+   "expect_fail": true
+  }
+ ]
+}

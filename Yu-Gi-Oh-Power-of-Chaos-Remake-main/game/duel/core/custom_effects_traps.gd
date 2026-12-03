@@ -1009,7 +1009,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		3015: # Ojama Trio
 			for _k in 3:
-				var tz = CustomDuelOps.spawn_token(duel, opp, 0, true, 0, 1000)
+				var tz = CustomDuelOps.spawn_token(duel, opp, 4, true, 0, 1000)
 				if tz >= 0:
 					CustomDuelOps.net_set_zflag(duel, opp, tz, CustomDuelOps.ZF_OJAMA_TOKEN, 1)
 					CustomDuelOps.net_set_zflag(duel, opp, tz, CustomDuelOps.ZF_CANNOT_TRIBUTE, 1)

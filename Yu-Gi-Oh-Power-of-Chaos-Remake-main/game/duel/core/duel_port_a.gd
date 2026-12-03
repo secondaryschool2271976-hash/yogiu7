@@ -781,7 +781,7 @@ func f406d20() -> int:
 	match b:
 		0, 3:
 			pos = 0
-		1, 2:
+		1, 2, 4:
 			pos = 1
 		_:
 			finish()

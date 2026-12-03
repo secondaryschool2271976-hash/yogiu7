@@ -1,0 +1,8 @@
+{"scenarios":[
+{"name":"JOEY 3015 Trio: 3 Ojama Tokens (id 1924, Level 2, ATK 0 / DEF 1000, Defense, cannot be Tributed)","hand":[[3015],[]],"jst":[{"p":0,"card":3015}],
+ "act":{"p":0,"card":3015,"loc":"st","z":5,"kind":"activate","ctx":{"is_trap":true}},"expect_can":true,
+ "expect":{"p0.field.0":1924,"p0.field.1":1924,"p0.field.2":1924,"p0.level.0":2,"p0.def.0":1000,"p0.atk.0":0,"p0.atkpos.0":false,"p0.freezone":3,"p0.zflag.1.ojama_token":true,"p0.zflag.2.cannot_tribute":true}},
+{"name":"JOEY 3015 Trio control: Level 1 expectation must fail","hand":[[3015],[]],"jst":[{"p":0,"card":3015}],
+ "act":{"p":0,"card":3015,"loc":"st","z":5,"kind":"activate","ctx":{"is_trap":true}},"expect_can":true,
+ "expect":{"p0.level.0":1},"expect_fail":true}
+]}

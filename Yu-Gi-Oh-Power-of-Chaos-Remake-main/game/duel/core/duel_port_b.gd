@@ -428,6 +428,8 @@ func f543260(p: int, z: int) -> int:
 	var zone := 0xa1195c + p * PS + z * 0x94
 	if (m.u32(zone) & 0xfff) != 0:
 		return 0
+	if CustomOjama.zone_locked(self, p, z): # Ojama King / Ojama Knight
+		return 0
 	if ((1 << (z & 0x1f)) & 0xff & m.u8(0xa11956 + p * PS) & 0x1f) != 0:
 		return 0
 	var i := 0

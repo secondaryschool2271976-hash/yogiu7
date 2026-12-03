@@ -35052,6 +35052,318 @@
       "frame_type": "spell",
       "card_shape": "spell_normal",
       "custom_effect": true
+    },
+    {
+      "index": 1792,
+      "internal_id": 3177,
+      "password": "42941100",
+      "names": {
+        "eng": "Ojama Yellow",
+        "ara": "الأوجاما الأصفر",
+        "spa": "Ojama Amarillo",
+        "fra": "Ojama Jaune",
+        "ger": "Gelber Ojama",
+        "ita": "Ojama Giallo",
+        "jpn": "おジャマ・イエロー"
+      },
+      "descriptions": {
+        "eng": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "spa": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "fra": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "ger": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "ita": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "jpn": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "ara": "إنه أحد أعضاء ثلاثي الأوجاما. يقال انه يتدخل في كل شيء بكل الوسائل الضرورية. يقال أيضا أنه عندما يجتمع الثلاثة معا، شيء ما يحدث."
+      },
+      "atk": 0,
+      "defense": 1000,
+      "level": 2,
+      "attribute": "light",
+      "type_id": 11,
+      "kind_bits": 0,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_42941100.webp",
+      "prop": 615514212,
+      "monster_kind": "normal",
+      "abilities": [],
+      "classifications": [
+        "normal"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [
+        "c9220155-2748-4a4c-87b4-f244968852fc"
+      ],
+      "frame_type": "normal",
+      "card_shape": "normal",
+      "effect_alias": 0,
+      "custom_effect": false
+    },
+    {
+      "index": 1793,
+      "internal_id": 3178,
+      "password": "79335209",
+      "names": {
+        "eng": "Ojama Black",
+        "ara": "الأوجاما الأسود",
+        "spa": "Ojama Negro",
+        "fra": "Ojama Noir",
+        "ger": "Schwarzer Ojama",
+        "ita": "Ojama Nero",
+        "jpn": "おジャマ・ブラック"
+      },
+      "descriptions": {
+        "eng": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "spa": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "fra": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "ger": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "ita": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "jpn": "He's one of the Ojama Trio. It's said that he butts in by any means necessary. It's also said that when the three are together, something happens.",
+        "ara": "إنه أحد أعضاء ثلاثي الأوجاما. يقال انه يتدخل في كل شيء بكل الوسائل الضرورية. يقال أيضا أنه عندما يجتمع الثلاثة معا، شيء ما يحدث."
+      },
+      "atk": 0,
+      "defense": 1000,
+      "level": 2,
+      "attribute": "light",
+      "type_id": 11,
+      "kind_bits": 0,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_79335209.webp",
+      "prop": 615514212,
+      "monster_kind": "normal",
+      "abilities": [],
+      "classifications": [
+        "normal"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [
+        "c9220155-2748-4a4c-87b4-f244968852fc"
+      ],
+      "frame_type": "normal",
+      "card_shape": "normal",
+      "effect_alias": 0,
+      "custom_effect": false
+    },
+    {
+      "index": 1794,
+      "internal_id": 3179,
+      "password": "90140980",
+      "names": {
+        "eng": "Ojama King",
+        "ara": "ملك الأوجاما",
+        "spa": "Rey Ojama",
+        "fra": "Roi Ojama",
+        "ger": "Ojama-König",
+        "ita": "Re Ojama",
+        "jpn": "おジャマ・キング"
+      },
+      "descriptions": {
+        "eng": "\"Ojama Green\" + \"Ojama Yellow\" + \"Ojama Black\"\nTarget up to 3 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "spa": "\"Ojama Green\" + \"Ojama Yellow\" + \"Ojama Black\"\nTarget up to 3 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "fra": "\"Ojama Green\" + \"Ojama Yellow\" + \"Ojama Black\"\nTarget up to 3 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "ger": "\"Ojama Green\" + \"Ojama Yellow\" + \"Ojama Black\"\nTarget up to 3 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "ita": "\"Ojama Green\" + \"Ojama Yellow\" + \"Ojama Black\"\nTarget up to 3 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "jpn": "\"Ojama Green\" + \"Ojama Yellow\" + \"Ojama Black\"\nTarget up to 3 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "ara": "\"الأوجاما الأخضر\" + \"الأوجاما الأصفر\" + \"الأوجاما الأسود\"\nاستهدف ما يصل إلى 3 من مناطق وحوش خصمك. لا يمكن استخدام المناطق المستهدفة."
+      },
+      "atk": 0,
+      "defense": 3000,
+      "level": 6,
+      "attribute": "light",
+      "type_id": 11,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_90140980.webp",
+      "prop": 750256428,
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [
+        "c9220155-2748-4a4c-87b4-f244968852fc"
+      ],
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": true
+    },
+    {
+      "index": 1795,
+      "internal_id": 3180,
+      "password": "40391316",
+      "names": {
+        "eng": "Ojama Knight",
+        "ara": "فارس الأوجاما",
+        "spa": "Caballero Ojama",
+        "fra": "Chevalier Ojama",
+        "ger": "Ojama-Ritter",
+        "ita": "Cavaliere Ojama",
+        "jpn": "おジャマ・ナイト"
+      },
+      "descriptions": {
+        "eng": "1 \"Ojama\" monster + 1 \"Ojama\" monster\nTarget up to 2 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "spa": "1 \"Ojama\" monster + 1 \"Ojama\" monster\nTarget up to 2 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "fra": "1 \"Ojama\" monster + 1 \"Ojama\" monster\nTarget up to 2 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "ger": "1 \"Ojama\" monster + 1 \"Ojama\" monster\nTarget up to 2 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "ita": "1 \"Ojama\" monster + 1 \"Ojama\" monster\nTarget up to 2 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "jpn": "1 \"Ojama\" monster + 1 \"Ojama\" monster\nTarget up to 2 of your opponent's Monster Zones. The targeted zones cannot be used.",
+        "ara": "وحش 1 \"أوجاما\" + وحش 1 \"أوجاما\"\nاستهدف ما يصل إلى 2 من مناطق وحوش خصمك. لا يمكن استخدام المناطق المستهدفة."
+      },
+      "atk": 0,
+      "defense": 2500,
+      "level": 5,
+      "attribute": "light",
+      "type_id": 11,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_40391316.webp",
+      "prop": 716701946,
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [
+        "c9220155-2748-4a4c-87b4-f244968852fc"
+      ],
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": true
+    },
+    {
+      "index": 1796,
+      "internal_id": 3181,
+      "password": "38395123",
+      "names": {
+        "eng": "Ojama Match",
+        "ara": "مباراة أوجاما",
+        "spa": "Ojama Match",
+        "fra": "Ojama Match",
+        "ger": "Ojama Match",
+        "ita": "Ojama Match",
+        "jpn": "おジャマッチ"
+      },
+      "descriptions": {
+        "eng": "Send 1 \"Ojama\" card from your hand or face-up from your field to the GY; add 1 \"Ojama\" monster with a different name and 1 \"Armed Dragon\" monster from your Deck and/or GY to your hand, then, immediately after this effect resolves, you can Normal Summon 1 of those monsters. During the Main Phase: You can banish this card from your GY, then target 3 of your banished \"Ojama\" monsters; shuffle them into your Deck, then draw 1 card.",
+        "spa": "Send 1 \"Ojama\" card from your hand or face-up from your field to the GY; add 1 \"Ojama\" monster with a different name and 1 \"Armed Dragon\" monster from your Deck and/or GY to your hand, then, immediately after this effect resolves, you can Normal Summon 1 of those monsters. During the Main Phase: You can banish this card from your GY, then target 3 of your banished \"Ojama\" monsters; shuffle them into your Deck, then draw 1 card.",
+        "fra": "Send 1 \"Ojama\" card from your hand or face-up from your field to the GY; add 1 \"Ojama\" monster with a different name and 1 \"Armed Dragon\" monster from your Deck and/or GY to your hand, then, immediately after this effect resolves, you can Normal Summon 1 of those monsters. During the Main Phase: You can banish this card from your GY, then target 3 of your banished \"Ojama\" monsters; shuffle them into your Deck, then draw 1 card.",
+        "ger": "Send 1 \"Ojama\" card from your hand or face-up from your field to the GY; add 1 \"Ojama\" monster with a different name and 1 \"Armed Dragon\" monster from your Deck and/or GY to your hand, then, immediately after this effect resolves, you can Normal Summon 1 of those monsters. During the Main Phase: You can banish this card from your GY, then target 3 of your banished \"Ojama\" monsters; shuffle them into your Deck, then draw 1 card.",
+        "ita": "Send 1 \"Ojama\" card from your hand or face-up from your field to the GY; add 1 \"Ojama\" monster with a different name and 1 \"Armed Dragon\" monster from your Deck and/or GY to your hand, then, immediately after this effect resolves, you can Normal Summon 1 of those monsters. During the Main Phase: You can banish this card from your GY, then target 3 of your banished \"Ojama\" monsters; shuffle them into your Deck, then draw 1 card.",
+        "jpn": "Send 1 \"Ojama\" card from your hand or face-up from your field to the GY; add 1 \"Ojama\" monster with a different name and 1 \"Armed Dragon\" monster from your Deck and/or GY to your hand, then, immediately after this effect resolves, you can Normal Summon 1 of those monsters. During the Main Phase: You can banish this card from your GY, then target 3 of your banished \"Ojama\" monsters; shuffle them into your Deck, then draw 1 card.",
+        "ara": "أرسل بطاقة 1 \"أوجاما\" من يدك أو مكشوفة من ملعبك إلى المقبرة؛ أضف إلى يدك، وحش 1 \"أوجاما\" بإسم مختلف ووحش 1 \"التنين المسلح\" من مجموعتك و/أو مقبرتك، ثمّ، فوراً بعد تنفيذ هذا التأثير، يمكنك استدعاء 1 من تلك الوحوش بشكل عادي. خلال المرحلة الرئيسية: يمكنك استبعاد هذه البطاقة من مقبرتك، ثمّ استهدف 3 وحوش \"أوجاما\" مستبعدة؛ اخلطهم في مجموعتك، ثمّ اسحب بطاقة 1."
+      },
+      "atk": 0,
+      "defense": 0,
+      "level": 0,
+      "attribute": "spell",
+      "type_id": 22,
+      "kind_bits": 0,
+      "category": "spell",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_38395123.webp",
+      "prop": 23724032,
+      "effect_alias": 0,
+      "subcategory": "quickplay",
+      "abilities": [],
+      "classifications": [],
+      "monster_card_types": [],
+      "divine": false,
+      "series": [
+        "c9220155-2748-4a4c-87b4-f244968852fc"
+      ],
+      "frame_type": "spell",
+      "card_shape": "spell_quickplay",
+      "custom_effect": true
+    },
+    {
+      "index": 1797,
+      "internal_id": 1924,
+      "password": "ffffffff",
+      "names": {
+        "eng": "Ojama Token",
+        "ara": "رمز أوجاما",
+        "spa": "Ficha Ojama",
+        "fra": "Jeton Ojama",
+        "ger": "Ojama Spielmarke",
+        "ita": "Gettone Ojama",
+        "jpn": "おジャマトークン"
+      },
+      "descriptions": {
+        "eng": "Cannot be Tributed for a Tribute Summon. Each time this card is destroyed, its controller takes 300 damage.",
+        "ara": "لا يمكن التضحية به لاستدعاء تضحية. في كل مرة يُدمَّر، يتلقى صاحبه 300 نقطة ضرر.",
+        "spa": "No puede ser Sacrificada para una Invocación por Sacrificio. Cada vez que es destruida, su controlador recibe 300 puntos de daño.",
+        "fra": "Ne peut pas être Sacrifié pour une Invocation Sacrifice. Chaque fois qu'il est détruit, son contrôleur reçoit 300 points de dommages.",
+        "ger": "Kann nicht als Tribut für eine Tributbeschwörung angeboten werden. Jedes Mal, wenn sie zerstört wird, erhält ihr Beherrscher 300 Schaden.",
+        "ita": "Non può essere offerto come Tributo per un'Evocazione tramite Tributo. Ogni volta che viene distrutto, il suo controllore subisce 300 danni.",
+        "jpn": "このトークンはアドバンス召喚のためにリリースできない。このトークンが破壊された時にそのコントローラーは３００ダメージを受ける。"
+      },
+      "atk": 0,
+      "defense": 1000,
+      "level": 2,
+      "attribute": "light",
+      "type_id": 11,
+      "kind_bits": 0,
+      "category": "monster",
+      "pack": 0,
+      "games": [],
+      "image": "ad_ojama_token.webp",
+      "prop": 615514212,
+      "monster_kind": "normal",
+      "abilities": [],
+      "classifications": [
+        "normal"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "frame_type": "normal",
+      "card_shape": "normal",
+      "effect_alias": 0,
+      "custom_effect": false
     }
   ],
   "ygojson_source": "iconmaster5326/YGOJSON (v1)"

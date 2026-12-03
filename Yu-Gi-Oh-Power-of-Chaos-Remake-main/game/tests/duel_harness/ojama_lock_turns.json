@@ -1,0 +1,155 @@
+{
+ "scenarios": [
+  {
+   "name": "3179 Ojama King: lock holds across turns while face-up, ends when it leaves the field (Core)",
+   "field": [
+    [
+     {
+      "card": 3179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "Zone 1",
+   "prompt_picks": [
+    "Zone 1",
+    "Zone 3",
+    "Zone 5"
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 0,
+      "card": 3179,
+      "how": "special",
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.zlock.2": true,
+       "p1.zlock.4": true,
+       "p1.zlock.1": false,
+       "p1.zlock.3": false,
+       "p1.usable.0": false,
+       "p1.usable.1": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 6,
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.zlock.2": true,
+       "p1.usable.0": false,
+       "p1.usable.1": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 9,
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.usable.0": false
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p1.zlock.0": false,
+       "p1.zlock.2": false,
+       "p1.usable.0": true,
+       "p1.usable.2": true
+      }
+     }
+    ],
+    "card": 3179,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3180 Ojama Knight: lock holds across turns while face-up, ends when it leaves the field (Core)",
+   "field": [
+    [
+     {
+      "card": 3180,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "Zone 1",
+   "prompt_picks": [
+    "Zone 1",
+    "Zone 3"
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "summon",
+      "p": 0,
+      "z": 0,
+      "card": 3180,
+      "how": "special",
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.zlock.2": true,
+       "p1.zlock.4": false,
+       "p1.zlock.1": false,
+       "p1.zlock.3": false,
+       "p1.usable.0": false,
+       "p1.usable.1": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 6,
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.zlock.2": true,
+       "p1.usable.0": false,
+       "p1.usable.1": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 9,
+      "expect": {
+       "p1.zlock.0": true,
+       "p1.usable.0": false
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p1.zlock.0": false,
+       "p1.zlock.2": false,
+       "p1.usable.0": true,
+       "p1.usable.2": true
+      }
+     }
+    ],
+    "card": 3180,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}
