@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "bth ctl local BTH vs opponent Normal Summon Axe Raider 77 (1700): window opens, answer yes",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1
+   },
+   "expect": {},
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "bth ctl local BTH vs opponent Axe Raider 77: answer no, summon stays",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 0
+   },
+   "expect": {},
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "bth ctl no trap: opponent summons Axe Raider, no prompt",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0
+   },
+   "expect": {}
+  }
+ ]
+}

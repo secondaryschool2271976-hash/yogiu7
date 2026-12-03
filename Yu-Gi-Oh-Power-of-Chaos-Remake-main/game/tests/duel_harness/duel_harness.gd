@@ -293,6 +293,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var ti: int = CustomDuelOps.find_pile_index_by_id(eng, tp, 11, _id(jt["card"]))
 			var tz2: int = CustomDuelOps.set_st_from_pile(eng, tp, 11, ti, tp, false)
 			duel.run_until_idle(2000)
+			if bool(jt.get("ready", false)) and tz2 >= 0:
+				var zfa: int = JoeyMem.zone(tp, tz2) + 6
+				print("  jst flags before=0x%x" % eng.m.u16(zfa))
+				eng.m.set_u16(zfa, eng.m.u16(zfa) | 0x400)
 			print("  jst set %s -> zone %d" % [str(jt["card"]), tz2])
 		# Test-only: place a S/T FACE-UP in Joey (jst sets face-down). Needed for continuous traps/spells
 		# whose effect only applies while face-up (e.g. Fatal Abacus 2769).
@@ -989,6 +993,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var ep4: int = int(act.get("ep", p))
 		var eidx4: int = CustomDuelOps.pile_idx(eng, ep4, 11, pi4)
 		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (2 << 1))
+		if act.has("turn_ep"):
+			# Normal Summon needs the acting engine player to be the turn player.
+			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | (int(act["turn_ep"]) & 1))
 		eng.m.set_u16(0xa57802, eidx4)
 		eng.m.set_u8(0xa5780c, pi4)
 		eng.m.set_u8(0xa5780b, (11 << 1) | (ep4 & 1))
@@ -1008,6 +1015,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(1)
 				duel.frame()
 				print("   STEP %d dlg=%s cmds=%d " % [st, str(duel.dialog_open).substr(0, 60) if not duel.dialog_open.is_empty() else "-", eng.recorded.size()], _state(eng))
+		if bool(act.get("probe", false)):
+			print("   PROBE turn_p=%d f56b440=%d f570a10=%d f567a00=%d f570a70=%d f5aab90=0x%x f402690=%d" % [CustomDuelOps.turn_player(eng), eng.f56b440(CustomDuelOps.raw_id(eng, eidx4) if false else (eidx4 & 0xffff), 0xffffffff), eng.f570a10(ep4, eidx4 & 0xffff), eng.f567a00(eidx4), eng.f570a70(ep4), eng.f5aab90(ep4, eidx4), eng.f402690(eidx4)])
 		var menu6: int = eng.f5a02a0(eidx4, ep4, pi4)
 		print("   menu_before=0x%x" % menu6)
 		duel.run_until_idle(4000)
