@@ -495,7 +495,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var jfb: String = _state(eng)
 		var jfr: int = eng.f575210(p, jfz, 1, 1, 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("dlg_ans", 1)), int(act.get("ui_ans", 0)), act.get("pick", null))
+			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("jdlg", 1)), int(act.get("ui_ans", 0)), act.get("pick", null))
 		else:
 			duel.run_until_idle(4000)
 		print("JOEY_FLIP rc=%d before=%s" % [jfr, jfb])
@@ -512,7 +512,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var fbefore: String = _state(eng)
 		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("dlg_ans", 1)), int(act.get("ui_ans", 0)), act.get("pick", null))
+			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("jdlg", 1)), int(act.get("ui_ans", 0)), act.get("pick", null))
 		else:
 			duel.run_until_idle(4000)
 		print("NATIVE_FLIP before=", fbefore)
@@ -538,7 +538,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("NATIVE_FLIP_SUMMON before=", sbefore, " desc=%x idx=%d" % [sdesc, sidx])
 		var sret: int = eng.f57b6e0()
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("dlg_ans", 1)), int(act.get("ui_ans", 0)))
+			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("jdlg", 1)), int(act.get("ui_ans", 0)))
 		else:
 			duel.run_until_idle(4000)
 		print("NATIVE_FLIP_SUMMON ret=", sret, " after=", _state(eng))
@@ -907,6 +907,63 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(2000)
 		print("  BOUNCE after: ", _state(eng))
 		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "joey_st_menu":
+		# Joey only: native on-field S/T menu mask (f5975c0, kind 5 = Spell/Trap zone) for each occupied zone of scenario
+		# player p, as the local viewer (MODE bit 0 = engine player). bit 0x8 = Activate. "turn_p" / "turns" optionally
+		# advance Joey's turn counter first (jturn op), see "expect_mask_has" / "expect_mask_not".
+		var jep: int = 1 - int(act.get("p", 0))
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		eng.m.set_u8(JoeyMem.MODE, (eng.m.u8(JoeyMem.MODE) & ~1) | jep)
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | int(act.get("turn_engine_p", jep)))
+		if act.get("arm", false):
+			# the engine's own turn-start command (opcode 1, f5b9470 case 0): arms face-down S/T activation (zone +7 bit 2)
+			eng.m.set_u32(JoeyMem.CMD, (int(act.get("turn_engine_p", jep)) << 15) | 1)
+			eng.f5b9470()
+			print("  JOEY_ST_MENU turn-start command run (turn_engine_p=%d)" % int(act.get("turn_engine_p", jep)))
+		for jz in range(5, 10):
+			var jidx: int = CustomDuelOps.zone_idx(eng, jep, jz)
+			if jidx == 0:
+				continue
+			var jat: int = eng.m.local(20)
+			eng.m.clear(jat, 20)
+			var jm: int = eng.f5975c0(jat, jep, 5, jz - 5)
+			var jfl: int = eng.m.u16(JoeyMem.zone(jep, jz) + 6)
+			print("  JOEY_ST_MENU z=%d id=%d name=%s face_up=%s zflags=0x%x turn=0x%x mask=0x%x activate=%s" % [jz, CustomDuelOps.zone_id(eng, jep, jz), _name_of(CustomDuelOps.zone_id(eng, jep, jz)), str(CustomDuelOps.is_face_up(eng, jep, jz)), jfl, eng.m.u8(JoeyMem.TURN), jm, str((jm & 8) != 0)])
+			if act.get("dbg", false):
+				var jd: int = eng.m.local(20)
+				eng.m.clear(jd, 20)
+				eng.f57e160(jd, jep, jep, jz)
+				print("  JOEY_DBG idx=%d f57e0c0=%d f402690=%d f4025d0=%d bits=0x%x f57e880=%d f57eac0=%d" % [jidx, eng.f57e0c0(jidx), eng.f402690(jidx), eng.f4025d0(jidx), eng.m.u16(jd + 2), eng.f57e880(jd, 0), eng.f57eac0(jd, 0)])
+			var jwant: Dictionary = act.get("expect_activate", {})
+			if jwant.has(str(jz)) and bool(jwant[str(jz)]) != ((jm & 8) != 0):
+				print("  !! JOEY_ST_MENU z=%d activate expected %s" % [jz, str(jwant[str(jz)])])
+				failures += 1
+		if act.has("activate_z"):
+			# native Activate on the set card: the menu action handler (f5b8c60 action 3, kind 5) flips it face-up and
+			# queues the chain entry through f5ba860, then the real Joey frames resolve the chain.
+			var azz: int = int(act["activate_z"])
+			var aidx: int = CustomDuelOps.zone_idx(eng, jep, azz)
+			var amask: int = eng.f5975c0(eng.m.local(20), jep, 5, azz - 5)
+			print("  JOEY_ACT before: z=%d id=%d mask=0x%x | %s" % [azz, CustomDuelOps.zone_id(eng, jep, azz), amask, _state(eng)])
+			eng.m.set_u16(0xa57804, (eng.m.u16(0xa57804) & ~0x78) | (3 << 3))
+			eng.m.set_u16(0xa5780a, (jep << 8) | (5 << 9))
+			eng.m.set_u16(0xa57802, aidx)
+			eng.m.set_u8(0xa5780c, azz - 5)
+			eng.m.set_u8(0xa5780e, 0)
+			eng.f5b8c60()
+			print("  JOEY_ACT queued: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
+			for jf2 in int(act.get("frames", 300)):
+				duel.set_frame_input(0, 0, {}, -1)
+				duel.frame()
+				if jf2 < 40 or jf2 % 50 == 0:
+					print("  JOEY_ACT f%d chain_n=%d chain2=%d dlg=%s list=%s ui=%s unp=%s | %s" % [jf2, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), str(duel.dialog_open).substr(0, 60), str(duel.list_open).substr(0, 40), str(duel.ui_pending).substr(0, 40), str(eng.unported_calls).substr(0, 80), _state(eng).substr(0, 200)])
+				if not duel.dialog_open.is_empty():
+					print("  JOEY_ACT dialog f", jf2, " ", str(duel.dialog_open), " answered ", act.get("jdlg", 1))
+					duel.answer_dialog(int(act.get("jdlg", 1)))
+			duel.run_until_idle(2000)
+			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
+			_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "menu_sweep":
 		# Both engines: for each id, move the card from the deck to the hand and print the hand action mask
@@ -1520,7 +1577,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(200)
 				duel.frame()
 				if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-					duel.answer_dialog(int(act.get("dlg_ans", 1)))
+					duel.answer_dialog(int(act.get("jdlg", 1)))
 			for fr2 in 20:
 				duel.run_until_idle(200)
 				duel.frame()
@@ -1944,6 +2001,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for stp in act.get("steps", []):
 			var sop: String = str(stp["op"])
 			var spp: int = int(stp.get("p", p))
+			if eng.invoke_log != null and not eng.invoke_log.is_empty():
+				print("  INVOKE_LOG ", ",".join(eng.invoke_log.map(func(a): return "%x" % a)))
+			eng.invoke_log = [] if bool(stp.get("log_invoke", false)) else null
 			if sop == "set" or sop == "hand_activate":
 				var sid2: int = _id(stp["card"])
 				var shi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, sid2)
@@ -1989,6 +2049,66 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(300)
 				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
 				_check_expect(eng, stp)
+				continue
+			elif sop == "require_st":
+				# sweep helper: skip the whole scenario unless the card is a custom-handled Spell/Trap
+				var rid: int = _id(stp["card"])
+				var rhi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, rid)
+				var rxi: int = CustomDuelOps.pile_idx(eng, spp, 11, rhi) if rhi >= 0 else 0
+				var rty: int = CustomDuelOps.ctype(eng, rxi) if rxi > 0 else -1
+				if rty != 0x15 and rty != 0x16 or not CustomCardEffects.handles(rid):
+					print("  SWEEP_SKIP id=%d type=0x%x handled=%s" % [rid, rty, str(CustomCardEffects.handles(rid))])
+					break
+				continue
+			elif sop == "sweep_probe":
+				# sweep helper: native on-field menu mask of the set card (zone 5) plus the custom layer's own can_activate verdict
+				var wz := 5
+				# Field Spells are set into the field zone (10), not S/T zone 5: locate the scenario card first
+				var wcard: int = _id(stp.get("card", act.get("card", 0))) if (stp.has("card") or act.has("card")) else 0
+				if wcard > 0 and CustomDuelOps.zone_id(eng, spp, 5) != wcard and CustomDuelOps.zone_id(eng, spp, 10) == wcard:
+					wz = 10
+				eng.m.set_u32(0xa161a4, spp)
+				eng.m.set_u32(0xa161a8, 5)
+				eng.m.set_u32(0xa161ac, wz - 5)
+				var widx: int = CustomDuelOps.zone_idx(eng, spp, wz)
+				var wmask: int = eng.f5710d0(0, 0, widx)
+				var wid: int = CustomDuelOps.zone_id(eng, spp, wz)
+				var wca: bool = CustomCardEffects.can_activate(eng, spp, wid, CustomDuelOps.LOC_FIELD_ST, wz, {})
+				var wfd: bool = not CustomDuelOps.is_face_up(eng, spp, wz)
+				var wty: int = CustomDuelOps.ctype(eng, widx)
+				var wver := "ok"
+				if str(stp.get("label", "")) == "set":
+					if (wmask & 8) != 0 and wty == 0x15:
+						wver = "BAD_TRAP_ACTIVATE_ON_SET_TURN"
+				else:
+					if wca and (wmask & 8) == 0:
+						wver = "BAD_NO_ACTIVATE_BUT_CAN_ACTIVATE"
+					elif not wca and (wmask & 8) == 0:
+						wver = "no_activate_condition_unmet"
+					elif (not wca) and (wmask & 8) != 0:
+						wver = "mask_has_activate_but_can_activate_false"
+				print("  SWEEP id=%d type=%s label=%s face_down=%s mask=0x%x activate_bit=%s custom_can_activate=%s turn=%d VERDICT=%s" % [wid, "trap" if wty == 0x15 else "spell", str(stp.get("label", "")), str(wfd), wmask, str((wmask & 8) != 0), str(wca), CustomDuelOps.turn_number(eng), wver])
+				if wver.begins_with("BAD"):
+					failures += 1
+				_asserted += 1
+				continue
+			elif sop == "standby_probe":
+				# Run the engine's own Standby Phase handler for the turn player (f577670) once from its first state and report
+				# whether it ended at once (return 1 = Standby skipped) and whether the skip flag was consumed.
+				var sbp: int = int(stp.get("p", p))
+				eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | sbp | (1 << 1))
+				eng.m.set_u8(0xa133fc, 0)
+				var flag_before: bool = (eng.m.u8(DuelMem.pl(sbp) + 0xc) & 2) != 0
+				var sbret: int = eng.f577670()
+				var flag_after: bool = (eng.m.u8(DuelMem.pl(sbp) + 0xc) & 2) != 0
+				print("  STANDBY_PROBE p=%d flag_before=%s ret=%d (1=skipped) flag_after=%s state=%d" % [sbp, str(flag_before), sbret, str(flag_after), eng.m.u8(0xa133fc)])
+				if stp.has("expect_ret") and int(stp["expect_ret"]) != sbret:
+					print("  !! STANDBY_PROBE expected ret ", stp["expect_ret"], " got ", sbret)
+					failures += 1
+				if stp.has("expect_flag_after") and bool(stp["expect_flag_after"]) != flag_after:
+					print("  !! STANDBY_PROBE expected flag_after ", stp["expect_flag_after"], " got ", flag_after)
+					failures += 1
+				_asserted += 1
 				continue
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
@@ -2553,6 +2673,12 @@ func _query(duel, q: String) -> Variant:
 		"nsummon": return _nsummon
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"winner": return duel.winner()
+		"sbskip":
+			# Core: the player's Standby-skip flag (player block +0xc bit 1, read by f577670, set by command 0x45 (f55ca80, card 1096)).
+			if CustomDuelOps.is_joey(duel):
+				return (duel.m.u32(JoeyMem.pl(p) + 0x6d0) & 0x800004) != 0
+			return (duel.m.u8(DuelMem.pl(p) + 0xc) & 2) != 0
+		"sb6d0": return duel.m.u32(JoeyMem.pl(p) + 0x6d0)
 		"decktop": return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0))
 		"top":
 			# id of the card on top of the Deck (pile index 0)
@@ -2721,7 +2847,37 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 		ui.run_until_idle(600)
 
 
+func _joey_standby_probe(duel, sc: Dictionary) -> void:
+	if sc.has("joey_standby") and CustomDuelOps.is_joey(duel):
+		# list of {"p": engine player, "expect_skip": bool}: run the Joey Standby handler (f5a8090) from its first state for that turn
+		# player; phase 200 right away = skipped (it jumps over the upkeep scan and the 0x51 command), 1 = Standby runs.
+		for pr in sc["joey_standby"]:
+			var jp: int = int(pr["p"])
+			duel.m.set_u8(JoeyMem.TURN, (duel.m.u8(JoeyMem.TURN) & ~1) | jp)
+			duel.m.set_u16(0xa577fe, 0)
+			var jb: bool = (duel.m.u32(JoeyMem.pl(jp) + 0x6d0) & 0x800004) != 0
+			duel.f5a8090()
+			var jph: int = duel.m.u16(0xa577fe) >> 8
+			var jph1: int = jph
+			var ja: bool = (duel.m.u32(JoeyMem.pl(jp) + 0x6d0) & 0x800004) != 0
+			var jn := 0
+			while ja and jn < 6:
+				duel.f5a8090()
+				jn += 1
+				ja = (duel.m.u32(JoeyMem.pl(jp) + 0x6d0) & 0x800004) != 0
+			print("  JOEY_STANDBY_PROBE flag consumed after %d more call(s): flag_now=%s phase=%d" % [jn, str(ja), duel.m.u16(0xa577fe) >> 8])
+			print("  JOEY_STANDBY_PROBE engine_p=%d flag_before=%s phase_after=%d (200=skipped) flag_after=%s" % [jp, str(jb), jph, str(ja)])
+			_sc_checks += 1
+			_asserted += 1
+			if pr.has("expect_skip") and bool(pr["expect_skip"]) != (jph == 200):
+				print("  !! JOEY_STANDBY_PROBE expected skip=", pr["expect_skip"], " got phase ", jph)
+				failures += 1
+
+
 func _check_expect(duel, sc: Dictionary) -> void:
+	if duel.get("invoke_log") != null and not duel.invoke_log.is_empty():
+		print("  INVOKE_LOG ", ",".join(duel.invoke_log.map(func(a): return "%x" % a)))
+		duel.invoke_log = []
 	_pump_choices(duel, sc)
 	# Lo que las respuestas movieron: sin esto el "after:" impreso es el estado ANTES de contestar y no
 	# se ve si la eleccion hizo algo.
@@ -2729,11 +2885,13 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		print("  after choices: ", _state(duel))
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
 	if ex.is_empty():
+		_joey_standby_probe(duel, sc)
 		return
 	_sc_checks += 1
 	var bad := _eval_expect(duel, ex, true)
 	failures += bad
 	_asserted += ex.size()
+	_joey_standby_probe(duel, sc)
 	if _control:
 		# Only flip expects that really hold: flipping one that already fails would come out true.
 		var flipped := {}

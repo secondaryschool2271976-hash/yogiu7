@@ -1,0 +1,236 @@
+{
+ "cases": [
+  {
+   "name": "2520 Book of Moon: pick the opponent's Vampire Lord, it goes face-down (own Tiger stays up)",
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2678,
+      "zone": 0
+     }
+    ]
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2520,
+    "loc": 11,
+    "z": 0
+   },
+   "script": [
+    "opt:Vampire"
+   ],
+   "min_prompts": 1,
+   "expect": {
+    "p1_field": [
+     2678
+    ],
+    "p0_field": [
+     2907
+    ]
+   },
+   "expect_pos": {
+    "p1.0": "fd",
+    "p0.0": "up"
+   }
+  },
+  {
+   "name": "2520 Book of Moon: pick OWN Amazoness Tiger, it goes face-down (opponent's stays up)",
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2678,
+      "zone": 0
+     }
+    ]
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2520,
+    "loc": 11,
+    "z": 0
+   },
+   "script": [
+    "opt:Amazoness"
+   ],
+   "min_prompts": 1,
+   "expect": {
+    "p1_field": [
+     2678
+    ],
+    "p0_field": [
+     2907
+    ]
+   },
+   "expect_pos": {
+    "p0.0": "fd",
+    "p1.0": "up"
+   }
+  },
+  {
+   "name": "2830 Book of Taiyou: pick the opponent's face-down monster, it flips face-up attack",
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2678,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2830,
+    "loc": 11,
+    "z": 0
+   },
+   "script": [
+    "optidx:1"
+   ],
+   "min_prompts": 1,
+   "expect": {
+    "p1_field": [
+     2678
+    ],
+    "p0_field": [
+     2907
+    ]
+   },
+   "expect_pos": {
+    "p1.0": "up"
+   }
+  },
+  {
+   "name": "2793 Book of Life: pick Zombie Tiger from own GY, then Vampire Lord from opp GY",
+   "grave": [
+    [
+     2842,
+     2941
+    ],
+    [
+     2907,
+     2678
+    ]
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2793,
+    "loc": 11,
+    "z": 0
+   },
+   "script": [
+    "opt:Zombie Tiger",
+    "opt:Vampire"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_field": [
+     2941
+    ],
+    "not_p0_field": [
+     2842
+    ],
+    "p1_banish": [
+     2678
+    ],
+    "p1_gy": [
+     2907
+    ],
+    "not_p1_gy": [
+     2678
+    ],
+    "p0_gy": [
+     2842
+    ]
+   }
+  },
+  {
+   "name": "2917 Hidden Spellbook: two GY spell picks go to Deck (existing coverage, kept for regression)",
+   "grave": [
+    [
+     2607,
+     2659,
+     3132
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2917,
+    "loc": 5,
+    "z": 0
+   },
+   "script": [
+    "pick:3132",
+    "pick:2659"
+   ],
+   "min_prompts": 2,
+   "expect": {
+    "p0_gy": [
+     2607
+    ],
+    "not_p0_gy": [
+     3132,
+     2659
+    ]
+   }
+  },
+  {
+   "name": "2984 Spellbook Organization: top 3 (Vampire Lord, Bottomless, Brain Control) reordered: Brain Control, Vampire Lord, Bottomless",
+   "field": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2907,
+     2678,
+     2842
+    ],
+    []
+   ],
+   "trigger": {
+    "fn": "resolve",
+    "p": 0,
+    "card": 2984,
+    "loc": 11,
+    "z": 0
+   },
+   "script": [
+    "opt:Brain",
+    "opt:Vampire"
+   ],
+   "min_prompts": 2,
+   "expect_deck_top": {
+    "p0": [
+     2522,
+     2678,
+     2521
+    ]
+   }
+  }
+ ]
+}

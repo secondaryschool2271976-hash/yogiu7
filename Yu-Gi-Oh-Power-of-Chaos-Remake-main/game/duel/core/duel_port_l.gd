@@ -37,6 +37,11 @@ func f569940(e: int, text_buffer: int) -> int:
 			_response_text = {"msg": dialog, "subs": [{"card": m.u16(a) & 0xfff}, {"append": 0xcc}]}
 			present("dialog_text", {"msg": dialog, "card_id": f401a70(m.u16(a) & 0xfff), "suffix": 0xcc})
 			return 0
+	# La ventana de respuesta tambien se abre en el turno propio (Draw/End Phase): el titular
+	# 0x102 ("It is your opponent's turn.") solo es cierto en el turno del rival; en el propio
+	# queda solo la pregunta 0xcc.
+	if dialog == 0x102 and (m.u8(0xa133f2) & 1) == 0:
+		dialog = -1
 	# Sin mensaje de contexto el texto empieza directamente por "<BR>" y 0xcc.
 	_response_text = {"msg": dialog, "subs": [{"append": 0xcc}]} if dialog >= 0 else {"msg": 0xcc, "subs": [{"prefix_break": true}]}
 	present("dialog_text", {"msg": dialog, "suffix": 0xcc})

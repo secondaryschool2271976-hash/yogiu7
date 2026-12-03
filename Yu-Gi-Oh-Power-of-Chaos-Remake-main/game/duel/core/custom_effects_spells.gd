@@ -277,7 +277,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 				return mr_god or mr_ra
 			if cid == 2679 and loc == CustomDuelOps.LOC_FIELD_ST:
 				return int(CustomDuelOps.zflags(duel, p, z).get("wmc_counters", 0)) > 0
-			if cid == 2680 and loc == CustomDuelOps.LOC_FIELD_ST:
+			if cid == 2680 and (loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL):
+				# Playing/flipping the Field Spell has no condition; the monster-in-hand gate belongs to the already face-up effect.
+				if z >= 5 and z <= 10 and not CustomDuelOps.is_face_up(duel, p, z):
+					return true
 				return CustomDuelOps.can_hopt(duel, p, 2680) and CustomDuelOps.free_st_zone(duel, p) >= 0 and _has_monster_in_hand(duel, p)
 			if cid == 2804 and loc == CustomDuelOps.LOC_FIELD_ST:
 				return CustomDuelOps.can_opt(duel, p, 2804, z) and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 2) >= 0
@@ -1048,7 +1051,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.set_zflag_net(duel, p, z, "wmc_counters", 0)
 			return true
 		2680: # Wedju Temple
-			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.can_hopt(duel, p, 2680):
+			if (loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL) and CustomDuelOps.can_hopt(duel, p, 2680):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(hi: int) -> void:
 					if CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true) >= 0:
 						CustomDuelOps.mark_hopt(duel, p, 2680)

@@ -1,0 +1,29 @@
+{"scenarios": [
+ {"name": "2520 Book of Moon hand_activate: opp face-up monster goes face-down",
+  "hand": [[2520], []],
+  "field": [[], [{"card": 2907, "zone": 0, "c": 0}]],
+  "act": {"kind": "st_native", "card": 2520, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+   "steps": [
+    {"op": "hand_activate", "card": 2520, "dlg_ans": 1, "ui_ans": 0, "frames": 200,
+     "expect": {"p1.field.0": 2907, "p0.grave.has:2520": true}}]}},
+ {"name": "2830 Book of Taiyou hand_activate: opp face-down monster flips face-up attack",
+  "hand": [[2830], []],
+  "field": [[], [{"card": 2907, "zone": 0, "c": 11}]],
+  "act": {"kind": "st_native", "card": 2830, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+   "steps": [
+    {"op": "hand_activate", "card": 2830, "dlg_ans": 1, "ui_ans": 0, "frames": 200,
+     "expect": {"p1.field.0": 2907, "p0.grave.has:2830": true}}]}},
+ {"name": "2793 Book of Life hand_activate: revive zombie, banish opp GY monster",
+  "hand": [[2793], []],
+  "grave": [[2842], [2907]],
+  "act": {"kind": "st_native", "card": 2793, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+   "steps": [
+    {"op": "hand_activate", "card": 2793, "dlg_ans": 1, "ui_ans": 0, "frames": 200,
+     "expect": {"p0.field.0": 2842, "p1.banish.has:2907": true, "p0.grave.has:2793": true}}]}},
+ {"name": "2984 Spellbook Organization hand_activate: reorder top 3 of deck",
+  "hand": [[2984], []],
+  "act": {"kind": "st_native", "card": 2984, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+   "steps": [
+    {"op": "hand_activate", "card": 2984, "dlg_ans": 1, "ui_ans": 0, "frames": 200,
+     "expect": {"p0.grave.has:2984": true}}]}}
+]}

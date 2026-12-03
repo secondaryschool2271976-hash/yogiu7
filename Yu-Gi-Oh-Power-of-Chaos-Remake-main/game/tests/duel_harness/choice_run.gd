@@ -130,6 +130,25 @@ func _case(data: String, sc: Dictionary) -> bool:
 			if present == neg:
 				ok = false
 				print("  CHECK FAIL: %s %s %s (have %s)" % [key, "present" if neg else "missing", str(c), str(have)])
+	for dk: String in sc.get("expect_deck_top", {}):  # "expect_deck_top": {"p0": [ids]} = the Deck starts with exactly these, top first
+		var dp := int(dk.substr(1, 1))
+		var dhave: Array = _pile(duel, dp, 13)
+		var dwant: Array = sc["expect_deck_top"][dk]
+		for dj in dwant.size():
+			if dj >= dhave.size() or int(dhave[dj]) != _id(dwant[dj]):
+				ok = false
+				print("  CHECK FAIL: %s deck top %s, expected %s" % [dk, str(dhave.slice(0, dwant.size())), str(dwant)])
+				break
+	for fdd: Dictionary in [sc.get("expect_pos", {})]:
+		# "expect_pos": {"p1.0": "fd", "p0.2": "up"}: zone z of player pl must be face-down / face-up
+		for pk: String in fdd:
+			var fpl := int(pk.substr(1, 1))
+			var fz := int(pk.substr(3))
+			var fup: bool = CustomDuelOps.is_face_up(duel, fpl, fz)
+			var want_up: bool = str(fdd[pk]) == "up"
+			if fup != want_up:
+				ok = false
+				print("  CHECK FAIL: %s face_up=%s, expected %s" % [pk, str(fup), str(fdd[pk])])
 	for fk: String in sc.get("count", {}):  # "count": {"p1_field": 1} = exactly that many cards in that place
 		var cp := int(fk.substr(1, 1))
 		var cl: int = {"field": 0, "hand": 11, "gy": 14, "banish": 15, "deck": 13}[fk.substr(3)]

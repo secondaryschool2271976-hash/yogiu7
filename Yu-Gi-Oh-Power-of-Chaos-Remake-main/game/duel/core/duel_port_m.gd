@@ -1173,10 +1173,21 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 				f4437a0(1)
 			elif f551cb0(p, z + 5, 0) != 0:
 				mask = 8
-	if mask == 0 and (m.u8(a + 6) & 2) != 0:
+	if mask == 0:
+		# Custom cards: ask the custom layer also for a face-down (set) card, so a set
+		# custom spell offers Activate when its can_activate holds (the original branches
+		# above only know the original cards).
 		var raw_st: int = cards.id_of(index) & 0xffff
 		var st_loc: int = CustomDuelOps.LOC_FIELD_SPELL if z + 5 == 10 else CustomDuelOps.LOC_FIELD_ST
-		if CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, {}):
+		# Same timing guard the original branches use for a face-down card: the zone must be armed (zone+0x8f bit 1,
+		# set at turn start by command 0x01, so no Activate on the turn it was Set) and a face-down Spell needs our own
+		# Main Phase (or Spell Speed 3+, as for the original cards). A face-up card has no such guard.
+		var st_ok := true
+		if (m.u8(a + 6) & 2) == 0 and (type == 21 or type == 22):
+			st_ok = (m.u8(a + 0x8f) & 2) != 0
+			if st_ok and type == 22:
+				st_ok = ((phase == 2 or phase == 4) and (m.u8(0xa133f2) & 1) == (p & 1)) or f53b880(index) == 5
+		if st_ok and CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, {}):
 			mask = 8
 	if type > 20 and type < 23 and (m.u16(0xa1194a) & 0xc000) != 0: mask = 0
 	return mask

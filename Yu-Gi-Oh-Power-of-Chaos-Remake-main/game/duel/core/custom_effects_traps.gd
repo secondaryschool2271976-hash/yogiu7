@@ -91,7 +91,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		2658: # The Revived Sky God
 			if loc == CustomDuelOps.LOC_GRAVE:
 				return CustomDuelOps.can_hopt(duel, p, 2658) and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN) >= 0)
-			return CustomDuelOps.can_hopt(duel, p, 2658) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2502) >= 0 and not CustomDuelOps.is_necrovalley_active(duel)
+			# Printed text puts no Slifer-in-GY condition on the activation; resolve special summons Slifer only if it is there and always draws both players to 6.
+			if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2502) < 0:
+				return CustomDuelOps.can_hopt(duel, p, 2658)
+			return CustomDuelOps.can_hopt(duel, p, 2658) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel)
 		2707, 2734, 2745, 2750, 2769, 2828, 2860, 2867, 2927, 2979, 3037, 3103:
 			return true
 		2715: # Disappear

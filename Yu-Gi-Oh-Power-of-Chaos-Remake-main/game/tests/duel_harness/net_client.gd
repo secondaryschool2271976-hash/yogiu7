@@ -72,39 +72,75 @@ func _run() -> void:
 	var card := int(_arg("card", "2780"))
 	var trap := int(_arg("trap", "2521"))
 	var dragon := int(_arg("dragon", "0"))
+	if scen == "setact":
+		decks.clear()
+		for _p in 2:
+			var sc_main := PackedInt32Array()
+			for i in 40:
+				sc_main.append(2521)
+			sc_main.append(card)
+			sc_main.append(2907)
+			sc_main.append(2901)
+			sc_main.append(2902)
+			decks.append({"main": sc_main, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
 	if scen == "link":
 		decks.clear()
 		for _p in 2:
 			var mc := PackedInt32Array()
 			for i in 40:
-				mc.append(2521 + (i % 2))
+				mc.append(2521)  # inert filler: can only be Set; 2522 Brain Control is activatable and steals the flipped target
 			mc.append(card)
 			mc.append(trap)
 			mc.append(trap)
 			mc.append(dragon)
 			mc.append(dragon)
+			if int(_arg("gy", "0")) > 0:
+				# the 0x67 grave command finds these by value in the deck; they must exist there
+				mc.append(2842)
+				mc.append(2907)
 			if int(_arg("handmon", "0")) > 0:
 				mc.append(int(_arg("handmon", "0")))
 			decks.append({"main": mc, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
 	var tap := Tap.new()
 	tap.owner_client = self
 	duel.start_network(decks, 1 if role == "host" else 0, 1234, tap if _arg("trace", "0") == "1" else Lan)
+	if scen == "setact":
+		# Set-then-activate online: the driver holds the card in hand (both sims agree), Sets it, ends the turn, the opponent
+		# ends theirs, then the driver clicks its own set card and activates it. Each machine sees itself as P0.
+		# --fdmon=<id>: a face-down Defense monster in the rival's zone 1 (Book of Taiyou 2830 needs one to flip).
+		# --gyzombie=1: a Zombie (2842) in the driver's GY (Book of Life 2793 needs one to revive).
+		var sa_fd := int(_arg("fdmon", "0"))
+		var sa_rival: Array = [{"card": 2907, "zone": 0, "c": 0}]
+		if sa_fd > 0:
+			sa_rival.append({"card": sa_fd, "zone": 1, "c": 11})
+		var sa_gy: Array = [[], []] if int(_arg("nogy", "0")) > 0 else [[2901, 2902], [2901, 2902]]
+		if int(_arg("gyzombie", "0")) > 0:
+			sa_gy = [[2842, 2901, 2902], [2901, 2902]]
+		var sa_w := duel.apply_scenario({"hands": [[card] if _is_driver() else [], [] if _is_driver() else [card]], "field": [[{"card": 2907, "zone": 0, "c": 0}], sa_rival], "grave": sa_gy, "lp": []})
+		_log("setact scenario warnings=%s" % str(sa_w))
 	if scen == "link":
 		# Each machine sees itself as P0. Host holds the targeting Trap (set), guest holds the Dragon and the response card (set).
+		var dragon_c := 11 if int(_arg("dragonfd", "0")) > 0 else 0  # 11 = face-down defense (see kitab.json 2830 case); 1 is an invalid state the engine sweeps
 		var mine: Array = []
 		var rival: Array = []
 		if _is_driver():
 			mine = [{"card": trap, "zone": 5, "c": 1}] if _arg("mode", "hand") == "field" else []
-			rival = [{"card": dragon, "zone": 1, "c": 0}, {"card": card, "zone": 5, "c": 1}]
+			rival = [{"card": dragon, "zone": 1, "c": dragon_c}, {"card": card, "zone": 5, "c": 1}]
 		else:
-			mine = [{"card": dragon, "zone": 1, "c": 0}, {"card": card, "zone": 5, "c": 1}]
+			mine = [{"card": dragon, "zone": 1, "c": dragon_c}, {"card": card, "zone": 5, "c": 1}]
 			rival = [{"card": trap, "zone": 5, "c": 1}] if _arg("mode", "hand") == "field" else []
 		var drv_hand: Array = [trap] if _arg("mode", "hand") == "hand" else []
 		var hold_hand: Array = [dragon, int(_arg("handmon", "0"))] if int(_arg("handmon", "0")) > 0 else [dragon]
 		# both sims must agree on both hands (local player is p0 on each side), else the driver's sim cannot see the holder's hand
 		var my_hand: Array = drv_hand if _is_driver() else hold_hand
 		var rival_hand: Array = hold_hand if _is_driver() else drv_hand
-		var w := duel.apply_scenario({"hands": [my_hand, rival_hand], "field": [mine, rival], "grave": [[], []], "lp": []})
+		# --gy=1: driver's GY holds a Zombie (2842), the responder's GY holds a monster (2907); mirrored on the other machine
+		var my_gy: Array = []
+		var rival_gy: Array = []
+		if int(_arg("gy", "0")) > 0:
+			my_gy = [2842] if _is_driver() else [2907]
+			rival_gy = [2907] if _is_driver() else [2842]
+		var w := duel.apply_scenario({"hands": [my_hand, rival_hand], "field": [mine, rival], "grave": [my_gy, rival_gy], "lp": []})
 		_log("scenario warnings=%s" % str(w))
 	if _arg("pickhook", "") != "":
 		# Answers the in-effect prompts (ask_pick / ask_optional) that a headless client cannot show; logs every one.
@@ -116,10 +152,10 @@ func _run() -> void:
 	_log("duel started")
 	while frames < max_frames:
 		Lan._poll()
-		if scen == "link":
+		if scen == "link" or scen == "setact":
 			_script_input(frames)
 		var ok: bool = duel.frame()
-		if scen == "link":
+		if scen == "link" or scen == "setact":
 			duel.set_frame_input(0, 0, {}, -1)
 			_watch()
 		frames += 1
@@ -169,6 +205,9 @@ func _script_input(f: int) -> void:
 		# Answered Yes to the response question: the engine now waits for the player to point at the card to activate
 		# (own S/T slot 0 holds the response card). Hover it and click.
 		var rh := {"p": 0, "loc": 5, "i": 0, "card": duel.m.u16(duel.f5419b0(0, 5, 0)) & 0xfff}
+		if not _is_driver() and duel.m.u16(0xa15fc0) >= 2:
+			# Responder's own card is chained (link 2): the engine asks for its target, pick the own face-up monster (zone 1).
+			rh = {"p": 0, "loc": 0, "i": 1, "card": duel.m.u16(duel.f5419b0(0, 0, 1)) & 0xfff}
 		if _is_driver() and duel.m.u16(0xa15fc0) >= 1:
 			# Driver responding in the rival's turn: once its trap is on the chain the engine asks for the target, pick the rival Dragon (zone 1).
 			rh = {"p": 1, "loc": 0, "i": 1, "card": duel.m.u16(duel.f5419b0(1, 0, 1)) & 0xfff}
@@ -182,6 +221,9 @@ func _script_input(f: int) -> void:
 	if f < 120 or not mine:
 		return
 	var wait_turns := int(_arg("wait_turns", "0"))
+	if _arg("scenario", "") == "setact" and _is_driver():
+		_setact(f)
+		return
 	if _is_driver() and _my_turns > wait_turns:
 		_drive_card(f)
 	elif f % 10 == 0 and duel.dialog_open.is_empty():
@@ -198,18 +240,76 @@ func _drive_card(f: int) -> void:
 		# The Trap is on the chain and the engine asks for its target: hover the rival Dragon (zone 1) and click it.
 		hover = {"p": 1, "loc": 0, "i": 1, "card": duel.m.u16(duel.f5419b0(1, 0, 1)) & 0xfff}
 	var press := 0
+	# Only click while the card under the cursor is the one being tested (or a target pick is pending): clicking
+	# through to whatever lands in slot 0 afterwards summons/sets the rest of the drawn hand and muddies the result.
+	var still_mine := true
 	if f % 10 == 0 and _clicks < 30:
 		press = 0x200
 		_clicks += 1
 	duel.set_frame_input(press, 0, hover, -1)
 	if f % 30 == 0:
 		var za: int = DuelMem.zone(0, 5)
-		_log("probe zone5 +6=%02x +8f=%02x f551cb0=%s f551c40=%s" % [duel.m.u8(za + 6), duel.m.u8(za + 0x8f), str(duel.f551cb0(0, 5, 0)), str(duel.f551c40(0, duel.m.u16(za) & 0xfff, 5))])
+		_log("probe zone5 +6=%02x +8f=%02x hover=%d still=%s clicks=%d" % [duel.m.u8(za + 6), duel.m.u8(za + 0x8f), int(hover["card"]), str(still_mine), _clicks])
 	if press != 0:
 		if not NetLatencyTrace.active():
 			NetLatencyTrace.begin("action")
 			NetLatencyTrace.mark("click")
 		_log("click f=%d hover_card=%d mask=%04x cursor=%d" % [f, hover["card"], duel.m.u16(0xa1340a), duel.cursor_action])
+
+
+var _sa_state := 0
+var _sa_turn := 0
+var _sa_turn_start_f := 0
+var _sa_clicks := 0
+var _sa_ph := 0
+
+
+## --scenario=setact driver routine: state 0 click hand slot 0 until the card is Set (zone 5 face-down); state 1 end the turn with
+## End Phase clicks until our next turn starts; state 2 click the set card (S/T slot 0) every 10 frames and log each step.
+func _setact(f: int) -> void:
+	var card := int(_arg("card", "2780"))
+	var zid: int = CustomDuelOps.zone_id(duel, 0, 5)
+	if _sa_state == 0:
+		if zid == card and not CustomDuelOps.is_face_up(duel, 0, 5):
+			_sa_state = 1
+			_sa_turn = _my_turns
+			_log("SETACT card %d is Set face-down in S/T 0 on my turn #%d f=%d" % [card, _my_turns, f])
+			return
+		# find the card in hand (the engine may have drawn other cards ahead of the scenario hand)
+		var sa_hi := 0
+		for sa_i in CustomDuelOps.pile_count(duel, 0, 11):
+			if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, 0, 11, sa_i)) == card:
+				sa_hi = sa_i
+				break
+		var hv := {"p": 0, "loc": 11, "i": sa_hi, "card": duel.m.u16(duel.f5419b0(0, 11, sa_hi)) & 0xfff}
+		duel.set_frame_input(0x200 if f % 10 == 0 else 0, 0, hv, -1)
+		if f % 10 == 0:
+			_sa_clicks += 1
+			_log("SETACT hand click f=%d hover=%d mask=%04x" % [f, hv["card"], duel.m.u16(0xa1340a)])
+		return
+	if _sa_state == 1:
+		if _my_turns > _sa_turn:
+			_sa_state = 2
+			_sa_turn_start_f = f
+			_log("SETACT back on my turn #%d f=%d (set on #%d)" % [_my_turns, f, _sa_turn])
+			return
+		if f % 10 == 0:
+			duel.set_frame_input(0x200, 0, {}, 5)
+			_log("SETACT end-phase click f=%d turnw=%04x" % [f, duel.m.u16(0xa133f2)])
+		return
+	if _sa_state == 2:
+		if f - _sa_turn_start_f < 60:
+			return
+		var hv2 := {"p": 0, "loc": 5, "i": 0, "card": duel.m.u16(duel.f5419b0(0, 5, 0)) & 0xfff}
+		var press := 0x200 if (f % 10 == 0 and _sa_clicks < 40) else 0
+		duel.set_frame_input(press, 0, hv2, -1)
+		if press != 0:
+			_sa_clicks += 1
+			_log("SETACT diag can_activate=%s field=%s" % [str(CustomCardEffects.can_activate(duel, 0, card, CustomDuelOps.LOC_FIELD_ST, 5, {})), _field()])
+			_log("SETACT internals turn_player=%d phase=%d turnw=%04x necro=%s gy_n=%d gy_spells=%d actlocked=%s handles_traps=%s" % [CustomDuelOps.turn_player(duel), CustomDuelOps.phase(duel), duel.m.u16(0xa133f2), str(CustomDuelOps.is_necrovalley_active(duel)), CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_GRAVE), CustomEffectsTraps._count_pile_spells(duel, 0, CustomDuelOps.LOC_GRAVE), str(CustomDuelOps.activation_locked(duel, 0)), str(CustomEffectsTraps.handles(card))])
+			_log("SETACT set-card click f=%d hover=%d mask=%04x face_up=%s zone5=%d" % [f, hv2["card"], duel.m.u16(0xa1340a), str(CustomDuelOps.is_face_up(duel, 0, 5)), zid])
+		if zid == 0 or CustomDuelOps.is_face_up(duel, 0, 5):
+			_log("SETACT RESULT activated: zone5=%d face_up=%s f=%d field=%s" % [zid, str(CustomDuelOps.is_face_up(duel, 0, 5)), f, _field()])
 
 
 var _dialog_ticks := 0
