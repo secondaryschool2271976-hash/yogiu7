@@ -229,6 +229,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	var act_kind: String = str(act.get("kind", "activate"))
+	# "picks": answers the player prompts of the effect as the local player would (net_test_hook, one engine):
+	# {"opt": [val, ...]} = the list/option index chosen for each ask_optional/ask_pick in order (-1 = decline),
+	# {"pile": [i, ...]} = the pile index chosen for each pile list. Prompts asked are printed as PROMPT lines.
+	if sc.has("picks") and eng == duel:
+		var pk_cfg: Dictionary = sc["picks"]
+		var pk_opt: Array = (pk_cfg.get("opt", []) as Array).duplicate()
+		var pk_pile: Array = (pk_cfg.get("pile", []) as Array).duplicate()
+		duel.game_mode = DuelBase.GAME_NETWORK
+		CustomDuelOps.net_remote_auto = true
+		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
+			if kind == "pile":
+				var pv: int = int(pk_pile.pop_front()) if not pk_pile.is_empty() else -1
+				print("  PROMPT pile loc=%s -> %d" % [str(extra.get("loc", "?")), pv])
+				return {"val": pv}
+			var ov: int = int(pk_opt.pop_front()) if not pk_opt.is_empty() else -1
+			print("  PROMPT opt '%s' options=%s -> %d" % [text.substr(0, 60), str(extra.get("declare_options", [])), ov])
+			if ov < 0:
+				return {"yes": false}
+			return {"yes": true, "val": ov}
+	if act_kind == "scan":
+		var sc_out := []
+		for sid in range(int(act.get("lo", 0)), int(act.get("hi", 3200))):
+			var sidx: int = CustomDuelOps.card_idx(eng, sid)
+			if sidx <= 0 or not CustomDuelOps.is_monster(eng, sidx):
+				continue
+			if act.has("race") and CustomDuelOps.monster_race(eng, sidx) != int(act["race"]):
+				continue
+			if act.has("level") and CustomDuelOps.monster_level(eng, sidx) != int(act["level"]):
+				continue
+			sc_out.append("%d:%s:L%d:A%d" % [sid, CustomDuelOps.display_name(eng, sid), CustomDuelOps.monster_level(eng, sidx), CustomDuelOps.base_atk(eng, sidx)])
+		print("SCAN ", sc_out)
+		return
 	if act_kind == "pay_lp" or act_kind == "damage_step_pay_lp":
 		# Brain Controller (2523) tests: paga LP directamente por la capa custom; la variante
 		# damage_step simula estar dentro de la Damage Step (el efecto 2 no debe dispararse).
