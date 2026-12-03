@@ -199,6 +199,9 @@ static func after_queue(duel, then: Callable) -> void:
 
 ## Ejecuta lo aplazado por after_queue si la cola de comandos de Joey ya esta vacia.
 static func run_after_queue(duel) -> void:
+	if duel != null and not is_joey(duel):
+		_run_core_after_queue(duel)
+		return
 	if duel == null or not is_joey(duel) or not duel.has_meta("after_queue"):
 		return
 	var pend: Array = duel.get_meta("after_queue", [])
@@ -207,6 +210,33 @@ static func run_after_queue(duel) -> void:
 	if duel.m.u16(JoeyMem.QUEUE_COUNT) != 0 or (duel.m.u32(JoeyMem.CMD_STATE) & 0x4000) != 0:
 		return
 	duel.set_meta("after_queue", [])
+	for cb in pend:
+		(cb as Callable).call()
+
+
+## Core: a Tribute (f54ea40 -> command 0x95) only queues the removal. The monster stays in its zone until the engine pops
+## that command, so a Special Summon made in the same resolution sees the zone as occupied. True while the queue is
+## working or a monster of p is marked as being tributed and is still on the field.
+static func core_queue_busy(duel) -> bool:
+	return duel.m.u16(DuelMem.QUEUE_COUNT) != 0 or duel.m.u8(0xa13412) != 0
+
+
+static func core_tribute_pending(duel, p: int) -> bool:
+	if is_joey(duel):
+		return false
+	for z in 5:
+		if zone_idx(duel, p, z) != 0 and (duel.m.u16(DuelMem.zone(p & 1, z) + 0x90) & 4) != 0:
+			return true
+	return false
+
+
+static func _run_core_after_queue(duel) -> void:
+	if not duel.has_meta("after_queue_core"):
+		return
+	var pend: Array = duel.get_meta("after_queue_core", [])
+	if pend.is_empty() or core_queue_busy(duel):
+		return
+	duel.set_meta("after_queue_core", [])
 	for cb in pend:
 		(cb as Callable).call()
 
@@ -2194,10 +2224,26 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 	return Vector2i(res_a, res_d)
 
 
+static var _core_ss_deferred := false
+
+
 static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1) -> int:
 	src_p &= 1
 	target_p &= 1
 	if colosseum_blocks(duel, target_p):
+		return -1
+	if not is_joey(duel) and not _core_ss_deferred and free_monster_zone(duel, target_p) < 0 and core_tribute_pending(duel, target_p):
+		# The cost Tributed a monster to make room (full field) but the engine has not removed it yet: summon once the
+		# queue is empty. The card's own follow-up (on_summon_or_flip) runs through the hook CustomCardEffects.special_summon set.
+		var d_hook: Callable = duel.get_meta("ss_defer_hook") if duel.has_meta("ss_defer_hook") else Callable()
+		var d_pend: Array = duel.get_meta("after_queue_core", [])
+		d_pend.append(func() -> void:
+			_core_ss_deferred = true
+			var dz: int = special_summon_from_pile(duel, src_p, loc, i, target_p, face_up, def_pos, -1)
+			_core_ss_deferred = false
+			if dz >= 0 and d_hook.is_valid():
+				d_hook.call(dz))
+		duel.set_meta("after_queue_core", d_pend)
 		return -1
 	# forced_z: la zona que eligio la maquina que resolvio (op 1 la lleva). Si aqui no esta libre se usa la primera.
 	var z = forced_z if (forced_z >= 0 and forced_z < 5 and monster_zone_usable(duel, target_p, forced_z)) else free_monster_zone(duel, target_p)

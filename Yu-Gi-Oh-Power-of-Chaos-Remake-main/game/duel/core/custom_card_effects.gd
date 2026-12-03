@@ -549,10 +549,18 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	var st_ss = CustomDuelOps.state(duel)
 	st_ss["resolve_serial"] = int(st_ss.get("resolve_serial", 0)) + 1
 	var z = -1
+	# Core full field: if the cost Tributes and the summon has to wait for the engine to clear the zone (see
+	# CustomDuelOps.special_summon_from_pile), this runs the summon trigger when it finally lands.
+	duel.set_meta("ss_defer_hook", func(dz: int) -> void:
+		on_summon_or_flip(duel, p & 1, dz, cid, "special")
+		on_continuous_enforce(duel)
+		check_and_apply_win(duel)
+		CustomDuelOps.sync_visuals(duel))
 	if CustomEffectsMonsters1.handles(cid):
 		z = CustomEffectsMonsters1.special_summon(duel, p, cid, loc, slot)
 	elif CustomEffectsMonsters2.handles(cid):
 		z = CustomEffectsMonsters2.special_summon(duel, p, cid, loc, slot)
+	duel.remove_meta("ss_defer_hook")
 	if z >= 0:
 		on_continuous_enforce(duel)
 		check_and_apply_win(duel)
