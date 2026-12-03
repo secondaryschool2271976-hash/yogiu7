@@ -1,0 +1,1 @@
+{"scenarios": [{"name": "c2585 Gigarays pick hand monster + 2nd field monster", "hand": [[2585, 2510, 2511], []], "grave": [[], []], "field": [[{"card": 2528, "zone": 0}, {"card": 2544, "zone": 1}], []], "act": {"p": 0, "kind": "special_summon", "card": 2585, "loc": "hand"}, "picks": {"opt": [2, 1]}, "expect_prompts": 2}]}
