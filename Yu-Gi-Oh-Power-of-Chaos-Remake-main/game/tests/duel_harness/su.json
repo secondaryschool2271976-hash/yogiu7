@@ -1,0 +1,104 @@
+{
+ "scenarios": [
+  {
+   "name": "c2652 player picks (1) pay LP",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2501,
+      "zone": 0
+     },
+     {
+      "card": 2652,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0
+     }
+    ]
+   ],
+   "lp": [
+    3000,
+    4000
+   ],
+   "act": {
+    "p": 0,
+    "card": 2652,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "picks": {
+    "opt": [
+     0
+    ]
+   },
+   "expect_prompts": 1,
+   "expect": {
+    "p0.lp": 100,
+    "p0.field.0": 2501
+   }
+  },
+  {
+   "name": "c2652 player picks (2) tribute Ra",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2501,
+      "zone": 0
+     },
+     {
+      "card": 2652,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0
+     }
+    ]
+   ],
+   "lp": [
+    3000,
+    4000
+   ],
+   "act": {
+    "p": 0,
+    "card": 2652,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "picks": {
+    "opt": [
+     1
+    ]
+   },
+   "expect_prompts": 1,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 3000
+   }
+  }
+ ]
+}

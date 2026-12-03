@@ -467,16 +467,31 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2652: # Sun God Unification
 			var ra_z = CustomDuelOps.find_zone_of_id(duel, p, 2501, true)
 			if ra_z >= 0:
-				if CustomDuelOps.get_lp(duel, p) > 100 and CustomDuelOps.can_opt(duel, p, 2652, 0):
+				# Texto: dos efectos "puedes"; el jugador elige cual (1: pagar LP, 2: sacrificar a Ra).
+				var can_pay: bool = CustomDuelOps.get_lp(duel, p) > 100 and CustomDuelOps.can_opt(duel, p, 2652, 0)
+				var can_trib: bool = CustomDuelOps.can_opt(duel, p, 2652, 1)
+				var do_pay := func() -> void:
 					CustomDuelOps.mark_opt(duel, p, 2652, 0)
 					var paid = CustomDuelOps.get_lp(duel, p) - 100
 					CustomDuelOps.pay_lp(duel, p, paid)
 					CustomDuelOps.add_stat_mod(duel, p, ra_z, paid, paid, false)
-				elif CustomDuelOps.can_opt(duel, p, 2652, 1):
+				var do_trib := func() -> void:
 					CustomDuelOps.mark_opt(duel, p, 2652, 1)
 					var atk = CustomDuelOps.eff_atk(duel, p, ra_z)
 					CustomDuelOps.tribute_zone(duel, p, ra_z)
 					CustomDuelOps.heal(duel, p, atk)
+				if can_pay and can_trib:
+					var asked: bool = CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اتحاد وحش الشمس: اختر التأثير", "Unificacion del Dios Solar: elige el efecto", "Sun God Unification: choose the effect"), [CustomDuelOps.lang_text("(1) دفع LP حتى 100", "(1) Pagar LP hasta 100", "(1) Pay LP down to 100"), CustomDuelOps.lang_text("(2) التضحية بتنين رع", "(2) Sacrificar a Ra", "(2) Tribute Ra, gain LP")], ["pay", "trib"], func(tok) -> void:
+						if tok == "trib":
+							do_trib.call()
+						else:
+							do_pay.call())
+					if not asked:
+						do_pay.call()
+				elif can_pay:
+					do_pay.call()
+				elif can_trib:
+					do_trib.call()
 			return true
 		2658: # The Revived Sky God
 			CustomDuelOps.mark_hopt(duel, p, 2658)
