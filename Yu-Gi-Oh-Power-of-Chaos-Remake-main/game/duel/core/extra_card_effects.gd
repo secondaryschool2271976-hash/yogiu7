@@ -39,6 +39,7 @@ const EXTRA_FUSION_RECIPES := {
 	2689: [2686, 2692], # XZ-Tank Cannon (X + Z)
 	2691: [2690, 2692], # YZ-Tank Dragon (Y + Z)
 	2694: [21, 81], # Black Skull Dragon (Summoned Skull + Red-Eyes B. Dragon)
+	216: [21, 81], # B. Skull Dragon (base game): also lists a Red-Eyes as material, so Red-Eyes Fusion (3176) must reach it
 	2741: [2764, 2758], # Ryu Senshi (Warrior Dai Grepher + Spirit Ryu)
 	2757: [2782, 2710], # Fiend Skull Dragon (Cave Dragon + Lesser Fiend)
 	2772: [2742, 2731], # Dark Balter the Terrible (Possessed Dark Soul + Frontier Wiseman)
