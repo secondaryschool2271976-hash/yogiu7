@@ -2114,6 +2114,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if ok:
 			var zone: int = CustomCardEffects.special_summon(eng, p, cid, loc, slot)
 			duel.run_until_idle(4000)
+			if int(sc.get("drive", 0)) > 0:
+				# The cost pick opens a list window; answer it (first row) and let the frames run, as a player clicking would.
+				_drive_auto(duel, int(sc["drive"]), 1, 0)
 			print("special_summon -> zone ", zone, " joey=", CustomDuelOps.is_joey(eng), " script=", duel.get_script().resource_path)
 			for _k in int(sc.get("settle", 0)):
 				duel.frame()
