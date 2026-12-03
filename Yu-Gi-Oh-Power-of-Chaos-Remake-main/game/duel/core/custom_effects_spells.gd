@@ -35,6 +35,24 @@ const LEVEL_UP_TABLE := {
 
 
 ## Zona del monstruo LV que se puede enviar (y cuyo relevo esta en mano o Deck), o -1.
+## Combination Attack (2902): own monsters that attacked this turn and carry a Union (equip_links entries of player p).
+static func _combo_attack_candidates(duel, p: int) -> Array:
+	var out: Array = []
+	var links: Dictionary = CustomDuelOps.state(duel)["equip_links"]
+	for k in links.keys():
+		var parts := str(k).split(":")
+		if parts.size() < 2 or int(parts[0]) != p:
+			continue
+		var eq_z := int(parts[1])
+		var link: Dictionary = links[k]
+		if int(link["target_p"]) != p or CustomDuelOps.zone_id(duel, p, eq_z) not in CustomDuelOps.UNION_IDS:
+			continue
+		var tz := int(link["target_z"])
+		if CustomDuelOps.zone_idx(duel, p, tz) != 0 and CustomDuelOps.has_attacked(duel, p, tz):
+			out.append({"eq_z": eq_z, "tz": tz})
+	return out
+
+
 static func _level_up_zone(duel, p: int) -> int:
 	for zz in 5:
 		var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
@@ -408,7 +426,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		2901: # Poison of the Old Man
 			return true
 		2902: # Combination Attack
-			return CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP and not CustomDuelOps.state(duel)["equip_links"].is_empty()
+			return CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _combo_attack_candidates(duel, p).is_empty()
 		2904, 3018, 3047, 3053, 3083: # Ritual Spells: needs the Ritual Monster in hand and enough Levels to Tribute
 			return _can_ritual(duel, p, cid)
 		2918: # Double Spell
@@ -1391,18 +1409,35 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.lang_text("اكسب 1200 نقطة حياة؟", "¿Ganar 1200 Puntos de Vida?", "Gain 1200 LP?"),
 				CustomDuelOps.lang_text("ألحق 800 ضرر بالخصم؟", "¿Infligir 800 de dano al rival?", "Inflict 800 damage to your opponent?")], [po_heal, po_hit], 0 if CustomDuelOps.get_lp(duel, p) <= 2000 else 1)
 			return true
-		2902: # Combination Attack
-			for k in CustomDuelOps.state(duel)["equip_links"].keys():
-				var parts := str(k).split(":")
-				if parts.size() >= 2 and int(parts[0]) == p:
-					var eq_z := int(parts[1])
-					var link: Dictionary = CustomDuelOps.state(duel)["equip_links"][k]
-					if CustomDuelOps.zone_id(duel, p, eq_z) in CustomDuelOps.UNION_IDS and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-						var mz = CustomDuelOps.activate_trap_as_monster(duel, p, eq_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, eq_z)), CustomDuelOps.base_def(duel, CustomDuelOps.zone_idx(duel, p, eq_z)))
-						if mz >= 0:
-							CustomDuelOps.state(duel)["trap_monsters"].erase("%d:%d" % [p, mz])
-						CustomDuelOps.set_zflag_net(duel, link["target_p"], link["target_z"], "max_attacks", 2)
-						break
+		2902: # Combination Attack: a monster that attacked this turn and is equipped with a Union; the Union becomes a face-up Attack or Defense monster; the equipped monster may attack again
+			var ca_cands := _combo_attack_candidates(duel, p)
+			if ca_cands.is_empty() or CustomDuelOps.free_monster_zone(duel, p) < 0:
+				return true
+			var ca_run := func(cand: Dictionary, def_pos: bool) -> void:
+				var eq_z := int(cand["eq_z"])
+				if CustomDuelOps.zone_idx(duel, p, eq_z) == 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
+					return
+				var mz = CustomDuelOps.activate_trap_as_monster(duel, p, eq_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, eq_z)), CustomDuelOps.base_def(duel, CustomDuelOps.zone_idx(duel, p, eq_z)), 15, 0, 4, def_pos)
+				if mz >= 0:
+					CustomDuelOps.state(duel)["trap_monsters"].erase("%d:%d" % [p, mz])
+				CustomDuelOps.clear_attacked(duel, p, int(cand["tz"]))
+			var ca_pos := func(cand: Dictionary) -> void:
+				var ca_title: String = CustomDuelOps.lang_text("اختر وضعية وحش التركيب", "Elige la posicion del monstruo Union", "Choose the Union monster's position")
+				var ca_labels: Array = [CustomDuelOps.lang_text("وضعية الهجوم", "Posicion de Ataque", "Attack Position"), CustomDuelOps.lang_text("وضعية الدفاع", "Posicion de Defensa", "Defense Position")]
+				if not CustomDuelOps.ask_pick(duel, p, ca_title, ca_labels, [0, 1], func(v: int) -> void: ca_run.call(cand, int(v) == 1)):
+					ca_run.call(cand, false)
+			if ca_cands.size() == 1:
+				ca_pos.call(ca_cands[0])
+			else:
+				var ca_labels2: Array = []
+				var ca_tokens: Array = []
+				for ci in ca_cands.size():
+					var cz := int((ca_cands[ci] as Dictionary)["tz"])
+					ca_labels2.append(CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, cz)) + " / " + CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, int((ca_cands[ci] as Dictionary)["eq_z"]))))
+					ca_tokens.append(ci)
+				var ca_t2: String = CustomDuelOps.lang_text("اختر وحشا هاجم هذا الدور ومجهزا بوحش تركيب", "Elige un monstruo que ataco este turno y lleva un Union", "Choose a monster that attacked this turn and is equipped with a Union")
+				if not CustomDuelOps.ask_pick(duel, p, ca_t2, ca_labels2, ca_tokens, func(v: int) -> void: ca_pos.call(ca_cands[int(v)])):
+					ca_pos.call(ca_cands[0])
 			return true
 		2904, 3018, 3047, 3053, 3083: # Ritual Spells (also synced natively via sync_ritual_table)
 			_resolve_ritual_spell(duel, p, cid)
