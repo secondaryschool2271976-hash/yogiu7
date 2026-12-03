@@ -1009,7 +1009,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2659: # The True Name: el jugador elige el monstruo DIVINO, y si lo añade a la mano o lo Invoca
 			CustomDuelOps.mark_hopt(duel, p, 2659)
-			var tn_god_pred: Callable = func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx)
+			# El texto impreso (arabe): "وحشًا 1 بعنصر مقدس" = 1 monstruo de ATRIBUTO DIVINE (7), no la clase Divine-Beast.
+			var tn_god_pred: Callable = func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 7
 			var tn_cb := func(decl: int) -> void:
 				var dn = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK)
 				if dn <= 0:

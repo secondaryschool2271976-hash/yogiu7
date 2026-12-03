@@ -540,7 +540,7 @@ func _probe_state(d) -> String:
 		var gy: Array = []
 		for i in CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_GRAVE):
 			gy.append(CustomDuelOps.raw_id(d, CustomDuelOps.pile_idx(d, p, CustomDuelOps.LOC_GRAVE, i)))
-		parts.append("P%d field=%s gy=%s" % [p, str(f), str(gy)])
+		parts.append("P%d lp=%d field=%s gy=%s" % [p, CustomDuelOps.get_lp(d, p), str(f), str(gy)])
 	return " | ".join(parts)
 
 
@@ -556,6 +556,8 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 		"evo":
 			mine = [{"card": 2510, "zone": 0, "c": 0}]
 			hand = [2511]
+		"ifb":
+			mine = [{"card": 81, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}, {"card": 3135, "zone": 5, "c": 1}]
 		"lv":
 			mine = [{"card": 2508, "zone": 0, "c": 0}, {"card": 2591, "zone": 1, "c": 0}, {"card": 3130, "zone": 5, "c": 1}]
 			hand = [2512, 2592]
