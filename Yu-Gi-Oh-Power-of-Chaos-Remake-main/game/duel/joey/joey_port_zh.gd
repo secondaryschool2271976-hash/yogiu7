@@ -183,6 +183,11 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 		0x70:
 			var exo_res: int = int(CustomDuelOps.state(self).get("exodia_result", 0))
 			if exo_res == 0:
+				# The Tribute commands were queued; the deferred "Tributes paid" callback normally runs from the phase tick, but that tick
+				# is skipped while this card action is active, so the Summon waited forever. Run it here once the queue is empty.
+				CustomDuelOps.run_after_queue(self)
+				exo_res = int(CustomDuelOps.state(self).get("exodia_result", 0))
+			if exo_res == 0:
 				return 0
 			CustomDuelOps.state(self).erase("exodia_result")
 			var exo_dest := f56a030(p)
