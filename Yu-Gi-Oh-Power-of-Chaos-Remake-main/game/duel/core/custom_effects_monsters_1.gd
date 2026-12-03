@@ -1396,13 +1396,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.special_summon_from_st(duel, p, z)
 		2705: # Woodland Sprite
 			var st = CustomDuelOps.state(duel)
+			var ws_keys: Array = []
+			var ws_labels: Array = []
 			for ek in st["equip_links"].keys():
 				var link: Dictionary = st["equip_links"][ek]
 				if int(link.get("target_p", -1)) == p and int(link.get("target_z", -1)) == z:
-					var parts := str(ek).split(":")
+					var ws_parts := str(ek).split(":")
+					ws_keys.append(str(ek))
+					ws_labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, int(ws_parts[0]), int(ws_parts[1]))))
+			if not ws_keys.is_empty():
+				# "Send 1 Equip Card equipped to this card to the GY": the player picks which one.
+				var ws_run := func(ws_key: String) -> void:
+					var parts := ws_key.split(":")
 					CustomDuelOps.send_zone_to_gy(duel, int(parts[0]), int(parts[1]))
 					CustomDuelOps.damage(duel, opp, 500, false)
-					break
+				if ws_keys.size() < 2 or not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر بطاقة التجهيز", "Elige la carta de Equipo", "Choose the Equip Card"), ws_labels, ws_keys, ws_run):
+					ws_run.call(ws_keys[0])
 		2721: # Gray Wing
 			if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0:
 				var gw_after := func() -> void:

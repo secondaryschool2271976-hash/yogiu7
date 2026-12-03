@@ -822,18 +822,14 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			var up: int = atk_p & 1
 			if CustomDuelOps.union_equipped_to(duel, up, atk_z, 2947):
 				var face_up_st = func(d, pl, zz, idx): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and CustomDuelOps.is_face_up(d, pl, zz)
-				var pick_st = CustomDuelOps.choose_zone(duel, up, func(d, pl, zz, idx): return pl == (1 - up) and face_up_st.call(d, pl, zz, idx))
-				if pick_st.is_empty():
-					pick_st = CustomDuelOps.choose_zone(duel, up, face_up_st)
-				if not pick_st.is_empty():
-					CustomDuelOps.destroy_zone(duel, int(pick_st["p"]), int(pick_st["z"]))
+				# "Destroy 1 face-up Spell/Trap on the field": the player picks it (either side).
+				CustomDuelOps.choose_zone_then(duel, up, face_up_st, true, true, func(pick_st: Dictionary) -> void:
+					CustomDuelOps.destroy_zone(duel, int(pick_st["p"]), int(pick_st["z"])))
 			if CustomDuelOps.union_equipped_to(duel, up, atk_z, 2975):
 				var down_st = func(d, pl, zz, idx): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and not CustomDuelOps.is_face_up(d, pl, zz)
-				var pick_dn = CustomDuelOps.choose_zone(duel, up, func(d, pl, zz, idx): return pl == (1 - up) and down_st.call(d, pl, zz, idx))
-				if pick_dn.is_empty():
-					pick_dn = CustomDuelOps.choose_zone(duel, up, down_st)
-				if not pick_dn.is_empty():
-					CustomDuelOps.destroy_zone(duel, int(pick_dn["p"]), int(pick_dn["z"]))
+				# "Destroy 1 face-down Spell/Trap on the field": the player picks it (either side).
+				CustomDuelOps.choose_zone_then(duel, up, down_st, true, true, func(pick_dn: Dictionary) -> void:
+					CustomDuelOps.destroy_zone(duel, int(pick_dn["p"]), int(pick_dn["z"])))
 		CustomDuelOps.state(duel).erase("union_battle_dmg")
 	# Continuous Destruction Punch (2956): the attacking monster is destroyed if it attacked a Defense
 	# Position monster you control whose DEF is higher than its ATK.
@@ -922,9 +918,10 @@ static func on_draw(duel, draw_p: int, count: int) -> void:
 			if tidx != 0 and CustomDuelOps.raw_id(duel, tidx) == 2856:
 				tpf.erase("pharaoh_treasure_armed")
 				CustomDuelOps.discard_hand_slot(duel, draw_p & 1, i, 1)
-				var tgi: int = CustomDuelOps.choose_pile_card(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, func(d, ii, _s): return CustomDuelOps.raw_id(d, ii) != 2856)
-				if tgi >= 0:
-					CustomDuelOps.add_from_pile_to_hand(duel, draw_p & 1, CustomDuelOps.LOC_GRAVE, tgi)
+				# "Target 1 card in your GY, except this card; add it to your hand": the player picks it.
+				var tdp: int = draw_p & 1
+				CustomDuelOps.choose_pile_then(duel, tdp, CustomDuelOps.LOC_GRAVE, func(d, ii, _s): return CustomDuelOps.raw_id(d, ii) != 2856, true, func(tgi: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, tdp, CustomDuelOps.LOC_GRAVE, tgi))
 				break
 
 
