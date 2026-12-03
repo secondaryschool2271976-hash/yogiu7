@@ -15,6 +15,18 @@ var ran := 0
 var _cards_by_name := {}
 
 
+func _pump(eng, frames: int) -> void:
+	# Async picker mode (--async_picks=1 or picks.async): apply the queued hook answers one by one,
+	# each AFTER the effect's synchronous part already returned, like a real UI picker answering late.
+	for _i in 300:
+		if CustomDuelOps.net_test_deferred.is_empty():
+			break
+		var cb: Callable = CustomDuelOps.net_test_deferred.pop_front()
+		cb.call()
+		eng.run_until_idle(200)
+	eng.run_until_idle(frames)
+
+
 func _arg(name: String, fallback := "") -> String:
 	var prefix := "--%s=" % name
 	for a in OS.get_cmdline_user_args():
@@ -127,7 +139,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var warns := duel.apply_scenario({"hands": hands, "field": field, "grave": graves, "lp": sc.get("lp", [])})
 	for w in warns:
 		print("  warn: ", w)
-	duel.run_until_idle(4000)
+	_pump(duel, 4000)
 	# "counters": [{"p":0,"z":0,"kind":"spell","n":3}] puts counters on field monsters after the deal.
 	for ctr in sc.get("counters", []):
 		CustomDuelOps.add_counter(duel, int(ctr.get("p", 0)), int(ctr.get("z", 0)), str(ctr.get("kind", "spell")), int(ctr.get("n", 1)))
@@ -146,7 +158,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var gi: int = CustomDuelOps.find_pile_index_by_id(duel, pp, CustomDuelOps.LOC_HAND, id)
 			if gi >= 0:
 				CustomDuelOps.move_pile_card(duel, pp, CustomDuelOps.LOC_HAND, gi, pp, CustomDuelOps.LOC_GRAVE)
-	duel.run_until_idle(4000)
+	_pump(duel, 4000)
 	_set_phase(duel, int(sc.get("phase", 2)))
 	print("=== %s" % name)
 	var names := []
@@ -200,21 +212,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for jp2 in sc.get("jplace", []):
 			var pp2: int = 1 - int(jp2.get("p", 0))
 			var zz2: int = CustomDuelOps.special_summon_by_id(eng, pp2, _id(jp2["card"]), -1, -1, true, false, int(jp2.get("zone", -1)))
-			duel.run_until_idle(1000)
+			_pump(duel, 1000)
 			print("  jplace %s -> zone %d" % [str(jp2["card"]), zz2])
 		for jg in sc.get("jgy", []):
 			var gp: int = 1 - int(jg.get("p", 0))
 			var gi2: int = CustomDuelOps.find_pile_index_by_id(eng, gp, 11, _id(jg["card"]))
 			var gz2: int = CustomDuelOps.special_summon_from_pile(eng, gp, 11, gi2, gp, true, false)
-			duel.run_until_idle(2000)
+			_pump(duel, 2000)
 			var sent: bool = CustomDuelOps.send_zone_to_gy(eng, gp, gz2)
-			duel.run_until_idle(2000)
+			_pump(duel, 2000)
 			print("  jgy send ->", sent)
 		for jt in sc.get("jst", []):
 			var tp: int = 1 - int(jt.get("p", 0))
 			var ti: int = CustomDuelOps.find_pile_index_by_id(eng, tp, 11, _id(jt["card"]))
 			var tz2: int = CustomDuelOps.set_st_from_pile(eng, tp, 11, ti, tp, false)
-			duel.run_until_idle(2000)
+			_pump(duel, 2000)
 			print("  jst set %s -> zone %d" % [str(jt["card"]), tz2])
 		print("  joey field set: ", _state(eng))
 	# "pretm": pre-activate a trap monster through the real shared procedure (activate_trap_as_monster),
@@ -227,7 +239,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if tmzz >= 0 and bool(tme.get("cannot_attack", false)):
 			CustomDuelOps.zflags(eng, tpp2, tmzz)["cannot_attack"] = true
 		print("  pretm p=%d st=%d -> monster zone %d | %s" % [tpp2, int(tme.get("st", 5)), tmzz, _state(eng)])
-	duel.run_until_idle(2000)
+	_pump(duel, 2000)
 	if sc.get("dbg_eng", false):
 		print("  eng class=", eng.get_script().resource_path, " is_joey=", CustomDuelOps.is_joey(eng), " hand_n=", CustomDuelOps.pile_count(eng, 0, 11), " deck_n=", CustomDuelOps.pile_count(eng, 0, 13))
 		print("  eng state: ", _state(eng))
@@ -267,6 +279,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		prompt_count = 0
 		duel.game_mode = DuelBase.GAME_NETWORK
 		CustomDuelOps.net_remote_auto = true
+		CustomDuelOps.net_test_defer = _arg("async_picks", "0") == "1" or bool(pk_cfg.get("async", false))
+		CustomDuelOps.net_test_deferred.clear()
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
 			prompt_count += 1
 			if kind == "pile":
@@ -291,18 +305,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if act_kind == "prep_draw":
 		CustomDuelOps.pflags(eng, p)["maharaghi_scry_turn"] = int(act.get("turn", 1))
 		CustomCardEffects._prepare_draw_phase(eng, p, int(act.get("turn", 1)))
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		return
 	if act_kind == "spell_resolved":
 		CustomEffectsMonsters2.on_spell_resolved(eng, p)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		return
 	if act_kind == "on_summon":
 		var osz: int = int(act.get("z", 0))
 		CustomCardEffects.on_summon_or_flip(eng, p, osz, _id(act["card"]), str(act.get("sk", "normal")))
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		return
 	if act_kind == "call_static":
@@ -319,7 +333,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			cs_args.append(eng if (ca is String and ca == "@eng") else ca)
 		var cs_script: Script = load("res://duel/core/%s.gd" % str(act["script"]))
 		cs_script.callv(str(act["fn"]), cs_args)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
@@ -354,7 +368,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				st_ds["in_damage_step"] = prev_ds
 			else:
 				CustomDuelOps.pay_lp(eng, p, amt)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
@@ -407,7 +421,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					rr5 = eng.f59df40(1, sset, 0)
 					if rr5 != 0: break
 				eng.m.set_u32(JoeyMem.MODE, mode0)
-				duel.run_until_idle(60)
+				_pump(duel, 60)
 				for _kk in 10: duel.frame()
 				print("  DS summon %d set=%d ret=%d | %s" % [cc, sset, rr5, _state(eng)])
 		return
@@ -446,14 +460,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  BOM resolve(%d)=%s ui_pending=%s" % [int(sc5), str(rb), str(duel.ui_pending).substr(0, 80)])
 			rd.call("right_after_resolve_%d" % int(sc5))
 			for st6 in 12:
-				duel.run_until_idle(1)
+				_pump(duel, 1)
 				duel.frame()
 			rd.call("after_12_steps_%d" % int(sc5))
 		for st5 in 40:
-			duel.run_until_idle(1)
+			_pump(duel, 1)
 			duel.frame()
 			if st5 < 6 or st5 % 8 == 0: rd.call("step%d" % st5)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k9 in 100: duel.frame()
 		rd.call("after_idle_and_100_frames")
 		return
@@ -486,7 +500,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			dumpf.call("after_tap_%d" % int(tap))
 		for st4 in 10:
 			var r5: int = eng.f5703c0()
-			duel.run_until_idle(50)
+			_pump(duel, 50)
 			for _k in 5: duel.frame()
 			dumpf.call("settle%d" % st4)
 		var sm := func(tag: String) -> void:
@@ -495,16 +509,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for i4 in 8:
 			var rr4: int = eng.f57c440()
 			sm.call("c440_%d ret=%d" % [i4, rr4])
-			duel.run_until_idle(200)
+			_pump(duel, 200)
 			for _k in 5: duel.frame()
 			if i4 == int(act.get("answer_at", 2)):
 				eng.m.set_u16(0xa16178, int(act.get("pos", 0)))
 				print("  FG2T answered pos=", int(act.get("pos", 0)))
 		print("   STATE_after_trace ", _state(eng))
 		print("   STATE_before_extra ", _state(eng))
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k in 200: duel.frame()
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("   STATE ", _state(eng))
 		return
 	if str(act.get("kind", "activate")) == "soul_crossing":
@@ -517,7 +531,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomDuelOps.note_activation(eng, p, 2649)
 		var rr: bool = CustomCardEffects.resolve_chain_link(eng, p, 2649, 11, 0, ctx)
 		print("  SC resolve=%s | %s" % [str(rr), _state(eng)])
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("  SC settled | %s" % _state(eng))
 		for probe in act.get("probes", []):
 			_sc_probe(eng, p, probe)
@@ -541,7 +555,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var nz: int = int(act.get("z", 0))
 		CustomCardEffects.on_continuous_enforce(eng)
 		eng.f54e250(p, nz, 1)
-		duel.run_until_idle(2000)
+		_pump(duel, 2000)
 		print("  NDESTROY p=%d z=%d now id=%d | %s" % [p, nz, CustomDuelOps.zone_id(eng, p, nz), _state(eng)])
 		if act.has("then_summon"):
 			var tsid: int = _id(act["then_summon"])
@@ -551,7 +565,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var thi: int = CustomDuelOps.find_pile_index_by_id(eng, p, 11, tsid)
 			if thi >= 0:
 				var tsz: int = CustomDuelOps.special_summon_from_pile(eng, p, 11, thi, p, true, false)
-				duel.run_until_idle(2000)
+				_pump(duel, 2000)
 				print("  then_summon %d -> zone %d atk=%d def=%d can_attack=%s" % [tsid, tsz, CustomDuelOps.eff_atk(eng, p, tsz), CustomDuelOps.eff_def(eng, p, tsz), str(CustomCardEffects.can_attack(eng, p, tsz))])
 		_check_expect(eng, sc)
 		return
@@ -560,7 +574,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var stp: int = int(act.get("turn_p", p))
 		CustomCardEffects.on_continuous_enforce(eng)
 		CustomCardEffects.on_phase_tick(eng, stp, CustomDuelOps.PHASE_SP)
-		duel.run_until_idle(2000)
+		_pump(duel, 2000)
 		print("  STANDBY turn_p=%d z=%d id=%d atk=%d | %s" % [stp, int(act.get("z", 0)), CustomDuelOps.zone_id(eng, stp, int(act.get("z", 0))), CustomDuelOps.eff_atk(eng, stp, int(act.get("z", 0))), _state(eng)])
 		return
 	if str(act.get("kind", "activate")) == "joey_native_destroy":
@@ -574,7 +588,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u16(jinfo + 2, p & 1)
 		var jmask: int = 1 << (((p & 1) << 4) + jz2)
 		var rj: int = eng.f576960(jinfo, jmask, 0xe, 2)
-		duel.run_until_idle(2000)
+		_pump(duel, 2000)
 		print("  JNDESTROY p=%d z=%d cause=%d(idx=%d) ret=%d now=%d | %s" % [p, jz2, cause_id, cidx2, rj, CustomDuelOps.zone_id(eng, p, jz2), _state(eng)])
 		if act.has("then_summon"):
 			var jts: int = _id(act["then_summon"])
@@ -584,7 +598,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var jth: int = CustomDuelOps.find_pile_index_by_id(eng, p, 11, jts)
 			if jth >= 0:
 				var jtz: int = CustomDuelOps.special_summon_from_pile(eng, p, 11, jth, p, true, false)
-				duel.run_until_idle(2000)
+				_pump(duel, 2000)
 				print("  then_summon %d -> zone %d atk=%d def=%d can_attack=%s" % [jts, jtz, CustomDuelOps.eff_atk(eng, p, jtz), CustomDuelOps.eff_def(eng, p, jtz), str(CustomCardEffects.can_attack(eng, p, jtz))])
 		_check_expect(eng, sc)
 		return
@@ -605,7 +619,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u16(0xa13404, pxi9)
 			eng.m.set_u8(0xa1340d, 0)
 			var srt9: int = eng.f53a400()
-			duel.run_until_idle(2000)
+			_pump(duel, 2000)
 			print("  SETPROBE native set ret=%d | %s" % [srt9, _state(eng)])
 		for tt2 in 2:
 			if tt2 == 1:
@@ -625,7 +639,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Core/Joey: after the scenario setup, enforce continuous effects and print protection flags of a field zone.
 		var zq: int = int(act.get("z", 0))
 		CustomCardEffects.on_continuous_enforce(eng)
-		duel.run_until_idle(2000)
+		_pump(duel, 2000)
 		print("  ZPROBE p=%d z=%d id=%d flags=%s battle_indestructible=%s | %s" % [p, zq, CustomDuelOps.zone_id(eng, p, zq), str(CustomDuelOps.zflags(eng, p, zq)), str(CustomDuelOps.battle_indestructible(eng, p, zq)), _state(eng)])
 		return
 	if str(act.get("kind", "activate")) == "id_info":
@@ -697,7 +711,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u8(0xa1340d, 0)
 			var cret: int = eng.f53a400()
 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
-			duel.run_until_idle(3000)
+			_pump(duel, 3000)
 			print("   AFTER ", _state(eng))
 		return
 	if str(act.get("kind", "activate")) == "fmenu":
@@ -757,12 +771,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("   IMMEDIATE ", _state(eng))
 		if bool(act.get("steps", false)):
 			for st in 40:
-				duel.run_until_idle(1)
+				_pump(duel, 1)
 				duel.frame()
 				print("   STEP %d " % st, _state(eng))
 		var menu6: int = eng.f5a02a0(eidx4, ep4, pi4)
 		print("   menu_before=0x%x" % menu6)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k6 in 60: duel.frame()
 		print("   AFTER ", _state(eng))
 		print("   recorded cmds: ", eng.recorded.size())
@@ -834,20 +848,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if sk == 1:
 			CustomEffectsMonsters1._evolve_optional(eng, tp, fz, fid, tid)
 			dump.call("after__evolve_optional")
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		dump.call("after_idle")
 		for _k7 in 30: duel.frame()
 		dump.call("after_30_frames")
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k8 in 120: duel.frame()
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		dump.call("after_150_frames_more_idle")
 		print("   STATE ", _state(eng))
 		return
 	if str(act.get("kind", "activate")) == "dna_ui":
 		eng.f5bcfa0(int(act.get("p", 0)), 0x479)
 		for _k in 20:
-			duel.run_until_idle(200)
+			_pump(duel, 200)
 			duel.frame()
 		print("  DNA dialog_open=", str(duel.dialog_open).substr(0, 300))
 		if duel.dialog_open.is_empty():
@@ -886,7 +900,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  DNA ", mode, " click item5: icons.complete=", win._icons.complete if win._icons != null else "n/a", " icons.answer=", win._icons.answer if win._icons != null else "n/a", " stub.answers=", stub.answers, " a558b4=", eng.m.u16(0xa558b4), " a57822=", eng.m.u16(0xa57822), " dialog_open=", str(duel.dialog_open).substr(0, 80))
 		for _k in 40:
 			win._process(1.0 / 60.0)
-			duel.run_until_idle(200)
+			_pump(duel, 200)
 			duel.frame()
 		print("  DNA end: answers=", stub.answers, " a558b4=", eng.m.u16(0xa558b4), " a57822=", eng.m.u16(0xa57822), " dialog_open=", str(duel.dialog_open).substr(0, 80))
 		return
@@ -894,7 +908,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Joey only. Runs the effect-table resolve handler (f59de30 -> table 0x5ed0a8 slot +0x10) for the card at hand.
 		for gz in act.get("gy_zones", []):
 			CustomDuelOps.send_zone_to_gy(eng, p, int(gz))
-			duel.run_until_idle(2000)
+			_pump(duel, 2000)
 		var pi2: int = int(ctx["pile_i"])
 		var eidx: int = CustomDuelOps.pile_idx(eng, p, 11, pi2)
 		var at: int = eng.m.local(20)
@@ -924,7 +938,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u32(0xa5504c, int(act["set_target"][1]))
 			if eng.m.u16(0xa582a0) != 0 and act.has("choice"):
 				eng.m.set_u16(0xa582a2, int(act["choice"]))
-			if not act.get("no_idle", false): duel.run_until_idle(2000)
+			if not act.get("no_idle", false): _pump(duel, 2000)
 		if act.get("no_idle", false):
 			for c in eng.recorded.slice(0, 40): print("  cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [c[0], c[1], c[2], c[3]])
 			var st0: int = eng.recorded.size()
@@ -1000,7 +1014,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var r: int = eng.f5a5120()
 		print("f5a5120 ret=", r, " phase now=", eng.m.u16(0xa577fe) >> 8)
 		for c in eng.recorded: print("  cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [c[0], c[1], c[2], c[3]])
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		dump.call("AFTER")
 		print("linker still on field: ", CustomDuelOps.zone_id(eng, jp0, lz), " target zone id: ", CustomDuelOps.zone_id(eng, jp0, tz))
 		return
@@ -1009,7 +1023,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomEffectsMonsters2.on_end_phase(eng, p)
 		else:
 			CustomEffectsMonsters2.on_standby_tick(eng, p)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k in int(sc.get("settle", 0)): duel.frame()
 		for _k in 100: duel.frame()
 		print("  M2PHASE state: ", _state(eng))
@@ -1019,7 +1033,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomDuelOps.state(eng).erase("last_destroyed_id")
 		var rd: bool = CustomDuelOps.destroy_zone(eng, int(act.get("tp", 0)), int(act.get("tz", 0)), bool(act.get("by_battle", true)))
 		print("  CTX destroyed=%s last_id=%s last_p=%s last_battle=%s" % [str(rd), str(stt.get("last_destroyed_id", "unset")), str(stt.get("last_destroyed_p", "unset")), str(stt.get("last_destroyed_battle", "unset"))])
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("  CTX after idle last_id=%s last_p=%s last_battle=%s | %s" % [str(stt.get("last_destroyed_id", "unset")), str(stt.get("last_destroyed_p", "unset")), str(stt.get("last_destroyed_battle", "unset")), _state(eng)])
 		return
 	if str(act.get("kind", "activate")) == "ns_check":
@@ -1057,7 +1071,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var lastj := ""
 		for fr in int(act.get("frames", 100)):
 			if act.get("direct", false): eng.f5bc620()
-			duel.run_until_idle(200)
+			_pump(duel, 200)
 			duel.frame()
 			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 				print("  JA DLG f%d %s" % [fr, str(duel.dialog_open).substr(0, 200)])
@@ -1085,12 +1099,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var okb := false
 			for fr in int(act.get("frames", 60)):
 				eng.f5a4090(p)
-				duel.run_until_idle(200)
+				_pump(duel, 200)
 				duel.frame()
 				if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 					duel.answer_dialog(int(act.get("dlg_ans", 1)))
 			for fr2 in 20:
-				duel.run_until_idle(200)
+				_pump(duel, 200)
 				duel.frame()
 			print("  JM battle %d (dz=%d): atk_mask_before=0x%x after=0x%x bit_az=%d | %s" % [bi2 + 1, mdz, mask_before, eng.m.u16(mpl + 0x10), (eng.m.u16(mpl + 0x10) >> maz) & 1, _state(eng)])
 		return
@@ -1179,7 +1193,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					rb = eng.f5bbe40()
 				var q1: int = (eng.m.u32(0xa55c94) >> 8) & 0x7f
 				if q0 != 0 or q1 != 0: print("  JB f%d f5bbe40 ret=%d queue %d->%d fce=0x%x c84=0x%x" % [fr, rb, q0, q1, eng.m.u32(0xa55ce8), eng.m.u32(0xa55c84)])
-			duel.run_until_idle(200)
+			_pump(duel, 200)
 			var qn: int = (eng.m.u32(0xa55c94) >> 8) & 0x7f
 			if qn != 0 or (act.get("resp", false) and duel.ui_pending.size() > 0):
 				print("  JB f%d queue=%d ev0=0x%x hold=0x%x pending=%s" % [fr, qn, eng.m.u8(0xa55c96), eng.m.u32(0xa55c94), str(duel.ui_pending).substr(0, 160)])
@@ -1219,7 +1233,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  AIB start turn_p=", eng.m.u16(0xa133f2) & 1, " st=", eng.m.u8(0xa133f4), " phase=", (eng.m.u16(0xa133f2) >> 1) & 7, " turn=", CustomDuelOps.turn_number(eng), " | ", _state(eng))
 		var lastst := ""
 		for fr in int(act.get("frames", 600)):
-			duel.run_until_idle(200)
+			_pump(duel, 200)
 			duel.frame()
 			if act.get("dlg", false) and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty() or duel.ui_pending.size() > 0):
 				print("  AIB DLG f%d dialog=%s list=%s pending=%d" % [fr, str(duel.dialog_open.keys()), str(duel.list_open.keys()), duel.ui_pending.size()])
@@ -1291,7 +1305,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				failures += 1
 			if tcan:
 				CustomCardEffects.resolve_chain_link(eng, tp, tcid, tloc, tz, tctx)
-				duel.run_until_idle(4000)
+				_pump(duel, 4000)
 			print("after:  ", _state(eng))
 			_check_expect(eng, sc)
 		return
@@ -1304,7 +1318,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for _r in int(act.get("repeat", 1)):
 			CustomEffectsMonsters1.on_battle_end(eng, p, z, 1 - p, int(act.get("dz", 0)), bool(act.get("atk_destroyed", false)), bool(act.get("def_destroyed", false)))
 			CustomEffectsMonsters2.on_battle_end(eng, p, z, 1 - p, int(act.get("dz", 0)), bool(act.get("atk_destroyed", false)), bool(act.get("def_destroyed", false)))
-			duel.run_until_idle(4000)
+			_pump(duel, 4000)
 			print("  after battle_end: max_attacks=", CustomEffectsMonsters1.max_attacks(eng, p, z, cid)); print("  state: ", _state(eng))
 		_check_expect(eng, sc)
 		return
@@ -1322,7 +1336,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomDuelOps.state(eng)["effect_source"] = ""
 		if act.has("damage"):
 			CustomDuelOps.damage(eng, int(act["damage"][0]), int(act["damage"][1]), false)
-			duel.run_until_idle(4000)
+			_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		return
 	if str(act.get("kind", "activate")) == "cc":
@@ -1330,7 +1344,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("cc nz=", nz, " pending=", duel.ui_pending.size())
 		print("after0: ", _state(eng))
 		for c in eng.recorded.slice(0, 10): print("  rec op=0x%x a=0x%x b=0x%x c=0x%x" % [c[0], c[1], c[2], c[3]])
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after1: ", _state(eng))
 		for _k in 200: duel.frame()
 		print("after2: ", _state(eng))
@@ -1346,7 +1360,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				break
 		print("control: src p%d z%d -> p%d z%d (engine indices)" % [p, z, to, fz])
 		eng.f575750(p, ((z & 0xff) << 8) | (p & 1), ((fz & 0xff) << 8) | (to & 1))
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k in int(sc.get("settle", 0)):
 			duel.frame()
 		print("after:  ", _state(eng))
@@ -1359,46 +1373,46 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	if str(act.get("kind", "activate")) == "standby2":
 		CustomEffectsMonsters2.on_standby_tick(eng, p)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k in int(sc.get("settle", 0)): duel.frame()
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "spells_ep":
 		CustomEffectsSpells.on_end_phase(eng, p)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k in int(sc.get("settle", 0)): duel.frame()
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "hook_destroyed":
 		CustomCardEffects.on_destroyed(eng, p, cid, bool(act.get("by_battle", false)), bool(act.get("opp_effect", false)))
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "hook_sent_gy":
 		CustomCardEffects.on_sent_to_gy(eng, p, cid, int(act.get("from_loc", 0)), bool(act.get("opp_effect", false)))
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "hook_battle_damage":
 		CustomCardEffects.on_battle_damage(eng, p, z, int(act.get("opp_p", 1 - p)), int(act.get("amount", 500)), bool(act.get("direct", false)))
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "summon_trigger":
 		CustomCardEffects.on_summon_or_flip(eng, p, z, cid, str(act.get("how", "normal")))
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		if act.get("then_ep", false):
 			for _k in 120: duel.frame()
 			print("after120f: ", _state(eng))
 			_set_phase(duel, 5)
 			CustomCardEffects.on_phase_tick(eng, int(CustomDuelOps.turn_number(eng)) & 1 if false else p, 5)
-			duel.run_until_idle(4000)
+			_pump(duel, 4000)
 			for _k in 60: duel.frame()
 			print("afterEP: ", _state(eng))
 		_check_expect(eng, sc)
@@ -1413,14 +1427,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u16(0xa15fc0, n0)
 		CustomCardEffects.on_chain_link_added(eng)
 		eng.m.set_u16(0xa15fc0, 0)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		for _k in 60: duel.frame()
 		print("after lv9_probe: ", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "standby":
 		CustomEffectsMonsters1.on_standby_tick(eng, p)
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
@@ -1434,7 +1448,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			failures += 1
 		if ok:
 			var zone: int = CustomCardEffects.special_summon(eng, p, cid, loc, slot)
-			duel.run_until_idle(4000)
+			_pump(duel, 4000)
 			print("special_summon -> zone ", zone, " joey=", CustomDuelOps.is_joey(eng), " script=", duel.get_script().resource_path)
 			for _k in int(sc.get("settle", 0)):
 				duel.frame()
@@ -1481,7 +1495,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				failures += 1
 			if s_can:
 				var s_handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, scid, sloc, sz, sctx)
-				duel.run_until_idle(4000)
+				_pump(duel, 4000)
 				print("  seq resolved: ", s_handled, " | ", _state(eng))
 		_check_expect(eng, sc)
 		return
@@ -1504,7 +1518,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			guard += 1
 			print("  ui prompt pending: ", duel.ui_pending)
 			break
-		duel.run_until_idle(4000)
+		_pump(duel, 4000)
 		print("resolved: ", handled)
 		if sc.get("ui_probe", false):
 			for _uk in 4:
@@ -1516,7 +1530,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if duel.dialog_open.has("declare_options"):
 					duel.dialog_open["declare_holder"][0] = int(sc.get("ui_answer", 0))
 				duel.answer_dialog(1)
-				duel.run_until_idle(4000)
+				_pump(duel, 4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 	if not duel.unported_calls.is_empty():

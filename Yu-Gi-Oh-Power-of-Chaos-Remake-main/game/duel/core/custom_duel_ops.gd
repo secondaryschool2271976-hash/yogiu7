@@ -2869,6 +2869,13 @@ static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := 
 		var ans: Dictionary = net_test_hook.call("opt", text, extra)
 		if holder is Array and ans.has("val"):
 			(holder as Array)[0] = int(ans["val"])
+		if net_test_defer:
+			net_test_deferred.append(func() -> void:
+				if bool(ans.get("yes", false)):
+					yes_n.call()
+				else:
+					no_n.call())
+			return true
 		if bool(ans.get("yes", false)):
 			yes_n.call()
 		else:
@@ -2920,6 +2927,11 @@ static var net_test_hook: Callable = Callable()
 ## Prueba: true si no hay segunda maquina que conteste las peticiones 0xf0c4 (un solo motor con transporte): el rival
 ## responde automaticamente y no se espera. En produccion siempre false.
 static var net_remote_auto := false
+## Prueba: con net_test_defer el hook NO aplica la respuesta al momento: la encola en
+## net_test_deferred y el arnes la ejecuta despues de que el efecto sincrono haya devuelto,
+## como un picker de verdad (así un coste leido de forma sincrona se ve como NO pagado).
+static var net_test_defer := false
+static var net_test_deferred: Array = []
 
 
 static func _net_transport(duel) -> Object:
@@ -4148,6 +4160,9 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 				net_scope_end(duel)
 		if net_test_hook.is_valid():
 			var ans: Dictionary = net_test_hook.call("pile", "", {"loc": loc})
+			if net_test_defer:
+				net_test_deferred.append(func() -> void: fin.call(int(ans.get("val", -1))))
+				return true
 			fin.call(int(ans.get("val", -1)))
 			return true
 		if not duel.list_open.is_empty() or not duel.dialog_open.is_empty():

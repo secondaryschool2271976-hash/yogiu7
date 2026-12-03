@@ -387,7 +387,11 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	if _arg("hand_ids", "") != "":
 		for hs3 in _arg("hand_ids", "").split(","):
 			main.append(int(hs3))
-	var deck := {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
+	var fz3 := PackedInt32Array()
+	if _arg("fusion_ids", "") != "":
+		for fs3 in _arg("fusion_ids", "").split(","):
+			fz3.append(int(fs3))
+	var deck := {"main": main, "side": PackedInt32Array(), "fusion": fz3}
 	Game.lan_local_deck = deck.duplicate(true)
 	Game.lan_rival_deck = deck.duplicate(true)
 	Game.lan_seed = 1234
@@ -435,6 +439,18 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				_log("resolve %d: can_activate=%s" % [rcid, str(CustomCardEffects.can_activate(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true}))])
 				CustomCardEffects.resolve_chain_link(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true})
 				_log("resolve %d returned; state %s" % [rcid, _probe_state(rd)])
+			if frames == int(_arg("resolve_at", "60")) and role == "guest" and _arg("ss", "") != "":
+				# --ss=<card id> [--ss_loc=11]: special-summon that card on the guest (local player = p0) so its
+				# cost pickers open in the REAL scene and are tapped by the picker code below (--tap=i,j,...).
+				var sd = scene.get("_duel")
+				var scid := int(_arg("ss", "0"))
+				var sloc := int(_arg("ss_loc", "11"))
+				var sslot := 0
+				if sloc == CustomDuelOps.LOC_HAND:
+					sslot = CustomDuelOps.find_pile_index_by_id(sd, 0, CustomDuelOps.LOC_HAND, scid)
+				_log("ss %d: can_special_summon=%s loc=%d slot=%d" % [scid, str(CustomCardEffects.can_special_summon(sd, 0, scid, sloc, sslot)), sloc, sslot])
+				var ssz: int = CustomCardEffects.special_summon(sd, 0, scid, sloc, sslot)
+				_log("ss %d -> zone %d; state %s" % [scid, ssz, _probe_state(sd)])
 			if frames == 60 and role == "guest" and probe == "evo":
 				CustomEffectsMonsters1.on_standby_tick(scene.get("_duel"), 0)
 				_log("evo: on_standby_tick fired")
@@ -710,6 +726,49 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 		"sc2":
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
 			hand = []
+		"tc3":
+			# 2625 tribute ANY 3 of 4.
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2510, "zone": 3, "c": 0}]
+			hand = [2625]
+		"g27":
+			# 2627 Red-Eyes Darkness: tribute 1 of 2 Red-Eyes (81).
+			mine = [{"card": 81, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}]
+			hand = [2627]
+		"e57":
+			# 2657 Exodia Incarnate: tribute 1 of 3 Forbidden One pieces.
+			mine = [{"card": 16, "zone": 0, "c": 0}, {"card": 17, "zone": 1, "c": 0}, {"card": 18, "zone": 2, "c": 0}]
+			hand = [2657]
+		"m69":
+			# 2669 Toon DMG: tribute 1 of 2 (21 or 81), Toon World set.
+			mine = [{"card": 21, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}, {"card": 954, "zone": 5, "c": 1}]
+			hand = [2669]
+		"b28":
+			# 2628: banish 1 of 2 face-up Dragons.
+			mine = [{"card": 81, "zone": 0, "c": 0}, {"card": 2510, "zone": 1, "c": 0}]
+			hand = [2628]
+		"st89":
+			# 2589 Hamon: send 3 of 4 continuous spells (S/T zones 5-8).
+			mine = [{"card": 2597, "zone": 5, "c": 0}, {"card": 2604, "zone": 6, "c": 0}, {"card": 2610, "zone": 7, "c": 0}, {"card": 2679, "zone": 8, "c": 0}]
+			hand = [2589]
+		"r24":
+			# 2624 Raviel: tribute 3 of 5 Fiends.
+			mine = [{"card": 2662, "zone": 0, "c": 0}, {"card": 2663, "zone": 1, "c": 0}, {"card": 2528, "zone": 2, "c": 0}, {"card": 2696, "zone": 3, "c": 0}, {"card": 2661, "zone": 4, "c": 0}]
+			hand = [2624]
+		"s48":
+			# 2648 Sorcerer of Dark Magic: tribute 2 of 3 lv6+ Spellcasters.
+			mine = [{"card": 2528, "zone": 0, "c": 0}, {"card": 2544, "zone": 1, "c": 0}, {"card": 2543, "zone": 2, "c": 0}]
+			hand = [2648]
+		"sm35":
+			# 2635: tribute 1 of 2 race-18.
+			mine = [{"card": 2528, "zone": 0, "c": 0}, {"card": 2544, "zone": 1, "c": 0}]
+			hand = [2635]
+		"gsl":
+			# 2554 God Slime (fusion pile via --fusion_ids=2554): tribute 1 of 2 Guardian Slime.
+			mine = [{"card": 2588, "zone": 0, "c": 0}, {"card": 2588, "zone": 1, "c": 0}, {"card": 2510, "zone": 2, "c": 0}]
+			hand = []
+		"bls":
+			# 2515 BLS: banish 1 LIGHT + 1 DARK from own GY (pile picks).
+			hand = [2515, 2521]
 		"sc":
 			# 2649 Soul Crossing set in zone 5 with 4 tribute candidates and Obelisk in hand.
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}, {"card": 2649, "zone": 5, "c": 1}]
@@ -718,6 +777,11 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 			# 2649 Soul Crossing in HAND with Obelisk and 4 tribute candidates on the field.
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
 			hand = [2649, 2500]
+	if name == "bls":
+		var gb: Array = [1, 5]
+		if driver:
+			return {"hands": [[2515, 2521], []], "field": [mine, rival], "grave": [gb, [4, 8]], "lp": []}
+		return {"hands": [[], [2515, 2521]], "field": [rival, mine], "grave": [[4, 8], gb], "lp": []}
 	if name == "sky":
 		# Joey applies only hands and LP from a scenario: A (guest side) holds the HEROes and Skyscraper 2, B the attackers.
 		var ha: Array = [2555, 2556, 2646]
