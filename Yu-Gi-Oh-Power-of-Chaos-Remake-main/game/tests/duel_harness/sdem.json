@@ -1,0 +1,3 @@
+{"scenarios": [
+{"name": "c2766 Soul Demolition: each player picks a monster in the other's GY (picks the 2nd each)", "hand": [[], []], "grave": [[2686, 2690], [2692, 2510]], "field": [[{"card": 2709, "zone": 0}, {"card": 2766, "zone": 5, "c": 0}], []], "act": {"p": 0, "card": 2766, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}}, "picks": {"opt": [1, 1]}, "expect": {"p0.lp": 7500, "p1.banish.has:2510": true, "p1.banish.has:2692": false, "p0.banish.has:2690": true, "p0.banish.has:2686": false}}
+]}

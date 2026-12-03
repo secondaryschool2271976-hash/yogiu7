@@ -622,10 +622,24 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2766: # Soul Demolition
 			if CustomDuelOps.can_pay_lp(duel, p, 500) and _has_race_on_field(duel, p, 3):
 				CustomDuelOps.pay_lp(duel, p, 500)
-				for side in [opp, p]:
-					var gi = CustomDuelOps.choose_pile_card(duel, side, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx))
-					if gi >= 0:
-						CustomDuelOps.banish_from_pile(duel, side, CustomDuelOps.LOC_GRAVE, gi)
+				# Each player targets 1 monster in the OPPONENT's GY: the activator picks from the opponent's GY, the opponent picks from the activator's.
+				var sd_pred := func(d, idx, _i): return CustomDuelOps.is_monster(d, idx)
+				var sd_picks: Array = []
+				var sd_done := func() -> void:
+					for sd_side in [opp, p]:
+						for sd_pk in sd_picks:
+							if int(sd_pk[0]) == sd_side:
+								CustomDuelOps.banish_from_pile(duel, sd_side, CustomDuelOps.LOC_GRAVE, int(sd_pk[1]))
+				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_GRAVE, sd_pred, false, func(gi_a: int) -> void:
+					sd_picks.append([opp, gi_a])
+					CustomDuelOps.pick_pile_then(duel, opp, p, CustomDuelOps.LOC_GRAVE, sd_pred, false, func(gi_b: int) -> void:
+						sd_picks.append([p, gi_b])
+						sd_done.call())
+					if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, sd_pred, false) < 0:
+						sd_done.call())
+				if CustomDuelOps.choose_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, sd_pred, false) < 0:
+					CustomDuelOps.pick_pile_then(duel, opp, p, CustomDuelOps.LOC_GRAVE, sd_pred, false, func(gi_c: int) -> void:
+						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi_c))
 			return true
 		2773: # Burst Breath
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.monster_race(d, idx) == 1, true, false, func(tgt: Dictionary) -> void:
