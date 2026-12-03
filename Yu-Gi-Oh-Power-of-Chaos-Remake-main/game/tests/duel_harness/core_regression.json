@@ -409,13 +409,7 @@
     []
    ],
    "field": [
-    [
-     {
-      "card": 2510,
-      "zone": 0,
-      "c": 0
-     }
-    ],
+    [],
     []
    ],
    "grave": [
@@ -438,7 +432,13 @@
    "expect": {
     "p0.field.0": 2511,
     "p0.grave.has:2510": true
-   }
+   },
+   "summon_post": [
+    [
+     2510
+    ],
+    []
+   ]
   },
   {
    "name": "Level Up AD5->AD7",
@@ -877,7 +877,42 @@
    }
   },
   {
-   "name": "Obelisk effect only 2 monsters",
+   "name": "Obelisk effect only 1 monster",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 34,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2500,
+    "loc": "field",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Obelisk effect with 2 monsters (Obelisk itself may be a Tribute)",
    "hand": [
     [],
     []
@@ -914,7 +949,7 @@
     "loc": "field",
     "kind": "activate"
    },
-   "expect_can": false
+   "expect_can": true
   },
   {
    "name": "Ra effect pay 1000",
