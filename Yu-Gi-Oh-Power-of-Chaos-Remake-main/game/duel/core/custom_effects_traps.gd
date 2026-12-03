@@ -734,9 +734,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.destroy_zone(duel, tgt["p"], tgt["z"])))
 			return true
 		2824: # Rite of Spirit
-			var gi = _find_archetype_in_gy(duel, p, CustomDuelOps.GRAVEKEEPER_IDS)
-			if gi >= 0:
-				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+			# "Target 1 Gravekeeper's monster in your GY": the player picks it.
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.GRAVEKEEPER_IDS and CustomDuelOps.is_monster(d, idx), true, func(gi: int) -> void:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p))
 			return true
 		2827: # Reckless Greed
 			CustomDuelOps.draw_replicated(duel, p, 2)
@@ -819,11 +819,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.destroy_zone(duel, pl, zz)
 			return true
 		2917: # Hidden Spellbook
-			for _k in 2:
-				var si = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx))
-				if si >= 0:
-					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, si, p, CustomDuelOps.LOC_DECK)
-			CustomDuelOps.shuffle_deck(duel, p)
+			# "Target 2 Spell Cards in your GY": the player picks each one.
+			_gy_to_deck_picks(duel, p, func(d, idx, _i): return CustomDuelOps.is_spell(d, idx), 2)
 			return true
 		2919: # Formation Union (c26931058): choose 1 of 2 effects: equip a Union to an appropriate monster, or unequip a Union and Special Summon it in ATK
 			var fu_eq_z := _fu_equip_union_zone(duel, p)
@@ -1039,22 +1036,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		3042: # Archfiend's Roar
 			if CustomDuelOps.pay_lp(duel, p, 500):
-				var gi = _find_archetype_in_gy(duel, p, CustomDuelOps.ARCHFIEND_IDS)
-				if gi >= 0:
+				# "Target 1 Archfiend monster in your GY": the player picks it.
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS and CustomDuelOps.is_monster(d, idx), true, func(gi: int) -> void:
 					var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
 					if mz >= 0:
 						CustomDuelOps.net_set_zflag(duel, p, mz, CustomDuelOps.ZF_CANNOT_TRIBUTE, 1)
-						CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3042, "destroy_zone", {"p": p, "z": mz})
+						CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3042, "destroy_zone", {"p": p, "z": mz}))
 			return true
 		3044: # Frozen Soul
 			CustomDuelOps.set_pflag_net(duel, opp, "skip_next_bp", true)
 			return true
 		3067: # Ray of Hope
-			for _k in 2:
-				var li = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1)
-				if li >= 0:
-					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, li, p, CustomDuelOps.LOC_DECK)
-			CustomDuelOps.shuffle_deck(duel, p)
+			# "Add 2 LIGHT monsters from your GY to your Deck": the player picks each one.
+			_gy_to_deck_picks(duel, p, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == 1, 2)
 			return true
 		3068: # Dice Re-Roll
 			CustomDuelOps.set_pflag_net(duel, p, "dice_reroll_turn", t)
@@ -1321,6 +1315,19 @@ static func _find_in_gy_or_banish(duel, p: int, ids: Array) -> int:
 	if gi >= 0:
 		return gi
 	return _find_in_pile(duel, p, CustomDuelOps.LOC_BANISH, ids)
+
+
+## The player picks `n` cards from their GY (one prompt each) and they are shuffled into the Deck.
+static func _gy_to_deck_picks(duel, p: int, pred: Callable, n: int) -> void:
+	if n <= 0:
+		CustomDuelOps.shuffle_deck(duel, p)
+		return
+	if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, pred) < 0:
+		CustomDuelOps.shuffle_deck(duel, p)
+		return
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, pred, true, func(gi: int) -> void:
+		CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, CustomDuelOps.LOC_DECK)
+		_gy_to_deck_picks(duel, p, pred, n - 1))
 
 
 static func _find_archetype_in_gy(duel, p: int, ids: Array) -> int:

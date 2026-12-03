@@ -128,6 +128,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	for w in warns:
 		print("  warn: ", w)
 	duel.run_until_idle(4000)
+	# "counters": [{"p":0,"z":0,"kind":"spell","n":3}] puts counters on field monsters after the deal.
+	for ctr in sc.get("counters", []):
+		CustomDuelOps.add_counter(duel, int(ctr.get("p", 0)), int(ctr.get("z", 0)), str(ctr.get("kind", "spell")), int(ctr.get("n", 1)))
 	# Banished cards: move from deck to banish after the deal.
 	for p in 2:
 		for id in _ids(sc.get("banish", [[], []])[p]):
@@ -260,6 +263,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var pk_cfg: Dictionary = sc["picks"]
 		var pk_opt: Array = (pk_cfg.get("opt", []) as Array).duplicate()
 		var pk_pile: Array = (pk_cfg.get("pile", []) as Array).duplicate()
+		var pk_ids: Array = (pk_cfg.get("pile_id", []) as Array).duplicate()
 		prompt_count = 0
 		duel.game_mode = DuelBase.GAME_NETWORK
 		CustomDuelOps.net_remote_auto = true
@@ -267,6 +271,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			prompt_count += 1
 			if kind == "pile":
 				var pv: int = int(pk_pile.pop_front()) if not pk_pile.is_empty() else -1
+				if not pk_ids.is_empty():
+					# "pile_id": choose by card id (first match in that pile) instead of by pile index.
+					var want_id: int = int(pk_ids.pop_front())
+					pv = CustomDuelOps.find_pile_index_by_id(duel, p, int(extra.get("loc", 13)), want_id)
 				print("  PROMPT pile loc=%s -> %d" % [str(extra.get("loc", "?")), pv])
 				return {"val": pv}
 			var ov: int = int(pk_opt.pop_front()) if not pk_opt.is_empty() else -1
@@ -984,6 +992,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		else:
 			CustomEffectsMonsters2.on_standby_tick(eng, p)
 		duel.run_until_idle(4000)
+		for _k in int(sc.get("settle", 0)): duel.frame()
 		for _k in 100: duel.frame()
 		print("  M2PHASE state: ", _state(eng))
 		return
@@ -1328,6 +1337,37 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var zid: int = CustomDuelOps.zone_id(eng, q, k)
 				if zid != 0:
 					print("  engine p%d z%d id=%d atk_pos=%s face_up=%s" % [q, k, zid, CustomDuelOps.is_atk_pos(eng, q, k), CustomDuelOps.is_face_up(eng, q, k)])
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "standby2":
+		CustomEffectsMonsters2.on_standby_tick(eng, p)
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "spells_ep":
+		CustomEffectsSpells.on_end_phase(eng, p)
+		duel.run_until_idle(4000)
+		for _k in int(sc.get("settle", 0)): duel.frame()
+		print("after:  ", _state(eng))
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "hook_destroyed":
+		CustomCardEffects.on_destroyed(eng, p, cid, bool(act.get("by_battle", false)), bool(act.get("opp_effect", false)))
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "hook_sent_gy":
+		CustomCardEffects.on_sent_to_gy(eng, p, cid, int(act.get("from_loc", 0)), bool(act.get("opp_effect", false)))
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "hook_battle_damage":
+		CustomCardEffects.on_battle_damage(eng, p, z, int(act.get("opp_p", 1 - p)), int(act.get("amount", 500)), bool(act.get("direct", false)))
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "summon_trigger":

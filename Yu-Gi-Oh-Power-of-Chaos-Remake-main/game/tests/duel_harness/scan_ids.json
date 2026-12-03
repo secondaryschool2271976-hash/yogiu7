@@ -1,0 +1,7 @@
+{"scenarios":[{"name":"s1","hand":[[],[]],"act":{"p":0,"card":2900,"kind":"scan","lo":0,"hi":3200,"any":true,"name":"axe of despair"}},
+{"name":"s2","hand":[[],[]],"act":{"p":0,"card":2900,"kind":"scan","lo":0,"hi":3200,"any":true,"name":"sword of dark destruction"}},
+{"name":"s3","hand":[[],[]],"act":{"p":0,"card":2900,"kind":"scan","lo":0,"hi":3200,"any":true,"name":"blue-eyes white dragon"}},
+{"name":"s4","hand":[[],[]],"act":{"p":0,"card":2900,"kind":"scan","lo":0,"hi":3200,"name":"red-eyes","level":7}},
+{"name":"s5","hand":[[],[]],"act":{"p":0,"card":2900,"kind":"scan","lo":0,"hi":3200,"name":"legendary sword"}},
+{"name":"s6","hand":[[],[]],"act":{"p":0,"card":2900,"kind":"scan","lo":0,"hi":3200,"race":2,"level":3}},
+{"name":"s7","hand":[[],[]],"act":{"p":0,"card":2900,"kind":"scan","lo":0,"hi":3200,"race":10,"level":4}}]}

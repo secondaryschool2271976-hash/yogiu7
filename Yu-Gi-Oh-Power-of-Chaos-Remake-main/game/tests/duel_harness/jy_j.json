@@ -1,0 +1,147 @@
+{
+"scenarios": [
+{
+"name": "joey c2621 Obliterate: two Exodia pieces in hand, player picks the 2nd (0x11) to send",
+"hand": [
+[
+16,
+17
+],
+[
+2510
+]
+],
+"jfield": [
+{
+"p": 1,
+"card": 2510
+}
+],
+"jst": [
+{
+"p": 0,
+"card": 2621
+}
+],
+"act": {
+"p": 0,
+"card": 2621,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+1,
+0
+],
+"pile": []
+},
+"expect": {
+"p1.grave.has:17": true,
+"p1.grave.has:16": false,
+"p1.hand.has:16": true
+}
+},
+{
+"name": "joey c2766 Soul Demolition: each player picks the 2nd monster in the other GY",
+"hand": [
+[
+2709,
+2686,
+2690
+],
+[
+2692,
+2510
+]
+],
+"jfield": [
+{
+"p": 0,
+"card": 2709
+}
+],
+"jgy": [
+{
+"p": 0,
+"card": 2686
+},
+{
+"p": 0,
+"card": 2690
+},
+{
+"p": 1,
+"card": 2692
+},
+{
+"p": 1,
+"card": 2510
+}
+],
+"jst": [
+{
+"p": 0,
+"card": 2766
+}
+],
+"act": {
+"p": 0,
+"card": 2766,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+1,
+1
+],
+"pile": []
+},
+"expect": {
+"p1.lp": 7500,
+"p0.banish.has:2510": true,
+"p0.banish.has:2692": false,
+"p1.banish.has:2690": true,
+"p1.banish.has:2686": false
+}
+},
+{
+"name": "joey c2585 Gigarays: pick hand monster + 2nd field monster",
+"hand": [
+[
+2585,
+2510,
+2511,
+2528,
+2544
+],
+[]
+],
+"jfield": [
+{
+"p": 0,
+"card": 2528
+},
+{
+"p": 0,
+"card": 2544
+}
+],
+"act": {
+"p": 0,
+"kind": "special_summon",
+"card": 2585,
+"loc": "hand"
+},
+"picks": {
+"opt": [
+2,
+1
+],
+"pile": []
+},
+"expect_prompts": 2
+}
+]
+}

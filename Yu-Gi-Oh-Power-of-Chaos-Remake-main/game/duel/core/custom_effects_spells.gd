@@ -1661,12 +1661,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.heal(duel, p, destroyed * 800)
 			return true
 		3050: # Mustering of the Dark Scorpions
-			for sc_id in [2836, 2894, 3032, 3049, 3061]:
+			# "Any number of Dark Scorpion monsters, 1 copy of each": when there are fewer free zones than candidates the player
+			# picks which ones (one prompt per summon, a name already summoned is not offered again).
+			var ms_done: Array = []
+			var ms_step: Array = [null]
+			ms_step[0] = func() -> void:
 				if CustomDuelOps.free_monster_zone(duel, p) < 0:
-					break
-				var hi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, sc_id)
-				if hi >= 0:
+					return
+				var ms_pred := func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in [2836, 2894, 3032, 3049, 3061] and not (CustomDuelOps.raw_id(d, idx) in ms_done)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ms_pred, true, func(hi: int) -> void:
+					ms_done.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)))
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p)
+					CustomDuelOps.after_queue(duel, func() -> void: (ms_step[0] as Callable).call()))
+			(ms_step[0] as Callable).call()
 			return true
 		3055: # Checkmate
 			var tk = CustomDuelOps.find_zone_of_id(duel, p, 3023, true)

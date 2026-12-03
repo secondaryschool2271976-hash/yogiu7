@@ -1,0 +1,170 @@
+{
+"scenarios": [
+{
+"name": "c2917 Hidden Spellbook: player picks 2 of 3 Spells from GY",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+301,
+303,
+2654
+],
+[]
+],
+"field": [
+[
+{
+"card": 2917,
+"zone": 5,
+"c": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2917,
+"loc": "field",
+"z": 5,
+"kind": "activate"
+},
+"picks": {
+"pile_id": [
+2654,
+301
+]
+},
+"expect": {
+"p0.grave.has:303": true,
+"p0.grave.has:301": false,
+"p0.grave.has:2654": false
+}
+},
+{
+"name": "c3067 Ray of Hope: player picks 2 LIGHT (prompt per card; Dark Magician decoy)",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+2000,
+1,
+34
+],
+[]
+],
+"field": [
+[
+{
+"card": 3067,
+"zone": 5,
+"c": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3067,
+"loc": "field",
+"z": 5,
+"kind": "activate"
+},
+"picks": {
+"pile_id": [
+1,
+2000
+]
+},
+"expect": {
+"p0.grave.has:34": true,
+"p0.grave.has:1": false
+}
+},
+{
+"name": "c3042 Archfiend's Roar: player picks the Archfiend in GY",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+2988,
+2990
+],
+[]
+],
+"field": [
+[
+{
+"card": 3042,
+"zone": 5,
+"c": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3042,
+"loc": "field",
+"z": 5,
+"kind": "activate"
+},
+"picks": {
+"pile_id": [
+2990
+]
+},
+"expect": {
+"p0.field.0": 2990,
+"p0.lp": 7500,
+"p0.grave.has:2988": true
+}
+},
+{
+"name": "c2824 Rite of Spirit: player picks Gravekeeper in GY",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+2820,
+2822
+],
+[]
+],
+"field": [
+[
+{
+"card": 2824,
+"zone": 5,
+"c": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2824,
+"loc": "field",
+"z": 5,
+"kind": "activate"
+},
+"picks": {
+"pile_id": [
+2822
+]
+},
+"expect": {
+"p0.field.0": 2822,
+"p0.grave.has:2820": true
+}
+}
+]
+}

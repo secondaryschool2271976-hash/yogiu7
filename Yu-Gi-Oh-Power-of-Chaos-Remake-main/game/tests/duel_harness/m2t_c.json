@@ -1,0 +1,817 @@
+{
+"scenarios": [
+{
+"name": "c3136 Chick: player picks which Red-Eyes from hand",
+"hand": [
+[
+81,
+2081
+],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 3136,
+"zone": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3136,
+"loc": "field",
+"z": 0,
+"kind": "activate"
+},
+"picks": {
+"pile_id": [
+81
+]
+}
+},
+{
+"name": "c2936 Skilled White: player picks Buster Blader from GY over hand",
+"hand": [
+[
+808
+],
+[]
+],
+"grave": [
+[
+808
+],
+[]
+],
+"field": [
+[
+{
+"card": 2936,
+"zone": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2936,
+"loc": "field",
+"z": 0,
+"kind": "activate"
+},
+"picks": {
+"opt": [
+1
+]
+},
+"expect": {
+"p0.field.1": 808,
+"p0.hand.has:808": true
+},
+"counters": [
+{
+"p": 0,
+"z": 0,
+"n": 3
+}
+]
+},
+{
+"name": "c2970 Skilled Dark: player picks Dark Magician from Deck over hand",
+"hand": [
+[
+34
+],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 2970,
+"zone": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2970,
+"loc": "field",
+"z": 0,
+"kind": "activate"
+},
+"deck_top": [
+[
+34
+],
+[]
+],
+"picks": {
+"opt": [
+1
+]
+},
+"expect": {
+"p0.field.1": 34,
+"p0.hand.has:34": true
+},
+"counters": [
+{
+"p": 0,
+"z": 0,
+"n": 3
+}
+]
+},
+{
+"name": "c2966 Paladin of White Dragon: player picks Blue-Eyes from Deck over hand",
+"hand": [
+[
+2000
+],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 2966,
+"zone": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2966,
+"loc": "field",
+"z": 0,
+"kind": "activate"
+},
+"deck_top": [
+[
+2000
+],
+[]
+],
+"picks": {
+"opt": [
+1
+]
+}
+},
+{
+"name": "c3122 Levia-Dragon: two Umi, player picks which",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 3122,
+"zone": 0
+},
+{
+"card": 333,
+"zone": 5
+},
+{
+"card": 2697,
+"zone": 6
+}
+],
+[
+{
+"card": 2510,
+"zone": 0
+}
+]
+],
+"act": {
+"p": 0,
+"card": 3122,
+"loc": "field",
+"z": 0,
+"kind": "activate"
+},
+"picks": {
+"opt": [
+1
+]
+}
+},
+{
+"name": "c3062 Elma: player picks equip from GY",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+301,
+303
+],
+[]
+],
+"field": [
+[
+{
+"card": 3062,
+"zone": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3062,
+"loc": "field",
+"z": 0,
+"kind": "summon_trigger",
+"how": "normal"
+},
+"picks": {
+"opt": [
+0
+],
+"pile_id": [
+303
+]
+},
+"expect": {
+"p0.field.5": 303
+}
+},
+{
+"name": "c3128 flip: player picks equip from GY",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+301,
+303
+],
+[]
+],
+"field": [
+[
+{
+"card": 3128,
+"zone": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3128,
+"loc": "field",
+"z": 0,
+"kind": "summon_trigger",
+"how": "flip_summon"
+},
+"picks": {
+"opt": [
+0
+],
+"pile_id": [
+303
+]
+}
+},
+{
+"name": "c2836 Burglars: opp picks Spell from own Deck",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 2836,
+"zone": 0
+}
+],
+[
+{
+"card": 2510,
+"zone": 0
+}
+]
+],
+"act": {
+"p": 0,
+"card": 2836,
+"loc": "field",
+"z": 0,
+"kind": "hook_battle_damage",
+"opp_p": 1
+},
+"deck_top": [
+[],
+[
+301,
+303
+]
+],
+"picks": {
+"pile": [
+1
+]
+}
+},
+{
+"name": "c2894 Cliff: player picks which S/T",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 2894,
+"zone": 0
+}
+],
+[
+{
+"card": 2521,
+"zone": 5,
+"c": 0
+},
+{
+"card": 2522,
+"zone": 6,
+"c": 0
+}
+]
+],
+"act": {
+"p": 0,
+"card": 2894,
+"loc": "field",
+"z": 0,
+"kind": "hook_battle_damage",
+"opp_p": 1
+},
+"picks": {
+"opt": [
+0,
+1
+]
+}
+},
+{
+"name": "c3032 Gorg: player picks opp monster to flip face-down",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 3032,
+"zone": 0
+}
+],
+[
+{
+"card": 2510,
+"zone": 0
+},
+{
+"card": 2528,
+"zone": 1
+}
+]
+],
+"act": {
+"p": 0,
+"card": 3032,
+"loc": "field",
+"z": 0,
+"kind": "hook_battle_damage",
+"opp_p": 1
+},
+"picks": {
+"opt": [
+0,
+1
+]
+}
+},
+{
+"name": "c3049 Chick Yellow: player picks card to return",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 3049,
+"zone": 0
+},
+{
+"card": 2686,
+"zone": 1
+}
+],
+[
+{
+"card": 2510,
+"zone": 0
+},
+{
+"card": 2528,
+"zone": 1
+}
+]
+],
+"act": {
+"p": 0,
+"card": 3049,
+"loc": "field",
+"z": 0,
+"kind": "hook_battle_damage",
+"opp_p": 1
+},
+"picks": {
+"opt": [
+0,
+2
+]
+}
+},
+{
+"name": "c3061 Meanae: add Dark Scorpion from Deck, pick",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 3061,
+"zone": 0
+}
+],
+[
+{
+"card": 2510,
+"zone": 0
+}
+]
+],
+"act": {
+"p": 0,
+"card": 3061,
+"loc": "field",
+"z": 0,
+"kind": "hook_battle_damage",
+"opp_p": 1
+},
+"deck_top": [
+[
+2836,
+2894,
+3032
+],
+[]
+],
+"picks": {
+"opt": [
+0
+],
+"pile_id": [
+2894
+]
+},
+"expect": {
+"p0.hand.has:2894": true
+}
+},
+{
+"name": "c3141 Baby Dragon destroyed: player picks Red-Eyes in Deck",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+3141
+],
+[]
+],
+"field": [
+[],
+[]
+],
+"act": {
+"p": 0,
+"card": 3141,
+"loc": "grave",
+"z": 0,
+"kind": "hook_destroyed",
+"by_battle": true
+},
+"deck_top": [
+[
+81,
+3133
+],
+[]
+],
+"picks": {
+"opt": [
+0
+],
+"pile_id": [
+3133
+]
+}
+},
+{
+"name": "c3133 Alt destroyed: only 81 qualifies in GY (no second Red-Eyes id in pool, so no choice shown)",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+81,
+2081,
+3133
+],
+[]
+],
+"field": [
+[],
+[]
+],
+"act": {
+"p": 0,
+"card": 3133,
+"loc": "grave",
+"z": 0,
+"kind": "hook_destroyed",
+"by_battle": true
+},
+"picks": {
+"opt": [
+0
+]
+},
+"expect": {
+"p0.field.0": 81
+}
+},
+{
+"name": "c2870 Pyramid Turtle: player picks Zombie in Deck",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+2870
+],
+[]
+],
+"field": [
+[],
+[]
+],
+"act": {
+"p": 0,
+"card": 2870,
+"loc": "grave",
+"z": 0,
+"kind": "hook_destroyed",
+"by_battle": true
+},
+"deck_top": [
+[
+29,
+95
+],
+[]
+],
+"picks": {
+"opt": [
+0
+],
+"pile_id": [
+95
+]
+},
+"expect": {
+"p0.field.0": 95
+}
+},
+{
+"name": "c3115 sent to GY: player picks Insect in hand",
+"hand": [
+[
+48,
+52
+],
+[]
+],
+"grave": [
+[
+3115
+],
+[]
+],
+"field": [
+[],
+[]
+],
+"act": {
+"p": 0,
+"card": 3115,
+"loc": "grave",
+"z": 0,
+"kind": "hook_sent_gy",
+"from_loc": 0
+},
+"picks": {
+"opt": [
+0,
+1
+]
+},
+"expect": {
+"p0.field.0": 52
+}
+},
+{
+"name": "c3140 sent to GY: player picks Red-Eyes in Deck",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+3140
+],
+[]
+],
+"field": [
+[],
+[]
+],
+"act": {
+"p": 0,
+"card": 3140,
+"loc": "grave",
+"z": 0,
+"kind": "hook_sent_gy",
+"from_loc": 0
+},
+"deck_top": [
+[
+81,
+3133
+],
+[]
+],
+"picks": {
+"opt": [
+0
+],
+"pile_id": [
+3133
+]
+},
+"expect": {
+"p0.hand.has:3133": true
+}
+},
+{
+"name": "c2968 Blowpiper standby: player picks opp monster",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 2968,
+"zone": 0
+}
+],
+[
+{
+"card": 2510,
+"zone": 0
+},
+{
+"card": 2528,
+"zone": 1
+}
+]
+],
+"act": {
+"p": 0,
+"card": 2968,
+"loc": "field",
+"z": 0,
+"kind": "standby2"
+},
+"picks": {
+"opt": [
+1
+]
+}
+},
+{
+"name": "c3158 Ocean standby: HERO in GY picks",
+"hand": [
+[],
+[]
+],
+"grave": [
+[
+3157,
+3149
+],
+[]
+],
+"field": [
+[
+{
+"card": 3158,
+"zone": 0
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3158,
+"loc": "field",
+"z": 0,
+"kind": "standby2"
+},
+"picks": {
+"opt": [
+0,
+0
+],
+"pile_id": [
+3149
+]
+},
+"expect": {
+"p0.hand.has:3149": true
+},
+"settle": 60
+}
+]
+}

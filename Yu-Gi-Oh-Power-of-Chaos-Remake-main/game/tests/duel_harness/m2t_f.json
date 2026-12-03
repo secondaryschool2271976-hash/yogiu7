@@ -1,0 +1,59 @@
+{
+"scenarios": [
+{
+"name": "c3050 Mustering: 4 Scorpions in hand, 2 free zones: player picks which 2",
+"hand": [
+[
+2836,
+2894,
+3032,
+3049
+],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 3050,
+"zone": 5,
+"c": 0
+},
+{
+"card": 2550,
+"zone": 0
+},
+{
+"card": 2686,
+"zone": 1
+},
+{
+"card": 2690,
+"zone": 2
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3050,
+"loc": "field",
+"z": 5,
+"kind": "activate"
+},
+"picks": {
+"opt": [
+3,
+1
+]
+},
+"expect": {
+"p0.field.3": 3049,
+"p0.field.4": 2894
+}
+}
+]
+}
