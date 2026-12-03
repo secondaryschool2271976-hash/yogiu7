@@ -401,6 +401,9 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	var probe_picker_seen := 0
 	var probe_tapped := false
 	var probe_clicks := 0
+	var _last_picker_sig := ""
+	var _picker_sig_frames := 0
+	var _tap_count := 0
 	while frames < max_frames:
 		frames += 1
 		if probe != "":
@@ -433,30 +436,37 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				var pk = scene.get("_declare_picker")
 				if pk != null and is_instance_valid(pk):
 					probe_picker_seen += 1
-					if probe_picker_seen == 1:
-						_log("PICKER OPEN mode=%s title=%s options=%s" % [str(pd.dialog_open.get("declare_mode", "")), str(pd.dialog_open.get("literal", "")), str(pd.dialog_open.get("declare_options", []))])
-					if probe_picker_seen == 15:
+					var cur_opts: String = str(pd.dialog_open.get("declare_options", []))
+					if cur_opts != _last_picker_sig:
+						_last_picker_sig = cur_opts
+						_picker_sig_frames = 0
+						_log("PICKER OPEN mode=%s title=%s options=%s" % [str(pd.dialog_open.get("declare_mode", "")), str(pd.dialog_open.get("literal", "")), cur_opts])
+					_picker_sig_frames += 1
+					if _picker_sig_frames == 15 and _tap_count == 0:
 						_shot("%s_picker" % probe)
-					if probe_picker_seen == 25 and not probe_tapped:
-						probe_tapped = true
-						var btns: Array = []
-						_collect_buttons(pk, btns)
-						var pick_i := int(_arg("tap", "1"))
-						_log("PICKER buttons=%d texts=%s" % [btns.size(), str(btns.map(func(b): return b.text))])
-						if pick_i < btns.size():
-							var b: Button = btns[pick_i]
-							var c: Vector2 = b.get_global_rect().get_center()
-							_log("REAL TAP row %d '%s' at %s" % [pick_i, b.text, str(c)])
-							for pressed in [true, false]:
-								var ev := InputEventMouseButton.new()
-								ev.button_index = MOUSE_BUTTON_LEFT
-								ev.pressed = pressed
-								ev.position = c
-								ev.global_position = c
-								Input.parse_input_event(ev)
-								await get_tree().process_frame
-								await get_tree().process_frame
-							_log("PROBE state_after_tap %s" % _probe_state(pd))
+					if _picker_sig_frames == 25:
+						var tap_list: Array = str(_arg("tap", "1")).split(",")
+						if _tap_count < tap_list.size():
+							var btns: Array = []
+							_collect_buttons(pk, btns)
+							var pick_i := int(tap_list[_tap_count])
+							_tap_count += 1
+							probe_tapped = true
+							_log("PICKER buttons=%d texts=%s" % [btns.size(), str(btns.map(func(b): return b.text))])
+							if pick_i < btns.size():
+								var b: Button = btns[pick_i]
+								var c: Vector2 = b.get_global_rect().get_center()
+								_log("REAL TAP #%d row %d '%s' at %s" % [_tap_count, pick_i, b.text, str(c)])
+								for pressed in [true, false]:
+									var ev := InputEventMouseButton.new()
+									ev.button_index = MOUSE_BUTTON_LEFT
+									ev.pressed = pressed
+									ev.position = c
+									ev.global_position = c
+									Input.parse_input_event(ev)
+									await get_tree().process_frame
+									await get_tree().process_frame
+								_log("PROBE state_after_tap %s" % _probe_state(pd))
 				elif probe_tapped:
 					probe_picker_seen += 1
 					if probe_picker_seen in [60, 120, 200]:
@@ -613,6 +623,15 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 		"lv":
 			mine = [{"card": 2508, "zone": 0, "c": 0}, {"card": 2591, "zone": 1, "c": 0}, {"card": 3130, "zone": 5, "c": 1}]
 			hand = [2512, 2592]
+		"wed":
+			# 2680 Wedju Temple set in zone 5; the 3 Millennium monsters stay on the deck top
+			# (apply_scenario moves hands to the top and the deal only draws 5).
+			mine = [{"card": 2680, "zone": 5, "c": 1}]
+			hand = [2586, 2601, 2602]
+		"sc":
+			# 2649 Soul Crossing set in zone 5 with 4 tribute candidates and Obelisk in hand.
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}, {"card": 2649, "zone": 5, "c": 1}]
+			hand = [2500]
 	if name == "sky":
 		# Joey applies only hands and LP from a scenario: A (guest side) holds the HEROes and Skyscraper 2, B the attackers.
 		var ha: Array = [2555, 2556, 2646]
