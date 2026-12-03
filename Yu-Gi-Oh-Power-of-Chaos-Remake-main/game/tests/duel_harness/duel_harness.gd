@@ -346,10 +346,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					else:
 						print("  !! PROMPT OPTIONS missing: ", str(cp_miss), " offered=", str(cp_opts))
 						failures += 1
-				if cp_idx < 0:
+				if sc.has("forbid_prompt_options"):
+					# A face-down card must not be named in the list (the player who does not own it must not learn it).
+					for bad_o in sc["forbid_prompt_options"]:
+						for oo2 in cp_opts:
+							if str(oo2).find(str(bad_o)) >= 0:
+								print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_o), str(oo2)])
+								failures += 1
+				if bool(sc.get("prompt_cancel", false)):
+					# The Cancel button of the list window: the no callback runs.
+					print("  PROMPT answered CANCEL")
+					return {"yes": false, "val": 0}
+				if cp_idx < 0 and not sc.has("prompt_pick_any"):
 					print("  !! PROMPT option not found for pick '%s' in %s" % [cp_label, str(cp_opts)])
 					failures += 1
 				return {"yes": true, "val": maxi(cp_idx, 0)}
+			if bool(sc.get("cancel_confirms", false)):
+				# A plain Yes/No confirm (the one-candidate optional pick): the No button.
+				print("  PROMPT confirm answered NO")
+				return {"yes": false, "val": 0}
+			if sc.has("log_confirm"):
+				print("  PROMPT confirm answered YES")
 			return {"yes": true, "val": 0}
 	if sc.has("prompt_pick") and CustomDuelOps.is_joey(eng):
 		# Joey only: answer the engine's custom prompts like a player. A "declare_mode: list" prompt (ask_pick) selects the option whose
@@ -431,6 +448,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		duel.net = null
 		print("NET_DRAW_COUNTER op15=", _net_op15(), " after=", _state(eng))
+		_check_expect(eng, sc)
+		return
+	if act_kind == "attack_declare":
+		# Core: the attack-declaration hook of the monster (CustomEffectsMonsters1.on_attack_declare), e.g. 2509 destroys 1 card.
+		CustomEffectsMonsters1.on_attack_declare(eng, int(act.get("p", 0)), int(act.get("z", 0)), 1 - int(act.get("p", 0)), int(act.get("dz", -1)))
+		duel.run_until_idle(4000)
+		for _kf in 30: duel.frame()
+		print("  AFTER ", _state(eng))
 		_check_expect(eng, sc)
 		return
 	if act_kind == "net_destroyed":
@@ -2325,6 +2350,7 @@ func _query(duel, q: String) -> Variant:
 	var p := int(parts[0].substr(1))
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
+		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"field": return CustomDuelOps.zone_id(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
