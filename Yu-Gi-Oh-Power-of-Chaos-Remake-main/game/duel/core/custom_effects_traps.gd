@@ -295,17 +295,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.heal(duel, p, 1000 * _hero_faceup_count(duel, p))
 			return true
 		3168: # Edge Hammer: Tribute Bladedge, destroy 1 opponent monster, damage = its original ATK
-			var eh_b: int = -1
-			for eh_z in 5:
-				if CustomDuelOps.zone_idx(duel, p, eh_z) != 0 and CustomDuelOps.is_face_up(duel, p, eh_z) and CustomDuelOps.zone_id(duel, p, eh_z) == 3149:
-					eh_b = eh_z
-					break
-			if eh_b >= 0:
+			# The player picks which Bladedge is Tributed (was the first in zone order).
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) == 3149, false, false, func(eh_bp: Dictionary) -> void:
+				var eh_b := int(eh_bp["z"])
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(eh_t: Dictionary) -> void:
 					var eh_dmg: int = CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, opp, int(eh_t["z"])))
 					CustomDuelOps.tribute_zone(duel, p, eh_b)
 					CustomDuelOps.destroy_zone(duel, opp, int(eh_t["z"]))
-					CustomDuelOps.damage(duel, opp, eh_dmg))
+					CustomDuelOps.damage(duel, opp, eh_dmg)))
 			return true
 		3169: # Clay Charge: destroy the attacker and Clayman, 800 damage
 			var cc_az: int = int(ctx.get("atk_z", -1))
@@ -457,12 +454,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if idx_o >= 0:
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, idx_o)
 				return true
-			var trib = 0
-			for zz in 5:
-				if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.zone_id(duel, p, zz) != 2500 and trib < 2:
-					CustomDuelOps.tribute_zone(duel, p, zz)
-					trib += 1
-			if trib == 2:
+			# The player picks each of the 2 Tributes (was the first two in zone order).
+			var trib_paid: bool = CustomEffectsMonsters1._pay_tribute_picks(duel, p, 2, func(d, pl, zz, _idx): return CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) != 2500)
+			if trib_paid:
 				var destroyed = 0
 				for zz in 5:
 					if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.destroy_zone(duel, opp, zz):

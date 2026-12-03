@@ -1,0 +1,118 @@
+{
+ "scenarios": [
+  {
+   "name": "c2650 Soul Energy MAX: player picks the 2 Tributes (menu is ATK-sorted: Y,Z,X; picks X then Y; Slifer excluded)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2500,
+      "zone": 0
+     },
+     {
+      "card": 2686,
+      "zone": 1
+     },
+     {
+      "card": 2690,
+      "zone": 2
+     },
+     {
+      "card": 2692,
+      "zone": 3
+     },
+     {
+      "card": 2650,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2650,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "picks": {
+    "opt": [
+     2,
+     0
+    ]
+   },
+   "expect_prompts": 2,
+   "expect": {
+    "p0.field.0": 2500,
+    "p0.field.1": 0,
+    "p0.field.2": 0,
+    "p0.field.3": 2692,
+    "p1.lp": 4000
+   }
+  },
+  {
+   "name": "c3168 Edge Hammer: two Bladedge, player picks the 2nd (zone2) to Tribute (target prompt skipped: one opponent monster)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3149,
+      "zone": 0
+     },
+     {
+      "card": 3149,
+      "zone": 2
+     },
+     {
+      "card": 3168,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2510,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3168,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "picks": {
+    "opt": [
+     1,
+     0
+    ]
+   },
+   "expect_prompts": 1,
+   "expect": {
+    "p0.field.0": 3149,
+    "p0.field.2": 0,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}
