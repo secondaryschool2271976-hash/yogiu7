@@ -880,7 +880,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var ss_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_spell(d, idx)
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ss_flt, false, func(hi: int) -> void:
 					if CustomDuelOps.discard_hand_slot(duel, p, hi, 1) > 0:
-						CustomDuelOps.negate_chain_entry(duel, ss_link, true))
+						CustomDuelOps.negate_chain_entry(duel, ss_link, true), true)
 			return true
 		2944: # Anti-Spell
 			if CustomDuelOps.remove_spell_counters(duel, p, 2):

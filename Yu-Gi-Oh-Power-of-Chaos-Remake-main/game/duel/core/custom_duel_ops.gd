@@ -3043,7 +3043,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 			return
 		on_pick.call(pick)
 		_reaper_on_target(duel, int(pick.get("p", -1)), int(pick.get("z", -1)))
-	if cands.size() >= 2:
+	if cands.size() >= 2 or cancelable:
 		var labels: Array = []
 		for c in cands:
 			var side_ar: String = "ملعبك" if int(c["p"]) == (owner_p & 1) else "الخصم"
@@ -4383,8 +4383,16 @@ static func ask_declare_race(duel, p: int, title: String, on_pick: Callable) -> 
 
 static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false) -> bool:
 	on_pick = _own_cbn(duel, on_pick)
-	if labels.size() < 2 or labels.size() != tokens.size():
+	if labels.size() != tokens.size() or labels.is_empty():
 		return false
+	if labels.size() == 1:
+		# One candidate: a mandatory pick keeps auto-resolving (no question). An optional one (cancel_none) still asks, as a
+		# confirm that names the candidate; No is the same decline the list's Cancel gives (the effect does not happen).
+		if not cancel_none:
+			return false
+		var only_yes := func() -> void:
+			on_pick.call(tokens[0])
+		return ask_optional(duel, p, "%s\n%s" % [title, str(labels[0])], only_yes, Callable(), {})
 	# Pantalla de lista tocable (card_name_picker.gd, modo "list"): el jugador toca la carta que quiere.
 	# Cerrar sin elegir = la primera (la eleccion automatica de siempre).
 	var holder: Array = [-1]
@@ -4398,7 +4406,7 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 
 
 ## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
-static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick: Callable) -> bool:
+static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick: Callable, cancelable := false) -> bool:
 	on_pick = _own_cbn(duel, on_pick)
 	var idxs: Array[int] = matching_pile_indices(duel, p, LOC_HAND, filter)
 	var labels: Array = []
@@ -4406,7 +4414,7 @@ static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick
 	for i in idxs:
 		labels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, LOC_HAND, i))))
 		tokens.append(i)
-	return ask_pick(duel, p, title, labels, tokens, on_pick)
+	return ask_pick(duel, p, title, labels, tokens, on_pick, 0, cancelable)
 
 
 ## Coste "descarta 1 carta": el jugador local elige cual de su mano (Si = esta, No = la siguiente) y
@@ -4513,7 +4521,7 @@ static func _open_queued_pile_pick(duel, entry: Dictionary) -> bool:
 ## Pide al jugador que elija una carta de una pila con la ventana de lista del motor
 ## (FUN_00407580). Devuelve true si la pregunta quedo abierta: al elegir, on_pick recibe el
 ## indice de la carta en la pila, o -1 si cerro sin elegir. Solo para el jugador humano.
-static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Callable) -> bool:
+static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Callable, cancelable := false) -> bool:
 	on_pick = _own_cb1(duel, on_pick)
 	var role: String = net_role(duel, p)
 	if role == "none":
@@ -4552,7 +4560,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 			return false
 	# La lista del motor (f407580) solo conoce Fusion/Deck/GY/Destierro; la mano usa la lista de toque.
 	if loc == LOC_HAND:
-		return ask_hand_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), filter, on_pick)
+		return ask_hand_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), filter, on_pick, cancelable)
 	if loc < LOC_FUSION or loc > LOC_BANISH:
 		return false
 	var cb_pick: Callable = on_pick
@@ -4613,34 +4621,37 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 ## Human choice of one card from a pile: the local player picks from the engine list window (Core, normal duel);
 ## CPU, net, replays, headless, Joey or a busy screen use the automatic pick like choose_pile_card. `on_pick` gets
 ## the pile index and is not called when nothing matches.
-static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable) -> void:
+static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, cancelable := false) -> void:
 	on_pick = _own_cbn(duel, on_pick)
 	var auto_i: int = choose_pile_card(duel, p, loc, filter, prefer_highest)
 	if auto_i < 0:
 		return
 	var on_list := func(i: int) -> void:
+		# Optional effect (cancelable): closing the list without a card declines, the effect does not happen.
+		if i < 0 and cancelable:
+			return
 		on_pick.call(i if i >= 0 else auto_i)
-	if not ask_pile_card(duel, p, loc, filter, on_list):
+	if not ask_pile_card(duel, p, loc, filter, on_list, cancelable):
 		on_pick.call(auto_i)
 
 
 ## Same as choose_pile_then for any player's pile (for example the opponent's GY or hand): the local player picks one of the
 ## matching cards by name (Yes = this one, No = next). Without a local player (CPU, net, replay, headless, Joey without
 ## prompt hook) the automatic pick is used. `on_pick` gets the pile index of `pile_p` and is not called when nothing matches.
-static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, title := "") -> void:
+static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, title := "", cancelable := false) -> void:
 	on_pick = _own_cbn(duel, on_pick)
 	var auto_i: int = choose_pile_card(duel, pile_p, loc, filter, prefer_highest)
 	if auto_i < 0:
 		return
 	var idxs: Array[int] = matching_pile_indices(duel, pile_p, loc, filter)
-	if idxs.size() >= 2:
+	if idxs.size() >= 2 or cancelable:
 		var labels: Array = []
 		var tokens: Array = []
 		for i in idxs:
 			labels.append(display_name(duel, raw_id(duel, pile_idx(duel, pile_p, loc, i))))
 			tokens.append(i)
 		var ttl: String = title if title != "" else lang_text("اختر البطاقة", "Elige la carta", "Choose the card")
-		if ask_pick(duel, owner_p, ttl, labels, tokens, on_pick):
+		if ask_pick(duel, owner_p, ttl, labels, tokens, on_pick, 0, cancelable):
 			return
 	on_pick.call(auto_i)
 
