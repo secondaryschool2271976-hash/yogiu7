@@ -412,6 +412,17 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				var dsc: Dictionary = _probe_scenario(probe, role == "guest")
 				var w = scene.get("_duel").apply_scenario(dsc)
 				_log("probe scenario %s warnings=%s" % [probe, str(w)])
+				# apply_scenario only moves the wanted cards to the deck top; put them in the hand now.
+				var pdh = scene.get("_duel")
+				var schands: Array = dsc.get("hands", [])
+				for hp in mini(schands.size(), 2):
+					for wanted in schands[hp]:
+						# Local-only move (no net replication): both machines do the same deterministic swap.
+						var di: int = CustomDuelOps.find_pile_index_by_id(pdh, hp, CustomDuelOps.LOC_DECK, int(wanted))
+						if di < 0: continue
+						var tmpa: int = pdh.m.local(4)
+						if CustomDuelOps._core_take_pile_entry(pdh, hp, CustomDuelOps.LOC_DECK, di, tmpa):
+							CustomDuelOps._core_put_pile_entry(pdh, hp, CustomDuelOps.LOC_HAND, tmpa, false)
 				_log("PROBE state0 %s" % _probe_state(scene.get("_duel")))
 				_log("NAMES card_name(2511)=[%s] display_name(2511)=[%s] card_name(2512)=[%s]" % [CustomDuelOps.card_name(scene.get("_duel"), 2511), CustomDuelOps.display_name(scene.get("_duel"), 2511), CustomDuelOps.card_name(scene.get("_duel"), 2512)])
 			if probe == "sky" and frames > 40:
@@ -691,6 +702,10 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 			# 2649 Soul Crossing set in zone 5 with 4 tribute candidates and Obelisk in hand.
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}, {"card": 2649, "zone": 5, "c": 1}]
 			hand = [2500]
+		"sc3":
+			# 2649 Soul Crossing in HAND with Obelisk and 4 tribute candidates on the field.
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
+			hand = [2649, 2500]
 	if name == "sky":
 		# Joey applies only hands and LP from a scenario: A (guest side) holds the HEROes and Skyscraper 2, B the attackers.
 		var ha: Array = [2555, 2556, 2646]

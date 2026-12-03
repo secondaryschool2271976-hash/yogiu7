@@ -1172,7 +1172,10 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 				f4437a0(1)
 			elif f551cb0(p, z + 5, 0) != 0:
 				mask = 8
-	if mask == 0 and (m.u8(a + 6) & 2) != 0:
+	if mask == 0:
+		# Custom cards: ask the custom layer also for a face-down (set) card, so a set
+		# custom spell offers Activate when its can_activate holds (the original branches
+		# above only know the original cards).
 		var raw_st: int = cards.id_of(index) & 0xffff
 		var st_loc: int = CustomDuelOps.LOC_FIELD_SPELL if z + 5 == 10 else CustomDuelOps.LOC_FIELD_ST
 		if CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, {}):
