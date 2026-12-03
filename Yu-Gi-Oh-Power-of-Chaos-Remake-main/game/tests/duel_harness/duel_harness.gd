@@ -1759,7 +1759,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if act.has("damage"):
 			CustomDuelOps.damage(eng, int(act["damage"][0]), int(act["damage"][1]), false)
 			duel.run_until_idle(4000)
+		duel.run_until_idle(4000)
 		print("after:  ", _state(eng))
+		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "cc":
 		var nz: int = CustomDuelOps.change_control(eng, int(act.get("from_p", 1)), int(act.get("from_z", 0)), p, bool(act.get("temp", true)))

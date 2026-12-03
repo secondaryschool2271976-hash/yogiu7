@@ -85,6 +85,19 @@ func _process(_dt: float) -> void:
 		var path := "%s/%s.png" % [_shots, str(st["shot"])]
 		img.save_png(path)
 		print("UI: shot ", path)
+	elif st.has("waitfor"):
+		# {"waitfor":"gd expr on d,s,e that must be true","max":frames}: re-queues itself until true or max frames passed.
+		var ex2 := Expression.new()
+		var ok2 := false
+		if ex2.parse(str(st["waitfor"]), ["d", "s", "e"]) == OK:
+			var r2 = ex2.execute([_duel(), _screen(), (_duel().engine if _duel() != null and "engine" in _duel() else _duel())], self)
+			ok2 = (not ex2.has_execute_failed()) and bool(r2)
+		var left: int = int(st.get("_left", st.get("max", 600)))
+		if not ok2 and left > 0:
+			st["_left"] = left - 1
+			_i -= 1
+		else:
+			print("UI: waitfor ", "ok" if ok2 else "TIMEOUT", " ", str(st["waitfor"]))
 	elif st.has("log"):
 		print("UI: ", st["log"])
 	elif st.has("click") or st.has("rclick") or st.has("move"):
