@@ -636,7 +636,11 @@ func _k_fusion_consume(e: int) -> int:
 		issue(_k_opcode(e, 0x5a), 11, i, 0)
 		f56e0b0(p)
 		m.set_u32(0xa0fb0c + cursor * 4, m.u32(0xa11fb8 + p * 0xd54 + i * 4) & 0xfff)
-		f54d930(p, i, f5419b0(p, 11, i), 0, 1, 1)
+		if s16(effect_card_id(m.u16(e))) == 0x60b:
+			# Fusion Gate text: the Fusion Materials are removed from play, from the hand too (not the Graveyard).
+			CustomDuelOps.banish_from_pile(self, p, 11, i)
+		else:
+			f54d930(p, i, f5419b0(p, 11, i), 0, 1, 1)
 	elif loc & 0x4000:
 		issue(_k_opcode(e, 0x5a), 0, i, 0)
 		m.set_u32(0xa0fb0c + cursor * 4, m.u32(_k_zone(p, i)) & 0xfff)
