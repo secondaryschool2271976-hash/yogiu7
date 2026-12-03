@@ -345,8 +345,10 @@ func _ready() -> void:
 		add_child(_chat_panel)
 	Audio.play_music(preload("res://scenes/duel/duel_music.gd").path(game, Game.duel_mode, _shown_lp()))
 	_redraw()
+	_perf_setup()
 
 func _process(_delta: float) -> void:
+	_perf_tick()
 	if _duel == null or _forfeit_handled:
 		return
 	if _lan:
@@ -393,7 +395,9 @@ func _process(_delta: float) -> void:
 	_engine_clock -= steps
 	if _help != null: _help.show_between(_engine_clock)
 	var start_shade: bool = _visual != null and _visual._start_banner_shade
+	var perf_pres := Time.get_ticks_usec()
 	var presenting := _advance_visual(vis_delta)
+	_perf_pres_us += Time.get_ticks_usec() - perf_pres
 	if _lan:
 		if _press_bits != 0 and not NetLatencyTrace.active():
 			NetLatencyTrace.begin("action")
@@ -479,7 +483,7 @@ func _process(_delta: float) -> void:
 		# descartes/materiales mientras la ventana sigue ocupando la ranura.
 		if int(_duel.dialog_open.get("type", 0)) in [8, 9]:
 			for _i in range(steps):
-				_duel.frame()
+				_perf_engine_step()
 			_collect_visual_events()
 			_redraw()
 		_show_dialog()
@@ -507,7 +511,7 @@ func _process(_delta: float) -> void:
 		var confirm_mask := 0x201 if game == "joey" else 0x200
 		var clicked := (_press_bits & confirm_mask) != 0
 		_press_bits = 0
-		if not _duel.frame():
+		if not _perf_engine_step():
 			_finished = true
 		# FUN_004437b0: ayuda emergente con el indice que ha pedido el motor en este fotograma.
 		if _help != null:
@@ -686,7 +690,7 @@ func _net_step_through(steps: int) -> void:
 		if _waiting_for_player():
 			return
 		_duel.set_frame_input(0, 0, {}, -1)
-		var alive := _duel.frame()
+		var alive := _perf_engine_step()
 		_duel.set_frame_input(0, 0, {}, -1)
 		_collect_visual_events()
 		# Una rutina sin portar la trata el bucle normal (mensaje y fin), no este atajo.
@@ -1323,7 +1327,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 					Lan._poll()
 				_duel.set_frame_input(press, 0, hover, -1)
 				press = 0
-				if not _duel.frame():
+				if not _perf_engine_step():
 					_finished = true
 					break
 				_duel.set_frame_input(0, 0, hover, -1)
@@ -1435,7 +1439,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 					Lan._poll()
 				_duel.set_frame_input(tpress, 0, thover, -1)
 				tpress = 0
-				if not _duel.frame():
+				if not _perf_engine_step():
 					_finished = true
 					break
 				_duel.set_frame_input(0, 0, thover, -1)
@@ -1467,7 +1471,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 				Lan._poll()
 			_duel.set_frame_input(tpress2, 0, thover2, -1)
 			tpress2 = 0
-			if not _duel.frame():
+			if not _perf_engine_step():
 				_finished = true
 				break
 			_duel.set_frame_input(0, 0, thover2, -1)
@@ -1498,7 +1502,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 			Lan._poll()
 		_duel.set_frame_input(press_bit, 0, {}, ph)
 		press_bit = 0
-		if not _duel.frame():
+		if not _perf_engine_step():
 			_finished = true
 			break
 		_duel.set_frame_input(0, 0, {}, ph)

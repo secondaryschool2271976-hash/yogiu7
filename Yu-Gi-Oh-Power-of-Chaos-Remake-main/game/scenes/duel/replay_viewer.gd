@@ -99,6 +99,20 @@ var _hand_blend := NativeBlend.new()
 var _hand_sprites: Array = []   # [clave, Sprite2D, posicion del tick]
 var _field_visual: Node2D
 var _blocked_zones: Node2D
+## Lectura de rendimiento: fps, ms por fotograma y reparto entre el tablero, la presentacion,
+## el paso del motor y el resto. Solo mide; no cambia lo que se dibuja, ni cuando, ni cuanto
+## dura nada. La etiqueta se reescribe una vez por segundo, no una vez por fotograma.
+var _perf_label: Label = null
+var _perf_last_us := 0
+var _perf_board_us := 0
+var _perf_pres_us := 0
+var _perf_engine_us := 0
+var _perf_frames := 0
+var _perf_frame_sum := 0
+var _perf_board_sum := 0
+var _perf_pres_sum := 0
+var _perf_engine_sum := 0
+var _perf_clock := 0
 var _card_stats: DuelCardStats
 ## Iconos de vinculo con el cursor sobre una carta (FUN_00408360, affect.txt).
 var _affect: DuelAffect
@@ -988,6 +1002,7 @@ func _show_page() -> void:
 
 
 func _redraw() -> void:
+	var perf_t0 := Time.get_ticks_usec()
 	_sync_hand_layout()
 	_refresh_cursor()
 	if _field_visual != null and _duel != null:
@@ -1105,6 +1120,83 @@ func _redraw() -> void:
 		else:
 			_info.text = "%s  %d/%d · Turn: %s · %s" % [_files[_index].get_file().get_basename(), _index + 1, _files.size(), "rival" if (turn & 1) != 0 else "player", phase_label]
 	_log.text = _text
+	_perf_board_us += Time.get_ticks_usec() - perf_t0
+
+## Un fotograma empieza aqui: cierra el anterior y, cada segundo, reescribe la etiqueta.
+func _perf_tick() -> void:
+	var now := Time.get_ticks_usec()
+	if _perf_last_us != 0:
+		_perf_frame_sum += now - _perf_last_us
+		_perf_board_sum += _perf_board_us
+		_perf_pres_sum += _perf_pres_us
+		_perf_engine_sum += _perf_engine_us
+		_perf_frames += 1
+	_perf_last_us = now
+	_perf_board_us = 0
+	_perf_pres_us = 0
+	_perf_engine_us = 0
+	if _perf_clock == 0:
+		_perf_clock = now
+		return
+	if now - _perf_clock < 1000000: return
+	_perf_flush(now)
+
+
+## Un paso del motor, cronometrado donde ocurre. Devuelve lo mismo que Duel.frame().
+func _perf_engine_step() -> bool:
+	var t := Time.get_ticks_usec()
+	var alive := _duel.frame()
+	_perf_engine_us += Time.get_ticks_usec() - t
+	return alive
+
+
+func _perf_flush(now: int) -> void:
+	if _perf_frames <= 0:
+		_perf_clock = now
+		return
+	var n := float(_perf_frames)
+	var frame_ms := _perf_frame_sum / n / 1000.0
+	var board_ms := _perf_board_sum / n / 1000.0
+	var pres_ms := _perf_pres_sum / n / 1000.0
+	var engine_ms := _perf_engine_sum / n / 1000.0
+	var other_ms := maxf(0.0, frame_ms - board_ms - pres_ms - engine_ms)
+	if _perf_label != null:
+		_perf_label.text = "%.0f fps  %.1f ms\nb%.1f p%.1f e%.1f r%.1f" % [
+			float(Engine.get_frames_per_second()), frame_ms, board_ms, pres_ms, engine_ms, other_ms]
+	_perf_clock = now
+	_perf_frames = 0
+	_perf_frame_sum = 0
+	_perf_board_sum = 0
+	_perf_pres_sum = 0
+	_perf_engine_sum = 0
+
+
+## Franja libre del original: a la derecha del cristal de vida rival (x 28, ancho 48), por
+## encima de sus cifras (borde derecho 222, arriba 26) y a la izquierda de su mano (la carta
+## mas a la izquierda empieza en x 255 con cinco cartas). No tapa carta ni contador de vida.
+func _perf_setup() -> void:
+	if _perf_label != null: return
+	var panel := ColorRect.new()
+	panel.color = Color(0, 0, 0, 0.55)
+	panel.position = Vector2(96, 0)
+	panel.size = Vector2(154, 26)
+	panel.z_as_relative = false
+	panel.z_index = 4095
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(panel)
+	var label := Label.new()
+	label.position = Vector2(101, 1)
+	label.add_theme_font_override("font", Assets.ui_font(700))
+	label.add_theme_font_size_override("font_size", 10)
+	# Dos lineas de 10 px en 22 px de alto: la franja libre solo tiene 26.
+	label.add_theme_constant_override("line_spacing", -4)
+	label.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
+	label.z_as_relative = false
+	label.z_index = 4096
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+	_perf_label = label
+
 
 func _pile_top_card(p: int, loc: int, pile: Dictionary, center: Vector2) -> void:
 	var face := bool(pile.get("face", loc == DuelMem.LOC_GRAVE))
