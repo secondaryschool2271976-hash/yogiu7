@@ -1,0 +1,145 @@
+{
+ "scenarios": [
+  {
+   "name": "hp plain81 full 2505: not summonable (card needs Slifer+Obelisk+Ra), no prompt",
+   "hand": [
+    [
+     2505
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2505,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10
+   },
+   "expect": {
+    "p1.hand.has:2505": true
+   }
+  },
+  {
+   "name": "hp custom fodder 2500/2501/2502 full 2505 no prompt",
+   "hand": [
+    [
+     2505
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2500,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 2501,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 2502,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2505,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10
+   },
+   "expect": {
+    "p1.hand.has:2505": false
+   }
+  },
+  {
+   "name": "hp Ra+plain full 2505: not summonable, no prompt",
+   "hand": [
+    [
+     2505
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2501,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 2
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 3
+    },
+    {
+     "p": 0,
+     "card": 81,
+     "zone": 4
+    }
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 2505,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10
+   },
+   "expect": {
+    "p1.hand.has:2505": true
+   }
+  }
+ ]
+}

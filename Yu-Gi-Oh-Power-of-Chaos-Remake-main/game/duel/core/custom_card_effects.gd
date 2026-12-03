@@ -305,6 +305,8 @@ static func on_duel_reset(duel) -> void:
 ## changes, protection, triggers). Offering "Activate" for them again replayed the activation animation and did nothing.
 const PASSIVE_FACEUP_IDS: Array[int] = [2619, 2645, 2697, 2698, 2726, 2753, 2784, 2807, 2846, 2880, 2930, 2949, 2956,
 		3004, 3051, 3076, 3078, 3091, 3119, 3120]
+# Monster cards whose effect really can be activated in response to a summon (none yet: no custom monster has one).
+const SUMMON_RESPONSE_MONSTER_IDS: Array = []
 
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
@@ -336,9 +338,17 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 		return CustomEffectsTraps.can_activate(duel, p, cid, loc, z, ctx)
 	if CustomEffectsSpells.handles(cid):
 		return CustomEffectsSpells.can_activate(duel, p, cid, loc, z, ctx)
-	if CustomEffectsMonsters1.handles(cid):
+	var m1: bool = CustomEffectsMonsters1.handles(cid)
+	var m2: bool = (not m1) and CustomEffectsMonsters2.handles(cid)
+	# Summon windows (events 5/6/7): a monster effect is only a legal response when the card is listed as a summon
+	# responder. The monster can_activate tables ignore ctx.event (ignition effects check only location/LP/targets), so
+	# without this gate every ignition monster on the field (Ra 2501, Obelisk 2500, ...) counted as a responder and
+	# opened a pointless prompt in each Normal/Special Summon window.
+	if (m1 or m2) and loc == CustomDuelOps.LOC_FIELD_MONSTER and str(ctx.get("event", "free")) in ["normal_summon", "summon"] and not (cid in SUMMON_RESPONSE_MONSTER_IDS):
+		return false
+	if m1:
 		return CustomEffectsMonsters1.can_activate(duel, p, cid, loc, z, ctx)
-	if CustomEffectsMonsters2.handles(cid):
+	if m2:
 		return CustomEffectsMonsters2.can_activate(duel, p, cid, loc, z, ctx)
 	return false
 
