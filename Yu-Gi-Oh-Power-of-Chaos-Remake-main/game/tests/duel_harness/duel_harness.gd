@@ -11,6 +11,8 @@ extends Node
 
 const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5, "fspell": 10}
 var failures := 0
+var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
+var _nsummon: int = -1  # mask on the Gate itself (fmenu), asserted as p0.nsummon
 var ran := 0
 var characterized := 0
 var _cards_by_name := {}
