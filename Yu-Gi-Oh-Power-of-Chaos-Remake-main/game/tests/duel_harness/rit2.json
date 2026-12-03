@@ -1,0 +1,1 @@
+{"scenarios": [{"name": "core abyss 3053 exact", "hand": [[3053, 3084, 2510, 2511, 81, 2690], []], "grave": [[], []], "field": [[{"card": 2686, "zone": 0}], []], "act": {"p": 0, "card": 3053, "loc": "hand"}, "picks": {"opt": [0, 0, 0, 0]}, "expect_prompts": 2, "expect": {"p0.field.1": 3084}}]}

@@ -2343,7 +2343,7 @@ static func _abyss_plan(duel, p: int) -> Dictionary:
 						zs.append(int(cand[b][1]))
 					else:
 						ids.append(int(cand[b][3]))
-			return {"ri": ri, "zs": zs, "ids": ids, "r_id": CustomDuelOps.raw_id(duel, r_idx)}
+			return {"ri": ri, "zs": zs, "ids": ids, "r_id": CustomDuelOps.raw_id(duel, r_idx), "need": need, "cand": cand.slice(0, n)}
 	return {}
 
 
@@ -2377,34 +2377,136 @@ static func _can_ritual(duel, p: int, cid: int) -> bool:
 	return sum >= need
 
 
+## Ritual materials are the player's choice (they were picked by the game: field in zone order, then the cheapest hand set).
+## cand = [[kind(0 field zone, 1 hand), ref, level, raw id]]; exact = the Levels must add up exactly (Contract with the Abyss).
+## Offers only cards that still allow a legal completion. Returns false when no prompt is available (CPU/replay/headless).
+static func _ritual_pick_materials(duel, p: int, cand: Array, need: int, exact: bool, on_done: Callable) -> bool:
+	var chosen: Array = []  # indexes into cand
+	var step: Array = [null]
+	step[0] = func() -> void:
+		var total: int = 0
+		for ci in chosen:
+			total += int(cand[ci][2])
+		if total >= need:
+			var zs: Array = []
+			var ids: Array = []
+			for ci2 in chosen:
+				if int(cand[ci2][0]) == 0:
+					zs.append(int(cand[ci2][1]))
+				else:
+					ids.append(int(cand[ci2][3]))
+			on_done.call(zs, ids)
+			return
+		var labels: Array = []
+		var tokens: Array = []
+		for k in cand.size():
+			if chosen.has(k):
+				continue
+			var rest: Array = []
+			for k2 in cand.size():
+				if k2 != k and not chosen.has(k2):
+					rest.append(int(cand[k2][2]))
+			var base: int = total + int(cand[k][2])
+			if not _ritual_completable(rest, need - base, exact):
+				continue
+			var nm: String
+			if int(cand[k][0]) == 0:
+				nm = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, p, int(cand[k][1]))))
+			else:
+				nm = CustomDuelOps.display_name(duel, int(cand[k][3]))
+			labels.append("%s  Lv %d" % [nm, int(cand[k][2])])
+			tokens.append(k)
+		if tokens.is_empty():
+			return
+		var title: String = CustomDuelOps.lang_text("اختر مادة الطقس (%d من %d)" % [total, need], "Elige un material del Ritual (%d de %d)" % [total, need], "Choose a Ritual material (Levels %d of %d)" % [total, need])
+		var on_mat := func(tok) -> void:
+			chosen.append(int(tok))
+			CustomDuelOps.after_queue(duel, func() -> void: (step[0] as Callable).call())
+		if not CustomDuelOps.ask_pick(duel, p, title, labels, tokens, on_mat):
+			# a single legal card is forced (no prompt); several would have prompted, so this is the no-screen case
+			on_mat.call(tokens[0])
+	# the first prompt decides whether a screen exists at all
+	var probe_total: int = 0
+	var first_labels: Array = []
+	var first_tokens: Array = []
+	for k in cand.size():
+		var rest0: Array = []
+		for k2 in cand.size():
+			if k2 != k:
+				rest0.append(int(cand[k2][2]))
+		if _ritual_completable(rest0, need - int(cand[k][2]), exact):
+			var nm0: String
+			if int(cand[k][0]) == 0:
+				nm0 = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, p, int(cand[k][1]))))
+			else:
+				nm0 = CustomDuelOps.display_name(duel, int(cand[k][3]))
+			first_labels.append("%s  Lv %d" % [nm0, int(cand[k][2])])
+			first_tokens.append(k)
+	if first_tokens.is_empty():
+		return false
+	var title0: String = CustomDuelOps.lang_text("اختر مادة الطقس (0 من %d)" % need, "Elige un material del Ritual (0 de %d)" % need, "Choose a Ritual material (Levels 0 of %d)" % need)
+	return CustomDuelOps.ask_pick(duel, p, title0, first_labels, first_tokens, func(tok0) -> void:
+		chosen.append(int(tok0))
+		CustomDuelOps.after_queue(duel, func() -> void: (step[0] as Callable).call()))
+
+
+## Can some subset of `lvs` still add up to `missing` (exact) or at least `missing`?
+static func _ritual_completable(lvs: Array, missing: int, exact: bool) -> bool:
+	if exact and missing < 0:
+		return false
+	if missing <= 0:
+		return true
+	if not exact:
+		var t: int = 0
+		for l in lvs:
+			t += int(l)
+		return t >= missing
+	var reach: Dictionary = {0: true}
+	for l2 in lvs:
+		var nxt: Dictionary = reach.duplicate()
+		for r in reach.keys():
+			if int(r) + int(l2) <= missing:
+				nxt[int(r) + int(l2)] = true
+		reach = nxt
+	return reach.has(missing)
+
+
+static func _ritual_execute(duel, p: int, r_id: int, zs: Array, ids: Array) -> void:
+	# Tribute the chosen field monsters, then send the chosen hand monsters one per queue step (re-found by id), then summon.
+	for tz in zs:
+		CustomDuelOps.tribute_zone(duel, p, int(tz))
+	var step: Array = [null]
+	step[0] = func(k: int) -> void:
+		if k >= ids.size():
+			var ri2: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [r_id])
+			if ri2 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ri2, p)
+			return
+		var di: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [int(ids[k])])
+		if di >= 0:
+			# Ritual materials are Tributed, not discarded: move the exact pile entry to the GY
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, di, p, CustomDuelOps.LOC_GRAVE)
+		CustomDuelOps.after_queue(duel, func() -> void: (step[0] as Callable).call(k + 1))
+	CustomDuelOps.after_queue(duel, func() -> void: (step[0] as Callable).call(0))
+
+
 static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
+	var run_exec := func(r_id: int, zs: Array, ids: Array) -> void: _ritual_execute(duel, p, r_id, zs, ids)
 	if cid == 3053:
 		var ab: Dictionary = _abyss_plan(duel, p)
 		if ab.is_empty():
 			return
 		var ab_id: int = int(ab["r_id"])
-		var ab_ids: Array = ab["ids"]
-		for tz in ab["zs"]:
-			CustomDuelOps.tribute_zone(duel, p, int(tz))
-		var ab_step: Array = [null]
-		ab_step[0] = func(k: int) -> void:
-			if k >= ab_ids.size():
-				var ri3: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [ab_id])
-				if ri3 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ri3, p)
-				return
-			var di3: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [int(ab_ids[k])])
-			if di3 >= 0:
-				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, di3, p, CustomDuelOps.LOC_GRAVE)
-			CustomDuelOps.after_queue(duel, func() -> void: (ab_step[0] as Callable).call(k + 1))
-		CustomDuelOps.after_queue(duel, func() -> void: (ab_step[0] as Callable).call(0))
+		var ab_on := func(zs: Array, ids: Array) -> void: run_exec.call(ab_id, zs, ids)
+		# the player picks the materials; with no prompt (CPU/replay/headless) the planned exact set is used
+		if not _ritual_pick_materials(duel, p, ab["cand"], int(ab["need"]), true, ab_on):
+			run_exec.call(ab_id, ab["zs"], ab["ids"])
 		return
 	var target_ids: Array = []
 	match cid:
 		2904: target_ids = [2966]
 		3018: target_ids = [3046]
 		3047: target_ids = [3071]
-		3053: target_ids = [3084] # DARK Ritual Monsters only
 		3083: target_ids = [3084]
 	var ri = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, target_ids)
 	if ri < 0:
@@ -2412,41 +2514,47 @@ static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
 	var r_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, ri)
 	var r_id: int = CustomDuelOps.raw_id(duel, r_idx)
 	var need_lv: int = CustomDuelOps.monster_level(duel, r_idx)
-	# Tribute from the field first, then from the hand, until the total Levels reach the Ritual Monster's Level
-	var field_zs: Array = []
-	var total: int = 0
+	if need_lv <= 0:
+		return
+	var cand: Array = []  # [kind(0 field zone, 1 hand), ref, level, raw id]
 	for zz in 5:
-		if total >= need_lv:
-			break
 		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
 		if fidx != 0 and not bool(CustomDuelOps.zflags(duel, p, zz).get("cannot_tribute", false)):
-			total += CustomDuelOps.monster_level(duel, fidx)
-			field_zs.append(zz)
-	# Hand monsters: pick the cheapest set (least overshoot, then fewest cards) that covers the missing Levels
-	var hand_ids: Array = []
-	var hand_lvs: Array = []
+			cand.append([0, zz, CustomDuelOps.monster_level(duel, fidx), 0])
 	for hs in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
 		if hs == ri:
 			continue
 		var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hs)
-		# Read the card data through the catalogue index of its id, so an instance number can never misread it
 		var h_cidx: int = CustomDuelOps.card_idx(duel, CustomDuelOps.raw_id(duel, hidx))
 		if h_cidx > 0 and CustomDuelOps.is_monster(duel, h_cidx) and not CustomDuelOps.is_extra_deck_monster(duel, h_cidx):
-			hand_ids.append(CustomDuelOps.raw_id(duel, hidx))
-			hand_lvs.append(CustomDuelOps.monster_level(duel, h_cidx))
+			cand.append([1, hs, CustomDuelOps.monster_level(duel, h_cidx), CustomDuelOps.raw_id(duel, hidx)])
+	var on_mats := func(zs: Array, ids: Array) -> void: run_exec.call(r_id, zs, ids)
+	if _ritual_pick_materials(duel, p, cand, need_lv, false, on_mats):
+		return
+	# No prompt (CPU/replay/headless): the old automatic plan (field first, then the cheapest hand set).
+	var field_zs: Array = []
+	var total: int = 0
+	for c in cand:
+		if int(c[0]) == 0 and total < need_lv:
+			total += int(c[2])
+			field_zs.append(int(c[1]))
 	var missing: int = maxi(0, need_lv - total)
 	var pick_ids: Array = []
 	if missing > 0:
+		var hand_c: Array = []
+		for c2 in cand:
+			if int(c2[0]) == 1:
+				hand_c.append(c2)
 		var best_over: int = 999999
 		var best_cnt: int = 999999
 		var found: bool = false
-		var hn_c: int = mini(hand_ids.size(), 12)
+		var hn_c: int = mini(hand_c.size(), 12)
 		for mask in range(1, 1 << hn_c):
 			var sum: int = 0
 			var cnt: int = 0
 			for b in hn_c:
 				if mask & (1 << b):
-					sum += int(hand_lvs[b])
+					sum += int(hand_c[b][2])
 					cnt += 1
 			if sum >= missing and (sum - missing < best_over or (sum - missing == best_over and cnt < best_cnt)):
 				best_over = sum - missing
@@ -2455,27 +2563,10 @@ static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
 				pick_ids = []
 				for b2 in hn_c:
 					if mask & (1 << b2):
-						pick_ids.append(hand_ids[b2])
+						pick_ids.append(int(hand_c[b2][3]))
 		if not found:
 			return
-	if need_lv <= 0:
-		return
-	for tz in field_zs:
-		CustomDuelOps.tribute_zone(duel, p, int(tz))
-	# one discard per queue step, always re-finding the card by id, so slot numbers never go stale
-	var rit_step: Array = [null]
-	rit_step[0] = func(k: int) -> void:
-		if k >= pick_ids.size():
-			var ri2: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [r_id])
-			if ri2 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ri2, p)
-			return
-		var di: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [int(pick_ids[k])])
-		if di >= 0:
-			# Ritual materials are Tributed, not discarded: move the exact pile entry to the GY
-			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, di, p, CustomDuelOps.LOC_GRAVE)
-		CustomDuelOps.after_queue(duel, func() -> void: (rit_step[0] as Callable).call(k + 1))
-	CustomDuelOps.after_queue(duel, func() -> void: (rit_step[0] as Callable).call(0))
+	run_exec.call(r_id, field_zs, pick_ids)
 
 
 ## Magical Mallet: pregunta por cada carta de la mano del activador si se baraja. `chosen` guarda las posiciones elegidas.
