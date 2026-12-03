@@ -924,6 +924,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var r13: int = eng.f5713b0()
 			print("  FMENU f5713b0 loc=%d ret=%d a1340a=0x%x" % [lc, r13, eng.m.u16(0xa1340a)])
 			print("  FMENU loc=%d hover=%d f5710d0(0)=0x%x f5710d0(1)=0x%x f5712b0=0x%x" % [lc, hi, eng.f5710d0(0, 0, hi), eng.f5710d0(1, 0, hi), eng.f5712b0()])
+			# Queries for expect: "validated" = action mask offered on the Fusion deck pile (loc 12), "nsummon" = mask on the Gate itself (loc 10).
+			if lc == 12:
+				_validated = eng.f5710d0(0, 0, hi)
+			else:
+				_nsummon = eng.f5710d0(0, 0, hi)
+		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "joey_menu":
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
