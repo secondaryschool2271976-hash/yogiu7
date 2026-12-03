@@ -671,3 +671,16 @@ Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README
 - **Style:** a different art style from the Power of Chaos look this project reproduces.
 - **Status: parked** until the online latency work is done. The user wants animated card art from it afterwards. Do not copy code or assets into the project before the user decides.
 - Source: user request (Telegram, Dec 2 2026), repo checked by a task agent. Label: code-read.
+
+## H. Build distribution point
+
+- **Where builds go: gofile, one folder per build.** Each build gets its own public gofile folder holding that build's
+  artifacts: the APK and the PC build (exe + pck) together in the same folder. The folder link for each build is recorded
+  below, and that link is what testers are given.
+- **His choice of host.** Do not mirror, re-host or substitute another host for this one unless the owner says so.
+- **Uploads are anonymous.** No gofile account and no credential is used, so a folder cannot be added to after the fact:
+  every build gets a new folder, and the link for that build is the one to keep.
+- **Do not upload into https://gofile.io/d/IqWyqSJj.** That is the owner's own folder holding Abdo.74; it is not a
+  destination for new builds.
+- Builds published so far:
+  - **Abdo.77**: https://gofile.io/d/WQRsLfSE (PowerOfChaos-Android.apk, PowerOfChaos.exe, PowerOfChaos.pck)
