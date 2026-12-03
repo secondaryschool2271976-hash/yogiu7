@@ -2402,6 +2402,36 @@ static func spawn_token(duel, p: int, token_type := 0, def_pos := false, custom_
 	return z
 
 
+## Remove the equip link of the card in S/T zone `st_z` of p without destroying anything: custom dict, per-zone equip flags and
+## the engine's own link entry (kind 1) on the host zone. Safe to call when there is no link.
+static func unequip_link(duel, p: int, st_z: int) -> void:
+	p &= 1
+	var k := "%d:%d" % [p, st_z]
+	var links: Dictionary = state(duel)["equip_links"]
+	if not links.has(k):
+		return
+	var link: Dictionary = links[k]
+	var tp: int = int(link.get("target_p", -1))
+	var tz: int = int(link.get("target_z", -1))
+	_clear_equip_flags(duel, int(link.get("card_id", 0)), tp, tz)
+	links.erase(k)
+	if tp < 0 or tz < 0 or tz >= 5:
+		return
+	var ref: int = ((st_z & 0xff) << 8) | p
+	if is_joey(duel):
+		var zo: int = JoeyMem.zone(tp, tz)
+		var n: int = duel.m.u16(zo + JoeyMem.Z_LINKS_N)
+		for i in n:
+			if duel.m.u16(zo + JoeyMem.Z_LINK_REF + i * 2) == ref and (duel.m.u16(zo + JoeyMem.Z_LINK_KIND + i * 2) & 0xf) == 1:
+				for j in range(i, n - 1):
+					duel.m.set_u16(zo + JoeyMem.Z_LINK_REF + j * 2, duel.m.u16(zo + JoeyMem.Z_LINK_REF + (j + 1) * 2))
+					duel.m.set_u16(zo + JoeyMem.Z_LINK_KIND + j * 2, duel.m.u16(zo + JoeyMem.Z_LINK_KIND + (j + 1) * 2))
+				duel.m.set_u16(zo + JoeyMem.Z_LINKS_N, n - 1)
+				break
+	else:
+		duel.f543ee0(((tz & 0xff) << 8) | (tp & 1), ref, 1)
+
+
 static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val := 0, type_id := 15, attr := 0, lv := 4, def_pos := false) -> int:
 	p &= 1
 	var mz = free_monster_zone(duel, p)
@@ -2411,6 +2441,9 @@ static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val 
 	if st_idx == 0:
 		return -1
 	var cid = raw_id(duel, st_idx)
+	# An equipped Union that becomes a monster is no longer equipping: drop its link (state dict AND the engine's own
+	# link on the host zone, which is where the ATK/DEF bonus is computed) before the card leaves the S/T zone.
+	unequip_link(duel, p, st_z)
 	var tmp: int = duel.m.local(4)
 	duel.m.set_u32(tmp, duel.m.u32(zone_addr(duel, p, st_z)))
 	if is_joey(duel):
