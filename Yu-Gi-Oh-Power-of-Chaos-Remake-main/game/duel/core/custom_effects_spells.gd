@@ -713,15 +713,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							break
 						CustomDuelOps.special_summon_from_pile(duel, pl, CustomDuelOps.LOC_BANISH, bi, pl)
 			return true
-		2548: # Dimension Fusion Destruction
-			var arm_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2513)
-			if arm_i < 0:
-				arm_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2514)
-			if arm_i >= 0 and _consume_materials_anywhere(duel, p, [2677, 2589, 2624], true):
-				var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, arm_i, p)
-				if mz >= 0:
-					CustomDuelOps.zflags(duel, p, mz)["no_battle_dmg_to_controller"] = true
-					CustomDuelOps.net_send_flag(duel, p, mz, "no_battle_dmg_to_controller", 1)
+		2548: # Dimension Fusion Destruction: el jugador elige la Fusion y de donde se destierra cada material
+			var df_fusions: Array = []
+			for df_fid in [2513, 2514]:
+				if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, int(df_fid)) >= 0:
+					df_fusions.append(int(df_fid))
+			if not df_fusions.is_empty():
+				var df_run: Callable = func(df_fid) -> void:
+					_dfd_banish_material(duel, p, int(df_fid), 0)
+				var df_labels: Array = []
+				for df_fid2 in df_fusions:
+					df_labels.append(CustomDuelOps.display_name(duel, int(df_fid2)))
+				if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("استدع وحش الدمج", "Invoca el monstruo de Fusion", "Special Summon the Fusion Monster"), df_labels, df_fusions, df_run):
+					df_run.call(df_fusions[0])
 			return true
 		2549: # Divine Evolution: "Choose 1 monster you control" -> el jugador elige cual recibe +1000
 			var de_pred: Callable = func(d, pl, zz, idx) -> bool:
@@ -799,13 +803,20 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2604: # Marshmallon Glasses
 			return true
-		2607: # Metamorphosis
+		2607: # Metamorphosis: el jugador elige el Tributo Y la Fusion del mismo nivel del Deck Extra
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(tgt: Dictionary) -> void:
-				var lv: int = CustomDuelOps.monster_level(duel, int(tgt["idx"]))
+				var mt_lv: int = CustomDuelOps.monster_level(duel, int(tgt["idx"]))
 				if CustomDuelOps.tribute_zone(duel, p, tgt["z"]):
-					var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(d, idx, _i): return CustomDuelOps.monster_level(d, idx) == lv)
-					if fi >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p))
+					var mt_opts: Array = CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_FUSION, func(d, fidx, _i): return CustomDuelOps.monster_level(d, fidx) == mt_lv)
+					if mt_opts.is_empty():
+						return
+					var mt_labels: Array = []
+					for mt_i in mt_opts:
+						mt_labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, int(mt_i)))))
+					var mt_run: Callable = func(mt_fi) -> void:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, int(mt_fi), p)
+					if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("استدع وحش دمج 1 بنفس مستوى الوحش الذي تمت التضحية به", "Invoca 1 monstruo de Fusion del mismo nivel que el monstruo sacrificado", "Special Summon 1 Fusion Monster with the same Level as the Tributed monster"), mt_labels, mt_opts, mt_run):
+						mt_run.call(mt_opts[0]))
 			return true
 		2608: # Millennium Ankh
 			var fi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2660)
@@ -985,27 +996,40 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, tm_fi, p))
 			CustomDuelOps.choose_zone_then(duel, p, tm_pred, true, false, tm_run, CustomDuelOps.lang_text("اختر وحش الساحر الأسود", "Elige el monstruo Mago Oscuro", "Choose the Dark Magician monster"))
 			return true
-		2656: # The Fang of Critias
+		2656: # The Fang of Critias: el jugador elige que copia de la Trampa envia (mano o campo); la Fusion
+			# sale de la Trampa elegida (Crush Card -> 2551, Mirror Force -> 2616).
 			CustomDuelOps.mark_hopt(duel, p, 2656)
-			var fid = _can_fang_of_critias(duel, p)
-			if fid > 0:
-				var fi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
-				if fi >= 0:
-					# Cost: send the listed Trap from hand or field to the GY
-					var fang_trap: int = CustomDuelOps.NATIVE_CRUSH_CARD if fid == 2551 else CustomDuelOps.NATIVE_MIRROR_FORCE
-					var fang_hi: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [fang_trap])
-					var fang_ok: bool = false
-					if fang_hi >= 0:
-						fang_ok = CustomDuelOps.discard_hand_slot(duel, p, fang_hi, 1) > 0
-					else:
-						var fang_z: int = CustomDuelOps.find_zone_of_id(duel, p, fang_trap, false)
-						if fang_z >= 0:
-							fang_ok = CustomDuelOps.send_zone_to_gy(duel, p, fang_z)
-					if fang_ok:
-						CustomDuelOps.after_queue(duel, func() -> void:
-							var fi2: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
-							if fi2 >= 0:
-								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi2, p))
+			var fg_labels: Array = []
+			var fg_tokens: Array = []
+			for fg_pair in [[CustomDuelOps.NATIVE_CRUSH_CARD, 2551], [CustomDuelOps.NATIVE_MIRROR_FORCE, 2616]]:
+				var fg_trap: int = int(fg_pair[0])
+				var fg_fid: int = int(fg_pair[1])
+				if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fg_fid) < 0:
+					continue
+				for fg_hi in CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, func(d, hidx, _i): return CustomDuelOps.raw_id(d, hidx) == fg_trap):
+					fg_labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, fg_trap), CustomDuelOps.lang_text("اليد", "Mano", "hand")])
+					fg_tokens.append(["hand", int(fg_hi), fg_fid])
+				for fg_z in range(5, 11):
+					var fg_zi: int = CustomDuelOps.zone_idx(duel, p, fg_z)
+					if fg_zi != 0 and CustomDuelOps.raw_id(duel, fg_zi) == fg_trap:
+						fg_labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, fg_trap), CustomDuelOps.lang_text("الملعب", "Campo", "field")])
+						fg_tokens.append(["zone", fg_z, fg_fid])
+			var fg_run: Callable = func(fg_tok) -> void:
+				var fg_t: Array = fg_tok as Array
+				var fg_sent: bool = false
+				if str(fg_t[0]) == "hand":
+					fg_sent = CustomDuelOps.discard_hand_slot(duel, p, int(fg_t[1]), 1) > 0
+				else:
+					fg_sent = CustomDuelOps.send_zone_to_gy(duel, p, int(fg_t[1]))
+				if fg_sent:
+					var fg_fid2: int = int(fg_t[2])
+					CustomDuelOps.after_queue(duel, func() -> void:
+						var fg_fi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fg_fid2)
+						if fg_fi >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fg_fi, p))
+			if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("أرسل فخًا 1 من يدك أو ملعبك إلى المقبرة", "Enviar 1 Trampa de tu mano o Campo al Cementerio", "Send 1 Trap from your hand or field to the GY"), fg_labels, fg_tokens, fg_run):
+				if not fg_tokens.is_empty():
+					fg_run.call(fg_tokens[0])
 			return true
 		2659: # The True Name: el jugador elige el monstruo DIVINO, y si lo añade a la mano o lo Invoca
 			CustomDuelOps.mark_hopt(duel, p, 2659)
@@ -1978,6 +2002,48 @@ static func _can_summon_armityle_from_extra(duel, p: int) -> bool:
 		if CustomDuelOps.find_zone_of_id(duel, p, mid, false) < 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, mid) < 0 and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, mid) < 0:
 			return false
 	return true
+
+
+## Dimension Fusion Destruction (2548): paso `step` (0..2): el jugador elige de donde se destierra
+## cada material (campo, mano o Cementerio); con una sola copia posible se usa sin preguntar. Tras el
+## tercero se invoca la Fusion elegida con su proteccion de daño de batalla.
+static func _dfd_banish_material(duel, p: int, fid: int, step: int) -> void:
+	var mids: Array = [2677, 2589, 2624]
+	if step >= mids.size():
+		var fi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+		if fi >= 0:
+			var mz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)
+			if mz >= 0:
+				CustomDuelOps.zflags(duel, p, mz)["no_battle_dmg_to_controller"] = true
+				CustomDuelOps.net_send_flag(duel, p, mz, "no_battle_dmg_to_controller", 1)
+		return
+	var mid: int = int(mids[step])
+	var labels: Array = []
+	var tokens: Array = []
+	for zz in 5:
+		var zi: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if zi != 0 and CustomDuelOps.raw_id(duel, zi) == mid:
+			labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, mid), CustomDuelOps.lang_text("الملعب", "Campo", "field")])
+			tokens.append(["zone", zz])
+	for hi in CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, func(d, hidx, _i): return CustomDuelOps.raw_id(d, hidx) == mid):
+		labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, mid), CustomDuelOps.lang_text("اليد", "Mano", "hand")])
+		tokens.append(["hand", int(hi)])
+	for gi in CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_GRAVE, func(d, gidx, _i): return CustomDuelOps.raw_id(d, gidx) == mid):
+		labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, mid), CustomDuelOps.lang_text("المقبرة", "Cementerio", "GY")])
+		tokens.append(["gy", int(gi)])
+	if tokens.is_empty():
+		return
+	var next: Callable = func(tok) -> void:
+		var t: Array = tok as Array
+		if str(t[0]) == "zone":
+			CustomDuelOps.banish_zone(duel, p, int(t[1]))
+		elif str(t[0]) == "hand":
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_HAND, int(t[1]))
+		else:
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(t[1]))
+		_dfd_banish_material(duel, p, fid, step + 1)
+	if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("استبعد مادة الدمج من يدك أو ملعبك أو مقبرتك", "Destierra el material de tu mano, Campo o Cementerio", "Banish the material from your hand, field or GY"), labels, tokens, next):
+		next.call(tokens[0])
 
 
 static func _consume_materials_anywhere(duel, p: int, ids: Array, banish_them: bool) -> bool:

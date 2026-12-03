@@ -174,6 +174,154 @@
     "p0.grave.has:2708": true,
     "p0.field.4": 2709
    }
+  },
+  {
+   "name": "c2607 Metamorphosis: player picks the Fusion (opt 1 = Thunder Giant, not the auto first Flame Wingman)",
+   "hand": [
+    [],
+    []
+   ],
+   "fusion": [
+    [
+     2559,
+     2568
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2696,
+      "zone": 0
+     },
+     {
+      "card": 2607,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2607,
+    "loc": "st",
+    "z": 10
+   },
+   "picks": {
+    "opt": [
+     1
+    ],
+    "pile": []
+   },
+   "expect": {
+    "p0.field.1": 2568,
+    "p0.field.0": 0,
+    "p0.grave.has:2696": true
+   }
+  },
+  {
+   "name": "c2548 Dimension Fusion Destruction: player picks the Fusion (opt 1 = Phantom of Fury) and Hamon from the GY (opt 1), Uria/Raviel forced",
+   "hand": [
+    [
+     2677
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2624,
+     2589
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2513,
+     2514
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2589,
+      "zone": 0
+     },
+     {
+      "card": 2548,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2548,
+    "loc": "st",
+    "z": 10
+   },
+   "picks": {
+    "opt": [
+     1,
+     1
+    ],
+    "pile": []
+   },
+   "expect": {
+    "p0.field.1": 2514,
+    "p0.field.0": 2589,
+    "p0.banish.has:2677": true,
+    "p0.banish.has:2589": true,
+    "p0.banish.has:2624": true,
+    "p0.hand.count": 5
+   }
+  },
+  {
+   "name": "c2656 Fang of Critias: player picks which Trap to send (opt 1 = Mirror Force from hand -> Mirror Force Dragon, not the auto Crush Card)",
+   "hand": [
+    [
+     660,
+     1056
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2551,
+     2616
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2656,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "st",
+    "z": 10
+   },
+   "picks": {
+    "opt": [
+     1
+    ],
+    "pile": []
+   },
+   "expect": {
+    "p0.field.0": 2616,
+    "p0.grave.has:1056": true,
+    "p0.grave.has:660": false,
+    "p0.hand.count": 5
+   }
   }
  ]
 }
