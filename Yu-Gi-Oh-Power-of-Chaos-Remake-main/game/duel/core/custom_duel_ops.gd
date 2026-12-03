@@ -1923,6 +1923,21 @@ static func clear_battle_destroyed(duel, p: int, cid: int) -> void:
 	l.erase(cid)
 
 
+## Return of the Dragon Lords (3137, c06853254): a Dragon you control that would be destroyed by battle or effect: banish this card
+## from the GY instead. It is optional in the text, but a destruction cannot wait for an async prompt, so it is applied.
+## Returns true when the card was banished (the caller must then keep the monster). Shared by destroy_zone and the native
+## destroy / battle-destroy paths of both engines.
+static func dragon_lords_replace(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or monster_race(duel, zone_idx(duel, p, z)) != 1 or is_necrovalley_active(duel):
+		return false
+	var dl_gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, 3137)
+	if dl_gi < 0:
+		return false
+	banish_from_pile(duel, p, LOC_GRAVE, dl_gi)
+	return true
+
+
 static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	p &= 1
 	var idx = zone_idx(duel, p, z)
@@ -1989,13 +2004,8 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	if bool(zf.get("indest_once", false)):
 		zf["indest_once"] = false
 		return false
-	# Return of the Dragon Lords (3137, c06853254): a Dragon you control that would be destroyed by battle or effect: banish this card
-	# from the GY instead. It is optional in the text, but a destruction cannot wait for an async prompt, so it is applied.
-	if z < 5 and monster_race(duel, idx) == 1 and not is_necrovalley_active(duel):
-		var dl_gi: int = find_pile_index_by_id(duel, p, LOC_GRAVE, 3137)
-		if dl_gi >= 0:
-			banish_from_pile(duel, p, LOC_GRAVE, dl_gi)
-			return false
+	if dragon_lords_replace(duel, p, z):
+		return false
 	# Ojama Trio (3015): cada Ojama Token destruido hace 300 de dano a su controlador.
 	if bool(zf.get("ojama_token", false)):
 		damage(duel, p, 300, false)

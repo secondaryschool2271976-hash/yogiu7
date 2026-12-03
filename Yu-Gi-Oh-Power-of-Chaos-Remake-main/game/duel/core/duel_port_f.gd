@@ -504,6 +504,11 @@ func f539ac0(p: int, zero_attack: int) -> int:
 			m.set_u16(def, m.u16(def) & 0xfff7)
 		if CustomDuelOps.battle_indestructible(self, p, source):
 			m.set_u16(atk, m.u16(atk) & 0xfff7)
+		# Return of the Dragon Lords (3137): a Dragon that would be destroyed by battle stays, the card is banished instead.
+		if (m.u16(def) & 8) != 0 and CustomDuelOps.dragon_lords_replace(self, other, target):
+			m.set_u16(def, m.u16(def) & 0xfff7)
+		if (m.u16(atk) & 8) != 0 and CustomDuelOps.dragon_lords_replace(self, p, source):
+			m.set_u16(atk, m.u16(atk) & 0xfff7)
 		_f_battle_prevent_damage(def, other)
 		_f_battle_prevent_damage(atk, p)
 		# Dimension Fusion Destruction (2548): no battle damage to the summoner of the marked monster.
