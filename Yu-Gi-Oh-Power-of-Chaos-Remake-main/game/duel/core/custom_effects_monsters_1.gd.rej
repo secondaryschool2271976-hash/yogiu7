@@ -1,0 +1,38 @@
+--- Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_1.gd
++++ Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_1.gd
+@@ -1493,6 +1493,20 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
+ 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, vi2, p, true, true)
+ 			CustomDuelOps.optional_effect(duel, p, 2536, vier_run)
+ 
++	# Skull Knight #2 (2709): "if Tributed for the Tribute Summon of a Fiend monster, Special Summon 1
++	# Skull Knight #2 from your Deck". A Tribute is not a destruction, so the old on_destroyed entry
++	# (was_tributed_for_p) could never fire; this runs on the summoner's Tribute Summon instead, using
++	# last_tribute_ids (noted by duel_port_n._n_note_tributes / joey_port_u._ju_pay_tributes before the
++	# Tributes reach the GY). The summon uses the proven special_summon_from_pile primitive.
++	if kind == "tribute" and z >= 0 and z < 5 and not CustomDuelOps.net_remote_owner(duel, p) \
++			and CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, z)) == 3 \
++			and CustomDuelOps.free_monster_zone(duel, p) >= 0:
++		var sk_trib: Array = CustomDuelOps.state(duel).get("last_tribute_ids", {}).get(p, [])
++		if 2709 in sk_trib:
++			var si2709: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2709)
++			if si2709 >= 0:
++				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si2709, p, true, false)
++
+ 	# Reactive Millennium-Eyes Illusionist in GY when Relinquished/Eyes Restrict is Special Summoned
+ 	if kind == "special" and cid in CustomDuelOps.EYES_RESTRICT_IDS and CustomDuelOps.can_hopt(duel, p, 2613) and not CustomDuelOps.is_necrovalley_active(duel):
+ 		var mi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2613)
+@@ -2148,11 +2162,9 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
+ 				CustomDuelOps.schedule_delayed(duel, t + 1, CustomDuelOps.PHASE_SP, p, 2678, "revive_vampire_lord", {})
+ 		2681: # Winged Kuriboh: take no battle damage this turn
+ 			CustomDuelOps.set_pflag_net(duel, p, "no_battle_damage_turn", t)
+-		2709: # Skull Knight #2: if Tributed for Fiend Tribute Summon -> SS Skull Knight #2 from Deck
+-			if was_tributed_for_p >= 0 and not CustomDuelOps.net_remote_owner(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+-				var si = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2709)
+-				if si >= 0:
+-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si, p, true, false)
++		2709: # Skull Knight #2: moved to on_summon_or_flip (kind "tribute"); a Tribute is not a
++			# destruction and no caller ever passed was_tributed_for_p >= 0, so this entry never fired.
++			pass
+ 		2739: # Twin-Headed Behemoth: End Phase revive (Once per Duel) as 1000/1000
+ 			if CustomDuelOps.can_opd(duel, p, 2739):
+ 				CustomDuelOps.mark_opd(duel, p, 2739)

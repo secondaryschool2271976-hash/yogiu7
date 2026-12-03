@@ -1,0 +1,17 @@
+--- Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -1413,6 +1413,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		else:
+ 			eng.m.set_u16(0xa133f0, int(act["turn"]))
+ 		print("  turn := %d" % int(act["turn"]))
++	if act.has("turn_p"):
++		# Turn-player bit (Core 0xa133f2 bit 0, Joey JoeyMem.TURN bit 0): for cards whose
++		# can_activate needs the opponent's turn (Physical Double 2952).
++		if CustomDuelOps.is_joey(eng):
++			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | (int(act["turn_p"]) & 1))
++		else:
++			eng.m.set_u16(0xa133f2, (eng.m.u16(0xa133f2) & ~1) | (int(act["turn_p"]) & 1))
++		print("  turn_p := %d" % (int(act["turn_p"]) & 1))
+ 	for cn in act.get("counters", []):
+ 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn["p"]), int(cn["z"]), str(cn.get("kind", "spell"))]] = int(cn["n"])
+ 	for zf2 in act.get("zflag", []):
