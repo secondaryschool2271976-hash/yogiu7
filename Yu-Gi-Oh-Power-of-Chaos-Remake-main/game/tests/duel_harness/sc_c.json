@@ -1,0 +1,139 @@
+{
+ "scenarios": [
+  {
+   "name": "c2594 Inferno Uria field Quick effect: two S/T on opp field, player picks the second",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2594,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2522,
+      "zone": 5
+     },
+     {
+      "card": 2521,
+      "zone": 6
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2594,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "picks": {
+    "opt": [
+     1
+    ]
+   },
+   "settle": 40,
+   "expect": {
+    "p1.field.5": 2522,
+    "p1.field.6": 0
+   }
+  },
+  {
+   "name": "c2582 Gandora-G effect: two Sarcophagus monsters in Deck, player picks 2640",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2543,
+     2640
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2582,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 21,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2582,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "picks": {
+    "opt": [],
+    "pile_id": [
+     2640
+    ]
+   },
+   "settle": 40,
+   "expect": {
+    "p0.field.1": 2640
+   }
+  },
+  {
+   "name": "c2560 Flame Wingman Infernal Rage special: Favorite 2683 in Deck and GY, player picks",
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2683
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2683
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2560,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2560,
+    "z": 0,
+    "kind": "on_summon",
+    "sk": "special"
+   },
+   "picks": {
+    "opt": [
+     0,
+     0
+    ],
+    "pile_id": [
+     2683
+    ]
+   },
+   "settle": 40,
+   "expect": {
+    "p0.hand.has:2683": true
+   }
+  }
+ ]
+}

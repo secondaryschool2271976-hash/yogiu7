@@ -2771,7 +2771,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 				atk_txt = "  ATK %d" % eff_atk(duel, int(c["p"]), int(c["z"]))
 			var shown_name: String = display_name(duel, raw_id(duel, int(c["idx"])))
 			if int(c["p"]) != (owner_p & 1) and not is_face_up(duel, int(c["p"]), int(c["z"])):
-				shown_name = lang_text("وحش مقلوب", "Monstruo boca abajo", "Face-down monster")
+				shown_name = lang_text("بطاقة مقلوبة", "Carta boca abajo", "Face-down card") if int(c["z"]) >= 5 else lang_text("وحش مقلوب", "Monstruo boca abajo", "Face-down monster")
 			labels.append(lang_text("%s (%s)%s" % [shown_name, side_ar, atk_txt], "%s (%s)%s" % [shown_name, side_es, atk_txt], "%s (%s)%s" % [shown_name, side_en, atk_txt]))
 		var title: String = pick_title if pick_title != "" else lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
 		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick):

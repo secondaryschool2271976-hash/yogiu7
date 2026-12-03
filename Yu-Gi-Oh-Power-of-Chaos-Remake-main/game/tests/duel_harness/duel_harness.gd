@@ -305,6 +305,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		print("after:  ", _state(eng))
 		return
+	if act_kind == "call_static":
+		# Generic hook caller: {"kind":"call_static","script":"custom_card_effects","fn":"on_battle_end","args":["@eng",0,0,1,0,true,false],
+		# "state":{key:value}, "pflags":{"p":0,"set":{key:value}}} runs a static function with "@eng" replaced by the engine.
+		for sk in (act.get("state", {}) as Dictionary):
+			CustomDuelOps.state(eng)[sk] = act["state"][sk]
+		if act.has("pflags"):
+			var pfa: Dictionary = act["pflags"]
+			for pk in (pfa.get("set", {}) as Dictionary):
+				CustomDuelOps.pflags(eng, int(pfa.get("p", 0)))[pk] = pfa["set"][pk]
+		var cs_args: Array = []
+		for ca in act.get("args", []):
+			cs_args.append(eng if (ca is String and ca == "@eng") else ca)
+		var cs_script: Script = load("res://duel/core/%s.gd" % str(act["script"]))
+		cs_script.callv(str(act["fn"]), cs_args)
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
+		_check_expect(eng, sc)
+		return
 	if act_kind == "scan":
 		var sc_out := []
 		for sid in range(int(act.get("lo", 0)), int(act.get("hi", 3200))):
