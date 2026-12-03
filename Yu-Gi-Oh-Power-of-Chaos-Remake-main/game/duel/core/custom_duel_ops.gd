@@ -934,6 +934,8 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 		"ojama": return cid in OJAMA_IDS
 		"union": return cid in UNION_IDS
 		"dark scorpion": return cid in DARK_SCORPION_IDS
+		# Printed text: 1 "Favorite" card (2683 is always treated as one). No card has it in its name.
+		"favorite": return cid in FAVORITE_IDS
 	var nm = card_name(duel, cid).to_lower()
 	if nm != "":
 		return nm.find(low) >= 0

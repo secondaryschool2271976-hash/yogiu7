@@ -1632,7 +1632,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.optional_effect(duel, p, 2556, bub_run)
 		2560: # Flame Wingman Infernal Rage: add Favorite card
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2560):
-				var fav_pred := func(d, idx, _s): return CustomDuelOps.card_name(d, CustomDuelOps.raw_id(d, idx)).to_lower().contains("favorite")
+				var fav_pred := func(d, idx, _s): return CustomDuelOps.name_matches(d, idx, "favorite")
 				var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, fav_pred, true)
 				var floc: int = CustomDuelOps.LOC_DECK
 				if fi < 0:

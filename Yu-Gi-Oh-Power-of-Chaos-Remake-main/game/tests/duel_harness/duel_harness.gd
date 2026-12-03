@@ -158,6 +158,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for i in mini(8, CustomDuelOps.pile_count(duel, pp, 13)):
 				top.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pp, 13, i)))
 			print("deck top (P%d): %s" % [pp, top])
+	for fm in sc.get("fusion_check", []):
+		var fm_idxs: Array = []
+		for hs in fm[2]:
+			fm_idxs.append(CustomDuelOps.pile_idx(duel, int(fm[0]), CustomDuelOps.LOC_HAND, int(hs)))
+		CustomDuelOps.record_fusion_check(duel, int(fm[0]), _id(fm[1]), fm_idxs)
 	for el in sc.get("equip_links", []):
 		CustomDuelOps.state(duel)["equip_links"]["%d:%d" % [int(el[0]), int(el[1])]] = {"target_p": int(el[2]), "target_z": int(el[3]), "card_id": int(el[4])}
 		print("  equip_link %d:%d -> %d:%d" % [int(el[0]), int(el[1]), int(el[2]), int(el[3])])
@@ -278,6 +283,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if act_kind == "prep_draw":
 		CustomDuelOps.pflags(eng, p)["maharaghi_scry_turn"] = int(act.get("turn", 1))
 		CustomCardEffects._prepare_draw_phase(eng, p, int(act.get("turn", 1)))
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
+		return
+	if act_kind == "spell_resolved":
+		CustomEffectsMonsters2.on_spell_resolved(eng, p)
 		duel.run_until_idle(4000)
 		print("after:  ", _state(eng))
 		return
