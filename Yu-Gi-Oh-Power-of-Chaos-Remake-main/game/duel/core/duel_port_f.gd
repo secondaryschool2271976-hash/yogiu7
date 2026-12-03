@@ -100,7 +100,9 @@ func f53a400() -> int:
 	match action:
 		0:
 			var raw_ns := cards.id_of(index) & 0xffff
-			if loc == 11 and ctype(index) <= 0x14 and CustomCardEffects.handles(raw_ns) and not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
+			# Exodia 2574 (state 0x70 of f56e6e0): the 5 Tributes are already paid, so the >= 5 monsters check no longer holds.
+			var exo_paying: bool = raw_ns == 2574 and m.u8(0xa1340d) == 0x70
+			if not exo_paying and loc == 11 and ctype(index) <= 0x14 and CustomCardEffects.handles(raw_ns) and not CustomCardEffects.can_normal_summon(self, p, raw_ns, false):
 				_f_card_action_finish()
 				return 0
 			return invoke_original(0x56e6e0, [1, 0])
