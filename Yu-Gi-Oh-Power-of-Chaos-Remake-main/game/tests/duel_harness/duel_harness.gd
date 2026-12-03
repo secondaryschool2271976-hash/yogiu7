@@ -1621,6 +1621,7 @@ func _query(duel, q: String) -> Variant:
 		"lp": return CustomDuelOps.get_lp(duel, p)
 		"field": return CustomDuelOps.zone_id(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
+		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))

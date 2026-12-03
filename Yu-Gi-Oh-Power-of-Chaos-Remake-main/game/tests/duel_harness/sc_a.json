@@ -1,0 +1,4 @@
+{"scenarios": [
+{"name": "c2957 Miracle Restoring: 3 Spell Counters on two monsters, player picks which cards lose 2", "hand": [[], []], "grave": [[34], []], "field": [[{"card": 81, "zone": 0}, {"card": 21, "zone": 1}, {"card": 2957, "zone": 5}], []], "counters": [{"p": 0, "z": 0, "n": 2}, {"p": 0, "z": 1, "n": 1}], "act": {"p": 0, "card": 2957, "loc": "st", "z": 5, "kind": "activate"}, "picks": {"opt": [0, 1]}, "settle": 40, "expect": {"p0.counter.0": 1, "p0.counter.1": 0}},
+{"name": "c2957 same, other order: player takes from the other card first", "hand": [[], []], "grave": [[34], []], "field": [[{"card": 81, "zone": 0}, {"card": 21, "zone": 1}, {"card": 2957, "zone": 5}], []], "counters": [{"p": 0, "z": 0, "n": 2}, {"p": 0, "z": 1, "n": 1}], "act": {"p": 0, "card": 2957, "loc": "st", "z": 5, "kind": "activate"}, "picks": {"opt": [1, 1]}, "settle": 40, "expect": {"p0.counter.0": 0, "p0.counter.1": 1}}
+]}

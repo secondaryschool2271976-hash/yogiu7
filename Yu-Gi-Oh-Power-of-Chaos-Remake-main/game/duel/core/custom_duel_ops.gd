@@ -4736,6 +4736,45 @@ static func remove_spell_counters(duel, p: int, need: int) -> bool:
 	return rem == 0
 
 
+## "Remove N Spell Counters from your field": the PLAYER picks which card each counter comes off
+## when more than one card holds counters (remove_spell_counters takes them in dictionary order).
+## on_done(ok: bool) runs once: false when there are not enough counters (nothing removed). With a
+## single holder, or when every counter must go, no prompt is needed. Without a player prompt
+## (CPU, net guest, headless) choose_zone_then takes the first candidate, like every other pick.
+static func remove_spell_counters_pick(duel, p: int, need: int, on_done: Callable) -> void:
+	if total_spell_counters(duel, p) < need:
+		on_done.call(false)
+		return
+	var holder := func(_d, pl: int, z: int, _idx) -> bool:
+		return (p < 0 or pl == (p & 1)) and get_counter(duel, pl, z, "spell") > 0
+	var covered := 0
+	var holders := 0
+	for pl in 2:
+		for z in 11:
+			if zone_idx(duel, pl, z) != 0 and bool(holder.call(duel, pl, z, 0)):
+				covered += get_counter(duel, pl, z, "spell")
+				holders += 1
+	if holders <= 1 or covered <= need or covered < total_spell_counters(duel, p):
+		on_done.call(remove_spell_counters(duel, p, need))
+		return
+	_remove_spell_counter_step(duel, p, need, holder, on_done)
+
+
+static func _remove_spell_counter_step(duel, p: int, rem: int, holder: Callable, on_done: Callable) -> void:
+	if rem <= 0:
+		on_done.call(true)
+		return
+	var owner_p: int = 0 if p < 0 else (p & 1)
+	choose_zone_then(duel, owner_p, holder, true, false, func(pick: Dictionary) -> void:
+		var pl: int = int(pick["p"])
+		var z: int = int(pick["z"])
+		add_counter(duel, pl, z, "spell", -1)
+		if z >= 5 and zone_id(duel, pl, z) == 2927 and get_counter(duel, pl, z, "spell") == 0:
+			destroy_zone(duel, pl, z)
+		_remove_spell_counter_step(duel, p, rem - 1, holder, on_done),
+		lang_text("اختر البطاقة التي ستزيل منها عداد السحر", "Elige la carta de la que quitar el contador de magia", "Choose the card to remove a Spell Counter from"))
+
+
 static func equip_count_on_monster(duel, p: int, z: int) -> int:
 	var st = state(duel)
 	var n = 0

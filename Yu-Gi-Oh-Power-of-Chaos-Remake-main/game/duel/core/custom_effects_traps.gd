@@ -880,8 +880,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
 			return true
 		2944: # Anti-Spell
-			if CustomDuelOps.remove_spell_counters(duel, p, 2):
-				CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
+			CustomDuelOps.remove_spell_counters_pick(duel, p, 2, func(ok: bool) -> void:
+				if ok:
+					CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true))
 			return true
 		2951: # Adhesion Trap Hole
 			var sz := int(ctx.get("summon_z", -1))
@@ -915,10 +916,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.set_zflag_net(duel, opp, zz, "must_attack_turn", t)
 			return true
 		2957: # Miracle Restoring
-			if CustomDuelOps.remove_spell_counters(duel, p, 2):
-				var gi = _find_in_gy(duel, p, [34, 2034, CustomDuelOps.NATIVE_BUSTER_BLADER])
-				if gi >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+			CustomDuelOps.remove_spell_counters_pick(duel, p, 2, func(ok: bool) -> void:
+				if ok:
+					var gi = _find_in_gy(duel, p, [34, 2034, CustomDuelOps.NATIVE_BUSTER_BLADER])
+					if gi >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p))
 			return true
 		2971: # Dramatic Rescue
 			var tz := int(ctx.get("target_z", -1))

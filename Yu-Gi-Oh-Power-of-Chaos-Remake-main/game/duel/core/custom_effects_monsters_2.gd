@@ -1643,8 +1643,10 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	if not CustomDuelOps.is_skill_drain_active(duel):
 		for az in 5:
 			if CustomDuelOps.zone_idx(duel, opp, az) != 0 and CustomDuelOps.is_face_up(duel, opp, az) and CustomDuelOps.zone_id(duel, opp, az) == 2895:
-				if not CustomDuelOps.remove_spell_counters(duel, opp, 1):
-					CustomDuelOps.destroy_zone(duel, opp, az)
+				var ax_z: int = az
+				CustomDuelOps.remove_spell_counters_pick(duel, opp, 1, func(ok: bool) -> void:
+					if not ok:
+						CustomDuelOps.destroy_zone(duel, opp, ax_z))
 	for z in 5:
 		if CustomDuelOps.zone_idx(duel, turn_p, z) == 0 or not CustomDuelOps.is_face_up(duel, turn_p, z):
 			continue
@@ -1705,8 +1707,10 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 			2849: # A Man with Wdjat (passive reveal)
 				pass
 			2895: # Armor Exe: remove 1 Spell Counter or destroy
-				if not CustomDuelOps.remove_spell_counters(duel, turn_p, 1):
-					CustomDuelOps.destroy_zone(duel, turn_p, z)
+				var ax2_z: int = z
+				CustomDuelOps.remove_spell_counters_pick(duel, turn_p, 1, func(ok: bool) -> void:
+					if not ok:
+						CustomDuelOps.destroy_zone(duel, turn_p, ax2_z))
 			2968: # Amazoness Blowpiper: opp monster -500 ATK until EP
 				CustomDuelOps.choose_zone_then(duel, turn_p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(pick: Dictionary) -> void:
 					CustomDuelOps.add_stat_mod(duel, opp, int(pick["z"]), -500, 0, true))

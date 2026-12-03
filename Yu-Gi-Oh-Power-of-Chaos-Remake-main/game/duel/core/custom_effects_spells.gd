@@ -1485,10 +1485,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							resolve(duel, p, g_cid, loc, z, ctx)))
 			return true
 		2921: # Mega Ton Magical Cannon
-			if CustomDuelOps.remove_spell_counters(duel, p, 10):
-				for zz in 11:
-					if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
-						CustomDuelOps.destroy_zone(duel, opp, zz)
+			CustomDuelOps.remove_spell_counters_pick(duel, p, 10, func(ok: bool) -> void:
+				if ok:
+					for zz in 11:
+						if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
+							CustomDuelOps.destroy_zone(duel, opp, zz))
 			return true
 		2926: # Jar Robber
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
