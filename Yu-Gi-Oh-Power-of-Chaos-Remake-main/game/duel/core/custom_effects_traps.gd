@@ -409,19 +409,29 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				return true
 			if CustomDuelOps.can_hopt(duel, p, 2621):
 				CustomDuelOps.mark_hopt(duel, p, 2621)
-				var sent = false
-				var hi = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, CustomDuelOps.EXODIA_IDS)
-				if hi >= 0:
-					CustomDuelOps.discard_hand_slot(duel, p, hi)
-					sent = true
-				else:
-					var di = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.EXODIA_IDS)
-					if di >= 0:
-						CustomDuelOps.send_from_deck_to_gy(duel, p, di)
-						sent = true
-				if sent:
+				# The player picks which Forbidden One / Exodia card to send, and whether from the hand or the Deck.
+				var ob_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.EXODIA_IDS
+				var ob_after := func() -> void:
 					CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl, zz, _idx): return zz < 5, true, true, func(tgt: Dictionary) -> void:
 						CustomDuelOps.bounce_zone(duel, tgt["p"], tgt["z"]))
+				var ob_from_hand := func() -> void:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ob_pred, false, func(hi: int) -> void:
+						CustomDuelOps.discard_hand_slot(duel, p, hi)
+						ob_after.call())
+				var ob_from_deck := func() -> void:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, ob_pred, false, func(di: int) -> void:
+						CustomDuelOps.send_from_deck_to_gy(duel, p, di)
+						ob_after.call())
+				var ob_hand: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ob_pred, false) >= 0
+				var ob_deck: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ob_pred, false) >= 0
+				if ob_hand and ob_deck:
+					var ob_q: String = CustomDuelOps.lang_text("إرسال بطاقة من اليد؟ (لا = من المجموعة)", "¿Enviar de la mano? (No = del Deck)", "Send it from the hand? (No = from the Deck)")
+					if not CustomDuelOps.ask_optional(duel, p, ob_q, ob_from_hand, ob_from_deck):
+						ob_from_hand.call()
+				elif ob_hand:
+					ob_from_hand.call()
+				elif ob_deck:
+					ob_from_deck.call()
 			return true
 		2629: # Return from the Different Dimension
 			CustomDuelOps.pay_half_lp(duel, p)

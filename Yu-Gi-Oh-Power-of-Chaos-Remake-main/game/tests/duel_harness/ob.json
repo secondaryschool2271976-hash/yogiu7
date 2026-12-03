@@ -1,0 +1,3 @@
+{"scenarios": [
+{"name": "c2621 Obliterate: two Exodia pieces in hand, player picks the 2nd (0x11) to send; first stays", "hand": [[16, 17], []], "grave": [[], []], "field": [[{"card": 2621, "zone": 5, "c": 0}], [{"card": 2510, "zone": 0}]], "act": {"p": 0, "card": 2621, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}}, "picks": {"opt": [1, 0]}, "expect": {"p0.grave.has:17": true, "p0.grave.has:16": false, "p0.hand.has:16": true, "p1.field.0": 0}}
+]}
