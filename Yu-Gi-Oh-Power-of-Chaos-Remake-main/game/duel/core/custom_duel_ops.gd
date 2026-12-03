@@ -5053,6 +5053,16 @@ const RA_IDS := [2501, 1912]
 ## True while Millennium Revelation's second effect lets player p Monster Reborn Ra this turn.
 static func can_reborn_ra(duel, p: int, cid: int) -> bool:
 	return cid in RA_IDS and int(pflags(duel, p & 1).get("reborn_ra_turn", -1)) == turn_number(duel)
+## Egyptian Gods (Obelisk 2500, Ra 2501, Slifer 2502): printed text, no effect or card can be activated in response to
+## the Normal Summon of the card. The summon/chain-response window (events 5) is not opened at all when the summoned
+## card (descriptor p / zone) is one of them. Shared by Core (f552090) and Joey (f597a00).
+static func summon_window_closed_for_god(duel, ev_code: int, sp: int, sz: int) -> bool:
+	if ev_code != 5 or sz < 0 or sz > 4:
+		return false
+	var ix: int = zone_idx(duel, sp & 1, sz)
+	if ix == 0:
+		return false
+	return raw_id(duel, ix) in EGYPTIAN_GOD_IDS
 
 
 static func is_divine_beast_cid(duel, cid: int) -> bool:

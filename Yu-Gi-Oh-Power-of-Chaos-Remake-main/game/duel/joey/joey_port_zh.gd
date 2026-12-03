@@ -53,6 +53,8 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 	var second := m.local(256)
 	match state:
 		0:
+			_god_ns_consumed = false
+			_god_ns_closes = 0
 			m.set_u16(0xa5780a, m.u16(0xa5780a) & 0xff00)
 			m.set_u32(0xa55080, m.u32(0xa55080) & 0xf1ffffff)
 			var id := effect_card_id(index) & 0xffff

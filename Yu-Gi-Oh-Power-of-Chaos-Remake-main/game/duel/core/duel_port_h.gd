@@ -860,6 +860,9 @@ func f551f50(other: int, p: int, i: int) -> int:
 
 ## FUN_00552090: busca respuesta legal en campo, mano o monstruo 5f5.
 func f552090(other: int, p: int) -> int:
+	var _sd: int = m.u32(0xa15be0)
+	if CustomDuelOps.summon_window_closed_for_god(self, (m.u16(other + 2) >> 10) & 0x3f, _sd & 1, (_sd >> 1) & 31):
+		return 0
 	for z in range(5, 10):
 		if f551dc0(other, p, z):
 			return 1

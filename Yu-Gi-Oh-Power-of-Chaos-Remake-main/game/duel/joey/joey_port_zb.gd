@@ -68,8 +68,28 @@ func f5976f0(p: int, index: int, event: int) -> int:
 		30: return int(s16(effect_card_id(index)) == 0x476)
 	return 0
 
+## Egyptian Gods (printed text): no effect or card can be activated in response to the Normal Summon of the card.
+## The hand action struct (0xa57802 card, 0xa57804 kind) still describes the summon while its response window is
+## evaluated. The window is closed once per summon (consumed in f597e90, reset by the next hand action).
+var _god_ns_consumed: bool = false
+var _god_ns_closes: int = 0  # each player is asked once per summon
+
+func _god_ns_window_closed() -> bool:
+	var idx: int = m.u16(0xa57802)
+	if idx == 0 or ((m.u32(0xa57804) >> 3) & 15) != 10:
+		_god_ns_consumed = false
+		_god_ns_closes = 0
+		return false
+	if not ((cards.id_of(idx & 0xfff) & 0xffff) in CustomDuelOps.EGYPTIAN_GOD_IDS):
+		_god_ns_consumed = false
+		_god_ns_closes = 0
+		return false
+	return not _god_ns_consumed
+
 func f597a00(p: int) -> int:
 	var at := m.local(20)
+	if _god_ns_window_closed():
+		return 0
 	for owner in range(2):
 		for z in range(10):
 			var index := m.u16(JoeyMem.zone(owner, z)) & 0xfff
@@ -207,7 +227,11 @@ func f597e90() -> int:
 		m.set_u32(0xa55ce8, m.u32(0xa55ce8) & 0xffffbfff)
 		f5bddf0(0xa55d00, 20)
 		m.set_u16(0xa55d02, (m.u16(0xa55d02) & 0xfffe) | ((m.u32(0xa55ce8) >> 11) & 1))
+		var _god_closed: bool = _god_ns_window_closed()
 		if f597a00((m.u32(0xa55ce8) >> 11) & 1) == 0:
+			if _god_closed:
+				_god_ns_closes += 1
+				_god_ns_consumed = _god_ns_closes >= 2
 			_jw_state(0xa55ce8, 0x1a0, 0x640)
 			return 0
 		_jw_step(0xa55ce8, 0x7e0)
