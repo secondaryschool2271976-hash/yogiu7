@@ -1066,9 +1066,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(hi: int) -> void:
 					if CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true) >= 0:
 						CustomDuelOps.mark_hopt(duel, p, 2680)
-						var mi = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.MILLENNIUM_IDS)
-						if mi >= 0:
-							CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, mi, p, true))
+						CustomDuelOps.pick_pile_then(duel, p, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS, true, func(mi: int) -> void:
+							CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, mi, p, true)))
 			return true
 		2695: # Ookazi
 			CustomDuelOps.damage(duel, opp, 800)
@@ -1889,29 +1888,30 @@ static func _find_divine_in_hand(duel, p: int) -> int:
 ## 1 activacion por turno hasta el final del siguiente turno. La Invocacion es de Tributo:
 ## dispara los triggers "tribute" (p. ej. el pago de LP de Ra) sin gastar la Invocacion Normal.
 static func _soul_crossing_summon(duel, p: int, gi: int, use_opp: bool) -> void:
+	_soul_crossing_step(duel, p, gi, use_opp, 0, false, [])
+
+
+## One tribute at a time: the player picks each monster to tribute (own, and the opponent's when allowed).
+## Headless/CPU/net keep the old order (opponent first, then own) because choose_zone_then falls back to its best candidate.
+static func _soul_crossing_step(duel, p: int, gi: int, use_opp: bool, tribs: int, used_opp: bool, done: Array) -> void:
 	p &= 1
 	var opp: int = 1 - p
-	var cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, gi))
-	var tribs := 0
-	var used_opp := false
-	if use_opp:
-		for zz in 5:
-			if tribs < 3 and CustomDuelOps.zone_idx(duel, opp, zz) != 0:
-				if CustomDuelOps.tribute_zone(duel, opp, zz):
-					tribs += 1
-					used_opp = true
-	for zz in 5:
-		if tribs < 3 and CustomDuelOps.zone_idx(duel, p, zz) != 0:
-			if CustomDuelOps.tribute_zone(duel, p, zz):
-				tribs += 1
-	if tribs < 3:
+	if tribs >= 3:
+		var cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, gi))
+		var mz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi, p)
+		if mz < 0:
+			return
+		CustomCardEffects.on_summon_or_flip(duel, p, mz, cid, "tribute")
+		if used_opp:
+			CustomDuelOps.sc_apply_lock(duel, p)
 		return
-	var mz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi, p)
-	if mz < 0:
-		return
-	CustomCardEffects.on_summon_or_flip(duel, p, mz, cid, "tribute")
-	if used_opp:
-		CustomDuelOps.sc_apply_lock(duel, p)
+	var filt := func(_d, pl, zz, _idx) -> bool:
+		return zz < 5 and not ([pl, zz] in done) and (pl == p or (use_opp and pl == opp))
+	CustomDuelOps.choose_zone_then(duel, p, filt, false, use_opp, func(t: Dictionary) -> void:
+		var tp: int = int(t["p"])
+		if CustomDuelOps.tribute_zone(duel, tp, int(t["z"])):
+			_soul_crossing_step(duel, p, gi, use_opp, tribs + 1, used_opp or tp == opp, done + [[tp, int(t["z"])]]),
+		CustomDuelOps.lang_text("اختر وحشًا للتضحية", "Elige un monstruo para el Sacrificio", "Choose a monster to Tribute"))
 
 
 static func _find_union_in_hand_lv4(duel, p: int) -> int:

@@ -1,0 +1,113 @@
+{
+"scenarios": [
+{
+"name": "c2680 Wedju: player picks which Millennium from Deck (opt 2 = 3rd listed)",
+"hand": [
+[
+2500
+],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 2680,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"deck_top": [
+[
+2586,
+2601
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2680,
+"loc": "st",
+"z": 10
+},
+"picks": {
+"opt": [
+2
+],
+"pile": [
+0
+]
+},
+"expect": {
+"p0.field.6": 2601
+}
+},
+{
+"name": "c2649 Soul Crossing: player picks each of 3 own tributes (Tank, then X, X); Y-Dragon survives",
+"hand": [
+[
+2500
+],
+[]
+],
+"grave": [
+[],
+[]
+],
+"phase": 2,
+"field": [
+[
+{
+"card": 2686,
+"zone": 0
+},
+{
+"card": 2690,
+"zone": 1
+},
+{
+"card": 2692,
+"zone": 2
+},
+{
+"card": 2686,
+"zone": 3
+},
+{
+"card": 2649,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2649,
+"loc": "st",
+"z": 10
+},
+"picks": {
+"opt": [
+1,
+1,
+1
+],
+"pile": []
+},
+"expect": {
+"p0.field.1": 2690,
+"p0.field.0": 0,
+"p0.field.3": 0,
+"p0.field.2": 0,
+"p0.field.4": 2500,
+"p0.grave.has:2692": true
+}
+}
+]
+}
