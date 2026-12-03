@@ -90,11 +90,12 @@ func _run() -> void:
 		for _p in 2:
 			var sc_main := PackedInt32Array()
 			for i in 40:
-				sc_main.append(2521)
+				sc_main.append([2521, 2522, 2678][i % 3] if int(_arg("mixdeck", "0")) > 0 else 2521)
 			sc_main.append(card)
 			sc_main.append(2907)
 			sc_main.append(2901)
 			sc_main.append(2902)
+			sc_main.append(2842)  # 0x67 grave command finds GY cards by value in the deck: they must exist there
 			decks.append({"main": sc_main, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
 	if scen == "link":
 		decks.clear()
@@ -137,7 +138,7 @@ func _run() -> void:
 			sa_rival.append({"card": sa_fd, "zone": 1, "c": 11})
 		var sa_gy: Array = [[], []] if int(_arg("nogy", "0")) > 0 else [[2901, 2902], [2901, 2902]]
 		if int(_arg("gyzombie", "0")) > 0:
-			sa_gy = [[2842, 2901, 2902], [2901, 2902]]
+			sa_gy = [[2842, 2901, 2902], [2907, 2901, 2902]]
 		var sa_w := duel.apply_scenario({"hands": [[card] if _is_driver() else [], [] if _is_driver() else [card]], "field": [[{"card": 2907, "zone": 0, "c": 0}], sa_rival], "grave": sa_gy, "lp": []})
 		_log("setact scenario warnings=%s" % str(sa_w))
 	if scen == "gyact":
@@ -209,6 +210,10 @@ func _run() -> void:
 		var pick_i := int(_arg("pickhook", "0"))
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
 			var opts: Array = extra.get("declare_options", [])
+			var hk_top := []
+			for hk_i in mini(3, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_DECK)):
+				hk_top.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, 0, CustomDuelOps.LOC_DECK, hk_i)))
+			_log("HOOK own decktop now=%s" % str(hk_top))
 			_log("HOOK %s '%s' mode=%s options=%s -> val=%d" % [kind, text.substr(0, 40), str(extra.get("declare_mode", "")), str(opts), clampi(pick_i, 0, maxi(opts.size() - 1, 0))])
 			if kind == "pile" and _arg("pilepick", "auto") == "auto":
 				# the pile hook has no filter: a raw index 0 would pick whatever sits first in the pile (e.g. the activating card itself). -1 = the effect's own automatic pick
@@ -346,6 +351,13 @@ func _run() -> void:
 			if rid < 2521 or rid > 2522:
 				dk.append(rid)
 		_log("final p%d deck non-filler=%s" % [pl3, str(dk)])
+	var dt := []
+	for pl in 2:
+		var ids := []
+		for i in mini(3, CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_DECK)):
+			ids.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl, CustomDuelOps.LOC_DECK, i)))
+		dt.append("p%d.decktop=%s" % [pl, str(ids)])
+	_log("DECKTOP " + " ".join(dt))
 	_log("done: hand=%s field=%s %s" % [str(duel.m.u8(0xa133f2)), _field(), " ".join(piles)])
 	Lan.close()
 	get_tree().quit(0)
@@ -458,10 +470,15 @@ func _setact(f: int) -> void:
 				sa_hi = sa_i
 				break
 		var hv := {"p": 0, "loc": 11, "i": sa_hi, "card": duel.m.u16(duel.f5419b0(0, 11, sa_hi)) & 0xfff}
-		duel.set_frame_input(0x200 if f % 10 == 0 else 0, 0, hv, -1)
+		# --want_cursor=N: right-click (0x100, the real action-cycle) until the cursor shows action N (5 = Set), then left-click (0x200)
+		var sa_want := int(_arg("want_cursor", "0"))
+		var sa_press := 0x200
+		if sa_want > 0 and duel.cursor_action != sa_want:
+			sa_press = 0x100
+		duel.set_frame_input(sa_press if f % 10 == 0 else 0, 0, hv, -1)
 		if f % 10 == 0:
 			_sa_clicks += 1
-			_log("SETACT hand click f=%d hover=%d mask=%04x" % [f, hv["card"], duel.m.u16(0xa1340a)])
+			_log("SETACT hand click f=%d hover=%d mask=%04x cursor=%d press=%x" % [f, hv["card"], duel.m.u16(0xa1340a), duel.cursor_action, sa_press])
 		return
 	if _sa_state == 1:
 		if _my_turns > _sa_turn:

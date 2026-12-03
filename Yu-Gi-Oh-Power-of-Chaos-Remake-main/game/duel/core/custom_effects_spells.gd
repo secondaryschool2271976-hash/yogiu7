@@ -1533,7 +1533,43 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.net_set_zflag(duel, p, tgt["z"], CustomDuelOps.ZF_ATTACK_ALL, t)
 					CustomDuelOps.net_set_pflag(duel, p, CustomDuelOps.PF_ONLY_ATTACKER, t, int(tgt["z"])))
 			return true
-		2984: # Spellbook Organization
+		2984: # Spellbook Organization: look at the top 3 cards of your Deck, return them to the top in any order
+			var so_n: int = mini(3, CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK))
+			if so_n < 2:
+				return true
+			var so_ids: Array = []
+			for so_k in so_n:
+				so_ids.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, so_k)))
+			var so_order: Array = []
+			var so_rem: Array = range(so_n)
+			var so_step: Array = [null]
+			so_step[0] = func() -> void:
+				if so_rem.size() == 1:
+					so_order.append(so_rem[0])
+					so_rem.clear()
+				if so_rem.is_empty():
+					# put them back: last card of the order first, each one moved to the top of the Deck
+					for so_j in range(so_n - 1, -1, -1):
+						var so_m: int = so_n - 1 - so_j
+						var so_want: int = int(so_ids[int(so_order[so_j])])
+						for so_i in range(so_m, so_n):
+							if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, so_i)) == so_want:
+								CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, so_i, p, CustomDuelOps.LOC_DECK, false)
+								break
+					return
+				var so_labels: Array = []
+				for so_r in so_rem:
+					so_labels.append(CustomDuelOps.display_name(duel, int(so_ids[int(so_r)])))
+				var so_title: String = CustomDuelOps.lang_text("اختر البطاقة العلوية" if so_order.is_empty() else "اختر البطاقة التالية", "Elige la carta de arriba" if so_order.is_empty() else "Elige la siguiente carta", "Choose the top card" if so_order.is_empty() else "Choose the next card")
+				var so_pick := func(tok) -> void:
+					so_order.append(int(tok))
+					so_rem.erase(int(tok))
+					(so_step[0] as Callable).call()
+				if not CustomDuelOps.ask_pick(duel, p, so_title, so_labels, so_rem.duplicate(), so_pick):
+					so_order.append_array(so_rem)
+					so_rem.clear()
+					(so_step[0] as Callable).call()
+			(so_step[0] as Callable).call()
 			return true
 		2988: # A Deal with Dark Ruler
 			var bi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3070)

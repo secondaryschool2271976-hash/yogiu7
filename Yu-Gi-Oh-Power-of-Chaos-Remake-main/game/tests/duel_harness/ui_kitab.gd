@@ -412,5 +412,5 @@ func _board() -> String:
 		for z in 11:
 			if CustomDuelOps.zone_idx(d, p, z) != 0 and CustomDuelOps.zone_id(d, p, z) != 0:
 				fz.append("z%d:%d%s%s" % [z, CustomDuelOps.zone_id(d, p, z), "" if CustomDuelOps.is_face_up(d, p, z) else "(fd)", "" if z >= 5 else (("A" if CustomDuelOps.is_atk_pos(d, p, z) else "D") + "@%d/%d" % [CustomDuelOps.eff_atk(d, p, z), CustomDuelOps.eff_def(d, p, z)])])
-		parts.append("P%d hand=%s field=%s gy=%s ban=%s lp=%d" % [p, str(_pile_ids(p, 11)), str(fz), str(_pile_ids(p, 14)), str(_pile_ids(p, 15)), d.m.u16(0xa13404 + 0) if false else 0])
+		parts.append("P%d hand=%s field=%s gy=%s ban=%s decktop=%s lp=%d" % [p, str(_pile_ids(p, 11)), str(fz), str(_pile_ids(p, 14)), str(_pile_ids(p, 15)), str(_pile_ids(p, 13).slice(0, 3)), d.m.u16(0xa13404 + 0) if false else 0])
 	return " | ".join(parts)
