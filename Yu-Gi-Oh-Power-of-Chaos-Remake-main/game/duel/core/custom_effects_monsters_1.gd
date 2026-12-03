@@ -626,12 +626,37 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			# The choice callbacks below run inside lambdas: GDScript captures a local scalar by value, so
 			# `cur_slot`/`banished` have to live in a Dictionary (a reference) or the handler reads them
 			# unchanged after the callback and returns -1 with the cost already paid.
-			var wk6 := {"slot": slot, "done": false}
+			var wk6 := {"slot": slot, "done": false, "deferred": false}
 			# The monster cannot pay its own cost. It is excluded by identity (the card index of the slot it was
 			# handed in) instead of by the (loc, slot) pair the caller passed: when that pair does not match the
 			# pile the card is really in, the old test stopped excluding the card and, with it in front, the
 			# chooser saw no material at all and the handler returned -1 before paying anything.
 			var wk6_own: int = CustomDuelOps.pile_idx(duel, p, loc, slot) if slot >= 0 and slot < CustomDuelOps.pile_count(duel, p, loc) else 0
+			# The summon after the cost. When the cost is picked in a window (the pick comes back later, not inside
+			# the choose_* call) the callback runs this once the cost is paid; a handler that returned -1 first
+			# dropped the summon and the card paid nothing, or paid and never arrived.
+			var wk6_tail = func() -> int:
+				# The cost can come out of the same pile the card sits in (hand or GY), so its index there
+				# moves. Look the card up by id in both piles after paying instead of trusting the index
+				# tracked across the callbacks, and fall back to the tracked slot only if it is nowhere.
+				var wk6_loc: int = loc
+				var wk6_slot: int = CustomDuelOps.find_pile_index_by_id(duel, p, loc, 2683)
+				if wk6_slot < 0:
+					for alt in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+						if alt == loc:
+							continue
+						var alt_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, alt, 2683)
+						if alt_i >= 0:
+							wk6_loc = alt
+							wk6_slot = alt_i
+							break
+				if wk6_slot < 0:
+					wk6_slot = int(wk6["slot"])
+				var z = CustomDuelOps.special_summon_from_pile(duel, p, wk6_loc, wk6_slot, p, true, false)
+				if z >= 0:
+					on_summon_or_flip(duel, p, z, cid, "special")
+				return z
+			wk6["tail"] = wk6_tail
 			var pred_gy = func(d, idx, i):
 				var rid = CustomDuelOps.raw_id(d, idx)
 				return idx != wk6_own and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
@@ -639,14 +664,27 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				if loc == CustomDuelOps.LOC_GRAVE and gi < int(wk6["slot"]):
 					wk6["slot"] = int(wk6["slot"]) - 1
 				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
-				wk6["done"] = true)
+				wk6["done"] = true
+				if bool(wk6["deferred"]):
+					(wk6["tail"] as Callable).call())
+			if not bool(wk6["done"]) and not CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_GRAVE, pred_gy).is_empty():
+				wk6["deferred"] = true
+				return -1
 			if not bool(wk6["done"]):
 				var pred_fz = func(d, pl, zz, idx):
 					var rid = CustomDuelOps.raw_id(d, idx)
 					return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and (rid == 2681 or (rid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_extra_deck_monster(d, idx)))
 				CustomDuelOps.choose_zone_then(duel, p, pred_fz, false, false, func(fz: Dictionary) -> void:
 					CustomDuelOps.banish_zone(duel, p, int(fz["z"]))
-					wk6["done"] = true)
+					wk6["done"] = true
+					if bool(wk6["deferred"]):
+						(wk6["tail"] as Callable).call())
+				if not bool(wk6["done"]):
+					for wk6_fz in 5:
+						var wk6_fidx: int = CustomDuelOps.zone_idx(duel, p, wk6_fz)
+						if wk6_fidx != 0 and bool(pred_fz.call(duel, p, wk6_fz, wk6_fidx)):
+							wk6["deferred"] = true
+							return -1
 			if not bool(wk6["done"]):
 				var pred_hand = func(d, idx, i):
 					return idx != wk6_own and CustomDuelOps.raw_id(d, idx) == 2681
@@ -654,29 +692,15 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 					if loc == CustomDuelOps.LOC_HAND and hi < int(wk6["slot"]):
 						wk6["slot"] = int(wk6["slot"]) - 1
 					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi)
-					wk6["done"] = true)
+					wk6["done"] = true
+					if bool(wk6["deferred"]):
+						(wk6["tail"] as Callable).call())
+				if not bool(wk6["done"]) and not CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, pred_hand).is_empty():
+					wk6["deferred"] = true
+					return -1
 			if not bool(wk6["done"]):
 				return -1
-			# The cost can come out of the same pile the card sits in (hand or GY), so its index there
-			# moves. Look the card up by id in both piles after paying instead of trusting the index
-			# tracked across the callbacks, and fall back to the tracked slot only if it is nowhere.
-			var wk6_loc: int = loc
-			var wk6_slot: int = CustomDuelOps.find_pile_index_by_id(duel, p, loc, 2683)
-			if wk6_slot < 0:
-				for alt in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
-					if alt == loc:
-						continue
-					var alt_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, alt, 2683)
-					if alt_i >= 0:
-						wk6_loc = alt
-						wk6_slot = alt_i
-						break
-			if wk6_slot < 0:
-				wk6_slot = int(wk6["slot"])
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, wk6_loc, wk6_slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			return wk6_tail.call()
 		2687, 2688, 2689, 2691:
 			var mats = [2686, 2690] if cid == 2687 else ([2686, 2690, 2692] if cid == 2688 else ([2686, 2692] if cid == 2689 else [2690, 2692]))
 			for m_id in mats:
