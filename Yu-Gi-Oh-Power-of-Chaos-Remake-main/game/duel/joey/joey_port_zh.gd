@@ -78,6 +78,9 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 				_jh_state(0x70)
 				CustomEffectsMonsters1.exodia_pay(self, p, func(ok: bool) -> void: CustomDuelOps.state(self)["exodia_result"] = 1 if ok else 2)
 				return 0
+			# Egyptian Gods can never be Set (stale menu / replay / AI): no Tributes are paid.
+			if set_card != 0 and kind in [10, 11] and (int(cards.id_of(index & 0xffff)) & 0xffff) in CustomDuelOps.EGYPTIAN_GOD_IDS:
+				return _jh_done()
 			# Custom Special-Summon-only monsters (level 5+): skip the generic tribute flow.
 			var raw_sp: int = int(cards.id_of(index & 0xffff)) & 0xffff
 			if set_card != 0 and kind in [10, 11] and CustomCardEffects.handles(raw_sp) \

@@ -142,6 +142,9 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	# c10000000/c10000010/c10000020: aux.AddNormalSetProcedure(c) -> Obelisk, Ra and Slifer can be Normal Set (3 Tributes).
 	if cid in [2503, 2661, 2662, 2663] and is_set:
 		return false
+	# Obelisk/Slifer/Ra printed text: "cannot be Set" (arabic-cards.json: لا يمكن وضعه بشكل محجوب).
+	if cid in CustomDuelOps.EGYPTIAN_GOD_IDS and is_set:
+		return false
 	if cid in [2504, 2505, 2508, 2509, 2512, 2515, 2516, 2518, 2525, 2527, 2528, 2573, 2574, 2575, 2581, 2585, 2589, 2593, 2594, 2595, 2602, 2624, 2625, 2627, 2635, 2637, 2639, 2642, 2648, 2657, 2669, 2677, 2682, 2683, 2706, 2790]:
 		if cid == 2574 and not is_set:
 			return CustomDuelOps.count_monsters(duel, p, false) >= 5
