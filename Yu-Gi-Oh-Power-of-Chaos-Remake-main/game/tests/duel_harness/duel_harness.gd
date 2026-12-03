@@ -915,6 +915,50 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var cret: int = eng.f53a400()
 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
 			duel.run_until_idle(3000)
+			# Core pick injection: answer the native Tribute question (answer lands in 0xa16178 like FUN_00540d80), then
+			# point at each Tribute and click, re-entering f53a400 (state machine f56e6e0, step 0xa1340d) once per frame.
+			if act.has("picks") or act.has("dlg_answer"):
+				var answered := false
+				var pi := 0
+				var hold_left := 0
+				for fr in int(act.get("post_frames", 300)):
+					if not answered:
+						duel.frame()
+					if act.has("dlg_answer") and not answered and not duel.dialog_open.is_empty():
+						print("   DIALOG ", str(duel.dialog_open).substr(0, 160))
+						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
+						duel.answer_dialog(int(act["dlg_answer"]))
+						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
+						eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
+						answered = true
+						print("   answered st=%d a13408=%x a16178=%d" % [eng.m.u8(0xa1340d), eng.m.u32(0xa13408), eng.m.u16(0xa16178)])
+					var picks: Array = act.get("picks", [])
+					if answered and fr < 6:
+						print("   pre fr=%d st=%d a114a8=%x a13408=%x" % [fr, eng.m.u8(0xa1340d), eng.m.u32(0xa114a8), eng.m.u32(0xa13408)])
+					if answered and pi < picks.size():
+						var pk: Dictionary = picks[pi]
+						eng.m.set_u32(0xa161a4, int(pk.get("p", 0)))
+						eng.m.set_u32(0xa161a8, int(pk.get("loc", 0)))
+						eng.m.set_u32(0xa161ac, int(pk.get("z", 0)))
+						eng.ui_hover_object = true
+						eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(pk.get("p", 0)), int(pk.get("z", 0)))
+						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
+						var st0: int = eng.m.u8(0xa1340d)
+						eng.f53a400()
+						var st1: int = eng.m.u8(0xa1340d)
+						print("   PICK %d fr=%d st %d -> %d a114a8=%x a13408=%x a13406=%x" % [pi, fr, st0, st1, eng.m.u32(0xa114a8), eng.m.u32(0xa13408), eng.m.u16(0xa13406)])
+						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
+						if (st1 != st0 and st1 != 6) or st1 == 0:
+							pi += 1
+							pk["_n"] = 1
+					elif answered and pi >= picks.size():
+						if (eng.m.u32(0xa13408) & 2) != 0:
+							eng.f53a400()
+							print("   POST fr=%d st=%d a13408=%x" % [fr, eng.m.u8(0xa1340d), eng.m.u32(0xa13408)])
+						else:
+							duel.frame()
+					if fr % 25 == 24:
+						print("   f%d st=%d %s" % [fr, eng.m.u8(0xa1340d), _state(eng)])
 			print("   AFTER ", _state(eng))
 		return
 	if str(act.get("kind", "activate")) == "fmenu":
