@@ -1,0 +1,2 @@
+{"scenarios":[{"name":"ui level up","ui_probe":true,"ui_answer":1,"hand":[[2512,2511],[]],"grave":[[],[]],"field":[[{"card":2508,"zone":0,"c":0},{"card":2510,"zone":1,"c":0},{"card":3130,"zone":5,"c":1}],[]],
+"act":{"p":0,"card":3130,"loc":"st","z":5}}]}

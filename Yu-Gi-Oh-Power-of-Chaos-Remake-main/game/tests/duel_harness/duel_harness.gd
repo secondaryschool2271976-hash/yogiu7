@@ -278,6 +278,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				continue
 			if act.has("level") and CustomDuelOps.monster_level(eng, sidx) != int(act["level"]):
 				continue
+			if act.get("attrs", false):
+				sc_out.append("%d:%s:attr%d:div%s" % [sid, CustomDuelOps.display_name(eng, sid), CustomDuelOps.monster_attr(eng, sidx), str(CustomDuelOps.is_divine_beast(eng, sidx))])
+				continue
 			sc_out.append("%d:%s:L%d:A%d" % [sid, CustomDuelOps.display_name(eng, sid), CustomDuelOps.monster_level(eng, sidx), CustomDuelOps.base_atk(eng, sidx)])
 		print("SCAN ", sc_out)
 		return
@@ -1387,6 +1390,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			break
 		duel.run_until_idle(4000)
 		print("resolved: ", handled)
+		if sc.get("ui_probe", false):
+			for _uk in 4:
+				for _uf in 5:
+					duel.frame()
+				if duel.dialog_open.is_empty():
+					break
+				print("  UI dialog %d display=%s: %s" % [_uk, DisplayServer.get_name(), str(duel.dialog_open).substr(0, 260)])
+				if duel.dialog_open.has("declare_options"):
+					duel.dialog_open["declare_holder"][0] = int(sc.get("ui_answer", 0))
+				duel.answer_dialog(1)
+				duel.run_until_idle(4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 	if not duel.unported_calls.is_empty():
