@@ -80,7 +80,12 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 			var raw_sp: int = int(cards.id_of(index & 0xffff)) & 0xffff
 			if set_card != 0 and kind in [10, 11] and CustomCardEffects.handles(raw_sp) \
 					and CustomCardEffects.can_special_summon(self, p, raw_sp, CustomDuelOps.LOC_HAND, hand):
-				f5adbf0(p, hand, f56a030(p), 0, face)
+				# Full field: the card's own cost Tributes a monster to make room, so f56a030 finds no free zone (-1) and f5adbf0
+				# queued nothing. The summon action (f5ad350 step 0) ignores the destination, so give it a placeholder zone.
+				var ss_dest: int = f56a030(p)
+				if _s32(ss_dest) < 0:
+					ss_dest = 0
+				f5adbf0(p, hand, ss_dest, 0, face)
 				return _jh_done(1)
 			if id == 0x546 and kind in [10, 11]:
 				f5adbf0(p, hand, f56a030(p), 0, face)

@@ -221,6 +221,10 @@ static func core_queue_busy(duel) -> bool:
 	return duel.m.u16(DuelMem.QUEUE_COUNT) != 0 or duel.m.u8(0xa13412) != 0
 
 
+static func joey_queue_busy(duel) -> bool:
+	return duel.m.u16(JoeyMem.QUEUE_COUNT) != 0 or (duel.m.u32(JoeyMem.CMD_STATE) & 0x4000) != 0
+
+
 static func core_tribute_pending(duel, p: int) -> bool:
 	if is_joey(duel):
 		return false
@@ -2231,6 +2235,17 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	src_p &= 1
 	target_p &= 1
 	if colosseum_blocks(duel, target_p):
+		return -1
+	if is_joey(duel) and not _core_ss_deferred and free_monster_zone(duel, target_p) < 0 and joey_queue_busy(duel):
+		# Joey full field: the cost Tributed a monster but the engine still holds the zone until it drains the queue.
+		# Same deferral as Core, through after_queue (runs from on_phase_tick once the queue is empty).
+		var j_hook: Callable = duel.get_meta("ss_defer_hook") if duel.has_meta("ss_defer_hook") else Callable()
+		after_queue(duel, func() -> void:
+			_core_ss_deferred = true
+			var jz: int = special_summon_from_pile(duel, src_p, loc, i, target_p, face_up, def_pos, -1)
+			_core_ss_deferred = false
+			if jz >= 0 and j_hook.is_valid():
+				j_hook.call(jz))
 		return -1
 	if not is_joey(duel) and not _core_ss_deferred and free_monster_zone(duel, target_p) < 0 and core_tribute_pending(duel, target_p):
 		# The cost Tributed a monster to make room (full field) but the engine has not removed it yet: summon once the
