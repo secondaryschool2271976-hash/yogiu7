@@ -1,0 +1,5 @@
+{"scenarios": [
+{"name": "c3158 Ocean standby: two HEROs in GY, player picks 2nd (3149)", "hand": [[], []], "grave": [[3157, 3149], []], "field": [[{"card": 3158, "zone": 0}], []], "act": {"p": 0, "card": 3158, "loc": "field", "z": 0, "kind": "standby2"}, "picks": {"opt": [0, 0], "pile_id": [3149]}, "expect": {"p0.hand.has:3149": true, "p0.hand.has:3157": false}, "settle": 80},
+{"name": "c3078 Pandemonium: Black Skull Dragon destroyed by effect, player picks Archfiend 2710 from Deck", "hand": [[], []], "grave": [[2694], []], "field": [[{"card": 3078, "zone": 10}], []], "act": {"p": 0, "card": 2694, "loc": "grave", "z": 0, "kind": "hook_destroyed", "by_battle": false}, "deck_top": [[21, 2710], []], "picks": {"opt": [0], "pile_id": [2710]}, "expect": {"p0.hand.has:2710": true, "p0.hand.has:21": false}, "settle": 40},
+{"name": "c2990 Infernalqueen standby: player picks the second Archfiend (+1000)", "hand": [[], []], "grave": [[], []], "field": [[{"card": 2990, "zone": 0}, {"card": 21, "zone": 1}, {"card": 2710, "zone": 2}], []], "act": {"p": 0, "card": 2990, "loc": "field", "z": 0, "kind": "standby2"}, "picks": {"opt": [1]}, "settle": 40}
+]}

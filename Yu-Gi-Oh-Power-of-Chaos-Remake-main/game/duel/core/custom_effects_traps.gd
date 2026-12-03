@@ -803,12 +803,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.discard_hand_n(duel, p)
 			var lost_id := int(ctx.get("destroyed_id", 0))
 			var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, lost_id)
-			if gi < 0:
-				gi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx))
-			if gi >= 0:
-				var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+			var rope_ss := func(gidx: int) -> void:
+				var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gidx, p)
 				if mz >= 0:
 					CustomDuelOps.add_stat_mod(duel, p, mz, 800, 0, false)
+			if gi < 0:
+				# The destroyed monster is not in the GY any more: the player picks another GY monster.
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, rope_ss)
+			else:
+				rope_ss.call(gi)
 			return true
 		2916: # Disarmament
 			for pl in 2:

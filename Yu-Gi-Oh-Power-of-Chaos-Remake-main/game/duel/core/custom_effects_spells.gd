@@ -2092,7 +2092,7 @@ static func _consume_materials_anywhere(duel, p: int, ids: Array, banish_them: b
 ## Materials listed on it from the field or the GY. Devuelve las fuentes de los materiales de la receta `fid`
 ## como [[true si es campo, zona o indice de Cementerio], ...], o [] si no se puede. Primero se usan los del
 ## Cementerio (para no perder monstruos del campo).
-static func _miracle_sources(duel, p: int, fid: int) -> Array:
+static func _miracle_sources(duel, p: int, fid: int, forced: Array = []) -> Array:
 	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
 	if recipe.is_empty() or not (fid in CustomDuelOps.ELEMENTAL_HERO_IDS):
 		return []
@@ -2100,9 +2100,15 @@ static func _miracle_sources(duel, p: int, fid: int) -> Array:
 	var used_gy: Array = []
 	var used_z: Array = []
 	var first_idx: int = 0
+	var msi: int = -1
 	for spec: int in recipe:
+		msi += 1
 		var found: Array = []
+		if msi < forced.size():
+			found = forced[msi]
 		for gi in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+			if not found.is_empty():
+				break
 			var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
 			if not (gi in used_gy) and _miracle_match(duel, gx, spec, false, first_idx):
 				found = [false, gi, gx]
@@ -2147,7 +2153,97 @@ static func _resolve_miracle_fusion(duel, p: int) -> void:
 
 static func _miracle_fuse(duel, p: int, fi: int) -> void:
 	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
-	var srcs: Array = _miracle_sources(duel, p, fid)
+	_fusion_pick_sources(duel, p, fid, true, [], func(srcs: Array) -> void:
+		_miracle_apply(duel, p, fid, srcs))
+
+
+## The player picks every Fusion Material (Miracle Fusion: field or GY; Red-Eyes Fusion: field, hand or Deck).
+## Only copies that still let the rest of the recipe be completed are offered; identical copies in the same place count once.
+static func _fusion_cands(duel, p: int, fid: int, miracle: bool, forced: Array) -> Array:
+	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+	var k: int = forced.size()
+	if k >= recipe.size():
+		return []
+	var spec: int = int(recipe[k])
+	var first_idx: int = 0
+	var used_gy: Array = []
+	var used_z: Array = []
+	var used_keys: Array = []
+	if k > 0:
+		first_idx = int(forced[0][2])
+	for fr: Array in forced:
+		if miracle:
+			if fr[0]:
+				used_z.append(int(fr[1]))
+			else:
+				used_gy.append(int(fr[1]))
+		else:
+			used_keys.append(fr[3])
+	var raw: Array = []
+	if miracle:
+		for gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+			var gx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			if not (gi in used_gy) and _miracle_match(duel, gx, spec, false, first_idx):
+				raw.append([false, gi, gx])
+		for zz in 5:
+			var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
+			if zx != 0 and not (zz in used_z) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx, spec, true, first_idx):
+				raw.append([true, zz, zx])
+	else:
+		for zz in 5:
+			var zx2: int = CustomDuelOps.zone_idx(duel, p, zz)
+			var zkey: String = "z:%d" % zz
+			if zx2 != 0 and not (zkey in used_keys) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx2, spec, true, first_idx):
+				raw.append([0, zz, zx2, zkey])
+		for loc: int in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
+			for i in CustomDuelOps.pile_count(duel, p, loc):
+				var cx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+				var key: String = "%d:%d" % [loc, i]
+				if not (key in used_keys) and _miracle_match(duel, cx, spec, false, first_idx):
+					raw.append([2 if loc == CustomDuelOps.LOC_DECK else 1, i, cx, key])
+	var out: Array = []
+	var seen: Array = []
+	for c: Array in raw:
+		var place: String = str(c[0])
+		var sig: String = "%s:%d" % [place, CustomDuelOps.raw_id(duel, int(c[2]))]
+		if sig in seen:
+			continue
+		var ok: bool = not (_miracle_sources(duel, p, fid, forced + [c]) if miracle else _red_eyes_sources(duel, p, fid, forced + [c])).is_empty()
+		if ok:
+			seen.append(sig)
+			out.append(c)
+	return out
+
+
+static func _fusion_pick_sources(duel, p: int, fid: int, miracle: bool, forced: Array, done: Callable) -> void:
+	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
+	if forced.size() >= recipe.size():
+		done.call(forced)
+		return
+	var cands: Array = _fusion_cands(duel, p, fid, miracle, forced)
+	if cands.is_empty():
+		var auto_srcs: Array = _miracle_sources(duel, p, fid, forced) if miracle else _red_eyes_sources(duel, p, fid, forced)
+		if not auto_srcs.is_empty():
+			done.call(auto_srcs)
+		return
+	var step: Callable = func(c) -> void:
+		_fusion_pick_sources(duel, p, fid, miracle, forced + [c], done)
+	if cands.size() == 1:
+		step.call(cands[0])
+		return
+	var labels: Array = []
+	for c: Array in cands:
+		var where: String
+		if miracle:
+			where = CustomDuelOps.lang_text("الملعب", "Campo", "field") if c[0] else CustomDuelOps.lang_text("المقبرة", "Cementerio", "GY")
+		else:
+			where = [CustomDuelOps.lang_text("الملعب", "Campo", "field"), CustomDuelOps.lang_text("اليد", "Mano", "hand"), CustomDuelOps.lang_text("المجموعة", "Mazo", "Deck")][int(c[0])]
+		labels.append("%s (%s)" % [CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, int(c[2]))), where])
+	if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر مادة الدمج", "Elige el material de Fusion", "Choose the Fusion Material"), labels, cands, step):
+		step.call(cands[0])
+
+
+static func _miracle_apply(duel, p: int, fid: int, srcs: Array) -> void:
 	if srcs.is_empty():
 		return
 	# Campo primero (las zonas no se mueven), luego Cementerio de mayor a menor indice (no cambia los demas).
@@ -2176,7 +2272,7 @@ static func _miracle_fuse(duel, p: int, fi: int) -> void:
 ## Red-Eyes Fusion: Fusion Summon 1 Fusion Monster that lists a "Red-Eyes" monster as material, using monsters from
 ## the hand, Deck or field. Returns the sources of the materials of recipe `fid` as [[0 field zone / 1 hand / 2 Deck,
 ## zone or pile index, card index], ...], or [] if it can't be done. The field is used first, then the hand, then the Deck.
-static func _red_eyes_sources(duel, p: int, fid: int) -> Array:
+static func _red_eyes_sources(duel, p: int, fid: int, forced: Array = []) -> Array:
 	var recipe: Array = ExtraCardEffects.EXTRA_FUSION_RECIPES.get(fid, [])
 	if recipe.is_empty():
 		return []
@@ -2189,9 +2285,15 @@ static func _red_eyes_sources(duel, p: int, fid: int) -> Array:
 	var out: Array = []
 	var used: Array = []
 	var first_idx: int = 0
+	var rsi: int = -1
 	for spec: int in recipe:
+		rsi += 1
 		var found: Array = []
+		if rsi < forced.size():
+			found = forced[rsi]
 		for zz in 5:
+			if not found.is_empty():
+				break
 			var zx: int = CustomDuelOps.zone_idx(duel, p, zz)
 			var zkey: String = "z:%d" % zz
 			if zx != 0 and not (zkey in used) and CustomDuelOps.is_face_up(duel, p, zz) and _miracle_match(duel, zx, spec, true, first_idx):
@@ -2239,7 +2341,11 @@ static func _resolve_red_eyes_fusion(duel, p: int) -> void:
 
 static func _red_eyes_fuse(duel, p: int, fi: int) -> void:
 	var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
-	var srcs: Array = _red_eyes_sources(duel, p, fid)
+	_fusion_pick_sources(duel, p, fid, false, [], func(srcs: Array) -> void:
+		_red_eyes_apply(duel, p, fid, srcs))
+
+
+static func _red_eyes_apply(duel, p: int, fid: int, srcs: Array) -> void:
 	if srcs.is_empty():
 		return
 	var mat_idxs: Array = []

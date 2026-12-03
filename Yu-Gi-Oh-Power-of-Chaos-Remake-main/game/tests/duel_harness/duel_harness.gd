@@ -1342,6 +1342,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "standby2":
 		CustomEffectsMonsters2.on_standby_tick(eng, p)
 		duel.run_until_idle(4000)
+		for _k in int(sc.get("settle", 0)): duel.frame()
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		return
