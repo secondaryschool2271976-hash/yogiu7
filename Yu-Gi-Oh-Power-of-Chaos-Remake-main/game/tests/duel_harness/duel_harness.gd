@@ -2377,6 +2377,8 @@ func _query(duel, q: String) -> Variant:
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
 		"netreq": return _net_req()
+		"validated": return _validated
+		"nsummon": return _nsummon
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"winner": return duel.winner()
 		"decktop": return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0))
