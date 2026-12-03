@@ -152,7 +152,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Las preguntas opcionales (ask_optional) NO se encolan con DisplayServer headless: el efecto ejecuta la
 	# opcion automatica y el escenario "pasa" probando otra cosa. Un escenario que depende de una pregunta
 	# tiene que fallar aqui, con su nombre, en vez de pasar en silencio.
-	var sc_act_p: Dictionary = sc.get("act", {})
+	var sc_act_p: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	var sc_needs_prompt: bool = bool(sc.get("needs_prompt", false)) or sc_act_p.has("answers") or sc_act_p.has("expect_text") or sc_act_p.has("dlg_ans")
 	if sc_needs_prompt and DisplayServer.get_name() == "headless":
 		print("=== %s" % name)
@@ -276,9 +276,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_flow(duel, flow)
 		return
 	var eng = duel.engine if duel is JoeyPresentationAdapter else duel
-	var act: Dictionary = sc.get("act", {})
-	if act.is_empty():
-		return
+	var act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	if eng != duel:
 		# Joey cannot load field/grave from the scenario: summon them from hand, then force
 		# them face-up in attack position (see the f568610 argument-order bug).
@@ -331,6 +329,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(2000)
 			print("  jst_up place %s -> zone %d" % [str(ju["card"]), uz2])
 		print("  joey field set: ", _state(eng))
+
+	# Joey: the jfield/jst placement leaves the engine in MP1, and the scenario-level "phase" only writes the
+	# Core global. Re-apply it on the Joey turn word so battle-phase gates see the scenario phase.
+	if eng != duel and sc.has("phase"):
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | ((int(sc.get("phase", 2)) & 7) << 1))
+	# "preequip": link an already placed Union/Equip card (spell zone eq) to a monster (tgt) of player p; "attacked" marks it as having attacked this turn.
+	# Without it a Union/Equip fixture is never linked and reads as a production failure (ported from the 2384291 series onto b74).
+	for pe in (sc.get("preequip", []) if typeof(sc.get("preequip")) == TYPE_ARRAY else []):
+		var pep: int = int(pe.get("p", 0))
+		if eng != duel:
+			pep = 1 - pep
+		CustomDuelOps.link_equip(eng, pep, int(pe["eq"]), pep, int(pe["tgt"]))
+		if bool(pe.get("attacked", false)):
+			CustomDuelOps.note_attacked(eng, pep, int(pe["tgt"]))
+			var pe_at: int = (JoeyMem.pl(pep) + 0x10) if CustomDuelOps.is_joey(eng) else (DuelMem.pl(pep) + 0x16)
+			eng.m.set_u16(pe_at, eng.m.u16(pe_at) | (1 << int(pe["tgt"])))
+		if sc.get("dbg_eng", false):
+			print("  PE eq=", pe["eq"], " tgt=", pe["tgt"], " atk_t=", CustomDuelOps.eff_atk(eng, pep, int(pe["tgt"])), " hasatk_t=", CustomDuelOps.has_attacked(eng, pep, int(pe["tgt"])), " links=", _state(eng))
+	if sc.has("preequip"):
+		duel.run_until_idle(2000)
+	if act.is_empty():
+		return
 	# "pretm": pre-activate a trap monster through the real shared procedure (activate_trap_as_monster),
 	# so battle/destroy scenarios start from the true post-activation state. Scenario p (flipped for Joey).
 	for tme in sc.get("pretm", []):
@@ -2785,6 +2805,7 @@ func _query(duel, q: String) -> Variant:
 		"canatk": return CustomCardEffects.can_attack(duel, p, int(parts[2]))
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
+		"hasatk": return CustomDuelOps.has_attacked(duel, p, int(parts[2]))
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
 		"netreq": return _net_req()

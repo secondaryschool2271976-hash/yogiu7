@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "c16j_2902_noatk_union_must_stay_equipped",
+   "hand": [
+    [
+     2686,
+     2690,
+     2902
+    ],
+    [
+     8
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2686,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 8,
+     "zone": 0
+    }
+   ],
+   "ui_rows": [
+    0,
+    1
+   ],
+   "phase": 3,
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0,
+     "attacked": false
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2902,
+    "loc": "st",
+    "z": -1
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.atk.0": 2200
+   },
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2690
+    },
+    {
+     "p": 0,
+     "card": 2902
+    }
+   ]
+  }
+ ]
+}
