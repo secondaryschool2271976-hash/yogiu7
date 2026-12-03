@@ -262,6 +262,69 @@ Shape of every entry: what looked true / what was actually true / how it was set
 - Settled: `tests/voice_wait_test.tscn` (a scene, because the script needs the autoloads at compile time) keeps a line "playing" via the Audio speech queue and checks `_active_finished()` for every tick of a 2.00 s line, for the plain voice and the portrait reaction, on all three games. It failed 6 of 20 checks on the old cap (released at tick 15 and 48) and passes after the fix. Fix: `VOICE_WAIT_CAP` 15 -> 150 (5 s, safety stop only). Animation speed is untouched. Online is untouched: `_begin()` clears `wait_voice` when `net_skip_voice_wait` is set (code read, not run here).
 - Do instead: a hard cap on a wait must be above the longest real line. If a longer dub is added, raise `VOICE_WAIT_CAP`. Device audio and the real feel are not checked from this machine.
 
+## F12. Tree discipline: three lineages, and a result from the wrong one is not a result (Dec 3)
+- Looked true: any checkout of the repo is "the" tree, so a rig result or a patch cut on it applies to the build.
+- Was true: there are at least three lineages. Public `origin/main` at 2384291 (5 commits ahead of the public base 6a36faf, only substantive difference is relay-side; it is not in the ship tree). The ship line `b68/consolidated` (8a4432a, now a333ea5, Abdo.73) descends from base 6a36faf and contains eb8cfdd (Abdo.71). `b72w` at 944601e (reported, not in the bundle). Checked in the bundle: 385 commits in 6a36faf..a333ea5; 2384291 is not an ancestor of a333ea5, eb8cfdd is.
+- Two costly errors, same class. (1) The two-client rig "rediscovered" Silent Magician LV4 as a live divergence on origin/main, when it was already fixed and verified on two machines the day before. (2) The latency work: a patch was cut and A/B'd on the rig against `duel_presentation.gd` e3dfa86c (2,448 lines) while the ship tree had 101b4649 (2,404 lines); a whole night went on it. Reported; the 2,404 line count was checked on a333ea5 (`wc -l` = 2404), the e3dfa86c blob was not.
+- Do instead: hash every file from the actual tree (`git hash-object`) before cutting anything against it, and state the commit hash in every result. A result with no commit hash is not a result.
+
+## F13. The gate itself was lying (Dec 3)
+- Looked true: `--headless` scenario runs are the gate, and wk6_ss red for weeks was background noise.
+- Was true: under `--headless` a cell that opens a prompt with nothing answering it PASSES, because headless takes the auto option (same family as F6). Under xvfb two cells that had been green turned out to leave prompts unanswered: 2755 (discard pick left open) and 3054 (return-to-hand Yes/No left open). wk6_ss was red for a real reason, see F14.
+- Rule (reported): the gate runs under xvfb through `game/tests/duel_harness/run_scenarios.sh`, never `--headless`, and exits nonzero on any failure. Run files one at a time; parallel `xvfb-run` returns empty output. Control cells carry `expect_fail: true`, otherwise the gate is red by design and everyone learns to ignore a red gate. "Green except the known red" is never a gate result.
+- Not verifiable from the tree: `run_scenarios.sh` is not in a333ea5 (only `run_online_pair.sh` is under `tests/duel_harness/`), so that script is reported, not seen. `expect_fail: true` is used in existing cells (for example poly_be3.json, p20_2818.json).
+
+## F14. Winged Kuriboh LV6 (2683): a real defect the broken gate had been hiding
+- Looked true: the wk6_ss failures were a harness limit, because the hand-cost cells passed.
+- Was true: when the cost (Kuriboh LV1, 2681) sat in the graveyard, the 2683 handler did not wait for the pick. It fell through the other cost choosers and returned -1. The player paid the cost and no monster was summoned.
+- Fix (reported as a0a48c06; the tip carries the Kuriboh series a85c809, 11ae6fd, b8e2e72): the summon after the cost is now a callback run when the pick returns, and the hand and field cost paths got the same guard. All four wk6_ss cells pass under xvfb with a live control that fails as it should (reported, not re-run here).
+- Do instead: a cell that "passes" on one cost source says nothing about the other sources. Test each cost pile.
+
+## F15. Position locks: the gate that was never asked (Dec 3)
+- Looked true: a locked monster cannot change position.
+- Was true: the human "Change position" menu entry is built in `duel_port_m.gd` (phases 2/4) and asks native f544100 in `duel_port_g.gd` whether the monster can change position. f544100 never looked at any custom lock. The lock fields were only read inside `CustomDuelOps.change_position`, so a card effect was blocked while the player could flip the monster by hand. The AI paths in `duel_port_o.gd` (~line 622) use the same check.
+- Fix 631ab7f4 (tip: 012166e): new `CustomDuelOps.position_locked(duel, p, z)` covers `cannot_pos`, `cannot_pos_turn`, `lock_pos_until_turn` and the free case. `change_position` and f544100 both call it (seen at custom_duel_ops.gd:2505, :2524 and duel_port_g.gd:91). Verified 6 of 6 cells with a failing control (reported).
+- Do instead: when a lock is added, find every caller that decides the same question, not only the effect that sets it.
+
+## F16. Combination Attack (2902): root cause recorded, fix NOT shipped in .73
+- Was true (reported): `special_summon_from_st` never cleared the old S/T zone state, so an equip_link keyed to that zone survived the summon and the target kept its boosted ATK. The fix calls `clear_zone_state` on the old zone (3a0884b0). That commit is not in a333ea5 (checked: neither hash nor a matching subject).
+- Why it waits: the same function serves Union unequip, trap-as-monster and every spell/trap that summons from the S/T zone, and only one of those was tested. Blast radius is wider than the card.
+- Do instead: test each caller of `special_summon_from_st` (custom_duel_ops.gd:2410) before shipping 3a0884b0.
+
+## F17. Spell fixes in Abdo.73, traceable, and two that were already dead
+Reported hash from the testers' tree, then the hash in a333ea5 matched by subject (the subject match is mine; the one-to-one mapping was not diffed).
+- Class A, 2680 Wedju Temple and 2760 Array of Revealing Light scan Field Spell zone 10: 753d6d59 / 223a842.
+- 2645 Skyscraper and 2879 Buster Rancher boost during damage calculation only: be9a2727 / 6ec874f.
+- 2646 Skyscraper 2, spurious permanent +1000 removed: f9903e31 / a0b329f.
+- 3082 Shooting Star Bow, -1000 ATK applied once: 819875dd / e55659f.
+- 3054 Butterfly Dagger, return to hand only when it is destroyed: 4508dd45 / 52e2520.
+- 3016 Gravity Axe, effect path (change_position): 9b143543 / bece0d5.
+- 3076 Morale Boost, either player's equip: c5778ab9 / 23d8178.
+- 2755 Smoke Grenade, discard from the opponent's hand: 24fe3dfb / bfc7651.
+- 3081 Rod of Silence, negate and destroy targeting Spells: a04ed886 / 4377855.
+- Already fixed before the pass, do not fix again: 2807 Banner of Courage (0ecef41, +200 in the Battle Phase only) and 3096 Fuhma Shuriken (aea622a).
+- Lesson: the testers built on the public tree, so some reported "failures" were already dead. See F12.
+
+## F18. Measurement discipline from the latency work (reported unless marked)
+- Source cost is not frame cost. The presentation frees and recreates its children every tick and has at most one direct child alive, so the node pool was correct and moved nothing.
+- Measure the share of a frame before optimising anything. Never compare absolute numbers across sessions on this box (it swung from 17 to 57 fps). Never mix a pre-swap control with post-swap patched runs. Only within-session interleaved comparisons count.
+- Measured and innocent: the wire (31 ms attacker, ~147 ms defender through the real public relay, frames per attack unchanged); the presentation busy gate (busy 29-31% of frames, step rate identical busy and idle); the backlog gate (max 1-2 against lookahead 4); player_prompt (genuine, but the side with MORE grants was the SLOWER side); the HUD cache patch (flat); the presentation node pool (3.2-3.6% of creations, flat); the board redraw (1.4-2.0 ms of a 37-40 ms frame, a perfect pool buys under 1%); per-frame online-only work (microseconds).
+- The frame on the rig is 37-40 ms. The game's own work is a small slice. The rest is llvmpipe software rasterisation with no GPU, so the rig cannot say what is slow on a phone and its absolute times do not transfer.
+- Related: F7, F8.
+
+## F19. On-device timing readout (Abdo.73, a333ea5) and a known z_index defect
+- What it is (reported layout; code present in the commit): a 154x26 black strip at x 96..250, y 0..26 on the duel root. Line 1: fps and ms per frame. Line 2: board / presentation / engine / rest in ms. It times `_redraw()` in `replay_viewer.gd`, `_advance_visual(vis_delta)` in `normal_duel.gd`, and `_duel.frame()` through `_perf_engine_step()` (7 call sites reported; I counted 8 `_perf_engine_step()` lines in normal_duel.gd, one of which is the definition). Rest = frame total minus those three. One ColorRect and one Label, `mouse_filter` IGNORE, z 4095/4096, no input path touched, string built once a second. The commit touches only normal_duel.gd and replay_viewer.gd.
+- Known defect, NOT fixed: `_setup_online_timer_hud` sets `panel.z_index = 4097` (normal_duel.gd:1137 in a333ea5; reported as :1133 before the readout commit shifted lines). Godot's range is -4096..4096, so the assignment errors and the panel stays at z 0. It works today only by child order.
+- Do instead: keep new overlays within -4096..4096.
+
+## F20. Verified fixed on two clients against ship tree a333ea50 (reported by the rig, not re-run here)
+Do not re-open these.
+- Silent Magician LV4 counters/ATK: both clients reach 5 counters / 3500 ATK with identical intermediate states.
+- Online surrender hang at LP 0: game over within 3 frames, both clients agree.
+- Tripled online battle damage: Cyber Jar at 900 ATK costs exactly 900 LP, not 2700, both clients agree.
+- Dragon's Bead 2780 as an online hand trap: window opens at f=357, can_activate true, answered, and the attack is negated end to end.
+- Rule: a two-client result names the tree hash it ran on (F12).
+
 ## G. External reference: Spine2D-Master-Duel (read-only check, parked)
 
 Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README reference table, row 5).
