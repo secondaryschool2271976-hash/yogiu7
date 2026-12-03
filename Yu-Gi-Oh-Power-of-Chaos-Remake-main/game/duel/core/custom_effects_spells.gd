@@ -2389,7 +2389,7 @@ static func _mallet_ask(duel, p: int, k: int, chosen: Array) -> void:
 	if k >= n:
 		_mallet_finish(duel, p, chosen)
 		return
-	var cname: String = CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, k)))
+	var cname: String = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, k)))
 	var text: String = CustomDuelOps.lang_text(
 		"Magical Mallet (%d/%d)\nهل تخلط %s في الدك؟" % [k + 1, n, cname],
 		"Magical Mallet (%d/%d)\n¿Barajar %s en el Deck?" % [k + 1, n, cname],

@@ -2891,7 +2891,7 @@ static func _armed_white_ask(duel, p: int, cid: int, loc: int, slot: int, cands:
 			var kk: int = k
 			var tt: int = tot
 			var base_sel: Array = sel.duplicate()
-			var nm: String = CustomDuelOps.card_name(duel, int(c["id"]))
+			var nm: String = CustomDuelOps.display_name(duel, int(c["id"]))
 			var wh_ar: String = "من الملعب" if str(c["where"]) == "field" else "من المقبرة"
 			var wh_es: String = "del campo" if str(c["where"]) == "field" else "del Cementerio"
 			var wh_en: String = "from the field" if str(c["where"]) == "field" else "from the Graveyard"

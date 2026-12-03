@@ -873,16 +873,17 @@ static func count_faceup_id(duel, p: int, cid: int) -> int:
 	return n
 
 
+## English name, for comparisons only (.to_lower().contains / find). Text shown to the player uses display_name().
 static func card_name(duel, cid: int) -> String:
-	if Engine.get_main_loop() != null:
-		var root = Engine.get_main_loop().get("root") as Node
-		if root != null:
-			var db = root.get_node_or_null("CardDB")
-			if db != null and db.has_method("get_card_by_internal_id"):
-				var info: Dictionary = db.get_card_by_internal_id(cid)
-				if not info.is_empty():
-					return str(info.get("name", ""))
-	return ""
+	if cid <= 0 or Engine.get_main_loop() == null:
+		return ""
+	var root = Engine.get_main_loop().get("root") as Node
+	var db = root.get_node_or_null("CardDB") if root != null else null
+	if db == null or not db.has_method("name_of") or not db.has_method("by_id"):
+		return ""
+	if (db.by_id(cid) as Dictionary).is_empty():
+		return ""
+	return str(db.name_of(cid, "eng"))
 
 
 ## Nombre para mostrar en listas y preguntas, en el idioma de la interfaz (arabe en modo arabe).

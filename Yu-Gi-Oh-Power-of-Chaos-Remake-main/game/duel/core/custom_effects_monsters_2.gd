@@ -140,7 +140,7 @@ static func _alt_black_candidates(duel, p: int, self_slot: int) -> Array:
 static func _alt_black_ask(duel, p: int, cid: int, loc: int, slot: int, cands: Array, k: int) -> bool:
 	var c: Vector2i = cands[k]
 	var cidx: int = CustomDuelOps.zone_idx(duel, p, c.y) if c.x == CustomDuelOps.LOC_FIELD_MONSTER else CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, c.y)
-	var nm: String = CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, cidx))
+	var nm: String = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, cidx))
 	var where_ar: String = "من الملعب" if c.x == CustomDuelOps.LOC_FIELD_MONSTER else "من اليد"
 	var where_es: String = "del campo" if c.x == CustomDuelOps.LOC_FIELD_MONSTER else "de la mano"
 	var where_en: String = "from the field" if c.x == CustomDuelOps.LOC_FIELD_MONSTER else "from your hand"

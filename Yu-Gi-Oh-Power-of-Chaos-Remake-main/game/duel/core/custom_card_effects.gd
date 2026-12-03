@@ -941,7 +941,7 @@ static func _prepare_draw_phase(duel, turn_p: int, t: int) -> void:
 		pf.erase("maharaghi_scry_turn")
 		if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) > 0:
 			var top_cid: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, 0)
-			var top_name: String = CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, top_cid))
+			var top_name: String = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, top_cid))
 			var scry_msg: String = CustomDuelOps.lang_text(
 				"مهاجي: البطاقة العليا في مجموعتك هي %s. هل تريد إعادتها إلى أسفل المجموعة؟" % top_name,
 				"Maharaghi: la carta superior de tu Deck es %s. ¿Devolverla al fondo del Deck?" % top_name,

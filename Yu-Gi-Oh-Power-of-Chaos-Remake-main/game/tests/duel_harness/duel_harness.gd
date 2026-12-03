@@ -158,6 +158,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for i in mini(8, CustomDuelOps.pile_count(duel, pp, 13)):
 				top.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pp, 13, i)))
 			print("deck top (P%d): %s" % [pp, top])
+	for el in sc.get("equip_links", []):
+		CustomDuelOps.state(duel)["equip_links"]["%d:%d" % [int(el[0]), int(el[1])]] = {"target_p": int(el[2]), "target_z": int(el[3]), "card_id": int(el[4])}
+		print("  equip_link %d:%d -> %d:%d" % [int(el[0]), int(el[1]), int(el[2]), int(el[3])])
 	for pe in sc.get("print_effect", []):
 		print("effect id of card %d = 0x%x" % [int(pe), duel.cards.effect_id_of(int(pe))])
 	var flow: Dictionary = sc.get("flow", {})
@@ -262,10 +265,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  PROMPT pile loc=%s -> %d" % [str(extra.get("loc", "?")), pv])
 				return {"val": pv}
 			var ov: int = int(pk_opt.pop_front()) if not pk_opt.is_empty() else -1
-			print("  PROMPT opt '%s' options=%s -> %d" % [text.substr(0, 60), str(extra.get("declare_options", [])), ov])
+			print("  PROMPT opt '%s' options=%s -> %d" % [text.substr(0, 400).replace("\n", " / "), str(extra.get("declare_options", [])), ov])
 			if ov < 0:
 				return {"yes": false}
 			return {"yes": true, "val": ov}
+	if sc.has("lang"):
+		Assets.lang = str(sc["lang"])
+	if act_kind == "names":
+		for nid in act.get("ids", []):
+			print("  NAMES id=%d card_name=[%s] display_name=[%s]" % [int(nid), CustomDuelOps.card_name(eng, int(nid)), CustomDuelOps.display_name(eng, int(nid))])
+		return
+	if act_kind == "prep_draw":
+		CustomDuelOps.pflags(eng, p)["maharaghi_scry_turn"] = int(act.get("turn", 1))
+		CustomCardEffects._prepare_draw_phase(eng, p, int(act.get("turn", 1)))
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
+		return
+	if act_kind == "on_summon":
+		var osz: int = int(act.get("z", 0))
+		CustomCardEffects.on_summon_or_flip(eng, p, osz, _id(act["card"]), str(act.get("sk", "normal")))
+		duel.run_until_idle(4000)
+		print("after:  ", _state(eng))
+		return
 	if act_kind == "scan":
 		var sc_out := []
 		for sid in range(int(act.get("lo", 0)), int(act.get("hi", 3200))):
