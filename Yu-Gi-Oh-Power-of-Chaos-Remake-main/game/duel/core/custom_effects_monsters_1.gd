@@ -440,8 +440,8 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var sub = 4 if cid == 2589 else -1
 			var cat = 0x16 if cid == 2589 else 0x15
 			var zones = _collect_faceup_st_sub(duel, p, cat, sub)
-			for i in 3:
-				CustomDuelOps.send_zone_to_gy(duel, p, zones[i])
+			if not _pay_st_picks(duel, p, 3, zones):
+				return -1
 			return _summon_after_cost(duel, p, loc, slot, cid)
 		2602:
 			var ei = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2538)
@@ -451,15 +451,15 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2624, 2625:
-			var zs = _collect_monster_zones(duel, p, func(d, _pl, _z, idx): return cid == 2625 or CustomDuelOps.monster_race(d, idx) == 3)
-			for i in 3:
-				CustomDuelOps.tribute_zone(duel, p, zs[i])
+			if not _pay_tribute_picks(duel, p, 3, func(d, _pl, _z, idx): return cid == 2625 or CustomDuelOps.monster_race(d, idx) == 3):
+				return -1
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2627:
-			CustomDuelOps.tribute_zone(duel, p, _find_red_eyes_zone(duel, p))
+			if not _pay_tribute_picks(duel, p, 1, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NATIVE_RED_EYES):
+				return -1
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
@@ -489,16 +489,15 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2648:
-			var zs = _collect_monster_zones(duel, p, func(d, _pl, _z, idx): return CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 6)
-			for i in 2:
-				CustomDuelOps.tribute_zone(duel, p, zs[i])
+			if not _pay_tribute_picks(duel, p, 2, func(d, _pl, _z, idx): return CustomDuelOps.monster_race(d, idx) == 18 and CustomDuelOps.monster_level(d, idx) >= 6):
+				return -1
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2657:
-			var zs = _collect_monster_zones(duel, p, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.FORBIDDEN_ONE_IDS)
-			CustomDuelOps.tribute_zone(duel, p, zs[0])
+			if not _pay_tribute_picks(duel, p, 1, func(d, _pl, _z, idx): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.FORBIDDEN_ONE_IDS):
+				return -1
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
@@ -2747,6 +2746,40 @@ static func pick_hand_or_deck(duel, p: int, flt: Callable, on_pick: Callable, ha
 		run_h.call()
 	elif has_d:
 		run_d.call()
+
+
+## Special Summon cost "Tribute N": the player picks each Tribute (they were the first zones in order). Same shape as the
+## 2635/2639 cost: choose_zone_then per pick (the candidates already picked are excluded), the Tributes leave together.
+## Returns false when fewer than `count` picks were made (the cost is not paid).
+static func _pay_tribute_picks(duel, p: int, count: int, pred: Callable) -> bool:
+	var picked: Array = []
+	for _i in count:
+		var done := [false]
+		var taken: Array = picked.duplicate()
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and not taken.has(zz) and bool(pred.call(d, pl, zz, idx)), false, false, func(pick: Dictionary) -> void:
+			picked.append(int(pick["z"]))
+			done[0] = true)
+		if not done[0]:
+			return false
+	for z in picked:
+		CustomDuelOps.tribute_zone(duel, p, int(z))
+	return true
+
+
+## Special Summon cost "send N face-up Spells/Traps to the GY": the player picks each one from `allowed` (zones 5-9).
+static func _pay_st_picks(duel, p: int, count: int, allowed: Array) -> bool:
+	var picked: Array = []
+	for _i in count:
+		var done := [false]
+		var taken: Array = picked.duplicate()
+		CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and allowed.has(zz) and not taken.has(zz), false, false, func(pick: Dictionary) -> void:
+			picked.append(int(pick["z"]))
+			done[0] = true)
+		if not done[0]:
+			return false
+	for z in picked:
+		CustomDuelOps.send_zone_to_gy(duel, p, int(z))
+	return true
 
 
 static func _collect_monster_zones(duel, p: int, pred: Callable) -> Array[int]:
