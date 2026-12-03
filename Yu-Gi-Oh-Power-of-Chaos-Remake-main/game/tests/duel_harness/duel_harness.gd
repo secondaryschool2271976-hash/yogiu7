@@ -1042,6 +1042,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(4000)
 				for _k7 in 60: duel.frame()
 		print("   AFTER ", _state(eng))
+		if bool(act.get("zflags", false)):
+			for zp in 2:
+				for zz in 5:
+					if CustomDuelOps.zone_idx(eng, zp, zz) != 0:
+						print("   ZFLAGS p%d z%d id=%d %s" % [zp, zz, CustomDuelOps.zone_id(eng, zp, zz), str(CustomDuelOps.zflags(eng, zp, zz))])
 		print("   recorded cmds: ", eng.recorded.size())
 		for c4 in eng.recorded.slice(0, 8): print("    cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [c4[0], c4[1], c4[2], c4[3]])
 		print("   unported: ", eng.unported_calls)

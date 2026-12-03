@@ -115,11 +115,26 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 				f5bf9a0(1, 0)
 				return _jh_next()
 			var a := f5aed60(p, 0xffffffff, int(set_card == 0))
-			var b := f5aed60(p, a, int(set_card == 0))
-			if _s32(a) != -1 and _s32(b) != -1:
-				m.set_u32(0xa55080, (((((b & 1) << 1 | (a & 1)) << 9 | ((b >> 8) & 255)) & 0xffffff07 | 0xc0) << 3 | ((a >> 8) & 7)) << 16 | (m.u32(0xa55080) & 0xcfc0ffff))
+			if _s32(a) == -1:
+				return _jh_done()
+			# Egyptian Gods need 3 Tributes; one face-up Egyptian God Slime (2554) counts as all 3.
+			var req3: bool = CustomCardEffects.normal_tribute_requirement(cards.id_of(index & 0xffff) & 0xffff) == 3
+			if req3 and CustomCardEffects.is_god_slime_zone(self, a & 1, (a >> 8) & 7):
+				_jh_pick(0, a & 1, (a >> 8) & 7)
 				return _jh_state(15)
-			return _jh_done()
+			var b := f5aed60(p, a, int(set_card == 0))
+			if _s32(b) == -1:
+				return _jh_done()
+			if req3 and not CustomCardEffects.is_god_slime_zone(self, b & 1, (b >> 8) & 7):
+				var c: int = _jh_ai_third_tribute(p, a, b, int(set_card == 0))
+				if c == -1:
+					return _jh_done()
+				_jh_pick(0, a & 1, (a >> 8) & 7)
+				_jh_pick(1, b & 1, (b >> 8) & 7)
+				_jh_pick(2, c & 1, (c >> 8) & 7)
+				return _jh_state(15)
+			m.set_u32(0xa55080, (((((b & 1) << 1 | (a & 1)) << 9 | ((b >> 8) & 255)) & 0xffffff07 | 0xc0) << 3 | ((a >> 8) & 7)) << 16 | (m.u32(0xa55080) & 0xcfc0ffff))
+			return _jh_state(15)
 		2:
 			if m.u16(0xa558b4) == 0:
 				return _jh_done()
@@ -307,6 +322,25 @@ func f59df40(face: int, set_card: int, announce: int) -> int:
 				f579930(p, 0x11, 1)
 			return _jh_done(1)
 	return _jh_done()
+
+
+## f5aed60 with two exclusions: picks the third Tribute of a 3-Tribute Normal Summon (Egyptian Gods) for the CPU.
+func _jh_ai_third_tribute(p: int, ex1: int, ex2: int, non_token: int) -> int:
+	var best := 0xffffffff
+	var ref := 0xffffffff
+	for z in range(5):
+		var idx: int = m.u16(JoeyMem.zone(p, z)) & 0xfff
+		var candidate: int = (z << 8) | (p & 0xff)
+		if idx == 0 or candidate == ex1 or candidate == ex2 or f5aecb0(p, p, z, non_token) == 0:
+			continue
+		var stats: int = _jzd_stats(p, z)
+		var score: int = (m.u32(stats + 8) + m.u32(stats + 4) * 2) & 0xffffffff
+		if (effect_card_id(idx) & 0xffff) in [0x2da, 0x536]:
+			score = 0xfffffffe
+		if score < best:
+			best = score
+			ref = candidate
+	return _s32(ref)
 
 
 func _jh_select_tribute(state: int, p: int, set_card: int) -> int:
