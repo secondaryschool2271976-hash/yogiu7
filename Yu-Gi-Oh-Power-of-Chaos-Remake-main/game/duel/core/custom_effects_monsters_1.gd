@@ -417,44 +417,60 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2585: # Gigarays Gandora
-			var cur_slot = slot
+			# Send 2 other monsters (hand/field) to the GY: the player picks each one. A real picker answers
+			# LATER, so the picks chain as continuations and the summon finishes from the last answer
+			# (returns -1 when a picker is still open, like _pay_zone_picks callers).
+			var cur_slot_v: Array = [slot]
 			var gg_picks: Array = []
-			for _gi in 2:
+			var gg_ctl := {"async": false, "zone": -2}
+			var gg_step: Array = [Callable()]
+			gg_step[0] = func() -> void:
+				if gg_picks.size() >= 2:
+					for gp in gg_picks:
+						if gp[0] == "f":
+							CustomDuelOps.send_zone_to_gy(duel, p, int(gp[1]))
+					var gg_hand: Array = []
+					for gp2 in gg_picks:
+						if gp2[0] == "h":
+							gg_hand.append(int(gp2[1]))
+					gg_hand.sort()
+					gg_hand.reverse()
+					for hi2 in gg_hand:
+						if hi2 < int(cur_slot_v[0]):
+							cur_slot_v[0] = int(cur_slot_v[0]) - 1
+						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi2, p, CustomDuelOps.LOC_GRAVE)
+					var gg_z: int = _summon_after_cost(duel, p, CustomDuelOps.LOC_HAND, int(cur_slot_v[0]), cid)
+					if not bool(gg_ctl["async"]):
+						gg_ctl["zone"] = gg_z
+					return
 				var gg_labels: Array = []
 				var gg_tokens: Array = []
-				for gz in 5:
-					var gidx = CustomDuelOps.zone_idx(duel, p, gz)
-					if gidx != 0 and not gg_picks.has(["f", gz]):
+				for gz2 in 5:
+					var gidx = CustomDuelOps.zone_idx(duel, p, gz2)
+					if gidx != 0 and not gg_picks.has(["f", gz2]):
 						gg_labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, gidx)) + "  (" + CustomDuelOps.lang_text("الميدان", "Campo", "Field") + ")")
-						gg_tokens.append(["f", gz])
+						gg_tokens.append(["f", gz2])
 				for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
 					var hidx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
-					if hi != cur_slot and CustomDuelOps.is_monster(duel, hidx) and not gg_picks.has(["h", hi]):
+					if hi != int(cur_slot_v[0]) and CustomDuelOps.is_monster(duel, hidx) and not gg_picks.has(["h", hi]):
 						gg_labels.append(CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, hidx)) + "  (" + CustomDuelOps.lang_text("اليد", "Mano", "Hand") + ")")
 						gg_tokens.append(["h", hi])
 				if gg_tokens.is_empty():
-					return -1
-				var gg_got := [null]
+					gg_ctl["zone"] = -1
+					return
 				var gg_title: String = CustomDuelOps.lang_text("اختر وحشا لإرساله إلى المقبرة", "Elige un monstruo para enviar al Cementerio", "Choose a monster to send to the Graveyard")
-				if not CustomDuelOps.ask_pick(duel, p, gg_title, gg_labels, gg_tokens, func(tok) -> void: gg_got[0] = tok):
-					gg_got[0] = gg_tokens[0]
-				if gg_got[0] == null:
-					return -1
-				gg_picks.append(gg_got[0])
-			for gp in gg_picks:
-				if gp[0] == "f":
-					CustomDuelOps.send_zone_to_gy(duel, p, int(gp[1]))
-			var gg_hand: Array = []
-			for gp2 in gg_picks:
-				if gp2[0] == "h":
-					gg_hand.append(int(gp2[1]))
-			gg_hand.sort()
-			gg_hand.reverse()
-			for hi2 in gg_hand:
-				if hi2 < cur_slot:
-					cur_slot -= 1
-				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi2, p, CustomDuelOps.LOC_GRAVE)
-			return _summon_after_cost(duel, p, CustomDuelOps.LOC_HAND, cur_slot, cid)
+				var before_g: int = gg_picks.size()
+				if not CustomDuelOps.ask_pick(duel, p, gg_title, gg_labels, gg_tokens, func(tok) -> void:
+					gg_picks.append(tok)
+					(gg_step[0] as Callable).call()):
+					gg_picks.append(gg_tokens[0])
+					(gg_step[0] as Callable).call()
+				if gg_picks.size() == before_g and int(gg_ctl["zone"]) == -2:
+					gg_ctl["async"] = true
+			(gg_step[0] as Callable).call()
+			if int(gg_ctl["zone"]) == -2:
+				return -1
+			return int(gg_ctl["zone"])
 		2589, 2677:
 			var sub = 4 if cid == 2589 else -1
 			var cat = 0x16 if cid == 2589 else 0x15
