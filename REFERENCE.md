@@ -540,6 +540,13 @@ H19. The answers hook was installed after field setup, so setup-time optional pr
   it explicitly rather than letting the default stand. Any cell that fields a card with a setup-time optional trigger needs
   re-reading before its green counts.
 
+H21. A cell that does not declare answers still takes the automatic option for any optional prompt that fires during setup (rule, proven Dec 4).
+- Only a cell that declares answers - `setup_answers` on `b74/final` - proves its prompts. Nine cells fielded a card with a setup-time optional Standby
+  trigger (2510/2636/2640/2641 family); one was a false red, one was a confirmed vacuous green that asserted nothing, two had a Joey loader that ignored
+  `field`, and five were green but ran over the auto path.
+- Do instead: when a cell fields a card whose own trigger can fire during setup, declare the setup answer explicitly and put the before-state in the
+  cell. A before-state that already shows the effect resolved is the signature of this trap.
+
 H20. A run can exit 134 after printing a clean summary (harness trap, seen repeatedly Dec 4).
 - Looked true: exit code 134 from glibc "fastbins" heap corruption means the run failed.
 - Was true: the abort often happens after the summary has printed. `== N scenarios, M failed` is the verdict; the exit code is
