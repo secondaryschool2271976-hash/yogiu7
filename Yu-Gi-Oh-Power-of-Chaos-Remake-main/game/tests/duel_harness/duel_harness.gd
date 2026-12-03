@@ -236,9 +236,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var pk_cfg: Dictionary = sc["picks"]
 		var pk_opt: Array = (pk_cfg.get("opt", []) as Array).duplicate()
 		var pk_pile: Array = (pk_cfg.get("pile", []) as Array).duplicate()
+		prompt_count = 0
 		duel.game_mode = DuelBase.GAME_NETWORK
 		CustomDuelOps.net_remote_auto = true
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
+			prompt_count += 1
 			if kind == "pile":
 				var pv: int = int(pk_pile.pop_front()) if not pk_pile.is_empty() else -1
 				print("  PROMPT pile loc=%s -> %d" % [str(extra.get("loc", "?")), pv])
@@ -252,7 +254,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var sc_out := []
 		for sid in range(int(act.get("lo", 0)), int(act.get("hi", 3200))):
 			var sidx: int = CustomDuelOps.card_idx(eng, sid)
-			if sidx <= 0 or not CustomDuelOps.is_monster(eng, sidx):
+			if sidx <= 0 or (not CustomDuelOps.is_monster(eng, sidx) and not act.get("any", false)):
+				continue
+			if act.has("name") and not CustomDuelOps.display_name(eng, sid).to_lower().contains(str(act["name"])):
 				continue
 			if act.has("race") and CustomDuelOps.monster_race(eng, sidx) != int(act["race"]):
 				continue
@@ -1159,6 +1163,34 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  AIB f%d ph=%d turn=%d | %s | last_destroyed=%s/%s/%s" % [fr, (eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.turn_number(eng), stn, str(stt2.get("last_destroyed_id", "-")), str(stt2.get("last_destroyed_p", "-")), str(stt2.get("last_destroyed_battle", "-"))])
 					lastst = stn
 		print("  AIB FINAL ph=%d | %s | dlg=%s" % [(eng.m.u16(0xa133f2) >> 1) & 7, _state(eng), str(duel.dialog_open).substr(0, 120)])
+		if act.has("then"):
+			# Follow-up activation after the real battle: act.then = {p, card, loc, z, ctx?}; the battle state (GY, destroyed-by-battle log) is real.
+			var th: Dictionary = act["then"]
+			var tcid: int = _id(th["card"])
+			var tloc: int = int(LOC.get(str(th.get("loc", "st")), 5))
+			var tp: int = int(th.get("p", 0))
+			var tz: int = int(th.get("z", -1))
+			if tz < 0:
+				for tzz in 11:
+					if CustomDuelOps.zone_id(eng, tp, tzz) == tcid:
+						tz = tzz
+						break
+			if th.has("turn_p"):
+				var tv: int = duel.m.u16(0xa133f2)
+				duel.m.set_u16(0xa133f2, (tv & ~1) | (int(th["turn_p"]) & 1))
+			if th.has("phase"):
+				_set_phase(duel, int(th["phase"]))
+			var tctx: Dictionary = (th.get("ctx", {}) as Dictionary).duplicate()
+			var tcan: bool = CustomCardEffects.can_activate(eng, tp, tcid, tloc, tz, tctx)
+			print("then can_activate(%d z=%d): %s" % [tcid, tz, str(tcan)])
+			if th.has("expect_can") and bool(th["expect_can"]) != tcan:
+				print("  !! expected then can_activate == ", th["expect_can"])
+				failures += 1
+			if tcan:
+				CustomCardEffects.resolve_chain_link(eng, tp, tcid, tloc, tz, tctx)
+				duel.run_until_idle(4000)
+			print("after:  ", _state(eng))
+			_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "direct_check":
 		CustomCardEffects.on_continuous_enforce(eng)
@@ -1354,6 +1386,7 @@ func _same(a: Variant, b: Variant) -> bool:
 
 
 var _sc_native_idx := 0
+var prompt_count := 0
 
 
 func _sc_find_native(eng, p: int) -> int:
@@ -1496,6 +1529,9 @@ func _state(duel) -> String:
 
 
 func _check_expect(duel, sc: Dictionary) -> void:
+	if sc.has("expect_prompts") and int(sc["expect_prompts"]) != prompt_count:
+		print("  !! expected %d player prompts, got %d" % [int(sc["expect_prompts"]), prompt_count])
+		failures += 1
 	for key in sc.get("expect", {}):
 		var got: Variant = _query(duel, str(key))
 		var want: Variant = sc["expect"][key]

@@ -1,0 +1,338 @@
+{
+"scenarios": [
+{
+"name": "c3135 two Red-Eyes B Dragon: player is asked which",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 81,
+"zone": 0,
+"c": 0
+},
+{
+"card": 81,
+"zone": 1,
+"c": 0
+},
+{
+"card": 3135,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3135,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+1
+]
+},
+"expect_prompts": 1,
+"expect": {
+"p1.lp": 5600
+}
+},
+{
+"name": "c3132 hand Baby Dragon + deck Wyvern: player sends the deck one",
+"hand": [
+[
+3141
+],
+[]
+],
+"grave": [
+[],
+[]
+],
+"deck_top": [
+[
+3142,
+3176
+],
+[]
+],
+"field": [
+[
+{
+"card": 3132,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 3132,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+1
+]
+},
+"expect": {
+"p0.grave.has:3142": true,
+"p0.hand.has:3141": true
+}
+},
+{
+"name": "c2659 True Name: declared top, player chooses SUMMON the 3rd-listed god",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"deck_top": [
+[
+2521,
+2500,
+2501
+],
+[]
+],
+"field": [
+[
+{
+"card": 2659,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2659,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+2521,
+-1,
+0
+],
+"pile": [
+1
+]
+},
+"expect": {
+"p0.field.0": 2501
+}
+},
+{
+"name": "c2659 True Name: declared top, player chooses SUMMON the 3rd-listed god",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"deck_top": [
+[
+2500,
+2501,
+2502
+],
+[]
+],
+"field": [
+[
+{
+"card": 2659,
+"zone": 5,
+"c": 1
+}
+],
+[]
+],
+"act": {
+"p": 0,
+"card": 2659,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+2501,
+-1,
+0
+],
+"pile": [
+2
+]
+},
+"expect": {
+"p0.field.0": 2502,
+"p0.hand.has:2501": true
+}
+},
+{
+"name": "c2646 real battle kills two HEROes then Skyscraper 2: player picks",
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 2555,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2556,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2646,
+"zone": 10,
+"c": 0
+}
+],
+[
+{
+"card": 2561,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2561,
+"zone": 1,
+"c": 0
+}
+]
+],
+"picks": {
+"pile": [
+0
+]
+},
+"expect": {
+"p0.field.0": 2556
+},
+"act": {
+"p": 0,
+"card": 5,
+"loc": "field",
+"kind": "ai_battle",
+"bp": true,
+"turn_p": 1,
+"frames": 60,
+"every": 10,
+"dlg": true,
+"dlg_ans": 1,
+"then": {
+"p": 0,
+"card": 2646,
+"loc": "field",
+"z": 10,
+"turn_p": 0,
+"phase": 2,
+"expect_can": true
+}
+}
+},
+{
+"name": "c2902 two Unions equipped via real equip effect, Combination Attack: player picks the second",
+"phase": 3,
+"hand": [
+[],
+[]
+],
+"grave": [
+[],
+[]
+],
+"field": [
+[
+{
+"card": 2686,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2690,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2692,
+"zone": 2,
+"c": 0
+},
+{
+"card": 2902,
+"zone": 9,
+"c": 1
+}
+],
+[]
+],
+"picks": {
+"opt": [
+1
+]
+},
+"expect": {
+"p0.field.1": 2692
+},
+"act": {
+"p": 0,
+"card": 2686,
+"loc": "field",
+"z": 0,
+"kind": "seq",
+"steps": [
+{
+"p": 0,
+"card": 2690,
+"loc": "field",
+"z": 1,
+"expect_can": true
+},
+{
+"p": 0,
+"card": 2692,
+"loc": "field",
+"z": 2,
+"expect_can": true
+},
+{
+"p": 0,
+"card": 2902,
+"loc": "st",
+"z": 9,
+"expect_can": true
+}
+]
+}
+}
+]
+}
