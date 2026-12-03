@@ -851,6 +851,37 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u16(0xa15fc2, before3)
 				print("  SETPROBE zone=%d id=%d turn=%d append ret=%d appended=%s" % [zz3, zid3, CustomDuelOps.turn_number(eng), ra3, str(app3)])
 		return
+	if str(act.get("kind", "activate")) == "ss_prims":
+		# Special Summon audit: run every primitive and report the presented events (engine numbering).
+		var cases: Array = act.get("cases", [])
+		for cs: Dictionary in cases:
+			var kind_c := str(cs["do"])
+			var before_c := _ss_zones(eng)
+			eng.events.clear()
+			if duel != eng: duel.events.clear()
+			var ret_c := -9
+			var cp: int = int(cs.get("p", p))
+			var ccid: int = _id(cs.get("card", 0))
+			match kind_c:
+				"pile":
+					var cl: int = int(LOC.get(str(cs.get("loc", "hand")), 11))
+					if cl == 12: cl = CustomDuelOps.LOC_FUSION
+					var ci: int = CustomDuelOps.find_pile_index_by_id(eng, cp, cl, ccid)
+					ret_c = CustomDuelOps.special_summon_from_pile(eng, cp, cl, ci, cp, bool(cs.get("up", true)), bool(cs.get("def", false))) if ci >= 0 else -5
+				"by_id":
+					ret_c = CustomDuelOps.special_summon_by_id(eng, cp, ccid, int(cs.get("atk", -1)), int(cs.get("def_v", -1)), bool(cs.get("up", true)), bool(cs.get("def", false)))
+				"token":
+					ret_c = CustomDuelOps.spawn_token(eng, cp, int(cs.get("type", 0)), bool(cs.get("def", false)))
+				"st":
+					ret_c = CustomDuelOps.special_summon_from_st(eng, cp, int(cs.get("z", 5)), bool(cs.get("up", true)))
+				"trap_monster":
+					ret_c = CustomDuelOps.activate_trap_as_monster(eng, cp, int(cs.get("z", 5)), 1000, 1000, 15, 0, 4, false)
+			var snap_c: Array = eng.events.duplicate(true)
+			duel.run_until_idle(1000)
+			for _f in 5: duel.frame()
+			print("  SSPRIM %s %s ret=%d" % [kind_c, str(cs.get("card", cs.get("type", ""))), ret_c])
+			_ss_report(eng, duel, before_c, snap_c)
+		return
 	if str(act.get("kind", "activate")) == "ss_st_events":
 		# Special Summon from a Spell/Trap zone must present move + special (animation) and leave the card face-up in a monster zone.
 		eng.events.clear(); duel.events.clear()
@@ -2301,6 +2332,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var expect_can: Variant = sc.get("expect_can", null)
 	_check_bool("can_activate", expect_can, can)
 	if can and not bool(sc.get("skip_resolve", false)):
+		var aud_before := _ss_zones(eng)
+		eng.events.clear(); duel.events.clear()
 		var handled: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, loc, z, ctx)
 		var guard := 0
 		while duel.ui_pending.size() > 0 and guard < 20:
@@ -2311,6 +2344,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("resolved: ", handled)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
+		_ss_report(eng, duel, aud_before)
 	if not duel.unported_calls.is_empty():
 		print("  unported engine calls: ", duel.unported_calls)
 
@@ -3245,3 +3279,46 @@ func _close_list_like_window(duel, stp: Dictionary) -> void:
 	if stp.has("list_pick") and int(duel.list_open.get("mode", 0)) == 1:
 		duel.f4073a0(int(stp["list_pick"]))
 	duel.list_close(int(stp["list_ans"]))
+## Special Summon audit: monster zones as "p:z" -> "id:face" (engine player numbering).
+func _ss_zones(eng) -> Dictionary:
+	var r := {}
+	for pp in 2:
+		for zz in 5:
+			if CustomDuelOps.zone_idx(eng, pp, zz) != 0:
+				r["%d:%d" % [pp, zz]] = "%d:%s" % [CustomDuelOps.zone_id(eng, pp, zz), "up" if CustomDuelOps.is_face_up(eng, pp, zz) else "down"]
+	return r
+
+
+## For every monster zone that gained a card since `before`, print whether a summon animation event ("special",
+## "special_summon", "summon_special", "token_place", joey_summon) and a visible-card event ("move") were presented for it.
+## Prints the full event kind list too. A zone that gained a card with no summon event is reported as NOSUMMON.
+func _ss_report(eng, duel, before: Dictionary, snap: Array = []) -> void:
+	var after := _ss_zones(eng)
+	var evs: Array = []
+	evs.append_array(snap)
+	evs.append_array(eng.events)
+	if duel != eng:
+		evs.append_array(duel.events)
+	var kinds := []
+	for e in evs:
+		kinds.append("%s%s" % [str(e.get("kind", e)), ("@%s:%s" % [str(e.get("p", "?")), str(e.get("zone", e.get("to", "?")))]) if e is Dictionary and (e.has("zone") or e.has("to")) else ""])
+	for k in after:
+		if before.has(k) and before[k] == after[k]:
+			continue
+		if before.has(k) and str(before[k]).split(":")[0] == str(after[k]).split(":")[0]:
+			continue
+		var pz := str(k).split(":")
+		var has_sum := false
+		var has_move := false
+		for e in evs:
+			if not e is Dictionary:
+				continue
+			var kd := str(e.get("kind", ""))
+			var ez := int(e.get("zone", -1))
+			var ep := int(e.get("p", -1))
+			if kd in ["special", "special_summon", "summon_special", "summon", "token_place", "joey_summon", "token"] and ep == int(pz[0]) and ez == int(pz[1]):
+				has_sum = true
+			if kd == "move" and int(e.get("to", 0)) & 1 == int(pz[0]) and ((int(e.get("to", 0)) >> 1) & 0xf) == int(pz[1]):
+				has_move = true
+		print("  SSAUD zone %s %s (was %s) summon_event=%s move_event=%s -> %s" % [k, after[k], before.get(k, "-"), str(has_sum), str(has_move), "OK" if has_sum else "NOSUMMON"])
+	print("  SSAUD events: ", kinds)
