@@ -232,6 +232,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# "picks": answers the player prompts of the effect as the local player would (net_test_hook, one engine):
 	# {"opt": [val, ...]} = the list/option index chosen for each ask_optional/ask_pick in order (-1 = decline),
 	# {"pile": [i, ...]} = the pile index chosen for each pile list. Prompts asked are printed as PROMPT lines.
+	if sc.has("picks") and eng != duel:
+		# Joey: every player prompt (including pile lists, which go through ask_pick) reaches engine.custom_prompt.
+		var jk_opt: Array = ((sc["picks"] as Dictionary).get("opt", []) as Array).duplicate()
+		prompt_count = 0
+		eng.custom_prompt = func(_pp: int, text: String, on_yes: Callable, on_no: Callable, extra: Dictionary) -> bool:
+			prompt_count += 1
+			var jv: int = int(jk_opt.pop_front()) if not jk_opt.is_empty() else -1
+			print("  PROMPT(joey) '%s' options=%s -> %d" % [text.substr(0, 60), str(extra.get("declare_options", [])), jv])
+			var jh: Variant = extra.get("declare_holder", null)
+			if jv >= 0:
+				if jh is Array:
+					(jh as Array)[0] = jv
+				on_yes.call()
+			elif on_no.is_valid():
+				on_no.call()
+			return true
 	if sc.has("picks") and eng == duel:
 		var pk_cfg: Dictionary = sc["picks"]
 		var pk_opt: Array = (pk_cfg.get("opt", []) as Array).duplicate()
@@ -1333,6 +1349,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					eng.m.set_u16(0xa577f8, int(stp["turn"]))
 				else:
 					eng.m.set_u16(0xa133f0, int(stp["turn"]))
+			if stp.has("phase"):
+				if CustomDuelOps.is_joey(eng):
+					eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | ((int(stp["phase"]) & 7) << 1))
+				else:
+					_set_phase(duel, int(stp["phase"]))
 			var s_can: bool = CustomCardEffects.can_activate(eng, sp, scid, sloc, sz, sctx)
 			print("  seq can_activate(%d loc=%d z=%d): %s" % [scid, sloc, sz, str(s_can)])
 			var s_want: Variant = stp.get("expect_can", null)

@@ -103,54 +103,6 @@
 ],
 "deck_top": [
 [
-2521,
-2500,
-2501
-],
-[]
-],
-"field": [
-[
-{
-"card": 2659,
-"zone": 5,
-"c": 1
-}
-],
-[]
-],
-"act": {
-"p": 0,
-"card": 2659,
-"loc": "st",
-"z": 5
-},
-"picks": {
-"opt": [
-2521,
--1,
-0
-],
-"pile": [
-1
-]
-},
-"expect": {
-"p0.field.0": 2501
-}
-},
-{
-"name": "c2659 True Name: declared top, player chooses SUMMON the 3rd-listed god",
-"hand": [
-[],
-[]
-],
-"grave": [
-[],
-[]
-],
-"deck_top": [
-[
 2500,
 2501,
 2502

@@ -1,0 +1,227 @@
+{
+"scenarios": [
+{
+"name": "joey c3135 two Red-Eyes B Dragon: asked which",
+"hand": [
+[
+81,
+81,
+3135
+],
+[]
+],
+"jfield": [
+{
+"p": 0,
+"card": 81
+},
+{
+"p": 0,
+"card": 81
+}
+],
+"jst": [
+{
+"p": 0,
+"card": 3135
+}
+],
+"act": {
+"p": 0,
+"card": 3135,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+1
+]
+},
+"expect_prompts": 1,
+"expect": {
+"p0.lp": 5600
+}
+},
+{
+"name": "joey c3132 hand Baby Dragon + deck Wyvern: sends the deck one",
+"hand": [
+[
+3141,
+3132
+],
+[]
+],
+"deck_top": [
+[
+3142,
+3176
+],
+[]
+],
+"jst": [
+{
+"p": 0,
+"card": 3132
+}
+],
+"act": {
+"p": 0,
+"card": 3132,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+1
+]
+},
+"expect": {
+"p1.grave.has:3142": true,
+"p1.hand.has:3141": true
+}
+},
+{
+"name": "joey c2902 two Unions via real equip effect then Combination Attack: picks second",
+"phase": 3,
+"hand": [
+[
+2686,
+2690,
+2692,
+2902
+],
+[]
+],
+"jfield": [
+{
+"p": 0,
+"card": 2686
+},
+{
+"p": 0,
+"card": 2690
+},
+{
+"p": 0,
+"card": 2692
+}
+],
+"jst": [
+{
+"p": 0,
+"card": 2902
+}
+],
+"picks": {
+"opt": [
+1
+]
+},
+"expect": {
+"p1.field.1": 2692
+},
+"act": {
+"p": 1,
+"card": 2686,
+"loc": "field",
+"z": 0,
+"kind": "seq",
+"steps": [
+{
+"p": 1,
+"card": 2690,
+"loc": "field",
+"z": 1,
+"expect_can": true
+},
+{
+"p": 1,
+"card": 2692,
+"loc": "field",
+"z": 2,
+"expect_can": true
+},
+{
+"p": 1,
+"card": 2902,
+"loc": "st",
+"z": 5,
+"expect_can": true,
+"phase": 3
+}
+]
+}
+},
+{
+"name": "joey c2659 True Name: SUMMON the second listed god",
+"hand": [
+[
+2659
+],
+[]
+],
+"deck_top": [
+[
+2500,
+2501,
+2502
+],
+[]
+],
+"jst": [
+{
+"p": 0,
+"card": 2659
+}
+],
+"act": {
+"p": 0,
+"card": 2659,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+2522,
+-1,
+0,
+1
+]
+},
+"expect": {
+"p1.field.0": 2501
+}
+},
+{
+"name": "joey c2804 pick Poison Mummy",
+"hand": [
+[
+2841,
+2842,
+2804
+],
+[]
+],
+"jst": [
+{
+"p": 0,
+"card": 2804
+}
+],
+"act": {
+"p": 0,
+"card": 2804,
+"loc": "st",
+"z": 5
+},
+"picks": {
+"opt": [
+1
+]
+},
+"expect": {
+"p1.field.0": 2842
+}
+}
+]
+}
