@@ -270,6 +270,8 @@ Shape of every entry: what looked true / what was actually true / how it was set
 - **Recovered Dec 4, now permanent:** the ship tree is `b74/final` = 1ad1ddf ("Version 0.1.0-Abdo.75", code 96132175), pushed to origin so it no longer exists only in a bundle. Until then it was bundle-only (`b74-delta-*.bundle`) and an agent correctly refused to build on a tree it could not obtain - that refusal is the behaviour wanted, not a delay.
 - **`origin/reference` is not the ship tree.** `git diff --stat b74/final origin/reference -- Yu-Gi-Oh-Power-of-Chaos-Remake-main/game` = 26 files, 173 insertions, 1538 deletions (checked Dec 4 01:26). Build, port and cut patches against `b74/final`; never against `reference`, never against `main` 2384291.
 
+- **The rig generation is newer than the ship tree, and it does not cherry-pick.** Every `net_client.gd` driver the 2384291 lineage uses (`--scenario=attack`, the hand-action driver, `--joey_set`, `--union_probe`) is absent from .75's 307-line file, and `duel_harness.gd` there has no `_post_step`. Cells and rig patches written on 2384291 conflict or script-error on `b74/final` even when the production code is fine. Porting the rig onto .75 is re-authoring, not applying - and only one agent touches `net_client.gd` at a time.
+
 ## F13. The gate itself was lying (Dec 3)
 - Looked true: `--headless` scenario runs are the gate, and wk6_ss red for weeks was background noise.
 - Was true: under `--headless` a cell that opens a prompt with nothing answering it PASSES, because headless takes the auto option (same family as F6). Under xvfb two cells that had been green turned out to leave prompts unanswered: 2755 (discard pick left open) and 3054 (return-to-hand Yes/No left open). wk6_ss was red for a real reason, see F14.
