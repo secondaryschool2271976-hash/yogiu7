@@ -2490,6 +2490,17 @@ static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, for
 		if face_up:
 			duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
 	net_rep_send_move(duel, 10, p, st_z, 0, p, 0, false, cid, 1 if face_up else 0, mz)
+	state(duel).get("equip_links", {}).erase("%d:%d" % [p, st_z])  # an unequipped Union no longer links to its host
+	# Same presentation as the other Special Summon primitives: the card travels from the S/T zone to the monster zone and
+	# the summon animation plays (without these events it appeared with no animation). Also runs on the receiving client (op 10).
+	_present(duel, "move", {
+		"p": p,
+		"card": cid,
+		"from": (p & 1) | ((st_z & 0xf) << 1),
+		"to": (p & 1) | ((mz & 0xf) << 1) | (0x8000 if face_up else 0),
+		"reason": 1,
+	})
+	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2 if face_up else 0})
 	sync_visuals(duel)
 	return mz
 

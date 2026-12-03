@@ -1,0 +1,1 @@
+{"scenarios": [{"name": "Special Summon from S/T zone presents move+special (Millennium monster 2586 in ST zone 5)", "hand": [[], []], "field": [[{"card": 2586, "zone": 5, "c": 1}], []], "act": {"p": 0, "card": 2586, "z": 5, "loc": "st", "kind": "ss_st_events", "phase": 2}}]}

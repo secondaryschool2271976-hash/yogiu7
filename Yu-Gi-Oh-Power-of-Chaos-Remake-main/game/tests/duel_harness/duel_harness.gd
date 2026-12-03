@@ -851,6 +851,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u16(0xa15fc2, before3)
 				print("  SETPROBE zone=%d id=%d turn=%d append ret=%d appended=%s" % [zz3, zid3, CustomDuelOps.turn_number(eng), ra3, str(app3)])
 		return
+	if str(act.get("kind", "activate")) == "ss_st_events":
+		# Special Summon from a Spell/Trap zone must present move + special (animation) and leave the card face-up in a monster zone.
+		eng.events.clear(); duel.events.clear()
+		var sz_ret: int = CustomDuelOps.special_summon_from_st(eng, p, int(act.get("z", 5)))
+		var ev_k := []
+		for e in eng.events: ev_k.append(str(e.get("kind", e)))
+		var ev_a := []
+		for e in duel.events: ev_a.append(str(e.get("kind", e)))
+		var ev_ok: bool = sz_ret >= 0 and CustomDuelOps.zone_id(eng, p, sz_ret) == int(act["card"]) and CustomDuelOps.is_face_up(eng, p, sz_ret) and "special" in ev_k + ev_a and "move" in ev_k + ev_a
+		print("  SSST ret=%d id=%d faceup=%s eng.events=%s adapter.events=%s -> %s" % [sz_ret, CustomDuelOps.zone_id(eng, p, sz_ret) if sz_ret >= 0 else -1, str(CustomDuelOps.is_face_up(eng, p, sz_ret)) if sz_ret >= 0 else "-", str(ev_k), str(ev_a), "OK" if ev_ok else "FAIL"])
+		return
 	if str(act.get("kind", "activate")) == "zone_probe":
 		# Core/Joey: after the scenario setup, enforce continuous effects and print protection flags of a field zone.
 		var zq: int = int(act.get("z", 0))

@@ -444,19 +444,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.link_equip(duel, p, eq_z, p, tz)
 				CustomDuelOps.net_set_zflag(duel, p, eq_z, CustomDuelOps.ZF_UNION_EQUIPPED, 1)
 		elif loc == CustomDuelOps.LOC_FIELD_ST:
-			var mz = CustomDuelOps.free_monster_zone(duel, p)
-			if mz >= 0:
-				var tmp: int = duel.m.local(4)
-				duel.m.set_u32(tmp, CustomDuelOps.zone_entry(duel, p, z))
-				if CustomDuelOps.is_joey(duel):
-					duel.f570790(p, z, 0)
-					duel.f568610(p, mz, tmp, 0, 1)
-				else:
-					duel.f542c40(p, z)
-					duel.f5422b0(p, mz, tmp, 0, 1)
-					duel.m.set_u8(DuelMem.zone(p, mz) + 6, duel.m.u8(DuelMem.zone(p, mz) + 6) | 2)
-				# Al desequipar basta el traslado: el receptor borra el enlace de la zona de origen (op 10).
-				CustomDuelOps.net_rep_send_zone_move(duel, p, z, p, mz, cid, true, false)
+			# Unequip = Special Summon from the S/T zone: same primitive as the other unions (move + summon animation, op 10 to the rival).
+			CustomDuelOps.special_summon_from_st(duel, p, z)
 		return
 	match cid:
 		3174: # Elemental HERO Blazeman: send an Elemental HERO from the Deck to the GY, copy its Attribute and ATK/DEF
