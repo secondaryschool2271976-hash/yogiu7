@@ -1,0 +1,4 @@
+{"scenarios": [
+{"name": "c2554 God Slime: two Guardian Slime (Lv10 Aqua 0 ATK), player picks the 2nd", "hand": [[], []], "fusion": [[2554], []], "grave": [[], []], "field": [[{"card": 2588, "zone": 0}, {"card": 2588, "zone": 1}, {"card": 2510, "zone": 2}], []], "act": {"p": 0, "kind": "special_summon", "card": 2554, "loc": "fusion"}, "picks": {"opt": [1]}, "expect_prompts": 1, "expect": {"p0.field.1": 0, "p0.field.0": 2588}},
+{"name": "c2554 pick the 1st", "hand": [[], []], "fusion": [[2554], []], "grave": [[], []], "field": [[{"card": 2588, "zone": 0}, {"card": 2588, "zone": 1}, {"card": 2510, "zone": 2}], []], "act": {"p": 0, "kind": "special_summon", "card": 2554, "loc": "fusion"}, "picks": {"opt": [0]}, "expect_prompts": 1, "expect": {"p0.field.0": 0, "p0.field.1": 2588}}
+]}

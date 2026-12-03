@@ -9,7 +9,7 @@ extends Node
 ## CustomCardEffects.can_activate() and resolve_chain_link() directly and prints the state.
 ## It does NOT run the engine's own activation flow (chain building, UI prompts, timing windows).
 
-const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5}
+const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5, "fusion": 12}
 var failures := 0
 var ran := 0
 var _cards_by_name := {}
