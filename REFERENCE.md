@@ -417,6 +417,250 @@ Defects confirmed or candidate, not fixed, as of Dec 3 23:50 (reported):
 - Questions for the project owner, not answered: Ojama Yellow and Black (3095); 2753 intended meaning; 2786 and 2752 which text wins; Magic-Arm Shield which text the build shows; whether to implement the missing "Exodia online versus offline" pacing check and an APK reference line in the README; scope and licence of animated card art (see G).
 - Audit still owed: Traps and Monsters as classes, run on the ship tree through the xvfb runner; the tally for the evolution sweep; Joey paths; two-client runs for most fixes; real-device checks.
 
+## F27. Harness defects (own block; read this before trusting any harness or rig result)
+Source: the harness work of Dec 3 00:00 to Dec 4 00:30 and the coordinating agent's update logs, written up from that
+record and not re-run by the person who wrote this file. The project owner asked for these as their own block because a
+harness defect turns into a false game defect every time, and several already did this session. F25 carries a few of them
+as harness traps; this block is the complete labelled list and supersedes it where the two overlap.
+Labels: **proven** = settled inside this session by a run, or by the code that ran, with the cell or file named.
+**assumption** = a working belief, not proven; do not cut a fix from it.
+Standing rule: any earlier conclusion of the form "a real UI click did nothing" is void unless it was re-run after H1.
+Re-run after the fix and therefore still valid: 2917 Set, flip and pick in the Joey real scene; 2917 and 2830 in the
+Yugi/Kaiba real scenes; 2902's Union chain; 2679's single-tap activation; 3181's three pick dialogs; the Ojama GY
+activations in F32. Everything else in that class is void until it is re-run.
+
+H1. The harness click sent no press (proven).
+- ui_driver's mouse "click" mutated the same InputEvent from pressed to released before dispatch, so the engine only ever
+  saw a release. Every click path looked dead, so no negative click result from before the fix means anything.
+- Fix: a fresh event per press and per release, dispatched separately.
+- Do instead: after any change to the driver, re-run one known-good click cell (a hand card that must activate) before
+  believing any negative click result.
+
+H2. `_k_fusion_pick` re-showed dialog 92 on hover (proven, observed in a rig run).
+- duel_port_k's `_k_fusion_pick` re-showed dialog 92 on every frame the pointer hovered a hand card without a click, so
+  the dialog kept re-opening and ate the input meant for the card.
+- Do instead: a picker that re-opens on hover is a harness defect, not a game prompt. Fix the port before calling the
+  card broken.
+
+H3. Headless auto-picks and never opens list windows (proven, executed).
+- Under `--headless` the harness takes the automatic choice and never opens a list window, so a headless pass says
+  nothing about whether a picker appears. Only a non-headless `scene_rig` run proves a picker. Same fact as F25.
+
+H4. Picker screens are not dialog windows (proven, code-read plus executed).
+- A picker is `scenes/duel/card_name_picker.gd` with mode "list" and real Button nodes. `scene._dialog_box` is null and
+  its `_items` is empty, so a loop that looks for dialog items can never answer a picker.
+- Executed: the 2902 Union chain stopped at "Choose the Union monster's position" because the rig's first dialog loop
+  searched the normal dialog window. The second loop finds the picker Buttons by text (`_find_btn` / `_push`).
+- Do instead: answer pickers by Button text, never by dialog index.
+
+H5. `--st_marks=1` writes a mark the scenario then overwrites (proven, executed).
+- `--st_marks=1` writes the 0x200 mark at f=0, before the scenario's Set commands run, and the Set rewrites +0x8e and
+  drops it. The cell then reports "chain entry received, can_activate true, no PROMPT", which reads as a game bug.
+- Executed: 2971 Dramatic Rescue. Same class as the 2917 Book artifact (F30).
+- Do instead: when a cell shows a response window that never opens, suspect the fixture's mark write order before the
+  game.
+
+H6. `--hand_ids` moves the card, `--deck_extra` only adds to the deck (proven, executed).
+- `--hand_ids` moves a card into the hand, so a deck-dependent cell sees an empty deck and fails for the wrong reason.
+  `--deck_extra` adds to the deck only and does not move anything.
+- Executed: 2870 Pyramid Turtle, which then looked broken and is not (F30).
+- Assumption: that the same care is needed for every other card whose effect reads the deck. The mechanism is proven;
+  the per-card consequences are not.
+
+H7. `--hand_mon=1068` is required for the hand-thief mirror (proven for 1068).
+- Without `--hand_mon=1068` the peer's mirror of the thief's hand diverges and the rig reports flaps that are not there.
+- Assumption: that other control-change cards need their own equivalent fixture option. Only 1068 was established.
+
+H8. A driver that keeps clicking after a kill reads as a re-steal (proven, executed).
+- Brain Control 2522: the driver kept clicking after the kill and the rig read the extra input as a second steal.
+- Do instead: stop the driver on the kill frame, then read state.
+
+H9. Acts without a "card" key crashed before running their branch (proven, executed, fixed).
+- `standby_tick` and `prot` acts without a top-level "card" key threw before reaching their branch, so their expects
+  were silently unchecked. One cell passed falsely because of it.
+- Fixed in patch 0023; patch 0026 also applies `hand_to_deck` / `hand_keep` before `standby_tick` acts (2838 cells had
+  been silently wrong). After the fix cells_WMC and the 2679 accrual cell really pass 6/6.
+- Same family as the hollow greens in F25: a scenario that dies before its assert is never a pass.
+
+H10. A fresh harness duel fires one real Standby tick for p0 during setup (proven, executed).
+- So a face-up continuous card starts with 1 counter, and a card that counts "one Standby since activation" can look
+  broken or look fixed depending on the fixture. Executed on 2679 Wave-Motion Cannon, where the "STATE 14" worry was
+  this and not the card.
+
+H11. A batch `git am` stops silently (proven, executed).
+- One `git am` of 20 patches stopped after 0009 with no error. Apply them one by one and verify the commit count
+  (`git rev-list --count` against the base) before reporting the run.
+
+H12. Exit codes, stdout and parallel runs (proven, executed).
+- rc=134 after "0 failed" is a teardown crash, not a test failure.
+- Pipe harness stdout through `| cat`; without it the output is lost or interleaved.
+- The box runs one Godot at a time. Parallel runs kill scenarios and parallel `xvfb-run` returns empty output.
+- Patch 0030 needs `git apply`, not `git am` (its base blob does not survive `am`).
+
+H13. Fixture artifacts that read as game bugs (proven, executed; each re-run with a valid fixture passes).
+- 2917 Book: needs 2+ Spells in its owner's GY and turn_player==p. `--nogy=1` reproduces the old failure exactly.
+- 2680 Wedju Temple: the fixture had no monster in hand, and the printed text needs one.
+- 2971 Dramatic Rescue: mark write order (H5).
+- 2870 Pyramid Turtle: the deck was emptied by `--hand_ids` (H6).
+- Do instead: read the printed text's condition against the fixture before writing a defect down.
+
+H14. A harness over-step made God Set look like it went to the GY online (proven, executed on two clients).
+- With the over-step removed, God Set works on both clients, the 0x200 mark holds and the Bottomless window opens.
+  The earlier "GY" reading was the harness stepping past the Set.
+
+H15. `scene_rig` is not a separate file (proven, code-read).
+- It is `net_client.gd --rig=scene`. A search for a scene_rig script finds nothing, and a patch against a scene_rig file
+  cannot exist.
+
+H16. Mobile touch does not go through `Input.parse_input_event` (proven, code-read; the working alternative executed).
+- Mobile touch reaches `mobile_pointer._input` directly, so a synthetic InputEvent click does not reach the mobile path.
+- Executed: calling `_input` directly drives the Fusion Gate menu and tap in the simulated mobile scene.
+- Assumption: that no other synthetic path reaches it. Only this one route was tried.
+
+H17. Test-only prints never ship (rule; same family as F1).
+- Prints added for a test in `duel_port_*` and `duel_base` must be removed before a patch is cut, and all of
+  `net_client.gd` (the rig) must never ship. F1 is what a leftover trace line cost.
+
+H18. A sweep "mismatch" is a fixture question first (rule, derived from proven cases).
+- Of the four mismatches this session produced (2680, 2917, 2971, 2870) all four were fixtures or mark order. Sweep
+  mismatches are leads, not defects, until a hand-built cell with the printed condition reproduces them.
+
+## F28. Session notes Dec 3-4: scope, method and what the numbers mean
+- Four workstreams ran at once: the Spell class sweep (two continuation streams), the card-id sweep over the Book cards,
+  the Ojama card set, and the online two-client rig. All of them ran from a clone of public base `2384291` or of ship
+  base `35c2cca`. The sweep branches and patches are local; this file is the only thing from the session that is pushed.
+- Spell class sweep (started Dec 3 00:27): 10 testers, 161 Spell cards in chunks of 16 to 17, xvfb, TRUE+CONTROL pairs.
+  Result: 109 executed pass, 33 executed fail, 19 code-read. It is still the only completed class (F22).
+- The 33 fails went to two continuation streams (sweep2 and sweep4) that turned each one into a fix or a withdrawal.
+  At close: 20+ patches applied one by one over `2384291`, 28 commits verified, nothing pushed. Patch numbers restart
+  per stream, so a patch number without its stream name is ambiguous.
+- Card-id sweep (book-of stream, ids 2576 to 3176): ids 2576-2753 gave 58 ok, 17 condition-unmet, 1 mismatch (2680,
+  later a fixture); ids 2755-2977 (100 scenarios) gave 160 verdicts ok, 40 condition-unmet, 0 BAD, 0 mismatch; ids
+  2979-3176 (92 ids) were not run. "condition-unmet" means the fixture did not satisfy the printed Arabic condition,
+  which is correct behaviour and not a defect.
+- Method lesson: 4 of 4 "mismatches" this session were fixtures or mark order (H18). The fixture is the first suspect.
+
+## F29. Real defects found and fixed this session (each with the proof it has)
+Executed with a failing-first cell or a control unless marked. Branch and patch numbers are local (F21).
+- **2807 Banner of Courage:** +200 ATK applied for the controller's whole turn; the Arabic says Battle Phase only. Gated
+  on PHASE_BP in Core and Joey. Patch 0024, 4/4 cells with controls, and later confirmed in a real ai_battle. The
+  earlier "already gated" pass had been read on a tree that differs from the public line (01:16).
+- **2760 Array of Revealing Light:** it is a Field Spell, so it sits in zone 10, and the can_attack loop read zones 5-9
+  only, so it never blocked anything. Patch 0027, 3/3 with the old range failing.
+- **2717 Super Rejuvenation:** the Arabic counts Dragons discarded OR sacrificed from hand or field, and `tribute_zone`
+  did not count sacrificed Dragons, so the counter stayed 1 and the End Phase drew nothing. Now 2 and it draws 2. Patch
+  0028, 4/4 with a non-Dragon and a before-activation control. Caveat: Tributes made by the engine's own
+  tribute-summon path (not `tribute_zone`) are still not counted.
+- **2930 Kaiser Colosseum:** did not block a real Normal Summon or Set, because `colosseum_blocks` was only called from
+  `special_locked`, `special_summon_from_pile` and `spawn_token`. Patch 0025, Core and Joey, with controls.
+- **3176 Red-Eyes Fusion:** could not target base-game Black Skull Dragon 216, the recipe was missing. Patch 0020. The
+  name-becomes-Red-Eyes clause is still not implemented anywhere (F26).
+- **2879 Buster Rancher:** +2500 applied permanently; moved to `on_damage_calc` with a battle-end reversal that checks
+  the same card and zone. Patch 0001, proven on two clients in a real battle. DEF case and Joey not run.
+- **2645 Skyscraper and 2646 Skyscraper 2:** same class as 2879, moved to `on_damage_calc`. 2646 also carried a spurious
+  permanent +1000 with no basis in its text, removed.
+- **2902 Combination Attack:** the Union returned to the monster zone but the equip bonus and the equip link stayed
+  (2200 should drop to 1800) and there was no has-attacked check. Patch 0012, 5 cells; the second attack was then
+  proven on Core and in a Joey real battle.
+- **2918 Double Spell:** patch 0013.
+- **2892 Tribute Doll:** accepted a Special-Summon-only Lv7; now rejects it. Positive control passes.
+- **3051:** tribute_count 5 (Exodia path), 7 cells. **3137:** replace ran twice. **3078 (Joey):** destroyed level
+  recorded. **2984:** fixed offline, 4/4 and failing before the fix; online not run.
+- **2722:** `swap_control` double-applied plus a pending ctrl_rec; proven on two clients.
+- **Joey Set from hand made a face-up defense monster (patch 0027):** fixed for the AI, online and replay paths. The
+  real-UI Joey Set was already face-down. No tribute, flip or CPU regression after the patch.
+- Owed and not confirmed in the tree: the 2680 face-down flip-up gate and the 2658 gate against its own resolve (F31).
+
+## F30. Disproven, withdrawn and fixture artifacts this session
+Do not count these as defects.
+- **2917 Book online "activates only if Yes at the Draw-phase prompt":** fixture. The card needs 2+ Spells in its
+  owner's GY and turn_player==p. With a valid GY it passes 3/3 on two clients and `--nogy=1` reproduces the old failure
+  exactly. Joey real scene: Set, turn cycle, real click on the picker row, resolves.
+- **2971 Dramatic Rescue "response window never opens after a hand-activated Spell":** fixture, mark write order (H5).
+  The real path re-offers the response window correctly.
+- **2780 Dragon's Bead "negation leaves both cards on the field":** intended, per `bead_persist.json`. The doc is wrong:
+  `docs/online-duel-testing.md` example 2 should say the Bead stays face-up.
+- **1068 "detached image stuck on the opponent's field":** engine state is correct on both clients; the detached image
+  is presentation only (`duel_presentation.gd` zone_move reads `d["hidden"]` from source flags `&2==0`, and f548730 in
+  `duel_port_c.gd`). Not verified at scene level.
+- **2870 Pyramid Turtle:** works both directions on two clients. The earlier failure was the fixture's deck emptied by
+  `--hand_ids` (H6).
+- **2680 Wedju Temple as a sweep mismatch:** fixture, the hand had no monster and the printed text needs one. A narrower
+  real defect remains (F31).
+- **2902 Joey "kind 0 / mask 0x0":** test mistake, not a game defect. 2690 can only equip to a face-up X-Head Cannon
+  2686 and the probe used Feral Imp; the summon also left the "Activate the effect of a card?" dialog open, which
+  swallowed the later clicks. The working real-input chain is recorded in the 00:21 update (summon 2686, End phase, CPU
+  turn, summon 2690, answer No, hover 2690, click, `equip_links {"1:5": target 1:0, card 2690}`, X-Head 1800 to 2200).
+- **2679 Wave-Motion Cannon "STATE 14":** harness artifact, the setup Standby tick is H10. In a real non-headless scene
+  one tap on 2679 in hand activates it face-up into the first free S/T zone.
+- **2753 Convulsion of Nature "stale drawn top" in Joey:** rig bug. The Joey scene works.
+- **2809 2nd-Standby destroy:** not observable. Banish, store and the 1st-Standby control pass and `destroy_zone`
+  returns true, but the engine command queue stays busy after a harness S/T activation, so the destroy is not visible in
+  field or GY (a plain destroy works in the probe cell). Blocked: not a pass and not a defect.
+- **2853 level-match branch:** the opponent's Level declaration prompt is not hookable, so the default-guess path passes
+  and the level-match branch (all excavated cards to the GY) is unproven.
+- **3118:** the English data text disagrees with the Arabic and the code follows the Arabic. A text gap, not a defect.
+
+## F31. Book-of (كتاب) cards: one sweep, two gates owed
+- Only 2984 was actually broken, and another agent had already fixed it. 2520, 2793, 2830 and 2917 resolve in headless
+  Core and in Core real prompts. 2917 Set, turn, Activate passes in the real scene on Yugi and Kaiba; 2830 passes in the
+  Kaiba real scene. The 2830 Kaiba headless result was fixture-limited.
+- Owed, fix ordered but not confirmed in the tree:
+  (1) 2680 Wedju Temple: a face-down set copy cannot be flipped up with no monster in hand, although the printed text
+  puts no condition on activating the card itself. Return true for a face-down copy in the Field Zone and keep the gate
+  only when it is already face-up.
+  (2) 2658: the gate is stricter than its own resolve. The resolve already handles no-Slifer by drawing both players to
+  6 (`custom_effects_traps.gd:520-526`) but can_activate refuses unless Slifer 2502 is in the GY. Keep the resolve, fix
+  the gate.
+- Not proven: 2830 set-then-activate online (the card activated straight from the hand and no SETACT lines appeared in
+  900 frames, so only hand-activation is shown); online 2793, 2520 and 2984; real-scene UI for 2520, 2793, 2984; ids
+  2979-3176.
+- Arabic dialog templates: `translations/arabic_dialogs.gd` has 9 rules, the 4 Draw-phase ones plus "Chain another
+  card?", "Designate the monster that you wish to equip", "Your opponent is about to end his turn", "It is your
+  opponent's turn", "Discard from your hand." The wording is ours and 5 of them still wait for the owner's review.
+- Arabic texts for the deferred ids are not in `widen_texts.txt`; read them from the `ara` descriptions in
+  `extra_cards.json`.
+
+## F32. Ojama card set: added, one online defect fixed, what is not proven
+- Added: Ojama Yellow 3177, Ojama Black 3178, Ojama King 3179, Ojama Knight 3180, Ojama Match 3181. 3095 Delta
+  Hurricane needs Green plus Yellow plus Black and stays Green-only in the data (content gap, F24).
+- Real defect fixed (online): the Trio tokens lost the "ojama_token" flag on the token owner's machine (host saw
+  tokens=[], guest true), so the 300 LP penalty could be skipped there. Cause: the flag packet arrived while the zone was
+  still empty and the stale-zone sweep cleared it. Fix: the op 13 receive path registers `pending_token_zones`
+  (`custom_duel_ops.gd`). Two clients after the fix: both flag the tokens, and destroying one Token takes 300 LP from its
+  owner on both machines (7700 each side).
+- Proven: Joey suites `ojama_joey` 2/2, `ojama_match_joey` 1/1, `ojama_joey2` 4/4 after correcting a fixture (Joey
+  starts with 5 cards, so the Match draw is 6, not 7). Core real scene, real clicks on the GY pile: GY activation works
+  for 2507, 2625, 2650, 2658, 3138 (pick list), 3139 and 3181 (3 pick dialogs, 3 Ojamas back to the Deck, draw 1).
+  Online: Knight 3180 shows exactly 2 zone prompts and the locks agree on both clients; Match GY with 3 banished Ojamas
+  agrees on both clients (deck 37, hand 7, same cards). Joey summon of Ojama Yellow by UI.
+- Not proven: 2653 GY (needs a Tribute logged that turn), in scene and online; online 3138, 3139 and 2625 (the gyact
+  setup is flaky, the GY card often does not land, `--deckadd`/`--gyadd` were added but 3138/3139 still did not set up);
+  Joey Yellow and Black real battle (the Joey scene ignores `field` in opts and turn 1 cannot attack); CPU summoning into
+  a locked zone.
+- Open decision for the owner, still unanswered: change the Beast type tag to حيوان game-wide (the scans print حيوان,
+  the engine says وحش).
+
+## F33. Online two-client session (rig cont9 to cont11): what was closed, what was carried
+- The first finding of the session, Silent Magician LV4 as a live divergence, was made against `origin/main` 2384291
+  and was already fixed and verified on the ship tree (F12). The standing rule was restated in writing: every
+  reproduction names the exact commit the build is cut from.
+- Proven on two clients: card and zone flags travel by name (int, string, array), and an old .73 client ignores op 23
+  under load (90 packets, no errors, no stalls, match to FINAL), so no version gate is needed; the LV8 standby evolve
+  replicates (the host computed it, the guest followed 2636 to 0 to 2637 within 2 frames); God Set online works and the
+  0x200 mark holds (the earlier GY reading was a harness over-step, H14); Pyramid Turtle 2870 both directions; 2948 and
+  2753 agree on both clients (Core, headless; UI and notice not tested); the 2722 revert; 2879 in a real battle; the
+  mobile Fusion Gate menu and tap in the simulated scene.
+- No mid-duel reconnect exists, so there is no flag-resync hole: on a peer leave `normal_duel.gd:1532` ends the match at
+  once with a forfeit win. Side finding for the owner, not a bug: the same code ends the match as a loss on a transient
+  `local_timeout`, which is a fairness question on mobile data.
+- Native fusion never matches: f563e50 compares the remake card id against table keys that are card codes, so the option
+  is never offered (Fusion Gate, and by the same call sites probably Polymerization, offline too). A whole mechanic,
+  reported to the owner.
+- Coordination gap to close: the fixer's commits 85dcd87f and 6a7df28d exist only on the fixer's local branch and are not
+  in the repo, so no rig result can cover them until the consolidated build picks them up.
+- Carried to rig cont12: God Set then flip or trap response, the latency cells, the Joey side.
+
 ## G. External reference: Spine2D-Master-Duel (read-only check, parked)
 
 Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README reference table, row 5).
