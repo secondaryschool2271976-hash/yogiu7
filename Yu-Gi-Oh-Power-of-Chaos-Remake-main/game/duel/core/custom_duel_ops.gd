@@ -2499,19 +2499,29 @@ static func spell_unaffected(duel, p: int, z: int) -> bool:
 	return bool(zf_imm.get("spell_immune", false)) or bool(zf_imm.get("spell_immune_opp", false))
 
 
+## True when a lock stops this monster from changing battle position (Gravity Axe 3016, Nightmare Wheel 2852 via cannot_pos,
+## cannot_pos_turn, lock_pos_until_turn). Used by change_position and by the native can-change-position check (f544100),
+## so a human's menu pick and the AI see the same answer as the effect path.
+static func position_locked(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z >= 5:
+		return false
+	var zf_pos: Dictionary = zflags(duel, p, z)
+	# Gravity Axe - Grarl (3016): monsters controlled by the equip card's opponent cannot change their battle position.
+	if has_faceup_id(duel, 1 - p, 3016):
+		return true
+	if int(zf_pos.get("lock_pos_until_turn", -1)) > turn_number(duel):
+		return true
+	if bool(zf_pos.get("cannot_pos", false)):
+		return true
+	return int(zf_pos.get("cannot_pos_turn", -1)) == turn_number(duel)
+
+
 static func change_position(duel, p: int, z: int, def_pos: int, face_up := -1) -> void:
 	p &= 1
 	if spell_unaffected(duel, p, z):
 		return
-	var zf_pos: Dictionary = zflags(duel, p, z)
-	# Gravity Axe - Grarl (3016): monsters controlled by the equip card's opponent cannot change their battle position.
-	if z < 5 and has_faceup_id(duel, 1 - p, 3016):
-		return
-	if int(zf_pos.get("lock_pos_until_turn", -1)) > turn_number(duel):
-		return
-	if bool(zf_pos.get("cannot_pos", false)):
-		return
-	if int(zf_pos.get("cannot_pos_turn", -1)) == turn_number(duel):
+	if position_locked(duel, p, z):
 		return
 	var addr = zone_addr(duel, p, z)
 	if (duel.m.u32(addr) & 0xfff) == 0 or z >= 5:

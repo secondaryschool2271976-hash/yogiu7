@@ -88,6 +88,8 @@ func f544100(p: int, z: int) -> int:
 	var zone := DuelMem.zone(p & 1, z)
 	if (m.u8(DuelMem.pl(p & 1) + 7) & 0x20) != 0:
 		return 0
+	if CustomDuelOps.position_locked(self, p, z):
+		return 0
 	if (m.u32(zone) & 0xfff) == 0 or (m.u16(zone + 6) & 0x600) != 0 or f545620(p, z, 0x15c) != 0 or f545620(p, z, 0x4dc) != 0:
 		return 0
 	var id := effect_card_id(m.u16(zone) & 0xfff)
