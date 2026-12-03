@@ -1,0 +1,282 @@
+{
+ "scenarios": [
+  {
+   "name": "core full 2966 paladin field effect",
+   "hand": [
+    [
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2966,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 81,
+      "zone": 3
+     },
+     {
+      "card": 81,
+      "zone": 4
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2966,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.0": 2000
+   }
+  },
+  {
+   "name": "core full 2884 dezard effect",
+   "hand": [
+    [
+     2833
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2884,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 81,
+      "zone": 3
+     },
+     {
+      "card": 81,
+      "zone": 4
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2884,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "dezard_kills",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2833
+   }
+  },
+  {
+   "name": "core full 2833 richie hand special",
+   "hand": [
+    [
+     2833
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2884,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 81,
+      "zone": 3
+     },
+     {
+      "card": 81,
+      "zone": 4
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2833,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 10,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "dezard_kills",
+      "value": 2
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2833
+   }
+  },
+  {
+   "name": "core full 2936 skilled white",
+   "hand": [
+    [
+     808
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2936,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 81,
+      "zone": 3
+     },
+     {
+      "card": 81,
+      "zone": 4
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2936,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "counters": [
+     {
+      "p": 0,
+      "z": 0,
+      "n": 3
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 808
+   }
+  },
+  {
+   "name": "core full 2970 skilled dark",
+   "hand": [
+    [
+     34
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2970,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 81,
+      "zone": 3
+     },
+     {
+      "card": 81,
+      "zone": 4
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2970,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "counters": [
+     {
+      "p": 0,
+      "z": 0,
+      "n": 3
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 34
+   }
+  },
+  {
+   "name": "core NOTfull 2966 paladin (control, BEWD in zone 1 since the cost is not yet queued out)",
+   "hand": [
+    [
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2966,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2966,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.1": 2000
+   }
+  }
+ ]
+}

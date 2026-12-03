@@ -889,6 +889,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var hi3: int = CustomDuelOps.find_pile_index_by_id(eng, sep, 11, sidv)
 			CustomDuelOps.move_pile_card(eng, sep, 11, hi3, sep, 13)
 		return
+	for cn0 in act.get("counters", []):
+		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn0["p"]), int(cn0["z"]), str(cn0.get("kind", "spell"))]] = int(cn0["n"])
+	if str(act.get("kind", "activate")) != "ai_battle":
+		for zf0 in act.get("zflag", []):
+			CustomDuelOps.zflags(eng, int(zf0["p"]), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
 	if str(act.get("kind", "activate")) == "core_menu" or str(act.get("kind", "activate")) == "core_hand_action":
 		# Core only (Yugi/Kaiba): hand action mask f570450 and, for core_hand_action, the card action handler f53a400
 		# (action 0 = Normal Summon, 4 = Set, 10/11 = Special Summon ATK/DEF) like the UI after the menu pick.
@@ -1002,7 +1007,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for st in 40:
 				duel.run_until_idle(1)
 				duel.frame()
-				print("   STEP %d " % st, _state(eng))
+				print("   STEP %d dlg=%s cmds=%d " % [st, str(duel.dialog_open).substr(0, 60) if not duel.dialog_open.is_empty() else "-", eng.recorded.size()], _state(eng))
 		var menu6: int = eng.f5a02a0(eidx4, ep4, pi4)
 		print("   menu_before=0x%x" % menu6)
 		duel.run_until_idle(4000)
@@ -2207,6 +2212,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		else:
 			eng.m.set_u16(0xa133f0, int(act["turn"]))
 		print("  turn := %d" % int(act["turn"]))
+	for cn in act.get("counters", []):
+		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn["p"]), int(cn["z"]), str(cn.get("kind", "spell"))]] = int(cn["n"])
+	for zf2 in act.get("zflag", []):
+		CustomDuelOps.zflags(eng, int(zf2["p"]), int(zf2["z"]))[str(zf2["key"])] = zf2["value"]
 	var can: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, ctx)
 	print("can_activate: ", can)
 	var expect_can: Variant = sc.get("expect_can", null)
