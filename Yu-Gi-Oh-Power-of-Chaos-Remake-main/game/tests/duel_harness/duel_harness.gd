@@ -1007,10 +1007,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("   menu_before=0x%x" % menu6)
 		duel.run_until_idle(4000)
 		for _k6 in 60: duel.frame()
+		# dlg_answer: answer native Yes/No dialogs the way a player would (1 = Yes), then let the queue run again.
+		if act.has("dlg_answer"):
+			for _dk in 4:
+				if duel.get("dialog_open") == null or duel.dialog_open.is_empty():
+					break
+				print("   DIALOG ", str(duel.dialog_open).substr(0, 200), " -> answer ", int(act["dlg_answer"]))
+				duel.answer_dialog(int(act["dlg_answer"]))
+				duel.run_until_idle(4000)
+				for _k7 in 60: duel.frame()
 		print("   AFTER ", _state(eng))
 		print("   recorded cmds: ", eng.recorded.size())
 		for c4 in eng.recorded.slice(0, 8): print("    cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [c4[0], c4[1], c4[2], c4[3]])
 		print("   unported: ", eng.unported_calls)
+		_check_expect(eng, sc)
 		var tm: int = int(act.get("then_menu_card", 0))
 		if tm != 0:
 			for ep5 in [0, 1]:
