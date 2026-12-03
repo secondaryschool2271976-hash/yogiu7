@@ -721,7 +721,7 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	# Marshmallon (2603): remember whether it was face-down when attacked (before the flip).
 	if def_z >= 0 and def_z < 5 and CustomDuelOps.zone_id(duel, def_p & 1, def_z) == 2603:
 		if not CustomDuelOps.is_face_up(duel, def_p & 1, def_z):
-			CustomDuelOps.zflags(duel, def_p & 1, def_z)["was_fd_before_ds"] = true
+			CustomDuelOps.set_zflag_net(duel, def_p & 1, def_z, "was_fd_before_ds", true)
 	if not can_attack(duel, atk_p, atk_z, cid):
 		return false
 	var pf_decl: Dictionary = CustomDuelOps.pflags(duel, atk_p & 1)
@@ -800,9 +800,9 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 		if CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z) == CustomDuelOps.eff_atk(duel, def_p & 1, def_z):
 			# A turn number (not `true`): the End Phase cleanup erases non-bool values. `true` stayed on the monster for good.
 			if CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2949) and not bool(CustomDuelOps.zflags(duel, atk_p & 1, atk_z).get("indest_battle", false)):
-				CustomDuelOps.zflags(duel, atk_p & 1, atk_z)["indest_battle"] = CustomDuelOps.turn_number(duel)
+				CustomDuelOps.set_zflag_net(duel, atk_p & 1, atk_z, "indest_battle", CustomDuelOps.turn_number(duel))
 			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949) and not bool(CustomDuelOps.zflags(duel, def_p & 1, def_z).get("indest_battle", false)):
-				CustomDuelOps.zflags(duel, def_p & 1, def_z)["indest_battle"] = CustomDuelOps.turn_number(duel)
+				CustomDuelOps.set_zflag_net(duel, def_p & 1, def_z, "indest_battle", CustomDuelOps.turn_number(duel))
 	st_ds["in_damage_step"] = prev_ds
 
 

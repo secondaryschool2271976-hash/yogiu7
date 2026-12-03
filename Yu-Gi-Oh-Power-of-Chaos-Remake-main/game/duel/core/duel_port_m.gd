@@ -1701,7 +1701,7 @@ func f5732e0() -> int:
 	if state == 0:
 		if (m.u8(DuelMem.zone(owner, target) + 6) & 2) == 0:
 			if cards.id_of(m.u16(DuelMem.zone(owner, target)) & 0xfff) == 2603: # Marshmallon: attacked while face-down
-				CustomDuelOps.zflags(self, owner, target)["was_fd_before_ds"] = true
+				CustomDuelOps.set_zflag_net(self, owner, target, "was_fd_before_ds", true)
 			# Efecto de volteo por batalla: f54d2d0 se llama con trigger 0, asi que ni la entrada de cadena
 			# nativa ni el enganche custom se disparan. Las cartas custom (2500+) no existen para la tabla
 			# nativa (f541d10), asi que aqui se dispara su efecto de volteo.

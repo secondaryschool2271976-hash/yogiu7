@@ -264,7 +264,7 @@ static func _evening_finish(duel, p: int, cid: int, loc: int, slot: int, attr: i
 		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
 	var z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 	if z >= 0:
-		CustomDuelOps.zflags(duel, p, z)["evening_banished_attr"] = attr
+		CustomDuelOps.set_zflag_net(duel, p, z, "evening_banished_attr", attr)
 		on_summon_or_flip(duel, p, z, cid, "special")
 	return z
 
@@ -440,7 +440,7 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				CustomDuelOps.discard_hand_slot(duel, p, pick, 1)
 				var az: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, a_slot, p, true, false)
 				if az >= 0:
-					CustomDuelOps.zflags(duel, p, az)["name_is_dmg"] = true
+					CustomDuelOps.set_zflag_net(duel, p, az, "name_is_dmg", true)
 					on_summon_or_flip(duel, p, az, cid, "special")
 			if CustomDuelOps.ask_hand_pick(duel, p, CustomDuelOps.lang_text("اختر البطاقة التي ستتخلص منها", "Elige la carta que descartar", "Choose the card to discard"), a_pred, a_done):
 				return -1
@@ -691,7 +691,7 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var gz = CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_GRADIUS, true)
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0 and gz >= 0:
-				CustomDuelOps.zflags(duel, p, z)["gradius_link"] = gz
+				CustomDuelOps.set_zflag_net(duel, p, z, "gradius_link", gz)
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2790: # Lava Golem
@@ -700,7 +700,7 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				CustomDuelOps.tribute_zone(duel, opp, opp_zs[i])
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, opp, true, false)
 			if z >= 0:
-				CustomDuelOps.pflags(duel, p)["cannot_normal_summon_turn"] = CustomDuelOps.turn_number(duel)
+				CustomDuelOps.set_pflag_net(duel, p, "cannot_normal_summon_turn", CustomDuelOps.turn_number(duel))
 				on_summon_or_flip(duel, opp, z, cid, "special")
 			return z
 	return -1
@@ -926,7 +926,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	match cid:
 		2500: # Obelisk: Release 2 monsters you control (the player picks them, Obelisk itself allowed), destroy all opp monsters
 			if CustomDuelOps.count_monsters(duel, p, false) >= 2:
-				CustomDuelOps.zflags(duel, p, z)["cannot_atk_turn"] = t
+				CustomDuelOps.set_zflag_net(duel, p, z, "cannot_atk_turn", t)
 				var ob_second := func(first) -> void:
 					var fz: int = int(first["z"])
 					var ob_finish := func(second) -> void:
@@ -987,22 +987,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.mark_opt(duel, p, 2514, z)
 			var nz = CustomDuelOps.change_control(duel, p, z, opp, false)
 			if nz >= 0:
-				CustomDuelOps.zflags(duel, opp, nz)["control_changed_turn"] = t
-				CustomDuelOps.zflags(duel, opp, nz)["orig_owner"] = p
+				CustomDuelOps.set_zflag_net(duel, opp, nz, "control_changed_turn", t)
+				CustomDuelOps.set_zflag_net(duel, opp, nz, "orig_owner", p)
 		2515, 2528:
 			CustomDuelOps.mark_opt(duel, p, cid, z)
 			if cid == 2515:
-				CustomDuelOps.zflags(duel, p, z)["bls_effect_turn"] = t
-			CustomDuelOps.zflags(duel, p, z)["cannot_atk_turn"] = t
+				CustomDuelOps.set_zflag_net(duel, p, z, "bls_effect_turn", t)
+			CustomDuelOps.set_zflag_net(duel, p, z, "cannot_atk_turn", t)
 			# The target is the player's choice (it was auto-picked).
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return zz < 5 and not (pl == p and zz == z) and (cid == 2515 or CustomDuelOps.is_face_up(d, pl, zz)), true, true, func(pick: Dictionary) -> void:
 				CustomDuelOps.banish_zone(duel, int(pick["p"]), int(pick["z"])))
 		2519: # BEUD God-Surpassing Servant
 			var zf = CustomDuelOps.zflags(duel, p, z)
 			if int(zf.get("beud_uses_turn", -1)) != t:
-				zf["beud_uses_turn"] = t
-				zf["beud_uses_count"] = 0
-			zf["beud_uses_count"] = int(zf.get("beud_uses_count", 0)) + 1
+				CustomDuelOps.set_zflag_net(duel, p, z, "beud_uses_turn", t)
+				CustomDuelOps.set_zflag_net(duel, p, z, "beud_uses_count", 0)
+			CustomDuelOps.set_zflag_net(duel, p, z, "beud_uses_count", int(zf.get("beud_uses_count", 0)) + 1)
 			var pick_run739 := func(pick) -> void:
 				CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and ((zz < 5 and t in CustomDuelOps.zflags(d, pl, zz).get("ss_turn_hist", [])) or not CustomDuelOps.is_face_up(d, pl, zz)), true, true, pick_run739)
@@ -1105,7 +1105,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2527: # Chaos Emperor Dragon
 			CustomDuelOps.mark_opt(duel, p, 2527, z)
 			if CustomDuelOps.pay_lp(duel, p, 1000):
-				CustomDuelOps.pflags(duel, p)["ced_locked_turn"] = t
+				CustomDuelOps.set_pflag_net(duel, p, "ced_locked_turn", t)
 				var opp_sent = 0
 				for pl in 2:
 					for zz in 11:
@@ -1364,13 +1364,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if si >= 0:
 						var tz = CustomDuelOps.set_st_from_pile(duel, p, srcloc, si, p, false)
 						if tz >= 5:
-							CustomDuelOps.zflags(duel, p, tz)["can_activate_set_turn"] = t
+							CustomDuelOps.set_zflag_net(duel, p, tz, "can_activate_set_turn", t)
 						break
 			else:
 				for _i in 2:
 					CustomDuelOps.spawn_token(duel, p, 3, false)
-				CustomDuelOps.pflags(duel, p)["ss_lock_until_ep"] = t
-				CustomDuelOps.pflags(duel, p)["ss_lock_kind"] = "divine"
+				CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
+				CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "divine")
 		2628: # Red-Eyes Darkness Metal Dragon
 			CustomDuelOps.mark_opt(duel, p, 2628, z)
 			# "1 Dragon monster from your hand or GY": the player picks the card (from the hand and the GY together).
@@ -1601,20 +1601,20 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
-	zf["summoned_turn"] = t
+	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
 	if cid == 2574 and (kind == "normal" or kind == "tribute"):
 		exodia_fix_on_summon(duel, p, z)
 	if kind == "special":
 		var hist: Array = zf.get("ss_turn_hist", [])
 		hist.append(t)
-		zf["ss_turn_hist"] = hist
+		CustomDuelOps.set_zflag_net(duel, p, z, "ss_turn_hist", hist)
 		if cid in CustomDuelOps.RA_IDS and CustomDuelOps.can_reborn_ra(duel, p, cid):
-			zf["reborn_ra_ss"] = t  # Millennium Revelation: must go to the GY in the End Phase
+			CustomDuelOps.set_zflag_net(duel, p, z, "reborn_ra_ss", t) # Millennium Revelation: must go to the GY in the End Phase
 		if cid == 2560 or cid == 2564 or cid == 2569 or cid == 2539:
 			_note_fusion_materials(duel, p, z, cid)
 		CustomFusionN.on_special_summon(duel, p, z, cid)
 	if cid in SPIRIT_MONSTERS_M1 and (kind == "normal" or kind == "tribute" or kind == "flip_summon" or kind == "flipped"):
-		zf["spirit_return_turn"] = t
+		CustomDuelOps.set_zflag_net(duel, p, z, "spirit_return_turn", t)
 
 	# Reactive Slifer on opponent's summoned Attack Position monster
 	if (kind == "normal" or kind == "tribute" or kind == "special") and CustomDuelOps.is_atk_pos(duel, p, z) and CustomDuelOps.has_faceup_id(duel, opp, 2502):
@@ -1650,7 +1650,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 
 	# Reactive Wicked Avatar normal summon lockdown
 	if cid == 2661 and kind == "tribute":
-		CustomDuelOps.pflags(duel, opp)["cannot_activate_st_until_turn"] = t + 3
+		CustomDuelOps.set_pflag_net(duel, opp, "cannot_activate_st_until_turn", t + 3)
 
 	if CustomDuelOps.is_skill_drain_active(duel):
 		return
@@ -1712,7 +1712,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.add_stat_mod(duel, p, z, ban * 100, 0, false)
 		2516: # BLS Envoy Evening Twilight
 			if kind == "special":
-				CustomDuelOps.pflags(duel, p)["skip_bp_turn"] = t
+				CustomDuelOps.set_pflag_net(duel, p, "skip_bp_turn", t)
 				var battr := int(zf.get("evening_banished_attr", 1))
 				if battr == 1:
 					var pick = CustomDuelOps.choose_zone(duel, p, func(_d, _pl, zz, _idx): return zz < 5 and not (_pl == p and zz == z), true, true)
@@ -1752,9 +1752,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				var drei_run := func() -> void:
 					for zz in 5:
 						if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.CYBER_DRAGON_IDS:
-							CustomDuelOps.zflags(duel, p, zz)["set_level_5"] = true
-					CustomDuelOps.pflags(duel, p)["ss_lock_until_ep"] = t
-					CustomDuelOps.pflags(duel, p)["ss_lock_kind"] = "machine"
+							CustomDuelOps.set_zflag_net(duel, p, zz, "set_level_5", true)
+					CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
+					CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "machine")
 				CustomDuelOps.optional_effect(duel, p, 2533, drei_run)
 		2534: # Cyber Dragon Herz: SS -> Lv5
 			if kind == "special" and CustomDuelOps.can_hopt(duel, p, 2534):
@@ -1762,9 +1762,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					if not CustomDuelOps.can_hopt(duel, p, 2534):
 						return
 					CustomDuelOps.mark_hopt(duel, p, 2534)
-					zf["set_level_5_turn"] = t
-					CustomDuelOps.pflags(duel, p)["ss_lock_until_ep"] = t
-					CustomDuelOps.pflags(duel, p)["ss_lock_kind"] = "machine"
+					CustomDuelOps.set_zflag_net(duel, p, z, "set_level_5_turn", t)
+					CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
+					CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "machine")
 				CustomDuelOps.optional_effect(duel, p, 2534, herz_run)
 		2535: # Nachster: SS 2100 ATK/DEF Machine from GY
 			if not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.can_hopt(duel, p, 2535):
@@ -1782,8 +1782,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							return
 						CustomDuelOps.mark_hopt(duel, p, 2535)
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi2, p, true, false)
-						CustomDuelOps.pflags(duel, p)["ss_lock_until_ep"] = t
-						CustomDuelOps.pflags(duel, p)["ss_lock_kind"] = "machine"
+						CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
+						CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "machine")
 					CustomDuelOps.optional_effect(duel, p, 2535, nach_run))
 		2539: # Cyber End Decisive Strike: search Limiter Removal for 4000 LP
 			if kind == "special" and bool(CustomDuelOps.state(duel).get("fused_light", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), false)) and CustomDuelOps.can_hopt(duel, p, 2539) and CustomDuelOps.can_pay_lp(duel, p, 4000):
@@ -1796,7 +1796,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.mark_hopt(duel, p, 2543)
 		2551: # Doom Virus Dragon: Crush Card Virus effect
 			if kind == "special":
-				CustomDuelOps.pflags(duel, opp)["crush_virus_until_turn"] = t + 6
+				CustomDuelOps.set_pflag_net(duel, opp, "crush_virus_until_turn", t + 6)
 				for zz in 5:
 					var idx = CustomDuelOps.zone_idx(duel, opp, zz)
 					if idx != 0 and CustomDuelOps.eff_atk(duel, opp, zz) >= 1500:
@@ -1946,7 +1946,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, pick_run1458, "", true)
 		2735: # Maharaghi: mark scry before next Draw Phase
 			if kind != "special":
-				CustomDuelOps.pflags(duel, p)["maharaghi_scry_turn"] = t + 1
+				CustomDuelOps.set_pflag_net(duel, p, "maharaghi_scry_turn", t + 1)
 		2738: # Ryu-Kishin Clown: toggle 1 face-up monster pos
 			var pick_run1466 := func(pick) -> void:
 				var tz := int(pick["z"])
@@ -2063,10 +2063,10 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
 	if acid == 2580 and def_z >= 0: # Five-Headed Dragon: cannot be destroyed by battle with DARK/WATER/FIRE/EARTH/WIND
 		var opp_attr = CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, def_p, def_z))
-		CustomDuelOps.zflags(duel, atk_p, atk_z)["indest_battle"] = opp_attr in [2, 3, 4, 5, 6]
+		CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "indest_battle", opp_attr in [2, 3, 4, 5, 6])
 	if dcid == 2580:
 		var opp_attr2 = CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z))
-		CustomDuelOps.zflags(duel, def_p, def_z)["indest_battle"] = opp_attr2 in [2, 3, 4, 5, 6]
+		CustomDuelOps.set_zflag_net(duel, def_p, def_z, "indest_battle", opp_attr2 in [2, 3, 4, 5, 6])
 	if (acid == 2601 or dcid == 2601) and def_z >= 0 and not CustomDuelOps.is_skill_drain_active(duel): # Maiden of the Millennium Moon: neither monster can be destroyed by this battle
 		var mm_t: int = CustomDuelOps.turn_number(duel)
 		for mm_side in [[atk_p, atk_z], [def_p, def_z]]:
@@ -2140,7 +2140,7 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 				CustomDuelOps.optional_one_of(duel, dmg_p, zal_texts, [zal_a, zal_b], zal_auto_i)
 		2641: # Silent Swordsman LV5
 			if is_direct:
-				CustomDuelOps.zflags(duel, dmg_p, dmg_z)["lv5_direct_turn"] = t
+				CustomDuelOps.set_zflag_net(duel, dmg_p, dmg_z, "lv5_direct_turn", t)
 		2651: # Spirit Reaper
 			if is_direct:
 				CustomDuelOps.discard_random(duel, opp_p, 1)
@@ -2170,15 +2170,15 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 				if not CustomDuelOps.ask_declare(duel, dmg_p, CustomDuelOps.lang_text("سيد مصاص الدماء: أعلن نوع البطاقة", "Señor de los Vampiros: declara un tipo de carta", "Vampire Lord: declare a card type"), "type", vl_cb):
 					vl_cb.call(-1)
 		2701: # Great Long Nose: skip opp next Battle Phase
-			CustomDuelOps.pflags(duel, opp_p)["skip_bp_turn"] = t + 1
+			CustomDuelOps.set_pflag_net(duel, opp_p, "skip_bp_turn", t + 1)
 		2703: # Yata-Garasu: skip opp next Draw Phase
-			CustomDuelOps.pflags(duel, opp_p)["skip_dp_turn"] = t + 1
+			CustomDuelOps.set_pflag_net(duel, opp_p, "skip_dp_turn", t + 1)
 		2730: # Fushi No Tori: heal = dmg
 			# net: cura solo la maquina del dueno (set_lp emite op 20 absoluto; en Joey el comando nativo se retransmite).
 			if not CustomDuelOps.net_remote_owner(duel, dmg_p):
 				CustomDuelOps.heal(duel, dmg_p, amount)
 		2763: # Hino-Kagu-Tsuchi: opp discards hand at next Draw Phase
-			CustomDuelOps.pflags(duel, opp_p)["discard_all_dp_turn"] = t + 1
+			CustomDuelOps.set_pflag_net(duel, opp_p, "discard_all_dp_turn", t + 1)
 		2767: # Yamata Dragon: draw until 5 cards in hand
 			var hn = CustomDuelOps.pile_count(duel, dmg_p, CustomDuelOps.LOC_HAND)
 			if hn < 5:
@@ -2193,11 +2193,11 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	if acid == 2671 or acid == 2723: # Toon Goblin Attack Force / Spear Dragon
 		CustomDuelOps.change_position(duel, atk_p, atk_z, 1, -1)
 		if acid == 2671:
-			CustomDuelOps.zflags(duel, atk_p, atk_z)["lock_pos_until_turn"] = t + 2
+			CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "lock_pos_until_turn", t + 2)
 	# Marshmallon face-down burn 1000
 	if dcid == 2603:
 		var mm_fd: bool = bool(CustomDuelOps.zflags(duel, def_p, def_z).get("was_fd_before_ds", false))
-		CustomDuelOps.zflags(duel, def_p, def_z)["was_fd_before_ds"] = false
+		CustomDuelOps.set_zflag_net(duel, def_p, def_z, "was_fd_before_ds", false)
 		if mm_fd:
 			CustomDuelOps.damage(duel, atk_p, 1000, false)
 	# D.D. Warrior Lady banish both
@@ -2217,11 +2217,11 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			if dcid == 0 and def_idx != 0:
 				dcid = CustomDuelOps.raw_id(duel, def_idx)
 		if acid == 2511 or acid == 2591 or acid == 2592:
-			CustomDuelOps.zflags(duel, atk_p, atk_z)["evolve_ready_turn"] = t
+			CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "evolve_ready_turn", t)
 		if acid == 2515 and int(CustomDuelOps.zflags(duel, atk_p, atk_z).get("bls_effect_turn", -1)) != t and CustomDuelOps.can_opt(duel, atk_p, 2515, atk_z * 10 + 1): # BLS Envoy double attack (one effect per turn)
 			CustomDuelOps.mark_opt(duel, atk_p, 2515, atk_z * 10 + 1)
-			CustomDuelOps.zflags(duel, atk_p, atk_z)["bls_effect_turn"] = t
-			CustomDuelOps.zflags(duel, atk_p, atk_z)["extra_atk_grant"] = t
+			CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "bls_effect_turn", t)
+			CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "extra_atk_grant", t)
 		if acid == 2544 or acid == 2710: # Dark Magician of Chaos / Lesser Fiend -> banish destroyed monster
 			if dcid > 0:
 				CustomDuelOps.banish_destroyed_from_gy(duel, def_p, dcid)
@@ -2240,7 +2240,7 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 				var neg_ids: Array = CustomDuelOps.pflags(duel, def_p).get("ha_des_negated_ids", [])
 				if dcid not in neg_ids:
 					neg_ids.append(dcid)
-				CustomDuelOps.pflags(duel, def_p)["ha_des_negated_ids"] = neg_ids
+				CustomDuelOps.set_pflag_net(duel, def_p, "ha_des_negated_ids", neg_ids)
 	if atk_destroyed:
 		if def_z >= 0 and CustomDuelOps.has_faceup_id(duel, def_p, 2744) and not CustomDuelOps.is_skill_drain_active(duel):
 			var def_idx2 = CustomDuelOps.zone_idx(duel, def_p, def_z)
@@ -2248,13 +2248,13 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 				var neg_ids2: Array = CustomDuelOps.pflags(duel, atk_p).get("ha_des_negated_ids", [])
 				if acid not in neg_ids2:
 					neg_ids2.append(acid)
-				CustomDuelOps.pflags(duel, atk_p)["ha_des_negated_ids"] = neg_ids2
+				CustomDuelOps.set_pflag_net(duel, atk_p, "ha_des_negated_ids", neg_ids2)
 		if atk_p != def_p and (acid == 2635 or acid == 2639):
 			pass
 	if CustomDuelOps.zflags(duel, atk_p, atk_z).get("atk_count_turn", -1) != t:
-		CustomDuelOps.zflags(duel, atk_p, atk_z)["atk_count_turn"] = t
-		CustomDuelOps.zflags(duel, atk_p, atk_z)["atk_count"] = 0
-	CustomDuelOps.zflags(duel, atk_p, atk_z)["atk_count"] = int(CustomDuelOps.zflags(duel, atk_p, atk_z).get("atk_count", 0)) + 1
+		CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "atk_count_turn", t)
+		CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "atk_count", 0)
+	CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "atk_count", int(CustomDuelOps.zflags(duel, atk_p, atk_z).get("atk_count", 0)) + 1)
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, was_tributed_for_p: int) -> void:
@@ -2273,7 +2273,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					CustomDuelOps.optional_effect(duel, p, 2506, am_run)
 		2525: # Calamity Hamon: take no damage this turn
 			CustomDuelOps.set_pflag_net(duel, p, "no_battle_damage_turn", t)
-			CustomDuelOps.pflags(duel, p)["no_effect_damage_turn"] = t
+			CustomDuelOps.set_pflag_net(duel, p, "no_effect_damage_turn", t)
 			# El dano de efecto lo aplica la maquina del que lo resuelve: sin la bandera ahi, la inmunidad no existe.
 			CustomDuelOps.net_send_flag(duel, p, -1, "no_battle_damage_turn", t)
 			CustomDuelOps.net_send_flag(duel, p, -1, "no_effect_damage_turn", t)
@@ -2415,7 +2415,7 @@ static func on_draw(duel, draw_p: int, count: int) -> void:
 					var add = mini(count, 5 - cur)
 					CustomDuelOps.add_counter(duel, opp, z, "spell", add)
 					if CustomDuelOps.get_counter(duel, opp, z, "spell") >= 5:
-						CustomDuelOps.zflags(duel, opp, z)["lv4_ready_turn"] = CustomDuelOps.turn_number(duel)
+						CustomDuelOps.set_zflag_net(duel, opp, z, "lv4_ready_turn", CustomDuelOps.turn_number(duel))
 			elif cid == 2638: # Silent Magician Zero
 				var zf = CustomDuelOps.zflags(duel, opp, z)
 				CustomDuelOps.zone_flag_int(duel, opp, z, "lv_bonus", count, true)
@@ -2520,7 +2520,7 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 						_evolve_optional(duel, turn_p, z, 2641, 2642)
 			2643: # Silent Swordsman Zero: +1 Level
 				var zf = CustomDuelOps.zflags(duel, turn_p, z)
-				zf["lv_bonus"] = int(zf.get("lv_bonus", 0)) + 1
+				CustomDuelOps.set_zflag_net(duel, turn_p, z, "lv_bonus", int(zf.get("lv_bonus", 0)) + 1)
 			2660: # Unstoppable Exodia Incarnate: Lose 1000 LP
 				CustomDuelOps.damage(duel, turn_p, 1000, false)
 			2790: # Lava Golem: controller takes 1000 dmg

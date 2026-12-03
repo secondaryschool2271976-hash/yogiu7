@@ -3351,6 +3351,41 @@ const NET_ORDER_KIND := 0xf0c3
 const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo"]
 
 
+## Flag replication, NAME form (op 23). The key travels as text and the value as JSON, so any flag an effect
+## sets can cross the wire without an entry in NET_FLAG_KEYS, and ints, bools, strings and arrays all work.
+## The legacy index form (op 13/14) is still sent for the keys that are in that list, so a .73 peer keeps
+## receiving the six it understands and silently ignores op 23.
+## Drop the legacy send (the _net_flag_send call in set_zflag_net / set_pflag_net) once every client understands
+## op 23 - target: the release after .74.
+static func _net_flag_send_name(duel, p: int, z: int, key: String, value: Variant) -> void:
+	if not net_rep_active(duel):
+		return
+	var kb: PackedByteArray = key.to_utf8_buffer()
+	var vb: PackedByteArray = JSON.stringify(value).to_utf8_buffer()
+	if kb.size() <= 0 or kb.size() > 64 or vb.size() > 96:
+		return
+	var packet := PackedByteArray()
+	packet.resize(22 + kb.size() + vb.size())
+	var is_zone: bool = z >= 0 and z <= 10
+	packet.encode_u16(0, NET_MOVE_KIND)
+	packet.encode_u8(2, 23)
+	packet.encode_u8(3, p & 1)
+	packet.encode_u8(4, 1 if is_zone else 0)
+	packet.encode_u8(5, (z if is_zone else 0) & 0xff)
+	packet.encode_u8(9, 0)
+	packet.encode_u16(10, 0)
+	packet.encode_u8(12, (z if is_zone else 0) & 0xff)
+	packet.encode_s16(14, 0)
+	packet.encode_s16(16, 0)
+	packet.encode_u8(18, kb.size() & 0xff)
+	packet.encode_u16(19, vb.size())
+	for i in kb.size():
+		packet.encode_u8(22 + i, kb[i])
+	for i in vb.size():
+		packet.encode_u8(22 + kb.size() + i, vb[i])
+	_net_rep_out(duel, packet)
+
+
 static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Variant) -> void:
 	var ki: int = NET_FLAG_KEYS.find(key)
 	if ki < 0:
@@ -3368,12 +3403,14 @@ static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Va
 static func set_zflag_net(duel, p: int, z: int, key: String, value: Variant) -> void:
 	zflags(duel, p, z)[key] = value
 	_net_flag_send(duel, 13, p, z, key, value)
+	_net_flag_send_name(duel, p, z, key, value)
 
 
 ## pflags(...)[key] = value, and the other machine gets the same value.
 static func set_pflag_net(duel, p: int, key: String, value: Variant) -> void:
 	pflags(duel, p)[key] = value
 	_net_flag_send(duel, 14, p, 0, key, value)
+	_net_flag_send_name(duel, p, -1, key, value)
 
 
 # Zone/player flag helpers by code (call sites of the Union / Thunder of Ruler / Ojama audits). They are thin wrappers over
@@ -3739,6 +3776,26 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 						var bl: int = int(fval) & 0xffff
 						bl ^= 3
 						duel.m.set_u32(0xa114c0, (duel.m.u32(0xa114c0) & 0xffff0000) | bl)
+		elif op == 23:
+			# Flag by name (set_pflag_net / set_zflag_net): any key travels, no whitelist entry needed.
+			var nl23: int = packet.decode_u8(18)
+			var vl23: int = packet.decode_u16(19)
+			if nl23 > 0 and packet.size() >= 22 + nl23 + vl23:
+				var k23: String = packet.slice(22, 22 + nl23).get_string_from_utf8()
+				var parsed23: Variant = JSON.parse_string(packet.slice(22 + nl23, 22 + nl23 + vl23).get_string_from_utf8())
+				if parsed23 is float and float(int(parsed23)) == float(parsed23):
+					parsed23 = int(parsed23)
+				elif parsed23 is Array:
+					# JSON gives every number back as float; effects compare these arrays against int literals.
+					var na: Array = []
+					for e23 in parsed23:
+						na.append(int(e23) if e23 is float and float(int(e23)) == float(e23) else e23)
+					parsed23 = na
+				if parsed23 != null:
+					if packet.decode_u8(4) == 1:
+						zflags(duel, fp, packet.decode_u8(5))[k23] = parsed23
+					else:
+						pflags(duel, fp)[k23] = parsed23
 		elif op == 6:
 			# Magia/Trampa que se vuelve monstruo: zona de origen en [4], zona del monstruo en [12], stats y tipo en [14..20].
 			var tt: int = packet.decode_u8(18) if packet.size() >= 21 else 15

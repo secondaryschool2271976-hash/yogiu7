@@ -510,7 +510,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, false, func(pick) -> void:
 			var hz: int = int(pick["z"])
 			CustomDuelOps.add_stat_mod(duel, p, hz, -int(CustomDuelOps.eff_atk(duel, p, hz) / 2), 0)
-			CustomDuelOps.zflags(duel, p, hz)["multi_atk_2"] = t)
+			CustomDuelOps.set_zflag_net(duel, p, hz, "multi_atk_2", t))
 		return true
 	if cid == 3161: # Burst Return: return every other face-up Elemental HERO on the field to the hand
 		for br_p in 2:
@@ -528,7 +528,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					for zz in 5:
 						if CustomDuelOps.zone_idx(duel, p, zz) == fh_idx:
 							CustomDuelOps.set_zflag_net(duel, p, zz, "cannot_atk_turn", t)
-							CustomDuelOps.zflags(duel, p, zz)["fake_hero_turn"] = t))
+							CustomDuelOps.set_zflag_net(duel, p, zz, "fake_hero_turn", t)))
 		return true
 	if cid == 3155: # E - Emergency Call: add 1 Elemental HERO from the Deck
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, func(ec_i: int) -> void:
@@ -578,7 +578,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			for if_zz in 5:
 				if CustomDuelOps.zone_idx(duel, p, if_zz) != 0 and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, p, if_zz)) in CustomDuelOps.NATIVE_RED_EYES:
 					CustomDuelOps.set_zflag_net(duel, p, if_zz, "cannot_atk_turn", t)
-			CustomDuelOps.pflags(duel, p)["inferno_fire_blast_turn"] = t
+			CustomDuelOps.set_pflag_net(duel, p, "inferno_fire_blast_turn", t)
 			return true
 		3144: # Double Summon: custom_card_effects.double_summon_refresh clears the engine's "already Normal Summoned/Set" flag once
 			var ds_pf: Dictionary = CustomDuelOps.pflags(duel, p)
@@ -630,7 +630,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.mark_hopt(duel, p, 2507)
 			if loc == CustomDuelOps.LOC_GRAVE:
 				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(ctx.get("pile_i", 0)))
-				CustomDuelOps.pflags(duel, p)["ancient_chant_ra_buff_turn"] = t
+				CustomDuelOps.set_pflag_net(duel, p, "ancient_chant_ra_buff_turn", t)
 				return true
 			var ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2501)
 			if ri >= 0:
@@ -639,13 +639,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2501)
 				if ri >= 0:
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ri)
-			CustomDuelOps.pflags(duel, p)["extra_tribute_summon_turn"] = t
+			CustomDuelOps.set_pflag_net(duel, p, "extra_tribute_summon_turn", t)
 			return true
 		2517: # Blaze Cannon
 			var rz = CustomDuelOps.find_zone_of_id(duel, p, 2501, true)
 			if rz >= 0:
-				CustomDuelOps.zflags(duel, p, rz)["unaffected_until_turn"] = t
-				CustomDuelOps.zflags(duel, p, rz)["blaze_cannon_turn"] = t
+				CustomDuelOps.set_zflag_net(duel, p, rz, "unaffected_until_turn", t)
+				CustomDuelOps.set_zflag_net(duel, p, rz, "blaze_cannon_turn", t)
 				# destroy_zone lee la inmunidad en la maquina que resuelve el efecto: el rival tambien la necesita.
 				CustomDuelOps.net_send_flag(duel, p, rz, "unaffected_until_turn", t)
 				CustomDuelOps.net_send_flag(duel, p, rz, "blaze_cannon_turn", t)
@@ -681,7 +681,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if arm_i >= 0 and _consume_materials_anywhere(duel, p, [2677, 2589, 2624], true):
 				var mz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, arm_i, p)
 				if mz >= 0:
-					CustomDuelOps.zflags(duel, p, mz)["no_battle_dmg_to_controller"] = true
+					CustomDuelOps.set_zflag_net(duel, p, mz, "no_battle_dmg_to_controller", true)
 					CustomDuelOps.net_send_flag(duel, p, mz, "no_battle_dmg_to_controller", 1)
 			return true
 		2549: # Divine Evolution
@@ -690,7 +690,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if idx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
 					var rid = CustomDuelOps.raw_id(duel, idx)
 					if (CustomDuelOps.is_divine_beast(duel, idx) or rid in CustomDuelOps.WICKED_GOD_IDS) and not bool(CustomDuelOps.zflags(duel, p, zz).get("divine_evolved", false)):
-						CustomDuelOps.zflags(duel, p, zz)["divine_evolved"] = true
+						CustomDuelOps.set_zflag_net(duel, p, zz, "divine_evolved", true)
 						CustomDuelOps.net_send_flag(duel, p, zz, "divine_evolved", 1)
 						CustomDuelOps.add_stat_mod(duel, p, zz, 1000, 1000, false)
 						break
@@ -727,7 +727,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2579: # Fist of Fate
 			CustomDuelOps.mark_hopt(duel, p, 2579)
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true, func(tgt: Dictionary) -> void:
-				CustomDuelOps.zflags(duel, opp, tgt["z"])["negated"] = true
+				CustomDuelOps.set_zflag_net(duel, opp, tgt["z"], "negated", true)
 				CustomDuelOps.destroy_zone(duel, opp, tgt["z"])
 				if CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_M2]:
 					for zz in range(5, 11):
@@ -803,7 +803,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if CustomDuelOps.can_opt(duel, p, 2610, 1):
 						CustomDuelOps.mark_opt(duel, p, 2610, 1)
 						CustomDuelOps.send_zone_to_gy(duel, p, z)
-						CustomDuelOps.pflags(duel, p)["reborn_ra_turn"] = t
+						CustomDuelOps.set_pflag_net(duel, p, "reborn_ra_turn", t)
 				var mr_can1: bool = CustomDuelOps.can_opt(duel, p, 2610, 0) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, mr_pred) >= 0
 				var mr_can2: bool = CustomDuelOps.can_opt(duel, p, 2610, 1)
 				if mr_can1 and mr_can2:
@@ -1045,7 +1045,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.send_zone_to_gy(duel, p, z)
 					CustomDuelOps.damage(duel, opp, c * 1000)
 			else:
-				CustomDuelOps.zflags(duel, p, z)["wmc_counters"] = 0
+				CustomDuelOps.set_zflag_net(duel, p, z, "wmc_counters", 0)
 			return true
 		2680: # Wedju Temple
 			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.can_hopt(duel, p, 2680):
@@ -1252,7 +1252,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2809: # Different Dimension Capsule
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(_d, _idx, _i): return true, true, func(di: int) -> void:
 				var bidx = CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_DECK, di)
-				CustomDuelOps.zflags(duel, p, z)["capsule_card_id"] = CustomDuelOps.raw_id(duel, bidx)
+				CustomDuelOps.set_zflag_net(duel, p, z, "capsule_card_id", CustomDuelOps.raw_id(duel, bidx))
 				CustomDuelOps.schedule_delayed(duel, t + 4, CustomDuelOps.PHASE_SP, p, 2809, "capsule_resolve", {"p": p, "z": z, "card_id": CustomDuelOps.raw_id(duel, bidx)}))
 			return true
 		2810: # Card Shuffle
@@ -1401,7 +1401,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						var mz = CustomDuelOps.activate_trap_as_monster(duel, p, eq_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, eq_z)), CustomDuelOps.base_def(duel, CustomDuelOps.zone_idx(duel, p, eq_z)))
 						if mz >= 0:
 							CustomDuelOps.state(duel)["trap_monsters"].erase("%d:%d" % [p, mz])
-						CustomDuelOps.zflags(duel, link["target_p"], link["target_z"])["max_attacks"] = 2
+						CustomDuelOps.set_zflag_net(duel, link["target_p"], link["target_z"], "max_attacks", 2)
 						break
 			return true
 		2904, 3018, 3047, 3053, 3083: # Ritual Spells (also synced natively via sync_ritual_table)
@@ -1712,16 +1712,16 @@ static func on_standby_tick(duel, tp: int) -> void:
 			for wz in range(5, 11):
 				if CustomDuelOps.zone_idx(duel, pl, wz) != 0 and CustomDuelOps.is_face_up(duel, pl, wz) and CustomDuelOps.zone_id(duel, pl, wz) == 2679:
 					var c := int(CustomDuelOps.zflags(duel, pl, wz).get("wmc_counters", 0)) + 1
-					CustomDuelOps.zflags(duel, pl, wz)["wmc_counters"] = c
+					CustomDuelOps.set_zflag_net(duel, pl, wz, "wmc_counters", c)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2838) and pl != tp: # Mirage of Nightmare
 			var need = 4 - CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_HAND)
 			if need > 0:
 				var drawn = CustomDuelOps.draw(duel, pl, need)
-				CustomDuelOps.pflags(duel, pl)["mirage_discard"] = drawn
+				CustomDuelOps.set_pflag_net(duel, pl, "mirage_discard", drawn)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2838) and pl == tp:
 			var md := int(CustomDuelOps.pflags(duel, pl).get("mirage_discard", 0))
 			if md > 0:
-				CustomDuelOps.pflags(duel, pl)["mirage_discard"] = 0
+				CustomDuelOps.set_pflag_net(duel, pl, "mirage_discard", 0)
 				CustomDuelOps.discard_random(duel, pl, md)
 		if CustomDuelOps.has_faceup_id(duel, pl, 2845) and pl == tp: # Dark Snake Syndrome
 			var sz = CustomDuelOps.find_zone_of_id(duel, pl, 2845, true)
@@ -1729,7 +1729,7 @@ static func on_standby_tick(duel, tp: int) -> void:
 				var dmg := int(CustomDuelOps.zflags(duel, pl, sz).get("snake_dmg", 200))
 				CustomDuelOps.damage(duel, 0, dmg)
 				CustomDuelOps.damage(duel, 1, dmg)
-				CustomDuelOps.zflags(duel, pl, sz)["snake_dmg"] = mini(16000, dmg * 2)
+				CustomDuelOps.set_zflag_net(duel, pl, sz, "snake_dmg", mini(16000, dmg * 2))
 		if CustomDuelOps.has_faceup_id(duel, pl, 2948) and pl == tp: # Senri Eye
 			if CustomDuelOps.can_pay_lp(duel, pl, 100):
 				var se_run := func() -> void:
@@ -2190,7 +2190,7 @@ static func _red_eyes_fuse(duel, p: int, fi: int) -> void:
 		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, sfi, p)
 		CustomDuelOps.state(duel)["mf_keep"] = false
 	# You cannot Normal or Special Summon other monsters the turn you activate this card.
-	CustomDuelOps.pflags(duel, p)["cannot_summon_until_turn"] = CustomDuelOps.turn_number(duel)
+	CustomDuelOps.set_pflag_net(duel, p, "cannot_summon_until_turn", CustomDuelOps.turn_number(duel))
 
 
 static func _count_hero_materials(duel, p: int) -> int:

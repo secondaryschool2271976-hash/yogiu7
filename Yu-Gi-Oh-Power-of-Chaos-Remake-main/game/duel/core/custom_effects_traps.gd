@@ -533,7 +533,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.banish_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, gi))
 			return true
 		2718: # Last Turn (c28566710): the player selects the monster that stays, the opponent selects the monster from the Deck
-			CustomDuelOps.pflags(duel, p)["last_turn_active"] = t
+			CustomDuelOps.set_pflag_net(duel, p, "last_turn_active", t)
 			CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 2718, "last_turn_judge", {})
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, true, false, func(keep: Dictionary) -> void:
 				var keep_z := int(keep.get("z", -1))
@@ -745,8 +745,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2852: # Nightmare Wheel
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(tgt: Dictionary) -> void:
-				CustomDuelOps.zflags(duel, opp, tgt["z"])["cannot_attack"] = true
-				CustomDuelOps.zflags(duel, opp, tgt["z"])["cannot_pos"] = true
+				CustomDuelOps.set_zflag_net(duel, opp, tgt["z"], "cannot_attack", true)
+				CustomDuelOps.set_zflag_net(duel, opp, tgt["z"], "cannot_pos", true)
 				CustomDuelOps.link_equip(duel, p, z, opp, tgt["z"]))
 			return true
 		2856: # Pharaoh's Treasure
