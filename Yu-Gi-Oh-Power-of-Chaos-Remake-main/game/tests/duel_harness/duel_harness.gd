@@ -259,11 +259,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Joey: every player prompt (including pile lists, which go through ask_pick) reaches engine.custom_prompt.
 		var jk_opt: Array = ((sc["picks"] as Dictionary).get("opt", []) as Array).duplicate()
 		prompt_count = 0
+		CustomDuelOps.net_test_defer = _arg("async_picks", "0") == "1" or bool((sc["picks"] as Dictionary).get("async", false))
+		CustomDuelOps.net_test_deferred.clear()
 		eng.custom_prompt = func(_pp: int, text: String, on_yes: Callable, on_no: Callable, extra: Dictionary) -> bool:
 			prompt_count += 1
 			var jv: int = int(jk_opt.pop_front()) if not jk_opt.is_empty() else -1
-			print("  PROMPT(joey) '%s' options=%s -> %d" % [text.substr(0, 60), str(extra.get("declare_options", [])), jv])
+			print("  PROMPT(joey) '%s' options=%s -> %d%s" % [text.substr(0, 60), str(extra.get("declare_options", [])), jv, " (deferred)" if CustomDuelOps.net_test_defer else ""])
 			var jh: Variant = extra.get("declare_holder", null)
+			if CustomDuelOps.net_test_defer:
+				# Async mode: answer LATER (drained by _pump), like a real picker; a synchronous read sees "unpaid".
+				CustomDuelOps.net_test_deferred.append(func() -> void:
+					if jv >= 0:
+						if jh is Array:
+							(jh as Array)[0] = jv
+						on_yes.call()
+					elif on_no.is_valid():
+						on_no.call())
+				return true
 			if jv >= 0:
 				if jh is Array:
 					(jh as Array)[0] = jv

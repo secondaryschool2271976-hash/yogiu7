@@ -507,6 +507,50 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 									await get_tree().process_frame
 									await get_tree().process_frame
 								_log("PROBE state_after_tap %s" % _probe_state(pd))
+				elif not pd.list_open.is_empty() and (pd.list_open as Dictionary).has("custom_pick"):
+					# Native pile list window (GY/Deck picks, e.g. BLS banish cost): a REAL mouse window -
+					# click the slot of the wanted list index (--tap=i,j,...: i-th matching card, pile order).
+					probe_picker_seen += 1
+					var lsig: String = str((pd.list_open.get("custom_pick", {}) as Dictionary).get("keep", []))
+					if lsig != _last_picker_sig:
+						_last_picker_sig = lsig
+						_picker_sig_frames = 0
+						_log("LIST OPEN mode=%s keep=%s" % [str(pd.list_open.get("mode", "?")), lsig])
+					_picker_sig_frames += 1
+					if _picker_sig_frames == 15 and _tap_count == 0:
+						_shot("%s_list" % probe)
+					if _picker_sig_frames == 30:
+						var tap_l: Array = str(_arg("tap", "1")).split(",")
+						if _tap_count < tap_l.size():
+							var lw: Node = scene.get("_list_window")
+							var pick_l := int(tap_l[_tap_count])
+							if lw != null and is_instance_valid(lw):
+								var slot_l: int = pick_l - int(lw.get("row"))
+								if slot_l >= 0 and slot_l < 5:
+									_tap_count += 1
+									probe_tapped = true
+									var sp2: Vector2 = Vector2(lw.call("_slot_pos", slot_l))
+									var csz4 := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+									var wsz4 := Vector2(get_window().size)
+									var sc4: float = minf(wsz4.x / csz4.x, wsz4.y / csz4.y)
+									var wc: Vector2 = sp2 * sc4 + (wsz4 - csz4 * sc4) / 2.0
+									_log("REAL TAP LIST #%d index %d slot %d at canvas %s window %s" % [_tap_count, pick_l, slot_l, str(sp2), str(wc)])
+									var mv2 := InputEventMouseMotion.new()
+									mv2.position = wc
+									mv2.global_position = wc
+									Input.parse_input_event(mv2)
+									for _h in 10:
+										await get_tree().process_frame
+									for pressed2 in [true, false]:
+										var ev3 := InputEventMouseButton.new()
+										ev3.button_index = MOUSE_BUTTON_LEFT
+										ev3.pressed = pressed2
+										ev3.position = wc
+										ev3.global_position = wc
+										Input.parse_input_event(ev3)
+										await get_tree().process_frame
+										await get_tree().process_frame
+									_log("PROBE state_after_list_tap %s" % _probe_state(pd))
 				elif probe_tapped:
 					probe_picker_seen += 1
 					if probe_picker_seen in [60, 120, 200]:
@@ -778,10 +822,11 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
 			hand = [2649, 2500]
 	if name == "bls":
-		var gb: Array = [1, 5]
+		var gb: Array = [1, 5, 1]
+		var bcid: int = int(_arg("ss", "2515"))
 		if driver:
-			return {"hands": [[2515, 2521], []], "field": [mine, rival], "grave": [gb, [4, 8]], "lp": []}
-		return {"hands": [[], [2515, 2521]], "field": [rival, mine], "grave": [[4, 8], gb], "lp": []}
+			return {"hands": [[bcid, 2521], []], "field": [mine, rival], "grave": [gb, [4, 8]], "lp": []}
+		return {"hands": [[], [bcid, 2521]], "field": [rival, mine], "grave": [[4, 8], gb], "lp": []}
 	if name == "sky":
 		# Joey applies only hands and LP from a scenario: A (guest side) holds the HEROes and Skyscraper 2, B the attackers.
 		var ha: Array = [2555, 2556, 2646]
