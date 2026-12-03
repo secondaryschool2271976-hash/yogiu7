@@ -1,0 +1,3 @@
+{"scenarios": [
+{"name": "joey c2736 Puppet Magic: 2 Fiends in GY, 3 field monsters (hand cap 6)", "hand": [[2736, 2681, 2746, 2738, 2709, 2708], []], "jfield": [{"p": 0, "card": 2681}, {"p": 0, "card": 2746}, {"p": 0, "card": 2738}], "jgy": [{"p": 0, "card": 2709}, {"p": 0, "card": 2708}], "jst": [{"p": 0, "card": 2736}], "act": {"p": 0, "card": 2736, "loc": "st", "z": 5}, "picks": {"opt": [1, 1], "pile": []}, "expect_prompts": 2}
+]}
