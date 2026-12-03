@@ -828,6 +828,11 @@ func _collect_native_events() -> void:
 			"5bf800":
 				_dialog_msg = int(args[0])
 				_dialog_template = _text_templates.get(_dialog_msg, {"msg": _dialog_msg, "subs": []}).duplicate(true)
+				if _dialog_msg == 2:
+					# Stock "requires 2 Tributes" text: Egyptian Gods need 3, Exodia 5.
+					var req_t: int = CustomCardEffects.normal_tribute_requirement(engine.cards.id_of(engine.m.u16(0xa57802) & 0xffff) & 0xffff)
+					if req_t >= 3:
+						_dialog_template["tribs"] = req_t
 				_open_native_dialog()
 			"5bf9a0":
 				if not dialog_open.is_empty(): _open_native_dialog()

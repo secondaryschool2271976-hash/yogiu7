@@ -1300,6 +1300,10 @@ func _l_tribute_pick() -> bool:
 ## Cuadro Si/No de los sacrificios (DAT_005ad288 = mensaje 1, DAT_005ad28c = mensaje 2).
 func _l_tribute_question(msg_addr: int, state: int) -> void:
 	f5417e0(m.u32(msg_addr))
+	if msg_addr == 0x5ad28c:
+		var req: int = CustomCardEffects.normal_tribute_requirement(cards.id_of(m.u16(0xa13404)) & 0xffff)
+		if req >= 3:
+			_dialog_tribs = req  # the stock text says "requires 2 Tributes"; Gods print 3, Exodia 5
 	f540d60(1, 0)
 	m.set_u16(0xa13406, 0)
 	m.set_u8(0xa1340d, state)

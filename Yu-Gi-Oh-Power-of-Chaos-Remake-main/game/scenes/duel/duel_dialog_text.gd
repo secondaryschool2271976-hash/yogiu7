@@ -29,6 +29,9 @@ static func format(dialogs: Array, d: Dictionary, keep_marks := false) -> String
 static func _compose(dialogs: Array, d: Dictionary) -> String:
 	var msg := int(d.get("msg", -1))
 	var raw: String = str(d.literal) if d.has("literal") else (String(dialogs[msg]) if msg >= 0 and msg < dialogs.size() else "")
+	var tribs := int(d.get("tribs", 0))
+	if tribs > 0 and msg == 2:
+		raw = _with_tribute_count(raw, tribs)
 	for s: Dictionary in d.get("subs", []):
 		if s.has("card"):
 			raw = _replace_first(raw, "%s", CardDB.name_of(int(s["card"])))
@@ -80,3 +83,15 @@ static func runs(text: String, game: String, base := Color(1, 1, 1)) -> Array:
 static func _replace_first(text: String, what: String, with: String) -> String:
 	var at := text.find(what)
 	return text if at < 0 else text.substr(0, at) + with + text.substr(at + what.length())
+
+
+## The stock "Summoning this monster requires 2 Tributes" text (message 2) with the real number for 3/5-Tribute cards
+## ("@32" is colour mark @3 + the number; other languages have the bare number).
+static func _with_tribute_count(raw: String, n: int) -> String:
+	if raw.contains("@32"):
+		return raw.replace("@32", "@3" + str(n))
+	for from in ["2", "٢"]:
+		var at := raw.find(from)
+		if at >= 0:
+			return raw.substr(0, at) + (str(n) if from == "2" else "٣٤٥".substr(n - 3, 1)) + raw.substr(at + 1)
+	return raw

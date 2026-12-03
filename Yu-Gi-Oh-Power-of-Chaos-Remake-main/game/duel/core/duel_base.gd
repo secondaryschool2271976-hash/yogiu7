@@ -128,6 +128,8 @@ var dialog_open := {}
 ## DAT_005aa1b4: ayuda pedida en este fotograma (FUN_004437a0) o -1.
 var help_index := -1
 var _dialog_msg := 0
+## Tributes a Tribute Summon question names when the card needs more than the stock text says (3 for the Egyptian Gods, 5 for Exodia); 0 = stock text.
+var _dialog_tribs := 0
 ## Ventana de la lista de seleccion (FUN_0042e820) que creo FUN_00407580 en la misma ranura
 ## que los cuadros (DAT_005af76c+0x11ec). Mientras existe, FUN_00540db0 devuelve 1 y el bucle
 ## del duelo no avanza. {"p", "loc", "mode"}: modo in_ECX[0xd] (0 solo ver, se cierra con el
