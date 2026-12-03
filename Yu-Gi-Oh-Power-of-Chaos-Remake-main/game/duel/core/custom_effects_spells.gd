@@ -1098,6 +1098,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
 			return true
 		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096:
+			if cid == 2755 and bool(ctx.get("sent_to_gy_destroyed", false)):
+				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_HAND, func(_d, _idx, _s): return true, true, func(si: int) -> void:
+					CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
+				return true
 			if cid == 3054 and bool(ctx.get("sent_to_gy_destroyed", false)):
 				CustomDuelOps.optional_effect(duel, p, 3054, func() -> void:
 					CustomDuelOps.return_destroyed_to_hand_from_gy(duel, p, 3054))

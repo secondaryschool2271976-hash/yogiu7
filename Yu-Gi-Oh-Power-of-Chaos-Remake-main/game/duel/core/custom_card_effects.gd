@@ -980,6 +980,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	if cid == 2619 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
 		resolve_chain_link(duel, p, 2619, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
 	# Butterfly Dagger - Elma (3054): "When this card is destroyed and sent to the GY while equipped: you can return this card to your hand".
+	# Smoke Grenade of the Thief (2755): "When this card is destroyed by a card effect while equipped to a monster: look at your
+	# opponent's hand and discard 1 card".
+	if cid == 2755 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p) and _equip_destroyed_while_target_stays(duel, p, 2755):
+		resolve_chain_link(duel, p, 2755, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
 	if cid == 3054 and not CustomDuelOps.net_remote_owner(duel, p) and _equip_destroyed_while_target_stays(duel, p, 3054):
 		resolve_chain_link(duel, p, 3054, CustomDuelOps.LOC_GRAVE, -1, {"sent_to_gy_destroyed": true})
 	check_and_apply_win(duel)
