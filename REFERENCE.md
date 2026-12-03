@@ -529,6 +529,25 @@ H18. A sweep "mismatch" is a fixture question first (rule, derived from proven c
 - Of the four mismatches this session produced (2680, 2917, 2971, 2870) all four were fixtures or mark order. Sweep
   mismatches are leads, not defects, until a hand-built cell with the printed condition reproduces them.
 
+H19. The answers hook was installed after field setup, so setup-time optional prompts were never answerable (found Dec 4, Level Up AD3->AD5).
+- Looked true: a cell that fields a card with a Standby-time optional trigger was testing that trigger.
+- Was true: the harness installed the `answers` hook *after* field setup. A prompt that fires during setup had no hook, headless
+  returned "not asked", and `_evolve_optional` auto-evolves on "not asked" - so the cell silently took the automatic answer and
+  then tested the aftermath. 2510 evolved to 2511 during setup and Level Up correctly refused, which read as a game defect and
+  was a stale cell (same verdict as Obelisk, F29). Fixed by installing `net_test_hook` before `start_normal` (commit 0040 on the
+  2384291 line; a standalone patch against `b74/final` is owed).
+- Do instead: install the answers hook before field setup in every cell, and when a card's own trigger fires during setup, answer
+  it explicitly rather than letting the default stand. Any cell that fields a card with a setup-time optional trigger needs
+  re-reading before its green counts.
+
+H20. A run can exit 134 after printing a clean summary (harness trap, seen repeatedly Dec 4).
+- Looked true: exit code 134 from glibc "fastbins" heap corruption means the run failed.
+- Was true: the abort often happens after the summary has printed. `== N scenarios, M failed` is the verdict; the exit code is
+  not. Reading the exit code alone turns green runs red and wastes a re-run.
+- Do instead: take the verdict from the summary line, and note the abort separately. Never report "failed" from an exit code
+  without reading the summary.
+
+
 ## F28. Session notes Dec 3-4: scope, method and what the numbers mean
 - Four workstreams ran at once: the Spell class sweep (two continuation streams), the card-id sweep over the Book cards,
   the Ojama card set, and the online two-client rig. All of them ran from a clone of public base `2384291` or of ship
