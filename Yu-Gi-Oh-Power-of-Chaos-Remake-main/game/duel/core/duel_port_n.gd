@@ -692,7 +692,7 @@ func f57c710() -> int:
 	m.set_u8(0xa15bf2, 0)
 	var bits := m.u16(0xa15bee) & 0xf01d
 	m.set_u16(0xa15bee, bits | 1)
-	if p != 0 and (m.u8(0xa16181) & 1):
+	if p == 0 and (m.u8(0xa16181) & 1):
 		m.set_u16(0xa15bee, bits | 3)
 		f53ea40(0xf05a, 0xa15be0, 0x14)
 		m.set_u32(0xa15a44, m.u32(0xa15a44) & 0xffffefff)
@@ -702,7 +702,9 @@ func f57c710() -> int:
 func f57c7a0() -> int:
 	m.set_u16(0xa15bf0, m.u16(0xa15bf0) & 0x8000)
 	m.set_u16(0xa15bee, (m.u16(0xa15bee) & 0xf01f) | 3)
-	m.set_u32(0xa15be0, m.u32(0xa15be0) & 0xfffffffe)
+	# Invert the owner bit (the packet carries the sender's view). It used to force 0, which is only an inversion
+	# for a descriptor sent with owner 1; a local summoner (owner 0 in its own engine) must arrive as owner 1.
+	m.set_u32(0xa15be0, m.u32(0xa15be0) ^ 1)
 	m.set_u8(0xa15bf2, 0)
 	m.set_u32(0xa15be8, m.u32(0xa15be8) ^ 0x1000)
 	return 0
