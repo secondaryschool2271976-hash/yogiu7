@@ -1172,7 +1172,7 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 				f4437a0(1)
 			elif f551cb0(p, z + 5, 0) != 0:
 				mask = 8
-	if mask == 0:
+	if mask == 0 and (not legacy_set_gate or (m.u8(a + 6) & 2) != 0):
 		# Custom cards: ask the custom layer also for a face-down (set) card, so a set
 		# custom spell offers Activate when its can_activate holds (the original branches
 		# above only know the original cards).
@@ -1182,6 +1182,9 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 			mask = 8
 	if type > 20 and type < 23 and (m.u16(0xa1194a) & 0xc000) != 0: mask = 0
 	return mask
+
+## Test only: reproduce the pre-0015 gate (custom fallback only for face-up cards).
+var legacy_set_gate := false
 
 func f571080(mask: int, index: int) -> int:
 	if m.u32(0xa161a8) == 5 and f551990(index) > 1 and (m.u32(0xa161a4) == 0 or hot_seat): return mask | f570e50(m.u32(0xa161a4), m.u32(0xa161ac), index)

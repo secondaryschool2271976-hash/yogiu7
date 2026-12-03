@@ -602,6 +602,32 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(2000)
 		print("  ZPROBE p=%d z=%d id=%d flags=%s battle_indestructible=%s | %s" % [p, zq, CustomDuelOps.zone_id(eng, p, zq), str(CustomDuelOps.zflags(eng, p, zq)), str(CustomDuelOps.battle_indestructible(eng, p, zq)), _state(eng)])
 		return
+	if str(act.get("kind", "activate")) == "id_info":
+		for iid in act.get("ids", []):
+			var iv: int = _id(iid)
+			var ixx: int = CustomDuelOps.find_pile_index_by_id(eng, p, 13, iv)
+			var ix2: int = -1
+			var ptxt: String = ""
+			if ixx >= 0:
+				ix2 = CustomDuelOps.pile_idx(eng, p, 13, ixx)
+				ptxt = "ctype=0x%x prop=0x%x" % [CustomDuelOps.ctype(eng, ix2), CustomDuelOps.prop_of(eng, ix2)]
+			print("IDINFO %d %s %s" % [iv, _name_of(iv), ptxt])
+		return
+	if str(act.get("kind", "activate")) == "st_mask":
+		# Core only: S/T action mask f570e50 for each card in zones 5-10 of player p, with can_activate for comparison.
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		for zq2 in range(5, 11):
+			var qid: int = CustomDuelOps.zone_id(eng, p, zq2)
+			if qid == 0:
+				continue
+			var qidx: int = CustomDuelOps.zone_idx(eng, p, zq2)
+			var qmask: int = eng.f570e50(p, (5 if zq2 == 10 else zq2 - 5), qidx)
+			eng.legacy_set_gate = true
+			var qold: int = eng.f570e50(p, (5 if zq2 == 10 else zq2 - 5), qidx)
+			eng.legacy_set_gate = false
+			var qca: bool = CustomCardEffects.handles(qid) and CustomCardEffects.can_activate(eng, p, qid, (CustomDuelOps.LOC_FIELD_SPELL if zq2 == 10 else CustomDuelOps.LOC_FIELD_ST), zq2, {})
+			print("STMASK z=%d id=%d %s face_up=%s mask=0x%x old_mask=0x%x activate_bit=%s can_activate=%s%s" % [zq2, qid, _name_of(qid), str(CustomDuelOps.is_face_up(eng, p, zq2)), qmask, qold, str((qmask & 8) != 0), str(qca), (" DIFF" if qmask != qold else "")])
+		return
 	if str(act.get("kind", "activate")) == "menu_sweep":
 		# Both engines: for each id, move the card from the deck to the hand and print the hand action mask
 		# (bit 0x1 Normal Summon, 0x10 Set, 0xc00 Special Summon). `ep` = engine player (Joey: 1 - scenario p).
