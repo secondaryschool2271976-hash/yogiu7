@@ -715,6 +715,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for _k in 200: duel.frame()
 		duel.run_until_idle(4000)
 		print("   STATE ", _state(eng))
+		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "soul_crossing":
 		# Soul Crossing (2649): resolve it, then probe the 1-activation lock across turns.
