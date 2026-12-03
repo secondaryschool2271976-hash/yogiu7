@@ -113,9 +113,10 @@ func _process(_dt: float) -> void:
 			b.global_position = pos
 			b.button_index = MOUSE_BUTTON_LEFT if key == "click" else MOUSE_BUTTON_RIGHT
 			b.pressed = true
-			Input.parse_input_event(b)
-			b.pressed = false
-			get_tree().create_timer(0.15).timeout.connect(func() -> void: Input.parse_input_event(b))
+			Input.parse_input_event(b.duplicate())
+			var b_up: InputEventMouseButton = b.duplicate()
+			b_up.pressed = false
+			get_tree().create_timer(0.15).timeout.connect(func() -> void: Input.parse_input_event(b_up))
 	elif st.has("key"):
 		var k := InputEventKey.new()
 		k.keycode = OS.find_keycode_from_string(str(st["key"]))

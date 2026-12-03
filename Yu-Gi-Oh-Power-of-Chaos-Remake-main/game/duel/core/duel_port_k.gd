@@ -696,8 +696,10 @@ func _k_fusion_pick(e: int) -> int:
 			_k_fusion_set_cursor(m.u8(0xa16106) & 3)
 			return 100
 		_k_fusion_set_cursor(((v >> 18) & 3) - 1)
-	elif ready != 0:
-		# Toque no valido: se vuelve a mostrar el mensaje de seleccion en vez de ignorarlo en silencio.
+	elif ready != 0 and f579890() != 0:
+		# Toque no valido (clic o decidir sobre una carta que no es material): se vuelve a mostrar el
+		# mensaje de seleccion en vez de ignorarlo en silencio. Solo con clic: el simple paso del
+		# cursor sobre una carta valida no debe reabrir el cuadro cada fotograma.
 		var nn := m.u8(0xa16106) & 3
 		f5417e0(0x5c if nn == 2 else 0x5d)
 	return 0x7d
