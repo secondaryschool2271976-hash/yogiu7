@@ -665,6 +665,13 @@ Do not count these as defects.
   in the repo, so no rig result can cover them until the consolidated build picks them up.
 - Carried to rig cont12: God Set then flip or trap response, the latency cells, the Joey side.
 
+## I. Build coverage: what is in Abdo.77 and what is only in an agent's series
+
+- **Abdo.77** (folder https://gofile.io/d/WQRsLfSE) is `b74/final` plus: the tribute/fusion series 0001-0023, Book-of kitab run12 (includes 2984), Ojama code run16 + art run15, lat-window-1, the summon response window, and `PROTOCOL_VERSION` 5.
+- **Not in it**, and this matters more than any list of what is: the whole spell-targets series (0001-0038), the sweep-2 series, sweep-4, and every other card series still living only in an agent's branch. A fix existing somewhere is not a fix shipped.
+- **Concrete example, checked in the tree:** on `b74/final`, `custom_effects_monsters_1.gd` lines 378-385 give 2515/2527/2528 **no player pick at all** - the engine banishes the first LIGHT and the first DARK from the GY on its own. The player-pick version exists only in spell-targets 0032, so the shipped .77 auto-picks that cost. Verified in the ported tree: `case 2515, 2527, 2528` calling the async `_pay_gy_attr_banish(duel, p, [1,2], on_paid)`, and `grep` for that function on clean 1ad1ddf returns 0.
+- **Rule for reports:** every claim about a fix says which build it is in, not which branch. "Fixed" without a build number means "fixed on somebody's branch", and that is how a night of work ends up not in the game.
+
 ## G. External reference: Spine2D-Master-Duel (read-only check, parked)
 
 Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README reference table, row 5).
