@@ -391,7 +391,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 					return false
 			return not _choose_equip_target(duel, p, cid).is_empty()
 		2736: # The Puppet Magic of Dark Ruler
-			return not CustomDuelOps.is_necrovalley_active(duel) and not _puppet_plan(duel, p).is_empty()
+			return not CustomDuelOps.is_necrovalley_active(duel) and not _puppet_targets(duel, p).is_empty()
 		2743: # Emergency Provisions
 			return CustomDuelOps.count_st(duel, p, true) > 1
 		2748: # Dragon's Gunfire
@@ -1126,16 +1126,37 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.destroy_zone(duel, p, z)
 			CustomDuelOps.choose_zone_then(duel, p, eq_pred, true, false, eq_on_pick)
 			return true
-		2736: # The Puppet Magic of Dark Ruler
-			var pm_plan: Dictionary = _puppet_plan(duel, p)
-			if not pm_plan.is_empty():
-				var pm_id: int = int(pm_plan["id"])
-				for pm_z in pm_plan["zs"]:
-					CustomDuelOps.banish_zone(duel, p, int(pm_z))
-				CustomDuelOps.after_queue(duel, func() -> void:
-					var pm_gi: int = _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, [pm_id])
-					if pm_gi >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, pm_gi, p))
+		2736: # The Puppet Magic of Dark Ruler: el jugador elige el demonio objetivo del Cementerio
+			# y el set de monstruos boca arriba a desterrar (suma exacta de niveles).
+			var pm_targets: Array = _puppet_targets(duel, p)
+			if not pm_targets.is_empty():
+				var pm_labels: Array = []
+				for pm_t in pm_targets:
+					pm_labels.append("%s (%s %d)" % [CustomDuelOps.display_name(duel, int(pm_t["id"])), CustomDuelOps.lang_text("مستوى", "Nv", "Lv"), int(pm_t["lv"])])
+				var pm_on_target: Callable = func(pm_pick) -> void:
+					var pm_tid: int = int((pm_pick as Dictionary)["id"])
+					var pm_lv: int = int((pm_pick as Dictionary)["lv"])
+					var pm_combos: Array = _puppet_combos(duel, p, pm_lv)
+					if pm_combos.is_empty():
+						return
+					var pm_clabels: Array = []
+					for pm_cb in pm_combos:
+						var pm_parts: Array = []
+						for pm_z in (pm_cb as Array):
+							var pm_zi: int = CustomDuelOps.zone_idx(duel, p, int(pm_z))
+							pm_parts.append("%s (%s %d)" % [CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, pm_zi)), CustomDuelOps.lang_text("مستوى", "Nv", "Lv"), CustomDuelOps.monster_level(duel, pm_zi)])
+						pm_clabels.append(" + ".join(pm_parts))
+					var pm_on_set: Callable = func(pm_zs) -> void:
+						for pm_z2 in (pm_zs as Array):
+							CustomDuelOps.banish_zone(duel, p, int(pm_z2))
+						CustomDuelOps.after_queue(duel, func() -> void:
+							var pm_gi: int = _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, [pm_tid])
+							if pm_gi >= 0:
+								CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, pm_gi, p))
+					if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("استبعد وحوشا مكشوفة مجموع مستوياتها مساو لمستوى ذلك الوحش", "Destierra monstruos boca arriba cuyos niveles sumen el de ese monstruo", "Banish face-up monsters whose total Levels equal that monster's"), pm_clabels, pm_combos, pm_on_set):
+						pm_on_set.call(pm_combos[0])
+				if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("استهدف وحش شيطان 1 في مقبرتك", "Elige 1 monstruo Demonio en tu Cementerio", "Target 1 Fiend monster in your GY"), pm_labels, pm_targets, pm_on_target):
+					pm_on_target.call(pm_targets[0])
 			return true
 		2743: # Emergency Provisions
 			# c53046408: "any number" of other Spells/Traps: the player is asked card by card.
@@ -1823,17 +1844,11 @@ static func _find_in_pile(duel, p: int, loc: int, ids: Array) -> int:
 
 
 ## The Puppet Magic of Dark Ruler: a Fiend in the GY plus face-up monsters you control whose Levels add up exactly to its Level.
-static func _puppet_plan(duel, p: int) -> Dictionary:
-	var field_zs: Array = []
-	var field_lv: Array = []
-	for zz in 5:
-		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
-		if fidx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
-			field_zs.append(zz)
-			field_lv.append(CustomDuelOps.monster_level(duel, fidx))
-	if field_zs.is_empty():
-		return {}
-	var best: Dictionary = {}
+## The Puppet Magic of Dark Ruler (2736): demonios del Cementerio de `p` con al menos un set legal
+## de monstruos boca arriba propios cuya suma de niveles es exactamente su nivel. Mayor nivel primero
+## (esa era la eleccion automatica anterior).
+static func _puppet_targets(duel, p: int) -> Array:
+	var out: Array = []
 	for gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
 		var gidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
 		if not CustomDuelOps.is_monster(duel, gidx) or CustomDuelOps.monster_race(duel, gidx) != 3:
@@ -1841,19 +1856,33 @@ static func _puppet_plan(duel, p: int) -> Dictionary:
 		var need: int = CustomDuelOps.monster_level(duel, gidx)
 		if need <= 0:
 			continue
-		for mask in range(1, 1 << field_zs.size()):
-			var sum: int = 0
-			var zs: Array = []
-			for b in field_zs.size():
-				if mask & (1 << b):
-					sum += int(field_lv[b])
-					zs.append(field_zs[b])
-			if sum == need:
-				var cand: Dictionary = {"id": CustomDuelOps.raw_id(duel, gidx), "zs": zs, "lv": need}
-				if best.is_empty() or need > int(best["lv"]):
-					best = cand
-				break
-	return best
+		if _puppet_combos(duel, p, need).is_empty():
+			continue
+		out.append({"id": CustomDuelOps.raw_id(duel, gidx), "lv": need})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["lv"]) > int(b["lv"]))
+	return out
+
+
+## Todos los sets de zonas de monstruos boca arriba de `p` cuyos niveles suman exactamente `need`.
+static func _puppet_combos(duel, p: int, need: int) -> Array:
+	var field_zs: Array = []
+	var field_lv: Array = []
+	for zz in 5:
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if fidx != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+			field_zs.append(zz)
+			field_lv.append(CustomDuelOps.monster_level(duel, fidx))
+	var out: Array = []
+	for mask in range(1, 1 << field_zs.size()):
+		var sum: int = 0
+		var zs: Array = []
+		for b in field_zs.size():
+			if mask & (1 << b):
+				sum += int(field_lv[b])
+				zs.append(field_zs[b])
+		if sum == need:
+			out.append(zs)
+	return out
 
 
 static func _find_race_in_pile(duel, p: int, loc: int, race: int) -> int:
