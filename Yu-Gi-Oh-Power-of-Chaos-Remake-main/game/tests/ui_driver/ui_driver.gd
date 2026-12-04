@@ -12,6 +12,8 @@ var _shots := "/tmp/shots"
 var _started := false
 var _events_seen := 0
 var _log_events := true
+var _fails := 0   # any FAIL line below makes the exit code 1
+const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect"]
 var Ops = CustomDuelOps
 var Fx = CustomCardEffects
 
@@ -73,11 +75,17 @@ func _process(_dt: float) -> void:
 		_wait -= 1
 		return
 	if _i >= _steps.size():
-		print("UI: done")
-		get_tree().quit(0)
+		print("UI: done, %d failed" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
 		return
 	var st: Dictionary = _steps[_i]
 	_i += 1
+	var known := false
+	for k in KNOWN:
+		known = known or st.has(k)
+	if not known:
+		_fails += 1
+		print("UI FAIL unknown step (typo?): ", str(st))
 	if st.has("wait"):
 		_wait = int(st["wait"])
 	elif st.has("shot"):
@@ -98,6 +106,9 @@ func _process(_dt: float) -> void:
 			_i -= 1
 		else:
 			print("UI: waitfor ", "ok" if ok2 else "TIMEOUT", " ", str(st["waitfor"]))
+			if not ok2:
+				_fails += 1
+				print("UI FAIL waitfor timed out: ", str(st["waitfor"]))
 	elif st.has("log"):
 		print("UI: ", st["log"])
 	elif st.has("click") or st.has("rclick") or st.has("move"):
@@ -144,4 +155,15 @@ func _process(_dt: float) -> void:
 			var r = ex.execute([_duel(), _screen(), (_duel().engine if _duel() != null and "engine" in _duel() else _duel())], self)
 			print("UI eval: ", str(st["eval"]), " -> ", str(r).substr(0, 400))
 		else:
-			print("UI eval parse error: ", ex.get_error_text())
+			_fails += 1
+			print("UI FAIL eval parse error: ", ex.get_error_text())
+	elif st.has("expect"):
+		# {"expect":"gd expr on d,s,e"}: the step FAILS unless the expression runs and is true.
+		var exx := Expression.new()
+		var good := false
+		if exx.parse(str(st["expect"]), ["d", "s", "e"]) == OK:
+			var rx = exx.execute([_duel(), _screen(), (_duel().engine if _duel() != null and "engine" in _duel() else _duel())], self)
+			good = (not exx.has_execute_failed()) and bool(rx)
+		if not good:
+			_fails += 1
+		print("UI ", "PASS" if good else "FAIL", " expect: ", str(st["expect"]))
