@@ -922,3 +922,42 @@ Each item says MEASURED (run and seen) or UNTESTED / UNPROVEN. Items 1 to 6 belo
 ### J6. Disconnect window (reported)
 - MEASURED: 30 s from the last packet.
 - MEASURED: a silent drop is detected in 25 to 30 s.
+
+## K. Harness review and decisions recorded Dec 4 (15:30)
+Sources: the review agents' reports relayed by the coordinator (todo updates 13:50 to 14:12 Dec 4) and the build agent's own runs on t80. Each item is tagged MEASURED (run and seen), CODE-READ (read in the source, not run) or UNPROVEN. The build agent measured only K3 (its own gate-test run); everything else here is as reported.
+
+### K1. Seven-slice harness review: ways a cell can go green without testing
+- Zero scenarios executed still exits green. MEASURED (spell/target slice).
+- Typo keys in `expect` are ignored (`_norm_expect` drops unknown items; typo flags default to false), so the check never runs. MEASURED (spell/target slice, sweep slice); CODE-READ (PC/input slice).
+- `_same` compares with `int()` truncation; the sweep cells also compare floats. CODE-READ (PC/input slice); sweep float compare reported measured.
+- A SCRIPT ERROR does not turn a cell red. MEASURED.
+- Unasserted act kinds: 187 of 263 spell/target scenarios assert nothing. 68 sweep cells assert nothing. Overall earlier count: 159 of 1854 scenarios hollow, 47 files fully hollow. MEASURED by mutation (hollow cells exit 0 without `--strict`).
+- Joey vacuous negatives: a "not X" check on Joey that passes because the thing was never reachable. MEASURED (spell/target slice).
+- Headless pump skips (list windows skipped, a queued list left open, row clamps, unused picks); `expect_fail` passes on any failure; characterization cells never go red. REPORTED by the search/list-window slice (patch harness-pump-gaps); not re-run by the build agent.
+- `net_client` always exits 0; fixture warnings are only logged; typo args are ignored; a driver with 0 clicks is green. MEASURED (patch net_client-fail-loud, test-only, not shipped). A positive control (link 2971/2907/1027) ran green, fail=0. `net_client` still calls `winner()` (:778, :925), which latches. CODE-READ.
+- `ui_driver`: an unknown step, a `waitfor` timeout and an eval parse error all exit 0. MEASURED. `phase` step has no handler; the game defaults to yugi; no touch or drag step. CODE-READ. The `tap_intent` cell: 6 mutations all go red. MEASURED.
+- `choice_run.gd:35` hardcodes yugi and ignores `--game`; no Kaiba or Joey claim from `choice_run` was ever a Kaiba or Joey run. MEASURED.
+- Scene rig: no assertion in `sumab`; hand slot is seeded; `accepted = cursor_action != 0`; tap bypasses hit-testing; latches; silent write to /tmp/g. CODE-READ only (no b77 tree was available to run it).
+- Seeded versus real placement: a seeded trap shows `+8f = 03`, a really placed one shows `+8f = 01`. MEASURED that they differ; UNPROVEN which is right, so field-mode fixtures may not equal what a real Set produces.
+- Sink: a global recording sink is shared across cells. CODE-READ. No host-versus-guest comparator exists. CODE-READ. `net_negate` has typo holes. CODE-READ.
+- Trailer: control cells pass when the prompt never appears; `late > 0` never fails even under `--strict`; 9 cells are invisible in the trailer. MEASURED.
+- `trap_six_joey_chain` (flip mutation): one boolean (`can_activate`) per scenario, nothing on resolution. MEASURED.
+
+### K2. The strict series (11 test-only patches, described, not attached here)
+- Content, as reported: strict by default (unasserted, late and zero-scenario cells fail), `choice_run` honours `--game`, `ui_driver` exits non-zero on unknown step, `waitfor` timeout and eval parse error, `net_client` fails loud, sweep cells guarded with NOTHING RAN / NOTHING ASSERTED and typo-key detection, spell/target patch with a `run_checked.sh` wrapper, pump-gap fixes.
+- Not included: scene-rig hunks, `net_negate`/`who`, the host-versus-guest comparator (all code-read only).
+- Status: all 11 received, apply clean on b77 97959c2 (reported). NOT applied to t80 and NOT in any build or gate. MEASURED on the b77 baseline: 25 files / 83 scenarios, strict default flips 30 green cells red. The full 285-combination census on the final tree was still running at 14:12; the red-cell diff is the input for deciding whether it goes into a gate. One new real red was found while writing it: the 2704 Double Snare case fails on b77 (assigned to the card-fixes agent).
+- Rule that stands: a green cell with a vacuous check is not a pass.
+
+### K3. Online room password gate test (MEASURED)
+- Hardening patch pins the password and the four refuse/cancel messages as literals, adds a typed-text check and a minimum check count. Reported by the reviewer: 39/39 host, 36/36 guest; 6 mutations go red on both sides; 3 mutations that were green before now go red.
+- Build agent's run on t80 4c79bc1 (real UI, xvfb, local relay): host rc=0, 39 checks, 0 fails; guest rc=0, 36 checks, 0 fails. Mutations were not re-run on t80.
+
+### K4. Arabic FLIP texts versus English (reported; rule from the owner)
+- Rule: the English text decides. Arabic card text must follow the English text.
+- Census: 61 cards by printed word. A first series corrects 14 Arabic FLIP texts (with a shown-text test); 377 Swordstalker follows; 651 is awaited. Jigen 731 probe was INCONCLUSIVE (the pick was not fed). Owner reads the old/new file before anything ships; not shipped as of this note.
+
+### K5. Disconnect decisions
+- DECIDED: the disconnect window is 30 s from the last packet.
+- DECIDED: a clean close starts the grace at the disconnect time (`grace_start_msec` in `lan.gd`, 5 lines).
+- Series reconnect-h1 e16c789 (5 commits on b77 97959c2). MEASURED by its author: Kaiba online red to green, Yugi and Joey clean close. NOT YET RUN: Joey guard with an open dialog, the mid-pick hook cell. Held out of Abdo.80 until those run, unless shipped with them listed untested.
