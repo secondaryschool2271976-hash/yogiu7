@@ -33,6 +33,9 @@ var auth_provider := ""
 var profile: Dictionary = {}
 var incoming_request_count := 0
 var friend_count := 0
+## Ids of my friends, from the last /api/friends answer. Used to tell a friend challenge (no ranked
+## points) from a challenge between non-friends (points). Empty until the list has been fetched.
+var friend_ids := {}
 var google_auth_enabled := false
 var presence_connected := false
 var startup_prompt_dismissed := false
@@ -565,6 +568,12 @@ func fetch_friends() -> Dictionary:
 			incoming_request_count = (inc as Array).size()
 		if fr is Array:
 			friend_count = (fr as Array).size()
+			friend_ids.clear()
+			for p: Variant in fr:
+				if p is Dictionary:
+					var fid: String = str((p as Dictionary).get("playerId", ""))
+					if fid != "":
+						friend_ids[fid] = true
 		session_changed.emit()
 	return res
 
@@ -640,10 +649,19 @@ func _close_presence() -> void:
 		session_changed.emit()
 
 
+## True when `target_id` is in my friend list. An unknown or not-yet-fetched list answers false, so
+## the duel scores: a wrong "friend" would silently cost points, a wrong "not a friend" only scores
+## a friendly duel.
+func is_friend(target_id: String) -> bool:
+	return friend_ids.has(target_id.strip_edges().trim_prefix("#"))
+
+
 func send_duel_invite(target_id: String, room_code: String, game_id := "joey", pool := "") -> void:
 	if is_instance_valid(Game) and Game.is_in_match():
 		cancel_challenge()
 		return
+	if is_instance_valid(Lan):
+		Lan.friend_duel = is_friend(target_id)
 	var eff_pool: String = "sandbox" if (all_cards_unlocked or pool == "sandbox" or (pool == "" and effective_pool() == "sandbox")) else "competitive"
 	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN or not _ws_authed or not presence_connected:
 		_pending_challenge_target = target_id.strip_edges()
@@ -697,11 +715,16 @@ func cancel_challenge() -> void:
 		Lan.close()
 
 
-func accept_duel_invite(room_code: String, game_id := "joey", pool := "") -> int:
+func accept_duel_invite(room_code: String, game_id := "joey", pool := "", from_id := "") -> int:
 	hide_global_invite_toast()
 	var eff_pool: String = "sandbox" if (all_cards_unlocked or pool == "sandbox") else ("competitive" if pool == "competitive" else effective_pool())
 	var pname: String = display_name if display_name != "" else "Duelist"
-	return Lan.join_online(server_url, room_code, pname, game_id, eff_pool)
+	var err: int = Lan.join_online(server_url, room_code, pname, game_id, eff_pool)
+	if err == OK and is_instance_valid(Lan):
+		# A challenge from a friend is a friendly duel: no ranked points. join_online() resets the
+		# flag, so it is set after the session exists.
+		Lan.friend_duel = is_friend(from_id)
+	return err
 
 
 func _on_lan_room_code_ready(code: String) -> void:
@@ -1161,7 +1184,7 @@ func _on_global_invite_accept() -> void:
 			decline_duel_invite(str(inv.get("from_id", "")), code)
 			OnlineRoomGate.show_notice(self, message)
 			return
-		if accept_duel_invite(code, g, inv_pool) == OK and is_instance_valid(Game):
+		if accept_duel_invite(code, g, inv_pool, str(inv.get("from_id", ""))) == OK and is_instance_valid(Game):
 			if is_instance_valid(Audio):
 				Audio.stop_music()
 			Game.open_lan_online(g), true)

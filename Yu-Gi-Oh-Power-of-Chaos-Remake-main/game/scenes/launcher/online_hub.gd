@@ -775,6 +775,8 @@ func open_hub(initial_tab := "duel", game_id := "") -> void:
 		_selected_game = _default_installed_game()
 	_mode = "hub"
 	_hub_tab = initial_tab
+	# Warm the friend list so a challenge can tell a friend (no ranked points) from a stranger.
+	Online.fetch_friends()
 	_fit_panels_to_viewport()
 	_backdrop.show()
 	_login_panel.hide()
@@ -3356,16 +3358,17 @@ func _on_accept_invite() -> void:
 		Online.set_online_pool(inv_pool)
 	open_hub("duel", game_id)
 	# Accepting an invite enters a room, so Joey asks for the password here. Refused: tell the inviter no.
+	# The challenger's id rides along so a friend's challenge stays a friendly duel (no points).
 	OnlineRoomGate.ask(self, game_id, func(ok: bool, message: String) -> void:
 		if ok:
-			_do_accept_invite(code, game_id, inv_pool)
+			_do_accept_invite(code, game_id, inv_pool, str(inv.get("from_id", "")))
 		else:
 			Online.decline_duel_invite(str(inv.get("from_id", "")), code)
 			_set_hub_status(message, Color(1.0, 0.52, 0.45)), true)
 
 
-func _do_accept_invite(code: String, game_id: String, inv_pool: String) -> void:
-	if Online.accept_duel_invite(code, game_id, inv_pool) != OK:
+func _do_accept_invite(code: String, game_id: String, inv_pool: String, from_id := "") -> void:
+	if Online.accept_duel_invite(code, game_id, inv_pool, from_id) != OK:
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
 		return
 	_duel_joining = true

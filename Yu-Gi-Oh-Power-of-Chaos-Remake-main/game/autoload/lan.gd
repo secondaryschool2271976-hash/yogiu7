@@ -92,6 +92,10 @@ var remote_name := ""
 var online_url := ""
 var room_code := ""
 var online_pool := "competitive"
+## true when this session is a duel between friends: a challenge sent to, or accepted from, a
+## player in my friend list. Friend duels award no ranked points. Matchmaking, a typed room code and
+## a challenge between non-friends all leave it false and do score.
+var friend_duel := false
 var status_error := ""
 var status_detail := ""
 var peer_left_reason := ""
@@ -645,6 +649,7 @@ func _reset(player_name: String, game_id: String) -> void:
 	online_url = ""
 	room_code = ""
 	online_pool = "competitive"
+	friend_duel = false
 	status_error = ""
 	status_detail = ""
 	peer_left_reason = ""

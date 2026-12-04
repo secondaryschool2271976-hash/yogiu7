@@ -32,11 +32,13 @@ static var _last_token := -1
 static var persist := true
 
 
-## Online path only: relay transport, competitive pool, online duel mode. Offline, hot-seat,
-## direct LAN and the sandbox pool never score.
+## Online path only: relay transport, online duel mode, competitive pool, and not a duel between
+## friends. Offline, hot-seat, direct LAN, the sandbox pool and a friend challenge never score;
+## matchmaking, a typed room code and a challenge between non-friends do.
 static func active() -> bool:
 	return is_instance_valid(Game) and Game.duel_mode == 3 \
 			and is_instance_valid(Lan) and Lan.is_online() \
+			and not Lan.friend_duel \
 			and Lan.online_pool == RankedPoints.RANKED_POOL
 
 
