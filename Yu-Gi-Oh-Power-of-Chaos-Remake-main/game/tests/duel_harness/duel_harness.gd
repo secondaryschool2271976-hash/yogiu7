@@ -31,6 +31,8 @@ var _control_holes := 0      # flipped keys that were wrongly accepted (check is
 var _late_checks := 0        # scenarios whose expect only ran at end-of-scenario (handler returned early)
 var _native_net: Array = []  # dna_net / net_mrs scenarios: own internal PASS/FAIL, NOT routed through the shared evaluator
 var _unasserted: Array = []  # scenario names that executed but asserted nothing
+var _prompt_fired := false   # a prompt_pick hook (Core or Joey) was really called in the current scenario
+var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left open" (fails the run under --strict)
 
 
 func _arg(name: String, fallback := "") -> String:
@@ -138,6 +140,8 @@ func _run() -> void:
 		print("== OWN-CHECK (not unified): ", oc)
 	for nn in _native_net:
 		print("== NATIVE-NET (not unified, no control, not counted as asserted): ", nn)
+	for pg in _pump_gaps:
+		print("== PUMP GAP (declared choice not exercised, NOT a PASS under --strict): ", pg)
 	for un in _unasserted:
 		print("== UNASSERTED (executed, NOT a PASS): ", un)
 	if characterized > 0:
@@ -418,6 +422,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  eng class=", eng.get_script().resource_path, " is_joey=", CustomDuelOps.is_joey(eng), " hand_n=", CustomDuelOps.pile_count(eng, 0, 11), " deck_n=", CustomDuelOps.pile_count(eng, 0, 13))
 		print("  eng state: ", _state(eng))
 	CustomDuelOps.net_test_hook = Callable()  # a previous scenario's prompt hook must not leak into this one
+	_prompt_fired = false
 	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
 		# Core: answer ask_pick prompts through the two-machine test hook (network role "solo" for player 0, no second machine).
 		var cp_label: String = str(sc["prompt_pick"])
@@ -427,6 +432,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
 			print("  PROMPT ", kind, " ", text.substr(0, 50), " mode=", extra.get("declare_mode", ""))
 			if str(extra.get("declare_mode", "")) == "list":
+				_prompt_fired = true
 				var cp_opts: Array = extra.get("declare_options", [])
 				print("  PROMPT options: ", str(cp_opts))
 				if cp_n[0] < cp_seq.size():
@@ -484,6 +490,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.custom_prompt = func(_pl: int, text: String, on_yes: Callable, _on_no: Callable, extra: Dictionary) -> bool:
 			print("  PROMPT ", text.substr(0, 60), " mode=", extra.get("declare_mode", ""))
 			if str(extra.get("declare_mode", "")) == "list":
+				_prompt_fired = true
 				var opts: Array = extra.get("declare_options", [])
 				var hld: Array = extra.get("declare_holder", [])
 				print("  PROMPT options: ", str(opts))
@@ -495,6 +502,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if str(opts[oj]).find(pp_label) >= 0:
 						oi = oj
 						break
+				if oi < 0:
+					_pump_gap(sc, "Joey prompt_pick '%s' matched none of %s; option 0 was taken by default" % [pp_label, str(opts)])
+				if sc.has("expect_prompt_options") or sc.has("forbid_prompt_options") or sc.has("prompt_cancel"):
+					_pump_gap(sc, "Joey path ignores expect_prompt_options / forbid_prompt_options / prompt_cancel (only the Core hook reads them)")
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
 			on_yes.call()
@@ -2992,9 +3003,22 @@ func _ui_owner(duel):
 	return r
 
 
+## Records a choice the pump was asked to make and did not (or could not) make. A cell that declares
+## answers/list_picks and then silently skips them is green without having tested the choice.
+func _pump_gap(sc: Dictionary, why: String) -> void:
+	var msg := "%s: %s" % [str(sc.get("name", "?")), why]
+	print("  !! PUMP GAP ", msg)
+	_pump_gaps.append(msg)
+	if _strict:
+		failures += 1
+
+
 func _pump_choices(duel, sc: Dictionary) -> void:
 	_choices_seen = []
 	if DisplayServer.get_name() == "headless":
+		var hs_act: Dictionary = sc.get("act", {})
+		if not sc.get("answers", hs_act.get("answers", [])).is_empty() or not sc.get("list_picks", hs_act.get("list_picks", [])).is_empty():
+			_pump_gap(sc, "answers/list_picks declared but the display is headless, so no choice was made")
 		return
 	var ui = _ui_owner(duel)
 	if ui.get("dialog_open") == null:
@@ -3007,6 +3031,7 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 		return
 	var ai := 0
 	var li := 0
+	var pump_done := false
 	for _n in int(sc.get("choice_steps", 10)):
 		var has_d: bool = not ui.dialog_open.is_empty()
 		var has_l: bool = not ui.list_open.is_empty()
@@ -3018,16 +3043,25 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			else:
 				CustomDuelOps.next_optional_prompt(duel)
 			has_d = not ui.dialog_open.is_empty()
-			if not has_d:
-				return
+			has_l = not ui.list_open.is_empty()
+			if not has_d and not has_l:
+				pump_done = true
+				break
 		if has_d:
 			var a: int = int(ans[ai]) if ai < ans.size() else 0
+			if ai >= ans.size():
+				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
 			ai += 1
 			print("  CHOICE dialog %d: %s" % [a, str(ui.dialog_open.get("literal", ""))])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
 			ui.answer_dialog(a)
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
+			if li >= picks.size():
+				_pump_gap(sc, "list window #%d opened with no declared list_picks entry; row 0 was picked by default" % (li + 1))
+			var n_rows: int = int(ui.f4073e0())  # real UI returns the row count (int); the earlier .size() only worked on the stub
+			if row < 0 or row >= n_rows:
+				_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
 			li += 1
 			print("  CHOICE list row %d (loc=%s)" % [row, str(ui.list_open.get("loc", -1))])
 			_choices_seen.append("list:%d" % row)
@@ -3044,6 +3078,13 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			if not ui.list_open.is_empty() and ui.has_method("list_gone"):
 				ui.list_gone()
 		ui.run_until_idle(600)
+	if not pump_done:
+		if not ui.dialog_open.is_empty() or not ui.list_open.is_empty():
+			_pump_gap(sc, "a dialog/list window is still open after choice_steps=%d" % int(sc.get("choice_steps", 10)))
+	if ai < ans.size():
+		_pump_gap(sc, "%d of %d declared answers were never used" % [ans.size() - ai, ans.size()])
+	if li < picks.size():
+		_pump_gap(sc, "%d of %d declared list_picks were never used (no list window opened for them)" % [picks.size() - li, picks.size()])
 
 
 func _joey_standby_probe(duel, sc: Dictionary) -> void:
@@ -3158,6 +3199,8 @@ func _flip(v: Variant) -> Variant:
 func _finish_expect(sc: Dictionary, name: String) -> void:
 	if ran == 0 or _cur == null:
 		return
+	if (sc.has("prompt_pick") or sc.has("expect_prompt_options") or sc.has("forbid_prompt_options")) and not _prompt_fired:
+		_pump_gap(sc, "prompt_pick/expect_prompt_options declared but the engine never opened a list prompt, so the pick and the option checks were not exercised")
 	var has_ex: bool = not sc.get("expect", {}).is_empty()
 	if has_ex and _sc_checks == 0:
 		_late_checks += 1
