@@ -410,6 +410,7 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	var _picker_sig_frames := 0
 	var _tap_count := 0
 	var dsc_keep: Dictionary = {}
+	var _joey_field_done := false
 	while frames < max_frames:
 		frames += 1
 		if probe != "":
@@ -440,6 +441,38 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 							CustomDuelOps._core_put_pile_entry(pdh, hp, CustomDuelOps.LOC_HAND, tmpa, false)
 				_log("PROBE state0 %s" % _probe_state(scene.get("_duel")))
 				_log("NAMES card_name(2511)=[%s] display_name(2511)=[%s] card_name(2512)=[%s]" % [CustomDuelOps.card_name(scene.get("_duel"), 2511), CustomDuelOps.display_name(scene.get("_duel"), 2511), CustomDuelOps.card_name(scene.get("_duel"), 2512)])
+			if game == "joey" and not dsc_keep.is_empty() and frames > 40 and not _joey_field_done:
+				# The adapter applies hands and LP only, so place the scenario field cards on the NATIVE engine with the
+				# same calls the harness jfield/jst helpers use. Retry until the deal has put the cards in the hand/deck.
+				var jd2 = scene.get("_duel")
+				var jeng = jd2.get("engine")
+				if jeng != null:
+					var frows3: Array = dsc_keep.get("field", [])
+					var placed := 0
+					var wanted := 0
+					for fp2 in mini(frows3.size(), 2):
+						var np2: int = jd2._native_player(fp2)
+						for row4 in (frows3[fp2] if frows3[fp2] is Array else []):
+							if not (row4 is Dictionary):
+								continue
+							wanted += 1
+							var cid4 := int(row4.get("card", 0))
+							var zone4 := int(row4.get("zone", 0))
+							var loc4 := 11
+							var ji4: int = CustomDuelOps.find_pile_index_by_id(jeng, np2, 11, cid4)
+							if ji4 < 0:
+								loc4 = 12
+								ji4 = CustomDuelOps.find_pile_index_by_id(jeng, np2, 12, cid4)
+							if ji4 < 0:
+								continue
+							if zone4 < 5:
+								CustomDuelOps.special_summon_from_pile(jeng, np2, loc4, ji4, np2, true, false)
+							else:
+								CustomDuelOps.set_st_from_pile(jeng, np2, loc4, ji4, np2, int(row4.get("c", 0)) == 0)
+							placed += 1
+					if wanted > 0 and placed >= wanted:
+						_joey_field_done = true
+						_log("JOEY_FIELD placed %d/%d | %s" % [placed, wanted, _probe_state(jd2)])
 			if _arg("cell_at", "") != "" and frames == int(_arg("cell_at", "0")):
 				_cell_check(scene.get("_duel"), "%s ss=%s" % [probe, _arg("ss", "")])
 			if probe == "sky" and frames > 40:
@@ -448,6 +481,9 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				# --resolve=<card id> [--resolve_loc=5 --resolve_z=5]: resolve that card's custom effect on the guest (local player = p0), so its
 				# pickers open in the REAL scene and are tapped by the picker code below (--tap=i,j,...).
 				var rd = scene.get("_duel")
+				if game == "joey" and _arg("resolve_engine", "0") == "1":
+					# Same reason as --ss_engine: the adapter m is a read-only copy, so a card resolved on it moves nothing.
+					rd = rd.get("engine")
 				var rcid := int(_arg("resolve", "0"))
 				_log("resolve %d: can_activate=%s" % [rcid, str(CustomCardEffects.can_activate(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true}))])
 				CustomCardEffects.resolve_chain_link(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true})
@@ -753,10 +789,16 @@ func _cell_check(d, tag: String) -> void:
 	for id in eg_ids:
 		if not gy.has(id):
 			ok = false
+	var ef_n := int(_arg("expect_field_count", "-1"))
+	var eg_n := int(_arg("expect_gy_count", "-1"))
+	if ef_n >= 0 and fld.size() != ef_n:
+		ok = false
+	if eg_n >= 0 and gy.size() != eg_n:
+		ok = false
 	var dlg_open: bool = not (d.get("dialog_open") as Dictionary).is_empty()
 	if dlg_open:
 		ok = false
-	_log("CELL %s engine_field=%s engine_gy=%s expect_field=%s expect_gy=%s dialog_open=%s -> %s" % [tag, str(fld), str(gy), str(ef_ids), str(eg_ids), str(dlg_open), "PASS" if ok else "FAIL"])
+	_log("CELL %s engine_field=%s engine_gy=%s expect_field=%s expect_gy=%s field_count=%d/%d gy_count=%d/%d dialog_open=%s -> %s" % [tag, str(fld), str(gy), str(ef_ids), str(eg_ids), fld.size(), ef_n, gy.size(), eg_n, str(dlg_open), "PASS" if ok else "FAIL"])
 
 
 func _probe_state(d) -> String:
@@ -906,6 +948,10 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 			# the field, 2510 + 2511 in hand; the picker lists field monsters first, then hand monsters.
 			mine = [{"card": 2528, "zone": 0, "c": 0}, {"card": 2544, "zone": 1, "c": 0}]
 			hand = [2585, 2510, 2511]
+		"sc4":
+			# 2649 Soul Crossing set in zone 5 with 4 monsters on the field and Obelisk in hand.
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}, {"card": 2649, "zone": 5, "c": 1}]
+			hand = [2500]
 		"sc3":
 			# 2649 Soul Crossing in HAND with Obelisk and 4 tribute candidates on the field.
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
