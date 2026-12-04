@@ -531,6 +531,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					guard_failures += 1
 					failures += 1
 				return {"yes": true, "val": maxi(cp_idx, 0)}
+			if kind == "opt" and bool(sc.get("confirm_decline", false)):
+				# The declining answer on an optional-effect Yes/No gate (printed "You can"): the effect does not start.
+				print("  PROMPT optional gate answered NO")
+				return {"yes": false, "val": 0}
 			if bool(sc.get("cancel_confirms", false)):
 				# A plain Yes/No confirm (the one-candidate optional pick): the No button.
 				print("  PROMPT confirm answered NO")
@@ -592,6 +596,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_pump_gap(sc, "Joey path ignores expect_prompt_options / forbid_prompt_options / prompt_cancel (only the Core hook reads them)")
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
+			if bool(sc.get("confirm_decline", false)) and str(extra.get("declare_mode", "")) != "list":
+				print("  PROMPT optional gate answered NO")
+				if _on_no.is_valid():
+					_on_no.call()
+				return true
 			if bool(sc.get("prompt_cancel", false)):
 				# The declining answer on a prompt that is not a list window (one-candidate confirm):
 				# same as closing the list, the effect does not happen.
