@@ -11,6 +11,10 @@ extends Node
 
 const LOC := {"fusion": 12, "hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5, "fspell": 10}
 var failures := 0
+## Failures raised by the harness itself (mode mismatch, unanswered dialog, unknown key, nothing
+## asserted). They are counted separately so an expect_fail control cannot swallow them as "the
+## control failed as intended".
+var guard_failures := 0
 ## Every dialog answer given during the current act, whatever route answered it (driver, direct act
 ## key, step list). The earlier guard counted only the auto_dlg driver, so a cell answered by another
 ## route could be called "unanswered".
@@ -75,6 +79,7 @@ func _run() -> void:
 			if not KNOWN_KEYS.has(str(_k)):
 				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
 				print("  !! UNKNOWN SCENARIO KEY '%s' in '%s': no code reads it, so whatever it was meant to check is not checked" % [str(_k), _sc_name])
+				guard_failures += 1
 				if _strict:
 					failures += 1
 		if str(sc.get("kind", "")) == "dna_net":
@@ -105,8 +110,10 @@ func _run() -> void:
 		for typo in ["expects", "acts", "action", "expected", "expect_cans", "feild", "preequips", "scenario"]:
 			if sc.has(typo):
 				print("  !! UNKNOWN KEY '%s' in scenario '%s' (typo of a real key; it would be ignored)" % [typo, _sc_name])
+				guard_failures += 1
 				failures += 1
 		var fail_before := failures
+		var guard_before := guard_failures
 		var ran_before := ran
 		_scenario(data, sc)
 		if bool(sc.get("characterization", false)):
@@ -120,26 +127,35 @@ func _run() -> void:
 		if bool(sc.get("expect_fail", false)):
 			# Deliberate false-expect control: the scenario PASSES only if at least one check failed.
 			var got_fail := failures - fail_before
-			failures = fail_before
-			if got_fail == 0:
-				print("  !! CONTROL BROKEN: expect_fail scenario did not fail, so its checks cannot detect a wrong result")
-				failures += 1
+			var got_guard := guard_failures - guard_before
+			var got_check := got_fail - got_guard
+			# A control passes only on a failure of its OWN checks. Harness guards (mode mismatch,
+			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
+			# broken harness could satisfy the control and the cell would read green.
+			failures = fail_before + got_guard
+			if got_check <= 0:
+				print("  !! CONTROL BROKEN: no check of its own failed (guard failures kept: %d), so this control cannot detect a wrong result" % got_guard)
+				if got_guard == 0:
+					guard_failures += 1
+					failures += 1
 			else:
-				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted)" % got_fail)
+				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
 		_finish_expect(sc, _sc_name)
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
 	if ran == 0 and characterized == 0:
 		print("  !! NOTHING RAN: 0 scenarios executed (wrong top-level key, wrong --only, or empty file)")
+		guard_failures += 1
 		if _strict:
 			failures += 1
 	elif _asserted == 0 and _controls == 0 and ran > 0:
 		print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
+		guard_failures += 1
 		if _strict:
 			failures += 1
 	print("== %d scenarios, %d failed" % [ran, failures])
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d" % [ran, _asserted, _unasserted.size(), _late_checks, "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures])
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d guards=%d" % [ran, _asserted, _unasserted.size(), _late_checks, "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures, guard_failures])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
 		print("== OWN-CHECK (not unified): ", oc)
@@ -199,7 +215,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if sc_needs_prompt and DisplayServer.get_name() == "headless":
 		print("=== %s" % name)
 		print("  !! this scenario needs a prompt, but the display server is headless and optional prompts are never")
+		guard_failures += 1
 		print("  !! queued headless (the automatic option runs instead). Run it under: xvfb-run -a <godot> ...")
+		guard_failures += 1
 		failures += 1
 		return
 	if bool(sc.get("carddb", false)) and get_tree().root.get_node_or_null("CardDB") == null:
@@ -220,6 +238,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Test-only: record the engine version in the log so a result can never be attributed to the wrong mode.
 	if _arg("game", "yugi") not in Game.GAMES:
 		printerr("!! HARNESS: unknown game id '%s' (known: %s); the engine would silently run Yugi, so this cell is refused" % [_arg("game", "yugi"), str(Game.GAMES)])
+		guard_failures += 1
+		guard_failures += 1
 		failures += 1
 	print("== GAME %s" % _arg("game", "yugi"))
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
@@ -234,10 +254,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	for ek in sc.keys():
 		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text"]:
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
+			guard_failures += 1
 			failures += 1
 	for eak in sc_act_p.keys():
 		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text"]:
 			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
+			guard_failures += 1
 			failures += 1
 	var hands := [_ids(sc.get("hand", [[], []])[0]), _ids(sc.get("hand", [[], []])[1])]
 	# "summon_post" / "gy_post": cards put on the field / in the GY after the deal through the
@@ -275,6 +297,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if CustomDuelOps.is_joey(_eng_probe) and _core_field.any(func(x): return (x as Array).size() > 0) \
 			and not (sc.has("jfield") or sc.has("jst") or sc.has("jplace")):
 		printerr("!! HARNESS: '%s' runs on joey with a non-empty field but no jfield/jst/jplace: the field is dropped, any expect is vacuous" % name)
+		guard_failures += 1
 		failures += 1
 	var warns := duel.apply_scenario({"hands": hands, "field": field, "grave": graves, "lp": sc.get("lp", [])})
 	for w in warns:
@@ -298,6 +321,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					CustomDuelOps.move_pile_card(pile_eng, pe, gl, gi0, pe, CustomDuelOps.LOC_GRAVE)
 				else:
 					print("  !! grave card ", gid, " not found in the deck")
+					guard_failures += 1
 					failures += 1
 		for id in _ids(sc.get("banish", [[], []])[p]):
 			var i: int = CustomDuelOps.find_pile_index_by_id(pile_eng, pe, CustomDuelOps.LOC_DECK, id)
@@ -309,6 +333,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomDuelOps.move_pile_card(pile_eng, pe, src_loc, i, pe, CustomDuelOps.LOC_BANISH)
 			elif pile_joey:
 				print("  !! banish card ", id, " not found in the deck")
+				guard_failures += 1
 				failures += 1
 	for pp in 2:
 		for id in post_summon[pp]:
@@ -358,6 +383,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				ji = CustomDuelOps.find_pile_index_by_id(eng, jp, jloc, _id(jf["card"]))
 			if ji < 0:
 				print("  !! jfield card ", jf["card"], " not in hand or fusion pile")
+				guard_failures += 1
 				failures += 1
 				continue
 			var jz: int = CustomDuelOps.special_summon_from_pile(eng, jp, jloc, ji, jp, true, false)
@@ -470,6 +496,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  PROMPT OPTIONS OK: ", str(sc["expect_prompt_options"]))
 					else:
 						print("  !! PROMPT OPTIONS missing: ", str(cp_miss), " offered=", str(cp_opts))
+						guard_failures += 1
 						failures += 1
 				if sc.has("forbid_prompt_options"):
 					# A face-down card must not be named in the list (the player who does not own it must not learn it).
@@ -477,6 +504,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						for oo2 in cp_opts:
 							if str(oo2).find(str(bad_o)) >= 0:
 								print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_o), str(oo2)])
+								guard_failures += 1
 								failures += 1
 				if bool(sc.get("prompt_cancel", false)):
 					# The Cancel button of the list window: the no callback runs.
@@ -484,6 +512,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					return {"yes": false, "val": 0}
 				if cp_idx < 0 and not sc.has("prompt_pick_any"):
 					print("  !! PROMPT option not found for pick '%s' in %s" % [cp_label, str(cp_opts)])
+					guard_failures += 1
 					failures += 1
 				return {"yes": true, "val": maxi(cp_idx, 0)}
 			if bool(sc.get("cancel_confirms", false)):
@@ -724,6 +753,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		ctx["pile_i"] = pi
 		if pi < 0:
 			print("  !! card %d is not in that pile" % cid)
+			guard_failures += 1
 			failures += 1
 			return
 	else:
@@ -1692,6 +1722,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					break
 			if not hit:
 				print("  !! no prompt contains ", str(want), " | prompts were ", str(bd_seen))
+				guard_failures += 1
 				failures += 1
 		_check_expect(eng, sc)
 		return
@@ -1791,6 +1822,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cpi: int = CustomDuelOps.find_pile_index_by_id(eng, opj, 11, ccid)
 		if cpi < 0:
 			print("  !! chain_card %d not in the opponent's hand" % ccid)
+			guard_failures += 1
 			failures += 1
 			return
 		var centry: int = 0xa55b40 + int(act.get("link", 0)) * 20
@@ -1984,6 +2016,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  LIST OFFERED with all %d candidate(s): %s" % [want.size(), str(want)])
 			else:
 				print("  !! LIST PROMPT missing candidate(s): %s (offered body: %s)" % [str(missing), _sc_list_text.substr(0, 240)])
+				guard_failures += 1
 				failures += 1
 		_check_expect(eng, sc)
 		return
@@ -2223,6 +2256,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var shi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, sid2)
 				if shi < 0:
 					print("  !! ST_NATIVE ", sop, " card ", sid2, " not in hand")
+					guard_failures += 1
 					failures += 1
 					continue
 				var sxi: int = CustomDuelOps.pile_idx(eng, spp, 11, shi)
@@ -2241,11 +2275,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var az: int = int(stp["z"])
 				if az < 5 or az > 9:
 					print("  !! ST_NATIVE activate needs z in 5..9")
+					guard_failures += 1
 					failures += 1
 					continue
 				var aidx: int = CustomDuelOps.zone_idx(eng, spp, az)
 				if aidx == 0:
 					print("  !! ST_NATIVE activate: empty zone ", az)
+					guard_failures += 1
 					failures += 1
 					continue
 				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
@@ -2347,9 +2383,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [mz, CustomDuelOps.zone_id(eng, spp, mz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, spp, mz)), fm])
 				if stp.has("mask_has") and (fm & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! ST_NATIVE st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), fm])
+					guard_failures += 1
 					failures += 1
 				if stp.has("mask_not") and (fm & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE st_menu has forbidden bits 0x%x (mask 0x%x)" % [fm & int(stp["mask_not"]), fm])
+					guard_failures += 1
 					failures += 1
 				continue
 			elif sop == "attack":
@@ -2373,10 +2411,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var want_tp: int = (1 - ap) if cpu_atk else ap
 				if tp2 != want_tp or (ph2 != 2 and ph2 != 4):
 					print("  !! ST_NATIVE attack: need main phase of player ", want_tp, " (turn=", tp2, " phase=", ph2, ")")
+					guard_failures += 1
 					failures += 1
 					continue
 				if not cpu_atk and eng.m.u16(0xa133f0) == 0:
 					print("  !! ST_NATIVE attack: turn 0 has no Battle Phase (f571d30); run a next_turn step first")
+					guard_failures += 1
 					failures += 1
 					continue
 				var declared := false
@@ -2449,6 +2489,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  ST_NATIVE attack z=%d id=%d atk=%d mask=0x%x" % [az2, CustomDuelOps.zone_id(eng, ap, az2), CustomDuelOps.eff_atk(eng, ap, az2), amask])
 						if stp.has("mask_has") and (amask & int(stp["mask_has"])) != int(stp["mask_has"]):
 							print("  !! ST_NATIVE attack mask missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), amask])
+							guard_failures += 1
 							failures += 1
 						eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (2 << 2))
 						eng.m.set_u8(0xa1340f, (0 << 1) | (ap & 1))
@@ -2473,6 +2514,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						break
 				if not declared:
 					print("  !! ST_NATIVE attack: ", "CPU never declared an attack" if cpu_atk else "never reached a Battle Phase for player %d" % ap, " (", _state(eng), ")")
+					guard_failures += 1
 					failures += 1
 				print("  ST_NATIVE after attack: ", _state(eng), " os=", eng.m.u8(0xa16180), " st=", eng.m.u8(0xa133fc), " sb=", eng.m.u8(0xa133f4))
 				print("  ST_DIAG eq0=", eng.m.u16(DuelMem.zone(0,0)+0x88), " link0=%x" % eng.m.u16(DuelMem.zone(0,0)+8), " atk0=", CustomDuelOps.eff_atk(eng,0,0), " s90=", eng.m.u8(0xa16090), " pend=", eng.m.u16(0xa15fc2), " s5cf=", eng.m.u8(0xa15fcf), " s5fce=", eng.m.u16(0xa15fce), " s91=", eng.m.u8(0xa16091), " s92=%x" % eng.m.u16(0xa16092), " s8a=%x" % eng.m.u16(0xa1608a), " s8c=%x" % eng.m.u32(0xa1608c), " chain_n=", eng.m.u16(0xa15fc0), " s178=", eng.m.u16(0xa16178), " unported_duel=", duel.unported_calls, " unported_eng=", eng.unported_calls)
@@ -2483,15 +2525,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var mhi: int = CustomDuelOps.find_pile_index_by_id(eng, spp, 11, _id(stp["card"]))
 				if mhi < 0:
 					print("  !! ST_NATIVE mask: card not in hand")
+					guard_failures += 1
 					failures += 1
 					continue
 				var mmask: int = eng.f570450(spp, mhi, CustomDuelOps.pile_idx(eng, spp, 11, mhi))
 				print("  ST_NATIVE mask id=%s mask=0x%x" % [str(stp["card"]), mmask])
 				if stp.has("mask_has") and (mmask & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! ST_NATIVE mask missing bits 0x%x" % int(stp["mask_has"]))
+					guard_failures += 1
 					failures += 1
 				if stp.has("mask_not") and (mmask & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE mask has forbidden bits 0x%x" % (mmask & int(stp["mask_not"])))
+					guard_failures += 1
 					failures += 1
 				continue
 			elif sop == "discard":
@@ -2509,10 +2554,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE expect_fd z=%d card=%s -> %s" % [ez, str(stp["card"]), str(okfd)])
 				if okfd != bool(stp.get("want", true)):
 					print("  !! ST_NATIVE expect_fd mismatch")
+					guard_failures += 1
 					failures += 1
 				continue
 			else:
 				print("  !! ST_NATIVE unknown op ", sop)
+				guard_failures += 1
 				failures += 1
 				continue
 			# drive the handler to completion (re-entrant, one step per frame) while answering prompts
@@ -2635,6 +2682,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				sctx["pile_i"] = spi
 				if spi < 0:
 					print("  !! seq: card %d not in loc %d" % [scid, sloc])
+					guard_failures += 1
 					failures += 1
 					return
 			elif sz < 0:
@@ -2711,9 +2759,11 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 	for wrong in ["dlg_ans", "dlg_answer", "answers", "answer"]:
 		if act.has(wrong):
 			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
+			guard_failures += 1
 			failures += 1
 	if not act.has("jdlg"):
 		printerr("!! HARNESS: act kind '%s' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1" % kind)
+		guard_failures += 1
 		failures += 1
 		return 1
 	print("  DLG key=jdlg value=%d (declared)" % int(act["jdlg"]))
@@ -2775,6 +2825,7 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
 		return
 	printerr("!! NO AUTO DIALOG: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here)" % dlg_ans)
+	guard_failures += 1
 	failures += 1
 
 
@@ -3022,6 +3073,7 @@ func _norm_expect(raw: Variant) -> Dictionary:
 			if cut <= 0:
 				# a list item without "==" used to vanish silently, leaving an empty expect (green unless --strict)
 				print("  !! MALFORMED EXPECT ITEM (needs 'query == value'), dropped: ", s)
+				guard_failures += 1
 				_bad_keys.append("malformed expect item: " + s)
 				if _strict:
 					failures += 1
@@ -3058,6 +3110,8 @@ func _check_game_image(duel: Duel, game: String) -> void:
 			print("== GAME_LOADED joey engine=%s rules=%s native_version=%d view_image=%s" % [j_sc.get_file(), j_rules, j_nver, str(duel.loaded_image_path).get_file()])
 		else:
 			printerr("!! MODE MISMATCH: requested joey but engine=%s rules=%s native_version=%d; this run is NOT joey" % [j_sc.get_file(), j_rules, j_nver])
+			guard_failures += 1
+			guard_failures += 1
 			failures += 1
 		return
 	var got := duel.loaded_image_path
@@ -3067,6 +3121,8 @@ func _check_game_image(duel: Duel, game: String) -> void:
 		print("== GAME_LOADED %s image=%s md5=%s" % [game, got.get_file(), md5])
 	else:
 		printerr("!! MODE MISMATCH: requested %s but the engine loaded %s (md5=%s); this run is NOT %s" % [game, got.get_file(), md5, game])
+		guard_failures += 1
+		guard_failures += 1
 		failures += 1
 
 
@@ -3099,6 +3155,7 @@ func _ui_owner(duel):
 func _pump_gap(sc: Dictionary, why: String) -> void:
 	var msg := "%s: %s" % [str(sc.get("name", "?")), why]
 	print("  !! PUMP GAP ", msg)
+	guard_failures += 1
 	_pump_gaps.append(msg)
 	if _strict:
 		failures += 1
@@ -3239,6 +3296,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 			_control_holes += holes
 			failures += holes
 			print("  !! CONTROL HOLE: %d flipped expect(s) were accepted, check is not trustworthy" % holes)
+			guard_failures += 1
 		else:
 			print("  CONTROL ok: %d/%d flipped expects rejected" % [caught, flipped.size()])
 
@@ -3262,6 +3320,7 @@ func _check_bool(label: String, want: Variant, got: bool) -> void:
 			_control_holes += 1
 			failures += 1
 			print("  !! CONTROL HOLE: flipped %s accepted" % label)
+			guard_failures += 1
 
 
 ## Returns the number of mismatching keys. loud=false suppresses per-key output (control runs).
@@ -3298,12 +3357,14 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 		print("  LATE expect check (handler returned without asserting): ", name)
 		if _strict:
 			print("  !! LATE counts as a failure by default (the handler never reached its own check): ", name)
+			guard_failures += 1
 			failures += 1
 		var eng = _cur.engine if _cur is JoeyPresentationAdapter else _cur
 		_check_expect(eng, sc)
 	elif not has_ex and _sc_checks == 0:
 		_unasserted.append(name)
 		print("  !! UNASSERTED: scenario '%s' executed but has no expect; direct handler output is not a PASS" % name)
+		guard_failures += 1
 		if _strict:
 			failures += 1
 
