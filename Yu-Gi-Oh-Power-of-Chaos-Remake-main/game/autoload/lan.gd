@@ -1014,8 +1014,12 @@ func grace_eligible() -> bool:
 	return peer_left_reason in ["disconnected", "error", "timeout"] and not peer_surrendered and not peer_forfeited
 
 
-## Window start: the last game packet from the rival (30 s TOTAL from it, as decided), or peer_left if none ever came.
+## Window start. Clean close (relay reason "disconnected": the socket closed properly): from the moment of the disconnect, so
+## an idle rival who then leaves still gets the full window. Any other reason (silent drop "timeout", "error"): 30 s TOTAL from
+## the rival's last game packet; peer_left if none ever came.
 func grace_start_msec() -> int:
+	if peer_left_reason == "disconnected":
+		return peer_left_msec
 	if last_peer_packet_msec > 0:
 		return mini(last_peer_packet_msec, peer_left_msec)
 	return peer_left_msec
