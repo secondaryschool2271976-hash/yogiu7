@@ -469,6 +469,13 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 						_log("EVO after %s" % _probe_state(ed))
 			elif frames > 90 and role == "guest":
 				var pd = scene.get("_duel")
+				# Joey has no _declare_picker: its custom prompts land in dialog_open (2 native buttons) with the
+				# option labels in "declare_options". Log it once per prompt so a run shows whether the player can
+				# actually see and tap the choices.
+				if game == "joey" and not str(pd.dialog_open.get("declare_options", [])).is_empty() and probe_picker_seen == 0:
+					probe_picker_seen = 1
+					_log("JOEY DIALOG buttons=%s title=%s options=%s" % [str(pd.dialog_open.get("buttons", 0)), str(pd.dialog_open.get("literal", "")), str(pd.dialog_open.get("declare_options", []))])
+					_shot("%s_joey_dialog" % probe)
 				var pk = scene.get("_declare_picker")
 				if pk != null and is_instance_valid(pk):
 					probe_picker_seen += 1
@@ -817,6 +824,11 @@ func _probe_scenario(name: String, driver: bool) -> Dictionary:
 			# 2649 Soul Crossing set in zone 5 with 4 tribute candidates and Obelisk in hand.
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}, {"card": 2649, "zone": 5, "c": 1}]
 			hand = [2500]
+		"gig":
+			# 2585 Gigarays Gandora: send 2 other monsters from hand/field to the GY. Candidates: 2528 + 2544 on
+			# the field, 2510 + 2511 in hand; the picker lists field monsters first, then hand monsters.
+			mine = [{"card": 2528, "zone": 0, "c": 0}, {"card": 2544, "zone": 1, "c": 0}]
+			hand = [2585, 2510, 2511]
 		"sc3":
 			# 2649 Soul Crossing in HAND with Obelisk and 4 tribute candidates on the field.
 			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
