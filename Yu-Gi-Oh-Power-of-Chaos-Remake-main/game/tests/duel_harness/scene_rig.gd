@@ -194,6 +194,14 @@ func _exec(line: String) -> void:
 			var dd = _duel()
 			var r: int = CustomDuelOps.move_pile_card(dd, int(a[1]), int(a[2]), int(a[3]), int(a[1]), int(a[4]))
 			_say("MV %s -> %d" % [line, r])
+		"issue":  # issue OP A B C : engine command through Duel.issue (test setup; Joey exodia: issue 6 then issue 5 with P in bit 15 of OP)
+			var di = _duel()
+			var ia: Array = [int(a[1]), int(a[2]) if a.size() > 2 else 0, int(a[3]) if a.size() > 3 else 0, int(a[4]) if a.size() > 4 else 0]
+			if di is JoeyPresentationAdapter:
+				di.engine.f5b9170(ia[0], ia[1], ia[2], ia[3])  # the Joey engine's own command entry (Duel.issue would touch the base memory)
+			else:
+				di.issue(ia[0], ia[1], ia[2], ia[3])
+			_say("ISSUE %s" % line)
 		"idmv":  # idmv P ID TO_LOC : move the card with this id from deck/hand to a pile on the ENGINE (Joey: player index is swapped)
 			var d2 = _duel()
 			var eng = d2.engine if d2 is JoeyPresentationAdapter else d2
