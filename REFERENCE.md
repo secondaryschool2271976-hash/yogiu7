@@ -548,6 +548,11 @@ H21. A cell that does not declare answers still takes the automatic option for a
 - Do instead: when a cell fields a card whose own trigger can fire during setup, declare the setup answer explicitly and put the before-state in the
   cell. A before-state that already shows the effect resolved is the signature of this trap.
 
+H24. An equip activated from the hand in the harness links zone -1 and looks like it stops (found Dec 4).
+- Looked true: activating an equip Spell from the hand does not complete - the cost is paid (a card reaches the GY), the card stays in the hand, nothing is linked, the host's ATK is unchanged. Read as a production defect.
+- Was true: with the card activated from the hand the harness passes `z = -1`, the resolve writes the equip link to zone -1, which is nothing, and nothing moves the card out of the hand. The game completes the activation correctly: the same card placed in S/T zone 5 and activated with `loc: "st", z: 5` pays the cost, links, and drops the host 2300 -> 1800. No prompt was pending at the stop point (ui_pending 0, optional_queue 0), which is what ruled out the unanswered-prompt family.
+- Do instead: activate an equip from its S/T zone in the scenario, never from the hand. With that, 3008 (host 2300 -> 1800, max_attacks 2) and 3082 (2300 -> 1300, direct_atk true) are proven with the new `p0.flag.<zone>.<key>` query.
+
 H23. The data-pack extraction recipe in the docs is enough for the offline harness and not enough for the scene rig (found Dec 4).
 - Looked true: the documented extraction (everything except audio, ~17 MB) is the setup for any Godot run.
 - Was true: without the images the scene rig boots and runs but the field and the native list window draw with no art - and the se picker is a plain Control, so it still works and the run looks normal in the logs. Both runs had identical startup lines. With images extracted (259 MB) the same scenario draws the real field and the real list window.
@@ -726,7 +731,7 @@ Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README
 ## I. Build coverage: what is in Abdo.77 and what is only in an agent's series
 
 - **Provenance of .77, from the build agent, verbatim:** "Abdo.77 = 1ad1ddf (.75) + tribute 0001-0023 + kitab run12 + Ojama code run16 and art run15 + lat-window-1 + summon-window fix with PROTOCOL_VERSION 5; commit 0a417fd, version 0.1.0-Abdo.77 code 96132177." Merge order, also from that report: ef47923 tribute 0001-0023, 43eaaf5 kitab run11 (superseded by 3cc71e3), 16d00ba Ojama code run16 + art run15 with lat-window-1, 3cc71e3 kitab run12 (2984 implemented), 0a417fd the summon-window fix with `PROTOCOL_VERSION` 5. That commit is now `origin/build/b77`, so .77 is reproducible from the repo instead of from one agent's box.
-- **Abdo.78** is `build/b77` plus the 2902 pair (49c66a0, 79493e5) and whatever else lands before the build, version 0.1.0-Abdo.78 code 96132178, `PROTOCOL_VERSION` left at 5. Nothing in the 2902 work touches the wire.
+- **Abdo.78** is `build/b77` plus what landed after 0a417fd: the 2902 pair (the Union drops its equip link when it becomes a monster; 2902 needs a monster that attacked this turn with a Union, picks Attack/Defense, and may attack again) and 3013 (the activating card is no longer one of the two Spells it sends). Version 0.1.0-Abdo.78 code 96132178, `PROTOCOL_VERSION` left at 5 - none of it touches the wire. Every one of those fixes is Core offline proven; Joey is after-only or unrun, and online is unproven for all three, so .78 does not fix them online by any evidence we have.
 
 - **Abdo.77** (folder https://gofile.io/d/WQRsLfSE) is `b74/final` plus: the tribute/fusion series 0001-0023, Book-of kitab run12 (includes 2984), Ojama code run16 + art run15, lat-window-1, the summon response window, and `PROTOCOL_VERSION` 5.
 - **Not in it**, and this matters more than any list of what is: the whole spell-targets series (0001-0038), the sweep-2 series, sweep-4, and every other card series still living only in an agent's branch. A fix existing somewhere is not a fix shipped.
