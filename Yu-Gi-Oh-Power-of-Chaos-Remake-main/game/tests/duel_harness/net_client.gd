@@ -81,6 +81,9 @@ func _run() -> void:
 	if Lan.state != Lan.State.CONNECTED:
 		get_tree().quit(3)
 		return
+	if _arg("rig", "") == "scene":
+		await _run_scene(data, game, max_frames)
+		return
 	duel = Duel.create(data, game)
 	# TEST-ONLY (not for ship): which engine image this duel was built from. It lives here, in the test client, so no
 	# ship file carries a debug print, and a --game=kaiba cell still cannot silently run on the yugi image.
@@ -926,11 +929,20 @@ func _piles() -> String:
 func _run_scene(data: String, game: String, max_frames: int) -> void:
 	Paths.data_dir = data
 	Game.current_game = game
+	_log("GAME id=%s in_GAMES=%s has_game=%s" % [game, str(game in Game.GAMES), str(Paths.has_game(game))])
 	Game.duel_mode = 3
 	var main := PackedInt32Array()
+	var filler: PackedStringArray = _arg("filler", "2521,2522").split(",")
 	for i in 40:
-		main.append(2521 + (i % 2))
-	var deck := {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
+		main.append(int(filler[i % filler.size()]))
+	if _arg("hand_ids", "") != "":
+		for hs3 in _arg("hand_ids", "").split(","):
+			main.append(int(hs3))
+	var fz3 := PackedInt32Array()
+	if _arg("fusion_ids", "") != "":
+		for fs3 in _arg("fusion_ids", "").split(","):
+			fz3.append(int(fs3))
+	var deck := {"main": main, "side": PackedInt32Array(), "fusion": fz3}
 	Game.lan_local_deck = deck.duplicate(true)
 	Game.lan_rival_deck = deck.duplicate(true)
 	Game.lan_seed = 1234
@@ -941,9 +953,336 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	_log("scene started %s" % path)
 	var sf := int(_arg("surrender_at", "300"))
 	var done := false
+	var probe := _arg("probe", "")
+	var probe_picker_seen := 0
+	var probe_tapped := false
+	var probe_clicks := 0
+	var _last_picker_sig := ""
+	var _picker_sig_frames := 0
+	var _tap_count := 0
 	while frames < max_frames:
 		frames += 1
-		if role == "guest" and _arg("via", "engine") == "click" and frames >= sf and not done:
+		if _arg("board_every", "0") != "0" and frames % int(_arg("board_every", "0")) == 0 and scene.get("_duel") != null:
+			_log("BOARD f=%d %s" % [frames, _probe_state(scene.get("_duel"))])
+		if probe != "":
+			if frames == int(_arg("probe_at", "40")):
+				var dsc: Dictionary = _probe_scenario(probe, role == "guest")
+				var w = scene.get("_duel").apply_scenario(dsc)
+				_log("probe scenario %s warnings=%s" % [probe, str(w)])
+				# apply_scenario only moves the wanted cards to the deck top; put them in the hand now.
+				var pdh = scene.get("_duel")
+				var schands: Array = dsc.get("hands", [])
+				for hp in mini(schands.size(), 2):
+					for wanted in schands[hp]:
+						# Local-only move (no net replication): both machines do the same deterministic swap.
+						var di: int = CustomDuelOps.find_pile_index_by_id(pdh, hp, CustomDuelOps.LOC_DECK, int(wanted))
+						if di < 0: continue
+						var tmpa: int = pdh.m.local(4)
+						if CustomDuelOps._core_take_pile_entry(pdh, hp, CustomDuelOps.LOC_DECK, di, tmpa):
+							CustomDuelOps._core_put_pile_entry(pdh, hp, CustomDuelOps.LOC_HAND, tmpa, false)
+				_log("PROBE state0 %s" % _probe_state(scene.get("_duel")))
+				_log("NAMES card_name(2511)=[%s] display_name(2511)=[%s] card_name(2512)=[%s]" % [CustomDuelOps.card_name(scene.get("_duel"), 2511), CustomDuelOps.display_name(scene.get("_duel"), 2511), CustomDuelOps.card_name(scene.get("_duel"), 2512)])
+			if probe == "sky" and frames > 40:
+				_sky_step(scene.get("_duel"))
+			if frames == int(_arg("resolve_at", "60")) and role == "guest" and _arg("resolve", "") != "":
+				# --resolve=<card id> [--resolve_loc=5 --resolve_z=5]: resolve that card's custom effect on the guest (local player = p0), so its
+				# pickers open in the REAL scene and are tapped by the picker code below (--tap=i,j,...).
+				var rd = scene.get("_duel")
+				var rcid := int(_arg("resolve", "0"))
+				_log("resolve %d: can_activate=%s" % [rcid, str(CustomCardEffects.can_activate(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true}))])
+				CustomCardEffects.resolve_chain_link(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true})
+				_log("resolve %d returned; state %s" % [rcid, _probe_state(rd)])
+			if frames == int(_arg("resolve_at", "60")) and role == "guest" and _arg("ss", "") != "":
+				# --ss=<card id> [--ss_loc=11]: special-summon that card on the guest (local player = p0) so its
+				# cost pickers open in the REAL scene and are tapped by the picker code below (--tap=i,j,...).
+				var sd = scene.get("_duel")
+				var scid := int(_arg("ss", "0"))
+				var sloc := int(_arg("ss_loc", "11"))
+				var sslot := 0
+				if sloc == CustomDuelOps.LOC_HAND:
+					sslot = CustomDuelOps.find_pile_index_by_id(sd, 0, CustomDuelOps.LOC_HAND, scid)
+				_log("ss %d: can_special_summon=%s loc=%d slot=%d" % [scid, str(CustomCardEffects.can_special_summon(sd, 0, scid, sloc, sslot)), sloc, sslot])
+				var ssz: int = CustomCardEffects.special_summon(sd, 0, scid, sloc, sslot)
+				_log("ss %d -> zone %d; state %s" % [scid, ssz, _probe_state(sd)])
+			if _arg("shot_frames", "") != "" and str(frames) in _arg("shot_frames", "").split(","):
+				_shot("f%d" % frames)
+			if _arg("click_at", "") != "" and role == "guest" and frames == int(_arg("click_at", "0")):
+				# --click_at=F --click_zone=p,loc,i: one REAL mouse click on that board object (cursor pick, e.g. Snatch Steal target).
+				var cz: Array = _arg("click_zone", "1,0,0").split(",")
+				var cdd = scene.get("_duel")
+				var cp: Vector2 = Vector2(scene.call("_help_pos", {"p": int(cz[0]), "loc": int(cz[1]), "i": int(cz[2])}))
+				var ccsz := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+				var cwsz := Vector2(get_window().size)
+				var csc: float = minf(cwsz.x / ccsz.x, cwsz.y / ccsz.y)
+				var cwc: Vector2 = cp * csc + (cwsz - ccsz * csc) / 2.0
+				_log("CLICK ZONE %s canvas=%s window=%s" % [str(cz), str(cp), str(cwc)])
+				var cmv := InputEventMouseMotion.new()
+				cmv.position = cwc
+				cmv.global_position = cwc
+				Input.parse_input_event(cmv)
+				for _h3 in 10:
+					await get_tree().process_frame
+				for cpress in [true, false]:
+					var cev := InputEventMouseButton.new()
+					cev.button_index = MOUSE_BUTTON_LEFT
+					cev.pressed = cpress
+					cev.position = cwc
+					cev.global_position = cwc
+					Input.parse_input_event(cev)
+					for _hh in int(_arg("hold_frames", "2")):
+						await get_tree().process_frame
+				_log("CLICK ZONE done %s" % _probe_state(cdd))
+			if _arg("click2_at", "") != "" and role == "guest" and frames == int(_arg("click2_at", "0")):
+				# --click2_at=F --click2_xy=x,y: one REAL mouse click at that canvas point (e.g. the OK button of a prompt).
+				var c2: Array = _arg("click2_xy", "524,352").split(",")
+				var c2p := Vector2(float(c2[0]), float(c2[1]))
+				var c2csz := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+				var c2wsz := Vector2(get_window().size)
+				var c2sc: float = minf(c2wsz.x / c2csz.x, c2wsz.y / c2csz.y)
+				var c2wc: Vector2 = c2p * c2sc + (c2wsz - c2csz * c2sc) / 2.0
+				_log("CLICK XY canvas=%s window=%s" % [str(c2p), str(c2wc)])
+				var c2mv := InputEventMouseMotion.new()
+				c2mv.position = c2wc
+				c2mv.global_position = c2wc
+				Input.parse_input_event(c2mv)
+				for _h4 in 10:
+					await get_tree().process_frame
+				for c2press in [true, false]:
+					var c2ev := InputEventMouseButton.new()
+					c2ev.button_index = MOUSE_BUTTON_LEFT
+					c2ev.pressed = c2press
+					c2ev.position = c2wc
+					c2ev.global_position = c2wc
+					Input.parse_input_event(c2ev)
+					for _hh2 in int(_arg("hold_frames", "2")):
+						await get_tree().process_frame
+			if _arg("sn_destroy", "") != "" and role == "guest" and frames == int(_arg("sn_at", "0")):
+				# --sn_destroy=1 send_zone_to_gy / 2 destroy_zone of the equip in --sn_zone (default 5) of the guest (p0).
+				var sdd = scene.get("_duel")
+				var szz := int(_arg("sn_zone", "5"))
+				var sres := false
+				if _arg("sn_destroy", "1") == "1":
+					sres = CustomDuelOps.send_zone_to_gy(sdd, 0, szz)
+				else:
+					sres = CustomDuelOps.destroy_zone(sdd, 0, szz)
+				_log("SN DESTROY mode=%s zone=%d ret=%s %s" % [_arg("sn_destroy", "1"), szz, str(sres), _probe_state(sdd)])
+			if _arg("mats", "") != "" and role == "guest" and frames >= int(_arg("mats_at", "380")) and frames % 40 == 0 and _mat_clicks < _arg("mats", "").split(",").size():
+				# --mats=3,15: REAL mouse click on each named hand card (by id) at its hand-slot canvas position, in order.
+				var md = scene.get("_duel")
+				var mid := int(_arg("mats", "").split(",")[_mat_clicks])
+				var mpi: int = CustomDuelOps.find_pile_index_by_id(md, 0, 11, mid)
+				if mpi >= 0:
+					_mat_clicks += 1
+					var mp: Vector2 = Vector2(scene.call("_help_pos", {"p": 0, "loc": 11, "i": mpi}))
+					var mcsz := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+					var mwsz := Vector2(get_window().size)
+					var msc: float = minf(mwsz.x / mcsz.x, mwsz.y / mcsz.y)
+					var mwc: Vector2 = mp * msc + (mwsz - mcsz * msc) / 2.0
+					_log("MAT CLICK #%d id=%d hand_idx=%d canvas=%s window=%s" % [_mat_clicks, mid, mpi, str(mp), str(mwc)])
+					var mmv := InputEventMouseMotion.new()
+					mmv.position = mwc
+					mmv.global_position = mwc
+					Input.parse_input_event(mmv)
+					for _h2 in 10:
+						await get_tree().process_frame
+					for mpress in [true, false]:
+						var mev := InputEventMouseButton.new()
+						mev.button_index = MOUSE_BUTTON_LEFT
+						mev.pressed = mpress
+						mev.position = mwc
+						mev.global_position = mwc
+						Input.parse_input_event(mev)
+						await get_tree().process_frame
+						await get_tree().process_frame
+					_log("MAT CLICK done %s" % _probe_state(md))
+			if _arg("hc", "") != "" and role == "guest" and frames >= int(_arg("resolve_at", "60")) and _hc_tries < 40 and frames % 10 == 0:
+				# --hc=<hand card id> [--hc_action=3]: start that hand card's action through the engine hand-action entry (as the
+				# real hand menu does), so a native list/dialog opens in the REAL scene (Polymerization -> fusion list).
+				var hcd = scene.get("_duel")
+				var hcid := int(_arg("hc", "0"))
+				var hcpi: int = CustomDuelOps.find_pile_index_by_id(hcd, 0, 11, hcid)
+				if hcpi >= 0 and hcd.list_open.is_empty() and hcd.dialog_open.is_empty() and not _hc_done_list:
+					_hc_tries += 1
+					var hcidx: int = CustomDuelOps.pile_idx(hcd, 0, 11, hcpi)
+					hcd.m.set_u32(0xa13408, (hcd.m.u32(0xa13408) & ~0x3c) | (int(_arg("hc_action", "3")) << 2))
+					hcd.m.set_u8(0xa1340f, (11 << 1) | 0)
+					hcd.m.set_u8(0xa13410, hcpi)
+					hcd.m.set_u16(0xa13404, hcidx)
+					hcd.m.set_u8(0xa1340d, 0)
+					var hcret: int = hcd.f53a400()
+					_log("HC try %d card=%d slot=%d ret=%d list=%d dlg=%d fusion_n=%d" % [_hc_tries, hcid, hcpi, hcret, hcd.list_open.size(), hcd.dialog_open.size(), CustomDuelOps.pile_count(hcd, 0, 12)])
+				if hcpi < 0 and _hc_tries > 0 and _hc_reenter < int(_arg("hc_reenter", "8")) and hcd.list_open.is_empty() and hcd.dialog_open.is_empty():
+					_hc_reenter += 1
+					var hcr2: int = hcd.f53a400()
+					_log("HC reenter %d ret=%d list=%d dlg=%d %s" % [_hc_reenter, hcr2, hcd.list_open.size(), hcd.dialog_open.size(), str(hcd.dialog_open).substr(0, 100)])
+				if not hcd.list_open.is_empty():
+					_hc_done_list = true
+			if frames == 60 and role == "guest" and probe == "evo":
+				CustomEffectsMonsters1.on_standby_tick(scene.get("_duel"), 0)
+				_log("evo: on_standby_tick fired")
+			if frames > 90 and role == "guest" and probe == "evo":
+				var ed = scene.get("_duel")
+				if not ed.dialog_open.is_empty() and probe_picker_seen == 0:
+					probe_picker_seen = 1
+					_log("EVO DIALOG %s" % str(ed.dialog_open.get("literal", "")))
+					_shot("evo_dialog")
+				if probe_picker_seen > 0:
+					probe_picker_seen += 1
+					if probe_picker_seen == 50:
+						_log("EVO answer yes")
+						ed.answer_dialog(1)
+					if probe_picker_seen == 120:
+						_log("EVO after %s" % _probe_state(ed))
+			elif frames > 90 and role == "guest":
+				var pd = scene.get("_duel")
+				var pk = scene.get("_declare_picker")
+				if pk != null and is_instance_valid(pk):
+					probe_picker_seen += 1
+					var cur_opts: String = str(pd.dialog_open.get("declare_options", []))
+					if cur_opts != _last_picker_sig:
+						_last_picker_sig = cur_opts
+						_picker_sig_frames = 0
+						_log("PICKER OPEN mode=%s title=%s options=%s" % [str(pd.dialog_open.get("declare_mode", "")), str(pd.dialog_open.get("literal", "")), cur_opts])
+					_picker_sig_frames += 1
+					if _picker_sig_frames == 15 and _tap_count == 0:
+						_shot("%s_picker" % probe)
+					if _picker_sig_frames == 25:
+						var tap_list: Array = str(_arg("tap", "1")).split(",")
+						if _tap_count < tap_list.size():
+							var btns: Array = []
+							_collect_buttons(pk, btns)
+							var pick_i := int(tap_list[_tap_count])
+							_tap_count += 1
+							probe_tapped = true
+							_log("PICKER buttons=%d texts=%s" % [btns.size(), str(btns.map(func(b): return b.text))])
+							if pick_i < btns.size():
+								var b: Button = btns[pick_i]
+								var c0: Vector2 = b.get_global_rect().get_center()
+								var csz2 := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+								var wsz2 := Vector2(get_window().size)
+								var sc3: float = minf(wsz2.x / csz2.x, wsz2.y / csz2.y)
+								var c: Vector2 = c0 * sc3 + (wsz2 - csz2 * sc3) / 2.0
+								_log("REAL TAP #%d row %d '%s' at canvas %s window %s" % [_tap_count, pick_i, b.text, str(c0), str(c)])
+								for pressed in [true, false]:
+									var ev := InputEventMouseButton.new()
+									ev.button_index = MOUSE_BUTTON_LEFT
+									ev.pressed = pressed
+									ev.position = c
+									ev.global_position = c
+									Input.parse_input_event(ev)
+									await get_tree().process_frame
+									await get_tree().process_frame
+								_log("PROBE state_after_tap %s" % _probe_state(pd))
+				elif not pd.list_open.is_empty() and (pd.list_open as Dictionary).has("custom_pick"):
+					# Native pile list window (GY/Deck picks, e.g. BLS banish cost): a REAL mouse window -
+					# click the slot of the wanted list index (--tap=i,j,...: i-th matching card, pile order).
+					probe_picker_seen += 1
+					var lsig: String = str((pd.list_open.get("custom_pick", {}) as Dictionary).get("keep", []))
+					if lsig != _last_picker_sig:
+						_last_picker_sig = lsig
+						_picker_sig_frames = 0
+						_log("LIST OPEN mode=%s keep=%s" % [str(pd.list_open.get("mode", "?")), lsig])
+					_picker_sig_frames += 1
+					if _picker_sig_frames == int(_arg("list_tap_at", "30")) - 15 and _tap_count == 0:
+						_shot("%s_list" % probe)
+					if _picker_sig_frames == int(_arg("list_tap_at", "30")):
+						var tap_l: Array = str(_arg("tap", "1")).split(",")
+						if _tap_count < tap_l.size():
+							var lw: Node = scene.get("_list_window")
+							var pick_l := int(tap_l[_tap_count])
+							if lw != null and is_instance_valid(lw):
+								var slot_l: int = pick_l - int(lw.get("row"))
+								if slot_l >= 0 and slot_l < 5:
+									_tap_count += 1
+									probe_tapped = true
+									var sp2: Vector2 = Vector2(lw.call("_slot_pos", slot_l))
+									var csz4 := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+									var wsz4 := Vector2(get_window().size)
+									var sc4: float = minf(wsz4.x / csz4.x, wsz4.y / csz4.y)
+									var wc: Vector2 = sp2 * sc4 + (wsz4 - csz4 * sc4) / 2.0
+									_log("REAL TAP LIST #%d index %d slot %d at canvas %s window %s" % [_tap_count, pick_l, slot_l, str(sp2), str(wc)])
+									var mv2 := InputEventMouseMotion.new()
+									mv2.position = wc
+									mv2.global_position = wc
+									Input.parse_input_event(mv2)
+									for _h in 10:
+										await get_tree().process_frame
+									for pressed2 in [true, false]:
+										var ev3 := InputEventMouseButton.new()
+										ev3.button_index = MOUSE_BUTTON_LEFT
+										ev3.pressed = pressed2
+										ev3.position = wc
+										ev3.global_position = wc
+										Input.parse_input_event(ev3)
+										await get_tree().process_frame
+										await get_tree().process_frame
+									_log("PROBE state_after_list_tap %s" % _probe_state(pd))
+				elif probe_tapped:
+					probe_picker_seen += 1
+					if probe_picker_seen in [60, 120, 200]:
+						_log("PROBE state+%d %s dialog=%s" % [probe_picker_seen, _probe_state(pd), str(pd.dialog_open).substr(0, 120)])
+					if probe_picker_seen == 130:
+						_shot("%s_after" % probe)
+				elif pd.dialog_open.is_empty() and (probe != "sky" or _sky_stage == 4):
+					if _arg("hov_zone", "") != "":
+						# Real pointer: move the mouse over the zone's centre, then press and release the left button.
+						if _act_fired:
+							if frames % 60 == 0: _log("PROBE waiting for picker/effect: %s dlg=%s" % [_probe_state(pd), str(pd.dialog_open).substr(0, 120)])
+							await get_tree().process_frame
+							continue
+						if frames % 12 == 0 and probe_clicks < 40:
+							probe_clicks += 1
+							var zc0: Vector2 = DuelGeometry.zone(0, int(_arg("hov_zone", "10")), game)
+							if _arg("hov_id", "") != "":
+								for h in (scene.get("_hit_cards") as Array):
+									if int(h["id"]) == int(_arg("hov_id", "0")) and int(h["p"]) == 0:
+										zc0 = (h["rect"] as Rect2).get_center()
+							var csz := Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width")), float(ProjectSettings.get_setting("display/window/size/viewport_height")))
+							var wsz := Vector2(get_window().size)
+							var sc2: float = minf(wsz.x / csz.x, wsz.y / csz.y)
+							var zc: Vector2 = zc0 * sc2 + (wsz - csz * sc2) / 2.0
+							for ev0 in [0, 1, 2]:
+								var evm: InputEvent
+								if ev0 == 0:
+									var mv := InputEventMouseMotion.new()
+									mv.position = zc
+									mv.global_position = zc
+									evm = mv
+								else:
+									var mb := InputEventMouseButton.new()
+									mb.button_index = MOUSE_BUTTON_LEFT
+									mb.pressed = ev0 == 1
+									mb.position = zc
+									mb.global_position = zc
+									evm = mb
+								Input.parse_input_event(evm)
+								await get_tree().process_frame
+								await get_tree().process_frame
+								if ev0 == 0:
+									# Like a player: keep the pointer on the card until the action cursor shows an action.
+									var waited := 0
+									while (pd.cursor_action == 0 or (_arg("want_action", "") != "" and pd.cursor_action != int(_arg("want_action", "0")))) and waited < 60:
+										waited += 1
+										await get_tree().process_frame
+									_log("pointer settled after %d frames cursor_action=%d" % [waited, pd.cursor_action])
+									if pd.cursor_action > 0: _act_fired = true
+							_log("duel cursor_action=%d mask=%04x act=%08x phase=%d turnbyte=%02x dlg=%s" % [pd.cursor_action, pd.m.u16(0xa1340a), pd.m.u32(0xa13408), (pd.m.u16(0xa133f2) >> 1) & 7, pd.m.u8(0xa133f2), str(pd.dialog_open).substr(0,60)])
+							_log("CANACT 2649=%s 2680=%s phase=%d" % [str(CustomCardEffects.can_activate(pd, 0, 2649, 5, 0, {})), str(CustomCardEffects.can_activate(pd, 0, 2680, 10, 0, {})), CustomDuelOps.phase(pd)])
+							_log("ROLE auto_answer=%s game_mode=%s role=%s hook=%s hot=%s" % [str(pd.auto_answer), str(pd.game_mode), CustomDuelOps.net_role(pd, 0), str(CustomDuelOps.net_test_hook.is_valid()), str(pd.hot_seat)])
+							_log("AFTER-CLICK dialog=%s list_open=%s picker=%s hand=%s" % [str(pd.dialog_open).substr(0,200), str(pd.list_open).substr(0,100), str(scene.get("_declare_picker")), str(range(CustomDuelOps.pile_count(pd, 0, CustomDuelOps.LOC_HAND)).map(func(i): return CustomDuelOps.raw_id(pd, CustomDuelOps.pile_idx(pd, 0, CustomDuelOps.LOC_HAND, i))))])
+							_log("hit_card(zc)=%s pointer=%s" % [str(scene.call("_hit_card", zc0)), str(scene.get("_pointer_pos"))])
+							_log("probe REAL mouse click zone=%s at %s hover=%s hits=%s st=%s" % [_arg("hov_zone", "10"), str(zc), str(scene.get("_hover_card")), str((scene.get("_hit_cards") as Array).map(func(h): return "%d/%d/%d:%s" % [h["p"], h["loc"], h["i"], str(h["rect"])])), _probe_state(pd)])
+						continue
+					var hi := int(_arg("hov_i", "0"))
+					scene.set("_hover_card", {"p": 0, "loc": 5, "i": hi, "id": pd.m.u16(pd.f5419b0(0, 5, hi)) & 0xfff, "known": true})
+					if frames % 12 == 0 and probe_clicks < 40:
+						probe_clicks += 1
+						scene.set("_press_bits", 0x201 if game == "joey" else 0x200)
+						scene.set("_press_last_msec", Time.get_ticks_msec())
+						_log("probe click f=%d" % frames)
+				elif probe != "sky":
+					_log("PROBE dialog (non-picker) f=%d %s" % [frames, str(pd.dialog_open).substr(0, 200)])
+		if role == "guest" and probe == "" and _arg("via", "engine") == "click" and frames >= sf and not done:
 			# Real UI path: hover own deck (loc 13), click until the "Surrender?" Yes/No opens, answer Yes.
 			var d2 = scene.get("_duel")
 			if not d2.dialog_open.is_empty():
@@ -963,7 +1302,7 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 					scene.set("_press_bits", 0x201 if game == "joey" else 0x200)
 					scene.set("_press_last_msec", Time.get_ticks_msec())
 					_log("deck click f=%d" % frames)
-		if role == "guest" and frames == sf and not done and _arg("via", "engine") != "click":
+		if role == "guest" and probe == "" and frames == sf and not done and _arg("via", "engine") != "click":
 			done = true
 			var d = scene.get("_duel")
 			if _arg("lp0", "0") == "1":
@@ -977,15 +1316,226 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				"flag":
 					d.engine.set("surrender_requested", true)
 			_log("SURRENDER f=%d via=%s" % [frames, _arg("via", "engine")])
+		if _arg("rp_at", "") != "":
+			# --rp_at=F: the guest asks the RIVAL an optional prompt through the production path (0xf0c4 request, net_wait); logs when it resolves.
+			var rpd = scene.get("_duel")
+			if role == "guest" and frames == int(_arg("rp_at", "0")):
+				var rp_ok: bool = CustomDuelOps.ask_optional(rpd, 1, "RP TEST", func() -> void: _log("RP RESOLVED yes f=%d" % frames), func() -> void: _log("RP RESOLVED no f=%d" % frames))
+				_log("RP asked ok=%s f=%d role=%s" % [str(rp_ok), frames, CustomDuelOps.net_role(rpd, 1)])
+			if frames % 50 == 0 and frames >= int(_arg("rp_at", "0")):
+				var rps = CustomDuelOps.state(rpd)
+				_log("RP f=%d net_wait=%d req_in=%d req_busy=%s grace=%s" % [frames, (rps.get("net_wait", []) as Array).size(), (rps.get("net_req_in", []) as Array).size(), str(rps.get("net_req_busy", false)), str(scene.get("_grace_active"))])
 		if _arg("old_client", "0") == "1" and role == "host":
 			Lan.set("peer_surrendered", false)
-		var st := "finished=%s forfeit=%s result=%s text=%s winner=%d lan_state=%d terminated=%s peer_left=%s peer_surr=%s lp0=%d lp1=%d" % [str(scene.get("_finished")), str(scene.get("_forfeit_handled")), str(scene.get("_result") != null), str(scene.get("_text")).substr(0, 60), scene.get("_duel").winner(), Lan.state, str(Lan.terminated), Lan.peer_left_reason, str(Lan.get("peer_surrendered")), scene.get("_duel").m.u16(DuelMem.pl(0)), scene.get("_duel").m.u16(DuelMem.pl(1))]
+		var st := "dlg=%s grace=%s shown=%s finished=%s forfeit=%s result=%s text=%s winner=%d lan_state=%d terminated=%s peer_left=%s peer_surr=%s lp0=%d lp1=%d" % [str(scene.get("_duel").dialog_open.size() + scene.get("_duel").list_open.size()), str(scene.get("_grace_active")), str(scene.get("_grace_shown")), str(scene.get("_finished")), str(scene.get("_forfeit_handled")), str(scene.get("_result") != null), str(scene.get("_text")).substr(0, 60), ((scene.get("_duel").m.u16(0xa133f2) & 0x60) >> 5), Lan.state, str(Lan.terminated), Lan.peer_left_reason, str(Lan.get("peer_surrendered")), scene.get("_duel").m.u16(DuelMem.pl(0)), scene.get("_duel").m.u16(DuelMem.pl(1))]
 		if st != _last_end:
 			_last_end = st
 			_log("scene f=%d %s" % [frames, st])
 		await get_tree().process_frame
 	_log("done scene")
 	get_tree().quit(4 if _fail > 0 else 0)
+
+
+func _collect_buttons(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Button and c.is_visible_in_tree() and not c.is_queued_for_deletion():
+			out.append(c)
+		_collect_buttons(c, out)
+
+
+func _shot(tag: String) -> void:
+	var img := get_viewport().get_texture().get_image()
+	var path := "/tmp/shot_%s_%s.png" % [tag, role]
+	img.save_png(path)
+	_log("SHOT %s %dx%d" % [path, img.get_width(), img.get_height()])
+
+
+var _mat_clicks := 0
+var _hc_reenter := 0
+var _hc_tries := 0
+var _hc_done_list := false
+
+
+func _probe_state(d) -> String:
+	var parts: Array = []
+	for p in 2:
+		var f: Array = []
+		for z in 11:
+			var id: int = CustomDuelOps.zone_id(d, p, z)
+			if id != 0:
+				f.append("%d:%d@%d" % [z, id, CustomDuelOps.eff_atk(d, p, z) if z < 5 else 0])
+		var gy: Array = []
+		for i in CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_GRAVE):
+			gy.append(CustomDuelOps.raw_id(d, CustomDuelOps.pile_idx(d, p, CustomDuelOps.LOC_GRAVE, i)))
+		var hd: Array = []
+		for i in CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_HAND):
+			hd.append(CustomDuelOps.raw_id(d, CustomDuelOps.pile_idx(d, p, CustomDuelOps.LOC_HAND, i)))
+		var dk: Array = []
+		for i in CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_DECK):
+			var rid: int = CustomDuelOps.raw_id(d, CustomDuelOps.pile_idx(d, p, CustomDuelOps.LOC_DECK, i))
+			if rid in CustomDuelOps.ELEMENTAL_HERO_IDS:
+				dk.append("%d@%d" % [rid, i])
+		parts.append("P%d lp=%d field=%s gy=%s hand=%s deckHERO=%s" % [p, CustomDuelOps.get_lp(d, p), str(f), str(gy), str(hd), str(dk)])
+	return " | ".join(parts)
+
+
+var _sky_stage := 0
+var _act_fired := false
+var _sky_wait := 0
+var _sky_atk := 0
+var _sky_n := 0
+## Joey Skyscraper 2: place cards from the hand (same as the harness jfield), run the engine's own battle step table twice
+## (two HEROes destroyed by battle), then stage 4 lets the guest click the Skyscraper 2 card in the real scene.
+func _sky_step(d) -> void:
+	var eng = d.engine
+	var na: int = d._native_player(0) if role == "guest" else d._native_player(1)
+	var nb: int = 1 - na
+	if _sky_stage == 0:
+		if CustomDuelOps.find_pile_index_by_id(eng, na, 11, 2555) < 0 or CustomDuelOps.find_pile_index_by_id(eng, na, 11, 2646) < 0 or CustomDuelOps.find_pile_index_by_id(eng, nb, 11, 2561) < 0:
+			_sky_wait += 1
+			if _sky_wait % 30 == 1: _log("SKY waiting for hands na=%d: %s" % [na, _probe_state(d)])
+			return
+		for pair in [[na, 2555], [na, 2556], [nb, 2561], [nb, 2561]]:
+			var pl: int = pair[0]
+			var ji: int = CustomDuelOps.find_pile_index_by_id(eng, pl, 11, pair[1])
+			var jz: int = CustomDuelOps.special_summon_from_pile(eng, pl, 11, ji, pl, true, false)
+			var ja: int = CustomDuelOps.zone_addr(eng, pl, jz)
+			eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 2)
+		var ti: int = CustomDuelOps.find_pile_index_by_id(eng, na, 11, 2646)
+		var tz: int = CustomDuelOps.set_st_from_pile(eng, na, 11, ti, na, true)
+		_log("SKY placed st_zone=%d na=%d | %s" % [tz, na, _probe_state(d)])
+		_sky_stage = 1
+		_sky_wait = 0
+		return
+	if _sky_stage == 1 or _sky_stage == 2:
+		_sky_wait += 1
+		if _sky_wait < 40: return
+		if _sky_wait == 40:
+			var az: int = _sky_atk
+			eng.m.set_u32(0xa57840, (nb & 1) | (na << 1) | (az << 8) | (az << 11))
+			eng.m.set_u16(0xa57810, 0)
+			eng.m.set_u16(0xa577fc, 0)
+			eng.m.set_u16(0xa5799e, 0)
+			_log("SKY battle %d start | %s" % [_sky_atk, _probe_state(d)])
+		var rr: int = eng.f5a4090(nb)
+		d.run_until_idle(2000)
+		if _sky_wait % 20 == 0: _log("SKY b%d w=%d rr=%d turn=0x%x step=0x%x B=0x%x | %s dlg=%s" % [_sky_atk, _sky_wait, rr, eng.m.u16(JoeyMem.TURN), eng.m.u16(0xa577fc), eng.m.u32(0xa57840), _probe_state(d), str(d.dialog_open).substr(0, 80)])
+		if _sky_wait > 140 or (CustomDuelOps.zone_id(eng, na, _sky_atk) == 0 and _sky_wait > 80):
+			_log("SKY battle %d done | %s" % [_sky_atk, _probe_state(d)])
+			_sky_atk += 1
+			_sky_wait = 0
+			_sky_stage += 1
+			if _sky_stage == 3: _sky_stage = 4
+		return
+
+## Mirrored cells: each machine sees itself as P0 (as in the attack scenario).
+func _probe_scenario(name: String, driver: bool) -> Dictionary:
+	var mine: Array = []
+	var rival: Array = []
+	var hand: Array = []
+	match name:
+		"ds":
+			mine = [{"card": 2704, "zone": 5, "c": 1}]
+			rival = [{"card": 2785, "zone": 0, "c": 0}, {"card": 2741, "zone": 1, "c": 0}]
+		"evo":
+			mine = [{"card": 2510, "zone": 0, "c": 0}]
+			hand = [2511]
+		"ifb":
+			mine = [{"card": 81, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}, {"card": 3135, "zone": 5, "c": 1}]
+		"tn":
+			mine = [{"card": 2659, "zone": 5, "c": 1}]
+		"lv":
+			mine = [{"card": 2508, "zone": 0, "c": 0}, {"card": 2591, "zone": 1, "c": 0}, {"card": 3130, "zone": 5, "c": 1}]
+			hand = [2512, 2592]
+		"wed":
+			# 2680 Wedju Temple set in zone 5; the 3 Millennium monsters stay on the deck top
+			# (apply_scenario moves hands to the top and the deal only draws 5).
+			mine = [{"card": 2680, "zone": 10, "c": 0}]
+			hand = [2586, 2705]
+		"se":
+			# 2650 Soul Energy MAX: Obelisk + 3 more monsters, trap in zone 5 (face-up for the direct resolve).
+			mine = [{"card": 2500, "zone": 0, "c": 0}, {"card": 2686, "zone": 1, "c": 0}, {"card": 2690, "zone": 2, "c": 0}, {"card": 2692, "zone": 3, "c": 0}, {"card": 2650, "zone": 5, "c": 0}]
+			rival = [{"card": 2510, "zone": 0, "c": 0}]
+		"sc2":
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
+			hand = []
+		"tc3":
+			# 2625 tribute ANY 3 of 4.
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2510, "zone": 3, "c": 0}]
+			hand = [2625]
+		"g27":
+			# 2627 Red-Eyes Darkness: tribute 1 of 2 Red-Eyes (81).
+			mine = [{"card": 81, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}]
+			hand = [2627]
+		"e57":
+			# 2657 Exodia Incarnate: tribute 1 of 3 Forbidden One pieces.
+			mine = [{"card": 16, "zone": 0, "c": 0}, {"card": 17, "zone": 1, "c": 0}, {"card": 18, "zone": 2, "c": 0}]
+			hand = [2657]
+		"m69":
+			# 2669 Toon DMG: tribute 1 of 2 (21 or 81), Toon World set.
+			mine = [{"card": 21, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}, {"card": 954, "zone": 5, "c": 1}]
+			hand = [2669]
+		"b28":
+			# 2628: banish 1 of 2 face-up Dragons.
+			mine = [{"card": 81, "zone": 0, "c": 0}, {"card": 2510, "zone": 1, "c": 0}]
+			hand = [2628]
+		"st89":
+			# 2589 Hamon: send 3 of 4 continuous spells (S/T zones 5-8).
+			mine = [{"card": 2597, "zone": 5, "c": 0}, {"card": 2604, "zone": 6, "c": 0}, {"card": 2610, "zone": 7, "c": 0}, {"card": 2679, "zone": 8, "c": 0}]
+			hand = [2589]
+		"r24":
+			# 2624 Raviel: tribute 3 of 5 Fiends.
+			mine = [{"card": 2662, "zone": 0, "c": 0}, {"card": 2663, "zone": 1, "c": 0}, {"card": 2528, "zone": 2, "c": 0}, {"card": 2696, "zone": 3, "c": 0}, {"card": 2661, "zone": 4, "c": 0}]
+			hand = [2624]
+		"s48":
+			# 2648 Sorcerer of Dark Magic: tribute 2 of 3 lv6+ Spellcasters.
+			mine = [{"card": 2528, "zone": 0, "c": 0}, {"card": 2544, "zone": 1, "c": 0}, {"card": 2543, "zone": 2, "c": 0}]
+			hand = [2648]
+		"sm35":
+			# 2635: tribute 1 of 2 race-18.
+			mine = [{"card": 2528, "zone": 0, "c": 0}, {"card": 2544, "zone": 1, "c": 0}]
+			hand = [2635]
+		"gsl":
+			# 2554 God Slime (fusion pile via --fusion_ids=2554): tribute 1 of 2 Guardian Slime.
+			mine = [{"card": 2588, "zone": 0, "c": 0}, {"card": 2588, "zone": 1, "c": 0}, {"card": 2510, "zone": 2, "c": 0}]
+			hand = []
+		"sn":
+			# Snatch Steal 1068 in the guest's hand, the host's monster (--mon_card, default 2557) in its zone 0.
+			hand = [int(_arg("hc", "1068"))]
+			rival = [{"card": int(_arg("mon_card", "2557")), "zone": 0, "c": 0}]
+		"po":
+			# Polymerization 1003 + Baby Dragon 3 + Time Wizard 15 in hand (fusion pile via --fusion_ids=68).
+			hand = [1003, 3, 15]
+		"bls":
+			# 2515 BLS: banish 1 LIGHT + 1 DARK from own GY (pile picks).
+			hand = [2515, 2521]
+		"sc":
+			# 2649 Soul Crossing set in zone 5 with 4 tribute candidates and Obelisk in hand.
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}, {"card": 2649, "zone": 5, "c": 1}]
+			hand = [2500]
+		"sc3":
+			# 2649 Soul Crossing in HAND with Obelisk and 4 tribute candidates on the field.
+			mine = [{"card": 2686, "zone": 0, "c": 0}, {"card": 2690, "zone": 1, "c": 0}, {"card": 2692, "zone": 2, "c": 0}, {"card": 2686, "zone": 3, "c": 0}]
+			hand = [2649, 2500]
+	if name == "bls":
+		var gb: Array = [1, 5, 1]
+		if _arg("grave", "") != "":
+			gb = []
+			for gs in _arg("grave", "").split(","):
+				gb.append(int(gs))
+		var bcid: int = int(_arg("ss", "2515"))
+		if driver:
+			return {"hands": [[bcid, 2521], []], "field": [mine, rival], "grave": [gb, [4, 8]], "lp": []}
+		return {"hands": [[], [bcid, 2521]], "field": [rival, mine], "grave": [[4, 8], gb], "lp": []}
+	if name == "sky":
+		# Joey applies only hands and LP from a scenario: A (guest side) holds the HEROes and Skyscraper 2, B the attackers.
+		var ha: Array = [2555, 2556, 2646]
+		var hb: Array = [2561, 2561]
+		return {"hands": [ha, hb] if driver else [hb, ha], "field": [[], []], "grave": [[], []], "lp": []}
+	if driver:
+		return {"hands": [hand, []], "field": [mine, rival], "grave": [[], []], "lp": []}
+	return {"hands": [[], hand], "field": [rival, mine], "grave": [[], []], "lp": []}
+
 
 
 ## --scenario=attack: LP, phase and turn on both machines, logged whenever they change (the numbers to compare across clients).
