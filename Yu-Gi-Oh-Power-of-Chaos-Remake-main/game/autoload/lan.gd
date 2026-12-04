@@ -463,7 +463,15 @@ func _send_hello() -> void:
 		_hello_sent = true
 
 
+## TEST-ONLY: with LAN_TRACE=1 in the environment, one line per step of the close path, so a rig run can show
+## which branch a client took. Inert (prints nothing) unless the variable is set; no behaviour change.
+func _trace(what: String) -> void:
+	if OS.has_environment("LAN_TRACE"):
+		print("[lantrace %d] %s state=%d terminated=%s lost_pending=%s peer_left=[%s] close_req=%s remote_close=%s" % [Time.get_ticks_msec(), what, state, str(terminated), str(_lost_pending), peer_left_reason, str(_close_requested), str(_remote_close_requested)])
+
+
 func _finish_close(lost: bool) -> void:
+	_trace("finish_close lost=%s" % str(lost))
 	_close_discovery()
 	if _peer != null:
 		_peer.close()
@@ -998,6 +1006,7 @@ func _reject_version(remote_version: String) -> void:
 
 func _on_peer_disconnected(id: int) -> void:
 	_log("desconectado %d (rival %d)" % [id, _remote_peer])
+	_trace("peer_disconnected")
 	if id == _remote_peer:
 		_lost_pending = true
 
@@ -1027,6 +1036,7 @@ func grace_start_msec() -> int:
 
 func _lose() -> void:
 	_lost_pending = false
+	_trace("lose")
 	if terminated:
 		return
 	_log("sesion terminada")
