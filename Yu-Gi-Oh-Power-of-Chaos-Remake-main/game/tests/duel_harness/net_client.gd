@@ -173,6 +173,24 @@ func _run() -> void:
 			# --deckadd=a,b : extra cards left in the Deck; --gyadd=a,b : extra cards that start in the driver's GY (not banished)
 			for xd in (_arg("deckadd", "") + "," + _arg("gyadd", "") + "," + _arg("oppgy", "")).split(",", false):
 				decks[_p]["main"].append(int(xd))
+	if scen == "attack":
+		decks.clear()
+		for _pp in 2:
+			var ma := PackedInt32Array()
+			for i in 40:
+				ma.append(2521 + (i % 2))
+			var fz := PackedInt32Array()
+			var hid: String = _arg("hand_ids", "")
+			if hid != "":
+				for hs in hid.split(","):
+					ma.append(int(hs))
+			var fid: String = _arg("fusion_ids", "")
+			if fid != "" and ((_pp == 0 and _is_driver()) or (_pp == 1 and not _is_driver())):
+				pass
+			if fid != "":
+				for fs in fid.split(","):
+					fz.append(int(fs))
+			decks.append({"main": ma, "side": PackedInt32Array(), "fusion": fz})
 	if game == "joey":
 		# the Joey adapter places monsters by summoning them out of hand/fusion/deck, so the cell's cards must exist.
 		# This must run AFTER the scenario blocks above, which clear or rebuild the decks.
@@ -185,6 +203,34 @@ func _run() -> void:
 	var tap := Tap.new()
 	tap.owner_client = self
 	duel.start_network(decks, 1 if role == "host" else 0, 1234, tap if _arg("trace", "0") == "1" else Lan)
+	if scen == "attack":
+		# Each machine sees itself as P0. Driver (guest, first turn) owns the attacker (--atk_card); the other side owns the defender
+		# (--def_card, 0 = empty field = direct attack). --def_pos=1 puts the defender in DEF.
+		var atkc := int(_arg("atk_card", "2557"))
+		var defc := int(_arg("def_card", "0"))
+		var mine2: Array = []
+		var rival2: Array = []
+		if _is_driver():
+			mine2 = [{"card": atkc, "zone": 0, "c": 0}]
+			if defc != 0: rival2 = [{"card": defc, "zone": 0, "c": int(_arg("def_pos", "0"))}]
+		else:
+			if defc != 0: mine2 = [{"card": defc, "zone": 0, "c": int(_arg("def_pos", "0"))}]
+			rival2 = [{"card": atkc, "zone": 0, "c": 0}]
+		var rst := int(_arg("rival_st", "0"))
+		if rst != 0:
+			if _is_driver():
+				rival2.append({"card": rst, "zone": 5, "c": 1})
+			else:
+				mine2.append({"card": rst, "zone": 5, "c": 1})
+		var eq := int(_arg("equip_card", "0"))
+		var hand_mine: Array = []
+		if _arg("hand_ids", "") != "" and _is_driver():
+			for hs2 in _arg("hand_ids", "").split(","):
+				hand_mine.append(int(hs2))
+		if eq != 0 and _is_driver():
+			hand_mine.append(eq)
+		var w2 := duel.apply_scenario({"hands": [hand_mine, []], "field": [mine2, rival2], "grave": [[], []], "lp": []})
+		_log("attack scenario warnings=%s" % str(w2))
 	if scen == "setact":
 		# Set-then-activate online: the driver holds the card in hand (both sims agree), Sets it, ends the turn, the opponent
 		# ends theirs, then the driver clicks its own set card and activates it. Each machine sees itself as P0.
@@ -486,10 +532,19 @@ func _run() -> void:
 			(qe["yes"] as Callable).call()
 		if scen == "link" or scen == "setact":
 			_script_input(frames)
+		elif scen == "surrender":
+			_script_surrender(frames)
+		elif scen == "attack":
+			_script_attack(frames)
 		var ok: bool = duel.frame()
 		if scen == "link" or scen == "setact":
 			duel.set_frame_input(0, 0, {}, -1)
 			_watch()
+		elif scen == "surrender":
+			duel.set_frame_input(0, 0, {}, -1)
+			_watch_end()
+		elif scen == "attack":
+			_watch_lp()
 		frames += 1
 		if NetLatencyTrace.active() and frames - _last_packet_frame > 20:
 			NetLatencyTrace.finish("settled")
