@@ -581,6 +581,9 @@ func _run() -> void:
 	if scen == "link" and _is_driver() and _clicks == 0:
 		_fail += 1
 		_log("!! FAIL link scenario: driver never clicked (never reached its turn)")
+	if scen == "attack" and _last_lp == "":
+		_fail += 1
+		_log("!! FAIL attack scenario produced no LP line: nothing was driven or asserted (asserted=0 is not a pass)")
 	_log("RESULT fail=%d" % _fail)
 	var _failed := 0
 	for _c in _checks:
