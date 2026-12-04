@@ -26,10 +26,7 @@
     "kind": "joey_flip",
     "p": 1,
     "z": 0,
-    "auto_dlg": true,
-    "frames": 200,
-    "ui_ans": 0,
-    "jdlg": 1
+    "frames": 200
    },
    "expect": {
     "p1.up.0": true
@@ -61,10 +58,7 @@
     "kind": "joey_flip",
     "p": 1,
     "z": 0,
-    "auto_dlg": true,
-    "frames": 200,
-    "ui_ans": 0,
-    "jdlg": 1
+    "frames": 200
    },
    "expect": {
     "p1.up.0": false
