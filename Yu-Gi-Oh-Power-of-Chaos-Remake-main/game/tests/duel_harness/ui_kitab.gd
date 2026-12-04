@@ -26,12 +26,18 @@ func _list(s: String, kind: int) -> Array:
 			r.append({"card": int(f[0]), "zone": int(f[1]), "c": int(f[2])})
 	return r
 
+func _mode_stamp() -> String:
+	var img_path: String = Paths.data_dir.path_join("common/duel/%s_image.bin" % Game.current_game)
+	var md5 := FileAccess.get_md5(img_path).substr(0, 8) if FileAccess.file_exists(img_path) else "noimg"
+	return "%s-%s" % [Game.current_game, md5]
+
+
 func _shot(name: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(out)
-	var p := "%s/%s_%s.png" % [out, tag, name]
+	var p := "%s/%s_%s__%s.png" % [out, tag, name, _mode_stamp()]
 	img.save_png(p)
 	print("SHOT ", p)
 
@@ -154,6 +160,10 @@ func _run() -> void:
 	else:
 		Game.open_card_effect_test(opts)
 	await _frames(5)
+	if Game.current_game != str(opts.get("game", "yugi")):
+		printerr("!! MODE MISMATCH: requested %s but Game.current_game=%s; every screenshot from this run would be mislabelled" % [str(opts.get("game", "yugi")), Game.current_game])
+		get_tree().quit(5)
+		return
 	scene = Game._screen
 	var _dt = Assets.dialog_texts()
 	print("LANGCHECK Assets.lang=", Assets.lang, " text_language=", Assets.text_language(), " dlg258=", str(_dt[258]) if _dt is Array and _dt.size() > 258 else "?", " dlg8=", str(_dt[8]) if _dt is Array and _dt.size() > 8 else "?", " dlg101=", str(_dt[101]) if _dt is Array and _dt.size() > 101 else "?", " dlg251=", str(_dt[251]) if _dt is Array and _dt.size() > 251 else "?")
@@ -174,6 +184,15 @@ func _run() -> void:
 			ok = true
 			break
 	print("ready=", ok, " ", _state())
+	# Engine-side mode proof: the image the duel actually loaded, not the requested game.
+	if scene._duel != null and str(opts.get("game", "yugi")) != "joey":
+		var _want_img := "common/duel/kaiba_image.bin" if str(opts["game"]) == "kaiba" else Duel.IMAGE_FILE
+		var _got_img: String = scene._duel.loaded_image_path
+		print("  GAME_LOADED %s image=%s" % [str(opts["game"]), _got_img.get_file()])
+		if not _got_img.ends_with(_want_img.get_file()):
+			printerr("!! MODE MISMATCH: requested %s but the duel loaded %s; every screenshot from this run would be mislabelled" % [str(opts["game"]), _got_img.get_file()])
+			get_tree().quit(5)
+			return
 	if not joey_inj.is_empty():
 		await _frames(10)
 		var eng = scene._duel.engine

@@ -7,6 +7,14 @@ const OUT := "/tmp/rig/out.log"
 var _seen := 0
 var _frames := 0
 var _shots := 0
+var _mode_bad := false
+
+## Filename stamp so a screenshot can never be quoted without its verified mode: the game's
+current_game plus the md5 of the image that mode's engine loads from this data pack.
+func _mode_stamp() -> String:
+	var img_path: String = Paths.data_dir.path_join("common/duel/%s_image.bin" % Game.current_game)
+	var md5 := FileAccess.get_md5(img_path).substr(0, 8) if FileAccess.file_exists(img_path) else "noimg"
+	return "%s-%s" % [Game.current_game, md5]
 
 func _arg(k: String) -> String:
 	for a in OS.get_cmdline_user_args():
@@ -32,6 +40,9 @@ func _ready() -> void:
 	_say("started fps=%d win=%s" % [Engine.get_frames_per_second(), str(DisplayServer.window_get_size())])
 	# open_card_effect_test silently coerces an unknown or uninstalled game to "yugi"; say what we ACTUALLY got.
 	_say("game_loaded current_game=%s (requested %s)" % [Game.current_game, str(opts.get("game", "yugi"))])
+	if Game.current_game != str(opts.get("game", "yugi")):
+		_mode_bad = true
+		_say("!! MODE MISMATCH requested=%s loaded=%s: any screenshot from this rig is NOT %s" % [str(opts.get("game", "yugi")), Game.current_game, str(opts.get("game", "yugi"))])
 
 func _scr() -> Node:
 	return Game._screen
@@ -88,7 +99,7 @@ func _exec(line: String) -> void:
 		"shot":
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()
-			var p := "/tmp/rig/%s.png" % a[1]
+			var p := "/tmp/rig/%s__%s.png" % [a[1], _mode_stamp()]
 			img.save_png(p)
 			_say("SHOT " + p)
 		"click": _click(int(a[1]), int(a[2]))
@@ -142,7 +153,7 @@ func _exec(line: String) -> void:
 			for zi in range(2, a.size()):
 				oks.append(CustomDuelOps.tribute_zone(d4, int(a[1]), int(a[zi])))
 			_say("TRIB %s -> %s log=%s brg=%s" % [line, str(oks), str(CustomDuelOps.state(d4)["trib_log"]), str(CustomDuelOps.brg_tribute_trigger(d4, int(a[1])))])
-		"quit": get_tree().quit()
+		"quit": get_tree().quit(5 if _mode_bad else 0)
 		_: _say("unknown " + line)
 
 func _process(_d: float) -> void:
