@@ -22,6 +22,39 @@ const ANY_RANK_WINDOW = 1 << 30;
 // How often waiting players are re-checked, so a widened window pairs them without a new join.
 const MATCH_SWEEP_MS = 2000;
 
+// The two boards (RankedPoints.POOLS in the client). Competitive is the default, so a client that
+// names no board keeps landing on the ranked ladder; sandbox is the card-test pool.
+const POOL_COMPETITIVE = "competitive";
+const POOL_SANDBOX = "sandbox";
+const POOLS = [POOL_COMPETITIVE, POOL_SANDBOX];
+
+// Where each board keeps its numbers inside a player's stats. The competitive board uses the names
+// their leaderboard shows (points, r_wins, ...); the sandbox board is stored beside it.
+const POOL_KEYS = {
+  [POOL_COMPETITIVE]: {
+    points: "points",
+    wins: "r_wins",
+    losses: "r_losses",
+    draws: "r_draws",
+    streak: "streak",
+    best: "best_streak"
+  },
+  [POOL_SANDBOX]: {
+    points: "points_sandbox",
+    wins: "s_wins",
+    losses: "s_losses",
+    draws: "s_draws",
+    streak: "streak_sandbox",
+    best: "best_streak_sandbox"
+  }
+};
+
+/** A board name from a client message or query; anything unknown is the competitive board. */
+function poolOf(raw) {
+  const p = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return POOLS.includes(p) ? p : POOL_COMPETITIVE;
+}
+
 /** Points from a client message or stored stats; anything invalid is DEFAULT_POINTS. */
 function normalizePoints(raw) {
   const n = typeof raw === "string" && /^\d+$/.test(raw) ? Number.parseInt(raw, 10) : raw;
@@ -61,19 +94,50 @@ function normalizeCount(raw) {
   return Math.min(Math.floor(n), MAX_POINTS);
 }
 
-/** The ranked part of a player's stats, stored beside the general wins/losses/draws.
- *  Field names follow their leaderboard: r_wins, r_losses, r_draws, streak, best_streak. */
-function sanitizeRankedStats(raw) {
+/** One board's ranked counters, under that board's own field names. */
+function sanitizeRecord(raw, pool = POOL_COMPETITIVE) {
+  const keys = POOL_KEYS[poolOf(pool)];
   const s = raw && typeof raw === "object" ? raw : {};
   const out = {
-    r_wins: normalizeCount(s.r_wins),
-    r_losses: normalizeCount(s.r_losses),
-    r_draws: normalizeCount(s.r_draws),
-    streak: normalizeCount(s.streak),
-    best_streak: normalizeCount(s.best_streak)
+    [keys.wins]: normalizeCount(s[keys.wins]),
+    [keys.losses]: normalizeCount(s[keys.losses]),
+    [keys.draws]: normalizeCount(s[keys.draws]),
+    [keys.streak]: normalizeCount(s[keys.streak]),
+    [keys.best]: normalizeCount(s[keys.best])
   };
-  if (out.best_streak < out.streak) out.best_streak = out.streak;
+  if (out[keys.best] < out[keys.streak]) out[keys.best] = out[keys.streak];
   return out;
+}
+
+/** The competitive board's record, stored beside the general wins/losses/draws.
+ *  Field names follow their leaderboard: r_wins, r_losses, r_draws, streak, best_streak. */
+function sanitizeRankedStats(raw) {
+  return sanitizeRecord(raw, POOL_COMPETITIVE);
+}
+
+/** Both boards' records, as a player's stats hold them. */
+function sanitizeBoards(raw) {
+  return { ...sanitizeRecord(raw, POOL_COMPETITIVE), ...sanitizeRecord(raw, POOL_SANDBOX) };
+}
+
+/** Points of one board. A player with no record on that board has DEFAULT_POINTS. */
+function poolPoints(stats, pool = POOL_COMPETITIVE) {
+  const s = stats && typeof stats === "object" ? stats : {};
+  return normalizePoints(s[POOL_KEYS[poolOf(pool)].points]);
+}
+
+/** One board's record in the plain names winRate() and the leaderboard rows use. */
+function poolRecord(stats, pool = POOL_COMPETITIVE) {
+  const keys = POOL_KEYS[poolOf(pool)];
+  const s = stats && typeof stats === "object" ? stats : {};
+  const streak = normalizeCount(s[keys.streak]);
+  return {
+    wins: normalizeCount(s[keys.wins]),
+    losses: normalizeCount(s[keys.losses]),
+    draws: normalizeCount(s[keys.draws]),
+    streak,
+    best_streak: Math.max(normalizeCount(s[keys.best]), streak)
+  };
 }
 
 /** Share of ranked duels won, 0..1. A draw counts as a duel played (their exact denominator is
@@ -85,23 +149,23 @@ function winRate(stats) {
   return played > 0 ? wins / played : 0;
 }
 
-/** One leaderboard row for a stored player, in their leaderboard's shape. */
-function leaderboardEntry(player, online = false) {
+/** One leaderboard row for a stored player, in their leaderboard's shape, for the named board. */
+function leaderboardEntry(player, online = false, pool = POOL_COMPETITIVE) {
   const p = player || {};
   const stats = p.stats && typeof p.stats === "object" ? p.stats : {};
-  const r = sanitizeRankedStats(stats);
-  const points = normalizePoints(stats.points);
+  const r = poolRecord(stats, pool);
+  const points = poolPoints(stats, pool);
   return {
     playerId: String(p.playerId || ""),
     displayName: String(p.displayName || ""),
     points,
     tier: tierOf(points),
-    r_wins: r.r_wins,
-    r_losses: r.r_losses,
-    r_draws: r.r_draws,
+    r_wins: r.wins,
+    r_losses: r.losses,
+    r_draws: r.draws,
     streak: r.streak,
     best_streak: r.best_streak,
-    winRate: winRate(stats),
+    winRate: winRate({ r_wins: r.wins, r_losses: r.losses, r_draws: r.draws }),
     online: Boolean(online)
   };
 }
@@ -164,10 +228,19 @@ module.exports = {
   MATCH_ANY_RANK_AFTER_MS,
   ANY_RANK_WINDOW,
   MATCH_SWEEP_MS,
+  POOL_COMPETITIVE,
+  POOL_SANDBOX,
+  POOLS,
+  POOL_KEYS,
+  poolOf,
   TIERS,
   normalizePoints,
   normalizeCount,
+  sanitizeRecord,
   sanitizeRankedStats,
+  sanitizeBoards,
+  poolPoints,
+  poolRecord,
   winRate,
   leaderboardEntry,
   tierOf,

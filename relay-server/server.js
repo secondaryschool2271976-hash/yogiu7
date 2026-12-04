@@ -260,9 +260,11 @@ function sanitizeStats(raw, collection) {
     spells: nonNeg(s.spells),
     traps: nonNeg(s.traps),
     last_game: lastGame,
-    // Ranked points and record (client-reported, like wins/losses); missing or invalid => default.
+    // Ranked points and record per board (client-reported, like wins/losses); missing or invalid
+    // => default.
     points: ranked.normalizePoints(s.points),
-    ...ranked.sanitizeRankedStats(s)
+    points_sandbox: ranked.normalizePoints(s.points_sandbox),
+    ...ranked.sanitizeBoards(s)
   };
 }
 
@@ -1274,8 +1276,10 @@ async function handleHttp(req, res) {
     if (req.method === "GET" && pathname === "/api/ranked/leaderboard") {
       const asked = Number.parseInt(parsedUrl.searchParams.get("limit") || "100", 10);
       const limit = Number.isFinite(asked) ? Math.min(100, Math.max(1, asked)) : 100;
-      const all = await store.listRankedPlayers(RANKED_BOARD_SCAN);
-      const entries = all.map((p) => ranked.leaderboardEntry(p, isOnline(p.playerId)));
+      // Two boards, scored apart: ?pool=sandbox is the card-test pool, anything else is ranked.
+      const pool = ranked.poolOf(parsedUrl.searchParams.get("pool") || "");
+      const all = await store.listRankedPlayers(RANKED_BOARD_SCAN, pool);
+      const entries = all.map((p) => ranked.leaderboardEntry(p, isOnline(p.playerId), pool));
       // Equal points share a position ("1, 2, 2, 4"), the same rule as the client's list.
       let rank = 0;
       let prev = null;
@@ -1287,7 +1291,7 @@ async function handleHttp(req, res) {
         entries[i].rank = rank;
       }
       const own = entries.find((e) => e.playerId === me.playerId) || null;
-      writeJson(res, 200, { ok: true, entries: entries.slice(0, limit), total: entries.length, me: own });
+      writeJson(res, 200, { ok: true, pool, entries: entries.slice(0, limit), total: entries.length, me: own });
       return;
     }
 
