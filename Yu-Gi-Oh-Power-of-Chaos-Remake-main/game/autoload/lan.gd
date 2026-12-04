@@ -142,6 +142,9 @@ var _ws_retry_not_before := 0
 var _chat_last_send_msec := 0
 var _ws_last_rx_msec := 0
 var _lost_pending := false
+## When the pending loss was first seen by _poll; 0 while none. Bounds the wait for the application to drain _incoming.
+var _lost_seen_msec := 0
+const LOST_DRAIN_MAX_MSEC := 1500
 var _close_requested := false
 var _close_notice_sent := false
 var _remote_close_requested := false
@@ -791,7 +794,9 @@ func _poll() -> void:
 			continue
 		_handle_game_packet(packet)
 	if _lost_pending:
-		if _incoming.is_empty(): _lose()
+		if _incoming.size() > 0 and Time.get_ticks_msec() % 1000 < 20:
+			_trace("stuck: lost_pending incoming=%d" % _incoming.size())
+		if _lost_drain_done(): _lose()
 		return
 	if state == State.CLOSING:
 		if _remote_close_requested and not _close_ack_sent and _incoming.is_empty():
@@ -904,7 +909,9 @@ func _poll_relay() -> void:
 			_finish_close(not (_close_requested or _remote_close_requested))
 			return
 	if _lost_pending:
-		if _incoming.is_empty():
+		if _incoming.size() > 0 and Time.get_ticks_msec() % 1000 < 20:
+			_trace("stuck: lost_pending incoming=%d" % _incoming.size())
+		if _lost_drain_done():
 			_lose()
 		return
 	if state == State.CLOSING:
@@ -1034,8 +1041,19 @@ func grace_start_msec() -> int:
 	return peer_left_msec
 
 
+## True when the session may end: the application drained _incoming, or it has not for LOST_DRAIN_MAX_MSEC. _finish_close keeps
+## _incoming, so receive() still hands out the remaining packets after terminated is set.
+func _lost_drain_done() -> bool:
+	if _incoming.is_empty():
+		return true
+	if _lost_seen_msec == 0:
+		_lost_seen_msec = Time.get_ticks_msec()
+	return Time.get_ticks_msec() - _lost_seen_msec >= LOST_DRAIN_MAX_MSEC
+
+
 func _lose() -> void:
 	_lost_pending = false
+	_lost_seen_msec = 0
 	_trace("lose")
 	if terminated:
 		return
