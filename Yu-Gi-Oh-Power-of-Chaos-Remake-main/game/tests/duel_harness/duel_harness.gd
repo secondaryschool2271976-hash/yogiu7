@@ -18,7 +18,10 @@ var characterized := 0
 var _cards_by_name := {}
 # Unified live-expect bookkeeping (see _check_expect). All additive, test-only.
 var _control := false        # --control: flip every expect and require the check to fail
-var _strict := false         # --strict: scenarios with zero asserted expects count as failures
+var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
+var _bad_keys: Array = []    # scenarios carrying keys no code reads
+var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
+const KNOWN_KEYS := ["act", "answer", "answers", "banish", "boot", "cancel_confirms", "card", "carddb", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "dbg_eng", "deck_only", "deck_top", "dlg_ans", "dragon", "drive", "effon", "expect", "expect_can", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "fusion", "gap", "grave", "gy_post", "hand", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "name", "needs_prompt", "note", "order", "owner", "phase", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "steps", "summon_post", "trap", "who"]
 var _cur = null              # duel of the scenario currently running
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
 var _asserted := 0           # individual expect keys evaluated (live)
@@ -54,26 +57,38 @@ func _run() -> void:
 		return
 	_index_names()
 	_control = OS.get_cmdline_user_args().has("--control")
-	_strict = OS.get_cmdline_user_args().has("--strict")
+	_strict = not OS.get_cmdline_user_args().has("--lenient")
 	for sc: Dictionary in parsed.get("scenarios", []):
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
 			continue
 		_cur = null
 		_sc_checks = 0
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
+		for _k in sc:
+			if not KNOWN_KEYS.has(str(_k)):
+				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
+				print("  !! UNKNOWN SCENARIO KEY '%s' in '%s': no code reads it, so whatever it was meant to check is not checked" % [str(_k), _sc_name])
+				if _strict:
+					failures += 1
 		if str(sc.get("kind", "")) == "dna_net":
 			var f0 := failures
 			_dna_net(data, sc)
 			_native_net.append("%s [dna_net, own check, %s]" % [_sc_name, "FAIL" if failures > f0 else "internal-pass"])
 			continue
 		if str(sc.get("kind", "")) == "core_resp":
+			var fk_core_resp := failures
 			_core_resp(data, sc)
+			_own_checks.append("%s [core_resp, own check, %s]" % [_sc_name, "FAIL" if failures > fk_core_resp else "internal-pass"])
 			continue
 		if str(sc.get("kind", "")) == "core_link":
+			var fk_core_link := failures
 			_core_link(data, sc)
+			_own_checks.append("%s [core_link, own check, %s]" % [_sc_name, "FAIL" if failures > fk_core_link else "internal-pass"])
 			continue
 		if str(sc.get("kind", "")) == "net_negate":
+			var fk_net_negate := failures
 			_net_negate(data, sc)
+			_own_checks.append("%s [net_negate, own check, %s]" % [_sc_name, "FAIL" if failures > fk_net_negate else "internal-pass"])
 			continue
 		if str(sc.get("kind", "")) == "net_mrs":
 			var f1 := failures
@@ -103,6 +118,9 @@ func _run() -> void:
 		_finish_expect(sc, _sc_name)
 	print("== %d scenarios, %d failed" % [ran, failures])
 	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d" % [ran, _asserted, _unasserted.size(), _late_checks, "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures])
+	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
+	for oc in _own_checks:
+		print("== OWN-CHECK (not unified): ", oc)
 	for nn in _native_net:
 		print("== NATIVE-NET (not unified, no control, not counted as asserted): ", nn)
 	for un in _unasserted:
@@ -3106,6 +3124,9 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 	if has_ex and _sc_checks == 0:
 		_late_checks += 1
 		print("  LATE expect check (handler returned without asserting): ", name)
+		if _strict:
+			print("  !! LATE counts as a failure by default (the handler never reached its own check): ", name)
+			failures += 1
 		var eng = _cur.engine if _cur is JoeyPresentationAdapter else _cur
 		_check_expect(eng, sc)
 	elif not has_ex and _sc_checks == 0:
