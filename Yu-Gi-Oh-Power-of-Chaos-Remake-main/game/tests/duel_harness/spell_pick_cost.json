@@ -101,12 +101,12 @@
     "pile": []
    },
    "expect": {
-    "p0.field.1": 2690,
-    "p0.field.0": 0,
-    "p0.field.3": 0,
-    "p0.field.2": 0,
-    "p0.field.4": 2500,
-    "p0.grave.has:2692": true
+    "p0.field.has:2690": true,
+    "p0.field.has:2686": false,
+    "p0.field.has:2692": false,
+    "p0.field.has:2500": true,
+    "p0.grave.has:2692": true,
+    "p0.grave.has:2686": true
    }
   },
   {
