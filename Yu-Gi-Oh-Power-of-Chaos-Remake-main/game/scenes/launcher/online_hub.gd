@@ -2792,6 +2792,15 @@ func _start_matchmaking() -> void:
 	if not Paths.has_game(_selected_game):
 		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
 		return
+	# Joey online: random matchmaking asks for the password first. Wrong/empty/cancel: not queued.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_start_matchmaking()
+		else:
+			_set_hub_status(message, Color(1.0, 0.52, 0.45)))
+
+
+func _do_start_matchmaking() -> void:
 	_stop_active_room_wait()
 	if not Online.start_matchmaking(_selected_game, Online.effective_pool()):
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))

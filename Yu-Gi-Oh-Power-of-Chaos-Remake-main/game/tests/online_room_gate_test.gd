@@ -148,11 +148,13 @@ func _run() -> void:
 		await _guest()
 	elif _arg("mode", "gate") == "ip":
 		await _ip_modes()
+	elif _arg("mode", "gate") == "mm":
+		await _mm_modes()
 	elif _arg("mode", "gate") == "default":
 		await _default_modes()
 	else:
 		await _gate()
-	var need: int = MIN_CHECKS_GUEST if _arg("mode", "gate") == "guest" else (MIN_CHECKS_GATE if _arg("mode", "gate") == "gate" else (12 if _arg("mode", "gate") == "ip" else 3))
+	var need: int = MIN_CHECKS_GUEST if _arg("mode", "gate") == "guest" else (MIN_CHECKS_GATE if _arg("mode", "gate") == "gate" else (12 if _arg("mode", "gate") == "ip" else (10 if _arg("mode", "gate") == "mm" else 3)))
 	if checks < need:
 		fails += 1
 		print("GATE FAIL too_few_checks ran=%d need=%d" % [checks, need])
@@ -317,6 +319,42 @@ func _ip_modes() -> void:
 	hub._duel_ip_input.text = "127.0.0.1:9"
 	await _click(hub._duel_ip_btn)
 	_check("ip_yugi no_prompt", _prompt() == null)
+
+
+## Random matchmaking. The test relay session is not authed, so start_matchmaking returns false and the hub shows
+## err_net: that status is how "the queue request was reached" shows. A refused/cancelled gate never reaches it.
+func _mm_attempt(label: String, password: String, click_cancel := false) -> void:
+	await _fresh_lobby("joey")
+	await _click(hub._matchmaking_btn)
+	var p: Node = _prompt()
+	_check("%s mm_prompt_shown" % label, p != null)
+	if p == null:
+		_check("%s mm_not_queued" % label, _status() != hub._t("err_net") and not hub._matchmaking, "status='%s'" % _status())
+		return
+	if click_cancel:
+		await _click(p.find_child("CancelButton", true, false))
+	else:
+		var field: LineEdit = p.find_child("PasswordField", true, false)
+		await _click(field)
+		await _type(password)
+		await _click(p.find_child("OkButton", true, false))
+	await _frames(20)
+	var reached: bool = _status() == hub._t("err_net")
+	if password == PIN_PASSWORD and not click_cancel:
+		_check("%s mm_queue_requested" % label, reached, "status='%s'" % _status())
+	else:
+		_check("%s mm_not_queued" % label, not reached and not hub._matchmaking, "status='%s'" % _status())
+
+
+func _mm_modes() -> void:
+	await _mm_attempt("mm_wrong", "nope")
+	await _mm_attempt("mm_empty", "")
+	await _mm_attempt("mm_cancel", "", true)
+	await _mm_attempt("mm_right", PIN_PASSWORD)
+	await _fresh_lobby("yugi")
+	await _click(hub._matchmaking_btn)
+	_check("mm_yugi no_prompt", _prompt() == null)
+	_check("mm_yugi queue_requested", _status() == hub._t("err_net"), "status='%s'" % _status())
 
 
 ## The hub opened with no game argument (Joey edition, only Joey installed): default is Joey and Create Room asks.
