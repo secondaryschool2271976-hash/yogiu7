@@ -48,12 +48,6 @@ const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wa
 ## response pacing are NOT affected. A draw is queued as mode "move".
 const ANIM_SLOW := 1.25
 const ANIM_SLOW_MODES: Array[String] = ["move", "flip", "change_position"]
-## Offline card activation (the card flash when a Spell/Trap/effect activates): runs at native engine speed
-## (17 + 33 frames) right after a 10 tick hand-to-zone move, so it read as "all at once". The clock runs
-## 1/EFFECT_SLOW as fast while it plays. Offline only: online effect/chain waits stay fast
-## (NET_EFFECT_RATE branch in clock_scale_for comes first). Draw/move/flip pacing is untouched (ANIM_SLOW).
-const EFFECT_SLOW := 1.5
-const EFFECT_SLOW_MODES: Array[String] = ["card_effect"]
 ## Online: normal_duel multiplies every frame delta by this before the presentation sees it
 ## (`vis_delta := _delta * (1.65 if _lan else 1.0)`). A card move cancels it below so an online
 ## draw runs frame for frame like the offline one. Keep it equal to that multiplier.
@@ -108,8 +102,6 @@ static func clock_scale_for(online: bool, fast: bool, active_mode: String, pendi
 		return (1.0 / ANIM_SLOW) / ONLINE_MOVE_DELTA
 	if mode in ANIM_SLOW_MODES:
 		return 1.0 / ANIM_SLOW
-	if not online and mode in EFFECT_SLOW_MODES:
-		return 1.0 / EFFECT_SLOW
 	if not online and fast and (mode in NET_FAST_MODES):
 		return NET_FAST_FACTOR
 	return 1.0
