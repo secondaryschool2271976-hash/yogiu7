@@ -1145,12 +1145,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							opp_sent += 1
 				CustomDuelOps.damage(duel, opp, opp_sent * 300, false)
 		2532: # Cyber Dragon Core GY banish
-			CustomDuelOps.mark_hopt(duel, p, 2532)
 			var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 2532)
 			if gi >= 0:
-				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
-				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS, true, func(di: int) -> void:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p, true, false))
+				# "You can banish this card from your GY": the Yes/No is the optional decision. Declining leaves
+				# the card in the GY, summons nothing and does not use the once-per-turn.
+				var core_banish := func() -> void:
+					CustomDuelOps.mark_hopt(duel, p, 2532)
+					CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.CYBER_DRAGON_IDS, true, func(di: int) -> void:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p, true, false))
+				if not CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة من المقبرة؟", "¿Desterrar esta carta del Cementerio?", "Banish this card from your GY?"), core_banish):
+					core_banish.call()
 		2537: # Cyber Dragon Zwei reveal Spell
 			CustomDuelOps.mark_opt(duel, p, 2537, z)
 			CustomDuelOps.set_zflag_net(duel, p, z, "name_cyber_dragon_turn", t)
