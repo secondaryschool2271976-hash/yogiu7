@@ -11,6 +11,11 @@ extends Node
 
 const LOC := {"fusion": 12, "hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st": 5, "fspell": 10}
 var failures := 0
+## Every dialog answer given during the current act, whatever route answered it (driver, direct act
+## key, step list). The earlier guard counted only the auto_dlg driver, so a cell answered by another
+## route could be called "unanswered".
+var _dlg_seen := 0
+var _dlg_map := {}
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
 var _nsummon: int = -1  # mask on the Gate itself (fmenu), asserted as p0.nsummon
 var ran := 0
@@ -538,6 +543,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	var act_kind: String = str(act.get("kind", "activate"))
+	_dlg_seen = 0
 	if str(act.get("kind", "activate")) == "can_attack_target":
 		# Legalidad de un objetivo de ataque: cada entrada de "targets" se compara con su "expect".
 		var cap: int = int(act.get("ap", 0))
@@ -622,6 +628,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# f575210 (the dispatcher that reaches CustomCardEffects.on_summon_or_flip "flipped"). act: {"p":..,"z":..}
 		var jfz: int = int(act.get("z", 0))
 		var jfb: String = _state(eng)
+		_dlg_map = act.get("dlg_map", {})
 		var jfr: int = eng.f575210(p, jfz, 1, 1, 0)
 		if act.get("auto_dlg", false):
 			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
@@ -639,6 +646,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# CustomCardEffects hook. act: {"p":..,"z":..,"position":1,"flip":1}
 		var fz: int = int(act.get("z", 0))
 		var fbefore: String = _state(eng)
+		_dlg_map = act.get("dlg_map", {})
 		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
 		if act.get("auto_dlg", false):
 			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
@@ -1141,7 +1149,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  JOEY_ACT f%d chain_n=%d chain2=%d dlg=%s list=%s ui=%s unp=%s | %s" % [jf2, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), str(duel.dialog_open).substr(0, 60), str(duel.list_open).substr(0, 40), str(duel.ui_pending).substr(0, 40), str(eng.unported_calls).substr(0, 80), _state(eng).substr(0, 200)])
 				if not duel.dialog_open.is_empty():
 					print("  JOEY_ACT dialog f", jf2, " ", str(duel.dialog_open), " answered ", act.get("jdlg", 1))
-					duel.answer_dialog(int(act.get("jdlg", 1)))
+					_answer(duel, int(act.get("jdlg", 1)))
 			duel.run_until_idle(2000)
 			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)
@@ -1207,7 +1215,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if act.has("dlg_answer") and not answered and not duel.dialog_open.is_empty():
 						print("   DIALOG ", str(duel.dialog_open).substr(0, 160))
 						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
-						duel.answer_dialog(int(act["dlg_answer"]))
+						_answer(duel, int(act["dlg_answer"]))
 						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
 						eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
 						answered = true
@@ -1351,13 +1359,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.frame()
 			if act.has("answer") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
 				print("   DIALOG ", str(duel.dialog_open).substr(0, 300), " -> answer ", int(act["answer"]))
-				duel.answer_dialog(int(act["answer"]))
+				_answer(duel, int(act["answer"]))
 				duel.run_until_idle(4000)
 		for _k6b in 200:
 			duel.frame()
 			if act.has("answer") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
 				print("   DIALOG2 ", str(duel.dialog_open).substr(0, 300), " -> answer ", int(act["answer"]))
-				duel.answer_dialog(int(act["answer"]))
+				_answer(duel, int(act["answer"]))
 				duel.run_until_idle(4000)
 		# dlg_answer: answer native Yes/No dialogs the way a player would (1 = Yes), then let the queue run again.
 		if act.has("dlg_answer"):
@@ -1365,7 +1373,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if duel.get("dialog_open") == null or duel.dialog_open.is_empty():
 					break
 				print("   DIALOG ", str(duel.dialog_open).substr(0, 200), " -> answer ", int(act["dlg_answer"]))
-				duel.answer_dialog(int(act["dlg_answer"]))
+				_answer(duel, int(act["dlg_answer"]))
 				duel.run_until_idle(4000)
 				for _k7 in 60: duel.frame()
 		print("   AFTER ", _state(eng))
@@ -1736,7 +1744,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.frame()
 			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 				print("  JA DLG f%d %s" % [fr, str(duel.dialog_open).substr(0, 200)])
-				if act.has("dlg_ans"): duel.answer_dialog(int(act["dlg_ans"]))
+				if act.has("dlg_ans"): _answer(duel, int(act["dlg_ans"]))
 			if duel.ui_pending.size() > 0 and fr < 400:
 				print("  JA f%d ui_pending=%s" % [fr, str(duel.ui_pending).substr(0, 200)])
 			var lj := "turn=0x%x a577fe=%d a579a2=%d | %s" % [eng.m.u16(JoeyMem.TURN), eng.m.u8(0xa577fe), eng.m.u8(0xa579a2), _state(eng)]
@@ -1763,7 +1771,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(200)
 				duel.frame()
 				if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-					duel.answer_dialog(int(act.get("jdlg", 1)))
+					_answer(duel, int(act.get("jdlg", 1)))
 			for fr2 in 20:
 				duel.run_until_idle(200)
 				duel.frame()
@@ -1875,7 +1883,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 				print("  JB DLG f%d %s" % [fr, str(duel.dialog_open).substr(0, 200)])
 				if act.has("dlg_ans"):
-					duel.answer_dialog(int(act["dlg_ans"]))
+					_answer(duel, int(act["dlg_ans"]))
 			var ph := "turn=0x%x step=0x%x B=0x%x" % [eng.m.u16(0xa57800 if false else JoeyMem.TURN), eng.m.u16(0xa577fc), eng.m.u32(0xa57840)]
 			var st: String = _state(eng)
 			var line := ph + " | " + st
@@ -1913,7 +1921,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  AIB DLG f%d dialog=%s list=%s pending=%d" % [fr, str(duel.dialog_open.keys()), str(duel.list_open.keys()), duel.ui_pending.size()])
 				if act.has("dlg_ans") and not duel.dialog_open.is_empty():
 					print("   dialog f%d content: %s -> answer %d" % [fr, str(duel.dialog_open).substr(0, 200), int(act["dlg_ans"])])
-					duel.answer_dialog(int(act["dlg_ans"]))
+					_answer(duel, int(act["dlg_ans"]))
 				elif not duel.dialog_open.is_empty() and fr < 3:
 					print("   dialog content: ", str(duel.dialog_open).substr(0, 200))
 				if act.has("list_ans") and not duel.list_open.is_empty() and not duel.list_open.get("closing", false):
@@ -2408,15 +2416,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						if cpu_atk:
 							if (eng.m.u16(0xa16092) & 0x40) != 0:
 								var wk: int = eng.m.u16(0xa1608a) & 0x3f
-								duel.answer_dialog(1 if wk in win_kinds else 0)
+								_answer(duel, 1 if wk in win_kinds else 0)
 							else:
 								# end our turn (1 = advance); the CPU turn then runs natively
-								duel.answer_dialog(int(stp.get("end_ans", 1)))
+								_answer(duel, int(stp.get("end_ans", 1)))
 						elif curph != 3:
 							# "to Battle Phase?" -> 0 = Battle
-							duel.answer_dialog(int(stp.get("bp_ans", 0)))
+							_answer(duel, int(stp.get("bp_ans", 0)))
 						elif stp.has("dlg_ans"):
-							duel.answer_dialog(int(stp["dlg_ans"]))
+							_answer(duel, int(stp["dlg_ans"]))
 					if not duel.list_open.is_empty() and stp.has("list_ans"):
 						_close_list_like_window(duel, stp); duel.list_gone()
 					if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
@@ -2516,7 +2524,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
 					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
-					duel.answer_dialog(int(stp["dlg_ans"]))
+					_answer(duel, int(stp["dlg_ans"]))
 				if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
 					duel.ui_answer(int(stp["ui_ans"]))
 				spre = eng.m.u8(0xa1340d)
@@ -2551,7 +2559,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
 					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
-					duel.answer_dialog(int(stp["dlg_ans"]))
+					_answer(duel, int(stp["dlg_ans"]))
 				if stp.get("dbg", false) and sf2 < 6:
 					print("  ST_DBG f", sf2, " stage=", eng.frame_stage, " st16180=", eng.m.u8(0xa16180), " pend=", eng.m.u16(0xa15fc2), " chain=", eng.m.u16(0xa15fc0), " 15fce=", eng.m.u16(0xa15fce), " 13412=%x" % eng.m.u16(0xa13412), " ui=", str(duel.ui_pending).substr(0,80), " dlg=", str(duel.dialog_open).substr(0,80))
 				var ssn: String = _state(eng)
@@ -2707,6 +2715,12 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 	return int(act["jdlg"])
 
 
+## Single choke point for answering a dialog, so every route is counted the same way.
+func _answer(target, v: int) -> void:
+	_dlg_seen += 1
+	target.answer_dialog(v)
+
+
 func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = null, expect_dlg := false) -> void:
 	var answered := 0
 	for i in frames:
@@ -2726,8 +2740,10 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
 			eng.ui_hover_object = false
 		if not eng.dialog_open.is_empty():
-			print("   AUTO_DLG f%d %s -> %d" % [i, str(eng.dialog_open).substr(0, 180), dlg_ans])
-			eng.answer_dialog(dlg_ans)
+			# Per-dialog answers: _dlg_map {"<msg id>": button}; any other dialog gets dlg_ans.
+			var dans: int = int(_dlg_map.get(str(int(eng.dialog_open.get("msg", -1))), dlg_ans))
+			print("   AUTO_DLG f%d %s -> %d" % [i, str(eng.dialog_open).substr(0, 180), dans])
+			_answer(eng, dans)
 			answered += 1
 		elif not eng.list_open.is_empty():
 			if eng.list_open.get("closing", false):
@@ -2750,7 +2766,7 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 ## AUTO_TIMEOUT used to be a plain print, so such a cell stayed green with its answer unused.
 func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 	if not expect_dlg: return
-	if answered > 0:
+	if _dlg_seen > 0:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
 		return
 	printerr("!! NO AUTO DIALOG: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here)" % dlg_ans)
@@ -3124,7 +3140,7 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			ai += 1
 			print("  CHOICE dialog %d: %s" % [a, str(ui.dialog_open.get("literal", ""))])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
-			ui.answer_dialog(a)
+			_answer(ui, a)
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
 			if li >= picks.size():
@@ -3334,7 +3350,7 @@ func _flow(duel: Duel, flow: Dictionary) -> void:
 				break
 		if flow.has("dlg_ans") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 			print("  frame %d dialog: %s -> answer %d" % [i, str(duel.dialog_open).substr(0, 160), int(flow["dlg_ans"])])
-			duel.answer_dialog(int(flow["dlg_ans"]))
+			_answer(duel, int(flow["dlg_ans"]))
 		var st := _state(duel) + " sb=%x atk=%x dlg=%s run=%s" % [duel.m.u8(0xa133f4), duel.m.u32(0xa114c0), str(duel.dialog_open), str(duel.is_running())]
 		if st != last:
 			print("  f%d %s" % [i, st])
