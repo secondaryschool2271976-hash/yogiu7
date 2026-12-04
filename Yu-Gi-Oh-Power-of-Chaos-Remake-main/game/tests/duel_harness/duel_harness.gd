@@ -648,6 +648,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var fbefore: String = _state(eng)
 		_dlg_map = act.get("dlg_map", {})
 		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
+		# Test-only control hook: answer one dialog the flip opened through a route that is NOT the
+		# auto_dlg driver, so a cell can prove the driver is not the only counted answer route.
+		if act.has("answer_now") and not duel.dialog_open.is_empty():
+			print("   ANSWER_NOW %s -> %d" % [str(duel.dialog_open).substr(0, 120), int(act["answer_now"])])
+			_answer(duel, int(act["answer_now"]))
 		if act.get("auto_dlg", false):
 			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
