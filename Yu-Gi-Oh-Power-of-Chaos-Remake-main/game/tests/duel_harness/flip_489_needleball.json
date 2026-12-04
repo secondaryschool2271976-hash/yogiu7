@@ -26,8 +26,8 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "dlg_ans": 1,
-    "ui_ans": 0
+    "ui_ans": 0,
+    "jdlg": 1
    },
    "expect": {
     "p1.lp": 6000,
@@ -60,8 +60,8 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "dlg_ans": 0,
-    "ui_ans": 0
+    "ui_ans": 0,
+    "jdlg": 0
    },
    "expect": {
     "p1.lp": 6000,
@@ -94,8 +94,8 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "dlg_ans": 2,
-    "ui_ans": 0
+    "ui_ans": 0,
+    "jdlg": 2
    },
    "expect": {
     "p1.lp": 6000,
@@ -128,8 +128,8 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "dlg_ans": 1,
-    "ui_ans": 0
+    "ui_ans": 0,
+    "jdlg": 1
    },
    "expect": {
     "p1.lp": 8000,

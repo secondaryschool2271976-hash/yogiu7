@@ -621,7 +621,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var jfb: String = _state(eng)
 		var jfr: int = eng.f575210(p, jfz, 1, 1, 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("jdlg", 1)), int(act.get("ui_ans", 0)), act.get("pick", null))
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null))
 		else:
 			duel.run_until_idle(4000)
 		print("JOEY_FLIP rc=%d before=%s" % [jfr, jfb])
@@ -638,7 +638,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var fbefore: String = _state(eng)
 		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("jdlg", 1)), int(act.get("ui_ans", 0)), act.get("pick", null))
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null))
 		else:
 			duel.run_until_idle(4000)
 		print("NATIVE_FLIP before=", fbefore)
@@ -664,7 +664,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("NATIVE_FLIP_SUMMON before=", sbefore, " desc=%x idx=%d" % [sdesc, sidx])
 		var sret: int = eng.f57b6e0()
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), int(act.get("jdlg", 1)), int(act.get("ui_ans", 0)))
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)))
 		else:
 			duel.run_until_idle(4000)
 		print("NATIVE_FLIP_SUMMON ret=", sret, " after=", _state(eng))
@@ -2593,7 +2593,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(4000)
 			if int(sc.get("drive", 0)) > 0:
 				# The cost pick opens a list window; answer it (first row) and let the frames run, as a player clicking would.
-				_drive_auto(duel, int(sc["drive"]), 1, 0)
+				# Dialogs get jdlg (default 1, printed so the default is never silent).
+				var _drv_dlg: int = int(sc.get("jdlg", 1))
+				if not sc.has("jdlg"):
+					print("  DRIVE dlg answer defaulting to 1 (declare jdlg to choose)")
+				_drive_auto(duel, int(sc["drive"]), _drv_dlg, 0)
 			print("special_summon -> zone ", zone, " joey=", CustomDuelOps.is_joey(eng), " script=", duel.get_script().resource_path)
 			for _k in int(sc.get("settle", 0)):
 				duel.frame()
@@ -2684,6 +2688,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 ## Drives the engine frame by frame answering native dialogs, list windows and player decisions, so
 ## an original-path effect (the native chain) can resolve headless. Without answers the duel loop
 ## stops at the first prompt, which is why a native flip looked like "no effect".
+## Dialog-answer key guard: _drive_auto answers with act["jdlg"], but cells for these kinds were
+## written with "dlg_ans" / "dlg_answer" / "answers", which the flip kinds never read - the dialog
+## then got the default (1) and the cell proved the default, not its declared answer. Hard failure.
+func _dlg_answer_for(act: Dictionary, kind: String) -> int:
+	for wrong in ["dlg_ans", "dlg_answer", "answers", "answer"]:
+		if act.has(wrong):
+			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
+			failures += 1
+	if not act.has("jdlg"):
+		printerr("!! HARNESS: act kind '%s' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1" % kind)
+		failures += 1
+		return 1
+	print("  DLG key=jdlg value=%d (declared)" % int(act["jdlg"]))
+	return int(act["jdlg"])
+
+
 func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = null) -> void:
 	for i in frames:
 		if pick != null and i >= int(pick.get("click_at", 3)) and i <= int(pick.get("click_at", 3)) + int(pick.get("len", 8)):
