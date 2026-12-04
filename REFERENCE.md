@@ -556,6 +556,85 @@ H28. Harness action codes: action 10 is the Special-Summon-DEF branch, not "reso
 - `sr3013.json` in the tree activates with `kind: core_hand_action, action: 10`. Action 10 is the Special-Summon-DEF branch of f53a400, so the effect never runs: hand keeps 3013, GY keeps its card, and all three expects fail. Action 3 only places the card in the Spell/Trap zone without resolving it.
 - The path that actually resolves a custom Spell is `kind: "activate"` (resolve_chain_link). A cell built on the wrong action is red for a reason that has nothing to do with the card, and it will never go green.
 
+H29. The test called `winner()` before LP init and latched a draw on a disconnect
+Label: parent relay; not re-verified by this writer.
+- Looked true: a draw, so the disconnect looked like a draw path.
+- Was true: calling `winner()` from f=0 forces `f53d730` and latches 0x60 while LP are 0/0, before LP init; only the guest latches (bit0 of a133f2 is 0). The shipped game gives the forfeit win.
+- Do instead: log a133f2 bits, never `winner()`, before LP init.
+
+H30. A headless online pair proves nothing about an optional or pick effect
+Label: executed Dec 4 (Pyramid Turtle 2870 two-client cell).
+- Looked true: "the effect does nothing online" reproduced on the engine: the trigger fired and no prompt appeared.
+- Was true: under `--headless` a client reports `net_role` "none" unless `net_test_hook` is set, and `ask_optional` / `ask_pile_card` then skip the effect entirely. The test never asked, so it could not see a defect or a pass.
+- Do instead: set the hook on both clients (`--hook=1` in `net_client.gd`) and make the log print `net_role` per player; only then do the real role split (solo on the owner, remote on the other) and the real 0xf0c4/0xf0c0 wire run.
+
+H31. Morale Boost 3076: the exit-half expectation was the error, not the engine
+Label: executed Dec 4.
+- Looked true: the exit half was wrong because the opponent's LP did not drop.
+- Was true: the printed text deals the 1000 to the equip's controller, the same player who gained it. The engine was right and the expectation was mine.
+- Do instead: read the printed text for the exit or cost half as well, not only for the entry half.
+
+H32. Harness hover is a record, not a pixel test
+Label: parent relay; not re-verified by this writer.
+- Looked true: cursor 0 read as "the click missed".
+- Was true: the harness records the hover object it was handed; cursor 0 says nothing about what the real UI would do with the pointer.
+- Do instead: never read cursor 0 as a missed click, and never use a hover cell as evidence about the real UI.
+
+H33. A battle-response "defect" that was a bad fixture
+Label: parent relay; not re-verified by this writer.
+- Looked true: the response window never opened.
+- Was true: the fixture did not put the responding card where the window reads it. The fixture was wrong, not the card.
+- Do instead: when a response window is missing, suspect the fixture first and rebuild it from a cell that already works.
+
+H34. Host and guest frame counters are not the same clock
+Label: parent relay; not re-verified by this writer.
+- Looked true: a desync, from comparing the two clients at the same `f=`.
+- Was true: the counters differ by 50-80 frames, so the same f is not the same moment.
+- Do instead: compare end states and state changes across the two logs, never same-f snapshots.
+
+H35. ui_kitab dialog clicks only register at 800x600
+Label: parent relay; not re-verified by this writer.
+- Looked true: clicks on the dialog were ignored.
+- Was true: the hit boxes only line up under xvfb at 800x600 with `--resolution 800x600`.
+- Do instead: drive ui_kitab cells at `--resolution 800x600` and treat an ignored click as a resolution problem first.
+
+H36. `p16_steps` without `card` and `loc` asserts nothing (continuation of the hollow-green entry above)
+Label: executed Dec 4 (Silent Magician cells).
+- Looked true: `sm_lv4_lv8.json` was 3 of 3 red under xvfb with its control printing CONTROL BROKEN, which read as a card problem.
+- Was true: a `p16_steps` act without `card` and `loc` runs `late=4` and asserts nothing: counters read 0 and even the control cannot fail. Adding the two keys took the same shape from `late=4` to `late=0`, 4 of 4 and 8 of 8 green.
+- Do instead: give every `p16_steps` act its `card` and `loc`, and treat `late>0` in the trailer as "this cell proved nothing".
+
+H37. `git apply` from inside `game/` skips silently and exits 0
+Label: executed (this writer's export runs).
+- Looked true: a patch reported as applied.
+- Was true: from inside `game/` git prints "Skipped" and exits 0, leaving the tree unchanged.
+- Do instead: run `git apply --check --directory=<prefix>` from the repo root on a clean worktree of the stated base, then grep the target file for an identifier the patch adds.
+
+H38. A fresh worktree without an import cache breaks `class_name` and autoloads
+Label: executed (this writer's worktrees).
+- Looked true: every `class_name` and autoload failed to parse.
+- Was true: a new worktree has no `.godot` import cache, so class registration and autoloads are missing.
+- Do instead: run one `godot --import` in a fresh worktree before any scenario run.
+
+H39. `choice_run --game=kaiba` printed an identical PASS without switching engines (continuation of the kaiba-image entry above)
+Label: parent relay; not re-verified by this writer.
+- Looked true: a Kaiba pass identical to the Yugi pass.
+- Was true: the flag was accepted but the engine was not switched, so the same run passed twice.
+- Do instead: make the cell prove which engine it ran (a card or a value only that engine has); an identical second pass is the same pass.
+
+H40. Joey: `field` does nothing, and a Core-shaped cell run under `--game=joey` is not a Joey verdict (continuation of the recorded Joey harness trap)
+Label: executed Dec 4 (Silent Magician LV8 arm).
+- Looked true: the LV8 evolve cell on `--game=joey` failed every scenario with `p0.field.0 == 0`, which reads as "the evolve does not work on Joey".
+- Was true: on Joey `field` does nothing; a Joey cell uses `jfield` and the card must also be in `hand`. The zone was empty because the fixture never landed, and the Core-shaped assertions also use p0 where the Joey layout differs.
+- Do instead: build a Joey-shaped cell (`jfield`, card in hand, own cards asserted on the side Joey uses) and never run a Core cell under `--game=joey` and call the result a Joey verdict.
+
+H41. A card's ATK copied into its DEF assertion
+Label: executed Dec 4 (Pyramid Turtle 2678).
+- Looked true: `expected p0.def.0 == 2000, got 1500` read as a wrong summoned monster.
+- Was true: 2678's ATK is 2000 and its DEF is 1500; the assertion had the other stat.
+- Do instead: take each stat from the card itself, never from another stat on the same line.
+
+
 H26. A scenario's field cards can land after the effect fires, so the cell reads the fixture instead of the effect (found Dec 4, Kaiba online 2585).
 - Looked true: 2585 in Kaiba online paid its cost, took two real taps, and never summoned - the first suspected production defect in that mode.
 - Was true: the summon happened and returned zone 0, and about two seconds later the fixture's own field cards (2528, 2544) were applied and replaced it. The effect fires at `resolve_at`, default 60; a Duel applies a scenario's field cards later than the frame-40 hand forcing. State lines from one run: 14.6 s field=["0:2585@0"], 16.9 s field=["0:2528@2300","1:2544@2800"]. The Joey scene passed only because its loader ignores the scenario field.
@@ -795,3 +874,16 @@ Re-run Dec 4 on the tree carrying rig patch 0046 (local 47a1cde); Kaiba online o
 Controls: the Joey and Kaiba online cells FAIL the same expectations with `--ss_engine=0` (adapter path) and at the frame-60 trigger (fixture not in place), so neither PASS is a check that cannot fail.
 
 - **Rule for reports:** every claim about a fix says which build it is in, not which branch. "Fixed" without a build number means "fixed on somebody's branch", and that is how a night of work ends up not in the game.
+
+
+## Measurements recorded Dec 4 by this writer (Pyramid Turtle 2870, Snatch Steal 1068, Morale Boost 3076, Silent Magician LV4/LV8)
+
+All executed on `build/b77` 97959c2e plus the two-client rig series (d09a42c2, d24623d5, 06a50fe3, 77500dff, db0098d4); cells and logs in the agent's export folder, patches local only.
+
+- **Pyramid Turtle 2870, Core:** 5 scenarios 0 failed. Clicking row 1 of the Deck list summons that row's Zombie (2678), row 0 summons a different one (2870 itself, from the Deck), the decline summons nothing, and both false controls fired. Row indices are not card ids.
+- **Pyramid Turtle 2870, online pair:** the trigger reaches the owner's machine. The host receives `0xf0c4` "Activate the effect of Pyramid Turtle?" (answered yes) and then "Choose a card" with `declare_options ["Pyramid Turtle", "Vampire Lord"]` (answered row 0). End state identical on both clients: host `p0z0=2870@1200` with `p0gy=[2870]`, guest `p1z0=2870@1200` with `p1gy=[2870]`. With one Zombie in the Deck no pick request is sent at all and the summon still lands on both. Decline: nothing summoned on either client, no pick request, the Turtle still goes to the GY.
+- **Snatch Steal 1068 with 85dcd87f:** 7 scenarios 0 failed. Activation takes the monster and records the link (`equip_link.5=1068`, `tgt.5=0`); destroy or send to the GY returns it face-up in ATK to p1 zone 0 with the link cleared. Without the fix 3 of 7 fail and no link is recorded, so the link is the whole fix.
+- **Morale Boost 3076 with 1068:** entry p0 8000 -> 9000, exit p0 9000 -> 8000, p1 flat at 8000, 3076 stays on the field. Without the 1068 fix the LP never moves (5 of 5 fail).
+- **Silent Magician LV4 2636 counters:** the opponent drawing 1 gives 1 Spell Counter and ATK 1000 -> 1500; 6 draws stop at 5 counters and ATK 3500; the owner's own draws give 0 counters and ATK 1000; the control expecting a 6th counter fails.
+- **Silent Magician LV8 2637 summon:** 8 scenarios 0 failed. The LV4 with 5 counters evolves on its NEXT Standby from the Deck; No keeps the LV4; a non-LV4 zone (2635) never evolves; with the 5th counter landing on the current turn the same-turn Standby does not evolve. A proof scenario shows the same-turn Standby scan does run and does evolve when the ready flag is not set, so the gate result is not vacuous. Joey not executed as a real arm and the online pair was not run: this window is a Standby phase on the owner's machine and `net_client.gd` has no standby-evolve scenario.
+- **Printed text used for these (arabic-cards.json):** 2636 is the opponent's draw, max 5 counters, +500 ATK each, and the window is the next Standby after the 5th, from hand or Deck, optional. 2637 cannot be Normal Summoned or Set, must be Special Summoned by LV4 and by no other way, and is unaffected by the opponent's Spell effects. The tree matches all of it, and LV8 is also refused by `can_normal_summon`.
