@@ -748,6 +748,23 @@ Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README
 - **Not in it**, and this matters more than any list of what is: the whole spell-targets series (0001-0038), the sweep-2 series, sweep-4, and every other card series still living only in an agent's branch. A fix existing somewhere is not a fix shipped.
 - **Concrete example, checked in the tree:** on `b74/final`, `custom_effects_monsters_1.gd` lines 378-385 give 2515/2527/2528 **no player pick at all** - the engine banishes the first LIGHT and the first DARK from the GY on its own. The player-pick version exists only in spell-targets 0032, so the shipped .77 auto-picks that cost. Verified in the ported tree: `case 2515, 2527, 2528` calling the async `_pay_gy_attr_banish(duel, p, [1,2], on_paid)`, and `grep` for that function on clean 1ad1ddf returns 0.
 
+
+### Joey online latency: measured numbers (Dec 4, base 1ad1ddf, 46 result files)
+
+Metric: click -> card visible in the driver's field zone / in the peer's field zone, medians in ms, two Godot clients plus local relay, `RELAY_DELAY_MS` one-way, Normal Summon of 2907, n=3-4 per cell.
+
+| one-way delay | W1 driver/peer | W4 driver/peer (patched) | Yugi online driver/peer (control) |
+| --- | --- | --- | --- |
+| 0 ms | 209 / 224 | 152 / 156 | 117 / 160 |
+| 75 ms | 832 / 926 | 254 / 344 | 120 / 242 |
+| 150 ms | 1481 / 1645 | 388 / 561 | 120 / 313 |
+
+- The delay was a serial per-command confirm: Joey sends each engine command as f041 and blocks on the peer's f042 before the next (bit `0x100` in `0xa58260`, joey_port_j.gd ~884-885), and f042 is sent when the peer *starts* applying the command, so each wait is a full round trip (330 ms at 150 one-way). No retries: every f041 got exactly one f042. W4 pipelines up to 4 commands, 12 confirms either way, next-confirm gap 330 -> 83 ms.
+- Patch delta at 150 ms: driver 1481 -> 388 (-74%, 3.8x), peer 1645 -> 561 (-66%). At 75 ms: 824 -> 254 and 911 -> 344. At 0 ms: 192 -> 152 and 208 -> 156.
+- Still slower than Yugi online in every cell: at 150 ms W4 is 388 against Yugi's 120 (+268 ms). Joey still pays a per-command confirm, only 4 deep; Core pays none. The patch narrows the gap, it does not close it.
+- The patch does NOT fix the trap-response drop; the drop is present in .77 and survives the patch. On the rig's numbers it moves the threshold outward to at least 150 ms each way.
+- Correctness is UNPROVEN: end state byte-identical W1 vs W4 on the summon cell and deduped sequences identical on the attack cell is two cells with no observed divergence, not proof.
+
 ### Six-cell evidence: 2585 Gigarays (the first card complete in all six)
 
 Re-run Dec 4 on the tree carrying rig patch 0046 (local 47a1cde); Kaiba online on f331a96, one commit before 0046, which only adds a log line. `rc=134` at teardown is the known heap abort after the verdict prints.
