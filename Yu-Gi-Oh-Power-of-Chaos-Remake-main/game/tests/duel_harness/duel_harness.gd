@@ -240,6 +240,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		guard_failures += 1
 		failures += 1
 	print("== GAME %s" % _arg("game", "yugi"))
+	# Test-only: the engine image this run actually loaded, by md5, so a result can never be attributed
+	# to a different image than the one the run used.
+	var _gid := str(_arg("game", "yugi"))
+	var _img := "common/duel/joey_image.bin" if _gid == "joey" else ("common/duel/kaiba_image.bin" if _gid == "kaiba" else "common/duel/yugi_image.bin")
+	var _ipath := data.path_join(_img)
+	print("== ENGINE IMAGE %s md5=%s" % [_img, FileAccess.get_md5(_ipath) if FileAccess.file_exists(_ipath) else "MISSING"])
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
 	if duel == null:
 		printerr("Duel.create failed (check --data)")
@@ -586,6 +592,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_pump_gap(sc, "Joey path ignores expect_prompt_options / forbid_prompt_options / prompt_cancel (only the Core hook reads them)")
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
+			if bool(sc.get("prompt_cancel", false)):
+				# The declining answer on a prompt that is not a list window (one-candidate confirm):
+				# same as closing the list, the effect does not happen.
+				print("  PROMPT answered CANCEL")
+				if _on_no.is_valid():
+					_on_no.call()
+				return true
 			on_yes.call()
 			return true
 	if sc.has("set_pflags"):
