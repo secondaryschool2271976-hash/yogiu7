@@ -443,13 +443,20 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				# --ss=<card id> [--ss_loc=11]: special-summon that card on the guest (local player = p0) so its
 				# cost pickers open in the REAL scene and are tapped by the picker code below (--tap=i,j,...).
 				var sd = scene.get("_duel")
+				var sp := 0
+				if game == "joey" and _arg("ss_engine", "0") == "1":
+					# Joey: run the effect on the NATIVE engine. The adapter's m is a read-only copy of the engine
+					# memory (joey_presentation_adapter.gd header), so an effect resolved on the adapter moves
+					# cards nowhere. The guest's native player index is local_native_player = int(is_host) = 0.
+					sd = sd.get("engine")
+					sp = int(_arg("ss_p", "0"))
 				var scid := int(_arg("ss", "0"))
 				var sloc := int(_arg("ss_loc", "11"))
 				var sslot := 0
 				if sloc == CustomDuelOps.LOC_HAND:
-					sslot = CustomDuelOps.find_pile_index_by_id(sd, 0, CustomDuelOps.LOC_HAND, scid)
-				_log("ss %d: can_special_summon=%s loc=%d slot=%d" % [scid, str(CustomCardEffects.can_special_summon(sd, 0, scid, sloc, sslot)), sloc, sslot])
-				var ssz: int = CustomCardEffects.special_summon(sd, 0, scid, sloc, sslot)
+					sslot = CustomDuelOps.find_pile_index_by_id(sd, sp, CustomDuelOps.LOC_HAND, scid)
+				_log("ss %d: can_special_summon=%s loc=%d slot=%d p=%d" % [scid, str(CustomCardEffects.can_special_summon(sd, sp, scid, sloc, sslot)), sloc, sslot, sp])
+				var ssz: int = CustomCardEffects.special_summon(sd, sp, scid, sloc, sslot)
 				_log("ss %d -> zone %d; state %s" % [scid, ssz, _probe_state(sd)])
 			if frames == 60 and role == "guest" and probe == "evo":
 				CustomEffectsMonsters1.on_standby_tick(scene.get("_duel"), 0)
@@ -560,6 +567,8 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 									_log("PROBE state_after_list_tap %s" % _probe_state(pd))
 				elif probe_tapped:
 					probe_picker_seen += 1
+					if probe_picker_seen == 60 and (_arg("expect_field", "") != "" or _arg("expect_gy", "") != ""):
+						_cell_check(pd, "%s ss=%s" % [probe, _arg("ss", "")])
 					if probe_picker_seen in [60, 120, 200]:
 						_log("PROBE state+%d %s dialog=%s" % [probe_picker_seen, _probe_state(pd), str(pd.dialog_open).substr(0, 120)])
 					if probe_picker_seen == 130:
@@ -680,6 +689,45 @@ func _shot(tag: String) -> void:
 	var path := "/tmp/shot_%s_%s.png" % [tag, role]
 	img.save_png(path)
 	_log("SHOT %s %dx%d" % [path, img.get_width(), img.get_height()])
+
+
+## Cell assertion for the Joey --ss_engine path: read the NATIVE engine (the adapter's m is a read-only copy of
+## engine memory, so an effect resolved on the adapter moves nothing) and compare field/GY against --expect_field /
+## --expect_gy. Prints one machine-readable CELL line so the run asserts instead of relying on a reader's eye.
+func _cell_check(d, tag: String) -> void:
+	var eng = d.get("engine")
+	if eng == null:
+		eng = d
+	var sp := int(_arg("ss_p", "0"))
+	var fld: Array = []
+	for z in 5:
+		var id: int = CustomDuelOps.zone_id(eng, sp, z)
+		if id != 0:
+			fld.append(id)
+	var gy: Array = []
+	for i in CustomDuelOps.pile_count(eng, sp, CustomDuelOps.LOC_GRAVE):
+		gy.append(CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, sp, CustomDuelOps.LOC_GRAVE, i)))
+	var ef := str(_arg("expect_field", ""))
+	var eg := str(_arg("expect_gy", ""))
+	var ef_ids: Array = []
+	if ef != "":
+		for x in ef.split(","):
+			ef_ids.append(int(x))
+	var eg_ids: Array = []
+	if eg != "":
+		for x in eg.split(","):
+			eg_ids.append(int(x))
+	var ok := true
+	for id in ef_ids:
+		if not fld.has(id):
+			ok = false
+	for id in eg_ids:
+		if not gy.has(id):
+			ok = false
+	var dlg_open: bool = not (d.get("dialog_open") as Dictionary).is_empty()
+	if dlg_open:
+		ok = false
+	_log("CELL %s engine_field=%s engine_gy=%s expect_field=%s expect_gy=%s dialog_open=%s -> %s" % [tag, str(fld), str(gy), str(ef_ids), str(eg_ids), str(dlg_open), "PASS" if ok else "FAIL"])
 
 
 func _probe_state(d) -> String:
