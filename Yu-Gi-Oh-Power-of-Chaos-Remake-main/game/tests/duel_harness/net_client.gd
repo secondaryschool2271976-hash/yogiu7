@@ -82,6 +82,35 @@ func _run() -> void:
 		get_tree().quit(3)
 		return
 	duel = Duel.create(data, game)
+	# TEST-ONLY (not for ship): which engine image this duel was built from. It lives here, in the test client, so no
+	# ship file carries a debug print, and a --game=kaiba cell still cannot silently run on the yugi image.
+	var img_rel := "common/duel/joey_image.bin" if game == "joey" else ("common/duel/kaiba_image.bin" if game == "kaiba" else "common/duel/yugi_image.bin")
+	var img_path := data.path_join(img_rel)
+	if not FileAccess.file_exists(img_path):
+		img_path = data.path_join("common/duel/kaiba_image.bin")
+	print("== GAME image=%s md5=%s game=%s" % [img_rel, FileAccess.get_md5(img_path), game])
+	if duel is JoeyPresentationAdapter:
+		# The Joey engine asks its zone picks through the adapter's own prompt surface, and headless there is nobody to
+		# answer, so answer like a player: --prompt_picks="Zone 1,Zone 2" (labels matched as substrings).
+		var _pq: Array = _arg("prompt_picks", "Zone 1,Zone 2").split(",", false)
+		var _pn: Array = [0]
+		duel.engine.custom_prompt = func(_pl: int, text: String, on_yes: Callable, _on_no: Callable, extra: Dictionary) -> bool:
+			_log("PROMPT '%s' mode=%s" % [text.substr(0, 40), str(extra.get("declare_mode", ""))])
+			if str(extra.get("declare_mode", "")) == "list":
+				var opts: Array = extra.get("declare_options", [])
+				var hld: Array = extra.get("declare_holder", [])
+				var lbl := str(_pq[mini(_pn[0], _pq.size() - 1)])
+				_pn[0] += 1
+				var oi := -1
+				for oj in opts.size():
+					if str(opts[oj]).find(lbl) >= 0:
+						oi = oj
+						break
+				if hld.size() > 0:
+					hld[0] = maxi(oi, 0)
+				_log("PROMPT picked '%s' -> %d of %s" % [lbl, oi, str(opts)])
+			on_yes.call()
+			return true
 	var decks: Array[Dictionary] = []
 	for _p in 2:
 		var main := PackedInt32Array()
@@ -132,6 +161,15 @@ func _run() -> void:
 			# --deckadd=a,b : extra cards left in the Deck; --gyadd=a,b : extra cards that start in the driver's GY (not banished)
 			for xd in (_arg("deckadd", "") + "," + _arg("gyadd", "") + "," + _arg("oppgy", "")).split(",", false):
 				decks[_p]["main"].append(int(xd))
+	if game == "joey":
+		# the Joey adapter places monsters by summoning them out of hand/fusion/deck, so the cell's cards must exist.
+		# This must run AFTER the scenario blocks above, which clear or rebuild the decks.
+		for _pj in 2:
+			if int(_arg("card", "0")) > 0:
+				decks[_pj]["main"].append(int(_arg("card", "0")))
+			for _xf in _arg("field", "").split(",", false):
+				if int(_xf) > 0:
+					decks[_pj]["main"].append(int(_xf))
 	var tap := Tap.new()
 	tap.owner_client = self
 	duel.start_network(decks, 1 if role == "host" else 0, 1234, tap if _arg("trace", "0") == "1" else Lan)
@@ -147,8 +185,25 @@ func _run() -> void:
 		var sa_gy: Array = [[], []] if int(_arg("nogy", "0")) > 0 else [[2901, 2902], [2901, 2902]]
 		if int(_arg("gyzombie", "0")) > 0:
 			sa_gy = [[2842, 2901, 2902], [2907, 2901, 2902]]
-		var sa_w := duel.apply_scenario({"hands": [[card] if _is_driver() else [], [] if _is_driver() else [card]], "field": [[{"card": 2907, "zone": 0, "c": 0}], sa_rival], "grave": sa_gy, "lp": []})
+		# --field=a,b,c : extra FACE-UP monsters on the local side, zones 1.. (zone 0 stays the 2907 target).
+		# Ojama Delta Hurricane (3095) needs the three Ojamas face-up: --scenario=setact --card=3095 --field=2999,3177,3178
+		var sa_mine: Array = [{"card": 2907, "zone": 0, "c": 0}]
+		var sa_zi := 1
+		for xf2 in _arg("field", "").split(",", false):
+			sa_mine.append({"card": int(xf2), "zone": sa_zi, "c": 0})
+			sa_zi += 1
+		# both machines see themselves as P0, so the extra face-up monsters go on the driver's side of BOTH sims
+		var sa_fld: Array = [sa_mine, sa_rival] if _is_driver() else [sa_rival, sa_mine]
+		var sa_w := duel.apply_scenario({"hands": [[card] if _is_driver() else [], [] if _is_driver() else [card]], "field": sa_fld, "grave": sa_gy, "lp": []})
 		_log("setact scenario warnings=%s" % str(sa_w))
+		if duel is JoeyPresentationAdapter and _arg("field", "") != "" and _is_driver():
+			var jcards: Array = []
+			for xj in _arg("field", "").split(",", false):
+				jcards.append(int(xj))
+			var jl: int = int(duel.local_native_player)
+			_joey_place(jcards, jl)
+			# the rival's monster has to exist too, or a "destroyed" check is true on an empty board
+			_joey_place([2907], 1 - jl)
 	if scen == "gyact":
 		_dump("after_start_network")
 	if scen == "link":
@@ -245,14 +300,45 @@ func _run() -> void:
 			_log("REQ sent kind=%s ok=%s" % [reqtest, str(ok2)])
 		if scen == "kinglock" and (frames == 150 or frames == 600):
 			if frames == 150 and _is_driver():
-				CustomOjama.on_summon(duel, 0, 0, int(_arg("card", "3179")), "special")
-				_log("kinglock: on_summon called on driver")
+				if duel is JoeyPresentationAdapter:
+					var jlp: int = int(duel.local_native_player)
+					_log("JOEYMAP local_native=%d remote0=%s remote1=%s" % [jlp, str(CustomDuelOps.net_remote_owner(duel.engine, 0)), str(CustomDuelOps.net_remote_owner(duel.engine, 1))])
+					var jzc: Array = _joey_place([int(_arg("card", "3179"))], jlp)
+					_log("PROMPTHOOK at150=%s queue=%d" % [str(duel.engine.custom_prompt), duel.engine.custom_prompt_queue.size()])
+					for pp in 2:
+						for zz in 5:
+							var cidf: int = duel.m.u16(duel.f5419b0(pp, 0, zz)) & 0xfff
+							if cidf != 0:
+								_log("FIELD p%d z%d id=%d faceup=%s" % [pp, zz, cidf, str(CustomDuelOps.is_face_up(duel, pp, zz))])
+					if jzc.size() > 0:
+						CustomOjama.on_summon(duel, jlp, int(jzc[0]), int(_arg("card", "3179")), "special")
+						_log("kinglock: joey CustomOjama.on_summon p%d z%d" % [jlp, int(jzc[0])])
+						for pp2 in 2:
+							for zz2 in 5:
+								var zf2: Dictionary = CustomDuelOps.zflags(duel, pp2, zz2)
+								if zf2.has("ojama_lock"):
+									_log("LOCKFLAG p%d z%d %s" % [pp2, zz2, str(zf2)])
+						duel.run_until_idle(4000)
+						_log("kinglock: joey on_summon_or_flip on native z%d queue_after=%d" % [int(jzc[0]), duel.engine.custom_prompt_queue.size()])
+				else:
+					CustomOjama.on_summon(duel, 0, 0, int(_arg("card", "3179")), "special")
+					_log("kinglock: on_summon called on driver")
 			if frames == 600:
 				var lk := []
 				for pl in 2:
 					for zz in 5:
 						lk.append("p%dz%d=%s" % [pl, zz, str(CustomOjama.zone_locked(duel, pl, zz))])
 				_log("kinglock RESULT field=%s locks=%s" % [_field(), " ".join(lk)])
+				# each machine sees itself as P0, so the driver's rival is p0 on the other machine
+				var drv := (1 if duel is JoeyPresentationAdapter else 0) if _is_driver() else (0 if duel is JoeyPresentationAdapter else 1)
+				var riv := 1 - drv
+				var lr := 0
+				var ld := 0
+				for zz2 in 5:
+					if CustomOjama.zone_locked(duel, riv, zz2): lr += 1
+					if CustomOjama.zone_locked(duel, drv, zz2): ld += 1
+				_check("rival_locked_zones_is_2", lr == 2)
+				_check("driver_side_unlocked", ld == 0)
 		if scen == "gyact" and frames >= 100 and not _gy_repaired:
 			_gy_repaired = true
 			# The deal can finish after apply_scenario ran (the card is then left in the Deck or Hand): put any scenario GY
@@ -341,6 +427,51 @@ func _run() -> void:
 						if bool(CustomDuelOps.zflags(duel, pl, tz2).get("ojama_token", false)):
 							tk.append("p%dz%d" % [pl, tz2])
 				_log("trio RESULT lp0=%d lp1=%d tokens=%s field=%s" % [CustomDuelOps.get_lp(duel, 0), CustomDuelOps.get_lp(duel, 1), str(tk), _field()])
+		if scen == "setact" and frames == int(_arg("assertf", "780")):
+			# The spell resolved: the rival's monsters are gone and the driver's set card left the field.
+			var rv := 0
+			if duel is JoeyPresentationAdapter:
+				# the view and the engine index players oppositely on Joey: count the rival straight from engine memory
+				var jeng = duel.engine
+				var jln: int = int(duel.local_native_player)
+				var jdrv: int = jln if _is_driver() else 1 - jln
+				var jrvp: int = 1 - jdrv
+				for zz3 in 5:
+					if (jeng.m.u16(CustomDuelOps.zone_addr(jeng, jrvp, zz3)) & 0xfff) != 0:
+						rv += 1
+			else:
+				var drv2 := 0 if _is_driver() else 1
+				rv = _mon_count(1 - drv2)
+			_log("setact RESULT rival_monsters=%d driver_field=%s" % [rv, _field()])
+			_check("rival_monsters_destroyed", rv == 0)
+			# a resolved spell ends in its owner's Graveyard; reading the S/T slot cannot see a face-down card
+			# (it reported ok while the card was still set), so assert the Graveyard instead
+			# the driver is raw player 0 on its own machine and raw player 1 on the other one (start_network seats the
+			# host as 1 and the guest as 0); measured the same in Kaiba, Yugi and Joey, so no per-mode branch here
+			var gdrv: int = 0 if _is_driver() else 1
+			var gy_ids := []
+			for gp in 2:
+				var gids := []
+				for gi2 in CustomDuelOps.pile_count(duel, gp, CustomDuelOps.LOC_GRAVE):
+					gids.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, gp, CustomDuelOps.LOC_GRAVE, gi2)))
+				gy_ids.append("p%d=%s" % [gp, str(gids)])
+			_log("setact GY raw %s driver_raw=%d want=%d" % [" ".join(gy_ids), gdrv, int(_arg("card", "2780"))])
+			var in_gy: bool = CustomDuelOps.find_pile_index_by_id(duel, gdrv, CustomDuelOps.LOC_GRAVE, int(_arg("card", "2780"))) >= 0
+			_check("spell_ended_in_gy", in_gy)
+		if duel is JoeyPresentationAdapter and _is_driver() and not duel.engine.custom_prompt_queue.is_empty():
+			var qe: Dictionary = duel.engine.custom_prompt_queue.pop_front()
+			var qopts: Array = qe.get("extra", {}).get("declare_options", [])
+			var qhld: Array = qe.get("extra", {}).get("declare_holder", [])
+			var qlbl := str(_arg("prompt_picks", "Zone 1,Zone 2").split(",", false)[0])
+			var qoi := -1
+			for qj in qopts.size():
+				if str(qopts[qj]).find(qlbl) >= 0:
+					qoi = qj
+					break
+			if qhld.size() > 0:
+				qhld[0] = maxi(qoi, 0)
+			_log("QUEUE drain '%s' opts=%s -> %d" % [str(qe.get("text", "")).substr(0, 40), str(qopts), qoi])
+			(qe["yes"] as Callable).call()
 		if scen == "link" or scen == "setact":
 			_script_input(frames)
 		var ok: bool = duel.frame()
@@ -384,6 +515,10 @@ func _run() -> void:
 		_fail += 1
 		_log("!! FAIL link scenario: driver never clicked (never reached its turn)")
 	_log("RESULT fail=%d" % _fail)
+	var _failed := 0
+	for _c in _checks:
+		if not bool(_c[1]): _failed += 1
+	print("TRAILER role=%s executed=1 asserted=%d failed=%d unasserted=0" % [role, _checks.size(), _failed])
 	Lan.close()
 	get_tree().quit(4 if _fail > 0 else 0)
 
@@ -481,6 +616,9 @@ var _sa_ph := 0
 ## End Phase clicks until our next turn starts; state 2 click the set card (S/T slot 0) every 10 frames and log each step.
 func _setact(f: int) -> void:
 	var card := int(_arg("card", "2780"))
+	# --noset=1 red mutation: the driver never Sets the card, so nothing resolves (no destruction, no card in a GY)
+	if int(_arg("noset", "0")) > 0:
+		return
 	var zid: int = CustomDuelOps.zone_id(duel, 0, 5)
 	if _sa_state == 0:
 		if zid == card and not CustomDuelOps.is_face_up(duel, 0, 5):
@@ -535,6 +673,47 @@ var _resp_ticks := 0
 var _was_mine := false
 var _my_turns := 0
 var _clicks := 0
+var _checks: Array = []
+
+
+## One assertion of the cell. Logged as a line and counted in the trailer.
+func _check(n: String, ok: bool) -> void:
+	_checks.append([n, ok])
+	_log("CHECK %s = %s" % [n, "ok" if ok else "FAIL"])
+
+
+## Cards in a player's monster zones (0..4).
+func _mon_count(p: int) -> int:
+	var n := 0
+	for z in 5:
+		if (duel.m.u16(duel.f5419b0(p, 0, z)) & 0xfff) != 0:
+			n += 1
+	return n
+
+
+## Joey native adapter ignores scenario field/grave, so place face-up monsters by summoning them from the
+## hand (or the fusion pile) the same way duel_harness.gd does with its jfield key. Returns the zones used.
+func _joey_place(cards: Array, jp: int = 1) -> Array:
+	var eng = duel.engine if duel is JoeyPresentationAdapter else duel
+	var zones: Array = []
+	for cid in cards:
+		var jloc: int = 11
+		var ji: int = CustomDuelOps.find_pile_index_by_id(eng, jp, jloc, int(cid))
+		if ji < 0:
+			jloc = CustomDuelOps.LOC_FUSION
+			ji = CustomDuelOps.find_pile_index_by_id(eng, jp, jloc, int(cid))
+		if ji < 0:
+			jloc = CustomDuelOps.LOC_DECK
+			ji = CustomDuelOps.find_pile_index_by_id(eng, jp, jloc, int(cid))
+		if ji < 0:
+			_log("joey_place: card %d not in hand or fusion pile" % int(cid))
+			continue
+		var jz: int = CustomDuelOps.special_summon_from_pile(eng, jp, jloc, ji, jp, true, false)
+		var ja: int = CustomDuelOps.zone_addr(eng, jp, jz)
+		eng.m.set_u8(ja + 6, (eng.m.u8(ja + 6) & ~3) | 2)
+		zones.append(jz)
+		_log("joey_place: card %d -> native p%d z%d" % [int(cid), jp, jz])
+	return zones
 
 
 
