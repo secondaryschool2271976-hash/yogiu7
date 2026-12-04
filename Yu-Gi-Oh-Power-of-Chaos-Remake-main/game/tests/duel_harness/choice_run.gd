@@ -67,11 +67,11 @@ func _case(data: String, sc: Dictionary) -> bool:
 		return false
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
 	print("  ENGINE rules_game=%s" % duel.rules_game)
-	# Mode trap guard: Duel.create falls back to Yugi's image when the per-game image is missing.
-	if _arg("game", "yugi") == "kaiba" and not FileAccess.file_exists(data.path_join("common/duel/kaiba_image.bin")):
-		print("  CHECK FAIL: kaiba_image.bin missing in the data pack; Duel.create falls back to Yugi's engine, this case is NOT Kaiba")
+	# Mode trap guard: assert what the ENGINE loaded (Duel.create falls back to Yugi's image when the per-game image is missing).
+	print("  GAME_LOADED %s image=%s" % [_arg("game", "yugi"), duel.loaded_image_path.get_file()])
+	if _arg("game", "yugi") == "kaiba" and not duel.loaded_image_path.ends_with("kaiba_image.bin"):
+		print("  CHECK FAIL: engine loaded %s, not kaiba_image.bin; this case is NOT Kaiba" % duel.loaded_image_path.get_file())
 		return false
-	print("  GAME_LOADED %s" % _arg("game", "yugi"))
 	var hands := [_ids(sc.get("hand", [[], []])[0]), _ids(sc.get("hand", [[], []])[1])]
 	var decks: Array[Dictionary] = []
 	for p in 2:

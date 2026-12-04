@@ -13,5 +13,5 @@ if [ $# -ge 2 ]; then shift 2; else shift 1; fi
 case "$S" in res://*) P="$S";; *) P="res://tests/duel_harness/$S";; esac
 out=$(cd "$(dirname "$0")/.." && xvfb-run -a "$G" --path . res://tests/duel_harness/duel_harness.tscn -- --data="$D" --scenarios="$P" --game="$GAME_" --strict "$@" 2>&1); rc=$?
 echo "$out"
-n=$(echo "$out" | grep -ac 'SCRIPT ERROR\|Parse Error\|unknown card name')
+n=$(echo "$out" | grep -ac 'SCRIPT ERROR\|Parse Error\|unknown card name\|MODE MISMATCH')
 [ $rc -eq 0 ] && [ "$n" -eq 0 ] || { echo "RED rc=$rc script_errors=$n"; exit 1; }

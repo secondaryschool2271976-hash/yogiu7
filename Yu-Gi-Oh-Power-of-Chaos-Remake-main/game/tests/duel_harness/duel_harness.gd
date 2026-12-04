@@ -219,7 +219,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		printerr("Duel.create failed (check --data)")
 		failures += 1
 		return
-	_check_game_image(data, _arg("game", "yugi"))
+	_check_game_image(duel, _arg("game", "yugi"))
 	_cur = duel
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
@@ -314,6 +314,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	duel.run_until_idle(4000)
 	_set_phase(duel, int(sc.get("phase", 2)))
 	print("=== %s" % name)
+	# The defaults a result is quoted with: first player, seed, and deck composition (filler = the 40
+	# stand-in Traps any undeclared deck gets; deck_only = the scenario declared its deck).
+	print("  SETUP first=%d seed=%d decks=%s" % [int(sc.get("first", 0)), int(sc.get("seed", 1234)), "deck_only" if sc.has("deck_only") else "filler40"])
 	var names := []
 	for p2 in 2:
 		for id in hands[p2] + graves[p2]:
@@ -2982,14 +2985,17 @@ func _parse_lit(t: String) -> Variant:
 
 ## Mode trap guard: Duel.create falls back to Yugi's image when the per-game image is missing
 ## (kaiba -> IMAGE_FILE), so --game=kaiba can silently BE Yugi. Assert the image that really loads.
-func _check_game_image(data: String, game: String) -> void:
+func _check_game_image(duel: Duel, game: String) -> void:
 	if game == "joey":
-		return  # adapter path: no image fallback, engine data loaded by create_native (null-checked)
-	var want := "common/duel/kaiba_image.bin" if game == "kaiba" else Duel.IMAGE_FILE
-	if FileAccess.file_exists(data.path_join(want)):
-		print("== GAME_LOADED %s image=%s" % [game, want])
+		print("== GAME_LOADED joey engine=native")
+		return
+	var got := duel.loaded_image_path
+	var md5 := FileAccess.get_md5(got).substr(0, 8) if got != "" else "none"
+	var want_img := "common/duel/kaiba_image.bin" if game == "kaiba" else Duel.IMAGE_FILE
+	if got.ends_with(want_img.get_file()):
+		print("== GAME_LOADED %s image=%s md5=%s" % [game, got.get_file(), md5])
 	else:
-		printerr("!! HARNESS: game '%s' image %s missing in the data pack; Duel.create falls back to Yugi's engine, this run is NOT %s" % [game, want, game])
+		printerr("!! MODE MISMATCH: requested %s but the engine loaded %s (md5=%s); this run is NOT %s" % [game, got.get_file(), md5, game])
 		failures += 1
 
 
@@ -3610,7 +3616,7 @@ func _core_link(data: String, sc: Dictionary) -> void:
 	ran += 1
 	print("=== %s" % str(sc.get("name", "core_link")))
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
-	_check_game_image(data, _arg("game", "yugi"))
+	_check_game_image(duel, _arg("game", "yugi"))
 	var decks: Array[Dictionary] = []
 	for p in 2:
 		var mainc := _filler()
@@ -3668,7 +3674,7 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 	ran += 1
 	print("=== %s" % str(sc.get("name", "core_resp")))
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
-	_check_game_image(data, _arg("game", "yugi"))
+	_check_game_image(duel, _arg("game", "yugi"))
 	var decks: Array[Dictionary] = []
 	for p in 2:
 		decks.append({"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()})
