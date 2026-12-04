@@ -9,8 +9,20 @@ extends Node
 ## --mode=guest: joins that Joey room. Wrong/empty/cancel are refused, the right password connects, and
 ## the duel start does not ask again. --via=invite does the same through the invite accept path.
 
+## Pinned literals. The test must not read these from the code under test: a mutation that changes the
+## password or a message would otherwise change the expectation with it and stay green.
+const PIN_PASSWORD := "abdo2271"
+const PIN_HOST_REFUSED := "Wrong password. The room was not opened."
+const PIN_HOST_CANCELLED := "The room was not opened."
+const PIN_JOIN_REFUSED := "Wrong password. You did not join the room."
+const PIN_JOIN_CANCELLED := "You did not join the room."
+## A run that executes fewer checks than this is a failure (an early return must not look green).
+const MIN_CHECKS_GATE := 39
+const MIN_CHECKS_GUEST := 36
+
 var hub: CanvasLayer
 var fails := 0
+var checks := 0
 var shots := "/tmp/gate_shots"
 
 
@@ -32,6 +44,7 @@ func _frames(n: int) -> void:
 
 
 func _check(name: String, ok: bool, detail := "") -> void:
+	checks += 1
 	if not ok:
 		fails += 1
 	print("GATE %s %s %s" % ["PASS" if ok else "FAIL", name, detail])
@@ -111,6 +124,7 @@ func _attempt(label: String, password: String, click_cancel := false) -> void:
 	else:
 		await _click(field)
 		await _type(password)
+		_check("%s typed_text_reached_field" % label, field.text == password, "len=%d want=%d" % [field.text.length(), password.length()])
 		await _shot("%s_prompt_typed" % label)
 		await _click(p.find_child("OkButton", true, false))
 	await _frames(20)
@@ -134,16 +148,20 @@ func _run() -> void:
 		await _guest()
 	else:
 		await _gate()
-	print("GATE DONE fails=%d" % fails)
+	var need: int = MIN_CHECKS_GUEST if _arg("mode", "gate") == "guest" else MIN_CHECKS_GATE
+	if checks < need:
+		fails += 1
+		print("GATE FAIL too_few_checks ran=%d need=%d" % [checks, need])
+	print("GATE DONE fails=%d checks=%d" % [fails, checks])
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func _refused(label: String) -> void:
+func _refused(label: String, want: String = PIN_HOST_REFUSED) -> void:
 	var no_room: bool = Lan.state == Lan.State.IDLE or Lan.state == Lan.State.CLOSED
 	_check("%s no_room_created" % label, no_room and Lan.room_code == "" and not hub._duel_hosting, _state())
 	_check("%s lobby_not_half_open" % label, not hub._duel_host_btn.disabled and not hub._duel_cancel_host_btn.visible, _state())
 	_check("%s prompt_closed" % label, _prompt() == null)
-	_check("%s plain_message" % label, _status() != "", "status='%s'" % _status())
+	_check("%s plain_message" % label, _status() == want, "status='%s' want='%s'" % [_status(), want])
 	_check("%s still_in_hub" % label, hub._hub_panel.visible)
 
 
@@ -155,8 +173,9 @@ func _gate() -> void:
 	await _attempt("empty", "")
 	_refused("empty")
 	await _attempt("cancel", "", true)
-	_refused("cancel")
-	await _attempt("right", OnlineRoomGate.JOEY_ROOM_PASSWORD)
+	_refused("cancel", PIN_HOST_CANCELLED)
+	_check("password_const_pinned", OnlineRoomGate.JOEY_ROOM_PASSWORD == PIN_PASSWORD, "const='%s'" % OnlineRoomGate.JOEY_ROOM_PASSWORD)
+	await _attempt("right", PIN_PASSWORD)
 	_check("right prompt_closed", _prompt() == null)
 	var t0: int = Time.get_ticks_msec()
 	while Lan.room_code == "" and Time.get_ticks_msec() - t0 < 8000:
@@ -212,6 +231,7 @@ func _join_attempt(label: String, code: String, password: String, click_cancel :
 	else:
 		await _click(field)
 		await _type(password)
+		_check("%s typed_text_reached_field" % label, field.text == password, "len=%d want=%d" % [field.text.length(), password.length()])
 		await _shot("%s_prompt_typed" % label)
 		await _click(p.find_child("OkButton", true, false))
 	await _frames(20)
@@ -223,7 +243,8 @@ func _join_refused(label: String, code: String, via_invite := false) -> void:
 	_check("%s not_connected" % label, Lan.state != Lan.State.CONNECTED and Lan.players() < 2, _state())
 	_check("%s no_join_started" % label, Lan.state != Lan.State.JOINING and not hub._duel_joining, _state())
 	_check("%s prompt_closed" % label, _prompt() == null)
-	_check("%s plain_message" % label, _status().begins_with("Wrong password. You did not join") or _status().begins_with("You did not join"), "status='%s'" % _status())
+	var want: String = PIN_JOIN_CANCELLED if label.ends_with("cancel") else PIN_JOIN_REFUSED
+	_check("%s plain_message" % label, _status() == want, "status='%s' want='%s'" % [_status(), want])
 	_check("%s code_field_usable" % label, hub._duel_join_input.editable and (via_invite or hub._duel_join_input.text == code) and not hub._duel_join_btn.disabled, "text='%s'" % hub._duel_join_input.text)
 	_check("%s no_launch" % label, launches.is_empty())
 
@@ -242,7 +263,7 @@ func _guest() -> void:
 	await _join_attempt(tag + "cancel", code, "", true, via_invite)
 	await _join_refused(tag + "cancel", code, via_invite)
 	var before: int = OnlineRoomGate.ask_count
-	await _join_attempt(tag + "right", code, OnlineRoomGate.JOEY_ROOM_PASSWORD, false, via_invite)
+	await _join_attempt(tag + "right", code, PIN_PASSWORD, false, via_invite)
 	var t0: int = Time.get_ticks_msec()
 	while Lan.state != Lan.State.CONNECTED and Time.get_ticks_msec() - t0 < 8000:
 		await _frames(5)
