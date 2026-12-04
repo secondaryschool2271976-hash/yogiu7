@@ -409,11 +409,13 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	var _last_picker_sig := ""
 	var _picker_sig_frames := 0
 	var _tap_count := 0
+	var dsc_keep: Dictionary = {}
 	while frames < max_frames:
 		frames += 1
 		if probe != "":
 			if frames == 40:
 				var dsc: Dictionary = _probe_scenario(probe, role == "guest")
+				dsc_keep = dsc
 				var w = scene.get("_duel").apply_scenario(dsc)
 				_log("probe scenario %s warnings=%s" % [probe, str(w)])
 				# The Joey scene loader applies hands and LP only: field/grave in a scenario are ignored, so a cell that
@@ -451,6 +453,22 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				CustomCardEffects.resolve_chain_link(rd, 0, rcid, int(_arg("resolve_loc", "5")), int(_arg("resolve_z", "5")), {"is_trap": true})
 				_log("resolve %d returned; state %s" % [rcid, _probe_state(rd)])
 			if frames == int(_arg("resolve_at", "60")) and role == "guest" and _arg("ss", "") != "":
+				# Fixture timing guard. The duel applies a scenario's field cards a little after the hand forcing at
+				# frame 40, so firing the effect too early summons into a zone the fixture then overwrites: the summon
+				# happens, the state read afterwards shows the fixture cards instead, and the cell looks broken.
+				var want_field: Array = []
+				var frows: Array = dsc_keep.get("field", [])
+				for row2 in (frows[0] if frows.size() > 0 and frows[0] is Array else []):
+					if row2 is Dictionary:
+						want_field.append(int(row2.get("card", 0)))
+				var have_field: Array = []
+				for z2 in 5:
+					var id2: int = CustomDuelOps.zone_id(scene.get("_duel"), 0, z2)
+					if id2 != 0:
+						have_field.append(id2)
+				if not want_field.is_empty() and have_field.is_empty():
+					_log("FIXTURE_FIELD_PENDING mine=%s field=%s: fire later with --resolve_at" % [str(want_field), str(have_field)])
+
 				# --ss=<card id> [--ss_loc=11]: special-summon that card on the guest (local player = p0) so its
 				# cost pickers open in the REAL scene and are tapped by the picker code below (--tap=i,j,...).
 				var sd = scene.get("_duel")
