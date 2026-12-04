@@ -33,7 +33,8 @@ const MAGIC := "POCLAN2"
 ## numeros distintos se rechazan al conectar (mensaje "version_mismatch"). Las compilaciones antiguas no la envian (saludo con
 ## MAGIC): las nuevas las rechazan, y como el saludo nuevo usa HELLO_MAGIC las antiguas tambien rechazan a las nuevas.
 ## 5: the summoner now sends its summon descriptor (0xf05a) and the receiver inverts the owner; an older receiver would mis-own it.
-const PROTOCOL_VERSION := 5
+## 6: .80 refuses to play against .79 and earlier (user decision): every build before .80 sent 5, so any peer on 5 is rejected with version_mismatch on both sides.
+const PROTOCOL_VERSION := 6
 const HELLO_MAGIC := "POCLAN3"
 ## Saludo propio del port: nombre y juego de cada lado. En DirectPlay lo daba el mensaje de
 ## creacion de jugador (0xffff0007, nombre en +0x50/+0x60 del objeto de sesion). Va fuera del
