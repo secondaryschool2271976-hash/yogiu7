@@ -2806,6 +2806,7 @@ func _query(duel, q: String) -> Variant:
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"hasatk": return CustomDuelOps.has_attacked(duel, p, int(parts[2]))
+		"flag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
 		"netreq": return _net_req()
