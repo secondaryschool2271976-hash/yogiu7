@@ -9,8 +9,8 @@ var _frames := 0
 var _shots := 0
 var _mode_bad := false
 
-## Filename stamp so a screenshot can never be quoted without its verified mode: the game's
-current_game plus the md5 of the image that mode's engine loads from this data pack.
+## Filename stamp so a screenshot can never be quoted without its verified mode: the loaded
+## game id plus the md5 of the image that mode's engine loads from this data pack.
 func _mode_stamp() -> String:
 	var img_path: String = Paths.data_dir.path_join("common/duel/%s_image.bin" % Game.current_game)
 	var md5 := FileAccess.get_md5(img_path).substr(0, 8) if FileAccess.file_exists(img_path) else "noimg"
