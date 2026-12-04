@@ -50,7 +50,8 @@ func _run() -> void:
 		"jk_card", "jk_role", "jk_turn", "list_ans", "lp0", "mats", "mixdeck", "mode", "nogy", "old_client",
 		"oppgy", "pickhook", "pilepick", "reenter", "relay", "rig", "rival_st", "role", "rwatch", "scenario",
 		"scenarios", "set_card", "surrender_at", "tag", "tm", "trace", "trap", "tribute", "tributes", "via",
-		"wait92", "wait_turns", "want_cursor"]
+		"wait92", "wait_turns", "want_cursor",
+		"assertf", "board_every", "break_identity", "click2_at", "click2_xy", "click_at", "click_zone", "filler", "fusion_ids", "grave", "hc", "hc_action", "hc_reenter", "hold_frames", "hov_i", "hov_id", "hov_zone", "list_tap_at", "mats_at", "mon_card", "noset", "opts", "probe", "probe_at", "prompt_picks", "reqtest", "resolve", "resolve_at", "resolve_loc", "resolve_z", "rp_at", "shot_frames", "sn_at", "sn_destroy", "sn_zone", "ss", "ss_loc", "tap", "want_action"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--") and a.substr(2).split("=")[0] not in known:
 			_log("!! FAIL unknown argument %s" % a)
