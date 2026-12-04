@@ -128,7 +128,7 @@ func _run() -> void:
 			# Deliberate false-expect control: the scenario PASSES only if at least one check failed.
 			var got_fail := failures - fail_before
 			var got_guard := guard_failures - guard_before
-			var got_check := got_fail - got_guard
+			var got_check := maxi(0, got_fail - got_guard)
 			# A control passes only on a failure of its OWN checks. Harness guards (mode mismatch,
 			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
 			# broken harness could satisfy the control and the cell would read green.
@@ -217,7 +217,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  !! this scenario needs a prompt, but the display server is headless and optional prompts are never")
 		guard_failures += 1
 		print("  !! queued headless (the automatic option runs instead). Run it under: xvfb-run -a <godot> ...")
-		guard_failures += 1
 		failures += 1
 		return
 	if bool(sc.get("carddb", false)) and get_tree().root.get_node_or_null("CardDB") == null:
@@ -238,7 +237,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Test-only: record the engine version in the log so a result can never be attributed to the wrong mode.
 	if _arg("game", "yugi") not in Game.GAMES:
 		printerr("!! HARNESS: unknown game id '%s' (known: %s); the engine would silently run Yugi, so this cell is refused" % [_arg("game", "yugi"), str(Game.GAMES)])
-		guard_failures += 1
 		guard_failures += 1
 		failures += 1
 	print("== GAME %s" % _arg("game", "yugi"))
@@ -3111,7 +3109,6 @@ func _check_game_image(duel: Duel, game: String) -> void:
 		else:
 			printerr("!! MODE MISMATCH: requested joey but engine=%s rules=%s native_version=%d; this run is NOT joey" % [j_sc.get_file(), j_rules, j_nver])
 			guard_failures += 1
-			guard_failures += 1
 			failures += 1
 		return
 	var got := duel.loaded_image_path
@@ -3121,7 +3118,6 @@ func _check_game_image(duel: Duel, game: String) -> void:
 		print("== GAME_LOADED %s image=%s md5=%s" % [game, got.get_file(), md5])
 	else:
 		printerr("!! MODE MISMATCH: requested %s but the engine loaded %s (md5=%s); this run is NOT %s" % [game, got.get_file(), md5, game])
-		guard_failures += 1
 		guard_failures += 1
 		failures += 1
 
