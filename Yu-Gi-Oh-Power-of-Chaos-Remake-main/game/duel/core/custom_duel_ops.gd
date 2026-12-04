@@ -1059,10 +1059,10 @@ static func mark_opt(duel, p: int, cid: int, slot := 0) -> void:
 	_net_send_once(duel, 1, p, cid, slot)
 
 
-## Once-per-turn / once-per-duel marker (kind 0 HOPT, 1 OPT, 2 OPD) written here: the peer gets it too (op 23), so an effect the
+## Once-per-turn / once-per-duel marker (kind 0 HOPT, 1 OPT, 2 OPD) written here: the peer gets it too (op 24; op 23 is the by-name flag), so an effect the
 ## resolving machine ran for the other player's card cannot be used again on the owner's machine in the same turn.
 static func _net_send_once(duel, kind: int, p: int, cid: int, slot: int) -> void:
-	net_rep_send_move(duel, 23, p, 0, 0, p, 0, false, cid, kind, slot & 0xff, 0, 0)
+	net_rep_send_move(duel, 24, p, 0, 0, p, 0, false, cid, kind, slot & 0xff, 0, 0)
 
 
 static func can_opd(duel, p: int, cid: int) -> bool:
@@ -3905,7 +3905,7 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				add_stat_mod(duel, fp, sz, sa, sd, sk == 0)
 			else:
 				set_stat_val(duel, fp, sz, sa, sd, sk == 2)
-		elif op == 23:
+		elif op == 24:
 			# Once-per-turn marker (kind in [9]: 0 HOPT, 1 OPT, 2 OPD; slot in [12]) written by the machine that ran the effect.
 			var ok23: int = packet.decode_u8(9)
 			var sl23: int = packet.decode_u8(12)

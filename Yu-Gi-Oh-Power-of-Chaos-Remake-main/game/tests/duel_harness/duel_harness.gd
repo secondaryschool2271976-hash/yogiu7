@@ -734,6 +734,25 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# the static hook holds a lambda; leaving it set at process exit aborts the engine (rc=134, heap corruption)
 		CustomDuelOps.net_test_hook = Callable()
 		return
+	if act_kind == "net_flag_hopt":
+		# Core: a by-name flag (non-whitelisted key, op 23 flag-by-name) and HOPT markers (op 23 marker) in the SAME duel. Packets are fed back.
+		var fsink := GDScript.new()
+		fsink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\n"
+		fsink.reload()
+		_net_sink = fsink.new()
+		duel.game_mode = DuelBase.GAME_NETWORK
+		duel.net = _net_sink
+		CustomDuelOps.mark_hopt(eng, 1, 2534)
+		CustomDuelOps.set_zflag_net(eng, 1, 0, "gradius_link", 3)
+		CustomDuelOps.set_zflag_net(eng, 1, 0, "knight_bonus", 700)
+		CustomDuelOps.mark_hopt(eng, 1, 2588, 2)
+		var fpk: Array = _net_sink.sent.duplicate()
+		duel.net = null
+		for fp0 in fpk:
+			CustomDuelOps._net_rep_apply(eng, fp0)
+		print("NET_FLAG_HOPT sent=", fpk.size(), " op23=", _net_op15(23), " gradius=", CustomDuelOps.zflags(eng, 0, 0).get("gradius_link", "ABSENT"), " knight=", CustomDuelOps.zflags(eng, 0, 0).get("knight_bonus", "ABSENT"), " canhopt2534=", CustomDuelOps.can_hopt(eng, 0, 2534), " canhopt2588.2=", CustomDuelOps.can_hopt(eng, 0, 2588, 2))
+		_check_expect(eng, sc)
+		return
 	if act_kind == "net_hopt":
 		# Core: once-per-turn markers written by an effect resolving here must reach the peer. The recording transport's packets are
 		# fed back into this engine (players flip on receive), so p0's markers show what the peer would hold. Queries: netop23,
@@ -752,7 +771,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.net = null
 		for hp in hpk:
 			CustomDuelOps._net_rep_apply(eng, hp)
-		print("NET_HOPT sent=", hpk.size(), " op23=", _net_op15(23))
+		print("NET_HOPT sent=", hpk.size(), " op24=", _net_op15(24))
 		_check_expect(eng, sc)
 		return
 	if act_kind == "net_destroyed":
@@ -3122,6 +3141,7 @@ func _query(duel, q: String) -> Variant:
 		"netop15": return _net_op15()
 		"netop11": return _net_op15(11)
 		"netop23": return _net_op15(23)
+		"netop24": return _net_op15(24)
 		"canhopt": return CustomDuelOps.can_hopt(duel, p, int(parts[2]), int(parts[3]) if parts.size() > 3 else 0)
 		"canopd": return CustomDuelOps.can_opd(duel, p, int(parts[2]))
 		"netop13": return _net_op15(13)
