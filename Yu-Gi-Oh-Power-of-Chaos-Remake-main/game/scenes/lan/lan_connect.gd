@@ -232,7 +232,18 @@ func _input(event: InputEvent) -> void:
 		_name.release_focus()
 
 
+## Joey room password gate (OnlineRoomGate): while its prompt is open the state machine waits and drops input.
+var _gate_pending := false
+var _gate_cleared := false
+
+
 func _process(delta: float) -> void:
+	if _gate_pending:
+		_clicked = false
+		_cancel = false
+		_keys.clear()
+		queue_redraw()
+		return
 	if has_online_modal():
 		if not _minimal_online_ui and _name.has_focus():
 			_name.release_focus()
@@ -373,6 +384,18 @@ func _step() -> void:
 				_t = 0
 				_dir = 0
 		5:
+			if _choice == 1 and not _gate_cleared:
+				# Hosting a Joey room asks for the password first. Wrong/empty/cancel: back to Host / Guest.
+				_gate_pending = true
+				OnlineRoomGate.ask(self, game, func(ok: bool, _message: String) -> void:
+					_gate_pending = false
+					if ok:
+						_gate_cleared = true
+					else:
+						_reverse())
+				if not _gate_cleared:
+					return
+			_gate_cleared = false
 			var err := Lan.browse(_name.text, game) if _choice == 0 else Lan.host(_name.text, game)
 			if err == OK:
 				_state = 6 if _choice == 0 else 7
@@ -418,10 +441,19 @@ func _list_step(_mx: int, _my: int) -> void:
 		_sound("cursor")
 	if _row >= 0 and _decide():
 		var target: Dictionary = Lan.sessions[_row]
-		if Lan.join(str(target["address"]), int(target["port"])) == OK:
-			_state = 7
-			_t = 0
-			_sound("decide")
+		# Joining a Joey room asks for the password first. Wrong/empty/cancel: stay on the list, no join.
+		_gate_pending = true
+		OnlineRoomGate.ask(self, game, func(ok: bool, _message: String) -> void:
+			_gate_pending = false
+			if ok:
+				_join_session(target), true)
+
+
+func _join_session(target: Dictionary) -> void:
+	if Lan.join(str(target["address"]), int(target["port"])) == OK:
+		_state = 7
+		_t = 0
+		_sound("decide")
 
 
 func _wait_step() -> void:
