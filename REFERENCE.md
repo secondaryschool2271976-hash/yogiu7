@@ -548,6 +548,11 @@ H21. A cell that does not declare answers still takes the automatic option for a
 - Do instead: when a cell fields a card whose own trigger can fire during setup, declare the setup answer explicitly and put the before-state in the
   cell. A before-state that already shows the effect resolved is the signature of this trap.
 
+H25. `--game=kaiba` is a real engine image, not a label (settled Dec 4, and it was argued both ways first).
+- `duel_harness.gd:129` builds the duel with `Duel.create(data, game)`; `duel.gd:31` picks `data_dir/common/duel/kaiba_image.bin` when the game id is kaiba and `yugi_image.bin` otherwise. md5: yugi e7c4a51257d1382cf6342e4c1aae3e8d, kaiba 16d254231f52472e1a1f747810873a42. Proven by one print inside `Duel.create`, run both ways and reverted.
+- `rules_game` branches as well: duel_port_f.gd:868/888/1548, duel_port_g.gd:679, duel_port_d.gd:112, duel_port_a.gd:649. The online scene reaches the same create at normal_duel.gd:85.
+- So a kaiba-labelled run is a Kaiba run. What is still missing is not the label but the coverage: 2585 in Kaiba online pays the cost, takes two real taps, and never summons, while the same fixture offline completes. Undiagnosed as of 02:50 - it is either the first production defect found in Kaiba online or a rig gap, and the two are not yet told apart.
+
 H24. An equip activated from the hand in the harness links zone -1 and looks like it stops (found Dec 4).
 - Looked true: activating an equip Spell from the hand does not complete - the cost is paid (a card reaches the GY), the card stays in the hand, nothing is linked, the host's ATK is unchanged. Read as a production defect.
 - Was true: with the card activated from the hand the harness passes `z = -1`, the resolve writes the equip link to zone -1, which is nothing, and nothing moves the card out of the hand. The game completes the activation correctly: the same card placed in S/T zone 5 and activated with `loc: "st", z: 5` pays the cost, links, and drops the host 2300 -> 1800. No prompt was pending at the stop point (ui_pending 0, optional_queue 0), which is what ruled out the unanswered-prompt family.
