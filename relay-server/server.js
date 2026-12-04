@@ -236,6 +236,10 @@ function sanitizeCollection(raw) {
   return out;
 }
 
+// How many stored players the leaderboard sorts before taking the top of the list (enough to know
+// the caller's own position too).
+const RANKED_BOARD_SCAN = 1000;
+
 function sanitizeStats(raw, collection) {
   const nonNeg = (v) => {
     const n = Number.parseInt(String(v || 0), 10);
@@ -256,8 +260,9 @@ function sanitizeStats(raw, collection) {
     spells: nonNeg(s.spells),
     traps: nonNeg(s.traps),
     last_game: lastGame,
-    // Ranked points (client-reported, like wins/losses); missing or invalid => default.
-    points: ranked.normalizePoints(s.points)
+    // Ranked points and record (client-reported, like wins/losses); missing or invalid => default.
+    points: ranked.normalizePoints(s.points),
+    ...ranked.sanitizeRankedStats(s)
   };
 }
 
@@ -1260,6 +1265,29 @@ async function handleHttp(req, res) {
         return (b.lastSeenAt || 0) - (a.lastSeenAt || 0);
       });
       writeJson(res, 200, { ok: true, players: mapped });
+      return;
+    }
+
+    // Ranked leaderboard (التصنيف): the top players by points, in the shape of their leaderboard
+    // (points, tier, ranked wins/losses/draws, streaks, win rate). The caller's own row comes
+    // back separately so it stays visible when they are outside the top.
+    if (req.method === "GET" && pathname === "/api/ranked/leaderboard") {
+      const asked = Number.parseInt(parsedUrl.searchParams.get("limit") || "100", 10);
+      const limit = Number.isFinite(asked) ? Math.min(100, Math.max(1, asked)) : 100;
+      const all = await store.listRankedPlayers(RANKED_BOARD_SCAN);
+      const entries = all.map((p) => ranked.leaderboardEntry(p, isOnline(p.playerId)));
+      // Equal points share a position ("1, 2, 2, 4"), the same rule as the client's list.
+      let rank = 0;
+      let prev = null;
+      for (let i = 0; i < entries.length; i += 1) {
+        if (entries[i].points !== prev) {
+          rank = i + 1;
+          prev = entries[i].points;
+        }
+        entries[i].rank = rank;
+      }
+      const own = entries.find((e) => e.playerId === me.playerId) || null;
+      writeJson(res, 200, { ok: true, entries: entries.slice(0, limit), total: entries.length, me: own });
       return;
     }
 
