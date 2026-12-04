@@ -961,3 +961,17 @@ Sources: the review agents' reports relayed by the coordinator (todo updates 13:
 - DECIDED: the disconnect window is 30 s from the last packet.
 - DECIDED: a clean close starts the grace at the disconnect time (`grace_start_msec` in `lan.gd`, 5 lines).
 - Series reconnect-h1 e16c789 (5 commits on b77 97959c2). MEASURED by its author: Kaiba online red to green, Yugi and Joey clean close. NOT YET RUN: Joey guard with an open dialog, the mid-pick hook cell. Held out of Abdo.80 until those run, unless shipped with them listed untested.
+
+## Test tool errors found 2026-12-04
+
+Nine ways the test tools themselves produced wrong answers this session. Each line is the error, its cause, and what guards it now.
+
+1. Game id "ln" does not exist. `open_card_effect_test` silently coerces an unknown id to Yugi, so every run labelled "ln" was a Yugi duel and its Kaiba claims were void. Proof of mode is the loaded image md5: kaiba 16d254231f52472e1a1f747810873a42, yugi e7c4a51257d1382cf6342e4c1aae3e8d, joey 45816925... The old "== GAME" line printed the argument, not the loaded mode; the harness now prints the engine image and its md5.
+2. The native_flip dialog answer key is `jdlg` (default 1). Twenty-one cells in ten files used `dlg_ans`, which is never read, so those cells ran the default answer and never tested what they claimed. Guard: 0015.
+3. `scene_rig`'s mode guard compared `Game.current_game` with the very request it had just been set from, so it could never fail. Fixed in 0017, which reads the engine's own `loaded_image_path`.
+4. The card-effect-test path (`card_effect_test.gd:1014`, `scene_rig.gd:42`, `ui_kitab.gd:161`, `ui_driver.gd`) always renders the normal Yugi duel, even for a Joey request, and the harness `_check_game_image` returned green for joey without reading anything. Joey results from those drivers are not Joey. 0018 pending.
+5. A scenario error (SCRIPT ERROR, or an act with a missing `card`) still printed "0 failed". Guard: the `run_checked.sh` wrapper, plus failing on a missing card.
+6. The online `setact` fixture was not mirrored: each machine applied the same board, so the two sims described different duels and the run compared two games that never existed. Guard: `--mirror=1`.
+7. Click coordinates cut against one layout hit the transparent bottom of the card art and miss. On .79 the hand slot 0 rect is (269.0, 479.5) 100x145, and the cell's click at (320, 570) lands inside it but on transparent pixels, so the hit test rejects it and `hover_card` stays 0. Guard: aim at the scene's own hit rects and require `hover_card` non-zero before trusting a click.
+8. REFERENCE carried a `--hook=1` note. No such flag exists; the implemented one is `--pickhook=<index>` (with `--pilepick` for pile prompts), and it answers prompts rather than dropping the connection.
+9. A cell that cannot discriminate proves nothing: with the guard removed it produced the same result, so it never tested the guard. The Joey disconnect guard is the current example.
