@@ -175,6 +175,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			byid[int(_cards_by_name[k])] = k
 		db.names = byid
 		get_tree().root.add_child(db)
+	# Test-only: record the engine version in the log so a result can never be attributed to the wrong mode.
+	print("== GAME %s" % _arg("game", "yugi"))
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
 	if duel == null:
 		printerr("Duel.create failed (check --data)")
