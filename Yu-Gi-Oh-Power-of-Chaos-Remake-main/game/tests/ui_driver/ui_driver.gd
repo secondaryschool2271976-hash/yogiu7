@@ -42,6 +42,12 @@ func _start() -> void:
 	DirAccess.make_dir_recursive_absolute(_shots)
 	var opts: Dictionary = parsed.get("opts", {})
 	opts["game"] = parsed.get("game", "yugi")
+	# An unknown id would be silently coerced to yugi by open_card_effect_test and every shot this
+	# driver writes would be yugi. Refuse it instead of producing a plausible wrong run.
+	if str(opts["game"]) not in Game.GAMES:
+		printerr("!! ui_driver: unknown game id '%s' (known: %s); refusing to run" % [str(opts["game"]), str(Game.GAMES)])
+		get_tree().quit(6)
+		return
 	_steps = parsed.get("steps", [])
 	if parsed.has("lang"):
 		Assets.set_language(str(parsed["lang"]))
