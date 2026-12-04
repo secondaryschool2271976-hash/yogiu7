@@ -42,7 +42,15 @@ func _log(s: String) -> void:
 
 func _run() -> void:
 	# Test-only: a typo'd flag used to fall back silently to the default path and exit 0.
-	var known := ["role", "relay", "codefile", "game", "data", "frames", "scenario", "card", "trap", "dragon", "handmon", "mode", "pickhook", "trace", "answer_host", "answer_guest", "wait_turns", "driver", "rig", "jk_card", "jk_role", "jk_turn", "tm", "tag", "attack_turn", "atk_card", "def_card", "set_card"]
+	var known := [
+		"ans92", "answer_", "answer_guest", "answer_host", "atk_card", "atk_zone", "attack_turn", "battle",
+		"bp_tab", "card", "click_from", "click_gap", "codefile", "data", "deckadd", "def_card", "direct_resolve",
+		"dlg_ans", "dragon", "dragonfd", "driver", "equip_card", "extra", "fdmon", "field", "frames", "game",
+		"gy", "gyadd", "gyzombie", "ha_frames", "ha_turn", "hand_action", "hand_card", "hand_ids", "handmon",
+		"jk_card", "jk_role", "jk_turn", "list_ans", "lp0", "mats", "mixdeck", "mode", "nogy", "old_client",
+		"oppgy", "pickhook", "pilepick", "reenter", "relay", "rig", "rival_st", "role", "rwatch", "scenario",
+		"scenarios", "set_card", "surrender_at", "tag", "tm", "trace", "trap", "tribute", "tributes", "via",
+		"wait92", "wait_turns", "want_cursor"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--") and a.substr(2).split("=")[0] not in known:
 			_log("!! FAIL unknown argument %s" % a)
