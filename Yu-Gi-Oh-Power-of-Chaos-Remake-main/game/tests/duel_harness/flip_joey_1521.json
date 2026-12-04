@@ -29,8 +29,8 @@
     "z": 0,
     "auto_dlg": true,
     "frames": 200,
-    "dlg_ans": 1,
-    "ui_ans": 0
+    "ui_ans": 0,
+    "jdlg": 1
    },
    "expect": {
     "p1.field.5": 0,
@@ -76,8 +76,8 @@
     "z": 0,
     "auto_dlg": true,
     "frames": 200,
-    "dlg_ans": 1,
-    "ui_ans": 0
+    "ui_ans": 0,
+    "jdlg": 1
    },
    "expect": {
     "p1.field.5": 2971
