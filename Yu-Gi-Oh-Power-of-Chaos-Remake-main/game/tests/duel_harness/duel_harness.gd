@@ -624,7 +624,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var jfb: String = _state(eng)
 		var jfr: int = eng.f575210(p, jfz, 1, 1, 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null))
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
 			duel.run_until_idle(4000)
 		print("JOEY_FLIP rc=%d before=%s" % [jfr, jfb])
@@ -641,7 +641,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var fbefore: String = _state(eng)
 		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null))
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
 			duel.run_until_idle(4000)
 		print("NATIVE_FLIP before=", fbefore)
@@ -667,7 +667,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("NATIVE_FLIP_SUMMON before=", sbefore, " desc=%x idx=%d" % [sdesc, sidx])
 		var sret: int = eng.f57b6e0()
 		if act.get("auto_dlg", false):
-			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)))
+			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), null, true)
 		else:
 			duel.run_until_idle(4000)
 		print("NATIVE_FLIP_SUMMON ret=", sret, " after=", _state(eng))
@@ -2707,7 +2707,8 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 	return int(act["jdlg"])
 
 
-func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = null) -> void:
+func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = null, expect_dlg := false) -> void:
+	var answered := 0
 	for i in frames:
 		if pick != null and i >= int(pick.get("click_at", 3)) and i <= int(pick.get("click_at", 3)) + int(pick.get("len", 8)):
 			eng.ui_hover_object = true
@@ -2727,6 +2728,7 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 		if not eng.dialog_open.is_empty():
 			print("   AUTO_DLG f%d %s -> %d" % [i, str(eng.dialog_open).substr(0, 180), dlg_ans])
 			eng.answer_dialog(dlg_ans)
+			answered += 1
 		elif not eng.list_open.is_empty():
 			if eng.list_open.get("closing", false):
 				eng.list_gone()
@@ -2738,8 +2740,21 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 			eng.ui_answer(ui_ans)
 		if not eng.frame():
 			print("   AUTO_DONE f%d" % i)
+			_note_dlg_use(answered, dlg_ans, expect_dlg)
 			return
 	print("   AUTO_TIMEOUT after %d frames" % frames)
+	_note_dlg_use(answered, dlg_ans, expect_dlg)
+
+
+## A cell that declares a dialog answer and never gets a dialog proved nothing about that answer.
+## AUTO_TIMEOUT used to be a plain print, so such a cell stayed green with its answer unused.
+func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
+	if not expect_dlg: return
+	if answered > 0:
+		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
+		return
+	printerr("!! NO DIALOG: the act declared answer %d but no dialog ever opened, so the answer was never used" % dlg_ans)
+	failures += 1
 
 
 func _name_of(id: int) -> String:
