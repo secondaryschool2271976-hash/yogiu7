@@ -297,7 +297,114 @@ func cloud_sync_pending() -> bool:
 
 func _collection_hash() -> String:
 	var col: Dictionary = _build_collection_payload().get("collection", {})
-	return JSON.stringify(col, "", true)
+	return JSON.stringify([col, _decks_snapshot(false)], "", true)
+
+
+const DECK_ZONES := ["main", "fusion", "side"]
+const DECK_NAME_MAX := 40
+
+
+func _deck_dir() -> String:
+	return Paths.save_dir.path_join("decks") if is_instance_valid(Paths) and Paths.save_dir != "" else ""
+
+
+static func _deck_ids(deck: Variant) -> Dictionary:
+	var out := {}
+	for z: String in DECK_ZONES:
+		var ids: Array = []
+		if deck is Dictionary:
+			for v: Variant in (deck as Dictionary).get(z, []):
+				var n: int = int(v)
+				if n >= 1 and n <= 9999:
+					ids.append(n)
+		out[z] = ids
+	return out
+
+
+static func _deck_empty(deck: Dictionary) -> bool:
+	return deck["main"].is_empty() and deck["fusion"].is_empty() and deck["side"].is_empty()
+
+
+## The player's decks as the account stores them: named decks (files in saves/decks, the game's ready-made
+## decks left out) and the active deck of each edition. with_stamps adds the "updated" time of each.
+func _decks_snapshot(with_stamps: bool) -> Dictionary:
+	var items := {}
+	var active := {}
+	var dir: String = _deck_dir()
+	if dir != "" and DirAccess.dir_exists_absolute(dir) and is_instance_valid(SaveData) and not SaveData.data.is_empty():
+		var files := PackedStringArray()
+		for f: String in DirAccess.get_files_at(dir):
+			if f.get_extension().to_lower() == "ydc":
+				files.append(f.get_basename())
+		for name: String in SaveData.user_imported_deck_names(files):
+			if name.length() < 1 or name.length() > DECK_NAME_MAX:
+				continue
+			var path: String = dir.path_join(name + ".ydc")
+			var d: Dictionary = _deck_ids(Ydc.load(path))
+			if _deck_empty(d):
+				continue
+			if with_stamps:
+				d["updated"] = int(FileAccess.get_modified_time(path))
+			items[name] = d
+	if is_instance_valid(SaveData) and SaveData.data.get("decks") is Dictionary:
+		var marks: Dictionary = SaveData.data.get_or_add("deck_cloud", {})
+		for g: String in ["yugi", "kaiba", "joey"]:
+			var d: Dictionary = _deck_ids((SaveData.data["decks"] as Dictionary).get(g, {}))
+			if _deck_empty(d):
+				continue
+			if with_stamps:
+				var h: String = JSON.stringify(d, "", true)
+				var m: Dictionary = marks.get(g, {}) if marks.get(g) is Dictionary else {}
+				if str(m.get("h", "")) != h:
+					m = {"h": h, "t": int(Time.get_unix_time_from_system())}
+					marks[g] = m
+				d["updated"] = int(m["t"])
+			active[g] = d
+	return {"items": items, "active": active}
+
+
+## Brings the account's decks to this device. A named deck is written when it is missing here or the
+## account's copy is newer than the local file; nothing local is deleted. An edition's active deck is
+## taken only while this device still has no deck for it or the untouched starter deck.
+func merge_cloud_decks(cloud: Variant) -> int:
+	if not (cloud is Dictionary) or not is_instance_valid(SaveData) or SaveData.data.is_empty():
+		return 0
+	var changed := 0
+	var dir: String = _deck_dir()
+	var items: Variant = (cloud as Dictionary).get("items", {})
+	if dir != "" and items is Dictionary:
+		for name_v: Variant in (items as Dictionary).keys():
+			var name: String = str(name_v)
+			var d: Dictionary = _deck_ids((items as Dictionary)[name_v])
+			if _deck_empty(d) or name.length() < 1 or name.length() > DECK_NAME_MAX or name.contains("/") or name.contains("\\") or name.contains(".."):
+				continue
+			var path: String = dir.path_join(name + ".ydc")
+			var remote_t: int = int(((items as Dictionary)[name_v] as Dictionary).get("updated", 0))
+			if FileAccess.file_exists(path) and int(FileAccess.get_modified_time(path)) >= remote_t:
+				continue
+			if Ydc.save(path, d, SaveData.deck_file_header()):
+				var mine: Dictionary = SaveData.data.get_or_add("user_imported_decks", {})
+				mine[name] = true
+				changed += 1
+	var active: Variant = (cloud as Dictionary).get("active", {})
+	if active is Dictionary:
+		for g: String in ["yugi", "kaiba", "joey"]:
+			var d2: Dictionary = _deck_ids((active as Dictionary).get(g, {}))
+			if _deck_empty(d2):
+				continue
+			var local: Dictionary = _deck_ids((SaveData.data.get("decks", {}) as Dictionary).get(g, {}))
+			if not _deck_empty(local) and not _is_starter_deck(g, local):
+				continue
+			SaveData.set_deck(g, d2)
+			changed += 1
+	return changed
+
+
+func _is_starter_deck(game: String, deck: Dictionary) -> bool:
+	if not is_instance_valid(Assets):
+		return false
+	var starter: Variant = Assets.read_json("%s/file/starter_deck.json" % game)
+	return starter != null and JSON.stringify(_deck_ids(starter), "", true) == JSON.stringify(deck, "", true)
 
 
 ## Adds to the local collection every card the account has, keeping the larger copy count.
@@ -511,14 +618,18 @@ func sync_collection_now() -> Dictionary:
 			return me
 		var pl: Variant = me.get("player", {})
 		if pl is Dictionary:
-			if merge_cloud_collection((pl as Dictionary).get("collection", {})) > 0:
+			var got: int = merge_cloud_collection((pl as Dictionary).get("collection", {}))
+			got += merge_cloud_decks((pl as Dictionary).get("decks", {}))
+			if got > 0:
 				SaveData.save()
 		_cloud_merged = true
 	var payload: Dictionary = _build_collection_payload()
 	# This list already contains the account's cards (merged above), so it may replace the stored one.
 	# Relays that do not know the flag ignore it; newer relays otherwise merge by most copies.
 	payload["replace"] = true
-	var sent_hash: String = JSON.stringify(payload.get("collection", {}), "", true)
+	# Decks always merge on the relay (per deck, newest wins; a missing deck is never removed).
+	payload["decks"] = _decks_snapshot(true)
+	var sent_hash: String = JSON.stringify([payload.get("collection", {}), _decks_snapshot(false)], "", true)
 	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/me/sync", payload, true)
 	_syncing = false
 	if bool(res.get("ok", false)):

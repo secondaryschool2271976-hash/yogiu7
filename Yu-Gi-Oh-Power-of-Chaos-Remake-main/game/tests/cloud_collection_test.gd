@@ -7,6 +7,7 @@ extends SceneTree
 ## B) reinstall / second device: an empty local save signs in, gets the cards, and the account keeps them.
 ## C) a device with fewer copies never lowers the account's copies.
 ## E) saved session at app start, nothing merged yet: first upload keeps the cloud cards.
+## F) decks: named decks and active decks reach the account and come back on a new install; never removed by a device lacking them.
 ## D) the unlock-all state does not pull cloud cards into its snapshot.
 var _fail := 0
 var _checks := 0
@@ -50,6 +51,12 @@ func _server_collection(online: Node) -> Dictionary:
 	var res: Dictionary = await online._request(HTTPClient.METHOD_GET, "/api/me", null, true)
 	var pl: Variant = res.get("player", {})
 	return (pl as Dictionary).get("collection", {}) if pl is Dictionary else {"_error": 1}
+
+
+func _server_decks(online: Node) -> Dictionary:
+	var res: Dictionary = await online._request(HTTPClient.METHOD_GET, "/api/me", null, true)
+	var pl: Variant = res.get("player", {})
+	return (pl as Dictionary).get("decks", {}) if pl is Dictionary else {}
 
 
 func _fresh_save(sd: Node) -> void:
@@ -121,6 +128,58 @@ func _run() -> void:
 	_check("E this device's card is added", int(col_e.get(str(WON2 + 1), 0)) == 1, str(col_e))
 	_check("E account cards reached this device", sd.card_count(WON) == 2)
 
+	# F) decks. Device 1 has a named deck and an active Joey deck; a new install gets both back.
+	var Y: GDScript = load("res://core/ydc.gd")
+	var dir: String = "/tmp/cc_save_%d" % (Time.get_ticks_usec() % 1000000)
+	root.get_node("/root/Paths").save_dir = dir
+	var ddir: String = dir.path_join("decks")
+	DirAccess.make_dir_recursive_absolute(ddir)
+	var du: String = "dk%d" % (Time.get_ticks_usec() % 100000000)
+	var reg2: Dictionary = await online.register_account(du, "pw-abdo-2", "DeckTester")
+	_check("F register deck account", bool(reg2.get("ok", false)))
+	await _wait_idle(online)
+	_fresh_save(sd)
+	Y.save(ddir.path_join("MyDeck.ydc"), {"main": [21, 81, 335], "fusion": [216], "side": [1003]})
+	sd.data["decks"] = {"joey": {"main": [21, 21, 81], "fusion": [], "side": []}}
+	online._cloud_merged = false
+	await online.sync_collection_now()
+	var dk1: Dictionary = await _server_decks(online)
+	_check("F named deck reached the account", (dk1.get("items", {}) as Dictionary).has("MyDeck"), str(dk1))
+	_check("F deck content kept", ((dk1.get("items", {}) as Dictionary).get("MyDeck", {}) as Dictionary).get("main", []) == [21.0, 81.0, 335.0] or ((dk1.get("items", {}) as Dictionary).get("MyDeck", {}) as Dictionary).get("main", []) == [21, 81, 335], str(dk1))
+	_check("F active deck reached the account", ((dk1.get("active", {}) as Dictionary).get("joey", {}) as Dictionary).get("main", []).size() == 3, str(dk1))
+	# new install: no files, empty save
+	DirAccess.remove_absolute(ddir.path_join("MyDeck.ydc"))
+	_fresh_save(sd)
+	online.logout()
+	await online.login_account(du, "pw-abdo-2")
+	await _wait_idle(online)
+	_check("F named deck restored on the new install", FileAccess.file_exists(ddir.path_join("MyDeck.ydc")))
+	var back: Dictionary = Y.load(ddir.path_join("MyDeck.ydc"))
+	_check("F restored deck has the same cards", back.get("main", []).size() == 3 and back.get("fusion", []).size() == 1 and back.get("side", []).size() == 1, str(back))
+	_check("F active deck restored", ((sd.data.get("decks", {}) as Dictionary).get("joey", {}) as Dictionary).get("main", []).size() == 3, str(sd.data.get("decks")))
+	# a device that lacks the deck never removes it from the account
+	DirAccess.remove_absolute(ddir.path_join("MyDeck.ydc"))
+	_fresh_save(sd)
+	Y.save(ddir.path_join("Other.ydc"), {"main": [5, 6], "fusion": [], "side": []})
+	online._cloud_merged = false
+	await online.sync_collection_now()
+	var dk3: Dictionary = await _server_decks(online)
+	_check("F missing deck kept on the account", (dk3.get("items", {}) as Dictionary).has("MyDeck") and (dk3.get("items", {}) as Dictionary).has("Other"), str(dk3))
+	# a deck the player has locally is not replaced by an older cloud copy
+	Y.save(ddir.path_join("MyDeck.ydc"), {"main": [7, 8], "fusion": [], "side": []})
+	online._cloud_merged = false
+	online._cloud_hash = ""
+	await online.sync_collection_now()
+	_check("F local newer deck not overwritten", Y.load(ddir.path_join("MyDeck.ydc")).get("main", []).size() == 2)
+	sd.data["decks"] = {"joey": {"main": [5, 5], "fusion": [], "side": []}}
+	online._cloud_merged = false
+	online._cloud_hash = ""
+	await online.sync_collection_now()
+	_check("F the player's own active deck is not replaced by the cloud one", ((sd.data["decks"] as Dictionary)["joey"] as Dictionary).get("main", []).size() == 2, str(sd.data["decks"]))
+	online.logout()
+	for f in DirAccess.get_files_at(ddir):
+		DirAccess.remove_absolute(ddir.path_join(f))
+
 	# D) unlock-all state: cloud cards are not merged into the snapshot state.
 	online.logout()
 	sd.data["all_cards_unlocked"] = true
@@ -129,7 +188,7 @@ func _run() -> void:
 	await _wait_idle(online)
 	_check("D unlock-all device does not take cloud cards", sd.card_count(WON) == 0, "count=%d" % sd.card_count(WON))
 
-	if _checks < 18:
+	if _checks < 28:
 		_fail += 1
 		print("FAIL too_few_checks %d" % _checks)
 	online.logout()
