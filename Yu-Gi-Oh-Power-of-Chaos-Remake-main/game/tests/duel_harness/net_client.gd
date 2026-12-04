@@ -43,15 +43,19 @@ func _log(s: String) -> void:
 func _run() -> void:
 	# Test-only: a typo'd flag used to fall back silently to the default path and exit 0.
 	var known := [
-		"ans92", "answer_", "answer_guest", "answer_host", "atk_card", "atk_zone", "attack_turn", "battle",
-		"bp_tab", "card", "click_from", "click_gap", "codefile", "data", "deckadd", "def_card", "direct_resolve",
-		"dlg_ans", "dragon", "dragonfd", "driver", "equip_card", "extra", "fdmon", "field", "frames", "game",
-		"gy", "gyadd", "gyzombie", "ha_frames", "ha_turn", "hand_action", "hand_card", "hand_ids", "handmon",
-		"jk_card", "jk_role", "jk_turn", "list_ans", "lp0", "mats", "mixdeck", "mode", "nogy", "old_client",
-		"oppgy", "pickhook", "pilepick", "reenter", "relay", "rig", "rival_st", "role", "rwatch", "scenario",
-		"scenarios", "set_card", "surrender_at", "tag", "tm", "trace", "trap", "tribute", "tributes", "via",
-		"wait92", "wait_turns", "want_cursor",
-		"assertf", "board_every", "break_identity", "click2_at", "click2_xy", "click_at", "click_zone", "filler", "fusion_ids", "grave", "hc", "hc_action", "hc_reenter", "hold_frames", "hov_i", "hov_id", "hov_zone", "list_tap_at", "mats_at", "mon_card", "noset", "opts", "probe", "probe_at", "prompt_picks", "reqtest", "resolve", "resolve_at", "resolve_loc", "resolve_z", "rp_at", "shot_frames", "sn_at", "sn_destroy", "sn_zone", "ss", "ss_loc", "tap", "want_action"]
+		"ans92", "answer_", "answer_guest", "answer_host", "assertf", "atk_card", "atk_zone", "attack_turn",
+		"battle", "board_every", "bp_tab", "break_identity", "card", "click2_at", "click2_xy", "click_at",
+		"click_from", "click_gap", "click_zone", "codefile", "data", "deckadd", "def_card", "def_pos",
+		"direct_resolve", "dlg_ans", "dragon", "dragonfd", "driver", "equip_card", "extra", "fdmon", "field",
+		"filler", "frames", "fusion_ids", "game", "grave", "gy", "gyadd", "gyzombie", "ha_frames", "ha_turn",
+		"hand_action", "hand_card", "hand_ids", "handmon", "hc", "hc_action", "hc_reenter", "hold_frames",
+		"hov_i", "hov_id", "hov_zone", "jk_card", "jk_role", "jk_turn", "list_ans", "list_tap_at", "lp0", "mats",
+		"mats_at", "mixdeck", "mode", "mon_card", "nogy", "noset", "old_client", "oppgy", "opts", "pickhook",
+		"pilepick", "probe", "probe_at", "prompt_picks", "reenter", "relay", "reqtest", "resolve", "resolve_at",
+		"resolve_loc", "resolve_z", "rig", "rival_st", "role", "rp_at", "rwatch", "scenario", "scenarios",
+		"set_card", "shot_frames", "sn_at", "sn_destroy", "sn_zone", "ss", "ss_loc", "surrender_at", "tag",
+		"tap", "tm", "trace", "trap", "tribute", "tributes", "via", "wait92", "wait_turns", "want_action",
+		"want_cursor"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--") and a.substr(2).split("=")[0] not in known:
 			_log("!! FAIL unknown argument %s" % a)
