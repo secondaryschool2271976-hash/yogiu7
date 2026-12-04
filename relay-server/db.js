@@ -4,6 +4,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { Pool } = require("pg");
+const ranked = require("./ranked_match");
 
 const DATA_DIR = process.env.STORE_DATA_DIR
   ? path.resolve(process.env.STORE_DATA_DIR)
@@ -21,7 +22,9 @@ function defaultStats() {
     spells: 0,
     traps: 0,
     last_game: "joey",
-    points: require("./ranked_match").DEFAULT_POINTS
+    points: ranked.DEFAULT_POINTS,
+    // Ranked record (التصنيف): wins/losses/draws and streaks of ranked duels only.
+    ...ranked.sanitizeRankedStats({})
   };
 }
 
@@ -214,6 +217,15 @@ class JsonStore {
       );
     });
     list.sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
+    return list.slice(0, limit).map((p) => ({ ...p }));
+  }
+
+  /** Players ordered for the ranked leaderboard: most points first, ties by id so the order is
+   *  the same on every read. */
+  async listRankedPlayers(limit = 1000) {
+    const points = (p) => ranked.normalizePoints(p.stats && p.stats.points);
+    const list = Object.values(this.state.players).slice();
+    list.sort((a, b) => points(b) - points(a) || (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
     return list.slice(0, limit).map((p) => ({ ...p }));
   }
 
@@ -741,6 +753,17 @@ class PostgresStore {
        WHERE player_id ILIKE $1 OR display_name ILIKE $1 OR COALESCE(username, '') ILIKE $1
        ORDER BY last_seen_at DESC LIMIT $2`,
       [pattern, limit]
+    );
+    return res.rows.map((r) => this._rowToPlayer(r));
+  }
+
+  /** Players ordered for the ranked leaderboard: most points first, ties by id. */
+  async listRankedPlayers(limit = 1000) {
+    const res = await this.pool.query(
+      `SELECT * FROM players
+       ORDER BY COALESCE((stats->>'points')::int, 0) DESC, player_id ASC
+       LIMIT $1`,
+      [limit]
     );
     return res.rows.map((r) => this._rowToPlayer(r));
   }
