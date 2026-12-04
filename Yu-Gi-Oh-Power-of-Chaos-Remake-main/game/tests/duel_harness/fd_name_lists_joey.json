@@ -1,0 +1,140 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 2585 (mandatory cost): set monster not named, no declining Cancel offered, cost paid",
+   "hand": [
+    [
+     2585,
+     2820,
+     2708,
+     2000
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2708,
+     "down": true
+    },
+    {
+     "p": 0,
+     "card": 2000
+    }
+   ],
+   "prompt_pick": "",
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "prompt_picks": [
+    "Face-down monster",
+    "Gravekeeper"
+   ],
+   "forbid_prompt_options": [
+    "Opticlops"
+   ],
+   "expect_prompt_options": [
+    "Gravekeeper"
+   ],
+   "expect_cancel_offered": false,
+   "expect": {
+    "p1.grave.has:2708": true,
+    "p1.grave.has:2820": true,
+    "p1.hand.has:2585": false
+   }
+  },
+  {
+   "name": "JOEY CONTROL leak check can fail: face-up named (must fail)",
+   "hand": [
+    [
+     2585,
+     2820,
+     2708,
+     2000
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2708
+    },
+    {
+     "p": 0,
+     "card": 2000
+    }
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "prompt_picks": [
+    "Opticlops",
+    "Gravekeeper"
+   ],
+   "forbid_prompt_options": [
+    "Opticlops"
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "JOEY CONTROL expecting a Cancel on 2585 (must fail)",
+   "hand": [
+    [
+     2585,
+     2820,
+     2708,
+     2000
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2708,
+     "down": true
+    },
+    {
+     "p": 0,
+     "card": 2000
+    }
+   ],
+   "prompt_pick": "",
+   "prompt_pick_any": true,
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "prompt_picks": [
+    "Face-down monster",
+    "Gravekeeper"
+   ],
+   "expect_cancel_offered": true,
+   "expect_fail": true
+  }
+ ]
+}

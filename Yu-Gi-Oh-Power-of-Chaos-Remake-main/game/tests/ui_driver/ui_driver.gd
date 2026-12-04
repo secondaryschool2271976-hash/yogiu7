@@ -146,6 +146,21 @@ func _process(_dt: float) -> void:
 		var k2 := k.duplicate()
 		k2.pressed = false
 		get_tree().create_timer(0.15).timeout.connect(func() -> void: Input.parse_input_event(k2))
+	elif st.has("press"):
+		# {"press":"Button text"}: presses the visible Button with that exact text (the real picker button, not a harness answer).
+		var hit := _find_button(get_tree().root, str(st["press"]))
+		print("UI press ", str(st["press"]), " -> ", "found" if hit != null else "NOT FOUND")
+		if hit != null:
+			hit.emit_signal("pressed")
+	elif st.has("listbuttons"):
+		var names: Array = []
+		_collect_buttons(get_tree().root, names)
+		print("UI buttons: ", str(names))
+	elif st.has("attack_hook"):
+		# {"attack_hook":[p,z,opp,dz]}: the attack-declaration hook of the monster, run inside the next engine tick like the real battle code.
+		var eng_a = _duel().engine if _duel() != null and "engine" in _duel() else _duel()
+		var a: Array = st["attack_hook"]
+		CustomDuelOps.after_queue(eng_a, func() -> void: CustomEffectsMonsters1.on_attack_declare(eng_a, int(a[0]), int(a[1]), int(a[2]), int(a[3])))
 	elif st.has("inengine"):
 		# Run a CustomDuelOps function inside the next engine tick (Joey clears engine.events at the start of every tick, so
 		# events appended between ticks are lost; real card effects run inside the tick). args: "$e" = the engine.
@@ -179,3 +194,20 @@ func _process(_dt: float) -> void:
 		if not good:
 			_fails += 1
 		print("UI ", "PASS" if good else "FAIL", " expect: ", str(st["expect"]))
+
+
+func _find_button(n: Node, text: String) -> Button:
+	if n is Button and (n as Button).text == text and (n as Button).is_visible_in_tree():
+		return n
+	for c in n.get_children():
+		var r := _find_button(c, text)
+		if r != null:
+			return r
+	return null
+
+
+func _collect_buttons(n: Node, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree() and (n as Button).text != "":
+		out.append((n as Button).text)
+	for c in n.get_children():
+		_collect_buttons(c, out)

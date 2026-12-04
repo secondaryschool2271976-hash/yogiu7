@@ -225,14 +225,24 @@ func _run() -> void:
 			for hk_i in mini(3, CustomDuelOps.pile_count(duel, 0, CustomDuelOps.LOC_DECK)):
 				hk_top.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, 0, CustomDuelOps.LOC_DECK, hk_i)))
 			_log("HOOK own decktop now=%s" % str(hk_top))
-			_log("HOOK %s '%s' mode=%s options=%s -> val=%d" % [kind, text.substr(0, 40), str(extra.get("declare_mode", "")), str(opts), clampi(pick_i, 0, maxi(opts.size() - 1, 0))])
+			_log("HOOK %s '%s' mode=%s cancel=%s options=%s -> val=%d" % [kind, text.substr(0, 40), str(extra.get("declare_mode", "")), str(extra.get("declare_cancel", "ABSENT")), str(opts), clampi(pick_i, 0, maxi(opts.size() - 1, 0))])
 			if kind == "pile" and _arg("pilepick", "auto") == "auto":
 				# the pile hook has no filter: a raw index 0 would pick whatever sits first in the pile (e.g. the activating card itself). -1 = the effect's own automatic pick
 				return {"yes": true, "val": -1}
 			return {"yes": true, "val": clampi(pick_i, 0, maxi(opts.size() - 1, 0))}
 	_log("duel started")
+	var reqtest := _arg("reqtest", "")  # driver only: "cancel" or "plain" -> one 0xf0c4 list request to the remote player
 	while frames < max_frames:
 		Lan._poll()
+		if reqtest != "" and _is_driver() and frames == 250:
+			var holder2: Array = [-1]
+			var on_y2 := func() -> void: _log("REQ answer=yes holder=%d" % int(holder2[0]))
+			var on_n2 := func() -> void: _log("REQ answer=no")
+			var ex2 := {"declare_mode": "list", "declare_holder": holder2, "declare_options": ["Alpha (opponent's)", "Face-down Spell/Trap 1"]}
+			if reqtest == "cancel":
+				ex2["declare_cancel"] = true
+			var ok2: bool = CustomDuelOps.ask_optional(duel, 1, "Pair probe: pick a card", on_y2, on_n2, ex2)
+			_log("REQ sent kind=%s ok=%s" % [reqtest, str(ok2)])
 		if scen == "kinglock" and (frames == 150 or frames == 600):
 			if frames == 150 and _is_driver():
 				CustomOjama.on_summon(duel, 0, 0, int(_arg("card", "3179")), "special")

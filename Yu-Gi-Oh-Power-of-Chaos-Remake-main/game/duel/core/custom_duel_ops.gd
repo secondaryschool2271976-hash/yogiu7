@@ -510,6 +510,21 @@ static func sweep_empty_zone_state(duel) -> void:
 			clear_zone_state(duel, pp, zz)
 
 
+## Snatch Steal (1068) is resolved by the engine (equip tag + native control), so no custom effect ever created its equip link and the
+## custom equip layer (equip_links, op 9 to the peer, the leave-field branch) never knew the equip existed. Called from the engine's
+## equip routine f54e730 once it has issued the equip command; records the same link the custom equips record.
+static func note_native_control_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> void:
+	if is_joey(duel) or eq_z < 5 or tgt_z < 0 or tgt_z > 4:
+		return
+	if zone_id(duel, eq_p & 1, eq_z) != 1068:
+		return
+	var key := "%d:%d" % [eq_p & 1, eq_z]
+	var old: Dictionary = state(duel)["equip_links"].get(key, {})
+	if int(old.get("target_p", -1)) == (tgt_p & 1) and int(old.get("target_z", -1)) == tgt_z and int(old.get("card_id", 0)) == 1068:
+		return
+	link_equip(duel, eq_p, eq_z, tgt_p, tgt_z, true)
+
+
 static func clear_zone_state(duel, p: int, z: int) -> void:
 	var st = state(duel)
 	var k = "%d:%d" % [p & 1, z]
@@ -2837,7 +2852,8 @@ static func morale_boost_count(duel) -> int:
 	return n
 
 
-static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> void:
+## native_cmd: the engine already issued its own equip command (f54e730), so only the custom state and the peer message are done here.
+static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int, native_cmd := false) -> void:
 	eq_p &= 1
 	tgt_p &= 1
 	var cid = zone_id(duel, eq_p, eq_z)
@@ -2852,9 +2868,10 @@ static func link_equip(duel, eq_p: int, eq_z: int, tgt_p: int, tgt_z: int) -> vo
 	# Always replicate the link (own-side equips too): the peer reads equip_links for Union bonuses, Level and targeting.
 	net_rep_send_move(duel, 9, eq_p, eq_z, 0, tgt_p, 0, false, cid, 0, tgt_z)
 	if not is_joey(duel):
-		var origin = ((eq_z & 0xff) << 8) | eq_p
-		var target = ((tgt_z & 0xff) << 8) | tgt_p
-		duel.f54e730(eq_p, origin, target)
+		if not native_cmd:
+			var origin = ((eq_z & 0xff) << 8) | eq_p
+			var target = ((tgt_z & 0xff) << 8) | tgt_p
+			duel.f54e730(eq_p, origin, target)
 	else:
 		var zo = JoeyMem.zone(tgt_p, tgt_z)
 		var n: int = duel.m.u16(zo + JoeyMem.Z_LINKS_N)
@@ -4265,6 +4282,10 @@ static func net_send_request(duel, seq: int, text: String, extra: Dictionary) ->
 		head.encode_u16(0, ob.size())
 		packet.append_array(head)
 		packet.append_array(ob)
+	# Optional trailer after the last option: 0x01 = the list may be declined (Cancel). Only appended when set, so a request that
+	# is not cancelable is byte-identical to the old format, and an old receiver (which stops after the options) ignores it.
+	if mode_i == 3 and bool(extra.get("declare_cancel", false)):
+		packet.append(1)
 	return bool(t.send(packet))
 
 
@@ -4287,7 +4308,9 @@ static func net_req_receive(duel, packet: PackedByteArray) -> void:
 		at += 2
 		opts.append(packet.slice(at, at + ol).get_string_from_utf8())
 		at += ol
-	q.append({"seq": seq, "mode": _NET_MODES[clampi(mode_i, 0, 3)], "text": text, "opts": opts})
+	# Trailer byte absent (old sender) = not cancelable, today's behaviour.
+	var cancelable: bool = mode_i == 3 and at < packet.size() and packet.decode_u8(at) == 1
+	q.append({"seq": seq, "mode": _NET_MODES[clampi(mode_i, 0, 3)], "text": text, "opts": opts, "cancel": cancelable})
 
 
 ## Muestra al jugador local la peticion del rival cuando su pantalla esta libre y contesta con 0xf0c0.
@@ -4310,6 +4333,7 @@ static func net_req_tick(duel) -> void:
 		extra = {"declare_mode": str(req["mode"]), "declare_holder": holder}
 		if str(req["mode"]) == "list":
 			extra["declare_options"] = req["opts"]
+			extra["declare_cancel"] = bool(req.get("cancel", false))
 	st["net_req_busy"] = true
 	var done := func(answer: int) -> void:
 		st["net_req_busy"] = false
@@ -4547,7 +4571,7 @@ static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick
 ## Coste "descarta 1 carta": el jugador local elige cual de su mano (Si = esta, No = la siguiente) y
 ## `then` corre despues del descarte. Sin jugador local (CPU, red, repeticion) se descarta la
 ## primera de la mano como antes y `then` corre al momento.
-static func discard_cost(duel, p: int, then: Callable, trigger := 1) -> void:
+static func discard_cost(duel, p: int, then: Callable, trigger := 1, cancelable := false) -> void:
 	then = _own_cbn(duel, then)
 	p &= 1
 	if pile_count(duel, p, LOC_HAND) <= 0:
@@ -4557,7 +4581,7 @@ static func discard_cost(duel, p: int, then: Callable, trigger := 1) -> void:
 		discard_hand_slot(duel, p, int(slot), trigger)
 		then.call()
 	var title: String = lang_text("اختر البطاقة التي ستتخلص منها", "Elige la carta que descartar", "Choose the card to discard")
-	if not ask_hand_pick(duel, p, title, func(_d, _idx, _s): return true, on_pick):
+	if not ask_hand_pick(duel, p, title, func(_d, _idx, _s): return true, on_pick, cancelable):
 		discard_hand_slot(duel, p, 0, trigger)
 		then.call()
 
@@ -4663,7 +4687,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		if jidx.is_empty():
 			on_pick.call(-1)
 			return true
-		if jidx.size() == 1:
+		if jidx.size() == 1 and not cancelable:
 			on_pick.call(jidx[0])
 			return true
 		var jlabels: Array = []
@@ -4671,7 +4695,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		for i in jidx:
 			jlabels.append(display_name(duel, raw_id(duel, pile_idx(duel, p, loc, i))))
 			jtokens.append(i)
-		return ask_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), jlabels, jtokens, on_pick)
+		return ask_pick(duel, p, lang_text("اختر بطاقة", "Elige una carta", "Choose a card"), jlabels, jtokens, on_pick, 0, cancelable)
 	if not (duel is Duel):
 		return false
 	if role == "":

@@ -695,6 +695,7 @@ func f54e730(p: int, origin: int, target: int) -> int:
 			f54e250(target & 0xff, target_z, 1)
 	else:
 		f56a380(1 - p, 0x19, ((target << 16) | (origin & 0xffff)) & 0xffffffff)
+	CustomDuelOps.note_native_control_equip(self, origin & 1, origin_z, target & 1, target_z)
 	return 0
 
 ## FUN_0054e850: retira el equipo del objetivo anterior y lo asocia al nuevo.

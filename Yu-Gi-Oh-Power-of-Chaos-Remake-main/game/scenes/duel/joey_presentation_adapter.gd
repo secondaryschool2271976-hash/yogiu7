@@ -868,6 +868,12 @@ func _collect_native_events() -> void:
 			"403c50": _emit("reaction_flip", {"p": int(args[0]), "card": int(args[1])})
 			"403bc0": _emit("reaction_activation", {"p": int(args[0]), "card": int(args[1])})
 			"403bf0": _emit("reaction_card", {"p": int(args[0]), "card": int(args[1])})
+			"403f00":
+				# Joey 409d00 paso 0 (comando 05, final por Exodia): arranca la animacion de
+				# Exodia (cartas, luz, imagen y barrido blanco) que el motor de Yugi/Kaiba
+				# dibuja con el comando 0x05. Sin este evento la victoria saltaba directa a
+				# "YOU WIN" en Joey.
+				_emit("cmd", {"p": int(args[0]) & 1, "op": 0x05, "args": [0, 0, 0]})
 			"403d10": _emit("cmd", {"p": int(args[0]), "op": 7, "args": [cmd_a(), cmd_b(), cmd_c()]})
 			"47c4f0":
 				var side := _lp_side(int(args[0]))

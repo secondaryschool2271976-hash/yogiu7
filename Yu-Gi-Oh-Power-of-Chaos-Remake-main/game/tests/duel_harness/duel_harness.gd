@@ -496,6 +496,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("  !! PROMPT OPTIONS missing: ", str(cp_miss), " offered=", str(cp_opts))
 						guard_failures += 1
 						failures += 1
+				if sc.has("expect_cancel_offered"):
+					# The Cancel (declining) button is offered only where the printed text makes the effect optional.
+					var offered_c: bool = bool(extra.get("declare_cancel", false))
+					if offered_c != bool(sc["expect_cancel_offered"]):
+						print("  !! CANCEL offered=%s expected=%s" % [str(offered_c), str(sc["expect_cancel_offered"])])
+						failures += 1
+					else:
+						print("  CANCEL offered=%s as expected" % str(offered_c))
 				if sc.has("forbid_prompt_options"):
 					# A face-down card must not be named in the list (the player who does not own it must not learn it).
 					for bad_o in sc["forbid_prompt_options"]:
@@ -533,6 +541,33 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var opts: Array = extra.get("declare_options", [])
 				var hld: Array = extra.get("declare_holder", [])
 				print("  PROMPT options: ", str(opts))
+				# Same list checks as the Core hook: every wanted label offered, no forbidden label (a set card's name) shown.
+				for want_j in sc.get("expect_prompt_options", []):
+					var found_j := false
+					for oo_j in opts:
+						if str(oo_j).find(str(want_j)) >= 0:
+							found_j = true
+					if not found_j:
+						print("  !! PROMPT OPTIONS missing: ", str(want_j), " offered=", str(opts))
+						failures += 1
+				if sc.has("expect_cancel_offered"):
+					# The Cancel (declining) button is offered only where the printed text makes the effect optional.
+					var offered_c: bool = bool(extra.get("declare_cancel", false))
+					if offered_c != bool(sc["expect_cancel_offered"]):
+						print("  !! CANCEL offered=%s expected=%s" % [str(offered_c), str(sc["expect_cancel_offered"])])
+						failures += 1
+					else:
+						print("  CANCEL offered=%s as expected" % str(offered_c))
+				for bad_j in sc.get("forbid_prompt_options", []):
+					for oo_j2 in opts:
+						if str(oo_j2).find(str(bad_j)) >= 0:
+							print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_j), str(oo_j2)])
+							failures += 1
+				if bool(sc.get("prompt_cancel", false)):
+					print("  PROMPT answered CANCEL")
+					if _on_no.is_valid():
+						_on_no.call()
+					return true
 				if pp_n[0] < pp_seq.size():
 					pp_label = str(pp_seq[pp_n[0]])
 				pp_n[0] += 1

@@ -1,0 +1,188 @@
+{
+ "game": "joey",
+ "opts": {
+  "deck_p": {
+   "main": [
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522
+   ],
+   "side": [],
+   "fusion": []
+  },
+  "deck_o": {
+   "main": [
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522,
+    2521,
+    2522
+   ],
+   "side": [],
+   "fusion": []
+  }
+ },
+ "steps": [
+  {
+   "wait": 500
+  },
+  {
+   "inengine": "special_summon_by_id",
+   "args": [
+    "$e",
+    1,
+    2509,
+    -1,
+    -1,
+    true,
+    false,
+    0
+   ]
+  },
+  {
+   "wait": 60
+  },
+  {
+   "inengine": "special_summon_by_id",
+   "args": [
+    "$e",
+    0,
+    2511,
+    -1,
+    -1,
+    true,
+    false,
+    0
+   ]
+  },
+  {
+   "wait": 60
+  },
+  {
+   "inengine": "special_summon_by_id",
+   "args": [
+    "$e",
+    0,
+    2521,
+    -1,
+    -1,
+    true,
+    false,
+    5
+   ]
+  },
+  {
+   "wait": 60
+  },
+  {
+   "eval": "[d.dialog_open.keys(), 'gy native0/1=', Ops.pile_count(e,0,14), Ops.pile_count(e,1,14), 'opp z0=', Ops.raw_id(e, Ops.zone_idx(e,0,0)), 'opp z5=', Ops.raw_id(e, Ops.zone_idx(e,0,5))]"
+  },
+  {
+   "shot": "pre"
+  },
+  {
+   "attack_hook": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "wait": 150
+  },
+  {
+   "listbuttons": 1
+  },
+  {
+   "shot": "picker"
+  },
+  {
+   "press": "Auto-select"
+  },
+  {
+   "wait": 250
+  },
+  {
+   "shot": "after"
+  },
+  {
+   "listbuttons": 1
+  },
+  {
+   "eval": "[d.dialog_open.keys(), 'gy native0/1=', Ops.pile_count(e,0,14), Ops.pile_count(e,1,14), 'opp z0=', Ops.raw_id(e, Ops.zone_idx(e,0,0)), 'opp z5=', Ops.raw_id(e, Ops.zone_idx(e,0,5))]"
+  }
+ ]
+}

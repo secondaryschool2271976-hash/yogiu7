@@ -279,7 +279,9 @@ static func _gigarays_cost(duel, p: int, loc: int, slot: int, cid: int) -> int:
 	var sfx_f: String = CustomDuelOps.lang_text(" (الملعب)", " (campo)", " (field)")
 	var sfx_h: String = CustomDuelOps.lang_text(" (اليد)", " (mano)", " (hand)")
 	for zz in _collect_monster_zones(duel, p, func(_d, _pl, _z, _idx): return true):
-		cands.append(["f", zz, CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, zz)) + sfx_f])
+		# A set monster never shows its name in a list (own side included); the zone number tells them apart.
+		var cost_nm: String = CustomDuelOps.display_name(duel, CustomDuelOps.zone_id(duel, p, zz)) if CustomDuelOps.is_face_up(duel, p, zz) else CustomDuelOps.lang_text("وحش مقلوب %d" % (zz + 1), "Monstruo boca abajo %d" % (zz + 1), "Face-down monster %d" % (zz + 1))
+		cands.append(["f", zz, cost_nm + sfx_f])
 	for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
 		if hi != slot and CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)):
 			cands.append(["h", hi, CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))) + sfx_h])
@@ -993,7 +995,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					for zz in 5:
 						if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz):
 							CustomDuelOps.destroy_zone(duel, opp, zz)
-				CustomDuelOps.discard_cost(duel, p, ad_after)
+				CustomDuelOps.discard_cost(duel, p, ad_after, 1, true)
 		2511: # Armed Dragon LV5 send 1 monster -> destroy opp monster w/ ATK <= sent
 			# The player picks the monster to send (it decides which targets qualify), like LV7 below.
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return _armed_discard_ok(d, p, idx), true, func(hi: int) -> void:
@@ -1001,14 +1003,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
 				var pick_run708 := func(pick) -> void:
 					CustomDuelOps.destroy_zone(duel, opp, int(pick["z"]))
-				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) <= satk, true, true, pick_run708))
+				CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) <= satk, true, true, pick_run708), true)
 		2512: # Armed Dragon LV7 send 1 monster -> destroy all opp monsters w/ ATK <= sent
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return _armed_discard_ok(d, p, idx), true, func(hi: int) -> void:
 				var satk = CustomDuelOps.base_atk(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi))
 				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)
 				for zz in 5:
 					if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz) and CustomDuelOps.eff_atk(duel, opp, zz) <= satk:
-						CustomDuelOps.destroy_zone(duel, opp, zz))
+						CustomDuelOps.destroy_zone(duel, opp, zz), true)
 		2514: # Phantom of Fury give control to opp
 			CustomDuelOps.mark_opt(duel, p, 2514, z)
 			var nz = CustomDuelOps.change_control(duel, p, z, opp, false)
