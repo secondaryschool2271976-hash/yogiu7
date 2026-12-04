@@ -548,6 +548,12 @@ H21. A cell that does not declare answers still takes the automatic option for a
 - Do instead: when a cell fields a card whose own trigger can fire during setup, declare the setup answer explicitly and put the before-state in the
   cell. A before-state that already shows the effect resolved is the signature of this trap.
 
+H26. A scenario's field cards can land after the effect fires, so the cell reads the fixture instead of the effect (found Dec 4, Kaiba online 2585).
+- Looked true: 2585 in Kaiba online paid its cost, took two real taps, and never summoned - the first suspected production defect in that mode.
+- Was true: the summon happened and returned zone 0, and about two seconds later the fixture's own field cards (2528, 2544) were applied and replaced it. The effect fires at `resolve_at`, default 60; a Duel applies a scenario's field cards later than the frame-40 hand forcing. State lines from one run: 14.6 s field=["0:2585@0"], 16.9 s field=["0:2528@2300","1:2544@2800"]. The Joey scene passed only because its loader ignores the scenario field.
+- Do instead: fire the effect after the board is set (`--resolve_at=300` here) and check the fixture is in place first. The rig now prints `FIXTURE_FIELD_PENDING mine=[...] field=[]` when the field has not landed at the moment the effect fires.
+- Result: 2585 is the first card in this project with an asserted cell in all six cells - Yugi, Joey and Kaiba, offline and online - including two real taps on the Kaiba online run and a negative control at the frame-60 trigger.
+
 H25. `--game=kaiba` is a real engine image, not a label (settled Dec 4, and it was argued both ways first).
 - `duel_harness.gd:129` builds the duel with `Duel.create(data, game)`; `duel.gd:31` picks `data_dir/common/duel/kaiba_image.bin` when the game id is kaiba and `yugi_image.bin` otherwise. md5: yugi e7c4a51257d1382cf6342e4c1aae3e8d, kaiba 16d254231f52472e1a1f747810873a42. Proven by one print inside `Duel.create`, run both ways and reverted.
 - `rules_game` branches as well: duel_port_f.gd:868/888/1548, duel_port_g.gd:679, duel_port_d.gd:112, duel_port_a.gd:649. The online scene reaches the same create at normal_duel.gd:85.
