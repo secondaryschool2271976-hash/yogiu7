@@ -29,10 +29,44 @@ func _run() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
+const CHOICE_KEYS := ["count", "deck_top", "expect", "expect_deck_top", "expect_pos", "field", "fusion", "grave", "hand", "min_prompts", "name", "script", "trigger"]
+const CHOICE_ASSERT_KEYS := ["expect", "expect_deck_top", "expect_pos", "count", "min_prompts"]
+
+
+## Audit guard: unknown keys, `control` (documented in the header but never implemented), cases that assert nothing, and card names
+## that do not resolve (a `not_` expect on a typo passes trivially) are failures, not silent greens.
+func _guard(sc: Dictionary) -> bool:
+	var ok := true
+	for k in sc:
+		if str(k) == "control":
+			print("  CHECK FAIL: 'control' is not implemented in choice_run (it was never read); run the same file on the unfixed tree instead")
+			ok = false
+		elif not CHOICE_KEYS.has(str(k)):
+			print("  CHECK FAIL: unknown case key '%s' (no code reads it)" % str(k))
+			ok = false
+	var asserts := false
+	for ak in CHOICE_ASSERT_KEYS:
+		if sc.has(ak) and (not (sc[ak] is Dictionary or sc[ak] is Array) or not sc[ak].is_empty()):
+			asserts = true
+	if not asserts:
+		print("  CHECK FAIL: case asserts nothing (no non-empty expect / expect_deck_top / expect_pos / count / min_prompts)")
+		ok = false
+	for key in sc.get("expect", {}):
+		for c in sc["expect"][key]:
+			if _id(c) < 0:
+				print("  CHECK FAIL: expect %s names unknown card '%s'" % [str(key), str(c)])
+				ok = false
+	return ok
+
+
 func _case(data: String, sc: Dictionary) -> bool:
 	var name := str(sc.get("name"))
 	print("=== CASE ", name)
-	var duel: Duel = Duel.create(data, "yugi")
+	if not _guard(sc):
+		print("  RESULT %s: FAIL" % name)
+		return false
+	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
+	print("  ENGINE rules_game=%s" % duel.rules_game)
 	var hands := [_ids(sc.get("hand", [[], []])[0]), _ids(sc.get("hand", [[], []])[1])]
 	var decks: Array[Dictionary] = []
 	for p in 2:
