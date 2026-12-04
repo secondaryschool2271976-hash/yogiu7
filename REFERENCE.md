@@ -747,4 +747,23 @@ Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README
 - **Abdo.77** (folder https://gofile.io/d/WQRsLfSE) is `b74/final` plus: the tribute/fusion series 0001-0023, Book-of kitab run12 (includes 2984), Ojama code run16 + art run15, lat-window-1, the summon response window, and `PROTOCOL_VERSION` 5.
 - **Not in it**, and this matters more than any list of what is: the whole spell-targets series (0001-0038), the sweep-2 series, sweep-4, and every other card series still living only in an agent's branch. A fix existing somewhere is not a fix shipped.
 - **Concrete example, checked in the tree:** on `b74/final`, `custom_effects_monsters_1.gd` lines 378-385 give 2515/2527/2528 **no player pick at all** - the engine banishes the first LIGHT and the first DARK from the GY on its own. The player-pick version exists only in spell-targets 0032, so the shipped .77 auto-picks that cost. Verified in the ported tree: `case 2515, 2527, 2528` calling the async `_pay_gy_attr_banish(duel, p, [1,2], on_paid)`, and `grep` for that function on clean 1ad1ddf returns 0.
+
+### Six-cell evidence: 2585 Gigarays (the first card complete in all six)
+
+Re-run Dec 4 on the tree carrying rig patch 0046 (local 47a1cde); Kaiba online on f331a96, one commit before 0046, which only adds a log line. `rc=134` at teardown is the known heap abort after the verdict prints.
+
+| cell | command | verdict |
+| --- | --- | --- |
+| Yugi offline sync | `bash run.sh gg` (gg.json, cell c2585) | `== 1 scenarios, 0 failed` |
+| Yugi offline async | `bash run.sh gg --async_picks=1` | `== 1 scenarios, 0 failed` |
+| Yugi online | `scene.sh giw 700 gig 1,1 --game=yugi --ss=2585 --ss_loc=11 --hand_ids=2585,2510,2511,2528,2544 --resolve_at=300 --cell_at=650 --expect_field=2585` | `CELL gig ss=2585 engine_field=[2528, 2585] engine_gy=[2544, 2510] -> PASS`; two real taps (DMoC on field, LV3 in hand) |
+| Joey offline sync | `bash run.sh jy_j` | `== 3 scenarios, 0 failed` |
+| Joey offline async | `bash run.sh jy_j --async_picks=1` | `== 3 scenarios, 0 failed` |
+| Joey online | `scene.sh gix 700 gig 1 --game=joey --ss=2585 --ss_engine=1 --expect_field=2585 --expect_gy=2511,2510 --cell_at=650` | `CELL ... engine_field=[2585] engine_gy=[2511, 2510] -> PASS`; one real tap, second pick automatic. Caveat: `SCENARIO_HAND_ONLY` - proves the hand cost and the summon, nothing about field cards |
+| Kaiba offline sync | `bash run.sh gg --game=kaiba` | `== 1 scenarios, 0 failed` (kaiba_image.bin) |
+| Kaiba offline async | `bash run.sh gg --game=kaiba --async_picks=1` | `== 1 scenarios, 0 failed` |
+| Kaiba online | `scene.sh giv 700 gig 1,1 --game=kaiba --resolve_at=300 --cell_at=650 --expect_field=2585` | `CELL ... engine_field=[2528, 2585] engine_gy=[2544, 2510] -> PASS`; two real taps. `--resolve_at=300` is required: at the default 60 the fixture field lands on the summon and the same expectations FAIL |
+
+Controls: the Joey and Kaiba online cells FAIL the same expectations with `--ss_engine=0` (adapter path) and at the frame-60 trigger (fixture not in place), so neither PASS is a check that cannot fail.
+
 - **Rule for reports:** every claim about a fix says which build it is in, not which branch. "Fixed" without a build number means "fixed on somebody's branch", and that is how a night of work ends up not in the game.
