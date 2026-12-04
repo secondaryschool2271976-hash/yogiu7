@@ -173,7 +173,7 @@ func _collect_visual_events() -> bool:
 func _process(delta: float) -> void:
 	# El padre detiene las fases mientras sus ventanas poseen la entrada. La
 	# sesión, como5bc700 antes de40cf20, sigue recibiendo paquetes a30Hz.
-	if _duel is JoeyPresentationAdapter and _lan and not _finished:
+	if _duel is JoeyPresentationAdapter and _lan and not _finished and not _grace_active:
 		var adapter := _duel as JoeyPresentationAdapter
 		var paused = not adapter.list_open.is_empty() or (not adapter.dialog_open.is_empty() and int(adapter.dialog_open.get("type", 0)) not in [8, 9]) or (_visual != null and _visual.busy())
 		if paused:
