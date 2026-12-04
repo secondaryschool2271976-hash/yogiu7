@@ -115,8 +115,9 @@ static func _pick_n_piles(duel, p: int, loc: int, flt: Callable, n: int, done: C
 		return
 	var taken: Array = []
 	for pk in picked:
-		taken.append(int(pk[1]))
-	var flt2 := func(d, idx, i) -> bool: return not (int(idx) in taken) and bool(flt.call(d, idx, i))
+		taken.append(int(pk[0]))
+	# taken holds pile SLOTS: two copies of the same card are two different candidates
+	var flt2 := func(d, idx, i) -> bool: return not (int(i) in taken) and bool(flt.call(d, idx, i))
 	if CustomDuelOps.choose_pile_card(duel, p, loc, flt2, true) < 0:
 		done.call(picked)
 		return
