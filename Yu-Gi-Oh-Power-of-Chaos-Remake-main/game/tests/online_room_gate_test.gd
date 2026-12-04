@@ -146,9 +146,13 @@ func _run() -> void:
 	await _frames(5)
 	if _arg("mode", "gate") == "guest":
 		await _guest()
+	elif _arg("mode", "gate") == "ip":
+		await _ip_modes()
+	elif _arg("mode", "gate") == "default":
+		await _default_modes()
 	else:
 		await _gate()
-	var need: int = MIN_CHECKS_GUEST if _arg("mode", "gate") == "guest" else MIN_CHECKS_GATE
+	var need: int = MIN_CHECKS_GUEST if _arg("mode", "gate") == "guest" else (MIN_CHECKS_GATE if _arg("mode", "gate") == "gate" else (12 if _arg("mode", "gate") == "ip" else 3))
 	if checks < need:
 		fails += 1
 		print("GATE FAIL too_few_checks ran=%d need=%d" % [checks, need])
@@ -275,3 +279,57 @@ func _guest() -> void:
 		await _frames(5)
 	_check(tag + "right duel_start_signal", launches.size() == 1, "launches=%s" % str(launches))
 	_check(tag + "right not_asked_again", OnlineRoomGate.ask_count == before + 1 and _prompt() == null, "ask_count=%d (was %d before this join)" % [OnlineRoomGate.ask_count, before])
+
+
+## Join by IP on the Joey tab: wrong, empty and cancel never reach Lan.join; the right password does.
+func _ip_attempt(label: String, password: String, click_cancel := false) -> void:
+	await _fresh_lobby("joey")
+	hub._duel_ip_input.text = "127.0.0.1:9"
+	await _click(hub._duel_ip_btn)
+	var p: Node = _prompt()
+	_check("%s ip_prompt_shown" % label, p != null)
+	if p == null:
+		_check("%s ip_no_join_started" % label, Lan.state == Lan.State.IDLE or Lan.state == Lan.State.CLOSED, "lan_state=%s" % Lan.State.keys()[Lan.state])
+		return
+	if click_cancel:
+		await _click(p.find_child("CancelButton", true, false))
+	else:
+		var field: LineEdit = p.find_child("PasswordField", true, false)
+		await _click(field)
+		await _type(password)
+		await _click(p.find_child("OkButton", true, false))
+	await _frames(20)
+	var joined: bool = hub._duel_joining or not (Lan.state == Lan.State.IDLE or Lan.state == Lan.State.CLOSED)
+	if password == PIN_PASSWORD and not click_cancel:
+		_check("%s ip_join_started" % label, joined, "joining=%s lan_state=%s" % [hub._duel_joining, Lan.State.keys()[Lan.state]])
+	else:
+		_check("%s ip_no_join_started" % label, not joined, "joining=%s lan_state=%s" % [hub._duel_joining, Lan.State.keys()[Lan.state]])
+		_check("%s ip_message" % label, _status() == (PIN_JOIN_CANCELLED if click_cancel else PIN_JOIN_REFUSED), "status='%s'" % _status())
+
+
+func _ip_modes() -> void:
+	await _ip_attempt("ip_wrong", "nope")
+	await _ip_attempt("ip_empty", "")
+	await _ip_attempt("ip_cancel", "", true)
+	await _ip_attempt("ip_right", PIN_PASSWORD)
+	# Yugi: no prompt on the IP path.
+	await _fresh_lobby("yugi")
+	hub._duel_ip_input.text = "127.0.0.1:9"
+	await _click(hub._duel_ip_btn)
+	_check("ip_yugi no_prompt", _prompt() == null)
+
+
+## The hub opened with no game argument (Joey edition, only Joey installed): default is Joey and Create Room asks.
+func _default_modes() -> void:
+	Lan.close()
+	await _frames(5)
+	hub.open_hub("duel")
+	await _frames(10)
+	_check("default selected_game_is_joey", hub._selected_game == "joey", "selected='%s'" % hub._selected_game)
+	await _click(hub._duel_host_btn)
+	var p: Node = _prompt()
+	_check("default create_room_asks", p != null)
+	if p != null:
+		await _click(p.find_child("CancelButton", true, false))
+		await _frames(10)
+	_check("default no_room_after_cancel", Lan.room_code == "" and not hub._duel_hosting, _state())

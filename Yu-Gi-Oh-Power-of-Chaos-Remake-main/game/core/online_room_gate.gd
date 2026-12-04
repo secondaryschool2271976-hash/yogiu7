@@ -1,7 +1,8 @@
 class_name OnlineRoomGate
 extends RefCounted
-## Password gate on OPENING a Joey online room (host side only). Joining a room never asks for it,
-## and Yugi / Kaiba online and every offline mode never reach this file.
+## Password gate on Joey online rooms: opening a room, joining by room code, joining by IP (online hub and
+## online overlay), accepting an invite and challenging a player all ask first. Random matchmaking and the
+## LAN screen are not gated here. Yugi / Kaiba online and every offline mode never reach this file.
 ## The password lives in JOEY_ROOM_PASSWORD only; change it here.
 
 const JOEY_ROOM_PASSWORD := "abdo2271"

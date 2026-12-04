@@ -543,6 +543,15 @@ func _on_join_ip() -> void:
 	if raw_ip == "":
 		_set_status(_t("err_ip"), Color(1.0, 0.55, 0.45))
 		return
+	# Joey: joining by IP asks for the same password as the room code path.
+	OnlineRoomGate.ask(self, _game_id, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_join_ip(player_name, raw_ip)
+		else:
+			_set_status(message, Color(1.0, 0.55, 0.45)), true)
+
+
+func _do_join_ip(player_name: String, raw_ip: String) -> void:
 	var host_addr: String = raw_ip
 	var port: int = Lan.GAME_PORT
 	if raw_ip.contains(":"):

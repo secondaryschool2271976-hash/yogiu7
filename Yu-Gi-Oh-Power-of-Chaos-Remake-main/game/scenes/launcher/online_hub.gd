@@ -1947,6 +1947,15 @@ func _on_duel_ip_pressed() -> void:
 	if raw == "":
 		_set_hub_status(_t("bad_ip"), Color(1.0, 0.58, 0.45))
 		return
+	# Joey: joining a room by IP asks for the same password as the room code path.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_duel_ip_join(raw)
+		else:
+			_set_hub_status(message, Color(1.0, 0.58, 0.45)), true)
+
+
+func _do_duel_ip_join(raw: String) -> void:
 	var host_addr: String = raw
 	var port: int = Lan.GAME_PORT
 	if ":" in raw:
