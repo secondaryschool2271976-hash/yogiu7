@@ -887,3 +887,38 @@ All executed on `build/b77` 97959c2e plus the two-client rig series (d09a42c2, d
 - **Silent Magician LV4 2636 counters:** the opponent drawing 1 gives 1 Spell Counter and ATK 1000 -> 1500; 6 draws stop at 5 counters and ATK 3500; the owner's own draws give 0 counters and ATK 1000; the control expecting a 6th counter fails.
 - **Silent Magician LV8 2637 summon:** 8 scenarios 0 failed. The LV4 with 5 counters evolves on its NEXT Standby from the Deck; No keeps the LV4; a non-LV4 zone (2635) never evolves; with the 5th counter landing on the current turn the same-turn Standby does not evolve. A proof scenario shows the same-turn Standby scan does run and does evolve when the ready flag is not set, so the gate result is not vacuous. Joey not executed as a real arm and the online pair was not run: this window is a Standby phase on the owner's machine and `net_client.gd` has no standby-evolve scenario.
 - **Printed text used for these (arabic-cards.json):** 2636 is the opponent's draw, max 5 counters, +500 ATK each, and the window is the next Standby after the 5th, from hand or Deck, optional. 2637 cannot be Normal Summoned or Set, must be Special Summoned by LV4 and by no other way, and is unaffected by the opponent's Spell effects. The tree matches all of it, and LV8 is also refused by `can_normal_summon`.
+
+## Findings recorded Dec 4 (13:50): harness audit, Joey st-menu, branch-only fixes, test hygiene, latency, disconnect window
+Each item says MEASURED (run and seen) or UNTESTED / UNPROVEN. Items 1 to 6 below are reported by the agents that ran them; this block was written by the build agent from those reports and from its own runs on t80.
+
+### J1. Harness audit (reported by the audit agent)
+- MEASURED: scenarios that are hollow (no real assertion) pass green by default.
+- MEASURED: `ui_driver` cannot go red.
+- MEASURED: `winner()` latches a win, so a later state does not clear it.
+- MEASURED: `choice_run` ignores `--game` and hardcodes yugi.
+- MEASURED: strict-default patches exist. They are NOT shipped.
+- Rule: a green cell with a vacuous check is not a pass. Say what the cell asserted and whether its control fired.
+
+### J2. Joey st-menu and engine-native resolution
+- MEASURED: the Joey st-menu runs the custom layer, but engine-native resolution (Snatch Steal, Change of Heart, Axe of Despair) does nothing through it, even with the adapter pump and `f5bd2d0` run every frame.
+- UNPROVEN: the cause. No verdict on Joey 1068 either way.
+
+### J3. Fixes that lived only on local branches
+- MEASURED (git): the Dec 2 gate drops (2746, 2588, 2504, 2534), HOPT op 23 replication and `resolve_for_remote` existed only on local branches until t80 8994f78.
+- On t80 they are commits 9b307c2, 0c1b83e, e4c2f89, a2a3b0f (prod) and four test commits (106d67b net_remote_gy_hooks, 5cdfb88 net_remote_2746, 7bc86d5 net_hopt, 8994f78 ctx_gate).
+- MEASURED on t80 8994f78 (real datapack, xvfb, one cell per process): net_remote_gy_hooks 6/0 failed, 3 controls fired; ctx_gate 2/0 failed, 1 control; net_hopt 2/0, 1 control; net_remote_2746 2/0, 1 control. All rc=0, 0 SCRIPT ERROR.
+- UNTESTED: any two-client online run of these four. Cells are Core with a recording transport only.
+
+### J4. Test hygiene
+- MEASURED: leaving `CustomDuelOps.net_test_hook` set at process exit aborts the process (rc=134, "corrupted size vs. prev_size in fastbins") after the trailer, with 0 failed. Seen on ctx_gate (as first delivered), fd_2532_gate and cancel_pile_gates. Adding one line that clears the hook after the TRAILER print made fd_2532_gate and cancel_pile_gates exit rc=0 (edit reverted, not shipped).
+- MEASURED caveat: pick_2585_gigarays also sets the hook and exited 0, so a left-set hook is not always fatal.
+- MEASURED: a recording transport sink needs `active()`, `terminated` and `take_custom(seq)`. With `send()` only, product code calls `active()` (duel_port_f.gd:296) and `bool(t.get("terminated"))` (custom_duel_ops.gd:4452, bool(null) is invalid), the link counts as dead, and the request is never answered. With those three added the same cell went from 2 failed to 0 failed.
+
+### J5. Latency (reported by the latency agent)
+- MEASURED: pending-cap 2 versus 6 shows no difference.
+- MEASURED: about 1.1 steps per frame.
+- MEASURED but INCONCLUSIVE: A/B b74 versus b77 overlapping ranges, no separation.
+
+### J6. Disconnect window (reported)
+- MEASURED: 30 s from the last packet.
+- MEASURED: a silent drop is detected in 25 to 30 s.
