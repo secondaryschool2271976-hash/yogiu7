@@ -8,6 +8,7 @@ extends Node
 var duel: Duel
 var role := ""
 var frames := 0
+var _fail := 0
 
 
 func _dump(tag: String) -> void:
@@ -40,6 +41,13 @@ func _log(s: String) -> void:
 
 
 func _run() -> void:
+	# Test-only: a typo'd flag used to fall back silently to the default path and exit 0.
+	var known := ["role", "relay", "codefile", "game", "data", "frames", "scenario", "card", "trap", "dragon", "handmon", "mode", "pickhook", "trace", "answer_host", "answer_guest", "wait_turns", "driver", "rig", "jk_card", "jk_role", "jk_turn", "tm", "tag", "attack_turn", "atk_card", "def_card", "set_card"]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--") and a.substr(2).split("=")[0] not in known:
+			_log("!! FAIL unknown argument %s" % a)
+			get_tree().quit(6)
+			return
 	role = _arg("role", "host")
 	var relay := _arg("relay", "ws://127.0.0.1:8099")
 	var codefile := _arg("codefile", "/tmp/room.txt")
@@ -167,6 +175,9 @@ func _run() -> void:
 			rival_gy = [2907] if _is_driver() else [2842]
 		var w := duel.apply_scenario({"hands": [my_hand, rival_hand], "field": [mine, rival], "grave": [my_gy, rival_gy], "lp": []})
 		_log("scenario warnings=%s" % str(w))
+		if not w.is_empty():
+			_fail += 1
+			_log("!! FAIL scenario fixture did not load: %s" % str(w))
 	if scen == "kinglock":
 		# Ojama King (--card, default 3179) face-up on the driver's side, three monsters on the other side. The driver summons
 		# it through CustomOjama.on_summon at frame 150 (headless: automatic zones); both machines log the lock they see.
@@ -359,8 +370,12 @@ func _run() -> void:
 		dt.append("p%d.decktop=%s" % [pl, str(ids)])
 	_log("DECKTOP " + " ".join(dt))
 	_log("done: hand=%s field=%s %s" % [str(duel.m.u8(0xa133f2)), _field(), " ".join(piles)])
+	if scen == "link" and _is_driver() and _clicks == 0:
+		_fail += 1
+		_log("!! FAIL link scenario: driver never clicked (never reached its turn)")
+	_log("RESULT fail=%d" % _fail)
 	Lan.close()
-	get_tree().quit(0)
+	get_tree().quit(4 if _fail > 0 else 0)
 
 
 func _brief() -> String:
@@ -781,7 +796,7 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 			_log("scene f=%d %s" % [frames, st])
 		await get_tree().process_frame
 	_log("done scene")
-	get_tree().quit(0)
+	get_tree().quit(4 if _fail > 0 else 0)
 
 
 ## --scenario=attack: LP, phase and turn on both machines, logged whenever they change (the numbers to compare across clients).
