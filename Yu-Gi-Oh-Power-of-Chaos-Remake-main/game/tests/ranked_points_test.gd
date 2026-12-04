@@ -66,8 +66,8 @@ func _run() -> void:
 	var keep: Dictionary = _sd().data
 	_sd().data = {"version": 2, "collection": {}, "decks": {}, "stats": {}, "seen": {}}
 	_check("no record -> START_POINTS", S.points() == R.START_POINTS and not S.has_record())
-	_check("win stored", S.apply_outcome(R.WIN, false) == R.START_POINTS + R.WIN_POINTS and S.has_record())
-	_check("loss stored", S.apply_outcome(R.LOSS, false) == R.START_POINTS + R.WIN_POINTS - R.LOSS_POINTS)
+	_check("win stored", S.apply_outcome(R.WIN, R.POOL_COMPETITIVE, false) == R.START_POINTS + R.WIN_POINTS and S.has_record())
+	_check("loss stored", S.apply_outcome(R.LOSS, R.POOL_COMPETITIVE, false) == R.START_POINTS + R.WIN_POINTS - R.LOSS_POINTS)
 	var expect: int = S.points()
 	# restart: write through the real save store to a temp file, then read it back into _sd().data
 	var tmp := OS.get_temp_dir().path_join("ranked_points_test_save.json")

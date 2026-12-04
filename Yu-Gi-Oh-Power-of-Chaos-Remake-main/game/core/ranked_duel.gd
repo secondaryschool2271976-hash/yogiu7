@@ -32,14 +32,21 @@ static var _last_token := -1
 static var persist := true
 
 
-## Online path only: relay transport, online duel mode, competitive pool, and not a duel between
-## friends. Offline, hot-seat, direct LAN, the sandbox pool and a friend challenge never score;
-## matchmaking, a typed room code and a challenge between non-friends do.
+## Online path only: relay transport, online duel mode, one of the two ranked pools, and not a
+## duel between friends. Offline, hot-seat and direct LAN never score; matchmaking, a typed room
+## code and a challenge between non-friends do, on the board of the pool they were played in.
 static func active() -> bool:
 	return is_instance_valid(Game) and Game.duel_mode == 3 \
 			and is_instance_valid(Lan) and Lan.is_online() \
 			and not Lan.friend_duel \
-			and Lan.online_pool == RankedPoints.RANKED_POOL
+			and RankedPoints.POOLS.has(Lan.online_pool)
+
+
+## The board this session scores on: the pool the duel was played in.
+static func session_pool() -> String:
+	if not is_instance_valid(Lan):
+		return RankedPoints.POOL_COMPETITIVE
+	return RankedPoints.pool_of(Lan.online_pool)
 
 
 ## Packet for the peer: u16 CUSTOM_PICK, u16 CLAIM_SEQ, s32 outcome, s32 magic.
@@ -86,7 +93,7 @@ static func begin_result(token: int, winner: int) -> void:
 	_last_token = token
 	var mine: int = RankedPoints.WIN if winner == 1 else (RankedPoints.LOSS if winner == 2 else RankedPoints.DRAW)
 	Lan.send(claim_packet(mine))
-	_await_peer(mine)
+	_await_peer(mine, session_pool())
 
 
 ## Called from normal_duel._finish_online_forfeit_win. `lost` = this client is the one that left
@@ -95,33 +102,35 @@ static func settle_forfeit(token: int, lost: bool) -> void:
 	if not active() or token == _last_token:
 		return
 	_last_token = token
-	_score(RankedPoints.LOSS if lost else RankedPoints.WIN)
+	_score(RankedPoints.LOSS if lost else RankedPoints.WIN, session_pool())
 
 
-static func _await_peer(mine: int) -> void:
+static func _await_peer(mine: int, pool: String) -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	var waited := 0.0
 	while true:
 		var peer: int = parse_claim(Lan.take_custom(CLAIM_SEQ)) if is_instance_valid(Lan) else 0
 		if peer != 0 or tree == null or waited >= AGREEMENT_WAIT_SEC:
-			_score(decide(mine, peer))
+			_score(decide(mine, peer), pool)
 			return
 		await tree.create_timer(AGREEMENT_POLL_SEC).timeout
 		waited += AGREEMENT_POLL_SEC
 
 
-static func _score(outcome: int) -> void:
+static func _score(outcome: int, pool: String) -> void:
 	if outcome == NO_POINTS:
 		return
-	var before: int = RankedStore.points()
-	var after: int = RankedStore.apply_outcome(outcome, persist)
+	var before: int = RankedStore.points(pool)
+	var after: int = RankedStore.apply_outcome(outcome, pool, persist)
 	if is_instance_valid(Online):
 		var sign := "+" if after >= before else "-"
-		Online.show_top_notice("%s: %d (%s%d)" % [notice_label(), after, sign, absi(after - before)], 5.0)
+		Online.show_top_notice("%s: %d (%s%d)" % [notice_label(pool), after, sign, absi(after - before)], 5.0)
 
 
-static func notice_label() -> String:
+## The notice names the board when it is the sandbox one, so a player never mixes the two.
+static func notice_label(pool := RankedPoints.POOL_COMPETITIVE) -> String:
+	var sandbox: bool = RankedPoints.pool_of(pool) == RankedPoints.POOL_SANDBOX
 	match Assets.lang if is_instance_valid(Assets) else "e":
-		"a": return "النقط"
-		"s": return "Puntos"
-	return "Points"
+		"a": return "نقط الساندبوكس" if sandbox else "النقط"
+		"s": return "Puntos sandbox" if sandbox else "Puntos"
+	return "Sandbox points" if sandbox else "Points"

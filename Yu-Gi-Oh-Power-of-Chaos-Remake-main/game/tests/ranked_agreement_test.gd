@@ -83,10 +83,12 @@ func _run() -> void:
 	game.duel_mode = 3
 	_check("direct LAN duel: inactive", not RD.active())
 	lan.transport = lan.Transport.RELAY
-	lan.online_pool = "sandbox"
-	_check("sandbox pool: inactive", not RD.active())
+	lan.online_pool = R.POOL_SANDBOX
+	_check("sandbox pool: active on its own board", RD.active())
 	RD.settle_forfeit(3, false)
-	_check("sandbox: no points", not S.has_record())
+	_check("sandbox: scores the sandbox board only",
+			S.points(R.POOL_SANDBOX) == R.START_POINTS + R.WIN_POINTS and not S.has_record(R.POOL_COMPETITIVE),
+			"%d / %d" % [S.points(R.POOL_SANDBOX), S.points(R.POOL_COMPETITIVE)])
 	lan.online_pool = R.RANKED_POOL
 	_check("relay + competitive + duel mode 3: active", RD.active())
 	# 6. Forfeit credit: the one who stays wins, the one who leaves loses; once per duel.

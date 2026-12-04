@@ -14,8 +14,14 @@ const LOSS_POINTS := 5
 ## INFERRED from their leaderboard numbers (never confirmed by their code): a loss at 0 costs nothing.
 const START_POINTS := 0
 const MIN_POINTS := 0
-## Only duels in this relay pool count (the sandbox pool has every card unlocked).
-const RANKED_POOL := "competitive"
+## The two ranked boards, kept apart: the competitive pool, and the sandbox pool (the card-test
+## pool, every card unlocked). A duel scores on the board of the pool it was played in, and the two
+## never mix.
+const POOL_COMPETITIVE := "competitive"
+const POOL_SANDBOX := "sandbox"
+const POOLS := [POOL_COMPETITIVE, POOL_SANDBOX]
+## The competitive pool, for callers that mean that board.
+const RANKED_POOL := POOL_COMPETITIVE
 
 ## Matchmaking: two players may be paired when their points differ by at most the window.
 ## The window starts at MATCH_WINDOW_START and grows by MATCH_WINDOW_STEP every
@@ -43,6 +49,13 @@ const TIERS := [
 const WIN := 1
 const LOSS := 2
 const DRAW := 3
+
+
+## A pool id from anything the relay or a save can hold: only "sandbox" means the sandbox board.
+static func pool_of(raw: Variant) -> String:
+	if raw is String and (raw as String) == POOL_SANDBOX:
+		return POOL_SANDBOX
+	return POOL_COMPETITIVE
 
 
 ## Points change for an outcome (WIN/LOSS/DRAW). Anything else (0, garbage) changes nothing.

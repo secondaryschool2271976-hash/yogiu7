@@ -87,6 +87,46 @@ func _run() -> void:
 	var few: Array = T.visible_rows(many.slice(0, 20), "5")
 	_check("short list kept whole", few.size() == 20)
 
+	# The two boards
+	_check("board names", T.pool_label("competitive") != T.pool_label("sandbox")
+			and T.pool_label("competitive") == "Ranked" and T.pool_label("sandbox") == "Sandbox",
+			"%s / %s" % [T.pool_label("competitive"), T.pool_label("sandbox")])
+	_check("board names tolerate garbage", T.pool_label("junk") == T.pool_label("competitive")
+			and T.pool_label("") == T.pool_label("competitive"))
+	for ar_board: String in ["مبارزات", "ساندبوكس"]:
+		_check("Arabic board name in source: " + ar_board, src.contains(ar_board))
+	# The board switch: the current board is the lit button, pressing the other one moves the tab.
+	var tab: RefCounted = T.new()
+	var bar := HBoxContainer.new()
+	root.add_child(bar)
+	var buttons := {}
+	for pool: String in RankedPoints.POOLS:
+		var b := Button.new()
+		b.toggle_mode = true
+		bar.add_child(b)
+		buttons[pool] = b
+	tab._pool_buttons = buttons
+	tab._pool = RankedPoints.POOL_COMPETITIVE
+	tab._sync_pool_buttons()
+	_check("board switch lights the current board only",
+			(buttons["competitive"] as Button).button_pressed
+			and not (buttons["sandbox"] as Button).button_pressed)
+	tab._list = VBoxContainer.new()
+	tab._footer = Label.new()
+	tab._card = VBoxContainer.new()
+	tab._set_status = func(_t: String, _c: Color) -> void: pass
+	tab._entries = {"sandbox": [{"playerId": "33", "displayName": "Zed", "points": 40, "r_wins": 1,
+			"r_losses": 1, "r_draws": 0, "streak": 1, "best_streak": 1}]}
+	tab._select_pool("sandbox")
+	_check("pressing the other board switches the tab", tab._pool == RankedPoints.POOL_SANDBOX, str(tab._pool))
+	_check("the switched board lights its own button",
+			(buttons["sandbox"] as Button).button_pressed
+			and not (buttons["competitive"] as Button).button_pressed)
+	_check("the footer names the board", tab._footer.text.contains(T.pool_label("sandbox")), tab._footer.text)
+	tab._select_pool("sandbox")
+	_check("pressing the current board again is a no-op", tab._pool == RankedPoints.POOL_SANDBOX)
+	bar.queue_free()
+
 	_check("Arabic labels", T.tab_label() == "Ranked" or T.tab_label() == "التصنيف")
 	var ar := "التصنيف"; var pts := "النقط"; var rk := "مركزك"
 	_check("Arabic strings present in source", src.contains(ar) and src.contains(pts) and src.contains(rk))

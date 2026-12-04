@@ -17,6 +17,9 @@ var _content: VBoxContainer
 var _set_status: Callable       # (text: String, color: Color) -> void, the hub's status line
 var _is_current: Callable       # () -> bool, true while the ranked tab is the visible one
 var _card: VBoxContainer
+var _pool := RankedPoints.POOL_COMPETITIVE
+var _entries := {}                 # pool -> the relay's leaderboard entries, once fetched
+var _pool_buttons := {}            # pool -> Button, the two board buttons
 var _list: VBoxContainer
 var _footer: Label
 
@@ -35,6 +38,15 @@ static func points_label() -> String:
 	return "Points"
 
 
+## Board names: the competitive board and the sandbox board (the card-test pool).
+static func pool_label(pool: String) -> String:
+	var sandbox: bool = RankedPoints.pool_of(pool) == RankedPoints.POOL_SANDBOX
+	match _lang():
+		"a": return "ساندبوكس" if sandbox else "مبارزات"
+		"s": return "Sandbox" if sandbox else "Duelos"
+	return "Sandbox" if sandbox else "Ranked"
+
+
 static func rank_label() -> String:
 	match _lang():
 		"a": return "مركزك"
@@ -42,9 +54,8 @@ static func rank_label() -> String:
 	return "Your rank"
 
 
-## Tier names, drafted in Arabic for the user to approve before they ship. The English names are
-## the ones their site shows (Rookie, Rising, Elite, Veteran, Master, Legendary Duelist,
-## KING OF GAMES).
+## Tier names, approved by the user. The English names are the ones their site shows (Rookie,
+## Rising, Elite, Veteran, Master, Legendary Duelist, KING OF GAMES).
 static func tier_label(id: String) -> String:
 	match _lang():
 		"a":
@@ -152,6 +163,20 @@ func build(content: VBoxContainer, set_status: Callable, is_current: Callable) -
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", DialogTheme.GOLD)
 	_content.add_child(title)
+	# The two boards. One tab, two boards: the switch keeps the hub's tab row at six.
+	var switch := HBoxContainer.new()
+	switch.add_theme_constant_override("separation", 8)
+	_content.add_child(switch)
+	for pool: String in RankedPoints.POOLS:
+		var btn := Button.new()
+		btn.text = pool_label(pool)
+		btn.clip_text = true
+		btn.toggle_mode = true
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 32)
+		btn.pressed.connect(func() -> void: _select_pool(pool))
+		switch.add_child(btn)
+		_pool_buttons[pool] = btn
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _box(Color(0.16, 0.17, 0.27, 0.98), DialogTheme.GOLD, 10, 2, 12))
 	_card = VBoxContainer.new()
@@ -175,13 +200,41 @@ func build(content: VBoxContainer, set_status: Callable, is_current: Callable) -
 	_footer.clip_text = true
 	foot.add_child(_footer)
 	_content.add_child(foot)
+	_sync_pool_buttons()
 	_render(_own_only_rows())
 	_set_status.call(_text("loading"), Color(1.0, 0.94, 0.72))
 	_load()
 
 
+## Switches the board shown, and loads it the first time it is picked.
+func _select_pool(pool: String) -> void:
+	var p: String = RankedPoints.pool_of(pool)
+	if p == _pool:
+		return
+	_pool = p
+	_sync_pool_buttons()
+	if _entries.has(p):
+		_render(rows_from_leaderboard(_entries[p], Online.player_id, Online.display_name,
+				RankedStore.record(_pool)))
+		_set_status.call("", Color(1.0, 0.94, 0.72))
+		return
+	_render(_own_only_rows())
+	_set_status.call(_text("loading"), Color(1.0, 0.94, 0.72))
+	_load()
+
+
+## The current board stays lit, the other one plain: both stay pressable (pressing the current one
+## does nothing).
+func _sync_pool_buttons() -> void:
+	for pool: String in _pool_buttons:
+		var btn: Variant = _pool_buttons[pool]
+		if is_instance_valid(btn):
+			(btn as Button).button_pressed = pool == _pool
+
+
 func _load() -> void:
-	var board: Dictionary = await Online.fetch_ranked_leaderboard(TOP_LIMIT)
+	var pool: String = _pool
+	var board: Dictionary = await Online.fetch_ranked_leaderboard(TOP_LIMIT, pool)
 	if not _is_current.call() or not is_instance_valid(_list):
 		return
 	var entries: Array = []
@@ -189,8 +242,11 @@ func _load() -> void:
 	if bool(board.get("ok", false)) and raw is Array:
 		entries = raw
 	if not entries.is_empty():
-		_set_status.call("", Color(1.0, 0.94, 0.72))
-		_render(rows_from_leaderboard(entries, Online.player_id, Online.display_name, RankedStore.record()))
+		_entries[pool] = entries
+		if pool == _pool:
+			_set_status.call("", Color(1.0, 0.94, 0.72))
+			_render(rows_from_leaderboard(entries, Online.player_id, Online.display_name,
+					RankedStore.record(pool)))
 		return
 	# Older relay without the leaderboard endpoint: the players list, as the tab always did.
 	var res: Dictionary = await Online.fetch_players("", false)
@@ -202,11 +258,14 @@ func _load() -> void:
 		players = list_val
 	if not _has_points(players):
 		# Older relay or no connection: local record only, no zeros, no error banner.
-		_render(_own_only_rows())
-		_set_status.call(_text("local_only"), Color(1.0, 0.94, 0.72))
+		if pool == _pool:
+			_render(_own_only_rows())
+			_set_status.call(_text("local_only"), Color(1.0, 0.94, 0.72))
 		return
-	_set_status.call("", Color(1.0, 0.94, 0.72))
-	_render(rows_for(players, Online.player_id, Online.display_name, RankedStore.points(), RankedStore.record()))
+	if pool == _pool:
+		_set_status.call("", Color(1.0, 0.94, 0.72))
+		_render(rows_for(players, Online.player_id, Online.display_name, RankedStore.points(pool),
+				RankedStore.record(pool)))
 
 
 ## True when at least one player entry carries a points number (the relay serves it).
@@ -317,14 +376,15 @@ static func visible_rows(rows: Array, own_id: String) -> Array:
 
 
 func _own_only_rows() -> Array:
-	return rows_for([], Online.player_id, Online.display_name, RankedStore.points(), RankedStore.record())
+	return rows_for([], Online.player_id, Online.display_name, RankedStore.points(_pool),
+			RankedStore.record(_pool))
 
 
 func _render(rows: Array) -> void:
 	if not is_instance_valid(_list):
 		return
 	var own_id: String = Online.player_id
-	var rec: Dictionary = RankedStore.record()
+	var rec: Dictionary = RankedStore.record(_pool)
 	var all: Array = _decorate(rows, own_id)
 	_render_card(rec)
 	for c in _list.get_children():
@@ -332,8 +392,9 @@ func _render(rows: Array) -> void:
 	for r: Dictionary in visible_rows(all, own_id):
 		_list.add_child(_row(r, str(r["id"]) == own_id))
 	var rank: int = RankedPoints.rank_of(all, own_id)
-	_footer.text = "%s: %d   ·   %s: %s   ·   %s" % [points_label(), RankedStore.points(), rank_label(),
-			("#%d" % rank) if rank > 0 else "-", tier_label(RankedPoints.tier_of(RankedStore.points()))]
+	var pts: int = RankedStore.points(_pool)
+	_footer.text = "%s: %d   ·   %s: %s   ·   %s   ·   %s" % [points_label(), pts, rank_label(),
+			("#%d" % rank) if rank > 0 else "-", tier_label(RankedPoints.tier_of(pts)), pool_label(_pool)]
 
 
 func _render_card(rec: Dictionary) -> void:

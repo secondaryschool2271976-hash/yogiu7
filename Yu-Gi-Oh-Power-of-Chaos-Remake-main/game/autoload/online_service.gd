@@ -411,7 +411,8 @@ func _build_collection_payload() -> Dictionary:
 				wins += int(gs.get("wins", 0))
 				losses += int(gs.get("losses", 0))
 				draws += int(gs.get("draws", 0))
-	var ranked: Dictionary = RankedStore.record()
+	var ranked: Dictionary = RankedStore.record(RankedPoints.POOL_COMPETITIVE)
+	var sandbox: Dictionary = RankedStore.record(RankedPoints.POOL_SANDBOX)
 	return {
 		"collection": col,
 		"stats": {
@@ -429,7 +430,14 @@ func _build_collection_payload() -> Dictionary:
 			"r_losses": ranked["losses"],
 			"r_draws": ranked["draws"],
 			"streak": ranked["streak"],
-			"best_streak": ranked["best_streak"]
+			"best_streak": ranked["best_streak"],
+			# The sandbox board (card-test pool), kept apart from the competitive one.
+			"points_sandbox": sandbox["points"],
+			"s_wins": sandbox["wins"],
+			"s_losses": sandbox["losses"],
+			"s_draws": sandbox["draws"],
+			"streak_sandbox": sandbox["streak"],
+			"best_streak_sandbox": sandbox["best_streak"]
 		}
 	}
 
@@ -548,10 +556,12 @@ func fetch_players(query := "", online_only := false) -> Dictionary:
 	return await _request(HTTPClient.METHOD_GET, path, null, true)
 
 
-## Ranked leaderboard (التصنيف): the top players by points, in the relay's leaderboard shape.
-## An older relay answers 404, and the tab falls back to the players list.
-func fetch_ranked_leaderboard(limit := 100) -> Dictionary:
-	return await _request(HTTPClient.METHOD_GET, "/api/ranked/leaderboard?limit=%d" % clampi(limit, 1, 100), null, true)
+## Ranked leaderboard (التصنيف): the top players by points on one board, in the relay's
+## leaderboard shape. An older relay answers 404, and the tab falls back to the players list.
+func fetch_ranked_leaderboard(limit := 100, pool := RankedPoints.POOL_COMPETITIVE) -> Dictionary:
+	var path: String = "/api/ranked/leaderboard?limit=%d&pool=%s" % [
+			clampi(limit, 1, 100), RankedPoints.pool_of(pool)]
+	return await _request(HTTPClient.METHOD_GET, path, null, true)
 
 
 func fetch_player_profile(target_id: String) -> Dictionary:
@@ -745,8 +755,9 @@ func start_matchmaking(game_id: String, pool := "") -> bool:
 		"type": "matchmaking_join",
 		"game": game_id,
 		"pool": eff_pool,
-		# Ranked matchmaking: the relay pairs players with close points (ignored by older relays).
-		"points": RankedStore.points()
+		# Ranked matchmaking: the relay pairs players with close points on the board of the pool
+		# they are joining (ignored by older relays).
+		"points": RankedStore.points(eff_pool)
 	}))
 	return true
 
