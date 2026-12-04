@@ -1179,7 +1179,7 @@ func _setup_online_timer_hud() -> void:
 	panel.position = Vector2(right_edge - box_w, 3)
 	panel.size = Vector2(box_w, box_h)
 	panel.z_as_relative = false
-	panel.z_index = 4097
+	panel.z_index = 4096
 	panel.visible = true
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var border := ColorRect.new()
