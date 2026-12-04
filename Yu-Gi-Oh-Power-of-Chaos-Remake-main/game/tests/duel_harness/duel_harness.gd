@@ -1446,7 +1446,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  JOEY_ACT f%d chain_n=%d chain2=%d dlg=%s list=%s ui=%s unp=%s | %s" % [jf2, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), str(duel.dialog_open).substr(0, 60), str(duel.list_open).substr(0, 40), str(duel.ui_pending).substr(0, 40), str(eng.unported_calls).substr(0, 80), _state(eng).substr(0, 200)])
 				if not duel.dialog_open.is_empty():
 					print("  JOEY_ACT dialog f", jf2, " ", str(duel.dialog_open), " answered ", act.get("jdlg", 1))
-					duel.answer_dialog(int(act.get("jdlg", 1)))
+					_answer(duel, int(act.get("jdlg", 1)))
 			duel.run_until_idle(2000)
 			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)
