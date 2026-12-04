@@ -2681,7 +2681,8 @@ func _name_of(id: int) -> String:
 
 func _same(a: Variant, b: Variant) -> bool:
 	if (a is int or a is float) and (b is int or b is float):
-		return int(a) == int(b)
+		# exact numeric compare: int() truncation made 0.9 == 0 and 2636.99 == 2636 green
+		return absf(float(a) - float(b)) < 0.000001
 	return str(a) == str(b)
 
 
@@ -2913,6 +2914,11 @@ func _norm_expect(raw: Variant) -> Dictionary:
 			var s := str(item)
 			var cut := s.find("==")
 			if cut <= 0:
+				# a list item without "==" used to vanish silently, leaving an empty expect (green unless --strict)
+				print("  !! MALFORMED EXPECT ITEM (needs 'query == value'), dropped: ", s)
+				_bad_keys.append("malformed expect item: " + s)
+				if _strict:
+					failures += 1
 				continue
 			out[s.substr(0, cut).strip_edges()] = _parse_lit(s.substr(cut + 2).strip_edges())
 	return out
