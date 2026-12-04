@@ -847,6 +847,10 @@ func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save 
 			n += 1
 	if not Ydc.save(dest_path, clean_deck, deck_file_header(true)) or not FileAccess.file_exists(dest_path):
 		return {"ok": false, "error": "write_failed"}
+	if custom_name == "":
+		# An external file the player brought in: this is what the "imported decks" list shows.
+		var user_imported: Dictionary = data.get_or_add("user_imported_decks", {})
+		user_imported[safe_name] = true
 	var active_applied := false
 	if total_cards > 0:
 		var decks_dict: Dictionary = data.get_or_add("decks", {})
@@ -940,6 +944,25 @@ func _sanitize_id_list(raw_list: Variant, max_len: int) -> Array[int]:
 		out.append(cid)
 		if out.size() >= max_len:
 			break
+	return out
+
+
+## File names the game itself writes into saves/decks/ (Ready decks screen: Ready_*, Set_*, Yugi_*, Kaiba_*, Joey_*).
+const READY_MADE_PREFIXES := ["Ready_", "Set_", "Yugi_", "Kaiba_", "Joey_"]
+
+
+## The decks the player imported himself, out of every .ydc in saves/decks/. The game's own ready-made decks
+## (written by the Ready decks screen) are left out; a file the player imported under such a name stays.
+func user_imported_deck_names(all_names: PackedStringArray) -> PackedStringArray:
+	var mine: Dictionary = data.get("user_imported_decks", {})
+	var out := PackedStringArray()
+	for n: String in all_names:
+		var ready_made := false
+		for pre: String in READY_MADE_PREFIXES:
+			if n.begins_with(pre):
+				ready_made = true
+		if mine.has(n) or not ready_made:
+			out.append(n)
 	return out
 
 

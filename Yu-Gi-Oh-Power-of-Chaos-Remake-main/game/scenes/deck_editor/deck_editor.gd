@@ -2976,7 +2976,7 @@ func _open_import_picker() -> void:
 			for z: String in ["main", "side", "fusion"]:
 				n_cards += (pj.get(z, []) as Array).size()
 		ready_decks.append({"path": entry.get("path", ""), "label": "%s    (%d)" % [lbl, n_cards] if n_cards > 0 else lbl, "name": lbl})
-	picker.setup(_decks_dir(), _deck_files(), ready_decks)
+	picker.setup(_decks_dir(), SaveData.user_imported_deck_names(_deck_files()), ready_decks)
 	_modal = picker
 	_hover = ""
 	_pressed = ""
