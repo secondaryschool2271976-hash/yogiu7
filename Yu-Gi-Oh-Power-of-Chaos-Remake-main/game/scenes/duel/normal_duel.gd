@@ -349,7 +349,6 @@ func _ready() -> void:
 		add_child(_chat_panel)
 	Audio.play_music(preload("res://scenes/duel/duel_music.gd").path(game, Game.duel_mode, _shown_lp()))
 	_redraw()
-	_perf_setup()
 
 func _process(_delta: float) -> void:
 	_perf_tick()

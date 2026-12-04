@@ -1171,33 +1171,6 @@ func _perf_flush(now: int) -> void:
 	_perf_engine_sum = 0
 
 
-## Franja libre del original: a la derecha del cristal de vida rival (x 28, ancho 48), por
-## encima de sus cifras (borde derecho 222, arriba 26) y a la izquierda de su mano (la carta
-## mas a la izquierda empieza en x 255 con cinco cartas). No tapa carta ni contador de vida.
-func _perf_setup() -> void:
-	if _perf_label != null: return
-	var panel := ColorRect.new()
-	panel.color = Color(0, 0, 0, 0.55)
-	panel.position = Vector2(96, 0)
-	panel.size = Vector2(154, 26)
-	panel.z_as_relative = false
-	panel.z_index = 4095
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(panel)
-	var label := Label.new()
-	label.position = Vector2(101, 1)
-	label.add_theme_font_override("font", Assets.ui_font(700))
-	label.add_theme_font_size_override("font_size", 10)
-	# Dos lineas de 10 px en 22 px de alto: la franja libre solo tiene 26.
-	label.add_theme_constant_override("line_spacing", -4)
-	label.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
-	label.z_as_relative = false
-	label.z_index = 4096
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(label)
-	_perf_label = label
-
-
 func _pile_top_card(p: int, loc: int, pile: Dictionary, center: Vector2) -> void:
 	var face := bool(pile.get("face", loc == DuelMem.LOC_GRAVE))
 	var flip := int(pile.get("animation_state", 0)) == 7
