@@ -236,6 +236,15 @@ function sanitizeCollection(raw) {
   return out;
 }
 
+/** Union of two collections keeping the larger copy count per card (both sanitized). */
+function mergeCollectionsMax(existing, incoming) {
+  const out = sanitizeCollection(existing);
+  for (const [id, n] of Object.entries(sanitizeCollection(incoming))) {
+    if (!(id in out) || out[id] < n) out[id] = n;
+  }
+  return out;
+}
+
 // How many stored players the leaderboard sorts before taking the top of the list (enough to know
 // the caller's own position too).
 const RANKED_BOARD_SCAN = 1000;
@@ -1237,7 +1246,11 @@ async function handleHttp(req, res) {
 
     if (req.method === "POST" && pathname === "/api/me/sync") {
       const body = await readJsonBody(req);
-      const collection = sanitizeCollection(body.collection);
+      let collection = sanitizeCollection(body.collection);
+      // A sync never takes cards away from the account unless the client says it replaces the list
+      // (clients from this build on send replace:true after merging the account's cards first). An
+      // older client, or a fresh install, can therefore not wipe the saved collection.
+      if (body.replace !== true) collection = mergeCollectionsMax(me.collection, collection);
       const stats = sanitizeStats(body.stats, collection);
       const updated = await store.syncPlayerData(me.playerId, collection, stats);
       writeJson(res, 200, { ok: true, player: publicPlayerSummary(updated, true, "self") });
