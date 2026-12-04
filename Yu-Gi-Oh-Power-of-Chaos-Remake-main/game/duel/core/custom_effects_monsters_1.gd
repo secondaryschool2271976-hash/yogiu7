@@ -2696,6 +2696,9 @@ static func on_continuous_enforce(duel) -> void:
 				zf["indest_monster_effect"] = true
 			if cid == 2634: # Shield of the Millennium Dynasty: no puede ser destruido por Magia/Trampa
 				zf["indest_st_effect"] = true
+			if cid == 2504: # Immortal Phoenix: unaffected by other cards' effects
+				zf["indest_effect"] = true
+				zf["untargetable"] = true
 			if cid == 2500 or cid == 2503: # Obelisk / Sphere Mode: el rival no puede elegirlos como objetivo
 				zf["untargetable"] = true
 			if cid == 2660: # Unstoppable Exodia Incarnate: no puede ser destruido por efectos del rival

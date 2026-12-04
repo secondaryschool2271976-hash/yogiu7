@@ -949,6 +949,9 @@ func f54f910(source_index: int, p: int, z: int) -> int:
 		return 0
 	if (m.u8(zone + 6) & 2) == 0:
 		return 1
+	# Immortal Phoenix (2504): "Unaffected by other cards' effects": a face-up one is never a valid target/subject of a card effect.
+	if effect_card_id(index) == 2504 and z < 5 and not CustomDuelOps.is_skill_drain_active(self):
+		return 0
 	var valid := true
 	if f545c40(p, z) == 1:
 		valid = f543010(0, 0x2e4) < 1 and f543010(1, 0x2e4) <= 0
