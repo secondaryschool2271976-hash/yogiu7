@@ -1246,6 +1246,9 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	if (atk_p & 1) != (def_p & 1) and not CustomDuelOps.is_skill_drain_active(duel):
 		var tg_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
 		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
+		# The Winged Dragon of Ra - Sphere Mode (2503): "Your opponent cannot target this card for attacks or by card effects."
+		if tg_id == 2503 and CustomDuelOps.is_face_up(duel, def_p, def_z):
+			return false
 		# Guardian Kay'est (2993, c09633505): cannot be targeted for attacks.
 		if tg_id == 2993 and CustomDuelOps.is_face_up(duel, def_p, def_z):
 			return false
