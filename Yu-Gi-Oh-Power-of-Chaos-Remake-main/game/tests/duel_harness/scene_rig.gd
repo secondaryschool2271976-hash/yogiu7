@@ -43,34 +43,6 @@ func _ready() -> void:
 	if opts.has("lang"): Assets.set_language(str(opts["lang"]))
 	Game.open_card_effect_test(opts)
 	_say("started fps=%d win=%s" % [Engine.get_frames_per_second(), str(DisplayServer.window_get_size())])
-	# open_card_effect_test silently coerces an unknown or uninstalled game to "yugi"; say what we ACTUALLY got.
-	_say("game_loaded current_game=%s (requested %s)" % [Game.current_game, str(opts.get("game", "yugi"))])
-	if Game.mode_rejected:
-		_mode_bad = true
-		_say("!! GAME ID REJECTED by the engine: '%s' unknown or not installed" % str(opts.get("game", "yugi")))
-	# Game.current_game is assigned FROM the request, so comparing it proves nothing. Read the truth the
-	# duel engine reports: the image it actually loaded. Give the duel a few frames to exist.
-	var d = null
-	for _i in 6:
-		await get_tree().process_frame
-		d = _duel()
-		if d != null and "loaded_image_path" in d and str(d.loaded_image_path) != "":
-			break
-	if d != null and "loaded_image_path" in d and str(d.loaded_image_path) != "":
-		var lp: String = str(d.loaded_image_path)
-		_engine_id = lp.get_file().get_basename().replace("_image", "")
-		if _engine_id == "joey-native": _engine_id = "joey"
-		_say("engine_loaded id=%s path=%s" % [_engine_id, lp])
-		if _engine_id != str(opts.get("game", "yugi")):
-			_mode_bad = true
-			_say("!! MODE MISMATCH requested=%s engine_loaded=%s: any screenshot from this rig is NOT %s" % [str(opts.get("game", "yugi")), _engine_id, str(opts.get("game", "yugi"))])
-	else:
-		_say("!! NO ENGINE TRUTH: could not read duel.loaded_image_path; mode unverified")
-		_mode_bad = true
-	if _mode_bad:
-		_say("!! quitting 5")
-		get_tree().quit(5)
-		return
 
 	# open_card_effect_test silently coerces an unknown or uninstalled game to "yugi"; say what we ACTUALLY got.
 	_say("game_loaded current_game=%s (requested %s)" % [Game.current_game, str(opts.get("game", "yugi"))])
