@@ -95,6 +95,10 @@ func _run() -> void:
 			_net_mrs(data, sc)
 			_native_net.append("%s [net_mrs, own check, %s]" % [_sc_name, "FAIL" if failures > f1 else "internal-pass"])
 			continue
+		for typo in ["expects", "acts", "action", "expected", "expect_cans", "feild", "preequips", "scenario"]:
+			if sc.has(typo):
+				print("  !! UNKNOWN KEY '%s' in scenario '%s' (typo of a real key; it would be ignored)" % [typo, _sc_name])
+				failures += 1
 		var fail_before := failures
 		var ran_before := ran
 		_scenario(data, sc)
@@ -116,6 +120,17 @@ func _run() -> void:
 			else:
 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted)" % got_fail)
 		_finish_expect(sc, _sc_name)
+	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
+	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
+	# --lenient keeps them runnable as observation-only reports.
+	if ran == 0 and characterized == 0:
+		print("  !! NOTHING RAN: 0 scenarios executed (wrong top-level key, wrong --only, or empty file)")
+		if _strict:
+			failures += 1
+	elif _asserted == 0 and _controls == 0 and ran > 0:
+		print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
+		if _strict:
+			failures += 1
 	print("== %d scenarios, %d failed" % [ran, failures])
 	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d" % [ran, _asserted, _unasserted.size(), _late_checks, "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
@@ -201,6 +216,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		failures += 1
 		return
 	_cur = duel
+	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
+	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
+	for ek in sc.keys():
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text"]:
+			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
+			failures += 1
+	for eak in sc_act_p.keys():
+		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text"]:
+			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
+			failures += 1
 	var hands := [_ids(sc.get("hand", [[], []])[0]), _ids(sc.get("hand", [[], []])[1])]
 	# "summon_post" / "gy_post": cards put on the field / in the GY after the deal through the
 	# effect ops. Works on the Joey engine too, whose scenario loader ignores field and grave.
@@ -231,6 +256,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			field[p].append({"card": _id(e["card"]), "zone": int(e.get("zone", 0)), "c": int(e.get("c", 0))})
 	var graves := [_ids(sc.get("grave", [[], []])[0]), _ids(sc.get("grave", [[], []])[1])]
 	duel.start_normal(decks, int(sc.get("first", 0)), int(sc.get("seed", 1234)))
+	# On Joey, `duel` is the presentation adapter (no JoeyMem), so ask its engine, the harness's own idiom.
+	var _core_field: Array = sc.get("field", [[], []])
+	var _eng_probe: Variant = duel.engine if duel is JoeyPresentationAdapter else duel
+	if CustomDuelOps.is_joey(_eng_probe) and _core_field.any(func(x): return (x as Array).size() > 0) \
+			and not (sc.has("jfield") or sc.has("jst") or sc.has("jplace")):
+		printerr("!! HARNESS: '%s' runs on joey with a non-empty field but no jfield/jst/jplace: the field is dropped, any expect is vacuous" % name)
+		failures += 1
 	var warns := duel.apply_scenario({"hands": hands, "field": field, "grave": graves, "lp": sc.get("lp", [])})
 	for w in warns:
 		print("  warn: ", w)
