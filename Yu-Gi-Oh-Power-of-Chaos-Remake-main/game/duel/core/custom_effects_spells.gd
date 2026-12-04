@@ -822,7 +822,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						else:
 							ri = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, CustomDuelOps.NATIVE_MONSTER_REBORN)
 							if ri >= 0:
-								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ri))
+								CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, ri), true)
 				var mr_e2: Callable = func() -> void:
 					if CustomDuelOps.can_opt(duel, p, 2610, 1):
 						CustomDuelOps.mark_opt(duel, p, 2610, 1)
@@ -850,7 +850,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2619: # Mound of the Bound Creator
 			if bool(ctx.get("sent_to_gy_destroyed", false)):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx), true, func(di: int) -> void:
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di))
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di), true)
 			return true
 		2622: # Obliterate!!! Blaze
 			var ez = -1
@@ -1078,7 +1078,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.mark_hopt(duel, p, 2680)
 						var mi = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.MILLENNIUM_IDS)
 						if mi >= 0:
-							CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, mi, p, true))
+							CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, mi, p, true), true)
 			return true
 		2695: # Ookazi
 			CustomDuelOps.damage(duel, opp, 800)

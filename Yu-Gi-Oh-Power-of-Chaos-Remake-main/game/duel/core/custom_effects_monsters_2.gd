@@ -516,11 +516,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var mt_hand := func() -> void:
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, mt_flt, false, func(i: int) -> void:
 						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, i, p, CustomDuelOps.LOC_GRAVE)
-						mt_after.call())
+						mt_after.call(), true)
 				var mt_deck := func() -> void:
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, mt_flt, false, func(i: int) -> void:
 						CustomDuelOps.send_from_deck_to_gy(duel, p, i)
-						mt_after.call())
+						mt_after.call(), true)
 				var mt_has_h: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, mt_flt, false) >= 0
 				var mt_has_d: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, mt_flt, false) >= 0
 				if mt_has_h and mt_has_d:
@@ -1590,11 +1590,11 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, bd_flt, true) >= 0:
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, bd_flt, true, func(bd_i: int) -> void:
 						if bd_i >= 0:
-							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bd_i))
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bd_i), true)
 				elif CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, bd_flt, true) >= 0:
 					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, bd_flt, true, func(bd_i: int) -> void:
 						if bd_i >= 0:
-							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, bd_i))
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, bd_i), true)
 		2908: # Neko Mane King: during opp turn if sent to GY by opp effect -> End Phase
 			if opp_effect and CustomDuelOps.turn_player(duel) == opp:
 				CustomDuelOps.set_pflag_net(duel, opp, "force_ep_turn", CustomDuelOps.turn_number(duel))

@@ -1566,7 +1566,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		2758: # Spirit Ryu
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.monster_race(d, idx) == 1, false, func(hi: int) -> void:
 				CustomDuelOps.discard_hand_slot(duel, p, hi, 1)
-				CustomDuelOps.add_stat_mod(duel, p, z, 1000, 1000, true))
+				CustomDuelOps.add_stat_mod(duel, p, z, 1000, 1000, true), true)
 		2765: # Throwstone Unit
 			var wz = _collect_monster_zones(duel, p, func(d, _pl, _z, idx): return CustomDuelOps.monster_race(d, idx) == 15)
 			if not wz.is_empty():
@@ -2441,7 +2441,7 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, _opp_effect: bo
 			if (from_loc < 11 or from_loc == CustomDuelOps.LOC_HAND) and CustomDuelOps.can_hopt(duel, p, 2588, 2) and not CustomDuelOps.net_remote_owner(duel, p):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2507, 2517, 2604, 2652, 2659], true, func(si: int) -> void:
 					CustomDuelOps.mark_hopt(duel, p, 2588, 2)
-					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, si))
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, si), true)
 static func on_draw(duel, draw_p: int, count: int) -> void:
 	var opp = 1 - (draw_p & 1)
 	if count <= 0:
@@ -2648,9 +2648,9 @@ static func on_end_phase(duel, turn_p: int) -> void:
 							var dmoc_pick = func(idx: int) -> void:
 								if idx >= 0:
 									CustomDuelOps.add_from_pile_to_hand(duel, pl, CustomDuelOps.LOC_GRAVE, idx)
-							if not CustomDuelOps.ask_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx), dmoc_pick):
+							if not CustomDuelOps.ask_pile_card(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx), dmoc_pick, true):
 								CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx), true, func(si: int) -> void:
-									CustomDuelOps.add_from_pile_to_hand(duel, pl, CustomDuelOps.LOC_GRAVE, si))
+									CustomDuelOps.add_from_pile_to_hand(duel, pl, CustomDuelOps.LOC_GRAVE, si), true)
 					2581: # Gandora send to GY
 						if int(zf.get("summoned_turn", -1)) == t:
 							CustomDuelOps.send_zone_to_gy(duel, pl, z)
@@ -2663,7 +2663,7 @@ static func on_end_phase(duel, turn_p: int) -> void:
 					2660: # Unstoppable Exodia Incarnate: Set Exodd/Obliterate from Deck
 						CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in [2621, 2622, 2707], true, func(si: int) -> void:
 							if CustomDuelOps.free_st_zone(duel, pl) >= 0:
-								CustomDuelOps.set_st_from_pile(duel, pl, CustomDuelOps.LOC_DECK, si, pl, false))
+								CustomDuelOps.set_st_from_pile(duel, pl, CustomDuelOps.LOC_DECK, si, pl, false), true)
 static func on_continuous_enforce(duel) -> void:
 	var has_toon_w = CustomDuelOps.has_toon_world(duel, -1)
 	# Mound of the Bound Creator (2619): los monstruos de Nivel 10 o mas no pueden ser objetivo
