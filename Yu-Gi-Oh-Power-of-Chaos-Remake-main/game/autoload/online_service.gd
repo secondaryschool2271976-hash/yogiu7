@@ -52,6 +52,14 @@ var _ping_clock := 0.0
 var _reconnect_clock := 0.0
 var _sync_timer: Timer = null
 var _syncing := false
+## Cards won on this device reach the account on their own. The cloud copy is merged into the local
+## one (most copies per card) before the first upload of a session, so a new install or a second
+## device never replaces the cloud collection with its own. A local change that did not reach the
+## relay (offline) is retried every CLOUD_RETRY_SECONDS until a sync works.
+const CLOUD_RETRY_SECONDS := 60.0
+var _cloud_merged := false
+var _cloud_hash := ""
+var _retry_timer: Timer = null
 var _pending_challenge_target := ""
 var _pending_challenge_game := "joey"
 var _pending_challenge_pool := "competitive"
@@ -76,6 +84,12 @@ func _ready() -> void:
 	_sync_timer.wait_time = 3.0
 	_sync_timer.timeout.connect(_on_sync_timer_timeout)
 	add_child(_sync_timer)
+	_retry_timer = Timer.new()
+	_retry_timer.wait_time = CLOUD_RETRY_SECONDS
+	_retry_timer.one_shot = false
+	_retry_timer.autostart = true
+	_retry_timer.timeout.connect(_on_retry_timer_timeout)
+	add_child(_retry_timer)
 	if is_instance_valid(SaveData) and not SaveData.saved.is_connected(_on_save_data_saved):
 		SaveData.saved.connect(_on_save_data_saved)
 	if not Lan.room_code_ready.is_connected(_on_lan_room_code_ready):
@@ -192,6 +206,7 @@ func _load_session() -> void:
 		username = str(cfg.get_value("session", "username", "")).strip_edges()
 		auth_provider = str(cfg.get_value("session", "auth_provider", "")).strip_edges()
 		all_cards_unlocked = bool(cfg.get_value("session", "all_cards_unlocked", false))
+		_cloud_hash = str(cfg.get_value("session", "cloud_hash", ""))
 		var saved_pool: String = str(cfg.get_value("session", "online_pool", "competitive")).strip_edges().to_lower()
 		online_pool = "sandbox" if saved_pool == "sandbox" else "competitive"
 		var saved_url: String = str(cfg.get_value("session", "server_url", "")).strip_edges()
@@ -211,6 +226,7 @@ func _save_session() -> void:
 	cfg.set_value("session", "username", username)
 	cfg.set_value("session", "auth_provider", auth_provider)
 	cfg.set_value("session", "all_cards_unlocked", all_cards_unlocked)
+	cfg.set_value("session", "cloud_hash", _cloud_hash)
 	cfg.set_value("session", "online_pool", effective_pool())
 	cfg.set_value("session", "server_url", server_url)
 	cfg.save(_session_path())
@@ -223,6 +239,9 @@ func _apply_auth_result(res: Dictionary) -> void:
 	var p_val: Variant = res.get("player", {})
 	if p_val is Dictionary:
 		var p: Dictionary = p_val
+		if str(p.get("playerId", player_id)) != player_id:
+			_cloud_merged = false
+			_cloud_hash = ""
 		profile = p
 		player_id = str(p.get("playerId", player_id))
 		display_name = str(p.get("displayName", display_name))
@@ -263,6 +282,42 @@ func _bootstrap_async() -> void:
 func _on_save_data_saved() -> void:
 	if is_logged_in() and _sync_timer != null:
 		_sync_timer.start()
+
+
+func _on_retry_timer_timeout() -> void:
+	if is_logged_in() and not _syncing and cloud_sync_pending():
+		sync_collection_now()
+
+
+## True while the local collection differs from what the relay last accepted, or this session has
+## not merged the cloud copy yet.
+func cloud_sync_pending() -> bool:
+	return not _cloud_merged or _collection_hash() != _cloud_hash
+
+
+func _collection_hash() -> String:
+	var col: Dictionary = _build_collection_payload().get("collection", {})
+	return JSON.stringify(col, "", true)
+
+
+## Adds to the local collection every card the account has, keeping the larger copy count.
+## Not while an unlock-all code is active (its 3 copies of every card are not won cards).
+## Returns how many cards changed.
+func merge_cloud_collection(cloud: Variant) -> int:
+	if not (cloud is Dictionary) or not is_instance_valid(SaveData) or SaveData.data.is_empty():
+		return 0
+	if SaveData.has_unlock_snapshot() or bool(SaveData.data.get("all_cards_unlocked", false)):
+		return 0
+	var changed := 0
+	for key: Variant in (cloud as Dictionary).keys():
+		var id: int = int(str(key))
+		var copies: int = mini(int((cloud as Dictionary)[key]), 99)
+		if id < 1 or id > 9999 or copies < 1:
+			continue
+		if SaveData.card_count(id) < copies:
+			SaveData.add_card(id, copies - SaveData.card_count(id))
+			changed += 1
+	return changed
 
 
 func _on_sync_timer_timeout() -> void:
@@ -446,10 +501,29 @@ func sync_collection_now() -> Dictionary:
 	if not is_logged_in() or _syncing:
 		return {"ok": false, "error": "busy_or_logged_out"}
 	_syncing = true
+	if not _cloud_merged:
+		# First sync of this session: take the account's cards before sending ours.
+		var me: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/me", null, true)
+		if not bool(me.get("ok", false)):
+			_syncing = false
+			if int(me.get("http_status", 0)) == 401:
+				logout()
+			return me
+		var pl: Variant = me.get("player", {})
+		if pl is Dictionary:
+			if merge_cloud_collection((pl as Dictionary).get("collection", {})) > 0:
+				SaveData.save()
+		_cloud_merged = true
 	var payload: Dictionary = _build_collection_payload()
+	# This list already contains the account's cards (merged above), so it may replace the stored one.
+	# Relays that do not know the flag ignore it; newer relays otherwise merge by most copies.
+	payload["replace"] = true
+	var sent_hash: String = JSON.stringify(payload.get("collection", {}), "", true)
 	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/me/sync", payload, true)
 	_syncing = false
 	if bool(res.get("ok", false)):
+		_cloud_hash = sent_hash
+		_save_session()
 		_apply_auth_result(res)
 	return res
 
@@ -608,6 +682,8 @@ func remove_friend(target_id: String) -> Dictionary:
 
 func logout() -> void:
 	_close_presence()
+	_cloud_merged = false
+	_cloud_hash = ""
 	token = ""
 	player_id = ""
 	display_name = ""
