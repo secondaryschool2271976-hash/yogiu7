@@ -1,6 +1,7 @@
 extends SceneTree
-## Ranked tab: list rows, own-row handling, relay-without-points fallback, and that every file the
-## feature touches still compiles. Headless, no network:
+## Ranked tab: the rank card texts, tier names, leaderboard rows, own-row handling, the top-100 cut,
+## the fallback for a relay without points, and that every file the feature touches still compiles.
+## Headless, no network:
 ##   godot --headless --path game --script res://tests/ranked_tab_test.gd
 
 var _fail := 0
@@ -34,11 +35,61 @@ func _run() -> void:
 	_check("relay with points detected", T._has_points(players))
 	_check("old relay (no points) detected", not T._has_points([{"playerId": "1", "stats": {"wins": 5}}]))
 	_check("empty / junk list is not 'has points'", not T._has_points([]) and not T._has_points(["x", {"stats": 3}]))
+
+	# Tier names: seven, distinct, never empty, and the Arabic drafts are in the source.
+	var ids := ["bronze", "silver", "gold", "platinum", "diamond", "legend", "king"]
+	var seen := {}
+	for id: String in ids:
+		var lbl: String = T.tier_label(id)
+		_check("tier %s has a name" % id, lbl.strip_edges() != "" and not seen.has(lbl), lbl)
+		seen[lbl] = true
+		_check("tier %s has a colour" % id, T.tier_color(id) is Color)
+	var src: String = FileAccess.get_file_as_string("res://scenes/launcher/ranked_tab.gd")
+	for ar_name: String in ["مبتدئ", "صاعد", "نخبة", "خبير", "أستاذ", "أسطورة", "ملك الألعاب"]:
+		_check("Arabic tier name in source: " + ar_name, src.contains(ar_name))
+
+	# Rank card texts
+	_check("points to the next tier", T.next_tier_text(95).contains("5") and T.next_tier_text(95).contains(T.tier_label("silver")), T.next_tier_text(95))
+	_check("top tier has no next tier line", T.next_tier_text(2000) == T._text("top_tier"), T.next_tier_text(2000))
+	_check("win rate text", T.win_rate_text(3, 1, 0) == "75%" and T.win_rate_text(0, 0, 0) == "0%", T.win_rate_text(3, 1, 0))
+	var rec := {"points": 110, "wins": 3, "losses": 1, "draws": 0, "streak": 2, "best_streak": 4}
+	var line: String = T.record_line(rec)
+	_check("record line carries the numbers and the rate", line.contains("3") and line.contains("4") and line.contains("75%"), line)
+
+	# Leaderboard rows (the relay's own shape: points and record at the top level)
+	var entries := [
+		{"playerId": "11", "displayName": "Ali", "points": 1300, "r_wins": 9, "r_losses": 2, "r_draws": 1, "streak": 3, "best_streak": 5},
+		{"playerId": "22", "displayName": "Me", "points": 5, "r_wins": 0, "r_losses": 0, "r_draws": 0, "streak": 0, "best_streak": 0},
+		{"playerId": "33", "displayName": "Zed", "points": 260, "r_wins": 1, "r_losses": 1, "r_draws": 0, "streak": 1, "best_streak": 1},
+	]
+	var lrows: Array = T.rows_from_leaderboard(entries, "22", "Me", rec)
+	_check("leaderboard: ordered, own record wins over the relay's stale row",
+			lrows.size() == 3 and lrows[0]["id"] == "11" and lrows[1]["id"] == "33" and lrows[2]["id"] == "22", str(lrows))
+	_check("leaderboard: tiers from points",
+			lrows[0]["tier"] == "legend" and lrows[1]["tier"] == "gold" and lrows[2]["tier"] == "silver",
+			"%s/%s/%s" % [lrows[0]["tier"], lrows[1]["tier"], lrows[2]["tier"]])
+	_check("leaderboard: own row shows the local record",
+			int(lrows[2]["points"]) == 110 and int(lrows[2]["wins"]) == 3 and int(lrows[2]["best_streak"]) == 4,
+			str(lrows[2]))
+	_check("leaderboard: other rows keep the relay record",
+			int(lrows[0]["wins"]) == 9 and int(lrows[0]["streak"]) == 3 and is_equal_approx(float(lrows[0]["win_rate"]), 0.75), str(lrows[0]))
+	var lrows2: Array = T.rows_from_leaderboard(entries, "99", "New", {"points": 0})
+	_check("leaderboard: own row added when outside the list", lrows2.size() == 4 and RankedPoints.rank_of(lrows2, "99") == 4, str(lrows2))
+
+	# Top 100 cut, own row still visible
+	var many: Array = []
+	for i in 150:
+		many.append({"id": str(i + 1), "name": "P%d" % (i + 1), "points": 1000 - i, "rank": i + 1})
+	var cut: Array = T.visible_rows(many, "1")
+	_check("top 100 only", cut.size() == 100 and str(cut[99]["id"]) == "100", str(cut.size()))
+	var outside: Array = T.visible_rows(many, "150")
+	_check("own row appended when past the top 100", outside.size() == 101 and str(outside[100]["id"]) == "150", str(outside.size()))
+	var few: Array = T.visible_rows(many.slice(0, 20), "5")
+	_check("short list kept whole", few.size() == 20)
+
 	_check("Arabic labels", T.tab_label() == "Ranked" or T.tab_label() == "التصنيف")
 	var ar := "التصنيف"; var pts := "النقط"; var rk := "مركزك"
-	_check("Arabic strings present in source", FileAccess.get_file_as_string("res://scenes/launcher/ranked_tab.gd").contains(ar) \
-			and FileAccess.get_file_as_string("res://scenes/launcher/ranked_tab.gd").contains(pts) \
-			and FileAccess.get_file_as_string("res://scenes/launcher/ranked_tab.gd").contains(rk))
+	_check("Arabic strings present in source", src.contains(ar) and src.contains(pts) and src.contains(rk))
 	for path: String in ["res://scenes/launcher/online_hub.gd", "res://scenes/duel/normal_duel.gd",
 			"res://autoload/online_service.gd", "res://core/ranked_duel.gd", "res://core/ranked_store.gd",
 			"res://core/ranked_points.gd", "res://scenes/launcher/ranked_tab.gd"]:
