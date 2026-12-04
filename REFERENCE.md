@@ -548,6 +548,14 @@ H21. A cell that does not declare answers still takes the automatic option for a
 - Do instead: when a cell fields a card whose own trigger can fire during setup, declare the setup answer explicitly and put the before-state in the
   cell. A before-state that already shows the effect resolved is the signature of this trap.
 
+H27. A pile-pick cell needs `list_picks`, or the effect stops with everything looking fine (executed Dec 4).
+- Symptom: the cell prints `can_activate true` and `resolved true`, the pile is untouched, and the list window is still open. `_pump_choices` returns early and nothing after the first window ever runs.
+- Do instead: declare `list_picks` once per list window the effect opens (5 for Fifth Hope, 2 for Dark Factory, 3 for Spell Reproduction in these cells). Without it the run is not a failed effect, it is an unanswered window.
+
+H28. Harness action codes: action 10 is the Special-Summon-DEF branch, not "resolve this Spell" (executed Dec 4).
+- `sr3013.json` in the tree activates with `kind: core_hand_action, action: 10`. Action 10 is the Special-Summon-DEF branch of f53a400, so the effect never runs: hand keeps 3013, GY keeps its card, and all three expects fail. Action 3 only places the card in the Spell/Trap zone without resolving it.
+- The path that actually resolves a custom Spell is `kind: "activate"` (resolve_chain_link). A cell built on the wrong action is red for a reason that has nothing to do with the card, and it will never go green.
+
 H26. A scenario's field cards can land after the effect fires, so the cell reads the fixture instead of the effect (found Dec 4, Kaiba online 2585).
 - Looked true: 2585 in Kaiba online paid its cost, took two real taps, and never summoned - the first suspected production defect in that mode.
 - Was true: the summon happened and returned zone 0, and about two seconds later the fixture's own field cards (2528, 2544) were applied and replaced it. The effect fires at `resolve_at`, default 60; a Duel applies a scenario's field cards later than the frame-40 hand forcing. State lines from one run: 14.6 s field=["0:2585@0"], 16.9 s field=["0:2528@2300","1:2544@2800"]. The Joey scene passed only because its loader ignores the scenario field.
