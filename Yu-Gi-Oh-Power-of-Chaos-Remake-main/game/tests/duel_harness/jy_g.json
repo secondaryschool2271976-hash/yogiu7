@@ -1,3 +1,3 @@
-{"scenarios": [
+{ "game": "joey","scenarios": [
 {"name": "joey c2548 DFD: Fusion (opt1) + Hamon source (opt1 = the GY copy, field Hamon survives)", "hand": [[2548, 2677, 2589, 2589, 2624], []], "fusion": [[2513, 2514], []], "jfield": [{"p": 0, "card": 2589}], "jgy": [{"p": 0, "card": 2589}, {"p": 0, "card": 2624}], "jst": [{"p": 0, "card": 2548}], "act": {"p": 0, "card": 2548, "loc": "st", "z": 5}, "picks": {"opt": [1, 1], "pile": []}, "expect": {"p1.field.1": 2514, "p1.field.0": 2589, "p1.banish.has:2677": true, "p1.banish.has:2589": true, "p1.banish.has:2624": true}}
 ]}

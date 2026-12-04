@@ -13,6 +13,8 @@ const LOC := {"hand": 11, "deck": 13, "grave": 14, "banish": 15, "field": 0, "st
 var failures := 0
 var ran := 0
 var _cards_by_name := {}
+## Engine chosen for this run: --game=<name>, else the scenario file's top-level "game" key, else yugi.
+var _game := "yugi"
 
 
 func _pump(eng, frames: int) -> void:
@@ -49,6 +51,19 @@ func _run() -> void:
 		printerr("cannot read scenarios: ", path)
 		get_tree().quit(2)
 		return
+	# Engine: --game=<name> wins, then the file's top-level "game" key, then yugi. A *_joey.json cell
+	# without --game=joey is REFUSED instead of silently running on the Core engine: that silent
+	# default once made a whole run's Joey results fiction (every joey act kind ran on Core).
+	_game = _arg("game", "")
+	if _game == "":
+		_game = str((parsed as Dictionary).get("game", ""))
+	if _game == "":
+		if path.get_file().ends_with("_joey.json"):
+			printerr("REFUSING %s: Joey cell without --game=joey (the default is yugi). Pass --game=joey or add \"game\": \"joey\" to the file." % path.get_file())
+			get_tree().quit(2)
+			return
+		_game = "yugi"
+	print("game: ", _game)
 	_index_names()
 	for sc: Dictionary in parsed.get("scenarios", []):
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
@@ -101,7 +116,17 @@ func _filler() -> PackedInt32Array:
 func _scenario(data: String, sc: Dictionary) -> void:
 	ran += 1
 	var name := str(sc.get("name", sc.get("card", "?")))
-	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
+	# A single scenario can name its engine ("game": "joey") inside a mixed file; the file-level key and
+	# --game= apply to the rest. A scenario whose name starts with "joey" is REFUSED on any other engine:
+	# a Joey cell silently run on the Core engine produced a whole run of fictional results once.
+	var game := str(sc.get("game", _game))
+	if name.to_lower().begins_with("joey") and game != "joey":
+		printerr("!! REFUSING '%s': Joey scenario on the %s engine. Pass --game=joey or add \"game\": \"joey\"." % [name, game])
+		failures += 1
+		return
+	if not name.to_lower().begins_with("joey") and game == "joey":
+		print("  note: non-Joey scenario on the joey engine (ok for a Joey port, but check the intent)")
+	var duel: Duel = Duel.create(data, game)
 	if duel == null:
 		printerr("Duel.create failed (check --data)")
 		failures += 1
@@ -1657,13 +1682,23 @@ func _set_phase(duel: Duel, ph: int) -> void:
 	duel.m.set_u16(0xa133f2, (v & ~0xe) | ((ph & 7) << 1))
 
 
-## Query like "p0.hand.count", "p0.grave.has:3131", "p1.lp", "p0.field.3" (zone id)
+## Query like "p0.hand.count", "p0.grave.has:3131", "p1.lp", "p0.field.3" (zone id), "p0.field.has:2500" (any zone)
 func _query(duel, q: String) -> Variant:
 	var parts := q.split(".")
 	var p := int(parts[0].substr(1))
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
-		"field": return CustomDuelOps.zone_id(duel, p, int(parts[2]))
+		"field":
+			if parts[2].begins_with("has:"):
+				# "p0.field.has:2500": true when that card sits in ANY of the 11 field zones. Use it for effects
+				# whose final zone is a legal outcome that may differ between the sync and the async pick path
+				# (e.g. a Tribute summon placed before or after the tributes leave the field).
+				var fhid := int(parts[2].substr(4))
+				for fz in 11:
+					if CustomDuelOps.zone_id(duel, p, fz) == fhid:
+						return true
+				return false
+			return CustomDuelOps.zone_id(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))

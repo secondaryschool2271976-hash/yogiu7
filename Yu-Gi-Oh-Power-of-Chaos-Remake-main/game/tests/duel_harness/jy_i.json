@@ -1,4 +1,4 @@
-{"scenarios": [
+{ "game": "joey","scenarios": [
 {"name": "joey c3168 Edge Hammer: two Bladedge, player picks the 2nd to Tribute", "hand": [[3149, 3149, 3168], [2510]], "jfield": [{"p": 0, "card": 3149}, {"p": 0, "card": 3149}, {"p": 1, "card": 2510}], "jst": [{"p": 0, "card": 3168}], "act": {"p": 0, "card": 3168, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}}, "picks": {"opt": [1, 0]}},
 {"name": "joey c2554 God Slime: two Guardian Slime, player picks 2nd", "hand": [[2588, 2588], []], "fusion": [[2554], []], "jfield": [{"p": 0, "card": 2588}, {"p": 0, "card": 2588}], "act": {"p": 0, "kind": "special_summon", "card": 2554, "loc": "fusion"}, "picks": {"opt": [1]}}
 ]}

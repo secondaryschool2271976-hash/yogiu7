@@ -1,3 +1,3 @@
-{"scenarios":[
+{ "game": "joey","scenarios":[
 {"name":"joey lv3 standby, lv5 in hand","hand":[[2640,2641],[]],"jfield":[{"p":0,"card":2640,"zone":0}],"act":{"p":0,"card":2641,"loc":"hand","kind":"standby_tick","turn_p":1,"z":0}}
 ]}

@@ -1,4 +1,4 @@
-{
+{ "game": "joey",
  "scenarios": [
   {
    "name": "bc_joey: LP payment declares Level 1 on the opponent monster (Joey engine)",

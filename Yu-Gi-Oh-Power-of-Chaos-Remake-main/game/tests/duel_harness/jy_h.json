@@ -1,4 +1,4 @@
-{"scenarios": [
+{ "game": "joey","scenarios": [
 {"name": "joey c2652 Sun God Unification: player picks (2) tribute Ra", "hand": [[2501, 2652], [2510]], "jfield": [{"p": 0, "card": 2501}, {"p": 1, "card": 2510}], "jst": [{"p": 0, "card": 2652}], "lp": [3000, 4000], "act": {"p": 0, "card": 2652, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}}, "picks": {"opt": [1]}, "expect_prompts": 1},
 {"name": "joey c2650 Soul Energy MAX: player picks 2 Tributes", "hand": [[2500, 2686, 2690, 2692, 2650], [2510]], "jfield": [{"p": 0, "card": 2500}, {"p": 0, "card": 2686}, {"p": 0, "card": 2690}, {"p": 0, "card": 2692}, {"p": 1, "card": 2510}], "jst": [{"p": 0, "card": 2650}], "act": {"p": 0, "card": 2650, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}}, "picks": {"opt": [2, 0]}, "expect_prompts": 2}
 ]}

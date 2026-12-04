@@ -1,3 +1,3 @@
-{"scenarios":[
+{ "game": "joey","scenarios":[
 {"name":"joey ritual and ss-only menu","hand":[[81],[]],"act":{"p":0,"ep":1,"card":81,"loc":"hand","kind":"menu_sweep","ids":[3046,3071,3129,2526,3084,2966,3034,3070,2504]}}
 ]}
