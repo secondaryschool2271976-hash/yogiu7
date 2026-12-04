@@ -1610,6 +1610,11 @@ func _begin_grace() -> void:
 	_grace_label.z_index = 95
 	_grace_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_grace_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grace_bg := StyleBoxFlat.new()
+	grace_bg.bg_color = Color(0, 0, 0, 0.82)
+	grace_bg.set_corner_radius_all(4)
+	_grace_label.add_theme_stylebox_override("normal", grace_bg)
+	_grace_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_grace_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
 	_grace_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	_grace_label.add_theme_constant_override("shadow_offset_x", 1)

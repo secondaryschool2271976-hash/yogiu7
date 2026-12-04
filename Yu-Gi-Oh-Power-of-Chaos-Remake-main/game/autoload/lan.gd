@@ -98,8 +98,6 @@ var peer_left_reason := ""
 ## forfeit win; in_grace() is true until then. peer_left_msec / last_peer_packet_msec time the relay's peer_left and the
 ## last game packet from the rival.
 const PEER_GRACE_MSEC := 30000
-## The relay notices a silent drop on its next heartbeat (server.js HEARTBEAT_MS 15 s); that detection delay is credited.
-const RELAY_DETECT_CREDIT_MSEC := 15000
 var grace_until_msec := 0
 var peer_left_msec := 0
 var last_peer_packet_msec := 0
@@ -1016,11 +1014,10 @@ func grace_eligible() -> bool:
 	return peer_left_reason in ["disconnected", "error", "timeout"] and not peer_surrendered and not peer_forfeited
 
 
-## Window start: the relay's peer_left time; for a silent drop (reason "timeout") the later of the rival's last game
-## packet and peer_left minus the relay's detection delay.
+## Window start: the last game packet from the rival (30 s TOTAL from it, as decided), or peer_left if none ever came.
 func grace_start_msec() -> int:
-	if peer_left_reason == "timeout":
-		return maxi(last_peer_packet_msec, peer_left_msec - RELAY_DETECT_CREDIT_MSEC)
+	if last_peer_packet_msec > 0:
+		return mini(last_peer_packet_msec, peer_left_msec)
 	return peer_left_msec
 
 
