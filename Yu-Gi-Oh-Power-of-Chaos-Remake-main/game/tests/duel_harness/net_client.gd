@@ -1310,6 +1310,10 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				_log("forced own LP to 0")
 			match _arg("via", "engine"):
 				"engine":
+					if str(_arg("game", "")) == "joey":
+						# Not the Joey production path: the LP-0 command is not mirrored online and hangs both sides (ca5941a).
+						# Joey surrenders through surrender_requested (--via=flag) or the real menu (--via=click).
+						printerr("!! via=engine is not a valid Joey surrender (known to hang); use --via=flag or --via=click")
 					d.issue(0x40, 1, 0, 0)
 				"scene":
 					scene._finish_online_forfeit_win("surrender", true)
