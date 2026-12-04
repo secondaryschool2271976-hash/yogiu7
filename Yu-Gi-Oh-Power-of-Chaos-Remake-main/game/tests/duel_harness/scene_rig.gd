@@ -15,6 +15,8 @@ var _engine_id := ""  # the game the DUEL ENGINE actually loaded (not the id we 
 
 func _mode_stamp() -> String:
 	var id := _engine_id if _engine_id != "" else Game.current_game
+	if id == "joey":
+		return "joey-native"  # joey_image.bin is not what the Joey engine loads; never stamp its md5
 	var img_path: String = Paths.data_dir.path_join("common/duel/%s_image.bin" % id)
 	var md5 := FileAccess.get_md5(img_path).substr(0, 8) if FileAccess.file_exists(img_path) else "noimg"
 	return "%s-%s" % [id, md5]
@@ -87,7 +89,14 @@ func _ready() -> void:
 		var lp: String = str(d.loaded_image_path)
 		_engine_id = lp.get_file().get_basename().replace("_image", "")
 		if _engine_id == "joey-native": _engine_id = "joey"
-		_say("engine_loaded id=%s path=%s" % [_engine_id, lp])
+		# Joey: the adapter loads yugi_image.bin for its memory view, so the image says nothing about the engine. Key on the
+		# engine identity (rules_game + native_version >= 1300). --break_identity=1 is the mutation: it skips this and
+		# falls back to the image name, so a Joey run must then exit 5.
+		var _ident := "image"
+		if _arg("break_identity") != "1" and "rules_game" in d and str(d.rules_game) == "joey" and int(d.native_version) >= 1300:
+			_engine_id = "joey"
+			_ident = "rules_game=joey native_version=%d" % int(d.native_version)
+		_say("engine_loaded id=%s via=%s path=%s" % [_engine_id, _ident, lp])
 		if _engine_id != str(opts.get("game", "yugi")):
 			_mode_bad = true
 			_say("!! MODE MISMATCH requested=%s engine_loaded=%s: any screenshot from this rig is NOT %s" % [str(opts.get("game", "yugi")), _engine_id, str(opts.get("game", "yugi"))])
