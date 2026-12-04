@@ -4450,6 +4450,9 @@ static func net_wait_tick(duel) -> bool:
 		var dead := true
 		if t != null:
 			dead = bool(t.get("terminated"))
+			# The disconnect window (Lan.in_grace) still counts the rival as coming back: no auto answer until it ends.
+			if dead and t.has_method("in_grace") and bool(t.call("in_grace")):
+				return true
 		var waited: int = Time.get_ticks_msec() - int(head.get("t0", Time.get_ticks_msec()))
 		if not dead and waited < NET_REQUEST_TIMEOUT_MS:
 			return true

@@ -65,6 +65,10 @@ var _online_timer_paused := false
 var _online_rx_seen := 0
 var _online_exec_seen := -1
 var _forfeit_handled := false
+## Disconnect window: the rival dropped, count down Lan.PEER_GRACE_MSEC from the last packet, then the forfeit win. No rejoin exists yet.
+var _grace_active := false
+var _grace_label: Label = null
+var _grace_shown := -1
 var _online_timer_panel: Control = null
 var _online_timer_border: ColorRect = null
 var _online_timer_who_label: Label = null
@@ -353,6 +357,9 @@ func _process(_delta: float) -> void:
 		return
 	if _lan:
 		Lan._poll()
+	if _grace_active:
+		_tick_grace()
+		return
 	if _lan and not _finished and _result == null:
 		if Lan.is_online() and bool(_duel.get("engine") != null and _duel.engine.get("surrender_requested")):
 			_duel.engine.set("surrender_requested", false)
@@ -1573,6 +1580,9 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 func _handle_online_disconnect() -> void:
 	if _forfeit_handled:
 		return
+	if _online_timer_enabled and not _grace_active and not Lan.peer_forfeited and Lan.grace_eligible():
+		_begin_grace()
+		return
 	if _online_timer_enabled and Lan.peer_forfeited:
 		# El rival se dio la victoria por mi tiempo agotado: para mi es derrota, no "rival desconectado".
 		_finish_online_forfeit_win("timeout", true)
@@ -1585,6 +1595,51 @@ func _handle_online_disconnect() -> void:
 		_online_timer_panel.visible = false
 	set_process(false)
 	Game.lan_lost(game)
+
+
+func _begin_grace() -> void:
+	_grace_active = true
+	Lan.grace_until_msec = Lan.grace_start_msec() + Lan.PEER_GRACE_MSEC
+	# The duel, the turn timer, the response timer and the stall clock all stop here (no engine step in _process).
+	if _wait_label != null:
+		_wait_label.waiting = false
+		_wait_label.visible = false
+	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
+		_online_timer_panel.visible = false
+	_grace_label = _label(Vector2(140, 28), Vector2(640, 32), 16)
+	_grace_label.z_index = 95
+	_grace_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_grace_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grace_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	_grace_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_grace_label.add_theme_constant_override("shadow_offset_x", 1)
+	_grace_label.add_theme_constant_override("shadow_offset_y", 1)
+	add_child(_grace_label)
+	_grace_shown = -1
+	_tick_grace()
+
+
+func _tick_grace() -> void:
+	var left_ms: int = Lan.grace_until_msec - Time.get_ticks_msec()
+	if left_ms <= 0:
+		var reason: String = Lan.peer_left_reason
+		_grace_active = false
+		Lan.grace_until_msec = 0
+		if _grace_label != null and is_instance_valid(_grace_label):
+			_grace_label.queue_free()
+		_grace_label = null
+		_finish_online_forfeit_win(reason)
+		return
+	var secs := ceili(float(left_ms) / 1000.0)
+	if secs == _grace_shown or _grace_label == null:
+		return
+	_grace_shown = secs
+	if Assets.lang == "a":
+		_grace_label.text = "الخصم انقطع. بانتظار عودته... %d" % secs
+	elif Assets.lang == "s":
+		_grace_label.text = "Rival desconectado. Esperando a que vuelva... %d" % secs
+	else:
+		_grace_label.text = "Opponent disconnected. Waiting for them to reconnect... %d" % secs
 
 
 func _finish_online_forfeit_win(reason: String, lost := false) -> void:

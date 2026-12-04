@@ -94,6 +94,15 @@ var online_pool := "competitive"
 var status_error := ""
 var status_detail := ""
 var peer_left_reason := ""
+## Disconnect window (no rejoin exists): the scene sets grace_until_msec when it starts the countdown that precedes the
+## forfeit win; in_grace() is true until then. peer_left_msec / last_peer_packet_msec time the relay's peer_left and the
+## last game packet from the rival.
+const PEER_GRACE_MSEC := 30000
+## The relay notices a silent drop on its next heartbeat (server.js HEARTBEAT_MS 15 s); that detection delay is credited.
+const RELAY_DETECT_CREDIT_MSEC := 15000
+var grace_until_msec := 0
+var peer_left_msec := 0
+var last_peer_packet_msec := 0
 ## true si el rival aviso de que se dio la victoria por tiempo agotado (FORFEIT_NOTICE).
 var peer_forfeited := false
 ## true si el rival se rindio (SURRENDER_NOTICE).
@@ -629,6 +638,9 @@ func _reset(player_name: String, game_id: String) -> void:
 	status_error = ""
 	status_detail = ""
 	peer_left_reason = ""
+	grace_until_msec = 0
+	peer_left_msec = 0
+	last_peer_packet_msec = 0
 	peer_forfeited = false
 	peer_surrendered = false
 	_ws_opened = false
@@ -722,6 +734,7 @@ func _process(delta: float) -> void:
 
 func _handle_game_packet(packet: PackedByteArray) -> void:
 	var kind: int = packet.decode_u16(0)
+	last_peer_packet_msec = Time.get_ticks_msec()
 	if kind == HELLO:
 		_on_hello(packet)
 		return
@@ -929,6 +942,7 @@ func _on_relay_control(text: String) -> void:
 			peer_left_reason = str(msg.get("reason", "peer_left"))
 			if peer_left_reason == "":
 				peer_left_reason = "peer_left"
+			peer_left_msec = Time.get_ticks_msec()
 			_log("rival online desconectado (%s)" % peer_left_reason)
 			_lost_pending = true
 		"error":
@@ -991,6 +1005,25 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 ## 0xffff0016 en 443aa0: DAT_005f3230 = 0x80158160 y la sesion deja de valer.
+## True while the 30 s disconnect window runs: the session is already terminated but the duel still counts the rival as
+## coming back, so waits on his answers must not auto-answer.
+func in_grace() -> bool:
+	return grace_until_msec > 0 and Time.get_ticks_msec() < grace_until_msec
+
+
+## Relay reasons that open the window. remote_close (the rival chose to leave), local_* (my own link) and surrender do not.
+func grace_eligible() -> bool:
+	return peer_left_reason in ["disconnected", "error", "timeout"] and not peer_surrendered and not peer_forfeited
+
+
+## Window start: the relay's peer_left time; for a silent drop (reason "timeout") the later of the rival's last game
+## packet and peer_left minus the relay's detection delay.
+func grace_start_msec() -> int:
+	if peer_left_reason == "timeout":
+		return maxi(last_peer_packet_msec, peer_left_msec - RELAY_DETECT_CREDIT_MSEC)
+	return peer_left_msec
+
+
 func _lose() -> void:
 	_lost_pending = false
 	if terminated:
