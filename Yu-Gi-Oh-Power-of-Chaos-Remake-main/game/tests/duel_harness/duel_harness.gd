@@ -2753,7 +2753,7 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 	if answered > 0:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
 		return
-	printerr("!! NO DIALOG: the act declared answer %d but no dialog ever opened, so the answer was never used" % dlg_ans)
+	printerr("!! NO AUTO DIALOG: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here)" % dlg_ans)
 	failures += 1
 
 
