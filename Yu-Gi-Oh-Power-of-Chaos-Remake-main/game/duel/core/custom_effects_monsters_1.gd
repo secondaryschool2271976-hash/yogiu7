@@ -380,14 +380,13 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2515, 2527, 2528:
-			var li = _find_attr_in_gy(duel, p, 1)
-			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, li)
-			var di = _find_attr_in_gy(duel, p, 2)
-			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, di)
-			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
-			return z
+			# Cost "banish 1 LIGHT and 1 DARK monster from your GY": the player picks each one.
+			# choose_pile_then keeps the off-screen fallback (CPU, replay, no local player).
+			var gb_fin := func() -> void: _summon_after_cost(duel, p, loc, slot, cid)
+			var gb_r: int = _pay_gy_attr_banish(duel, p, [1, 2], gb_fin)
+			if gb_r != 0:
+				return -1
+			return _summon_after_cost(duel, p, loc, slot, cid)
 		2516: # BLS Envoy Evening Twilight
 			# Coste: desterrar TODOS los LUZ o TODOS los OSCURIDAD del Cementerio (misma cantidad de
 			# cada uno). Con jugador local elige (Si = LUZ, No = OSCURIDAD); sin el, LUZ como antes.
@@ -3032,6 +3031,37 @@ static func _armed_discard_ok(duel, p: int, idx: int) -> bool:
 		if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz) and CustomDuelOps.eff_atk(duel, opp, zz) <= satk:
 			return true
 	return false
+
+
+## Special Summon cost "banish 1 monster of each listed Attribute from your GY": the player picks each one.
+## Returns -1 when a pick is missing (nothing banished), 0 when paid at once, 1 when a picker is open and
+## on_paid finishes the summon after the last answer (a real UI picker answers later, so never read it synchronously).
+static func _pay_gy_attr_banish(duel, p: int, attrs: Array, on_paid: Callable) -> int:
+	for a in attrs:
+		if _find_attr_in_gy(duel, p, int(a)) < 0:
+			return -1
+	var ctl := {"async": false, "done": false}
+	var step: Array = [Callable()]
+	var idx_i: Array = [0]
+	step[0] = func() -> void:
+		if int(idx_i[0]) >= attrs.size():
+			if bool(ctl["async"]):
+				on_paid.call()
+			else:
+				ctl["done"] = true
+			return
+		var at: int = int(attrs[int(idx_i[0])])
+		var before: int = int(idx_i[0])
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_attr(d, idx) == at, false, func(gi: int) -> void:
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			idx_i[0] = int(idx_i[0]) + 1
+			(step[0] as Callable).call())
+		if int(idx_i[0]) == before and not bool(ctl["done"]):
+			ctl["async"] = true
+	(step[0] as Callable).call()
+	if bool(ctl["done"]):
+		return 0
+	return 1 if bool(ctl["async"]) else -1
 
 
 static func _find_attr_in_gy(duel, p: int, attr: int) -> int:

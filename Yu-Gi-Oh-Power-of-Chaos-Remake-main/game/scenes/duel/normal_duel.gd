@@ -947,11 +947,18 @@ func _show_declare_picker() -> void:
 		return
 	var holder: Array = _duel.dialog_open["declare_holder"]
 	var picker: CanvasLayer = preload("res://scenes/duel/card_name_picker.gd").new()
+	var is_list: bool = str(_duel.dialog_open.get("declare_mode", "name")) == "list"
 	var done := func(value: int) -> void:
 		_declare_picker = null
+		if is_list and value == -1:
+			# Auto-select: the first candidate, as a Yes with row 0 (a list never declines on this button).
+			holder[0] = 0
+			_answer_dialog(1)
+			return
 		holder[0] = value
+		# -2 is Cancel (list, optional effects only): the No answer, whose callback declines the effect.
 		_answer_dialog(1 if value >= 0 else 0)
-	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])))
+	picker.call("setup", str(_duel.dialog_open.get("declare_mode", "name")), str(_duel.dialog_open.get("literal", "")), done, Array(_duel.dialog_open.get("declare_options", [])), bool(_duel.dialog_open.get("declare_cancel", false)))
 	_declare_picker = picker
 	add_child(picker)
 
@@ -1403,7 +1410,10 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 		var mode := int(_duel.list_open.get("mode", 0))
 		var close_val := 0
 		if mode == 1:
-			if _duel.f4073e0() > 0:
+			if _duel.list_open.has("custom_pick"):
+				# Closed without a click: no row is chosen (the pick reads this flag, not row 0).
+				(_duel.list_open["custom_pick"] as Dictionary)["no_click"] = true
+			elif _duel.f4073e0() > 0:
 				_duel.f4073a0(0)
 			close_val = 0
 		elif mode in [2, 3]:

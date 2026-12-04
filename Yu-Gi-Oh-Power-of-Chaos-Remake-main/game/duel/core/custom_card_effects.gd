@@ -837,6 +837,14 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 	# Begone, Knave! (3103): el monstruo que hace dano de batalla vuelve a la mano al terminar la batalla.
 	if amount > 0 and (CustomDuelOps.has_faceup_id(duel, 0, 3103) or CustomDuelOps.has_faceup_id(duel, 1, 3103)):
 		CustomDuelOps.state(duel)["knave_bounce"] = [dmg_p & 1, dmg_z]
+	# Cestus of Dagla (3011): "Equip only to a Fairy monster. It gains 500 ATK. If it inflicts battle damage to
+	# your opponent: Gain LP equal to the damage inflicted." The second sentence had no code at all: the card was
+	# only the +500 ATK (extra_card_effects) and its equip target, so the equip never healed. amount is the damage
+	# already settled by battle_damage_final, so the gain matches what the opponent actually loses (3079 included).
+	if amount > 0 and dmg_z >= 0 and dmg_z < 5 and (dmg_p & 1) != (opp_p & 1) \
+			and CustomDuelOps.equipped_with(duel, dmg_p & 1, dmg_z, 3011) \
+			and not CustomDuelOps.net_remote_owner(duel, dmg_p & 1):
+		CustomDuelOps.heal(duel, dmg_p & 1, amount)
 	CustomEffectsMonsters1.on_battle_damage(duel, dmg_p, dmg_z, opp_p, amount, is_direct)
 	CustomEffectsMonsters2.on_battle_damage(duel, dmg_p, dmg_z, opp_p, amount, is_direct)
 	CustomDuelOps.sync_visuals(duel)

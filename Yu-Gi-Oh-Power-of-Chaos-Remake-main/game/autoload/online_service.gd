@@ -1142,10 +1142,16 @@ func _on_global_invite_accept() -> void:
 	var inv_pool: String = str(inv.get("pool", "competitive"))
 	if not is_instance_valid(Paths) or not Paths.has_game(g):
 		return
-	if accept_duel_invite(code, g, inv_pool) == OK and is_instance_valid(Game):
-		if is_instance_valid(Audio):
-			Audio.stop_music()
-		Game.open_lan_online(g)
+	# Joey online: entering the room asks for the password. Refused: no join, the inviter gets a decline.
+	OnlineRoomGate.ask(self, g, func(ok: bool, message: String) -> void:
+		if not ok:
+			decline_duel_invite(str(inv.get("from_id", "")), code)
+			OnlineRoomGate.show_notice(self, message)
+			return
+		if accept_duel_invite(code, g, inv_pool) == OK and is_instance_valid(Game):
+			if is_instance_valid(Audio):
+				Audio.stop_music()
+			Game.open_lan_online(g), true)
 
 
 func _on_global_invite_decline() -> void:

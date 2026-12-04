@@ -480,6 +480,14 @@ func _on_host_online() -> void:
 	if relay_url == "":
 		_set_status(_t("err_url"), Color(1.0, 0.55, 0.45))
 		return
+	OnlineRoomGate.ask(self, _game_id, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_host_online(player_name, relay_url)
+		else:
+			_set_status(message, Color(1.0, 0.55, 0.45)))
+
+
+func _do_host_online(player_name: String, relay_url: String) -> void:
 	_save_prefs(player_name, relay_url)
 	_code_box.hide()
 	var err: int = Lan.host_online(relay_url, player_name, _game_id)
@@ -506,6 +514,14 @@ func _on_join_online() -> void:
 		_set_status(_t("err_code"), Color(1.0, 0.55, 0.45))
 		return
 	_code_input.text = code
+	OnlineRoomGate.ask(self, _game_id, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_join_online(player_name, relay_url, code)
+		else:
+			_set_status(message, Color(1.0, 0.55, 0.45)), true)
+
+
+func _do_join_online(player_name: String, relay_url: String, code: String) -> void:
 	_save_prefs(player_name, relay_url)
 	_code_box.hide()
 	var err: int = Lan.join_online(relay_url, code, player_name, _game_id)

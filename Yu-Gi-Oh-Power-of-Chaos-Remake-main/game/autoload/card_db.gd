@@ -581,36 +581,28 @@ func _filter(bits: int) -> Array[Dictionary]:
 	return out
 
 
+static var _norm_marks_re: RegEx = null
+
+
 static func normalize_search_text(raw: String) -> String:
+	## Same folding as the old per-character loop, done with native String/RegEx calls
+	## (the loop cost ~0.5 s per 3200 cards on a PC, so the first search froze the UI).
 	var s := raw.strip_edges().to_lower()
 	if s.is_empty():
 		return ""
-	var out := ""
-	for i in s.length():
-		var code := s.unicode_at(i)
-		# Strip Arabic diacritics (tashkeel) and tatweel
-		if (code >= 0x064b and code <= 0x065f) or code == 0x0670 or code == 0x0640:
-			continue
-		# Arabic-Indic and Extended Arabic-Indic digits fold to ASCII, so "٢٥٠٠" finds 2500.
-		if code >= 0x0660 and code <= 0x0669:
-			out += String.chr(0x30 + (code - 0x0660))
-			continue
-		if code >= 0x06f0 and code <= 0x06f9:
-			out += String.chr(0x30 + (code - 0x06f0))
-			continue
-		# Normalize Arabic Alef variants, Ta Marbuta, Alef Maksura, Hamza-on-Waw/Ya
-		match code:
-			0x0622, 0x0623, 0x0625, 0x0671:
-				out += "ا"
-			0x0629:
-				out += "ه"
-			0x0649, 0x0626:
-				out += "ي"
-			0x0624:
-				out += "و"
-			_:
-				out += s[i]
-	return out
+	if _norm_marks_re == null:
+		_norm_marks_re = RegEx.new()
+		# Arabic diacritics (tashkeel), superscript alef and tatweel.
+		_norm_marks_re.compile("[\u064b-\u065f\u0670\u0640]")
+	s = _norm_marks_re.sub(s, "", true)
+	# Alef variants, Ta Marbuta, Alef Maksura / Hamza-on-Ya, Hamza-on-Waw.
+	for alef: String in ["\u0622", "\u0623", "\u0625", "\u0671"]:
+		s = s.replace(alef, "\u0627")
+	s = s.replace("\u0629", "\u0647").replace("\u0649", "\u064a").replace("\u0626", "\u064a").replace("\u0624", "\u0648")
+	# Arabic-Indic and Extended Arabic-Indic digits fold to ASCII, so "٢٥٠٠" finds 2500.
+	for d in 10:
+		s = s.replace(String.chr(0x0660 + d), str(d)).replace(String.chr(0x06f0 + d), str(d))
+	return s
 
 
 func _card_search_haystack(card: Dictionary) -> String:
@@ -869,24 +861,20 @@ static func race_filter_options(lang: String) -> Array[Dictionary]:
 
 
 func _build_name_sort_ranks(language: String) -> Dictionary:
-	var entries: Array[Dictionary] = []
-	entries.resize(cards.size())
+	# One native PackedStringArray sort instead of sort_custom with a GDScript lambda
+	# (59 ms for 3200 cards, enough to drop frames). Key = normalized name, a separator
+	# below every printable character, then the zero-padded id: same order as name, then id.
+	var keys := PackedStringArray()
+	keys.resize(cards.size())
 	for i in cards.size():
 		var card: Dictionary = cards[i]
 		var iid := int(card.get("internal_id", 0))
-		var raw_name := text(card, "names", language)
-		var norm := normalize_search_text(raw_name)
-		entries[i] = {"id": iid, "key": norm}
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ka := str(a["key"])
-		var kb := str(b["key"])
-		if ka != kb:
-			return ka < kb
-		return int(a["id"]) < int(b["id"])
-	)
+		keys[i] = normalize_search_text(text(card, "names", language)) + "\u0001" + ("%010d" % maxi(iid, 0))
+	keys.sort()
 	var ranks := {}
-	for i in entries.size():
-		ranks[int(entries[i]["id"])] = i
+	for i in keys.size():
+		var k := keys[i]
+		ranks[int(k.substr(k.rfind("\u0001") + 1))] = i
 	return ranks
 
 

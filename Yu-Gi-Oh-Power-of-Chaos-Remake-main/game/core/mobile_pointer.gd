@@ -40,6 +40,9 @@ var _scroll_amount := 0.0
 var _busy_lock_elapsed := 0.0
 var _finger_idle_elapsed := 0.0
 const JOEY_VIEW_PILE_ACTION := 1 << 12
+## Scroll slop in scene pixels. One number for every list that scrolls by touch: a press that stays inside it is a
+## tap on the card that was PRESSED, a press that leaves it is a scroll (or a card drag) and selects nothing.
+const TAP_SLOP := 16.0
 const JOEY_PILE_TIMEOUT_MS := 2500
 
 static func _action_name(action: int) -> String:
@@ -344,7 +347,7 @@ func _input(event: InputEvent) -> void:
 			_target = event.position
 			if _scroll_drag(_target): return
 			if _drag_starting: return
-			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch and _target.distance_to(_start) > 16:
+			if _pressed_button == MOUSE_BUTTON_NONE and not PlatformInput._normal_duel_active() and _deck_touch and not _within_slop(_target):
 				_begin_drag(_start)
 				return
 			if not PlatformInput._normal_duel_active() or Game.has_active_root_dialog():
@@ -404,12 +407,12 @@ func _input(event: InputEvent) -> void:
 					_touch_active = false
 					if _pressed_button == MOUSE_BUTTON_NONE:
 						if _touch_card == "pile": _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _start, _pile_request)
-						elif _touch_card != "": _finish_card_tap(_target)
+						elif _touch_card != "": _finish_card_tap(_tap_point())
 						elif _deck_touch:
 							if is_instance_valid(Game._screen) and Game._screen.has_method("handle_mobile_card_tap"):
-								Game._screen.handle_mobile_card_tap(_scene_point(_target))
-						else: _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _target)
-					else: _release(_target)
+								Game._screen.handle_mobile_card_tap(_scene_point(_tap_point()))
+						else: _dispatch_click.call_deferred(MOUSE_BUTTON_LEFT, _tap_point())
+					else: _release(_tap_point())
 			return
 		if _cancel_btn.visible and _cancel_btn.get_global_rect().grow(6.0).has_point(event.position):
 			_cancel_finger = event.index
@@ -1092,13 +1095,22 @@ func _scroll_control(node: Node, point: Vector2) -> Node:
 	if node is ScrollContainer and node.is_visible_in_tree() and node.get_global_rect().has_point(point): return node
 	return null
 
+## True while the finger has not left the slop around where it went down.
+func _within_slop(point: Vector2) -> bool:
+	return (_scene_point(point) - _scene_point(_start)).length() < TAP_SLOP
+
+## Where a tap lands: the press point when the finger stayed inside the slop (it only jittered), so a roll onto the
+## next card never selects that card; otherwise the lift point, as before.
+func _tap_point() -> Vector2:
+	return _start if _within_slop(_target) else _target
+
 func _scroll_drag(point: Vector2) -> bool:
 	if _scroll_kind == "" or not is_instance_valid(_scroll_node): return false
 	var local := _scene_point(point)
 	var distance := local - _scene_point(_start)
 	var horizontal := _scroll_kind in ["pages", "list"]
 	if not _scrolling:
-		if distance.length() < 16: return true
+		if distance.length() < TAP_SLOP: return true
 		if _scroll_kind == "bag" and absf(distance.x) > absf(distance.y):
 			_scroll_kind = ""
 			return false

@@ -1,0 +1,256 @@
+extends Node
+## Real-UI test for the Joey online room password gate (dev tool, tests/ is not in the APK).
+##   xvfb-run -a godot --path game res://tests/online_room_gate_test.tscn -- --data=DIR --relay=ws://127.0.0.1:8099 \
+##       --shots=/tmp/gate_shots --mode=gate|guest --codefile=/tmp/room.txt
+## DIR only needs inventory.json: {"games":{"yugi":{},"kaiba":{},"joey":{}}}.
+## It drives the real OnlineHub with real mouse and key events and prints one GATE line per check.
+## --mode=gate : wrong, empty, cancel, right password on Joey; then Yugi with no prompt. Writes the Joey room code.
+## --joey_only=SECONDS keeps the Joey room open that long and skips the Yugi step (for the guest run).
+## --mode=guest: joins that Joey room. Wrong/empty/cancel are refused, the right password connects, and
+## the duel start does not ask again. --via=invite does the same through the invite accept path.
+
+var hub: CanvasLayer
+var fails := 0
+var shots := "/tmp/gate_shots"
+
+
+func _arg(name: String, fallback := "") -> String:
+	var prefix := "--%s=" % name
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length())
+	return fallback
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _check(name: String, ok: bool, detail := "") -> void:
+	if not ok:
+		fails += 1
+	print("GATE %s %s %s" % ["PASS" if ok else "FAIL", name, detail])
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	img.save_png("%s/%s.png" % [shots, name])
+	print("GATE shot %s" % name)
+
+
+func _click(c: Control) -> void:
+	var n: Node = c.get_parent()
+	while n != null:
+		if n is ScrollContainer:
+			(n as ScrollContainer).ensure_control_visible(c)
+			break
+		n = n.get_parent()
+	await _frames(3)
+	var pos: Vector2 = get_viewport().get_final_transform() * c.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed
+		e.position = pos
+		e.global_position = pos
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		Input.parse_input_event(e)
+		await _frames(2)
+
+
+func _type(text: String) -> void:
+	for ch in text:
+		for pressed in [true, false]:
+			var k := InputEventKey.new()
+			k.pressed = pressed
+			k.keycode = ch.unicode_at(0) as Key
+			k.unicode = ch.unicode_at(0)
+			Input.parse_input_event(k)
+			await _frames(1)
+
+
+func _prompt() -> Node:
+	return hub.get_node_or_null(OnlineRoomGate.PROMPT_NAME)
+
+
+func _status() -> String:
+	return hub._hub_status_label.text
+
+
+func _fresh_lobby(game: String) -> void:
+	Lan.close()
+	await _frames(5)
+	hub.open_hub("duel", game)
+	await _frames(10)
+
+
+func _state() -> String:
+	return "lan_state=%s lan_room_code='%s' host_btn_disabled=%s hosting=%s" % [
+		Lan.State.keys()[Lan.state], Lan.room_code, hub._duel_host_btn.disabled, hub._duel_hosting]
+
+
+func _attempt(label: String, password: String, click_cancel := false) -> void:
+	await _fresh_lobby("joey")
+	await _click(hub._duel_host_btn)
+	var p: Node = _prompt()
+	_check("%s prompt_shown" % label, p != null)
+	if p == null:
+		return
+	var field: LineEdit = p.find_child("PasswordField", true, false)
+	_check("%s field_is_secret" % label, field.secret)
+	await _frames(3)
+	if click_cancel:
+		await _shot("%s_prompt" % label)
+		await _click(p.find_child("CancelButton", true, false))
+	else:
+		await _click(field)
+		await _type(password)
+		await _shot("%s_prompt_typed" % label)
+		await _click(p.find_child("OkButton", true, false))
+	await _frames(20)
+	await _shot("%s_after" % label)
+
+
+func _run() -> void:
+	shots = _arg("shots", "/tmp/gate_shots")
+	DirAccess.make_dir_recursive_absolute(shots)
+	Paths.data_dir = _arg("data")
+	Online.server_url = _arg("relay", "ws://127.0.0.1:8099")
+	Online.token = "test"
+	Online.player_id = "TESTER"
+	Online.display_name = "Tester"
+	Assets.set_language("e")
+	var scr: Script = load("res://scenes/launcher/online_hub.gd")
+	hub = scr.new()
+	add_child(hub)
+	await _frames(5)
+	if _arg("mode", "gate") == "guest":
+		await _guest()
+	else:
+		await _gate()
+	print("GATE DONE fails=%d" % fails)
+	get_tree().quit(1 if fails > 0 else 0)
+
+
+func _refused(label: String) -> void:
+	var no_room: bool = Lan.state == Lan.State.IDLE or Lan.state == Lan.State.CLOSED
+	_check("%s no_room_created" % label, no_room and Lan.room_code == "" and not hub._duel_hosting, _state())
+	_check("%s lobby_not_half_open" % label, not hub._duel_host_btn.disabled and not hub._duel_cancel_host_btn.visible, _state())
+	_check("%s prompt_closed" % label, _prompt() == null)
+	_check("%s plain_message" % label, _status() != "", "status='%s'" % _status())
+	_check("%s still_in_hub" % label, hub._hub_panel.visible)
+
+
+func _gate() -> void:
+	await _attempt("wrong", "nope")
+	_refused("wrong")
+	await _attempt("wrong_prefix", "abdo227")
+	_refused("wrong_prefix")
+	await _attempt("empty", "")
+	_refused("empty")
+	await _attempt("cancel", "", true)
+	_refused("cancel")
+	await _attempt("right", OnlineRoomGate.JOEY_ROOM_PASSWORD)
+	_check("right prompt_closed", _prompt() == null)
+	var t0: int = Time.get_ticks_msec()
+	while Lan.room_code == "" and Time.get_ticks_msec() - t0 < 8000:
+		await _frames(5)
+	_check("right room_opened", Lan.state == Lan.State.HOSTING and Lan.room_code != "", _state())
+	await _frames(5)
+	await _shot("right_room_open")
+	var code_file: String = _arg("codefile")
+	if code_file != "" and Lan.room_code != "":
+		var f := FileAccess.open(code_file, FileAccess.WRITE)
+		f.store_string(Lan.room_code)
+		f.close()
+	if _arg("joey_only") != "":
+		# Keep the Joey room open for the guest run.
+		await get_tree().create_timer(float(_arg("joey_only"))).timeout
+		return
+	# Yugi online: no prompt at all, the host goes straight through.
+	await _fresh_lobby("yugi")
+	await _click(hub._duel_host_btn)
+	_check("yugi no_prompt", _prompt() == null)
+	t0 = Time.get_ticks_msec()
+	while Lan.room_code == "" and Time.get_ticks_msec() - t0 < 8000:
+		await _frames(5)
+	_check("yugi room_opened", Lan.state == Lan.State.HOSTING and Lan.room_code != "", _state())
+	await _shot("yugi_room_open")
+	if _arg("hold") != "":
+		await get_tree().create_timer(float(_arg("hold"))).timeout
+
+
+var launches: Array = []
+
+
+func _join_attempt(label: String, code: String, password: String, click_cancel := false, via_invite := false) -> void:
+	await _fresh_lobby("joey")
+	hub._duel_join_input.text = code
+	if via_invite:
+		hub._incoming_invite = {"from_id": "HOSTID", "from_name": "Host", "room_code": code, "game_id": "joey", "pool": "competitive"}
+		hub._invite_panel.show()
+		hub._on_accept_invite()
+		await _frames(5)
+	else:
+		await _click(hub._duel_join_btn)
+	var p: Node = _prompt()
+	_check("%s prompt_shown" % label, p != null)
+	if p == null:
+		return
+	var field: LineEdit = p.find_child("PasswordField", true, false)
+	_check("%s field_is_secret" % label, field.secret)
+	_check("%s asked_on_entering_room" % label, Lan.state != Lan.State.CONNECTED and Lan.state != Lan.State.JOINING, _state())
+	if click_cancel:
+		await _shot("%s_prompt" % label)
+		await _click(p.find_child("CancelButton", true, false))
+	else:
+		await _click(field)
+		await _type(password)
+		await _shot("%s_prompt_typed" % label)
+		await _click(p.find_child("OkButton", true, false))
+	await _frames(20)
+	await _shot("%s_after" % label)
+
+
+func _join_refused(label: String, code: String, via_invite := false) -> void:
+	await _frames(40)
+	_check("%s not_connected" % label, Lan.state != Lan.State.CONNECTED and Lan.players() < 2, _state())
+	_check("%s no_join_started" % label, Lan.state != Lan.State.JOINING and not hub._duel_joining, _state())
+	_check("%s prompt_closed" % label, _prompt() == null)
+	_check("%s plain_message" % label, _status().begins_with("Wrong password. You did not join") or _status().begins_with("You did not join"), "status='%s'" % _status())
+	_check("%s code_field_usable" % label, hub._duel_join_input.editable and (via_invite or hub._duel_join_input.text == code) and not hub._duel_join_btn.disabled, "text='%s'" % hub._duel_join_input.text)
+	_check("%s no_launch" % label, launches.is_empty())
+
+
+func _guest() -> void:
+	hub.launch_online_duel.connect(func(g: String) -> void:
+		launches.append(g)
+		print("GATE launch_online_duel(%s) prompt_open=%s ask_count=%d" % [g, _prompt() != null, OnlineRoomGate.ask_count]))
+	var code: String = FileAccess.get_file_as_string(_arg("codefile")).strip_edges()
+	var via_invite: bool = _arg("via") == "invite"
+	var tag: String = "invite_" if via_invite else "join_"
+	await _join_attempt(tag + "wrong", code, "nope", false, via_invite)
+	await _join_refused(tag + "wrong", code, via_invite)
+	await _join_attempt(tag + "empty", code, "", false, via_invite)
+	await _join_refused(tag + "empty", code, via_invite)
+	await _join_attempt(tag + "cancel", code, "", true, via_invite)
+	await _join_refused(tag + "cancel", code, via_invite)
+	var before: int = OnlineRoomGate.ask_count
+	await _join_attempt(tag + "right", code, OnlineRoomGate.JOEY_ROOM_PASSWORD, false, via_invite)
+	var t0: int = Time.get_ticks_msec()
+	while Lan.state != Lan.State.CONNECTED and Time.get_ticks_msec() - t0 < 8000:
+		await _frames(5)
+	_check(tag + "right connected_2_players", Lan.state == Lan.State.CONNECTED and Lan.players() == 2, "code=%s %s" % [code, _state()])
+	await _shot(tag + "right_connected")
+	# Duel start: hub emits launch_online_duel once both are in. No second prompt.
+	t0 = Time.get_ticks_msec()
+	while launches.is_empty() and Time.get_ticks_msec() - t0 < 8000:
+		await _frames(5)
+	_check(tag + "right duel_start_signal", launches.size() == 1, "launches=%s" % str(launches))
+	_check(tag + "right not_asked_again", OnlineRoomGate.ask_count == before + 1 and _prompt() == null, "ask_count=%d (was %d before this join)" % [OnlineRoomGate.ask_count, before])

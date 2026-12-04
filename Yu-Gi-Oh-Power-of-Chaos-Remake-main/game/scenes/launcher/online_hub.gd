@@ -1870,6 +1870,15 @@ func _on_duel_host_pressed() -> void:
 	if not Paths.has_game(_selected_game):
 		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
 		return
+	# Joey online: opening a room asks for the password first. Wrong/empty/cancel: no room, lobby unchanged.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_duel_host()
+		else:
+			_set_hub_status(message, Color(1.0, 0.52, 0.45)))
+
+
+func _do_duel_host() -> void:
 	_stop_active_room_wait()
 	var pname: String = Online.display_name if Online.display_name != "" else "Duelist"
 	var err: int = Lan.host_online(Online.server_url, pname, _selected_game, Online.effective_pool())
@@ -1909,6 +1918,15 @@ func _on_duel_join_pressed() -> void:
 	if code == "":
 		_set_hub_status(_t("bad_code"), Color(1.0, 0.58, 0.45))
 		return
+	# Joey online: entering a room asks for the password first. Wrong/empty/cancel: no join, code field untouched.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_duel_join(code)
+		else:
+			_set_hub_status(message, Color(1.0, 0.58, 0.45)), true)
+
+
+func _do_duel_join(code: String) -> void:
 	_stop_active_room_wait()
 	var pname: String = Online.display_name if Online.display_name != "" else "Duelist"
 	var err: int = Lan.join_online(Online.server_url, code, pname, _selected_game, Online.effective_pool())
@@ -3242,6 +3260,15 @@ func _start_challenge(target_id: String, target_name: String) -> void:
 	if not Paths.has_game(_selected_game):
 		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
 		return
+	# A challenge opens a room too, so it takes the same Joey password gate.
+	OnlineRoomGate.ask(self, _selected_game, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_start_challenge(target_id, target_name)
+		else:
+			_set_hub_status(message, Color(1.0, 0.52, 0.45)))
+
+
+func _do_start_challenge(target_id: String, target_name: String) -> void:
 	_stop_active_room_wait()
 	var err: int = Online.challenge_player(target_id, _selected_game)
 	if err != OK:
@@ -3310,6 +3337,16 @@ func _on_accept_invite() -> void:
 	if not Online.all_cards_unlocked and inv_pool in ["competitive", "sandbox"]:
 		Online.set_online_pool(inv_pool)
 	open_hub("duel", game_id)
+	# Accepting an invite enters a room, so Joey asks for the password here. Refused: tell the inviter no.
+	OnlineRoomGate.ask(self, game_id, func(ok: bool, message: String) -> void:
+		if ok:
+			_do_accept_invite(code, game_id, inv_pool)
+		else:
+			Online.decline_duel_invite(str(inv.get("from_id", "")), code)
+			_set_hub_status(message, Color(1.0, 0.52, 0.45)), true)
+
+
+func _do_accept_invite(code: String, game_id: String, inv_pool: String) -> void:
 	if Online.accept_duel_invite(code, game_id, inv_pool) != OK:
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
 		return

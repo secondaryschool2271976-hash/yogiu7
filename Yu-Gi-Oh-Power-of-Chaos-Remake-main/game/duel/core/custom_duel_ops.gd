@@ -4529,7 +4529,7 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 		# cancel_none (optional effects): the Cancel button picks nothing and the effect does not happen.
 		if not cancel_none:
 			on_pick.call(tokens[0])
-	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels})
+	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels, "declare_cancel": cancel_none})
 
 
 ## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
@@ -4740,7 +4740,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 		on_pick.call(-1)
 		return true
 	duel.list_open = {"p": p & 1, "loc": loc, "mode": 1, "native_selection": true,
-		"selection_limit": 1, "custom_pick": {"keep": keep, "cb": cb_pick}}
+		"selection_limit": 1, "custom_pick": {"keep": keep, "cb": cb_pick, "mode": 1}}
 	duel.present("list_open", duel.list_open.duplicate())
 	return true
 
@@ -4754,10 +4754,11 @@ static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_hi
 	if auto_i < 0:
 		return
 	var on_list := func(i: int) -> void:
-		# Optional effect (cancelable): closing the list without a card declines, the effect does not happen.
-		if i < 0 and cancelable:
+		# The player was asked and closed the list without selecting: the engine never chooses for him.
+		# The scoring pick (auto_i) is only for when there is no local player to ask.
+		if i < 0:
 			return
-		on_pick.call(i if i >= 0 else auto_i)
+		on_pick.call(i)
 	if not ask_pile_card(duel, p, loc, filter, on_list, cancelable):
 		on_pick.call(auto_i)
 
@@ -4788,7 +4789,12 @@ static func finish_pile_pick(duel, marks: int, pick: Dictionary) -> void:
 	var cb: Variant = pick.get("cb", null)
 	var keep: Array = pick.get("keep", [])
 	var idx := -1
-	if marks > 0:
+	if bool(pick.get("no_click", false)):
+		pass # closed with no click: nothing chosen
+	elif int(pick.get("mode", 0)) == 1 and not keep.is_empty():
+		# Mode 1 (one click): the window answers with the clicked row (0 is a valid row), not a marks count.
+		idx = int(keep[clampi(marks, 0, keep.size() - 1)])
+	elif marks > 0:
 		for k in mini(duel.f4073e0(), keep.size()):
 			if duel.f407570(k) != 0:
 				idx = int(keep[k])

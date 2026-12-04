@@ -74,6 +74,9 @@ static var _stop_norm: Array[String] = []
 static var _hay: PackedStringArray = PackedStringArray()
 static var _hay_names: PackedStringArray = PackedStringArray()
 static var _hay_count := -1
+## 1 when the card belongs to a pack the games use. Cards with pack 0 are in no game and have
+## no art (339 of 343 in the shipped cards.json) or no name; they must never be results.
+static var _usable: PackedByteArray = PackedByteArray()
 
 
 static func _is_stop(t: String) -> bool:
@@ -155,23 +158,81 @@ static func _field_text(card: Dictionary, field: String, parts: PackedStringArra
 			parts.append(tr_text)
 
 
-static func _ensure_index() -> void:
+static var _build_i := 0
+static var _build_total := -1
+static var _ranks_ready := false
+static var _building := false
+## Longest stretch of index work done before yielding a frame (UI stays at frame rate).
+const SLICE_MS := 6
+
+
+static func is_ready() -> bool:
+	var n: int = CardDB.cards.size()
+	return _hay_count == n and _hay.size() == n and _ranks_ready
+
+
+## Index work for the next stretch of cards. Returns true when the whole index is built.
+static func _build_step(deadline_usec: int) -> bool:
 	var cards: Array = CardDB.cards
-	if _hay_count == cards.size() and _hay.size() == cards.size():
-		return
-	_hay = PackedStringArray()
-	_hay_names = PackedStringArray()
-	_hay.resize(cards.size())
-	_hay_names.resize(cards.size())
-	for i in cards.size():
-		var card: Dictionary = cards[i]
+	if _build_total != cards.size() or _hay.size() != cards.size():
+		_hay = PackedStringArray()
+		_hay_names = PackedStringArray()
+		_hay.resize(cards.size())
+		_hay_names.resize(cards.size())
+		_usable.resize(cards.size())
+		_hay_count = -1
+		_ranks_ready = false
+		_build_i = 0
+		_build_total = cards.size()
+	while _build_i < cards.size():
+		var card: Dictionary = cards[_build_i]
+		_usable[_build_i] = 1 if (int(card.get("pack", CardDB.ALL_PACK_BITS)) & CardDB.ALL_PACK_BITS) != 0 else 0
 		var name_parts := PackedStringArray()
 		var desc_parts := PackedStringArray()
 		_field_text(card, "names", name_parts)
 		_field_text(card, "descriptions", desc_parts)
-		_hay_names[i] = _norm(" ".join(name_parts))
-		_hay[i] = _norm(" ".join(name_parts + desc_parts) + " " + str(card.get("internal_id", "")) + " " + str(card.get("password", card.get("code", ""))))
+		var name_norm := _norm(" ".join(name_parts))
+		_hay_names[_build_i] = name_norm
+		_hay[_build_i] = name_norm + " " + _norm(" ".join(desc_parts) + " " + str(card.get("internal_id", "")) + " " + str(card.get("password", card.get("code", ""))))
+		_build_i += 1
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
 	_hay_count = cards.size()
+	return true
+
+
+static func _ensure_index() -> void:
+	## Synchronous finish (tests, callers that cannot await). The UI path uses prepare().
+	if is_ready():
+		return
+	while not _build_step(Time.get_ticks_usec() + 1000000000):
+		pass
+	_ensure_ranks()
+
+
+static func _ensure_ranks() -> void:
+	if not _ranks_ready and CardDB.cards.size() > 0:
+		CardDB.name_sort_rank(CardDB.cards[0])
+	_ranks_ready = true
+
+
+## Builds the index in slices of SLICE_MS, one slice per frame, so the first search
+## never blocks the UI thread for the whole build. Safe to call from several places.
+static func prepare(tree: SceneTree) -> void:
+	if is_ready():
+		return
+	if _building:
+		while _building:
+			await tree.process_frame
+		return
+	_building = true
+	while true:
+		if _build_step(Time.get_ticks_usec() + SLICE_MS * 1000):
+			break
+		await tree.process_frame
+	await tree.process_frame
+	_ensure_ranks()
+	_building = false
 
 
 static func _term_hit(haystack: String, term: String) -> bool:
@@ -201,6 +262,8 @@ static func search(query: String, limit := 12) -> Array[Dictionary]:
 	var cards: Array = CardDB.cards
 	var scored: Array[Dictionary] = []
 	for i in cards.size():
+		if _usable[i] == 0:
+			continue
 		var haystack: String = _hay[i]
 		var name_hay: String = _hay_names[i]
 		var matched := 0
