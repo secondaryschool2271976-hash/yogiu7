@@ -548,6 +548,11 @@ H21. A cell that does not declare answers still takes the automatic option for a
 - Do instead: when a cell fields a card whose own trigger can fire during setup, declare the setup answer explicitly and put the before-state in the
   cell. A before-state that already shows the effect resolved is the signature of this trap.
 
+H23. The data-pack extraction recipe in the docs is enough for the offline harness and not enough for the scene rig (found Dec 4).
+- Looked true: the documented extraction (everything except audio, ~17 MB) is the setup for any Godot run.
+- Was true: without the images the scene rig boots and runs but the field and the native list window draw with no art - and the se picker is a plain Control, so it still works and the run looks normal in the logs. Both runs had identical startup lines. With images extracted (259 MB) the same scenario draws the real field and the real list window.
+- Do instead: extract the whole data pack minus audio for anything that drives the scene rig; the trimmed recipe is for the offline harness only. A scene-rig result taken on a trimmed pack is not a scene-rig result.
+
 H22. The harness had a silent engine default: a `*_joey.json` cell run without `--game=joey` executes on the Core engine and produces garbage (out-of-bounds DuelMem writes, missing engine functions), which reads as a broken fixture and cost a full sweep's worth of false negatives. Fixed in harness 0041: a Joey cell is now refused unless the engine resolves to joey via the flag, a file-level `game` key or a per-scenario `game` key, and every `*_joey.json` / `jy_*` / `jam.json` / `ss_joey_native_destroy.json` now names its engine. Same patch adds `pN.field.has:<id>` so assertions do not depend on which zone a legal pick landed in.
 
 H20. A run can exit 134 after printing a clean summary (harness trap, seen repeatedly Dec 4).
