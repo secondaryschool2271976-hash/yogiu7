@@ -467,6 +467,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.game_mode = DuelBase.GAME_NETWORK
 		CustomDuelOps.net_test_hook = func(kind: String, text: String, extra: Dictionary) -> Dictionary:
 			print("  PROMPT ", kind, " ", text.substr(0, 50), " mode=", extra.get("declare_mode", ""))
+			if kind == "pile" and bool(sc.get("prompt_cancel", false)):
+				# Closing the pile list without a card (the declining Cancel where the site is cancelable): -1 reaches on_list(-1).
+				print("  PROMPT pile answered CANCEL")
+				return {"yes": false, "val": -1}
 			if str(extra.get("declare_mode", "")) == "list":
 				_prompt_fired = true
 				var cp_opts: Array = extra.get("declare_options", [])
