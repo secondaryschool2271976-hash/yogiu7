@@ -219,6 +219,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		printerr("Duel.create failed (check --data)")
 		failures += 1
 		return
+	_check_game_image(data, _arg("game", "yugi"))
 	_cur = duel
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
@@ -2979,6 +2980,19 @@ func _parse_lit(t: String) -> Variant:
 	return t
 
 
+## Mode trap guard: Duel.create falls back to Yugi's image when the per-game image is missing
+## (kaiba -> IMAGE_FILE), so --game=kaiba can silently BE Yugi. Assert the image that really loads.
+func _check_game_image(data: String, game: String) -> void:
+	if game == "joey":
+		return  # adapter path: no image fallback, engine data loaded by create_native (null-checked)
+	var want := "common/duel/kaiba_image.bin" if game == "kaiba" else Duel.IMAGE_FILE
+	if FileAccess.file_exists(data.path_join(want)):
+		print("== GAME_LOADED %s image=%s" % [game, want])
+	else:
+		printerr("!! HARNESS: game '%s' image %s missing in the data pack; Duel.create falls back to Yugi's engine, this run is NOT %s" % [game, want, game])
+		failures += 1
+
+
 ## Contesta lo que el acto dejo abierto, antes de comprobar expect: dialogos opcionales con sc["answers"]
 ## (0 = no, 1 = si) y la ventana de lista del motor marcando la fila sc["list_picks"] (por defecto la 0).
 ## Sin esto un escenario con eleccion nunca ejerce la eleccion del jugador: en headless la pregunta ni se
@@ -3596,6 +3610,7 @@ func _core_link(data: String, sc: Dictionary) -> void:
 	ran += 1
 	print("=== %s" % str(sc.get("name", "core_link")))
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
+	_check_game_image(data, _arg("game", "yugi"))
 	var decks: Array[Dictionary] = []
 	for p in 2:
 		var mainc := _filler()
@@ -3653,6 +3668,7 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 	ran += 1
 	print("=== %s" % str(sc.get("name", "core_resp")))
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
+	_check_game_image(data, _arg("game", "yugi"))
 	var decks: Array[Dictionary] = []
 	for p in 2:
 		decks.append({"main": _filler(), "side": PackedInt32Array(), "fusion": PackedInt32Array()})

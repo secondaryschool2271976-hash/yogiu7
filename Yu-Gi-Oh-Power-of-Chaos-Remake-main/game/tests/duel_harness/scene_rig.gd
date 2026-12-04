@@ -30,6 +30,8 @@ func _ready() -> void:
 	if opts.has("lang"): Assets.set_language(str(opts["lang"]))
 	Game.open_card_effect_test(opts)
 	_say("started fps=%d win=%s" % [Engine.get_frames_per_second(), str(DisplayServer.window_get_size())])
+	# open_card_effect_test silently coerces an unknown or uninstalled game to "yugi"; say what we ACTUALLY got.
+	_say("game_loaded current_game=%s (requested %s)" % [Game.current_game, str(opts.get("game", "yugi"))])
 
 func _scr() -> Node:
 	return Game._screen
