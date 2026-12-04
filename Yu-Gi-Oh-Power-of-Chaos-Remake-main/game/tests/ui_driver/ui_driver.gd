@@ -211,3 +211,16 @@ func _collect_buttons(n: Node, out: Array) -> void:
 		out.append((n as Button).text)
 	for c in n.get_children():
 		_collect_buttons(c, out)
+
+
+## Test helper for expect/eval steps: number of Labels under root whose text contains needle (case-insensitive).
+func count_labels(root: Node, needle: String) -> int:
+	var n := 0
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var x: Node = stack.pop_back()
+		if x is Label and (x as Label).text.to_lower().contains(needle.to_lower()):
+			n += 1
+		for c in x.get_children():
+			stack.append(c)
+	return n
