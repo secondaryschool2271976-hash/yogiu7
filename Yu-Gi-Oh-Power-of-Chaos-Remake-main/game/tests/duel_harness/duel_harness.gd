@@ -245,7 +245,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _gid := str(_arg("game", "yugi"))
 	var _img := "common/duel/joey_image.bin" if _gid == "joey" else ("common/duel/kaiba_image.bin" if _gid == "kaiba" else "common/duel/yugi_image.bin")
 	var _ipath := data.path_join(_img)
-	print("== ENGINE IMAGE %s md5=%s" % [_img, FileAccess.get_md5(_ipath) if FileAccess.file_exists(_ipath) else "MISSING"])
+	var _imd5 := FileAccess.get_md5(_ipath) if FileAccess.file_exists(_ipath) else "MISSING"
+	if _gid == "joey":
+		# Joey's engine is native (JoeyPresentationAdapter) and its view loads yugi_image.bin: this md5 identifies a data file only.
+		print("== joey_data_image=%s md5=%s (NOT the image the Joey engine loads; identity is the GAME_LOADED line)" % [_img, _imd5])
+	else:
+		print("== ENGINE IMAGE %s md5=%s" % [_img, _imd5])
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
 	if duel == null:
 		printerr("Duel.create failed (check --data)")
