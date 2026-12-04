@@ -1,0 +1,10 @@
+{"scenarios":[
+{"name":"core dark factory 3143: two copies of one Normal Monster are two picks",
+ "hand":[[3143],[]],"grave":[[2557,2557],[]],"choice_steps":12,"list_picks":[0,0],
+ "act":{"p":0,"card":3143,"loc":"hand","kind":"activate"},
+ "expect":{"p0.grave.count":0,"p0.hand.has:2557":true}},
+{"name":"CONTROL dark factory 3143: only one copy moved must not hold (the pre-fix result)",
+ "hand":[[3143],[]],"grave":[[2557,2557],[]],"choice_steps":12,"list_picks":[0,0],
+ "act":{"p":0,"card":3143,"loc":"hand","kind":"activate"},
+ "expect":{"p0.grave.count":1},"expect_fail":true}
+]}

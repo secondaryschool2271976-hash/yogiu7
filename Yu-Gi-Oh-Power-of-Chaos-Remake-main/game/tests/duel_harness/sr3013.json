@@ -1,0 +1,10 @@
+{"scenarios":[
+{"name":"core sr3013: the activator is not one of its own 2 discards",
+ "hand":[[3013,2984,1003],[]],"grave":[[1547],[]],"choice_steps":12,"list_picks":[0,0,0],
+ "act":{"p":0,"card":3013,"loc":"hand","kind":"activate"},
+ "expect":{"p0.grave.has:2984":true,"p0.grave.has:1003":true,"p0.grave.has:3013":false}},
+{"name":"CONTROL sr3013: 3013 in the GY must not hold (the pre-fix result)",
+ "hand":[[3013,2984,1003],[]],"grave":[[1547],[]],"choice_steps":12,"list_picks":[0,0,0],
+ "act":{"p":0,"card":3013,"loc":"hand","kind":"activate"},
+ "expect":{"p0.grave.has:3013":true},"expect_fail":true}
+]}
