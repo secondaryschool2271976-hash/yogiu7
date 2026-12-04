@@ -45,3 +45,40 @@ test("old client sync (no replace flag) never lowers or drops cards; replace:tru
   const st = (await j("/api/me", { headers: { Authorization: "Bearer " + tok } }))[1].player.stats;
   assert.strictEqual(st.total_cards, 2);
 });
+
+const deck = (main, updated, extra = {}) => ({ main, fusion: [], side: [], updated, ...extra });
+const decksOf = async (tok) => (await j("/api/me", { headers: { Authorization: "Bearer " + tok } }))[1].player.decks;
+
+test("decks: merge per deck by newest update, nothing dropped by a missing deck, explicit delete only", async () => {
+  const tok = (await post("/api/auth/guest", { displayName: "DeckTest" }))[1].token;
+  const other = (await post("/api/auth/guest", { displayName: "DeckOther" }))[1];
+  await post("/api/me/sync", { collection: {}, decks: { items: { A: deck([1, 2], 100), B: deck([3], 100) }, active: { joey: deck([9], 100) } } }, tok);
+  let d = await decksOf(tok);
+  assert.deepStrictEqual(Object.keys(d.items).sort(), ["A", "B"]);
+  // a device that only has C: A and B stay
+  await post("/api/me/sync", { collection: {}, decks: { items: { C: deck([4], 50) } } }, tok);
+  d = await decksOf(tok);
+  assert.deepStrictEqual(Object.keys(d.items).sort(), ["A", "B", "C"]);
+  // an older A does not replace a newer one, a newer A does
+  await post("/api/me/sync", { collection: {}, decks: { items: { A: deck([7], 90) } } }, tok);
+  assert.deepStrictEqual((await decksOf(tok)).items.A.main, [1, 2]);
+  await post("/api/me/sync", { collection: {}, decks: { items: { A: deck([7, 8], 200) } } }, tok);
+  assert.deepStrictEqual((await decksOf(tok)).items.A.main, [7, 8]);
+  // a sync with no decks field (old client) leaves them alone
+  await post("/api/me/sync", { collection: {}, stats: {} }, tok);
+  assert.strictEqual(Object.keys((await decksOf(tok)).items).length, 3);
+  // delete: older than the last update does nothing, newer removes
+  await post("/api/me/sync", { collection: {}, decks: { deleted: { B: 50 } } }, tok);
+  assert.ok((await decksOf(tok)).items.B);
+  await post("/api/me/sync", { collection: {}, decks: { deleted: { B: 500 } } }, tok);
+  assert.ok(!(await decksOf(tok)).items.B);
+  // junk is cleaned: bad ids, empty decks, bad names
+  await post("/api/me/sync", { collection: {}, decks: { items: { "": deck([1], 1), X: { main: ["a", 0, 99999] }, Y: deck([5, "z", 10000, 6], 10) } } }, tok);
+  d = await decksOf(tok);
+  assert.ok(!d.items.X && !d.items[""]);
+  assert.deepStrictEqual(d.items.Y.main, [5, 6]);
+  // another player never sees them
+  const view = (await j("/api/players/" + (await me2(tok)), { headers: { Authorization: "Bearer " + other.token } }));
+  assert.ok(!(view[1] && view[1].player && view[1].player.decks));
+});
+async function me2(tok) { return (await j("/api/me", { headers: { Authorization: "Bearer " + tok } }))[1].player.playerId; }

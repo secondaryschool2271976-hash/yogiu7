@@ -245,6 +245,96 @@ function mergeCollectionsMax(existing, incoming) {
   return out;
 }
 
+const DECK_LIMITS = { main: 80, fusion: 20, side: 20 };
+const MAX_DECKS = 60;
+
+function sanitizeDeckList(raw, max) {
+  const out = [];
+  if (!Array.isArray(raw)) return out;
+  for (const v of raw) {
+    if (out.length >= max) break;
+    const n = Number.parseInt(String(v), 10);
+    if (Number.isInteger(n) && n >= 1 && n <= 9999) out.push(n);
+  }
+  return out;
+}
+
+function sanitizeDeck(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const d = {
+    main: sanitizeDeckList(raw.main, DECK_LIMITS.main),
+    fusion: sanitizeDeckList(raw.fusion, DECK_LIMITS.fusion),
+    side: sanitizeDeckList(raw.side, DECK_LIMITS.side),
+    updated: 0
+  };
+  const u = Number.parseInt(String(raw.updated), 10);
+  if (Number.isInteger(u) && u >= 0 && u <= 4102444800) d.updated = u;
+  if (d.main.length === 0 && d.fusion.length === 0 && d.side.length === 0) return null;
+  return d;
+}
+
+function sanitizeDeckName(raw) {
+  const n = typeof raw === "string" ? raw.replace(/[\u0000-\u001f]/g, "").trim() : "";
+  return n.length >= 1 && n.length <= 40 && n !== "__proto__" ? n : "";
+}
+
+/** The account's decks: named decks, the three active decks and explicit deletes. */
+function sanitizeDecks(raw) {
+  const out = { items: {}, active: {}, deleted: {} };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  if (raw.items && typeof raw.items === "object") {
+    for (const [k, v] of Object.entries(raw.items)) {
+      if (Object.keys(out.items).length >= MAX_DECKS) break;
+      const name = sanitizeDeckName(k);
+      const d = sanitizeDeck(v);
+      if (name && d) out.items[name] = d;
+    }
+  }
+  if (raw.active && typeof raw.active === "object") {
+    for (const g of ["yugi", "kaiba", "joey"]) {
+      const d = sanitizeDeck(raw.active[g]);
+      if (d) out.active[g] = d;
+    }
+  }
+  if (raw.deleted && typeof raw.deleted === "object") {
+    for (const [k, v] of Object.entries(raw.deleted)) {
+      if (Object.keys(out.deleted).length >= MAX_DECKS) break;
+      const name = sanitizeDeckName(k);
+      const t = Number.parseInt(String(v), 10);
+      if (name && Number.isInteger(t) && t > 0 && t <= 4102444800) out.deleted[name] = t;
+    }
+  }
+  return out;
+}
+
+/**
+ * Per deck, the newest "updated" wins. A deck that is missing from the incoming list is kept. A deck
+ * is removed only by an explicit delete newer than its last update.
+ */
+function mergeDecks(existing, incoming) {
+  const a = sanitizeDecks(existing);
+  const b = sanitizeDecks(incoming);
+  const out = { items: { ...a.items }, active: { ...a.active }, deleted: { ...a.deleted } };
+  for (const [name, d] of Object.entries(b.items)) {
+    if (!out.items[name] || d.updated >= out.items[name].updated) out.items[name] = d;
+  }
+  for (const g of Object.keys(b.active)) {
+    if (!out.active[g] || b.active[g].updated >= out.active[g].updated) out.active[g] = b.active[g];
+  }
+  for (const [name, t] of Object.entries(b.deleted)) {
+    if (!out.deleted[name] || t > out.deleted[name]) out.deleted[name] = t;
+  }
+  for (const [name, t] of Object.entries(out.deleted)) {
+    if (out.items[name] && t > out.items[name].updated) delete out.items[name];
+  }
+  const names = Object.keys(out.items);
+  if (names.length > MAX_DECKS) {
+    names.sort((x, y) => out.items[y].updated - out.items[x].updated);
+    for (const n of names.slice(MAX_DECKS)) delete out.items[n];
+  }
+  return out;
+}
+
 // How many stored players the leaderboard sorts before taking the top of the list (enough to know
 // the caller's own position too).
 const RANKED_BOARD_SCAN = 1000;
@@ -464,6 +554,7 @@ function publicPlayerSummary(player, includeCollection = false, friendStatus = "
   };
   if (includeCollection) {
     out.collection = player.collection || {};
+    if (friendStatus === "self") out.decks = sanitizeDecks(player.decks);
   }
   return out;
 }
@@ -1252,7 +1343,9 @@ async function handleHttp(req, res) {
       // older client, or a fresh install, can therefore not wipe the saved collection.
       if (body.replace !== true) collection = mergeCollectionsMax(me.collection, collection);
       const stats = sanitizeStats(body.stats, collection);
-      const updated = await store.syncPlayerData(me.playerId, collection, stats);
+      // Optional, new clients only: decks merge per deck by newest update; an old client sends none.
+      const decks = body.decks !== undefined ? mergeDecks(me.decks, body.decks) : undefined;
+      const updated = await store.syncPlayerData(me.playerId, collection, stats, decks);
       writeJson(res, 200, { ok: true, player: publicPlayerSummary(updated, true, "self") });
       return;
     }

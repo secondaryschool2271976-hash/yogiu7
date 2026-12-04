@@ -197,10 +197,11 @@ class JsonStore {
     this._persist();
   }
 
-  async syncPlayerData(playerId, collection, stats) {
+  async syncPlayerData(playerId, collection, stats, decks) {
     const p = this.state.players[playerId];
     if (!p) return null;
     p.collection = collection;
+    if (decks !== undefined) p.decks = decks;
     p.stats = { ...defaultStats(), ...stats };
     p.lastSeenAt = Date.now();
     this._persist();
@@ -521,6 +522,7 @@ class PostgresStore {
         last_seen_at BIGINT NOT NULL
       );
       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
       CREATE TABLE IF NOT EXISTS friendships (
         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
         player_b TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
@@ -639,6 +641,7 @@ class PostgresStore {
       collection: row.collection && typeof row.collection === "object" ? row.collection : {},
       stats: { ...defaultStats(), ...(row.stats && typeof row.stats === "object" ? row.stats : {}) },
       allCardsUnlocked: Boolean(row.all_cards_unlocked),
+      decks: row.decks && typeof row.decks === "object" ? row.decks : {},
       createdAt: Number(row.created_at || 0),
       lastSeenAt: Number(row.last_seen_at || 0)
     };
@@ -733,12 +736,17 @@ class PostgresStore {
     await this.pool.query("UPDATE players SET last_seen_at = $2 WHERE player_id = $1", [playerId, Date.now()]);
   }
 
-  async syncPlayerData(playerId, collection, stats) {
+  async syncPlayerData(playerId, collection, stats, decks) {
     const mergedStats = { ...defaultStats(), ...stats };
-    const res = await this.pool.query(
-      "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, last_seen_at = $4 WHERE player_id = $1 RETURNING *",
-      [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now()]
-    );
+    const res = decks === undefined
+      ? await this.pool.query(
+        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, last_seen_at = $4 WHERE player_id = $1 RETURNING *",
+        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now()]
+      )
+      : await this.pool.query(
+        "UPDATE players SET collection = $2::jsonb, stats = $3::jsonb, decks = $5::jsonb, last_seen_at = $4 WHERE player_id = $1 RETURNING *",
+        [playerId, JSON.stringify(collection), JSON.stringify(mergedStats), Date.now(), JSON.stringify(decks)]
+      );
     return this._rowToPlayer(res.rows[0]);
   }
 
