@@ -1117,6 +1117,12 @@ func f569c30() -> int:
 		m.set_u16(0xa16092, m.u16(0xa16092) & 0xffbf)
 		return 1
 	if state == 200:
+		# Egyptian Gods: printed text "When Normal Summoned, cards and effects cannot be activated". The human
+		# window is closed in f552090; the CPU trap scan below must honour it too (it never calls f552090).
+		var _sd: int = m.u32(0xa15be0)
+		if CustomDuelOps.summon_window_closed_for_god(self, (m.u16(0xa160aa + 2) >> 10) & 0x3f, _sd & 1, (_sd >> 1) & 31):
+			m.set_u8(0xa16091, 0xf0)
+			return 0
 		var p := (m.u8(0xa16092) >> 4) & 1
 		for z in range(5, 10):
 			var index := m.u16(DuelMem.zone(p, z)) & 0xfff
