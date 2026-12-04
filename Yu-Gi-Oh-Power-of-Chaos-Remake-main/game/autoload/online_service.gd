@@ -408,6 +408,7 @@ func _build_collection_payload() -> Dictionary:
 				wins += int(gs.get("wins", 0))
 				losses += int(gs.get("losses", 0))
 				draws += int(gs.get("draws", 0))
+	var ranked: Dictionary = RankedStore.record()
 	return {
 		"collection": col,
 		"stats": {
@@ -418,8 +419,14 @@ func _build_collection_payload() -> Dictionary:
 			"spells": spells,
 			"traps": traps,
 			"last_game": Game.current_game if is_instance_valid(Game) and Game.current_game in ["yugi", "kaiba", "joey"] else "joey",
-			# Ranked (التصنيف): the relay stores and lists it; an older relay just drops the field.
-			"points": RankedStore.points()
+			# Ranked (التصنيف): points and the ranked record, the fields the leaderboard lists.
+			# An older relay just drops the keys it does not know.
+			"points": ranked["points"],
+			"r_wins": ranked["wins"],
+			"r_losses": ranked["losses"],
+			"r_draws": ranked["draws"],
+			"streak": ranked["streak"],
+			"best_streak": ranked["best_streak"]
 		}
 	}
 
@@ -536,6 +543,12 @@ func fetch_players(query := "", online_only := false) -> Dictionary:
 	if online_only:
 		path += "&onlineOnly=1"
 	return await _request(HTTPClient.METHOD_GET, path, null, true)
+
+
+## Ranked leaderboard (التصنيف): the top players by points, in the relay's leaderboard shape.
+## An older relay answers 404, and the tab falls back to the players list.
+func fetch_ranked_leaderboard(limit := 100) -> Dictionary:
+	return await _request(HTTPClient.METHOD_GET, "/api/ranked/leaderboard?limit=%d" % clampi(limit, 1, 100), null, true)
 
 
 func fetch_player_profile(target_id: String) -> Dictionary:
