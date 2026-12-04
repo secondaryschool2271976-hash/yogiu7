@@ -835,6 +835,9 @@ var card_test_scenario: Dictionary = {}
 
 ## Empieza un duelo de practica con `card_id` en la mano inicial del jugador.
 ## opts: field_p/field_o/grave_p/grave_o = [[{"card": id, "zone": z, "c": c}]], lp_p/lp_o.
+## Set when the requested game id was unknown or not installed and the engine fell back.
+var mode_rejected := false
+
 func open_card_effect_test(opts := {}) -> void:
 	var decks: Array = [null, null]
 	for p in 2:
@@ -859,6 +862,9 @@ func open_card_effect_test(opts := {}) -> void:
 	match_outcome = 0
 	joey_demo = false
 	var opp_game: String = str(opts.get("game", "yugi"))
+	mode_rejected = opp_game not in GAMES or not Paths.has_game(opp_game)
+	if mode_rejected:
+		printerr("!! UNKNOWN/UNAVAILABLE GAME ID '%s' (known: %s); falling back to yugi - this run is NOT %s" % [opp_game, str(GAMES), opp_game])
 	if opp_game not in GAMES or not Paths.has_game(opp_game):
 		opp_game = "yugi"
 	card_test_scenario["hot_seat"] = bool(opts.get("hot_seat", false)) and opp_game in ["yugi", "kaiba"]

@@ -11,10 +11,13 @@ var _mode_bad := false
 
 ## Filename stamp so a screenshot can never be quoted without its verified mode: the loaded
 ## game id plus the md5 of the image that mode's engine loads from this data pack.
+var _engine_id := ""  # the game the DUEL ENGINE actually loaded (not the id we asked for)
+
 func _mode_stamp() -> String:
-	var img_path: String = Paths.data_dir.path_join("common/duel/%s_image.bin" % Game.current_game)
+	var id := _engine_id if _engine_id != "" else Game.current_game
+	var img_path: String = Paths.data_dir.path_join("common/duel/%s_image.bin" % id)
 	var md5 := FileAccess.get_md5(img_path).substr(0, 8) if FileAccess.file_exists(img_path) else "noimg"
-	return "%s-%s" % [Game.current_game, md5]
+	return "%s-%s" % [id, md5]
 
 func _arg(k: String) -> String:
 	for a in OS.get_cmdline_user_args():
@@ -40,9 +43,32 @@ func _ready() -> void:
 	_say("started fps=%d win=%s" % [Engine.get_frames_per_second(), str(DisplayServer.window_get_size())])
 	# open_card_effect_test silently coerces an unknown or uninstalled game to "yugi"; say what we ACTUALLY got.
 	_say("game_loaded current_game=%s (requested %s)" % [Game.current_game, str(opts.get("game", "yugi"))])
-	if Game.current_game != str(opts.get("game", "yugi")):
+	if Game.mode_rejected:
 		_mode_bad = true
-		_say("!! MODE MISMATCH requested=%s loaded=%s: any screenshot from this rig is NOT %s" % [str(opts.get("game", "yugi")), Game.current_game, str(opts.get("game", "yugi"))])
+		_say("!! GAME ID REJECTED by the engine: '%s' unknown or not installed" % str(opts.get("game", "yugi")))
+	# Game.current_game is assigned FROM the request, so comparing it proves nothing. Read the truth the
+	# duel engine reports: the image it actually loaded. Give the duel a few frames to exist.
+	var d = null
+	for _i in 6:
+		await get_tree().process_frame
+		d = _duel()
+		if d != null and "loaded_image_path" in d and str(d.loaded_image_path) != "":
+			break
+	if d != null and "loaded_image_path" in d and str(d.loaded_image_path) != "":
+		var lp: String = str(d.loaded_image_path)
+		_engine_id = lp.get_file().get_basename().replace("_image", "")
+		if _engine_id == "joey-native": _engine_id = "joey"
+		_say("engine_loaded id=%s path=%s" % [_engine_id, lp])
+		if _engine_id != str(opts.get("game", "yugi")):
+			_mode_bad = true
+			_say("!! MODE MISMATCH requested=%s engine_loaded=%s: any screenshot from this rig is NOT %s" % [str(opts.get("game", "yugi")), _engine_id, str(opts.get("game", "yugi"))])
+	else:
+		_say("!! NO ENGINE TRUTH: could not read duel.loaded_image_path; mode unverified")
+		_mode_bad = true
+	if _mode_bad:
+		_say("!! quitting 5")
+		get_tree().quit(5)
+		return
 
 func _scr() -> Node:
 	return Game._screen

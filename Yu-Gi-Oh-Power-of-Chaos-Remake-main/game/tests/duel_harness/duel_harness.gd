@@ -213,6 +213,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		db.names = byid
 		get_tree().root.add_child(db)
 	# Test-only: record the engine version in the log so a result can never be attributed to the wrong mode.
+	if _arg("game", "yugi") not in Game.GAMES:
+		printerr("!! HARNESS: unknown game id '%s' (known: %s); the engine would silently run Yugi, so this cell is refused" % [_arg("game", "yugi"), str(Game.GAMES)])
+		failures += 1
 	print("== GAME %s" % _arg("game", "yugi"))
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
 	if duel == null:
