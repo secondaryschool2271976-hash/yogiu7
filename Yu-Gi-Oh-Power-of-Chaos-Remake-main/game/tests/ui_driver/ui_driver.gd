@@ -131,6 +131,9 @@ func _process(_dt: float) -> void:
 	elif st.has("key"):
 		var k := InputEventKey.new()
 		k.keycode = OS.find_keycode_from_string(str(st["key"]))
+		if k.keycode == 0:
+			_fails += 1
+			print("UI FAIL unknown key name (sent keycode 0): ", str(st["key"]))
 		k.physical_keycode = k.keycode
 		k.pressed = true
 		Input.parse_input_event(k)
@@ -154,6 +157,9 @@ func _process(_dt: float) -> void:
 		if ex.parse(str(st["eval"]), ["d", "s", "e"]) == OK:
 			var r = ex.execute([_duel(), _screen(), (_duel().engine if _duel() != null and "engine" in _duel() else _duel())], self)
 			print("UI eval: ", str(st["eval"]), " -> ", str(r).substr(0, 400))
+			if ex.has_execute_failed():
+				_fails += 1
+				print("UI FAIL eval failed at execute: ", str(st["eval"]))
 		else:
 			_fails += 1
 			print("UI FAIL eval parse error: ", ex.get_error_text())
