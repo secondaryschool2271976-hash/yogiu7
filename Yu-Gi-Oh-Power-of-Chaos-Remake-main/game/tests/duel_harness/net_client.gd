@@ -416,6 +416,15 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 				var dsc: Dictionary = _probe_scenario(probe, role == "guest")
 				var w = scene.get("_duel").apply_scenario(dsc)
 				_log("probe scenario %s warnings=%s" % [probe, str(w)])
+				# The Joey scene loader applies hands and LP only: field/grave in a scenario are ignored, so a cell that
+				# needs cards on the field cannot be proven in the Joey scene. Say so in one machine-readable line, and
+				# refuse to run the probe when --strict_scenario=1 so a sweep cannot read a half-applied fixture as a result.
+				if not w.is_empty():
+					_log("SCENARIO_HAND_ONLY %s ignored=%s" % [probe, str(w)])
+					if _arg("strict_scenario", "0") == "1":
+						_log("CELL %s scenario -> FAIL (joey scene applies hand and LP only; --strict_scenario)" % probe)
+						get_tree().quit(3)
+						return
 				# apply_scenario only moves the wanted cards to the deck top; put them in the hand now.
 				var pdh = scene.get("_duel")
 				var schands: Array = dsc.get("hands", [])
@@ -429,6 +438,8 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 							CustomDuelOps._core_put_pile_entry(pdh, hp, CustomDuelOps.LOC_HAND, tmpa, false)
 				_log("PROBE state0 %s" % _probe_state(scene.get("_duel")))
 				_log("NAMES card_name(2511)=[%s] display_name(2511)=[%s] card_name(2512)=[%s]" % [CustomDuelOps.card_name(scene.get("_duel"), 2511), CustomDuelOps.display_name(scene.get("_duel"), 2511), CustomDuelOps.card_name(scene.get("_duel"), 2512)])
+			if _arg("cell_at", "") != "" and frames == int(_arg("cell_at", "0")):
+				_cell_check(scene.get("_duel"), "%s ss=%s" % [probe, _arg("ss", "")])
 			if probe == "sky" and frames > 40:
 				_sky_step(scene.get("_duel"))
 			if frames == int(_arg("resolve_at", "60")) and role == "guest" and _arg("resolve", "") != "":
