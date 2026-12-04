@@ -22,9 +22,9 @@ func _ready() -> void:
 		_check("offline %s" % m, DP.clock_scale_for(false, false, m, ""), want)
 		_check("online  %s" % m, DP.clock_scale_for(true, false, m, ""), want)
 	for m in DP.NET_EFFECT_MODES:
-		_check("online  %s (execution wait, may be fast)" % m, DP.clock_scale_for(true, false, m, ""), DP.NET_EFFECT_RATE)
+		_check("online  %s (execution wait, may be fast)" % m, DP.clock_scale_for(true, false, m, ""), DP.NET_FLASH_SPEED / DP.ONLINE_MOVE_DELTA if m in DP.NET_FLASH_MODES else DP.NET_EFFECT_RATE)
 		_check("offline %s (execution wait stays native)" % m, DP.clock_scale_for(false, false, m, ""), 1.0)
-	_check("online  pending card_effect, nothing active", DP.clock_scale_for(true, false, "", "card_effect"), DP.NET_EFFECT_RATE)
+	_check("online  pending card_effect, nothing active", DP.clock_scale_for(true, false, "", "card_effect"), DP.NET_FLASH_SPEED / DP.ONLINE_MOVE_DELTA)  # card_effect is the flash (NET_FLASH_SPEED), not a 4x wait
 	_check("online  active move, pending card_effect (animation wins)", DP.clock_scale_for(true, false, "move", "card_effect"), 1.0 / DP.ANIM_SLOW)
 	# False control: the old behaviour was 1.5 for animations online. If this ever reads 1.5 the rule is broken.
 	checks += 1

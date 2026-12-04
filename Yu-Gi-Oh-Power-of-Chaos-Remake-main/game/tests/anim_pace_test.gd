@@ -44,9 +44,9 @@ func _ready() -> void:
 		for m in ["summon", "set", "special", "battle", "damage"]:
 			_check("%s %s untouched" % ["online" if online else "offline", m], is_equal_approx(DP.clock_scale_for(online, false, m, ""), 1.0))
 	for m in DP.NET_EFFECT_MODES:
-		_check("online %s still fast (response half untouched)" % m, is_equal_approx(DP.clock_scale_for(true, false, m, ""), DP.NET_EFFECT_RATE))
+		_check("online %s still fast (response half untouched)" % m, is_equal_approx(DP.clock_scale_for(true, false, m, ""), DP.NET_FLASH_SPEED / DP.ONLINE_MOVE_DELTA if m in DP.NET_FLASH_MODES else DP.NET_EFFECT_RATE))
 		_check("offline %s untouched" % m, is_equal_approx(DP.clock_scale_for(false, false, m, ""), 1.0))
-	_check("online pending card_effect, nothing active stays fast", is_equal_approx(DP.clock_scale_for(true, false, "", "card_effect"), DP.NET_EFFECT_RATE))
+	_check("online pending card_effect, nothing active stays fast", is_equal_approx(DP.clock_scale_for(true, false, "", "card_effect"), DP.NET_FLASH_SPEED / DP.ONLINE_MOVE_DELTA))
 	# 8-frame flight must take about 1.75x the ticks (14, rounding gives 15)
 	var t8 := _ticks(8, DP.clock_scale_for(false, false, "move", ""))
 	var want8 := int(ceil(8.0 * DP.ANIM_SLOW))

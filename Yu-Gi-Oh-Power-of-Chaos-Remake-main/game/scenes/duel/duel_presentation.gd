@@ -41,6 +41,12 @@ const NET_EFFECT_RATE := 4.0
 ## stay readable, so it gets its own rate instead of NET_EFFECT_RATE. 2.0 halves the count: 3000
 ## damage goes from 62 frames (2.07 s) to 31 frames (1.03 s). One-line tuning knob.
 const LP_RATE := 2.0
+## Online: the activation flash ("card_effect") is the one effect event that is a visual, not a wait.
+## NET_EFFECT_RATE 4.0 times the scene's 1.65 online delta made it 6.6x native (17 + 33 frames in about
+## 8 ticks), so it was gone before it could be read. NET_FLASH_SPEED is its speed against native, delta
+## included (1.0 = same as offline, 6.6 = old). One-line knob. Only this mode changes; chain/confirm waits stay 4x.
+const NET_FLASH_SPEED := 1.5
+const NET_FLASH_MODES: Array[String] = ["card_effect"]
 const NET_EFFECT_MODES: Array[String] = ["card_effect", "chain_wait", "marker_wait", "wait", "battle_result"]
 ## Card animation pacing (draw, move, flip), offline and online. The original engine's frame counts are
 ## kept; the clock runs 1/ANIM_SLOW as fast while one of these plays, so an 8 frame flight takes 14 ticks
@@ -91,6 +97,8 @@ static func clock_scale_for(online: bool, fast: bool, active_mode: String, pendi
 	var mode := active_mode if active_mode != "" else pending_mode
 	if mode == "":
 		return 1.0
+	if online and (mode in NET_FLASH_MODES):
+		return NET_FLASH_SPEED / ONLINE_MOVE_DELTA
 	if online and (mode in NET_EFFECT_MODES):
 		return NET_EFFECT_RATE
 	if online and mode == "lp_total":
