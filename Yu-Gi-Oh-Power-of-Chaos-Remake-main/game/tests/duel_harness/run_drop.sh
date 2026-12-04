@@ -22,7 +22,7 @@ if ! (echo > /dev/tcp/127.0.0.1/$PORT) 2>/dev/null; then
 fi
 pkill -f net_client.tscn; rm -f /tmp/drop-room.txt
 A="--path game res://tests/duel_harness/net_client.tscn --"
-C="--data=$D --codefile=/tmp/drop-room.txt --relay=ws://127.0.0.1:$PORT --rig=scene --game=$GAME --probe=$PR --probe_at=250 --board_every=100 --hand_ids=1068 --hc=1068 --tap=0 --surrender_at=999999 $XARGS"
+C="--data=$D --codefile=/tmp/drop-room.txt --relay=ws://127.0.0.1:$PORT --rig=scene --game=$GAME --probe=$PR --probe_at=250 --board_every=100 --hand_ids=1068 --hc=1068 --tap=0 --surrender_at=${SURR:-999999} $XARGS"
 xvfb-run -a -s "-screen 0 800x600x24" bash -c "
 timeout $TO $G --resolution 800x600 $A --role=host --frames=$HF $C > /tmp/drop-$T-host.log 2>&1 &
 sleep 3
