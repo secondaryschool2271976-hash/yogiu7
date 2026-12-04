@@ -359,6 +359,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for id in hands[p2] + graves[p2]:
 			names.append("%d=%s" % [id, _name_of(id)])
 	print("cards: ", names)
+	var _eng_m = duel.engine if duel is JoeyPresentationAdapter else duel
+	print("mode: game=", _arg("game", "yugi"), " rules_game=", str(_eng_m.rules_game) if "rules_game" in _eng_m else ("joey-engine(" + str(duel.get("rules_game")) + ")"), " class=", _eng_m.get_class())
 	print("before: ", _state(duel))
 	if sc.has("deck_only"):
 		for pp in 2:
@@ -1166,6 +1168,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(2000)
 			CustomCardEffects.on_continuous_enforce(eng)
 			print("  TERRAIN after removing the field spell=%d" % (eng.m.u8(0xa133ec) & 15))
+		_check_expect(eng, sc)
+		return
+	if str(act.get("kind", "activate")) == "draw_standby":
+		# Real draw path (Core f54f470 / Joey f578b60, both call CustomCardEffects.on_draw) by player act.p, `n` times,
+		# then optional turn := act.turn and a real Standby pass for engine player act.standby_p.
+		for _di in int(act.get("n", 1)):
+			if eng != duel:
+				eng.f578b60(p, 1)
+			else:
+				eng.f54f470(p, 1)
+			duel.run_until_idle(2000)
+		print("  DRAW p=%d n=%d | %s" % [p, int(act.get("n", 1)), _state(eng)])
+		if act.has("turn"):
+			if CustomDuelOps.is_joey(eng):
+				eng.m.set_u16(0xa577f8, int(act["turn"]))
+			else:
+				eng.m.set_u16(0xa133f0, int(act["turn"]))
+		if act.has("standby_p"):
+			CustomCardEffects.on_continuous_enforce(eng)
+			CustomCardEffects.on_phase_tick(eng, int(act["standby_p"]), CustomDuelOps.PHASE_SP)
+			duel.run_until_idle(2000)
+			print("  STANDBY | %s" % _state(eng))
 		_check_expect(eng, sc)
 		return
 	if str(act.get("kind", "activate")) == "standby_tick":
@@ -3270,6 +3294,7 @@ func _query(duel, q: String) -> Variant:
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
+		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
 		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"attr": return CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
