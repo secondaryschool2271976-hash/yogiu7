@@ -5,10 +5,13 @@ class_name RankedPoints
 ## The relay keeps its own copy of the matchmaking window in relay-server/ranked_match.js
 ## (keep both in step).
 
-## His example numbers: a win gives about 10, a loss takes about 8.
+## Scoring copied from duelorigins.online (read from its public client code): win +10, draw +5,
+## loss -5. (Our first cut used his example numbers, +10 / -8, and no points for a draw.)
 const WIN_POINTS := 10
-const LOSS_POINTS := 8
-## A player with no record yet starts here. Points never go below MIN_POINTS.
+const DRAW_POINTS := 5
+const LOSS_POINTS := 5
+## A player with no record yet starts here. Points never go below MIN_POINTS. The 0 floor is
+## INFERRED from their leaderboard numbers (never confirmed by their code): a loss at 0 costs nothing.
 const START_POINTS := 0
 const MIN_POINTS := 0
 ## Only duels in this relay pool count (the sandbox pool has every card unlocked).
@@ -17,9 +20,24 @@ const RANKED_POOL := "competitive"
 ## Matchmaking: two players may be paired when their points differ by at most the window.
 ## The window starts at MATCH_WINDOW_START and grows by MATCH_WINDOW_STEP every
 ## MATCH_WINDOW_TICK_SEC seconds the player has waited, so a queue never hangs.
-const MATCH_WINDOW_START := 100
-const MATCH_WINDOW_STEP := 100
+## The start of 50 and the "any rank" end come from their matchmaking screen; how fast their
+## window grows is not visible, so STEP / TICK / ANY_RANK_AFTER are our own choices.
+const MATCH_WINDOW_START := 50
+const MATCH_WINDOW_STEP := 50
 const MATCH_WINDOW_TICK_SEC := 10
+## After waiting this long the window is gone: any rank can be paired (their "Any rank").
+const MATCH_ANY_RANK_AFTER_SEC := 120
+
+## Tiers, thresholds as on their rank card. Ascending by min.
+const TIERS := [
+	{"id": "bronze", "min": 0},
+	{"id": "silver", "min": 100},
+	{"id": "gold", "min": 250},
+	{"id": "platinum", "min": 500},
+	{"id": "diamond", "min": 800},
+	{"id": "legend", "min": 1200},
+	{"id": "king", "min": 2000},
+]
 
 ## Duel outcomes, same numbering as Game.record_duel_result / DuelResult.
 const WIN := 1
@@ -33,6 +51,8 @@ static func delta_for(outcome: int) -> int:
 		return WIN_POINTS
 	if outcome == LOSS:
 		return -LOSS_POINTS
+	if outcome == DRAW:
+		return DRAW_POINTS
 	return 0
 
 
@@ -69,6 +89,8 @@ static func is_points(raw: Variant) -> bool:
 
 ## Matchmaking window after waiting `waited_sec` seconds.
 static func window_for(waited_sec: float) -> int:
+	if waited_sec >= MATCH_ANY_RANK_AFTER_SEC:
+		return 1 << 30
 	var ticks: int = int(maxf(0.0, waited_sec) / float(MATCH_WINDOW_TICK_SEC))
 	return MATCH_WINDOW_START + ticks * MATCH_WINDOW_STEP
 
@@ -121,3 +143,51 @@ static func rank_of(rows: Array, own_id: String) -> int:
 		if r["id"] == own_id:
 			return int(r["rank"])
 	return 0
+
+
+## Tier id for a points value ("bronze".."king"). Garbage or negative counts as 0.
+static func tier_of(points: int) -> String:
+	var id: String = TIERS[0]["id"]
+	for t: Dictionary in TIERS:
+		if points >= int(t["min"]):
+			id = t["id"]
+	return id
+
+
+static func tier_min(id: String) -> int:
+	for t: Dictionary in TIERS:
+		if t["id"] == id:
+			return int(t["min"])
+	return 0
+
+
+## The next tier above `points` as {id, at}, or {} at the top tier.
+static func next_tier(points: int) -> Dictionary:
+	for t: Dictionary in TIERS:
+		if int(t["min"]) > points:
+			return {"id": t["id"], "at": int(t["min"])}
+	return {}
+
+
+## 0..1 progress inside the current tier toward the next one (1.0 at the top tier).
+static func tier_progress(points: int) -> float:
+	var nx: Dictionary = next_tier(points)
+	if nx.is_empty():
+		return 1.0
+	var lo: int = tier_min(tier_of(points))
+	return clampf(float(points - lo) / float(int(nx["at"]) - lo), 0.0, 1.0)
+
+
+## Points still missing for the next tier (0 at the top tier).
+static func points_to_next(points: int) -> int:
+	var nx: Dictionary = next_tier(points)
+	return 0 if nx.is_empty() else int(nx["at"]) - points
+
+
+## Share of ranked duels won, 0..1. A draw counts as a duel played (their exact denominator is
+## not visible on the site; this one is our choice, and the relay uses the same one).
+static func win_rate(wins: int, losses: int, draws: int) -> float:
+	var played: int = maxi(0, wins) + maxi(0, losses) + maxi(0, draws)
+	if played <= 0:
+		return 0.0
+	return float(maxi(0, wins)) / float(played)

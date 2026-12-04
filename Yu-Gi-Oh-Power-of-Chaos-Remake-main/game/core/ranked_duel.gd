@@ -6,7 +6,7 @@ class_name RankedDuel
 ## those two places and only turns that result into points, once per duel, on the online path.
 ##
 ## Agreement: each client sends the outcome it computed (from its own point of view). The two
-## claims must be opposite (one WIN, one LOSS). If both claim a win (or both a loss) nothing is
+## claims must be opposite (one WIN, one LOSS) or both DRAW. If both claim a win (or both a loss) nothing is
 ## scored on either side. A missing or malformed claim never blocks anything: the wait is a
 ## short background timer and the result screen is not held back (see AGREEMENT_MISSING_SCORES).
 ##
@@ -66,12 +66,13 @@ static func parse_claim(raw: Variant) -> int:
 ## Pure decision. `mine` is my outcome, `peer` the parsed claim (0 = none). Returns the outcome to
 ## score (WIN/LOSS) or NO_POINTS.
 static func decide(mine: int, peer: int) -> int:
-	if mine != RankedPoints.WIN and mine != RankedPoints.LOSS:
+	if mine != RankedPoints.WIN and mine != RankedPoints.LOSS and mine != RankedPoints.DRAW:
 		return NO_POINTS
 	if peer == 0:
 		return mine if AGREEMENT_MISSING_SCORES else NO_POINTS
 	var consistent: bool = (mine == RankedPoints.WIN and peer == RankedPoints.LOSS) \
-			or (mine == RankedPoints.LOSS and peer == RankedPoints.WIN)
+			or (mine == RankedPoints.LOSS and peer == RankedPoints.WIN) \
+			or (mine == RankedPoints.DRAW and peer == RankedPoints.DRAW)
 	return mine if consistent else NO_POINTS
 
 

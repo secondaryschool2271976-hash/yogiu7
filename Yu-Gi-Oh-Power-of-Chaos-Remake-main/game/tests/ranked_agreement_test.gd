@@ -50,8 +50,8 @@ func _run() -> void:
 	_check("both claim loss: nobody scores",
 			_exchange(RD, lan_a, R.LOSS, R.LOSS) == RD.NO_POINTS and _exchange(RD, lan_b, R.LOSS, R.LOSS) == RD.NO_POINTS)
 	_check("peer draw vs my win: nobody scores", _exchange(RD, lan_a, R.DRAW, R.WIN) == RD.NO_POINTS)
-	_check("my draw scores nothing", _exchange(RD, lan_a, R.DRAW, R.DRAW) == RD.NO_POINTS)
-	# 3. Missing / malformed claims never block and follow AGREEMENT_MISSING_SCORES.
+	_check("both draw: both score the draw", _exchange(RD, lan_a, R.DRAW, R.DRAW) == R.DRAW and _exchange(RD, lan_b, R.DRAW, R.DRAW) == R.DRAW)
+		# 3. Missing / malformed claims never block and follow AGREEMENT_MISSING_SCORES.
 	var missing: int = RD.AGREEMENT_MISSING_SCORES
 	_check("no claim: decide returns at once", RD.decide(R.WIN, 0) == (R.WIN if missing else RD.NO_POINTS))
 	_check("malformed claim (wrong size) = missing", RD.parse_claim([1]) == 0 and RD.parse_claim("x") == 0 and RD.parse_claim(null) == 0)

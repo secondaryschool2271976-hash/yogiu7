@@ -26,10 +26,10 @@ func _run() -> void:
 	# Maths with the named constants (so changing them does not break the test).
 	_check("win adds WIN_POINTS", R.apply(1000, R.WIN) == 1000 + R.WIN_POINTS)
 	_check("loss takes LOSS_POINTS", R.apply(1000, R.LOSS) == 1000 - R.LOSS_POINTS)
-	_check("draw changes nothing", R.apply(1000, R.DRAW) == 1000)
+	_check("draw adds DRAW_POINTS", R.apply(1000, R.DRAW) == 1000 + R.DRAW_POINTS)
 	_check("unknown outcome changes nothing", R.apply(1000, 0) == 1000 and R.apply(1000, 99) == 1000)
 	_check("floor at MIN_POINTS", R.apply(3, R.LOSS) == R.MIN_POINTS and R.apply(0, R.LOSS) == R.MIN_POINTS)
-	_check("example numbers are +10 / -8 / start 0 / floor 0", R.WIN_POINTS == 10 and R.LOSS_POINTS == 8 and R.START_POINTS == 0 and R.MIN_POINTS == 0)
+	_check("duelorigins numbers are +10 / +5 / -5 / start 0 / floor 0", R.WIN_POINTS == 10 and R.DRAW_POINTS == 5 and R.LOSS_POINTS == 5 and R.START_POINTS == 0 and R.MIN_POINTS == 0)
 	_check("new player: losses stay at 0, first win gives WIN_POINTS", R.apply(R.apply(R.START_POINTS, R.LOSS), R.LOSS) == 0 and R.apply(R.apply(R.START_POINTS, R.LOSS), R.WIN) == R.WIN_POINTS)
 	# normalize
 	_check("missing -> START", R.normalize(null) == R.START_POINTS)
@@ -39,7 +39,7 @@ func _run() -> void:
 	_check("float ok / NaN rejected", R.normalize(1500.0) == 1500 and R.normalize(NAN) == R.START_POINTS)
 	_check("is_points rejects missing/negative", not R.is_points(null) and not R.is_points(-1) and R.is_points(0))
 	# window
-	_check("window starts at MATCH_WINDOW_START", R.window_for(0.0) == R.MATCH_WINDOW_START)
+	_check("window starts at MATCH_WINDOW_START", R.window_for(0.0) == R.MATCH_WINDOW_START and R.MATCH_WINDOW_START == 50)
 	_check("window widens each tick", R.window_for(R.MATCH_WINDOW_TICK_SEC) == R.MATCH_WINDOW_START + R.MATCH_WINDOW_STEP)
 	_check("window never shrinks / negative wait safe", R.window_for(-4.0) == R.MATCH_WINDOW_START)
 	_check("near players pair at once", R.can_pair(1000, 0, 1000 + R.MATCH_WINDOW_START, 0))
