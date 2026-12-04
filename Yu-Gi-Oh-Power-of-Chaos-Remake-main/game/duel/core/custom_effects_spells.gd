@@ -1663,7 +1663,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.net_set_pflag(duel, p, CustomDuelOps.PF_COST_DOWN, t))
 			return true
 		3013: # Spell Reproduction: the player chooses the 2 Spells to send, then the Spell in the GY
-			var sr_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_spell(d, idx)
+			var sr_own: int = int(ctx.get("pile_i", -1)) if loc == CustomDuelOps.LOC_HAND else -1
+			var sr_flt := func(d, idx, i) -> bool: return i != sr_own and CustomDuelOps.is_spell(d, idx)
 			_pick_n_piles(duel, p, CustomDuelOps.LOC_HAND, sr_flt, 2, func(picked: Array) -> void:
 				if picked.size() < 2:
 					return

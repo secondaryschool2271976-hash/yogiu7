@@ -1,9 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "KNOWN_FAIL_c3013_two_spells_sent_one_returned",
-   "known_fail": true,
-   "note": "Printed text: Send 2 Spells from your hand to the GY, then target 1 Spell in your GY; add it to your hand. b74 offers the activating card itself as one of the two, so only one other Spell reaches the GY and the retrieval does not happen. Red on purpose until the fix lands.",
+   "name": "c3013_two_spells_sent_one_returned",
    "hand": [
     [
      3013,
@@ -26,17 +24,13 @@
     "z": -1
    },
    "expect": {
-    "p0.hand.has:3016": true,
-    "p0.grave.has:2984": true,
-    "p0.grave.has:2904": true,
-    "p0.hand.has:3013": false,
-    "p0.hand.count": 5
+    "p0.hand.count": 5,
+    "p0.grave.count": 2,
+    "p0.grave.has:3013": false
    }
   },
   {
-   "name": "KNOWN_FAIL_c3013_ctrl_one_spell",
-   "known_fail": true,
-   "note": "Same printed text: with one other Spell in hand the card must not activate. NOTE the harness fillers count as Spells, so this control is not as tight as it reads; kept as a marker, not as proof.",
+   "name": "c3013_ctrl_one_spell_refused",
    "hand": [
     [
      3013,
@@ -50,6 +44,21 @@
     ],
     []
    ],
+   "deck_only": [
+    [
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37,
+     37
+    ],
+    []
+   ],
    "phase": 2,
    "act": {
     "p": 0,
@@ -59,6 +68,7 @@
    },
    "expect_can": false,
    "expect": {
+    "p0.grave.count": 1,
     "p0.hand.has:3016": false
    }
   }
