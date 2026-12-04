@@ -3010,7 +3010,19 @@ func _parse_lit(t: String) -> Variant:
 ## (kaiba -> IMAGE_FILE), so --game=kaiba can silently BE Yugi. Assert the image that really loads.
 func _check_game_image(duel: Duel, game: String) -> void:
 	if game == "joey":
-		print("== GAME_LOADED joey engine=native")
+		# Joey runs the native engine through JoeyPresentationAdapter (duel.gd:30-31), not the yugi
+		# Duel.create path. Prove the ENGINE identity positively: the adapter script, rules_game and
+		# native_version. Do NOT key this on joey_image.bin - the adapter deliberately loads the legacy
+		# yugi image as its view (joey_presentation_adapter.gd:110-113), so an image md5 check would
+		# fail on a correct Joey run.
+		var j_sc: String = str(duel.get_script().resource_path) if duel.get_script() != null else ""
+		var j_rules: String = str(duel.rules_game)
+		var j_nver: int = int(duel.native_version)
+		if j_sc.ends_with("joey_presentation_adapter.gd") and j_rules == "joey" and j_nver == 1300:
+			print("== GAME_LOADED joey engine=%s rules=%s native_version=%d view_image=%s" % [j_sc.get_file(), j_rules, j_nver, str(duel.loaded_image_path).get_file()])
+		else:
+			printerr("!! MODE MISMATCH: requested joey but engine=%s rules=%s native_version=%d; this run is NOT joey" % [j_sc.get_file(), j_rules, j_nver])
+			failures += 1
 		return
 	var got := duel.loaded_image_path
 	var md5 := FileAccess.get_md5(got).substr(0, 8) if got != "" else "none"
