@@ -281,6 +281,7 @@ func _run() -> void:
 		_sc_ok = false
 		_in_control = bool(sc.get("expect_fail", false))
 		var _a_before: int = _asserted
+		var _g_before: int = guard_failures
 		_scenario(data, sc)
 		# NO-EXPECTATION GUARD: an act that declares an expect and returns without registering one cannot go red, so
 		# it must not pass. This is the flip_then_turn defect (it printed its state and returned): a cell whose right
@@ -289,8 +290,16 @@ func _run() -> void:
 		var _act_kind_g: String = str((sc.get("act", {}) as Dictionary).get("kind", "activate")) if typeof(sc.get("act")) == TYPE_DICTIONARY else "?"
 		var _declares_expect: bool = sc.has("expect") or sc.has("expect_can") or sc.has("expect_prompt_options") or sc.has("expect_cancel_offered")
 		if _declares_expect and _asserted == _a_before:
-			print("  !! NO EXPECTATION REGISTERED: act kind '%s' declared an expect and returned without checking one, so this cell cannot go red" % _act_kind_g)
-			failures += 1
+			# A scenario that already stopped at setup (UNKNOWN CARD, card not in that pile, BOARD NOT LOADED) has been
+			# counted once, by the guard that stopped it. Counting it again here named the wrong cause - it read as an
+			# act that returned without asserting, when the act never ran. The guard line above is the one that names
+			# the cause; this line says there is no verdict and does not add a second failure.
+			# The old string is kept verbatim so a lane grepping an old log still finds it.
+			if guard_failures > _g_before:
+				print("  !! NO EXPECTATION REGISTERED: act kind '%s' - no verdict: the scenario stopped at setup, so this act never ran. The guard line above names the cause; not counted a second time." % _act_kind_g)
+			else:
+				print("  !! NO EXPECTATION REGISTERED: act kind '%s' declared an expect and returned without checking one, so this cell cannot go red" % _act_kind_g)
+				failures += 1
 		_in_control = false
 		_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > fail_before, bool(sc.get("expect_fail", false)))
 		# A GDScript runtime error (a missing act key, a bad index) does not stop the run: Godot aborts the handler and
@@ -382,8 +391,11 @@ func _run() -> void:
 	for _n in _declared_names:
 		if not (_n in _seen):
 			_not_run.append(_n)
-	print("== CHUNK declared=%d executed=%d failed=%d not_run=%d%s" % [_declared, ran, failures, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
-	print("== %d scenarios, %d failed" % [ran, failures])
+	# "failed" in these two lines is the number of FAILURE EVENTS, not of failed scenarios: one cell can raise several
+	# (an expect, an undeclared guard, a late check). Read as a scenario count it invented "7 scenarios, 7 failed" out
+	# of six ok cells and one red. Both numbers are printed now, and the old phrase is kept so a grep still matches.
+	print("== CHUNK declared=%d executed=%d failure_events=%d failed_scenarios=%d not_run=%d%s" % [_declared, ran, failures, _sc_failed, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
+	print("== %d scenarios, %d failed (failure_events=%d, failed_scenarios=%d: one cell can raise several events)" % [ran, _sc_failed, failures, _sc_failed])
 	print("== HARNESS md5=%s lines=%d elapsed=%.1fs (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0])
 	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
@@ -1750,7 +1762,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if act_kind == "ids_census":
 		# Static census, no duel needed: every passcode with a dispatch case in a custom_effects_*.gd file must
 		# appear in that file's IDS array. A case without an IDS entry is a silently dead card - handles() returns
-		# false, so the router never reaches the case at all (the Ojama lane lost hours to 3249 missing from IDS).
+		# false, so the router never reaches the case at all (the Ojama lane lost hours to a card missing from IDS; the Ojama ids were renumbered to 3252-3255, so do not
+		# read an old 3247-3249 in this comment as the card's current id - see docs/CARD_ID_ALLOCATION.md).
 		# The reverse (an IDS entry with no case) is printed as a note, not a red: it only means handles() says yes.
 		var census_files: Array = act.get("files", ["spells"])
 		var dead_total: int = 0
@@ -2375,8 +2388,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("   AFTER ", _state(eng))
 			print("   recorded cmds: ", eng.recorded.size())
 			for c4 in eng.recorded.slice(0, 16): print("    cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [c4[0], c4[1], c4[2], c4[3]])
-			if bool(act.get("check_in_handler", false)):
-				_check_expect(eng, sc)  # in-handler assert (not LATE)
+			# ALWAYS check. This was gated on act.check_in_handler, so every cell without that key declared an expect,
+			# returned here, and was recorded as "NO EXPECTATION REGISTERED" - the card got no verdict at all
+			# (3248 Ojama Red, 3247 Blue cells 3-4). A declared expect that is never checked is now impossible here.
+			_check_expect(eng, sc)  # in-handler assert, never LATE
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "fmenu":
@@ -4925,10 +4940,13 @@ func _net_disarm(dl) -> void:
 ## happened (a timeout, a crash), which is what a chunk report has to make visible. Over SLOW_MS is called
 ## out so a chunk that dies at a timeout can be told apart from a chunk that hangs.
 const SLOW_MS := 10000
+var _sc_failed := 0
 func _sc_done(name: String, idx: int, declared: int, t0: int, failed: bool, control := false) -> void:
 	var ms: int = Time.get_ticks_msec() - t0
 	# A control that "fails" its expect is a control that worked: say so, or the line reads backwards.
 	var verdict: String = ("control-ok" if failed else "BROKEN CONTROL") if control else ("FAILED" if failed else "ok")
+	if verdict == "FAILED" or verdict == "BROKEN CONTROL":
+		_sc_failed += 1
 	print("== DONE %d/%d '%s' %s (%.1fs)%s" % [idx, declared, name, verdict, ms / 1000.0, "  <-- SLOW" if ms >= SLOW_MS else ""])
 
 
