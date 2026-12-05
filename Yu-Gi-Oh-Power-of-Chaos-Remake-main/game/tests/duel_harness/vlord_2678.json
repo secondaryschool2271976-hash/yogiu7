@@ -1,0 +1,293 @@
+{
+ "_note": "Vampire Lord 2678, Yugi offline. Printed: 'Once per turn, during your next Standby Phase after this card in your possession was destroyed and sent to your GY by an opponent's card effect: Special Summon this card from the GY.' ondestroyed step (opp_effect key added to the test-only step) models the hook call. Card starts in the fixture GY.",
+ "scenarios": [
+  {
+   "name": "2678 destroyed by the OPPONENT's effect on its owner's turn 1: NOT back in p1's Standby (turn 2), back in p0's next Standby (turn 3)",
+   "grave": [
+    [
+     2678
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2678,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "p": 0,
+      "card": 2678,
+      "opp_effect": true,
+      "battle": false
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2678": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0,
+      "expect": {
+       "p0.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 0,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2678": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 2678,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2678 destroyed by the opponent's effect on the OPPONENT's turn 2: back in p0's Standby (turn 3)",
+   "grave": [
+    [
+     2678
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2678,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true
+      }
+     },
+     {
+      "op": "ondestroyed",
+      "p": 0,
+      "card": 2678,
+      "opp_effect": true,
+      "battle": false
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0,
+      "expect": {
+       "p0.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 2678,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2678 destroyed by BATTLE (not an opponent card effect): never revives",
+   "grave": [
+    [
+     2678
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2678,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "p": 0,
+      "card": 2678,
+      "opp_effect": false,
+      "battle": true
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0,
+      "expect": {
+       "p0.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2678": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2678 CONTROL (expect_fail): own-turn effect death expecting a revive in p1's Standby",
+   "grave": [
+    [
+     2678
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2678,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "p": 0,
+      "card": 2678,
+      "opp_effect": true,
+      "battle": false
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 2678
+      }
+     }
+    ]
+   },
+   "expect_fail": true
+  }
+ ]
+}
