@@ -79,3 +79,37 @@ animation.
 
 Result: P0 Graveyard `[8, 3402]`, Sarcophagus still face-up at zone 5, no prompt left. Both cards were the
 player's own choices, which is the part the headless cell could not exercise.
+
+## RIG-LV8-OPP (scene, offline yugi) - LV8 must also negate the opponent's Spell
+
+Setup: `field_p` LV8 (2593) at P0 zone 0; Dark Hole (335) moved into P1's hand with `idmv 1 335 11`; normal deck.
+Drive: `wait none 3` -> `idmv 1 335 11` -> `click 232 480` (end phase) -> `wait dlg 10` -> state twice.
+
+Measured 2026-12-05 (e58e9fb tree): P1 activates Dark Hole, no dialog is ever offered to P0, and LV8 is destroyed -
+`P0 ... field={} gy=[2593]`, `P1 ... gy=[335]`. RED. Both sides of the printed text ("during either player's turn")
+fail, so this is one gap, not two: the chain window never asks a face-up monster at all.
+
+## Chain-window scope: face-up monsters whose negate effect is unreachable
+
+Eligibility for the response window is `f552090` (duel_port_h.gd): it scans S/T zones 5-9 (`f551dc0`), the turn
+player's hand quick-plays (`f551f50`) and one set 0x5f5 monster. It never scans monsters in zones 0-4, and `f53bc40`
+(duel_port_f.gd:1799) gives a field monster only the 0x5f5 action. Every face-up monster below therefore has no route
+into the window, for either player:
+
+| id | card | printed negate | relies on this window |
+|----|------|----------------|-----------------------|
+| 2545 | Dark Paladin | Spell activation (discard 1) | yes |
+| 2593 | Horus the Black Flame Dragon LV8 | Spell activation, either player | yes - measured red both sides |
+| 2635 | Silent Magician | Spell activation, once per turn | yes |
+| 2638 | Silent Magician Zero | opponent's Spell/effect, w/ Shining Sarcophagus | yes |
+| 2639 | Silent Swordsman | Spell activation, once per turn | yes |
+| 2643 | Silent Swordsman Zero | card/effect targeting Shining Sarcophagus | yes |
+| 2648 | Sorcerer of Dark Magic | Spell activation | yes |
+| 2660 | The Unstoppable Exodia Incarnate | Spell/Trap activation, once per turn | yes |
+| 2741 | Ryu Senshi | Normal Trap activation | yes (Trap side) |
+| 2772 | Dark Balter the Terrible | Normal Spell activation | yes |
+| 2785 | Tyrant Dragon | Trap effects targeting it | yes (Trap side) |
+| 2965 | Chaos Command Magician | monster effects targeting it | yes (monster side) |
+
+Does not rely on this window: 2546 Dark Paladin - Wave-Motion (printed text has no negate; its code handler is
+extra), 2823 Gravekeeper's Watcher (hand effect, different path), and every set S/T negate (f551dc0 covers zones 5-9).
