@@ -22,7 +22,7 @@ const IDS: Array[int] = [
 	2713, 2721, 2723, 2728, 2730, 2731, 2732, 2733, 2735, 2738,
 	2739, 2741, 2742, 2744, 2746, 2754, 2757, 2758, 2761, 2762,
 	2763, 2765, 2767, 2768, 2770, 2771, 2772, 2777, 2778, 2782,
-	2785, 2790, 2794, 2795,
+	2785, 2790, 2794, 2795, 3247,
 ]
 
 const TOON_MONSTERS_M1 := [2667, 2668, 2669, 2670, 2671, 2672]
@@ -886,6 +886,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP:
 				return CustomDuelOps.free_st_zone(duel, p) >= 0 and _find_metal_reflect(duel, p) >= 0
 			return CustomDuelOps.free_monster_zone(duel, p) >= 0
+		3247: # Hand of Nephthys: Tribute this card and 1 other monster; SS 1 "Sacred Phoenix of Nephthys" (2630) from your hand or Deck
+			# Ignition effect (Main Phase, own turn). "1 other monster" is one other monster you control (parent confirmed). The Tribute frees two zones, so no zone check.
+			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.is_face_up(duel, p, z) and CustomDuelOps.turn_player(duel) == p and CustomDuelOps.phase(duel) in [CustomDuelOps.PHASE_M1, CustomDuelOps.PHASE_M2] and CustomDuelOps.count_monsters(duel, p, false) >= 2 and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2630) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2630) >= 0)
 		2628: # Red-Eyes Darkness Metal Dragon: SS 1 Dragon from hand or GY
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_opt(duel, p, 2628, z) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and (_find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 1, 2628) >= 0 or (not CustomDuelOps.is_necrovalley_active(duel) and _find_race_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, 1, 2628) >= 0))
 		2663: # The Wicked Eraser: MP self-destruct
@@ -1404,6 +1407,27 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.spawn_token(duel, p, 3, false)
 				CustomDuelOps.set_pflag_net(duel, p, "ss_lock_until_ep", t)
 				CustomDuelOps.set_pflag_net(duel, p, "ss_lock_kind", "divine")
+		3247: # Hand of Nephthys
+			var hn_self_z: int = z
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == p and zz < 5 and zz != hn_self_z and CustomDuelOps.zone_idx(d, pl, zz) != 0, false, false, func(pick: Dictionary) -> void:
+				CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
+				CustomDuelOps.tribute_zone(duel, p, hn_self_z)
+				var hn_h: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2630)
+				var hn_d: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 2630)
+				var hn_from_hand := func() -> void:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hn_h, p, true, false)
+				var hn_from_deck := func() -> void:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hn_d, p, true, false)
+					CustomDuelOps.shuffle_deck(duel, p)
+				if hn_h >= 0 and hn_d >= 0:
+					CustomDuelOps.optional_one_of(duel, p, [
+						CustomDuelOps.lang_text("استدعاء من اليد؟", "¿Invocar de la mano?", "Special Summon from your hand?"),
+						CustomDuelOps.lang_text("استدعاء من المجموعة؟", "¿Invocar del Deck?", "Special Summon from your Deck?")], [hn_from_hand, hn_from_deck], 0)
+				elif hn_h >= 0:
+					hn_from_hand.call()
+				elif hn_d >= 0:
+					hn_from_deck.call())
+			return
 		2628: # Red-Eyes Darkness Metal Dragon
 			CustomDuelOps.mark_opt(duel, p, 2628, z)
 			# "1 Dragon monster from your hand or GY": the player picks the card (from the hand and the GY together).
