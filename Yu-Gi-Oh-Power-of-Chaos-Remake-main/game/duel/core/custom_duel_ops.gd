@@ -826,7 +826,17 @@ static func is_atk_pos(duel, p: int, z: int) -> bool:
 	return (duel.m.u8(addr + 6) & 1) == 0
 
 
+## Ojama Country (3254): while it is face-up and its controller controls a face-up "Ojama" monster, the ORIGINAL ATK
+## and DEF of every monster on the field are switched. The original values come from the card's prop word
+## (ATK bits 9-17, DEF bits 0-8, both in tens); continuous modifiers from other cards are not re-applied on top.
+static func orig_stat(duel, idx: int, is_def: bool) -> int:
+	var prop: int = prop_of(duel, idx)
+	return (((prop >> 9) & 0x1ff) if not is_def else (prop & 0x1ff)) * 10
+
+
 static func eff_atk(duel, p: int, z: int) -> int:
+	if z < 5 and zone_idx(duel, p, z) != 0 and CustomOjama.country_swap_active(duel):
+		return orig_stat(duel, zone_idx(duel, p, z), true)
 	var idx = zone_idx(duel, p, z)
 	if idx == 0 or z >= 5:
 		return 0
@@ -839,6 +849,8 @@ static func eff_atk(duel, p: int, z: int) -> int:
 
 
 static func eff_def(duel, p: int, z: int) -> int:
+	if z < 5 and zone_idx(duel, p, z) != 0 and CustomOjama.country_swap_active(duel):
+		return orig_stat(duel, zone_idx(duel, p, z), false)
 	var idx = zone_idx(duel, p, z)
 	if idx == 0 or z >= 5:
 		return 0
@@ -2317,7 +2329,7 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 static var _core_ss_deferred := false
 
 
-static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1) -> int:
+static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1, ignore_conditions := false) -> int:
 	src_p &= 1
 	target_p &= 1
 	if colosseum_blocks(duel, target_p):
@@ -2328,7 +2340,7 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 		var j_hook: Callable = duel.get_meta("ss_defer_hook") if duel.has_meta("ss_defer_hook") else Callable()
 		after_queue(duel, func() -> void:
 			_core_ss_deferred = true
-			var jz: int = special_summon_from_pile(duel, src_p, loc, i, target_p, face_up, def_pos, -1)
+			var jz: int = special_summon_from_pile(duel, src_p, loc, i, target_p, face_up, def_pos, -1, ignore_conditions)
 			_core_ss_deferred = false
 			if jz >= 0 and j_hook.is_valid():
 				j_hook.call(jz))
@@ -2340,7 +2352,7 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 		var d_pend: Array = duel.get_meta("after_queue_core", [])
 		d_pend.append(func() -> void:
 			_core_ss_deferred = true
-			var dz: int = special_summon_from_pile(duel, src_p, loc, i, target_p, face_up, def_pos, -1)
+			var dz: int = special_summon_from_pile(duel, src_p, loc, i, target_p, face_up, def_pos, -1, ignore_conditions)
 			_core_ss_deferred = false
 			if dz >= 0 and d_hook.is_valid():
 				d_hook.call(dz))
@@ -2352,6 +2364,10 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 		return -1
 	if loc != LOC_FUSION and int(pflags(duel, target_p).get("ss_fusion_only_turn", -1)) == turn_number(duel):
 		return -1  # Elemental HERO Blazeman: cannot Special Summon except Fusion Monsters this turn
+	if loc == LOC_GRAVE and is_necrovalley_active(duel):
+		return -1  # Necrovalley (2846): its clause negates the move out of the Graveyard, ignore_conditions or not
+	if loc == LOC_GRAVE and not ignore_conditions and not is_joey(duel) and duel.f56b9e0(src_p, i) == 0:
+		return -1  # "Must be Fusion Summoned / cannot be Special Summoned by other ways": bit 14 of the grave entry
 	var idx = pile_idx(duel, src_p, loc, i)
 	if idx == 0:
 		return -1
@@ -2374,6 +2390,11 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 			duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) | 2)
 		else:
 			duel.m.set_u8(zn + 6, duel.m.u8(zn + 6) & ~2)
+	if loc == LOC_FUSION and not is_joey(duel):
+		# A card summoned from the Fusion Deck was Fusion Summoned: mark it the way the engine's op 0x92 does
+		# (bit 14 of the entry), so f56b9e0 lets it come back from the Graveyard later and a revive does not.
+		var fz: int = DuelMem.zone(target_p, z)
+		duel.m.set_u32(fz, duel.m.u32(fz) | 0x4000)
 	net_rep_send_move(duel, 1, src_p, loc, i, target_p, 0, false, cid, (1 if def_pos else 0) | ((1 if face_up else 0) << 1), z)
 	if loc == LOC_DECK:
 		shuffle_deck(duel, src_p)
