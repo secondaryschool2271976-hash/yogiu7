@@ -1299,6 +1299,21 @@ static func schedule_delayed(duel, target_turn: int, target_phase: int, p: int, 
 	})
 
 
+## Like schedule_delayed, but the task only runs on a tick of player `turn_of`'s own turn (turn_p of the tick
+## equals turn_of) and not before target_phase of that turn. Used for "during YOUR next Standby Phase" texts:
+## the plain turn counter alone cannot tell whose Standby Phase it is.
+static func schedule_delayed_on_turn_of(duel, target_turn: int, target_phase: int, p: int, cid: int, action: String, data := {}) -> void:
+	state(duel)["delayed"].append({
+		"turn": target_turn,
+		"phase": target_phase,
+		"p": p & 1,
+		"turn_of": p & 1,
+		"card_id": cid,
+		"action": action,
+		"data": data,
+	})
+
+
 # --- Deterministic RNG (Coin & Dice) -------------------------------------------------------------
 
 ## Random numbers for custom effects. Most custom effects resolve only on the owner's machine, so drawing from the
