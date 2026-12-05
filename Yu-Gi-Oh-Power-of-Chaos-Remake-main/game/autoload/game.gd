@@ -1047,6 +1047,13 @@ func after_swap(game: String) -> void:
 ## (DAT_00a11215: 1 gana el jugador, 2 la CPU; DAT_00a11216: duelos seguidos). Sin sufijo
 ## especial, uno de 01..04 al azar. Los azares son el MT de interfaz (0x531140 / 0x401ba0).
 func choose_rival_deck(game: String) -> String:
+	# Nivel por grupos: en Yugi y Kaiba el rival de un duelo offline es el mazo del primer
+	# grupo sin ganar del nivel actual. La estructura del nivel manda sobre la eleccion manual
+	# del lanzador: si no, el jugador gana y el contador no se mueve.
+	if not joey_demo and game in ["yugi", "kaiba"] and duel_mode in [0, 1]:
+		var group := DuelLevel.next_group(game)
+		if not group.is_empty():
+			return str(group["deck"])
 	if not joey_demo and is_instance_valid(LauncherSettings):
 		var chosen_deck := LauncherSettings.get_offline_rival_deck(game)
 		if RivalDeckChoice.is_new_deck_random(chosen_deck):

@@ -77,7 +77,6 @@ var _online_timer_bar: ColorRect = null
 var _online_timer_bar_w := 76.0
 var _online_rtt_label: Label = null
 var _resume_snapshot: Dictionary = {}
-var _level_panel: Node2D
 var _cached_resume_snapshot: Dictionary = {}
 var _last_saved_executed := -1
 
@@ -182,10 +181,6 @@ func _ready() -> void:
 	#el fondo opaco de las fichas que alcanza los primeros pixeles de las pilas.
 	_setup_phase_panel()
 	add_child(_board)
-	# Panel del nivel del duelista (banda vacia entre la fila de campo y la mano).
-	_level_panel = preload("res://scenes/duel/duel_level_panel.gd").new()
-	_level_panel.setup(game)
-	add_child(_level_panel)
 	_setup_cursor()
 	_info = _label(Vector2(238, 66), Vector2(552, 22), 12)
 	_log = _label(Vector2(240, 280), Vector2(300, 60), 12)

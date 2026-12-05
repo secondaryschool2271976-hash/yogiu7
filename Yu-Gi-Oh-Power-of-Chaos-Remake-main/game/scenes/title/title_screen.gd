@@ -66,6 +66,7 @@ var _layout: Layout
 var _splash: Sprite2D
 var _menu_root := Node2D.new()
 var _panel := Sprite2D.new()
+var _level_strip: Node2D = null   # nivel del duelista en el menu de duelo
 var _panel_other := Sprite2D.new()   # Yugi, estado 4: el panel que se va
 var _glow := Sprite2D.new()
 var _ar_overlay := Node2D.new()
@@ -149,6 +150,9 @@ func _ready() -> void:
 		_menus["duel"] = _drop_row(_menus["duel"], 2, 5)
 	_ar_overlay.draw.connect(_draw_ar_menu_overlay)
 	_menu_root.add_child(_ar_overlay)
+	_level_strip = preload("res://scenes/title/duel_level_strip.gd").new()
+	_level_strip.visible = false
+	_menu_root.add_child(_level_strip)
 	_setup_offline_overlay()
 	_setup_card_search()
 	if _retail:
@@ -394,6 +398,11 @@ func _open_menu(menu: String) -> void:
 	_panel.position = m["base_pos"]
 	_panel.modulate.a = 1.0
 	_menu_root.visible = true
+	if _level_strip != null:
+		# Nivel y casillas del nivel, centrado bajo el titulo y por encima del panel del menu.
+		_level_strip.visible = menu == "duel"
+		if menu == "duel":
+			_level_strip.setup(game, m["base_pos"], m["base"].get_size())
 	_update_glow()
 
 

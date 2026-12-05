@@ -93,16 +93,17 @@ func _record(duel_flags := 0) -> void:
 	else:
 		stats["streak"] = 1
 	stats["streak_last"] = 1 if result == 1 else 2
-	if game in ["yugi", "kaiba"]:
-		# El nivel de Yugi y Kaiba empieza en 1 y sube con las victorias. El de Joey lo mueve
-		# su tabla nativa de aqui abajo y no se toca.
-		stats["level"] = DuelLevel.after_result(game, result)
 	if game == "joey":
 		var adjusted = RivalDeckChoice.joey_after_result(int(stats.get("level", 1)),
 			Game.joey_full_cards(), int(stats["streak_last"]), int(stats["streak"]), Game.match_outcome != 0)
 		stats["level"] = adjusted.x
 		stats["streak"] = adjusted.y
 	SaveData.data["stats"][game] = stats
+	if game in ["yugi", "kaiba"]:
+		# Nivel por grupos: cada grupo del nivel actual cuenta una vez, y el nivel solo sube
+		# cuando estan todos ganados (core/duel_level.gd).
+		DuelLevel.apply_result(game, result, Game.rival_deck)
+		stats = SaveData.data["stats"][game]
 	if game in ["yugi", "kaiba"]:
 		var other := "kaiba" if game == "yugi" else "yugi"
 		SaveData.data["stats"][other]["streak"] = stats["streak"]
