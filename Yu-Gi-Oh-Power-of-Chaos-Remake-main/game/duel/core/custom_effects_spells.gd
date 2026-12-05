@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3298, 3309, 3314,
+	3274, 3186, 3237, 3277, 3298, 3309, 3314,
 ]
 
 
@@ -236,6 +236,50 @@ static func _rj_targets(duel, p: int, self_z: int) -> Array:
 	return _rj_zone_list(duel, p, self_z)
 
 
+## Hero Mask: any face-up monster I control.
+static func _hm_has_target(duel, p: int) -> bool:
+	for z in 5:
+		if CustomDuelOps.zone_idx(duel, p, z) != 0 and CustomDuelOps.is_face_up(duel, p, z):
+			return true
+	return false
+
+
+## Bubble Shuffle: [p, z] of face-up Attack Position monsters. own = true: only "Elemental HERO Bubbleman" (2556).
+static func _bs_zones(duel, pl: int, own: bool) -> Array:
+	var out: Array = []
+	for z in 5:
+		if CustomDuelOps.zone_idx(duel, pl, z) != 0 and CustomDuelOps.is_face_up(duel, pl, z) and CustomDuelOps.is_atk_pos(duel, pl, z):
+			if (not own) or CustomDuelOps.zone_id(duel, pl, z) == 2556:
+				out.append([pl, z])
+	return out
+
+
+## Double Hero Attack: does this Fusion Monster list "Elemental HERO Neos" (2561) as material (contact table or Fusion table)?
+static func _lists_neos(cid: int) -> bool:
+	if CustomEffectsMonsters2.CONTACT_FUSION_RECIPES.has(cid):
+		for grp in CustomEffectsMonsters2.CONTACT_FUSION_RECIPES[cid]:
+			if grp is Array and 2561 in grp:
+				return true
+	return 2561 in ExtraCardEffects.fusion_materials(cid)
+
+
+static func _dha_controls_neos_fusion(duel, p: int) -> bool:
+	for z in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, z)
+		if idx != 0 and CustomDuelOps.is_face_up(duel, p, z) and CustomDuelOps.is_extra_deck_monster(duel, idx) and _lists_neos(CustomDuelOps.raw_id(duel, idx)):
+			return true
+	return false
+
+
+static func _dha_gy_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx != 0 and CustomDuelOps.is_extra_deck_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS:
+			out.append(idx)
+	return out
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -273,6 +317,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true) >= 0
 	if cid == 3156: # A Hero Lives
 		return CustomDuelOps.count_monsters(duel, p, true) == 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 4, true) >= 0
+	if cid == 3237: # Hero Mask: face-up monster you control + an "Elemental HERO" in the Deck
+		return _hm_has_target(duel, p) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true) >= 0
+	if cid == 3277: # Bubble Shuffle: face-up Attack Position Bubbleman you control + face-up Attack Position monster the opponent controls
+		return not _bs_zones(duel, p, true).is_empty() and not _bs_zones(duel, opp, false).is_empty()
+	if cid == 3186: # Double Hero Attack: you control a Fusion Monster listing Neos as material; HERO Fusion Monster in your GY; OPT
+		return CustomDuelOps.can_hopt(duel, p, 3186) and _dha_controls_neos_fusion(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _dha_gy_targets(duel, p).is_empty()
 	if cid == 3298: # O - Oversoul: Special Summon 1 "Elemental HERO" Normal Monster from your GY
 		return CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _hero_gy_normals(duel, p).is_empty()
 	if cid == 3309: # R - Righteous Justice: destroy Spell/Trap cards equal to the number of "Elemental HERO" cards you control
@@ -629,6 +679,36 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.pay_half_lp(duel, p)
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hl_i, p)
 				CustomDuelOps.shuffle_deck(duel, p))
+		return true
+	if cid == 3237: # Hero Mask: target 1 face-up monster you control; send 1 "Elemental HERO" from the Deck to the GY; the target's name becomes the sent monster's until the End Phase
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(hm_pick) -> void:
+			var hm_z: int = int(hm_pick["z"])
+			var hm_tidx: int = int(hm_pick["idx"])
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, func(hm_i: int) -> void:
+				var hm_sent_cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, hm_i))
+				var hm_sent: int = CustomDuelOps.send_from_deck_to_gy(duel, p, hm_i)
+				if hm_sent > 0 and CustomDuelOps.zone_idx(duel, p, hm_z) == hm_tidx:
+					# Name change: recorded as a zone flag (name_as / name_as_turn). NOTE: no other card reads it yet.
+					CustomDuelOps.set_zflag_net(duel, p, hm_z, "name_as", hm_sent_cid)
+					CustomDuelOps.set_zflag_net(duel, p, hm_z, "name_as_turn", t)))
+		return true
+	if cid == 3277: # Bubble Shuffle
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and [pl, zz] in _bs_zones(duel, p, true), true, false, func(bs_a) -> void:
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == opp and [pl, zz] in _bs_zones(duel, opp, false), true, true, func(bs_b) -> void:
+				CustomDuelOps.change_position(duel, p, int(bs_a["z"]), 1)
+				CustomDuelOps.change_position(duel, opp, int(bs_b["z"]), 1)
+				CustomDuelOps.after_queue(duel, func() -> void:
+					if CustomDuelOps.zone_idx(duel, p, int(bs_a["z"])) == int(bs_a["idx"]):
+						CustomDuelOps.tribute_zone(duel, p, int(bs_a["z"]))
+					CustomDuelOps.after_queue(duel, func() -> void:
+						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and not CustomDuelOps.is_extra_deck_monster(d, idx), true, func(bs_i: int) -> void:
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, bs_i, p))))))
+		return true
+	if cid == 3186: # Double Hero Attack
+		CustomDuelOps.mark_hopt(duel, p, 3186)
+		var dha_list: Array = _dha_gy_targets(duel, p)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return idx in dha_list, true, func(dha_i: int) -> void:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dha_i, p))
 		return true
 	if cid == 3298: # O - Oversoul
 		var os_list: Array = _hero_gy_normals(duel, p)
