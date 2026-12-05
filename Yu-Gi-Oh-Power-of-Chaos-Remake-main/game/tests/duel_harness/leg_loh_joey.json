@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "joey_loh_tribute_knight_banish2_summon2",
+   "hand": [
+    [
+     3506,
+     2655,
+     2656,
+     3500
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3501,
+     3502
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3506,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {},
+    "drive": 120,
+    "dlg_ans": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 6000,
+    "p0.banish.count": 2,
+    "p0.grave.has:3500": true,
+    "p0.grave.has:3506": true,
+    "p0.field.0": 3502,
+    "p0.field.1": 3501
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3500,
+     "zone": 0
+    }
+   ]
+  }
+ ]
+}

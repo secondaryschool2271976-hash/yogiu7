@@ -39743,6 +39743,290 @@
    "card_shape": "effect",
    "custom_effect": true,
    "series": null
+  },
+  {
+   "index": 2030,
+   "internal_id": 3500,
+   "password": "80019195",
+   "names": {
+    "eng": "Legendary Knight Timaeus",
+    "ara": "الفارس الأسطوري تيمايوس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. When this card is targeted for an attack: You can target 1 Spell in your GY; Set that target.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف سحر 1 في مقبرتك؛ ضع ذلك الهدف محجوبًا."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_80019195.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2031,
+   "internal_id": 3501,
+   "password": "85800949",
+   "names": {
+    "eng": "Legendary Knight Critias",
+    "ara": "الفارس الأسطوري كريتياس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. When this card is targeted for an attack: You can target 1 Trap in your GY; Set that target. It can be activated this turn.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف فخ 1 في مقبرتك؛ ضع ذلك الهدف محجوبًا. يمكن تفعيله في هذا الدور."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_85800949.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2032,
+   "internal_id": 3502,
+   "password": "84565800",
+   "names": {
+    "eng": "Legendary Knight Hermos",
+    "ara": "الفارس الأسطوري هيرموس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. Once per turn, when this card is targeted for an attack: You can target 1 Effect Monster in your GY; until the End Phase of your next turn, this card's name becomes that target's original name, and replace this effect with that target's original effects.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. مرة كل دور، عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف وحش تأثير 1 في مقبرتك؛ حتى مرحلة النهاية من دورك التالي، يصبح اسم هذه البطاقة هو الاسم الأصلي لذلك الهدف، واستبدل هذا التأثير بتأثيرات ذلك الهدف الأصلية."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_84565800.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2033,
+   "internal_id": 3503,
+   "password": "85837903",
+   "names": {
+    "eng": "Timaeus the Legendary Dragon",
+    "ara": "تيمايوس التنين الأسطوري"
+   },
+   "descriptions": {
+    "eng": "This card can attack your opponent directly. If it attacks using this effect, its ATK is halved during damage calculation only.",
+    "ara": "يمكن لهذه البطاقة مهاجمة خصمك مباشرة. إذا هاجمت باستخدام هذا التأثير، يُقسَم هجومها إلى النصف أثناء حساب الضرر فقط."
+   },
+   "atk": 2200,
+   "defense": 1800,
+   "level": 6,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_85837903.webp",
+   "prop": 739621044,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2034,
+   "internal_id": 3504,
+   "password": "",
+   "names": {
+    "eng": "Critias the Trap Dragon",
+    "ara": "كريتياس تنين الفخ"
+   },
+   "descriptions": {
+    "eng": "You can send this card from your hand to the GY; add 1 \"The Fang of Critias\" from your Deck to your hand. You can banish this card from your GY; add 1 Normal Trap from your Deck to your hand. You can only use each effect of \"Critias the Trap Dragon\" once per turn.",
+    "ara": "يمكنك إرسال هذه البطاقة من يدك إلى المقبرة؛ أضف \"ناب كريتياس\" 1 من مجموعتك إلى يدك. يمكنك استبعاد هذه البطاقة من مقبرتك؛ أضف فخًا عاديًا 1 من مجموعتك إلى يدك. يمكنك فقط استخدام كل تأثير من تأثيرات \"كريتياس تنين الفخ\" مرة كل دور."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_fan_critias_trap_dragon.webp",
+   "prop": 806760628,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2035,
+   "internal_id": 3505,
+   "password": "4481604259",
+   "names": {
+    "eng": "Hermos the Support Dragon",
+    "ara": "هيرموس تنين الدعم"
+   },
+   "descriptions": {
+    "eng": "(You can also treat this card as \"Legendary Dragon Hermos\")\nYou can send 1 \"Red-eyes\" monster or 1 Spell/Trap that mentions \"Red-eyes Black Dragon\", from your Deck or face-up field to the GY; then Special Summon this card from your hand. During your Main Phase: You can Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your Deck or hand, including 1 \"Red-eyes\" monster. You can use each effect of \"Hermos the Support Dragon\" once per turn. While this card is on the Field, Dragon & Warrior monsters gain 500 ATK.",
+    "ara": "(يمكنك أيضًا معاملة هذه البطاقة كـ \"التنين الأسطوري هيرموس\")\nيمكنك إرسال وحش \"عيون حمراء\" 1 أو سحر/فخ 1 يذكر \"التنين الأسود ذو العيون الحمراء\"، من مجموعتك أو من الملعب وهو مكشوف إلى المقبرة؛ ثم استدع هذه البطاقة بشكل خاص من يدك. خلال مرحلتك الرئيسية: يمكنك استدعاء وحش دمج 1 من مجموعتك الإضافية بالدمج، باستخدام وحوش من مجموعتك أو يدك، بما فيها وحش \"عيون حمراء\" 1. يمكنك استخدام كل تأثير من تأثيرات \"هيرموس تنين الدعم\" مرة كل دور. بينما توجد هذه البطاقة في الملعب، تكسب وحوش التنين والمحارب 500 نقطة هجوم."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_fan_hermos_support_dragon.webp",
+   "prop": 806760628,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2036,
+   "internal_id": 3506,
+   "password": "89397517",
+   "names": {
+    "eng": "Legend of Heart",
+    "ara": "أسطورة القلب"
+   },
+   "descriptions": {
+    "eng": "Pay 2000 LP and Tribute 1 Warrior monster; banish up to 3 \"Legendary Dragon\" Spells with different names from your hand and/or GY, and if you do, Special Summon that many \"Legendary Knight\" monsters with different names from your hand, Deck, and/or GY. You can only activate 1 \"Legend of Heart\" per turn.",
+    "ara": "ادفع 2000 نقطة حياة وضحِّ بوحش محارب 1؛ استبعد حتى 3 سحر \"التنين الأسطوري\" بأسماء مختلفة من يدك و/أو مقبرتك، وإذا فعلت، استدع بشكل خاص بنفس العدد وحوش \"الفارس الأسطوري\" بأسماء مختلفة من يدك و/أو مجموعتك و/أو مقبرتك. يمكنك فقط تفعيل 1 \"أسطورة القلب\" كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_89397517.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "custom_effect": true
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
