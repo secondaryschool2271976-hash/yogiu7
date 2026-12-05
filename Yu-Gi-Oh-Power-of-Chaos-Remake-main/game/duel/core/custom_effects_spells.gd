@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3186, 3237, 3277, 3298, 3309, 3314,
+	3274, 3276, 3186, 3237, 3277, 3298, 3309, 3314,
 ]
 
 
@@ -317,6 +317,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true) >= 0
 	if cid == 3156: # A Hero Lives
 		return CustomDuelOps.count_monsters(duel, p, true) == 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 4, true) >= 0
+	if cid == 3276: # Bubble Illusion: only while a face-up "Elemental HERO Bubbleman" is on your side of the field
+		return CustomDuelOps.count_faceup_id(duel, p, 2556) > 0
 	if cid == 3237: # Hero Mask: face-up monster you control + an "Elemental HERO" in the Deck
 		return _hm_has_target(duel, p) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true) >= 0
 	if cid == 3277: # Bubble Shuffle: face-up Attack Position Bubbleman you control + face-up Attack Position monster the opponent controls
@@ -679,6 +681,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.pay_half_lp(duel, p)
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hl_i, p)
 				CustomDuelOps.shuffle_deck(duel, p))
+		return true
+	if cid == 3276: # Bubble Illusion: this turn you can activate 1 Trap Card from your hand (custom Traps only; native Traps are NOT covered)
+		CustomDuelOps.set_pflag_net(duel, p, "trap_hand_turn", t)
 		return true
 	if cid == 3237: # Hero Mask: target 1 face-up monster you control; send 1 "Elemental HERO" from the Deck to the GY; the target's name becomes the sent monster's until the End Phase
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(hm_pick) -> void:

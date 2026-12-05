@@ -29,6 +29,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		return false
 	if int(pf.get("locked_st_until_ep", -1)) == CustomDuelOps.turn_number(duel):
 		return false
+	# A Trap Card in the hand is never activatable, except this turn after Bubble Illusion (3276) set trap_hand_turn.
+	if loc == CustomDuelOps.LOC_HAND and int(pf.get("trap_hand_turn", -1)) != CustomDuelOps.turn_number(duel):
+		return false
 	match cid:
 		3172: # Hero Counterattack
 			return _destroyed_ev(ev, ctx) and int(ctx.get("destroyed_p", -1)) == p and bool(ctx.get("destroyed_battle", false)) and int(ctx.get("destroyed_id", 0)) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0
