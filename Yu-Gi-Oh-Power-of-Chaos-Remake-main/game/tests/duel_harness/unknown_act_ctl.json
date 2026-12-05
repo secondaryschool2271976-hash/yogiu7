@@ -1,0 +1,13 @@
+{
+ "_comment": "CONTROL for the unknown-act-name guard. flip_then_turn is a real act name in the FLIP lane's copy and has NO handler in this file, so it must go RED with UNKNOWN ACT KIND instead of falling through to the generic activate path and reading green.",
+ "scenarios": [
+  {
+   "name": "CONTROL: act name with no handler must fail loudly (flip_then_turn)",
+   "hand": [[], []],
+   "grave": [[], []],
+   "field": [[], []],
+   "act": {"kind": "flip_then_turn", "p": 0, "z": 0},
+   "expect": {"p0.lp": 8000}
+  }
+ ]
+}

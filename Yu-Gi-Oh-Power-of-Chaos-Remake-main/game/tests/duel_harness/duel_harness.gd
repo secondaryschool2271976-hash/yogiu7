@@ -61,6 +61,34 @@ func _arg(name: String, fallback := "") -> String:
 	return fallback
 
 
+## Act names this file actually handles. Derived at runtime from the file's own comparisons, so it cannot go stale:
+## a name with no handler anywhere in the file is absent here, and _check_act_kind_known turns it into a loud guard.
+var _known_kinds: Dictionary = {}
+
+func _check_act_kind_known(kind: String) -> void:
+	if _known_kinds.is_empty():
+		_known_kinds["activate"] = true  # the generic path: a card activation, not a named handler
+		var src := FileAccess.get_file_as_string("res://tests/duel_harness/duel_harness.gd")
+		if src.is_empty():
+			print("  !! ACT KIND REGISTRY UNAVAILABLE: this script's own source could not be read, so an act name with no handler cannot be caught and would fall through to the generic activate path")
+			guard_failures += 1
+			return
+		var re := RegEx.new()
+		re.compile('act_kind == "([a-z0-9_]+)"')
+		for mm in re.search_all(src):
+			_known_kinds[mm.get_string(1)] = true
+		var re2 := RegEx.new()
+		re2.compile('act\\.get\\("kind", ?"[a-z]*"\\)\\) == "([a-z0-9_]+)"')
+		for mm in re2.search_all(src):
+			_known_kinds[mm.get_string(1)] = true
+		print("  ACT KINDS: %d handled names, derived from this file's own comparisons" % _known_kinds.size())
+	if not _known_kinds.has(kind):
+		# The defect this exists for: a cell names an act nobody implements, the name falls through to the generic
+		# activate path, that path asserts, and the cell reads green for a drive it never ran.
+		print("  !! UNKNOWN ACT KIND '%s': nothing in this file compares it, so it falls through to the generic activate path and the cell cannot measure what its name says" % kind)
+		guard_failures += 1
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -832,6 +860,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	var act_kind: String = str(act.get("kind", "activate"))
+	_check_act_kind_known(act_kind)
 	_dlg_seen = 0
 	_confirm_i = 0
 	if str(act.get("kind", "activate")) == "wmc_cell":
@@ -6123,6 +6152,12 @@ func _core_net(data: String, sc: Dictionary) -> void:
 			main.append(id)
 		for e in ff[own]:
 			main.append(_id(e["card"]))
+		# deck_top is the TOP of the deck: this rig's deck array is drawn from index 0 (a fresh deck prints
+		# decktop=<main[0]>), so the listed order is pushed to the FRONT, first entry on top. Without this a
+		# deck-search prompt could only ever offer the hand, and the cell read as a fixture problem.
+		var dtop: Array = _ids(sc.get("deck_top", [[], []])[own])
+		for i in range(dtop.size() - 1, -1, -1):
+			main.push_front(dtop[i])
 		return {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
 	var decksA: Array[Dictionary] = [mkdeck.call(0, hands, fld), mkdeck.call(1, hands, fld)]
 	var decksB: Array[Dictionary] = [mkdeck.call(1, hands, fld), mkdeck.call(0, hands, fld)]
