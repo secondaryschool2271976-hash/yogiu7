@@ -354,8 +354,6 @@ func f561680(e: int, argument: int) -> int:
 			return 0x78
 		0x7a:
 			var which: int = rng.rand() % 3
-			while which == m.u8(0xa15fe2):
-				which = rng.rand() % 3
 			m.set_u8(0xa15fe2, which)
 			issue(m.u16(e + 2) << 15 | 8, p, m.u8(e + 12 + which * 2) << 8 | 0xb, 0)
 			return 0x79
