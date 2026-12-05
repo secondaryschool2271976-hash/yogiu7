@@ -1,0 +1,111 @@
+{
+ "scenarios": [
+  {
+   "name": "A core flute list: 2 dragons in hand, deck has no dragons",
+   "hand": [
+    [
+     966,
+     3,
+     199,
+     11,
+     13
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 740,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     1,
+     2,
+     5,
+     12,
+     1,
+     2,
+     5,
+     12,
+     1,
+     2
+    ],
+    []
+   ],
+   "first": 0,
+   "seed": 1234,
+   "act": {
+    "kind": "core_flute_list",
+    "p": 0,
+    "card": 966,
+    "loc": "hand",
+    "want_ids": [
+     3,
+     199
+    ],
+    "want_kind": 1
+   },
+   "expect": {
+    "p0.hand.has:3": true,
+    "p0.hand.has:199": true,
+    "p0.field.0": 740
+   }
+  },
+  {
+   "name": "B control core flute list: dragons ONLY in deck, none in hand",
+   "hand": [
+    [
+     966,
+     1,
+     2,
+     5,
+     11
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 740,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     3,
+     199,
+     12,
+     13,
+     1,
+     2,
+     5,
+     12,
+     1,
+     2
+    ],
+    []
+   ],
+   "first": 0,
+   "seed": 1234,
+   "act": {
+    "kind": "core_flute_list",
+    "p": 0,
+    "card": 966,
+    "loc": "hand",
+    "want_ids": [],
+    "want_kind": 1
+   },
+   "expect": {
+    "p0.deck.has:3": true,
+    "p0.deck.has:199": true,
+    "p0.field.0": 740
+   }
+  }
+ ]
+}

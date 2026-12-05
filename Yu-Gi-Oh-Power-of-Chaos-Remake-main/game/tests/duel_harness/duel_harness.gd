@@ -622,6 +622,55 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(3000)
 			print("   AFTER ", _state(eng))
 		return
+	if str(act.get("kind", "activate")) == "core_flute_list":
+		# Core only (Yugi/Kaiba): the Flute of Summoning Dragon (966) pick list, exactly as the engine's
+		# effect builds it: f407580(p, -1, 966, a4) -> f56ba50 (duel_port_e.gd, arm 0x3c6). Each row is
+		# printed with its card id and its origin kind (1 = hand, 2 = deck, 4 = grave, 8 = fusion,
+		# 0x10 = banished). This is the set the effect summons from.
+		var a46: int = int(act.get("a4", 0))
+		print("  CFLIST before hand=%s deck=%s" % [str(_pile(eng, p, 11)), str(_pile(eng, p, 13))])
+		var r76: int = eng.f407580(p, -1, 966, a46)
+		var nrow9: int = eng.f4073e0()
+		var rows9: Array = []
+		for i9 in nrow9:
+			var ix9: int = eng.f4073f0(i9)
+			rows9.append({"idx": ix9, "id": CustomDuelOps.raw_id(eng, ix9), "kind": eng.m.u8(0xa11824 + i9 * 2) & 0x1f})
+		# Same slots straight from the piles, so the origin of each row is visible: hand slot j and deck slot j.
+		var hj: Array = []
+		var dj: Array = []
+		for j9 in 5:
+			var hq: int = (p & 1) * 0xd54
+			var hn: int = eng.m.u8(0xa11946 + hq)
+			var dn: int = eng.m.u8(0xa11947 + hq)
+			hj.append(CustomDuelOps.raw_id(eng, eng.m.u16(0xa11fb8 + hq + j9 * 4) & 0xfff) if j9 < hn else -1)
+			dj.append(CustomDuelOps.raw_id(eng, eng.m.u16(0xa120f8 + hq + j9 * 4) & 0xfff) if j9 < dn else -1)
+		print("  CFLIST slots hand=%s deck=%s" % [str(hj), str(dj)])
+		print("  CFLIST f407580=%d rows=%d list=%s open=%s" % [r76, nrow9, str(rows9), str(duel.list_open).substr(0, 120)])
+		var want: Array = []
+		for w in act.get("want_ids", []):
+			want.append(int(w))
+		var want_kind: int = int(act.get("want_kind", 1))
+		var got_ids: Array = []
+		for rw in rows9:
+			got_ids.append(int(rw["id"]))
+		print("  CFLIST row ids=%s" % str(got_ids))
+		var ok9: bool = got_ids.size() == want.size()
+		if ok9:
+			for iw in want.size():
+				if int(got_ids[iw]) != int(want[iw]):
+					ok9 = false
+		if ok9:
+			for rw in rows9:
+				if int(rw["kind"]) != want_kind:
+					ok9 = false
+		print("  CFLIST want ids=%s kind=%d -> %s" % [str(want), want_kind, "PASS" if ok9 else "FAIL"])
+		if not ok9:
+			failures += 1
+		if not duel.list_open.is_empty():
+			duel.list_close(0)
+			duel.list_gone()
+		_check_expect(eng, sc)
+		return
 	if str(act.get("kind", "activate")) == "fmenu":
 		# Core: field-card / fusion-deck menu masks for Fusion Gate (f5710d0, f570e50, f5712b0).
 		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
