@@ -44,6 +44,7 @@ var _controls := 0           # flipped keys evaluated
 var _control_caught := 0     # flipped keys that the check correctly rejected
 var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
 var _late_checks := 0
+var _sc_cur: String = ""  # the scenario being run, for guards raised outside _run's scope
 var _stalled_cells: Array[String] = []  # VOID cells: a prompt opened during resolution and nothing answered it (own trailer bucket)
 var _open_exempt: Array[String] = []  # scenarios that ended with a prompt open and were exempted by msg id (trailer reports the count and the id)        # scenarios whose expect only ran at end-of-scenario (handler returned early)
 var _sc_ok := false        # set by every normal return of _scenario: a GDScript runtime error aborts the handler and leaves it false
@@ -94,6 +95,42 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+## Validates every expect* key in the file against the vocabulary the lanes write against. Types are the ones the
+## evaluators use; JSON numbers arrive as float, so a numeric field accepts int or float. A key carrying a suffix
+## ("expect_ids_dead:1234") is only null-checked, because its value shape is the fixture's business.
+func _validate_expect_fields(parsed: Dictionary) -> Array:
+	var bad: Array = []
+	var dict_keys := ["expect", "expect_can", "expect_declare", "expect_pump"]
+	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
+	var num_keys := ["expect_baseline_atk", "expect_guards"]
+	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
+	var str_keys := ["expect_text"]
+	for sc: Dictionary in parsed.get("scenarios", []):
+		var nm := str(sc.get("name", sc.get("card", "?")))
+		for k in sc:
+			var ks := str(k)
+			if not ks.begins_with("expect"):
+				continue
+			var v: Variant = sc[k]
+			if v == null:
+				bad.append("%s: key '%s' is null" % [nm, ks])
+				continue
+			if ks.contains(":"):
+				continue
+			var t := typeof(v)
+			if dict_keys.has(ks) and t != TYPE_DICTIONARY:
+				bad.append("%s: key '%s' is %s, must be an object" % [nm, ks, type_string(t)])
+			elif arr_keys.has(ks) and t != TYPE_ARRAY:
+				bad.append("%s: key '%s' is %s, must be an array" % [nm, ks, type_string(t)])
+			elif num_keys.has(ks) and t != TYPE_INT and t != TYPE_FLOAT:
+				bad.append("%s: key '%s' is %s, must be a number" % [nm, ks, type_string(t)])
+			elif bool_keys.has(ks) and t != TYPE_BOOL:
+				bad.append("%s: key '%s' is %s, must be true/false (a null here used to kill the prompt hook and let the effect run)" % [nm, ks, type_string(t)])
+			elif str_keys.has(ks) and t != TYPE_STRING:
+				bad.append("%s: key '%s' is %s, must be a string" % [nm, ks, type_string(t)])
+	return bad
+
+
 func _run() -> void:
 	await get_tree().process_frame
 	var data := _arg("data")
@@ -110,6 +147,17 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 	_index_names()
+	# LOAD-TIME VOCABULARY CHECK. A malformed expect field used to crash inside a prompt hook at run time, and a
+	# hook that dies disables the assertion while the effect under test runs anyway - a false green with extra
+	# steps, in the one cell whose job is to fail. A null or wrongly typed expect now refuses the whole file
+	# before a single scenario runs, naming the scenario and the key.
+	var _bad_expect: Array = _validate_expect_fields(parsed)
+	if not _bad_expect.is_empty():
+		for _b in _bad_expect:
+			printerr("!! EXPECT FIELD MALFORMED (file refused, nothing ran): ", _b)
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(2)
+		return
 	_control = OS.get_cmdline_user_args().has("--control")
 	_strict = not OS.get_cmdline_user_args().has("--lenient")
 	# A chunk has to say what it ran: without these lines a run that dies on a timeout leaves no trace of
@@ -127,6 +175,7 @@ func _run() -> void:
 		_cur = null
 		_sc_checks = 0
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
+		_sc_cur = _sc_name
 		_seen.append(_sc_name)
 		var _t_sc: int = Time.get_ticks_msec()
 		print("== RUN %d/%d '%s' (t+%.1fs)" % [_seen.size(), _declared, _sc_name, (_t_sc - _t_start) / 1000.0])
@@ -4405,8 +4454,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if stalled:
 			printerr("!! EFFECT STALLED: a prompt opened during resolution and nothing answered it (resolved=%s is the return value, not completion) - declare act.drive + act.dlg_ans. dlg=%s list=%s ui=%s" % [str(handled), str(duel.dialog_open).substr(0, 120), str(duel.list_open).substr(0, 80), str(duel.ui_pending).substr(0, 80)])
 			guard_failures += 1
-			if not (_sc_name in _stalled_cells):
-				_stalled_cells.append(_sc_name)
+			if not (_sc_cur in _stalled_cells):
+				_stalled_cells.append(_sc_cur)
 		_activate_spell_to_gy(eng, p, cid, loc)
 		print("resolved: ", handled)
 		print("after:  ", _state(eng))
@@ -6162,7 +6211,7 @@ func _core_net(data: String, sc: Dictionary) -> void:
 		# deck-search prompt could only ever offer the hand, and the cell read as a fixture problem.
 		var dtop: Array = _ids(sc.get("deck_top", [[], []])[own])
 		for i in range(dtop.size() - 1, -1, -1):
-			main.push_front(dtop[i])
+			main.insert(0, dtop[i])
 		return {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
 	var decksA: Array[Dictionary] = [mkdeck.call(0, hands, fld), mkdeck.call(1, hands, fld)]
 	var decksB: Array[Dictionary] = [mkdeck.call(1, hands, fld), mkdeck.call(0, hands, fld)]

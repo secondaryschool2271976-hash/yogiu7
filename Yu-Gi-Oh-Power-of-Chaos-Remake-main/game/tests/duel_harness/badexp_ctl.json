@@ -1,0 +1,8 @@
+{
+ "scenarios": [
+  {"name": "CONTROL: null expect field must refuse the file",
+   "hand": [[], []], "grave": [[], []], "field": [[], []],
+   "act": {"kind": "hold", "p": 0},
+   "expect_cancel_offered": null}
+ ]
+}
