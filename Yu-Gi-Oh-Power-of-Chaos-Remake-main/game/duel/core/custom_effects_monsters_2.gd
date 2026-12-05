@@ -1329,9 +1329,10 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 				var vl_flt := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "elemental hero")
 				if CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_BANISH, vl_flt, true) >= 0 and CustomDuelOps.free_monster_zone(duel, dmg_p) >= 0:
 					CustomDuelOps.optional_effect(duel, dmg_p, 3201, func() -> void:
-						var vl_i: int = CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_BANISH, vl_flt, true)
-						if vl_i >= 0:
-							CustomDuelOps.special_summon_from_pile(duel, dmg_p, CustomDuelOps.LOC_BANISH, vl_i, dmg_p, true, false))
+						# The banished monster is the player's choice, so it is asked, not scored. choose_pile_then asks and
+						# falls back to the scored pick only when there is no local player to ask (the remote/CPU path).
+						CustomDuelOps.choose_pile_then(duel, dmg_p, CustomDuelOps.LOC_BANISH, vl_flt, true, func(vl_i: int) -> void:
+							CustomDuelOps.special_summon_from_pile(duel, dmg_p, CustomDuelOps.LOC_BANISH, vl_i, dmg_p, true, false)))
 		3157: # Elemental HERO Knospe: +100 ATK / -100 DEF each time it inflicts Battle Damage
 			if not CustomDuelOps.is_skill_drain_active(duel):
 				CustomDuelOps.add_stat_mod(duel, dmg_p, dmg_z, 100, -100, false)
