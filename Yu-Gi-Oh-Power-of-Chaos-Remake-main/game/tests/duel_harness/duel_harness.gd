@@ -2506,6 +2506,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			elif typ == "trim":
 				while CustomDuelOps.pile_count(eng, sp, 11) > int(step["n"]):
 					CustomDuelOps.discard_hand_slot(eng, sp, CustomDuelOps.pile_count(eng, sp, 11)-1, 0)
+			elif typ == "ondestroyed":
+				# Calls the destroyed-card hook directly, as duel_port_m.gd:1416 does for a battle death (battle:true) or duel_port_e.gd:122 for an effect (battle:false). The card must already be in the GY (fixture "grave").
+				CustomCardEffects.on_destroyed(eng, sp, int(step["card"]), bool(step.get("battle", false)), false)
 			elif typ == "destroy":
 				CustomDuelOps.destroy_zone(eng, sp, sz)
 			elif typ == "ss":
