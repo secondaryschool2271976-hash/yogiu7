@@ -1,8 +1,8 @@
 {
- "_note": "Sacred Phoenix of Nephthys 2630. Printed: 'Once per turn, during your next Standby Phase after this card was destroyed by card effect and sent to the GY: Special Summon this card from the GY. If you do: Destroy all Spells and Traps on the field.' HANDLER-LEVEL: destroy step (effect path through destroy_zone and the native hook, which always reports by_battle=false; a destroy step with battle:true does NOT reach the handler as battle, so the battle cells use the new test-only ondestroyed step instead: it calls the same on_destroyed hook the battle path uses, duel_port_m.gd:1416), turn step sets the counter, phase step calls on_phase_tick. Counter semantics: counter 1 = owner p0's turn, so counter 2 is the opponent's turn, counter 3 is p0's next turn (assumed, same as the harness' next_turn flipping the turn player). Not measured: destroyed in the opponent's turn, Joey, Kaiba, online, real End Phase path.",
+ "_note": "Sacred Phoenix of Nephthys 2630. Printed: 'Once per turn, during your next Standby Phase after this card was destroyed by card effect and sent to the GY: Special Summon this card from the GY. If you do: Destroy all Spells and Traps on the field.' HANDLER-LEVEL: destroy step (effect path through destroy_zone and the native hook, which always reports by_battle=false; a destroy step with battle:true does NOT reach the handler as battle, so the battle cells use the new test-only ondestroyed step instead: it calls the same on_destroyed hook the battle path uses, duel_port_m.gd:1416), turn step sets the counter, phase step calls on_phase_tick. Counter semantics: counter 1 = owner p0's turn, so counter 2 is the opponent's turn, counter 3 is p0's next turn (assumed, same as the harness' next_turn flipping the turn player). Not measured: destroyed in the opponent's turn, Joey, Kaiba, online, real End Phase path. Turn cells use the test-only 'tp' on the turn step and the isturn query, so each cell shows whose turn it is, not only the counter.",
  "scenarios": [
   {
-   "name": "2630 destroyed by effect on its owner's turn 1, tick at turn 2 (the opponent's Standby): printed text says it is NOT back yet",
+   "name": "2630 destroyed by EFFECT on its owner's own turn (turn 1, p0 to move): NOT back in the opponent's Standby (turn 2, p1), not back in p0's Draw, back in p0's next Standby (turn 3) with S/T wiped",
    "hand": [
     [],
     []
@@ -39,13 +39,19 @@
       "p": 0,
       "z": 0,
       "expect": {
+       "p0.isturn": true,
        "p0.field.0": 0,
        "p0.grave.has:2630": true
       }
      },
      {
       "op": "turn",
-      "n": 2
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true,
+       "p0.isturn": false
+      }
      },
      {
       "op": "phase",
@@ -53,15 +59,45 @@
       "phase": 1,
       "expect": {
        "p0.field.0": 0,
+       "p0.grave.has:2630": true,
        "p0.field.5": 2780,
        "p1.field.5": 2780
+      }
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0,
+      "expect": {
+       "p0.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 0,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2630": true,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 2630,
+       "p0.field.5": 0,
+       "p1.field.5": 0
       }
      }
     ]
    }
   },
   {
-   "name": "2630 destroyed by effect turn 1, owner's next Standby (turn 3): back on the field, all Spells/Traps on both sides destroyed",
+   "name": "2630 destroyed by EFFECT on the OPPONENT's turn (turn 2, p1 to move): back at its owner's next Standby (turn 3, p0), S/T wiped (control for the own-turn cell)",
    "hand": [
     [],
     []
@@ -94,6 +130,14 @@
     "loc": "field",
     "steps": [
      {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true
+      }
+     },
+     {
       "op": "destroy",
       "p": 0,
       "z": 0,
@@ -104,7 +148,11 @@
      },
      {
       "op": "turn",
-      "n": 3
+      "n": 3,
+      "tp": 0,
+      "expect": {
+       "p0.isturn": true
+      }
      },
      {
       "op": "phase",

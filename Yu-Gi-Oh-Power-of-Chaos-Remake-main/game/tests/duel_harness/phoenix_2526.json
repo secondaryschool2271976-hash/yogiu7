@@ -1,0 +1,318 @@
+{
+ "_note": "Cerulean Sacred Phoenix of Nephthys 2526, Yugi offline. Same fixture shape as phoenix_2630.json. Battle death is a modelled hook call (ondestroyed step), not a real battle. Trailer shows controls=0: it does not count scenario-level expect_fail; the control's red lines print.",
+ "scenarios": [
+  {
+   "name": "2526 Cerulean destroyed by EFFECT on its owner's turn 1: NOT back in the opponent's Standby (turn 2, p1), not back in p0's Draw, back in p0's next Standby (turn 3); it does not wipe S/T (no such text)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2526,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2526,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2526": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true,
+       "p0.isturn": false
+      }
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2526": true,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0,
+      "expect": {
+       "p0.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 0,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2526": true,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 2526,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2526 Cerulean destroyed by EFFECT on the OPPONENT's turn 2: back at its owner's Standby (turn 3)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2526,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2526,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2526": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0,
+      "expect": {
+       "p0.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 2526,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2526 Cerulean sent to GY BY BATTLE (hook battle:true, modelled): printed text says battle or effect, so it is back in its owner's next Standby (turn 3), not at turn 2",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2526,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2526,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     },
+     {
+      "op": "ondestroyed",
+      "p": 0,
+      "card": 2526,
+      "battle": true
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2526": true,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     },
+     {
+      "op": "turn",
+      "n": 3,
+      "tp": 0,
+      "expect": {
+       "p0.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 2526,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "2526 CONTROL (expect_fail): own-turn effect death, expecting it IS back at the opponent's Standby",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2526,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2780,
+      "zone": 5,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2526,
+    "kind": "p16_steps",
+    "loc": "field",
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p0.field.0": 0,
+       "p0.grave.has:2526": true
+      }
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 1,
+      "expect": {
+       "p1.isturn": true
+      }
+     },
+     {
+      "op": "phase",
+      "p": 1,
+      "phase": 1,
+      "expect": {
+       "p0.field.0": 2526,
+       "p0.field.5": 2780,
+       "p1.field.5": 2780
+      }
+     }
+    ]
+   },
+   "expect_fail": true
+  }
+ ]
+}
