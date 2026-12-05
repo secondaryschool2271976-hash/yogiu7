@@ -67,6 +67,35 @@ feature: the act kind for a hand card is `core_hand_action` (`duel_harness.gd` c
 The "card: 0 hover" click defect reported by a lane is not in this file: it is in that lane's own copy
 (`harness_mine_602b9285`, line 1492); this file resolves the hover card through `f5419b0`/`f541a90`.
 
+### Pack-sensitive cells: `core_flute_summon` cell F
+
+A cell whose verdict depends on which data pack is loaded will lie to somebody, so it is named here rather than buried.
+`core_flute_summon.json` (md5 df949acda0f3cb3831c85289b835cd06) cell F, "three dragons in hand":
+
+- on the shipping pack (`/tmp/pckdata`, 307,552,788 B, see docs/SHIPPING_DATA_PACK.md): **green**, the third dragon stays
+  in the hand (accepted run: E 6/2/3, F 6/2/3, G 4/1/2, H 3/1/2, I 0/0/1, J 6/2/3, K ok).
+- on the 313 MB export used in the harness lane's tree (`/downloads/ext/data`): **red**,
+  `expected p0.field.3 == 0.0, got 38` and `expected p0.hand.has:38 == true, got false` - the effect resolves one step
+  further and the third dragon lands on the field. Measured identically on CUT 9 and on b94's own driver (47f6f950) with
+  the same fixture and the same pack, so it is the pack, not the driver.
+The cell's expectation is written against the shipping pack. On any other export expect F red and do not read it as a
+regression. This is the first pack-sensitive cell found; check the pack before believing any single-cell red.
+
+### Setup traps (each one has cost a lane a night)
+
+- **`jplace` does not run the card's summon effect.** It special-summons by id, so anything the card records when it is
+  summoned (Ojama King/Knight lock flags, `LOCK_KEY`, HOPT marks) is NOT set. A cell that expects lock flags after a
+  `jplace` measures nothing: `zlock_probe.json` shows King 3179 on the field (`P0 field={0: "3179@0"}`) with
+  `p1.zlock.0` false. Summon through a real path first, then assert.
+- **`zlock` semantics:** `pN.zlock.Z` asks whether zone Z of player N is locked; `CustomOjama.zone_locked` reads the
+  OPPONENT of N to find the King/Knight and its bits. So a King on p0 shows as `p1.zlock.*`, not `p0.zlock.*`.
+  `usable` takes the zone's owner directly.
+- **Writing `JoeyMem.TURN` by hand** changes the turn-player bit and advances nothing; the cell then measures its own
+  write. Click the phase plate instead (`joey_turn_probe`).
+- **A declared id the tree does not carry** is dropped by the deal (`!! UNKNOWN CARD`). Check the tree's
+  `extra_cards.json` row count before suspecting the engine.
+- **A ported act block** must set `_sc_ok = true` before its `return`, or the runner reads it as a dead handler.
+
 ### Joey turn advance: MEASURED, plate clicks DO advance the turn (probe act `joey_turn_probe`)
 
 The open question was whether the Joey engine can be walked through a turn without writing a byte by hand. Measured with
