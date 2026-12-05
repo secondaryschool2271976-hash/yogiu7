@@ -38,12 +38,31 @@ static func can_activate(duel, p: int) -> bool:
 
 
 ## As many Dragons as possible, up to two, in Attack Position, like the original card.
-static func resolve(duel, p: int) -> void:
+## spell_zone is the zone the engine placed the activated card in: the spell goes to the
+## graveyard once the last summon resolves.
+const VERBOSE := false  # per-pick proof logs: hand size + returned index at each pick
+
+
+static func resolve(duel, p: int, spell_zone := -1) -> void:
 	p &= 1
 	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, _is_dragon, true, func(a: int) -> void:
+		if VERBOSE:
+			print("  FLUTE pick1 hand=", CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND), " idx=", a, " free_z=", CustomDuelOps.free_monster_zone(duel, p))
 		CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, a, p)
 		CustomDuelOps.after_queue(duel, func() -> void:
 			if CustomDuelOps.free_monster_zone(duel, p) >= 0 and _dragon_in_hand(duel, p):
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, _is_dragon, true, func(b: int) -> void:
+					if VERBOSE:
+						print("  FLUTE pick2 hand=", CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND), " idx=", b, " free_z=", CustomDuelOps.free_monster_zone(duel, p))
 					if CustomDuelOps.free_monster_zone(duel, p) >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, b, p))))
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, b, p)
+					_spell_to_grave(duel, p, spell_zone))
+			else:
+				_spell_to_grave(duel, p, spell_zone)))
+
+
+static func _spell_to_grave(duel, p: int, spell_zone: int) -> void:
+	if spell_zone < 0 or spell_zone > 10:
+		return
+	if CustomDuelOps.zone_id(duel, p, spell_zone) == CARD:
+		CustomDuelOps.send_zone_to_gy(duel, p, spell_zone)
