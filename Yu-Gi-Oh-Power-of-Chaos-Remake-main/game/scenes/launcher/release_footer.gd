@@ -16,6 +16,10 @@ var _notes := RichTextLabel.new()
 var _update_message := Label.new()
 var _change_history := LinkButton.new()
 var _reviewed_release := ""
+var _feed_line := Button.new()
+var _feed_dialog := ConfirmationDialog.new()
+var _feed_box := VBoxContainer.new()
+var _feed_notes := RichTextLabel.new()
 const HISTORY_LABELS := {
 	"a": "سجل التغييرات",
 	"s": "Historial de cambios", "e": "Changelog", "g": "Änderungsverlauf",
@@ -52,14 +56,17 @@ func _ready() -> void:
 	_kofi.pressed.connect(_on_kofi_pressed)
 	_licenses.pressed.connect(_open_licenses)
 	_setup_review()
+	_setup_feed()
 	_dialog.confirmed.connect(_confirm)
 	_dialog.canceled.connect(func() -> void:
 		_reviewed_release = ""
 		Updates.cancel())
 	Updates.changed.connect(refresh)
+	UpdateFeed.changed.connect(refresh)
 	get_viewport().size_changed.connect(_layout)
 	refresh()
 	Updates.check_once()
+	UpdateFeed.check_once()
 
 
 func _setup_repo_dialog() -> void:
@@ -183,7 +190,12 @@ func refresh() -> void:
 	_kofi.tooltip_text = KOFI_URL
 	_licenses.tooltip_text = Tips.text("licenses", Assets.lang)
 	_status.text = hint()
-	_status.visible = _status.text != ""
+	_feed_line.text = _tr("يتوفر تحديث جديد · انقر للتحديث", "Hay una actualización nueva · Pulsa para actualizar", "A new update is available · Press to update")
+	_feed_line.visible = UpdateFeed.state == "available"
+	if _feed_line.visible and not UpdateFeed.shown_this_launch:
+		UpdateFeed.shown_this_launch = true
+		_show_feed_notice.call_deferred()
+	_status.visible = _status.text != "" and not _feed_line.visible
 	_status.tooltip_text = Updates.detail
 	if _reviewed_release != "" and (Updates.state != "available" or Updates.available != _reviewed_release):
 		_reviewed_release = ""
@@ -207,6 +219,8 @@ func _layout() -> void:
 	_kofi.position = Vector2(kofi_thin * 0.5, screen.y * 0.5) - _kofi.pivot_offset
 	_status.size = _status.get_minimum_size()
 	_status.position = Vector2((screen.x - _status.size.x) / 2.0, screen.y - 28)
+	_feed_line.size = _feed_line.get_combined_minimum_size()
+	_feed_line.position = Vector2((screen.x - _feed_line.size.x) / 2.0, screen.y - 96)
 
 
 func open_update() -> void:
@@ -251,6 +265,55 @@ func _setup_review() -> void:
 	_review.add_child(_update_message)
 
 
+func _setup_feed() -> void:
+	_feed_line.flat = true
+	_feed_line.focus_mode = Control.FOCUS_NONE
+	_feed_line.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_feed_line.add_theme_font_override("font", Assets.ui_font(700))
+	_feed_line.add_theme_font_size_override("font_size", 15)
+	_feed_line.add_theme_color_override("font_color", DialogTheme.GOLD)
+	_feed_line.add_theme_color_override("font_hover_color", Color.WHITE)
+	_feed_line.add_theme_color_override("font_pressed_color", Color.WHITE)
+	_feed_line.hide()
+	_feed_line.pressed.connect(_show_feed_notice)
+	add_child(_feed_line)
+	add_child(_feed_dialog)
+	DialogTheme.apply(_feed_dialog)
+	_feed_dialog.dialog_hide_on_ok = true
+	_feed_dialog.dialog_autowrap = true
+	_feed_box.add_theme_constant_override("separation", 12)
+	_feed_dialog.add_child(_feed_box)
+	_feed_notes.fit_content = true
+	_feed_notes.scroll_active = false
+	_feed_notes.custom_minimum_size = Vector2(540, 0)
+	_feed_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_feed_notes.add_theme_color_override("default_color", DialogTheme.GOLD_LIGHT)
+	_feed_notes.add_theme_constant_override("line_separation", 5)
+	_feed_box.add_child(_feed_notes)
+	_feed_dialog.confirmed.connect(UpdateFeed.open_download)
+	_feed_dialog.confirmed.connect(refresh)
+	_feed_dialog.canceled.connect(refresh)
+
+
+## Aviso dentro del juego: se abre solo una vez por arranque y tambien al pulsar la linea.
+func _show_feed_notice() -> void:
+	if UpdateFeed.state != "available":
+		return
+	var version := UpdateFeed.available_version()
+	_feed_dialog.title = _tr("يتوفر تحديث جديد", "Hay una actualización nueva", "A new update is available")
+	_feed_dialog.dialog_text = ""
+	_feed_dialog.get_ok_button().text = _tr("تحديث الآن", "Actualizar ahora", "Update now")
+	_feed_dialog.get_cancel_button().text = _tr("لاحقاً", "Más tarde", "Later")
+	# La linea no se queda asomando detras del aviso: vuelve al cerrarlo.
+	_feed_line.hide()
+	var notes := str(UpdateFeed.latest.get("notes", "")).strip_edges()
+	if notes.is_empty():
+		notes = _tr("الإصدار %s جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version
+	_fill_notes(notes, _feed_notes)
+	# Tamano pedido pequeno: el aviso crece solo si las notas son largas.
+	_feed_dialog.popup_centered_clamped(Vector2i(680, 230), 0.80)
+
+
 func _show_release() -> void:
 	_reviewed_release = Updates.available
 	_change_history.uri = _releases_url()
@@ -269,28 +332,29 @@ func _show_release() -> void:
 	_scroll.scroll_vertical = 0
 
 
-func _fill_notes(notes: String) -> void:
-	_notes.clear()
+func _fill_notes(notes: String, target: RichTextLabel = null) -> void:
+	var t: RichTextLabel = target if target != null else _notes
+	t.clear()
 	var bold := RegEx.create_from_string("\\*\\*([^*]+)\\*\\*")
 	for line: String in notes.replace("\r\n", "\n").split("\n"):
 		var heading := line.begins_with("#") and line.lstrip("#").begins_with(" ")
 		if heading:
 			line = line.lstrip("#").strip_edges()
-			_notes.push_color(DialogTheme.GOLD)
-			_notes.push_bold()
+			t.push_color(DialogTheme.GOLD)
+			t.push_bold()
 		elif line.begins_with("- ") or line.begins_with("* "):
 			line = "• " + line.substr(2)
 		var end := 0
 		for span in bold.search_all(line):
-			_notes.add_text(line.substr(end, span.get_start() - end))
-			_notes.push_bold()
-			_notes.add_text(span.get_string(1))
-			_notes.pop()
+			t.add_text(line.substr(end, span.get_start() - end))
+			t.push_bold()
+			t.add_text(span.get_string(1))
+			t.pop()
 			end = span.get_end()
-		_notes.add_text(line.substr(end) + "\n")
+		t.add_text(line.substr(end) + "\n")
 		if heading:
-			_notes.pop()
-			_notes.pop()
+			t.pop()
+			t.pop()
 
 
 func _confirm() -> void:

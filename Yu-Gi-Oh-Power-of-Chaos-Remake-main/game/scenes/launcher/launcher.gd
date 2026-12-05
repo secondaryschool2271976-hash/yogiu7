@@ -193,7 +193,7 @@ func _open_repo_editor() -> void:
 
 
 func _update_badge() -> void:
-	_controls.update_available = Updates.state == "available"
+	_controls.update_available = Updates.state == "available" or UpdateFeed.state == "available"
 
 
 func _style_control(control: Control) -> void:
