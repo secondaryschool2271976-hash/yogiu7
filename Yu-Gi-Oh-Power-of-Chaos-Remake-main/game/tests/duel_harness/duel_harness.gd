@@ -894,6 +894,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  eng class=", eng.get_script().resource_path, " is_joey=", CustomDuelOps.is_joey(eng), " hand_n=", CustomDuelOps.pile_count(eng, 0, 11), " deck_n=", CustomDuelOps.pile_count(eng, 0, 13))
 		print("  eng state: ", _state(eng))
 	CustomDuelOps.net_test_hook = Callable()  # a previous scenario's prompt hook must not leak into this one
+	# The recording transport must not survive a scenario either: `_net_sink` is a member and the duel keeps it as
+	# `net`, so a later cell in the same file counted the PREVIOUS cell's packets (measured 5 Dec: a control with
+	# "net" absent read netop23 == 1 because scenario 1's sink was still installed). A netop assertion that depends
+	# on the cell before it is the same class of false green as one that reads 0 and passes.
+	_net_sink = null
+	if duel.get("net") != null:
+		duel.net = null
+	duel.game_mode = 0  # DuelBase.GAME_NETWORK is 3; 0 is the local game the scenario starts in
 	_prompt_fired = false
 	_pile_i = 0
 	_pile_decl = sc.get("pile_picks", [])
@@ -1112,6 +1120,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_check_act_kind_known(act_kind)
 	_dlg_seen = 0
 	_confirm_i = 0
+	# "net": true arms the recording transport for EVERY act kind, not only ai_battle. Measured cause (spell lane,
+	# cut 15): the arm sat inside the ai_battle branch, so an `activate` cell carrying "net": true ran with no
+	# transport installed, recorded no packet, and every netop<NN> assertion read 0 - a cell that cannot fail,
+	# passing for the wrong reason. Reproduced before this line existed: net_activate_2760 on yugi, `!! expected
+	# p0.netop23 == 1.0, got 0`. ai_battle keeps its own arm because it also runs the drive's per-frame bookkeeping.
+	if bool(act.get("net", false)) and act_kind != "ai_battle":
+		_net_arm(duel, act)
 	if str(act.get("kind", "activate")) == "wmc_cell":
 		# 2679 Wave-Motion Cannon: N Standby Phases of the owner (turn_p) pass while it is face-up at z, then can_activate + resolve.
 		var wz: int = int(act.get("z", 5))
@@ -1594,6 +1609,64 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  NATIVE_FLIP unported(eng): ", eng.unported_calls)
 		if not duel.unported_calls.is_empty():
 			print("  NATIVE_FLIP unported(duel): ", duel.unported_calls)
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+
+	if act_kind == "jplay":
+		# Route (a), approved 5 Dec: activate a card FROM THE HAND through joey's own hand-play primitive
+		# (f57edd0 builds the descriptor and calls f57e650, the perform half of f5a02a0), instead of writing zone
+		# memory. A placed card is NOT an activated card - the engine clears a fixture-placed S/T before main 1
+		# (online rig: 1547 placed, then active=0x0 z10_0=0 on every frame) - and that is what left the joey column
+		# at zero cells across three lanes. `answers` feed the card's own dialogs in order; a dialog the fixture did
+		# not declare is a PUMP GAP, not a silent 1.
+		var jpp: int = 1 - int(act.get("p", 0))   # joey writes the engine side
+		var jid3: int = _id(act["card"])
+		var jidx: int = CustomDuelOps.find_pile_index_by_id(eng, jpp, 11, jid3)
+		if jidx < 0:
+			print("  !! JPLAY card %d is not in the joey hand (p%d); nothing activated" % [jid3, jpp])
+			guard_failures += 1
+			if _strict: failures += 1
+			_sc_ok = true
+			return
+		print("  jplay hand_i=%d card=%d | %s" % [jidx, jid3, _state(eng)])
+		# f57edd0/f5a02a0 take the card's HANDLE (the hand slot entry), not its raw id: f4025d0/f4026c0 and
+		# CustomCardEffects.handles all read a handle, and a raw id there reads the wrong kind (measured: 2760 came
+		# back as kind 0x15 instead of 0x16 and the placement was refused at _jy_windows).
+		var jentry: int = eng.m.u32(JoeyMem.pl(jpp) + 0x6d4 + jidx * 4)
+		var jcard: int = jentry & 0xffff
+		print("  jplay entry=0x%x handle=%d raw_id=%d" % [jentry, jcard, jid3])
+		var jacts: int = eng.f5a02a0(jcard, jpp, jidx)
+		print("  jplay f5a02a0 actions=0x%x (bit 8 = the play is allowed)" % jacts)
+		print("  jplay pre: TURN=0x%x MODE=0x%x f56a430=%d kind=0x%x handled=%s zone10_free=%s" % [eng.m.u16(JoeyMem.TURN), eng.m.u8(JoeyMem.MODE), eng.f56a430(jpp, jcard), eng.f4025d0(jcard) & 0xffff, str(CustomCardEffects.handles(jid3)), str(CustomDuelOps.zone_id(eng, jpp, 10) == 0)])
+		var jret3: int = eng.f57edd0(jpp, jidx, jcard)
+		print("  jplay f57edd0 -> %d unported=%s" % [jret3, str(eng.unported_calls)])
+		if jret3 == 0 and (eng.m.u16(JoeyMem.TURN) & 1) != (jpp & 1):
+			# f57e650's hand branch refuses when (descriptor_player ^ TURN) & 1 is set (joey_port_y.gd:537), i.e. when
+			# the turn word still names the other player. It IS this player's turn in the cell, so align the word and
+			# retry once - printed, because a fixture that silently rewrites the turn word hides the reason it works.
+			print("  jplay retry: TURN low bit was %d, setting it to the engine player %d" % [eng.m.u16(JoeyMem.TURN) & 1, jpp & 1])
+			eng.m.set_u16(JoeyMem.TURN, (eng.m.u16(JoeyMem.TURN) & ~1) | (jpp & 1))
+			jret3 = eng.f57edd0(jpp, jidx, jcard)
+			print("  jplay f57edd0 retry -> %d" % jret3)
+		duel.run_until_idle(4000)
+		var jan: Array = (act.get("answers", []) as Array).duplicate()
+		for _jg in int(act.get("frames", 60)):
+			duel.frame()
+			if not duel.dialog_open.is_empty():
+				var jv3: int = 1
+				if not jan.is_empty():
+					jv3 = int(jan.pop_front())
+				else:
+					_pump_gap(sc, "jplay opened a dialog the fixture did not declare (add it to act.answers); answered 1")
+				print("  jplay dialog %s -> %d" % [str(duel.dialog_open).substr(0, 120), jv3])
+				_answer(duel, jv3)
+				duel.run_until_idle(2000)
+			if not duel.list_open.is_empty() and act.has("list_ans"):
+				_close_list_like_window(duel, act)
+				duel.list_gone()
+				duel.run_until_idle(2000)
+		print("  jplay after: %s" % _state(eng))
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
