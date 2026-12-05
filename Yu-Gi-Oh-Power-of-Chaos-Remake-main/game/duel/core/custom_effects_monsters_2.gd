@@ -863,6 +863,7 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
 	if cid == 3179 or cid == 3180: # Ojama King / Ojama Knight: lock Monster Zones of the opponent
 		CustomOjama.on_summon(duel, p, z, cid, kind)
+	CustomOjama.on_summon_blue_red(duel, p, cid, kind)  # Ojama Red (3253): Normal Summon only
 	if cid == 3174 and (kind == "normal" or kind == "tribute" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) and int(CustomDuelOps.pflags(duel, p).get("blazeman_turn", -1)) != t: # Elemental HERO Blazeman: add Polymerization
 		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 1003) >= 0:
 			CustomDuelOps.optional_effect(duel, p, cid, func() -> void:
@@ -1690,6 +1691,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: bool) -> void:
 	p &= 1
 	var opp = 1 - p
+	# Ojamagic (3255, a Spell): reached through this hook because CustomCardEffects.on_sent_to_gy and the
+	# harness card_event "sent_gy" both route here. Fires once, from the hand or the field only.
+	if cid == CustomOjama.MAGIC:
+		CustomOjama.ojamagic_sent_to_gy(duel, p, from_loc)
 	match cid:
 		3140: # Black Metal Dragon: sent from the field to the GY -> add a Red-Eyes card from the Deck
 			if from_loc < 11:

@@ -13,8 +13,14 @@ const BLACK := 3178
 const KING := 3179
 const KNIGHT := 3180
 const MATCH := 3181
-const MONSTER_IDS := [2999, 3177, 3178, 3179, 3180]
-const CARD_IDS := [2999, 3015, 3095, 3177, 3178, 3179, 3180, 3181]
+const BLUE := 3252
+const RED := 3253
+const COUNTRY_ID := 3254
+const MAGIC := 3255
+const COUNTRY := 3254
+const OJAMAGIC := 3255
+const MONSTER_IDS := [2999, 3177, 3178, 3179, 3180, 3252, 3253]
+const CARD_IDS := [2999, 3015, 3095, 3177, 3178, 3179, 3180, 3181, 3252, 3253, 3254, 3255]
 const ARMED_DRAGON_IDS := [2508, 2509, 2510, 2511, 2512]
 const LOCK_KEY := "ojama_lock"
 
@@ -111,6 +117,176 @@ static func _pick_zone(duel, p: int, z: int, src_idx: int, left: int, mask: int)
 				auto_mask |= 1 << zz
 				n -= 1
 	CustomDuelOps.set_zflag_net(duel, p, z, LOCK_KEY, auto_mask)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Ojama Blue (3252): "When this card is destroyed by battle and sent to the GY: You can add 2 "Ojama" cards from
+# your Deck to your hand."  Ojama Red (3253): "When this card is Normal Summoned: You can Special Summon up to 4
+# "Ojama" monsters from your hand in Attack Position."
+# ---------------------------------------------------------------------------------------------------------------
+
+## Ojama cards still in the Deck, as {i, idx} (pile indices are re-read on every step: they move).
+static func _ojama_in_pile(duel, p: int, loc: int) -> Array:
+	var out: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, loc):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+		if idx != 0 and is_ojama_card(duel, idx):
+			out.append({"i": i, "idx": idx})
+	return out
+
+
+## Hook from CustomCardEffects.on_destroyed. Only a battle destruction, only the card's controller.
+static func on_destroyed(duel, p: int, cid: int, by_battle: bool) -> void:
+	if cid != BLUE or not by_battle:
+		return
+	if CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
+		return
+	if _ojama_in_pile(duel, p, CustomDuelOps.LOC_DECK).is_empty():
+		return
+	CustomDuelOps.optional_effect(duel, p, BLUE, func() -> void:
+		_add_from_deck(duel, p, 2, 0))
+
+
+static func _add_from_deck(duel, p: int, left: int, added: int) -> void:
+	if left <= 0 or _ojama_in_pile(duel, p, CustomDuelOps.LOC_DECK).is_empty():
+		if added > 0:
+			CustomDuelOps.shuffle_deck(duel, p)
+		return
+	var cands: Array = _ojama_in_pile(duel, p, CustomDuelOps.LOC_DECK)
+	var labels: Array = []
+	for c in cands:
+		labels.append(_label_of(duel, int(c["cid"]) if c.has("cid") else CustomDuelOps.raw_id(duel, int(c["idx"])), CustomDuelOps.lang_text("المجموعة", "Deck", "Deck")))
+	_pick(duel, p, CustomDuelOps.lang_text("أوجاما الأزرق: أضف بطاقة أوجاما من المجموعة (%d/2)" % (added + 1), "Ojama Blue: add an Ojama card from the Deck (%d/2)" % (added + 1), "Ojama Blue: add an Ojama card from the Deck (%d/2)" % (added + 1)), cands, labels, func(c) -> void:
+		if CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, int(c["i"])) > 0:
+			_add_from_deck(duel, p, left - 1, added + 1))
+
+
+## Hook from CustomEffectsMonsters2.on_summon_or_flip. Normal Summon only (a Special Summon or a flip does nothing).
+## Ojamagic (3255): "If this card is sent from the hand or field to the GY: add 1 each of
+## Ojama Green, Ojama Yellow and Ojama Black from your Deck to your hand." Sent from the Deck or
+## banished does nothing. The three cards are named, so there is nothing for the player to choose.
+static func ojamagic_sent_to_gy(duel, p: int, from_loc: int) -> void:
+	if from_loc != CustomDuelOps.LOC_HAND and from_loc != CustomDuelOps.LOC_FIELD_ST and from_loc != CustomDuelOps.LOC_FIELD_SPELL and from_loc != CustomDuelOps.LOC_FIELD_MONSTER:
+		return
+	if CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
+		return
+	var added := 0
+	for want in [GREEN, YELLOW, BLACK]:
+		var di: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(want))
+		if di < 0:
+			continue
+		if CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di) > 0:
+			added += 1
+	if added > 0:
+		CustomDuelOps.shuffle_deck(duel, p)
+
+
+static func on_summon_blue_red(duel, p: int, cid: int, kind: String) -> void:
+	if cid != RED or kind != "normal":
+		return
+	if CustomDuelOps.net_remote_owner(duel, p) or CustomDuelOps.is_skill_drain_active(duel):
+		return
+	if _ojama_in_pile(duel, p, CustomDuelOps.LOC_HAND).is_empty():
+		return
+	CustomDuelOps.optional_effect(duel, p, RED, func() -> void:
+		# The Normal Summon is still inside the engine's hand action here: the Special Summons are queued behind it.
+		CustomDuelOps.after_queue(duel, func() -> void: _ss_from_hand(duel, p, 4, 0)))
+
+
+static func _ss_from_hand(duel, p: int, left: int, done: int) -> void:
+	if left <= 0:
+		return
+	if _ojama_in_pile(duel, p, CustomDuelOps.LOC_HAND).is_empty() or CustomDuelOps.free_monster_zone(duel, p) < 0:
+		return
+	var cands: Array = _ojama_in_pile(duel, p, CustomDuelOps.LOC_HAND)
+	var labels: Array = []
+	for c in cands:
+		labels.append(_label_of(duel, CustomDuelOps.raw_id(duel, int(c["idx"])), CustomDuelOps.lang_text("اليد", "mano", "hand")))
+	_pick(duel, p, CustomDuelOps.lang_text("أوجاما الأحمر: استدعاء خاص لوحش أوجاما من اليد (%d)" % (done + 1), "Ojama Red: Special Summon an Ojama from the hand (%d)" % (done + 1), "Ojama Red: Special Summon an Ojama from the hand (%d)" % (done + 1)), cands, labels, func(c) -> void:
+		var hi: int = int(c["i"])
+		if hi < 0 or hi >= CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+			return
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
+		if idx == 0:
+			return
+		var scid: int = CustomDuelOps.raw_id(duel, idx)
+		var go := func() -> void:
+			var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true, false)
+			if sz >= 0:
+				CustomCardEffects.on_summon_or_flip(duel, p, sz, scid, "special")
+				_ss_from_hand(duel, p, left - 1, done + 1)
+		if CustomDuelOps.is_joey(duel):
+			CustomDuelOps.after_queue(duel, func() -> void: go.call())
+		else:
+			go.call())
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Ojama Country (3254), Field Spell: "Once per turn, you can send 1 "Ojama" card from your hand to the Graveyard to
+# Special Summon 1 "Ojama" monster from your Graveyard. While you control a face-up "Ojama" monster, switch the
+# original ATK and DEF of all monsters on the field."
+# ---------------------------------------------------------------------------------------------------------------
+
+static func _country_face_up(duel, p: int) -> bool:
+	for zz in range(5, 11):
+		if CustomDuelOps.zone_id(duel, p, zz) == COUNTRY and CustomDuelOps.is_face_up(duel, p, zz):
+			return true
+	return false
+
+
+## True while Ojama Country is face-up and its controller controls a face-up "Ojama" monster.
+static func country_swap_active(duel) -> bool:
+	for p in 2:
+		if not _country_face_up(duel, p):
+			continue
+		for zz in 5:
+			var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
+			if idx != 0 and is_ojama_card(duel, idx) and CustomDuelOps.is_face_up(duel, p, zz):
+				return true
+	return false
+
+
+static func country_can_activate(duel, p: int, z: int) -> bool:
+	if not CustomDuelOps.can_opt(duel, p, COUNTRY, z):
+		return false
+	if _ojama_in_pile(duel, p, CustomDuelOps.LOC_HAND).is_empty():
+		return false
+	return not _ojama_in_pile(duel, p, CustomDuelOps.LOC_GRAVE).is_empty()
+
+
+static func country_resolve(duel, p: int, z: int) -> bool:
+	CustomDuelOps.mark_opt(duel, p, COUNTRY, z)
+	var costs: Array = _ojama_in_pile(duel, p, CustomDuelOps.LOC_HAND)
+	if costs.is_empty():
+		return true
+	var labels: Array = []
+	for c in costs:
+		labels.append(_label_of(duel, CustomDuelOps.raw_id(duel, int(c["idx"])), CustomDuelOps.lang_text("اليد", "mano", "hand")))
+	_pick(duel, p, CustomDuelOps.lang_text("أرض الأوجاما: أرسل بطاقة أوجاما من اليد إلى المقبرة", "Ojama Country: send an Ojama card from the hand to the GY", "Ojama Country: send an Ojama card from the hand to the GY"), costs, labels, func(c) -> void:
+		var hi: int = int(c["i"])
+		if hi < 0 or hi >= CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+			return
+		if CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE) == 0:
+			return
+		var gys: Array = _ojama_in_pile(duel, p, CustomDuelOps.LOC_GRAVE)
+		if gys.is_empty():
+			return
+		var glabels: Array = []
+		for g in gys:
+			glabels.append(_label_of(duel, CustomDuelOps.raw_id(duel, int(g["idx"])), CustomDuelOps.lang_text("المقبرة", "Cementerio", "GY")))
+		_pick(duel, p, CustomDuelOps.lang_text("أرض الأوجاما: استدعاء خاص لوحش أوجاما من المقبرة", "Ojama Country: Special Summon an Ojama from the GY", "Ojama Country: Special Summon an Ojama from the GY"), gys, glabels, func(g) -> void:
+			var gi: int = int(g["i"])
+			if gi < 0 or gi >= CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				return
+			var gidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+			if gidx == 0:
+				return
+			var gcid: int = CustomDuelOps.raw_id(duel, gidx)
+			CustomDuelOps.after_queue(duel, func() -> void:
+				var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false)
+				if sz >= 0:
+					CustomCardEffects.on_summon_or_flip(duel, p, sz, gcid, "special"))))
+	return true
 
 
 # ---------------------------------------------------------------------------------------------------------------

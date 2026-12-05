@@ -17,7 +17,7 @@ const IDS: Array[int] = [
 	3005, 3008, 3009, 3010, 3011, 3013, 3016, 3017, 3018, 3043,
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
-	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181,
+	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274,
 ]
 
@@ -292,7 +292,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return false
 		2571: # Enemy Controller
 			return CustomDuelOps.count_monsters(duel, opp, true) > 0
-		2576, 2577, 2597, 2604, 2610, 2619, 2645, 2646, 2679, 2680, 2697, 2698, 2726, 2753, 2760, 2784, 2788, 2804, 2807, 2810, 2838, 2845, 2846, 2880, 2929, 2930, 2934, 2948, 2949, 2956, 3004, 3009, 3051, 3076, 3078, 3091, 3119, 3120:
+		2576, 2577, 2597, 2604, 2610, 2619, 2645, 2646, 2679, 2680, 2697, 2698, 2726, 2753, 2760, 2784, 2788, 2804, 2807, 2810, 2838, 2845, 2846, 2880, 2929, 2930, 2934, 2948, 2949, 2956, 3004, 3009, 3051, 3076, 3078, 3091, 3119, 3120, 3254:
 			if cid == 2610 and loc == CustomDuelOps.LOC_FIELD_ST:
 				# Millennium Revelation: offered only when one of its two effects can really be used.
 				var mr_god: bool = CustomDuelOps.can_opt(duel, p, 2610, 0) and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_divine_beast(d, idx)) >= 0 \
@@ -495,6 +495,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.has_faceup_id(duel, p, 2999) and CustomDuelOps.has_faceup_id(duel, p, 3177) and CustomDuelOps.has_faceup_id(duel, p, 3178) and CustomDuelOps.total_field_cards(duel, opp) > 0
 		3181: # Ojama Match
 			return CustomOjama.can_activate(duel, p, loc, z, ctx)
+		3254: # Ojama Country (face-up, once per turn)
+			return loc == CustomDuelOps.LOC_FIELD_ST and CustomOjama.country_can_activate(duel, p, z)
 		3110: # Ultra Evolution Pill
 			return _has_race_on_field(duel, p, 20, false) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 9) >= 0
 		3111: # Multiplication of Ants
@@ -1748,6 +1750,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		3181: # Ojama Match
 			return CustomOjama.resolve(duel, p, loc, z, ctx)
+		3254: # Ojama Country (face-up, once per turn)
+			return CustomOjama.country_resolve(duel, p, z)
 		3095: # Ojama Delta Hurricane!!
 			for zz in 11:
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
