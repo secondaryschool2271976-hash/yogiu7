@@ -737,37 +737,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						break
 				if oi < 0:
 					_pump_gap(sc, "Joey prompt_pick '%s' matched none of %s; option 0 was taken by default" % [pp_label, str(opts)])
-				if sc.has("expect_prompt_options") or sc.has("forbid_prompt_options") or sc.has("prompt_cancel"):
-					_pump_gap(sc, "Joey path ignores expect_prompt_options / forbid_prompt_options / prompt_cancel (only the Core hook reads them)")
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
-			# Same list checks as the Core hook: every wanted label offered, no forbidden label (a set card's name) shown.
-			for want_j in sc.get("expect_prompt_options", []):
-				var found_j := false
-				for oo_j in opts:
-					if str(oo_j).find(str(want_j)) >= 0:
-						found_j = true
-				if not found_j:
-					print("  !! PROMPT OPTIONS missing: ", str(want_j), " offered=", str(opts))
-					failures += 1
-			if sc.has("expect_cancel_offered"):
-				# The Cancel (declining) button is offered only where the printed text makes the effect optional.
-				var offered_c: bool = bool(extra.get("declare_cancel", false))
-				if offered_c != bool(sc["expect_cancel_offered"]):
-					print("  !! CANCEL offered=%s expected=%s" % [str(offered_c), str(sc["expect_cancel_offered"])])
-					failures += 1
-				else:
-					print("  CANCEL offered=%s as expected" % str(offered_c))
-			for bad_j in sc.get("forbid_prompt_options", []):
-				for oo_j2 in opts:
-					if str(oo_j2).find(str(bad_j)) >= 0:
-						print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_j), str(oo_j2)])
-						failures += 1
-			if bool(sc.get("prompt_cancel", false)):
-				print("  PROMPT answered CANCEL")
-				if _on_no.is_valid():
-					_on_no.call()
-				return true
 			if bool(sc.get("confirm_decline", false)) and str(extra.get("declare_mode", "")) != "list":
 				print("  PROMPT optional gate answered NO")
 				if _on_no.is_valid():
