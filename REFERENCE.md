@@ -1083,3 +1083,16 @@ B6. CPU answers optional effects with a pre-set Yes (note, not a fix). REPORTED.
 6. A cell using an act kind that returns before `_check_expect` is debt until the kind is fixed.
 7. Read the last TRAILER line every time: executed, asserted, unasserted, late, controls, holes, failed.
 8. Tag every record MEASURED, CODE-READ or REPORTED, and give a commit hash only for work that is pushed.
+
+### L-D. Hero merge and build .91, release builder's numbers (MEASURED unless tagged)
+
+Source: release builder, branch build/b91 (tip dae72dca, on line90 091e0449), 2026-12-05.
+
+1. extra_cards.json: 690 -> 722 rows (683 on line90, +7 Ojama slice rows 1798-1804 / internal 3182-3188, +32 hero rows). 722 unique index, 722 unique internal_id, index range 1115..1836.
+2. Hero rows: index 1805-1836 (3200-3206 = 1805-1811, 3210-3217 = 1812-1819, 3220-3228 = 1820-1828, 3230-3237 = 1829-1836), internal_id 3200-3237 kept from the bundle. custom_effect false on all 32 (no handler id 3200-3237 exists in the custom_effects files; 3220-3228 were true in the bundle and set false, 3210-3217 had no key and got false).
+3. arabic_cards.zip: 54 entries added (32 row faces, 16 Arabic replacements for HERO rows 3145-3175, 6 faces for closed-back rows 3176-3181), 1463 members, testzip OK. 2891 (ad_99877698) and 3129 (ad_5405694) were already in the zip with valid faces and were not changed; closed backs fixed: six, not eight.
+4. Board proof (ui_kitab, real normal_duel scene, offline card-test duel, clean save, unlock_all): Yugi mode 3200, 3210, 3220, 3230, 3177, 2891, 3129, 3176 show real faces; Kaiba and Joey modes 3200 only. Per-row script, Yugi data, all 32 rows: art true, collection count 3, deck-editor rule true, texture 200x290, BAD=0. Not run: online, visual deck-editor screen, Android device.
+5. Six base rows with native bitmaps only (MRD139 Ring of Magnetism 1058, MRL093 Sonic Bird 1122, SDK043 Mysterious Puppeteer 165, LON042 Hysteric Fairy 1442, PSV021 Mystic Probe 1138, MRD028 Mystic Lamp 386) are in neither the .pck, arabic_cards.zip nor card_art_b64.json, so they resolve only from the owner's own extracted data directory (not seen by the builder, unverified on his device). LON081 Riryoku Field 1531 resolves from the zip (lon081.jpg).
+6. tools/tests/test_ygojson_and_extra_effects.py: 5 failures before and 5 after, same five (stale card-count and id-range asserts, hook and visual-sync asserts); not caused by the merge.
+7. Fusion: no generic contact-fusion path (CODE-READ: duel_port_e.gd:236 and :244, duel_port_k.gd:543 decide native fusion; contact fusion exists only as per-card hooks for 2513 and 2687-2691), so the Neos contact fusions are present and unsummonable.
+8. Build .91: version 0.1.0-Abdo.91 / 96132191 / PV 6. APK 105,130,969 B md5 8d28019e7d120626c38c36c289206c0b, PCK 66,714,808 B md5 a43c6100c1c33afb735e22c7e564d2b9, gofile folder https://gofile.io/d/gwEK8baX (gofile response size and md5 equal local). Cert 5e1946af...ee60, same as .90.
