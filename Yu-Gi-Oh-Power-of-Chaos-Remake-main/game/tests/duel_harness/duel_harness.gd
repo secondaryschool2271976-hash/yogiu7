@@ -1604,6 +1604,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if fr % 25 == 24:
 						print("   f%d st=%d %s" % [fr, eng.m.u8(0xa1340d), _state(eng)])
 			print("   AFTER ", _state(eng))
+			if bool(act.get("check_in_handler", false)):
+				_check_expect(eng, sc)  # in-handler assert (not LATE)
 		return
 	if str(act.get("kind", "activate")) == "fmenu":
 		# Core: field-card / fusion-deck menu masks for Fusion Gate (f5710d0, f570e50, f5712b0).
