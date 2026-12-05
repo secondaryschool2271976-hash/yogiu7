@@ -506,7 +506,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
 	for ek in sc.keys():
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -772,6 +772,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  PROMPT ", kind, " ", text.substr(0, 50), " mode=", extra.get("declare_mode", ""))
 			if kind == "pile" and bool(sc.get("prompt_cancel", false)):
 				# Closing the pile list without a card (the declining Cancel where the site is cancelable): -1 reaches on_list(-1).
+				_prompt_fired = true
 				print("  PROMPT pile answered CANCEL")
 				return {"yes": false, "val": -1}
 			if str(extra.get("declare_mode", "")) == "list":
@@ -817,7 +818,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						for oo2 in cp_opts:
 							if str(oo2).find(str(bad_o)) >= 0:
 								print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_o), str(oo2)])
-								guard_failures += 1
 								failures += 1
 				if bool(sc.get("prompt_cancel", false)):
 					# The Cancel button of the list window: the no callback runs.
@@ -842,6 +842,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				return {"yes": false, "val": 0}
 			if bool(sc.get("cancel_confirms", false)):
 				# A plain Yes/No confirm (the one-candidate optional pick): the No button.
+				_prompt_fired = true
 				print("  PROMPT confirm answered NO")
 				return {"yes": false, "val": 0}
 			if sc.has("log_confirm"):
@@ -899,6 +900,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_pump_gap(sc, "Joey prompt_pick '%s' matched none of %s; option 0 was taken by default" % [pp_label, str(opts)])
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
+			if sc.has("confirm_answers") and str(extra.get("declare_mode", "")) != "list":
+				# Per-prompt Yes/No answers in order (true = Yes), the Joey twin of the Core hook.
+				var jca: Array = sc["confirm_answers"]
+				var jcai: int = _confirm_i
+				_confirm_i += 1
+				var jcay: bool = bool(jca[jcai]) if jcai < jca.size() else true
+				print("  PROMPT confirm #", jcai, " answered ", "YES" if jcay else "NO")
+				_prompt_fired = true
+				if jcay:
+					on_yes.call()
+				elif _on_no.is_valid():
+					_on_no.call()
+				return true
 			if bool(sc.get("confirm_decline", false)) and str(extra.get("declare_mode", "")) != "list":
 				print("  PROMPT optional gate answered NO")
 				if _on_no.is_valid():
@@ -907,6 +921,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if bool(sc.get("prompt_cancel", false)):
 				# The declining answer on a prompt that is not a list window (one-candidate confirm):
 				# same as closing the list, the effect does not happen.
+				_prompt_fired = true
 				print("  PROMPT answered CANCEL")
 				if _on_no.is_valid():
 					_on_no.call()
@@ -3480,6 +3495,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			elif typ == "source":
 				CustomDuelOps.state(eng)["effect_source"] = str(step.get("kind", "spell"))
 				CustomDuelOps.state(eng)["effect_targeted"] = bool(step.get("targeted", false))
+				# src_p: whose card the effect belongs to. The immunity helpers read it, so a protection pair can flip
+				# only the source side and prove the cell goes red for that reason alone.
+				if step.has("src_p"):
+					CustomDuelOps.state(eng)["effect_source_p"] = int(step["src_p"])
 			elif typ == "damagecalc":
 				CustomCardEffects.on_damage_calc(eng, sp, sz, 1-sp, int(step.get("dz", 0)))
 			elif typ == "position":
@@ -5289,7 +5308,7 @@ func _flip(v: Variant) -> Variant:
 func _finish_expect(sc: Dictionary, name: String) -> void:
 	if ran == 0 or _cur == null:
 		return
-	if (sc.has("prompt_pick") or sc.has("expect_prompt_options") or sc.has("forbid_prompt_options")) and not _prompt_fired:
+	if ((sc.has("prompt_pick") and not (str(sc["prompt_pick"]) == "" and sc.has("prompt_pick_any") and (sc.has("confirm_answers") or sc.has("confirm_decline")))) or sc.has("expect_prompt_options") or sc.has("forbid_prompt_options")) and not _prompt_fired:
 		_pump_gap(sc, "prompt_pick/expect_prompt_options declared but the engine never opened a list prompt, so the pick and the option checks were not exercised")
 	var has_ex: bool = not sc.get("expect", {}).is_empty()
 	if has_ex and _sc_checks == 0:
