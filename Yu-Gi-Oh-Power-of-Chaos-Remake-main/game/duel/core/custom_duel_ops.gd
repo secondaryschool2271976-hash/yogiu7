@@ -27,6 +27,10 @@ const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 256
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2955, 2968, 2972, 2981]
 const SACRED_BEAST_IDS := [2513, 2514, 2525, 2577, 2589, 2594, 2595, 2624, 2677]
+## Fallen Paradise (2576) names four cards in its own text - Uria 2677, Hamon 2589, Raviel 2624, Armityle 2513 -
+## plus the Armityle retrain 2514 that the draw clause already accepted. Its protection list is NOT the whole
+## Sacred Beast group: 2525, 2577, 2594 and 2595 are not named by the card and must not inherit the protection.
+const FALLEN_PARADISE_IDS := [2513, 2514, 2589, 2624, 2677]
 const PHANTASM_IDS := [2513, 2514, 2595, 2624, 2625]
 const EGYPTIAN_GOD_IDS := [2500, 2501, 2502]
 const WICKED_GOD_IDS := [2661, 2662, 2663]

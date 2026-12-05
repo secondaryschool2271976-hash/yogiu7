@@ -911,7 +911,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2576: # Fallen Paradise
 			if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
-				if CustomDuelOps.can_opt(duel, p, 2576, z) and _has_any_id_on_field(duel, p, [2677, 2589, 2624, 2513, 2514]):
+				if CustomDuelOps.can_opt(duel, p, 2576, z) and _has_any_id_on_field(duel, p, CustomDuelOps.FALLEN_PARADISE_IDS):
 					CustomDuelOps.mark_opt(duel, p, 2576, z)
 					CustomDuelOps.draw_replicated(duel, p, 2)
 			return true
