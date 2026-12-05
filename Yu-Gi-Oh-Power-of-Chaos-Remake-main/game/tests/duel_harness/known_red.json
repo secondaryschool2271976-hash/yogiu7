@@ -6,6 +6,12 @@
       "md5": "00df65c7153af6d4059ffeadc34df789",
       "reason": "buttons=2 prompt with no option list: the harness cannot answer it, so no list pick reaches the dialog. Player re-point proven; mechanism open. Not coverage of 2585, not a build failure.",
       "listed": "2026-12-06"
+    },
+    {
+      "fixture": "unknown_card_probe.json",
+      "md5": "7e83187587550699655eeef9c5cd071b",
+      "reason": "RED on driver 7594e21c for the INSTRUMENT's reason, not the fixture's. The landed driver predates allow_unknown_ids (grep count 0 in its KNOWN_KEYS), so the declaration itself raises !! UNKNOWN SCENARIO KEY 'allow_unknown_ids' and a strict-mode guard, giving rc=1 executed=1 asserted=1 failed=8 guards=4. The fixture is correct for the merged driver 80ff67f8, where the key is in KNOWN_KEYS (line 155) and read at 724 with sc.get, and where the parent measured it against the union at rejected_fixtures=0 rejected_cells=0 warnings=1. It goes green the moment the merged driver lands and nothing in the file changes. Until then it must not be counted as coverage and must not be reported as a fixture defect.",
+      "listed": "2026-12-06"
     }
   ]
 }
