@@ -19,6 +19,7 @@ In the report, say for each mode whether it was run, how (harness scenario, full
 
 - [Download YU_GI_OH_DATA.pck](https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file)
 - Testing tools and bug lessons: read `/REFERENCE.md` first.
+- The whole project record (Arabic summary, then the detailed English record of every addition, every defect and every fix with its measured status): `/PROJECT_RECORD.md`.
 
 ## 1. خطوات العمل الإلزامية بالترتيب عند بدء أي مهمة جديدة
 
