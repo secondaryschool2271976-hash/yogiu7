@@ -411,12 +411,13 @@ func _load(path: String) -> AudioStream:
 	if not _cache.has(path):
 		if path.get_extension().to_lower() == "mp3":
 			# An exported build ships the imported stream (.godot/imported/*.mp3str), not the raw
-			# .mp3, so try the raw file first and fall back to load() for the imported resource.
+			# .mp3, so load() goes first: it resolves the imported resource on device and the raw
+			# file in the editor. load_from_file is the fallback for a file not imported yet.
 			# Without this branch an mp3 fell through to AudioStreamWAV.load_from_file and came
 			# back null, so every mp3 played through Audio was silent.
-			var mp3: AudioStreamMP3 = AudioStreamMP3.load_from_file(path)
+			var mp3 := load(path) as AudioStreamMP3
 			if mp3 == null:
-				mp3 = load(path) as AudioStreamMP3
+				mp3 = AudioStreamMP3.load_from_file(path)
 			if mp3 != null:
 				mp3.loop = false
 			_cache[path] = mp3
