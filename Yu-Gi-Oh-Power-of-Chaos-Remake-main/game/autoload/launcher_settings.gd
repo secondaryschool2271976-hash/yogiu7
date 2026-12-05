@@ -19,6 +19,7 @@ var improved_card_texts := false
 ## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
 var music_percent := 100
 var voice_percent := 100
+var sfx_percent := 100
 ## Voice (dub) language: "a", "e" or "" (follow the UI language). Only the voice set; not the UI or card text.
 var dub_language := ""
 var fullscreen_mode := Window.MODE_WINDOWED
@@ -57,11 +58,13 @@ func reload_preferences() -> void:
 	net_trace = bool(config.get_value("launcher", "net_trace", false))
 	music_percent = clampi(int(config.get_value("launcher", "bg_music_percent", 100)), 0, 100)
 	voice_percent = clampi(int(config.get_value("launcher", "voice_percent", 100)), 0, 100)
+	sfx_percent = clampi(int(config.get_value("launcher", "sfx_percent", 100)), 0, 100)
 	if is_instance_valid(Audio):
 		# Audio owns the live levels (launcher/music_volume, launcher/voice_volume).
 		Audio.load_saved_volumes()
 		music_percent = Audio.music_percent
 		voice_percent = Audio.voice_percent
+		sfx_percent = Audio.sfx_percent
 	improved_card_texts = bool(config.get_value("launcher", "improved_card_texts", false))
 	dub_language = str(config.get_value("launcher", "dub_language", ""))
 	if dub_language not in ["a", "e"]: dub_language = ""
@@ -90,6 +93,7 @@ func save_preferences() -> void:
 	config.set_value("launcher", "net_trace", net_trace)
 	config.set_value("launcher", "bg_music_percent", music_percent)
 	config.set_value("launcher", "voice_percent", voice_percent)
+	config.set_value("launcher", "sfx_percent", sfx_percent)
 	config.set_value("launcher", "improved_card_texts", improved_card_texts)
 	config.set_value("launcher", "dub_language", dub_language)
 	for g: String in ["yugi", "kaiba", "joey"]:
@@ -101,6 +105,7 @@ func save_preferences() -> void:
 	if is_instance_valid(Audio):
 		Audio.set_music_percent(music_percent)
 		Audio.set_voice_percent(voice_percent)
+		Audio.set_sfx_percent(sfx_percent)
 		Audio.save_volumes()
 	apply_timing()
 

@@ -27,12 +27,15 @@ const DUEL_SCREENS := ["replay_viewer.gd", "bust_up_scene.gd", "bust_up_rival.gd
 const SFX_CHANNELS := 6
 const LAUNCHER_MUSIC_BUS := &"Launcher Music"
 ## Duel mix chosen in the launcher gear panel (0..100, step 1). Each has its own bus under Master,
-## so lowering one never lowers the other. Sound effects stay on Master at the original level.
+## so lowering one never lowers the other. Effects are everything that is neither music nor a
+## character voice (duel sounds, card moves, UI clicks), the same three sliders the panel shows.
 const MUSIC_BUS := &"Duel Music"
 const VOICE_BUS := &"Duel Voice"
+const SFX_BUS := &"Effects"
 const VOLUME_FLOOR_DB := -80.0
 var music_percent := 100
 var voice_percent := 100
+var sfx_percent := 100
 ## Niveles del volumen de opciones (0..15) a 0..127: DAT_005adb40.
 const LEVELS := [0, 35, 65, 85, 95, 104, 107, 110, 113, 115, 117, 119, 121, 123, 125, 127]
 
@@ -77,7 +80,7 @@ func reload_native_tables() -> void:
 func _setup_players() -> void:
 	AudioServer.add_bus()
 	AudioServer.set_bus_name(AudioServer.bus_count - 1, LAUNCHER_MUSIC_BUS)
-	for bus_name in [MUSIC_BUS, VOICE_BUS]:
+	for bus_name in [MUSIC_BUS, VOICE_BUS, SFX_BUS]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
 		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
@@ -217,7 +220,7 @@ func play_sfx(rel_path: String) -> void:
 		if not p.playing:
 			_fades.erase(p)
 			p.set_meta("native_audio_class", 2 if "/voice/stream/" in rel_path else 1)
-			p.bus = VOICE_BUS if is_character_voice(rel_path) else &"Master"
+			p.bus = VOICE_BUS if is_character_voice(rel_path) else SFX_BUS
 			p.stream = _load(path)
 			p.volume_db = _db(rel_path)
 			p.play()
@@ -305,12 +308,18 @@ func set_voice_percent(percent: int) -> void:
 		_speech.stop()
 
 
+func set_sfx_percent(percent: int) -> void:
+	sfx_percent = clampi(percent, 0, 100)
+	_apply_bus(SFX_BUS, sfx_percent)
+
+
 ## Same keys the launcher panel writes (launcher/music_volume and launcher/voice_volume, 0..1).
 func load_saved_volumes() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
 	set_music_percent(roundi(clampf(float(config.get_value("launcher", "music_volume", 1.0)), 0.0, 1.0) * 100.0))
 	set_voice_percent(roundi(clampf(float(config.get_value("launcher", "voice_volume", 1.0)), 0.0, 1.0) * 100.0))
+	set_sfx_percent(roundi(clampf(float(config.get_value("launcher", "sfx_volume", 1.0)), 0.0, 1.0) * 100.0))
 
 
 func save_volumes() -> void:
@@ -318,6 +327,7 @@ func save_volumes() -> void:
 	config.load(Paths.settings_path())
 	config.set_value("launcher", "music_volume", music_percent / 100.0)
 	config.set_value("launcher", "voice_volume", voice_percent / 100.0)
+	config.set_value("launcher", "sfx_volume", sfx_percent / 100.0)
 	config.save(Paths.settings_path())
 
 
