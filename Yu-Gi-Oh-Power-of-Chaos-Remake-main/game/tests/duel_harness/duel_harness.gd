@@ -131,6 +131,23 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	return bad
 
 
+## Identity of the instrument that produced a verdict. Three lanes ran three different copies tonight and the only
+## way to untangle it was a lane that happened to keep its md5 by hand; the trailer now prints it itself.
+var _self_md5: String = ""
+var _self_lines: int = 0
+
+func _self_identity() -> void:
+	var src := FileAccess.get_file_as_string("res://tests/duel_harness/duel_harness.gd")
+	if src.is_empty():
+		_self_md5 = "unavailable"
+		return
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_MD5)
+	ctx.update(src.to_utf8_buffer())
+	_self_md5 = ctx.finish().hex_encode()
+	_self_lines = src.count("\n") + 1
+
+
 func _run() -> void:
 	await get_tree().process_frame
 	var data := _arg("data")
@@ -147,6 +164,7 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 	_index_names()
+	_self_identity()
 	# LOAD-TIME VOCABULARY CHECK. A malformed expect field used to crash inside a prompt hook at run time, and a
 	# hook that dies disables the assertion while the effect under test runs anyway - a false green with extra
 	# steps, in the one cell whose job is to fail. A null or wrongly typed expect now refuses the whole file
@@ -351,6 +369,7 @@ func _run() -> void:
 			_not_run.append(_n)
 	print("== CHUNK declared=%d executed=%d failed=%d not_run=%d%s" % [_declared, ran, failures, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
 	print("== %d scenarios, %d failed" % [ran, failures])
+	print("== HARNESS md5=%s lines=%d (the instrument that produced this trailer)" % [_self_md5, _self_lines])
 	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
