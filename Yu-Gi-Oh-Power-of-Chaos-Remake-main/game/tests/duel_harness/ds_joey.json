@@ -32,15 +32,18 @@
     "n": 1
    },
    "expect": {
-    "p1.field.0": 1541,
-    "p1.spirit.0": true,
-    "p1.atk.0": 0,
-    "p1.def.0": 0,
-    "p1.race.0": 3,
-    "p1.attr.0": 2,
-    "p1.level.0": 1,
-    "p1.field.6": 0
-   }
+    "p0.field.0": 1541,
+    "p0.spirit.0": true,
+    "p0.atk.0": 0,
+    "p0.def.0": 0,
+    "p0.race.0": 3,
+    "p0.attr.0": 2,
+    "p0.level.0": 1,
+    "p0.field.6": 0
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "dsj_place_native_deck_control",
@@ -69,9 +72,9 @@
     "n": 1
    },
    "expect": {
-    "p1.field.0": 0,
-    "p1.spirit.0": false,
-    "p1.field.6": 1541
+    "p0.field.0": 0,
+    "p0.spirit.0": false,
+    "p0.field.6": 1541
    }
   },
   {
@@ -101,10 +104,13 @@
     "n": 1
    },
    "expect": {
-    "p1.field.0": 1541,
-    "p1.spirit.0": true,
-    "p1.field.6": 0
-   }
+    "p0.field.0": 1541,
+    "p0.spirit.0": true,
+    "p0.field.6": 0
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "dsj_decline_keeps_native_placement",
@@ -139,10 +145,13 @@
     "n": 1
    },
    "expect": {
-    "p1.field.0": 0,
-    "p1.spirit.0": false,
-    "p1.field.6": 1541
-   }
+    "p0.field.0": 0,
+    "p0.spirit.0": false,
+    "p0.field.6": 1541
+   },
+   "answers": [
+    0
+   ]
   },
   {
    "name": "dsj_final_counts_monster_letters",
@@ -179,12 +188,18 @@
     "n": 4
    },
    "expect": {
-    "p1.final": 1,
-    "p1.spirit.0": true,
-    "p1.spirit.1": true,
-    "p1.spirit.2": true,
-    "p1.spirit.3": true
-   }
+    "p0.final": 1,
+    "p0.spirit.0": true,
+    "p0.spirit.1": true,
+    "p0.spirit.2": true,
+    "p0.spirit.3": true
+   },
+   "answers": [
+    1,
+    1,
+    1,
+    1
+   ]
   },
   {
    "name": "dsj_final_missing_letter_control",
@@ -220,8 +235,13 @@
     "n": 3
    },
    "expect": {
-    "p1.final": 0
-   }
+    "p0.final": 0
+   },
+   "answers": [
+    1,
+    1,
+    1
+   ]
   }
  ]
 }
