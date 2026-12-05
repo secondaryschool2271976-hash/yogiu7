@@ -4731,6 +4731,17 @@ static func _open_queued_pile_pick(duel, entry: Dictionary) -> bool:
 	return ask_pile_card(duel, int(entry["p"]), int(entry["loc"]), entry["filter"], entry["on_pick"])
 
 
+## True si i es una posicion real de la pila y la carta de esa posicion pasa el filtro con el que se
+## pregunto. Lo usa ask_pile_card para no aceptar como eleccion un indice que ningun jugador podria marcar.
+static func _pile_pick_in_range(duel, p: int, loc: int, filter: Callable, i: int) -> bool:
+	if i < 0 or i >= pile_count(duel, p & 1, loc):
+		return false
+	var idx: int = pile_idx(duel, p & 1, loc, i)
+	if idx == 0:
+		return false
+	return bool(filter.call(duel, idx, i))
+
+
 ## Pide al jugador que elija una carta de una pila con la ventana de lista del motor
 ## (FUN_00407580). Devuelve true si la pregunta quedo abierta: al elegir, on_pick recibe el
 ## indice de la carta en la pila, o -1 si cerro sin elegir. Solo para el jugador humano.
@@ -4787,6 +4798,11 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 			_net_register(duel, {"seq": seq, "kind": "pile", "cb": on_pick})
 			return true
 		var fin := func(iv: int) -> void:
+			# Un indice que no es una posicion real de esta pila, o que el filtro de quien pregunto no acepta,
+			# no es una eleccion: se trata como el cierre sin carta (-1), el mismo camino que toma un cancelar.
+			# No se reintenta ni se elige una fila por defecto. Con la pila vacia no se toca nada.
+			if iv >= 0 and pile_count(duel, p & 1, loc) > 0 and not _pile_pick_in_range(duel, p, loc, filter, iv):
+				iv = -1
 			if solo:
 				net_scope_begin(duel)
 			else:
