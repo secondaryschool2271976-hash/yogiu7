@@ -510,13 +510,15 @@ func f56ba50(p: int, card_id: int, a3: int) -> int:
 			_e_scan(deck_n, deck, 2, func(at: int, _i: int) -> bool:
 				return ctype(m.u16(at) & 0xfff) > 0x14)
 		0x3c6:
-			# Mira el tipo de la carta j de la mano pero anade la carta j del mazo (asi en
-			# el original).
+			# Flauta de convocar al Dragon (966): el texto de la carta dice "desde tu mano". El
+			# original miraba el tipo de la carta j de la mano pero anadia la carta j del MAZO, asi
+			# que invocaba cartas del mazo sin relacion (medido en yugi y kaiba: mano
+			# [966,3,199,11,13] con mazo [740,2,12,5,1] daba lista [2,12]). Ahora anade la mano.
 			var j := 0
 			while j < m.u8(hand_n):
 				var hx := m.u16(hand + j * 4) & 0xfff
 				if hx != 0 and ctype(hx) == 1:
-					_e_add(deck + j * 4, 1)
+					_e_add(hand + j * 4, 1)
 				j += 1
 		0x3f0:
 			for pl in 2:
