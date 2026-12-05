@@ -884,9 +884,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		var ls_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4 and CustomDuelOps.raw_id(d, idx) != 3271
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3271, func() -> void:
-				var ls_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true)
-				if ls_i >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ls_i, p, true, false))
+				# Same rule as Solid Soldier: the card is the player's pick, asked, scored pick as fallback only.
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true, func(ls_i: int) -> void:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ls_i, p, true, false)))
 	if cid == 3293 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Neo Space Connector
 		var ns_ids: Array = [3240, 3241, 3242, 3243, 3244, 3245, 3246, 2561]
 		var ns_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in ns_ids
