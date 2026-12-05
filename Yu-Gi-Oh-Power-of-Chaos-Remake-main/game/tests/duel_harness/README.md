@@ -25,6 +25,13 @@ is reported as moved.
 - A green read from the wrong player's zone is indistinguishable from a real one by name. See the swap method.
 - A cell written before prompts had to be declared (the harness used to answer them itself) stalls now.
   That is fixture debt, not a card defect, and the fix is to declare the prompt.
+- An act that declares an expect and registers **none** fails the cell: `!! NO EXPECTATION REGISTERED ... cannot go
+  red` is followed by a failure, so an act kind that is unimplemented on an engine cannot report a green. The one
+  exception is a scenario that already stopped at setup - the guard that stopped it names the cause and the cell is
+  counted once, not twice.
+- A joey cell that declares an `field` entry in a Spell/Trap zone (5-10) **fails at build**: the adapter does not
+  translate those, and the harness prints `!! HARNESS: ... S/T field entr(ies) ... use jst/jst_up` with a guard and a
+  failure. Use `jst` / `jst_up` for S/T on joey. `field` in zones 0-4 is translated and lands.
 - A `CONTROL BROKEN` line can be the **correct** result. In a red-before run the `expect_fail` control passes
   because the defect makes its wrong expectation true; in the green run the control fails as designed. A
   reader who starts hunting that "broken control" is hunting the proof. (Vampire Lord 2678, card-fixes lane.)
