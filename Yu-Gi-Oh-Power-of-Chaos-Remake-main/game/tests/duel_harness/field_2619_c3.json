@@ -1,0 +1,132 @@
+{
+ "_note": "2619 C3 battle-damage pair: the cell and its control, so the green cannot come from a board where nothing happened.",
+ "scenarios": [
+  {
+   "name": "2619 C3: Raviel Lv10 (no battle-burn of its own) destroys Blue-Eyes by battle with Mound - controller of the destroyed monster takes 1000 (p1 lp 6000)",
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2619,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2624,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 20,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.field.0": 2624,
+    "p1.lp": 6000,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "2619 C3 mutation: same battle WITHOUT Mound - only the 1000 battle damage (p1 lp 7000)",
+   "field": [
+    [
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2624,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 20,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.field.0": 2624,
+    "p1.lp": 7000,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}

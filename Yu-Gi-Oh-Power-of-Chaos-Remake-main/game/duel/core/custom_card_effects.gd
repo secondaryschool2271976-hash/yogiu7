@@ -918,6 +918,16 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.wedju_battle_place(duel, atk_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["atk_idx"])))
 		if def_destroyed and int(bd_rec.get("def_idx", 0)) != 0:
 			CustomDuelOps.wedju_battle_place(duel, def_p & 1, CustomDuelOps.raw_id(duel, int(bd_rec["def_idx"])))
+	# Mound of the Bound Creator (2619): "If a Level 10 or higher monster destroys a monster by battle and sends it to
+	# the GY: The player who controlled the destroyed monster takes 1000 damage." Only one side can have destroyed the
+	# other; if both were destroyed the battle was a tie and nobody destroyed anybody, so no damage.
+	if atk_destroyed != def_destroyed and (CustomDuelOps.has_faceup_id(duel, 0, 2619) or CustomDuelOps.has_faceup_id(duel, 1, 2619)):
+		var mound_destroyer_p: int = (def_p & 1) if atk_destroyed else (atk_p & 1)
+		var mound_destroyer_z: int = def_z if atk_destroyed else atk_z
+		var mound_loser_p: int = (atk_p & 1) if atk_destroyed else (def_p & 1)
+		var mound_idx: int = CustomDuelOps.zone_idx(duel, mound_destroyer_p, mound_destroyer_z)
+		if mound_idx != 0 and CustomDuelOps.monster_level(duel, mound_idx) >= 10:
+			CustomDuelOps.damage(duel, mound_loser_p, 1000)
 	# Begone, Knave! (3103): devuelve a la mano el monstruo que hizo dano de batalla.
 	var knave = CustomDuelOps.state(duel).get("knave_bounce", null)
 	if knave != null:
