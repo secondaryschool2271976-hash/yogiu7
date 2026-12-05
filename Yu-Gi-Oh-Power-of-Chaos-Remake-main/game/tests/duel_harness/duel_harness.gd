@@ -472,7 +472,7 @@ func _run() -> void:
 	print("== CHUNK declared=%d executed=%d failure_events=%d failed_scenarios=%d not_run=%d%s" % [_declared, ran, failures, _sc_failed, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
 	print("== %d scenarios, %d failed (failure_events=%d, failed_scenarios=%d: one cell can raise several events)" % [ran, _sc_failed, failures, _sc_failed])
 	print("== HARNESS md5=%s lines=%d elapsed=%.1fs (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0])
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken])
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
 		print("== OWN-CHECK (not unified): ", oc)
@@ -687,6 +687,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomDuelOps.note_battle_destroyed(pile_eng, bd_p, bd_id)
 			print("  bd_gy: marked %d as destroyed by battle for P%d" % [bd_id, bd_p])
 	var pile_joey: bool = pile_eng != duel
+	# deck_top: the declared card must BE the top of the deck (pile index 0). The normal path only put the ids into
+	# the deck contents (~line 632), so the card landed wherever the deal put it, and on Joey it was never applied at
+	# all (census lane, 5 Dec: "joey field set: deck=37 decktop=2521" while the scenario asked for another card, which
+	# left 3293's Deck branch unmeasurable on joey for an instrument reason). The swap exchanges two pile entries, so
+	# the deck count and the cards in it are untouched.
+	for p in 2:
+		var pdt: int = 1 - p if pile_joey else p
+		for dt_id in _ids(sc.get("deck_top", [[], []])[p]):
+			var di: int = CustomDuelOps.find_pile_index_by_id(pile_eng, pdt, CustomDuelOps.LOC_DECK, dt_id)
+			if di < 0:
+				print("  !! deck_top: card %d is not in the deck of engine p%d" % [dt_id, pdt])
+				guard_failures += 1
+				if _strict: failures += 1
+			elif di > 0:
+				var a0: int = CustomDuelOps.pile_addr(pile_eng, pdt, CustomDuelOps.LOC_DECK, 0)
+				var ai2: int = CustomDuelOps.pile_addr(pile_eng, pdt, CustomDuelOps.LOC_DECK, di)
+				var e0: int = pile_eng.m.u32(a0)
+				pile_eng.m.set_u32(a0, pile_eng.m.u32(ai2))
+				pile_eng.m.set_u32(ai2, e0)
+			print("  deck_top engine p%d: card %d at deck index 0 (was %d)" % [pdt, dt_id, di])
 	for p in 2:
 		var pe: int = 1 - p if pile_joey else p
 		if pile_joey:
@@ -1620,7 +1640,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# (online rig: 1547 placed, then active=0x0 z10_0=0 on every frame) - and that is what left the joey column
 		# at zero cells across three lanes. `answers` feed the card's own dialogs in order; a dialog the fixture did
 		# not declare is a PUMP GAP, not a silent 1.
-		var jpp: int = 1 - int(act.get("p", 0))   # joey writes the engine side
+		var jpp: int = int(act.get("engine_p", 1 - int(act.get("p", 0))))   # joey writes the engine side; engine_p overrides it for a probe
 		var jid3: int = _id(act["card"])
 		var jidx: int = CustomDuelOps.find_pile_index_by_id(eng, jpp, 11, jid3)
 		if jidx < 0:
@@ -1639,8 +1659,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var jacts: int = eng.f5a02a0(jcard, jpp, jidx)
 		print("  jplay f5a02a0 actions=0x%x (bit 8 = the play is allowed)" % jacts)
 		print("  jplay pre: TURN=0x%x MODE=0x%x f56a430=%d kind=0x%x handled=%s zone10_free=%s" % [eng.m.u16(JoeyMem.TURN), eng.m.u8(JoeyMem.MODE), eng.f56a430(jpp, jcard), eng.f4025d0(jcard) & 0xffff, str(CustomCardEffects.handles(jid3)), str(CustomDuelOps.zone_id(eng, jpp, 10) == 0)])
+		eng.m.set_u32(0x5ebee4, 0)  # the engine's refusal-message slot (f45e240); cleared so a stale code cannot be read
 		var jret3: int = eng.f57edd0(jpp, jidx, jcard)
-		print("  jplay f57edd0 -> %d unported=%s" % [jret3, str(eng.unported_calls)])
+		print("  jplay f57edd0 -> %d msg=0x%x unported=%s" % [jret3, eng.m.u32(0x5ebee4), str(eng.unported_calls)])
 		if jret3 == 0 and (eng.m.u16(JoeyMem.TURN) & 1) != (jpp & 1):
 			# f57e650's hand branch refuses when (descriptor_player ^ TURN) & 1 is set (joey_port_y.gd:537), i.e. when
 			# the turn word still names the other player. It IS this player's turn in the cell, so align the word and
@@ -2398,6 +2419,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
 		eng.m.set_u8(JoeyMem.MODE, (eng.m.u8(JoeyMem.MODE) & ~1) | jep)
 		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | int(act.get("turn_engine_p", jep)))
+		for jzf in act.get("zflag", []):
+			# Zone flags are keyed by ENGINE player (zflags keys "p:z"), so the scenario p is flipped here, the same
+			# adapter flip set_pflags got in CUT 15. "value": "turn" writes CustomDuelOps.turn_number(eng).
+			var jzp: int = 1 - int(jzf.get("p", 0))
+			var jzv: Variant = jzf.get("value", 0)
+			if str(jzv) == "turn":
+				jzv = CustomDuelOps.turn_number(eng)
+			CustomDuelOps.zflags(eng, jzp, int(jzf["z"]))[str(jzf["key"])] = jzv
+			print("  JOEY_ST_MENU zflag engine p%d z%d %s=%s" % [jzp, int(jzf["z"]), str(jzf["key"]), str(jzv)])
 		if act.get("arm", false):
 			# the engine's own turn-start command (opcode 1, f5b9470 case 0): arms face-down S/T activation (zone +7 bit 2)
 			eng.m.set_u32(JoeyMem.CMD, (int(act.get("turn_engine_p", jep)) << 15) | 1)
@@ -2446,6 +2476,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(2000)
 			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)
+		else:
+			_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_st_menu":
 		# Joey only: native on-field S/T menu mask (f5975c0, kind 5 = Spell/Trap zone) for each occupied zone of scenario
@@ -2455,6 +2488,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
 		eng.m.set_u8(JoeyMem.MODE, (eng.m.u8(JoeyMem.MODE) & ~1) | jep)
 		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | int(act.get("turn_engine_p", jep)))
+		for jzf in act.get("zflag", []):
+			# Zone flags are keyed by ENGINE player (zflags keys "p:z"), so the scenario p is flipped here, the same
+			# adapter flip set_pflags got in CUT 15. "value": "turn" writes CustomDuelOps.turn_number(eng).
+			var jzp: int = 1 - int(jzf.get("p", 0))
+			var jzv: Variant = jzf.get("value", 0)
+			if str(jzv) == "turn":
+				jzv = CustomDuelOps.turn_number(eng)
+			CustomDuelOps.zflags(eng, jzp, int(jzf["z"]))[str(jzf["key"])] = jzv
+			print("  JOEY_ST_MENU zflag engine p%d z%d %s=%s" % [jzp, int(jzf["z"]), str(jzf["key"]), str(jzv)])
 		if act.get("arm", false):
 			# the engine's own turn-start command (opcode 1, f5b9470 case 0): arms face-down S/T activation (zone +7 bit 2)
 			eng.m.set_u32(JoeyMem.CMD, (int(act.get("turn_engine_p", jep)) << 15) | 1)
@@ -4853,6 +4895,29 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for stp in act.get("steps", []):
 			var sp: int = int(stp.get("p", 0))
 			var scid: int = _id(stp["card"])
+			if str(stp.get("op", "activate")) == "st_menu":
+				# Same native on-field S/T menu mask as st_native's st_menu, usable after a custom ignition in the same duel.
+				var smz: int = int(stp.get("z", -1))
+				if smz < 0:
+					for zz2 in range(5, 11):
+						if CustomDuelOps.zone_id(eng, sp, zz2) == scid:
+							smz = zz2
+							break
+				eng.m.set_u32(0xa161a4, sp)
+				eng.m.set_u32(0xa161a8, 5)
+				eng.m.set_u32(0xa161ac, smz - 5)
+				var smidx: int = CustomDuelOps.zone_idx(eng, sp, smz)
+				var smm: int = eng.f5710d0(0, 0, smidx)
+				print("  SEQ st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [smz, CustomDuelOps.zone_id(eng, sp, smz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, sp, smz)), smm])
+				if stp.has("mask_has") and (smm & int(stp["mask_has"])) != int(stp["mask_has"]):
+					print("  !! SEQ st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), smm])
+					guard_failures += 1
+					failures += 1
+				if stp.has("mask_not") and (smm & int(stp["mask_not"])) != 0:
+					print("  !! SEQ st_menu has forbidden bits 0x%x (mask 0x%x)" % [int(stp["mask_not"]), smm])
+					guard_failures += 1
+					failures += 1
+				continue
 			var sloc: int = int(LOC.get(str(stp.get("loc", "hand")), 11))
 			var sz: int = int(stp.get("z", -1))
 			var sctx: Dictionary = (stp.get("ctx", {}) as Dictionary).duplicate()
@@ -5760,6 +5825,11 @@ var _pick_used := 0
 ## answers sequence picks row 0 - measured by the census lane on a hand-pile pick. A cell that means "the second
 ## candidate" declares `declare_picks: [1]` and `_answer` writes it before the Yes.
 var _declare_picks: Array = []
+## How many expect keys assert a HAND COUNT. The scenario loader pads the hand to 6, so `p0.hand.count == 3` can
+## never pass on a healthy card and can pass or fail for reasons that have nothing to do with the card (two lanes
+## lost an hour to this on 5 Dec). A warning and a trailer field, not a failure: the cell may still be measuring
+## something real next to it.
+var _handcount_warns := 0
 
 
 ## La ventana (dialogo o lista) vive en el objeto de presentacion. En Joey el acto entrega el motor, que no
@@ -5939,6 +6009,10 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		print("  PUMP ANSWERS ", " | ".join(_live_seen))
 		_live_seen = []
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
+	for hck in ex.keys():
+		if str(hck).find(".hand.count") >= 0:
+			_handcount_warns += 1
+			print("  HARNESS WARNING hand.count assertion '%s': the scenario loader pads the hand to 6, so this counts the padding as well as the card. Use p0.hand.has:<id>, p0.grave.has:<id> or p0.banish.count. Counted as handcount_warn in the trailer; not a failure." % str(hck))
 	if ex.is_empty():
 		_joey_standby_probe(duel, sc)
 		return
