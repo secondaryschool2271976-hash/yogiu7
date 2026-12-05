@@ -448,8 +448,12 @@ func f5abd00() -> int:
 			if a & 0x4000:
 				f5b9170((a << 15) | 0xe6, f4022e0(m.u16(0xa55084)), 0, ((a >> 26) & 1) + ((a >> 25) & 1))
 				if JoeyFlute.handles(effect_card_id(m.u16(0xa55084)) & 0xffff) and JoeyFlute.can_activate(self, a & 1):
-					CustomDuelOps.note_activation(self, a & 1, JoeyFlute.CARD)
-					JoeyFlute.resolve(self, a & 1)
+					var fp: int = a & 1
+					CustomDuelOps.note_activation(self, fp, JoeyFlute.CARD)
+					# Se difiere: este paso aun va a colocar la carta activada en su zona, y resolver
+					# ahora haria que esa colocacion pisara al Dragon invocado.
+					var fz: int = (a >> 1) & 0x1f
+					CustomDuelOps.after_queue(self, func() -> void: JoeyFlute.resolve(self, fp, fz))
 			_ju_pay_tributes()
 			a = m.u32(_JU_ACTION)
 			f5b9170((a << 15) | 0xce, f4022e0(m.u16(0xa55084)), (((a >> 1) & 0x1f) << 8) | ((a >> 6) & 0xff), (((a >> 15) & 1) << 8) | ((a >> 14) & 1))

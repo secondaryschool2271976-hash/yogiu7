@@ -673,6 +673,65 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! expected can_attack_target p", int(ct.get("p", 0)), " z", int(ct.get("z", 0)), " == ", str(ct["expect"]))
 				failures += 1
 		print("after:  ", _state(eng))
+	if act_kind == "flute_probe":
+		var e: int = eng.m.local(24)
+		eng.m.clear(e, 24)
+		eng.m.set_u8(e + 2, p & 1)
+		eng.m.set_u8(e + 4, 0)
+		eng.m.set_u8(0xa15fe0, 0x80)
+		eng.m.set_u8(0xa15fe1, 0)
+		var pq: int = (p & 1) * 0xd54
+		for it in 60:
+			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+				var d: Dictionary = duel.dialog_open
+				print("  FL DLG it%d %s" % [it, str(d)])
+				duel.answer_dialog(0 if int(d.get("type", 1)) == 6 else 1)
+				print("  FL  answered | " + _state(duel))
+				continue
+			var hi: int = -1
+			for i in eng.m.u8(0xa11946 + pq):
+				var ix: int = eng.m.u16(0xa11fb8 + pq + i * 4) & 0xfff
+				if ix != 0 and eng.ctype(ix) == 1:
+					hi = i
+					break
+			eng.m.set_u32(0xa161a4, p & 1)
+			eng.m.set_u32(0xa161a8, 11)
+			if hi >= 0:
+				eng.m.set_u32(0xa161ac, hi)
+			eng.ui_hover_object = true
+			eng.ui_hover_card = 0xa11fb8 + pq + maxi(hi, 0) * 4
+			eng.m.set_u32(0xa114a8, 1)
+			var r: int = eng.f5596c0(e)
+			eng.m.set_u32(0xa114a8, 0)
+			eng.m.set_u8(0xa15fe0, r & 0xff)
+			print("  FL it%d r=0x%x hi=%d | %s" % [it, r, hi, _state(duel)])
+			if r == 0:
+				break
+			duel.run_until_idle(1200)
+		print("  FL END ", _state(duel), " unported=", str(duel.unported_calls))
+		_check_expect(eng, sc)
+		return
+	if act_kind == "lord_probe":
+		# Probe: Lord of D. (740) rules on the Core engine. Flute activation gate (f552bb0),
+		# monster target eligibility (f54f910 via f545c40 effective type) and the Flute's
+		# selectable list (f56ba50 for card 966).
+		var pe: int = eng.m.local(20)
+		eng.m.clear(pe, 20)
+		eng.m.set_u8(pe + 2, p & 1)
+		print("  LP gate f552bb0(p=%d)=%d" % [p, eng.f552bb0(pe)])
+		for pp in 2:
+			for z in 5:
+				var zraw: int = eng.m.u16(CustomDuelOps.zone_addr(eng, pp, z)) & 0xfff
+				print("  LPRAW p=%d z=%d index=%d id=%d" % [pp, z, zraw, CustomDuelOps.raw_id(eng, zraw)])
+				var zid: int = CustomDuelOps.zone_id(eng, pp, z)
+				if zid != 0:
+					print("  LP zone p=%d z=%d id=%d up=%s efftype=%d targetable=%d" % [pp, z, zid, str(CustomDuelOps.is_face_up(eng, pp, z)), eng.f545c40(pp, z), eng.f54f910(0, pp, z)])
+		var ln: int = eng.f56ba50(p, 966, 0)
+		var lst: Array = []
+		for i in eng.m.u16(0xa11924):
+			lst.append(CustomDuelOps.raw_id(eng, eng.m.u16(0xa11624 + i * 4) & 0xfff))
+		print("  LP f56ba50(966) n=%d count=%d list=%s" % [ln, eng.m.u16(0xa11924), str(lst)])
+		_check_expect(eng, sc)
 		return
 	if act_kind == "pay_lp" or act_kind == "damage_step_pay_lp":
 		# Brain Controller (2523) tests: paga LP directamente por la capa custom; la variante
@@ -1632,6 +1691,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u8(0xa5780c, pi4)
 		eng.m.set_u8(0xa5780b, (11 << 1) | (ep4 & 1))
 		eng.m.set_u16(0xa57804, (eng.m.u16(0xa57804) & 0xff87) | (int(act.get("kind_code", 10)) << 3))
+		if act.has("kind_loc"):
+			eng.m.set_u16(0xa5780a, (int(act["kind_loc"]) << 9) | (eng.m.u16(0xa5780a) & 0x1ff))
 		eng.m.set_u8(0xa57809, 0)
 		if bool(act.get("cpu", false)):
 			eng.m.set_u8(JoeyMem.MODE, eng.m.u8(JoeyMem.MODE) | 0x6)
@@ -1673,6 +1734,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_answer(duel, int(act["dlg_answer"]))
 				duel.run_until_idle(4000)
 				for _k7 in 60: duel.frame()
+		if bool(act.get("answer_all", false)):
+			for _qa in 400:
+				duel.run_until_idle(1)
+				duel.frame()
+				if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+					print("   DIALOG ", str(duel.dialog_open).substr(0, 80))
+					duel.answer_dialog(int(act.get("dlg_ans", 1)))
+			print("   ANSWERED ", _state(eng))
 		print("   AFTER ", _state(eng))
 		if bool(act.get("zflags", false)):
 			for zp in 2:
