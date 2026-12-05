@@ -1,0 +1,116 @@
+{
+  "scenarios": [
+    {
+      "name": "H3401 Imsety in GY with King's Sarcophagus -> Special Summon",
+      "grave": [
+        [
+          3401
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": "King's Sarcophagus",
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "Imsety, Glory of Horus",
+        "loc": "grave"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.field.0": 3401
+      }
+    },
+    {
+      "name": "H3402 Hapi in GY with King's Sarcophagus -> Special Summon",
+      "grave": [
+        [
+          3402
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": "King's Sarcophagus",
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "Hapi, Guidance of Horus",
+        "loc": "grave"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.field.0": 3402
+      }
+    },
+    {
+      "name": "H3403 Duamutef in GY with King's Sarcophagus -> Special Summon",
+      "grave": [
+        [
+          3403
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": "King's Sarcophagus",
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "Duamutef, Blessing of Horus",
+        "loc": "grave"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.field.0": 3403
+      }
+    },
+    {
+      "name": "H3404 Qebehsenuef in GY with King's Sarcophagus -> Special Summon",
+      "grave": [
+        [
+          3404
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": "King's Sarcophagus",
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "Qebehsenuef, Protection of Horus",
+        "loc": "grave"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.field.0": 3404
+      }
+    }
+  ]
+}

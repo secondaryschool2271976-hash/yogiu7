@@ -1,0 +1,44 @@
+{
+  "scenarios": [
+    {
+      "name": "H3400 KS face-up, 1 card in hand, no Horus in Deck -> second effect off",
+      "hand": [
+        [
+          81,
+          "King's Sarcophagus"
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          81
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": "King's Sarcophagus",
+            "zone": 5,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "King's Sarcophagus",
+        "loc": "st",
+        "z": 5
+      },
+      "expect_can": false,
+      "jst_up": [
+        {
+          "p": 0,
+          "card": "King's Sarcophagus",
+          "answer": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "scenarios": [
+    {
+      "name": "EGRESS 3400 KS activated from hand: board moves, 2 name-form flag packets (netop23), no legacy op13",
+      "hand": [
+        [
+          3400
+        ],
+        []
+      ],
+      "field": [
+        [],
+        []
+      ],
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "phase": 2,
+        "net": true,
+        "card": 3400,
+        "net_picks": [
+          {
+            "yes": true,
+            "val": 0
+          }
+        ],
+        "steps": [
+          {
+            "op": "hand_activate",
+            "card": 3400,
+            "p": 0,
+            "frames": 160
+          }
+        ]
+      },
+      "expect": {
+        "p0.field.5": 3400,
+        "p0.netop23": 2,
+        "p0.netop13": 0
+      }
+    }
+  ]
+}

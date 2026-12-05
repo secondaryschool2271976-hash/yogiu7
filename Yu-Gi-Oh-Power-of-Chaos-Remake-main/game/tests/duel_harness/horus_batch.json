@@ -1,433 +1,576 @@
-{
- "scenarios": [
+[
   {
-   "name": "H3400 KS in hand activates (no condition)",
-   "hand": [
-    [
-     "King's Sarcophagus"
+    "name": "H3400 KS in hand activates (no condition)",
+    "hand": [
+      [
+        "King's Sarcophagus"
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "King's Sarcophagus",
-    "loc": "hand"
-   },
-   "expect_can": true
-  },
-  {
-   "name": "H3400 KS face-up, 1 card in hand, no Horus in Deck -> second effect off",
-   "hand": [
-    [
-     81
-    ],
-    []
-   ],
-   "deck_top": [
-    [
-     81
-    ],
-    []
-   ],
-   "field": [
-    [
-     {
+    "act": {
+      "p": 0,
       "card": "King's Sarcophagus",
-      "zone": 5,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "King's Sarcophagus",
-    "loc": "st",
-    "z": 5
-   },
-   "expect_can": false
+      "loc": "hand"
+    },
+    "expect_can": true
   },
   {
-   "name": "H3400 KS face-up, 1 card in hand, Horus in Deck -> second effect on",
-   "hand": [
-    [
-     81
+    "name": "H3400 KS face-up, 1 card in hand, no Horus in Deck -> second effect off",
+    "hand": [
+      [
+        81,
+        "King's Sarcophagus"
+      ],
+      []
     ],
-    []
-   ],
-   "deck_top": [
-    [
-     "Hapi, Guidance of Horus"
+    "deck_top": [
+      [
+        81
+      ],
+      []
     ],
-    []
-   ],
-   "field": [
-    [
-     {
+    "field": [
+      [
+        {
+          "card": "King's Sarcophagus",
+          "zone": 5,
+          "c": 0
+        }
+      ],
+      []
+    ],
+    "act": {
+      "p": 0,
       "card": "King's Sarcophagus",
-      "zone": 5,
-      "c": 0
-     }
-    ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "King's Sarcophagus",
-    "loc": "st",
-    "z": 5
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.grave.has:81": true,
-    "p0.grave.has:3402": true
-   },
-   "answers": [
-    1
-   ]
+      "loc": "st",
+      "z": 5
+    },
+    "expect_can": false,
+    "jst_up": [
+      {
+        "p": 0,
+        "card": "King's Sarcophagus",
+        "answer": 1
+      }
+    ]
   },
   {
-   "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
-   "hand": [
-    [
-     "Imsety, Glory of Horus",
-     81
+    "name": "H3400 KS face-up, 1 card in hand, Horus in Deck -> second effect on",
+    "hand": [
+      [
+        81
+      ],
+      []
     ],
-    []
-   ],
-   "deck_top": [
-    [
-     "King's Sarcophagus"
+    "deck_top": [
+      [
+        "Hapi, Guidance of Horus"
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Imsety, Glory of Horus",
-    "loc": "hand",
+    "field": [
+      [
+        {
+          "card": "King's Sarcophagus",
+          "zone": 5,
+          "c": 0
+        }
+      ],
+      []
+    ],
+    "act": {
+      "p": 0,
+      "card": "King's Sarcophagus",
+      "loc": "st",
+      "z": 5
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.grave.has:81": true,
+      "p0.grave.has:3402": true
+    },
     "answers": [
-     1,
-     1
-    ],
-    "declare_picks": [
-     0
+      1
     ]
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.hand.has:3400": true,
-    "p0.grave.has:3401": true
-   }
   },
   {
-   "name": "H3401 Imsety in GY with King's Sarcophagus -> Special Summon",
-   "grave": [
-    [
-     3401
+    "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
+    "hand": [
+      [
+        "Imsety, Glory of Horus",
+        81
+      ],
+      []
     ],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": "King's Sarcophagus",
-      "zone": 5,
-      "c": 0
-     }
+    "deck_top": [
+      [
+        "King's Sarcophagus"
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Imsety, Glory of Horus",
-    "loc": "grave"
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.field.0": 3401
-   }
+    "act": {
+      "p": 0,
+      "card": "Imsety, Glory of Horus",
+      "loc": "hand",
+      "answers": [
+        1,
+        1
+      ],
+      "declare_picks": [
+        0
+      ]
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.hand.has:3400": true,
+      "p0.grave.has:3401": true
+    }
   },
   {
-   "name": "H3402 Hapi in GY with King's Sarcophagus -> Special Summon",
-   "grave": [
-    [
-     3402
+    "name": "H3401 Imsety in GY with King's Sarcophagus -> Special Summon",
+    "grave": [
+      [
+        3401
+      ],
+      []
     ],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": "King's Sarcophagus",
-      "zone": 5,
-      "c": 0
-     }
+    "field": [
+      [
+        {
+          "card": "King's Sarcophagus",
+          "zone": 5,
+          "c": 0
+        }
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Hapi, Guidance of Horus",
-    "loc": "grave"
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.field.0": 3402
-   }
+    "act": {
+      "p": 0,
+      "card": "Imsety, Glory of Horus",
+      "loc": "grave"
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.field.0": 3401
+    }
   },
   {
-   "name": "H3403 Duamutef in GY with King's Sarcophagus -> Special Summon",
-   "grave": [
-    [
-     3403
+    "name": "H3402 Hapi in GY with King's Sarcophagus -> Special Summon",
+    "grave": [
+      [
+        3402
+      ],
+      []
     ],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": "King's Sarcophagus",
-      "zone": 5,
-      "c": 0
-     }
+    "field": [
+      [
+        {
+          "card": "King's Sarcophagus",
+          "zone": 5,
+          "c": 0
+        }
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Duamutef, Blessing of Horus",
-    "loc": "grave"
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.field.0": 3403
-   }
+    "act": {
+      "p": 0,
+      "card": "Hapi, Guidance of Horus",
+      "loc": "grave"
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.field.0": 3402
+    }
   },
   {
-   "name": "H3404 Qebehsenuef in GY with King's Sarcophagus -> Special Summon",
-   "grave": [
-    [
-     3404
+    "name": "H3403 Duamutef in GY with King's Sarcophagus -> Special Summon",
+    "grave": [
+      [
+        3403
+      ],
+      []
     ],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": "King's Sarcophagus",
-      "zone": 5,
-      "c": 0
-     }
+    "field": [
+      [
+        {
+          "card": "King's Sarcophagus",
+          "zone": 5,
+          "c": 0
+        }
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Qebehsenuef, Protection of Horus",
-    "loc": "grave"
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.field.0": 3404
-   }
+    "act": {
+      "p": 0,
+      "card": "Duamutef, Blessing of Horus",
+      "loc": "grave"
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.field.0": 3403
+    }
   },
   {
-   "name": "H3401 Imsety in GY without King's Sarcophagus -> no Special Summon",
-   "grave": [
-    [
-     3401
+    "name": "H3404 Qebehsenuef in GY with King's Sarcophagus -> Special Summon",
+    "grave": [
+      [
+        3404
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Imsety, Glory of Horus",
-    "loc": "grave"
-   },
-   "expect_can": false
+    "field": [
+      [
+        {
+          "card": "King's Sarcophagus",
+          "zone": 5,
+          "c": 0
+        }
+      ],
+      []
+    ],
+    "act": {
+      "p": 0,
+      "card": "Qebehsenuef, Protection of Horus",
+      "loc": "grave"
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.field.0": 3404
+    }
   },
   {
-   "name": "H3405 Exxod Fires of Rage with Level 10 Exodia -> destroy the opponent's field",
-   "field": [
-    [
-     {
-      "card": 2574,
-      "zone": 0,
-      "c": 0
-     },
-     {
+    "name": "H3401 Imsety in GY without King's Sarcophagus -> no Special Summon",
+    "grave": [
+      [
+        3401
+      ],
+      []
+    ],
+    "act": {
+      "p": 0,
+      "card": "Imsety, Glory of Horus",
+      "loc": "grave"
+    },
+    "expect_can": false
+  },
+  {
+    "name": "H3405 Exxod Fires of Rage with Level 10 Exodia -> destroy the opponent's field",
+    "field": [
+      [
+        {
+          "card": 2574,
+          "zone": 0,
+          "c": 0
+        },
+        {
+          "card": "Exxod Fires of Rage",
+          "zone": 5,
+          "c": 1
+        }
+      ],
+      [
+        {
+          "card": 81,
+          "zone": 0,
+          "c": 0
+        },
+        {
+          "card": 81,
+          "zone": 5,
+          "c": 1
+        }
+      ]
+    ],
+    "act": {
+      "p": 0,
       "card": "Exxod Fires of Rage",
-      "zone": 5,
-      "c": 1
-     }
-    ],
-    [
-     {
-      "card": 81,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 81,
-      "zone": 5,
-      "c": 1
-     }
+      "loc": "st",
+      "z": 5
+    },
+    "expect_can": true,
+    "expect": {
+      "p1.field.0": 0,
+      "p1.field.5": 0
+    },
+    "answers": [
+      0
     ]
-   ],
-   "act": {
-    "p": 0,
-    "card": "Exxod Fires of Rage",
-    "loc": "st",
-    "z": 5
-   },
-   "expect_can": true,
-   "expect": {
-    "p1.field.0": 0,
-    "p1.field.5": 0
-   }
   },
   {
-   "name": "H3405 Exxod Fires of Rage without a Level 10 Exodia -> no activation",
-   "field": [
-    [
-     {
-      "card": 81,
-      "zone": 0,
-      "c": 0
-     },
-     {
+    "name": "H3405 Exxod Fires of Rage without a Level 10 Exodia -> no activation",
+    "field": [
+      [
+        {
+          "card": 81,
+          "zone": 0,
+          "c": 0
+        },
+        {
+          "card": "Exxod Fires of Rage",
+          "zone": 5,
+          "c": 1
+        }
+      ],
+      [
+        {
+          "card": 81,
+          "zone": 0,
+          "c": 0
+        }
+      ]
+    ],
+    "act": {
+      "p": 0,
       "card": "Exxod Fires of Rage",
-      "zone": 5,
-      "c": 1
-     }
+      "loc": "st",
+      "z": 5
+    },
+    "expect_can": false
+  },
+  {
+    "name": "H3405 Exxod Fires of Rage in GY -> banish itself and resolve",
+    "grave": [
+      [
+        3405
+      ],
+      []
     ],
-    [
-     {
-      "card": 81,
-      "zone": 0,
-      "c": 0
-     }
+    "act": {
+      "p": 0,
+      "card": "Exxod Fires of Rage",
+      "loc": "grave"
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.banish.has:3405": true
+    },
+    "answers": [
+      1
     ]
-   ],
-   "act": {
-    "p": 0,
-    "card": "Exxod Fires of Rage",
-    "loc": "st",
-    "z": 5
-   },
-   "expect_can": false
   },
   {
-   "name": "H3405 Exxod Fires of Rage in GY -> banish itself and resolve",
-   "grave": [
-    [
-     3405
+    "name": "H3407 The True Sun God in hand, Ra in Deck -> search Ra",
+    "hand": [
+      [
+        "The True Sun God"
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Exxod Fires of Rage",
-    "loc": "grave"
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.banish.has:3405": true
-   },
-   "answers": [
-    1
-   ]
+    "deck_top": [
+      [
+        2501
+      ],
+      []
+    ],
+    "act": {
+      "p": 0,
+      "card": "The True Sun God",
+      "loc": "hand"
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.hand.has:2501": true
+    }
   },
   {
-   "name": "H3407 The True Sun God in hand, Ra in Deck -> search Ra",
-   "hand": [
-    [
-     "The True Sun God"
+    "name": "H3407 The True Sun God in hand, nothing that mentions Ra -> no activation",
+    "hand": [
+      [
+        "The True Sun God"
+      ],
+      []
     ],
-    []
-   ],
-   "deck_top": [
-    [
-     2501
+    "deck_top": [
+      [
+        81
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "The True Sun God",
-    "loc": "hand"
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.hand.has:2501": true
-   }
+    "act": {
+      "p": 0,
+      "card": "The True Sun God",
+      "loc": "hand"
+    },
+    "expect_can": false
   },
   {
-   "name": "H3407 The True Sun God in hand, nothing that mentions Ra -> no activation",
-   "hand": [
-    [
-     "The True Sun God"
+    "name": "H3408 Heart of the Blue-Eyes in hand, Millennium Ankh in Deck -> discard and add",
+    "hand": [
+      [
+        "Heart of the Blue-Eyes"
+      ],
+      []
     ],
-    []
-   ],
-   "deck_top": [
-    [
-     81
+    "deck_top": [
+      [
+        2608
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "The True Sun God",
-    "loc": "hand"
-   },
-   "expect_can": false
+    "act": {
+      "p": 0,
+      "card": "Heart of the Blue-Eyes",
+      "loc": "hand"
+    },
+    "expect_can": true,
+    "expect": {
+      "p0.hand.has:2608": true,
+      "p0.grave.has:3408": true
+    }
   },
   {
-   "name": "H3408 Heart of the Blue-Eyes in hand, Millennium Ankh in Deck -> discard and add",
-   "hand": [
-    [
-     "Heart of the Blue-Eyes"
+    "name": "H3408 Heart of the Blue-Eyes in hand, no Millennium Ankh -> no activation",
+    "hand": [
+      [
+        "Heart of the Blue-Eyes"
+      ],
+      []
     ],
-    []
-   ],
-   "deck_top": [
-    [
-     2608
+    "deck_top": [
+      [
+        81
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Heart of the Blue-Eyes",
-    "loc": "hand"
-   },
-   "expect_can": true,
-   "expect": {
-    "p0.hand.has:2608": true,
-    "p0.grave.has:3408": true
-   }
+    "act": {
+      "p": 0,
+      "card": "Heart of the Blue-Eyes",
+      "loc": "hand"
+    },
+    "expect_can": false
   },
   {
-   "name": "H3408 Heart of the Blue-Eyes in hand, no Millennium Ankh -> no activation",
-   "hand": [
-    [
-     "Heart of the Blue-Eyes"
+    "name": "H3406 Ra's Disciple summoned, hand cleared so the only copy is in the Deck, optional SS answered YES -> a copy arrives on the field",
+    "hand": [
+      [],
+      []
     ],
-    []
-   ],
-   "deck_top": [
-    [
-     81
+    "clear_hand": 0,
+    "field": [
+      [
+        {
+          "card": 3406,
+          "zone": 0,
+          "c": 1
+        }
+      ],
+      []
     ],
-    []
-   ],
-   "act": {
-    "p": 0,
-    "card": "Heart of the Blue-Eyes",
-    "loc": "hand"
-   },
-   "expect_can": false
+    "act": {
+      "kind": "summon_trigger",
+      "p": 0,
+      "card": 3406,
+      "loc": "field",
+      "z": 0,
+      "how": "normal",
+      "answers": [
+        1
+      ]
+    },
+    "expect": {
+      "p0.field.0": 3406,
+      "p0.field.1": 3406,
+      "p0.field.2": 0
+    }
+  },
+  {
+    "name": "RED-BEFORE H3406: no copy in hand or Deck (hand cleared, deck empty) -> the optional SS has no legal target, nothing is summoned, and an expect of a summon goes red",
+    "hand": [
+      [],
+      []
+    ],
+    "deck_only": [
+      [],
+      []
+    ],
+    "clear_hand": 0,
+    "field": [
+      [
+        {
+          "card": 3406,
+          "zone": 0,
+          "c": 1
+        }
+      ],
+      []
+    ],
+    "act": {
+      "kind": "summon_trigger",
+      "p": 0,
+      "card": 3406,
+      "loc": "field",
+      "z": 0,
+      "how": "normal"
+    },
+    "expect": {
+      "p0.field.0": 3406,
+      "p0.field.1": 3406
+    }
+  },
+  {
+    "name": "H3406 Ra's Disciple summoned, second copy in hand, optional SS answered YES",
+    "hand": [
+      [
+        3406
+      ],
+      []
+    ],
+    "field": [
+      [
+        {
+          "card": 3406,
+          "zone": 0,
+          "c": 1
+        }
+      ],
+      []
+    ],
+    "act": {
+      "kind": "summon_hook",
+      "p": 0,
+      "card": 3406,
+      "loc": "field",
+      "z": 0,
+      "how": "normal",
+      "answers": [
+        1
+      ]
+    },
+    "expect": {
+      "p0.field.0": 3406,
+      "p0.field.1": 3406
+    }
+  },
+  {
+    "name": "RED-BEFORE H3406: no second copy in hand or deck, same YES, expect of a summon must go red",
+    "hand": [
+      [],
+      []
+    ],
+    "field": [
+      [
+        {
+          "card": 3406,
+          "zone": 0,
+          "c": 1
+        }
+      ],
+      []
+    ],
+    "act": {
+      "kind": "summon_hook",
+      "p": 0,
+      "card": 3406,
+      "loc": "field",
+      "z": 0,
+      "how": "normal",
+      "answers": [
+        1
+      ]
+    },
+    "expect": {
+      "p0.field.0": 3406,
+      "p0.field.1": 3406
+    }
   }
- ]
-}
+]
