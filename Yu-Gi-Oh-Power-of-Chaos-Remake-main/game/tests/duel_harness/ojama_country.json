@@ -1,0 +1,157 @@
+{
+ "scenarios": [
+  {
+   "name": "3254 Ojama Country: swap ON - face-up Country plus a face-up Ojama switches ATK and DEF",
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3254,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "spell"
+     }
+    ],
+    "card": 3254,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p0.atk.0": 1000,
+    "p0.def.0": 0
+   }
+  },
+  {
+   "name": "3254 Ojama Country control: no face-up Ojama, no swap (mutation must fail)",
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3254,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "spell"
+     }
+    ],
+    "card": 3254,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p0.atk.0": 2400
+   }
+  },
+  {
+   "name": "3254 Ojama Country control: Country face-down, no swap (mutation must fail)",
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3254,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "spell"
+     }
+    ],
+    "card": 3254,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p0.atk.0": 0
+   }
+  },
+  {
+   "name": "3254 Ojama Country: once per turn send an Ojama from hand to the GY and Special Summon an Ojama from the GY",
+   "field": [
+    [
+     {
+      "card": 3254,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3177
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2999
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3254,
+      "loc": "st",
+      "z": 5,
+      "p": 0
+     }
+    ],
+    "card": 3254,
+    "loc": "st",
+    "z": 5
+   },
+   "expect": {
+    "p0.hand.has:3177": false,
+    "p0.grave.has:3177": true,
+    "p0.field.0": 2999
+   },
+   "answers": [
+    1
+   ],
+   "expect_guards": 1
+  }
+ ]
+}

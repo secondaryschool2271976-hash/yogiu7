@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 3254 Ojama Country: once per turn send an Ojama from hand to the GY and Special Summon an Ojama from the GY",
+   "hand": [
+    [
+     3177,
+     3254
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2999
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 3254
+    }
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 1,
+    "card": 3254,
+    "loc": "st",
+    "z": 10,
+    "steps": [
+     {
+      "op": "activate",
+      "card": 3254,
+      "loc": "st",
+      "z": 10,
+      "p": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.has:3177": false,
+    "p1.grave.has:3177": true,
+    "p1.field.0": 2999
+   },
+   "expect_guards": 1,
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

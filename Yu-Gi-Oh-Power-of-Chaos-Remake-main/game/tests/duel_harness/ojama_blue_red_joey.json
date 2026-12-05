@@ -1,0 +1,85 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 3252 Ojama Blue: destroyed by battle adds the Ojama from Deck",
+   "hand": [
+    [
+     3252
+    ],
+    [
+     81
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3252,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "deck_top": [
+    [
+     2999
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3252,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": true,
+    "turn_hi": 2,
+    "force_ans": 1,
+    "ui_target": true
+   },
+   "expect": {
+    "p0.grave.has:3252": true,
+    "p0.hand.has:2999": true
+   },
+   "expect_guards": 2
+  },
+  {
+   "name": "JOEY 3253 Ojama Red: Normal Summon special summons the Ojama in hand",
+   "hand": [
+    [
+     3253,
+     3177
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3253,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 0,
+    "set": 0,
+    "face": 1
+   },
+   "expect": {
+    "p0.field.0": 3253,
+    "p0.field.1": 3177
+   },
+   "allow_open_prompt": true,
+   "answers": [
+    1
+   ],
+   "expect_guards": 1
+  }
+ ]
+}

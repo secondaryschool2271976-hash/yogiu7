@@ -1,0 +1,81 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 3254 Ojama Country: swap ON - face-up Country plus a face-up Ojama switches ATK and DEF",
+   "hand": [
+    [
+     3177,
+     3254
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3177
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 3254
+    }
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3254,
+    "loc": "st",
+    "z": 5,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "spell"
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1000,
+    "p0.def.0": 0
+   }
+  },
+  {
+   "name": "JOEY 3254 Ojama Country control: Country face-down, no swap (mutation must fail)",
+   "hand": [
+    [
+     3177,
+     3254
+    ],
+    []
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3177
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 3254
+    }
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 3177,
+    "loc": "field",
+    "z": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "spell"
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 0
+   }
+  }
+ ]
+}

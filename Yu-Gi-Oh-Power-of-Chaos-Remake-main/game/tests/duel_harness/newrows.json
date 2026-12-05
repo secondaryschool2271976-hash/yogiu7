@@ -1,0 +1,124 @@
+{
+ "scenarios": [
+  {
+   "name": "NEWROW 3252 Ojama Blue loads and leaves the field",
+   "field": [
+    [
+     {
+      "card": 3252,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p0.field.0": 0
+      }
+     }
+    ],
+    "card": 3252,
+    "loc": "field",
+    "z": 0
+   }
+  },
+  {
+   "name": "NEWROW 3253 Ojama Red loads and leaves the field",
+   "field": [
+    [
+     {
+      "card": 3253,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p0.field.0": 0
+      }
+     }
+    ],
+    "card": 3253,
+    "loc": "field",
+    "z": 0
+   }
+  },
+  {
+   "name": "NEWROW 3254 Ojama Country id resolves",
+   "field": [
+    [
+     {
+      "card": 3254,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p0.field.0": 0
+      }
+     }
+    ],
+    "card": 3254,
+    "loc": "field",
+    "z": 0
+   }
+  },
+  {
+   "name": "NEWROW 3255 Ojamagic id resolves",
+   "field": [
+    [
+     {
+      "card": 3255,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0,
+      "expect": {
+       "p0.field.0": 0
+      }
+     }
+    ],
+    "card": 3255,
+    "loc": "field",
+    "z": 0
+   }
+  }
+ ]
+}
