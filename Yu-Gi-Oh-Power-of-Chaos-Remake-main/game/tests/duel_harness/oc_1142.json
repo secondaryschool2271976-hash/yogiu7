@@ -1,0 +1,11 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1142 Forced Requisition: trap up, controller discards, who picks the opponent's discard",
+   "hand": [[], []],
+   "field": [[{"card": 1142, "zone": 5, "c": 1}], []],
+   "act": {"kind": "card_action", "loc": "field", "p": 0, "card": 1142, "z": 5, "action": 3, "frames": 40,
+           "answers": [1], "list_pick": 0, "then_discard": 0, "discard_frames": 40, "dump_events": true}
+  }
+ ]
+}

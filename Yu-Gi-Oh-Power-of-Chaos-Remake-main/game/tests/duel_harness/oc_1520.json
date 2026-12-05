@@ -1,0 +1,12 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1520 Gilasaurus: special-summon hand action - who picks the opponent's GY monster",
+   "hand": [[1520], []],
+   "field": [[], []],
+   "grave": [[], [81]],
+   "act": {"kind": "core_hand_action", "p": 0, "card": 1520, "loc": "hand", "action": 10, "frames": 40,
+           "answers": [0], "list_pick": 0}
+  }
+ ]
+}

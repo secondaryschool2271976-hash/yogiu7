@@ -1,0 +1,165 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1081B Painful Choice: controller marks 5 from deck, then who picks the 1",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1081,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1081,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_marks": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "dump_events": true
+   },
+   "expect": {
+    "p0.deck.count": 30,
+    "p0.hand.count": 7,
+    "p0.grave.has:1081": true,
+    "p1.hand.count": 5
+   },
+   "note": "PROVES: the controller's half is two real prompts - dialog 43 'Select 5 cards from your Deck.' then the engine list window with p=0, loc=-1, mode=2 (mark up to 5) - and the opponent's pick of the five happens with NO prompt: one card to my hand, four to the GY, silently."
+  },
+  {
+   "name": "oc1097C Earthshaker: controller picks LIGHT then WIND, who picks the 1 of 2",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 99,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1097,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1097,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0,
+     5
+    ],
+    "dump_events": true
+   },
+   "expect": {
+    "p1.grave.has:2000": true,
+    "p0.field.0": 3,
+    "p1.field.0": 81
+   },
+   "note": "PROVES: with LIGHT picked first and WIND second, the destroyed monster is the LIGHT one - the resolution follows the FIRST attribute. Controller prompts are dialog 242 and 243 (6 buttons, list_base 531); no prompt for the opponent's pick. CELL COMMENT - do not use pre_turns here: the turn advance lets the CPU take its turn, and the first attempt at this cell came back with 3500 LP gone and both of my monsters destroyed by its attacks. The trap is activated on turn 1 by forcing the action, which is legal because the set-turn guard lives in the menu UI mask, not in the activation handler."
+  },
+  {
+   "name": "oc1097D Earthshaker: controller picks WIND then LIGHT (order swapped), who picks the 1 of 2",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 99,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1097,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1097,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     5,
+     0
+    ],
+    "dump_events": true
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3": true,
+    "p1.field.1": 2000,
+    "p1.field.0": 81
+   },
+   "note": "PROVES the same with the order swapped: WIND first, so my WIND monster dies and the LIGHT one survives. The destroyed attribute follows the first pick, not any opponent choice. CELL COMMENT - do not use pre_turns here: the turn advance lets the CPU take its turn, and the first attempt at this cell came back with 3500 LP gone and both of my monsters destroyed by its attacks. The trap is activated on turn 1 by forcing the action, which is legal because the set-turn guard lives in the menu UI mask, not in the activation handler."
+  }
+ ]
+}

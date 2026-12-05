@@ -1,0 +1,101 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1142A Forced Requisition armed face up (zone +6=0x02): p0 discards 1 through native f54e680 - the opponent does not discard and is not prompted",
+   "note": "Trap face up from the fixture, then one discard through the engine's own f54e680. If p1's hand drops by 1 with no prompt, the opponent's discard is engine-side.",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1142,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1142,
+    "z": 5,
+    "action": 3,
+    "frames": 10,
+    "answers": {
+     "*": 0
+    },
+    "then_discard": 0,
+    "discard_frames": 40,
+    "dump_events": true
+   },
+   "expect": {
+    "p0.field.5": 1142,
+    "p0.hand.count": 5,
+    "p0.grave.count": 1,
+    "p1.hand.count": 5,
+    "p1.grave.count": 0
+   }
+  },
+  {
+   "name": "oc1142B CONTROL same discard, no trap on the field",
+   "note": "Same discard with no Forced Requisition: p1 must keep 5. If it does not, the p1 change in A is not the trap.",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2522
+    ]
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1142,
+    "z": 5,
+    "action": 3,
+    "frames": 10,
+    "answers": {
+     "*": 0
+    },
+    "then_discard": 0,
+    "discard_frames": 40,
+    "dump_events": true
+   },
+   "expect": {
+    "p0.hand.count": 5,
+    "p0.grave.count": 1,
+    "p1.hand.count": 5,
+    "p1.grave.count": 0
+   }
+  }
+ ]
+}

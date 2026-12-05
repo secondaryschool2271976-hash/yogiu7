@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "name": "oppchoice 1059 Share the Pain: native activation, log every prompt",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 99,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 300,
+    "answers": {
+     "*": 0
+    },
+    "list_pick": 0,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 0
+     }
+    ],
+    "trace_mask": true,
+    "loc": "field"
+   }
+  }
+ ]
+}

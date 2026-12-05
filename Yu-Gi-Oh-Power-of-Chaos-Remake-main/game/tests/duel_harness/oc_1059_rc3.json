@@ -1,0 +1,152 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1059RC-A answers 1 but the same click - does the answer value move the controller's tribute?",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 99,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": {
+     "*": 1
+    },
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3": true,
+    "p0.grave.has:81": false,
+    "p0.field.1": 81,
+    "p1.grave.has:99": true,
+    "p1.field.1": 2000
+   },
+   "note": "Answer 1 with the same click still tributes card 3 and keeps 81: the tribute follows the click, not the answer value."
+  },
+  {
+   "name": "oc1059RC-B the only click offered for the opponent's pick points at its SECOND monster - does the opponent follow it?",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 99,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": {
+     "*": 0
+    },
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3": true,
+    "p1.grave.has:99": true,
+    "p1.grave.has:2000": false,
+    "p1.field.1": 2000
+   },
+   "note": "99 dies and 2000 survives although the only p1 click points at 2000: the opponent's pick is engine-side, not from the controller's input queue."
+  }
+ ]
+}

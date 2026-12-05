@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1071 Delinquent Duo on canonical 2dcd2c13: no prompt at all, both discards silent",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 99,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1071,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1071,
+    "z": 5,
+    "action": 3,
+    "frames": 60
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.hand.count": 3,
+    "p1.grave.has:2521": true
+   },
+   "note": "Monster 99 added at p0 z1 only to satisfy canonical's board guard (it refuses a field that holds only a Spell); Delinquent Duo touches hands and LP only, so the monster cannot affect the reading."
+  }
+ ]
+}

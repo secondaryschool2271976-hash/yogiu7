@@ -1,0 +1,137 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1059RC-A Share the Pain, controller's tribute moved to its OTHER monster (target i=1), opponent's pick unmoved",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 99,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.field.1": 0,
+    "p0.field.0": 3,
+    "p1.grave.has:99": true,
+    "p1.field.1": 2000,
+    "p1.field.0": 0
+   },
+   "note": "If the controller's tribute follows my target click (81 dies, 3 survives) and the opponent still tributes 99 (index 0), then the controller's selection is genuinely mine and the opponent's pick is neither my click nor my answer."
+  },
+  {
+   "name": "oc1059RC-B Share the Pain, same fixture, controller answer changed to 1 - does the opponent's pick move with it?",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 99,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     1
+    ],
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3": true,
+    "p1.grave.has:99": true,
+    "p1.field.1": 2000
+   },
+   "note": "The opponent's pick stayed at index 0 under a different controller answer, so the answer is consumed by the controller's own dialog only."
+  }
+ ]
+}

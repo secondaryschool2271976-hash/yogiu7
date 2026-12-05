@@ -1,0 +1,93 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1081B Painful Choice: controller marks 5 from deck, then who picks the 1",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1081,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1081,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_marks": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "dump_events": true
+   }
+  },
+  {
+   "name": "oc1097B Earthshaker: forced on turn 1, clean board, 2 attributes then who picks",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 99,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1097,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1097,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_pick": 0,
+    "dump_events": true
+   }
+  }
+ ]
+}

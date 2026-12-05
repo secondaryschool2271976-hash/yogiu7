@@ -1,0 +1,150 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1059RC-A controller answers 1 instead of 0 - which of its own monsters is tributed?",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 99,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": {
+     "*": 1
+    },
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.field.0": 3,
+    "p1.grave.has:99": true,
+    "p1.field.1": 2000
+   },
+   "note": "If answer 1 tributes 81 and keeps 3, the dialog answer picks the controller's own tribute."
+  },
+  {
+   "name": "oc1059RC-B the click offered for the opponent's pick moved to its SECOND monster (p1 i=1) - does the opponent follow it?",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 99,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": {
+     "*": 0
+    },
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3": true,
+    "p1.grave.has:99": true,
+    "p1.field.1": 2000
+   },
+   "note": "99 dies and 2000 survives even though the only click offered for p1 points at 2000, so the opponent's pick is engine-side."
+  }
+ ]
+}

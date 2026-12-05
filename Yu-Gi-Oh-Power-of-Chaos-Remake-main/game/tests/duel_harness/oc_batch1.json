@@ -1,0 +1,184 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1059A Share the Pain: p0 tribute then opponent's pick - who is prompted",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 99,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3": true,
+    "p0.field.0": 0,
+    "p1.grave.has:99": true,
+    "p1.field.1": 2000,
+    "p1.field.0": 0
+   },
+   "note": "PROVES: the controller's tribute prompt is addressed to the controller (dialog 18 + mask 0xF0 = p0 monster bits) and the opponent's tribute happens with NO prompt of any kind - 99 goes to the GY, 2000 stays. The silent pick is the defect; this cell pins the behaviour, not its correctness."
+  },
+  {
+   "name": "oc1059B CONTROL Share the Pain with an EMPTY opponent board",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1059,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1059,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3": true,
+    "p0.field.0": 0,
+    "p1.field.0": 0
+   },
+   "note": "CONTROL: with an empty opponent board the card still resolves and only the controller's monster is tributed - it does not require the opponent to have a monster."
+  },
+  {
+   "name": "oc1071 Delinquent Duo: random discard + opponent's own pick - who is prompted",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1071,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1071,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_pick": 0,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 1,
+      "loc": 11,
+      "i": 0
+     },
+     {
+      "p": 1,
+      "loc": 11,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 7000,
+    "p1.hand.count": 3,
+    "p1.grave.has:2521": true
+   },
+   "note": "PROVES: no prompt at all (msgs=[], maskmax=0). LP 1000 paid, two cards leave the opponent's hand, both silently - the random one is printed behaviour, the opponent's own pick is not."
+  }
+ ]
+}

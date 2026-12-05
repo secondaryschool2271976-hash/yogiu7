@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1116 Spear Cretin: flip, then sent to GY - who is prompted for each GY pick",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1116,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3
+    ],
+    [
+     81
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1116,
+    "z": 0,
+    "action": 1,
+    "frames": 30,
+    "answers": [
+     0
+    ],
+    "list_pick": 0,
+    "then_destroy": 0,
+    "destroy_frames": 40,
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 0,
+      "i": 0
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1414 PROBE Chosen One: controller marks 1 monster + 2 non-monsters, then the opponent randomly selects 1 of the 3",
+   "note": "Probe: no expect. Reads whether the random selection produces any prompt and which player it is addressed to.",
+   "hand": [
+    [
+     3,
+     2521,
+     2522
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1414,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1414,
+    "z": 5,
+    "action": 3,
+    "frames": 90,
+    "answers": {
+     "*": 0
+    },
+    "list_marks": [
+     0,
+     1,
+     2
+    ],
+    "dump_events": true
+   }
+  }
+ ]
+}
