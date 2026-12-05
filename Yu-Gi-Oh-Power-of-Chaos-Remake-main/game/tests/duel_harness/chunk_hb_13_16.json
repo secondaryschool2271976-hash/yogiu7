@@ -1,0 +1,95 @@
+{
+  "scenarios": [
+    {
+      "name": "H3407 The True Sun God in hand, Ra in Deck -> search Ra",
+      "hand": [
+        [
+          "The True Sun God"
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          2501
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "The True Sun God",
+        "loc": "hand"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.hand.has:2501": true
+      }
+    },
+    {
+      "name": "H3407 The True Sun God in hand, nothing that mentions Ra -> no activation",
+      "hand": [
+        [
+          "The True Sun God"
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          81
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "The True Sun God",
+        "loc": "hand"
+      },
+      "expect_can": false
+    },
+    {
+      "name": "H3408 Heart of the Blue-Eyes in hand, Millennium Ankh in Deck -> discard and add",
+      "hand": [
+        [
+          "Heart of the Blue-Eyes"
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          2608
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "Heart of the Blue-Eyes",
+        "loc": "hand"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.hand.has:2608": true,
+        "p0.grave.has:3408": true
+      }
+    },
+    {
+      "name": "H3408 Heart of the Blue-Eyes in hand, no Millennium Ankh -> no activation",
+      "hand": [
+        [
+          "Heart of the Blue-Eyes"
+        ],
+        []
+      ],
+      "deck_top": [
+        [
+          81
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "Heart of the Blue-Eyes",
+        "loc": "hand"
+      },
+      "expect_can": false
+    }
+  ]
+}

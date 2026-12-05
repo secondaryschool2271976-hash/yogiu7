@@ -39171,7 +39171,209 @@
    "card_shape": "effect"
   },
   {
+   "index": 1893,
+   "internal_id": 3252,
+   "password": "64627453",
+   "names": {
+    "eng": "Ojama Blue",
+    "ara": "الأوجاما الأزرق",
+    "spa": "Ojama Blue",
+    "fra": "Ojama Blue",
+    "ger": "Ojama Blue",
+    "ita": "Ojama Blue",
+    "jpn": "Ojama Blue"
+   },
+   "descriptions": {
+    "eng": "When this card is destroyed by battle and sent to the GY: You can add 2 \"Ojama\" cards from your Deck to your hand.",
+    "ara": "عندما تُدمَّر هذه البطاقة في معركة وتُرسَل إلى المقبرة: يمكنك إضافة بطاقتَي \"أوجاما\" من مجموعة أوراقك إلى يدك.",
+    "spa": "When this card is destroyed by battle and sent to the GY: You can add 2 \"Ojama\" cards from your Deck to your hand.",
+    "fra": "When this card is destroyed by battle and sent to the GY: You can add 2 \"Ojama\" cards from your Deck to your hand.",
+    "ger": "When this card is destroyed by battle and sent to the GY: You can add 2 \"Ojama\" cards from your Deck to your hand.",
+    "ita": "When this card is destroyed by battle and sent to the GY: You can add 2 \"Ojama\" cards from your Deck to your hand.",
+    "jpn": "When this card is destroyed by battle and sent to the GY: You can add 2 \"Ojama\" cards from your Deck to your hand."
+   },
+   "atk": 0,
+   "defense": 1000,
+   "level": 2,
+   "attribute": "light",
+   "type_id": 11,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_64627453.webp",
+   "prop": 615776356,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false,
+   "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
+  },
+  {
    "index": 1894,
+   "internal_id": 3253,
+   "password": "37132349",
+   "names": {
+    "eng": "Ojama Red",
+    "ara": "الأوجاما الأحمر",
+    "spa": "Ojama Red",
+    "fra": "Ojama Red",
+    "ger": "Ojama Red",
+    "ita": "Ojama Red",
+    "jpn": "Ojama Red"
+   },
+   "descriptions": {
+    "eng": "When this card is Normal Summoned: You can Special Summon up to 4 \"Ojama\" monsters from your hand in Attack Position.",
+    "ara": "عند الاستدعاء العادي لهذه البطاقة: يمكنك الاستدعاء الخاص لما يصل إلى 4 وحوش \"أوجاما\" من يدك في وضع الهجوم.",
+    "spa": "When this card is Normal Summoned: You can Special Summon up to 4 \"Ojama\" monsters from your hand in Attack Position.",
+    "fra": "When this card is Normal Summoned: You can Special Summon up to 4 \"Ojama\" monsters from your hand in Attack Position.",
+    "ger": "When this card is Normal Summoned: You can Special Summon up to 4 \"Ojama\" monsters from your hand in Attack Position.",
+    "ita": "When this card is Normal Summoned: You can Special Summon up to 4 \"Ojama\" monsters from your hand in Attack Position.",
+    "jpn": "When this card is Normal Summoned: You can Special Summon up to 4 \"Ojama\" monsters from your hand in Attack Position."
+   },
+   "atk": 0,
+   "defense": 1000,
+   "level": 2,
+   "attribute": "light",
+   "type_id": 11,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_37132349.webp",
+   "prop": 615776356,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": false,
+   "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
+  },
+  {
+   "index": 1895,
+   "internal_id": 3254,
+   "password": "90011152",
+   "names": {
+    "eng": "Ojama Country",
+    "ara": "أرض الأوجاما",
+    "spa": "Ojama Country",
+    "fra": "Ojama Country",
+    "ger": "Ojama Country",
+    "ita": "Ojama Country",
+    "jpn": "Ojama Country"
+   },
+   "descriptions": {
+    "eng": "Once per turn, you can send 1 \"Ojama\" card from your hand to the Graveyard to Special Summon 1 \"Ojama\" monster from your Graveyard. While you control a face-up \"Ojama\" monster, switch the original ATK and DEF of all monsters on the field.",
+    "ara": "مرة واحدة في كل دور، يمكنك إرسال بطاقة 1 \"أوجاما\" من يدك إلى المقبرة للاستدعاء الخاص بوحش 1 \"أوجاما\" من مقبرتك. ما دمت تتحكم بوحش \"أوجاما\" مكشوف الوجه، بدِّل الهجوم الأصلي والدفاع الأصلي لجميع الوحوش على الملعب.",
+    "spa": "Once per turn, you can send 1 \"Ojama\" card from your hand to the Graveyard to Special Summon 1 \"Ojama\" monster from your Graveyard. While you control a face-up \"Ojama\" monster, switch the original ATK and DEF of all monsters on the field.",
+    "fra": "Once per turn, you can send 1 \"Ojama\" card from your hand to the Graveyard to Special Summon 1 \"Ojama\" monster from your Graveyard. While you control a face-up \"Ojama\" monster, switch the original ATK and DEF of all monsters on the field.",
+    "ger": "Once per turn, you can send 1 \"Ojama\" card from your hand to the Graveyard to Special Summon 1 \"Ojama\" monster from your Graveyard. While you control a face-up \"Ojama\" monster, switch the original ATK and DEF of all monsters on the field.",
+    "ita": "Once per turn, you can send 1 \"Ojama\" card from your hand to the Graveyard to Special Summon 1 \"Ojama\" monster from your Graveyard. While you control a face-up \"Ojama\" monster, switch the original ATK and DEF of all monsters on the field.",
+    "jpn": "Once per turn, you can send 1 \"Ojama\" card from your hand to the Graveyard to Special Summon 1 \"Ojama\" monster from your Graveyard. While you control a face-up \"Ojama\" monster, switch the original ATK and DEF of all monsters on the field."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_90011152.webp",
+   "prop": 23330816,
+   "effect_alias": 0,
+   "subcategory": "field",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_field",
+   "custom_effect": false,
+   "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
+  },
+  {
+   "index": 1896,
+   "internal_id": 3255,
+   "password": "24643836",
+   "names": {
+    "eng": "Ojamagic",
+    "ara": "أوجاماجيك",
+    "spa": "Ojamagic",
+    "fra": "Ojamagic",
+    "ger": "Ojamagic",
+    "ita": "Ojamagic",
+    "jpn": "Ojamagic"
+   },
+   "descriptions": {
+    "eng": "If this card is sent from the hand or field to the GY: Add 1 each of \"Ojama Green\", \"Ojama Yellow\" and \"Ojama Black\" from your Deck to your hand.",
+    "ara": "إذا أُرسلت هذه البطاقة من اليد أو الملعب إلى المقبرة: أضف بطاقة 1 من كل من \"الأوجاما الأخضر\" و\"الأوجاما الأصفر\" و\"الأوجاما الأسود\" من مجموعة أوراقك إلى يدك.",
+    "spa": "If this card is sent from the hand or field to the GY: Add 1 each of \"Ojama Green\", \"Ojama Yellow\" and \"Ojama Black\" from your Deck to your hand.",
+    "fra": "If this card is sent from the hand or field to the GY: Add 1 each of \"Ojama Green\", \"Ojama Yellow\" and \"Ojama Black\" from your Deck to your hand.",
+    "ger": "If this card is sent from the hand or field to the GY: Add 1 each of \"Ojama Green\", \"Ojama Yellow\" and \"Ojama Black\" from your Deck to your hand.",
+    "ita": "If this card is sent from the hand or field to the GY: Add 1 each of \"Ojama Green\", \"Ojama Yellow\" and \"Ojama Black\" from your Deck to your hand.",
+    "jpn": "If this card is sent from the hand or field to the GY: Add 1 each of \"Ojama Green\", \"Ojama Yellow\" and \"Ojama Black\" from your Deck to your hand."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_24643836.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "custom_effect": false,
+   "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
+  },
+  {
+   "index": 1897,
    "internal_id": 3400,
    "password": "16528181",
    "names": {
@@ -39211,7 +39413,7 @@
    "monster_kind": "effect"
   },
   {
-   "index": 1895,
+   "index": 1898,
    "internal_id": 3401,
    "password": "84941194",
    "names": {
@@ -39253,7 +39455,7 @@
    "series": null
   },
   {
-   "index": 1896,
+   "index": 1899,
    "internal_id": 3402,
    "password": "47330808",
    "names": {
@@ -39295,7 +39497,7 @@
    "series": null
   },
   {
-   "index": 1897,
+   "index": 1900,
    "internal_id": 3403,
    "password": "11335209",
    "names": {
@@ -39337,7 +39539,7 @@
    "series": null
   },
   {
-   "index": 1898,
+   "index": 1901,
    "internal_id": 3404,
    "password": "74725513",
    "names": {
@@ -39379,7 +39581,7 @@
    "series": null
   },
   {
-   "index": 1899,
+   "index": 1902,
    "internal_id": 3405,
    "password": "23617756",
    "names": {
@@ -39419,7 +39621,7 @@
    "monster_kind": "effect"
   },
   {
-   "index": 1900,
+   "index": 1903,
    "internal_id": 3406,
    "password": "74875003",
    "names": {
@@ -39461,7 +39663,7 @@
    "series": null
   },
   {
-   "index": 1901,
+   "index": 1904,
    "internal_id": 3407,
    "password": "11587414",
    "names": {
@@ -39501,7 +39703,7 @@
    "monster_kind": "effect"
   },
   {
-   "index": 1902,
+   "index": 1905,
    "internal_id": 3408,
    "password": "54475145",
    "names": {
@@ -39541,6 +39743,290 @@
    "card_shape": "effect",
    "custom_effect": true,
    "series": null
+  },
+  {
+   "index": 2030,
+   "internal_id": 3500,
+   "password": "80019195",
+   "names": {
+    "eng": "Legendary Knight Timaeus",
+    "ara": "الفارس الأسطوري تيمايوس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. When this card is targeted for an attack: You can target 1 Spell in your GY; Set that target.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف سحر 1 في مقبرتك؛ ضع ذلك الهدف محجوبًا."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_80019195.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2031,
+   "internal_id": 3501,
+   "password": "85800949",
+   "names": {
+    "eng": "Legendary Knight Critias",
+    "ara": "الفارس الأسطوري كريتياس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. When this card is targeted for an attack: You can target 1 Trap in your GY; Set that target. It can be activated this turn.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف فخ 1 في مقبرتك؛ ضع ذلك الهدف محجوبًا. يمكن تفعيله في هذا الدور."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_85800949.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2032,
+   "internal_id": 3502,
+   "password": "84565800",
+   "names": {
+    "eng": "Legendary Knight Hermos",
+    "ara": "الفارس الأسطوري هيرموس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. Once per turn, when this card is targeted for an attack: You can target 1 Effect Monster in your GY; until the End Phase of your next turn, this card's name becomes that target's original name, and replace this effect with that target's original effects.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. مرة كل دور، عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف وحش تأثير 1 في مقبرتك؛ حتى مرحلة النهاية من دورك التالي، يصبح اسم هذه البطاقة هو الاسم الأصلي لذلك الهدف، واستبدل هذا التأثير بتأثيرات ذلك الهدف الأصلية."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_84565800.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2033,
+   "internal_id": 3503,
+   "password": "85837903",
+   "names": {
+    "eng": "Timaeus the Legendary Dragon",
+    "ara": "تيمايوس التنين الأسطوري"
+   },
+   "descriptions": {
+    "eng": "This card can attack your opponent directly. If it attacks using this effect, its ATK is halved during damage calculation only.",
+    "ara": "يمكن لهذه البطاقة مهاجمة خصمك مباشرة. إذا هاجمت باستخدام هذا التأثير، يُقسَم هجومها إلى النصف أثناء حساب الضرر فقط."
+   },
+   "atk": 2200,
+   "defense": 1800,
+   "level": 6,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_85837903.webp",
+   "prop": 739621044,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2034,
+   "internal_id": 3504,
+   "password": "",
+   "names": {
+    "eng": "Critias the Trap Dragon",
+    "ara": "كريتياس تنين الفخ"
+   },
+   "descriptions": {
+    "eng": "You can send this card from your hand to the GY; add 1 \"The Fang of Critias\" from your Deck to your hand. You can banish this card from your GY; add 1 Normal Trap from your Deck to your hand. You can only use each effect of \"Critias the Trap Dragon\" once per turn.",
+    "ara": "يمكنك إرسال هذه البطاقة من يدك إلى المقبرة؛ أضف \"ناب كريتياس\" 1 من مجموعتك إلى يدك. يمكنك استبعاد هذه البطاقة من مقبرتك؛ أضف فخًا عاديًا 1 من مجموعتك إلى يدك. يمكنك فقط استخدام كل تأثير من تأثيرات \"كريتياس تنين الفخ\" مرة كل دور."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_fan_critias_trap_dragon.webp",
+   "prop": 806760628,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2035,
+   "internal_id": 3505,
+   "password": "4481604259",
+   "names": {
+    "eng": "Hermos the Support Dragon",
+    "ara": "هيرموس تنين الدعم"
+   },
+   "descriptions": {
+    "eng": "(You can also treat this card as \"Legendary Dragon Hermos\")\nYou can send 1 \"Red-eyes\" monster or 1 Spell/Trap that mentions \"Red-eyes Black Dragon\", from your Deck or face-up field to the GY; then Special Summon this card from your hand. During your Main Phase: You can Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your Deck or hand, including 1 \"Red-eyes\" monster. You can use each effect of \"Hermos the Support Dragon\" once per turn. While this card is on the Field, Dragon & Warrior monsters gain 500 ATK.",
+    "ara": "(يمكنك أيضًا معاملة هذه البطاقة كـ \"التنين الأسطوري هيرموس\")\nيمكنك إرسال وحش \"عيون حمراء\" 1 أو سحر/فخ 1 يذكر \"التنين الأسود ذو العيون الحمراء\"، من مجموعتك أو من الملعب وهو مكشوف إلى المقبرة؛ ثم استدع هذه البطاقة بشكل خاص من يدك. خلال مرحلتك الرئيسية: يمكنك استدعاء وحش دمج 1 من مجموعتك الإضافية بالدمج، باستخدام وحوش من مجموعتك أو يدك، بما فيها وحش \"عيون حمراء\" 1. يمكنك استخدام كل تأثير من تأثيرات \"هيرموس تنين الدعم\" مرة كل دور. بينما توجد هذه البطاقة في الملعب، تكسب وحوش التنين والمحارب 500 نقطة هجوم."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_fan_hermos_support_dragon.webp",
+   "prop": 806760628,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2036,
+   "internal_id": 3506,
+   "password": "89397517",
+   "names": {
+    "eng": "Legend of Heart",
+    "ara": "أسطورة القلب"
+   },
+   "descriptions": {
+    "eng": "Pay 2000 LP and Tribute 1 Warrior monster; banish up to 3 \"Legendary Dragon\" Spells with different names from your hand and/or GY, and if you do, Special Summon that many \"Legendary Knight\" monsters with different names from your hand, Deck, and/or GY. You can only activate 1 \"Legend of Heart\" per turn.",
+    "ara": "ادفع 2000 نقطة حياة وضحِّ بوحش محارب 1؛ استبعد حتى 3 سحر \"التنين الأسطوري\" بأسماء مختلفة من يدك و/أو مقبرتك، وإذا فعلت، استدع بشكل خاص بنفس العدد وحوش \"الفارس الأسطوري\" بأسماء مختلفة من يدك و/أو مجموعتك و/أو مقبرتك. يمكنك فقط تفعيل 1 \"أسطورة القلب\" كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_89397517.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
+   "custom_effect": true
   }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
