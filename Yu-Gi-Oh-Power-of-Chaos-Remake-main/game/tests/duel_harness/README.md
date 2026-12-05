@@ -49,6 +49,12 @@ worth arguing about.
 - **A run that prints no TRAILER is VOID.** Two HERO-lane runs produced no trailer because a 50s timeout cut
   them mid-cell, and every number in them had to be re-run at 105s. A lane reading its own earlier output
   cannot tell a timeout from a harness failure, so the rule is: no `== TRAILER` line, no verdict.
+- **Before reporting a card missing, check two things: the pack's row count against the shipping number, and
+  the id the fixture wrote.** When a cell says `UNKNOWN CARD`, check the id first - a wrong id fails in the shape
+  of a missing card, so a typo survives as somebody else's gap. Tonight 3248 was a neighbouring internal_id typed
+  by hand and read as a pack gap for a whole night; Ojama Red was in the pack all along at internal_id 3253. Then
+  check rows: a 798-row tree reports cards missing that a 800-row pack carries, so quote the row count next to
+  the claim or the claim is about your tree, not the pack.
 - **A two-sided rig exists elsewhere, and no number in this section is evidence about it.** A `net:true` cell
   here runs ONE engine process and records what the acting client put on the wire. Elsewhere the online lane runs
   two separate Godot processes against a real WebSocket relay with `--role=host` / `--role=guest`, a real LAN
