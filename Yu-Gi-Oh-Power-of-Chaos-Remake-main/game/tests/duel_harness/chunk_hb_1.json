@@ -75,7 +75,13 @@
     "p": 0,
     "card": "King's Sarcophagus",
     "loc": "st",
-    "z": 5
+    "z": 5,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
@@ -84,6 +90,9 @@
    },
    "answers": [
     1
+   ],
+   "list_picks": [
+    0
    ]
   },
   {
@@ -106,7 +115,11 @@
     "card": "Imsety, Glory of Horus",
     "loc": "hand",
     "drive": 240,
-    "dlg_ans": 1
+    "dlg_ans": 1,
+    "answers": [
+     1,
+     1
+    ]
    },
    "expect_can": true,
    "expect": {
@@ -115,6 +128,7 @@
     "p0.grave.has:81": true
    },
    "answers": [
+    1,
     1
    ]
   }

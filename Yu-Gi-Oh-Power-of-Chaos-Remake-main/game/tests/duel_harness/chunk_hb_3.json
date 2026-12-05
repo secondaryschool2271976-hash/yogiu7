@@ -47,13 +47,19 @@
     "p": 0,
     "card": "Exxod Fires of Rage",
     "loc": "st",
-    "z": 5
+    "z": 5,
+    "answers": [
+     1
+    ]
    },
    "expect_can": true,
    "expect": {
     "p1.field.0": 0,
     "p1.field.5": 0
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "H3405 Exxod Fires of Rage without a Level 10 Exodia -> no activation",
