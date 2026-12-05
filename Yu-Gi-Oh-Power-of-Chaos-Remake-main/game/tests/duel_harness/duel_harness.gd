@@ -664,6 +664,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	var eng = duel.engine if duel is JoeyPresentationAdapter else duel
+	# UNKNOWN CARD: a declared id the engine's card table does not hold is dropped by the deal and the cell then fails
+	# several steps later with a message that blames the field (measured: 3315 Wroughtweiler on the Joey image, which
+	# predates the card). Say it at load, by id and by key, so nobody diagnoses the board for a missing card.
+	if eng != null and eng.get("cards") != null:
+		var declared := {}
+		for kdecl in ["hand", "field", "grave", "deck_top", "banish", "fusion", "jfield", "jgy", "jplace", "jst", "jst_up", "gy_post", "summon_post"]:
+			if not sc.has(kdecl):
+				continue
+			for idk in _declared_ids(sc[kdecl]):
+				declared[int(idk)] = kdecl
+		for cidk in declared.keys():
+			if int(cidk) <= 0:
+				continue
+			if not (eng.cards.ids as PackedInt32Array).has(int(cidk)):
+				print("  !! UNKNOWN CARD %d (declared in '%s'): not in this engine's card table, so the deal will drop it and every expect below measures something else. Check the 'cards:' line of this log." % [int(cidk), str(declared[cidk])])
+				guard_failures += 1
+				failures += 1
 	var act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	if eng != duel:
 		# Joey cannot load field/grave from the scenario: summon them from hand, then force
@@ -5053,6 +5070,26 @@ func _query(duel, q: String) -> Variant:
 			if parts[2].begins_with("has:"):
 				return CustomDuelOps.find_pile_index_by_id(duel, p, loc, int(parts[2].substr(4))) >= 0
 	return null
+
+
+## Every card id a declaration key holds, whatever its shape: [[...],[...]] of ids or dicts, or [{card:..},...].
+func _declared_ids(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for e in (v as Array):
+			if e is Array:
+				for e2 in (e as Array):
+					if e2 is Dictionary:
+						if (e2 as Dictionary).has("card"):
+							out.append(int((e2 as Dictionary)["card"]))
+					else:
+						out.append(int(e2))
+			elif e is Dictionary:
+				if (e as Dictionary).has("card"):
+					out.append(int((e as Dictionary)["card"]))
+			else:
+				out.append(int(e))
+	return out
 
 
 func _pile(duel, p: int, loc: int) -> Array:
