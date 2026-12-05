@@ -1006,3 +1006,80 @@ Source tags: "measured" means run by the release builder on t80-prep (a local br
 15. Silent drop (`run_silent.sh`, host frozen with SIGSTOP, relay reason "timeout"): all three modes forfeit correctly. The silent window is 30 s total from the rival's last game packet (`lan.gd` `grace_start_msec`), so when the relay heartbeat reports late little or none of the countdown is visible: Kaiba logged 4,3,2,1; Yugi and Joey logged none. A one-frame "Duel ended: draw" text appears just before the forfeit in Yugi and Joey (not in Kaiba); not investigated. The full 30 s silent countdown is not exercised by any cell yet.
 16. No GAME_LOADED line appears in net_client drop logs, so those runs do not prove their mode by their own output.
 
+
+## L. Engineering record, 2026-12-05 (product defects, test-tool defects, standing rules)
+
+Written at the owner's request (voice note): one place for every problem the test work found, its cause, its fix and its state, so work can continue from here.
+Source tags: REPO = checked against this branch's files when this section was written. REPORTED = told to the writer by a working agent from its own tree; the work is in local trees and patch files (`/downloads/yubel_patches` 0005 to 0009 and the harness patches), NOT pushed, so it cannot be checked from this repo. No fix commit hashes are recorded for REPORTED items because none exist on any pushed branch. Add the hash when the work is pushed.
+
+### L-A. Product defects and their state
+
+A1. Ritual summons stall (OPEN, fix not landed). REPORTED.
+- Measured: a material leaves the field inside the chain state machine before the ritual state machine selects it, so the level check sees half the materials and the summon never happens.
+- Cause, narrowed: chain state 4's body, or the packet it issues in that frame. Exact file and line not yet fixed. Ritual code lives in `game/duel/core/` (`duel_port_b.gd`, `duel_port_l.gd`, `custom_effects_monsters_1.gd`, `custom_effects_monsters_2.gd`, `custom_effects_spells.gd`). Existing cells: `tests/duel_harness/ss_ritual_menu.json`, `ss_ritual_menu_joey.json`.
+- State: open. Needs a red cell that fails on the stall, then the fix, then the same cell green.
+
+A2. Yubel 3230 had no effect code (FIXED in the working tree, 5 of 5 clauses, each measured red then green). REPORTED. REPO: the only "Yubel" in this branch is text in `assets/cards/extra_cards.json`; no 3230 handler exists here. The code is in patches 0006 to 0009 on top of 0005 (harness expect fix).
+- Clauses, all in `game/duel/core/custom_effects_monsters_2.gd` and `custom_duel_ops.gd` (`on_damage_calc`, `battle_damage_final`, `on_destroyed` match cid 3230, `on_end_phase`):
+  1. Cannot be destroyed by battle.
+  2. No battle damage to its controller.
+  3. Burn: inflicts damage equal to the attacker's ATK.
+  4. Once per turn in its controller's End Phase: tribute 1 other monster (the player picks) or destroy itself.
+  5. If destroyed other than by its own effect: may Special Summon Yubel - Terror Incarnate (3231) from hand, Deck or GY.
+- Control: clause 4's self-destruction must not trigger clause 5. A marker `yubel_self_destroy` is set by clause 4 and erased by clause 5. Cell: Yubel alone, 3231 in hand, End Phase: Yubel in GY and 3231 still in hand.
+- Other controls: opponent's End Phase does nothing; once per turn (`yubel_ep_turn`).
+- Not a bug, do not file: Terror Incarnate lands in zone 1, not the freed zone 0, because `on_destroyed` runs while the destroyed card still occupies its zone. Legal.
+- Not proven: the harness resolves optional prompts without a UI, so these cells prove the prompt path runs and which branch it takes, not that a human sees the yes/no box. A real-display duel is still owed.
+- 3231 (Terror Incarnate): battle half done (burn at two attacker values, 1300 and 2500, red then green). End Phase wipe and the "leaves the field" evolution to 3234 are in progress, not done.
+
+A3. Contact fusion for the Neo-Spacian cards does not exist (OPEN). REPORTED.
+- Materials come from the field only, there is no generic contact-fusion path, no End Phase return to the Deck, and the Neo-Spacian material rows were missing from the database.
+- State: not implemented. Needs the material rows first, then a generic path, then the return.
+
+A4. Card art. REPORTED (script results); the rules below are REPO.
+- Eight rows resolved to a face not in the pack and drew a closed back. Six were truly missing and are fixed. Two were false positives (see B4).
+- Sixteen Elemental HERO rows drew English TCG faces instead of Arabic ones; they now draw Arabic.
+
+A5. Card data merge rules (REPO, `autoload/card_db.gd`, `duel/core/card_tables.gd`, `autoload/save_data.gd`).
+- `cards.json` is the base. `extra_cards.json` (`_load_extra_pack`, `_merge_extra_cards`) only adds rows by `index` and `internal_id`; the brief says it cannot override a base row whose `internal_id` already exists. The append-only check was not traced line by line by the writer; test it with a duplicate id before relying on it.
+- `original_art` is one map read from `extra_cards.json` (`_orig_art_map`). It is keyed by the base row's `internal_id` and applies to base rows. Extra rows resolve faces from their own `image` / `arab_image` field.
+- `SaveData.unlock_all()` gives 3 copies only when `CardDB.has_card_art(card)` is true AND `pack != 0`. A card with a pack but no real art, or art but pack 0, is not unlocked. `has_card_art` is false when both `image` and `arab_image` are card backs.
+
+### L-B. Test-tool defects (false greens)
+
+B1. Act-kind branches that return before `_check_expect`. REPORTED, class confirmed on this branch.
+- What: an `expect` block on a cell using such a branch was ignored. The `ai_battle` and `joey_battle` branches produced a false "0 failed" with a monster visibly in the graveyard. The audit found 27 of 57 act-kind branches affected (ds_seq, fgate, fusion_list, bom, soul_crossing, lock_check, standby_tick, set_activate_probe, ss_prims, ss_st_events, zone_probe, joey_menu, joey_sweep, joey_evolve, dna_ui, joey_resolve, attr_list, scan_u32, joey_endphase_link and others; full list with line numbers is with the harness owner).
+- Found: by a visible monster in the graveyard under a green cell, then by reading every branch for a return without a check.
+- Fix: two-line fix for `ai_battle` and `joey_battle`; a patch of all 27 is assigned, to ship as its own test-only patch. A fixed checker must itself be checked: pick four of the 27, write a cell that fails on the unfixed harness and passes on the fixed one, record both lines. Not done yet.
+- REPO today: the `joey_battle` branch (`duel_harness.gd` around line 1375) has no `_check_expect` before its return. The `ai_battle` branch has `_check_expect` at its exits (around lines 1528 to 1556). So this branch still has the joey half of the bug.
+- Rule until the patch lands: a cell using one of the 27 is debt, not a green.
+- Past greens: the 17 greens of the harness agent used native_flip, st_native, native_flip_summon and p16_steps only, none affected. The spell-cards agent's committed greens (2577 series, 2988, 2984, 2793, older joey and god cells) use none of the affected kinds. REPORTED.
+
+B2. `st_native` steps default `auto_answer` to 0. REPO: `duel_harness.gd:2015` reads `stp.get("auto_answer", act.get("auto_answer", 0))`.
+- What: 0 auto-answers every native dialog, so a prompt cell goes green without any prompt opening.
+- Fix: a prompt cell sets `auto_answer` to -1 at act level. Related earlier guards: 0021 and 0022 (NO DIALOG / NO AUTO DIALOG), see section K, items 7 to 9.
+- Cell shape that discriminates: one scenario answering Yes, one answering No. Silent-yes fails the No cell, silent-no or no prompt fails the Yes cell, a real dialog passes both (p18_nuzzler320.json, reported).
+
+B3. `--headless` can never open a prompt. REPO: `custom_duel_ops.gd` and `duel_harness.gd` check `DisplayServer.get_name() == "headless"` (e.g. `duel_harness.gd:3141, 3213, 3262`) and take the automatic option; the picker takes the first card.
+- Consequence: a headless cell proves the fallback, not that the player chooses. Earlier entries F6, F13, F25, H3, H30 say the same.
+- Fix: prompt cells run under `xvfb-run -a`, one file at a time.
+
+B4. Stale zip listing as art truth. REPORTED.
+- A cached zip listing produced two false "missing art" findings. The zip's own namelist, read at the time, is the only authority.
+
+B5. Timeouts read as hangs. REPORTED, matches F27 history.
+- A cell killed by a helper cap is unmeasured, not failed and not a hang. Re-run with headroom before classifying.
+
+B6. CPU answers optional effects with a pre-set Yes (note, not a fix). REPORTED.
+- The CPU side pre-sets the answer register to Yes in `f556210`, so the CPU never declines an optional cost on the 8 resolves sharing it (0x12f, 0x136, 0x138, 0x139, 0x140, 0x1de, 0x412, 0x4da). The human side opens a dialog on all 8. This is an AI weakness, not a prompt defect. Not opened.
+
+### L-C. Standing rules for test work
+
+1. Every green needs a mutation that turns it red. Record the mutation and the red line next to the green. A fix to a checker needs its own failing cell.
+2. A cell states its mode (yugi, kaiba or joey; prove it from the engine identity line, not the argument) and whether it ran online or offline.
+3. A prompt cell sets `auto_answer` to -1 and has a Yes scenario and a No scenario.
+4. Headless runs never prove a prompt. Prompt cells run on a display (xvfb).
+5. Unmeasured is not green. A timeout, a SCRIPT ERROR, zero scenarios executed, or `asserted=0` in the trailer means no result.
+6. A cell using an act kind that returns before `_check_expect` is debt until the kind is fixed.
+7. Read the last TRAILER line every time: executed, asserted, unasserted, late, controls, holes, failed.
+8. Tag every record MEASURED, CODE-READ or REPORTED, and give a commit hash only for work that is pushed.
