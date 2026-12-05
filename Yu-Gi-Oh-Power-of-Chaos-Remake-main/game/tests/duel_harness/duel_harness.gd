@@ -3399,6 +3399,7 @@ func _query(duel, q: String) -> Variant:
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
 		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
+		"pilerace": return CustomDuelOps.monster_race(duel, CustomDuelOps.pile_idx(duel, p, LOC[str(parts[2])], int(parts[3])))  # pP.pilerace.<loc>.<i>: race of the i-th card of that pile (grave, hand, deck)
 		"attr": return CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canatk": return CustomCardEffects.can_attack(duel, p, int(parts[2]))
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
