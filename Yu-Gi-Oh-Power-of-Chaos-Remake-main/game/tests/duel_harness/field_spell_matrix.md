@@ -1,6 +1,6 @@
 # Field Spell census, per mode
 
-Counts, recounted from the rows of this file by script: Kaiba 17 green, 3 red, 1 not-drivable. Joey 0 green, 0 red, 21 not-drivable (one finding, not 21 - the board does not load). Yugi 20 green, 1 red, 0 not-drivable. Offline only, 21 cards.
+Counts, recounted from the rows of this file by script: Kaiba 17 green, 3 red, 1 not-drivable. Joey 0 green, 0 red, 21 not-drivable (one finding, not 21 - the harness cannot yet activate a field spell from hand on that engine). Yugi 20 green, 1 red, 0 not-drivable. Offline only, 21 cards.
 
 Offline only. This harness cannot drive online play, so no cell here speaks to online in any mode. Instrument: canonical harness md5 66aef6471220abb94ae4d3166b64b026 (lines 7358), except the Yugi column, which is the census measured on 8eeb4a18 and re-confirmed by two canaries on 66aef647 that did not move (field_2576_ids 1 cell / 2 assertions, field_2577_a 3 cells / 10 assertions, both rc=0).
 
