@@ -372,3 +372,103 @@ than the one requested); `net_mode_guard_ctl.json` with `--game=kaiba` proves th
 
 Before this, every core_net cell in this directory had only ever run in Yugi. Any report of a core_net cell names
 the mode it actually ran in, and names the modes that were not run.
+
+## Ways a green can lie: run this checklist before trusting a cell
+
+Five defects have produced green cells in this tree that measured something other than what they claimed. Each
+one is now guarded, and each guard has a control that has been seen firing. A cell writer should be able to answer
+all five for their own cell.
+
+1. **The mode trap.** A `--game` flag in front of a hardcoded engine. Three modes of green that were one mode. See
+   "The mode trap" above; the guard prints `CORE_NET requested=/got_A=/got_B=` on every run.
+2. **An act that declares an expect and registers none.** `attack_declare` and `can_attack_target` are the two that
+   did this, and they are among the most-used acts in the corpus. `_run` now fails the cell with
+   `!! NO EXPECTATION REGISTERED: act kind '<kind>' ...` when a scenario declares an expect and the assertion
+   counter did not move during the act. Control: `noexpect_guard_ctl.json`.
+3. **An act name with no handler.** The name falls through to the generic activate path, that path asserts, and the
+   cell reads green for a drive it never ran. `_check_act_kind_known` derives the handled names from this file's own
+   `act_kind == "..."` comparisons at runtime (89 of them today) and fails the cell with
+   `!! UNKNOWN ACT KIND '<name>'`. Control: `unknown_act_ctl.json`, which names `flip_then_turn` - a real act in
+   another lane's copy, absent here - and goes red. Nothing to maintain: add a handler and the name is known.
+4. **A print-only or shortcut act.** `field_stats` prints `STATS atk/def/attr` and then calls `_check_expect`, so it
+   can go red - but it reaches the state through `CustomDuelOps.resolve_chain_link` called directly, with no chain,
+   no prompt and no dispatch. It is a shortcut act: it can tell you what a card's body computes and cannot tell you
+   that the card works. `probe_pile` and `direct_flip_body` are in the same family by design (they exist to split a
+   broken helper from a broken caller). A green from any of these three is never evidence of a working card.
+5. **Fixture debt: a stall is neither a pass nor a defect.** Since prompts must now be declared, a cell written
+   when the harness auto-answered stalls: `!! EFFECT STALLED - a prompt opened during resolution and nothing
+   answered it ... declare act.drive + act.dlg_ans`, or it opens a custom prompt that is answered 0 by default and
+   prints a `PUMP GAP ... with no declared answer`. A stalled cell is VOID: it is not green (nothing was proven) and
+   it is not a card defect (the card was never given an answer). The corpus count keeps stalled cells in their own
+   bucket for that reason, separate from failed.
+
+## Ending a duel: through the real UI, not the battle table
+
+The honest way to end a duel is the way a player does: press the visible button, click the monster, click the
+target, attack, end the turn, repeat until the result screen exists. That needs a conditional step - a "while this
+holds, run this body" wrapper over the existing re-queue (`waitfor`) mechanism - and the level-UI lane is defining
+it. When it lands here it becomes the preferred path for any cell whose claim is "the duel ends".
+
+Until then, `joey_battle` drives the native battle sub-phase table (`0xa57840` descriptor, confirm slot
+`0xa558b4`, `f5a4090` per step) and **never produces a result screen**: no `_result`, no `apply_result`, no panel
+anywhere in its body. It can prove a battle resolves at engine level. It cannot prove a duel ends.
+
+## Joey cells: the standard recipe
+
+On the Joey engine `duel` is the presentation adapter and `duel.engine` is the rules engine. The adapter's player
+`p` is the engine's player `1 - p`, and the harness does that flip itself in every Joey setup key - **a fixture
+never maps a player index by hand**, which is the mistake that produces a board placed on the wrong side.
+
+- `jplace`: `[{p, card, zone}]` - special-summon `card` into `zone` (adapter `p`).
+- `jfield`: `[{p, card, down}]` - take `card` from the hand (or the fusion pile) and special-summon it face-up in
+  attack position; `down: true` starts it face-down, for flip cells.
+- `jst`: `[{p, card}]` - set a Spell/Trap from the hand.
+- `jgy`: `[{p, card}]` - summon then send to the GY.
+- Monsters only. A Core-shaped `field` entry in a S/T zone (5-9) is NOT translated and prints a named guard rather
+  than being dropped.
+- Prompts: `act.drive 120` plus `dlg_ans 1`, with engine indices in the act.
+
+Worked example, measured: `cell_dmg_ai.json` run with `--game=joey`. Before the translation the field was dropped,
+the act ABORTED and P1 kept `lp=8000`. After it, the log shows `FIELD->JOEY: 2 monster(s) placed by zone`,
+`jplace 2620 -> zone 0`, `jplace 2000 -> zone 0`, and the engine holds P1 2620@4500 / P0 2000@3000. The cell is
+still red on the battle itself (`ai_battle` does not survive the Joey engine), which is why a Joey battle cell is
+written with `joey_battle` or with the UI cycle, not with `ai_battle`.
+
+**Turn advance on Joey: canonical has none.** There is no `end_turn`, `end_phase` or `next_turn` anywhere under
+`duel/joey/`, and no act here advances a Joey turn. `JoeyMem.TURN` is a byte a cell can write - bit 0 is the turn
+player (engine index), bits 1-3 the phase - and writing it does not enter a phase, the same trap documented under
+"Writing the phase byte does not enter a phase". So a cell that needs a Joey turn ends it the way a player does,
+through the adapter's own End Turn button, which is the UI cycle above. Two lanes are blocked on this; it is not a
+missing key, it is a missing step, and the step is the same one that ends a duel.
+
+## The quit-path hook clear is part of the contract
+
+`CustomDuelOps.net_test_hook` must be cleared before any quit. Both quit sites do it
+(`duel_harness.gd`: `net_test_hook = Callable()` before `quit(2)` and before `quit(1 if failures > 0 else 0)`), and
+so does the start of every scenario. Without it the process aborts at exit (rc=134) or hangs after a clean trailer
+(rc=124) - and a hang eats a whole run and looks like nothing happened, which is worse than a red.
+
+## The pump key: `answers` and `list_picks`, not `dlg_ans`
+
+Two different prompt paths, two different keys, and mixing them costs a run.
+
+- `dlg_ans` answers the game's OWN dialog (`duel.dialog_open`): the confirm/optional boxes with a msg id.
+- A **custom prompt** - "Draw 1 card?", "Choose the card to discard", the optional-text and pile prompts raised
+  inside an effect - never touches `dialog_open`. It is consumed by `_pump_live`, which reads **`answers`** (a list
+  of yes/no answers) and **`list_picks`** (a list of row indices), taken from the act first and the scenario second
+  (`act.answers` / `act.list_picks`, else `sc.answers` / `sc.list_picks`).
+- Declaring either one sets `duel.auto_answer = -1`, so the prompt really opens instead of being auto-answered 0.
+  That is deliberate: a prompt that never opens cannot be measured.
+- A cell that declares `answers`/`list_picks` and does not consume them ends on
+  `== PUMP GAP (declared choice not exercised, NOT a PASS under --strict)`.
+
+So `act.drive 240` + `act.dlg_ans 1` will not move a custom prompt's counter; `act.answers` is the key that does.
+
+## allow_open_prompt: a prompt that is the thing under test
+
+`allow_open_prompt: true` at scenario level says "expect these, and a prompt may still be open at the end". Without
+it, a prompt left open at scenario end is `!! PROMPT LEFT OPEN at scenario end` - which is the right default,
+because anything after the prompt never ran. It exists in canonical and the key is in `KNOWN_KEYS`; use it when the
+open prompt IS the observation (a Kaiba cell whose prompt opens at the very end of the handler, after its expects
+have already passed, is exactly that case). It does not excuse an unanswered prompt inside a resolution: that is
+`EFFECT STALLED` and stays a guard.
