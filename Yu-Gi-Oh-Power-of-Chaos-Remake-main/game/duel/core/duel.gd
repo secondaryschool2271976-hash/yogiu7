@@ -158,6 +158,10 @@ func apply_scenario(scenario: Dictionary) -> PackedStringArray:
 
 ## Comandos 0xf4 del escenario pendientes de colocar tras el reparto.
 var _scenario_field: Array[PackedInt32Array] = []
+## Frames the scenario field has waited on the placement gate. Only read by the one diagnostic in
+## _place_scenario_field; it changes nothing.
+var _scenario_field_frames := 0
+const SCENARIO_FIELD_WARN_FRAMES := 120
 ## LP del escenario que se fijan tras el reparto (el comando 0x10 los pone a 8000).
 var _scenario_lp: Array = []
 ## Cartas [jugador, id] del escenario que pasan del mazo al cementerio tras el reparto.
@@ -167,7 +171,20 @@ var _scenario_grave: Array[PackedInt32Array] = []
 ## Coloca el campo del escenario en cuanto el reparto ha terminado (estado del turno >= 2,
 ## cola vacia y ningun comando en curso). Los comandos se ejecutan en el flujo normal.
 func _place_scenario_field() -> void:
-	if (_scenario_field.is_empty() and _scenario_grave.is_empty() and _scenario_lp.is_empty()) or m.u8(0xa16180) < 2 or is_running() or m.u16(DuelMem.QUEUE_COUNT) != 0:
+	# DIAGNOSTIC ONLY (no behaviour change). A field entry that is never placed is completely silent today:
+	# apply_scenario warns for a hand card it cannot find in the deck and for nothing else, so a rig or a cell sees an
+	# empty board with no line saying why. This counts the frames the scenario field spends waiting on the gate and
+	# raises ONE printerr at SCENARIO_FIELD_WARN_FRAMES. Nothing is retried, dropped or reordered by it, and this
+	# function is reached only from scenario setup (apply_scenario queues, frame() calls it).
+	var pending: bool = not (_scenario_field.is_empty() and _scenario_grave.is_empty() and _scenario_lp.is_empty())
+	if not pending:
+		_scenario_field_frames = 0
+		return
+	if m.u8(0xa16180) < 2 or is_running() or m.u16(DuelMem.QUEUE_COUNT) != 0:
+		_scenario_field_frames += 1
+		if _scenario_field_frames == SCENARIO_FIELD_WARN_FRAMES and not _scenario_field.is_empty():
+			var c0: PackedInt32Array = _scenario_field[0]
+			printerr("!! SCENARIO FIELD NOT PLACED after %d frames: card %d was declared for player %d zone %d and is still queued (state 0xa16180=%d running=%s queue=%d). Diagnostic only: nothing was retried or dropped, and %d frames is a report threshold, not a timeout." % [SCENARIO_FIELD_WARN_FRAMES, int(c0[2]), int(c0[0]) >> 15, int(c0[1]), m.u8(0xa16180), str(is_running()), m.u16(DuelMem.QUEUE_COUNT), SCENARIO_FIELD_WARN_FRAMES])
 		return
 	# Online the state byte reaches 2 before the network deal has run (it waits for the rival's deck), and the deal's
 	# command 0x10 then wipes the GY and field just placed. Wait for both opening hands (the deal is finished) first.
