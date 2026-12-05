@@ -72,7 +72,11 @@
     "activate_z": 10,
     "frames": 320,
     "jdlg": 1,
-    "native_loop": true
+    "native_loop": true,
+    "taps": [
+     2555,
+     2557
+    ]
    },
    "expect": {
     "p1.field.0": 2559,
