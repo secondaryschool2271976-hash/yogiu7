@@ -1,0 +1,94 @@
+{
+ "_note": "2521 Bottomless Trap Hole, a CUSTOM-pool Trap (it is in CustomEffectsTraps.IDS, so its resolution goes through the wrapper at custom_card_effects.gd:423, which is the only place that sets effect_source='trap' and effect_source_p). The cell proves that trap_immune_at - the sibling wired for 2577's 'unaffected by your opponent's activated Spell/Trap effects' - bites inside a real Trap's own resolution: T1 the 2400 ATK monster is banished (the Trap works), T2 the same board with trap_immune_opp on that monster and the same Trap: it is not banished. LIMIT, stated here as well as in the report: this covers the 106 custom-pool Traps, all of which go through that wrapper, and none of the 105 original-DB Traps, which the engine resolves natively and never set the effect source. The flag is preset in T2 on purpose: the grant itself is measured in the 2577 cells, and this cell's job is the consumer.",
+ "scenarios": [
+  {
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "name": "2521 Bottomless Trap Hole (custom pool, wrapper path): the summoned 2400 ATK monster is banished",
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0,
+     "summon_atk": 2400
+    }
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.banish.count": 1,
+    "p1.grave.count": 0
+   }
+  },
+  {
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2511,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "name": "2521 Bottomless Trap Hole, same board, target carries trap_immune_opp: it is NOT banished",
+   "act": {
+    "p": 0,
+    "card": 2521,
+    "loc": "st",
+    "z": 5,
+    "ctx": {
+     "is_trap": true,
+     "event": "summon",
+     "summon_p": 1,
+     "summon_z": 0,
+     "summon_atk": 2400
+    },
+    "zflag": [
+     {
+      "p": 1,
+      "z": 0,
+      "key": "trap_immune_opp",
+      "value": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2511,
+    "p1.banish.count": 0
+   }
+  }
+ ]
+}

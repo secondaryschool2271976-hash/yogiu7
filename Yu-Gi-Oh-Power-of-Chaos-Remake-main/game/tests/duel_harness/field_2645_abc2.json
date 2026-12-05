@@ -1,0 +1,62 @@
+{
+ "_note": "2645 Skyscraper: 'If an Elemental HERO monster attacks a monster that has a higher ATK, the attacking monster gains 1000 ATK during damage calculation only.' Avian=2555 (1000), Burstinatrix=2557 (1200), Sparkman=2556? no: 2556 Bubbleman 800. Non-HERO: Ryu-Kishin 4 (1000).",
+ "scenarios": [
+  {
+   "name": "B control: same board WITHOUT Skyscraper -> Avian loses 200, destroyed (mutation for A)",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 140,
+    "every": 20,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "extra": [
+     {
+      "p": 1,
+      "loc": 0,
+      "idx": 0,
+      "hz": 0,
+      "start": 14,
+      "len": 6
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 2557,
+    "p0.lp": 7800,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
