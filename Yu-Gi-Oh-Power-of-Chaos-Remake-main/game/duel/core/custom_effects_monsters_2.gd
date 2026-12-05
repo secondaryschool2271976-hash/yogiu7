@@ -72,6 +72,10 @@ const CONTACT_FUSION_RECIPES := {
 	3225: [[2561, 2562], [3243], [3240]],              # Chaos Neos: Neos + Dark Panther + Glow Moss
 	3226: [[2561, 2562], [3245]],                      # Flare Neos: Neos + Flare Scarab
 	3228: [[2561, 2562], [3246]],                      # Marine Neos: Neos + Marine Dolphin
+	3261: [[2561, 2562], [3242]],                      # Air Neos: Neos + Air Hummingbird
+	3268: [[2561, 2562], [3244], [3243]],              # Nebula Neos: Neos + Grand Mole + Dark Panther
+	# Cosmo Neos: Neos + 3 "Neo-Spacian" monsters with different Attributes (checked in _cf_finish).
+	3264: [[2561, 2562], [3240, 3241, 3242, 3243, 3244, 3245, 3246], [3240, 3241, 3242, 3243, 3244, 3245, 3246], [3240, 3241, 3242, 3243, 3244, 3245, 3246]],
 }
 ## Printed "During the End Phase: shuffle this card into the Extra Deck". Marine Neos (3228) and Shining Neos Wingman (3220)
 ## print no such line, so they are not here.
@@ -131,6 +135,16 @@ static func _cf_finish(duel, p: int, cid: int, loc: int, slot: int, used: Array)
 	for i in used.size():
 		if not _cf_zone_ok(duel, p, int(used[i]), recipe[i], used.slice(0, i)):
 			return -1
+	# Cosmo Neos (3264): the three Neo-Spacians must have different Attributes (slots 1-3).
+	if cid == 3264:
+		var seen_attr: Array = []
+		for i in range(1, used.size()):
+			var ci: int = CustomDuelOps.zone_idx(duel, p, int(used[i]))
+			var pr: int = duel.cards.prop(ci & 0xfff)
+			var at: int = (pr >> 29) & 7
+			if seen_attr.has(at):
+				return -1
+			seen_attr.append(at)
 	for z in used:
 		CustomDuelOps.spin_zone(duel, p, int(z)) # cost: shuffle the materials into the Deck
 	CustomDuelOps.shuffle_deck(duel, p)
