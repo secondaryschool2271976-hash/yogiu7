@@ -8,27 +8,27 @@ Last updated: 2026-12-05, from build-line-94 `0f907edb` (778 extra cards, ids 19
 
 | id | card | lane | date | status |
 |---|---|---|---|---|
-| 3247 | Ojama Blue | ojama | 2026-12-05 | allocated |
-| 3248 | Ojama Red | ojama | 2026-12-05 | allocated |
-| 3249 | Ojama Country | ojama | 2026-12-05 | allocated |
-| 3252 | Ojamagic | ojama | 2026-12-05 | allocated |
+| 3252 | Ojama Blue | ojama | 2026-12-05 | allocated |
+| 3253 | Ojama Red | ojama | 2026-12-05 | allocated |
+| 3254 | Ojama Country | ojama | 2026-12-05 | allocated |
+| 3255 | Ojamagic | ojama | 2026-12-05 | allocated |
 | 3247 | Hand of Nephthys | hand-nephthys | 2026-12-05 | merged, integrate-b94 0bffa4b |
 | 3400-3408 | Horus batch | horus | 2026-12-05 | merged, data only, integrate-b94 20bbb99 |
 
-3247 appears twice on purpose: the Ojama allocation was made against the free list and has not landed, while 3247 is already Hand of Nephthys on integrate-b94. The Ojama lane re-reads its numbers before it merges.
+Allocations are checked against a named branch, and a free id is only free on that branch. The four Ojama ids are free on build-line-94; on integrate-b94, 3247 is Hand of Nephthys, so the Ojama lane must not use 3247-3249 even though the build line has them free. Nephthys keeps 3247 because it is already merged; a merged row is not renumbered to make room for one that has never landed.
 
 ## Reserved
 
-| range | reason |
+| range (checked on build-line-94) | reason |
 |---|---|
 | 3316-3399 | reserved for future card batches; not free for individual lanes |
 
 ## Free on build-line-94
 
-- 3252-3259 (Ojamagic takes 3252)
+- 3252-3259 (the four Ojama cards take 3252-3255)
 - 3300-3308
 - 3409 and above (3409-4200 checked, all free; nothing on build-line-94 is above 3315)
-- 3247-3249 were free on build-line-94, but 3247 is taken by Hand of Nephthys on integrate-b94
+- 3247-3249: free on build-line-94, but 3247 is Hand of Nephthys on integrate-b94, so they are not free for new work
 
 ## Open conflicts
 
