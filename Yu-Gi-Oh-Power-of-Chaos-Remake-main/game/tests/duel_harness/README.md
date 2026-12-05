@@ -49,6 +49,10 @@ worth arguing about.
 - **A run that prints no TRAILER is VOID.** Two HERO-lane runs produced no trailer because a 50s timeout cut
   them mid-cell, and every number in them had to be re-run at 105s. A lane reading its own earlier output
   cannot tell a timeout from a harness failure, so the rule is: no `== TRAILER` line, no verdict.
+- **The trailer prints identity as SHA-256, the manifests keep md5.** `== PACK <path> rows=N bytes=B sha256=<16>`
+  and `== HARNESS sha256=<16> lines=N` are hashed from the bytes this run opened. Godot's `HashingContext`
+  offers no MD5, and an MD5 written into the instrument would be a second hash nobody could check. md5 stays
+  the human-facing id in the manifests; the run's job is to prove which bytes it loaded.
 - **Timings on CUT 20, measured by the build lane on its box**: a Core cell that ran in 5.5s on CUT 17 takes
   13-16s here; a joey cell is 38s on the fixed handler and 45-52s on the pre-fix one. So a per-cell timeout
   under about 105s silently voids joey cells. On my box the same joey cell is 23.3s plus ~10s of engine start,

@@ -478,6 +478,39 @@ func _run() -> void:
 	# that lives only in a comment or a fixture note gets cited as the real proof by the next person in a hurry.
 	if _hook_only_cells > 0:
 		print("== HOOK-ONLY %d cell(s): the flag/state these cells assert was written by the FIXTURE, not by a card. This certifies the hook, not the card." % _hook_only_cells)
+	# PACK AND HARNESS IDENTITY, read from the files this run actually parsed. Godot's HashingContext has no MD5,
+	# so the run prints a SHA-256 prefix and the manifests keep md5 as the human-facing id: the point is that a
+	# report can be checked against the bytes that were loaded, not which hash family is used.
+	for _pk in ["res://assets/cards/extra_cards.json"]:
+		var _rows := -1
+		var _bytes := -1
+		var _sha := "MISSING"
+		if FileAccess.file_exists(_pk):
+			var _f := FileAccess.open(_pk, FileAccess.READ)
+			if _f != null:
+				var _buf := _f.get_buffer(_f.get_length())
+				_bytes = _buf.size()
+				var _hc := HashingContext.new()
+				_hc.start(HashingContext.HASH_SHA256)
+				_hc.update(_buf)
+				_sha = _hc.finish().hex_encode().substr(0, 16)
+				var _j = JSON.parse_string(_buf.get_string_from_utf8())
+				if typeof(_j) == TYPE_DICTIONARY and (_j as Dictionary).has("cards"):
+					var _c = (_j as Dictionary)["cards"]
+					_rows = (_c as Array).size() if typeof(_c) == TYPE_ARRAY else (_c as Dictionary).size()
+		print("== PACK %s rows=%d bytes=%d sha256=%s" % [_pk, _rows, _bytes, _sha])
+	var _hsha := "MISSING"
+	var _hlines := -1
+	if FileAccess.file_exists("res://tests/duel_harness/duel_harness.gd"):
+		var _hf := FileAccess.open("res://tests/duel_harness/duel_harness.gd", FileAccess.READ)
+		if _hf != null:
+			var _hb := _hf.get_buffer(_hf.get_length())
+			_hlines = _hb.get_string_from_utf8().count("\n")
+			var _h2 := HashingContext.new()
+			_h2.start(HashingContext.HASH_SHA256)
+			_h2.update(_hb)
+			_hsha = _h2.finish().hex_encode().substr(0, 16)
+	print("== HARNESS sha256=%s lines=%d" % [_hsha, _hlines])
 	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
