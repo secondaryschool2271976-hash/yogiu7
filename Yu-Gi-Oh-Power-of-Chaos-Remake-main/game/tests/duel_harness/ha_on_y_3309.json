@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "(online yugi) HA 3309 R - Righteous Justice: 1 HERO controlled -> destroys exactly 1 Spell/Trap (opp has 2 set)",
+   "hand": [
+    [
+     3309
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3309,
+    "loc": "hand",
+    "kind": "activate",
+    "net": true,
+    "drive": 20,
+    "net_picks": [
+     {
+      "yes": true,
+      "val": 0
+     },
+     {
+      "yes": true,
+      "val": 0
+     },
+     {
+      "yes": true,
+      "val": 0
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 1
+   },
+   "note": "ONLINE CELL (cut 17: net honoured for activate acts): the driver honours net:true only for kind==ai_battle (duel_harness.gd:3316), so this act would run with no transport installed and every netop assertion would read 0 and pass for the wrong reason. OWED PACKETS: netop: destroy packets for the opponent set S/T; owed: a netop query for the destroy op, plus the pick list ONLINE FINDING: the pick reaches the peer through the net hook, but the destruction of the opponent set S/T sends NO packet - measured 0 packets across netop1..netop80 while the board changed locally. destroy_zone does not serialize."
+  }
+ ]
+}

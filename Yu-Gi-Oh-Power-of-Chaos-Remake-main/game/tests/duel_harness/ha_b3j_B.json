@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     3167
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3167,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20
+   },
+   "name": "(joey) HA 3276 cell B: custom Trap 3167 in hand is activatable WITH trap_hand_turn flag (set_pflags stands in for 3276)",
+   "set_pflags": [
+    {
+     "trap_hand_turn": 1
+    },
+    {}
+   ],
+   "expect_can": true,
+   "note": "joey on cut 15+: set_pflags applies the adapter flip, so scenario p0's flag is slot 0 (on driver 47f6f950 it was slot 1)"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "scenarios": [
+  {
+   "name": "(online yugi) HA 3298 O - Oversoul: GY Elemental HERO Normal (Avian) is Special Summoned",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "net": true,
+    "drive": 20,
+    "net_picks": [
+     {
+      "yes": true,
+      "val": 0
+     },
+     {
+      "yes": true,
+      "val": 0
+     },
+     {
+      "yes": true,
+      "val": 0
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:2555": false,
+    "p0.netop1": 1
+   },
+   "note": "ONLINE CELL (cut 17: net honoured for activate acts): the driver honours net:true only for kind==ai_battle (duel_harness.gd:3316), so this act would run with no transport installed and every netop assertion would read 0 and pass for the wrong reason. OWED PACKETS: netop: pile move GY->field (opcode not yet queryable); owed: one packet count for the special summon"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     3167
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3167,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20
+   },
+   "name": "(joey) HA 3276 control C: ordinary custom Trap 3167 in hand WITHOUT the flag is NOT activatable",
+   "expect_can": false
+  }
+ ]
+}

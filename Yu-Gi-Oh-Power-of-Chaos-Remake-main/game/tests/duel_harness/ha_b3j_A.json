@@ -1,0 +1,35 @@
+{
+ "scenarios": [
+  {
+   "name": "(joey) HA 3276 Bubble Illusion: activates with Bubbleman (resolves without error; flag trap_hand_turn set - NOT asserted, no pflag query in harness)",
+   "hand": [
+    [
+     3276
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3276,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3276": true
+   },
+   "note": "flag effect read by cell B only"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "(joey) HA 3314 Wrath of Neos: Neos to Deck, all cards destroyed",
+   "hand": [
+    [
+     3314
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2561,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2558,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3314,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20,
+    "dlg_ans": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p1.grave.has:2558": true,
+    "p0.grave.has:2561": false,
+    "p0.deck.has:2561": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "(joey) HA 3277 Bubble Shuffle: Bubbleman tributed, HERO from hand summoned",
+   "hand": [
+    [
+     3277,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3277,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2556": true,
+    "p0.field.0": 2555,
+    "p1.atkpos.0": false
+   },
+   "note": "joey: Bubbleman tributed, HERO summoned into the freed zone 0; opponent's monster position read with the engine-aware atkpos query, not the zb byte"
+  }
+ ]
+}

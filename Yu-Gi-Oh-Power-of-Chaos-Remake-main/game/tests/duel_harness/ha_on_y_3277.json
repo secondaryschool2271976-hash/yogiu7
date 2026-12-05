@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "(online yugi) HA 3277 Bubble Shuffle: Bubbleman tributed, HERO from hand summoned",
+   "hand": [
+    [
+     3277,
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3277,
+    "loc": "hand",
+    "kind": "activate",
+    "net": true,
+    "drive": 20,
+    "net_picks": [
+     {
+      "yes": true,
+      "val": 0
+     },
+     {
+      "yes": true,
+      "val": 0
+     },
+     {
+      "yes": true,
+      "val": 0
+     }
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2556": true,
+    "p1.zb.0.6": 3,
+    "p0.field.1": 2555,
+    "p0.netop1": 1,
+    "p0.netop19": 2
+   },
+   "note": "ONLINE CELL (cut 17: net honoured for activate acts): the driver honours net:true only for kind==ai_battle (duel_harness.gd:3316), so this act would run with no transport installed and every netop assertion would read 0 and pass for the wrong reason. OWED PACKETS: netop: tribute + summon + position byte; owed: netop counts for the pile moves and the position change"
+  }
+ ]
+}

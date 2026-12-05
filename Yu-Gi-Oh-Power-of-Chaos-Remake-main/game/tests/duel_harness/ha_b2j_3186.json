@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "(joey) HA 3186 Double Hero Attack: Flare Neos on field, Flame Wingman in GY -> summoned",
+   "hand": [
+    [
+     3186,
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3226,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3186,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2559": false,
+    "p0.field.1": 2559,
+    "p0.grave.has:3186": true
+   },
+   "note": "joey: jgy moves the card from that player's hand to the GY (send ->false when the hand does not hold it); single GY target, choice path UNPROVEN",
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2559
+    }
+   ]
+  }
+ ]
+}

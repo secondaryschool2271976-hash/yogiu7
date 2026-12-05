@@ -1,0 +1,46 @@
+{
+ "scenarios": [
+  {
+   "name": "(joey) HA 3237 Hero Mask: sends 1 Elemental HERO from Deck to GY",
+   "hand": [
+    [
+     3237
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2562,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2558
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3237,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2558": true,
+    "p0.zflag.0.name_as": 2558
+   },
+   "note": "joey: field monster auto-translated; deck holds one Elemental HERO so the deck pick is single-candidate",
+   "choice_steps": 12,
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}

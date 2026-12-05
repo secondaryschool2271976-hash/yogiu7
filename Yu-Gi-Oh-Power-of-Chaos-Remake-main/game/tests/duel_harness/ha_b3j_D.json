@@ -1,0 +1,31 @@
+{
+ "scenarios": [
+  {
+   "name": "(joey) HA 3276 control D: no Bubbleman -> 3276 not activatable",
+   "hand": [
+    [
+     3276
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3276,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20
+   },
+   "expect_can": false
+  }
+ ]
+}

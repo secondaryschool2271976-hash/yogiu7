@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "(joey) HA 3309 R - Righteous Justice: 1 HERO controlled -> destroys 1 of opp 2 Spell/Trap",
+   "hand": [
+    [
+     3309
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2555,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 1,
+     "card": 2521,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2521,
+     "zone": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3309,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 20,
+    "dlg_ans": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 1,
+    "p1.field.5": 0,
+    "p1.field.6": 2521,
+    "p0.grave.has:3309": true
+   },
+   "prompt_picks": [
+    "Face-down Spell/Trap 1"
+   ],
+   "note": "opponent has two set S/T; the named pick is row 1, so the cell shows row 1 destroyed and row 2 still there",
+   "prompt_pick": ""
+  }
+ ]
+}
