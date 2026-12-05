@@ -1,0 +1,82 @@
+{
+ "_note": "probe",
+ "scenarios": [
+  {
+   "name": "probe A: 2641, no enforce, opponent Spell destroy",
+   "field": [
+    [
+     {
+      "card": 2641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "kind": "spell",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2641": true
+   }
+  },
+  {
+   "name": "probe B: 2641, enforce, monster-effect destroy src_p=1",
+   "field": [
+    [
+     {
+      "card": 2641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "source",
+      "kind": "monster",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2641": true
+   }
+  }
+ ]
+}

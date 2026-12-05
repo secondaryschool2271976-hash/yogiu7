@@ -1982,10 +1982,6 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		return false
 	if not by_battle and (wildheart_trap_immune(duel, p, z) or trap_immune_at(duel, p, z)):
 		return false
-	# "Unaffected by Spell effects" / "by your opponent's activated Spell effects" (flag spell_immune / spell_immune_opp)
-	# was consulted by banish/bounce/control but not by destroy, so a protected monster died to a destroying Spell.
-	if not by_battle and spell_immune_at(duel, p, z):
-		return false
 	var zf = zflags(duel, p, z)
 	if by_battle and bool(zf.get("indest_battle", false)):
 		return false
