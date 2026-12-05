@@ -15,6 +15,115 @@ var failures := 0
 ## asserted). They are counted separately so an expect_fail control cannot swallow them as "the
 ## control failed as intended".
 var guard_failures := 0
+## Readers this instrument CANNOT implement because the engine does not store what they read. A cell asserting one
+## of these is BLOCKED-BY-ENGINE, not failed and never a pass: the key cannot be answered here at all, so counting it
+## as a red would blame the card and counting it as green would be a lie. Kept as a named list so the trailer can
+## carry the number and so the list shrinks only when the engine side lands.
+##   spirit - needs a marker on the trap_monsters record (custom_duel_ops.gd:117/:2499 has none) or an
+##            is_spirit_monster helper; neither exists in this tree as of 5 Dec.
+const BLOCKED_READERS := []
+
+## Every act kind this harness implements. Keep in step with the dispatcher: a kind missing here fails its cell.
+const ACT_KINDS := [
+	"activate",
+	"sanct_place",
+	"sanct_attack",
+	"sanct_final",
+	"ai_battle",
+	"attack_declare",
+	"attr_list",
+	"auto_turn",
+	"battle_damage",
+	"battle_destroy",
+	"battle_end",
+	"bom",
+	"bounce",
+	"can_attack_probe",
+	"can_attack_target",
+	"can_normal",
+	"card_action",
+	"card_event",
+	"card_table_census",
+	"cc",
+	"control",
+	"core_flute_summon",
+	"core_hand_action",
+	"core_menu",
+	"ctx_gate",
+	"ctx_probe",
+	"damage_step_pay_lp",
+	"direct_check",
+	"direct_flip_body",
+	"dna_ui",
+	"draw_standby",
+	"ds_seq",
+	"engine_standby",
+	"fgate",
+	"fgate2",
+	"field_stats",
+	"flute_probe",
+	"fmenu",
+	"fusion_list",
+	"hold",
+	"ids_census",
+	"jigen_standby",
+	"joey_ai",
+	"joey_battle",
+	"joey_chain_ctx",
+	"joey_endphase_link",
+	"joey_evolve",
+	"joey_flip",
+	"joey_gate_drive",
+	"joey_hand_action",
+	"joey_menu",
+	"joey_multi",
+	"joey_native_cast",
+	"joey_native_destroy",
+	"joey_resolve",
+	"joey_st_menu",
+	"joey_sweep",
+	"joey_turn_probe",
+	"joey_zone_menu",
+	"jplay",
+	"lock_check",
+	"lord_probe",
+	"lv9_probe",
+	"m2_phase",
+	"menu_sweep",
+	"native_destroy",
+	"native_flip",
+	"native_flip_summon",
+	"net_destroyed",
+	"net_draw_counter",
+	"net_flag_hopt",
+	"net_hopt",
+	"net_spell",
+	"ns_check",
+	"p15_native_effect",
+	"p16_steps",
+	"pay_lp",
+	"probe_pile",
+	"prot",
+	"scan_u32",
+	"seq",
+	"set_activate_probe",
+	"soul_crossing",
+	"special_summon",
+	"ss_prims",
+	"ss_st_events",
+	"st_native",
+	"standby",
+	"standby_tick",
+	"summon_hook",
+	"summon_trigger",
+	"terrain_check",
+	"turn_run",
+	"wmc_cell",
+	"zone_bytes",
+	"zone_probe",
+]
+var blocked_by_engine := 0
+var _blocked_keys := {}
 ## Every dialog answer given during the current act, whatever route answered it (driver, direct act
 ## key, step list). The earlier guard counted only the auto_dlg driver, so a cell answered by another
 ## route could be called "unanswered".
@@ -31,7 +140,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
@@ -346,6 +455,8 @@ func _run() -> void:
 				failures += 1
 		var fail_before := failures
 		var guard_before := guard_failures
+		if bool(sc.get("hook_only", false)):
+			_hook_only_cells += 1
 		var ran_before := ran
 		_sc_ok = false
 		_in_control = bool(sc.get("expect_fail", false))
@@ -472,7 +583,47 @@ func _run() -> void:
 	print("== CHUNK declared=%d executed=%d failure_events=%d failed_scenarios=%d not_run=%d%s" % [_declared, ran, failures, _sc_failed, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
 	print("== %d scenarios, %d failed (failure_events=%d, failed_scenarios=%d: one cell can raise several events)" % [ran, _sc_failed, failures, _sc_failed])
 	print("== HARNESS md5=%s lines=%d elapsed=%.1fs (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0])
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns])
+	# A file whose cell certifies a HOOK rather than a card prints its scope at the TOP of the trailer. A limitation
+	# that lives only in a comment or a fixture note gets cited as the real proof by the next person in a hurry.
+	if _hook_only_cells > 0:
+		print("== HOOK-ONLY %d cell(s): the flag/state these cells assert was written by the FIXTURE, not by a card. This certifies the hook, not the card." % _hook_only_cells)
+	# PACK AND HARNESS IDENTITY, read from the files this run actually parsed. Godot's HashingContext has no MD5,
+	# so the run prints a SHA-256 prefix and the manifests keep md5 as the human-facing id: the point is that a
+	# report can be checked against the bytes that were loaded, not which hash family is used.
+	for _pk in ["res://assets/cards/extra_cards.json"]:
+		var _rows := -1
+		var _bytes := -1
+		var _sha := "MISSING"
+		if FileAccess.file_exists(_pk):
+			var _f := FileAccess.open(_pk, FileAccess.READ)
+			if _f != null:
+				var _buf := _f.get_buffer(_f.get_length())
+				_bytes = _buf.size()
+				var _hc := HashingContext.new()
+				_hc.start(HashingContext.HASH_SHA256)
+				_hc.update(_buf)
+				_sha = _hc.finish().hex_encode().substr(0, 16)
+				var _j = JSON.parse_string(_buf.get_string_from_utf8())
+				if typeof(_j) == TYPE_DICTIONARY and (_j as Dictionary).has("cards"):
+					var _c = (_j as Dictionary)["cards"]
+					_rows = (_c as Array).size() if typeof(_c) == TYPE_ARRAY else (_c as Dictionary).size()
+		print("== PACK %s rows=%d bytes=%d sha256=%s" % [_pk, _rows, _bytes, _sha])
+	var _hsha := "MISSING"
+	var _hlines := -1
+	if FileAccess.file_exists("res://tests/duel_harness/duel_harness.gd"):
+		var _hf := FileAccess.open("res://tests/duel_harness/duel_harness.gd", FileAccess.READ)
+		if _hf != null:
+			var _hb := _hf.get_buffer(_hf.get_length())
+			_hlines = _hb.get_string_from_utf8().count("\n")
+			var _h2 := HashingContext.new()
+			_h2.start(HashingContext.HASH_SHA256)
+			_h2.update(_hb)
+			_hsha = _h2.finish().hex_encode().substr(0, 16)
+	print("== HARNESS sha256=%s lines=%d" % [_hsha, _hlines])
+	# A lane that can see the list does not spend a run discovering an absence. "activate" is the DEFAULT kind and is
+	# itself a kind: two cells were caught by the unknown-act-kind rule before it was added here.
+	print("== ACT_KINDS n=%d default=activate :: %s" % [ACT_KINDS.size(), ", ".join(ACT_KINDS)])
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d | blocked_by_engine=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns, blocked_by_engine])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
 		print("== OWN-CHECK (not unified): ", oc)
@@ -908,6 +1059,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var tmzz: int = CustomDuelOps.activate_trap_as_monster(eng, tpp2, int(tme.get("st", 5)), int(tme.get("atk", 0)), int(tme.get("def", 0)), int(tme.get("type", 15)), int(tme.get("attr", 0)), int(tme.get("lv", 4)), bool(tme.get("def_pos", false)))
 		if tmzz >= 0 and bool(tme.get("cannot_attack", false)):
 			CustomDuelOps.zflags(eng, tpp2, tmzz)["cannot_attack"] = true
+		# The engine arms the Dark Sanctuary mark itself in sanct_summon_from_pile; activate_trap_as_monster does
+		# not, so a fixture that places the trap monster directly has to say so. Without this the record has no
+		# "sanct" and CustomDuelOps.is_spirit_monster is false, which makes sanct_card_immune false, which makes
+		# every protection cell fail by construction - measured: cells 8 and 10 were red on this tree for exactly
+		# that reason and green once the mark is armed.
+		if tmzz >= 0 and bool(tme.get("sanct", false)):
+			CustomDuelOps.state(eng)["trap_monsters"]["%d:%d" % [tpp2, tmzz]]["sanct"] = true
+			print("  pretm p=%d st=%d -> monster zone %d marked sanct (fixture arming)" % [tpp2, int(tme.get("st", 5)), tmzz])
 		print("  pretm p=%d st=%d -> monster zone %d | %s" % [tpp2, int(tme.get("st", 5)), tmzz, _state(eng)])
 	duel.run_until_idle(2000)
 	if sc.get("dbg_eng", false):
@@ -1137,6 +1296,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	var act_kind: String = str(act.get("kind", "activate"))
+	# AN ACT KIND THIS INSTRUMENT DOES NOT IMPLEMENT IS A FAILURE, NOT A GUARD. Unknown kinds used to fall through to
+	# the generic path, so the cell ran no act and then checked its expects against the SETUP board - a setup assertion
+	# wearing the word "ok" (measured: 12 of the 16 Dark Sanctuary cells, late=12 in the trailer, guards=26). The
+	# unregistered-expectation rule covered expects and did not cover act kinds; this is that hole closed, with no
+	# opt-out: a cell that cannot run its act can never report ok.
+	if not ACT_KINDS.has(act_kind):
+		print("  !! UNKNOWN ACT KIND '%s': this instrument has no handler for it, so the cell would assert its setup board instead of its act. Failing the cell by name." % act_kind)
+		failures += 1
+		return
 	_check_act_kind_known(act_kind)
 	_dlg_seen = 0
 	_confirm_i = 0
@@ -1147,6 +1315,42 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# p0.netop23 == 1.0, got 0`. ai_battle keeps its own arm because it also runs the drive's per-frame bookkeeping.
 	if bool(act.get("net", false)) and act_kind != "ai_battle":
 		_net_arm(duel, act)
+	if str(act.get("kind", "activate")) == "sanct_place":
+		# Dark Sanctuary / Destiny Board: run the engine's own Spirit Message placement n times for player p, Destiny
+		# Board in S/T zone bz. answers (0 = no, 1 = yes) answer Dark Sanctuary's replacement prompt. Written from the
+		# sanct lane's own harness block; the packet words are theirs, not mine.
+		var sp_bz: int = int(act.get("bz", 5))
+		for sp_i in int(act.get("n", 1)):
+			var sp_e: int = eng.m.local(24)
+			eng.m.clear(sp_e, 24)
+			if CustomDuelOps.is_joey(eng):
+				eng.m.set_u16(sp_e + 2, 0x3000 | ((sp_bz & 0x1f) << 1) | (p & 1))
+				eng.m.set_u16(sp_e, CustomDuelOps.zone_idx(eng, p, sp_bz) & 0xfff)
+				eng.f590d80(sp_e)
+			else:
+				eng.m.set_u16(sp_e + 2, 0x1000 | ((sp_bz & 0x3f) << 4) | (p & 1))
+				eng.f562ec0(sp_e)
+			duel.run_until_idle(2000)
+		_pump_choices(duel, sc)
+		duel.run_until_idle(2000)
+		print("  SANCT_PLACE after: ", _state(eng))
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "sanct_attack":
+		# An attack declaration through the same hook the engine calls, no real attack driven.
+		CustomCardEffects.on_attack_declare(eng, int(act.get("ap", 0)), int(act.get("az", 0)), int(act.get("dp", 1)), int(act.get("dz", -1)))
+		duel.run_until_idle(2000)
+		print("  SANCT_ATTACK last_coin=%s | %s" % [str(CustomDuelOps.state(eng).get("last_coin", "-")), _state(eng)])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "sanct_final":
+		# Arms nothing: the board comes from the fixture. Prints the engine's own FINAL answer (1 = complete, 0 = not).
+		print("  SANCT_FINAL final(p%d)=%d" % [p, eng.f5bbfd0(p) if CustomDuelOps.is_joey(eng) else eng.f53d6c0(p)])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if str(act.get("kind", "activate")) == "wmc_cell":
 		# 2679 Wave-Motion Cannon: N Standby Phases of the owner (turn_p) pass while it is face-up at z, then can_activate + resolve.
 		var wz: int = int(act.get("z", 5))
@@ -2644,7 +2848,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn0["p"]), int(cn0["z"]), str(cn0.get("kind", "spell"))]] = int(cn0["n"])
 	if str(act.get("kind", "activate")) != "ai_battle":
 		for zf0 in act.get("zflag", []):
-			CustomDuelOps.zflags(eng, int(zf0["p"]), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf0["p"]), "zflag"), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
 	if str(act.get("kind", "activate")) == "core_menu" or str(act.get("kind", "activate")) == "core_hand_action":
 		# Core only (Yugi/Kaiba): hand action mask f570450 and, for core_hand_action, the card action handler f53a400
 		# (action 0 = Normal Summon, 4 = Set, 10/11 = Special Summon ATK/DEF) like the UI after the menu pick.
@@ -2814,7 +3018,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Joey only: run the hand action handler f59df40 (summon/set/special) like the UI would after the menu pick.
 		for zf4 in act.get("zflag", []):
 			# test-only: preset a zone flag on ENGINE player zf4.p (e.g. an Ojama Knight lock mask) before the hand action
-			CustomDuelOps.zflags(eng, int(zf4["p"]), int(zf4["z"]))[str(zf4["key"])] = zf4["value"]
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf4["p"]), "zflag"), int(zf4["z"]))[str(zf4["key"])] = zf4["value"]
 		var pi4: int = int(ctx["pile_i"])
 		var ep4: int = int(act.get("ep", p))
 		var eidx4: int = CustomDuelOps.pile_idx(eng, ep4, 11, pi4)
@@ -3270,7 +3474,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "joey_ai":
 		# Joey: make engine player p the AI attacker and let the real per-frame step (f5bc620) run its battle handler.
 		for zf5 in act.get("zflag", []):
-			CustomDuelOps.zflags(eng, int(zf5["p"]), int(zf5["z"]))[str(zf5["key"])] = zf5["value"]
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf5["p"]), "zflag"), int(zf5["z"]))[str(zf5["key"])] = zf5["value"]
 		var tb := ""
 		for hi in 14: tb += "%d=0x%x " % [hi, eng.m.u32(0x5efb78 + hi * 4)]
 		print("  JA AI handler table ", tb)
@@ -3377,6 +3581,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var az: int = int(act.get("az", 0))
 		var dz2: int = int(act.get("dz", 0))
 		var op: int = 1 - p
+		# A joey_battle cell may pre-write zone flags - same shape as the joey_st_menu pre-write and the same adapter
+		# flip. Without it a battle cell cannot put a flag in place for `menu_after` to read, and the only other route
+		# was a card whose own effect writes it during the battle window (card 3501, absent from a 729-row pack).
+		for jzf2 in act.get("zflag", []):
+			var jzp2: int = 1 - int(jzf2.get("p", 0))
+			var jzv2: Variant = jzf2.get("value", 0)
+			if str(jzv2) == "turn":
+				jzv2 = CustomDuelOps.turn_number(eng)
+			CustomDuelOps.zflags(eng, jzp2, int(jzf2["z"]))[str(jzf2["key"])] = jzv2
+			print("  JB zflag engine p%d z%d %s=%s" % [jzp2, int(jzf2["z"]), str(jzf2["key"]), str(jzv2)])
 		eng.m.set_u32(0xa57840, (p & 1) | (op << 1) | (az << 8) | (dz2 << 11))
 		eng.m.set_u16(0xa57810, 0)
 		eng.m.set_u16(0xa577fc, 0)
@@ -3487,7 +3701,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if net_mode:
 			_net_arm(duel, act)
 		for zf in act.get("zflag", []):
-			CustomDuelOps.zflags(eng, int(zf["p"]), int(zf["z"]))[str(zf["key"])] = zf["value"]
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf["p"]), "zflag"), int(zf["z"]))[str(zf["key"])] = zf["value"]
 		if act.has("turn_p"):
 			var v0 := duel.m.u16(0xa133f2)
 			duel.m.set_u16(0xa133f2, (v0 & ~1) | (int(act["turn_p"]) & 1))
@@ -3914,9 +4128,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomCardEffects.on_summon_or_flip(eng, sp, sz, int(step["card"]), str(step.get("how", "special")))
 			elif typ == "turn":
 				eng.m.set_u16(0xa577f8 if CustomDuelOps.is_joey(eng) else 0xa133f0, int(step["n"]))
+				if step.has("tp"):
+					# test-only: also set whose turn it is (the engine's turn-player byte)
+					eng.m.set_u8(JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2, int(step["tp"]) & 1)
 			elif typ == "trim":
 				while CustomDuelOps.pile_count(eng, sp, 11) > int(step["n"]):
 					CustomDuelOps.discard_hand_slot(eng, sp, CustomDuelOps.pile_count(eng, sp, 11)-1, 0)
+			elif typ == "ondestroyed":
+				# Calls the destroyed-card hook directly, as duel_port_m.gd:1416 does for a battle death (battle:true)
+				# or duel_port_e.gd:122 for an effect (battle:false). The card must already be in the GY (fixture "grave").
+				CustomCardEffects.on_destroyed(eng, sp, int(step["card"]), bool(step.get("battle", false)), bool(step.get("opp_effect", false)))
 			elif typ == "destroy":
 				CustomDuelOps.destroy_zone(eng, sp, sz)
 			elif typ == "send_zone":
@@ -5033,7 +5254,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	for cn in act.get("counters", []):
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn["p"]), int(cn["z"]), str(cn.get("kind", "spell"))]] = int(cn["n"])
 	for zf2 in act.get("zflag", []):
-		CustomDuelOps.zflags(eng, int(zf2["p"]), int(zf2["z"]))[str(zf2["key"])] = zf2["value"]
+		CustomDuelOps.zflags(eng, _rp(eng, int(zf2["p"]), "zflag"), int(zf2["z"]))[str(zf2["key"])] = zf2["value"]
 	if bool(sc.get("clear_engine_dialog", false)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.has("custom_yes"):
 		# The fixture leaves the engine's own dialog (opening-phase message) open; a custom effect prompt cannot queue behind it.
 		print("  HARNESS cleared a pre-existing engine dialog: ", str(duel.dialog_open).substr(0, 120))
@@ -5493,6 +5714,7 @@ func _query(duel, q: String) -> Variant:
 	var p := _rp(duel, int(parts[0].substr(1)), parts[1])
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
+		"isturn": return CustomDuelOps.turn_player(duel) == p
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"zb":
 			# pP.zb.Z.N = byte N of the zone struct (N 6 = position/flip state, 7 = flags:
@@ -5527,6 +5749,28 @@ func _query(duel, q: String) -> Variant:
 		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"attr": return CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canatk": return CustomCardEffects.can_attack(duel, p, int(parts[2]))
+		"cantgt":
+			# pP.cantgt.Z.D.E = bool: may the monster at (P,Z) declare an attack on (D,E)? parts[0] is mapped above
+			# by _rp, so P is the scenario player; D is passed exactly as written, which is the spec's own caveat -
+			# def_player is not remapped on joey, so a joey cell using this asserts the raw engine player and the
+			# lane's cells are Core-only.
+			return CustomCardEffects.can_attack_target(duel, p, int(parts[2]), int(parts[3]), int(parts[4]))
+		"direct":
+			# pP.direct.Z = bool: may the monster at P's zone Z attack directly, through the engine's own predicate.
+			return CustomCardEffects.can_direct_attack(duel, p, int(parts[2]))
+		"spirit":
+			# pP.spirit.Z = bool: the card in P's Monster Zone Z is a Spirit Message that Dark Sanctuary Special
+			# Summoned as a Normal Monster. CustomDuelOps.is_spirit_monster is true iff z < 5 and the trap_monsters
+			# record for that zone carries sanct true and a non-zero zone_idx. The engine arms that flag in
+			# sanct_summon_from_pile; the activate_trap_as_monster writer at :2499 does NOT set it, which is why
+			# looking for "sanct" in this file found nothing before the sanct diff landed.
+			return CustomDuelOps.is_spirit_monster(duel, p, int(parts[2]))
+		"final":
+			# pP.final = int: 1 when player P's FINAL set is complete, 0 otherwise. NOT a letter count - that is all
+			# the Dark Sanctuary lane has measured (1 with the full set and Destiny Board, 0 with a letter missing),
+			# so the engine's own return value is passed through unchanged and the meaning is stated, not extended.
+			# A later cell needing the actual count gets its own key.
+			return int(duel.f5bbfd0(p)) if CustomDuelOps.is_joey(duel) else int(duel.f53d6c0(p))
 		"up": return CustomDuelOps.is_face_up(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"hasatk": return CustomDuelOps.has_attacked(duel, p, int(parts[2]))
@@ -5884,6 +6128,9 @@ var _declare_picks: Array = []
 ## lost an hour to this on 5 Dec). A warning and a trailer field, not a failure: the cell may still be measuring
 ## something real next to it.
 var _handcount_warns := 0
+## How many cells in this file declared "hook_only": true - they certify a harness hook, not a card, and the
+## trailer says so at the top.
+var _hook_only_cells := 0
 
 
 ## La ventana (dialogo o lista) vive en el objeto de presentacion. En Joey el acto entrega el motor, que no
@@ -6122,6 +6369,12 @@ func _check_bool(label: String, want: Variant, got: bool) -> void:
 func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 	var bad := 0
 	for key in ex:
+		if _is_blocked_key(str(key)):
+			blocked_by_engine += 1
+			_blocked_keys[str(key)] = true
+			if loud:
+				print("  ?? BLOCKED-BY-ENGINE %s == %s (this instrument has no reader for it; not a pass, not a card failure)" % [key, ex[key]])
+			continue
 		var got: Variant = _query(duel, str(key))
 		var want: Variant = ex[key]
 		if got == null or not _same(got, want):
@@ -6129,6 +6382,14 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 			if loud:
 				print("  !! expected%s %s == %s, got %s" % [" (CONTROL, must fail)" if _in_control else "", key, want, got])
 	return bad
+
+
+## "p0.spirit.0" -> true when its reader is one this instrument cannot implement on this tree.
+func _is_blocked_key(k: String) -> bool:
+	var parts := k.split(".")
+	if parts.size() < 2 or not parts[0].begins_with("p"):
+		return false
+	return BLOCKED_READERS.has(parts[1])
 
 
 func _flip(v: Variant) -> Variant:

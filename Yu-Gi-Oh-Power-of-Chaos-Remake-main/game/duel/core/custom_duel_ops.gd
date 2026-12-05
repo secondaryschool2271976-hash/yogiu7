@@ -650,6 +650,98 @@ static func trap_monster_at(duel, idx: int) -> Dictionary:
 	return {}
 
 
+## Dark Sanctuary (3610, c04341489) + Destiny Board (1528) + Spirit Message "I","N","A","L" (1541-1544).
+const DSANCT_ID := 3610
+const DESTINY_BOARD_ID := 1528
+const SPIRIT_MESSAGE_FIRST := 1541
+
+
+## Player p controls a face-up Dark Sanctuary.
+static func sanct_active(duel, p: int) -> bool:
+	return has_faceup_id(duel, p & 1, DSANCT_ID)
+
+
+## The card in (p, z) is a Spirit Message that Dark Sanctuary Special Summoned as a Normal Monster
+## (a Spell kept in the Monster Zone through the trap_monsters state, "sanct" mark).
+static func is_spirit_monster(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var tm: Variant = state(duel).get("trap_monsters", {}).get("%d:%d" % [p & 1, z], null)
+	return tm is Dictionary and bool((tm as Dictionary).get("sanct", false)) and zone_idx(duel, p, z) != 0
+
+
+## Monster Zone holding the Spirit Message card_id as a Dark Sanctuary monster (face-up), or -1. Destiny Board's
+## FINAL check counts these as on the field.
+static func spirit_monster_zone(duel, p: int, card_id: int) -> int:
+	for z in 5:
+		if is_spirit_monster(duel, p, z) and is_face_up(duel, p, z) and zone_id(duel, p, z) == card_id:
+			return z
+	return -1
+
+
+## "Unaffected by card effects, except Destiny Board": true while a card effect other than Destiny Board
+## resolves (custom resolution: effect_source_p is set) against that Spirit Message monster.
+static func sanct_card_immune(duel, p: int, z: int) -> bool:
+	if not is_spirit_monster(duel, p, z):
+		return false
+	var st: Dictionary = state(duel)
+	if int(st.get("effect_source_p", -1)) < 0:
+		return false
+	var rc: Variant = st.get("resolving_card", {})
+	return not (rc is Dictionary and int((rc as Dictionary).get("cid", 0)) == DESTINY_BOARD_ID)
+
+
+## Destiny Board is about to place a Spirit Message (stage 0..3 = I, N, A, L): if the placer controls a face-up
+## Dark Sanctuary and a Monster Zone and a Spell/Trap Zone are free (the card takes the S/T slot for the instant
+## it is placed, as the original does), Special Summon it as a Normal Monster instead. Returns true when the
+## replacement took over (the caller must then not place the card itself).
+static func sanct_replace_placement(duel, p: int, stage: int, z: int, free: int, redo: Callable, on_take := Callable()) -> bool:
+	p &= 1
+	if not sanct_active(duel, p) or free_monster_zone(duel, p) < 0 or free_st_zone(duel, p) < 0:
+		return false
+	var cid: int = SPIRIT_MESSAGE_FIRST + stage
+	var loc: int = LOC_DECK
+	var i: int = find_pile_index_by_id(duel, p, LOC_DECK, cid)
+	if i < 0:
+		loc = LOC_HAND
+		i = find_pile_index_by_id(duel, p, LOC_HAND, cid)
+	if i < 0:
+		return false
+	var flag: int = 0x8000 if p != 0 else 0
+	var run := func() -> void:
+		var mz: int = sanct_summon_from_pile(duel, p, loc, i)
+		if mz < 0:
+			return
+		_engine_cmd(duel, flag | 0x8b, z, 1, 0)
+		_engine_cmd(duel, flag | 0xe5, stage + 1, free, 0)
+		if on_take.is_valid():
+			on_take.call()
+	var asked: bool = ask_optional(duel, p, lang_text("الملاذ المظلم: استدعاء رسالة الروح كوحش عادي بدلاً من وضعها؟", "Santuario Oscuro: ¿Invocar el Mensaje Espiritual como monstruo normal en vez de colocarlo?", "Dark Sanctuary: Special Summon the Spirit Message as a Normal Monster instead of placing it?"), run, redo)
+	if not asked:
+		run.call()
+	return true
+
+
+## One engine command (Core issue / Joey FUN_005b9170).
+static func _engine_cmd(duel, op: int, a: int, b: int, c: int) -> void:
+	if is_joey(duel):
+		duel.f5b9170(op, a, b, c)
+	else:
+		duel.issue(op, a, b, c)
+
+
+## Moves a Spirit Message from the pile to a Monster Zone as Fiend/DARK/Level 1/ATK 0/DEF 0 and marks it.
+static func sanct_summon_from_pile(duel, p: int, loc: int, i: int) -> int:
+	p &= 1
+	var tz: int = set_st_from_pile(duel, p, loc, i, p, true)
+	if tz < 0:
+		return -1
+	var mz: int = activate_trap_as_monster(duel, p, tz, 0, 0, 3, 2, 1, false)
+	if mz >= 0:
+		state(duel)["trap_monsters"]["%d:%d" % [p, mz]]["sanct"] = true
+	return mz
+
+
 static func is_monster(duel, idx: int) -> bool:
 	var t = ctype(duel, idx)
 	return idx > 0 and (t > 0 and t < 0x15 or t == 0x18 or not trap_monster_at(duel, idx).is_empty())
@@ -1617,7 +1709,7 @@ static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 ## Playfield look for custom Field Spells. The drawn field follows the terrain nibble at 0xa133ec; the engine only sets it
 ## for the native field cards (f542ce0), so the extra Field Spells never changed it. terrain ids: 0 normal, 2 wasteland,
 ## 3 mountain, 5 sea, 6 dark, 7 sanctuary, 11 desert, 12 shine, 13 dark (see duel_field_visual.gd NAMES).
-const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13}
+const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6}
 
 
 ## Index+1 into duel_field_visual CUSTOM_ART_IDS of the face-up custom Field Spell that has its own background, else 0.
@@ -1917,6 +2009,8 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
 		return false
+	if is_spirit_monster(duel, p, z):
+		return true # Dark Sanctuary: a Spirit Message monster is unaffected by native card effects too
 	if is_skill_drain_active(duel):
 		return false
 	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
@@ -2700,6 +2794,8 @@ static func spell_unaffected(duel, p: int, z: int) -> bool:
 	p &= 1
 	if z < 0 or z >= 5:
 		return false
+	if sanct_card_immune(duel, p, z):
+		return true
 	var st: Dictionary = state(duel)
 	var src: int = int(st.get("effect_source_p", -1))
 	if src < 0 or src == p:
@@ -5188,6 +5284,8 @@ static func native_spell_immune(duel, p: int, z: int) -> bool:
 ## Spell immunity (shared check): "unaffected by Spell effects" (flag spell_immune) or "unaffected by your opponent's Spell effects"
 ## (flag spell_immune_opp, only when the resolving Spell belongs to the other player). Called wherever wildheart_trap_immune is.
 static func spell_immune_at(duel, p: int, z: int) -> bool:
+	if sanct_card_immune(duel, p, z):
+		return true
 	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "spell":
 		return false
 	if zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
@@ -5199,6 +5297,8 @@ static func spell_immune_at(duel, p: int, z: int) -> bool:
 
 
 static func wildheart_trap_immune(duel, p: int, z: int) -> bool:
+	if sanct_card_immune(duel, p, z):
+		return true
 	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "trap" or is_skill_drain_active(duel):
 		return false
 	var idx: int = zone_idx(duel, p, z)
