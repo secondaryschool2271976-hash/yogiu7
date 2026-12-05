@@ -49,6 +49,16 @@ worth arguing about.
 - **A run that prints no TRAILER is VOID.** Two HERO-lane runs produced no trailer because a 50s timeout cut
   them mid-cell, and every number in them had to be re-run at 105s. A lane reading its own earlier output
   cannot tell a timeout from a harness failure, so the rule is: no `== TRAILER` line, no verdict.
+- **A two-sided rig exists elsewhere, and no number in this section is evidence about it.** A `net:true` cell
+  here runs ONE engine process and records what the acting client put on the wire. Elsewhere the online lane runs
+  two separate Godot processes against a real WebSocket relay with `--role=host` / `--role=guest`, a real LAN
+  transport, separate budgets, logs and exit codes - two memory images, one duel - and compares the guest's board
+  against the host's. That rig answers a different question: not "did the acting client send the right packets"
+  but "did the other side end up with the right board". So an egress cell that passes is not coverage of a
+  two-sided run, and `net_picks`/`net_answers` belong to this file only: in the two-process rig the process is
+  the key, because each client asks its own local player and the peer answers its own prompts on its own screen.
+  Use the egress mode as a census (cheap, deterministic, many cards) and the two-sided rig for the cards that
+  matter and for anything where a board reader is suspected.
 - **The trailer prints identity as SHA-256, the manifests keep md5.** `== PACK <path> rows=N bytes=B sha256=<16>`
   and `== HARNESS sha256=<16> lines=N` are hashed from the bytes this run opened. Godot's `HashingContext`
   offers no MD5, and an MD5 written into the instrument would be a second hash nobody could check. md5 stays
