@@ -23,8 +23,9 @@ function defaultStats() {
     traps: 0,
     last_game: "joey",
     points: ranked.DEFAULT_POINTS,
-    // Ranked record (التصنيف): wins/losses/draws and streaks of ranked duels only.
-    ...ranked.sanitizeRankedStats({})
+    points_sandbox: ranked.DEFAULT_POINTS,
+    // Ranked records (التصنيف), one per board: wins/losses/draws and streaks of ranked duels only.
+    ...ranked.sanitizeBoards({})
   };
 }
 
@@ -220,10 +221,10 @@ class JsonStore {
     return list.slice(0, limit).map((p) => ({ ...p }));
   }
 
-  /** Players ordered for the ranked leaderboard: most points first, ties by id so the order is
+  /** Players ordered for one board's leaderboard: most points first, ties by id so the order is
    *  the same on every read. */
-  async listRankedPlayers(limit = 1000) {
-    const points = (p) => ranked.normalizePoints(p.stats && p.stats.points);
+  async listRankedPlayers(limit = 1000, pool = ranked.POOL_COMPETITIVE) {
+    const points = (p) => ranked.poolPoints(p.stats, pool);
     const list = Object.values(this.state.players).slice();
     list.sort((a, b) => points(b) - points(a) || (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
     return list.slice(0, limit).map((p) => ({ ...p }));
@@ -757,13 +758,14 @@ class PostgresStore {
     return res.rows.map((r) => this._rowToPlayer(r));
   }
 
-  /** Players ordered for the ranked leaderboard: most points first, ties by id. */
-  async listRankedPlayers(limit = 1000) {
+  /** Players ordered for one board's leaderboard: most points first, ties by id. */
+  async listRankedPlayers(limit = 1000, pool = ranked.POOL_COMPETITIVE) {
+    const key = ranked.POOL_KEYS[ranked.poolOf(pool)].points;
     const res = await this.pool.query(
       `SELECT * FROM players
-       ORDER BY COALESCE((stats->>'points')::int, 0) DESC, player_id ASC
+       ORDER BY COALESCE((stats->>$2)::int, 0) DESC, player_id ASC
        LIMIT $1`,
-      [limit]
+      [limit, key]
     );
     return res.rows.map((r) => this._rowToPlayer(r));
   }
