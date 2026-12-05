@@ -956,6 +956,7 @@ func f53d550() -> int:
 		# Kaiba (53fc20) devuelve el resultado de 53df70; Yugi devuelve 0.
 		var busy := f53b8b0()
 		return busy if rules_game != "yugi" else 0
+	CustomDuelOps.clear_native_chain_cards(self)
 	m.set_u16(0xa15fc0, 0)
 	for i in count:
 		m.copy(0xa15e80 + i * 0x14, 0xa15c00 + i * 0x14, 0x14)
