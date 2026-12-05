@@ -83,6 +83,41 @@ func _click(pos: Vector2) -> void:
 	_mouse(pos, false)
 	await _frames(3)
 
+## TEST-ONLY: the real player's cancel is the RIGHT mouse button (duel_list_window._input sets _right), not a widget.
+func _rclick(pos: Vector2) -> void:
+	var vp := get_viewport()
+	vp.warp_mouse(pos)
+	var m := InputEventMouseMotion.new()
+	m.position = pos; m.global_position = pos
+	Input.parse_input_event(m)
+	await _frames(6)
+	for pressed in [true, false]:
+		var b := InputEventMouseButton.new()
+		b.position = pos; b.global_position = pos
+		b.button_index = MOUSE_BUTTON_RIGHT
+		b.pressed = pressed
+		b.button_mask = MOUSE_BUTTON_MASK_RIGHT if pressed else 0
+		Input.parse_input_event(b)
+		await _frames(3)
+
+## TEST-ONLY: the cancel KEY, the same path a keyboard player takes (duel_input.cancel_slot -> bit 12).
+func _key_cancel() -> void:
+	var di = preload("res://core/duel_input.gd")
+	var slot: int = di.cancel_slot(Game.current_game)
+	var dflt: Array = di.JOEY_DEFAULTS if Game.current_game == "joey" else di.DEFAULTS
+	var keys: Array = dflt[slot] if slot < dflt.size() else []
+	if keys.is_empty():
+		print("!! no default key bound to cancel slot ", slot); return
+	var code := int(keys[0])
+	print("CANCEL KEY slot=", slot, " keycode=", code)
+	for pressed in [true, false]:
+		var k := InputEventKey.new()
+		k.keycode = code
+		k.physical_keycode = code
+		k.pressed = pressed
+		Input.parse_input_event(k)
+		await _frames(3)
+
 func _hand_pos(p: int, card: int) -> Vector2:
 	for h: Dictionary in scene._hit_cards:
 		if int(h.get("p", -1)) == p and int(h.get("loc", -1)) == 11 and int(h.get("id", -1)) == card:
@@ -136,6 +171,12 @@ func _run() -> void:
 	var opts := {"game": _arg("game", "yugi"), "hand_p": _list(_arg("hand_p", str(card)), 0), "hand_o": _list(_arg("hand_o"), 0),
 		"field_p": _list(_arg("field_p"), 1), "field_o": _list(_arg("field_o"), 1),
 		"grave_p": _list(_arg("grave_p"), 0), "grave_o": _list(_arg("grave_o"), 0)}
+	# TEST-ONLY deck injection (approved by the parent): --deck_p=2823,2823 builds {"main": [...]}
+	for dk in [["deck_p", 0], ["deck_o", 1]]:
+		var dlist := _list(_arg(str(dk[0]), ""), 0)
+		if not dlist.is_empty():
+			opts[str(dk[0])] = {"main": dlist, "side": []}
+			print("DECK_INJECT ", str(dk[0]), " = ", dlist)
 	var joey_inj := []   # Joey ignores field/grave in the scenario: put those cards in hand, then place them after the deal (test-only fixture, as the harness does)
 	if opts["game"] == "joey":
 		for p in 2:
@@ -214,6 +255,42 @@ func _run() -> void:
 		print("JOEY fixture placed (test-only injection): ", _board())
 	await _frames(int(_arg("settle", "20")))
 	await _shot("0_board")
+	if _arg("attack_with") != "":
+		# TEST-ONLY attack path: click OUR field monster, then the opponent zone, with real mouse events.
+		var want := int(_arg("attack_with"))
+		var ap := Vector2(-1, -1)
+		for h: Dictionary in scene._hit_cards:
+			if int(h.get("p", -1)) == 0 and int(h.get("loc", -1)) != 11 and int(h.get("id", -1)) == want:
+				ap = (h["rect"] as Rect2).get_center()
+		print("ATTACK card ", want, " pos ", ap, " ", _board())
+		if ap.x < 0:
+			print("RESULT attack card not on our field"); get_tree().quit(3); return
+		_mouse(ap); await _frames(15); await _shot("atk_hover")
+		# TEST-ONLY phase hook: the scene already exposes _probe_phase (normal_duel.gd:779) because the phase
+		# sheet cannot be hit-tested headlessly. --phase_pos=X:Y then clicks the sheet cell for real.
+		if _arg("probe_phase") != "":
+			scene._probe_phase = int(_arg("probe_phase"))
+			print("PHASE probe_phase=", scene._probe_phase)
+		if _arg("phase_pos") != "":
+			var pp := _arg("phase_pos").split(":")
+			var pv := Vector2(float(pp[0]), float(pp[1]))
+			print("PHASE click ", pv)
+			await _click(pv)
+			await _frames(40); await _shot("atk_phase_clicked")
+			print("PHASE after click a133f2=", scene._duel.m.u16(0xa133f2), " phase=", scene._ph_phase, " ", _board())
+		await _click(ap)
+		await _frames(30); await _shot("atk_selected")
+		var tp2 := _arg("target", "1:0").split(":")
+		var tz: Vector2 = DuelGeometry.zone(int(tp2[0]), int(tp2[1]), scene.game)
+		print("ATTACK target zone ", tz)
+		await _click(tz)
+		await _frames(30); await _shot("atk_target_clicked")
+		await _flow("ATK")
+		await _frames(60); await _shot("atk_after")
+		print("BOARD after attack: ", _board())
+		print("LIST_OPEN ", scene._duel.list_open)
+		print("DIALOG ", scene._duel.dialog_open)
+		get_tree().quit(0); return
 	if opts["game"] == "joey": _jdiag("before_tap")
 	var pos := _hand_pos(0, card)
 	print("hand pos for ", card, " = ", pos, " hit_cards=", scene._hit_cards.size())
@@ -315,14 +392,25 @@ func _flow(stage: String) -> void:
 			else:
 				var pi := clampi(int(_arg("pick_idx", "0")), 0, rows.size() - 1)
 				var rc: Rect2 = rows[pi].get_global_rect()
-				print("PICKER real click row ", pi, " at ", rc.get_center(), " board before: ", _board())
-				await _click(rc.get_center())
+				var _pv: Vector2 = get_viewport().get_visible_rect().size
+				var _ps: Vector2 = Vector2(get_viewport().get_texture().get_image().get_size())
+				var _pf: Vector2 = _ps / _pv if _pv.x > 0 and _pv.y > 0 else Vector2.ONE
+				var _pc: Vector2 = rc.get_center() * _pf
+				print("PICKER real click row ", pi, " at ", rc.get_center(), " scaled ", _pc, " (factor ", _pf, ")")
+				await _click(_pc)
 				await _frames(20)
 				if is_instance_valid(pk) and pk.call("is_open"):
 					print("PICKER mouse click did not close it; emitting pressed on row ", pi)
 					rows[pi].emit_signal("pressed")
 			await _frames(60)
 			print("PICKER done board: ", _board())
+			for _pz in 5:
+				var _pzf: Dictionary = CustomDuelOps.zflags(scene._duel, 0, _pz + 5)
+				if not _pzf.is_empty():
+					print("ZFLAGS p0 z", _pz + 5, " id=", CustomDuelOps.zone_id(scene._duel, 0, _pz + 5), " ", str(_pzf))
+			var _pz10: Dictionary = CustomDuelOps.zflags(scene._duel, 0, 10)
+			if not _pz10.is_empty():
+				print("ZFLAGS p0 z10 id=", CustomDuelOps.zone_id(scene._duel, 0, 10), " ", str(_pz10))
 			continue
 		if not d.dialog_open.is_empty() and scene._dialog_box != null and is_instance_valid(scene._dialog_box):
 			await _frames(40)
@@ -339,7 +427,51 @@ func _flow(stage: String) -> void:
 			var names := []
 			for k in keep.size():
 				names.append(CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + k * 4) & 0xfff))
-			print("LIST entries ", names, " (list answered through engine calls f407540/list_close, NOT a mouse tap)")
+			print("LIST entries ", names, " mode=", d.list_open.get("mode", -1), " allow_early_close=", d.list_open.get("allow_early_close", false))
+			var gest := _arg("list_gesture", "")
+			var lw = scene.get("_list_window")
+			if gest != "" and (lw == null or not is_instance_valid(lw)):
+				print("!! list_gesture=", gest, " but scene._list_window is null; the on-screen list is not up")
+			elif gest == "click":
+				# _slot_pos is in VIEWPORT space; mouse events and _hit_cards rects are in SCREEN space.
+				# Scale by screenshot-size / viewport-size, or the click lands at ~0.65x and misses the window.
+				var vp_size: Vector2 = get_viewport().get_visible_rect().size
+				var shot_size: Vector2 = Vector2(get_viewport().get_texture().get_image().get_size())
+				var fac: Vector2 = shot_size / vp_size if vp_size.x > 0 and vp_size.y > 0 else Vector2.ONE
+				var lrow: int = int(_arg("list_row", "0"))
+				var sp: Vector2 = Vector2(lw.call("_slot_pos", lrow)) * fac
+				print("LIST real LEFT click on slot ", lrow, ": viewport_pos=", lw.call("_slot_pos", lrow), " vp_size=", vp_size, " shot=", shot_size, " factor=", fac, " -> screen ", sp)
+				await _shot(stage + "_3_list_before_click")
+				await _click(sp)
+				await _frames(40)
+				await _shot(stage + "_3_list_after_click")
+				print("LIST after left click: open=", not d.list_open.is_empty(), " ", _board())
+				# What the click DECLARED: zone flags of our S/T zones (2760 stores the declared Type there).
+				for _zz in 5:
+					var _zf: Dictionary = CustomDuelOps.zflags(d, 0, _zz + 5)
+					if not _zf.is_empty():
+						print("ZFLAGS p0 z", _zz + 5, " id=", CustomDuelOps.zone_id(d, 0, _zz + 5), " ", str(_zf))
+				continue
+			elif gest == "right":
+				var vp_s2: Vector2 = get_viewport().get_visible_rect().size
+				var sh2: Vector2 = Vector2(get_viewport().get_texture().get_image().get_size())
+				var f2: Vector2 = sh2 / vp_s2 if vp_s2.x > 0 and vp_s2.y > 0 else Vector2.ONE
+				var wc: Vector2 = (Vector2(lw.get("center"))) * f2
+				print("LIST real RIGHT click at window centre ", wc)
+				await _shot(stage + "_3_list_before_rclick")
+				await _rclick(wc)
+				await _frames(40)
+				await _shot(stage + "_3_list_after_rclick")
+				print("LIST after right click: open=", not d.list_open.is_empty(), " ", _board())
+				continue
+			elif gest == "key":
+				await _shot(stage + "_3_list_before_key")
+				await _key_cancel()
+				await _frames(40)
+				await _shot(stage + "_3_list_after_key")
+				print("LIST after cancel key: open=", not d.list_open.is_empty(), " ", _board())
+				continue
+			print("LIST answered through engine calls f407540/list_close, NOT a mouse tap")
 			for k in mini(keep.size(), int(_arg("picks", "2"))):
 				d.f407540(k, 1)
 			d.list_close(1)
