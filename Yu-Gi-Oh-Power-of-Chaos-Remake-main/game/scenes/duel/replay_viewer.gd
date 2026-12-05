@@ -1302,7 +1302,10 @@ func _card(card_id: int, center: Vector2, size: Vector2, face_up: bool, sideways
 	var render_scale := maxf(get_viewport().get_final_transform().get_scale().y, (Engine.get_main_loop() as SceneTree).root.get_stretch_transform().get_scale().y)
 	if render_scale <= 1.0:
 		return _native_card(card_id, center, size, face_up, sideways, flipped)
-	var mini := size == CARD_SIZE
+	# Boca arriba en el campo: cara completa (200x290) en vez de la mini de 50x72, que al
+	# ampliar la ventana se ve borrosa (el arte de la mini son ~37x40 px). Los reversos y las
+	# pilas siguen con la mini: ahi el arte no se ve y ahorra memoria.
+	var mini := size == CARD_SIZE and not (face_up and card_id >= 0)
 	var tex: Texture2D = CardDB.card_texture(card_id, mini) if face_up and card_id >= 0 \
 			else Assets.texture("common/mini/card_ura.png" if mini else "common/card/card_ura.png")
 	if tex == null:
