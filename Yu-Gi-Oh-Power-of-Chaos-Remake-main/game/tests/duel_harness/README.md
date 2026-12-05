@@ -46,6 +46,13 @@ engine start**, so a one-cell file is ~35s and a four-cell file is ~110s minimum
 worth arguing about.
 - `jgy` places a GY card by summoning it from hand and sending it to the GY, so the card must ALSO be in that
   player's hand or nothing lands in the GY.
+- **A run that prints no TRAILER is VOID.** Two HERO-lane runs produced no trailer because a 50s timeout cut
+  them mid-cell, and every number in them had to be re-run at 105s. A lane reading its own earlier output
+  cannot tell a timeout from a harness failure, so the rule is: no `== TRAILER` line, no verdict.
+- **Timings on CUT 20, measured by the build lane on its box**: a Core cell that ran in 5.5s on CUT 17 takes
+  13-16s here; a joey cell is 38s on the fixed handler and 45-52s on the pre-fix one. So a per-cell timeout
+  under about 105s silently voids joey cells. On my box the same joey cell is 23.3s plus ~10s of engine start,
+  so read the floor from your own run - but never set it below 105s.
 - The Joey engine cannot load `field` / `grave` from a scenario in the Core shape for everything; a fixture
   that declares a field card and reads an empty board now prints `!! BOARD NOT LOADED` and stops as a guard.
 
@@ -439,6 +446,43 @@ The orphan list is "IDS entry with no dispatch case in that file's router". It i
   and one excluded the owning file. A static search is not a reachability test; only a cell is.
 - kb3039.json is a broken fixture (asserted=0, unasserted=3, failed=4, guards=4, unknown keys). Do not cite it
   either way. p19_3039_defpos.json is the working Kelbek cell and it is green.
+
+## "Online" cells are EGRESS cells: one process, no peer
+
+What a cell with `"net": true` measures is **what the acting client would send**. The harness installs a
+recording transport inside one engine (`_net_arm`, duel_harness.gd:5257: a sink whose `send(pk)` appends to
+`.sent`, `game_mode = DuelBase.GAME_NETWORK`, and `net_test_hook` installed). There is no second process, no
+port and no role argument. It can prove that a card emits the packets it should, and that it does not emit
+them when it should not. It **cannot** prove a peer applied them, and it cannot catch a reader gap on the
+other side.
+
+There is no two-sided rig documented or in use. Any number reported as "online" is egress-only unless the
+lane says otherwise.
+
+The command line is the same as an offline run, because the switch lives in the cell:
+
+```
+xvfb-run -a $GODOT --path . res://tests/duel_harness/duel_harness.tscn -- \
+    --data=<datadir> --scenarios=res://tests/duel_harness/<cell>.json --game=yugi --strict
+```
+
+with `"net": true` and `"net_picks"` inside the act.
+
+**Two queues, not interchangeable.** `act["net_picks"]` answers the **engine's own** prompts and is consumed
+in order; each entry is `{"yes": bool, "val": int}` with optional `"kind"` and `"has"` targeting.
+`act["net_answers"]` answers a **peer's** request through the sink's `take_custom`, and is never consumed for
+an activate cell. Put your picks in the wrong one and the engine's prompt is answered with the default row 0
+while your array sits unused - a green that measured nothing.
+
+**Reading the log.** `NET DRIVE on: game_mode=3 answers=N picks=M` says whether the queue registered at all,
+and one `NET HOOK #n kind=... text=... -> yes=... val=...` line per prompt shows the text offered and the
+answer given. A wrong queue reads as `picks=0` plus a hook answering `val=0`, and a declared-but-unused queue
+raises PUMP GAP under `--strict`.
+
+**Worked example of the limit.** 3309 Righteous Justice sent **zero** packets across netop1..netop80 while
+destroying the opponent's set S/T locally - a real egress hole, caught. The same mode would **not** catch
+3237's `name_as` or 3276's `trap_hand_turn`, where the packets are fine and the peer may never read them.
+Those need a two-sided rig and are unmeasured.
 
 ## Network-mode driving: one machine with a recording transport, and the two-machine rigs
 
