@@ -67,13 +67,20 @@ func load_or_create() -> void:
 			added_new_extra = true
 		# One-time grant of the extra cards (CardDB.extra_cards): offline duels have no card gate, only the deck editor
 		# keeps a card the save owns (deck_editor.gd:409-413), so a save that never saw these rows could not use them.
+		# Nothing is written unless a timestamped copy of the save landed first.
+		var grant_blocked := false
 		if col is Dictionary and not bool(data.get(EXTRA_GRANT_FLAG, false)):
-			_grant_extra_cards(data)
-			added_new_extra = true
+			if _backup_before_migration():
+				_grant_extra_cards(data)
+				added_new_extra = true
+			else:
+				grant_blocked = true
+				push_error("La concesion de cartas no se aplica: no se pudo respaldar la partida, que queda intacta")
 		if loaded["recovered"]:
 			push_warning("Partida recuperada desde %s.bak; archivos danados conservados como .damaged" % path())
-		if migrated or loaded["recovered"] or added_new_extra:
-			save()
+		if (migrated or loaded["recovered"] or added_new_extra) and not grant_blocked:
+			if not save():
+				push_error("La partida no se pudo guardar tras la migracion; se reintentara en el siguiente arranque")
 		return
 	if FileAccess.file_exists(path()) or FileAccess.file_exists(path() + ".bak"):
 		push_warning("Sin partida valida; se crea una nueva tras conservar los archivos danados como .damaged: %s" % path())
@@ -101,6 +108,27 @@ func add_card(internal_id: int, copies := 1) -> void:
 	data.erase("starter_pending")
 	var key := str(internal_id)
 	data["collection"][key] = card_count(internal_id) + copies
+
+
+## Copia la partida junto a ella con marca de tiempo antes de que una migracion escriba nada (system.json.bak-AAAA-MM-DDTHH-MM-SS).
+## Devuelve true si no habia partida que conservar o si la copia quedo verificada; false si la copia fallo (no se migra).
+func _backup_before_migration() -> bool:
+	var source := path()
+	if not FileAccess.file_exists(source):
+		return true
+	var stamp := Time.get_datetime_string_from_system(false).replace(":", "-")
+	var destination := "%s.bak-%s" % [source, stamp]
+	var digest := FileAccess.get_sha256(source)
+	if digest == "":
+		push_error("No se pudo leer %s para respaldarlo: %s" % [source, error_string(ERR_CANT_OPEN)])
+		return false
+	var err := DirAccess.copy_absolute(source, destination)
+	if err == OK and FileAccess.get_sha256(destination) != digest:
+		err = ERR_FILE_CORRUPT
+	if err != OK:
+		push_error("No se pudo respaldar %s en %s: %s" % [source, destination, error_string(err)])
+		return false
+	return true
 
 
 ## 3 copies of every playable extra card (CardDB.extra_cards: pack != 0 and real art, so the Ojama Token is skipped).
