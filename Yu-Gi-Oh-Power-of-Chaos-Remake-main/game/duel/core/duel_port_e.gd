@@ -119,6 +119,11 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 		var entry := m.u32(zone)
 		f53baa0((((entry & 0xfffff78d) << 0x13) | ix | 0x3c6e0000) & 0xffffffff, 0)
 	var raw_destroyed := cards.id_of(ix) & 0xffff
+	# A card destroyed here reaches its "destroyed" hooks before it is in the GY, so a hook that needs the
+	# destroyed card's Level (Pandemonium 3078 searches a lower-Level Archfiend) has nothing to read.
+	# destroy_zone records the same key for the custom route; record it here for the native one.
+	if z < 5:
+		CustomDuelOps.state(self).get_or_add("destroyed_levels", {})[str((p & 1) * 10000 + raw_destroyed)] = CustomDuelOps.monster_level(self, ix)
 	CustomCardEffects.on_destroyed(self, p, raw_destroyed, false, true)
 	CustomCardEffects.on_sent_to_gy(self, p, raw_destroyed, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 	# sent_gy_this_turn must also see native field->GY sends (2988, 3139); the custom move routes append on their own.
