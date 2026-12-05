@@ -20,11 +20,21 @@ func f576960(info: int, mask: int, kind: int, flags: int) -> int:
 	var old := m.u32(_JO_DESTROYING)
 	var face := (flags >> 1) & 1
 	var hit := f576300(info, mask, face) & 0xffffffff
+	# Native destroy gate (CustomDuelOps.native_effect_destroy_blocked) reads state["native_src"]: the controller of the
+	# destroying effect, as 576200 derives it from info+2 (side = bit14 ^ bit0), and its card type.
+	var jw := m.u16(info + 2)
+	var jn_st: Dictionary = CustomDuelOps.state(self)
+	var jn_prev: Variant = jn_st.get("native_src", null)
+	jn_st["native_src"] = {"p": ((jw >> 14) & 1) ^ (jw & 1), "type": f4025d0(m.u16(info)) & 0xffff}
 	for i in 2:
 		var q := (m.u8(JoeyMem.TURN) & 1) ^ i
 		for z in 11:
 			if hit & (1 << (((q << 4) + z) & 0x1f)):
 				f576360(q, z, face, m.u16(info))
+	if jn_prev == null:
+		jn_st.erase("native_src")
+	else:
+		jn_st["native_src"] = jn_prev
 	if m.u32(_JO_DESTROYING) != 0:
 		f598d70()
 		if f5699c0(0x453) != 0:
