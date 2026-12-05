@@ -1910,6 +1910,8 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
 	# Whether the removing card targets comes from its own printed text (CustomEffectsHorus.NATIVE_*_REMOVERS), not
 	# from the resolver. src_cid is 0 when the port cannot name the removing card: then the protection stays off.
+	if src_cid <= 0 and chain_depth(duel) == 1:
+		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
 	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
 		return true
 	var zf = zflags(duel, p, z)
@@ -5530,6 +5532,21 @@ static func discard_matching_hand(duel, p: int, filter: Callable) -> int:
 
 ## Eslabones ya anadidos a la cadena en curso (Core: lista activa 0xa15e80, contador 0xa15fc0;
 ## Joey: lista en construccion 0xa558c0, contador 0xa55c84). Lo usa el "Eslabon 3+" de LV9.
+## Card id of the native effect that entered the chain at `index`, recorded by f53b960 when the link was
+## added. The map is cleared when the engine transfers the pending links into the resolution block
+## (f53d550), so an id can never outlive the resolution it belongs to.
+static func note_native_chain_card(duel, index: int, cid: int) -> void:
+	state(duel).get_or_add("native_chain_ids", {})[str(index)] = cid
+
+
+static func native_chain_card(duel, index: int) -> int:
+	return int(state(duel).get("native_chain_ids", {}).get(str(index), 0))
+
+
+static func clear_native_chain_cards(duel) -> void:
+	state(duel).get_or_add("native_chain_ids", {}).clear()
+
+
 static func chain_depth(duel) -> int:
 	if is_joey(duel):
 		return duel.m.u16(0xa55c84)
