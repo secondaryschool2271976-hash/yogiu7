@@ -1,0 +1,148 @@
+{
+ "_note": "Matrix, Joey offline, three cells so the run fits one window.",
+ "scenarios": [
+  {
+   "name": "[matrix joey] 1130 DARK +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1130)",
+   "field": [
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 798,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1130
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1130,
+      "frames": 160
+     }
+    ],
+    "card": 1130
+   },
+   "expect": {
+    "p0.terrain": 13,
+    "p0.atk.0": 3000,
+    "p0.def.0": 800,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1600
+   }
+  },
+  {
+   "name": "[matrix joey] 1547 C1: Fusion Gate face-up - Avian+Burstinatrix fuse into Flame Wingman (2559) with no Polymerization, and the materials are banished instead of sent to the GY (card 1547)",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559,
+    "p0.banish.has:2555": true,
+    "p0.banish.has:2557": true,
+    "p0.grave.has:2555": false,
+    "p0.grave.has:2557": false
+   }
+  },
+  {
+   "name": "[matrix joey] 2576 B: opponent Dark Hole with Fallen Paradise - Uria survives, Gaia and Blue-Eyes die (card 2576)",
+   "field": [
+    [
+     {
+      "card": 2677,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "p": 1,
+      "frames": 160
+     }
+    ],
+    "card": 335
+   },
+   "expect": {
+    "p0.field.0": 2677,
+    "p0.field.1": 0,
+    "p1.field.0": 0,
+    "p0.field.10": 2576
+   }
+  }
+ ]
+}

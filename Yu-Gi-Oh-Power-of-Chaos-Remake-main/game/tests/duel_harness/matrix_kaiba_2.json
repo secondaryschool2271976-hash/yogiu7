@@ -1,0 +1,317 @@
+{
+ "_note": "Matrix chunk 2 for kaiba.",
+ "scenarios": [
+  {
+   "name": "[matrix kaiba] 1125 EARTH +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1125)",
+   "field": [
+    [
+     {
+      "card": 702,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 798,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1125
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1125,
+      "frames": 160
+     }
+    ],
+    "card": 1125
+   },
+   "expect": {
+    "p0.terrain": 8,
+    "p0.atk.0": 3250,
+    "p0.def.0": 2100,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1600
+   }
+  },
+  {
+   "name": "[matrix kaiba] 1126 WATER +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1126)",
+   "field": [
+    [
+     {
+      "card": 1407,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 798,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1126
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1126,
+      "frames": 160
+     }
+    ],
+    "card": 1126
+   },
+   "expect": {
+    "p0.terrain": 9,
+    "p0.atk.0": 2900,
+    "p0.def.0": 1600,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1600
+   }
+  },
+  {
+   "name": "[matrix kaiba] 1127 FIRE +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1127)",
+   "field": [
+    [
+     {
+      "card": 713,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1127
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1127,
+      "frames": 160
+     }
+    ],
+    "card": 1127
+   },
+   "expect": {
+    "p0.terrain": 10,
+    "p0.atk.0": 2750,
+    "p0.def.0": 1400,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1200
+   }
+  },
+  {
+   "name": "[matrix kaiba] 1128 WIND +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1128)",
+   "field": [
+    [
+     {
+      "card": 798,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1128
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1128,
+      "frames": 160
+     }
+    ],
+    "card": 1128
+   },
+   "expect": {
+    "p0.terrain": 11,
+    "p0.atk.0": 3000,
+    "p0.def.0": 1200,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1200
+   }
+  },
+  {
+   "name": "[matrix kaiba] 1129 LIGHT +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1129)",
+   "field": [
+    [
+     {
+      "card": 1346,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1129
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1129,
+      "frames": 160
+     }
+    ],
+    "card": 1129
+   },
+   "expect": {
+    "p0.terrain": 12,
+    "p0.atk.0": 3250,
+    "p0.def.0": 2000,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1200
+   }
+  },
+  {
+   "name": "[matrix kaiba] 1130 DARK +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1130)",
+   "field": [
+    [
+     {
+      "card": 21,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 798,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1130
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1130,
+      "frames": 160
+     }
+    ],
+    "card": 1130
+   },
+   "expect": {
+    "p0.terrain": 13,
+    "p0.atk.0": 3000,
+    "p0.def.0": 800,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1600
+   }
+  },
+  {
+   "name": "[matrix kaiba] 1547 C1: Fusion Gate face-up - Avian+Burstinatrix fuse into Flame Wingman (2559) with no Polymerization, and the materials are banished instead of sent to the GY (card 1547)",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559,
+    "p0.banish.has:2555": true,
+    "p0.banish.has:2557": true,
+    "p0.grave.has:2555": false,
+    "p0.grave.has:2557": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,194 @@
+{
+ "_note": "Matrix, Joey offline, three cells so the run fits one window.",
+ "scenarios": [
+  {
+   "name": "[matrix joey] 332 Beast-Warrior, Warrior (+200 ATK/DEF) A: bonus applies as printed (control monster in the last zone unchanged) (card 332)",
+   "field": [
+    [
+     {
+      "card": 702,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 482,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     332
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 332,
+      "frames": 160
+     }
+    ],
+    "card": 332
+   },
+   "expect": {
+    "p0.terrain": 4,
+    "p0.atk.0": 2950,
+    "p0.def.0": 2700,
+    "p0.atk.1": 2500,
+    "p0.def.1": 2300,
+    "p0.atk.2": 2000,
+    "p0.def.2": 1700
+   }
+  },
+  {
+   "name": "[matrix joey] 333 C revert (positive board): 333 then 330 over it -> bonuses gone (card 333)",
+   "field": [
+    [
+     {
+      "card": 439,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 72,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 459,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 519,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     333,
+     330
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 333,
+      "frames": 160
+     },
+     {
+      "op": "hand_activate",
+      "card": 330,
+      "frames": 160
+     }
+    ],
+    "card": 333
+   },
+   "expect": {
+    "p0.terrain": 2,
+    "p0.atk.0": 1800,
+    "p0.def.0": 800,
+    "p0.atk.1": 1800,
+    "p0.def.1": 1500,
+    "p0.atk.2": 1400,
+    "p0.def.2": 1500,
+    "p0.atk.3": 1900,
+    "p0.def.3": 1700,
+    "p0.atk.4": 2300,
+    "p0.def.4": 2100
+   }
+  },
+  {
+   "name": "[matrix joey] 334 C revert: 334 then 330 over it -> bonus gone (card 334)",
+   "field": [
+    [
+     {
+      "card": 390,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 707,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1346,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     334,
+     330
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 334,
+      "frames": 160
+     },
+     {
+      "op": "hand_activate",
+      "card": 330,
+      "frames": 160
+     }
+    ],
+    "card": 334
+   },
+   "expect": {
+    "p0.terrain": 2,
+    "p0.atk.0": 2600,
+    "p0.def.0": 1900,
+    "p0.atk.1": 2900,
+    "p0.def.1": 2450,
+    "p0.atk.2": 2750,
+    "p0.def.2": 2400,
+    "p0.atk.3": 2300,
+    "p0.def.3": 2100
+   }
+  }
+ ]
+}

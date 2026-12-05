@@ -1,0 +1,140 @@
+{
+ "_note": "Matrix, Joey offline, three cells so the run fits one window.",
+ "scenarios": [
+  {
+   "name": "[matrix joey] 1127 FIRE +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1127)",
+   "field": [
+    [
+     {
+      "card": 713,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1127
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1127,
+      "frames": 160
+     }
+    ],
+    "card": 1127
+   },
+   "expect": {
+    "p0.terrain": 10,
+    "p0.atk.0": 2750,
+    "p0.def.0": 1400,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1200
+   }
+  },
+  {
+   "name": "[matrix joey] 1128 WIND +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1128)",
+   "field": [
+    [
+     {
+      "card": 798,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1128
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1128,
+      "frames": 160
+     }
+    ],
+    "card": 1128
+   },
+   "expect": {
+    "p0.terrain": 11,
+    "p0.atk.0": 3000,
+    "p0.def.0": 1200,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1200
+   }
+  },
+  {
+   "name": "[matrix joey] 1129 LIGHT +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1129)",
+   "field": [
+    [
+     {
+      "card": 1346,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 21,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1129
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1129,
+      "frames": 160
+     }
+    ],
+    "card": 1129
+   },
+   "expect": {
+    "p0.terrain": 12,
+    "p0.atk.0": 3250,
+    "p0.def.0": 2000,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1200
+   }
+  }
+ ]
+}

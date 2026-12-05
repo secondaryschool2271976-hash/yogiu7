@@ -1,0 +1,135 @@
+{
+ "_note": "Matrix chunk 4 for kaiba.",
+ "scenarios": [
+  {
+   "name": "[matrix kaiba] 2646 C1: Elemental HERO Avian in the GY but NOT battle-destroyed - the revive must not be offered (card 2646)",
+   "field": [
+    [
+     {
+      "card": 2646,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2646,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "[matrix kaiba] 2760 C2: Dragon declared, Dragon summoned this turn - cannot attack (card 2760)",
+   "field": [
+    [
+     {
+      "card": 2760,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2760,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {},
+    "list_picks": [
+     0
+    ],
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "summoned_turn",
+      "value": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 704,
+    "p0.zflag.10.declared_race": 1,
+    "p0.canatk.0": false
+   },
+   "summon_post": [
+    [
+     704
+    ],
+    []
+   ]
+  },
+  {
+   "name": "[matrix kaiba] N3: Monster Reborn vs Necrovalley -> Blue-Eyes stays in GY (card 2846)",
+   "field": [
+    [
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2000
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 160
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2000": true,
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,423 @@
+{
+ "_note": "Matrix chunk 1 for kaiba.",
+ "scenarios": [
+  {
+   "name": "[matrix kaiba] 329 Insect, Beast, Plant, Beast-Warrior (+200 ATK/DEF) A: bonus applies as printed (control monster in the last zone unchanged) (card 329)",
+   "field": [
+    [
+     {
+      "card": 482,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 374,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 637,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 626,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     329
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 329,
+      "frames": 160
+     }
+    ],
+    "card": 329
+   },
+   "expect": {
+    "p0.terrain": 1,
+    "p0.atk.0": 2200,
+    "p0.def.0": 1900,
+    "p0.atk.1": 2000,
+    "p0.def.1": 1700,
+    "p0.atk.2": 2000,
+    "p0.def.2": 1700,
+    "p0.atk.3": 2100,
+    "p0.def.3": 2200,
+    "p0.atk.4": 2300,
+    "p0.def.4": 2100
+   }
+  },
+  {
+   "name": "[matrix kaiba] 330 Dinosaur, Zombie, Rock (+200 ATK/DEF) A: bonus applies as printed (control monster in the last zone unchanged) (card 330)",
+   "field": [
+    [
+     {
+      "card": 78,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 595,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 756,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     330
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 330,
+      "frames": 160
+     }
+    ],
+    "card": 330
+   },
+   "expect": {
+    "p0.terrain": 2,
+    "p0.atk.0": 2000,
+    "p0.def.0": 2200,
+    "p0.atk.1": 1800,
+    "p0.def.1": 1400,
+    "p0.atk.2": 1900,
+    "p0.def.2": 1800,
+    "p0.atk.3": 2300,
+    "p0.def.3": 2100
+   }
+  },
+  {
+   "name": "[matrix kaiba] 331 Dragon, Winged Beast, Thunder (+200 ATK/DEF) A: bonus applies as printed (control monster in the last zone unchanged) (card 331)",
+   "field": [
+    [
+     {
+      "card": 704,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 521,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 459,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     331
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 331,
+      "frames": 160
+     }
+    ],
+    "card": 331
+   },
+   "expect": {
+    "p0.terrain": 3,
+    "p0.atk.0": 3050,
+    "p0.def.0": 2550,
+    "p0.atk.1": 2200,
+    "p0.def.1": 2100,
+    "p0.atk.2": 1600,
+    "p0.def.2": 1700,
+    "p0.atk.3": 2300,
+    "p0.def.3": 2100
+   }
+  },
+  {
+   "name": "[matrix kaiba] 332 Beast-Warrior, Warrior (+200 ATK/DEF) A: bonus applies as printed (control monster in the last zone unchanged) (card 332)",
+   "field": [
+    [
+     {
+      "card": 702,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 482,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     332
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 332,
+      "frames": 160
+     }
+    ],
+    "card": 332
+   },
+   "expect": {
+    "p0.terrain": 4,
+    "p0.atk.0": 2950,
+    "p0.def.0": 2700,
+    "p0.atk.1": 2500,
+    "p0.def.1": 2300,
+    "p0.atk.2": 2000,
+    "p0.def.2": 1700
+   }
+  },
+  {
+   "name": "[matrix kaiba] 333 C revert (positive board): 333 then 330 over it -> bonuses gone (card 333)",
+   "field": [
+    [
+     {
+      "card": 439,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 72,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 459,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 519,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     333,
+     330
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 333,
+      "frames": 160
+     },
+     {
+      "op": "hand_activate",
+      "card": 330,
+      "frames": 160
+     }
+    ],
+    "card": 333
+   },
+   "expect": {
+    "p0.terrain": 2,
+    "p0.atk.0": 1800,
+    "p0.def.0": 800,
+    "p0.atk.1": 1800,
+    "p0.def.1": 1500,
+    "p0.atk.2": 1400,
+    "p0.def.2": 1500,
+    "p0.atk.3": 1900,
+    "p0.def.3": 1700,
+    "p0.atk.4": 2300,
+    "p0.def.4": 2100
+   }
+  },
+  {
+   "name": "[matrix kaiba] 334 C revert: 334 then 330 over it -> bonus gone (card 334)",
+   "field": [
+    [
+     {
+      "card": 390,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 707,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 1346,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     334,
+     330
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 334,
+      "frames": 160
+     },
+     {
+      "op": "hand_activate",
+      "card": 330,
+      "frames": 160
+     }
+    ],
+    "card": 334
+   },
+   "expect": {
+    "p0.terrain": 2,
+    "p0.atk.0": 2600,
+    "p0.def.0": 1900,
+    "p0.atk.1": 2900,
+    "p0.def.1": 2450,
+    "p0.atk.2": 2750,
+    "p0.def.2": 2400,
+    "p0.atk.3": 2300,
+    "p0.def.3": 2100
+   }
+  },
+  {
+   "name": "[matrix kaiba] 1069 DEF +500 to Defense Position monsters only A: bonus applies as printed (control monster in the last zone unchanged) (card 1069)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 32,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1069
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1069,
+      "frames": 160
+     }
+    ],
+    "card": 1069
+   },
+   "expect": {
+    "p0.terrain": 7,
+    "p0.atk.0": 2300,
+    "p0.def.0": 2600,
+    "p0.atk.1": 2200,
+    "p0.def.1": 1500
+   }
+  }
+ ]
+}

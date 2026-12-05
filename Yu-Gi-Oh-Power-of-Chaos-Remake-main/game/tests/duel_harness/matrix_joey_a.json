@@ -1,0 +1,189 @@
+{
+ "_note": "Matrix, Joey offline, three cells so the run fits one window.",
+ "scenarios": [
+  {
+   "name": "[matrix joey] 329 Insect, Beast, Plant, Beast-Warrior (+200 ATK/DEF) A: bonus applies as printed (control monster in the last zone unchanged) (card 329)",
+   "field": [
+    [
+     {
+      "card": 482,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 374,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 637,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 626,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 4,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     329
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 329,
+      "frames": 160
+     }
+    ],
+    "card": 329
+   },
+   "expect": {
+    "p0.terrain": 1,
+    "p0.atk.0": 2200,
+    "p0.def.0": 1900,
+    "p0.atk.1": 2000,
+    "p0.def.1": 1700,
+    "p0.atk.2": 2000,
+    "p0.def.2": 1700,
+    "p0.atk.3": 2100,
+    "p0.def.3": 2200,
+    "p0.atk.4": 2300,
+    "p0.def.4": 2100
+   }
+  },
+  {
+   "name": "[matrix joey] 330 Dinosaur, Zombie, Rock (+200 ATK/DEF) A: bonus applies as printed (control monster in the last zone unchanged) (card 330)",
+   "field": [
+    [
+     {
+      "card": 78,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 595,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 756,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     330
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 330,
+      "frames": 160
+     }
+    ],
+    "card": 330
+   },
+   "expect": {
+    "p0.terrain": 2,
+    "p0.atk.0": 2000,
+    "p0.def.0": 2200,
+    "p0.atk.1": 1800,
+    "p0.def.1": 1400,
+    "p0.atk.2": 1900,
+    "p0.def.2": 1800,
+    "p0.atk.3": 2300,
+    "p0.def.3": 2100
+   }
+  },
+  {
+   "name": "[matrix joey] 331 Dragon, Winged Beast, Thunder (+200 ATK/DEF) A: bonus applies as printed (control monster in the last zone unchanged) (card 331)",
+   "field": [
+    [
+     {
+      "card": 704,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 521,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 459,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     331
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 331,
+      "frames": 160
+     }
+    ],
+    "card": 331
+   },
+   "expect": {
+    "p0.terrain": 3,
+    "p0.atk.0": 3050,
+    "p0.def.0": 2550,
+    "p0.atk.1": 2200,
+    "p0.def.1": 2100,
+    "p0.atk.2": 1600,
+    "p0.def.2": 1700,
+    "p0.atk.3": 2300,
+    "p0.def.3": 2100
+   }
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+{
+ "_note": "Matrix, Joey offline, three cells so the run fits one window.",
+ "scenarios": [
+  {
+   "name": "[matrix joey] 1069 DEF +500 to Defense Position monsters only A: bonus applies as printed (control monster in the last zone unchanged) (card 1069)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 32,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1069
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1069,
+      "frames": 160
+     }
+    ],
+    "card": 1069
+   },
+   "expect": {
+    "p0.terrain": 7,
+    "p0.atk.0": 2300,
+    "p0.def.0": 2600,
+    "p0.atk.1": 2200,
+    "p0.def.1": 1500
+   }
+  },
+  {
+   "name": "[matrix joey] 1125 EARTH +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1125)",
+   "field": [
+    [
+     {
+      "card": 702,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 798,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1125
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1125,
+      "frames": 160
+     }
+    ],
+    "card": 1125
+   },
+   "expect": {
+    "p0.terrain": 8,
+    "p0.atk.0": 3250,
+    "p0.def.0": 2100,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1600
+   }
+  },
+  {
+   "name": "[matrix joey] 1126 WATER +500 ATK / -400 DEF A: bonus applies as printed (control monster in the last zone unchanged) (card 1126)",
+   "field": [
+    [
+     {
+      "card": 1407,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 798,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     1126
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1126,
+      "frames": 160
+     }
+    ],
+    "card": 1126
+   },
+   "expect": {
+    "p0.terrain": 9,
+    "p0.atk.0": 2900,
+    "p0.def.0": 1600,
+    "p0.atk.1": 2500,
+    "p0.def.1": 1600
+   }
+  }
+ ]
+}
