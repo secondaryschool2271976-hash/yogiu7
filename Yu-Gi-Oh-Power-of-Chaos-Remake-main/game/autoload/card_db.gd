@@ -280,6 +280,27 @@ static func card_abilities(card: Dictionary) -> Array[String]:
 	return out
 
 
+## Monstruo de volteo (flip): se reconoce por el dato, no por el grupo. La bandera `abilities` trae
+## "flip" en 21 cartas; otras 40 solo lo dicen en el texto impreso (Man-Eater Bug, Penguin Soldier,
+## Morphing Jar...), asi que mirar solo la bandera dejaria fuera la mayoria del arquetipo.
+static func is_flip_monster(card: Dictionary) -> bool:
+	if str(card.get("category", "")) != "monster":
+		return false
+	if card_abilities(card).has("flip"):
+		return true
+	var desc: Dictionary = card.get("descriptions", {})
+	for lang in ["eng", "spa", "ara"]:
+		var raw := str(desc.get(lang, "")).strip_edges()
+		if raw == "":
+			continue
+		var head := raw.to_upper()
+		if head.begins_with("FLIP") or head.begins_with("VOLTEO"):
+			return true
+		if raw.begins_with("انقلاب") or raw.begins_with("قلب"):
+			return true
+	return false
+
+
 static func card_shape_of(card: Dictionary) -> String:
 	var explicit := str(card.get("card_shape", "")).strip_edges().to_lower()
 	if explicit != "":
@@ -717,6 +738,8 @@ func matches_filters(card: Dictionary, normalized_query: String, attr_filter: Va
 					type_matches = group_of(card) == Group.FUSION
 				"ritual":
 					type_matches = group_of(card) == Group.RITUAL
+				"flip":
+					type_matches = is_flip_monster(card)
 				"spell":
 					type_matches = group_of(card) == Group.SPELL
 				"trap":
@@ -813,6 +836,7 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 			{"id": "effect", "label": "وحش تأثير"},
 			{"id": "fusion", "label": "وحش اندماج"},
 			{"id": "ritual", "label": "وحش طقوس"},
+			{"id": "flip", "label": "وحش قلب"},
 			{"id": "spell", "label": "بطاقات السحر"},
 			{"id": "trap", "label": "بطاقات الفخ"},
 		]
@@ -824,6 +848,7 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 			{"id": "effect", "label": "Monstruo de Efecto"},
 			{"id": "fusion", "label": "Monstruo de Fusión"},
 			{"id": "ritual", "label": "Monstruo de Ritual"},
+			{"id": "flip", "label": "Monstruo de Volteo"},
 			{"id": "spell", "label": "Cartas Mágicas"},
 			{"id": "trap", "label": "Cartas de Trampa"},
 		]
@@ -834,6 +859,7 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 		{"id": "effect", "label": "Effect Monster"},
 		{"id": "fusion", "label": "Fusion Monster"},
 		{"id": "ritual", "label": "Ritual Monster"},
+		{"id": "flip", "label": "Flip Monster"},
 		{"id": "spell", "label": "Spell Cards"},
 		{"id": "trap", "label": "Trap Cards"},
 	]

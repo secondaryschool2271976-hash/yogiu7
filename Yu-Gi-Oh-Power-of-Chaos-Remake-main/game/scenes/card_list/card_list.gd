@@ -1078,7 +1078,7 @@ func _toggle_filter_selection(mode: String, opt_id: String) -> Array[String]:
 
 
 func _type_allows_race(type_id: String) -> bool:
-	return type_id in ["monster", "normal", "effect", "fusion", "ritual"]
+	return type_id in ["monster", "normal", "effect", "fusion", "ritual", "flip"]
 
 
 func _clear_race_filter() -> void:
