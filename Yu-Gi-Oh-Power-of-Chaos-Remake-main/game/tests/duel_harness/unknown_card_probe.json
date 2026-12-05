@@ -1,0 +1,23 @@
+{
+ "scenarios": [
+  {
+   "name": "UNKNOWN CARD PROBE: id 99999 cannot exist in any tree - the check must fire on every tree",
+   "hand": [
+    [
+     99999
+    ],
+    []
+   ],
+   "act": {
+    "kind": "zone_probe",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.hand.has:99999": true
+   },
+   "allow_unknown_ids": true,
+   "note": "allow_unknown_ids: true - this fixture's SUBJECT is the engine-side UNKNOWN CARD path (id 99999 cannot exist on any tree), so PF12 id-existence stands aside here by declaration and the run must reach the engine guard. Without this field PF12 rejects the fixture at preflight and the path it exists to prove is never exercised."
+  }
+ ]
+}

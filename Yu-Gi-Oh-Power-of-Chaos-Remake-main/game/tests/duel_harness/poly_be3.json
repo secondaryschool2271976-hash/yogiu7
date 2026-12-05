@@ -1,4 +1,5 @@
 {
+ "_note": "Blue-Eyes is written as 2000, not 0, on purpose. Both are legitimate Blue-Eyes ids - BLUE_EYES_IDS is [0, 2000, 379, 2518, 2519, 2620] - but 0 is also the empty-slot sentinel, and PF11 rejects cid <= 0 on the sentinel reading, so a hand written with 0 loses the card and the file is refused before a cell runs. 2000 is the unambiguous form. This is base row 815's defect (Blue-Eyes stored at internal_id 0) surfacing a second time from a different direction: the same duplicate id, seen through a fixture instead of through a deck.",
  "scenarios": [
   {
    "name": "Blue-Eyes 3-material Polymerization: three Blue-Eyes in hand into 379",
