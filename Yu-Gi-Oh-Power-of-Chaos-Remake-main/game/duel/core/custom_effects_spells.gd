@@ -220,6 +220,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return rb_k and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3272) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3272) >= 0)
 	if cid == 3170: # Fifth Hope
 		return _fh_gy_count(duel, p) >= 5
+	if cid == 2646: # Skyscraper 2 - Hero City: needs a free monster zone and an "Elemental HERO" in the GY that was destroyed by battle (same predicate as the resolver)
+		return CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.was_battle_destroyed(d, p, CustomDuelOps.raw_id(d, idx))) >= 0
 	if cid == 3171: # HERO's Bond
 		var hb_up: bool = false
 		for hb_pl in 2:
