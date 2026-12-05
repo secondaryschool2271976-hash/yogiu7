@@ -1,0 +1,61 @@
+{
+ "scenarios": [
+  {
+   "name": "CARD_ACTION ANSWERS MUTANT: six declared answers, the cell opens fewer dialogs - the unused ones must raise PUMP GAP",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1256,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1256,
+    "loc": "field",
+    "z": 0,
+    "kind": "card_action",
+    "action": 1,
+    "frames": 40,
+    "answers": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "ans_label": "1",
+    "list_pick": 0,
+    "targets": [
+     {
+      "p": 1,
+      "loc": 1,
+      "i": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.hand.count": 4,
+    "p0.hand.count": 5
+   }
+  }
+ ]
+}

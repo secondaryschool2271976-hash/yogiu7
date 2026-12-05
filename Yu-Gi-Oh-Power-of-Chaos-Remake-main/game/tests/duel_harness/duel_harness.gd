@@ -1293,7 +1293,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.frame()
 			if not duel.dialog_open.is_empty():
 				print("   CARDACT dlg f%d %s" % [_ck, str(duel.dialog_open).substr(0, 140)])
-				_answer(duel, int(act.get("answer", 1)))
+				# A declared `answers` ARRAY is consumed here in order (cumulative _ans_used, so the pump at the end of
+				# the act does not reuse an entry). Before, this loop answered EVERY dialog with the scalar `answer`
+				# and the array was then reported unused. Without `answers` the scalar behaves exactly as before.
+				var ca_decl: Array = sc.get("answers", act.get("answers", []))
+				var ca_val: int = int(act.get("answer", 1))
+				if typeof(ca_decl) == TYPE_ARRAY and not ca_decl.is_empty():
+					if _ans_used < ca_decl.size():
+						ca_val = int(ca_decl[_ans_used])
+					else:
+						_pump_gap(sc, "card_action dialog #%d opened with no declared answer; answered %d (the scalar) by default" % [_ans_used + 1, ca_val])
+					_ans_used += 1
+					print("   CARDACT answers[%d] -> %d" % [_ans_used - 1, ca_val])
+				_answer(duel, ca_val)
 		print("CARDACT after action=%d +6=0x%x +7=0x%x idx=%d id=%d" % [ca, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff, CustomDuelOps.zone_id(eng, p & 1, cz)])
 		for bz in act.get("bytes", []):
 			var bzp: int = int(bz.get("p", 0))

@@ -53,6 +53,28 @@ The census lane's `hero3_ss.json` / `vl3201.json` need card handlers that are no
 with "declared answers never used" because nothing opens a prompt. They are not runnable on this tree; run them on
 the tree that carries the handlers.
 
+### card_action: the `answers` array (partial, labelled)
+
+`card_action`'s frame loop used to answer EVERY dialog with the scalar `answer` before the pump ran, so a declared
+`answers` array was reported as never used. The loop now consumes `answers` in order (cumulative `_ans_used`; the pump at
+the end of the act continues from the same counter); with no `answers` the scalar behaves as before, so no existing
+cell changes. Measured on the FLIP lane's Rigras Leever 1256 cell with `answers: [1]`: `CARDACT answers[0] -> 1`
+printed, no PUMP GAP; `card_action_answers_extra.json` (six declared, one dialog) raises `PUMP GAP ... 5 of 6 declared`.
+**Not proven:** an answered-resolves / withheld-goes-red card pair on `card_action`. 1256 also needs a target pick and
+a list pick that `card_action` does not make, so its own expect (`p0.hand.count == 5`) stays red on this tree
+(`got 6`): that is the missing click/list handling, not the answers array. Hand activation is NOT a `card_action`
+feature: the act kind for a hand card is `core_hand_action` (`duel_harness.gd` core_menu / core_hand_action block).
+The "card: 0 hover" click defect reported by a lane is not in this file: it is in that lane's own copy
+(`harness_mine_602b9285`, line 1492); this file resolves the hover card through `f5419b0`/`f541a90`.
+
+### Fresh worktree flood (`Game` is Nil at platform_input.gd:155) - INFERENCE, not measured
+
+The error `Invalid access to property '_screen_host' on a base object of type 'Nil'` says the autoload `Game` itself is
+Nil, not that `_screen_host` is. Zero occurrences in any run of this session (a tree with a populated `.godot` cache).
+Probable cause: a fresh worktree with no `.godot` cache cannot resolve `class_name` scripts, so the `Game` autoload fails
+to load and `PlatformInput._process` floods before any scenario. If you see it, run `Godot --headless --import --path game`
+once in that worktree, then re-run. Not reproduced here; a defect in the game tree is NOT ruled out.
+
 ### Reading a run correctly
 
 - **Windowed vs headless.** `answers` and `list_picks` act only when the process has a display. A Godot started with
