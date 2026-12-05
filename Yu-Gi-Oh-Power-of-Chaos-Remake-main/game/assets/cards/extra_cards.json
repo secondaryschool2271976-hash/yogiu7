@@ -37363,6 +37363,584 @@
       "frame_type": "fusion",
       "card_shape": "fusion",
       "custom_effect": false
+    },
+    {
+      "index": 1846,
+      "internal_id": 3260,
+      "password": "40854197",
+      "names": {
+        "eng": "Elemental HERO Absolute Zero",
+        "ara": "الصفر المطلق، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "1 \"HERO\" monster + 1 WATER monster\r\nMust be Fusion Summoned. Gains 500 ATK for each WATER monster on the field, except \"Elemental HERO Absolute Zero\". If this card leaves the field: Destroy all monsters your opponent controls.",
+        "ara": "وحش 1 \"بطل\" + وحش ماء 1\nيجب استدعاؤه بالدمج. يكسب 500 نقطة هجوم لكل وحش ماء على الملعب، باستثناء \"الصفر المطلق، بطل العناصر\". إذا غادرت هذه البطاقة الملعب: دمّر كل الوحوش التي يتحكم بها خصمك."
+      },
+      "atk": 2500,
+      "defense": 2000,
+      "level": 8,
+      "attribute": "water",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_40854197.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 1895429320,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1847,
+      "internal_id": 3261,
+      "password": "11502550",
+      "names": {
+        "eng": "Elemental HERO Air Neos",
+        "ara": "نيوس الجوي، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "\"Elemental Hero Neos\" + \"Neo-Spacian Air Hummingbird\"\nThis card can only be Special Summoned from your Extra Deck by returning the above cards you control to the Deck. (You do not use \"Polymerization\".) While your Life Points are lower than your opponent's, this card gains ATK equal to the difference. This card returns to the Extra Deck during the End Phase.",
+        "ara": "\"نيوس، بطل العناصر\" + \"الطنان الجوي الفضائي المستحدث\". \nيمكن استدعاء هذه البطاقة فقط بشكل خاص من مجموعتك الإضافية عبر إعادة البطاقات أعلاه التي تتحكم بها إلى المجموعة. (لا تستخدم \"الانصهار\".) بينما نقاط حياتك أقل من خصمك، تكسب هذه البطاقة نقاط هجوم مساوية للفارق. تعود هذه البطاقة إلى المجموعة الإضافية خلال مرحلة النهاية."
+      },
+      "atk": 2500,
+      "defense": 2000,
+      "level": 7,
+      "attribute": "wind",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_11502550.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 3472487624,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1848,
+      "internal_id": 3262,
+      "password": "64655485",
+      "names": {
+        "eng": "Elemental HERO Brave Neos",
+        "ara": "نيوس الباسل، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "\"Elemental HERO Neos\" + 1 Level 4 or lower Effect Monster\r\nMust be Fusion Summoned. Gains 100 ATK for each \"Neo-Spacian\" and \"HERO\" monster in your GY. When this card destroys an opponent's monster by battle: You can add 1 Spell/Trap from your Deck to your hand that specifically lists the card \"Elemental HERO Neos\" in its text.",
+        "ara": "\"نيوس، بطل العناصر\" + وحش تأثير 1 من المستوى 4 أو أقل\nيجب استدعاؤه بالدمج. يكسب 100 نقطة هجوم لكل وحش \"فضائي مستحدث\" و\"بطل\" في مقبرتك. عندما تدمّر هذه البطاقة وحشا للخصم بالمعركة: يمكنك إضافة سحر/فخ 1 من مجموعتك إلى يدك يتضمن تحديدا بطاقة \"نيوس، بطل العناصر\" في نصه."
+      },
+      "atk": 2500,
+      "defense": 2000,
+      "level": 7,
+      "attribute": "light",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_64655485.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 788133064,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1849,
+      "internal_id": 3263,
+      "password": "95486586",
+      "names": {
+        "eng": "Elemental HERO Core",
+        "ara": "النواة، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "3 \"Elemental HERO\" monsters\nMust be Fusion Summoned and cannot be Special Summoned by other ways. Once per turn, when this card is targeted for an attack: You can make this card's ATK become double its current ATK until the end of the Damage Step. At the end of the Battle Phase, if this card battled: You can target 1 monster on the field; destroy it. When this card is destroyed by battle or card effect: You can target 1 Level 8 or lower \"Elemental HERO\" Fusion Monster in your Graveyard; Special Summon it, ignoring its Summoning conditions.",
+        "ara": "3 وحوش \"بطل العناصر\"\nيجب استدعاؤه بالدمج. مرة كل دور، عند استهداف هذه البطاقة بهجوم: يمكنك جعل نقاط هجوم هذه البطاقة ضعف نقاط هجومها الأصلية حتى نهاية خطوة الضرر. عند نهاية مرحلة المعركة، إذا عاركت هذه البطاقة: يمكنك استهداف وحش 1 في الملعب؛ دمّره. عندما يتم تدمير هذه البطاقة بالمعركة أو بتأثير بطاقة: يمكنك استهداف وحش دمج 1 \"بطل العناصر\" من المستوى 8 أو أقل في مقبرتك؛ استدعه بشكل خاص، متجاهلًا شروط استدعائه."
+      },
+      "atk": 2700,
+      "defense": 2200,
+      "level": 9,
+      "attribute": "earth",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_95486586.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 3002735836,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1850,
+      "internal_id": 3264,
+      "password": "90050480",
+      "names": {
+        "eng": "Elemental HERO Cosmo Neos",
+        "ara": "نيوس الكوني، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "\"Elemental HERO Neos\" + 3 \"Neo-Spacian\" monsters with different Attributes\r\nMust first be Special Summoned (from your Extra Deck) by shuffling the above cards you control into the Deck. (You do not use \"Polymerization\".) If this card is Special Summoned from the Extra Deck: You can activate this effect; for the rest of this turn, your opponent cannot activate cards, also cards your opponent controls cannot activate their effects. Your opponent cannot activate cards or effects in response to this effect's activation. Once per turn, during the End Phase: Shuffle this card into the Extra Deck, and if you do, destroy all cards your opponent controls.",
+        "ara": "\"نيوس، بطل العناصر\" + 3 وحوش \"الفضائي المستحدث\" بعناصر مختلفة\nيجب استدعاؤه بشكل خاص (من مجموعتك الإضافية) بخلط البطاقات أعلاه التي تتحكم بها في المجموعة. (لا تستخدم \"الانصهار\".) إذا استُدعِيت هذه البطاقة بشكل خاص من مجموعتك الإضافية: يمكنك تفعيل هذا التأثير؛ لبقية هذا الدور، لا يمكن لخصمك تفعيل أي بطاقة، أيضا البطاقات التي يتحكم بها خصمك لا يمكنها تفعيل تأثيراتها. لا يمكن لخصمك تفعيل البطاقات ولا التأثيرات رداً على هذا التأثير. مرة واحدة كل دور، خلال مرحلة النهاية: اخلط هذه البطاقة في مجموعتك الإضافية، وإذا فعلت، دمّر كل البطاقات التي يتحكم بها خصمك."
+      },
+      "atk": 3500,
+      "defense": 3000,
+      "level": 11,
+      "attribute": "light",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_90050480.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 922402092,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1851,
+      "internal_id": 3265,
+      "password": "31111109",
+      "names": {
+        "eng": "Elemental HERO Divine Neos",
+        "ara": "نيوس السماوي، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "Must be Fusion Summoned using any 5 \"Neos\", \"Neo Space\", \"Neo-Spacian\", or \"HERO\" monsters, including at least 1 \"Neos\" or \"Neo Space\" monster, 1 \"Neo-Spacian\" monster, and 1 \"HERO\" monster, and cannot be Special Summoned by other ways. Once per turn: You can banish 1 \"Neos\", \"Neo Space\", \"Neo-Spacian\", or \"HERO\" monster from your Graveyard; this card gains 500 ATK, and until the End Phase it also gains the banished monster's effects.",
+        "ara": "يجب استدعاؤه بالدمج باستخدام أي 5 وحوش \"نيوس\"، أو \"الفضاء المستحدث\"، أو \"الفضائي المستحدث\"، أو \"بطل\"، يتضمن على الأقل وحش 1 \"نيوس\" و\"الفضاء المستحدث\"، ووحش 1 \"الفضائي المستحدث\"، ووحش 1 \"بطل\"، ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. مرة كل دور: يمكنك استبعاد وحش 1 \"نيوس\"، أو \"الفضاء المستحدث\"، أو \"الفضائي المستحدث\"، أو وحش \"بطل\" من مقبرتك؛ تكسب هذه البطاقة 500 نقطة هجوم، وحتى مرحلة النهاية تكسب تأثيرات الوحش المستبعد."
+      },
+      "atk": 2500,
+      "defense": 2500,
+      "level": 12,
+      "attribute": "light",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_31111109.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 955905274,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1852,
+      "internal_id": 3266,
+      "password": "29343734",
+      "names": {
+        "eng": "Elemental HERO Electrum",
+        "ara": "إلكتروم، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\" + \"Elemental HERO Clayman\" + \"Elemental HERO Bubbleman\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. While face-up on the field, this card is also WIND, WATER, FIRE, and EARTH-Attribute. When this card is Fusion Summoned: Shuffle all banished cards into the Deck(s). This card gains 300 ATK for each monster your opponent controls that shares an Attribute with this card.",
+        "ara": "\"رجل الريش، بطل العناصر\" + \"سيدة انفجار بطل العناصر\" + \"رجل الطين، بطل العناصر\" + \"رجل الفقاعات، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. طالما هذه البطاقة مكشوفة في الملعب، فإن هذه البطاقة تكون أيضًا بعنصر الرياح و الماء و النار و الأرض. عند استدعاء هذه البطاقة بالدمج: اخلط كل البطاقات المُستبعدة إلى المجموعة(ـات). تكسب هذه البطاقة 300 نقطة هجوم لكل وحش يتحكم به خصمك الذى يملك عنصراً مثل أحد عناصر هذه البطاقة."
+      },
+      "atk": 2900,
+      "defense": 2600,
+      "level": 10,
+      "attribute": "light",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_29343734.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 888816900,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1853,
+      "internal_id": 3267,
+      "password": "16304628",
+      "names": {
+        "eng": "Elemental HERO Gaia",
+        "ara": "جايا، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "1 \"Elemental HERO\" monster + 1 EARTH monster\nMust be Fusion Summoned and cannot be Special Summoned by other ways. When this card is Fusion Summoned: Target 1 face-up monster your opponent controls; until the End Phase, its ATK is halved and this card gains the same amount of ATK.",
+        "ara": "وحش 1 \"بطل العناصر\" + وحش أرض 1\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. عند استدعاء هذه البطاقة بالدمج: استهدف وحشا 1 مكشوفا يتحكم به خصمك؛ حتى مرحلة النهاية، تصبح نقاط هجومه النصف وتكسب هذه البطاقة نفس القدر من نقاط الهجوم."
+      },
+      "atk": 2200,
+      "defense": 2600,
+      "level": 6,
+      "attribute": "earth",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_16304628.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 2902046980,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1854,
+      "internal_id": 3268,
+      "password": "40080312",
+      "names": {
+        "eng": "Elemental HERO Nebula Neos",
+        "ara": "نيوس السديم، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "\"Elemental HERO Neos\" + \"Neo-Spacian Grand Mole\" + \"Neo-Spacian Dark Panther\"\r\nMust first be Special Summoned (from your Extra Deck) by shuffling the above cards you control into the Deck. (You do not use \"Polymerization\".) If this card is Special Summoned from the Extra Deck: Draw cards equal to the number of cards your opponent controls, then negate the effects of 1 face-up card on the field until the end of this turn. Once per turn, during the End Phase: Shuffle this card into the Extra Deck, and if you do, banish all cards on the field face-down.",
+        "ara": "\"نيوس، بطل العناصر\" + \"الخلد الكبير الفضائي المستحدث\" + \"النمر المظلم الفضائي المستحدث\"\nيجب استدعاؤه أولا بشكل خاص (من مجموعتك الإضافية) بخلط البطاقات المذكورة أعلاه التي تتحكم بها إلى المجموعة. (لا تستخدم \"الانصهار\".) إذا استُدعيت هذه البطاقة بشكل خاص من المجموعة الإضافية: اسحب بطاقات مساوية لعدد البطاقات التي يتحكم بها خصمك، ثم ألغِ تأثير بطاقة 1 مكشوفة في الملعب حتى نهاية هذا الدور. مرة واحدة كل دور، خلال مرحلة النهاية: اخلط هذه البطاقة في المجموعة الإضافية، وإذا فعلت، استبعد كل البطاقات المحجوبة في الملعب."
+      },
+      "atk": 3000,
+      "defense": 2500,
+      "level": 9,
+      "attribute": "earth",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_40080312.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 3002751226,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1855,
+      "internal_id": 3269,
+      "password": "69572169",
+      "names": {
+        "eng": "Elemental HERO Flash",
+        "ara": "البرق، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "When this card is destroyed by battle and sent to the Graveyard: You can banish this card and 3 \"Elemental HERO\" Monster Cards with different names from your Graveyard to target 1 Normal Spell Card in your Graveyard; add that target to your hand.",
+        "ara": "عندما تُدمَّر هذه البطاقة في المعركة وتُرسَل إلى المقبرة: يمكنك استبعاد هذه البطاقة و 3 وحوش \"بطل العناصر\" بأسماء مختلفة من مقبرتك لاستهداف بطاقة سحر عادية 1 في مقبرتك؛ أضف ذلك الهدف إلى يدك."
+      },
+      "atk": 1100,
+      "defense": 1600,
+      "level": 4,
+      "attribute": "light",
+      "type_id": 15,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_69572169.webp",
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "divine": false,
+      "prop": 687135904,
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1856,
+      "internal_id": 3270,
+      "password": "41077745",
+      "names": {
+        "eng": "Elemental HERO Ice Edge",
+        "ara": "الحافّة الثلجية، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "When this card inflicts battle damage to your opponent by a direct attack: You can target 1 Set card in your opponent's Spell & Trap Card Zone; destroy that target. Once per turn, during your Main Phase 1: You can discard 1 card; this card can attack your opponent directly this turn.",
+        "ara": "عندما تلحق هذه البطاقة ضرر معركة بخصمك بهجوم مباشر: يمكنك استهداف بطاقة 1 محجوبة في منطقة السحر والفخ الخاصة بخصمك؛ دمّر ذلك الهدف. مرة كل دور، خلال مرحلتك الرئيسية 1: يمكنك رمي بطاقة 1؛ يمكن لهذه البطاقة الهجوم مباشرة على خصمك في هذا الدور."
+      },
+      "atk": 800,
+      "defense": 900,
+      "level": 3,
+      "attribute": "water",
+      "type_id": 15,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_41077745.webp",
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "divine": false,
+      "prop": 1727307866,
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1857,
+      "internal_id": 3271,
+      "password": "59392529",
+      "names": {
+        "eng": "Elemental HERO Liquid Soldier",
+        "ara": "الجندي السائل، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "When this card is Normal Summoned: You can target 1 Level 4 or lower \"HERO\" monster in your GY, except \"Elemental HERO Liquid Soldier\"; Special Summon it. If this card is used as Fusion Material for a \"HERO\" monster, and sent to the GY or banished: You can draw 2 cards, then discard 1 card. You can only use 1 \"Elemental HERO Liquid Soldier\" effect per turn, and only once that turn.",
+        "ara": "عند استدعاء هذه البطاقة بشكل عادي: يمكنك استهداف وحش 1 \"بطل\" من المستوى 4 أو أقل في مقبرتك، باستثناء \"الجندي السائل، بطل العناصر\"؛ استدعه بشكل خاص. إذا استُخدِمت هذه البطاقة كمادة لاستدعاء وحش \"بطل\" بالدمج، وأُرسلَت إلى المقبرة أو استُبعدَت: يمكنك سحب بطاقتين 2، ثمّ ارمِ بطاقة 1. يمكنك فقط استخدام تأثير 1 لـ\"الجندي السائل، بطل العناصر\" مرة واحدة كل دور، وفقط ذلك الدور."
+      },
+      "atk": 1400,
+      "defense": 1300,
+      "level": 4,
+      "attribute": "water",
+      "type_id": 15,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_59392529.webp",
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "divine": false,
+      "prop": 1760893058,
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1858,
+      "internal_id": 3272,
+      "password": "51085303",
+      "names": {
+        "eng": "Elemental HERO Poison Rose",
+        "ara": "وردة السم، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "Cannot be Normal Summoned or Set. Must be Special Summoned with \"Rose Bud\" and cannot be Special Summoned by other ways. Each time this card inflicts Battle Damage to your opponent: It gains 200 ATK and loses 200 DEF. Your opponent can only target \"Elemental HERO Poison Rose\" for attacks.",
+        "ara": "لا يمكن استدعاؤها بشكل عادي ولا محجوب. يجب استدعاؤها بشكل خاص بـ\"برعم الوردة\" ولا يمكن استدعاؤها بشكل خاص بطرق أخرى. في كل مرة تلحق هذه البطاقة ضرر معركة بخصمك: تكسب 200 نقطة هجوم وتخسر 200 نقطة دفاع. لا يمكن لخصمك استهداف وحش للهجوم غير \"وردة السمّ سيدة بطل العناصر\"."
+      },
+      "atk": 1900,
+      "defense": 2000,
+      "level": 6,
+      "attribute": "earth",
+      "type_id": 15,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_51085303.webp",
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "divine": false,
+      "prop": 2901769416,
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1859,
+      "internal_id": 3273,
+      "password": "45195443",
+      "names": {
+        "eng": "Elemental HERO Solid Soldier",
+        "ara": "الجندي الصلب، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "When this card is Normal Summoned: You can Special Summon 1 Level 4 or lower \"HERO\" monster from your hand. If this card is sent from the Monster Zone to the GY by a Spell effect: You can target 1 \"HERO\" monster in your GY, except \"Elemental HERO Solid Soldier\"; Special Summon it in Defense Position. You can only use this effect of \"Elemental HERO Solid Soldier\" once per turn.",
+        "ara": "عندما تُستدعى هذه البطاقة بشكل عادي: يمكنك استدعاء وحش 1 من المستوى 4 أو أقل \"بطل\" من يدك. إذا أُرسَلت هذه البطاقة من منطقة الوحوش إلى المقبرة بواسطة تأثير سحر: يمكنك استهداف وحش 1 \"بطل\" في مقبرتك، باستثناء \"الجندي الصلب، بطل العناصر\"؛ استدعه بشكل خاص في وضعية الدفاع. يمكنك فقط استخدام هذا التأثير لـ\"الجندي الصلب، بطل العناصر\" مرة واحدة كل دور."
+      },
+      "atk": 1300,
+      "defense": 1100,
+      "level": 4,
+      "attribute": "earth",
+      "type_id": 15,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_45195443.webp",
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "divine": false,
+      "prop": 2834629742,
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
     }
   ],
   "ygojson_source": "iconmaster5326/YGOJSON (v1)"
