@@ -1893,12 +1893,17 @@ static func tempest_protects(duel, p: int, idx: int) -> bool:
 ## custom monster in (p, z): Exodia Necross / Shield of the Millennium Dynasty ("cannot be destroyed by Spell/Trap effects")
 ## and monsters with a general "cannot be destroyed by effects" flag. The native destroy primitives never looked at
 ## the custom protection flags (destroy_zone does, but native cards do not go through it).
-static func native_effect_destroy_blocked(duel, p: int, z: int) -> bool:
+static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) -> bool:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
 		return false
 	if is_skill_drain_active(duel):
 		return false
+	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
+	# Whether the removing card targets comes from its own printed text (CustomEffectsHorus.NATIVE_*_REMOVERS), not
+	# from the resolver. src_cid is 0 when the port cannot name the removing card: then the protection stays off.
+	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
+		return true
 	var zf = zflags(duel, p, z)
 	return bool(zf.get("indest_st_effect", false)) or bool(zf.get("indest_effect", false))
 

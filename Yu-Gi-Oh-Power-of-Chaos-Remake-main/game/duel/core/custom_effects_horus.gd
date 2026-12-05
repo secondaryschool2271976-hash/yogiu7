@@ -719,3 +719,20 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	elif cid == HEART_BE:
 		# (1) Control of this card cannot switch.
 		CustomDuelOps.set_zflag_net(duel, p, z, "cannot_switch_control", true)
+
+
+# --- Native removers, classified from their printed text (generated: tools/gen_horus_targets.py) -----------
+## Generated from the pool: native (id < 2500) cards whose printed text can remove a monster from the field,
+## split by whether that text carries a "target" clause. Built from translations/spanish-card-catalog.json
+## (id <-> English name) and the public card database texts; regenerate with tools/gen_horus_targets.py.
+const NATIVE_TARGET_REMOVERS: Array[int] = [348, 468, 500, 585, 601, 684, 726, 727, 728, 730, 742, 766, 939, 969, 1002, 1009, 1023, 1024, 1079, 1094, 1095, 1157, 1160, 1211, 1213, 1301, 1316, 1334, 1451, 1511, 1527, 1531, 1545, 1546]
+const NATIVE_NONTARGET_REMOVERS: Array[int] = [15, 39, 83, 84, 94, 119, 161, 198, 223, 312, 313, 335, 336, 347, 416, 474, 499, 540, 561, 655, 671, 686, 689, 731, 735, 964, 1001, 1004, 1005, 1022, 1028, 1029, 1030, 1031, 1037, 1049, 1054, 1056, 1061, 1062, 1063, 1067, 1077, 1080, 1099, 1106, 1107, 1112, 1118, 1124, 1131, 1134, 1135, 1158, 1163, 1182, 1307, 1311, 1314, 1321, 1328, 1337, 1338, 1351, 1413, 1414, 1417, 1420, 1421, 1423, 1424, 1425, 1430, 1433, 1435, 1439, 1444, 1510, 1512, 1513, 1524, 1525, 1526, 1528, 1532, 1535, 1536, 1539, 1548]
+
+
+## King's Sarcophagus protection at native destroy time. `src_cid` is the card that is removing (0 = unknown).
+static func ks_protects_native(duel, p: int, z: int, src_cid: int) -> bool:
+	if src_cid <= 0:
+		return false # the port could not name the removing card: the trigger still fires, the protection stays off
+	if not (src_cid in NATIVE_NONTARGET_REMOVERS):
+		return false
+	return horus_zone(duel, p & 1, z) and has_ks(duel, p & 1)
