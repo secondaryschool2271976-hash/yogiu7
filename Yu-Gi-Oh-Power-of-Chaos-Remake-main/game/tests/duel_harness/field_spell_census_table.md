@@ -4,13 +4,13 @@ One row per card. A red clause is the clause that fails, with the cell that prov
 
 ## Reds, and the ones that were red and are now fixed
 
-4 cards fail something: 4 carry a red clause and 0 is broken outright. The other 20 are measured green.
+3 cards fail something: 3 carry a red clause and 0 is broken outright. The other 21 are measured green.
 
-Three of the rows in this table - 2577, 2619 and 2646 - are no longer red: they were red or broken and each now has a fix, a red-before run and a green-after run. They are kept here so the fix and its evidence sit next to the clause that failed, and they are repeated with the current verdict in the full table below. The four rows still reading a red clause are 2576, 2680, 2697 and 3078.
+Four of the rows in this table - 2576, 2577, 2619 and 2646 - are no longer red: they were red or broken and each now has a fix, a red-before run and a green-after run. They are kept here so the fix and its evidence sit next to the clause that failed, and they are repeated with the current verdict in the full table below. The rows still reading a red clause are 2680, 2697 and 3078.
 
 | Card | Printed name | Verdict | The red clause |
 |---|---|---|---|
-| 2576 | Fallen Paradise | works with a red clause | Two: the Sacred Beast id list is too broad (custom_duel_ops.gd:29 used at custom_effects_monsters_1.gd:2717, correct list at custom_card_effects.gd:322); and the opponent's Dark Hole destroys Uria because the destruction protection is only honoured when effect_source_p == 1 - p (custom_duel_ops.gd:1987-1988) |
+| 2576 | Fallen Paradise | works as printed | - The list was RED and is fixed (commit 5962c9a): the enforce loop used the whole SACRED_BEAST_IDS group, so 2595 Infinity of the Sacred Beasts got untargetable and indest_opp_effect although the card names only Uria 2677, Hamon 2589, Raviel 2624 and Armityle 2513; field_2576_ids.json failed before and passes after, and FALLEN_PARADISE_IDS now governs the protection and both draw gates. KNOWN UNKNOWN, naming this card: the destruction half is unmeasured - a native Dark Hole destroys Uria with the card face up and destroy_zone is never called (DZ_PROBE printed nothing), so the protection cannot bite until native effect destruction routes through destroy_zone. That is 2680's root cause, not a 2576 defect |
 | 2577 | Fallen Paradise of the Sacred Beasts (بستان الوحش العظيم) | works as printed | - Measured green (commit 5cab495): send-3 of one type then Special Summon (field_2577_a A), the summoned monster carries the immunity flag (B), precedence over the draw (C), the thrice-per-turn limit (L1), control D, and the protection pair P1/P2 that goes red by flipping only the source side. KNOWN UNKNOWN, naming this card: the "unaffected by your opponent's activated Spell/Trap effects" clause is honoured through spell_immune_at and trap_immune_at, which our own code consults; the 105 original-DB Traps resolve natively and never set the effect source, so the Trap half is measured on the 106 custom-pool Traps only (field_trap2521_immune.json) |
 | 2619 | Mound of the Bound Creator | works as printed | - The battle-damage clause was RED and is fixed (commit ef1de73). Red before: Raviel 2624 attacking Blue-Eyes 2000 with Mound up, defender destroyed, attacker alive, p1 staying at 7000. Green after: the same cell reads 6000, and the same battle with Mound absent still reads 7000 as the control. The 7000 figure is only ever quoted with that reason |
 | 2646 | Skyscraper 2 - Hero City | works as printed | The activation gate was RED (offered an activation with no legal target: can_activate returned true with an empty GY and with a HERO that was milled rather than destroyed by battle). FIXED by patch 0004 in custom_effects_spells.gd, and measured both ways: field_2646_revive.json R2 and R3 fail before the fix and pass after it, R1 (the summon itself) passes on both. The summon is green on a MODELLED battle-destroyed flag, not yet confirmed by a run that produces the battle destroy in the same run |
@@ -18,11 +18,11 @@ Three of the rows in this table - 2577, 2619 and 2646 - are no longer red: they 
 | 2697 | A Legendary Ocean | works with a red clause | It does not count as Umi for native "while Umi is face-up" cards: The Legendary Fisherman 1326 does not get the protection (field_2697_umi.json U1). The custom layer honours it at custom_duel_ops.gd:5153 |
 | 3078 | Pandemonium | works with a red clause | The destroy-search does not fire when the Archfiend is destroyed by a native card effect (field_3078_native.json). The upkeep waiver is green |
 
-The remaining 20 rows are works as printed; they are listed in the full table below.
+The remaining 21 rows are works as printed; they are listed in the full table below.
 
 Verdicts: works as printed / works with a red clause / broken.
 
-Counts, recounted from the rows of this file by script: 20 works as printed, 4 works with a red clause, 0 broken, 0 RED. The numbers add to 24.
+Counts, recounted from the rows of this file by script: 21 works as printed, 3 works with a red clause, 0 broken, 0 RED. The numbers add to 24.
 
 | Card | Printed name | Verdict | The red clause |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Counts, recounted from the rows of this file by script: 20 works as printed, 4 w
 | 1129 | Luminous Spark | works as printed | - |
 | 1130 | Mystic Plasma Zone | works as printed | - |
 | 1547 | Fusion Gate | works as printed | - |
-| 2576 | Fallen Paradise | works with a red clause | Two: the Sacred Beast id list is too broad (custom_duel_ops.gd:29 used at custom_effects_monsters_1.gd:2717, correct list at custom_card_effects.gd:322); and the opponent's Dark Hole destroys Uria because the destruction protection is only honoured when effect_source_p == 1 - p (custom_duel_ops.gd:1987-1988) |
+| 2576 | Fallen Paradise | works as printed | - The list was RED and is fixed (commit 5962c9a): the enforce loop used the whole SACRED_BEAST_IDS group, so 2595 Infinity of the Sacred Beasts got untargetable and indest_opp_effect although the card names only Uria 2677, Hamon 2589, Raviel 2624 and Armityle 2513; field_2576_ids.json failed before and passes after, and FALLEN_PARADISE_IDS now governs the protection and both draw gates. KNOWN UNKNOWN, naming this card: the destruction half is unmeasured - a native Dark Hole destroys Uria with the card face up and destroy_zone is never called (DZ_PROBE printed nothing), so the protection cannot bite until native effect destruction routes through destroy_zone. That is 2680's root cause, not a 2576 defect |
 | 2577 | Fallen Paradise of the Sacred Beasts (بستان الوحش العظيم) | works as printed | - Measured green (commit 5cab495): send-3 of one type then Special Summon (field_2577_a A), the summoned monster carries the immunity flag (B), precedence over the draw (C), the thrice-per-turn limit (L1), control D, and the protection pair P1/P2 that goes red by flipping only the source side. KNOWN UNKNOWN, naming this card: the "unaffected by your opponent's activated Spell/Trap effects" clause is honoured through spell_immune_at and trap_immune_at, which our own code consults; the 105 original-DB Traps resolve natively and never set the effect source, so the Trap half is measured on the 106 custom-pool Traps only (field_trap2521_immune.json) |
 | 2619 | Mound of the Bound Creator | works as printed | - The battle-damage clause was RED and is fixed (commit ef1de73). Red before: Raviel 2624 attacking Blue-Eyes 2000 with Mound up, defender destroyed, attacker alive, p1 staying at 7000. Green after: the same cell reads 6000, and the same battle with Mound absent still reads 7000 as the control. The 7000 figure is only ever quoted with that reason |
 | 2645 | Skyscraper | works as printed | - |
