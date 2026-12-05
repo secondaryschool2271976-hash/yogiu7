@@ -829,7 +829,7 @@
   "3245": "ad_89621922.webp",
   "3246": "ad_78734254.webp",
   "3247": "ad_98446407.webp",
-  "3610": "ad_4341489.webp"
+  "3610": "ad_16625614.webp"
  },
  "cards": [
   {
@@ -39788,14 +39788,14 @@
   {
    "index": 1970,
    "internal_id": 3610,
-   "password": "04341489",
+   "password": "16625614",
    "names": {
     "eng": "Dark Sanctuary",
-    "ara": "الملاذ المظلم"
+    "ara": "ملاذ الظلام"
    },
    "descriptions": {
     "eng": "If a \"Spirit Message\" card would be placed on your field with \"Destiny Board\", you can Special Summon it as a Normal Monster (Fiend/DARK/Level 1/ATK 0/DEF 0) instead, and if you do, it is unaffected by card effects, except \"Destiny Board\", and cannot be targeted for attacks, but does not prevent your opponent from attacking you directly. When an opponent's monster declares an attack: Toss a coin and if the result is heads, negate the attack, and if you do, inflict damage to your opponent equal to half the current ATK of that opponent's monster.",
-    "ara": "إذا كانت بطاقة \"رسالة الروح\" ستوضع على ملعبك بواسطة \"لوحة القدر\"، فيمكنك استدعاؤها بشكل خاص كوحش عادي (شيطان/ظلام/المستوى 1/هجوم 0/دفاع 0) بدلاً من ذلك، وإذا فعلت، فلا تتأثر بتأثيرات البطاقات، باستثناء \"لوحة القدر\"، ولا يمكن استهدافها بالهجمات، لكنها لا تمنع خصمك من مهاجمتك مباشرة. عندما يعلن وحش الخصم عن هجوم: ارمِ عملة، وإذا كانت النتيجة صورة، فألغِ الهجوم، وإذا فعلت، فأنزل بخصمك ضرراً يساوي نصف هجوم وحش الخصم الحالي."
+    "ara": "إذا كانت بطاقة \"رسالة الروح\" ستوضع في الملعب مع \"لوح المصير\"، فيمكنك استدعاؤها بشكل خاص كوحش عادي (شيطان/ظلام/مستوى 1/هجوم 0/دفاع 0) بدلاً من ذلك، وإذا فعلت، لا تتأثر بتأثيرات البطاقات، باستثناء \"لوح المصير\"، ولا يمكن استهدافها للهجوم، لكن لا تمنع خصمك من مهاجمتك مباشرة. عندما يعلن وحش الخصم عن هجوم: ارمِ عملة، وإذا كانت النتيجة صورة، ألغِ الهجوم، وإذا فعلت، ألحق ضرراً بخصمك مساوياً لنصف نقاط الهجوم الحالية لوحش الخصم ذاك."
    },
    "atk": 0,
    "defense": 0,

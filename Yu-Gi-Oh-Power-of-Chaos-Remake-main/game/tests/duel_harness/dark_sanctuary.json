@@ -39,7 +39,10 @@
     "p0.level.0": 1,
     "p0.hand.has:1541": false,
     "p0.field.6": 0
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "ds_place_native_without_sanctuary",
@@ -109,7 +112,13 @@
     "p0.field.1": 1542,
     "p0.field.2": 1543,
     "p0.field.3": 1544
-   }
+   },
+   "answers": [
+    1,
+    1,
+    1,
+    1
+   ]
   },
   {
    "name": "ds_cannot_be_targeted_for_attacks",
