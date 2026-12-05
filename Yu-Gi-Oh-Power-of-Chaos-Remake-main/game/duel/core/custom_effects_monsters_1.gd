@@ -2391,7 +2391,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.destroy_zone(duel, pl, zz)
 		2678: # Vampire Lord: if opp card effect -> revive next Standby Phase
 			if opp_effect and not by_battle:
-				CustomDuelOps.schedule_delayed(duel, t + 1, CustomDuelOps.PHASE_SP, p, 2678, "revive_vampire_lord", {})
+				CustomDuelOps.schedule_delayed_on_turn_of(duel, t + 1, CustomDuelOps.PHASE_SP, p, 2678, "revive_vampire_lord", {})
 		2681: # Winged Kuriboh: take no battle damage this turn
 			CustomDuelOps.set_pflag_net(duel, p, "no_battle_damage_turn", t)
 		2709: # Skull Knight #2: moved to on_summon_or_flip (kind "tribute"); a Tribute is not a
