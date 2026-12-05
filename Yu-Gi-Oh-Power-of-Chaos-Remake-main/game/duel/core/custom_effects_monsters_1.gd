@@ -2727,6 +2727,7 @@ static func on_continuous_enforce(duel) -> void:
 			zf.erase("spell_immune_opp") # opponent's Spells only: recomputed every enforce
 			if bool(zf.get("sb2577_immune", false)): # 2577 Fallen Paradise of the Sacred Beasts: the monster it Special Summoned
 				zf["spell_immune_opp"] = true
+				zf["trap_immune_opp"] = true
 			if cid == 2641 or cid == 2637: # Silent Swordsman LV5 / Silent Magician LV8
 				if not CustomDuelOps.is_skill_drain_active(duel):
 					zf["spell_immune_opp"] = true

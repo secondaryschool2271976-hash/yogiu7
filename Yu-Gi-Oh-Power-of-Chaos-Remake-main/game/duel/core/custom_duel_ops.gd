@@ -1849,7 +1849,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z) or trap_immune_at(duel, p, z):
 		return false
 	var cid = raw_id(duel, idx)
 	if is_joey(duel):
@@ -2094,7 +2094,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
 		return false
-	if not by_battle and wildheart_trap_immune(duel, p, z):
+	if not by_battle and (wildheart_trap_immune(duel, p, z) or trap_immune_at(duel, p, z)):
 		return false
 	var zf = zflags(duel, p, z)
 	if by_battle and bool(zf.get("indest_battle", false)):
@@ -2237,7 +2237,7 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z) or trap_immune_at(duel, p, z):
 		return false
 	var left_idx: int = zone_idx(duel, p, z)
 	var left_cid: int = raw_id(duel, left_idx)
@@ -2259,7 +2259,7 @@ static func bounce_zone(duel, p: int, z: int) -> bool:
 	p &= 1
 	if zone_idx(duel, p, z) == 0:
 		return false
-	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
+	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z) or trap_immune_at(duel, p, z):
 		return false
 	var left_idx: int = zone_idx(duel, p, z)
 	var left_cid: int = raw_id(duel, left_idx)
@@ -2906,7 +2906,7 @@ static func change_control(duel, from_p: int, from_z: int, to_p: int, temporary_
 	to_p &= 1
 	if from_p == to_p or from_z < 0 or from_z >= 5:
 		return -1
-	if wildheart_trap_immune(duel, from_p, from_z) or spell_immune_at(duel, from_p, from_z):
+	if wildheart_trap_immune(duel, from_p, from_z) or spell_immune_at(duel, from_p, from_z) or trap_immune_at(duel, from_p, from_z):
 		return -1
 	if zone_idx(duel, from_p, from_z) == 0:
 		return -1
@@ -5314,6 +5314,21 @@ static func spell_immune_at(duel, p: int, z: int) -> bool:
 	if bool(zf.get("spell_immune", false)):
 		return true
 	return bool(zf.get("spell_immune_opp", false)) and int(state(duel).get("effect_source_p", -1)) == 1 - (p & 1)
+
+
+## "Unaffected by your opponent's activated Trap effects": the Trap-side sibling of spell_immune_at (flag trap_immune for
+## any Trap, trap_immune_opp only when the resolving Trap belongs to the other player). Called where wildheart_trap_immune is
+## called, which is what makes it bite; it only ever sees Traps our own code resolves, because the effect source is set by
+## the custom trap wrapper (custom_card_effects.gd), never by the engine's own Trap resolution.
+static func trap_immune_at(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5 or str(state(duel).get("effect_source", "")) != "trap":
+		return false
+	if zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
+		return false
+	var zf: Dictionary = zflags(duel, p, z)
+	if bool(zf.get("trap_immune", false)):
+		return true
+	return bool(zf.get("trap_immune_opp", false)) and int(state(duel).get("effect_source_p", -1)) == 1 - (p & 1)
 
 
 static func wildheart_trap_immune(duel, p: int, z: int) -> bool:

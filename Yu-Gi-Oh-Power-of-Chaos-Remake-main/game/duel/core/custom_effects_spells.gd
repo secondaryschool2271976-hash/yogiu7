@@ -981,6 +981,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 									# turns it into the immunity flag.
 									CustomDuelOps.set_zflag_net(duel, p, sz, "sb2577_immune", true)
 									CustomDuelOps.set_zflag_net(duel, p, sz, "spell_immune_opp", true)
+									CustomDuelOps.set_zflag_net(duel, p, sz, "trap_immune_opp", true)
 								break
 				if not sb_done and CustomDuelOps.can_opt(duel, p, 2577, z) and _has_original_level_10_sacred_beast(duel, p):
 					CustomDuelOps.mark_opt(duel, p, 2577, z)
