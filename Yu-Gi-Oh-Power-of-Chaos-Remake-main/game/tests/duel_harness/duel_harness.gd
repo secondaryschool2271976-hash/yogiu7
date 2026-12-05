@@ -100,7 +100,8 @@ func _ready() -> void:
 ## ("expect_ids_dead:1234") is only null-checked, because its value shape is the fixture's business.
 func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var bad: Array = []
-	var dict_keys := ["expect", "expect_can", "expect_declare", "expect_pump"]
+	var dict_keys := ["expect", "expect_declare", "expect_pump"]
+	var can_keys := ["expect_can"]  # the corpus writes this as a bool (284 sites, 60 files); an object is also accepted
 	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
 	var num_keys := ["expect_baseline_atk", "expect_guards"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
@@ -120,6 +121,8 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 			var t := typeof(v)
 			if dict_keys.has(ks) and t != TYPE_DICTIONARY:
 				bad.append("%s: key '%s' is %s, must be an object" % [nm, ks, type_string(t)])
+			elif can_keys.has(ks) and t != TYPE_BOOL and t != TYPE_DICTIONARY:
+				bad.append("%s: key '%s' is %s, must be true/false or an object" % [nm, ks, type_string(t)])
 			elif arr_keys.has(ks) and t != TYPE_ARRAY:
 				bad.append("%s: key '%s' is %s, must be an array" % [nm, ks, type_string(t)])
 			elif num_keys.has(ks) and t != TYPE_INT and t != TYPE_FLOAT:
