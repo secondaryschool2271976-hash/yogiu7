@@ -7,6 +7,8 @@ const HAND_SIZE := Vector2(100, 145)
 ## Distancia del centro de la carta de mano al borde de pantalla (la carta se dibuja centrada en y).
 ## 48 = valor elegido por el usuario entre dos capturas (72 y 48), no una medida: no volver a 72.
 const HAND_INSET := 48
+## Own hand only (p0): 10 px lower than HAND_INSET (user: hand cards sit too high). The opponent hand keeps HAND_INSET.
+const HAND_INSET_OWN := 38
 const PREVIEW_RECT := Rect2(5, 72, 200, 290)
 const COLUMNS := [369, 447, 525, 603, 681]
 const DECK := [Vector2(760, 460), Vector2(290, 140)]
@@ -33,7 +35,7 @@ static func hand(p: int, i: int, count: int, raised: bool = false) -> Vector2:
 	var span := mini((int(HAND_SIZE.x) + 8) * count, 512) - int(HAND_SIZE.x)
 	var x := 525 - span / 2 * (1 if p == 0 else -1)
 	if count > 1: x += (span * i / (count - 1)) * (1 if p == 0 else -1)
-	return Vector2(x, (600 - HAND_INSET if p == 0 else HAND_INSET) + (-32 if p == 0 else 32) * int(raised))
+	return Vector2(x, (600 - HAND_INSET_OWN if p == 0 else HAND_INSET) + (-32 if p == 0 else 32) * int(raised))
 
 static func location(p: int, loc: int, i: int = 0, count: int = 1) -> Vector2:
 	if loc < 11: return zone(p, loc + i if loc in [0, 5] else loc)
