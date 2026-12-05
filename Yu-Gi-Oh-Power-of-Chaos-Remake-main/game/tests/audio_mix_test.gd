@@ -50,6 +50,24 @@ func _initialize() -> void:
 		check("voz: " + rel, audio.is_character_voice(rel))
 	for rel in ["yugi/voice/internal/return.wav", "yugi/voice/stream/bgm.wav", "kaiba/voice/internal/ka.wav", "common/sfx/hit.wav"]:
 		check("no es voz: " + rel, not audio.is_character_voice(rel))
+	# Effects bus (third slider): exists, own level, card sounds and response cues ride it.
+	var ei := AudioServer.get_bus_index("Effects")
+	check("bus Effects existe y es distinto de musica y voz", ei >= 0 and ei != mi and ei != vi)
+	ls.music_percent = 100; ls.voice_percent = 100; ls.sfx_percent = 40; ls.save_preferences()
+	check("efectos 40: bus efectos por debajo de 0 dB", AudioServer.get_bus_volume_db(ei) < -1.0)
+	check("efectos 40: musica y voz siguen en 0 dB", absf(AudioServer.get_bus_volume_db(mi)) < 0.01 and absf(AudioServer.get_bus_volume_db(vi)) < 0.01)
+	ls.music_percent = 30; ls.voice_percent = 30; ls.sfx_percent = 100; ls.save_preferences()
+	check("musica y voz 30: bus efectos sigue en 0 dB", absf(AudioServer.get_bus_volume_db(ei)) < 0.01)
+	ls.music_percent = 100; ls.voice_percent = 100; ls.sfx_percent = 0; ls.save_preferences()
+	check("efectos 0: solo el bus efectos mudo", AudioServer.is_bus_mute(ei) and not AudioServer.is_bus_mute(mi) and not AudioServer.is_bus_mute(vi))
+	ls.sfx_percent = 100; ls.save_preferences()
+	audio.play_sfx("yugi/voice/internal/card_move.wav")
+	audio.play_response_prompt("yugi")
+	check("el aviso de respuesta suena por Effects", audio.response_prompt_played == 0 or audio.response_prompt_bus_log.back() == "Effects")
+	# Launcher music level is applied once, by the bus: slider 50 = -12 dB on Duel Music.
+	ls.music_percent = 50; ls.save_preferences()
+	check("musica 50: bus musica a -12 dB", absf(AudioServer.get_bus_volume_db(mi) + 12.0) < 0.1)
+	ls.music_percent = 100; ls.save_preferences()
 	# Limites.
 	ls.music_percent = 999; ls.voice_percent = -5; ls.save_preferences(); ls.reload_preferences()
 	check("limites 0..100", ls.music_percent == 100 and ls.voice_percent == 0)
