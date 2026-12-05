@@ -5117,6 +5117,51 @@ static func wedju_battle_place(duel, p: int, cid: int) -> void:
 
 ## Elemental HERO Wildheart (2570, c86188410): unaffected by Trap effects. Covers the zone-moving operations (destroy, GY, banish,
 ## bounce, control) and the choose_zone targeting, not stat changes.
+## True when the card the engine is resolving right now is a Spell. The type comes from the card table entry of the
+## card the Core named at chain entry (native_chain_card), not from the id range: an unnamed resolution returns false,
+## so no protection is invented.
+static func native_spell_sourced(duel) -> bool:
+	return native_spell_source_type(duel) == 0x16
+
+
+## Type of the card the engine is resolving right now, read from the resolution block entry itself
+## (0xa15e80 + cursor*0x14, whose u16 is the card INDEX that f53b960 wrote at chain entry). -1 when there is no
+## resolution to read. The type comes from the card table, never from the id.
+static func native_spell_source_type(duel) -> int:
+	var i: int = resolving_chain_entry(duel)
+	if i < 0 and chain_depth(duel) >= 1:
+		i = chain_depth(duel) - 1
+	if i < 0:
+		return -1
+	var idx: int = int(duel.m.u16(0xa15e80 + i * 0x14))
+	if idx <= 0:
+		return -1
+	return ctype(duel, idx)
+
+
+## Player who activated the link being resolved (the low bit of the entry's packed word), or -1 when unknown.
+static func native_spell_source_p(duel) -> int:
+	var i: int = resolving_chain_entry(duel)
+	if i < 0 and chain_depth(duel) >= 1:
+		i = chain_depth(duel) - 1
+	if i < 0:
+		return -1
+	var w: int = int(duel.m.u16(0xa15e80 + i * 0x14 + 2))
+	return w & 1
+
+
+## "Unaffected by Spell effects" against a native Spell: the resolving card is a Spell and the monster carries
+## spell_immune. A Trap resolution never reaches here, so a Trap is never blocked by a Spell flag.
+static func native_spell_immune(duel, p: int, z: int) -> bool:
+	if not native_spell_sourced(duel):
+		return false
+	var zf := zflags(duel, p, z)
+	if bool(zf.get("spell_immune", false)):
+		return true
+	var sp := native_spell_source_p(duel)
+	return sp >= 0 and bool(zf.get("spell_immune_opp", false)) and sp == 1 - (p & 1)
+
+
 ## Spell immunity (shared check): "unaffected by Spell effects" (flag spell_immune) or "unaffected by your opponent's Spell effects"
 ## (flag spell_immune_opp, only when the resolving Spell belongs to the other player). Called wherever wildheart_trap_immune is.
 static func spell_immune_at(duel, p: int, z: int) -> bool:
