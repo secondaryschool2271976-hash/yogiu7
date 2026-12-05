@@ -1,0 +1,111 @@
+{
+ "scenarios": [
+  {
+   "name": "LV6 2592 vs opponent Dark Hole 335 (printed: unaffected by Spell effects) -> survives",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 240
+     }
+    ],
+    "card": 335
+   },
+   "expect": {
+    "p0.field.0": 2592
+   }
+  },
+  {
+   "name": "CONTROL Blue-Eyes 2000 vs opponent Dark Hole 335 -> dies (cell can see a destruction)",
+   "hand": [
+    [],
+    [
+     335
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 335,
+      "frames": 240
+     }
+    ],
+    "card": 335
+   },
+   "expect": {
+    "p0.field.0": 2000
+   }
+  },
+  {
+   "name": "LV6 2592 vs opponent Riryoku 1181 -> ATK unchanged 2300",
+   "hand": [
+    [],
+    [
+     1181
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1181,
+      "frames": 240
+     }
+    ],
+    "card": 1181
+   },
+   "expect": {
+    "p0.atk.0": 2300
+   }
+  }
+ ]
+}

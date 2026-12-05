@@ -1,0 +1,120 @@
+{
+ "scenarios": [
+  {
+   "name": "H3400 KS in hand activates (no condition)",
+   "hand": [
+    [
+     "King's Sarcophagus"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "hand"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "H3400 KS face-up, 1 card in hand, no Horus in Deck -> second effect off",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": false
+  },
+  {
+   "name": "H3400 KS face-up, 1 card in hand, Horus in Deck -> second effect on",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "Hapi, Guidance of Horus"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.grave.has:3402": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
+   "hand": [
+    [
+     "Imsety, Glory of Horus",
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "King's Sarcophagus"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Imsety, Glory of Horus",
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3400": true,
+    "p0.grave.has:3401": true,
+    "p0.grave.has:81": true
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}
