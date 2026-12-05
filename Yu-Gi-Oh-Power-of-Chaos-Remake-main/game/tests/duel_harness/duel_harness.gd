@@ -31,7 +31,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "bd_gy", "answer", "answers", "banish", "boot", "cancel_confirms", "card", "carddb", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "dbg_eng", "deck_only", "deck_top", "dlg_ans", "dragon", "drive", "effon", "expect", "expect_can", "expect_cancel_offered", "expect_guards", "confirm_decline", "confirm_answers", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "fusion", "gap", "grave", "gy_post", "hand", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "name", "needs_prompt", "note", "order", "owner", "phase", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "steps", "summon_post", "trap", "who"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "bd_gy", "answer", "answers", "banish", "boot", "cancel_confirms", "card", "carddb", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "dbg_eng", "deck_only", "deck_top", "dlg_ans", "dragon", "drive", "effon", "expect", "expect_can", "expect_cancel_offered", "expect_ids_dead", "expect_baseline_atk", "expect_guards", "confirm_decline", "confirm_answers", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "fusion", "gap", "grave", "gy_post", "hand", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "name", "needs_prompt", "note", "order", "owner", "phase", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "steps", "summon_post", "trap", "who"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
@@ -364,7 +364,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
 	for ek in sc.keys():
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"]:
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -1509,9 +1509,156 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  STANDBY | %s" % _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "ids_census":
+		# Static census, no duel needed: every passcode with a dispatch case in a custom_effects_*.gd file must
+		# appear in that file's IDS array. A case without an IDS entry is a silently dead card - handles() returns
+		# false, so the router never reaches the case at all (the Ojama lane lost hours to 3249 missing from IDS).
+		# The reverse (an IDS entry with no case) is printed as a note, not a red: it only means handles() says yes.
+		var census_files: Array = act.get("files", ["spells"])
+		var dead_total: int = 0
+		for fkey in census_files:
+			var cpath := "res://duel/core/custom_effects_%s.gd" % str(fkey)
+			var csrc := FileAccess.get_file_as_string(cpath)
+			if csrc == "":
+				print("  !! IDS CENSUS: cannot read ", cpath)
+				guard_failures += 1
+				failures += 1
+				continue
+			var ids: Array = []
+			var cases: Array = []
+			var in_ids := false
+			var match_indent := -1
+			for raw in csrc.split("\n"):
+				var cl := str(raw)
+				var cs := cl.strip_edges()
+				var ind: int = cl.length() - cl.lstrip("\t").length()
+				if cs.begins_with("const IDS"):
+					in_ids = true
+					continue
+				if in_ids:
+					if cs.begins_with("]"):
+						in_ids = false
+						continue
+					for tok in cs.replace("[", " ").replace("]", " ").replace(",", " ").split(" ", false):
+						if str(tok).is_valid_int():
+							ids.append(int(tok))
+					continue
+				if cs.begins_with("match cid:"):
+					match_indent = ind
+					continue
+				if match_indent >= 0:
+					if cs == "" or cs.begins_with("#"):
+						continue
+					if ind <= match_indent:
+						match_indent = -1
+						continue
+					var head: String = str(cs.split(":", true, 1)[0])
+					var all_int := true
+					var got: Array = []
+					for tok2 in head.split(",", false):
+						var t2 := str(tok2).strip_edges()
+						if t2.is_valid_int():
+							got.append(int(t2))
+						else:
+							all_int = false
+							break
+					if all_int and got.size() > 0:
+						for g in got:
+							if not (g in cases):
+								cases.append(g)
+			# This file dispatches two ways: match cid: case labels, and `if cid == N:` guards. Both are dispatch.
+			var guard_re := RegEx.new()
+			guard_re.compile("cid\\s*==\\s*(\\d+)")
+			var guarded: Array = []
+			for m in guard_re.search_all(csrc):
+				var gid2 := int(m.get_string(1))
+				if not (gid2 in guarded):
+					guarded.append(gid2)
+			# handles() itself may allow an id outside IDS (e.g. 1532); those are handled, not dead.
+			var specials: Array = []
+			var hbody: String = csrc
+			var hi: int = hbody.find("func handles(cid")
+			if hi >= 0:
+				var hnext: int = hbody.find("\nfunc ", hi + 5)
+				hbody = hbody.substr(hi, (hnext - hi) if hnext > hi else 400)
+				for m2 in guard_re.search_all(hbody):
+					specials.append(int(m2.get_string(1)))
+			var dispatch: Array = cases.duplicate()
+			for g2 in guarded:
+				if not (g2 in dispatch):
+					dispatch.append(g2)
+			var dead: Array = []
+			for c in dispatch:
+				if not (c in ids) and not (c in specials):
+					dead.append(c)
+			dead.sort()
+			var orphan: Array = []
+			for i2 in ids:
+				if not (i2 in dispatch):
+					orphan.append(i2)
+			print("  IDS CENSUS %s: ids=%d cases=%d guards=%d specials=%d dead=%d orphan=%d" % [cpath.get_file(), ids.size(), cases.size(), guarded.size(), specials.size(), dead.size(), orphan.size()])
+			if not dead.is_empty():
+				print("  !! IDS CENSUS DEAD CARDS in %s: a dispatch case with no IDS entry, so handles() is false and the router never reaches it: %s" % [cpath.get_file(), str(dead)])
+				failures += 1
+			if not orphan.is_empty():
+				print("  IDS CENSUS note %s: IDS entry with no dispatch case (handles() says yes, no case): %s" % [cpath.get_file(), str(orphan)])
+			dead_total += dead.size()
+			_check_bool("ids_census.dead.%s" % str(fkey), sc.get("expect_ids_dead_" + str(fkey), null), dead.size())
+			print("  IDS CENSUS %s: %s" % [cpath.get_file(), "PASS (no dead cards)" if dead.is_empty() else "FAIL (%d dead)" % dead.size()])
+		# The census is one assertion of its own, so the cell is never an empty expect: declare
+		# "expect_ids_dead": 0 in the fixture and the number is checked like any other.
+		_check_bool("ids_census.dead", sc.get("expect_ids_dead", null), dead_total)
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "engine_standby":
+		# Decisive test for the standby double-run: NO forced phase register and no standby_tick. Pump the
+		# engine's own frames and let IT enter and leave the Standby Phase; the engine's per-frame hook
+		# (duel.gd:321/325) is the only thing that ticks a phase. Exodia Necross (2573) gains +500 ATK in its
+		# owner's Standby Phase, so the final ATK says how many times the GAME runs the pass: 2300 = once
+		# (correct, and the double is the harness's standby_tick + run_until_idle), 2800 = twice (engine defect).
+		var es_p: int = int(act.get("turn_p", p))
+		var es_z: int = int(act.get("z", 0))
+		if act.has("from_phase"):
+			# Enter the phase BEFORE the Standby Phase and let the engine ADVANCE into it, instead of forcing SP.
+			_set_phase(duel, int(act["from_phase"]))
+			print("  ENGP forced from_phase=%d" % int(act["from_phase"]))
+		print("  ENGP entry phase=%d a133f2=0x%x atk=%d" % [(duel.m.u16(0xa133f2) >> 1) & 7, duel.m.u16(0xa133f2), CustomDuelOps.eff_atk(eng, es_p, es_z)])
+		var es_last_ph: int = -1
+		var es_seen: Array = []
+		var es_sp_hits: int = 0
+		for es_f in int(act.get("frames", 900)):
+			duel.run_until_idle(200)
+			duel.frame()
+			var es_ph: int = (duel.m.u16(0xa133f2) >> 1) & 7
+			if es_ph != es_last_ph:
+				es_last_ph = es_ph
+				es_seen.append(es_ph)
+				if es_ph == CustomDuelOps.PHASE_SP:
+					es_sp_hits += 1
+				print("  ENGP f%d phase=%d turn=%d a133f2=0x%x atk=%d | %s" % [es_f, es_ph, CustomDuelOps.turn_number(eng), duel.m.u16(0xa133f2), CustomDuelOps.eff_atk(eng, es_p, es_z), _state(eng).substr(0, 120)])
+			if act.get("dlg", true) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+				_answer(duel, int(act.get("dlg_ans", 1)))
+		print("  ENGP phases_seen=%s sp_entries=%d atk=%d" % [str(es_seen), es_sp_hits, CustomDuelOps.eff_atk(eng, es_p, es_z)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if str(act.get("kind", "activate")) == "standby_tick":
 		# Both engines: run the real Standby Phase pass (CustomCardEffects.on_phase_tick, PHASE_SP) for turn_p.
+		# MEASURED, and NOT a double: this act adds exactly ONE pass. The extra +500 that made Exodia Necross read
+		# 2800 comes from the SCENARIO SETUP, which already runs one Standby pass before the act: act
+		# "engine_standby" prints the ATK on entry with no act action at all and reads 2300 (1800 base + 500).
+		# So a standby cell's expected value is (base + setup pass) + one pass per standby_tick. The engine is
+		# correct; the harness setup is what adds the first one. Cells must say which of the two they mean.
 		var stp: int = int(act.get("turn_p", p))
+		var st_z: int = int(act.get("z", 0))
+		# Baseline first: the board already carries the setup pass (see the note above). A cell asserts this
+		# number with "expect_baseline_atk" and states its total as base + setup + N ticks.
+		var st_base: int = CustomDuelOps.eff_atk(eng, stp, st_z)
+		print("  STANDBY baseline turn_p=%d z=%d atk=%d (base + the setup pass)" % [stp, st_z, st_base])
+		_check_bool("standby.baseline_atk", sc.get("expect_baseline_atk", null), st_base)
 		CustomCardEffects.on_continuous_enforce(eng)
 		CustomCardEffects.on_phase_tick(eng, stp, CustomDuelOps.PHASE_SP)
 		duel.run_until_idle(2000)
@@ -3013,6 +3160,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var widx: int = int(step.get("index", -1))
 				if widx < 0:
 					widx = wcard
+					# >= 0, not > 0: index_of returns 0 both for "not found" and for a card that really sits at
+					# index 0 (card_tables.gd:100-106), so > 0 would keep the id for that card and read the
+					# wrong effect type. Pass an explicit "index" when the literal value is what the cell means.
 					if eng.cards.index_of(wcard) >= 0:
 						widx = eng.cards.index_of(wcard)
 				var wowner: int = int(step.get("owner", sp))
