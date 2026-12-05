@@ -8,7 +8,7 @@ extends RefCounted
 const EXODIA_IDS := [0x10, 0x11, 0x12, 0x13, 0x14, 2573, 2574, 2575, 2657, 2660, 2674]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2968, 2981]
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
-const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175]
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273]
 const SACRED_BEAST_IDS := [2513, 2514, 2589, 2624, 2677]
 const EXTRA_RITUAL_SPELLS := [2904, 3018, 3047, 3053, 3083]
 const EXTRA_RITUAL_MONSTERS := [2526, 2966, 3046, 3071, 3084, 3129]
@@ -55,6 +55,11 @@ const EXTRA_FUSION_RECIPES := {
 	3179: [2999, 3177, 3178], # Ojama King: "Ojama Green" + "Ojama Yellow" + "Ojama Black"
 	3180: [9011, 9011], # Ojama Knight: 1 "Ojama" monster + 1 "Ojama" monster
 	2539: [9006, 9006, 9006], # Cyber End Dragon the Decisive Strike Dragon (c30275298): 3 Machines with 2100+ ATK
+	# Elemental HERO batch (internal 3260-3273).
+	3260: [9001, 9043], # Elemental HERO Absolute Zero: 1 "HERO" monster + 1 WATER monster
+	3262: [2561, 9045], # Elemental HERO Brave Neos: "Elemental HERO Neos" + 1 Level 4 or lower Effect Monster
+	3263: [9001, 9001, 9001], # Elemental HERO Core: 3 "Elemental HERO" monsters
+	3267: [9001, 9044], # Elemental HERO Gaia: 1 "Elemental HERO" monster + 1 EARTH monster
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
@@ -62,6 +67,8 @@ const EXTRA_FUSION_RECIPES := {
 const EXTRA_FUSION_N := {
 	2580: [9004, 9004, 9004, 9004, 9004], # Five-Headed Dragon (c99267150): 5 Dragon monsters
 	2660: [9005, 9005, 9005, 9005, 9005], # The Unstoppable Exodia Incarnate (c83257450): 5 "Forbidden One" monsters
+	3266: [2555, 2557, 2558, 2556], # Elemental HERO Electrum: Avian + Burstinatrix + Clayman + Bubbleman
+	3265: [9041, 9042, 9001, 9046, 9046], # Elemental HERO Divine Neos: any 5, with at least 1 "Neos"/"Neo Space", 1 "Neo-Spacian" and 1 "HERO"
 }
 const SPEC_DRAGON := 9004
 const SPEC_FORBIDDEN_ONE := 9005
@@ -83,6 +90,15 @@ const OJAMA_MONSTER_IDS := [2999, 3177, 3178, 3179, 3180]
 const SPEC_HERO := 9001
 const SPEC_WARRIOR := 9002
 const SPEC_HERO_DIFF_ATTR := 9003
+## Elemental HERO batch specs.
+const SPEC_WATER := 9043
+const SPEC_EARTH := 9044
+const SPEC_LV4_EFFECT := 9045
+const SPEC_NEOS := 9041
+const SPEC_NEOSPACIAN := 9042
+const SPEC_NEOS_POOL := 9046
+const NEOS_IDS := [2561, 2562, 3212, 3227]
+const NEOSPACIAN_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246]
 
 
 ## 1/0 si la carta `ix` cumple el material `spec`; -1 si `spec` es un id normal (lo resuelve el codigo original).
@@ -110,6 +126,18 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 			SPEC_WATER_LV10: return 1 if ((prop >> 29) & 7) == 3 and ((prop >> 25) & 0xf) == 10 else 0
 	if spec == SPEC_WINGMAN:
 		return 1 if raw_id in WINGMAN_IDS else 0
+	if spec == SPEC_WATER:
+		return 1 if ((prop >> 29) & 7) == 3 else 0
+	if spec == SPEC_EARTH:
+		return 1 if ((prop >> 29) & 7) == 5 else 0
+	if spec == SPEC_LV4_EFFECT:
+		return 1 if ((prop >> 18) & 3) == 1 and ((prop >> 25) & 0xf) <= 4 else 0
+	if spec == SPEC_NEOS:
+		return 1 if raw_id in NEOS_IDS else 0
+	if spec == SPEC_NEOSPACIAN:
+		return 1 if raw_id in NEOSPACIAN_IDS else 0
+	if spec == SPEC_NEOS_POOL:
+		return 1 if raw_id in NEOS_IDS or raw_id in NEOSPACIAN_IDS or raw_id in HERO_IDS else 0
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
