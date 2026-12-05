@@ -1,0 +1,29 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY index convention probe 2: same setup but act p:1 (the flipped side) - does the prelude find the card and call can_activate from the GY?",
+   "hand": [
+    [],
+    [
+     3405
+    ]
+   ],
+   "jgy": [
+    {
+     "p": 1,
+     "card": 3405
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "activate",
+    "card": 3405,
+    "loc": "grave"
+   },
+   "expect": {
+    "p0.grave.has:3405": true,
+    "p0.banish.has:3405": true
+   }
+  }
+ ]
+}
