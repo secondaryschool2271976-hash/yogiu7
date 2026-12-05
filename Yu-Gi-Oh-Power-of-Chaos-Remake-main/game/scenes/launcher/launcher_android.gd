@@ -909,7 +909,9 @@ func _start_music() -> void:
 
 
 func _volume_db(fade: float) -> float:
-	var linear: float = fade * _controls.level()
+	# Solo el fundido: el volumen del deslizador lo aplica el bus Duel Music (Launcher Music
+	# cuelga de el). Multiplicarlo aqui tambien lo aplicaba dos veces (50% = -24 dB, no -12 dB).
+	var linear: float = fade
 	return maxf(linear_to_db(maxf(linear, 0.00001)), SILENT_DB) + MUSIC_DB
 
 
