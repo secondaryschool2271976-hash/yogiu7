@@ -251,6 +251,8 @@ func _run() -> void:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
 		print("== %d characterization scenario(s) NOT counted above (observation only, not PASS)" % characterized)
+	# The quit path must clear the hook, or the process can abort (134) or hang (124) after the trailer.
+	CustomDuelOps.net_test_hook = Callable()
 	get_tree().quit(1 if failures > 0 else 0)
 
 
