@@ -43,7 +43,8 @@
    },
    "answers": [
     1
-   ]
+   ],
+   "note": "JOEY KEYS: p0.* read on CUT 15 (scenario player; board print shows 1541 at P0 zone 0). The earlier p1.* keys were measured on the lane fork db2c615f. No zflag/usable/zlock/pile keys are asserted here; none of these cells read a zflag after a joey_st_menu pre-write."
   },
   {
    "name": "dsj_place_native_deck_control",

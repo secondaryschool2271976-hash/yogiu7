@@ -515,7 +515,8 @@
    },
    "expect": {
     "p0.final": 1
-   }
+   },
+   "note": "MUTATION (measured CUT 14, yugi): remove the pretm sanct mark -> final=0, cell red. The pretm line prints sanct_mark=true when armed (verified CUT 15 patch)."
   },
   {
    "name": "ds_final_mixed_monster_and_st_letters",
