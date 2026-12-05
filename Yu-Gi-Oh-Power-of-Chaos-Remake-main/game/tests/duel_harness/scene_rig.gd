@@ -117,6 +117,15 @@ func _click(x: int, y: int, right := false) -> void:
 	OS.delay_msec(250)
 	_x(["click", "3" if right else "1"])
 
+func _actions_line() -> String:
+	var dm = _duel()
+	var mp = Game._mobile_pointer
+	if is_instance_valid(mp):
+		var acts: Array = mp._extract_actions(dm)
+		return "ACTIONS %s names=%s mask=0x%x" % [str(acts), str(acts.map(func(x): return mp._action_name(x))), dm.m.u16(0xa1340a)]
+	return "ACTIONS no-mobile-pointer mask=0x%x activate_offered=%s" % [dm.m.u16(0xa1340a), str((dm.m.u16(0xa1340a) & 8) != 0)]
+
+
 func _cards() -> Array:
 	var s := _scr()
 	var out := []
@@ -215,6 +224,139 @@ func _exec(line: String) -> void:
 					if bl.visible:
 						labs.append("%d:%s@%s" % [i, str(bl.text), str(bl.get_global_rect().get_center())])
 				_say("ALIST menu_visible=%s %s" % [str(mpl._menu.visible), ", ".join(labs)])
+		"hover":  # hover P LOC I : move the pointer onto a card without clicking (the state-10 pointer step)
+			var hv := false
+			for c in _scr()._hit_cards:
+				if int(c.get("p", -1)) == int(a[1]) and int(c.get("loc", -1)) == int(a[2]) and int(c.get("i", -1)) == int(a[3]):
+					var hr: Rect2 = c["rect"]
+					_x(["mousemove", str(int(hr.get_center().x)), str(int(hr.get_center().y))])
+					_say("HOVER p%s loc%s i%s at %s" % [a[1], a[2], a[3], str(hr.get_center())])
+					hv = true
+					break
+			if not hv:
+				_say("HOVER NOT FOUND %s" % line)
+		"sel":  # sel P LOC I : hover a card, settle, then click it (hover-then-click, the player order)
+			for c in _scr()._hit_cards:
+				if int(c.get("p", -1)) == int(a[1]) and int(c.get("loc", -1)) == int(a[2]) and int(c.get("i", -1)) == int(a[3]):
+					var sr: Rect2 = c["rect"]
+					_x(["mousemove", str(int(sr.get_center().x)), str(int(sr.get_center().y))])
+					OS.delay_msec(400)
+					_x(["click", "1"])
+					_say("SEL p%s loc%s i%s at %s" % [a[1], a[2], a[3], str(sr.get_center())])
+					break
+		"oppflow2":  # oppflow2 [yes|no] : same as oppflow but the Yes/No box is answered with a real pointer click
+			var sc_p = _scr()
+			var dq_p = _duel()
+			var t0_p := Time.get_ticks_msec()
+			while (sc_p._dialog_box == null or not is_instance_valid(sc_p._dialog_box)) and Time.get_ticks_msec() - t0_p < 40000:
+				await get_tree().create_timer(0.2).timeout
+			if sc_p._dialog_box == null or not is_instance_valid(sc_p._dialog_box):
+				_say("OPP2 no dialog within 40s")
+				return
+			var wp = sc_p._dialog_box
+			var want_ans := 1 if (a.size() < 2 or str(a[1]) == "yes") else 0
+			var target_rect := Rect2()
+			var found_item := false
+			for it in wp._items:
+				if int(it.get("answer", -99)) == want_ans:
+					target_rect = it.get("rect", Rect2())
+					found_item = true
+					break
+			_say("OPP2 DLG t=%d items=%s target=%s" % [int(wp._t), str(wp._items.size()), str(target_rect)])
+			# wait for the box to finish opening, then click the button the way the player does
+			var t1_p := Time.get_ticks_msec()
+			while int(wp._t) != 0 and Time.get_ticks_msec() - t1_p < 6000:
+				await get_tree().create_timer(0.1).timeout
+			await get_tree().create_timer(0.3).timeout
+			_say("OPP2 t_now=%d" % int(wp._t))
+			var ctr_p: Vector2 = target_rect.get_center()
+			_x(["mousemove", str(int(ctr_p.x)), str(int(ctr_p.y))])
+			OS.delay_msec(300)
+			_x(["click", "1"])
+			_say("OPP2 CLICKED yes/no at %s" % str(ctr_p))
+			await get_tree().create_timer(1.0).timeout
+			_say("OPP2 dlg_after=%s" % str(not dq_p.dialog_open.is_empty()))
+			var hr3 := false
+			for c in sc_p._hit_cards:
+				if int(c.get("p", -1)) == 0 and int(c.get("loc", -1)) == 0 and int(c.get("i", -1)) == 0:
+					var rr3: Rect2 = c["rect"]
+					_x(["mousemove", str(int(rr3.get_center().x)), str(int(rr3.get_center().y))])
+					_say("OPP2 HOVER p0 loc0 i0 at %s" % str(rr3.get_center()))
+					hr3 = true
+					break
+			if not hr3:
+				_say("OPP2 HOVER not found")
+			await get_tree().create_timer(1.0).timeout
+			var hover_mask: int = dq_p.m.u16(0xa1340a)
+			_say("OPP2 MASK hover=0x%x dlgst=%d" % [hover_mask, dq_p.m.u8(0xa16090)])
+			_x(["click", "1"])
+			_say("OPP2 CLICKED card")
+			for k in 4:
+				await get_tree().create_timer(2.0).timeout
+				_say("OPP2 T+%ds fce=0x%x res=0x%x cnt=%d dlgst=%d mask=0x%x" % [(k + 1) * 2, dq_p.m.u16(0xa15fce), dq_p.m.u8(0xa15fd0), dq_p.m.u16(0xa15fc0), dq_p.m.u8(0xa16090), dq_p.m.u16(0xa1340a)])
+				_say("OPP2 T+%ds %s" % [(k + 1) * 2, _state()])
+			# The cell asserts the outcome, not the log: LV8 still on the field, Dark Hole in P1's graveyard.
+			var lv8_alive: bool = CustomDuelOps.zone_id(dq_p, 0, 0) == 2593
+			var dh_in_gy: bool = _pile(dq_p, 1, 14).has(335)
+			var offered: bool = (hover_mask & 8) != 0
+			var ok: bool = lv8_alive and dh_in_gy and offered
+			_say("OPP2 RESULT offered=%s lv8_alive=%s dh_in_gy=%s -> %s" % [str(offered), str(lv8_alive), str(dh_in_gy), "PASS" if ok else "FAIL"])
+		"oppflow":  # oppflow [answer] : the whole opponent-side response sequence as the player gives it
+			var sc_o = _scr()
+			var dq_o = _duel()
+			var t0_o := Time.get_ticks_msec()
+			while (sc_o._dialog_box == null or not is_instance_valid(sc_o._dialog_box)) and Time.get_ticks_msec() - t0_o < 30000:
+				await get_tree().create_timer(0.2).timeout
+			if sc_o._dialog_box == null or not is_instance_valid(sc_o._dialog_box):
+				_say("OPP no dialog within 30s")
+				return
+			var wd = sc_o._dialog_box
+			var irows := []
+			for it in wd._items:
+				irows.append("%s ans=%d rect=%s" % [str(it.get("kind", "?")), int(it.get("answer", -99)), str(it.get("rect", Rect2()))])
+			_say("OPP DLG t=%d type=%d msg=%s items=%s" % [int(wd._t), int(wd.type), str(wd.data.get("msg", -1)), " | ".join(irows)])
+			await get_tree().create_timer(0.4).timeout
+			var ansv := int(a[1]) if a.size() > 1 else 1
+			wd._request_answer(ansv)
+			_say("OPP ANSWERED %d" % ansv)
+			await get_tree().create_timer(0.6).timeout
+			var hr2 := false
+			for c in sc_o._hit_cards:
+				if int(c.get("p", -1)) == 0 and int(c.get("loc", -1)) == 0 and int(c.get("i", -1)) == 0:
+					var rr: Rect2 = c["rect"]
+					_x(["mousemove", str(int(rr.get_center().x)), str(int(rr.get_center().y))])
+					_say("OPP HOVER p0 loc0 i0 at %s" % str(rr.get_center()))
+					hr2 = true
+					break
+			if not hr2:
+				_say("OPP HOVER not found")
+			await get_tree().create_timer(1.0).timeout
+			_say("OPP MASK after hover=0x%x dlgst=%d list=%s" % [dq_o.m.u16(0xa1340a), dq_o.m.u8(0xa16090), str(dq_o.list_open.keys())])
+			_say("OPP ACTIONS " + _actions_line())
+			await get_tree().create_timer(0.4).timeout
+			_x(["click", "1"])
+			_say("OPP CLICKED card")
+			await get_tree().create_timer(1.2).timeout
+			_say("OPP MASK after click=0x%x dlgst=%d list=%s" % [dq_o.m.u16(0xa1340a), dq_o.m.u8(0xa16090), str(dq_o.list_open.keys())])
+			_say("OPP STATE " + _state())
+		"dbtns":  # dbtns : the live dialog window clickable items (rect, answer, kind) and open progress
+			var sc_w = _scr()
+			var w = sc_w._dialog_box
+			if w == null or not is_instance_valid(w):
+				_say("DBTNS no-dialog-window")
+			else:
+				var rows := []
+				for it in w._items:
+					rows.append("%s ans=%d rect=%s" % [str(it.get("kind", "?")), int(it.get("answer", -99)), str(it.get("rect", Rect2()))])
+				_say("DBTNS t=%d type=%d pos=%s items=%s" % [int(w._t), int(w.type), str(w.position), " | ".join(rows)])
+		"dans":  # dans <v> : answer the live dialog through the window button path (control, not a pointer click)
+			var sc_a = _scr()
+			var wa = sc_a._dialog_box
+			if wa == null or not is_instance_valid(wa):
+				_say("DANS no-dialog-window")
+			else:
+				wa._request_answer(int(a[1]))
+				_say("DANS answered %s" % a[1])
 		"abtn":  # abtn <label> : press a visible action entry the way the player does
 			var mpa = Game._mobile_pointer
 			if not is_instance_valid(mpa):

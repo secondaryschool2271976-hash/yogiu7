@@ -83,11 +83,26 @@ player's own choices, which is the part the headless cell could not exercise.
 ## RIG-LV8-OPP (scene, offline yugi) - LV8 must also negate the opponent's Spell
 
 Setup: `field_p` LV8 (2593) at P0 zone 0; Dark Hole (335) moved into P1's hand with `idmv 1 335 11`; normal deck.
-Drive: `wait none 3` -> `idmv 1 335 11` -> `click 232 480` (end phase) -> `wait dlg 10` -> state twice.
+Drive: `idmv 1 335 11` -> `click 232 480` -> `oppflow2 yes`, which waits for the box, clicks its Yes button
+with the real pointer, moves the pointer onto the LV8 card, clicks it, then samples the board every 2 s.
 
-Measured 2026-12-05 (e58e9fb tree): P1 activates Dark Hole, no dialog is ever offered to P0, and LV8 is destroyed -
-`P0 ... field={} gy=[2593]`, `P1 ... gy=[335]`. RED. Both sides of the printed text ("during either player's turn")
-fail, so this is one gap, not two: the chain window never asks a face-up monster at all.
+Measured 2026-12-05 (aaeefac tree + the rig commands in this file), twice, on different shuffles:
+- Yes/No box: type 1, msg 8, card 335, two buttons 111x33 centred at (409.5, 309.5) Yes and (529.5, 309.5) No.
+  A real pointer click inside the Yes rect (465, 326) closes it: `dlg_after=false`.
+- After the answer the chain machine sits in f53bd50 state 10, which is the pointer step: it does nothing
+  until something is under the cursor. Pointer onto the LV8 card at (369, 352) -> action mask 0x8,
+  `activate_offered=true`, state 10.
+- Clicking the card moves f53bd50 to state 11 and the chain resolves: at T+6 s P1's field is empty and
+  `P1 gy=[335]`, P0 still `field={ 0: "2593@3000" }`. LV8 negated the opponent's Dark Hole and survived.
+- `OPP2 RESULT offered=true lv8_alive=true dh_in_gy=true -> PASS`.
+
+The earlier RED entry in this file was a rig gap, not an engine gap: the run answered the box and then read
+the action mask with the pointer still on the button, so the state-10 pointer step never ran and the mask read
+0x0. The engine offers the negation on the opponent's turn exactly as it does on the own side. No engine
+change was made for this cell.
+
+Consequence for every cell that asserts a refusal: the mask alone is not evidence. A refusal cell has to show
+the pointer was on the card first, or it is asserting the same emptiness this cell misread.
 
 ## Chain-window scope: face-up monsters whose negate effect is unreachable
 
