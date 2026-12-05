@@ -96,6 +96,19 @@ var _right := false
 var _wheel := 0
 var _clock := 0.0
 var _keys := 0
+## Toque frente a arrastre: la pulsacion no elige hasta soltar, y solo si el puntero no se
+## ha movido mas que TAP_SLOP. Un arrastre sobre las cartas desplaza la lista (DRAG_STEP px
+## por fila) en vez de elegir la carta que hubiera debajo.
+const TAP_SLOP := 6
+const DRAG_STEP := 32
+var _press_held := false
+var _press_slot := -1
+var _press_at := Vector2i.ZERO
+var _released := false
+var _held := false
+var _drag_scroll := false
+var _drag_from := 0
+var _drag_row0 := 0
 ## Capas de dibujo: la copia aditiva de la carta senalada y, encima, el marco y las marcas.
 var _add_layer := Node2D.new()
 var _top_layer := Node2D.new()
@@ -186,11 +199,16 @@ func _input(event: InputEvent) -> void:
 		if mb.pressed:
 			match mb.button_index:
 				MOUSE_BUTTON_LEFT:
+					_held = true
 					if Rect2i(_top_left(), size).has_point(_pointer):
 						_left = true
 				MOUSE_BUTTON_RIGHT: _right = true
 				MOUSE_BUTTON_WHEEL_UP: _wheel += 1
 				MOUSE_BUTTON_WHEEL_DOWN: _wheel -= 1
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			# La suelta se resuelve en el siguiente fotograma: solo entonces se decide el toque.
+			_released = true
+			_held = false
 		# La ventana se queda con los botones: no llegan al tablero ni al motor.
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -246,6 +264,7 @@ func _frame() -> void:
 	_left = false
 	_right = false
 	_wheel = 0
+	_released = false
 	_update()
 	_keys = 0
 
@@ -259,6 +278,7 @@ func _input_frame() -> void:
 	var mouse := _mouse()
 	if not dragging:
 		_list_input()
+		_press_input()
 		if not PlatformInput.mobile_controls() and _over_window(mouse) and _left:
 			drag_off = mouse - center
 			dragging = true
@@ -303,35 +323,25 @@ func _list_input() -> void:
 			key_slot = i
 			var index := row + i
 			_preview(index)
+			# Tocar no elige en el acto: se decide al soltar, y solo si el dedo no se ha movido.
+			if _left:
+				_left = false
+				_press_held = true
+				_press_slot = i
+				_press_at = mouse
 			if mode == 1:
 				highlight = true
-				if _left or _key(6):
-					slot_blink[i] = 0x100
-					closing = true
-					answer = index
-					duel.f4073a0(index)
-					_left = false
+				if _key(6):
+					_pick(i)
 					return
 			elif mode >= 2 and mode <= 3 and native_selection and duel.f407570(index) != 0:
-				if _left or _key(6):
-					var previous := duel.f407570(index)
-					duel.f407540(index, 0)
-					for k in duel.f4073e0():
-						var order := duel.f407570(k)
-						if order > previous: duel.f407540(k, order - 1)
-					marks -= 1
-					_left = false
+				if _key(6):
+					_pick(i)
 					return
 			elif mode >= 2 and mode <= 3 and duel.f407570(index) == 0:
 				highlight = true
-				if _left or _key(6):
-					slot_blink[i] = 0x100
-					marks += 1
-					duel.f407540(index, marks)
-					if mini(duel.f4073e0(), selection_limit) <= marks:
-						closing = true
-						answer = marks if native_selection else 1
-					_left = false
+				if _key(6):
+					_pick(i)
 					return
 			break
 	if _right or _key(0xc):
@@ -346,6 +356,64 @@ func _list_input() -> void:
 					marks -= 1
 					break
 		_right = false
+
+
+## Elige la ranura i (o la desmarca). Se llama al soltar un toque sin arrastre y con la tecla
+## de decidir: la pulsacion sola ya no elige.
+func _pick(i: int) -> void:
+	var index := row + i
+	if mode == 1:
+		slot_blink[i] = 0x100
+		closing = true
+		answer = index
+		duel.f4073a0(index)
+	elif mode >= 2 and mode <= 3 and native_selection and duel.f407570(index) != 0:
+		var previous := duel.f407570(index)
+		duel.f407540(index, 0)
+		for k in duel.f4073e0():
+			var order := duel.f407570(k)
+			if order > previous: duel.f407540(k, order - 1)
+		marks -= 1
+	elif mode >= 2 and mode <= 3 and duel.f407570(index) == 0:
+		slot_blink[i] = 0x100
+		marks += 1
+		duel.f407540(index, marks)
+		if mini(duel.f4073e0(), selection_limit) <= marks:
+			closing = true
+			answer = marks if native_selection else 1
+
+
+## Resuelve la pulsacion pendiente: si el puntero se mueve mas que TAP_SLOP deja de ser un
+## toque (y desplaza la lista si tiene barra); si se suelta quieto, elige la carta.
+func _press_input() -> void:
+	var mouse := _mouse()
+	if _drag_scroll:
+		if _released or not _held:
+			_drag_scroll = false
+			return
+		if has_scroll:
+			var steps := (_drag_from - mouse.y) / DRAG_STEP
+			row = clampi(_drag_row0 + steps, row_min, row_max)
+		return
+	if not _press_held:
+		return
+	if Vector2(mouse - _press_at).length() > TAP_SLOP:
+		_press_held = false
+		_press_slot = -1
+		_drag_from = mouse.y
+		_drag_row0 = row
+		_drag_scroll = has_scroll and not _released
+		return
+	if not _released:
+		return
+	_press_held = false
+	var slot := _press_slot
+	_press_slot = -1
+	if slot < 0 or slot >= SLOTS or not slot_exists[slot]:
+		return
+	if not Rect2i(_slot_pos(slot) - CARD / 2, CARD).has_point(mouse):
+		return
+	_pick(slot)
 
 
 ## Ficha de detalle de la carta senalada (DAT_005af708).
