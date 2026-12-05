@@ -1,0 +1,116 @@
+{
+ "scenarios": [
+  {
+   "name": "(joey) HA 3298 O - Oversoul: GY HERO Normal Avian special summoned (engine idx: adapter p0 = engine p1)",
+   "hand": [
+    [
+     3298,
+     2555
+    ],
+    []
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2555
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 120,
+    "dlg_ans": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 2555,
+    "p1.grave.has:2555": false
+   },
+   "note": "one candidate: choice path UNPROVEN",
+   "prompt_picks": [
+    "ElementalHEROAvian"
+   ]
+  },
+  {
+   "name": "(joey) HA 3309 R - Righteous Justice: 1 HERO controlled -> destroys 1 of opp 2 Spell/Trap",
+   "hand": [
+    [
+     3309
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2555,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 1,
+     "card": 2521,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2521,
+     "zone": 1
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3309,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 120,
+    "dlg_ans": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.count": 1
+   },
+   "prompt_picks": [
+    "Face-down Spell/Trap 1"
+   ],
+   "note": "opp has two set S/T so a real pick is offered; the harness picks row named Face-down Spell/Trap 1",
+   "prompt_pick": ""
+  },
+  {
+   "name": "(joey) HA 3314 Wrath of Neos: Neos to Deck, all cards destroyed",
+   "hand": [
+    [
+     3314
+    ],
+    []
+   ],
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2561,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2558,
+     "zone": 0
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 3314,
+    "loc": "hand",
+    "kind": "activate",
+    "drive": 120,
+    "dlg_ans": 1
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2558": true,
+    "p1.grave.has:2561": false
+   }
+  }
+ ]
+}

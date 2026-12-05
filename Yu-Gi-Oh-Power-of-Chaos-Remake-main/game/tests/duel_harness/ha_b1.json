@@ -1,0 +1,116 @@
+{
+ "scenarios": [
+  {
+   "name": "HA 3298 O - Oversoul: GY Elemental HERO Normal (Avian) is Special Summoned",
+   "hand": [
+    [
+     3298
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3298,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2555,
+    "p0.grave.has:2555": false
+   },
+   "choice_steps": 12,
+   "list_picks": [
+    0
+   ],
+   "note": "one candidate in GY: row 0 is the only choice, so the choice path is UNPROVEN beyond one row"
+  },
+  {
+   "name": "HA 3309 R - Righteous Justice: 1 HERO controlled -> destroys exactly 1 Spell/Trap (opp has 2 set)",
+   "hand": [
+    [
+     3309
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2521,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3309,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 1
+   },
+   "choice_steps": 12,
+   "note": "forced pick between the 2 face-down S/T is row 0 only: CHOICE PATH UNPROVEN",
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "HA 3314 Wrath of Neos: Neos returns to Deck, all cards on field destroyed (p1 Clayman)",
+   "hand": [
+    [
+     3314
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3314,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.has:2558": true,
+    "p0.grave.has:2561": false
+   }
+  }
+ ]
+}

@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274,
+	3274, 3298, 3309, 3314,
 ]
 
 
@@ -202,6 +202,40 @@ static func _fh_gy_count(duel, p: int) -> int:
 	return n
 
 
+## O - Oversoul: pile indices (idx values) of "Elemental HERO" Normal Monsters in the Graveyard.
+static func _hero_gy_normals(duel, p: int) -> Array:
+	var out: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.is_normal_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+			out.append(idx)
+	return out
+
+
+## R - Righteous Justice: "Elemental HERO" cards you control (monster zones and Spell & Trap zones).
+static func _rj_count(duel, p: int) -> int:
+	var n: int = 0
+	for z in 11:
+		if CustomDuelOps.zone_idx(duel, p, z) != 0 and CustomDuelOps.zone_id(duel, p, z) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+			n += 1
+	return n
+
+
+static func _rj_zone_list(duel, p: int, self_z: int) -> Array:
+	var out: Array = []
+	for pl in 2:
+		for z in range(5, 11):
+			if pl == p and z == self_z:
+				continue
+			if CustomDuelOps.zone_idx(duel, pl, z) != 0:
+				out.append([pl, z])
+	return out
+
+
+static func _rj_targets(duel, p: int, self_z: int) -> Array:
+	return _rj_zone_list(duel, p, self_z)
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -239,6 +273,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true) >= 0
 	if cid == 3156: # A Hero Lives
 		return CustomDuelOps.count_monsters(duel, p, true) == 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 4, true) >= 0
+	if cid == 3298: # O - Oversoul: Special Summon 1 "Elemental HERO" Normal Monster from your GY
+		return CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _hero_gy_normals(duel, p).is_empty()
+	if cid == 3309: # R - Righteous Justice: destroy Spell/Trap cards equal to the number of "Elemental HERO" cards you control
+		return _rj_count(duel, p) >= 1 and not _rj_targets(duel, p, z).is_empty()
+	if cid == 3314: # Wrath of Neos: needs a face-up "Elemental HERO Neos" you control
+		return CustomDuelOps.count_faceup_id(duel, p, 2561) > 0
 	match cid:
 		1532: # Skull Lair: banish N monsters from your GY; destroy 1 face-up monster of Level N
 			var lair_gy: int = _lair_gy_monsters(duel, p).size()
@@ -589,6 +629,28 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.pay_half_lp(duel, p)
 				CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hl_i, p)
 				CustomDuelOps.shuffle_deck(duel, p))
+		return true
+	if cid == 3298: # O - Oversoul
+		var os_list: Array = _hero_gy_normals(duel, p)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return idx in os_list, true, func(os_i: int) -> void:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, os_i, p))
+		return true
+	if cid == 3309: # R - Righteous Justice: N = number of "Elemental HERO" cards you control; you choose the Spell/Trap cards
+		var rj_n: int = _rj_count(duel, p)
+		CustomDuelOps.pick_zones_then(duel, p, func(d, pl, zz, idx): return [pl, zz] in _rj_zone_list(duel, p, z), rj_n, true, func(rj_picks: Array) -> void:
+			for rj_pk in rj_picks:
+				CustomDuelOps.destroy_zone(duel, int(rj_pk[0]), int(rj_pk[1])), "")
+		return true
+	if cid == 3314: # Wrath of Neos: "Select" = non-targeting. Return the chosen Neos to the Deck, then destroy all cards on the field.
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) == 2561, true, false, func(wn_pick) -> void:
+			CustomDuelOps.spin_zone(duel, p, int(wn_pick["z"]))
+			CustomDuelOps.after_queue(duel, func() -> void:
+				for wn_p in 2:
+					for wn_z in 11:
+						if wn_p == p and wn_z == z and z >= 5:
+							continue
+						if CustomDuelOps.zone_idx(duel, wn_p, wn_z) != 0:
+							CustomDuelOps.destroy_zone(duel, wn_p, wn_z)))
 		return true
 	match cid:
 		1532: # Skull Lair: elige el monstruo a destruir; su Nivel N = monstruos a desterrar del Cementerio
