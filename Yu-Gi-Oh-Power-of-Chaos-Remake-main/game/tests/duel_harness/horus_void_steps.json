@@ -1,0 +1,102 @@
+{
+ "scenarios": [
+  {
+   "name": "H3400 KS face-up, 1 in hand, Horus in Deck -> second effect, both picks answered by steps",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "Hapi, Guidance of Horus"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "expect": {
+       "p0.grave.has:81": true,
+       "p0.grave.has:3402": true
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.grave.has:3402": true
+   }
+  },
+  {
+   "name": "H3405 Exxod Fires of Rage face-down at z5 with L10 Exodia -> destroy the opponent's field, dialog answered",
+   "field": [
+    [
+     {
+      "card": 2574,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": "Exxod Fires of Rage",
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "expect": {
+       "p1.field.0": 0,
+       "p1.field.5": 0
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.5": 0
+   }
+  }
+ ]
+}
