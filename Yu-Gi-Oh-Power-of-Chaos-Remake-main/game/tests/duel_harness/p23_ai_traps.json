@@ -182,7 +182,66 @@
     "p0.lp": 6500,
     "p1.lp": 8000
    },
-   "note": "RED for defect 2, blocked on the chain flow: with the fix in f57f090 alone the chain FORMS (chain=1, 3163 face-up) but never resolves - a 1-link chain jumps from chain state 7 to state 11 and the flow stalls there; the opponent is never offered, the chain never resolves, and the attack never continues. The same custom-card branch is needed in f57fb00 (chain heuristic) but was reverted until a green cell can exist behind it. This cell is the target for the chain-flow fix."
+   "note": "GREEN at 571b39c (f53bd50 states 200/201 + f57fb00 custom branch). Was RED before that fix: with the f57f090 branch alone the chain formed and stalled because f53bd50 state 200 asked the chain heuristic about the opponent's entry, never about one of the AI's own set cards."
+  },
+  {
+   "name": "AI CHAIN cell C: same board but the AI's set card is an ORIGINAL counter trap, 1030 Seven Tools of the Bandit (pays 1000 LP) -> the AI must chain it: 3163 negated and destroyed, attack goes through, Avian destroyed, 1500 damage (p0 lp 6500), p1 lp 7000 for the cost",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 1030,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 4,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 5,
+     "idx": 0,
+     "z": 0,
+     "click_at": 3,
+     "natural": true,
+     "len": 6,
+     "hz": 5
+    }
+   },
+   "expect": {
+    "p1.grave.has:1030": true,
+    "p0.grave.has:3163": true,
+    "p0.grave.has:2555": true,
+    "p0.lp": 6500,
+    "p1.lp": 7000
+   },
+   "note": "Original (non-custom) counter trap: exercises the native validation path (f551a40 with a native row), not CustomCardEffects. Must be red against the pre-fix stub f53bd50 and green with states 200/201."
   }
  ]
 }

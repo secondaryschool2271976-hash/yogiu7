@@ -2180,7 +2180,9 @@ func f53bd50(effect: int, p: int) -> int:
 				if index == 0 or ctype(index) < 0x15:
 					continue
 				var zflags := m.u8(a + 6)
-				if (zflags & 2) != 0 and not CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+				# Solo cartas propias: las originales las decide f57fb00(effect) sobre la entrada rival
+				# (esa funcion busca y construye el eslabon ella misma, ver el paso final).
+				if not CustomCardEffects.handles(cards.id_of(index) & 0xffff):
 					continue
 				var flags2 := m.u16(a + 0x8e)
 				if (flags2 & 0x200) == 0 or (flags2 & 0x400) != 0:
@@ -2193,6 +2195,8 @@ func f53bd50(effect: int, p: int) -> int:
 					m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (z & 0xf))
 					m.set_u8(0xa16090, 201)
 					return 0
+			if f57fb00(effect) != 0:
+				m.set_u32(0xa16090, m.u32(0xa16090) | 0x800000)
 			return 1
 		201:
 			# Construye el eslabon igual que el camino humano (estado 11) pero con la zona
