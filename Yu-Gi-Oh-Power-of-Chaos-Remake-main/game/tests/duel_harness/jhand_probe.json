@@ -1,0 +1,38 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY HAND PROBE: the reported shape - hand [[81],[3315,2555,1003]] with jfield and jgy, on Joey",
+   "hand": [
+    [
+     81
+    ],
+    [
+     3315,
+     2555,
+     1003
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3315
+    }
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 1003
+    }
+   ],
+   "act": {
+    "kind": "zone_probe",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.hand.has:81": true,
+    "p1.hand.has:3315": true
+   }
+  }
+ ]
+}

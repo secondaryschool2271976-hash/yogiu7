@@ -1,0 +1,25 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY HAND 3315: does card 3315 reach the hand at all (no jfield)",
+   "hand": [
+    [
+     3315,
+     2555,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "zone_probe",
+    "p": 0,
+    "z": 0
+   },
+   "expect": {
+    "p0.hand.has:3315": true,
+    "p0.hand.has:2555": true,
+    "p0.hand.has:1003": true
+   }
+  }
+ ]
+}

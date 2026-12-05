@@ -67,6 +67,24 @@ feature: the act kind for a hand card is `core_hand_action` (`duel_harness.gd` c
 The "card: 0 hover" click defect reported by a lane is not in this file: it is in that lane's own copy
 (`harness_mine_602b9285`, line 1492); this file resolves the hover card through `f5419b0`/`f541a90`.
 
+### `!! UNKNOWN CARD <id>` (new)
+
+A declared card id the engine's card table does not hold is dropped by the deal, and the cell then fails several steps
+later with a message that blames the field. The harness now says it at setup, naming the id and the key it came from
+(`!! UNKNOWN CARD 3315 (declared in 'hand') ...`), and counts it as a failure. Measured: `jhand_3315.json` on Joey
+prints it for 3315; `player_map_probe.json` on Yugi prints none (no false positive on 24 asserts).
+Card data is per-tree: a card absent from the tree's `extra_cards.json` (or from the Joey image) is dropped silently.
+Check the row count and the `cards:` line of the log before suspecting the engine.
+
+### Joey hands: they load; unknown card ids are dropped silently
+
+Measured on the Joey engine with the reported shape (`hand: [[81],[3315,2555,1003]]`, `jfield` 3315, `jgy` 1003):
+the declared hands ARE on the engine (`P0 hand=[81, 2521, ...]`, `P1 hand=[2555, 1003, ...]`). Card 3315 is the one
+id missing, and with no `jfield` at all the deal still drops it (`jhand_3315.json`: `p0.hand.has:3315` false, the other
+two present). So there is no missing `jhand` key: `hand` works on Joey, and a card id the engine's card table does not
+know is dropped at deal time and then blamed on the field three steps later. When a cell fails like that, check the
+`cards:` line in its own log first; a card absent there is absent from the engine.
+
 ### Fresh worktree flood (`Game` is Nil at platform_input.gd:155) - INFERENCE, not measured
 
 The error `Invalid access to property '_screen_host' on a base object of type 'Nil'` says the autoload `Game` itself is
