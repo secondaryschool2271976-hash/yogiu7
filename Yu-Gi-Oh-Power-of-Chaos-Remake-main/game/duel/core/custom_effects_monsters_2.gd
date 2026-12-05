@@ -56,8 +56,112 @@ const GUARDIAN_EQUIP_REQ := {
 }
 
 
+## Contact Fusion table (same idea as EXTRA_FUSION_RECIPES, but the materials come from the FIELD and are shuffled into the
+## Deck as the cost; the Fusion Monster is Special Summoned straight from the Extra Deck, no "Polymerization").
+## Each entry is a list of material slots; a slot is the list of internal_ids that fill it.
+## 2561 = Elemental HERO Neos (2562 Neos Alius also counts while on the field). 3240-3246 = the Neo-Spacian rows
+## (3240 Glow Moss, 3241 Aqua Dolphin, 3242 Air Hummingbird, 3243 Dark Panther, 3244 Grand Mole, 3245 Flare Scarab,
+## 3246 Marine Dolphin, which is also treated as "Neo-Spacian Aqua Dolphin").
+const CONTACT_FUSION_RECIPES := {
+	3210: [[2561, 2562], [3240]],                      # Glow Neos: Neos + Glow Moss
+	3211: [[2561, 2562], [3245], [3244]],              # Magma Neos: Neos + Flare Scarab + Grand Mole
+	3221: [[2561, 2562], [3242], [3241, 3246]],        # Storm Neos: Neos + Air Hummingbird + Aqua Dolphin
+	3222: [[2561, 2562], [3241, 3246]],                # Aqua Neos: Neos + Aqua Dolphin
+	3223: [[2561, 2562], [3243]],                      # Dark Neos: Neos + Dark Panther
+	3224: [[2561, 2562], [3244]],                      # Grand Neos: Neos + Grand Mole
+	3225: [[2561, 2562], [3243], [3240]],              # Chaos Neos: Neos + Dark Panther + Glow Moss
+	3226: [[2561, 2562], [3245]],                      # Flare Neos: Neos + Flare Scarab
+	3228: [[2561, 2562], [3246]],                      # Marine Neos: Neos + Marine Dolphin
+}
+## Printed "During the End Phase: shuffle this card into the Extra Deck". Marine Neos (3228) and Shining Neos Wingman (3220)
+## print no such line, so they are not here.
+const CONTACT_FUSION_EP_RETURN := [3210, 3211, 3221, 3222, 3223, 3224, 3225, 3226]
+
+
+static func _cf_zone_ok(duel, p: int, z: int, ids: Array, used: Array) -> bool:
+	if used.has(z) or CustomDuelOps.zone_idx(duel, p, z) == 0 or not CustomDuelOps.is_face_up(duel, p, z):
+		return false
+	return CustomDuelOps.zone_id(duel, p, z) in ids
+
+
+static func _cf_feasible(duel, p: int, recipe: Array, k: int, used: Array) -> bool:
+	if k >= recipe.size():
+		return true
+	for z in 5:
+		if _cf_zone_ok(duel, p, z, recipe[k], used) and _cf_feasible(duel, p, recipe, k + 1, used + [z]):
+			return true
+	return false
+
+
+## Contact Fusion: pick the materials slot by slot. With more than one legal card for a slot the player chooses (ask_pick);
+## with a single legal card, or when no prompt can be shown (CPU, replay, no screen), it is taken automatically.
+static func _cf_start(duel, p: int, cid: int, loc: int, slot: int, k0: int, used0: Array) -> int:
+	var recipe: Array = CONTACT_FUSION_RECIPES[cid]
+	var k := k0
+	var used: Array = used0.duplicate()
+	while k < recipe.size():
+		var opts: Array = []
+		for z in 5:
+			if _cf_zone_ok(duel, p, z, recipe[k], used) and _cf_feasible(duel, p, recipe, k + 1, used + [z]):
+				opts.append(z)
+		if opts.is_empty():
+			return -1
+		if opts.size() > 1:
+			var labels: Array = []
+			for oz in opts:
+				labels.append("%s (#%d)" % [CustomDuelOps.card_name(duel, CustomDuelOps.zone_id(duel, p, int(oz))), int(oz) + 1])
+			var title: String = CustomDuelOps.lang_text(
+				"اختر مادة الدمج رقم %d لـ %s" % [k + 1, CustomDuelOps.card_name(duel, cid)],
+				"Elige el material %d de %s" % [k + 1, CustomDuelOps.card_name(duel, cid)],
+				"Choose Fusion Material %d for %s" % [k + 1, CustomDuelOps.card_name(duel, cid)])
+			var kk := k
+			var uu: Array = used.duplicate()
+			var res: Array = [-1]
+			var on_pick := func(zsel) -> void:
+				res[0] = _cf_start(duel, p, cid, loc, slot, kk + 1, uu + [int(zsel)])
+			if CustomDuelOps.ask_pick(duel, p, title, labels, opts, on_pick):
+				return int(res[0]) # answered at once (test hook, CPU path): the real zone; still -1 while a screen prompt is open
+		used.append(int(opts[0]))
+		k += 1
+	return _cf_finish(duel, p, cid, loc, slot, used)
+
+
+static func _cf_finish(duel, p: int, cid: int, loc: int, slot: int, used: Array) -> int:
+	var recipe: Array = CONTACT_FUSION_RECIPES[cid]
+	for i in used.size():
+		if not _cf_zone_ok(duel, p, int(used[i]), recipe[i], used.slice(0, i)):
+			return -1
+	for z in used:
+		CustomDuelOps.spin_zone(duel, p, int(z)) # cost: shuffle the materials into the Deck
+	CustomDuelOps.shuffle_deck(duel, p)
+	var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+	# Zone of the last finished contact fusion, for callers that got -1 because the material prompt was still open
+	# (screen path): {p, cid, z}. The summon is complete once this is set for the card.
+	CustomDuelOps.state(duel)["last_contact_fusion"] = {"p": p, "cid": cid, "z": nz}
+	if nz >= 0:
+		on_summon_or_flip(duel, p, nz, cid, "special")
+	return nz
+
+
+## End Phase: shuffle the Neos fusion into the Extra Deck, then the riders printed on Magma Neos / Storm Neos.
+static func _cf_end_phase_return(duel, pl: int, z: int, cid: int) -> void:
+	if not CustomDuelOps.spin_zone(duel, pl, z):
+		return
+	if cid == 3211: # Magma Neos: if shuffled this way, return all cards on the field to the hand
+		for q in 2:
+			for zz in range(10, -1, -1):
+				if CustomDuelOps.zone_idx(duel, q, zz) != 0:
+					CustomDuelOps.bounce_zone(duel, q, zz)
+	elif cid == 3221: # Storm Neos: if shuffled this way, shuffle all cards on the field into the Deck
+		for q in 2:
+			for zz in range(10, -1, -1):
+				if CustomDuelOps.zone_idx(duel, q, zz) != 0:
+					CustomDuelOps.spin_zone(duel, q, zz)
+			CustomDuelOps.shuffle_deck(duel, q)
+
+
 static func handles(cid: int) -> bool:
-	return cid in IDS
+	return cid in IDS or CONTACT_FUSION_RECIPES.has(cid)
 
 
 ## Black Metal Dragon / Red-Eyes Baby Dragon: equip the card in `loc`/`slot` (hand, GY or its own
@@ -212,6 +316,9 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
+	if CONTACT_FUSION_RECIPES.has(cid):
+		# Only from the Extra Deck, by shuffling the printed materials from the field (the materials free their own zone).
+		return loc == CustomDuelOps.LOC_FUSION and _cf_feasible(duel, p, CONTACT_FUSION_RECIPES[cid], 0, [])
 	if cid == 2885:
 		return false
 	if CustomDuelOps.free_monster_zone(duel, p) < 0 and cid != 2833 and cid != 3133:
@@ -249,6 +356,8 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	p &= 1
 	if not can_special_summon(duel, p, cid, loc, slot):
 		return -1
+	if CONTACT_FUSION_RECIPES.has(cid):
+		return _cf_start(duel, p, cid, loc, slot, 0, [])
 	match cid:
 		3133:
 			# El coste es "1 monstruo Red-Eyes de tu mano o campo": con mas de uno el jugador local
@@ -1732,6 +1841,9 @@ static func on_end_phase(duel, turn_p: int) -> void:
 				continue
 			var cid = CustomDuelOps.zone_id(duel, pl, z)
 			var zf = CustomDuelOps.zflags(duel, pl, z)
+			if cid in CONTACT_FUSION_EP_RETURN and CustomDuelOps.is_face_up(duel, pl, z) and not CustomDuelOps.is_skill_drain_active(duel) and not bool(zf.get("negated", false)):
+				_cf_end_phase_return(duel, pl, z, cid)
+				continue
 			if pl == turn_p and int(zf.get("fake_hero_turn", -1)) == t and not (CustomDuelOps.zone_idx(duel, pl, z) == 0):
 				CustomDuelOps.bounce_zone(duel, pl, z) # Fake Hero: returns to the hand in the End Phase
 				continue

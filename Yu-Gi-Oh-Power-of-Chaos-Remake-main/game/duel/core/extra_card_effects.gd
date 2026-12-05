@@ -20,6 +20,7 @@ const EXTRA_FUSION_RECIPES := {
 	2540: [2531, 2531], # Cyber Twin Dragon (2x Cyber Dragon)
 	2545: [34, 808], # Dark Paladin (Dark Magician + Buster Blader)
 	2552: [3129, 379], # Dragon Master Knight (Black Luster Soldier + Blue-Eyes Ultimate Dragon)
+	3220: [2561, 9040], # Elemental HERO Shining Neos Wingman (c56733747): "Elemental HERO Neos" + 1 "Wingman" Fusion Monster
 	2559: [2555, 2557], # Elemental HERO Flame Wingman (Avian + Burstinatrix)
 	2560: [9001, 9003], # Elemental HERO Flame Wingman - Infernal Rage (2 "Elemental HERO" with different Attributes)
 	2564: [2561, 9002], # Elemental HERO Neos Knight (Neos + 1 Warrior)
@@ -67,6 +68,9 @@ const SPEC_FORBIDDEN_ONE := 9005
 const SPEC_MACHINE_2100 := 9006
 const SPEC_LEVEL7 := 9007
 const SPEC_EFFECT := 9008
+## 9040 = any "Wingman" Fusion Monster (Flame Wingman 2559, Flame Wingman - Infernal Rage 2560, Shining Flare Wingman 2565).
+const SPEC_WINGMAN := 9040
+const WINGMAN_IDS := [2559, 2560, 2565]
 const SPEC_AQUA := 9009
 const SPEC_WATER_LV10 := 9010
 const SPEC_OJAMA := 9011
@@ -104,6 +108,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 			SPEC_EFFECT: return 1 if ((prop >> 18) & 3) == 1 else 0
 			SPEC_AQUA: return 1 if t == 14 else 0
 			SPEC_WATER_LV10: return 1 if ((prop >> 29) & 7) == 3 and ((prop >> 25) & 0xf) == 10 else 0
+	if spec == SPEC_WINGMAN:
+		return 1 if raw_id in WINGMAN_IDS else 0
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:

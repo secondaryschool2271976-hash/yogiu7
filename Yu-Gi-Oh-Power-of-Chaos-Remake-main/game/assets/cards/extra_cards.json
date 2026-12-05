@@ -810,7 +810,14 @@
     "1787": "ad_19024706.webp",
     "1788": "ad_74095602.webp",
     "1789": "ad_63060238.webp",
-    "1790": "ad_89252153.webp"
+    "1790": "ad_89252153.webp",
+    "3240": "ad_17732278.webp",
+    "3241": "ad_17955766.webp",
+    "3242": "ad_54959865.webp",
+    "3243": "ad_43237273.webp",
+    "3244": "ad_80344569.webp",
+    "3245": "ad_89621922.webp",
+    "3246": "ad_78734254.webp"
   },
   "cards": [
     {
@@ -36982,6 +36989,295 @@
       "prop": 23068672,
       "frame_type": "spell",
       "card_shape": "spell_normal",
+      "custom_effect": false
+    },
+    {
+      "index": 1837,
+      "internal_id": 3240,
+      "password": "17732278",
+      "names": {
+        "eng": "Neo-Spacian Glow Moss",
+        "ara": "الطحلب المضيء الفضائي المستحدث"
+      },
+      "descriptions": {
+        "eng": "If this card attacks or is attacked: Your opponent draws 1 card and shows it, then, based on its type apply this effect. ● Monster: End the Battle Phase of this turn. ● Spell: If this card is attacking, you can change it to a direct attack instead. ● Trap: Change this card to Defense Position.",
+        "ara": ""
+      },
+      "atk": 300,
+      "defense": 900,
+      "level": 3,
+      "attribute": "light",
+      "type_id": 13,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_17732278.webp",
+      "prop": 651443290,
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [],
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1838,
+      "internal_id": 3241,
+      "password": "17955766",
+      "names": {
+        "eng": "Neo-Spacian Aqua Dolphin",
+        "ara": "الدلفين المائي الفضائي المستحدث"
+      },
+      "descriptions": {
+        "eng": "Once per turn: You can discard 1 card; look at your opponent's hand and choose 1 monster. If you control a monster with ATK greater than or equal to the ATK of the chosen card, destroy the chosen card, and if you do, inflict 500 damage to your opponent. Otherwise, take 500 damage.",
+        "ara": ""
+      },
+      "atk": 600,
+      "defense": 800,
+      "level": 3,
+      "attribute": "water",
+      "type_id": 15,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_17955766.webp",
+      "prop": 1727297616,
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [],
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1839,
+      "internal_id": 3242,
+      "password": "54959865",
+      "names": {
+        "eng": "Neo-Spacian Air Hummingbird",
+        "ara": "الطنان الجوّي الفضائي المستحدث"
+      },
+      "descriptions": {
+        "eng": "Once per turn: You can gain 500 LP for each card in your opponent's hand.",
+        "ara": ""
+      },
+      "atk": 800,
+      "defense": 600,
+      "level": 3,
+      "attribute": "wind",
+      "type_id": 16,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_54959865.webp",
+      "prop": 3338969148,
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [],
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1840,
+      "internal_id": 3243,
+      "password": "43237273",
+      "names": {
+        "eng": "Neo-Spacian Dark Panther",
+        "ara": "النمر المظلم الفضائي المستحدث"
+      },
+      "descriptions": {
+        "eng": "Once per turn: You can target 1 face-up monster your opponent controls; until the End Phase, this card's name becomes that monster's original name, also replace this effect with that monster's original effects (if any).",
+        "ara": ""
+      },
+      "atk": 1000,
+      "defense": 500,
+      "level": 3,
+      "attribute": "dark",
+      "type_id": 11,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_43237273.webp",
+      "prop": 1186252850,
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [],
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1841,
+      "internal_id": 3244,
+      "password": "80344569",
+      "names": {
+        "eng": "Neo-Spacian Grand Mole",
+        "ara": "الخلد الكبير الفضائي المستحدث"
+      },
+      "descriptions": {
+        "eng": "At the start of the Damage Step, if this card battles an opponent's monster: You can return both the opponent's monster and this card to the hand.",
+        "ara": ""
+      },
+      "atk": 900,
+      "defense": 300,
+      "level": 3,
+      "attribute": "earth",
+      "type_id": 6,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_80344569.webp",
+      "prop": 2791617566,
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [],
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1842,
+      "internal_id": 3245,
+      "password": "89621922",
+      "names": {
+        "eng": "Neo-Spacian Flare Scarab",
+        "ara": "الخنفس المتوهج الفضائي المستحدث"
+      },
+      "descriptions": {
+        "eng": "Gains 400 ATK for each Spell/Trap your opponent controls.",
+        "ara": ""
+      },
+      "atk": 500,
+      "defense": 500,
+      "level": 3,
+      "attribute": "fire",
+      "type_id": 10,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_89621922.webp",
+      "prop": 2258920498,
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [],
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": false
+    },
+    {
+      "index": 1843,
+      "internal_id": 3246,
+      "password": "78734254",
+      "names": {
+        "eng": "Neo-Spacian Marine Dolphin",
+        "ara": "الدلفين البحري الفضائي المستحدث"
+      },
+      "descriptions": {
+        "eng": "This card's name is also treated as \"Neo-Spacian Aqua Dolphin\". This card cannot be Special Summoned except with \"NEX\". Once per turn, you can discard 1 card to look at your opponent's hand and select 1 Monster Card in it. If you control a monster with ATK greater than or equal to the selected monster's, destroy the selected monster and inflict 500 damage to your opponent.",
+        "ara": ""
+      },
+      "atk": 900,
+      "defense": 1100,
+      "level": 4,
+      "attribute": "water",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_78734254.webp",
+      "prop": 1761129582,
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [],
+      "frame_type": "fusion",
+      "card_shape": "fusion",
       "custom_effect": false
     }
   ],

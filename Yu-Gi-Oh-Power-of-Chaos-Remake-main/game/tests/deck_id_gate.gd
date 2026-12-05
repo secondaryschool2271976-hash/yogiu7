@@ -33,10 +33,33 @@ func _init() -> void:
 		return
 	print("gate: tables loaded, ids=%d props=%d packs=%d extra=%d" % [
 		_cards.ids.size(), _cards.props.size(), _cards.packs.size(), _cards.extra_id_to_index.size()])
+	_check_extra_card_rows()
 	_check_ready_decks()
 	_check_data_decks(data_dir)
 	print("gate: %d deck parts, %d ids checked, %d failures" % [_checked_parts, _checked_ids, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## Every row of assets/cards/extra_cards.json must resolve too: a row whose index or internal_id is wrong
+## makes a card play as another one, and a deck naming it would pass the deck check by accident.
+func _check_extra_card_rows() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cards/extra_cards.json"))
+	if not (parsed is Dictionary) or not (parsed as Dictionary).get("cards") is Array:
+		_fail("extra_cards.json", "no se pudo leer")
+		return
+	for raw: Variant in (parsed as Dictionary)["cards"]:
+		if not raw is Dictionary:
+			continue
+		var row: Dictionary = raw
+		var iid := int(row.get("internal_id", 0))
+		var index := int(row.get("index", 0))
+		_checked_ids += 1
+		if _cards.extra_id_to_index.get(iid, -1) != index:
+			_fail("extra_cards.json", "internal %d: la fila dice index %d, la tabla dice %d" % [iid, index, int(_cards.extra_id_to_index.get(iid, -1))])
+			continue
+		if _cards.id_of(index) != iid:
+			_fail("extra_cards.json", "internal %d: index %d resuelve a %d" % [iid, index, _cards.id_of(index)])
+	print("gate: extra_cards rows checked=%d" % (parsed as Dictionary)["cards"].size())
 
 
 ## The ready decks shipped in the game (scenes/deck_editor/ready_decks.gd).
