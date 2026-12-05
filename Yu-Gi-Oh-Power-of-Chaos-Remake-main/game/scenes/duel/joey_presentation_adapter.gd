@@ -976,6 +976,9 @@ func _open_native_dialog() -> void:
 		dialog_open = {}
 		engine.ui_busy = false
 		return
+	# 5986a0 pide el texto (5bf800) y luego el tipo (5bf9a0): la ventana se construye dos veces y
+	# la segunda no debe perder la marca de la pregunta de respuesta.
+	var was_response := bool(dialog_open.get("response_prompt", false))
 	dialog_open = _dialog_template.duplicate(true)
 	dialog_open.merge({"type": kind, "msg": int(_dialog_template.get("msg", _dialog_msg)), "subs": _dialog_template.get("subs", []),
 		"buttons": {0: 0, 1: 2, 2: 2, 3: 3, 6: 2, 7: 2}.get(kind, 0),
@@ -985,6 +988,14 @@ func _open_native_dialog() -> void:
 		dialog_open["card"] = argument & 0xffff
 		dialog_open["defense_face_down"] = argument >> 16 != 0
 	if kind == 9: dialog_open["level"] = argument
+	# Pregunta de respuesta opcional (5986a0): la ventana lleva la marca para que la escena
+	# reproduzca la voz del personaje al crearse, sin adivinar por el texto.
+	# 5986a0 pide primero el texto (5bf800) y despues el tipo (5bf9a0): la primera llamada puede
+	# construir la ventana con el tipo anterior. La marca espera a la ventana Si/No y solo se
+	# descarta si el motor ya no tiene pedido un Si/No.
+	if (was_response or engine.response_prompt_pending) and int(dialog_open.get("type", 0)) == 1:
+		dialog_open["response_prompt"] = true
+		engine.response_prompt_pending = false
 	engine.ui_busy = true
 
 
@@ -1017,6 +1028,7 @@ func _next_custom_prompt() -> void:
 
 
 func answer_dialog(value: int) -> void:
+	engine.response_prompt_pending = false
 	if dialog_open.has("custom_yes"):
 		var yes_cb: Callable = dialog_open["custom_yes"]
 		var no_cb: Callable = dialog_open.get("custom_no", Callable())

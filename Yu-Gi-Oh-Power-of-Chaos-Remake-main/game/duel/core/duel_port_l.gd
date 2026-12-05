@@ -1034,6 +1034,7 @@ func f569c30() -> int:
 			return 0
 		# FUN_00569940 forma el texto de la pregunta (presentacion); FUN_005417e0 + Si/No.
 		f569940(0xa160aa, m.local(256))
+		response_prompt_pending = true
 		present("response_question", {"effect": 0xa160aa, "context": m.u16(0xa160ac) >> 10})
 		dialog_format(int(_response_text["msg"]), _response_text["subs"])
 		f540d60(1, 0)
@@ -1734,6 +1735,8 @@ func f56a460() -> int:
 				# ninguna respuesta posible: se contesta "No" al instante en vez de abrir la pregunta y hacerle esperar.
 				f53ed60(0xf055, 0, 0, 0)
 				return 1
+			# La pregunta se abre a este jugador: la voz avisa al crearse la ventana.
+			response_prompt_pending = true
 			if not responding:
 				f569940(0xa160be, m.local(256))
 				dialog_format(int(_response_text["msg"]), _response_text["subs"])

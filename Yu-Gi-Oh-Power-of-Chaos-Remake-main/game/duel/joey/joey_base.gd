@@ -11,6 +11,9 @@ const IMAGE_FILE := "common/duel/joey_image.bin"
 
 var m := JoeyMem.new()
 var ui_target_selection_mask := 0
+## La proxima ventana es la pregunta de respuesta opcional (5986a0): el adaptador reproduce la
+## voz del personaje al crearse la ventana y borra la marca.
+var response_prompt_pending := false
 
 ## Preguntas Si/No de efectos opcionales personalizados ("puedes"): el adaptador de presentacion
 ## pone aqui su funcion (p, texto, al_aceptar) -> bool y la cola de preguntas pendientes.

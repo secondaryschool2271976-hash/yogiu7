@@ -329,6 +329,8 @@ func f5986a0() -> int:
 				# Con los datos reales de este lado no hay ninguna respuesta posible: "No" al instante, sin abrir la pregunta.
 				f5bd050(0xf055, 0, 0, 0)
 				return 1
+			# La pregunta se abre a este jugador: el adaptador avisa con la voz al crearse la ventana.
+			response_prompt_pending = true
 			var text := m.local(256)
 			if chain:
 				f5bdf40(text, 7 if f4025d0(m.u16(at)) & 0xffff < 21 else 8, f402290(m.u16(at)))

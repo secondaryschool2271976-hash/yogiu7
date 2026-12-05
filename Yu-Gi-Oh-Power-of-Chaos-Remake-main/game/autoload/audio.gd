@@ -227,6 +227,51 @@ func play_sfx(rel_path: String) -> void:
 			return
 
 
+## Voz que avisa de la ventana de respuesta opcional (Si/No) del duelo: una por personaje, la
+## del duelo que se esta jugando. Van en res:// (no en los datos del original) porque son del
+## port. Se reproducen tal como las mando el usuario (mp3), sin re-codificar.
+const RESPONSE_PROMPT := {
+	"yugi": "res://assets/audio/response/yugi.mp3",
+	"kaiba": "res://assets/audio/response/kaiba.mp3",
+	"joey": "res://assets/audio/response/joey.mp3",
+}
+## Registro de avisos pedidos (personaje:archivo), para pruebas y cotejo. Se apunta aunque el
+## audio este silenciado: mide el disparo, no el volumen.
+var response_prompt_log: Array[String] = []
+## Avisos que llegaron a sonar en un reproductor (no solo a pedirse).
+var response_prompt_played := 0
+## Bus en que sono cada aviso, para cotejar en el APK que no coge el de voces.
+var response_prompt_bus_log: Array[String] = []
+
+
+## Voz de la ventana de respuesta opcional del duelo (ver RESPONSE_PROMPT). Suena al crearse la
+## ventana Si/No, en el mismo fotograma, para que el aviso llegue antes de que el rival espere.
+## Va por el bus de efectos y no por el de voces: es el aviso de que hay que contestar, y tiene
+## que seguir sonando aunque el jugador baje las voces. El canal es de efectos y se reutiliza,
+## asi que el bus se fija en cada disparo: si no, hereda el de la ultima voz que lo uso. Antes
+## del play, para que no suene ni un fotograma por el bus heredado. Sin bus de efectos, Master.
+## El mp3 lo carga _load, que ya lo entiende en el head; aqui no se toca.
+func play_response_prompt(game_id: String) -> void:
+	var path := str(RESPONSE_PROMPT.get(game_id, ""))
+	response_prompt_log.append("%s:%s" % [game_id, path.get_file()])
+	if path == "" or AUDIO_DISABLED or not in_duel_screen(): return
+	if level == 0: return
+	var stream := _load(path)
+	if stream == null: return
+	var bus: StringName = SFX_BUS if AudioServer.get_bus_index(SFX_BUS) >= 0 else &"Master"
+	for p in _sfx:
+		if p == _speech: continue
+		if not p.playing:
+			_fades.erase(p)
+			p.set_meta("native_audio_class", 1)
+			p.bus = bus
+			p.stream = stream
+			p.volume_db = _db(path)
+			p.play()
+			response_prompt_played += 1
+			response_prompt_bus_log.append(str(p.bus))
+			return
+
 ## Fotograma del juego en que acaba el sonido; las frases de Kaiba van en cola, una tras otra.
 func _note_game_end(path: String, rel_path: String) -> void:
 	var stream := _load(path)

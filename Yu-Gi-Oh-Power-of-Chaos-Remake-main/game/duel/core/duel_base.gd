@@ -125,6 +125,10 @@ var cursor_action := 0
 ## Cuadro de dialogo abierto que espera respuesta (tipo, mensaje, argumento). Mientras existe,
 ## el bucle del duelo no avanza, como cuando la ventana del original esta activa.
 var dialog_open := {}
+## La proxima ventana es la pregunta de respuesta opcional: la ventana de prioridad 569c30, la
+## respuesta a la cadena del rival en red 56a460 o la de Joey 5986a0. La escena reproduce la voz
+## del personaje al crearse esa ventana y la marca se borra al construirla.
+var response_prompt_pending := false
 ## DAT_005aa1b4: ayuda pedida en este fotograma (FUN_004437a0) o -1.
 var help_index := -1
 var _dialog_msg := 0

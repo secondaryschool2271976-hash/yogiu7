@@ -300,6 +300,11 @@ func f540db0() -> int:
 				dialog_open["count"] = m.u8(0xa16101)
 			9:
 				dialog_open["level"] = arg
+		# La pregunta de respuesta opcional (569c30/56a460) avisa con la voz del personaje: la
+		# marca viaja con la ventana para que la escena no tenga que adivinar por el texto.
+		if response_prompt_pending:
+			if t == 1: dialog_open["response_prompt"] = true
+			response_prompt_pending = false
 		present("dialog_open", dialog_open.duplicate())
 	m.set_u8(0xa0fb08, 0)
 	return 1

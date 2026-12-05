@@ -138,6 +138,10 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String, text: String) -> v
 	game = game_id
 	data = duel.dialog_open
 	type = int(data.get("type", 0))
+	# Pregunta de respuesta opcional (569c30/56a460/5986a0): la voz del personaje suena al
+	# crearse la ventana, no al contestarla. La marca la pone el motor que abre la pregunta.
+	if bool(data.get("response_prompt", false)):
+		Audio.play_response_prompt(game)
 	_text = text
 	z_index = 60
 	var lines := text.split("\n")
