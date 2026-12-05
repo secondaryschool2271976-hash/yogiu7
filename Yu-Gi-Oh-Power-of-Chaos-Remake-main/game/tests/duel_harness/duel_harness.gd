@@ -1084,6 +1084,80 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  FL END ", _state(duel), " unported=", str(duel.unported_calls))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "core_flute_summon":
+		# Core only (Yugi/Kaiba): the Flute of Summoning Dragon (966) effect routine itself, the one
+		# the effect table points at (FUN_005596c0), run with a real descriptor and every window
+		# answered the way a player would: Yes/No dialogs with "yes", each "which Dragon" window by
+		# hovering the first Dragon still in the hand. Prints the table row, every window, and the
+		# field after each summon, so summons per activation and picks asked are measured.
+		var cfi7: int = CustomDuelOps.find_pile_index_by_id(eng, p, 11, int(act["card"]))
+		var cfix7: int = CustomDuelOps.pile_idx(eng, p, 11, cfi7)
+		var at7: int = eng.f56e540(cfix7)
+		var cols7: Array = []
+		for off7 in [0x4, 0x8, 0xc, 0x10, 0x14]:
+			cols7.append("0x%x" % eng.effect_column(at7, off7))
+		var shared7: Array = []
+		for row7 in 0x1ae:
+			if eng.effect_column(row7, 0x4) == 0x5596c0:
+				shared7.append("row%d id0x%x" % [row7, eng.m.u16(0x5aaa38 + row7 * 24)])
+		print("  CFS rows_with_0x5596c0=%s" % str(shared7))
+		print("  CFS card=%d table_row=0x%x cols=%s gate=%d ss_left=%d" % [CustomDuelOps.raw_id(eng, cfix7), at7, str(cols7), eng.f552bb0(eng.m.local(24)), eng.f543330(p)])
+		var e7: int = eng.m.local(24)
+		eng.m.clear(e7, 24)
+		eng.m.set_u8(e7 + 2, p & 1)
+		eng.m.set_u8(e7 + 4, 0)
+		eng.m.set_u8(0xa15fe0, 0x80)
+		eng.m.set_u8(0xa15fe1, 0)
+		var pq7: int = (p & 1) * 0xd54
+		var dlg7 := 0
+		var picks7 := 0
+		var first7: String = _state(eng)
+		for it7 in int(act.get("iters", 40)):
+			if not duel.dialog_open.is_empty():
+				var d7: Dictionary = duel.dialog_open
+				var ans7: int = 0 if int(d7.get("type", 1)) == 6 else int(act.get("dlg_ans", 1))
+				# "decline_after_first": yes to the activation question, no to every later Yes/No.
+				if bool(act.get("decline_after_first", false)) and int(d7.get("type", 1)) == 1 and dlg7 > 0:
+					ans7 = 0
+				print("   CFS dlg it%d type=%s -> %d | %s" % [it7, str(d7.get("type", 1)), ans7, _state(eng)])
+				duel.answer_dialog(ans7)
+				dlg7 += 1
+				continue
+			var hi7: int = -1
+			for i7 in eng.m.u8(0xa11946 + pq7):
+				var ix7: int = eng.m.u16(0xa11fb8 + pq7 + i7 * 4) & 0xfff
+				if ix7 != 0 and eng.ctype(ix7) == 1:
+					hi7 = i7
+					break
+			eng.m.set_u32(0xa161a4, p & 1)
+			eng.m.set_u32(0xa161a8, 11)
+			if hi7 >= 0:
+				eng.m.set_u32(0xa161ac, hi7)
+			eng.ui_hover_object = true
+			eng.ui_hover_card = 0xa11fb8 + pq7 + maxi(hi7, 0) * 4
+			eng.m.set_u32(0xa114a8, 1)
+			var r7: int = eng.f5596c0(e7)
+			eng.m.set_u32(0xa114a8, 0)
+			# The routine returns the next state; the caller stores it (0x7c/0x7e/0x7d are not written by it).
+			eng.m.set_u16(0xa15fe0, r7 & 0xffff)
+			if r7 == 0x7e:
+				picks7 += 1
+			print("   CFS it%d ret=0x%x pick_used=%d counter=%d ans=%d | %s" % [it7, r7, hi7, eng.m.u8(0xa15fe1), eng.m.u16(0xa16178), _state(eng)])
+			if r7 == 0:
+				break
+			duel.run_until_idle(1200)
+		var mon7 := 0
+		for zf7 in 5:
+			if CustomDuelOps.zone_id(eng, p, zf7) != 0:
+				mon7 += 1
+		print("  CFS END dialogs=%d picks=%d counter=%d field_monsters=%d" % [dlg7, picks7, eng.m.u8(0xa15fe1), mon7])
+		print("  CFS BEFORE ", first7)
+		print("  CFS AFTER  ", _state(eng))
+		_check_expect(eng, sc)
+		# CUT 7 sets _sc_ok on every normal return; a block ported from a driver without the flag
+		# returns cleanly and still reads as a dead handler. Required on every cut that has the flag.
+		_sc_ok = true
+		return
 	if act_kind == "lord_probe":
 		# Probe: Lord of D. (740) rules on the Core engine. Flute activation gate (f552bb0),
 		# monster target eligibility (f54f910 via f545c40 effective type) and the Flute's

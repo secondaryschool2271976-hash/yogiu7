@@ -237,8 +237,7 @@
     "p0.field.0": 9,
     "p0.atk.0": 1500,
     "p0.def.0": 800
-   },
-   "note": "Empty board on CUT 3: omit the field key. [[],[]] makes the board guard read 'declares a field card and holds none'. Non-empty fields are per player a list of {card, zone}."
+   }
   }
  ]
 }
