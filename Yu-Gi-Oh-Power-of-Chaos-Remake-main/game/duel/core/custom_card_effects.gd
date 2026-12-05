@@ -324,6 +324,11 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 		# Fallen Paradise / of the Sacred Beasts: the face-up effect is "draw 2", once per turn, with a monster condition.
 		if cid == 2576 or cid == 2577:
 			var fp_ids: Array = [2677, 2589, 2624, 2513, 2514] if cid == 2576 else CustomDuelOps.SACRED_BEAST_IDS
+			# 2577 also carries the send-3-then-Special-Summon effect, which has its own three slots and no Level
+			# condition. Gating the whole card on the draw condition hid that effect entirely, so the card is offered
+			# when either effect is legal.
+			if cid == 2577 and CustomEffectsSpells.send3_available(duel, p, z):
+				return true
 			if not CustomDuelOps.can_opt(duel, p, cid, z):
 				return false
 			var fp_found := false

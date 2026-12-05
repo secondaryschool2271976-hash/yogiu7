@@ -1,0 +1,53 @@
+{
+ "_note": "2577 Fallen Paradise of the Sacred Beasts. Effect 1 (send 3 other cards of one type from hand and/or face-up field to the GY, then you can Special Summon 1 Sacred Beast from hand, Deck, GY or banishment; the summoned monster is unaffected by the opponent's activated Spell/Trap effects), up to thrice per turn; effect 2 (draw 2 with a Level-10 Sacred Beast on the field) once per turn.",
+ "scenarios": [
+  {
+   "name": "2577 C precedence: a Level-10 Sacred Beast is already on the field - the send-3 still runs and the draw does not happen",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2612,
+     2578,
+     2586
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2589
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.count": 3,
+    "p0.grave.has:2612": true,
+    "p0.grave.has:2578": true,
+    "p0.grave.has:2586": true,
+    "p0.field.1": 2589
+   }
+  }
+ ]
+}

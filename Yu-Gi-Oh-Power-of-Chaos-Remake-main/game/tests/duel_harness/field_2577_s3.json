@@ -1,0 +1,53 @@
+{
+ "_note": "2577 Fallen Paradise of the Sacred Beasts, effect 1 (new): send 3 other cards of the same type from hand and/or face-up field to the GY, then Special Summon 1 Sacred Beast from hand, Deck, GY or banishment. The layer has no effect selector, so the send-3 takes precedence over the draw-2 when both are legal; that precedence is what S2 pins.",
+ "scenarios": [
+  {
+   "name": "2577 S2: three monsters in hand AND a Level 10 Sacred Beast on the field - the send-3 takes precedence and the draw does not happen",
+   "field": [
+    [
+     {
+      "card": 2577,
+      "zone": 10,
+      "c": 0
+     },
+     {
+      "card": 2624,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521,
+     2522
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2589
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2577,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.hand.count": 3,
+    "p0.grave.has:2521": true,
+    "p0.field.1": 2589
+   }
+  }
+ ]
+}
