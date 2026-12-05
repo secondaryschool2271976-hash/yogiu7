@@ -1,0 +1,40 @@
+{
+  "scenarios": [
+    {
+      "name": "JOEY H3401 Imsety in GY with King Sarcophagus (jst_up) -> Special Summon",
+      "grave": [
+        [
+          3401
+        ],
+        []
+      ],
+      "field": [
+        [],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "Imsety, Glory of Horus",
+        "loc": "grave"
+      },
+      "expect_can": true,
+      "expect": {
+        "p0.field.0": 3401
+      },
+      "hand": [
+        [
+          81,
+          "King's Sarcophagus"
+        ],
+        []
+      ],
+      "jst_up": [
+        {
+          "p": 0,
+          "card": "King's Sarcophagus",
+          "answer": 1
+        }
+      ]
+    }
+  ]
+}
