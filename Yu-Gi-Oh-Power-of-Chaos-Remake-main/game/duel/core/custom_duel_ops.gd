@@ -1907,12 +1907,17 @@ static func native_effect_destroy_blocked(duel, p: int, z: int) -> bool:
 	if is_skill_drain_active(duel):
 		return false
 	var zf = zflags(duel, p, z)
-	if bool(zf.get("indest_st_effect", false)) or bool(zf.get("indest_effect", false)):
+	if bool(zf.get("indest_effect", false)):
 		return true
-	# "Cannot be destroyed by your opponent's card effects" (2660, Sacred Beasts under 2576): the resolving native link's
-	# controller is state["native_src"].p (set in duel_port_f.gd invoke_original). Unknown source (-1) never blocks.
+	# The resolving native link (state["native_src"], set in duel_port_f.gd invoke_original): controller p and card type
+	# (0x15 Trap, 0x16 Spell). Unknown source (no native_src, e.g. Joey) keeps the old behaviour for indest_st_effect and
+	# never blocks indest_opp_effect.
 	var ns = state(duel).get("native_src", null)
 	var src_p: int = int(ns.get("p", -1)) if ns is Dictionary else -1
+	var src_type: int = int(ns.get("type", -1)) if ns is Dictionary else -1
+	# "Cannot be destroyed by Spell/Trap effects" stops only a Spell/Trap source, not a native monster effect.
+	if bool(zf.get("indest_st_effect", false)) and (src_type < 0 or src_type == 0x15 or src_type == 0x16):
+		return true
 	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
 
 
