@@ -1,0 +1,275 @@
+{
+  "scenarios": [
+    {
+      "name": "2870 Pyramid Turtle destroyed by battle: yes to the optional effect, the Deck click at row 1 summons that row's Zombie (2651), not row 0's (2678)",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2870,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2557,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "deck_top": [
+        [
+          2651,
+          2678,
+          3007,
+          3045
+        ],
+        []
+      ],
+      "choice_steps": 18,
+      "answers": [
+        1
+      ],
+      "list_picks": [
+        1
+      ],
+      "act": {
+        "kind": "native_destroy",
+        "p": 0,
+        "card": 2870,
+        "loc": "field",
+        "z": 0,
+        "by_battle": true,
+        "then_on_destroyed": {
+          "cid": 2870,
+          "by_battle": true
+        }
+      },
+      "expect": {
+        "p0.field.0": 2651,
+        "p0.grave.has:2870": true,
+        "p0.race.0": 2,
+        "p0.def.0": 200
+      }
+    },
+    {
+      "name": "2870: the same effect with the click at row 0 summons that row's Zombie (2678) -- the row really is the answer",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2870,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2557,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "deck_top": [
+        [
+          2651,
+          2678,
+          3007,
+          3045
+        ],
+        []
+      ],
+      "choice_steps": 18,
+      "answers": [
+        1
+      ],
+      "list_picks": [
+        0
+      ],
+      "act": {
+        "kind": "native_destroy",
+        "p": 0,
+        "card": 2870,
+        "loc": "field",
+        "z": 0,
+        "by_battle": true,
+        "then_on_destroyed": {
+          "cid": 2870,
+          "by_battle": true
+        }
+      },
+      "expect": {
+        "p0.field.0": 2678,
+        "p0.grave.has:2870": true
+      }
+    },
+    {
+      "name": "CONTROL 2870: clicking row 1 but getting row 0's card must not hold",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2870,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2557,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "deck_top": [
+        [
+          2651,
+          2678,
+          3007,
+          3045
+        ],
+        []
+      ],
+      "choice_steps": 18,
+      "answers": [
+        1
+      ],
+      "list_picks": [
+        1
+      ],
+      "act": {
+        "kind": "native_destroy",
+        "p": 0,
+        "card": 2870,
+        "loc": "field",
+        "z": 0,
+        "by_battle": true,
+        "then_on_destroyed": {
+          "cid": 2870,
+          "by_battle": true
+        }
+      },
+      "expect": {
+        "p0.field.0": 2678
+      },
+      "expect_fail": true
+    },
+    {
+      "name": "2870 Pyramid Turtle: NO to the optional effect summons nothing (the printed text says you can)",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2870,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2557,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "deck_top": [
+        [
+          2651,
+          2678,
+          3007,
+          3045
+        ],
+        []
+      ],
+      "choice_steps": 18,
+      "answers": [
+        0
+      ],
+      "act": {
+        "kind": "native_destroy",
+        "p": 0,
+        "card": 2870,
+        "loc": "field",
+        "z": 0,
+        "by_battle": true,
+        "then_on_destroyed": {
+          "cid": 2870,
+          "by_battle": true
+        }
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.has:2870": true
+      }
+    },
+    {
+      "name": "CONTROL 2870 declined: a monster summoned anyway must not hold",
+      "hand": [
+        [],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2870,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 2557,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "deck_top": [
+        [
+          2651,
+          2678,
+          3007,
+          3045
+        ],
+        []
+      ],
+      "choice_steps": 18,
+      "answers": [
+        0
+      ],
+      "act": {
+        "kind": "native_destroy",
+        "p": 0,
+        "card": 2870,
+        "loc": "field",
+        "z": 0,
+        "by_battle": true,
+        "then_on_destroyed": {
+          "cid": 2870,
+          "by_battle": true
+        }
+      },
+      "expect": {
+        "p0.field.0": 2678
+      },
+      "expect_fail": true
+    }
+  ]
+}

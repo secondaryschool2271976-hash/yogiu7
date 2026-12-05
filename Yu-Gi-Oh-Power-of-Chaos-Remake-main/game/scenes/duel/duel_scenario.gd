@@ -32,6 +32,12 @@ var first := 1
 ## LP de cada jugador tras el reparto (vacio = 8000).
 var lp: Array = []
 var seed := -1
+## DEV ONLY. Fase y contador de turno con los que empieza el duelo (vacio = -1 = el motor decide).
+## Sirve para abrir un escenario en la Battle Phase del jugador sin gastar el turno de la CPU en una
+## partida renderizada. Un duelo normal nunca lo activa: solo lo pone un JSON de res://scenarios/ con
+## "start_phase"/"start_turn", y ningun escenario enviado los trae.
+var start_phase := -1
+var start_turn := -1
 var decks: Array = [null, null]
 var hands: Array = [[], []]
 var field: Array = [[], []]
@@ -62,6 +68,8 @@ static func from_dict(data: Dictionary) -> DuelScenario:
 	s.field = Array(data.get("field", [[], []]))
 	s.grave = Array(data.get("grave", [[], []]))
 	s.lp = Array(data.get("lp", []))
+	s.start_phase = int(data.get("start_phase", -1))
+	s.start_turn = int(data.get("start_turn", -1))
 	s.fusion = Array(data.get("fusion", [[], []]))
 	return s
 
@@ -85,6 +93,9 @@ func _read(d: Dictionary) -> void:
 	description = String(d.get("description", ""))
 	first = int(d.get("first", 1)) & 1
 	seed = int(d.get("seed", -1))
+	# DEV ONLY: solo un JSON de escenario los trae; -1 (apagado) si no estan.
+	start_phase = int(d.get("start_phase", -1))
+	start_turn = int(d.get("start_turn", -1))
 	lp = []
 	for v in d.get("lp", []):
 		lp.append(int(v))

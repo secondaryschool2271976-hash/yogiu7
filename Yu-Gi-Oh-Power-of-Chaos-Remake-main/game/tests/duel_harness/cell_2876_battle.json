@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "2876 Gora Turtle end-to-end: P0 attacks with a 4500 ATK monster while Gora Turtle is face-up on P1 - the engine refuses the attack, so nothing happens: Gora Turtle stays, the attacker stays, both LPs are unchanged",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2876,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2620,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "frames": 100,
+    "every": 2,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    },
+    "dlg": true,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p1.field.0": 2876,
+    "p0.field.0": 2620,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}

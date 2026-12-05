@@ -1,0 +1,28 @@
+{
+ "description": "UI damage probe (CPU attacks me): P1 (CPU) 2620 4500 ATK attacks P0 2000 in ATTACK position (3000 ATK). CPU starts. Rules: my monster is destroyed and I take 1500 -> LP 6500. No input from me: the shipped UI resolves it.",
+ "first": 1,
+ "seed": 1234,
+ "hands": [
+  [],
+  []
+ ],
+ "field": [
+  [
+   {
+    "card": 2000,
+    "zone": 0,
+    "c": 0
+   }
+  ],
+  [
+   {
+    "card": 2620,
+    "zone": 0
+   }
+  ]
+ ],
+ "grave": [
+  [],
+  []
+ ]
+}

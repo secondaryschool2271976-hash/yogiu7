@@ -1,0 +1,34 @@
+{
+ "scenarios": [
+  {
+   "name": "2878 control: the same Normal Summon with Wanghu NOT on the field - the monster stays on the field, so the cell is measuring the card",
+   "hand": [
+    [
+     5
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 200,
+    "check_in_handler": true
+   },
+   "expect": {
+    "p0.field.0": 5
+   }
+  }
+ ]
+}

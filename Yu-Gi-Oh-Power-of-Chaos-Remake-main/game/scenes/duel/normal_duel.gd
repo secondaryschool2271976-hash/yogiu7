@@ -292,6 +292,8 @@ func _ready() -> void:
 		if scenario.seed >= 0:
 			rand_seed = scenario.seed
 		_source = ("السيناريو: " if Assets.lang == "a" else ("Escenario: " if Assets.lang == "s" else "Scenario: ")) + scenario_name
+		_scenario_start_phase = scenario.start_phase
+		_scenario_start_turn = scenario.start_turn
 		if _hot_seat:
 			_source += " · " + ("التحكم بالجانبين" if Assets.lang == "a" else ("Ambos lados" if Assets.lang == "s" else "Both sides"))
 	# Duelo LAN de Joey (D17, modo 3): mazo del rival recibido con 0xf004 y semilla de la
@@ -350,10 +352,40 @@ func _ready() -> void:
 	Audio.play_music(preload("res://scenes/duel/duel_music.gd").path(game, Game.duel_mode, _shown_lp()))
 	_redraw()
 
+## DEV ONLY: escenario que empieza en una fase concreta (ver DuelScenario.start_phase). -1 = apagado.
+var _scenario_start_phase := -1
+var _scenario_start_turn := -1
+var _scenario_start_done := false
+var _scenario_start_diag := 0
+
 func _process(_delta: float) -> void:
 	_perf_tick()
 	if _duel == null or _forfeit_handled:
 		return
+	# OJO: escribir la fase NO entra en la fase. El motor entra en la End Phase por un paso propio
+	# ({"op": "end_phase", "p": 0} en st_native, ver reborn_ra.json); un fixture que solo escribe 0xa133f2
+	# parece una prueba de fase y no mide nada (medido en el carril HERO: 3153 Lady Heat quema 8000 -> 7600
+	# con dos HEROs boca arriba, 7800 con uno, y ese quemado SI es una entrada de fase real). Este bloque
+	# pone el ESTADO de arranque de la interfaz y del motor, no ejecuta la entrada: no sirve para probar
+	# clausulas de entrada de fase.
+	# DEV ONLY (escenario "start_phase"/"start_turn"): salta el primer turno del jugador a la fase pedida,
+	# una vez que el motor esta en su Main Phase 1 con el tablero ya colocado. Apagado por defecto y sin
+	# camino en un duelo normal: solo lo arma un JSON de escenario, y lo que un jugador veria si alguna vez
+	# se activara es un duelo que se comporta como si fuera el turno 2 (el contador de turno manda en las
+	# comprobaciones de fase y en las cartas que dependen del turno).
+	if not _scenario_start_done and _scenario_start_phase >= 0 and _scenario_start_diag < 30:
+		_scenario_start_diag += 1
+		print("DEV diag turn_p=%d phase=%d handler=%d st=%d turn=%d ph=0x%x" % [_duel.m.u16(0xa133f2) & 1, (_duel.m.u16(0xa133f2) >> 1) & 7, _duel.m.u8(0xa16180), _duel.m.u8(0xa133f4), _duel.m.u16(0xa133f0), _duel.m.u16(0xa133f2)])
+	if not _scenario_start_done and _scenario_start_phase >= 0 and (_duel.m.u16(0xa133f2) & 1) == 0 \
+			and ((_duel.m.u16(0xa133f2) >> 1) & 7) == 2 and _duel.m.u8(0xa16180) == 5:
+		_scenario_start_done = true
+		if _scenario_start_turn > 0:
+			_duel.m.set_u16(0xa133f0, _scenario_start_turn)
+		_duel.m.set_u16(0xa133f2, (_duel.m.u16(0xa133f2) & ~0xe) | ((_scenario_start_phase & 7) << 1))
+		# La escena guarda su propia copia de la fase (_ph_phase) y es la que decide si el campo acepta
+		# clics; sin esto el motor esta en BP y la interfaz sigue en M1.
+		_ph_phase = _scenario_start_phase & 7
+		print("DEV scenario start: turn=%d phase=%d" % [_duel.m.u16(0xa133f0), (_duel.m.u16(0xa133f2) >> 1) & 7])
 	if _lan:
 		Lan._poll()
 	if _grace_active:

@@ -1,0 +1,37 @@
+{
+  "scenarios": [
+    {
+      "name": "DECISIVE: the engine enters the Standby Phase by itself (no forced phase, no standby_tick) - does 2573 gain +500 once or twice?",
+      "grave": [
+        [
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2573,
+            "zone": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "engine_standby",
+        "turn_p": 0,
+        "z": 0,
+        "frames": 40,
+        "from_phase": 0
+      },
+      "expect": {
+        "p0.field.0": 2573
+      }
+    }
+  ]
+}

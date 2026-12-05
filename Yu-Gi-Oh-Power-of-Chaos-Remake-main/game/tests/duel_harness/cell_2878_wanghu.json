@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "2878 King Tiger Wanghu end-to-end: P0 Normal Summons a 1300 ATK monster through the engine's own card action handler while Wanghu is face-up on P1 - the summon handler destroys it, so it never stays on the field",
+   "hand": [
+    [
+     5
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2878,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 5,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "dlg_answer": 1,
+    "post_frames": 200,
+    "check_in_handler": true
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:5": true,
+    "p1.field.0": 2878
+   }
+  }
+ ]
+}

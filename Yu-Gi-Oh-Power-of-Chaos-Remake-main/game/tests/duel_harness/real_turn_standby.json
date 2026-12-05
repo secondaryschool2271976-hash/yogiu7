@@ -1,0 +1,12 @@
+{
+  "scenarios": [
+    {
+      "name": "REAL TURN standby: panel clicks only, no phase write and no standby_tick. End turn 0, the AI plays turn 1, and the engine enters P0 turn 2 DP then SP by itself. 2573 = 2300 at entry (base + the setup pass) and 2800 at its own Standby entry: exactly one pass, and no second tick anywhere in the cycle",
+      "grave": [[16, 17, 18, 19, 20], []],
+      "field": [[{"card": 2573, "zone": 0}], []],
+      "act": {"p": 0, "kind": "auto_turn", "frames": 1500, "dlg_ans": 1, "list_ans": 0, "watch_z": 0, "stop_atk": 2800, "expect_phases": [0, 1]},
+      "expect": {"p0.field.0": 2573, "p0.atk.0": 2800},
+      "expect_baseline_atk": 2300
+    }
+  ]
+}

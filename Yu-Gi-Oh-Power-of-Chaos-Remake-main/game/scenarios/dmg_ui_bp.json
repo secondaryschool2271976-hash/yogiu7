@@ -1,0 +1,30 @@
+{
+ "description": "DEV: the shipped duel scene opened in P0's Battle Phase on turn 2 (start_phase 3, start_turn 2) so a player's own attack fits one rendered run. P0 2000 (3000 ATK) attacks P1 2620 (4500 ATK); rules: my monster is destroyed and I take 1500 -> P0 lp 6500.",
+ "first": 0,
+ "seed": 1234,
+ "start_phase": 3,
+ "start_turn": 2,
+ "hands": [
+  [],
+  []
+ ],
+ "field": [
+  [
+   {
+    "card": 2000,
+    "zone": 0,
+    "c": 0
+   }
+  ],
+  [
+   {
+    "card": 2620,
+    "zone": 0
+   }
+  ]
+ ],
+ "grave": [
+  [],
+  []
+ ]
+}

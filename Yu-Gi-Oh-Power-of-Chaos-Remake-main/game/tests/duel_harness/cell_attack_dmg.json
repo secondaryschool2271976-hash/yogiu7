@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "ATTACK DAMAGE (rules-correct): auto_turn walks to P0 turn 2 BP with the panel only, clicks the attacker (2620, 4500 ATK) then the defender (2000, Blue-Eyes, ATTACK position, 3000 ATK). Attack position: the defender is destroyed and P1 takes 4500-3000=1500 -> LP 6500. The sibling cell cell_attack_damage.json puts the same defender in DEF position and expects 6000, which no rule produces.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "auto_turn",
+    "frames": 400,
+    "dlg_ans": 1,
+    "list_ans": 0,
+    "attack": {
+     "z": 0,
+     "target_p": 1,
+     "target_z": 0
+    }
+   },
+   "expect": {
+    "p1.lp": 6500,
+    "p1.field.0": 0,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}

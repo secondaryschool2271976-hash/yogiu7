@@ -1,0 +1,34 @@
+{
+ "description": "UI attack from P0's OWN Battle Phase: P0 2000 (Blue-Eyes, 3000 ATK) attacks P1 2620 (4500 ATK). first=0, so turn 0 is mine (BP refused at counter 0), I end it, the CPU has only un-summonable Blue-Eyes in hand so its turn is short, and on turn 2 I click BP, my attacker, the target. Rules: my monster is destroyed and I take 1500 -> P0 lp 6500.",
+ "first": 0,
+ "seed": 1234,
+ "hands": [
+  [],
+  [
+   "Blue-Eyes White Dragon",
+   "Blue-Eyes White Dragon",
+   "Blue-Eyes White Dragon",
+   "Blue-Eyes White Dragon",
+   "Blue-Eyes White Dragon"
+  ]
+ ],
+ "field": [
+  [
+   {
+    "card": 2000,
+    "zone": 0,
+    "c": 0
+   }
+  ],
+  [
+   {
+    "card": 2620,
+    "zone": 0
+   }
+  ]
+ ],
+ "grave": [
+  [],
+  []
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "scenarios": [
+    {
+      "name": "REAL TURN phases: panel clicks only, no phase write and no standby_tick. P0 turn 2 reaches DP, SP, M1, BP, M2 and EP by itself (plate 3 opens the Battle Phase now that the turn counter is not 0), and 2573 stays at 2800 through BP and M2: the +500 happens at the Standby entry only",
+      "grave": [[16, 17, 18, 19, 20], []],
+      "field": [[{"card": 2573, "zone": 0}], []],
+      "act": {"p": 0, "kind": "auto_turn", "frames": 1500, "dlg_ans": 1, "list_ans": 0, "watch_z": 0, "stop_when_phases": [3, 4], "expect_phases": [0, 1, 2, 3, 4]},
+      "expect": {"p0.field.0": 2573, "p0.atk.0": 2800},
+      "expect_baseline_atk": 2300
+    }
+  ]
+}

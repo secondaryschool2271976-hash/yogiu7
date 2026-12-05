@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "HEADLESS CPU M1 CHASE: first=1 so the CPU takes turn 1, CPU field 2620 (4500 ATK), my field 2000 in ATTACK position, both hands empty. No input, no attack key: this only watches the engine's own AI turn and logs every state/phase change with its frame. In the shipped scene the CPU sat in M1 from frame 760 to 1340 without acting; if it does that here too it is an engine stall, not a renderer artifact.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2620,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "kind": "auto_turn",
+    "frames": 1500,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p1.lp": 8000
+   }
+  }
+ ]
+}

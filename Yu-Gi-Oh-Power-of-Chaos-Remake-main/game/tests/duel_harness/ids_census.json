@@ -1,0 +1,44 @@
+{
+  "scenarios": [
+    {
+      "name": "IDS census spells: every dispatch case has an IDS entry (a case without one is a dead card)",
+      "act": {
+        "kind": "ids_census",
+        "files": [
+          "spells"
+        ]
+      },
+      "expect_ids_dead_spells": 0
+    },
+    {
+      "name": "IDS census traps: every dispatch case has an IDS entry (a case without one is a dead card)",
+      "act": {
+        "kind": "ids_census",
+        "files": [
+          "traps"
+        ]
+      },
+      "expect_ids_dead_traps": 0
+    },
+    {
+      "name": "IDS census monsters_1: every dispatch case has an IDS entry (a case without one is a dead card)",
+      "act": {
+        "kind": "ids_census",
+        "files": [
+          "monsters_1"
+        ]
+      },
+      "expect_ids_dead_monsters_1": 0
+    },
+    {
+      "name": "IDS census monsters_2: every dispatch case has an IDS entry (a case without one is a dead card)",
+      "act": {
+        "kind": "ids_census",
+        "files": [
+          "monsters_2"
+        ]
+      },
+      "expect_ids_dead_monsters_2": 0
+    }
+  ]
+}

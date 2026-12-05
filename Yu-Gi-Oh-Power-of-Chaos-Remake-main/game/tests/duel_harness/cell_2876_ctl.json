@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "name": "2876 control: the same 2000 ATK attacker with Gora Turtle NOT on the field - the gate must say true, otherwise the probe is not measuring the card",
+      "field": [[{"card": 2620, "zone": 0}], []],
+      "act": {"p": 0, "kind": "can_attack_probe", "z": 0, "expect_can": true},
+      "expect": {"p0.field.0": 2620}
+    }
+  ]
+}

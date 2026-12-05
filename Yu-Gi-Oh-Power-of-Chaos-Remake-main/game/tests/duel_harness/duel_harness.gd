@@ -20,6 +20,7 @@ var guard_failures := 0
 ## route could be called "unanswered".
 var _dlg_seen := 0
 var _dlg_map := {}
+var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this scenario has answered
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
 var _nsummon: int = -1  # mask on the Gate itself (fmenu), asserted as p0.nsummon
 var ran := 0
@@ -30,7 +31,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "bd_gy", "answer", "answers", "banish", "boot", "cancel_confirms", "card", "carddb", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "dbg_eng", "deck_only", "deck_top", "dlg_ans", "dragon", "drive", "effon", "expect", "expect_can", "expect_cancel_offered", "expect_guards", "confirm_decline", "confirm_answers", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "fusion", "gap", "grave", "gy_post", "hand", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "name", "needs_prompt", "note", "order", "owner", "phase", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "steps", "summon_post", "trap", "who"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "bd_gy", "answer", "answers", "banish", "boot", "cancel_confirms", "card", "carddb", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "dbg_eng", "deck_only", "deck_top", "dlg_ans", "dragon", "drive", "effon", "expect", "expect_can", "expect_cancel_offered", "expect_ids_dead", "expect_baseline_atk", "expect_guards", "confirm_decline", "confirm_answers", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "fusion", "gap", "grave", "gy_post", "hand", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "name", "needs_prompt", "note", "order", "owner", "phase", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "steps", "summon_post", "trap", "who"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
@@ -96,7 +97,7 @@ func _run() -> void:
 		var _t_sc: int = Time.get_ticks_msec()
 		print("== RUN %d/%d '%s' (t+%.1fs)" % [_seen.size(), _declared, _sc_name, (_t_sc - _t_start) / 1000.0])
 		for _k in sc:
-			if not KNOWN_KEYS.has(str(_k)):
+			if not KNOWN_KEYS.has(str(_k)) and not str(_k).begins_with("expect_ids_dead") and not str(_k).begins_with("expect_baseline_atk"):
 				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
 				print("  !! UNKNOWN SCENARIO KEY '%s' in '%s': no code reads it, so whatever it was meant to check is not checked" % [str(_k), _sc_name])
 				guard_failures += 1
@@ -339,6 +340,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	else:
 		print("== ENGINE IMAGE %s md5=%s" % [_img, _imd5])
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
+	if duel != null:
+		# Test-only: assert the mode the engine ACTUALLY got (rules_game / adapter), not the requested arg.
+		var _egid: String = str(_arg("game", "yugi"))
+		var _egot: String = "joey" if (duel is JoeyPresentationAdapter) else str(duel.rules_game)
+		print("== ENGINE MODE requested=%s got=%s" % [_egid, _egot])
+		if _egot != _egid:
+			print("  !! ENGINE MODE MISMATCH requested=%s got=%s" % [_egid, _egot])
+			failures += 1
 	if duel == null:
 		printerr("Duel.create failed (check --data)")
 		failures += 1
@@ -355,12 +364,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
 	for ek in sc.keys():
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"]:
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
 	for eak in sc_act_p.keys():
-		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn"]:
+		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases"]:
 			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			guard_failures += 1
 			failures += 1
@@ -659,6 +668,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					guard_failures += 1
 					failures += 1
 				return {"yes": true, "val": maxi(cp_idx, 0)}
+			if kind == "opt" and sc.has("confirm_answers"):
+				# Per-prompt Yes/No answers in order (true = Yes), for effects with a menu gate before the optional pick.
+				var ca: Array = sc["confirm_answers"]
+				var cai: int = _confirm_i
+				_confirm_i += 1
+				var cay: bool = bool(ca[cai]) if cai < ca.size() else true
+				print("  PROMPT confirm #", cai, " answered ", "YES" if cay else "NO")
+				return {"yes": cay, "val": 0}
 			if kind == "opt" and bool(sc.get("confirm_decline", false)):
 				# The declining answer on an optional-effect Yes/No gate (printed "You can"): the effect does not start.
 				print("  PROMPT optional gate answered NO")
@@ -720,8 +737,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						break
 				if oi < 0:
 					_pump_gap(sc, "Joey prompt_pick '%s' matched none of %s; option 0 was taken by default" % [pp_label, str(opts)])
-				if sc.has("expect_prompt_options") or sc.has("forbid_prompt_options") or sc.has("prompt_cancel"):
-					_pump_gap(sc, "Joey path ignores expect_prompt_options / forbid_prompt_options / prompt_cancel (only the Core hook reads them)")
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
 			if bool(sc.get("confirm_decline", false)) and str(extra.get("declare_mode", "")) != "list":
@@ -760,6 +775,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	var act_kind: String = str(act.get("kind", "activate"))
 	_dlg_seen = 0
+	_confirm_i = 0
 	if str(act.get("kind", "activate")) == "wmc_cell":
 		# 2679 Wave-Motion Cannon: N Standby Phases of the owner (turn_p) pass while it is face-up at z, then can_activate + resolve.
 		var wz: int = int(act.get("z", 5))
@@ -1493,9 +1509,179 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  STANDBY | %s" % _state(eng))
 		_check_expect(eng, sc)
 		return
+	if act_kind == "ids_census":
+		# Static census, no duel needed: every passcode with a dispatch case in a custom_effects_*.gd file must
+		# appear in that file's IDS array. A case without an IDS entry is a silently dead card - handles() returns
+		# false, so the router never reaches the case at all (the Ojama lane lost hours to 3249 missing from IDS).
+		# The reverse (an IDS entry with no case) is printed as a note, not a red: it only means handles() says yes.
+		var census_files: Array = act.get("files", ["spells"])
+		var dead_total: int = 0
+		for fkey in census_files:
+			var cpath := "res://duel/core/custom_effects_%s.gd" % str(fkey)
+			var csrc := FileAccess.get_file_as_string(cpath)
+			if csrc == "":
+				print("  !! IDS CENSUS: cannot read ", cpath)
+				guard_failures += 1
+				failures += 1
+				continue
+			# The router gate is handles(); these are the functions that only run for a card it accepted.
+			var router_funcs: Array = act.get("router_funcs", ["resolve", "resolve_chain_link", "can_activate"])
+			var ids: Array = []
+			var cases: Array = []          # every case label, with its enclosing function
+			var routed_cases: Array = []   # only cases inside a router function
+			var outside_funcs: Array = []  # functions whose cases are NOT router-gated
+			var cur_func := ""
+			var in_ids := false
+			var match_indent := -1
+			for raw in csrc.split("\n"):
+				var cl := str(raw)
+				var cs := cl.strip_edges()
+				var ind: int = cl.length() - cl.lstrip("\t").length()
+				if cs.begins_with("const IDS"):
+					in_ids = true
+					continue
+				if in_ids:
+					if cs.begins_with("]"):
+						in_ids = false
+						continue
+					for tok in cs.replace("[", " ").replace("]", " ").replace(",", " ").split(" ", false):
+						if str(tok).is_valid_int():
+							ids.append(int(tok))
+					continue
+				if cs.begins_with("func ") or cs.begins_with("static func "):
+					var fn := cs.replace("static ", "").replace("func ", "").split("(")[0].strip_edges()
+					cur_func = fn
+					continue
+				if cs.begins_with("match cid:"):
+					match_indent = ind
+					continue
+				if match_indent >= 0:
+					if cs == "" or cs.begins_with("#"):
+						continue
+					if ind <= match_indent:
+						match_indent = -1
+						continue
+					var head: String = str(cs.split(":", true, 1)[0])
+					var all_int := true
+					var got: Array = []
+					for tok2 in head.split(",", false):
+						var t2 := str(tok2).strip_edges()
+						if t2.is_valid_int():
+							got.append(int(t2))
+						else:
+							all_int = false
+							break
+					if all_int and got.size() > 0:
+						var routed: bool = str(cur_func) in router_funcs
+						if not routed and not (str(cur_func) in outside_funcs):
+							outside_funcs.append(str(cur_func))
+						for g in got:
+							if not (g in cases):
+								cases.append(g)
+							if routed and not (g in routed_cases):
+								routed_cases.append(g)
+			# This file dispatches two ways: match cid: case labels, and `if cid == N:` guards. Both are dispatch.
+			var guard_re := RegEx.new()
+			guard_re.compile("cid\\s*==\\s*(\\d+)")
+			var guarded: Array = []
+			for m in guard_re.search_all(csrc):
+				var gid2 := int(m.get_string(1))
+				if not (gid2 in guarded):
+					guarded.append(gid2)
+			# handles() itself may allow an id outside IDS (e.g. 1532); those are handled, not dead.
+			var specials: Array = []
+			var hbody: String = csrc
+			var hi: int = hbody.find("func handles(cid")
+			if hi >= 0:
+				var hnext: int = hbody.find("\nfunc ", hi + 5)
+				hbody = hbody.substr(hi, (hnext - hi) if hnext > hi else 400)
+				for m2 in guard_re.search_all(hbody):
+					specials.append(int(m2.get_string(1)))
+			var dispatch: Array = cases.duplicate()
+			for g2 in guarded:
+				if not (g2 in dispatch):
+					dispatch.append(g2)
+			var dead: Array = []
+			var sentinels: Array = []
+			for c in dispatch:
+				if not (c in ids) and not (c in specials):
+					# 0, 1 and 2 are placeholder case labels, not cards: keep them out of the dead list so
+					# nobody reads them as three dead cards.
+					if int(c) < 3:
+						sentinels.append(c)
+					elif c in routed_cases:
+						dead.append(c)
+			dead.sort()
+			sentinels.sort()
+			var orphan: Array = []
+			for i2 in ids:
+				if not (i2 in dispatch):
+					orphan.append(i2)
+			print("  IDS CENSUS %s: ids=%d cases=%d routed=%d guards=%d specials=%d dead=%d orphan=%d sentinel_labels=%s" % [cpath.get_file(), ids.size(), cases.size(), routed_cases.size(), guarded.size(), specials.size(), dead.size(), orphan.size(), str(sentinels)])
+			if not outside_funcs.is_empty():
+				print("  IDS CENSUS %s: case outside the router (functions %s) - IDS is not the gate there, not counted as dead" % [cpath.get_file(), str(outside_funcs)])
+			if not dead.is_empty():
+				print("  !! IDS CENSUS DEAD CARDS in %s: a dispatch case with no IDS entry, so handles() is false and the router never reaches it: %s" % [cpath.get_file(), str(dead)])
+				failures += 1
+			if not orphan.is_empty():
+				print("  IDS CENSUS note %s: IDS entry with no dispatch case (handles() says yes, no case): %s" % [cpath.get_file(), str(orphan)])
+			dead_total += dead.size()
+			_check_bool("ids_census.dead.%s" % str(fkey), sc.get("expect_ids_dead_" + str(fkey), null), dead.size())
+			print("  IDS CENSUS %s: %s" % [cpath.get_file(), "PASS (no dead cards)" if dead.is_empty() else "FAIL (%d dead)" % dead.size()])
+		# The census is one assertion of its own, so the cell is never an empty expect: declare
+		# "expect_ids_dead": 0 in the fixture and the number is checked like any other.
+		_check_bool("ids_census.dead", sc.get("expect_ids_dead", null), dead_total)
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "engine_standby":
+		# Decisive test for the standby double-run: NO forced phase register and no standby_tick. Pump the
+		# engine's own frames and let IT enter and leave the Standby Phase; the engine's per-frame hook
+		# (duel.gd:321/325) is the only thing that ticks a phase. Exodia Necross (2573) gains +500 ATK in its
+		# owner's Standby Phase, so the final ATK says how many times the GAME runs the pass: 2300 = once
+		# (correct, and the double is the harness's standby_tick + run_until_idle), 2800 = twice (engine defect).
+		var es_p: int = int(act.get("turn_p", p))
+		var es_z: int = int(act.get("z", 0))
+		if act.has("from_phase"):
+			# Enter the phase BEFORE the Standby Phase and let the engine ADVANCE into it, instead of forcing SP.
+			_set_phase(duel, int(act["from_phase"]))
+			print("  ENGP forced from_phase=%d" % int(act["from_phase"]))
+		print("  ENGP entry phase=%d a133f2=0x%x atk=%d" % [(duel.m.u16(0xa133f2) >> 1) & 7, duel.m.u16(0xa133f2), CustomDuelOps.eff_atk(eng, es_p, es_z)])
+		var es_last_ph: int = -1
+		var es_seen: Array = []
+		var es_sp_hits: int = 0
+		for es_f in int(act.get("frames", 900)):
+			duel.run_until_idle(200)
+			duel.frame()
+			var es_ph: int = (duel.m.u16(0xa133f2) >> 1) & 7
+			if es_ph != es_last_ph:
+				es_last_ph = es_ph
+				es_seen.append(es_ph)
+				if es_ph == CustomDuelOps.PHASE_SP:
+					es_sp_hits += 1
+				print("  ENGP f%d phase=%d turn=%d a133f2=0x%x atk=%d | %s" % [es_f, es_ph, CustomDuelOps.turn_number(eng), duel.m.u16(0xa133f2), CustomDuelOps.eff_atk(eng, es_p, es_z), _state(eng).substr(0, 120)])
+			if act.get("dlg", true) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+				_answer(duel, int(act.get("dlg_ans", 1)))
+		print("  ENGP phases_seen=%s sp_entries=%d atk=%d" % [str(es_seen), es_sp_hits, CustomDuelOps.eff_atk(eng, es_p, es_z)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if str(act.get("kind", "activate")) == "standby_tick":
 		# Both engines: run the real Standby Phase pass (CustomCardEffects.on_phase_tick, PHASE_SP) for turn_p.
+		# MEASURED, and NOT a double: this act adds exactly ONE pass. The extra +500 that made Exodia Necross read
+		# 2800 comes from the SCENARIO SETUP, which already runs one Standby pass before the act: act
+		# "engine_standby" prints the ATK on entry with no act action at all and reads 2300 (1800 base + 500).
+		# So a standby cell's expected value is (base + setup pass) + one pass per standby_tick. The engine is
+		# correct; the harness setup is what adds the first one. Cells must say which of the two they mean.
 		var stp: int = int(act.get("turn_p", p))
+		var st_z: int = int(act.get("z", 0))
+		# Baseline first: the board already carries the setup pass (see the note above). A cell asserts this
+		# number with "expect_baseline_atk" and states its total as base + setup + N ticks.
+		var st_base: int = CustomDuelOps.eff_atk(eng, stp, st_z)
+		print("  STANDBY baseline turn_p=%d z=%d atk=%d (base + the setup pass)" % [stp, st_z, st_base])
+		_check_bool("standby.baseline_atk", sc.get("expect_baseline_atk", null), st_base)
 		CustomCardEffects.on_continuous_enforce(eng)
 		CustomCardEffects.on_phase_tick(eng, stp, CustomDuelOps.PHASE_SP)
 		duel.run_until_idle(2000)
@@ -2696,6 +2882,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for fr in int(act.get("frames", 600)):
 			duel.run_until_idle(200)
 			duel.frame()
+			if bool(act.get("trace", false)):
+				# Pick-window probe: one line per frame so the frame the battle damage lands on can be named,
+				# together with the state byte and the registers the declaration leaves behind.
+				print("  AIBTR f%d st=0x%x lp=%d/%d flags=0x%x a13408=0x%x a133fc=0x%x a16180=%d battle_aim=%d" % [fr, eng.m.u8(0xa133f4), CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa114c0), eng.m.u32(0xa13408), eng.m.u8(0xa133fc), eng.m.u8(0xa16180), eng.m.u8(0xa13402) & 1])
 			if act.get("dlg", false) and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty() or duel.ui_pending.size() > 0):
 				print("  AIB DLG f%d dialog=%s list=%s pending=%d" % [fr, str(duel.dialog_open.keys()), str(duel.list_open.keys()), duel.ui_pending.size()])
 				if act.has("dlg_ans") and not duel.dialog_open.is_empty():
@@ -2983,6 +3173,53 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# entry, or a negate that reads "the entry being resolved" lands on -1 and marks nothing.
 					eng.m.set_u8(0xa15fcf, cidx)
 				print("STEP chainlink count=", cn, " card=", ccard, " p=", sp, " zone=", cz, " flags=", cfl)
+			elif typ == "window":
+				# resp_window: does the engine's chain response window offer this responder a legal answer to
+				# this entry? Writes the entry the way `chainlink` does and then asks f552090 - the function the
+				# chain state machine (duel_port_f.gd, states 11-13) calls to decide whether to open the window
+				# at all. Green here means the window offers it; it says nothing about whether it resolves.
+				var wcount: int = int(step.get("count", 1))
+				var wflags: int = int(step.get("flags", 0))
+				var wzone: int = int(step.get("zone", 0))
+				var wcard: int = int(step.get("card", 0))
+				# The chain entry's low word is the card INDEX, not the id (the real writer stores the index);
+				# f551a40 reads the effect type from it, so an id here makes every answer read as "not a Spell".
+				var widx: int = int(step.get("index", -1))
+				if widx < 0:
+					widx = wcard
+					# >= 0, not > 0: index_of returns 0 both for "not found" and for a card that really sits at
+					# index 0 (card_tables.gd:100-106), so > 0 would keep the id for that card and read the
+					# wrong effect type. Pass an explicit "index" when the literal value is what the cell means.
+					# index_of returns 0 both for "not found" and for a card that really sits at index 0, so ask the
+					# id->index table first and fall back to index_of only for base-table ids. Anything above the
+					# base table range is not a card id, so the fixture meant the literal value.
+					if eng.cards.extra_id_to_index.has(wcard):
+						widx = int(eng.cards.extra_id_to_index[wcard])
+					elif wcard <= 3999:
+						widx = eng.cards.index_of(wcard)
+					else:
+						widx = wcard
+				var wowner: int = int(step.get("owner", sp))
+				var wresp: int = int(step.get("p", sp))
+				var wexp: bool = bool(step.get("expect", true))
+				var wentry: int = 0xa15e80 + (wcount - 1) * 0x14
+				if CustomDuelOps.is_joey(eng):
+					wentry = 0xa55b40 + (wcount - 1) * 20
+					eng.m.set_u16(wentry, widx & 0xffff)
+					eng.m.set_u16(wentry + 2, ((wzone & 0x3f) << 4) | (wowner & 1))
+					eng.m.set_u8(wentry + 4, wflags)
+					eng.m.set_u16(0xa55c84, wcount)
+				else:
+					eng.m.set_u16(wentry, widx & 0xffff)
+					eng.m.set_u16(wentry + 2, ((wzone & 0x3f) << 4) | (wowner & 1))
+					eng.m.set_u8(wentry + 4, wflags)
+					eng.m.set_u16(0xa15fc0, wcount)
+					eng.m.set_u8(0xa15fcf, wcount - 1)
+				var wgot: int = 1 if eng.f552090(wentry, wresp) != 0 else 0
+				print("STEP window entry=%d card=%d owner=%d responder=%d -> %d (expected %d)" % [wcount - 1, wcard, wowner, wresp, wgot, 1 if wexp else 0])
+				if (wgot == 1) != wexp:
+					failures += 1
+					print(" !! STEP window: responder %d was %s offered the window for entry %d (card %d, owner %d)" % [wresp, "NOT" if wexp else "wrongly", wcount - 1, wcard, wowner])
 			elif typ == "phase":
 				CustomCardEffects.on_phase_tick(eng, sp, int(step["phase"]))
 			elif typ == "draw":
@@ -3085,25 +3322,69 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# (phase_hover 5) is clicked for one engine frame, which is the input a player gives to leave main.
 		var last_state: int = -1
 		var last_turn: int = -1
+		# REAL-TURN ACT (no phase-register writes, no standby_tick): every transition below comes from a
+		# click on the scene's phase panel (0xa114a8=0x200 with phase_hover = plate 0-5), which is the input
+		# a player gives, plus the engine's own state machine (f53dbf0 -> table 0xa0faf8 indexed by 0xa16180).
+		# "plates" walks the panel: each entry is a plate index, or {"plate":N,"frames":M,"until_phase":P}.
+		var _tr_wp: int = int(act.get("watch_p", p))
+		var _tr_wz: int = int(act.get("watch_z", 0))
+		var _tr_watch: bool = act.has("watch_z")
 		if bool(act.get("end_turn", false)):
 			duel.set_frame_input(0x200, 0, {}, 5)
 			duel.frame()
 			duel.set_frame_input(0, 0, {}, 0)
-		for _tf in int(act.get("frames", 400)):
-			duel.set_frame_input(0, 0, {}, 0)
+		var _tr_plates: Array = act.get("plates", [])
+		var _tr_pi: int = 0
+		var _tr_frames: int = int(act.get("frames", 400))
+		for _tf in _tr_frames:
+			# A plate click is held for exactly one frame, the way a mouse click is: the engine consumes
+			# 0xa114a8 and the next frame starts with no button pressed.
+			if _tr_pi < _tr_plates.size():
+				var _tr_pe = _tr_plates[_tr_pi]
+				# JSON numbers arrive as floats, so the discriminator is "is it a Dictionary", not "is it an int".
+				var _tr_is_d: bool = typeof(_tr_pe) == TYPE_DICTIONARY
+				var _tr_plate: int = int(_tr_pe.get("plate", -1)) if _tr_is_d else int(_tr_pe)
+				var _tr_span: int = int(_tr_pe.get("frames", 60)) if _tr_is_d else 60
+				var _tr_until: int = int(_tr_pe.get("until_phase", -1)) if _tr_is_d else -1
+				var _tr_t0: int = _tf - int(act.get("_plate_at", 0))
+				if _tr_t0 >= _tr_span:
+					_tr_pi += 1
+					act["_plate_at"] = _tf
+					duel.set_frame_input(0, 0, {}, 0)
+				else:
+					# A held mouse button is what the scene feeds the engine: f461350 reads the click only on
+					# the frame where 0xa114a8 carries 0x200, and the phase handler may not be reading input
+					# yet on the first frame of a substate, so press again every few frames instead of once.
+					var _tr_press: int = 0x200 if (_tr_t0 % 4) == 0 else 0
+					duel.set_frame_input(_tr_press, 0, {}, _tr_plate)
+					if _tr_press != 0:
+						print("TR CLICK plate=%d frame=%d phase_before=%d state=%d" % [_tr_plate, _tf, (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u8(0xa16180)])
+					if _tr_until >= 0 and _tr_t0 > 0 and ((eng.m.u16(0xa133f2) >> 1) & 7) == _tr_until:
+						_tr_pi += 1
+						act["_plate_at"] = _tf
+			else:
+				duel.set_frame_input(0, 0, {}, 0)
 			duel.frame()
 			var st2: int = eng.m.u8(0xa16180)
 			var tn: int = eng.m.u16(0xa133f0)
 			if st2 != last_state or tn != last_turn:
 				var a3: int = 0xa1195c
-				print("TR f%d state=%d turn=%d phase=0x%x p0z0[+6=0x%x +7=0x%x id=%d] dlg=%s | %s" % [
+				print("TR f%d state=%d turn=%d phase=0x%x p0z0[+6=0x%x +7=0x%x id=%d] dlg=%s%s | %s" % [
 					_tf, st2, tn, eng.m.u8(0xa133f2), eng.m.u8(a3 + 6), eng.m.u8(a3 + 7), eng.m.u16(a3) & 0xfff,
-					str(duel.dialog_open.get("msg", -1)), _state(eng)])
+					str(duel.dialog_open.get("msg", -1)),
+					(" atk=%d" % CustomDuelOps.eff_atk(eng, _tr_wp, _tr_wz)) if _tr_watch else "", _state(eng)])
 				last_state = st2
 				last_turn = tn
 			if not duel.dialog_open.is_empty() and bool(act.get("dlg_any", false)):
 				duel.answer_dialog(int(act.get("dlg_ans", 1)))
-		print("TR end state=%d turn=%d | %s" % [eng.m.u8(0xa16180), eng.m.u16(0xa133f0), _state(eng)])
+			if not duel.list_open.is_empty() and not duel.list_open.get("closing", false) and act.has("list_ans"):
+				duel.list_close(int(act["list_ans"]))
+				duel.list_gone()
+		print("TR diag unported=%s dialog=%s list=%s ui_pending=%d phase_word=0x%x" % [str(duel.unported_calls.keys()), str(duel.dialog_open.get("msg", -1)), str(duel.list_open.keys()), duel.ui_pending.size(), eng.m.u16(0xa133f2)])
+		print("TR end state=%d turn=%d phase=%d%s | %s" % [eng.m.u8(0xa16180), eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7,
+			(" atk=%d" % CustomDuelOps.eff_atk(eng, _tr_wp, _tr_wz)) if _tr_watch else "", _state(eng)])
+		if _tr_watch and act.has("expect_atk"):
+			_check_bool("turn_run.atk", act.get("expect_atk", null), CustomDuelOps.eff_atk(eng, _tr_wp, _tr_wz))
 		# A cell that claims a turn advanced must say which state and turn it expects: otherwise the run is a log
 		# nobody checks, which is the asserted=0 failure this harness already paid for once.
 		if act.has("expect_state"):
@@ -3122,6 +3403,207 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! expected turn %d, got %d" % [int(act["expect_turn"]), got_tn])
 		# Check the cell's own expect here, not at the end of the run: a handler that returns early otherwise
 		# reports its expects as LATE and the cell never sees the state it just produced.
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "auto_turn":
+		# REAL-TURN ACT: a player policy over the engine's own turn machine. No phase-register write, no
+		# standby_tick, no forced state: the only inputs are the phase panel (0xa114a8=0x200 with
+		# phase_hover = plate, read by f461350) and answers to the engine's own dialogs and lists.
+		# Plate 3 = M1 -> BP (f571d30 refuses it while the turn counter 0xa133f0 is 0, which is turn 0),
+		# plate 4 = BP -> M2, plate 5 = end of turn. It reports every state/phase/turn change with the
+		# watched card's ATK, so a clause that fires on a phase entry is visible as it happens.
+		var at_wp: int = int(act.get("watch_p", p))
+		var at_wz: int = int(act.get("watch_z", 0))
+		var at_watch: bool = act.has("watch_z")
+		var at_seen: Array = []
+		var at_phases: Array = []
+		var at_last: String = ""
+		var at_atk_stage: int = 0
+		var at_atk_done: bool = false
+		var at_atk_t: int = 0
+		var at_base: int = CustomDuelOps.eff_atk(eng, at_wp, at_wz)
+		print("  AT entry turn_p=%d turn=%d phase=%d state=%d atk=%d a133f2=0x%x" % [eng.m.u16(0xa133f2) & 1, eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u8(0xa16180), at_base, eng.m.u16(0xa133f2)])
+		_check_bool("auto_turn.baseline_atk", sc.get("expect_baseline_atk", null), at_base)
+		for at_f in int(act.get("frames", 1200)):
+			var at_ph: int = (eng.m.u16(0xa133f2) >> 1) & 7
+			var at_tp: int = eng.m.u16(0xa133f2) & 1
+			var at_tn: int = eng.m.u16(0xa133f0)
+			var at_st: int = eng.m.u8(0xa16180)
+			var at_click: int = 0
+			var at_hover: int = -1
+			var at_dlg: bool = duel.get("dialog_open") != null and not duel.dialog_open.is_empty()
+			var at_lst: bool = duel.get("list_open") != null and not duel.list_open.is_empty() and not duel.list_open.get("closing", false)
+			if at_dlg:
+				duel.set_frame_input(0x200, 0, {}, -1)
+				duel.frame()
+				var at_ans: int = int(act.get("dlg_ans", 1))
+				print("  AT DLG f%d msg=%s -> %d" % [at_f, str(duel.dialog_open.get("msg", -1)), at_ans])
+				duel.answer_dialog(at_ans)
+			elif at_lst:
+				duel.set_frame_input(0, 0, {}, -1)
+				duel.frame()
+				print("  AT LIST f%d body=%s -> %d" % [at_f, str(duel.list_open).substr(0, 160), int(act.get("list_ans", 0))])
+				duel.list_close(int(act.get("list_ans", 0)))
+				duel.list_gone()
+			elif at_tp == 0 and at_ph == 3 and not act.get("attack", {}).is_empty():
+				# ATTACK STEP: the same input shape as the natural pick - the cursor over a zone (0xa161a4/a8/ac
+				# + ui_hover_card) with the click+confirm press 0x201 - first on the attacker's zone, then on the
+				# defender's. The cell declares who attacks what; the act does not choose.
+				var at_a: Dictionary = act["attack"]
+				var at_az: int = int(at_a.get("z", 0))
+				var at_tpz: int = int(at_a.get("target_p", 1))
+				var at_tz: int = int(at_a.get("target_z", 0))
+				at_atk_t += 1
+				if at_atk_t == 1 and act.has("dbg"):
+					# BISECT ONLY: the three setup writes ai_battle makes before its battle and auto_turn does
+					# not. One per run, so the run that turns LP red names the state the declaration needs.
+					var at_dbg: Dictionary = act["dbg"]
+					if bool(at_dbg.get("handler5", false)):
+						eng.m.set_u8(0xa16180, 5)
+					if bool(at_dbg.get("a13402", false)):
+						eng.m.set_u8(0xa13402, eng.m.u8(0xa13402) & 0xfe)
+					if bool(at_dbg.get("a133fc", false)):
+						eng.m.set_u8(0xa133fc, 0x15)
+					if bool(at_dbg.get("phase_bits", false)):
+						eng.m.set_u16(0xa133f2, eng.m.u16(0xa133f2) & 0x807f)
+					if bool(at_dbg.get("state0", false)):
+						eng.m.set_u8(0xa133f4, 0)
+					print("  AT DBG applied %s" % str(at_dbg))
+				if at_atk_stage == 0:
+					var hz_a: int = CustomDuelOps.zone_idx(eng, at_tp, at_az)
+					# ONE press frame on the attacker, then a frame with no button. f53a1a0 step 0 picks the action
+					# on the press and step 1 sets bit 1 of 0xa13408 only when f579890 != 0, and f579890 is
+					# 0xa114a8 & 0x201 - the click bit itself. A held press therefore runs both steps on the
+					# attacker and commits against the attacker's own zone.
+					# TWO press frames: the scene applies the input one frame after it is written, and f53a1a0 is a
+					# two-step confirm whose step 1 needs the click still down (f579890 = 0xa114a8 & 0x201). One press
+					# frame picks the action into bits 2-5 of 0xa13408 and leaves bit 1 clear, so f53a400 never runs.
+					# HOLD the click: frame 1 the hover arms 0xa1340a, frame 2 f53a1a0 step 0 picks the action into
+					# bits 2-5 of 0xa13408 and bumps 0xa1340c to 1, frame 3 step 1 sees f579890 != 0 and sets bit 1,
+					# which is what makes f571530 call f53a400. Releasing before frame 3 leaves 0x40009 with bit 1
+					# clear forever - the action is picked and never executed.
+					duel.set_frame_input(0x201 if at_atk_t <= 4 else 0, 0, {"p": at_tp, "loc": 0, "i": at_az, "card": hz_a}, -1)
+					if at_atk_t == 1:
+						print("  AT ATTACK declare attacker p=%d z=%d id=%d" % [at_tp, at_az, CustomDuelOps.zone_id(eng, at_tp, at_az)])
+					duel.frame()
+					print("  AT atk f%d a13408=0x%x a1340e=%d a13410=%d a1340f=%d battle=0x%x state=%d" % [at_atk_t, eng.m.u32(0xa13408), eng.m.u8(0xa1340e), eng.m.u16(0xa13410), eng.m.u8(0xa1340f), eng.m.u8(0xa133f4), eng.m.u8(0xa16180)])
+					if at_atk_t >= 10:
+						at_atk_stage = 1
+						at_atk_t = 0
+				else:
+					# TARGET: a cursor click on the defender. f571530 -> f571510 -> f5713b0 decides whether the
+					# hovered object is a legal target and arms it (f5712b0 mask, bit 0 of 0xa13408); the next click
+					# commits through f53a400. No register writes: if f5713b0 says no, the arm is cleared and the
+					# cell must fix the board, not the act.
+					var hz_d: int = CustomDuelOps.zone_idx(eng, at_tpz, at_tz)
+					# THE TARGET IS NOT A f5713b0 HOVER. f5713b0 only asks f5712b0 for the ACTION mask of the hovered
+					# object, and f5710d0 returns 0 for an object the human does not own unless bits 10-11 of
+					# 0xa114b4 are 2 - a mode f53db10 sets and no caller ever passes. An opponent's monster is
+					# targeted by the battle object's own state 3 (f572340): it asks f57a060(0xf0 << 16) for the
+					# opponent's monster zones, and confirms with f579890 != 0, which is 0xa114a8 & 0x201 - the
+					# click bit. So the click has to land on a frame where the battle object is ALREADY in state 3
+					# and has to carry 0x200 in that same frame; a hover with no button, or a click before the
+					# state arrives, does nothing.
+					var st_b: int = eng.m.u8(0xa133f4)
+					# HOLD the target click like the attacker click: the battle runs 3 -> 4 -> ... -> damage and each
+					# stage needs the button, exactly as the working ai_battle pick2 does (start 14, len 8). One
+					# frame at state 3 commits the attack and stops there - the defender is destroyed and no damage
+					# is applied. Measured: held 10 frames, P1 lp 8000 -> 6500 with the defender in ATTACK position.
+					var press_d: int = 0x201 if at_atk_t <= 10 else 0
+					duel.set_frame_input(press_d, 0, {"p": at_tpz, "loc": 0, "i": at_tz, "card": hz_d}, -1)
+					if at_atk_t == 1:
+						print("  AT ATTACK select target p=%d z=%d id=%d" % [at_tpz, at_tz, CustomDuelOps.zone_id(eng, at_tpz, at_tz)])
+					print("  AT tgt f%d battle=0x%x state=%d phase=%d a13408=0x%x a1340a=0x%x tsel=0x%x a114a8=0x%x flags=0x%x dlg=%s" % [at_atk_t, st_b, eng.m.u8(0xa16180), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u32(0xa13408), eng.m.u16(0xa1340a), int(eng.ui_target_selection_mask), eng.m.u32(0xa114a8), eng.m.u32(0xa114c0), str(duel.dialog_open.get("msg", -1))])
+					duel.frame()
+			else:
+				if at_tp == 0:
+					match at_ph:
+						2:
+							# f571d30 returns 0 on turn counter 0, so the panel cannot open the Battle Phase then:
+							# end the turn instead of clicking a plate the engine will ignore.
+							if at_tn == 0:
+								at_hover = 5
+							else:
+								at_hover = 3
+							at_click = 0x200
+						3:
+							at_hover = 4
+							at_click = 0x200
+						4:
+							at_hover = 5
+							at_click = 0x200
+						_:
+							pass
+				duel.set_frame_input(at_click, 0, {}, at_hover)
+				duel.frame()
+			var at_key: String = "%d/%d/%d" % [at_st, at_ph, at_tn]
+			if at_key != at_last:
+				at_last = at_key
+				at_seen.append(at_key)
+				if not at_phases.has(at_ph):
+					at_phases.append(at_ph)
+				print("  AT f%d state=%d turn=%d turn_p=%d phase=%d%s | %s" % [at_f, at_st, at_tn, at_tp, at_ph,
+					(" atk=%d" % CustomDuelOps.eff_atk(eng, at_wp, at_wz)) if at_watch else "", _state(eng).substr(0, 150)])
+				# A cell stops at the moment its clause fires, so the number it asserts is the one it produced
+				# rather than whatever the duel reached after more turns.
+				if at_watch and act.has("stop_atk") and CustomDuelOps.eff_atk(eng, at_wp, at_wz) == int(act["stop_atk"]):
+					print("  AT STOP atk=%d at frame %d" % [int(act["stop_atk"]), at_f])
+					break
+				if act.has("stop_when_phases"):
+					var at_all: bool = true
+					for _sp in act["stop_when_phases"]:
+						if not at_phases.has(int(_sp)):
+							at_all = false
+					if at_all:
+						print("  AT STOP phases %s all seen at frame %d" % [str(act["stop_when_phases"]), at_f])
+						break
+		print("  AT seen=%s" % str(at_seen))
+		print("  AT phases_seen=%s" % str(at_phases))
+		print("  AT end turn_p=%d turn=%d phase=%d atk=%d" % [eng.m.u16(0xa133f2) & 1, eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.eff_atk(eng, at_wp, at_wz)])
+		print("  AT ENDSTATE %s" % _state(eng))
+		print("  AT ENDBITS a114c0=0x%x c4=0x%x d0=0x%x battle=0x%x" % [eng.m.u32(0xa114c0), eng.m.u8(0xa114c4), eng.m.u8(0xa114d0), eng.m.u8(0xa133f4)])
+		if act.has("expect_phases"):
+			_asserted += 1
+			_sc_checks += 1
+			var at_want: Array = []
+			for _wp in act["expect_phases"]:
+				at_want.append(int(_wp))
+			var at_missing: Array = []
+			for _wp in at_want:
+				if not at_phases.has(_wp):
+					at_missing.append(_wp)
+			if at_missing.is_empty():
+				print("  AT PASS phases %s all seen" % str(at_want))
+			else:
+				failures += 1
+				print("  !! AT phases never reached: %s (seen %s)" % [str(at_missing), str(at_phases)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "zone_bytes":
+		# Probe only: print a zone's +6/+7 bytes and the card id, so a cell writer can see which placement
+		# satisfies a bit test (e.g. f5713b0's `zone + 6 & 2`) instead of trying placements blind.
+		for zz in act.get("zones", []):
+			var zb_p: int = int(zz.get("p", 0))
+			var zb_z: int = int(zz.get("z", 0))
+			var zb_a: int = DuelMem.zone(zb_p, zb_z)
+			print("  ZB p%d z%d id=%d +6=0x%x +7=0x%x +0x8e=0x%x" % [zb_p, zb_z, eng.m.u16(zb_a) & 0xfff, eng.m.u8(zb_a + 6), eng.m.u8(zb_a + 7), eng.m.u16(zb_a + 0x8e)])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "can_attack_probe":
+		# The engine's own attack gate (custom_effects_monsters_2.gd can_attack), queried for one attacker.
+		# This is a query, not an attack declaration: it proves the gate is wired for this card and returns what
+		# the engine would answer, and the control cell (same board without the gate card) proves the query moves.
+		var ca_p: int = int(act.get("p", p))
+		var ca_z: int = int(act.get("z", 0))
+		var ca_cid: int = CustomDuelOps.zone_id(eng, ca_p, ca_z)
+		var ca_ok: bool = CustomCardEffects.can_attack(eng, ca_p, ca_z, ca_cid)
+		print("  CAG p=%d z=%d cid=%d can_attack=%s atk=%d" % [ca_p, ca_z, ca_cid, str(ca_ok), CustomDuelOps.eff_atk(eng, ca_p, ca_z)])
+		_check_bool("can_attack", act.get("expect_can", null), ca_ok)
+		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return

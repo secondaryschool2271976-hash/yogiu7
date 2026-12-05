@@ -1,5 +1,101 @@
-{"scenarios":[
-{"name":"nec standby all 5 pieces","grave":[[16,17,18,19,20],[]],"field":[[{"card":2573,"zone":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0,"z":0},"expect":{"p0.field.0":2573,"p0.atk.0":3500}},
-{"name":"nec standby missing one piece","grave":[[16,17,18,19],[]],"field":[[{"card":2573,"zone":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0,"z":0},"expect":{"p0.field.0":0,"p0.grave.count":5}},
-{"name":"nec standby all 5 pieces turn 2","grave":[[16,17,18,19,20],[]],"field":[[{"card":2573,"zone":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0,"z":0}}
-]}
+{
+  "scenarios": [
+    {
+      "name": "nec standby all 5 pieces: baseline 2300 = 1800 base + the setup pass; after one standby_tick 2800 = 2300 + one more pass",
+      "grave": [
+        [
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2573,
+            "zone": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "standby_tick",
+        "turn_p": 0,
+        "z": 0
+      },
+      "expect": {
+        "p0.field.0": 2573,
+        "p0.atk.0": 2800
+      },
+      "expect_baseline_atk": 2300
+    },
+    {
+      "name": "nec standby missing one piece",
+      "grave": [
+        [
+          16,
+          17,
+          18,
+          19
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2573,
+            "zone": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "standby_tick",
+        "turn_p": 0,
+        "z": 0
+      },
+      "expect": {
+        "p0.field.0": 0,
+        "p0.grave.count": 5
+      }
+    },
+    {
+      "name": "nec standby all 5 pieces, turn 2: same rule - baseline 2300 = 1800 base + setup pass, 2800 after one tick",
+      "grave": [
+        [
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        []
+      ],
+      "field": [
+        [
+          {
+            "card": 2573,
+            "zone": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "standby_tick",
+        "turn_p": 0,
+        "z": 0
+      },
+      "expect_baseline_atk": 2300,
+      "expect": {
+        "p0.field.0": 2573,
+        "p0.atk.0": 2800
+      }
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "scenarios": [
+    {
+      "name": "2660 Unstoppable Exodia: a MONSTER-effect chain entry is NOT offered the negate",
+      "field": [
+        [
+          {
+            "card": 2660,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "chainlink",
+            "p": 1,
+            "card": 2501,
+            "zone": 0,
+            "flags": 0,
+            "count": 1
+          },
+          {
+            "op": "activate",
+            "card": 2660,
+            "loc": "field",
+            "z": 0,
+            "can": false,
+            "resolve": false,
+            "ctx": {
+              "event": "chain_negate",
+              "is_spell": false,
+              "is_trap": false,
+              "target_entry": 0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "chainneg.0": false
+      }
+    },
+    {
+      "name": "CONTROL 2660: the monster entry must not read as negated",
+      "field": [
+        [
+          {
+            "card": 2660,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "chainlink",
+            "p": 1,
+            "card": 2501,
+            "zone": 0,
+            "flags": 0,
+            "count": 1
+          },
+          {
+            "op": "activate",
+            "card": 2660,
+            "loc": "field",
+            "z": 0,
+            "can": false,
+            "resolve": false,
+            "ctx": {
+              "event": "chain_negate",
+              "is_spell": false,
+              "is_trap": false,
+              "target_entry": 0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "chainneg.0": true
+      },
+      "expect_fail": true
+    },
+    {
+      "name": "2660 Unstoppable Exodia: a SPELL chain entry IS offered the negate and the negate lands",
+      "field": [
+        [
+          {
+            "card": 2660,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "chainlink",
+            "p": 1,
+            "card": 2520,
+            "zone": 0,
+            "flags": 0,
+            "count": 1
+          },
+          {
+            "op": "activate",
+            "card": 2660,
+            "loc": "field",
+            "z": 0,
+            "can": true,
+            "resolve": true,
+            "ctx": {
+              "event": "chain_negate",
+              "is_spell": true,
+              "is_trap": false,
+              "target_entry": 0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "chainneg.0": true
+      }
+    }
+  ]
+}

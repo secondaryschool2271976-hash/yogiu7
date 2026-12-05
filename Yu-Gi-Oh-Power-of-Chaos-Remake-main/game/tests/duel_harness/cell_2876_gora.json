@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "name": "2876 Gora Turtle: face-up on P1, a 2000 ATK attacker on P0 is refused by the engine's attack gate (can_attack=false)",
+      "field": [[{"card": 2620, "zone": 0}], [{"card": 2876, "zone": 0}]],
+      "act": {"p": 0, "kind": "can_attack_probe", "z": 0, "expect_can": false},
+      "expect": {"p1.field.0": 2876}
+    }
+  ]
+}
