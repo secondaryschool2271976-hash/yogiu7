@@ -35364,6 +35364,299 @@
       "card_shape": "normal",
       "effect_alias": 0,
       "custom_effect": false
+    },
+    {
+      "index": 1798,
+      "internal_id": 3182,
+      "password": "22908820",
+      "names": {
+        "eng": "Elemental HERO Sunrise",
+        "ara": "إشراق الشمس، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "2 \"HERO\" monsters with different Attributes\nMust be Fusion Summoned. Monsters you control gain 200 ATK for each different Attribute you control. You can only use each of the following effects of \"Elemental HERO Sunrise\" once per turn.\n- If this card is Special Summoned: You can add 1 \"Miracle Fusion\" from your Deck to your hand.\n- When an attack is declared involving another \"HERO\" monster you control: You can target 1 card on the field; destroy it.",
+        "ara": "وحشا \"بطل\" 2 بعنصرين مختلفين\nيجب استدعاؤه بالدمج. تكسب الوحوش التي تتحكم بها 200 نقطة هجوم لكل عنصر مختلف تتحكم به. يمكنك فقط استخدام كل من التأثيرات التالية لـ \"إشراق الشمس، بطل العناصر\" مرة كل دور.\n●إذا تم استدعاء هذه البطاقة بشكل خاص: يمكنك إضافة 1 \"دمج المعجزة\" من مجموعتك إلى يدك.\n●عند الإعلان عن هجوم يتضمن وحش \"بطل\" آخر تتحكم به: يمكنك استهداف بطاقة 1 في الملعب؛ دمّرها."
+      },
+      "atk": 2500,
+      "defense": 1200,
+      "level": 7,
+      "attribute": "light",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_22908820.webp",
+      "prop": 788132984,
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "series": [],
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": true
+    },
+    {
+      "index": 1799,
+      "internal_id": 3183,
+      "password": "32828466",
+      "names": {
+        "eng": "Wake Up Your Elemental HERO",
+        "ara": "إيقاظ بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "1 \"Elemental HERO\" Fusion Monster + 1+ Warrior monsters\nMust be Fusion Summoned. Gains 300 ATK for each material used for its Summon. This card can make a number of attacks on monsters each Battle Phase, up to the number of Fusion Monsters used as material for its Summon. After damage calculation, if this card battled a monster: Destroy that monster, and if you do, inflict damage to your opponent equal to its original ATK. If this Fusion Summoned card is destroyed: Special Summon 1 Warrior monster from your hand or Deck.",
+        "ara": "وحش دمج 1 \"بطل العناصر\" + وحش 1 أو أكثر من نوع محارب\nيجب استدعاؤه بالدمج. يكسب 300 نقطة هجوم لكل مادة دمج مستخدمة لاستدعائه. يمكن لهذه البطاقة الهجوم على الوحوش في كل مرحلة معركة، بعدد مرات يصل إلى عدد وحوش الدمج المستخدمة كمواد لاستدعائه. إذا عاركت هذه البطاقة وحشًا، بعد حساب الضرر: دمر ذلك الوحش، وإذا فعلت، فألحق ضررًا بخصمك مساوياً لنقاط الهجوم الأصلية لذلك الوحش. إذا تم تدمير هذه البطاقة المستدعاة بالدمج: استدعِ وحش محارب 1 بشكل خاص من يدك أو مجموعتك."
+      },
+      "atk": 2500,
+      "defense": 2100,
+      "level": 10,
+      "attribute": "light",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_32828466.webp",
+      "prop": 888796370,
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "series": [],
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": true
+    },
+    {
+      "index": 1800,
+      "internal_id": 3184,
+      "password": "41517968",
+      "names": {
+        "eng": "Elemental HERO Darkbright",
+        "ara": "بريق الظلام بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "\"Elemental HERO Sparkman\" + \"Elemental HERO Necroshade\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. If this card attacks a Defense Position monster, inflict piercing Battle Damage to your opponent. If this card attacks, change it to Defense Position at the end of the Damage Step. If this card is destroyed: Target 1 monster your opponent controls; destroy that target.",
+        "ara": "\"رجل الشرارة، بطل العناصر\" + \"ظل الموت، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. إذا هاجمت هذه البطاقة وحشًا في وضعية الدفاع ، فألحق ضرر معركة نافذًا بخصمك. إذا هاجمت هذه البطاقة، غيرها إلى وضعية الدفاع في نهاية خطوة الضرر. إذا تم تدمير هذه البطاقة: استهدف وحشًا 1 يتحكم به خصمك؛ دمر ذلك الهدف."
+      },
+      "atk": 2000,
+      "defense": 1000,
+      "level": 6,
+      "attribute": "dark",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_41517968.webp",
+      "prop": 1291423844,
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "series": [],
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": true
+    },
+    {
+      "index": 1801,
+      "internal_id": 3185,
+      "password": "45337544",
+      "names": {
+        "eng": "Heroic Envoy",
+        "ara": "المبعوث البطولي"
+      },
+      "descriptions": {
+        "eng": "Add 1 \"Heroic\" monster from your Deck to your hand. If your LP are 500 or less: You can banish this card from your GY, then target 1 \"Heroic\" card in your GY; add it to your hand. You can only use each effect of \"Heroic Envoy\" once per turn.",
+        "ara": "أضف وحش 1 \"بطولي\" من مجموعتك إلى يدك. إذا كنت تملك 500 نقطة حياة أو أقل: يمكنك استبعاد هذه البطاقة من مقبرتك، ثم استهدف بطاقة 1 \"بطولي\" في مقبرتك؛ أضفها إلى يدك. يمكنك فقط استخدام كل تأثير لـ \"المبعوث البطولي\" مرة واحدة كل دور."
+      },
+      "type_id": 22,
+      "kind_bits": 0,
+      "category": "spell",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_45337544.webp",
+      "prop": 23068672,
+      "effect_alias": 0,
+      "ygojson_id": "42ed7d70-976f-42e7-9495-462999a989c8",
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [],
+      "monster_card_types": [],
+      "divine": false,
+      "series": [
+        "f0ae0594-bf25-481e-9933-ea6067a5af6a"
+      ],
+      "frame_type": "spell",
+      "card_shape": "spell_normal",
+      "custom_effect": true
+    },
+    {
+      "index": 1802,
+      "internal_id": 3186,
+      "password": "73239437",
+      "names": {
+        "eng": "Double Hero Attack",
+        "ara": "هجوم البطل المضاعف"
+      },
+      "descriptions": {
+        "eng": "If you control a Fusion Monster that lists \"Elemental HERO Neos\" as material: Target 1 \"HERO\" Fusion Monster in your GY; Special Summon it, ignoring its Summoning conditions. You can only activate 1 \"Double Hero Attack\" per turn.",
+        "ara": "إذا كنت تتحكم بوحش دمج يتضمن \"نيوس، بطل العناصر\" كمادة: استهدف وحش دمج 1 \"بطل\" في مقبرتك؛ استدعه بشكل خاص، متجاهلا شروط استدعائه. يمكنك فقط تفعيل 1 \"هجوم البطل المضاعف\" كل دور."
+      },
+      "type_id": 22,
+      "kind_bits": 0,
+      "category": "spell",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_73239437.webp",
+      "prop": 23724032,
+      "effect_alias": 0,
+      "ygojson_id": "a5cf0373-fe09-4a96-9807-22586ffe5029",
+      "subcategory": "quickplay",
+      "abilities": [],
+      "classifications": [],
+      "monster_card_types": [],
+      "divine": false,
+      "series": [
+        "8048c1df-2e5e-403d-ad59-d5b80fad02c0",
+        "51d2ebfe-c242-45db-ae6d-d5c6bdc38cb5",
+        "f0ae0594-bf25-481e-9933-ea6067a5af6a"
+      ],
+      "frame_type": "spell",
+      "card_shape": "spell_quickplay",
+      "custom_effect": true
+    },
+    {
+      "index": 1803,
+      "internal_id": 3187,
+      "password": "50720316",
+      "names": {
+        "eng": "Elemental HERO Shadow Mist",
+        "ara": "ضباب الظل سيدة بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "If this card is Special Summoned: You can add 1 \"Change\" Quick-Play Spell Card from your Deck to your hand. If this card is sent to the GY: You can add 1 \"HERO\" monster from your Deck to your hand, except \"Elemental HERO Shadow Mist\". You can only use 1 \"Elemental HERO Shadow Mist\" effect per turn, and only once that turn.",
+        "ara": "إذا استُدعيت هذه البطاقة بشكل خاص: يمكنك اضافة بطاقة سحر لعب سريع 1 \"تغيير\" من مجموعتك إلى يدك. إذا أُرسِلت هذه البطاقة إلى المقبرة: يمكنك اضافة وحش 1 \"بطل\" من مجموعتك إلى يدك، باستثناء \"ضباب الظل سيدة بطل العناصر\". يمكنك فقط استخدام تأثير 1 لـ\"ضباب الظل سيدة بطل العناصر\" كل دور، وفقط مرة في ذلك الدور."
+      },
+      "atk": 1000,
+      "defense": 1500,
+      "level": 4,
+      "attribute": "dark",
+      "type_id": 15,
+      "kind_bits": 1,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_50720316.webp",
+      "prop": 1224001686,
+      "monster_kind": "effect",
+      "effect_alias": 0,
+      "ygojson_id": "ee9acbf3-9b69-4cc1-867f-e6ae28e66bcf",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [],
+      "subcategory": "normal",
+      "divine": false,
+      "series": [
+        "f16caef1-e9ce-4a0c-9da4-68afd9e159e6",
+        "0b200943-4e58-4830-ba3e-6276995e57c6"
+      ],
+      "frame_type": "effect",
+      "card_shape": "effect",
+      "custom_effect": true
+    },
+    {
+      "index": 1804,
+      "internal_id": 3188,
+      "password": "47737087",
+      "names": {
+        "eng": "Elemental HERO Rampart Blaster",
+        "ara": "مدفعيّة الحصن سيدة بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "\"Elemental HERO Clayman\" + \"Elemental HERO Burstinatrix\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. This card can attack while in face-up Defense Position, but only if your opponent controls no monsters, and if it does, this card's ATK is halved during damage calculation only.",
+        "ara": "\"رجل الطين، بطل العناصر\" + \"سيدة انفجار بطل العناصر\"\nيجب استدعاؤها بالدمج ولا يمكن استدعاؤها بطرق أخرى. يمكن لهذه البطاقة الهجوم بينما هي مكشوفة في وضعية الدفاع، لكن فقط عندما لا يتحكم خصمك بوحوش، وإذا فعلت، تُخفَّض نقاط هجوم هذه البطاقة إلى النصف فقط خلال خطوة الضرر."
+      },
+      "atk": 2000,
+      "defense": 2500,
+      "level": 6,
+      "attribute": "earth",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_47737087.webp",
+      "prop": 2902036730,
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "series": [],
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": true
     }
   ],
   "ygojson_source": "iconmaster5326/YGOJSON (v1)"
