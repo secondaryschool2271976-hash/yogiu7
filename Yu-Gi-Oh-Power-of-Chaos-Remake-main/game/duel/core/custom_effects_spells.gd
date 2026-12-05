@@ -921,8 +921,68 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		3610: # Dark Sanctuary: Field Spell, its effects are the replacement hook (Destiny Board placement) and the attack coin toss
 			return true
 		2577: # Fallen Paradise of the Sacred Beasts
+			var sb_done := false
 			if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
-				if CustomDuelOps.can_opt(duel, p, 2577, z) and _has_original_level_10_sacred_beast(duel, p):
+				# Effect 1: "Up to thrice per turn, during your Main Phase: You can send 3 other cards of the same type
+				# (Monster, Spell, or Trap) from your hand and/or face-up field to the GY, then you can Special Summon 1
+				# Sacred Beast monster from your hand, Deck, GY, or banishment, and if you do, it is unaffected by your
+				# opponent's activated Spell/Trap effects."
+				# The activation path for a custom Field Spell carries no effect selector and no multi-card picker, so the
+				# choice is made by the same rule on both machines: the first type in the order Monster, Spell, Trap that has
+				# 3 legal cards; hand slots from the highest index down so the remaining indices stay valid, then face-up field
+				# zones from the lowest up; the summoned monster is the first Sacred Beast in hand, Deck, GY, then banishment.
+				var sb_slot: int = 0
+				for si in [1, 2, 3]:
+					if CustomDuelOps.can_opt(duel, p, 2577, si):
+						sb_slot = si
+						break
+				if sb_slot != 0:
+					var hb: Array = [[], [], []]
+					for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+						var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
+						hb[0 if CustomDuelOps.is_monster(duel, hidx) else (1 if CustomDuelOps.is_spell(duel, hidx) else 2)].append(hi)
+					var fb: Array = [[], [], []]
+					for zz in range(5, 11):
+						if zz == z or CustomDuelOps.zone_idx(duel, p, zz) == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
+							continue
+						var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+						fb[0 if CustomDuelOps.is_monster(duel, fidx) else (1 if CustomDuelOps.is_spell(duel, fidx) else 2)].append(zz)
+					var pay_t: int = -1
+					for pt in [0, 1, 2]:
+						if hb[pt].size() + fb[pt].size() >= 3:
+							pay_t = pt
+							break
+					if pay_t >= 0:
+						CustomDuelOps.mark_opt(duel, p, 2577, sb_slot)
+						sb_done = true
+						var sent: int = 0
+						var hand_list: Array = hb[pay_t].duplicate()
+						hand_list.sort()
+						hand_list.reverse()
+						for hi2 in hand_list:
+							if sent >= 3:
+								break
+							CustomDuelOps.discard_hand_slot(duel, p, int(hi2))
+							sent += 1
+						for zz2 in fb[pay_t]:
+							if sent >= 3:
+								break
+							CustomDuelOps.send_zone_to_gy(duel, p, int(zz2))
+							sent += 1
+						var sb_pred := func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in [2677, 2589, 2624]
+						for sloc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_BANISH]:
+							var sbi: int = CustomDuelOps.choose_pile_card(duel, p, sloc, sb_pred, false)
+							if sbi >= 0:
+								var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, sloc, sbi, p)
+								if sz >= 0:
+									# "it is unaffected by your opponent's activated Spell/Trap effects": the grant belongs to
+									# that monster, but on_continuous_enforce recomputes spell_immune_opp every pass and erases
+									# anything it did not derive, so the durable marker is sb2577_immune and the enforce loop
+									# turns it into the immunity flag.
+									CustomDuelOps.set_zflag_net(duel, p, sz, "sb2577_immune", true)
+									CustomDuelOps.set_zflag_net(duel, p, sz, "spell_immune_opp", true)
+								break
+				if not sb_done and CustomDuelOps.can_opt(duel, p, 2577, z) and _has_original_level_10_sacred_beast(duel, p):
 					CustomDuelOps.mark_opt(duel, p, 2577, z)
 					CustomDuelOps.draw_replicated(duel, p, 2)
 			return true
@@ -2086,6 +2146,22 @@ static func _count_forbidden_available(duel, p: int) -> int:
 
 
 ## Fallen Paradise of the Sacred Beasts: "If you control a Sacred Beast monster whose original Level is 10".
+## Fallen Paradise of the Sacred Beasts (2577), effect 1: "send 3 other cards of the same type (Monster, Spell, or
+## Trap) from your hand and/or face-up field to the GY". True when some type has at least three legal cards, which is
+## the same count the resolver uses to pick its type. The card itself (zone z) is never counted.
+static func send3_available(duel, p: int, z: int) -> bool:
+	var n: Array = [0, 0, 0]
+	for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
+		n[0 if CustomDuelOps.is_monster(duel, hidx) else (1 if CustomDuelOps.is_spell(duel, hidx) else 2)] += 1
+	for zz in range(5, 11):
+		if zz == z or CustomDuelOps.zone_idx(duel, p, zz) == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
+			continue
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		n[0 if CustomDuelOps.is_monster(duel, fidx) else (1 if CustomDuelOps.is_spell(duel, fidx) else 2)] += 1
+	return n[0] >= 3 or n[1] >= 3 or n[2] >= 3
+
+
 static func _has_original_level_10_sacred_beast(duel, p: int) -> bool:
 	for zz in 5:
 		var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
