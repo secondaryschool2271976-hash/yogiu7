@@ -491,6 +491,16 @@ func f5abd00() -> int:
 	return 1
 
 
+## Egyptian Gods (printed text): "When Normal Summoned, cards and effects cannot be activated." True while the hand action
+## struct (0xa57802 card, 0xa57804 kind 10 = Normal Summon) describes the Normal Summon of one of them. f5ac310 is the
+## event table that queues "Activate X?" requests for original traps (Solemn Judgment...); it must queue nothing then.
+func _ju_god_ns_active() -> bool:
+	var idx: int = m.u16(0xa57802)
+	if idx == 0 or ((m.u32(0xa57804) >> 3) & 15) != 10:
+		return false
+	return (cards.id_of(idx & 0xfff) & 0xffff) in CustomDuelOps.EGYPTIAN_GOD_IDS
+
+
 func f5ac310(event: int) -> int:
 	var ref := _ju_ref(true)
 	var phase := _ju_step()
@@ -511,7 +521,7 @@ func f5ac310(event: int) -> int:
 			work = m.u32(0xa55090)
 			var p := work & 0x7f
 			var id := m.u16(0x5dd0a4 + (((work & 0xffff) >> 7) & 0xff) * 2)
-			if f56aa50(p, id):
+			if f56aa50(p, id) and not _ju_god_ns_active():
 				var local := m.local(20)
 				m.set_u16(local, f402460(id))
 				var zone := f56a9e0(p, id)
