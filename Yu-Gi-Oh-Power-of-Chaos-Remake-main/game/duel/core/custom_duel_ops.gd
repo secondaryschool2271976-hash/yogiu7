@@ -5107,6 +5107,22 @@ static func wedju_battle_place(duel, p: int, cid: int) -> void:
 
 ## Elemental HERO Wildheart (2570, c86188410): unaffected by Trap effects. Covers the zone-moving operations (destroy, GY, banish,
 ## bounce, control) and the choose_zone targeting, not stat changes.
+## True when the card the engine is resolving right now is a Spell. The type comes from the card table entry of the
+## card the Core named at chain entry (native_chain_card), not from the id range: an unnamed resolution returns false,
+## so no protection is invented.
+static func native_spell_sourced(duel) -> bool:
+	var cid := native_chain_card(duel, 0)
+	if cid <= 0:
+		return false
+	return is_spell(duel, duel.cards.index_of(cid))
+
+
+## "Unaffected by Spell effects" against a native Spell: the resolving card is a Spell and the monster carries
+## spell_immune. A Trap resolution never reaches here, so a Trap is never blocked by a Spell flag.
+static func native_spell_immune(duel, p: int, z: int) -> bool:
+	return native_spell_sourced(duel) and spell_immune_at(duel, p, z)
+
+
 ## Spell immunity (shared check): "unaffected by Spell effects" (flag spell_immune) or "unaffected by your opponent's Spell effects"
 ## (flag spell_immune_opp, only when the resolving Spell belongs to the other player). Called wherever wildheart_trap_immune is.
 static func spell_immune_at(duel, p: int, z: int) -> bool:

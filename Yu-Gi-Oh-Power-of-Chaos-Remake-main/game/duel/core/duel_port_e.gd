@@ -138,6 +138,9 @@ func f54e250(p: int, z: int, a3: int) -> int:
 	# Native effect destruction: honor the custom "cannot be destroyed by Spell/Trap/card effects" flags.
 	if CustomDuelOps.native_effect_destroy_blocked(self, p, z):
 		return 0
+	# "Unaffected by Spell effects" (Horus LV6, Kay'est): a native Spell must not destroy it.
+	if CustomDuelOps.native_spell_immune(self, p, z):
+		return 0
 	# Return of the Dragon Lords (3137): a Dragon that would be destroyed by a card effect stays, the card is banished instead.
 	if CustomDuelOps.dragon_lords_replace(self, p, z):
 		return 0

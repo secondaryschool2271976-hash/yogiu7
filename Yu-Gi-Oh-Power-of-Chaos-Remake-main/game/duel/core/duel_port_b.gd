@@ -591,6 +591,9 @@ func f543780(p: int, z: int) -> int:
 ## FUN_005437c0: devuelve la carta de la zona a la mano de su propietario (las de fusion a
 ## su mazo de fusion), borra los vinculos a ella y vacia la zona.
 func f5437c0(p: int, z: int) -> int:
+	# "Unaffected by Spell effects": a native Spell must not return it to the hand either.
+	if CustomDuelOps.native_spell_immune(self, p, z):
+		return 0
 	var zone := 0xa1195c + (p & 1) * PS + z * 0x94
 	if f542280(m.u16(zone) & 0xfff) == 0:
 		f544c50((m.u32(zone) >> 12) & 1, zone)
