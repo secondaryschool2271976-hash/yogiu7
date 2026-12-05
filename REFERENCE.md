@@ -1105,3 +1105,68 @@ Source: release builder, branch build/b91 (tip dae72dca, on line90 091e0449), 20
 6. tools/tests/test_ygojson_and_extra_effects.py: 5 failures before and 5 after, same five (stale card-count and id-range asserts, hook and visual-sync asserts); not caused by the merge.
 7. Fusion: no generic contact-fusion path (CODE-READ: duel_port_e.gd:236 and :244, duel_port_k.gd:543 decide native fusion; contact fusion exists only as per-card hooks for 2513 and 2687-2691), so the Neos contact fusions are present and unsummonable.
 8. Build .91: version 0.1.0-Abdo.91 / 96132191 / PV 6. APK 105,130,969 B md5 8d28019e7d120626c38c36c289206c0b, PCK 66,714,808 B md5 a43c6100c1c33afb735e22c7e564d2b9, gofile folder https://gofile.io/d/gwEK8baX (gofile response size and md5 equal local). Cert 5e1946af...ee60, same as .90.
+
+## M. Engineering record, 2026-12-05, night session (instrument traps, product defects, rules)
+
+Written by the release builder at the owner's request, after the night's landing on `build-line-94`. Source tags: MEASURED = run tonight by the writer on the named tree; REPO = read in this branch's files or the pushed build line when this section was written; REPORTED = told to the writer by another lane or the coordinator and not reproduced here. Commit hashes are pushed unless the item says otherwise.
+
+### M-A. Instrument traps (things that make a run measure something other than the card)
+
+A1. `--game kaiba` with a space is silently dropped. REPO: `duel_harness.gd:47-52`, `_arg()` builds the prefix `--name=` and returns the fallback when no argument begins with it, so the space form leaves the run on its default, yugi. Use `--game=<id>` and quote the evidence lines rather than the command: `== GAME_LOADED <game> image=<file> md5=<hash>` (`duel_harness.gd:3547`, joey variant at `:3537`) and `== ENGINE MODE requested=<x> got=<y>`. MEASURED (writer, tonight): `--game=kaiba` gave `requested=kaiba got=kaiba`, image `kaiba_image.bin` md5 `16d254231f52472e1a1f747810873a42`. REPORTED: one lane's entire "kaiba" column was yugi twice.
+
+A2. `--headless --editor --quit` (the import pass) returning rc=0 does not prove the tree parses. MEASURED: a `custom_card_effects.gd` with an `if` and no body imported clean, rc=0; every run then died with `Could not resolve class "CustomCardEffects", because of a parser error` and 156 script errors. The import pass does not parse engine scripts deeply.
+
+A3. `--headless --check-only --script` does catch that class of bug, but its rc is not the signal. MEASURED: against the broken file it printed `Parse Error: Expected indented block after "if" block` at line 1276, rc=1; against the fixed file it also returned rc=1, for an unrelated reason - `Identifier not found: Paths` at line 1613, because check-only does not load autoloads. So grep the output for `Parse Error` and treat any nonzero count as a stop; do not read rc=1 as either a pass or a failure.
+
+A4. Face-up flag. REPO: `duel/core/duel.gd:100-105` (scenario `field` placement) - zones 0-4 are monsters with position `c % 10` and face-down at `c >= 10`; zones 5-9 are Spell/Trap and face-down when `c != 0`, so `c:0` is face-up and `c:1` is face-down. REPORTED: two lanes lost runs to reading it backwards, and one set of must-fail controls passed for the wrong reason.
+
+A5. A rig that fires its first command on a hardcoded delay taps an empty hand and reports `TFIND NOT FOUND`, which reads as a data problem. REPORTED: it was timing - 13 s on a heavier tree, resolved at 22 s.
+
+A6. `jplace` does not run the summon effect, so an assertion about a lock after a `jplace` measures nothing. REPORTED.
+
+A7. The board-load guard now asks whether the scenario loaded anything at all (zones 0-10 for both players, hand, GY, banish, top of deck) rather than whether a monster sits in a monster zone. REPORTED: a red from CUT 9 or earlier saying `BOARD NOT LOADED` may have been the guard, not the card.
+
+A8. `UNKNOWN CARD` and `BOARD NOT LOADED` appear together and the `UNKNOWN CARD` line is the cause. REPORTED: two lanes and the coordinator all went to the guard first.
+
+A9. An unused `answers` declaration is a PUMP GAP by design: a cell that declares an answer for a dialog that never opens is not clean. The mirror also holds - a dialog that opens with no declared answer is a gap, the pump answers 0 by default, and the cell is not a measurement. MEASURED (writer, tonight): two cells in `horus_batch.json` failed exactly this way on the landed driver (see M-B4).
+
+A10. A cell that cannot fail is worse than a missing cell. REPORTED.
+
+A11. Pack sensitivity is real: REPORTED, one cell is green on the shipping pack and red on a 313 MB export, identically on two drivers.
+
+A12. The Joey engine ignores a scenario's field setup, so any Joey offline cell that needs a card on the field measures an empty board unless it seeds with `jfield`/`jplace`/`jgy`. REPORTED, and the driver prints its own warning about it.
+
+A13. Frame budget: a Kaiba two-client run at 800+ frames returns rc=124, which reads as a hang; 600 frames exits clean and the mask table completes by frame ~500. REPORTED.
+
+A14. CUT 7's `card_action` has no zone-selection click after a dialog answer, so a card that resolves to a dialog and then needs a zone does nothing. REPORTED: seven cards are blocked on it and none of them is defective.
+
+### M-B. Product and data defects found tonight
+
+B1. `build-line-94`, the line that ships, was missing card work that existed elsewhere. MEASURED by landing it: absent were Hand of Nephthys 3247 and Ojama Blue/Red/Country/Ojamagic 3252-3255; six HERO Spells sat in the table with no handler (Oversoul 3298, Righteous Justice 3309, Wrath of Neos 3314, Hero Mask 3237, Bubble Shuffle 3277, Double Hero Attack 3186); Bubble Illusion 3276 had no handler; HERO 14 batch 1 was absent; and so were the 1256 fix, the two Flute 966 fixes, the chain-window fix, the LV6 immunity fixes, the graveyard pick and the Horus/Core naming fix. All landed between 577e536 and 0931860.
+
+B2. The four Ojama rows landed on occupied indices. MEASURED: they took 1844-1847, already held by Elemental HERO Great Tornado 3250, Clay Guardian 3251, Absolute Zero 3260 and Air Neos 3261; `card_tables.gd` `_merge_extra_cards()` writes `ids[idx] = iid`, so the later row won the slot and `extra_id_to_index` sent 3250 to an index that reported 3252 - four HERO cards unreachable by their own mapping, live from 577e536. Fixed in f2239f9 by moving the Ojama four to 1893-1896, proven by simulating the merge and reading `extra_id_to_index` back (each of the four HERO ids and each of the four Ojama ids resolves to itself).
+
+B3. Ojama Country was dead between 577e536 and 328b58d. MEASURED: the card commit did not carry `duel/core/custom_duel_ops.gd`, so `country_swap_active` (`custom_ojama.gd:238`) had no callers and the swap hooks (`eff_atk`/`eff_def`, `orig_stat`, the `ignore_conditions` parameter on `special_summon_from_pile`) were missing - in the table, with a handler, doing nothing. Fixed by the ops patch (7 hunks, `custom_duel_ops.gd`), and the call sites now exist at `custom_duel_ops.gd:838` and `:852`, with `orig_stat` (`:832`) called from `eff_atk` (`:839`) and `eff_def` (`:853`).
+
+B4. The first Horus bundle's merge resolution dropped a statement. MEASURED: `custom_card_effects.gd` had `if tg_id == 2503 and CustomDuelOps.is_face_up(duel, def_p, def_z):` with no body - the Sphere Mode 2503 clause kept its header and lost its `return false` when the 2503 and Qebehsenuef 3404 clauses were kept side by side. The tree imported rc=0; every run died with `Could not resolve class "CustomCardEffects"`, 156 script errors, rc=124. Rebuilt from f2239f9 with the corrected bundle plus the fix as its own commit (cd02471); after the rebuild the class instantiates and `horus_batch.json` runs: 16 scenarios, executed=16, asserted=31, 0 `Parse Error`, 0 `Could not resolve class`.
+- Two of those 16 were red at the push of 328b58d and are recorded here rather than dropped: `H3400 KS face-up, 1 card in hand, Horus in Deck -> second effect on` - "list window #1 opened with no declared list_picks entry; row 0 was picked by default"; and `H3401 Imsety in hand: send 2, add King's Sarcophagus` - "dialog #2 opened with no declared answer; answered 0 by default". Both are cell-versus-driver shape (the cells were written against the newer driver, this branch runs the CUT 7-era one at 4316 lines), both are to be re-run against the landed driver in the measurement pass, and no build is to be produced from this line until they are green there.
+
+B5. Dark Sanctuary's passcode 04341489 is not a card. REPORTED: both API paths return "Card not found" and the media 404s; the card is 16625614. Load-bearing because `card_translations.gd` rejects a row whose password disagrees with the catalog and `ydc.gd` uses the password for import and export. Its Arabic title is ملاذ الظلام, not الملاذ المظلم, and the print's wording wins over our translation in six places.
+
+B6. Destiny Board 1528's Arabic name in the catalog is لوحة القدر where the print and the API say لوح المصير. REPORTED; the owner said change it.
+
+B7. Hero Mask's `name_as`/`name_as_turn` and Bubble Illusion's `trap_hand_turn` DO cross the wire. REPORTED: `set_zflag_net`/`set_pflag_net` send both a legacy op 13/14 form gated by `NET_FLAG_KEYS` and a name form op 23 with no whitelist, and the receiver applies op 23. What is unmeasured is whether the peer reads the flag - a reader gap, not a wire gap.
+
+B8. Silent Magician LV4 online: the owner's client is correct, the opponent's is one increment behind and permanently one short at the cap. REPORTED: a replication gap, not a card defect.
+
+B9. Fusion Gate: there is no phase defect. REPORTED: the offer appears in Main Phase 1 only when the Gate is active and nowhere when it is not, measured on the shipping tree and pack in yugi online, kaiba online, yugi offline and kaiba offline with controls. The player's complaint does not reproduce on the shipping tree.
+
+### M-C. Rules being applied from tonight
+
+1. A card is fixed only when its handler, its implementation AND a call site from the engine path all exist. Handler plus implementation is what Ojama Country had, and it was dead.
+2. Landed is not fixed. A card with no cell against the five required combinations (yugi offline, kaiba offline, joey offline, yugi online, kaiba online; Joey online is parked by the owner) is code the owner cannot trust.
+3. Every "fixed" needs a red-before on the same tree, and the red and the green must differ only in the fix.
+4. Never stub a Core-only function to get a Joey green. The shipped Joey engine does not inherit the Core port classes, so a red there can mean the cell does not measure the Joey engine - report it that way, not as a card failure.
+5. Harness changes go through the harness lane, never into a lane's private copy that only that lane can reproduce.
+6. A hash in a commit message is a claim; a hash computed from the tree is a fact.
+7. A rule that protects a mistake is being obeyed, not applied.
