@@ -545,6 +545,13 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 		if (int(link.get("target_p", -1)) == (p & 1) and int(link.get("target_z", -1)) == z) or ek == k:
 			if ek == k:
 				_clear_equip_flags(duel, int(link.get("card_id", 0)), int(link.get("target_p", -1)), int(link.get("target_z", -1)))
+			# Morale Boost (3076): al salir del campo una Magia de Equipo, su controlador recibe 1000.
+			if ek == k and bool(link.get("equip_spell", false)):
+				var eq_parts: PackedStringArray = str(ek).split(":")
+				if eq_parts.size() >= 1:
+					var eq_owner := int(eq_parts[0]) & 1
+					for _mb in morale_boost_count(duel):
+						damage(duel, eq_owner, 1000)
 			# Battle-Scarred (3077): la Trampa y el monstruo que eligio se destruyen mutuamente.
 			if int(link.get("card_id", 0)) == 3077:
 				var bs_parts: PackedStringArray = str(ek).split(":")
@@ -567,13 +574,6 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 				if bb_tp >= 0 and bb_tz >= 0 and bb_tz < 5 and zone_idx(duel, bb_tp, bb_tz) != 0:
 					banish_zone(duel, bb_tp, bb_tz)
 				continue
-			# Morale Boost (3076): al salir del campo una Magia de Equipo, su controlador recibe 1000.
-			if ek == k and bool(link.get("equip_spell", false)):
-				var eq_parts: PackedStringArray = str(ek).split(":")
-				if eq_parts.size() >= 1:
-					var eq_owner := int(eq_parts[0]) & 1
-					for _mb in morale_boost_count(duel):
-						damage(duel, eq_owner, 1000)
 			st["equip_links"].erase(ek)
 
 
