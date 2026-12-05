@@ -1,0 +1,292 @@
+{
+ "scenarios": [
+  {
+   "name": "Polymerization (1003) offline, 2 materials from hand: Summoned Skull (21) + Red-Eyes B. Dragon (81) -> B. Skull Dragon (216); both materials and the Spell go to the GRAVEYARD, nothing is banished",
+   "hand": [
+    [
+     1003,
+     21,
+     81
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     216
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 216,
+    "p0.up.0": true,
+    "p0.grave.has:21": true,
+    "p0.grave.has:81": true,
+    "p0.grave.has:1003": true,
+    "p0.banish.count": 0
+   }
+  },
+  {
+   "name": "same board, position window answered ATTACK (dlg_ans 0): the fused monster arrives face-up in ATK position with its printed 3200/2500",
+   "hand": [
+    [
+     1003,
+     21,
+     81
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     216
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 216,
+    "p0.atkpos.0": true,
+    "p0.up.0": true,
+    "p0.atk.0": 3200,
+    "p0.def.0": 2500
+   },
+   "note": "The fused monster's position is the ANSWER this cell supplies to the native position-choice window, not a finding about the card: the position is written once at duel_prims.gd:582 from opcode 0x71 (duel_port_a.gd:662), bit 9 of `a` comes from descriptor bit 15, and bit 15 is that window's answer (duel_port_n.gd state 1, choice = a16178). Measured pair, one variable: dlg_ans 0 -> ATK, dlg_ans 1 -> DEF. The DEF cell is the control that says which it was."
+  },
+  {
+   "name": "CONTROL one material pick only (same board): Polymerization must NOT produce a monster and the single picked material must not be sent anywhere",
+   "hand": [
+    [
+     1003,
+     21,
+     81
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     216
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 216,
+    "p0.grave.has:21": true,
+    "p0.grave.has:81": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "second 2-material recipe with real extra-card ids: Cyber Dragon x2 (2531) -> Cyber Twin Dragon (2540), materials to the GRAVEYARD",
+   "hand": [
+    [
+     1003,
+     2531,
+     2531
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2540
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 0,
+      "ui_ans": 0,
+      "frames": 220,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2540,
+    "p0.up.0": true,
+    "p0.grave.has:2531": true,
+    "p0.grave.has:1003": true,
+    "p0.banish.count": 0
+   }
+  },
+  {
+   "name": "PAIRED CONTROL for the position cell: the SAME board with the position window answered DEFENSE (dlg_ans 1) must land face-up in DEF (zone byte 6 == 3, is_atk_pos false) - proof that the position cell above is asserting the cell's answer, not engine behaviour",
+   "hand": [
+    [
+     1003,
+     21,
+     81
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     216
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1003,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1003,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 220,
+      "picks": [
+       {
+        "f": 40,
+        "loc": 11,
+        "i": 0
+       },
+       {
+        "f": 60,
+        "loc": 11,
+        "i": 1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 216,
+    "p0.zb.0.6": 3,
+    "p0.atkpos.0": false,
+    "p0.up.0": true,
+    "p0.atk.0": 3200,
+    "p0.def.0": 2500
+   },
+   "note": "The fused monster's position is the ANSWER this cell supplies to the native position-choice window, not a finding about the card: the position is written once at duel_prims.gd:582 from opcode 0x71 (duel_port_a.gd:662), bit 9 of `a` comes from descriptor bit 15, and bit 15 is that window's answer (duel_port_n.gd state 1, choice = a16178). Measured pair, one variable: dlg_ans 0 -> ATK, dlg_ans 1 -> DEF. The DEF cell is the control that says which it was."
+  }
+ ]
+}

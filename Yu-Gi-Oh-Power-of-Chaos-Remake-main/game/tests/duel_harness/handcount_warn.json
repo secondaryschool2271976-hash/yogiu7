@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "hand.count warning probe: this cell asserts a padded hand count and must print the HARNESS WARNING and count it in the trailer, without failing",
+   "hand": [
+    [
+     1256
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1256,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "p": 0,
+    "card": 1256,
+    "loc": "field",
+    "z": 0,
+    "action": 1,
+    "frames": 20,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.count": 6
+   }
+  }
+ ]
+}

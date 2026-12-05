@@ -1,0 +1,69 @@
+{
+ "scenarios": [
+  {
+   "name": "CELL 1 (net ON): activate 2760 with net:true records the flag packet (netop23 == 1) and takes the Type from net_picks [{yes:true,val:1}] = row 1 = Zombie",
+   "field": [
+    [
+     {
+      "card": 2760,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2760,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {},
+    "net": true,
+    "net_picks": [
+     {
+      "yes": true,
+      "val": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.zflag.10.declared_race": 2,
+    "p0.netop23": 1
+   }
+  },
+  {
+   "name": "CELL 2 (net OFF, same file): the same activation must record NOTHING (netop23 == 0). Acceptance test for the per-scenario sink reset - before it, this cell read 1 and counted CELL 1's packets.",
+   "field": [
+    [
+     {
+      "card": 2760,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2760,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {}
+   },
+   "expect": {
+    "p0.zflag.10.declared_race": 1,
+    "p0.netop23": 0
+   }
+  }
+ ]
+}

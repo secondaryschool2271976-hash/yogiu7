@@ -1,0 +1,162 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 3179 King: summon body on engine player 1, lock mask 0b1010 (zones 1 and 3)",
+   "hand": [
+    [
+     3179
+    ],
+    [
+     2000
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3179,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "prompt_pick": "Zone 2",
+   "prompt_picks": [
+    "Zone 2",
+    "Zone 4",
+    "Done"
+   ],
+   "act": {
+    "kind": "direct_flip_body",
+    "p": 1,
+    "z": 0,
+    "id": 3179,
+    "how": "special"
+   },
+   "expect": {
+    "p1.zflag.0.ojama_lock": 10
+   }
+  },
+  {
+   "name": "JOEY 3179 King control (must fail): Knight's mask on a King summon",
+   "hand": [
+    [
+     3179
+    ],
+    [
+     2000
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3179,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "prompt_pick": "Zone 2",
+   "prompt_picks": [
+    "Zone 2",
+    "Zone 4",
+    "Done"
+   ],
+   "act": {
+    "kind": "direct_flip_body",
+    "p": 1,
+    "z": 0,
+    "id": 3179,
+    "how": "special"
+   },
+   "expect": {
+    "p1.zflag.0.ojama_lock": 5
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "JOEY 3180 Knight: summon body on engine player 1, lock mask 0b0101 (zones 0 and 2)",
+   "hand": [
+    [
+     3180
+    ],
+    [
+     2000
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3180,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "prompt_pick": "Zone 1",
+   "prompt_picks": [
+    "Zone 1",
+    "Zone 3",
+    "Done"
+   ],
+   "act": {
+    "kind": "direct_flip_body",
+    "p": 1,
+    "z": 0,
+    "id": 3180,
+    "how": "special"
+   },
+   "expect": {
+    "p1.zflag.0.ojama_lock": 5
+   }
+  },
+  {
+   "name": "JOEY 3180 Knight control (must fail): King's mask on a Knight summon",
+   "hand": [
+    [
+     3180
+    ],
+    [
+     2000
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3180,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "prompt_pick": "Zone 1",
+   "prompt_picks": [
+    "Zone 1",
+    "Zone 3",
+    "Done"
+   ],
+   "act": {
+    "kind": "direct_flip_body",
+    "p": 1,
+    "z": 0,
+    "id": 3180,
+    "how": "special"
+   },
+   "expect": {
+    "p1.zflag.0.ojama_lock": 10
+   },
+   "expect_fail": true
+  }
+ ]
+}

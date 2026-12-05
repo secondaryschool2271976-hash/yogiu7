@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "deck_top: the card declared deck_top must be the top of the deck (pile index 0) - joey never applied it before",
+   "deck_top": [
+    [
+     2760
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1256,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "p": 0,
+    "card": 1256,
+    "loc": "field",
+    "z": 0,
+    "action": 1,
+    "frames": 20,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.decktop": 2760
+   }
+  }
+ ]
+}

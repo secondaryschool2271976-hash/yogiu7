@@ -1,0 +1,155 @@
+{
+ "scenarios": [
+  {
+   "name": "3247 Ojama Blue: destroyed by battle adds the Ojama from Deck (single candidate, no prompt)",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2999
+    ],
+    [
+     2521
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 250
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:3247": true,
+    "p0.hand.has:2999": true,
+    "p0.field.0": 0
+   },
+   "answers": [
+    1,
+    1
+   ],
+   "expect_guards": 1
+  },
+  {
+   "name": "3247 Ojama Blue control: destroyed by effect adds nothing (mutation must fail)",
+   "field": [
+    [
+     {
+      "card": 3247,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2999,
+     3177
+    ],
+    [
+     2521
+    ]
+   ],
+   "act": {
+    "kind": "ctx_probe",
+    "p": 0,
+    "card": 3247,
+    "loc": "field",
+    "z": 0,
+    "tp": 0,
+    "tz": 0,
+    "by_battle": false
+   },
+   "expect": {
+    "p0.hand.has:2999": false,
+    "p0.hand.has:3177": false
+   }
+  },
+  {
+   "name": "3248 Ojama Red: Normal Summon special summons the Ojama in hand",
+   "hand": [
+    [
+     3248,
+     3177
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3248,
+    "loc": "hand",
+    "action": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.field.0": 3248,
+    "p0.field.1": 3177
+   },
+   "answers": [
+    1
+   ],
+   "expect_guards": 2,
+   "settle": 300,
+   "allow_open_prompt": true
+  },
+  {
+   "name": "3248 Ojama Red control: Set is not a Normal Summon, no Special Summon (mutation must fail)",
+   "hand": [
+    [
+     3248,
+     3177
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3248,
+    "loc": "hand",
+    "action": 4,
+    "phase": 2
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.hand.has:3177": true
+   },
+   "expect_guards": 1
+  }
+ ]
+}

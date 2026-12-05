@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL: declare_picks declared but no declare dialog ever opens -> PUMP GAP, guards=1 (control-ok). The zone-1 check is deliberately FALSE so the control has a check of its own that can fail.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1256,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1256,
+    "loc": "field",
+    "z": 0,
+    "kind": "card_action",
+    "action": 1,
+    "frames": 40,
+    "answers": [
+     1
+    ],
+    "ans_label": "1",
+    "list_pick": 0,
+    "targets": [
+     {
+      "p": 1,
+      "loc": 1,
+      "i": 0
+     }
+    ],
+    "declare_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.0": 1256,
+    "p0.up.0": true,
+    "p0.field.1": 1256
+   },
+   "expect_fail": true,
+   "expect_guards": 1
+  }
+ ]
+}

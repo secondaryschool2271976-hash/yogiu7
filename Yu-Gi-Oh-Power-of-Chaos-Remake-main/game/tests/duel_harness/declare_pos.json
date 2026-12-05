@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "2760 declare via declare_picks row 0 -> declared_race 1",
+   "field": [
+    [
+     {
+      "card": 2760,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2760,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {},
+    "answers": [
+     1
+    ],
+    "declare_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.zflag.10.declared_race": 1
+   }
+  },
+  {
+   "name": "2760 declare via declare_picks row 1 -> declared_race 2",
+   "field": [
+    [
+     {
+      "card": 2760,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 2760,
+    "loc": "fspell",
+    "z": 10,
+    "p": 0,
+    "ctx": {},
+    "answers": [
+     1
+    ],
+    "declare_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.zflag.10.declared_race": 2
+   }
+  }
+ ]
+}

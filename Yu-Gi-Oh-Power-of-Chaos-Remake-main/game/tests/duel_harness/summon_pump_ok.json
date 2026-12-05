@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "SYNTHESISED CONTROL: summon-trigger optional effect (Cyber Dragon Vier 2536 reacts to a Cyber Dragon) - answered YES, Vier special summons itself",
+   "hand": [
+    [
+     2536
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2531,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_hook",
+    "p": 0,
+    "card": 2531,
+    "loc": "field",
+    "z": 0,
+    "how": "tribute",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2536
+   }
+  }
+ ]
+}
