@@ -41,6 +41,8 @@ var presence_connected := false
 var startup_prompt_dismissed := false
 var matchmaking_active := false
 var matchmaking_game := ""
+## Numero de caso que manda el relay con "account_banned" (matchmaking e invitaciones); "" si no hay.
+var last_gate_case := ""
 var all_cards_unlocked := false
 var online_pool := "competitive"
 var dm_unread: Dictionary = {}
@@ -1093,6 +1095,7 @@ func _on_ws_message(text: String) -> void:
 		"invite_error":
 			var err_c: String = str(msg.get("code", "error"))
 			var tgt_id: String = str(msg.get("targetId", ""))
+			last_gate_case = str(msg.get("caseId", ""))
 			if err_c == "unlocked_account_sandbox_only":
 				mark_all_cards_unlocked()
 			cancel_challenge()
@@ -1122,6 +1125,7 @@ func _on_ws_message(text: String) -> void:
 			matchmaking_active = false
 			matchmaking_game = ""
 			var m_err: String = str(msg.get("code", "error"))
+			last_gate_case = str(msg.get("caseId", ""))
 			if m_err == "unlocked_account_sandbox_only":
 				mark_all_cards_unlocked()
 			matchmaking_error_received.emit(m_err)

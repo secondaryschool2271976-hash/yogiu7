@@ -323,6 +323,9 @@ func _t(key: String) -> String:
 			"pool_locked_banner": return "🔒 حسابك استخدم كود «فتح كل البطاقات» — لضمان العدل، تلعب حصرياً في «🧪 وضع اختبار المجموعات» ولا يمكنك دخول وضع المنافسة."
 			"pool_badge_sandbox": return "🧪 اختبار المجموعات"
 			"err_sandbox_only": return "حسابك مفعّل عليه كود فتح كل البطاقات — مسموح لك اللعب فقط في سيرفر «🧪 وضع اختبار المجموعات»."
+			"err_account_required": return "الدويل الرانكد محتاجة حساب Google أو اسم مستخدم. الـ Guest للتجربة بس. سجّل حساب وتقدمك وكروتك هيفضلوا زي ما هم."
+			"err_target_account_required": return "اللاعب ده لسه بدون حساب، فمينفعش تدعوه لدوِل رانكد."
+			"err_account_banned": return "يوجد أنشطة مشبوهة في حسابك. برجاء التواصل إن كنت تريد التواصل حول المشكلة أو تم اتهامك ظلماً. تواصل مع البريد التالي\nsecondaryschool2271976@gmail.com"
 			"err_pool_mismatch_comp": return "هذه الغرفة في «🏆 وضع المنافسة» — بدّل السيرفر إلى وضع المنافسة ثم حاول مجدداً."
 			"err_pool_mismatch_sandbox": return "هذه الغرفة في «🧪 وضع اختبار المجموعات» — بدّل السيرفر إلى وضع اختبار المجموعات ثم حاول مجدداً."
 			"err_target_sandbox_only": return "هذا اللاعب فتح كل البطاقات ويلعب فقط في «🧪 وضع اختبار المجموعات» — بدّل إلى وضع اختبار المجموعات لتتحداه."
@@ -466,6 +469,9 @@ func _t(key: String) -> String:
 			"pool_locked_banner": return "🔒 Tu cuenta usó el código de Todas las Cartas — juegas exclusivamente en «🧪 Prueba de Mazos» para mantener el modo competitivo justo."
 			"pool_badge_sandbox": return "🧪 Prueba de Mazos"
 			"err_sandbox_only": return "Tu cuenta tiene todas las cartas desbloqueadas: solo puedes jugar en «🧪 Prueba de Mazos»."
+			"err_account_required": return "El modo competitivo requiere una cuenta de Google o de usuario. Invitado es solo para probar. Tu progreso y tus cartas se conservan al registrarte."
+			"err_target_account_required": return "Este jugador aún no tiene cuenta, no puedes invitarlo a un duelo competitivo."
+			"err_account_banned": return "Tu cuenta está suspendida de los duelos en línea. Puedes apelar enviando el número de caso a secondaryschool2271976@gmail.com."
 			"err_pool_mismatch_comp": return "Esta sala pertenece al «🏆 Modo Competitivo». Cambia de servidor e inténtalo de nuevo."
 			"err_pool_mismatch_sandbox": return "Esta sala pertenece a «🧪 Prueba de Mazos». Cambia de servidor e inténtalo de nuevo."
 			"err_target_sandbox_only": return "Este jugador solo juega en «🧪 Prueba de Mazos». Cambia a Prueba de Mazos para desafiarlo."
@@ -608,6 +614,9 @@ func _t(key: String) -> String:
 		"pool_locked_banner": return "🔒 Your account redeemed the Unlock All Cards code — to keep Competitive fair, you play exclusively in «🧪 Deck Testing»."
 		"pool_badge_sandbox": return "🧪 Deck Testing"
 		"err_sandbox_only": return "Unlocked-all accounts can only play in the «🧪 Deck Testing» server pool."
+		"err_account_required": return "Ranked duels need a Google or Username account. Guest is for trials only. Your progress and cards stay when you sign up."
+		"err_target_account_required": return "This player has no account yet, so you cannot invite them to a ranked duel."
+		"err_account_banned": return "Your account is banned from online duels. You can appeal by sending your case ID to secondaryschool2271976@gmail.com."
 		"err_pool_mismatch_comp": return "This room is in «🏆 Competitive Mode» — switch server pool and try again."
 		"err_pool_mismatch_sandbox": return "This room is in «🧪 Deck Testing» — switch server pool and try again."
 		"err_target_sandbox_only": return "This player is in «🧪 Deck Testing» only — switch to Deck Testing to challenge them."
@@ -1430,7 +1439,17 @@ func _refresh_hub_header() -> void:
 
 func _set_hub_status(text: String, color := Color(1.0, 0.94, 0.72)) -> void:
 	_hub_status_label.text = text
+	_hub_status_label.horizontal_alignment = _hub_status_alignment()
 	_hub_status_label.add_theme_color_override("font_color", color)
+
+
+## Arabic reads right to left: right-align the status block. English and Spanish keep the left edge.
+## Note: this label has autowrap OFF; its Arabic line fits only because it is short. A longer Arabic
+## sentence here overflows the panel instead of wrapping, so re-check the width if the notice changes.
+func _hub_status_alignment() -> HorizontalAlignment:
+	if is_instance_valid(Assets) and Assets.lang == "a":
+		return HORIZONTAL_ALIGNMENT_RIGHT
+	return HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _clear_hub_content() -> void:
@@ -2887,8 +2906,20 @@ func _on_matchmaking_error_received(code: String) -> void:
 		_refresh_hub_header()
 		_refresh_pool_selector_ui()
 		_set_hub_status(_t("err_sandbox_only"), Color(1.0, 0.62, 0.40))
+	elif code == "account_required":
+		_set_hub_status(_t("err_account_required"), Color(1.0, 0.62, 0.40))
+	elif code == "account_banned":
+		_set_hub_status(_ban_text(), Color(1.0, 0.45, 0.40))
 	else:
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
+
+
+## Texto de cuenta suspendida con el numero de caso que mando el relay (si lo hay).
+func _ban_text() -> String:
+	var text: String = _t("err_account_banned")
+	if Online.last_gate_case != "":
+		text += "\n[%s]" % Online.last_gate_case
+	return text
 
 
 # --- Tab 5: Global World Chat & Private Friend DM Modal ---
@@ -3414,6 +3445,12 @@ func _on_invite_error_received(code: String, _target_id: String) -> void:
 		_set_hub_status(_t("err_target_sandbox_only"), Color(1.0, 0.65, 0.40))
 	elif code == "unlocked_account_sandbox_only":
 		_set_hub_status(_t("err_sandbox_only"), Color(1.0, 0.65, 0.40))
+	elif code == "account_required":
+		_set_hub_status(_t("err_account_required"), Color(1.0, 0.65, 0.40))
+	elif code == "target_account_required":
+		_set_hub_status(_t("err_target_account_required"), Color(1.0, 0.65, 0.40))
+	elif code == "account_banned":
+		_set_hub_status(_ban_text(), Color(1.0, 0.45, 0.40))
 	else:
 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
 
@@ -3462,6 +3499,11 @@ func _lan_error_text(code: String) -> String:
 			if Lan.status_detail == "sandbox":
 				return _t("err_pool_mismatch_sandbox")
 			return _t("err_pool_mismatch_comp")
+		"account_required": return _t("err_account_required")
+		"account_banned":
+			if Lan.status_detail != "":
+				return _t("err_account_banned") + "\n[%s]" % Lan.status_detail
+			return _t("err_account_banned")
 		"expired": return _t("room_expired")
 		"version_mismatch": return _t("err_version")
 		"timeout": return _t("room_timeout")

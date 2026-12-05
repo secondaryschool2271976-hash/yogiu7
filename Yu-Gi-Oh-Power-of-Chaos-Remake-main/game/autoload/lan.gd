@@ -968,6 +968,8 @@ func _on_relay_control(text: String) -> void:
 			status_error = str(msg.get("code", "error"))
 			var exp_pool: String = str(msg.get("expectedPool", ""))
 			status_detail = exp_pool if exp_pool != "" else str(msg.get("expectedGame", ""))
+			if status_error == "account_banned":
+				status_detail = str(msg.get("caseId", ""))
 			_log("error online: %s (%s)" % [status_error, status_detail])
 			_finish_close(true)
 		"pong":
