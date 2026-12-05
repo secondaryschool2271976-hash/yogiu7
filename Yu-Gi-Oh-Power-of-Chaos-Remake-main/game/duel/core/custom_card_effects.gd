@@ -710,7 +710,7 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			_expire_temp_stats(st, t)
 			_clear_turn_level_flags(st)
 			_destroy_battled_monsters(duel, t)
-		_run_delayed_tasks(duel, t, ph)
+		_run_delayed_tasks(duel, t, ph, turn_p)
 	on_continuous_enforce(duel)
 	check_and_apply_win(duel)
 
@@ -1517,13 +1517,17 @@ static func _expire_temp_stats(st: Dictionary, t: int) -> void:
 				mp2.erase(k)
 
 
-static func _run_delayed_tasks(duel, cur_t: int, cur_ph: int) -> void:
+static func _run_delayed_tasks(duel, cur_t: int, cur_ph: int, cur_turn_p: int = -1) -> void:
 	var st = CustomDuelOps.state(duel)
 	var rem: Array = []
 	for task in st["delayed"]:
 		var tt := int(task.get("turn", 0))
 		var tp := int(task.get("phase", 0))
-		if cur_t > tt or (cur_t == tt and cur_ph >= tp):
+		var own_ok := true
+		if task.has("turn_of"):
+			# Only a tick of that player's own turn, and not before the task's phase of that turn.
+			own_ok = cur_turn_p == int(task["turn_of"]) and cur_ph >= tp
+		if own_ok and (cur_t > tt or (cur_t == tt and cur_ph >= tp)):
 			_execute_delayed(duel, task)
 		else:
 			rem.append(task)
