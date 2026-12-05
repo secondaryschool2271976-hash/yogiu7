@@ -153,6 +153,21 @@ func _exec(line: String) -> void:
 			var pos: Vector2 = DuelGeometry.zone(int(a[1]), int(a[2]), _scr().game)
 			_click(int(pos.x), int(pos.y))
 			_say("ZONECLICK %s" % str(pos))
+		"loc":  # loc P LOC I : click a pile slot (11 hand, 12 fusion, 13 deck, 14 grave, 15 banish)
+			var dq = _duel()
+			var cnt: int = CustomDuelOps.pile_count(dq, int(a[1]), int(a[2]))
+			var pos2: Vector2 = DuelGeometry.location(int(a[1]), int(a[2]), int(a[3]) if a.size() > 3 else 0, cnt)
+			_click(int(pos2.x), int(pos2.y))
+			_say("LOCCLICK %s count=%d at %s" % [line, cnt, str(pos2)])
+		"actions":  # actions : the pile action menu the player sees right now (mask + labels)
+			var dm = _duel()
+			var mp = Game._mobile_pointer
+			if is_instance_valid(mp):
+				var acts: Array = mp._extract_actions(dm)
+				_say("ACTIONS %s names=%s mask=0x%x" % [str(acts), str(acts.map(func(x): return mp._action_name(x))), dm.m.u16(0xa1340a)])
+			else:
+				# Desktop builds no touch pointer; bit 3 is the Activate option (bit n -> action n+1, action 4 = Activate).
+				_say("ACTIONS no-mobile-pointer mask=0x%x activate_offered=%s" % [dm.m.u16(0xa1340a), str((dm.m.u16(0xa1340a) & 8) != 0)])
 		"key": _x(["key", a[1]])
 		"pos":
 			var d = _duel()
