@@ -455,7 +455,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK) >= 1
 		2988: # A Deal with Dark Ruler
 			var dwr_ok := false
-			for dwr_cid in (CustomDuelOps.state(duel)["sent_gy_this_turn"][p] as Array):
+			for dwr_cid in (CustomDuelOps.state(duel)["sent_gy_field_this_turn"][p] as Array):
 				var dwr_ix: int = duel.cards.index_of(int(dwr_cid) & 0xffff)
 				if dwr_ix > 0 and ((duel.cards.prop(dwr_ix) >> 20) & 0x1f) < 0x15 and ((duel.cards.prop(dwr_ix) >> 25) & 0xf) >= 8:
 					dwr_ok = true

@@ -122,6 +122,7 @@ static func _new_state() -> Dictionary:
 		"summoned_this_turn": {0: [], 1: []},
 		"destroyed_this_turn": {0: [], 1: []},
 		"sent_gy_this_turn": {0: [], 1: []},
+		"sent_gy_field_this_turn": {0: [], 1: []},  # 2988: only sends from a field zone count ("monster you control"); keyed by controller
 		"trib_log": [],      # {"p", "serial", "turn", "cid", "face_up"}: tributes through tribute_zone
 		"resolve_serial": 0, # bumped per effect resolution so simultaneous tributes share a serial
 		"last_turn_seen": -1,
@@ -1732,6 +1733,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 			net_rep_send_move(duel, 22, p, z, 0, p, 0, false, cid, 0, z)
 	clear_zone_state(duel, p, z)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
+	state(duel)["sent_gy_field_this_turn"][p].append(cid)
 	# This path skips the on_sent_to_gy dispatch that destruction reaches. Ra must still wake Immortal Phoenix (2504) in the GY.
 	if cid == 2501 and zone_idx(duel, p, z) == 0:
 		CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, LOC_FIELD_MONSTER, false)
@@ -2061,6 +2063,7 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	clear_zone_state(duel, p, z)
 	state(duel)["destroyed_this_turn"][p].append(cid)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
+	state(duel)["sent_gy_field_this_turn"][p].append(cid)
 	if by_battle:
 		note_battle_destroyed(duel, p, cid)
 	else:
@@ -2179,6 +2182,7 @@ static func tribute_zone(duel, p: int, z: int) -> bool:
 		duel.f54ea40(p, z)
 	clear_zone_state(duel, p, z)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
+	state(duel)["sent_gy_field_this_turn"][p].append(cid)
 	sync_visuals(duel)
 	return true
 

@@ -123,6 +123,7 @@ func f54de00(p: int, z: int, a3: int, a4: int) -> int:
 	CustomCardEffects.on_sent_to_gy(self, p, raw_destroyed, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 	# sent_gy_this_turn must also see native field->GY sends (2988, 3139); the custom move routes append on their own.
 	CustomDuelOps.state(self)["sent_gy_this_turn"][p].append(raw_destroyed)
+	CustomDuelOps.state(self)["sent_gy_field_this_turn"][p].append(raw_destroyed)
 	f54ca50(p, z, 1)
 	# La zona ya quedo vacia: el estado por zona (trampas-monstruo, bonus, banderas) no se hereda.
 	CustomDuelOps.clear_zone_state(self, p, z)

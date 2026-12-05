@@ -51,6 +51,7 @@ func f576960(info: int, mask: int, kind: int, flags: int) -> int:
 						CustomCardEffects.on_sent_to_gy(self, q, raw_id, CustomDuelOps.LOC_FIELD_MONSTER if z < 5 else CustomDuelOps.LOC_FIELD_ST)
 						# Joey parity with f54de00: native sends must also register in sent_gy_this_turn (2988, 3139).
 						CustomDuelOps.state(self)["sent_gy_this_turn"][q].append(raw_id)
+						CustomDuelOps.state(self)["sent_gy_field_this_turn"][q].append(raw_id)
 						if was_set_facedown:
 							CustomCardEffects.on_set_card_destroyed(self, q, raw_id, z)
 		f579890()
