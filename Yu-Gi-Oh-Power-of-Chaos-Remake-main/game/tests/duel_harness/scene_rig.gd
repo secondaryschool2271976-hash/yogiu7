@@ -168,6 +168,69 @@ func _exec(line: String) -> void:
 			else:
 				# Desktop builds no touch pointer; bit 3 is the Activate option (bit n -> action n+1, action 4 = Activate).
 				_say("ACTIONS no-mobile-pointer mask=0x%x activate_offered=%s" % [dm.m.u16(0xa1340a), str((dm.m.u16(0xa1340a) & 8) != 0)])
+		"tap":  # tap X Y : synthesize the touch the mobile pointer reads (xdotool clicks are ignored there)
+			var tpos := Vector2(int(a[1]), int(a[2]))
+			var tdown := InputEventScreenTouch.new()
+			tdown.position = tpos
+			tdown.index = 0
+			tdown.pressed = true
+			Input.parse_input_event(tdown)
+			await get_tree().process_frame
+			var tup := InputEventScreenTouch.new()
+			tup.position = tpos
+			tup.index = 0
+			tup.pressed = false
+			Input.parse_input_event(tup)
+			_say("TAP %s" % str(tpos))
+		"tfind":  # tfind P LOC I : tap the card whose p/loc/i match
+			var thit := false
+			for c in _scr()._hit_cards:
+				if int(c.get("p", -1)) == int(a[1]) and int(c.get("loc", -1)) == int(a[2]) and int(c.get("i", -1)) == int(a[3]):
+					var tr: Rect2 = c["rect"]
+					var tpos2: Vector2 = tr.get_center()
+					var d1 := InputEventScreenTouch.new()
+					d1.position = tpos2
+					d1.index = 0
+					d1.pressed = true
+					Input.parse_input_event(d1)
+					await get_tree().process_frame
+					var u1 := InputEventScreenTouch.new()
+					u1.position = tpos2
+					u1.index = 0
+					u1.pressed = false
+					Input.parse_input_event(u1)
+					_say("TFIND tapped p%s loc%s i%s at %s" % [a[1], a[2], a[3], str(tpos2)])
+					thit = true
+					break
+			if not thit:
+				_say("TFIND NOT FOUND %s" % line)
+		"alist":  # alist : visible action entries of the player-facing pointer menu
+			var mpl = Game._mobile_pointer
+			if not is_instance_valid(mpl):
+				_say("ALIST no-mobile-pointer")
+			else:
+				var labs := []
+				for i in mpl._choices.size():
+					var bl: Button = mpl._choices[i]
+					if bl.visible:
+						labs.append("%d:%s@%s" % [i, str(bl.text), str(bl.get_global_rect().get_center())])
+				_say("ALIST menu_visible=%s %s" % [str(mpl._menu.visible), ", ".join(labs)])
+		"abtn":  # abtn <label> : press a visible action entry the way the player does
+			var mpa = Game._mobile_pointer
+			if not is_instance_valid(mpa):
+				_say("ABTN no-mobile-pointer")
+			else:
+				var hit_btn := false
+				for i in mpa._choices.size():
+					var ba: Button = mpa._choices[i]
+					if ba.visible and str(ba.text).to_lower().find(str(a[1]).to_lower()) >= 0:
+						var ctr: Vector2 = ba.get_global_rect().get_center()
+						mpa._choose(ctr)
+						_say("ABTN pressed '%s' at %s" % [str(ba.text), str(ctr)])
+						hit_btn = true
+						break
+				if not hit_btn:
+					_say("ABTN no visible entry matching '%s'" % str(a[1]))
 		"wait":  # wait dlg|list|none [secs] : block until that prompt state holds (no fixed sleeps)
 			var want := a[1]
 			var secs := float(a[2]) if a.size() > 2 else 8.0
