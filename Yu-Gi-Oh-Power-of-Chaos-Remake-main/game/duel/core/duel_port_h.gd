@@ -788,6 +788,9 @@ func f551a40(e: int, other: int, hand: int) -> int:
 		return 0
 	if other:
 		var speed := f551990(idx)
+		var cspeed := CustomDuelOps.chain_response_speed(self, idx)
+		if cspeed > 0:
+			speed = cspeed
 		if speed < f551990(m.u16(other)) or speed == 1:
 			return 0
 	var p := m.u8(e + 2) & 1
@@ -846,6 +849,23 @@ func f551dc0(other: int, p: int, z: int) -> int:
 		return f551a40(e, other, 0)
 	return 0
 
+## Valida respuesta desde un monstruo boca arriba en zona 0-4.
+func f551e40(other: int, p: int, z: int) -> int:
+	var a := 0xa1195c + (p & 1) * 0xd54 + z * 0x94
+	var idx := m.u16(a) & 0xfff
+	if idx == 0 or (m.u8(a + 6) & 2) == 0:
+		return 0
+	var raw_id := cards.id_of(idx) & 0xffff
+	if not CustomCardEffects.handles(raw_id):
+		return 0
+	var e := m.local(20)
+	m.copy(e, other, 20)
+	var v := m.u16(e + 2)
+	v = (v & 0xfc0e) | (p & 1) | ((z << 4) & 0x3f0)
+	m.set_u16(e + 2, v)
+	m.set_u16(e, idx)
+	return f551a40(e, other, 0)
+
 ## FUN_00551f50: valida magia rápida de mano propia durante su turno.
 func f551f50(other: int, p: int, i: int) -> int:
 	var idx := m.u16(0xa11fb8 + (p & 1) * 0xd54 + i * 4) & 0xfff
@@ -865,6 +885,9 @@ func f552090(other: int, p: int) -> int:
 		return 0
 	for z in range(5, 10):
 		if f551dc0(other, p, z):
+			return 1
+	for z in range(5):
+		if f551e40(other, p, z):
 			return 1
 	if p == (m.u8(0xa133f2) & 1):
 		for i in range(m.u8(0xa11946 + (p & 1) * 0xd54)):
