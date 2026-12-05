@@ -1,0 +1,205 @@
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/autoload/lan.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/autoload/lan.gd
+index bd1f2dc..08c4419 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/autoload/lan.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/autoload/lan.gd
+@@ -917,6 +917,8 @@ func _on_relay_control(text: String) -> void:
+ 			status_error = str(msg.get("code", "error"))
+ 			var exp_pool: String = str(msg.get("expectedPool", ""))
+ 			status_detail = exp_pool if exp_pool != "" else str(msg.get("expectedGame", ""))
++			if status_error == "account_banned":
++				status_detail = str(msg.get("caseId", ""))
+ 			_log("error online: %s (%s)" % [status_error, status_detail])
+ 			_finish_close(true)
+ 		"pong":
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/autoload/online_service.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/autoload/online_service.gd
+index 7e201bb..29c2a4c 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/autoload/online_service.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/autoload/online_service.gd
+@@ -38,6 +38,8 @@ var presence_connected := false
+ var startup_prompt_dismissed := false
+ var matchmaking_active := false
+ var matchmaking_game := ""
++## Numero de caso que manda el relay con "account_banned" (matchmaking e invitaciones); "" si no hay.
++var last_gate_case := ""
+ var all_cards_unlocked := false
+ var online_pool := "competitive"
+ var dm_unread: Dictionary = {}
+@@ -853,6 +855,7 @@ func _on_ws_message(text: String) -> void:
+ 		"invite_error":
+ 			var err_c: String = str(msg.get("code", "error"))
+ 			var tgt_id: String = str(msg.get("targetId", ""))
++			last_gate_case = str(msg.get("caseId", ""))
+ 			if err_c == "unlocked_account_sandbox_only":
+ 				mark_all_cards_unlocked()
+ 			cancel_challenge()
+@@ -882,6 +885,7 @@ func _on_ws_message(text: String) -> void:
+ 			matchmaking_active = false
+ 			matchmaking_game = ""
+ 			var m_err: String = str(msg.get("code", "error"))
++			last_gate_case = str(msg.get("caseId", ""))
+ 			if m_err == "unlocked_account_sandbox_only":
+ 				mark_all_cards_unlocked()
+ 			matchmaking_error_received.emit(m_err)
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/lan/online_overlay.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/lan/online_overlay.gd
+index 60d8080..2ff0642 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/lan/online_overlay.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/lan/online_overlay.gd
+@@ -75,6 +75,8 @@ func _t(key: String) -> String:
+ 			"err_game_mismatch": return "اللاعب الآخر يستخدم إصدار لعبة مختلف."
+ 			"err_timeout": return "انتهت مهلة الاتصال بالسيرفر. حاول مرة أخرى."
+ 			"err_version": return "إصدار اللعبة عندك أو عند خصمك قديم أو مختلف. حدّث اللعبة لآخر إصدار عند الطرفين حتى تقدروا تلعبوا أونلاين."
++			"err_account_required": return "الدويل الرانكد محتاجة حساب Google أو اسم مستخدم. الـ Guest للتجربة بس. سجّل حساب وتقدمك وكروتك هيفضلوا زي ما هم."
++			"err_account_banned": return "يوجد أنشطة مشبوهة في حسابك. برجاء التواصل إن كنت تريد التواصل حول المشكلة أو تم اتهامك ظلماً. تواصل مع البريد التالي\nsecondaryschool2271976@gmail.com"
+ 			"err_expired": return "انتهت مدة انتظار الغرفة."
+ 			"err_connect": return "تعذر الاتصال بالسيرفر. تأكد من الرابط ومن الإنترنت."
+ 			"err_ip_fail": return "تعذر الاتصال بعنوان الـ IP. تأكد أن المضيف فتح غرفة Wi-Fi على نفس الشبكة."
+@@ -110,6 +112,8 @@ func _t(key: String) -> String:
+ 			"err_game_mismatch": return "El rival está usando otro juego."
+ 			"err_timeout": return "Tiempo de espera agotado al conectar."
+ 			"err_version": return "La versión del juego tuya o de tu rival es distinta. Actualicen el juego a la última versión para jugar en línea."
++			"err_account_required": return "El modo competitivo requiere una cuenta de Google o de usuario. Invitado es solo para probar. Tu progreso y tus cartas se conservan al registrarte."
++			"err_account_banned": return "Tu cuenta está suspendida de los duelos en línea. Puedes apelar enviando el número de caso a secondaryschool2271976@gmail.com."
+ 			"err_expired": return "La sala expiró por inactividad."
+ 			"err_connect": return "No se pudo conectar al servidor. Revisa la URL e Internet."
+ 			"err_ip_fail": return "No se pudo conectar a esa IP. Comprueba la red Wi-Fi."
+@@ -144,6 +148,8 @@ func _t(key: String) -> String:
+ 		"err_game_mismatch": return "Host is running a different game."
+ 		"err_timeout": return "Connection timed out. Please try again."
+ 		"err_version": return "Your game version and your opponent's do not match. Both players must update to the latest version to play online."
++		"err_account_required": return "Ranked duels need a Google or Username account. Guest is for trials only. Your progress and cards stay when you sign up."
++		"err_account_banned": return "Your account is banned from online duels. You can appeal by sending your case ID to secondaryschool2271976@gmail.com."
+ 		"err_expired": return "Room expired while waiting."
+ 		"err_connect": return "Could not reach server. Check the URL and Internet."
+ 		"err_ip_fail": return "Could not connect to that IP. Ensure host is on the same Wi-Fi."
+@@ -443,9 +449,17 @@ func _on_cancel_or_close() -> void:
+ 
+ func _set_status(text: String, color: Color) -> void:
+ 	_status_label.text = text
++	_status_label.horizontal_alignment = _status_alignment()
+ 	_status_label.add_theme_color_override("font_color", color)
+ 
+ 
++## Arabic reads right to left: right-align the status block. English and Spanish keep the left edge.
++func _status_alignment() -> HorizontalAlignment:
++	if is_instance_valid(Assets) and Assets.lang == "a":
++		return HORIZONTAL_ALIGNMENT_RIGHT
++	return HORIZONTAL_ALIGNMENT_LEFT
++
++
+ func _set_busy(busy: bool) -> void:
+ 	_name_input.editable = not busy
+ 	_url_input.editable = not busy
+@@ -574,6 +588,11 @@ func _error_message(code: String) -> String:
+ 		"room_full": return _t("err_room_full")
+ 		"game_mismatch": return _t("err_game_mismatch")
+ 		"timeout": return _t("err_timeout")
++		"account_required": return _t("err_account_required")
++		"account_banned":
++			if Lan.status_detail != "":
++				return _t("err_account_banned") + "\n[%s]" % Lan.status_detail
++			return _t("err_account_banned")
+ 		"expired": return _t("err_expired")
+ 		_: return _t("err_connect")
+ 
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/launcher/online_hub.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/launcher/online_hub.gd
+index 777eae7..57d98a2 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/launcher/online_hub.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/scenes/launcher/online_hub.gd
+@@ -318,6 +318,9 @@ func _t(key: String) -> String:
+ 			"pool_locked_banner": return "🔒 حسابك استخدم كود «فتح كل البطاقات» — لضمان العدل، تلعب حصرياً في «🧪 وضع اختبار المجموعات» ولا يمكنك دخول وضع المنافسة."
+ 			"pool_badge_sandbox": return "🧪 اختبار المجموعات"
+ 			"err_sandbox_only": return "حسابك مفعّل عليه كود فتح كل البطاقات — مسموح لك اللعب فقط في سيرفر «🧪 وضع اختبار المجموعات»."
++			"err_account_required": return "الدويل الرانكد محتاجة حساب Google أو اسم مستخدم. الـ Guest للتجربة بس. سجّل حساب وتقدمك وكروتك هيفضلوا زي ما هم."
++			"err_target_account_required": return "اللاعب ده لسه بدون حساب، فمينفعش تدعوه لدوِل رانكد."
++			"err_account_banned": return "يوجد أنشطة مشبوهة في حسابك. برجاء التواصل إن كنت تريد التواصل حول المشكلة أو تم اتهامك ظلماً. تواصل مع البريد التالي\nsecondaryschool2271976@gmail.com"
+ 			"err_pool_mismatch_comp": return "هذه الغرفة في «🏆 وضع المنافسة» — بدّل السيرفر إلى وضع المنافسة ثم حاول مجدداً."
+ 			"err_pool_mismatch_sandbox": return "هذه الغرفة في «🧪 وضع اختبار المجموعات» — بدّل السيرفر إلى وضع اختبار المجموعات ثم حاول مجدداً."
+ 			"err_target_sandbox_only": return "هذا اللاعب فتح كل البطاقات ويلعب فقط في «🧪 وضع اختبار المجموعات» — بدّل إلى وضع اختبار المجموعات لتتحداه."
+@@ -459,6 +462,9 @@ func _t(key: String) -> String:
+ 			"pool_locked_banner": return "🔒 Tu cuenta usó el código de Todas las Cartas — juegas exclusivamente en «🧪 Prueba de Mazos» para mantener el modo competitivo justo."
+ 			"pool_badge_sandbox": return "🧪 Prueba de Mazos"
+ 			"err_sandbox_only": return "Tu cuenta tiene todas las cartas desbloqueadas: solo puedes jugar en «🧪 Prueba de Mazos»."
++			"err_account_required": return "El modo competitivo requiere una cuenta de Google o de usuario. Invitado es solo para probar. Tu progreso y tus cartas se conservan al registrarte."
++			"err_target_account_required": return "Este jugador aún no tiene cuenta, no puedes invitarlo a un duelo competitivo."
++			"err_account_banned": return "Tu cuenta está suspendida de los duelos en línea. Puedes apelar enviando el número de caso a secondaryschool2271976@gmail.com."
+ 			"err_pool_mismatch_comp": return "Esta sala pertenece al «🏆 Modo Competitivo». Cambia de servidor e inténtalo de nuevo."
+ 			"err_pool_mismatch_sandbox": return "Esta sala pertenece a «🧪 Prueba de Mazos». Cambia de servidor e inténtalo de nuevo."
+ 			"err_target_sandbox_only": return "Este jugador solo juega en «🧪 Prueba de Mazos». Cambia a Prueba de Mazos para desafiarlo."
+@@ -599,6 +605,9 @@ func _t(key: String) -> String:
+ 		"pool_locked_banner": return "🔒 Your account redeemed the Unlock All Cards code — to keep Competitive fair, you play exclusively in «🧪 Deck Testing»."
+ 		"pool_badge_sandbox": return "🧪 Deck Testing"
+ 		"err_sandbox_only": return "Unlocked-all accounts can only play in the «🧪 Deck Testing» server pool."
++		"err_account_required": return "Ranked duels need a Google or Username account. Guest is for trials only. Your progress and cards stay when you sign up."
++		"err_target_account_required": return "This player has no account yet, so you cannot invite them to a ranked duel."
++		"err_account_banned": return "Your account is banned from online duels. You can appeal by sending your case ID to secondaryschool2271976@gmail.com."
+ 		"err_pool_mismatch_comp": return "This room is in «🏆 Competitive Mode» — switch server pool and try again."
+ 		"err_pool_mismatch_sandbox": return "This room is in «🧪 Deck Testing» — switch server pool and try again."
+ 		"err_target_sandbox_only": return "This player is in «🧪 Deck Testing» only — switch to Deck Testing to challenge them."
+@@ -1409,9 +1418,19 @@ func _refresh_hub_header() -> void:
+ 
+ func _set_hub_status(text: String, color := Color(1.0, 0.94, 0.72)) -> void:
+ 	_hub_status_label.text = text
++	_hub_status_label.horizontal_alignment = _hub_status_alignment()
+ 	_hub_status_label.add_theme_color_override("font_color", color)
+ 
+ 
++## Arabic reads right to left: right-align the status block. English and Spanish keep the left edge.
++## Note: this label has autowrap OFF; its Arabic line fits only because it is short. A longer Arabic
++## sentence here overflows the panel instead of wrapping, so re-check the width if the notice changes.
++func _hub_status_alignment() -> HorizontalAlignment:
++	if is_instance_valid(Assets) and Assets.lang == "a":
++		return HORIZONTAL_ALIGNMENT_RIGHT
++	return HORIZONTAL_ALIGNMENT_LEFT
++
++
+ func _clear_hub_content() -> void:
+ 	for c in _hub_content.get_children():
+ 		c.queue_free()
+@@ -2757,10 +2776,22 @@ func _on_matchmaking_error_received(code: String) -> void:
+ 		_refresh_hub_header()
+ 		_refresh_pool_selector_ui()
+ 		_set_hub_status(_t("err_sandbox_only"), Color(1.0, 0.62, 0.40))
++	elif code == "account_required":
++		_set_hub_status(_t("err_account_required"), Color(1.0, 0.62, 0.40))
++	elif code == "account_banned":
++		_set_hub_status(_ban_text(), Color(1.0, 0.45, 0.40))
+ 	else:
+ 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
+ 
+ 
++## Texto de cuenta suspendida con el numero de caso que mando el relay (si lo hay).
++func _ban_text() -> String:
++	var text: String = _t("err_account_banned")
++	if Online.last_gate_case != "":
++		text += "\n[%s]" % Online.last_gate_case
++	return text
++
++
+ # --- Tab 5: Global World Chat & Private Friend DM Modal ---
+ 
+ func _build_chat_view() -> void:
+@@ -3257,6 +3288,12 @@ func _on_invite_error_received(code: String, _target_id: String) -> void:
+ 		_set_hub_status(_t("err_target_sandbox_only"), Color(1.0, 0.65, 0.40))
+ 	elif code == "unlocked_account_sandbox_only":
+ 		_set_hub_status(_t("err_sandbox_only"), Color(1.0, 0.65, 0.40))
++	elif code == "account_required":
++		_set_hub_status(_t("err_account_required"), Color(1.0, 0.65, 0.40))
++	elif code == "target_account_required":
++		_set_hub_status(_t("err_target_account_required"), Color(1.0, 0.65, 0.40))
++	elif code == "account_banned":
++		_set_hub_status(_ban_text(), Color(1.0, 0.45, 0.40))
+ 	else:
+ 		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
+ 
+@@ -3305,6 +3342,11 @@ func _lan_error_text(code: String) -> String:
+ 			if Lan.status_detail == "sandbox":
+ 				return _t("err_pool_mismatch_sandbox")
+ 			return _t("err_pool_mismatch_comp")
++		"account_required": return _t("err_account_required")
++		"account_banned":
++			if Lan.status_detail != "":
++				return _t("err_account_banned") + "\n[%s]" % Lan.status_detail
++			return _t("err_account_banned")
+ 		"expired": return _t("room_expired")
+ 		"version_mismatch": return _t("err_version")
+ 		"timeout": return _t("room_timeout")
