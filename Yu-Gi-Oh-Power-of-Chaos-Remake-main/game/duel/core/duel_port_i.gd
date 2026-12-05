@@ -1424,6 +1424,12 @@ func f559010(a: int) -> int:
 			return 0x78
 	return 0
 
+## Invocaciones hechas en la activacion en curso de FUN_005596c0. El contador original 0xa15fe1 no
+## sirve: es un byte compartido que el propio camino de invocacion vuelve a escribir a 0 (medido 0
+## tras cada invocacion en las cinco escenas de tests/duel_harness/core_flute_summon.json), asi que
+## "!= 2" nunca se cumplia y la Flauta invocaba todos los Dragones de la mano en vez de dos.
+var _flute_summons := 0
+
 ## FUN_005596c0: invoca hasta dos monstruos de tipo 1 desde la mano.
 func f5596c0(a: int) -> int:
 	if (m.u8(a + 4) & 4) != 0: return 0
@@ -1431,7 +1437,9 @@ func f5596c0(a: int) -> int:
 	var state := m.u8(0xa15fe0)
 	match state:
 		0x80, 0x7f:
-			if state == 0x80: m.set_u16(0xa15fe0, 0x7f)
+			if state == 0x80:
+				m.set_u16(0xa15fe0, 0x7f)
+				_flute_summons = 0
 			if f543330(p) != 0 and call("f552bb0", a) != 0:
 				# Cuadro Si/No: mensaje 0x22 con el texto del mensaje 0x1f5 en su "%s".
 				dialog_format(0x22, [{"msg": 0x1f5}])
@@ -1460,7 +1468,8 @@ func f5596c0(a: int) -> int:
 			# Espera a que el descriptor de invocacion (bit 0 de 0xa15bee) se consuma antes de elegir otro Dragon.
 			if (m.u8(0xa15bee) & 1) != 0: return 0x7d
 			m.set_u8(0xa15fe1, m.u8(0xa15fe1) + 1)
-			if m.u8(0xa15fe1) != 2 and f543330(p) != 0:
+			_flute_summons += 1
+			if _flute_summons < 2 and f543330(p) != 0:
 				for i in range(m.u8(DuelMem.pl(p) + 2)):
 					if ctype(m.u16(0xa11fb8 + p * PS + i * 4) & 0xfff) == 1:
 						# Cuadro Si/No con el mensaje 0x23; 0x7c lee la respuesta.

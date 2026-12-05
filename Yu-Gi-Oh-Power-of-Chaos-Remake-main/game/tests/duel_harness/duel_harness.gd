@@ -723,6 +723,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cols7: Array = []
 		for off7 in [0x4, 0x8, 0xc, 0x10, 0x14]:
 			cols7.append("0x%x" % eng.effect_column(at7, off7))
+		var shared7: Array = []
+		for row7 in 0x1ae:
+			if eng.effect_column(row7, 0x4) == 0x5596c0:
+				shared7.append("row%d id0x%x" % [row7, eng.m.u16(0x5aaa38 + row7 * 24)])
+		print("  CFS rows_with_0x5596c0=%s" % str(shared7))
 		print("  CFS card=%d table_row=0x%x cols=%s gate=%d ss_left=%d" % [CustomDuelOps.raw_id(eng, cfix7), at7, str(cols7), eng.f552bb0(eng.m.local(24)), eng.f543330(p)])
 		var e7: int = eng.m.local(24)
 		eng.m.clear(e7, 24)
