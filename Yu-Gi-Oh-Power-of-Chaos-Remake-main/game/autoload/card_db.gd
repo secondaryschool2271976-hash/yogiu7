@@ -46,6 +46,9 @@ var extra_cards: Array[Dictionary] = []
 var _by_internal_id := {}
 var _type_labels := {}
 var _orig_art_map := {}
+## Original rows the base game ships in no pack and without a face (pack 0, no image): internal_id -> {pack, image}.
+## Gives them a pack and a face so they can be obtained and unlock_all grants them.
+var _original_rows := {}
 var _extra_props := {}
 var _effect_aliases := {}
 var _search_cache := {}
@@ -59,6 +62,7 @@ func _ready() -> void:
 func _load_extra_pack() -> void:
 	extra_cards.clear()
 	_orig_art_map.clear()
+	_original_rows.clear()
 	_extra_props.clear()
 	_effect_aliases.clear()
 	if not FileAccess.file_exists(EXTRA_CARDS_PATH):
@@ -69,6 +73,9 @@ func _load_extra_pack() -> void:
 	var art_map: Variant = parsed.get("original_art", {})
 	if art_map is Dictionary:
 		_orig_art_map = art_map
+	var rows: Variant = parsed.get("original_rows", {})
+	if rows is Dictionary:
+		_original_rows = rows
 	var extra_list: Variant = parsed.get("cards", [])
 	if extra_list is Array:
 		for raw: Variant in extra_list:
@@ -180,6 +187,10 @@ func load_db() -> void:
 			if is_card_back_image(card.get("image", null), card):
 				card["image"] = null
 			var art_key := str(iid)
+			var orow: Variant = _original_rows.get(art_key, null)
+			if orow is Dictionary and int(card.get("pack", 0)) == 0 and card.get("image", null) == null:
+				card["pack"] = int(orow.get("pack", 0))
+				card["image"] = str(orow.get("image", ""))
 			if _orig_art_map.has(art_key):
 				var arab_img := str(_orig_art_map[art_key])
 				if not is_card_back_image(arab_img, card):
