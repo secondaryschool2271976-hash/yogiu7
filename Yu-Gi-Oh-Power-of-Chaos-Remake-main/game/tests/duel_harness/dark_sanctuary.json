@@ -320,7 +320,9 @@
    "act": {
     "p": 1,
     "card": 2598,
-    "loc": "hand"
+    "loc": "hand",
+    "drive": 400,
+    "dlg_ans": 1
    },
    "expect": {
     "p0.field.0": 1541,
@@ -354,7 +356,9 @@
    "act": {
     "p": 1,
     "card": 2598,
-    "loc": "hand"
+    "loc": "hand",
+    "drive": 400,
+    "dlg_ans": 1
    },
    "expect": {
     "p0.field.0": 0,
