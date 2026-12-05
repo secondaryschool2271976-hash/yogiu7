@@ -1,0 +1,56 @@
+{
+ "scenarios": [
+  {
+   "name": "LV8 2593 can negate the controller's own Spell (chain_p=0)",
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2593,
+    "kind": "activate",
+    "loc": "field",
+    "z": 0,
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "chain_p": 0
+    }
+   },
+   "expect_can": true
+  },
+  {
+   "name": "LV8 2593 can negate the opponent's Spell (chain_p=1)",
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2593,
+    "kind": "activate",
+    "loc": "field",
+    "z": 0,
+    "ctx": {
+     "event": "chain_negate",
+     "is_spell": true,
+     "chain_p": 1
+    }
+   },
+   "expect_can": true
+  }
+ ]
+}
