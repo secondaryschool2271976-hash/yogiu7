@@ -1,5 +1,124 @@
 # Headless duel harness (dev tool)
 
+## 2026-12-05 cut: Joey fixtures are written in the Core convention now (MIGRATION REQUIRED)
+
+The expect reader used to read the adapter's player while the placement keys wrote the engine's, so a Joey
+fixture had to write `1 - p` by hand and remember that its expects read the other side. That is gone: the
+reader now applies the same flip as the writer (`field`, `atk` and the `_state` diagnostic), so on Joey the
+`p` in `jfield` / `jplace` / `jgy` is the player your `expect` reads, exactly as in every other mode.
+
+**Every existing Joey fixture written before this cut is one player over and must be re-run.** A file whose
+numbers do not move has not been re-read. Worked example: `c16j_2902atk.json` reports
+`p1.field.1 == 2690 got 0` and `p1.atk.0 == 1800 got 500` with no pre-change baseline, so its Joey numbers
+are **unstated**, not green and not red. A fixture that places cards with those keys prints a `NOTE:` line
+naming it, so a pre-migration file is visible in its own log.
+
+Cheapest defence against a wrong-side green, from the Ojama lane: re-run each suspect cell twice, once as
+written and once with p0 and p1 swapped. A green that survives both readings is vacuous; a green that moves
+is reported as moved.
+
+## Ways a green can lie (additions)
+
+- A declared answer or list_pick the effect never asks for is a PUMP GAP and fails under `--strict`. Declare
+  only what the effect actually asks for; removing a stale declaration is not weakening a cell.
+- A cell whose prompt is still open at scenario end has not proven its claim, even when its expects passed.
+- A green read from the wrong player's zone is indistinguishable from a real one by name. See the swap method.
+- A cell written before prompts had to be declared (the harness used to answer them itself) stalls now.
+  That is fixture debt, not a card defect, and the fix is to declare the prompt.
+
+## Joey costs and chunking
+
+Joey cells run ~21-57s against ~8-13s for a Core cell (a Joey battle cell is the top of that range). Chunk
+a Joey file to **three cells** and set the timeout above the arithmetic sum: a five-cell Joey file at ~31s
+needs ~160s and dies at a 100s cap, and rc=124 on a Joey file is a scheduling fact until the sum is ruled
+out, not a hang. Core batches, Joey runs per card. Measured on this tree: **23.3s per Joey cell plus ~10s of
+engine start**, so a one-cell file is ~35s and a four-cell file is ~110s minimum before the sum is even
+worth arguing about.
+- `jgy` places a GY card by summoning it from hand and sending it to the GY, so the card must ALSO be in that
+  player's hand or nothing lands in the GY.
+- The Joey engine cannot load `field` / `grave` from a scenario in the Core shape for everything; a fixture
+  that declares a field card and reads an empty board now prints `!! BOARD NOT LOADED` and stops as a guard.
+
+## This cut also contains
+
+- **One pump per act boundary.** An act that pumped its own prompt (`battle_damage`) consumed the declared
+  answer, then `_check_expect` pumped again, found nothing open, and reported the same answer as never used -
+  turning greens red. Consumed counts are now cumulative per scenario. `menae.json` is the named regression
+  control: on the previous cut it reported `1 of 1 declared answers were never used`; on this cut that line is
+  gone and its remaining red is a genuine undeclared `list_picks`. The guard still fires: a cell declaring an
+  answer nothing asks for is red (`pump_unused_mutant.json`).
+- `pile_picks`: pile prompts (`ask_pile_card`) take a row the way list windows take `list_picks`, row 0 stays
+  the default, and an unused declaration is a PUMP GAP. **Unproven** until its green cell and withheld-row
+  mutant land - do not rely on it yet.
+- `_check_game_image` no longer reads `duel.loaded_image_path` on an adapter that has none, so Joey runs stop
+  printing a SCRIPT ERROR on every scenario.
+- `!! BOARD NOT LOADED`: a fixture that declares a field card and reads every monster zone empty stops as a
+  guard instead of letting its expects produce card verdicts. Proven for the wrong-dialect case only.
+
+## Pack identity: quote both packs, because one of them does not contain the card you are testing
+
+`extra_cards.json` is the custom pack; `translations/arabic-cards.json` is the base catalog. Measured on
+this tree: custom pack 798 rows, md5 `e9e0c5ca83c7c234ceebe93431b282ee`; base catalog 1454 rows, md5
+`2a862947403876851af93eb545e4dbf2`. A header that quotes only the custom pack cannot say whether a cell's
+card exists, because a base card is not in `extra_cards.json` at all, and the two files drift between lanes
+independently (the custom pack has been seen at both 729 and 798 rows). Quote the two numbers you measured
+on the tree you ran.
+
+The base catalog here stops at id 3181, so any id above that must come from the custom pack. Three are in
+neither on this tree: `3247` and `3248` (Ojama Blue / Ojama Red) and `3610` (Dark Sanctuary). The engine
+answers `!! UNKNOWN CARD` for them - measured on `ojama_blue_red.json`, all four cells, `3247` and `3248`
+absent from the card table - so those cells measure nothing and must not be read as card failures.
+
+## `zflags=0x0` in a `menu_after` line is the native flag word, not the custom flag dict
+
+The `JB menu_after ... zflags=0x%x` field prints `JoeyMem.zone(p, z) + 6`, the engine's own 16-bit flag word
+for the zone. Custom flags live in `CustomDuelOps.zflags`, keyed `"p:z"`, and never appear in that word. So
+`zflags=0x0` next to `activate=false` does not mean no custom flag was written; the line that says what was
+written is `JB zflag engine pN zM <key>=<value>`. The gate that reads the custom flag compares it with the
+turn counter, which is why the same line prints `turn=0x%x`.
+
+## `summon_hook` is blind outside Monsters1; `summon_trigger` is the general act
+
+`summon_hook` calls `CustomEffectsMonsters1.on_summon_or_flip` directly (`duel_harness.gd:3245`) and never
+reaches the dispatcher `CustomCardEffects.on_summon_or_flip` (`custom_card_effects.gd:605`), which is what
+calls Monsters2 (`:628-629`) and what `custom_ojama.gd:320` routes through. `summon_trigger`
+(`duel_harness.gd:3744`) is the act that goes through the dispatcher. So `summon_pump_ok.json` and
+`summon_pump_withheld.json` (Vier 2536, a Monsters1 card) prove Monsters1 hooks only; a card whose hook
+lives in Monsters2 or in an extra-card effect needs `summon_trigger`.
+
+## Instrument traps: the deal, the duplicate, and the hand count
+
+Measured on this tree, with `hand_dup_probe.json`:
+
+- A declared hand is **padded to six**, not replaced. `hand:[[3406]]` prints
+  `before: hand=[3406, 2521, 2521, 2522, 2521, 2521]`: one copy of the declared card and five filler. The act's
+  card is **not** injected on top of it - the activate path requires the card to already be in the pile and
+  says `!! card N is not in that pile` when it is not.
+- `summon_post` and `gy_post` ids are **appended to the declared hand** (`duel_harness.gd:628-630`). A fixture
+  that names the same card in `hand` AND in `summon_post` therefore carries **two real copies** into the deck:
+  measured `hand=[3406, 2521, 2522, 2521, 2522]` with `field={0: "3406@1100"}`, deck 36 against 35 for the
+  single-copy run. Two summonable copies is a fabrication, and it reads as a card doing something twice.
+- `deck_only` **replaces** the deck, and the opening deal still draws from it. `deck_only:[[3406],[]]` ends
+  with `hand=[3406]` and `deck=0`, because a one-card deck is entirely drawn. Use `deck_top` to pin a card on
+  top while keeping a stocked deck; `deck_only` is for "this is the whole deck".
+- `pN.hand.count` counts the padding. Use `pN.hand.has:<id>`, `pN.grave.has:<id>` or `pN.banish.count` for a
+  claim about a card, and read the `handcount_warn` trailer field when a cell does assert a count.
+
+## The Joey S/T mask reads the native zone word, not the custom flag dict
+
+`f5975c0` (joey_port_zb.gd:20) returns bit 8 from `f57e160` (:5), which for a face-down card goes to
+`f57e650` (joey_port_y.gd:525). That branch requires the zone's **native** word `+6` to have bit `0x400` set
+and bit `2` clear; otherwise the mask is 0 and the zone reads `activate=false`.
+
+A custom zone flag cannot move that mask. `can_activate_set_turn` in particular has **no reader anywhere in
+GDScript** - the only writer is `custom_effects_monsters_1.gd:1400` (Reactor Slime's token) - so a fixture
+that pre-writes it is asserting a gate it never touched. Measured on `joey_kc`: red with
+`zflags=0x0 ... mask=0x0 activate=false`, green with `zflags=0x400 ... mask=0x8 activate=true`.
+
+The key that arms it is `arm: true` on the `joey_st_menu` act: it runs the engine's own turn-start command
+(opcode 1), which is what sets `+6` bit `0x400`. Add `arm`, not a `zflag` write.
+
+
 Runs card effect code against a real duel state without a phone or UI. Lives in `tests/`, which
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
 is never committed.
