@@ -2041,7 +2041,13 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
 		return true
 	var zf = zflags(duel, p, z)
-	return bool(zf.get("indest_st_effect", false)) or bool(zf.get("indest_effect", false))
+	if bool(zf.get("indest_st_effect", false)) or bool(zf.get("indest_effect", false)):
+		return true
+	# "Cannot be destroyed by your opponent's card effects" (2660, Sacred Beasts under 2576): the resolving native link's
+	# controller is state["native_src"].p (set in duel_port_f.gd invoke_original). Unknown source (-1) never blocks.
+	var ns = state(duel).get("native_src", null)
+	var src_p: int = int(ns.get("p", -1)) if ns is Dictionary else -1
+	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
 
 
 ## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
