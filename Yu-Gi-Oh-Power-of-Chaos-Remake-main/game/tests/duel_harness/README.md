@@ -1,5 +1,80 @@
 # Headless duel harness (dev tool)
 
+## 2026-12-05 late cut: ONE player mapping, proven per key; guard fixed in both directions
+
+**Read this first. What this cut changes and what it does NOT prove.**
+
+- **One scenario-to-engine player mapping.** `_query` maps the player ONCE, before the key match (`_rp`, next to
+  `_RAW_P_KEYS`, which is empty on purpose). On Joey `pN` means `1 - N` in the engine for every key; on Core and Kaiba
+  it is the identity. Before this cut only `field` and `atk` were flipped, so a Joey cell read `hand`, `grave`, `lp`,
+  `def` and the pile queries one player over. `_state` (the printed diagnostic) uses the same mapping for every field;
+  before, it printed field mapped but hand, grave, LP, deck unmapped, so the printed line disagreed with the verdict.
+- **Proven per key, both directions, on Yugi, Joey and Kaiba:** `player_map_probe.json` reads
+  `field.0 atk.0 def.0 level.0 race.0 attr.0 lp hand.has grave.has grave.count` for p0 and p1 (24 asserts); each
+  player sees its own side. Yugi rc=0, Joey rc=0, Kaiba rc=0, 24 asserted, 0 failed. The mutant
+  `player_map_swap.json` (same expects, p0 and p1 swapped) goes red on Yugi and Joey: 18 of 24 red, rc=1. The six
+  that stay green are keys whose value is equal for both players in this fixture (race, attr, grave.count), so they
+  prove nothing about the swap; they are proven by the direct probe only.
+- **NOT probed:** `zlock`, `banish`, `decktop`, `counter`, `canopt`, `canhopt`, `zflag`, `flag`, `up`, `atkpos`,
+  `events`, `sbskip`. They are mapped BY CONSTRUCTION (the mapping sits above the key match) and no cell shows each
+  one reading the right side. A Joey green on one of these is unproven until a cell reads it for p0 and p1.
+  `hand.count` differs between Joey and Core by 1 per player in that fixture because Joey's `jfield`/`jgy` take the
+  card out of the hand and Core's `field` does not; assert `hand.has`, not `hand.count`, across engines.
+- **A seeded board with terrain 0 says nothing about field translation** in either mode: the fixture places the
+  Field Spell directly and never goes through the path that sets the terrain nibble. Do not call terrain 0 a Joey
+  defect.
+
+### Board guard (`!! BOARD NOT LOADED`)
+
+The old guard counted only monster zones 0-4 and read them through `duel` (the adapter on Joey), so it was wrong
+three ways: it called an S/T-only board empty (a face-up Continuous Spell at zone 5, or a monster that arrives from
+the effect), it read through a reader that flips on Joey and invented an empty Joey board, and it failed a Core board
+that was fine. Now it scans zones 0-10 of BOTH players on the engine, so no player mapping can fool it.
+- S/T-only board passes: `board_guard_st.json` (Spell at zone 5), Yugi rc=0, asserted=1. The same file on the previous
+  cut (2dcd2c13): rc=1 with `BOARD NOT LOADED ... every monster zone reads empty`.
+- A board that loads nothing still trips it: `board_guard_empty.json`, **synthesised** (Joey-dialect `jfield` declared
+  on a Core run, nothing is placed), Yugi rc=1 with `!! BOARD NOT LOADED ... no zone reads a card at all`.
+- A loaded Core board passes: `player_map_probe`, `menae`, `tribute`, `cell_dmg_ai` all ran with the new guard.
+- Correction to an earlier claim: `board_guard_neg.json` on Joey no longer trips and must not be quoted as the
+  proof. The harness now translates a Core-shaped `field` into a Joey placement (`FIELD->JOEY` line), so that board
+  DOES load, and the old trip was the guard reading through the adapter. That "proven for wrong dialect" was proven on
+  a defective read; the proof above replaces it.
+- `NO EXPECTATION REGISTERED` is counted as a FAILURE (failed and guards both rise, rc=1), not a silent pass: measured
+  on `ss_c16_e.json` (`failed=2 guards=2 rc=1`) and `board_guard_st` on the old cut.
+
+### Summon pump (summon_hook / summon_trigger)
+
+Both acts now pump once inside the act boundary (`_pump_choices` after the hook and `run_until_idle`), so a "you can"
+summon trigger that QUEUES its prompt gets answered. Proven on a **synthesised control** (not the 3273 cell): Cyber
+Dragon Vier 2536 reacting to a Cyber Dragon (`custom_effects_monsters_1.gd:1671`). `summon_pump_ok.json` rc=0,
+asserted=1, Vier on the field; `summon_pump_withheld.json` (answer 0) rc=1, `expected p0.field.1 == 2536, got 0`; and
+with the two pump calls removed the ok cell is red (Vier stays in the hand), so the pump is what makes it green.
+The census lane's `hero3_ss.json` / `vl3201.json` need card handlers that are not in this tree; run here they are red
+with "declared answers never used" because nothing opens a prompt. They are not runnable on this tree; run them on
+the tree that carries the handlers.
+
+### Reading a run correctly
+
+- **Windowed vs headless.** `answers` and `list_picks` act only when the process has a display. A Godot started with
+  `--headless` returns from `_pump_choices` at once and raises PUMP GAP. The scripts used for these runs
+  (`xvfb-run`) are windowed. State which one your numbers came from.
+- **rc=124 means the budget ran out, not that a cell hung.** A hang is a hang only if a longer budget stops at the same
+  line. Every report states its budget. The `== HARNESS` line prints `elapsed=` (wall time since process start) so
+  a lane can size its budget instead of guessing.
+- **`answers` is an ARRAY**, one entry per dialog in order, at the scenario or the act. A Dictionary (the older
+  `{"*": 1}` form) is refused at load, the whole file, rc=2, zero scenarios, with a line of the form
+  `key 'answers' is Dictionary, must be an array`. A build that still reads a Dictionary will throw a type error
+  or never resolve the card; check that "answers were consumed" shows `CHOICE dialog` lines in the log.
+- **Command line:** pass the scenario file with `--scenarios=res://...json` AFTER the `--` separator. Putting a
+  `.json` path where the `.tscn` belongs, or leaving out `--`, makes Godot load the JSON as a scene and the process
+  prints nothing until killed. That looks exactly like a hang.
+- `PILE_PICKS` stays **unproven**. From the online rig, in its words: in Joey the pile prompts arrive through
+  `eng.custom_prompt` rather than `dialog_open`, so `PILE_PICKS` only proves something if the pump path reaches a
+  Joey custom prompt. Not measured here.
+- The trailer's `lines=` was one too high (it counted a trailing newline as a line); it now equals `wc -l`.
+  The `md5=` on that line is the md5 of the file that ran.
+
+
 ## 2026-12-05 cut: Joey fixtures are written in the Core convention now (MIGRATION REQUIRED)
 
 The expect reader used to read the adapter's player while the placement keys wrote the engine's, so a Joey

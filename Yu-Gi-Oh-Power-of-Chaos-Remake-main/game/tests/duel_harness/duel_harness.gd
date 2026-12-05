@@ -160,7 +160,7 @@ func _self_identity() -> void:
 	ctx.start(HashingContext.HASH_MD5)
 	ctx.update(src.to_utf8_buffer())
 	_self_md5 = ctx.finish().hex_encode()
-	_self_lines = src.count("\n") + 1
+	_self_lines = src.count("\n") + (0 if src.ends_with("\n") else 1)
 
 
 func _run() -> void:
@@ -384,7 +384,7 @@ func _run() -> void:
 			_not_run.append(_n)
 	print("== CHUNK declared=%d executed=%d failed=%d not_run=%d%s" % [_declared, ran, failures, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
 	print("== %d scenarios, %d failed" % [ran, failures])
-	print("== HARNESS md5=%s lines=%d (the instrument that produced this trailer)" % [_self_md5, _self_lines])
+	print("== HARNESS md5=%s lines=%d elapsed=%.1fs (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0])
 	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
@@ -4914,6 +4914,16 @@ func _chain_negated(duel, entry: int) -> bool:
 	return (duel.m.u8(0xa15e80 + entry * 0x14 + 4) & 0x04) != 0
 
 
+## Query keys that read the RAW engine player (no scenario->engine mapping). Empty on purpose: every key that takes
+## a player reads the scenario's player. Add a key here only with a probe that shows why.
+const _RAW_P_KEYS: Array = []
+
+func _rp(duel, p: int, key: String) -> int:
+	if key in _RAW_P_KEYS:
+		return p
+	return (1 - p) if CustomDuelOps.is_joey(duel) else p
+
+
 ## Query like "p0.hand.count", "p0.grave.has:3131", "p1.lp", "p0.field.3" (zone id)
 func _query(duel, q: String) -> Variant:
 	if q.begins_with("chainneg."):
@@ -4923,7 +4933,11 @@ func _query(duel, q: String) -> Variant:
 		# NOTE: the scenarios share one process, so a chain entry left behind leaks into the next cell.
 		return _chain_negated(duel, int(q.split(".")[1]))
 	var parts := q.split(".")
-	var p := int(parts[0].substr(1))
+	# ONE mapping for every key below: the scenario's player -> the engine's player (identity on Core/Kaiba, 1 - p on
+	# Joey, whose engine holds the scenario's player 0 as its player 1 for hands, zones, graveyards, LP, everything).
+	# It is applied here, once, BEFORE the match, so a key added to the match cannot read the wrong side by forgetting
+	# a conditional. A key that must read the raw engine player has to say so by name in _RAW_P_KEYS.
+	var p := _rp(duel, int(parts[0].substr(1)), parts[1])
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
@@ -4939,11 +4953,11 @@ func _query(duel, q: String) -> Variant:
 			# On Joey the placement helpers (jfield/jplace/jgy) write the ENGINE side, `1 - p`, while this reader
 			# read the adapter side - so a fixture asserting on its own player read 0 and looked like a card bug
 			# (measured: jplace p0 -> p1.field.0 == the card, p0.field.0 == 0). Read the side the writer used.
-			return CustomDuelOps.zone_id(duel, (1 - p) if CustomDuelOps.is_joey(duel) else p, int(parts[2]))
+			return CustomDuelOps.zone_id(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
-		"atk": return CustomDuelOps.eff_atk(duel, (1 - p) if CustomDuelOps.is_joey(duel) else p, int(parts[2]))
+		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
 		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
@@ -5073,15 +5087,24 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 		if not placed.is_empty():
 			print("  NOTE: this fixture places cards with jfield/jplace/jgy; since the reader flip these p values are the players the expects read (pre-migration files have them one player over)")
 	if not field_keys.is_empty():
+		# The guard used to count MONSTER zones only, so a board that loaded perfectly was called empty whenever
+		# every declared card was a Spell/Trap - a face-up Continuous Spell at zone 5, or a monster that arrives
+		# from the effect rather than from setup. What the guard exists for is the board that loads NOTHING (the
+		# wrong-dialect case), so it asks whether ANY declared zone holds a card, monsters 0-4 or S/T 5-10.
 		var zones := 0
+		var mzones := 0
 		var atk_total := 0
 		for p2 in 2:
-			for z in 5:
-				if CustomDuelOps.zone_id(duel, p2, z) != 0 and CustomDuelOps.zone_idx(duel, p2, z) != 0:
+			for z in 11:
+				# Reads the ENGINE and scans BOTH players, so it is independent of the scenario->engine player mapping:
+				# it can neither be fooled by a flip nor invent an empty Joey board through the flipping reader.
+				if CustomDuelOps.zone_id(eng, p2, z) != 0 and CustomDuelOps.zone_idx(eng, p2, z) != 0:
 					zones += 1
-					atk_total += CustomDuelOps.eff_atk(duel, p2, z)
+					if z < 5:
+						mzones += 1
+						atk_total += CustomDuelOps.eff_atk(eng, p2, z)
 		if zones == 0:
-			print("  !! BOARD NOT LOADED: the fixture declares a field card (%s) but every monster zone reads empty (p0 zone0=%d, p1 zone0=%d, total ATK 0). Nothing below measures a card." % [", ".join(field_keys), CustomDuelOps.zone_id(duel, 0, 0), CustomDuelOps.zone_id(duel, 1, 0)])
+			print("  !! BOARD NOT LOADED: the fixture declares a field card (%s) but no zone reads a card at all - monster zones 0-4 and S/T zones 5-10 are every one empty (p0 zone0=%d, p1 zone0=%d, total ATK %d). Nothing below measures a card." % [", ".join(field_keys), CustomDuelOps.zone_id(duel, 0, 0), CustomDuelOps.zone_id(duel, 1, 0), atk_total])
 			if eng != duel:
 				print("  !! BOARD NOT LOADED: this is the Joey engine, which cannot load field/grave from a scenario - use jfield/jplace/jgy/jst/jst_up or the board stays empty")
 			guard_failures += 1
@@ -5101,16 +5124,16 @@ func _state(duel) -> String:
 		var field := {}
 		# Same side the writer used: on Joey jfield/jplace write the engine's 1 - p, so the diagnostic must
 		# print the player the fixture named or it disagrees with the verdict.
-		var rp: int = (1 - p) if CustomDuelOps.is_joey(duel) else p
+		var rp: int = _rp(duel, p, "")
 		for z in 11:
 			var id := CustomDuelOps.zone_id(duel, rp, z)
-			if id != 0 and CustomDuelOps.zone_idx(duel, p, z) != 0:
-				field[z] = "%d%s%s" % [id, "" if CustomDuelOps.is_face_up(duel, p, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(duel, p, z)) if z < 5 else ""]
-		var hand := _pile(duel, p, 11)
-		var gy := _pile(duel, p, 14)
-		var bn := _pile(duel, p, 15)
-		var dt: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0)) if CustomDuelOps.pile_count(duel, p, 13) > 0 else 0
-		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s deck=%d decktop=%d" % [p, CustomDuelOps.get_lp(duel, p), hand, field, gy, bn, CustomDuelOps.pile_count(duel, p, 13), dt])
+			if id != 0 and CustomDuelOps.zone_idx(duel, rp, z) != 0:
+				field[z] = "%d%s%s" % [id, "" if CustomDuelOps.is_face_up(duel, rp, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(duel, rp, z)) if z < 5 else ""]
+		var hand := _pile(duel, rp, 11)
+		var gy := _pile(duel, rp, 14)
+		var bn := _pile(duel, rp, 15)
+		var dt: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, rp, 13, 0)) if CustomDuelOps.pile_count(duel, rp, 13) > 0 else 0
+		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s deck=%d decktop=%d" % [p, CustomDuelOps.get_lp(duel, rp), hand, field, gy, bn, CustomDuelOps.pile_count(duel, rp, 13), dt])
 	return " | ".join(s) + " | phase=%d turn=%d" % [CustomDuelOps.phase(duel), CustomDuelOps.turn_number(duel)]
 
 
