@@ -1249,7 +1249,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cz: int = int(act.get("z", 0))
 		var ca: int = int(act.get("action", 1))
 		var czb: int = DuelMem.zone(p & 1, cz)
-		print("CARDACT before action=%d p=%d z=%d +6=0x%x +7=0x%x id=%d" % [ca, p & 1, cz, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff])
+		# The zone word holds the card INDEX, not the id: printing it as "id" made a correctly seated card read as the
+		# wrong card and sent a lane chasing a fixture defect that did not exist. Print both, labelled.
+		print("CARDACT before action=%d p=%d z=%d +6=0x%x +7=0x%x idx=%d id=%d" % [ca, p & 1, cz, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff, CustomDuelOps.zone_id(eng, p & 1, cz)])
 		eng.m.set_u8(0xa1340f, (p & 1) | (0 << 1))
 		eng.m.set_u8(0xa13410, cz & 0xff)
 		eng.m.set_u16(0xa13404, eng.m.u16(czb) & 0xfff)
@@ -1261,7 +1263,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if not duel.dialog_open.is_empty():
 				print("   CARDACT dlg f%d %s" % [_ck, str(duel.dialog_open).substr(0, 140)])
 				_answer(duel, int(act.get("answer", 1)))
-		print("CARDACT after action=%d +6=0x%x +7=0x%x id=%d" % [ca, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff])
+		print("CARDACT after action=%d +6=0x%x +7=0x%x idx=%d id=%d" % [ca, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff, CustomDuelOps.zone_id(eng, p & 1, cz)])
 		for bz in act.get("bytes", []):
 			var bzp: int = int(bz.get("p", 0))
 			var bzz: int = int(bz.get("z", 0))
