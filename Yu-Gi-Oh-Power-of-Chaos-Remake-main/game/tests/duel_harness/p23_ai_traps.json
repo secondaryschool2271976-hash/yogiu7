@@ -1,0 +1,188 @@
+{
+ "scenarios": [
+  {
+   "name": "AI DEFENDER cell A: P0 Neos attacks P1 Clayman, P1 (AI) has set 3169 Clay Charge legal at attack_declare -> the AI must activate it: attacker destroyed, Clayman destroyed, 800 damage to the attacker (p0 lp 7200, p1 lp 8000)",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3169,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2561,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 100,
+    "dlg": true,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "every": 2,
+    "dlg_ans": 1,
+    "list_ans": 0,
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.grave.has:3169": true,
+    "p0.grave.has:2561": true,
+    "p1.grave.has:2558": true,
+    "p0.lp": 7200,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "AI DEFENDER control: same board but the set card is 2521 Bottomless Trap Hole, NOT legal at attack_declare -> the AI must NOT activate it: attack resolves, Clayman destroyed, 1700 damage (lp 6300), 2521 stays face-down",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2521,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2561,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 100,
+    "dlg": true,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "every": 2,
+    "dlg_ans": 1,
+    "list_ans": 0,
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    }
+   },
+   "expect": {
+    "p1.grave.has:2521": false,
+    "p1.grave.has:2558": true,
+    "p1.lp": 6300,
+    "p0.field.0": 2561
+   }
+  },
+  {
+   "name": "AI CHAIN cell B: P0 (human defender) activates set 3163 Hero Barrier in P1's attack; P1 (AI) has set 3102 Trap Jammer legal in that chain -> the AI must chain it: 3163 negated and destroyed, attack goes through, Avian destroyed, 1500 damage (lp 6500)",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3163,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3102,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2561,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 4,
+    "dlg": true,
+    "dlg_ans": 1,
+    "pick": {
+     "p": 0,
+     "loc": 5,
+     "idx": 0,
+     "z": 0,
+     "click_at": 3,
+     "natural": true,
+     "len": 6,
+     "hz": 5
+    }
+   },
+   "expect": {
+    "p1.grave.has:3102": true,
+    "p0.grave.has:3163": true,
+    "p0.grave.has:2555": true,
+    "p0.lp": 6500,
+    "p1.lp": 8000
+   },
+   "note": "RED for defect 2, blocked on the chain flow: with the fix in f57f090 alone the chain FORMS (chain=1, 3163 face-up) but never resolves - a 1-link chain jumps from chain state 7 to state 11 and the flow stalls there; the opponent is never offered, the chain never resolves, and the attack never continues. The same custom-card branch is needed in f57fb00 (chain heuristic) but was reverted until a green cell can exist behind it. This cell is the target for the chain-flow fix."
+  }
+ ]
+}

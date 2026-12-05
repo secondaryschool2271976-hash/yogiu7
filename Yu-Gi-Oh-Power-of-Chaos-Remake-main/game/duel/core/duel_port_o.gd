@@ -770,6 +770,10 @@ func f57f090(effect: int) -> int:
 			return 1
 		0x591:
 			return int(f5431b0(0) != 0)
+	# Las cartas personalizadas no tienen fila de prioridad de la IA original: la CPU las activa
+	# siempre que la ventana sea legal (convención CPU-siempre-Si del proyecto para contenido propio).
+	if CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+		return 1
 	return 0
 
 ## FUN_0057fb00: decide qué carta colocada encadenar contra un efecto rival.
