@@ -180,7 +180,8 @@
     ]
    },
    "expect": {
-    "p0.field.0": 0
+    "p0.grave.has:2592": true,
+    "p1.grave.has:939": true
    }
   }
  ]
