@@ -350,7 +350,7 @@ func f561680(e: int, argument: int) -> int:
 		0x79:
 			for i in range(3):
 				if i != m.u8(0xa15fe2):
-					f54e680(p, m.u16(e + 12 + i * 2), 0, 0)
+					f54e680(p, m.u16(e + 12 + i * 2), 0, 1)
 			return 0x78
 		0x7a:
 			var which: int = rng.rand() % 3
