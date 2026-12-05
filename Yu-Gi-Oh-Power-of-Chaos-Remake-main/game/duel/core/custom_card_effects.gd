@@ -624,6 +624,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	# Without this both machines move the cards and the prompts go to the wrong screen.
 	var flip_remote_skip: bool = (norm_kind in ["flip_summon", "flipped"] and cid in NET_OWNER_ONLY_FLIPS and CustomDuelOps.net_remote_owner(duel, p)) \
 			or (norm_kind in ["normal", "tribute", "special"] and cid in NET_OWNER_ONLY_SUMMONS and CustomDuelOps.net_remote_owner(duel, p))
+	# Rigras Leever (1256): "Each player selects a card from the other's hand and discards it."
+	# El motor nativo descarta UNA sola vez, de la mano del rival (accion tipo 2 -> f578da0), asi
+	# que la mitad "el rival elige de mi mano" no ocurre. La aporta la capa custom: una carta al
+	# azar de la mano del controlador (la eleccion del rival es del CPU).
+	if cid == 1256 and norm_kind in ["flip_summon", "flipped"] and not CustomDuelOps.net_remote_owner(duel, p):
+		CustomDuelOps.discard_random(duel, p & 1, 1)
 	if not flip_remote_skip:
 		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
