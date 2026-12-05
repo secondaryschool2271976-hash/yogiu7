@@ -2607,6 +2607,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty():
 					print("  JNC dialog f", nf, " answered ", act.get("jdlg", 1))
 					ui2.answer_dialog(int(act.get("jdlg", 1)))
+			# The chain can settle AFTER the frame loop and leave its dialog open, which would end the scenario with the
+			# effect never applied and read as a card defect. Keep pumping frames and answer whatever opens.
+			for _af in 160:
+				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty():
+					print("  JNC dialog after the frame loop, pump %d: answered %d" % [_af, int(act.get("jdlg", 1))])
+					ui2.answer_dialog(int(act.get("jdlg", 1)))
+				if ui2 != duel and ui2.has_method("frame"):
+					ui2.frame()
+				else:
+					duel.frame()
 			duel.run_until_idle(2000)
 			print("  JNC after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)

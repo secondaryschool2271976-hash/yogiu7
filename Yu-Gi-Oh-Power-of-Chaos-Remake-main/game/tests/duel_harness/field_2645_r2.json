@@ -1,0 +1,47 @@
+{
+ "_note": "2645 Skyscraper: 'If an Elemental HERO monster attacks a monster that has a higher ATK, the attacking monster gains 1000 ATK during damage calculation only.' Avian=2555 (1000), Burstinatrix=2557 (1200), Sparkman=2556? no: 2556 Bubbleman 800. Non-HERO: Ryu-Kishin 4 (1000). (subset: scenarios 4-5 of field_2645.json, run separately because the full file exceeds a single run window)",
+ "scenarios": [
+  {
+   "name": "E: AI Burstinatrix 1200 attacks my Avian 1000 with my Skyscraper -> defending HERO gets NO bonus",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2645,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "card": 2557,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 1,
+    "frames": 60,
+    "every": 10,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 2557,
+    "p0.lp": 7800,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
