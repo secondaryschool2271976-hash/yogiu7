@@ -2650,7 +2650,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn0["p"]), int(cn0["z"]), str(cn0.get("kind", "spell"))]] = int(cn0["n"])
 	if str(act.get("kind", "activate")) != "ai_battle":
 		for zf0 in act.get("zflag", []):
-			CustomDuelOps.zflags(eng, int(zf0["p"]), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf0["p"]), "zflag"), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
 	if str(act.get("kind", "activate")) == "core_menu" or str(act.get("kind", "activate")) == "core_hand_action":
 		# Core only (Yugi/Kaiba): hand action mask f570450 and, for core_hand_action, the card action handler f53a400
 		# (action 0 = Normal Summon, 4 = Set, 10/11 = Special Summon ATK/DEF) like the UI after the menu pick.
@@ -2820,7 +2820,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Joey only: run the hand action handler f59df40 (summon/set/special) like the UI would after the menu pick.
 		for zf4 in act.get("zflag", []):
 			# test-only: preset a zone flag on ENGINE player zf4.p (e.g. an Ojama Knight lock mask) before the hand action
-			CustomDuelOps.zflags(eng, int(zf4["p"]), int(zf4["z"]))[str(zf4["key"])] = zf4["value"]
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf4["p"]), "zflag"), int(zf4["z"]))[str(zf4["key"])] = zf4["value"]
 		var pi4: int = int(ctx["pile_i"])
 		var ep4: int = int(act.get("ep", p))
 		var eidx4: int = CustomDuelOps.pile_idx(eng, ep4, 11, pi4)
@@ -3276,7 +3276,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "joey_ai":
 		# Joey: make engine player p the AI attacker and let the real per-frame step (f5bc620) run its battle handler.
 		for zf5 in act.get("zflag", []):
-			CustomDuelOps.zflags(eng, int(zf5["p"]), int(zf5["z"]))[str(zf5["key"])] = zf5["value"]
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf5["p"]), "zflag"), int(zf5["z"]))[str(zf5["key"])] = zf5["value"]
 		var tb := ""
 		for hi in 14: tb += "%d=0x%x " % [hi, eng.m.u32(0x5efb78 + hi * 4)]
 		print("  JA AI handler table ", tb)
@@ -3503,7 +3503,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if net_mode:
 			_net_arm(duel, act)
 		for zf in act.get("zflag", []):
-			CustomDuelOps.zflags(eng, int(zf["p"]), int(zf["z"]))[str(zf["key"])] = zf["value"]
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf["p"]), "zflag"), int(zf["z"]))[str(zf["key"])] = zf["value"]
 		if act.has("turn_p"):
 			var v0 := duel.m.u16(0xa133f2)
 			duel.m.set_u16(0xa133f2, (v0 & ~1) | (int(act["turn_p"]) & 1))
@@ -5056,7 +5056,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	for cn in act.get("counters", []):
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn["p"]), int(cn["z"]), str(cn.get("kind", "spell"))]] = int(cn["n"])
 	for zf2 in act.get("zflag", []):
-		CustomDuelOps.zflags(eng, int(zf2["p"]), int(zf2["z"]))[str(zf2["key"])] = zf2["value"]
+		CustomDuelOps.zflags(eng, _rp(eng, int(zf2["p"]), "zflag"), int(zf2["z"]))[str(zf2["key"])] = zf2["value"]
 	if bool(sc.get("clear_engine_dialog", false)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.has("custom_yes"):
 		# The fixture leaves the engine's own dialog (opening-phase message) open; a custom effect prompt cannot queue behind it.
 		print("  HARNESS cleared a pre-existing engine dialog: ", str(duel.dialog_open).substr(0, 120))
