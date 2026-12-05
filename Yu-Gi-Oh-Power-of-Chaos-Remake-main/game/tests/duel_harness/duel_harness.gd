@@ -2503,6 +2503,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomCardEffects.on_summon_or_flip(eng, sp, sz, int(step["card"]), str(step.get("how", "special")))
 			elif typ == "turn":
 				eng.m.set_u16(0xa577f8 if CustomDuelOps.is_joey(eng) else 0xa133f0, int(step["n"]))
+				if step.has("tp"):
+					# test-only: also set whose turn it is (the engine's turn-player byte)
+					eng.m.set_u8(JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2, int(step["tp"]) & 1)
 			elif typ == "trim":
 				while CustomDuelOps.pile_count(eng, sp, 11) > int(step["n"]):
 					CustomDuelOps.discard_hand_slot(eng, sp, CustomDuelOps.pile_count(eng, sp, 11)-1, 0)
@@ -3363,6 +3366,7 @@ func _query(duel, q: String) -> Variant:
 	var p := int(parts[0].substr(1))
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
+		"isturn": return CustomDuelOps.turn_player(duel) == p
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"zlock": return CustomOjama.zone_locked(duel, p, int(parts[2]))
 		"zflag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
