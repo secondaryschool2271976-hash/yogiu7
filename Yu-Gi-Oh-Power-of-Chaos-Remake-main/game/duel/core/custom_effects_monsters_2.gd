@@ -877,9 +877,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		var ss_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 			CustomDuelOps.optional_effect(duel, p, 3273, func() -> void:
-				var ss_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true)
-				if ss_i >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ss_i, p, true, false))
+				# Which HERO is the player's choice, so it is asked; the scored pick is only the no-local-player fallback.
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true, func(ss_i: int) -> void:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ss_i, p, true, false)))
 	if cid == 3271 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Liquid Soldier
 		var ls_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4 and CustomDuelOps.raw_id(d, idx) != 3271
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
