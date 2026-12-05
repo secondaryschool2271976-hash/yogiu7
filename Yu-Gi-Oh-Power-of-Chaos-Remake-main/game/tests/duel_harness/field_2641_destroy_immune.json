@@ -1,0 +1,85 @@
+{
+ "_note": "Destroy-path immunity for a monster whose only protection is the spell_immune_opp zone flag (Silent Swordsman LV5, 2641): 'unaffected by your opponent's Spell effects'. S1 and S2 are the same board, the same destroying Spell and the same zone; only the side the Spell belongs to changes (src_p). The enforce pass runs first because spell_immune_opp is recomputed there. This is deliberately NOT a Sacred Beast: while Fallen Paradise is face-up the enforce pass also grants indest_opp_effect to Sacred Beasts, which destroy_zone already honoured, so a Sacred Beast cell would pass without the fix.",
+ "scenarios": [
+  {
+   "name": "2641 destroy immunity: an opponent's Spell (src_p=1) cannot destroy Silent Swordsman LV5",
+   "field": [
+    [
+     {
+      "card": 2641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "source",
+      "kind": "spell",
+      "src_p": 1
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2641,
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "2641 destroy control, source flipped to the controller's own Spell (src_p=0) - the same destroy takes it",
+   "field": [
+    [
+     {
+      "card": 2641,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "enforce"
+     },
+     {
+      "op": "source",
+      "kind": "spell",
+      "src_p": 0
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2641": true
+   }
+  }
+ ]
+}
