@@ -37279,6 +37279,90 @@
       "frame_type": "fusion",
       "card_shape": "fusion",
       "custom_effect": false
+    },
+    {
+      "index": 1844,
+      "internal_id": 3250,
+      "password": "3642509",
+      "names": {
+        "eng": "Elemental HERO Great Tornado",
+        "ara": "الإعصار الكبير، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "1 \"Elemental HERO\" monster + 1 WIND monster\nMust be Fusion Summoned and cannot be Special Summoned by other ways. If this card is Fusion Summoned: Halve the ATK and DEF of all face-up monsters your opponent currently controls.",
+        "ara": "وحش 1 \"بطل العناصر\" + وحش رياح 1\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى.عند استدعاء هذه البطاقة بالدمج: نصِّف نقاط هجوم ودفاع كل الوحوش المكشوفة التي يتحكم بها خصمك حاليًا."
+      },
+      "atk": 2800,
+      "defense": 2200,
+      "level": 8,
+      "attribute": "wind",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_3642509.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 3506057436,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
+    },
+    {
+      "index": 1845,
+      "internal_id": 3251,
+      "password": "8593259",
+      "names": {
+        "eng": "Elemental HERO Clay Guardian",
+        "ara": "حارس الطين، بطل العناصر"
+      },
+      "descriptions": {
+        "eng": "1 \"Elemental HERO\" monster + 1 Warrior monster\n(This card is not treated as a \"Guardian\" card.)\nIf this card is Special Summoned: You can Special Summon 1 \"Elemental HERO\" monster from your Deck, then if your opponent controls a card, you can inflict 400 damage to your opponent for each, also you cannot Special Summon from the Extra Deck for the rest of this turn, except \"HERO\" monsters. You can only use this effect of \"Elemental HERO Clay Guardian\" once per turn. Other \"Elemental HERO\" monsters you control cannot be destroyed by battle or card effects.",
+        "ara": "وحش 1 \"بطل العناصر\" + وحش محارب 1\n(لا تُعامل هذه البطاقة كبطاقة \"حارس\".)\n(1) إذا تم استدعاء هذه البطاقة بشكل خاص: يمكنك استدعاء وحش 1 \"بطل العناصر\" بشكل خاص من مجموعتك، ثم إذا كان خصمك يتحكم ببطاقة، فيمكنك إلحاق 400 نقطة ضرر بخصمك لكل بطاقة يتحكم بها، أيضًا لا يمكنك الاستدعاء بشكل خاص من المجموعة الإضافية لبقية هذا الدور، باستثناء وحوش \"بطل\". يمكنك فقط استخدام هذا التأثير لـ\"بطل العناصر، حارس الطين\" مرة كل دور.\n(2) لا يمكن تدمير وحوش \"بطل العناصر\" الأخرى التي تتحكم بها بالمعركة أو بتأثيرات البطاقات."
+      },
+      "atk": 0,
+      "defense": 2800,
+      "level": 4,
+      "attribute": "earth",
+      "type_id": 15,
+      "kind_bits": 2,
+      "category": "monster",
+      "pack": 7,
+      "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+      ],
+      "image": "ad_8593259.webp",
+      "monster_kind": "fusion",
+      "effect_alias": 0,
+      "subcategory": "normal",
+      "abilities": [],
+      "classifications": [
+        "effect"
+      ],
+      "monster_card_types": [
+        "fusion"
+      ],
+      "divine": false,
+      "prop": 2834825496,
+      "frame_type": "fusion",
+      "card_shape": "fusion",
+      "custom_effect": false
     }
   ],
   "ygojson_source": "iconmaster5326/YGOJSON (v1)"
