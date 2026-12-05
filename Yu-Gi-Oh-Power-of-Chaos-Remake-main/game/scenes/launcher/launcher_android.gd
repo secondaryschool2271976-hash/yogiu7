@@ -126,8 +126,9 @@ func _ready() -> void:
 	_controls.card_code_requested.connect(_open_card_code)
 	_controls.github_repo_requested.connect(func() -> void: _release_footer.open_repo_editor())
 	add_child(_release_footer)
-	Updates.changed.connect(func() -> void: _controls.update_available = Updates.state == "available")
-	_controls.update_available = Updates.state == "available"
+	Updates.changed.connect(func() -> void: _controls.update_available = Updates.state == "available" or UpdateFeed.state == "available")
+	UpdateFeed.changed.connect(func() -> void: _controls.update_available = Updates.state == "available" or UpdateFeed.state == "available")
+	_controls.update_available = Updates.state == "available" or UpdateFeed.state == "available"
 	_language.focus_mode = Control.FOCUS_NONE
 	_language.pressed.connect(_open_language_modal)
 	_style_control(_language)
