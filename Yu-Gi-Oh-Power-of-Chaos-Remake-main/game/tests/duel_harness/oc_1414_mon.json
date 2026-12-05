@@ -1,0 +1,84 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1414 Chosen One seed21: opponent random pick lands on the Monster, it is Special Summoned, other 2 to GY",
+   "note": "Needs BOTH 1414 patches (discard arg 0x79, and no slot-0 exclusion at 0x7a). Asserts the card text monster branch. No hand.count. 4th dialog would raise PUMP GAP (3 answers declared). Fourth dialog is msg 247 type 6 buttons 2 for card 3 = the Attack/Defense choice the card text names; declared as answers[3]=1. Any 5th dialog raises PUMP GAP.",
+   "hand": [
+    [
+     3,
+     2521,
+     2522
+    ],
+    [
+     2521,
+     2522,
+     2521,
+     2522,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1414,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "card": 1414,
+    "z": 5,
+    "action": 3,
+    "frames": 200,
+    "answers": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "list_marks": [
+     0,
+     1,
+     2
+    ],
+    "dump_events": true,
+    "targets": [
+     {
+      "p": 0,
+      "loc": 11,
+      "i": 0
+     },
+     {
+      "p": 0,
+      "loc": 11,
+      "i": 1
+     },
+     {
+      "p": 0,
+      "loc": 11,
+      "i": 2
+     }
+    ],
+    "dump_cmds": true
+   },
+   "seed": 21,
+   "expect": {
+    "p0.hand.has:3": false,
+    "p0.field.0": 3,
+    "p0.grave.has:3": false,
+    "p0.grave.has:1414": true,
+    "p0.grave.count": 3
+   },
+   "expect_guards": 0
+  }
+ ]
+}
