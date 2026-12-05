@@ -15,6 +15,8 @@ static func all_registered_ids() -> Array[int]:
 		out.append(cid)
 	for cid in CustomEffectsMonsters2.IDS:
 		out.append(cid)
+	for cid in CustomEffectsHorus.IDS:
+		out.append(cid)
 	return out
 
 
@@ -37,6 +39,7 @@ static func handles(cid: int) -> bool:
 		or CustomEffectsSpells.handles(cid)
 		or CustomEffectsMonsters1.handles(cid)
 		or CustomEffectsMonsters2.handles(cid)
+		or CustomEffectsHorus.handles(cid)
 	)
 
 
@@ -334,6 +337,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 	if cid in CustomDuelOps.DISCARD_COST_IDS and (CustomDuelOps.has_faceup_id(duel, 0, 2986) or CustomDuelOps.has_faceup_id(duel, 1, 2986)) \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
+	if CustomEffectsHorus.handles(cid):
+		return CustomEffectsHorus.can_activate(duel, p, cid, loc, z, ctx)
 	if CustomEffectsTraps.handles(cid):
 		return CustomEffectsTraps.can_activate(duel, p, cid, loc, z, ctx)
 	if CustomEffectsSpells.handles(cid):
@@ -437,6 +442,11 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	elif CustomEffectsMonsters2.handles(cid):
 		CustomEffectsMonsters2.resolve(duel, p, cid, loc, z, ctx)
 		handled = true
+	elif CustomEffectsHorus.handles(cid):
+		handled = CustomEffectsHorus.resolve(duel, p, cid, loc, z, ctx)
+	# Heart of the Blue-Eyes (3408): its GY trigger needs a Duel in which "Millennium Ankh" (2608) was activated.
+	if cid == 2608 and handled:
+		CustomDuelOps.set_pflag_net(duel, p, "ankh_activated_duel", true)
 	if handled:
 		on_continuous_enforce(duel)
 		check_and_apply_win(duel)
@@ -558,7 +568,7 @@ static func normal_locked(duel, p: int) -> bool:
 ## Millennium Ankh / Non Aggression Area tambien impiden Invocar de Modo Especial desde la mano.
 static func special_locked(duel, p: int) -> bool:
 	return int(CustomDuelOps.pflags(duel, p & 1).get("cannot_summon_until_turn", -1)) == CustomDuelOps.turn_number(duel) \
-			or CustomDuelOps.colosseum_blocks(duel, p)
+			or CustomDuelOps.colosseum_blocks(duel, p) or CustomEffectsHorus.ss_locked(duel, p)
 
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, slot: int) -> bool:
@@ -633,6 +643,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	if not flip_remote_skip:
 		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
+		CustomEffectsHorus.on_summon_or_flip(duel, p, z, cid, norm_kind)
+		CustomEffectsHorus.on_opponent_summon(duel, p, z, cid, norm_kind)
 	st_sof.erase("ss_src_loc")  # only valid for the hook of the summon that set it
 	duel.set_meta("negate_effects_now", false)
 	if not fsd_neg and norm_kind in ["flip_summon", "flipped"] and cid in [2713, 2716, 2739, 2751, 2765, 2788, 2819, 2823, 2832, 2850, 2982, 3107, 3120]:
@@ -802,6 +814,10 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 					"مدفع اللهب: هل تريد التضحية بباقي الوحوش التي لم تهجم لزيادة هجوم رع؟",
 					"Blaze Cannon: ¿Sacrificar los otros monstruos que no atacaron para subir el ATK de Ra?",
 					"Blaze Cannon: Tribute the other monsters that did not attack to boost Ra's ATK?"), blaze_gain)
+	# King's Sarcophagus (3400): at the start of the Damage Step a "Horus" monster that battles an opponent's monster may
+	# send that monster to the GY. Same window as Blaze Cannon above (the Damage Step itself has no dialog).
+	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5:
+		CustomEffectsHorus.on_battle_start(duel, atk_p, atk_z, def_p, def_z)
 	# Also check opponent attack-trigger traps automatically if needed
 	return true
 
@@ -1198,6 +1214,9 @@ static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var solo = CustomDuelOps.pflags(duel, p & 1).get("only_attacker_zone_turn", null)
 	if solo is Array and solo.size() >= 2 and int(solo[0]) == CustomDuelOps.turn_number(duel) and int(solo[1]) != z:
 		return false
+	# The True Sun God (3407): a monster cannot attack the turn it was Special Summoned, except "The Winged Dragon of Ra".
+	if CustomEffectsHorus.blocks_attack(duel, p, z):
+		return false
 	return CustomEffectsMonsters1.can_attack(duel, p, z, id) and CustomEffectsMonsters2.can_attack(duel, p, z, id)
 
 
@@ -1255,6 +1274,8 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
 		# The Winged Dragon of Ra - Sphere Mode (2503): "Your opponent cannot target this card for attacks or by card effects."
 		if tg_id == 2503 and CustomDuelOps.is_face_up(duel, def_p, def_z):
+		# Qebehsenuef (3404): this turn the opponent's monsters cannot target "Horus" monsters for attacks.
+		if CustomEffectsHorus.shielded(duel, def_p, def_z):
 			return false
 		# Guardian Kay'est (2993, c09633505): cannot be targeted for attacks.
 		if tg_id == 2993 and CustomDuelOps.is_face_up(duel, def_p, def_z):
@@ -1376,6 +1397,8 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 		CustomEffectsMonsters1.modify_continuous(duel, p, z, cid, mod)
 	if CustomEffectsMonsters2.handles(cid):
 		CustomEffectsMonsters2.modify_continuous(duel, p, z, cid, mod)
+	if CustomEffectsHorus.handles(cid):
+		CustomEffectsHorus.modify_continuous(duel, p, z, cid, mod)
 
 	# Monstruos con ATK/DEF impresos 0 cuyo valor sale de una cuenta: el equipo y demas bonos del
 	# motor (cur_atk/cur_def, sin base) se suman encima en vez de perderse (Axe of Despair...).

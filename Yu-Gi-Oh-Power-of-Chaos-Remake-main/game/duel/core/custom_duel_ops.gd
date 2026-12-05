@@ -39,7 +39,7 @@ const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685]
 const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009, 3022, 3023, 3035, 3042, 3048, 3057, 3058]
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
 const CYBER_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2602, 2623, 2668, 3025]
-const HORUS_IDS := [2590, 2591, 2592, 2593]
+const HORUS_IDS := [2590, 2591, 2592, 2593, 3401, 3402, 3403, 3404]
 ## Face-up cards that have an effect negating Trap effects (Double Snare 2704 targets these). Source: Yugipedia "Card Rulings:Double Snare"
 ## (https://yugipedia.com/wiki/Card_Rulings:Double_Snare) lists Jinzo, Royal Decree, The Dragon's Bead, Tyrant Dragon, Fiend Skull Dragon and
 ## Sorcerer of Dark Magic as valid targets. Ryu Senshi (2741) can be targeted but negates the Spell, so it is deliberately not listed.
@@ -980,6 +980,9 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 	if cid <= 0:
 		return false
 	var low = substr.to_lower()
+	# Exxod Fires of Rage (3405) is always treated as an "Exodd" and "Obliterate!!!" card.
+	if cid == 3405 and (low == "obliterate" or low == "exodd"):
+		return true
 	match low:
 		"exodia": return cid in EXODIA_IDS
 		"forbidden one": return cid in FORBIDDEN_ONE_IDS
@@ -1741,6 +1744,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	# This path skips the on_sent_to_gy dispatch that destruction reaches. Ra must still wake Immortal Phoenix (2504) in the GY.
 	if cid == 2501 and zone_idx(duel, p, z) == 0:
 		CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, LOC_FIELD_MONSTER, false)
+	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
 	sync_visuals(duel)
 	return true
 
@@ -2007,6 +2011,9 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 			and (int(pflags(duel, 0).get("timidity_until_turn", -1)) >= turn_number(duel) \
 			or int(pflags(duel, 1).get("timidity_until_turn", -1)) >= turn_number(duel)):
 		return false
+	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
+	if not by_battle and CustomEffectsHorus.ks_protects(duel, p, z):
+		return false
 	if bool(zf.get("indest_once", false)):
 		zf["indest_once"] = false
 		return false
@@ -2080,6 +2087,8 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 				set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
 		optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), wedju_run)
 	process_pending_gy_banish(duel)
+	# Horus (3401..3404): a card you controlled left the field by an opponent's card effect.
+	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
 	return true
 
 
@@ -2089,12 +2098,15 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 		return false
 	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
 		return false
+	var left_idx: int = zone_idx(duel, p, z)
+	var left_cid: int = raw_id(duel, left_idx)
 	note_banished(duel, p, zone_id(duel, p, z))
 	if is_joey(duel):
 		duel.f5778f0(p, z, 1 if face_down else 0)
 	else:
 		duel.f54e340(p, z, 1 if face_down else 0)
 	clear_zone_state(duel, p, z)
+	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
 	return true
 
 
@@ -2108,11 +2120,14 @@ static func bounce_zone(duel, p: int, z: int) -> bool:
 		return false
 	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
 		return false
+	var left_idx: int = zone_idx(duel, p, z)
+	var left_cid: int = raw_id(duel, left_idx)
 	if is_joey(duel):
 		duel.f5779d0(p, z, p, 0)
 	else:
 		duel.f54e420(p, z, 0)
 	clear_zone_state(duel, p, z)
+	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
 	# Spring of Rebirth (2784): su controlador gana 500 cada vez que un monstruo vuelve a la mano.
 	for pl in 2:
 		if has_faceup_id(duel, pl, 2784):
@@ -3181,6 +3196,9 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	while cands.size() < 11:
 		var ex: Array = excluded
 		var wrapped := func(d, pl, z, idx) -> bool:
+			# Qebehsenuef (3404): this turn the opponent cannot target the controller's "Horus" monsters with card effects.
+			if pl != (owner_p & 1) and CustomEffectsHorus.shielded(d, pl, z):
+				return false
 			return not ([pl, z] in ex) and bool(filter.call(d, pl, z, idx))
 		var c: Dictionary = choose_zone(duel, owner_p, wrapped, prefer_highest, target_opp)
 		if c.is_empty():
