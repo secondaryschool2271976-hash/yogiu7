@@ -1,5 +1,73 @@
 # Headless duel harness (dev tool)
 
+## 2026-12-05 cut: Joey fixtures are written in the Core convention now (MIGRATION REQUIRED)
+
+The expect reader used to read the adapter's player while the placement keys wrote the engine's, so a Joey
+fixture had to write `1 - p` by hand and remember that its expects read the other side. That is gone: the
+reader now applies the same flip as the writer (`field`, `atk` and the `_state` diagnostic), so on Joey the
+`p` in `jfield` / `jplace` / `jgy` is the player your `expect` reads, exactly as in every other mode.
+
+**Every existing Joey fixture written before this cut is one player over and must be re-run.** A file whose
+numbers do not move has not been re-read. Worked example: `c16j_2902atk.json` reports
+`p1.field.1 == 2690 got 0` and `p1.atk.0 == 1800 got 500` with no pre-change baseline, so its Joey numbers
+are **unstated**, not green and not red. A fixture that places cards with those keys prints a `NOTE:` line
+naming it, so a pre-migration file is visible in its own log.
+
+Cheapest defence against a wrong-side green, from the Ojama lane: re-run each suspect cell twice, once as
+written and once with p0 and p1 swapped. A green that survives both readings is vacuous; a green that moves
+is reported as moved.
+
+## Ways a green can lie (additions)
+
+- A declared answer or list_pick the effect never asks for is a PUMP GAP and fails under `--strict`. Declare
+  only what the effect actually asks for; removing a stale declaration is not weakening a cell.
+- A cell whose prompt is still open at scenario end has not proven its claim, even when its expects passed.
+- A green read from the wrong player's zone is indistinguishable from a real one by name. See the swap method.
+- A cell written before prompts had to be declared (the harness used to answer them itself) stalls now.
+  That is fixture debt, not a card defect, and the fix is to declare the prompt.
+
+## Joey costs and chunking
+
+Joey cells run ~21-57s against ~8-13s for a Core cell (a Joey battle cell is the top of that range). Chunk
+a Joey file to **three cells** and set the timeout above the arithmetic sum: a five-cell Joey file at ~31s
+needs ~160s and dies at a 100s cap, and rc=124 on a Joey file is a scheduling fact until the sum is ruled
+out, not a hang. Core batches, Joey runs per card.
+- `jgy` places a GY card by summoning it from hand and sending it to the GY, so the card must ALSO be in that
+  player's hand or nothing lands in the GY.
+- The Joey engine cannot load `field` / `grave` from a scenario in the Core shape for everything; a fixture
+  that declares a field card and reads an empty board now prints `!! BOARD NOT LOADED` and stops as a guard.
+
+## This cut also contains
+
+- **One pump per act boundary.** An act that pumped its own prompt (`battle_damage`) consumed the declared
+  answer, then `_check_expect` pumped again, found nothing open, and reported the same answer as never used -
+  turning greens red. Consumed counts are now cumulative per scenario. `menae.json` is the named regression
+  control: on the previous cut it reported `1 of 1 declared answers were never used`; on this cut that line is
+  gone and its remaining red is a genuine undeclared `list_picks`. The guard still fires: a cell declaring an
+  answer nothing asks for is red (`pump_unused_mutant.json`).
+- **Summon pump.** `summon_hook` and `summon_trigger` called the hook and settled the duel but never pumped, so a
+  "you can" summon trigger queued its prompt, nothing opened it, and the declared answer was reported as never
+  used - the cell read red while the effect never got a chance to run. Both acts now pump once, inside the act
+  boundary, the way `battle_damage` does (`duel_harness.gd:2859` and `:3328`); the cumulative per-scenario
+  counters keep `_check_expect` from pumping a second time. **The pump itself is unproven**: no fixture in the
+  tree declares `answers` on a summon act, so no cell exercises it yet, and `hero3_ss.json` (the 3273 Solid
+  Soldier answered/withheld pair) has not arrived. Until that pair lands, treat the summon pump as landed code
+  with no green cell behind it.
+- `pile_picks`: pile prompts (`ask_pile_card`) take a row the way list windows take `list_picks`, row 0 stays
+  the default, and an unused declaration is a PUMP GAP. **Unproven** until its green cell and withheld-row
+  mutant land - do not rely on it yet.
+- `_check_game_image` no longer reads `duel.loaded_image_path` on an adapter that has none, so Joey runs stop
+  printing a SCRIPT ERROR on every scenario.
+- **Known-genuine red in `menae.json`** (not a harness bug, do not "fix" it): both remaining reds are
+  `!! PUMP GAP ... list window #1 opened with no declared list_picks entry; row 0 was picked by default` - the
+  cell opens a Deck/GY list window and declares no `list_picks`, and the pump gap is the guard doing its job.
+  The cells are *"battle damage, the Deck bullet adds a Dark Scorpion"* and *"decline the Deck bullet, the
+  Graveyard bullet adds the GY copy"*. Current cut: `3 scenarios, 4 failed`, `guards=2`, and no
+  "declared answers were never used" line anywhere in the log.
+- `!! BOARD NOT LOADED`: a fixture that declares a field card and reads every monster zone empty stops as a
+  guard instead of letting its expects produce card verdicts. Proven for the wrong-dialect case only.
+
+
 Runs card effect code against a real duel state without a phone or UI. Lives in `tests/`, which
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
 is never committed.

@@ -51,7 +51,12 @@ var _sc_ok := false        # set by every normal return of _scenario: a GDScript
 var _aborted: Array[String] = []   # scenarios whose handler died mid-way: never a PASS, always a failure
 var _native_net: Array = []  # dna_net / net_mrs scenarios: own internal PASS/FAIL, NOT routed through the shared evaluator
 var _unasserted: Array = []  # scenario names that executed but asserted nothing
-var _prompt_fired := false   # a prompt_pick hook (Core or Joey) was really called in the current scenario
+var _prompt_fired := false
+## Rows a cell asked for on pile prompts (ask_pile_card: "pick a card from this pile"), consumed in order.
+## Without this the hook answered row 0 every time and a cell that named a row, or a mutant that withheld
+## one, could not tell the difference.
+var _pile_i := 0
+var _pile_decl: Array = []   # a prompt_pick hook (Core or Joey) was really called in the current scenario
 var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left open" (fails the run under --strict)
 
 
@@ -750,6 +755,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  PE eq=", pe["eq"], " tgt=", pe["tgt"], " atk_t=", CustomDuelOps.eff_atk(eng, pep, int(pe["tgt"])), " hasatk_t=", CustomDuelOps.has_attacked(eng, pep, int(pe["tgt"])), " links=", _state(eng))
 	if sc.has("preequip"):
 		duel.run_until_idle(2000)
+	if not _board_guard(eng, duel, sc):
+		_sc_ok = true
+		return
 	if act.is_empty():
 		_sc_ok = true
 		return
@@ -769,6 +777,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  eng state: ", _state(eng))
 	CustomDuelOps.net_test_hook = Callable()  # a previous scenario's prompt hook must not leak into this one
 	_prompt_fired = false
+	_pile_i = 0
+	_pile_decl = sc.get("pile_picks", [])
+	_ans_used = 0
+	_pick_used = 0
 	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
 		# Core: answer ask_pick prompts through the two-machine test hook (network role "solo" for player 0, no second machine).
 		var cp_label: String = str(sc["prompt_pick"])
@@ -782,6 +794,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_prompt_fired = true
 				print("  PROMPT pile answered CANCEL")
 				return {"yes": false, "val": -1}
+			if kind == "pile":
+				# A pile prompt needs a ROW the way a list window needs list_picks. Before this the hook answered row 0
+				# whatever the cell said, so a cell could not name a row and a mutant that withheld it stayed green.
+				var pp_row: int = 0
+				if _pile_i < _pile_decl.size():
+					pp_row = int(_pile_decl[_pile_i])
+				elif not _pile_decl.is_empty():
+					_pump_gap(sc, "pile prompt #%d opened with no declared pile_picks entry; row 0 answered by default" % (_pile_i + 1))
+				_pile_i += 1
+				_prompt_fired = true
+				print("  PROMPT pile row=%d declared=%s" % [pp_row, str(_pile_decl)])
+				return {"yes": true, "val": pp_row}
 			if str(extra.get("declare_mode", "")) == "list":
 				_prompt_fired = true
 				var cp_opts: Array = extra.get("declare_options", [])
@@ -2830,6 +2854,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  SUMMONHOOK p=%d z=%d id=%d how=%s" % [p, sh_z, sh_cid, sh_how])
 		CustomEffectsMonsters1.on_summon_or_flip(eng, p, sh_z, sh_cid, sh_how)
 		duel.run_until_idle(4000)
+		# A "you can" summon trigger QUEUES its prompt; nothing answers it unless this act pumps, and the end-of-act
+		# pump reported the declared answer as unused - so the cell went red while the effect never got a chance.
+		_pump_choices(duel, sc)
 		print("  SUMMONHOOK after: ", _state(eng))
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -3296,6 +3323,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if str(act.get("kind", "activate")) == "summon_trigger":
 		CustomCardEffects.on_summon_or_flip(eng, p, z, cid, str(act.get("how", "normal")))
 		duel.run_until_idle(4000)
+		# Same as summon_hook: the queued optional prompt needs a pump inside the act boundary, or the declared
+		# answer is reported unused and a working card reads red.
+		_pump_choices(duel, sc)
 		print("after:  ", _state(eng))
 		if act.get("then_ep", false):
 			for _k in 120: duel.frame()
@@ -4905,11 +4935,15 @@ func _query(duel, q: String) -> Variant:
 		"zflag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
 		"usable": return CustomDuelOps.monster_zone_usable(duel, p, int(parts[2]))
 		"freezone": return CustomDuelOps.free_monster_zone(duel, p)
-		"field": return CustomDuelOps.zone_id(duel, p, int(parts[2]))
+		"field":
+			# On Joey the placement helpers (jfield/jplace/jgy) write the ENGINE side, `1 - p`, while this reader
+			# read the adapter side - so a fixture asserting on its own player read 0 and looked like a card bug
+			# (measured: jplace p0 -> p1.field.0 == the card, p0.field.0 == 0). Read the side the writer used.
+			return CustomDuelOps.zone_id(duel, (1 - p) if CustomDuelOps.is_joey(duel) else p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
-		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
+		"atk": return CustomDuelOps.eff_atk(duel, (1 - p) if CustomDuelOps.is_joey(duel) else p, int(parts[2]))
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
 		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
@@ -5002,12 +5036,74 @@ func _pile(duel, p: int, loc: int) -> Array:
 	return out
 
 
+## A fixture declares a board; if the engine does not hold it, every expect that follows is measuring an empty
+## board and its reds look like card findings. Two lanes lost a night to exactly that, so it is a guard: loud,
+## named, and it stops the scenario instead of letting it report a verdict.
+## The common cause is Joey: that engine cannot load field/grave from the scenario, so a Core-shaped fixture
+## (field/grave/deck_top) places nothing and the board reads empty.
+func _board_guard(eng, duel, sc: Dictionary) -> bool:
+	var field_keys: Array = []
+	for k in ["field", "jfield", "jplace"]:
+		if sc.has(k) and typeof(sc[k]) == TYPE_ARRAY and not (sc[k] as Array).is_empty():
+			field_keys.append(k)
+	var hand_declared := 0
+	var hand_missing := 0
+	if sc.has("hand") and typeof(sc["hand"]) == TYPE_ARRAY:
+		for p in mini(2, (sc["hand"] as Array).size()):
+			var row: Variant = (sc["hand"] as Array)[p]
+			if typeof(row) != TYPE_ARRAY:
+				continue
+			# Compare against the same read _state prints (raw ids out of the pile), not find_pile_index_by_id:
+			# that helper answers 0 both for "not found" and for a card really at index 0.
+			var held: Array = _pile(duel, p, 11)
+			for cid in (row as Array):
+				hand_declared += 1
+				if not held.has(_id(cid)):
+					hand_missing += 1
+	if eng != duel:
+		# Load-time NOTE, not a state check: jfield/jplace/jgy place through the engine's side and the expect reader
+		# now applies the same flip, so the p in those keys is the player the expects read. A file written BEFORE
+		# the reader flip has them one player over and will read wrong-side; a state comparison at setup cannot see
+		# that (measured: at setup the flipped zone does not hold the card yet), so this names the file instead of
+		# pretending to police it.
+		var placed: Array = []
+		for k2 in ["jplace", "jfield", "jgy"]:
+			if sc.has(k2) and typeof(sc[k2]) == TYPE_ARRAY:
+				placed.append_array(sc[k2])
+		if not placed.is_empty():
+			print("  NOTE: this fixture places cards with jfield/jplace/jgy; since the reader flip these p values are the players the expects read (pre-migration files have them one player over)")
+	if not field_keys.is_empty():
+		var zones := 0
+		var atk_total := 0
+		for p2 in 2:
+			for z in 5:
+				if CustomDuelOps.zone_id(duel, p2, z) != 0 and CustomDuelOps.zone_idx(duel, p2, z) != 0:
+					zones += 1
+					atk_total += CustomDuelOps.eff_atk(duel, p2, z)
+		if zones == 0:
+			print("  !! BOARD NOT LOADED: the fixture declares a field card (%s) but every monster zone reads empty (p0 zone0=%d, p1 zone0=%d, total ATK 0). Nothing below measures a card." % [", ".join(field_keys), CustomDuelOps.zone_id(duel, 0, 0), CustomDuelOps.zone_id(duel, 1, 0)])
+			if eng != duel:
+				print("  !! BOARD NOT LOADED: this is the Joey engine, which cannot load field/grave from a scenario - use jfield/jplace/jgy/jst/jst_up or the board stays empty")
+			guard_failures += 1
+			failures += 1
+			return false
+	if hand_declared > 0 and hand_missing == hand_declared:
+		var h0: Array = _pile(duel, 0, 11)
+		print("  !! BOARD NOT LOADED: the fixture declares %d hand card(s) and the engine holds none of them (p0 hand=%s). Nothing below measures a card." % [hand_declared, str(h0.slice(0, 6))])
+		guard_failures += 1
+		failures += 1
+		return false
+	return true
+
 func _state(duel) -> String:
 	var s := []
 	for p in 2:
 		var field := {}
+		# Same side the writer used: on Joey jfield/jplace write the engine's 1 - p, so the diagnostic must
+		# print the player the fixture named or it disagrees with the verdict.
+		var rp: int = (1 - p) if CustomDuelOps.is_joey(duel) else p
 		for z in 11:
-			var id := CustomDuelOps.zone_id(duel, p, z)
+			var id := CustomDuelOps.zone_id(duel, rp, z)
 			if id != 0 and CustomDuelOps.zone_idx(duel, p, z) != 0:
 				field[z] = "%d%s%s" % [id, "" if CustomDuelOps.is_face_up(duel, p, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(duel, p, z)) if z < 5 else ""]
 		var hand := _pile(duel, p, 11)
@@ -5080,6 +5176,11 @@ func _check_game_image(duel: Duel, game: String) -> void:
 	if not ("loaded_image_path" in duel):
 		print("== image check not available on this adapter (%s has no loaded_image_path); identity is the engine class above" % duel.get_class())
 		return
+	if not ("loaded_image_path" in duel):
+		# JoeyPresentationAdapter has no loaded_image_path; reading it unguarded printed a SCRIPT ERROR on every
+		# Joey run, and noise on every run is how a real one gets ignored later.
+		print("== image check not available on this adapter (no loaded_image_path); identity is the ENGINE MODE line above")
+		return
 	var got: Variant = duel.loaded_image_path
 	var md5 := FileAccess.get_md5(got).substr(0, 8) if got != "" else "none"
 	var want_img := "common/duel/kaiba_image.bin" if game == "kaiba" else Duel.IMAGE_FILE
@@ -5100,6 +5201,13 @@ var _choices_seen: Array = []
 ## Answers the PUMP consumed during a resolution (prompt kind + answer), printed with the scenario result so
 ## "answered" is never mistaken for "answered correctly".
 var _live_seen: Array = []
+## How many declared answers / list_picks the pump has consumed in THIS scenario. The count has to outlive a
+## single call: an act that pumps its own prompt (battle_damage) consumed the answer, and the second pump from
+## _check_expect then found nothing open and reported the SAME answer as never used - a PUMP GAP on a cell whose
+## expects had already passed. Cumulative per scenario keeps the guard (a declaration nothing ever asked for
+## still reads as unused) without punishing the act that already asked.
+var _ans_used := 0
+var _pick_used := 0
 
 
 ## La ventana (dialogo o lista) vive en el objeto de presentacion. En Joey el acto entrega el motor, que no
@@ -5145,8 +5253,8 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 	var picks: Array = sc.get("list_picks", sc_act_c.get("list_picks", []))
 	if ans.is_empty() and picks.is_empty():
 		return
-	var ai := 0
-	var li := 0
+	var ai: int = _ans_used
+	var li: int = _pick_used
 	var pump_done := false
 	for _n in int(sc.get("choice_steps", 10)):
 		var has_d: bool = not ui.dialog_open.is_empty()
@@ -5209,6 +5317,8 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			if not ui.list_open.is_empty() and ui.has_method("list_gone"):
 				ui.list_gone()
 		ui.run_until_idle(600)
+	_ans_used = ai
+	_pick_used = li
 	if not pump_done:
 		if not ui.dialog_open.is_empty() or not ui.list_open.is_empty():
 			_pump_gap(sc, "a dialog/list window is still open after choice_steps=%d" % int(sc.get("choice_steps", 10)))
@@ -5246,6 +5356,8 @@ func _joey_standby_probe(duel, sc: Dictionary) -> void:
 
 
 func _check_expect(duel, sc: Dictionary) -> void:
+	if not _pile_decl.is_empty() and _pile_i < _pile_decl.size():
+		_pump_gap(sc, "%d of %d declared pile_picks were never used" % [_pile_decl.size() - _pile_i, _pile_decl.size()])
 	if duel.get("invoke_log") != null and not duel.invoke_log.is_empty():
 		print("  INVOKE_LOG ", ",".join(duel.invoke_log.map(func(a): return "%x" % a)))
 		duel.invoke_log = []
