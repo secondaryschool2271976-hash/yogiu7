@@ -1,0 +1,19 @@
+{
+  "scenarios": [
+    {
+      "name": "H3400 KS in hand activates (no condition)",
+      "hand": [
+        [
+          "King's Sarcophagus"
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "card": "King's Sarcophagus",
+        "loc": "hand"
+      },
+      "expect_can": true
+    }
+  ]
+}

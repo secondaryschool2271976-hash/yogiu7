@@ -19,7 +19,8 @@
       "name": "H3400 KS face-up, 1 card in hand, no Horus in Deck -> second effect off",
       "hand": [
         [
-          81
+          81,
+          "King's Sarcophagus"
         ],
         []
       ],
@@ -45,7 +46,14 @@
         "loc": "st",
         "z": 5
       },
-      "expect_can": false
+      "expect_can": false,
+      "jst_up": [
+        {
+          "p": 0,
+          "card": "King's Sarcophagus",
+          "answer": 1
+        }
+      ]
     },
     {
       "name": "H3400 KS face-up, 1 card in hand, Horus in Deck -> second effect on",
