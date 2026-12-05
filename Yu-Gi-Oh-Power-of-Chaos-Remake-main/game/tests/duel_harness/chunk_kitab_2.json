@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 2793 Book of Life: revive picked zombie, banish opp GY monster",
+   "hand": [
+    [
+     2793,
+     2842,
+     2941
+    ],
+    [
+     2907,
+     2678
+    ]
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2842
+    },
+    {
+     "p": 0,
+     "card": 2941
+    },
+    {
+     "p": 1,
+     "card": 2907
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "prompt_pick": "Zombie Tiger",
+   "act": {
+    "p": 0,
+    "card": 2793,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 2941,
+    "p0.banish.has:2907": true,
+    "p0.grave.has:2678": true,
+    "p1.grave.has:2842": true
+   }
+  },
+  {
+   "name": "JOEY 2917 Hidden Spellbook: shuffle 2 picked spells into deck",
+   "hand": [
+    [
+     2917,
+     2607,
+     2659,
+     3132
+    ],
+    []
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2917
+    }
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2607
+    },
+    {
+     "p": 0,
+     "card": 2659
+    },
+    {
+     "p": 0,
+     "card": 3132
+    }
+   ],
+   "prompt_pick": "Red-Eyes Insight",
+   "act": {
+    "p": 0,
+    "card": 2917,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "is_trap": true
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.grave.count": 1,
+    "p1.deck.count": 37
+   }
+  }
+ ]
+}

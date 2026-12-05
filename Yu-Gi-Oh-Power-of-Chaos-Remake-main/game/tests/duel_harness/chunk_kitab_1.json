@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 2520 Book of Moon: picked opp monster goes face-down",
+   "hand": [
+    [
+     2520,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907
+    },
+    {
+     "p": 1,
+     "card": 2678
+    }
+   ],
+   "prompt_pick": "Vampire Lord (opponent's)  ATK 2000",
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2678,
+    "p0.up.0": false,
+    "p1.up.0": true
+   }
+  },
+  {
+   "name": "JOEY 2830 Book of Taiyou: picked own face-down monster flips face-up attack",
+   "hand": [
+    [
+     2830,
+     2907
+    ],
+    [
+     2678
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2907,
+     "down": true
+    },
+    {
+     "p": 1,
+     "card": 2678,
+     "down": true
+    }
+   ],
+   "prompt_pick": "Amazoness Tiger (yours)  ATK 1100",
+   "act": {
+    "p": 0,
+    "card": 2830,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.up.0": true,
+    "p1.atkpos.0": true,
+    "p0.up.0": false
+   }
+  }
+ ]
+}
