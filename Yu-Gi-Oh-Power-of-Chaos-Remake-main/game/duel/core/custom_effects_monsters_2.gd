@@ -23,7 +23,7 @@ const IDS: Array[int] = [
 	3113, 3115, 3116, 3121, 3122, 3123, 3124, 3125, 3126, 3127,
 	3128, 3129, 3133, 3136, 3138, 3139, 3140, 3141, 3142, 3145,
 	3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3179, 3180,
-	3201, 3271, 3272, 3273, 3293, 3315,
+	3201, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -317,6 +317,8 @@ static func is_spirit(_cid: int) -> bool:
 
 static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	p &= 1
+	if CustomLegendary.handles(cid):
+		return CustomLegendary.can_normal_summon(duel, p, cid, is_set)
 	if cid in [2833, 3034, 3070, 3085, 3133]:
 		return false
 	if cid == 2885 and not is_set: # Dark Dust Spirit cannot be SS, can NS
@@ -331,6 +333,8 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
+	if CustomLegendary.handles(cid):
+		return CustomLegendary.can_special_summon(duel, p, cid, loc, _slot)
 	if CONTACT_FUSION_RECIPES.has(cid):
 		# Only from the Extra Deck, by shuffling the printed materials from the field (the materials free their own zone).
 		return loc == CustomDuelOps.LOC_FUSION and _cf_feasible(duel, p, CONTACT_FUSION_RECIPES[cid], 0, [])
@@ -425,6 +429,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	var ev := str(ctx.get("event", "free"))
+	if CustomLegendary.handles(cid):
+		return CustomLegendary.can_activate(duel, p, cid, loc, z, ctx)
 	if z >= 0 and z < 5 and loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.is_face_up(duel, p, z):
 		return false
 	if z >= 0 and z < 5 and bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
@@ -529,6 +535,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if CustomLegendary.handles(cid):
+		CustomLegendary.resolve(duel, p, cid, loc, z, ctx)
+		return
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	if cid == 3151 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Plasma Vice
@@ -862,6 +871,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if CustomLegendary.handles(cid):
+		CustomLegendary.on_summon(duel, p, z, cid, kind)
 	if cid == 3179 or cid == 3180: # Ojama King / Ojama Knight: lock Monster Zones of the opponent
 		CustomOjama.on_summon(duel, p, z, cid, kind)
 	if cid == 3174 and (kind == "normal" or kind == "tribute" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) and int(CustomDuelOps.pflags(duel, p).get("blazeman_turn", -1)) != t: # Elemental HERO Blazeman: add Polymerization
@@ -1281,6 +1292,8 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 					var cur_def: bool = not CustomDuelOps.is_atk_pos(duel, def_p, int(pk["z"]))
 					CustomDuelOps.change_position(duel, def_p, int(pk["z"]), 0 if cur_def else 1, -1))
 			CustomDuelOps.optional_effect(duel, atk_p, 2822, ga_run)
+	if def_z >= 0 and CustomDuelOps.zone_id(duel, def_p, def_z) in CustomLegendary.KNIGHTS:
+		CustomLegendary.on_targeted_for_attack(duel, def_p, def_z, CustomDuelOps.zone_id(duel, def_p, def_z))
 	if def_z >= 0 and CustomDuelOps.zone_id(duel, def_p, def_z) == 3157 and CustomDuelOps.is_face_up(duel, def_p, def_z) and _knospe_active(duel, def_p, def_z) and not CustomDuelOps.is_skill_drain_active(duel):
 		return false # Elemental HERO Knospe cannot be targeted for an attack
 	if (cid == 2813 or cid == 2966) and def_z >= 0 and not CustomDuelOps.is_face_up(duel, def_p, def_z) and not CustomDuelOps.is_atk_pos(duel, def_p, def_z):
@@ -1293,6 +1306,7 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> void:
 	atk_p &= 1
 	def_p &= 1
+	CustomLegendary.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
 	if acid == 3034 and def_z >= 0: # Mirage Knight
@@ -2087,6 +2101,8 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 
 static func can_direct_attack(duel, p: int, z: int, cid: int) -> bool:
 	var t = CustomDuelOps.turn_number(duel)
+	if CustomLegendary.can_direct_attack(duel, p, z, cid):
+		return true
 	if cid in [2854, 2861, 2881]:
 		return true
 	if int(CustomDuelOps.zflags(duel, p, z).get("direct_atk_turn", -1)) == t:

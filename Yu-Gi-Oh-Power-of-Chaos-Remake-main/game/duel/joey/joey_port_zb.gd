@@ -19,7 +19,14 @@ func f57e220(at: int, p: int, z: int) -> int:
 
 func f5975c0(at: int, p: int, kind: int, z: int) -> int:
 	match kind:
-		0, 5: return 8 if f57e160(at, m.u16(JoeyMem.MODE) & 1, p, kind + z) != 0 else 0
+		0, 5:
+			var m8: int = 8 if f57e160(at, m.u16(JoeyMem.MODE) & 1, p, kind + z) != 0 else 0
+			# A card that says it can be activated the turn it was Set (Legendary Knight Critias) writes the zone flag
+			# "can_activate_set_turn" = the turn number; that turn the face-down S/T counts as armed, as on the Core lane.
+			if m8 == 0 and kind == 5 and (m.u16(JoeyMem.zone(p, kind + z) + 6) & 2) == 0 \
+					and int(CustomDuelOps.zflags(self, p, kind + z).get("can_activate_set_turn", -1)) == CustomDuelOps.turn_number(self):
+				m8 = 8
+			return m8
 		11:
 			var index := m.u16(0xa56434 + (p & 1) * 0xd44 + z * 4) & 0xfff
 			if _s32(f57e0c0(index)) > 0:

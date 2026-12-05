@@ -1186,6 +1186,10 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 		var st_ok := true
 		if (m.u8(a + 6) & 2) == 0 and (type == 21 or type == 22):
 			st_ok = (m.u8(a + 0x8f) & 2) != 0
+			# A card that says it can be activated the turn it was Set (Legendary Knight Critias, Reactor Slime) writes the zone flag
+			# "can_activate_set_turn" = the turn number; that turn the zone counts as armed.
+			if not st_ok and int(CustomDuelOps.zflags(self, p, z + 5).get("can_activate_set_turn", -1)) == CustomDuelOps.turn_number(self):
+				st_ok = true
 			if st_ok and type == 22:
 				st_ok = ((phase == 2 or phase == 4) and (m.u8(0xa133f2) & 1) == (p & 1)) or f53b880(index) == 5
 		if st_ok and CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, {}):

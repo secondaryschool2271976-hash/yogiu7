@@ -310,6 +310,7 @@ const SUMMON_RESPONSE_MONSTER_IDS: Array = []
 
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	cid = CustomLegendary.copied_effect_cid(duel, p, cid, loc, z)
 	if (loc == CustomDuelOps.LOC_FIELD_ST or loc == CustomDuelOps.LOC_FIELD_SPELL) and z >= 5 and z <= 10 \
 			and CustomDuelOps.is_face_up(duel, p, z):
 		if cid in PASSIVE_FACEUP_IDS:
@@ -369,6 +370,7 @@ static func strip_local_ctx(ctx: Dictionary) -> Dictionary:
 
 
 static func resolve_chain_link(duel, p: int, cid: int, loc: int, z: int, ctx := {}) -> bool:
+	cid = CustomLegendary.copied_effect_cid(duel, p, cid, loc, z)
 	# Un eslabon lo resuelve solo la maquina de su dueno: los cambios de ATK/DEF que haga se replican (0xf0c2, op 5).
 	var st_own = CustomDuelOps.state(duel)
 	var own: bool = resolve_gate(duel, p, ctx)
@@ -1379,6 +1381,7 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 	if mod.has("def_set"):
 		df = int(mod["def_set"]) + keep_def
 	atk += int(mod.get("atk_delta", 0))
+	atk += CustomLegendary.atk_bonus(duel, p, z)
 	df += int(mod.get("def_delta", 0))
 	if bool(mod.get("half", false)):
 		atk = int(atk / 2)

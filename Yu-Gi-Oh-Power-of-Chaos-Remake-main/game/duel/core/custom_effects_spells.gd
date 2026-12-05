@@ -2,6 +2,10 @@ class_name CustomEffectsSpells
 extends RefCounted
 ## Faithful implementations for all 146 custom Spell cards (2507..3120) across Core and Joey.
 
+## Fusion Monsters whose material is The Claw of Hermos. The Claw of Hermos may only bring out these; before this list
+## existed its resolve offered every Fusion Monster in the Extra Deck and its can_activate said no to all of them.
+const HERMOS_FUSIONS: Array[int] = []
+
 const IDS: Array[int] = [
 	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
 	2577, 2579, 2597, 2598, 2599, 2604, 2607, 2608, 2610, 2615,
@@ -18,7 +22,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181,
-	3274,
+	3274, 3506,
 ]
 
 
@@ -350,7 +354,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 				return CustomDuelOps.can_hopt(duel, p, 2653, 2) and CustomDuelOps.brg_tribute_trigger(duel, p) and _count_pile_monsters(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
 			return CustomDuelOps.can_hopt(duel, p, 2653) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel) and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [2500]) >= 0 or _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, [2500]) >= 0)
 		2654: # The Claw of Hermos
-			return false # no Fusion Monster in the card pool can only be summoned with The Claw of Hermos
+			# Activatable only when a Hermos Fusion Monster is actually in the Extra Deck to bring out.
+			return CustomDuelOps.can_hopt(duel, p, 2654) and CustomDuelOps.free_monster_zone(duel, p) >= 0 \
+				and not HERMOS_FUSIONS.is_empty() and _find_in_pile(duel, p, CustomDuelOps.LOC_FUSION, HERMOS_FUSIONS) >= 0
 		2655: # The Eye of Timaeus
 			return CustomDuelOps.can_hopt(duel, p, 2655) and _has_dm_on_field(duel, p) and (_find_in_pile(duel, p, CustomDuelOps.LOC_FUSION, [2506, 2542]) >= 0)
 		2656: # The Fang of Critias
@@ -495,6 +501,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.has_faceup_id(duel, p, 2999) and CustomDuelOps.has_faceup_id(duel, p, 3177) and CustomDuelOps.has_faceup_id(duel, p, 3178) and CustomDuelOps.total_field_cards(duel, opp) > 0
 		3181: # Ojama Match
 			return CustomOjama.can_activate(duel, p, loc, z, ctx)
+		3506: # Legend of Heart
+			return CustomLegendary.loh_can_activate(duel, p, loc, z, ctx)
 		3110: # Ultra Evolution Pill
 			return _has_race_on_field(duel, p, 20, false) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and _find_race_in_pile(duel, p, CustomDuelOps.LOC_HAND, 9) >= 0
 		3111: # Multiplication of Ants
@@ -966,7 +974,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2654: # The Claw of Hermos
 			CustomDuelOps.mark_hopt(duel, p, 2654)
-			var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(_d, _idx, _i): return true)
+			# Only a Fusion Monster whose material is The Claw of Hermos. An unfiltered pick let this card bring out any
+			# Fusion Monster in the Extra Deck (measured: it summoned Amulet Dragon 2506).
+			var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(_d, idx, _i): return CustomDuelOps.raw_id(_d, idx) in HERMOS_FUSIONS)
 			if fi >= 0:
 				# Cost: send 1 monster from your hand or your field to the GY. The player picks the card and the place
 				# (it used to send the first monster in the hand, and never used the field).
@@ -1748,6 +1758,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		3181: # Ojama Match
 			return CustomOjama.resolve(duel, p, loc, z, ctx)
+		3506: # Legend of Heart
+			return CustomLegendary.loh_resolve(duel, p, loc, z, ctx)
 		3095: # Ojama Delta Hurricane!!
 			for zz in 11:
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0:
