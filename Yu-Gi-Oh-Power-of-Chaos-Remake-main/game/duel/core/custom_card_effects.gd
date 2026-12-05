@@ -802,6 +802,14 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 					"مدفع اللهب: هل تريد التضحية بباقي الوحوش التي لم تهجم لزيادة هجوم رع؟",
 					"Blaze Cannon: ¿Sacrificar los otros monstruos que no atacaron para subir el ATK de Ra?",
 					"Blaze Cannon: Tribute the other monsters that did not attack to boost Ra's ATK?"), blaze_gain)
+	# Dark Sanctuary (3610): when an opponent's monster declares an attack, toss a coin; on heads negate the attack and
+	# inflict damage to that opponent equal to half the current ATK of the attacking monster.
+	if atk_z >= 0 and atk_z < 5 and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0 and CustomDuelOps.sanct_active(duel, 1 - (atk_p & 1)):
+		var ds_q: int = 1 - (atk_p & 1)
+		var ds_half: int = CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z) / 2
+		if CustomDuelOps.coin_toss(duel, ds_q) == 1:
+			if CustomDuelOps.negate_attack(duel, ds_q, atk_p & 1, atk_z):
+				CustomDuelOps.damage(duel, atk_p & 1, ds_half, false)
 	# Also check opponent attack-trigger traps automatically if needed
 	return true
 
@@ -1250,6 +1258,9 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			and CustomDuelOps.is_face_up(duel, def_p, def_z) and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)) in CustomDuelOps.ARCHFIEND_IDS \
 			and not CustomDuelOps.is_skill_drain_active(duel):
 		return false
+	# Spirit Message monster placed by Dark Sanctuary: cannot be targeted for attacks.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.is_spirit_monster(duel, def_p, def_z):
+		return false
 	if (atk_p & 1) != (def_p & 1) and not CustomDuelOps.is_skill_drain_active(duel):
 		var tg_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
 		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
@@ -1313,6 +1324,16 @@ static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
 			if not (CustomDuelOps.zone_id(duel, kd_opp, kd_z) == 2993 and CustomDuelOps.is_face_up(duel, kd_opp, kd_z)):
 				kd_only = false
 	if kd_n > 0 and kd_only and not CustomDuelOps.is_skill_drain_active(duel):
+		return true
+	# Dark Sanctuary's Spirit Message monsters do not prevent a direct attack (a Spell effect, so Skill Drain does not apply).
+	var sm_n := 0
+	var sm_only := true
+	for sm_z in 5:
+		if CustomDuelOps.zone_idx(duel, kd_opp, sm_z) != 0:
+			sm_n += 1
+			if not CustomDuelOps.is_spirit_monster(duel, kd_opp, sm_z):
+				sm_only = false
+	if sm_n > 0 and sm_only:
 		return true
 	return CustomEffectsMonsters1.can_direct_attack(duel, p, z, id) or CustomEffectsMonsters2.can_direct_attack(duel, p, z, id)
 
