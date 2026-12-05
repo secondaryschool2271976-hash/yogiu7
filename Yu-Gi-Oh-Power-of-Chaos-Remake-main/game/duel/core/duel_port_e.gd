@@ -412,6 +412,10 @@ func _e_add(entry_addr: int, kind: int) -> void:
 ## Recorre una lista (contador u8 en cnt_at, entradas u32 en list_at) y anade las entradas
 ## que cumplen pred(direccion, i).
 func _e_scan(cnt_at: int, list_at: int, kind: int, pred: Callable) -> void:
+	# Necrovalley (2846): "Negate any card effect that would move a card in the GY to a different place." Kind 4 is the Graveyard
+	# source of every native effect's candidate list, so with Necrovalley face-up no GY card is a legal candidate.
+	if kind == 4 and CustomDuelOps.is_necrovalley_active(self):
+		return
 	var i := 0
 	while i < m.u8(cnt_at):
 		var at := list_at + i * 4
