@@ -1778,6 +1778,8 @@ func f53bc40(effect: int, p: int, loc: int, index: int) -> int:
 		if (m.u32(zone) & 0xfff) != 0 and (m.u8(zone + 6) & 2) != 0 and effect_card_id(m.u16(zone) & 0xfff) == 0x5f5:
 			if ((f401a20(m.u16(effect)) >> 20) & 31) == 0x16 and f542f30(0, 0x58a) == 0 and f542f30(1, 0x58a) == 0 and effect_card_id(m.u16(effect)) != 0x603:
 				return 8
+		if f551e40(effect, p, index) != 0:
+			return 8
 	elif loc == 5:
 		return 8 if f551dc0(effect, p, index + 5) != 0 else 0
 	elif loc == 11:

@@ -40,6 +40,14 @@ const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
 const CYBER_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2602, 2623, 2668, 3025]
 const HORUS_IDS := [2590, 2591, 2592, 2593, 3401, 3402, 3403, 3404]
+
+## Cartas custom cuyo efecto responde dentro de una cadena ("Quick Effect", "cuando se activa una Magia..."). El
+## validador central (f551a40) saca la velocidad de la tabla original, donde estas cartas no tienen fila y vuelven
+## como 1, y "speed == 1" se rechaza siempre: sin esto no pueden encadenarse nunca. Curado por el texto impreso.
+const CHAIN_RESPONSE_IDS := [2545, 2593, 2635, 2638, 2639, 2643, 2648, 2660, 2741, 2772, 2785, 2965, 2823]
+
+static func chain_response_speed(duel, idx: int) -> int:
+	return 2 if raw_id(duel, idx) in CHAIN_RESPONSE_IDS else 0
 ## Face-up cards that have an effect negating Trap effects (Double Snare 2704 targets these). Source: Yugipedia "Card Rulings:Double Snare"
 ## (https://yugipedia.com/wiki/Card_Rulings:Double_Snare) lists Jinzo, Royal Decree, The Dragon's Bead, Tyrant Dragon, Fiend Skull Dragon and
 ## Sorcerer of Dark Magic as valid targets. Ryu Senshi (2741) can be targeted but negates the Spell, so it is deliberately not listed.
