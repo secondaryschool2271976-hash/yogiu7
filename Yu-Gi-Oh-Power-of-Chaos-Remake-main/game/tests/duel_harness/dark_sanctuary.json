@@ -1,0 +1,744 @@
+{
+ "scenarios": [
+  {
+   "name": "ds_place_replaces_with_sanctuary",
+   "hand": [
+    [
+     1541
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.spirit.0": true,
+    "p0.atk.0": 0,
+    "p0.def.0": 0,
+    "p0.race.0": 3,
+    "p0.attr.0": 2,
+    "p0.level.0": 1,
+    "p0.hand.has:1541": false,
+    "p0.field.6": 0
+   }
+  },
+  {
+   "name": "ds_place_native_without_sanctuary",
+   "hand": [
+    [
+     1541
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.spirit.0": false,
+    "p0.field.6": 1541,
+    "p0.hand.has:1541": false
+   }
+  },
+  {
+   "name": "ds_place_four_letters_in_order",
+   "hand": [
+    [
+     1541,
+     1542,
+     1543,
+     1544
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 4
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.field.1": 1542,
+    "p0.field.2": 1543,
+    "p0.field.3": 1544
+   }
+  },
+  {
+   "name": "ds_cannot_be_targeted_for_attacks",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p1.cantgt.0.0.0": false
+   }
+  },
+  {
+   "name": "ds_normal_monster_can_be_targeted_control",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p1.cantgt.0.0.0": true
+   }
+  },
+  {
+   "name": "ds_does_not_stop_direct_attack",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p1.direct.0": true
+   }
+  },
+  {
+   "name": "ds_other_monster_still_blocks_direct_control",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p1.direct.0": false
+   }
+  },
+  {
+   "name": "ds_unaffected_by_custom_card_effect",
+   "hand": [
+    [],
+    [
+     2598,
+     47
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 2598,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "ds_normal_monster_destroyed_control",
+   "hand": [
+    [],
+    [
+     2598,
+     47
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 47,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 2598,
+    "loc": "hand"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0
+   }
+  },
+  {
+   "name": "ds_unaffected_by_native_destroy",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 1541,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 1541
+   }
+  },
+  {
+   "name": "ds_native_destroy_hits_normal_monster_control",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "card": 47,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "ds_final_counts_monster_letters",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1541,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 1542,
+      "zone": 7,
+      "c": 0
+     },
+     {
+      "card": 1543,
+      "zone": 8,
+      "c": 0
+     },
+     {
+      "card": 1544,
+      "zone": 9,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 6,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 7,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 8,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 9,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.final": 1
+   }
+  },
+  {
+   "name": "ds_final_mixed_monster_and_st_letters",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1541,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 1542,
+      "zone": 7,
+      "c": 0
+     },
+     {
+      "card": 1543,
+      "zone": 8,
+      "c": 0
+     },
+     {
+      "card": 1544,
+      "zone": 9,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 6,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 7,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.final": 1
+   }
+  },
+  {
+   "name": "ds_final_missing_letter_control",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 1541,
+      "zone": 6,
+      "c": 0
+     },
+     {
+      "card": 1542,
+      "zone": 7,
+      "c": 0
+     },
+     {
+      "card": 1543,
+      "zone": 8,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 6,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    },
+    {
+     "p": 0,
+     "st": 7,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.final": 0
+   }
+  },
+  {
+   "name": "ds_coin_heads_negates_and_halves_atk_damage",
+   "rng_seed": 1,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 7500,
+    "p1.cmds.32821": 1,
+    "p1.cmds.55": 1,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "ds_coin_tails_nothing_happens",
+   "rng_seed": 3,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.cmds.32821": 0,
+    "p1.cmds.55": 0
+   }
+  }
+ ]
+}

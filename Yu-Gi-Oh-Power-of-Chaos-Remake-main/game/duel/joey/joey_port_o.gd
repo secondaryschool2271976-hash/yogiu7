@@ -254,6 +254,10 @@ func f577280(at: int, p: int, z: int, flags: int) -> int:
 				var id2 := effect_card_id(m.u16(o) & 0xfff) & 0xffff
 				if id2 == 0x5f8 or (id2 > 0x604 and id2 <= 0x608):
 					f576b30(p, zz, 0xe, (keep + 2) & 0xffffffff, f402460(0x5f8) & 0xffff)
+			# Spirit Message monsters placed by Dark Sanctuary fall with the rest of the board.
+			for zz in 5:
+				if zz != z and CustomDuelOps.is_spirit_monster(self, p, zz):
+					f576b30(p, zz, 0xe, (keep + 2) & 0xffffffff, f402460(0x5f8) & 0xffff)
 	elif id == 0x488:
 		linked = face != 0
 	elif id == 0x3ba:

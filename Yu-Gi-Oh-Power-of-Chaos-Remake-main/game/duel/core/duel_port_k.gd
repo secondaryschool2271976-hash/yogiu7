@@ -297,6 +297,14 @@ func f562ec0(e: int) -> int:
 		return 0
 	if stage > 3:
 		return 0
+	# Dark Sanctuary: Special Summon the Spirit Message as a Normal Monster instead of placing it.
+	if CustomDuelOps.sanct_replace_placement(self, p, stage, z, free, func() -> void: spirit_place(p, z, stage, free)):
+		return 0
+	return spirit_place(p, z, stage, free)
+
+## Original placement of the next Spirit Message (the body of FUN_00562ec0 after the stage check), also the
+## path taken when the owner declines Dark Sanctuary's replacement.
+func spirit_place(p: int, z: int, stage: int, free: int) -> int:
 	var id := 0x605 + stage
 	var flag := 0x8000 if p else 0
 	for i in range(m.u8(0xa11947 + p * 0xd54)):
