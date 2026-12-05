@@ -1,0 +1,12 @@
+{
+ "scenarios": [
+  {
+   "name": "Poison Rose 3272: inflicts battle damage -> gains 200 ATK and loses 200 DEF",
+   "note": "Mandatory clause (no 'you can'), so no dialog. 1900/2000 -> 2100/1800.",
+   "field": [[{"card":3272,"zone":0,"c":0}],[]],
+   "hand": [[],[]],
+   "act": {"p":0,"card":3272,"loc":"field","kind":"battle_damage","z":0,"amount":1000},
+   "expect": {"p0.atk.0": 2100, "p0.def.0": 1800}
+  }
+ ]
+}

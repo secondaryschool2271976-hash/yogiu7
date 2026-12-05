@@ -23,6 +23,7 @@ const IDS: Array[int] = [
 	3113, 3115, 3116, 3121, 3122, 3123, 3124, 3125, 3126, 3127,
 	3128, 3129, 3133, 3136, 3138, 3139, 3140, 3141, 3142, 3145,
 	3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3179, 3180,
+	3201, 3271, 3272, 3273, 3293, 3315,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -872,6 +873,32 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.set_pflag_net(duel, p, "blazeman_turn", t)
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bp_i)
 					CustomDuelOps.shuffle_deck(duel, p))
+	if cid == 3273 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Solid Soldier
+		var ss_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3273, func() -> void:
+				var ss_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true)
+				if ss_i >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ss_i, p, true, false))
+	if cid == 3271 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Liquid Soldier
+		var ls_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4 and CustomDuelOps.raw_id(d, idx) != 3271
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3271, func() -> void:
+				var ls_i: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, ls_pred, true)
+				if ls_i >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ls_i, p, true, false))
+	if cid == 3293 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Neo Space Connector
+		var ns_ids: Array = [3240, 3241, 3242, 3243, 3244, 3245, 3246, 2561]
+		var ns_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in ns_ids
+		if CustomDuelOps.free_monster_zone(duel, p) >= 0 and (CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ns_pred, true) >= 0 or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ns_pred, true) >= 0):
+			CustomDuelOps.optional_effect(duel, p, 3293, func() -> void:
+				var ns_h: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ns_pred, true)
+				if ns_h >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ns_h, p, true, true)
+				else:
+					var ns_d: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ns_pred, true)
+					if ns_d >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, ns_d, p, true, true))
 	if cid == 3159 and (kind == "normal" or kind == "tribute" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Stratos
 		var st_z: int = z
 		var st_hero_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
@@ -1294,6 +1321,17 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 	var cid = CustomDuelOps.zone_id(duel, dmg_p, dmg_z)
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		3272: # Elemental HERO Poison Rose: each time it inflicts Battle Damage, +200 ATK / -200 DEF
+			if not CustomDuelOps.is_skill_drain_active(duel):
+				CustomDuelOps.add_stat_mod(duel, dmg_p, dmg_z, 200, -200, false)
+		3201: # Elemental HERO Voltic: battle damage -> Special Summon 1 banished "Elemental HERO" monster
+			if not CustomDuelOps.is_skill_drain_active(duel):
+				var vl_flt := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "elemental hero")
+				if CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_BANISH, vl_flt, true) >= 0 and CustomDuelOps.free_monster_zone(duel, dmg_p) >= 0:
+					CustomDuelOps.optional_effect(duel, dmg_p, 3201, func() -> void:
+						var vl_i: int = CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_BANISH, vl_flt, true)
+						if vl_i >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, dmg_p, CustomDuelOps.LOC_BANISH, vl_i, dmg_p, true, false))
 		3157: # Elemental HERO Knospe: +100 ATK / -100 DEF each time it inflicts Battle Damage
 			if not CustomDuelOps.is_skill_drain_active(duel):
 				CustomDuelOps.add_stat_mod(duel, dmg_p, dmg_z, 100, -100, false)
@@ -1540,6 +1578,22 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
 						CustomDuelOps.shuffle_deck(duel, p))
 	match cid:
+		3315: # Wroughtweiler: destroyed by battle and sent to the GY -> add 1 "Elemental HERO" card and 1 "Polymerization"
+			if by_battle and not CustomDuelOps.is_skill_drain_active(duel):
+				var wr_hero := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "elemental hero")
+				var wr_poly := func(d, idx, _s) -> bool:
+					var wr_pc: int = CustomDuelOps.raw_id(d, idx)
+					return wr_pc == CustomDuelOps.NATIVE_POLYMERIZATION or wr_pc == 1034
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, wr_hero, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, wr_hero, true, func(_wh: int) -> void:
+						var wh: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, wr_hero, true)
+						if wh >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, wh))
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, wr_poly, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, wr_poly, true, func(_wp: int) -> void:
+						var wp: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, wr_poly, true)
+						if wp >= 0:
+							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, wp))
 		3141: # Red-Eyes Baby Dragon: destroyed by battle -> SS a Red-Eyes from the Deck, equip itself to it
 			if by_battle and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var bb_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7
