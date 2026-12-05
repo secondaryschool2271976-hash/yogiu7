@@ -16,7 +16,7 @@
    "expect_can": false
   },
   {
-   "name": "H3405 Exxod Fires of Rage with Level 10 Exodia -> destroy the opponent's field",
+   "name": "H3405 Exxod Fires of Rage face-down at z5 with L10 Exodia -> destroy the opponent's field, dialog answered",
    "field": [
     [
      {
@@ -45,21 +45,26 @@
    ],
    "act": {
     "p": 0,
-    "card": "Exxod Fires of Rage",
-    "loc": "st",
-    "z": 5,
-    "answers": [
-     1
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "expect": {
+       "p1.field.0": 0,
+       "p1.field.5": 0
+      }
+     }
     ]
    },
-   "expect_can": true,
    "expect": {
     "p1.field.0": 0,
     "p1.field.5": 0
-   },
-   "answers": [
-    1
-   ]
+   }
   },
   {
    "name": "H3405 Exxod Fires of Rage without a Level 10 Exodia -> no activation",

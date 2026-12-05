@@ -48,7 +48,7 @@
    "expect_can": false
   },
   {
-   "name": "H3400 KS face-up, 1 card in hand, Horus in Deck -> second effect on",
+   "name": "H3400 KS second effect: player discards Red-Eyes (its own pick among six), deck window then resolves (row = instrument default; player-clicked proof is RIG-SCENE-3)",
    "hand": [
     [
      81
@@ -57,7 +57,8 @@
    ],
    "deck_top": [
     [
-     "Hapi, Guidance of Horus"
+     3402,
+     3401
     ],
     []
    ],
@@ -71,29 +72,33 @@
     ],
     []
    ],
+   "prompt_pick": "Red-Eyes",
    "act": {
     "p": 0,
-    "card": "King's Sarcophagus",
-    "loc": "st",
-    "z": 5,
-    "answers": [
-     1
-    ],
-    "list_picks": [
-     0
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "expect": {
+       "p0.grave.has:81": true,
+       "p0.grave.has:3402": true,
+       "p0.grave.has:3401": false,
+       "p0.hand.has:2521": true
+      }
+     }
     ]
    },
-   "expect_can": true,
    "expect": {
     "p0.grave.has:81": true,
-    "p0.grave.has:3402": true
+    "p0.grave.has:3402": true,
+    "p0.grave.has:3401": false,
+    "p0.hand.has:2521": true
    },
-   "answers": [
-    1
-   ],
-   "list_picks": [
-    0
-   ]
+   "note": "KS second effect resolves and takes exactly one Horus from the deck. The deck window's row is the harness hook's default (kind 'pile' returns val 0); list_ans does not reach it (a mutant with list_ans withheld stays green). RIG-SCENE-3 is the cell where a real click picks the row."
   },
   {
    "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
@@ -260,7 +265,7 @@
    "expect_can": false
   },
   {
-   "name": "H3405 Exxod Fires of Rage with Level 10 Exodia -> destroy the opponent's field",
+   "name": "H3405 Exxod Fires of Rage face-down at z5 with L10 Exodia -> destroy the opponent's field, dialog answered",
    "field": [
     [
      {
@@ -289,21 +294,26 @@
    ],
    "act": {
     "p": 0,
-    "card": "Exxod Fires of Rage",
-    "loc": "st",
-    "z": 5,
-    "answers": [
-     1
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0,
+      "ui_ans": 0,
+      "expect": {
+       "p1.field.0": 0,
+       "p1.field.5": 0
+      }
+     }
     ]
    },
-   "expect_can": true,
    "expect": {
     "p1.field.0": 0,
     "p1.field.5": 0
-   },
-   "answers": [
-    1
-   ]
+   }
   },
   {
    "name": "H3405 Exxod Fires of Rage without a Level 10 Exodia -> no activation",

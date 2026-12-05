@@ -100,7 +100,8 @@ func _ready() -> void:
 ## ("expect_ids_dead:1234") is only null-checked, because its value shape is the fixture's business.
 func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var bad: Array = []
-	var dict_keys := ["expect", "expect_can", "expect_declare", "expect_pump"]
+	var dict_keys := ["expect", "expect_declare", "expect_pump"]
+	var can_keys := ["expect_can"]  # the corpus writes this as a bool (284 sites, 60 files); an object is also accepted
 	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
 	var num_keys := ["expect_baseline_atk", "expect_guards"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
@@ -120,6 +121,8 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 			var t := typeof(v)
 			if dict_keys.has(ks) and t != TYPE_DICTIONARY:
 				bad.append("%s: key '%s' is %s, must be an object" % [nm, ks, type_string(t)])
+			elif can_keys.has(ks) and t != TYPE_BOOL and t != TYPE_DICTIONARY:
+				bad.append("%s: key '%s' is %s, must be true/false or an object" % [nm, ks, type_string(t)])
 			elif arr_keys.has(ks) and t != TYPE_ARRAY:
 				bad.append("%s: key '%s' is %s, must be an array" % [nm, ks, type_string(t)])
 			elif num_keys.has(ks) and t != TYPE_INT and t != TYPE_FLOAT:
@@ -129,6 +132,23 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 			elif str_keys.has(ks) and t != TYPE_STRING:
 				bad.append("%s: key '%s' is %s, must be a string" % [nm, ks, type_string(t)])
 	return bad
+
+
+## Identity of the instrument that produced a verdict. Three lanes ran three different copies tonight and the only
+## way to untangle it was a lane that happened to keep its md5 by hand; the trailer now prints it itself.
+var _self_md5: String = ""
+var _self_lines: int = 0
+
+func _self_identity() -> void:
+	var src := FileAccess.get_file_as_string("res://tests/duel_harness/duel_harness.gd")
+	if src.is_empty():
+		_self_md5 = "unavailable"
+		return
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_MD5)
+	ctx.update(src.to_utf8_buffer())
+	_self_md5 = ctx.finish().hex_encode()
+	_self_lines = src.count("\n") + 1
 
 
 func _run() -> void:
@@ -147,6 +167,7 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 	_index_names()
+	_self_identity()
 	# LOAD-TIME VOCABULARY CHECK. A malformed expect field used to crash inside a prompt hook at run time, and a
 	# hook that dies disables the assertion while the effect under test runs anyway - a false green with extra
 	# steps, in the one cell whose job is to fail. A null or wrongly typed expect now refuses the whole file
@@ -351,6 +372,7 @@ func _run() -> void:
 			_not_run.append(_n)
 	print("== CHUNK declared=%d executed=%d failed=%d not_run=%d%s" % [_declared, ran, failures, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
 	print("== %d scenarios, %d failed" % [ran, failures])
+	print("== HARNESS md5=%s lines=%d (the instrument that produced this trailer)" % [_self_md5, _self_lines])
 	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
@@ -484,7 +506,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
 	for ek in sc.keys():
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -750,6 +772,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  PROMPT ", kind, " ", text.substr(0, 50), " mode=", extra.get("declare_mode", ""))
 			if kind == "pile" and bool(sc.get("prompt_cancel", false)):
 				# Closing the pile list without a card (the declining Cancel where the site is cancelable): -1 reaches on_list(-1).
+				_prompt_fired = true
 				print("  PROMPT pile answered CANCEL")
 				return {"yes": false, "val": -1}
 			if str(extra.get("declare_mode", "")) == "list":
@@ -795,7 +818,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						for oo2 in cp_opts:
 							if str(oo2).find(str(bad_o)) >= 0:
 								print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_o), str(oo2)])
-								guard_failures += 1
 								failures += 1
 				if bool(sc.get("prompt_cancel", false)):
 					# The Cancel button of the list window: the no callback runs.
@@ -820,6 +842,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				return {"yes": false, "val": 0}
 			if bool(sc.get("cancel_confirms", false)):
 				# A plain Yes/No confirm (the one-candidate optional pick): the No button.
+				_prompt_fired = true
 				print("  PROMPT confirm answered NO")
 				return {"yes": false, "val": 0}
 			if sc.has("log_confirm"):
@@ -877,6 +900,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_pump_gap(sc, "Joey prompt_pick '%s' matched none of %s; option 0 was taken by default" % [pp_label, str(opts)])
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
+			if sc.has("confirm_answers") and str(extra.get("declare_mode", "")) != "list":
+				# Per-prompt Yes/No answers in order (true = Yes), the Joey twin of the Core hook.
+				var jca: Array = sc["confirm_answers"]
+				var jcai: int = _confirm_i
+				_confirm_i += 1
+				var jcay: bool = bool(jca[jcai]) if jcai < jca.size() else true
+				print("  PROMPT confirm #", jcai, " answered ", "YES" if jcay else "NO")
+				_prompt_fired = true
+				if jcay:
+					on_yes.call()
+				elif _on_no.is_valid():
+					_on_no.call()
+				return true
 			if bool(sc.get("confirm_decline", false)) and str(extra.get("declare_mode", "")) != "list":
 				print("  PROMPT optional gate answered NO")
 				if _on_no.is_valid():
@@ -885,6 +921,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if bool(sc.get("prompt_cancel", false)):
 				# The declining answer on a prompt that is not a list window (one-candidate confirm):
 				# same as closing the list, the effect does not happen.
+				_prompt_fired = true
 				print("  PROMPT answered CANCEL")
 				if _on_no.is_valid():
 					_on_no.call()
@@ -1212,7 +1249,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cz: int = int(act.get("z", 0))
 		var ca: int = int(act.get("action", 1))
 		var czb: int = DuelMem.zone(p & 1, cz)
-		print("CARDACT before action=%d p=%d z=%d +6=0x%x +7=0x%x id=%d" % [ca, p & 1, cz, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff])
+		# The zone word holds the card INDEX, not the id: printing it as "id" made a correctly seated card read as the
+		# wrong card and sent a lane chasing a fixture defect that did not exist. Print both, labelled.
+		print("CARDACT before action=%d p=%d z=%d +6=0x%x +7=0x%x idx=%d id=%d" % [ca, p & 1, cz, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff, CustomDuelOps.zone_id(eng, p & 1, cz)])
 		eng.m.set_u8(0xa1340f, (p & 1) | (0 << 1))
 		eng.m.set_u8(0xa13410, cz & 0xff)
 		eng.m.set_u16(0xa13404, eng.m.u16(czb) & 0xfff)
@@ -1224,7 +1263,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if not duel.dialog_open.is_empty():
 				print("   CARDACT dlg f%d %s" % [_ck, str(duel.dialog_open).substr(0, 140)])
 				_answer(duel, int(act.get("answer", 1)))
-		print("CARDACT after action=%d +6=0x%x +7=0x%x id=%d" % [ca, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff])
+		print("CARDACT after action=%d +6=0x%x +7=0x%x idx=%d id=%d" % [ca, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff, CustomDuelOps.zone_id(eng, p & 1, cz)])
 		for bz in act.get("bytes", []):
 			var bzp: int = int(bz.get("p", 0))
 			var bzz: int = int(bz.get("z", 0))
@@ -3393,6 +3432,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomCardEffects.on_continuous_enforce(eng)
 			elif typ == "damage":
 				CustomCardEffects.on_battle_damage(eng, sp, sz, 1-sp, int(step.get("n", 100)), bool(step.get("direct", true)))
+			elif typ == "pump":
+				# Answer whatever prompt is open RIGHT NOW, between steps. A lane that drives its own settle loop sits
+				# between act boundaries, where nothing pumps, so a prompt the engine opens mid-loop was unanswerable and
+				# the cell ended on PROMPT LEFT OPEN with its declared answers never consumed. Keys: answers, list_picks.
+				var psc: Dictionary = sc.duplicate(true)
+				psc["answers"] = step.get("answers", sc.get("answers", []))
+				psc["list_picks"] = step.get("list_picks", sc.get("list_picks", []))
+				_pump_choices(duel, psc)
+				print("  PUMP op: answers=%s list_picks=%s open_now=%s" % [str(psc["answers"]), str(psc["list_picks"]), str(duel.get("dialog_open"))])
 			elif typ == "sent":
 				CustomCardEffects.on_sent_to_gy(eng, sp, int(step["card"]), int(step.get("from", 11)), bool(step.get("opp", false)))
 			elif typ == "summon" or typ == "summon_trigger":
@@ -3449,6 +3497,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			elif typ == "source":
 				CustomDuelOps.state(eng)["effect_source"] = str(step.get("kind", "spell"))
 				CustomDuelOps.state(eng)["effect_targeted"] = bool(step.get("targeted", false))
+				# src_p: whose card the effect belongs to. The immunity helpers read it, so a protection pair can flip
+				# only the source side and prove the cell goes red for that reason alone.
+				if step.has("src_p"):
+					CustomDuelOps.state(eng)["effect_source_p"] = int(step["src_p"])
 			elif typ == "damagecalc":
 				CustomCardEffects.on_damage_calc(eng, sp, sz, 1-sp, int(step.get("dz", 0)))
 			elif typ == "position":
@@ -5258,7 +5310,7 @@ func _flip(v: Variant) -> Variant:
 func _finish_expect(sc: Dictionary, name: String) -> void:
 	if ran == 0 or _cur == null:
 		return
-	if (sc.has("prompt_pick") or sc.has("expect_prompt_options") or sc.has("forbid_prompt_options")) and not _prompt_fired:
+	if ((sc.has("prompt_pick") and not (str(sc["prompt_pick"]) == "" and sc.has("prompt_pick_any") and (sc.has("confirm_answers") or sc.has("confirm_decline")))) or sc.has("expect_prompt_options") or sc.has("forbid_prompt_options")) and not _prompt_fired:
 		_pump_gap(sc, "prompt_pick/expect_prompt_options declared but the engine never opened a list prompt, so the pick and the option checks were not exercised")
 	var has_ex: bool = not sc.get("expect", {}).is_empty()
 	if has_ex and _sc_checks == 0:

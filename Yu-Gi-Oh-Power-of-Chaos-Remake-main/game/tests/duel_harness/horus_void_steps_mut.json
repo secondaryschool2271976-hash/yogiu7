@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "MUTANT H3400 KS steps without list_ans (must go red)",
+   "name": "MUTANT H3400 KS: deck_top order swapped so the window resolves to the other Horus (must go red)",
    "hand": [
     [
      81
@@ -10,7 +10,8 @@
    ],
    "deck_top": [
     [
-     "Hapi, Guidance of Horus"
+     3401,
+     3402
     ],
     []
    ],
@@ -24,6 +25,7 @@
     ],
     []
    ],
+   "prompt_pick": "Red-Eyes",
    "act": {
     "p": 0,
     "kind": "st_native",
@@ -36,18 +38,23 @@
       "ui_ans": 0,
       "expect": {
        "p0.grave.has:81": true,
-       "p0.grave.has:3402": true
+       "p0.grave.has:3402": true,
+       "p0.grave.has:3401": false,
+       "p0.hand.has:2521": true
       }
      }
     ]
    },
    "expect": {
     "p0.grave.has:81": true,
-    "p0.grave.has:3402": true
-   }
+    "p0.grave.has:3402": true,
+    "p0.grave.has:3401": false,
+    "p0.hand.has:2521": true
+   },
+   "note": "KS second effect resolves and takes exactly one Horus from the deck. The deck window's row is the harness hook's default (kind 'pile' returns val 0); list_ans does not reach it (a mutant with list_ans withheld stays green). RIG-SCENE-3 is the cell where a real click picks the row."
   },
   {
-   "name": "MUTANT H3405 Exxod steps without dlg_ans (must go red)",
+   "name": "MUTANT H3405 Exxod: dlg_ans withheld (must go red)",
    "field": [
     [
      {
