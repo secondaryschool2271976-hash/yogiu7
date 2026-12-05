@@ -3450,6 +3450,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  JB f%d rr=%d %s" % [fr, rr, line])
 				last = line
 			if rr != 0 and fr > 2: pass
+		if act.has("menu_after"):
+			# Native S/T menu mask after the battle, so one cell can run the whole path: the card's own effect writes the
+			# zone flag during the battle window, and this reads the gate the UI would read. MODE/TURN are set the way
+			# joey_st_menu sets them (MODE bit 0 = engine viewer, TURN phase bits), the turn counter is NOT advanced.
+			var ma: Dictionary = act["menu_after"]
+			var map_p: int = 1 - int(ma.get("p", 0))
+			eng.m.set_u8(JoeyMem.MODE, (eng.m.u8(JoeyMem.MODE) & ~1) | map_p)
+			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(ma.get("phase", 2)) << 1))
+			eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | int(ma.get("turn_engine_p", map_p)))
+			for mz2 in range(5, 10):
+				var midx2: int = CustomDuelOps.zone_idx(eng, map_p, mz2)
+				if midx2 == 0: continue
+				var mat: int = eng.m.local(20)
+				eng.m.clear(mat, 20)
+				var mm2: int = eng.f5975c0(mat, map_p, 5, mz2 - 5)
+				print("  JB menu_after z=%d id=%d face_up=%s zflags=0x%x turn=0x%x mask=0x%x activate=%s" % [mz2, CustomDuelOps.zone_id(eng, map_p, mz2), str(CustomDuelOps.is_face_up(eng, map_p, mz2)), eng.m.u16(JoeyMem.zone(map_p, mz2) + 6), eng.m.u8(JoeyMem.TURN), mm2, str((mm2 & 8) != 0)])
+				var want2: Dictionary = ma.get("expect_activate", {})
+				if want2.has(str(mz2)) and bool(want2[str(mz2)]) != ((mm2 & 8) != 0):
+					print("  !! JB menu_after z=%d activate expected %s" % [mz2, str(want2[str(mz2)])])
+					failures += 1
 		_check_expect(eng, sc)  # without this the joey_battle branch reported "0 failed" on a scenario that was red
 		_sc_ok = true
 		return
@@ -4918,6 +4938,29 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					guard_failures += 1
 					failures += 1
 				continue
+			if str(stp.get("op", "activate")) == "st_menu":
+				# Same native on-field S/T menu mask as st_native's st_menu, usable after a custom ignition in the same duel.
+				var smz: int = int(stp.get("z", -1))
+				if smz < 0:
+					for zz2 in range(5, 11):
+						if CustomDuelOps.zone_id(eng, sp, zz2) == scid:
+							smz = zz2
+							break
+				eng.m.set_u32(0xa161a4, sp)
+				eng.m.set_u32(0xa161a8, 5)
+				eng.m.set_u32(0xa161ac, smz - 5)
+				var smidx: int = CustomDuelOps.zone_idx(eng, sp, smz)
+				var smm: int = eng.f5710d0(0, 0, smidx)
+				print("  SEQ st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [smz, CustomDuelOps.zone_id(eng, sp, smz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, sp, smz)), smm])
+				if stp.has("mask_has") and (smm & int(stp["mask_has"])) != int(stp["mask_has"]):
+					print("  !! SEQ st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), smm])
+					guard_failures += 1
+					failures += 1
+				if stp.has("mask_not") and (smm & int(stp["mask_not"])) != 0:
+					print("  !! SEQ st_menu has forbidden bits 0x%x (mask 0x%x)" % [int(stp["mask_not"]), smm])
+					guard_failures += 1
+					failures += 1
+				continue
 			var sloc: int = int(LOC.get(str(stp.get("loc", "hand")), 11))
 			var sz: int = int(stp.get("z", -1))
 			var sctx: Dictionary = (stp.get("ctx", {}) as Dictionary).duplicate()
@@ -5455,7 +5498,18 @@ func _query(duel, q: String) -> Variant:
 			# pP.zb.Z.N = byte N of the zone struct (N 6 = position/flip state, 7 = flags:
 			# 0x10 on the field and not flipped since it arrived, 0x02 face-up).
 			return duel.m.u8(DuelMem.zone(p, int(parts[2])) + int(parts[3]))
-		"zlock": return CustomOjama.zone_locked(duel, p, int(parts[2]))
+		"zlock":
+			# On Joey this reader lied: the flag was on the summoning player's own zone (p1.zflag.0.ojama_lock == 10,
+			# written by set_zflag_net) while zlock read false, because CustomOjama.zone_locked does `sp = 1 - p` and
+			# then looks for a face-up King on THAT side - on joey the adapter's p is not the engine's, so it consulted
+			# the wrong side (Ojama lane, 5 Dec). On joey read the lock flag on the zone the query NAMES, and print the
+			# whole flag dict so a wrong key is visible instead of silent. Core keeps the King lookup unchanged.
+			if CustomDuelOps.is_joey(duel):
+				var zl_f: Dictionary = CustomDuelOps.zflags(duel, p, int(parts[2]))
+				var zl: bool = int(zl_f.get("ojama_lock", 0)) != 0
+				print("  ZLOCK joey p%d z%d -> %s flags=%s (reads the named zone's lock flag, not the opponent's King)" % [p, int(parts[2]), str(zl), str(zl_f)])
+				return zl
+			return CustomOjama.zone_locked(duel, p, int(parts[2]))
 		"zflag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
 		"usable": return CustomDuelOps.monster_zone_usable(duel, p, int(parts[2]))
 		"freezone": return CustomDuelOps.free_monster_zone(duel, p)
