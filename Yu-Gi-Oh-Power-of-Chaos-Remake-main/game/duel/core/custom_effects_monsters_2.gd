@@ -919,6 +919,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							if ns_i < 0:
 								ns_back.call()
 								return
+							# The pile answer is only legal for a card the text allows: on the network path the peer's row
+							# can name a card this card's own filter rejects (measured: the Deck row offered a Trap), and
+							# an index is not a permission. A row outside the filter goes back to the pile question.
+							if not ns_pred.call(duel, CustomDuelOps.pile_idx(duel, p, ns_loc, ns_i), ns_i):
+								ns_back.call()
+								return
 							var ns_name: String = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, ns_loc, ns_i)))
 							var ns_q: String = CustomDuelOps.lang_text("استدعِ %s؟ نعم = تأكيد، لا = غيّر المجموعة" % ns_name,
 									"¿Invocar a %s? Si = confirmar, No = cambiar de pila" % ns_name,
