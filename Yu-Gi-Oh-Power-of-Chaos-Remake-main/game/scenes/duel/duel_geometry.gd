@@ -8,7 +8,7 @@ const HAND_SIZE := Vector2(100, 145)
 ## 48 = valor elegido por el usuario entre dos capturas (72 y 48), no una medida: no volver a 72.
 const HAND_INSET := 48
 ## Own hand only (p0): 10 px lower than HAND_INSET (user: hand cards sit too high). The opponent hand keeps HAND_INSET.
-const HAND_INSET_OWN := 38
+const HAND_INSET_OWN := 30
 const PREVIEW_RECT := Rect2(5, 72, 200, 290)
 const COLUMNS := [369, 447, 525, 603, 681]
 const DECK := [Vector2(760, 460), Vector2(290, 140)]
