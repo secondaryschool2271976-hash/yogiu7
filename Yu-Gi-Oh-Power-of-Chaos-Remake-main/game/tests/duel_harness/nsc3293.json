@@ -1,0 +1,209 @@
+{
+ "scenarios": [
+  {
+   "name": "3293 A: hand branch, card picked then CONFIRMED",
+   "note": "pile question (declare) -> hand card window (declare) -> Confirm dialog Yes. answers: activate, pile Yes, card Yes, confirm Yes.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "declare_picks": [
+     0,
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3242,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": false,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "3293 B: deck branch, card picked then CONFIRMED",
+   "note": "pile question (declare) -> Deck native list window (list_picks) -> Confirm Yes.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "declare_picks": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3244,
+    "p0.atkpos.1": false
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "3293 C: BACK STEP - hand card picked, player changes pile, then takes the Deck card",
+   "note": "pile(Hand) -> hand card 3242 -> Confirm answered NO = change pile -> pile(Deck) again -> deck row 0 (3244) -> Confirm Yes. The summon must be 3244, NOT the hand card seen on the first pass.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     1,
+     0,
+     1,
+     1
+    ],
+    "declare_picks": [
+     0,
+     1,
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3244,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": true,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "3293 D: closing the card window commits NOTHING",
+   "note": "pile(Hand) -> card window answered Cancel (0). No summon at all and both hand cards stay: the engine never picks a card the player did not choose.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     0
+    ],
+    "declare_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.hand.has:3241": true,
+    "p0.hand.has:3242": true
+   },
+   "expect_guards": 0
+  }
+ ]
+}

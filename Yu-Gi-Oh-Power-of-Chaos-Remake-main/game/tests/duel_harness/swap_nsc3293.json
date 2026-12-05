@@ -1,0 +1,162 @@
+{
+ "scenarios": [
+  {
+   "name": "SWAP 3293 A: hand candidates reversed, expects untouched, must go red",
+   "note": "pile question (declare) -> hand card window (declare) -> Confirm dialog Yes. answers: activate, pile Yes, card Yes, confirm Yes.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3242,
+     3241
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "declare_picks": [
+     0,
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3242,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": false,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "SWAP 3293 B: deck candidates reversed, expects untouched, must go red",
+   "note": "pile question (declare) -> Deck native list window (list_picks) -> Confirm Yes.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3244,
+     3243
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     1
+    ],
+    "declare_picks": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3244,
+    "p0.atkpos.1": false
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "SWAP 3293 C: both piles reversed, expects untouched, must go red",
+   "note": "pile(Hand) -> hand card 3242 -> Confirm answered NO = change pile -> pile(Deck) again -> deck row 0 (3244) -> Confirm Yes. The summon must be 3244, NOT the hand card seen on the first pass.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3242,
+     3241
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3244,
+     3243
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     1,
+     0,
+     1,
+     1
+    ],
+    "declare_picks": [
+     0,
+     1,
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3244,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": true,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0
+  }
+ ]
+}

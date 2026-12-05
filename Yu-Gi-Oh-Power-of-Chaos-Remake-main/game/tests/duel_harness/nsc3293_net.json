@@ -1,0 +1,257 @@
+{
+ "scenarios": [
+  {
+   "name": "3293 NET A: online, hand branch, card confirmed",
+   "note": "Network mode: every question goes through the peer request hook and is answered from net_picks. Pile Hand (row 0), second hand card, confirm.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "net": true,
+    "net_picks": [
+     {
+      "has": "Activate",
+      "yes": true
+     },
+     {
+      "has": "Choose",
+      "yes": true,
+      "val": 0
+     },
+     {
+      "has": "Choose a card",
+      "yes": true,
+      "val": 1
+     },
+     {
+      "has": "Summon",
+      "yes": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3242,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": false,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "3293 NET B: online, deck branch, card confirmed",
+   "note": "Network mode, pile Deck (row 1), second deck candidate, confirm.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "net": true,
+    "net_picks": [
+     {
+      "has": "Activate",
+      "yes": true
+     },
+     {
+      "has": "Choose",
+      "yes": true,
+      "val": 1
+     },
+     {
+      "has": "Choose a card",
+      "yes": true,
+      "val": 1
+     },
+     {
+      "has": "Summon",
+      "yes": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3244,
+    "p0.atkpos.1": false
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "3293 NET C: online, BACK STEP from Deck to hand",
+   "note": "Network mode back step, deck first: the Deck card is offered and its name is in the confirm question, Summon answered No = change pile, the pile question is re-asked, the hand card is taken and confirmed. The summon must be the HAND card and the deck card must stay in the Deck.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "net": true,
+    "net_picks": [
+     {
+      "has": "Activate",
+      "yes": true
+     },
+     {
+      "has": "Choose",
+      "yes": true,
+      "val": 1
+     },
+     {
+      "kind": "pile",
+      "yes": true,
+      "val": 0
+     },
+     {
+      "has": "Summon",
+      "yes": false
+     },
+     {
+      "has": "Choose",
+      "yes": true,
+      "val": 0
+     },
+     {
+      "has": "Choose a card",
+      "yes": true,
+      "val": 1
+     },
+     {
+      "has": "Summon",
+      "yes": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3242,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": false,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "3293 NET D: online, card window declined commits NOTHING",
+   "note": "Network mode: the card question answered No (Cancel). No summon, both hand cards stay.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "net": true,
+    "net_picks": [
+     {
+      "has": "Activate",
+      "yes": true
+     },
+     {
+      "has": "Choose",
+      "yes": true,
+      "val": 0
+     },
+     {
+      "has": "Choose a card",
+      "yes": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.hand.has:3241": true,
+    "p0.hand.has:3242": true
+   },
+   "expect_guards": 0
+  }
+ ]
+}

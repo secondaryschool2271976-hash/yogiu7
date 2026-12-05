@@ -1,0 +1,153 @@
+{
+ "scenarios": [
+  {
+   "name": "3293 joey A: hand branch, card confirmed",
+   "note": "Joey engine (CUT 20): deck_top is applied here now, and it deals differently - with an empty declared hand the first deck_top card lands in the hand, so only 3244 stays in the Deck. The Deck pile then has ONE candidate, so its card window resolves without a dialog and the Confirm question names it. Every window on joey is a declare dialog (no Core list window). Hand branch: pile Hand, second hand card, Confirm.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "declare_picks": [
+     0,
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3242,
+    "p0.atkpos.1": false,
+    "p0.hand.has:3242": false,
+    "p0.hand.has:3241": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "3293 joey B: DECK branch, the Deck candidate confirmed",
+   "note": "Joey engine (CUT 20): deck_top is applied here now, and it deals differently - with an empty declared hand the first deck_top card lands in the hand, so only 3244 stays in the Deck. The Deck pile then has ONE candidate, so its card window resolves without a dialog and the Confirm question names it. Every window on joey is a declare dialog (no Core list window). Deck branch: pile Deck (declare_picks [1]); the Deck holds only 3244, so its window is a plain one-candidate confirm dialog, not a declare list, so answers carry it and the Confirm question names Neo-Spacian Grand Mole. deck_top declares ONLY 3244: with an empty declared hand joey deals the first deck_top card into the hand, so declaring 3243 there raised a guard (not in the deck).",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "declare_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3244,
+    "p0.atkpos.1": false
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "3293 joey D: closing the card window commits NOTHING",
+   "note": "Joey engine (CUT 20): deck_top is applied here now, and it deals differently - with an empty declared hand the first deck_top card lands in the hand, so only 3244 stays in the Deck. The Deck pile then has ONE candidate, so its card window resolves without a dialog and the Confirm question names it. Every window on joey is a declare dialog (no Core list window). Cancel on the hand card window: no summon, both hand cards stay.",
+   "field": [
+    [
+     {
+      "card": 3293,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3241,
+     3242
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3243,
+     3244
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3293,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "z": 0,
+    "how": "normal",
+    "answers": [
+     1,
+     1,
+     0
+    ],
+    "declare_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.1": 0,
+    "p0.hand.has:3241": true,
+    "p0.hand.has:3242": true
+   },
+   "expect_guards": 0
+  }
+ ]
+}
