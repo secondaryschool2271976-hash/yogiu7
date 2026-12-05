@@ -33,7 +33,7 @@ const MAIN_ITEMS := ["duel", "deck", "list", "options", "exit"]
 const DUEL_ITEMS := {
 	"yugi": ["single", "tournament", "replay", "tutorial"],
 	"kaiba": ["single", "tournament", "replay", "tutorial"],
-	"joey": ["single", "tournament", "level", "replay", "lan"],
+	"joey": ["single", "tournament", "replay", "lan"],
 }
 const AR_MENU_LABELS := {
 	"duel": "وضع المبارزة",
@@ -143,9 +143,10 @@ func _ready() -> void:
 	var duel_base := "menu_?_d_ani0.bmp" if game == "joey" else "menu_?_duel.bmp"
 	_menus["duel"] = _read_menu(duel_base, "menu_?_d_ani%d.bmp", DUEL_ITEMS[game])
 	if game == "joey":
-		var level_display := preload("res://scenes/title/joey_level_display.gd").new()
-		level_display.setup(self, _layout)
-		_menu_root.add_child(level_display)
+		# El nivel del duelista ya no se dibuja con estrellas en este menu: el panel del
+		# nivel vive en la pantalla del duelo (duel_level_panel.gd). Se quita la fila del
+		# panel original para que no quede una barra "DUELIST LV." vacia.
+		_menus["duel"] = _drop_row(_menus["duel"], 2, 5)
 	_ar_overlay.draw.connect(_draw_ar_menu_overlay)
 	_menu_root.add_child(_ar_overlay)
 	_setup_offline_overlay()
@@ -322,7 +323,10 @@ func _dismiss_splash() -> void:
 	var splash := _splash
 	_splash = null
 	Game.reset_native_tick()     # Constructor del menu tras la portada.
-	_open_menu("main")
+	# El dueño del proyecto quiere la eleccion individual/completa en cuanto se elige al
+	# duelista; el menu principal sigue a un Escape de distancia (_back -> _open_menu("main")).
+	_open_menu("duel")
+	_selected = 0
 	var tween := create_tween()
 	tween.tween_property(splash, "modulate:a", 0.0, SPLASH_FADE)
 	tween.tween_callback(splash.queue_free)
@@ -346,6 +350,38 @@ func _read_menu(base_name: String, glow_pattern: String, items: Array) -> Dictio
 		"glow_pos": glow_pos,
 		"items": items,
 	}
+
+
+## Quita una fila del panel del menu (y de sus fotogramas de brillo): el arte original de Joey
+## lleva la barra "DUELIST LV." entre MATCH DUEL y REPLAY MODE, y ya no se muestra.
+func _drop_row(m: Dictionary, row_index: int, rows: int) -> Dictionary:
+	var base_tex: Texture2D = m["base"]
+	if base_tex == null:
+		return m
+	var row_h: int = base_tex.get_height() / rows
+	if row_h <= 0 or row_index < 0 or row_index >= rows:
+		return m
+	var cut := func(tex: Texture2D) -> Texture2D:
+		if tex == null:
+			return tex
+		var img: Image = tex.get_image()
+		if img == null:
+			return tex
+		img.convert(Image.FORMAT_RGBA8)
+		var w: int = img.get_width()
+		var h: int = img.get_height()
+		var top: int = row_index * row_h
+		var out := Image.create(w, h - row_h, false, Image.FORMAT_RGBA8)
+		if top > 0:
+			out.blit_rect(img, Rect2i(0, 0, w, top), Vector2i(0, 0))
+		if top + row_h < h:
+			out.blit_rect(img, Rect2i(0, top + row_h, w, h - top - row_h), Vector2i(0, top))
+		return ImageTexture.create_from_image(out)
+	var frames: Array[Texture2D] = []
+	for f in m["frames"]:
+		frames.append(cut.call(f))
+	return {"base": cut.call(base_tex), "base_pos": m["base_pos"], "frames": frames,
+			"glow_pos": m["glow_pos"], "items": m["items"]}
 
 
 func _open_menu(menu: String) -> void:
@@ -450,7 +486,8 @@ func _process(delta: float) -> void:
 			background.advance(_c, maxi(0, background_tick - 1) if game == "kaiba" else background_tick)
 			if _c == 192: _c = 252 if game == "kaiba" else 256
 			if render_counter >= 256:
-				_open_menu("main")
+				_open_menu("duel" if _focus == "" else "main")
+				if _focus == "": _selected = 0
 				_panel.modulate.a = minf(1.0, (_c - 256) * 4 / 256.0)
 				_glow.visible = false
 			if _c == 316:
@@ -814,9 +851,6 @@ func _run_selected() -> void:
 			_acknowledge_joey_level()
 			# Y437f40, Ka469fc4->4386a0 y Jo48ae2d->44bee0: modo1.
 			Game.start_normal_duel(game, 1)
-		"level" when game == "joey":
-			if _offline_overlay != null and is_instance_valid(_offline_overlay):
-				open_online_modal()
 		"lan" when game == "joey":
 			# Jo48a150: decidir (0x10000001) y pantalla de conexion LAN (4207d0, D17).
 			Audio.play_sfx("%s/voice/internal/decide.wav" % game)

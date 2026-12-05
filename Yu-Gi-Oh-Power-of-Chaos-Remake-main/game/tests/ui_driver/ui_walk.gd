@@ -1,0 +1,177 @@
+extends Node
+## Dev tool (tests/ is excluded from builds): walk the real screens of the game and save screenshots.
+##   godot --path game res://tests/ui_driver/ui_walk.tscn -- --data=... --storage=... --ui=/abs/steps.json --shots=/abs/dir
+## steps.json: {"boot":"launcher"|"title:yugi"|"title:kaiba"|"title:joey","steps":[...]}
+## steps: {"wait":frames} {"shot":"name"} {"click":[x,y]} {"rclick":[x,y]} {"move":[x,y]} {"key":"Return"}
+##        {"eval":"expr over s (screen), g (Game)"} {"log":"text"} {"waitfor":"expr over s,g","max":frames}
+var _steps: Array = []
+var _i := 0
+var _wait := 0
+var _shots := "/tmp/shots"
+var _started := false
+var _fails := 0
+
+
+func _arg(name: String, fallback := "") -> String:
+	var prefix := "--%s=" % name
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length())
+	return fallback
+
+
+func _ready() -> void:
+	# El driver sigue avanzando con el arbol pausado: asi se puede congelar el duelo y sacar
+	# el mismo fotograma con el panel encendido y apagado.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_start.call_deferred()
+
+
+func _start() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_arg("ui")))
+	if not parsed is Dictionary:
+		printerr("WALK: cannot read steps")
+		get_tree().quit(2)
+		return
+	if parsed.has("lang"):
+		Assets.set_language(str(parsed["lang"]))
+	if parsed.has("fast_play"):
+		LauncherSettings.fast_play = bool(parsed["fast_play"])
+	_shots = _arg("shots", "/tmp/shots")
+	DirAccess.make_dir_recursive_absolute(_shots)
+	_steps = parsed.get("steps", [])
+	var boot: String = str(parsed.get("boot", "launcher"))
+	if boot == "launcher":
+		Game.open_launcher()
+	elif boot.begins_with("title:"):
+		Game.open_title(boot.substr(6))
+	elif boot.begins_with("duel:"):
+		Game.start_normal_duel(boot.substr(5))
+	elif boot.begins_with("nduel:"):
+		Game.open_normal_duel(boot.substr(6))
+	elif boot.begins_with("janken:"):
+		Game.open_janken(boot.substr(7))
+	elif boot.begins_with("call:"):
+		var ex := Expression.new()
+		if ex.parse(boot.substr(5), ["g"]) == OK:
+			print("WALK boot call -> ", str(ex.execute([Game], self)))
+	print("WALK: boot ", boot)
+	_started = true
+
+
+func _find_button(n: Node, text: String, exact: bool) -> Button:
+	if n is Button and (n as Button).is_visible_in_tree():
+		var t := (n as Button).text
+		if (exact and t == text) or (not exact and t.contains(text)):
+			return n
+	for c in n.get_children():
+		var r := _find_button(c, text, exact)
+		if r != null:
+			return r
+	return null
+
+
+func _collect_buttons(n: Node, out: Array) -> void:
+	if n is Button and (n as Button).is_visible_in_tree() and (n as Button).text != "":
+		out.append((n as Button).text)
+	for c in n.get_children():
+		_collect_buttons(c, out)
+
+
+func _screen() -> Node:
+	return Game._screen
+
+
+func _process(_dt: float) -> void:
+	if not _started:
+		return
+	if _wait > 0:
+		_wait -= 1
+		return
+	if _i >= _steps.size():
+		print("WALK: done, %d failed" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
+	var st: Dictionary = _steps[_i]
+	_i += 1
+	if st.has("wait"):
+		_wait = int(st["wait"])
+	elif st.has("shot"):
+		var img := get_viewport().get_texture().get_image()
+		var path := "%s/%s.png" % [_shots, str(st["shot"])]
+		img.save_png(path)
+		print("WALK: shot ", path)
+	elif st.has("pause"):
+		get_tree().paused = bool(st["pause"])
+		print("WALK: paused ", get_tree().paused)
+	elif st.has("log"):
+		print("WALK: ", st["log"])
+	elif st.has("click") or st.has("rclick") or st.has("move"):
+		var which := "click" if st.has("click") else ("rclick" if st.has("rclick") else "move")
+		var pos := Vector2(float(st[which][0]), float(st[which][1]))
+		var mm := InputEventMouseMotion.new()
+		mm.position = pos
+		mm.global_position = pos
+		Input.parse_input_event(mm)
+		if which != "move":
+			var b := InputEventMouseButton.new()
+			b.position = pos
+			b.global_position = pos
+			b.button_index = MOUSE_BUTTON_LEFT if which == "click" else MOUSE_BUTTON_RIGHT
+			b.pressed = true
+			Input.parse_input_event(b.duplicate())
+			var b_up: InputEventMouseButton = b.duplicate()
+			b_up.pressed = false
+			get_tree().create_timer(0.12).timeout.connect(func() -> void: Input.parse_input_event(b_up))
+	elif st.has("key"):
+		var k := InputEventKey.new()
+		k.keycode = OS.find_keycode_from_string(str(st["key"]))
+		if k.keycode == 0:
+			_fails += 1
+			print("WALK FAIL unknown key ", str(st["key"]))
+		k.physical_keycode = k.keycode
+		k.pressed = true
+		Input.parse_input_event(k)
+		var k2 := k.duplicate()
+		k2.pressed = false
+		get_tree().create_timer(0.12).timeout.connect(func() -> void: Input.parse_input_event(k2))
+	elif st.has("press") or st.has("press_contains"):
+		var want := str(st.get("press", st.get("press_contains", "")))
+		var exact := st.has("press")
+		var hit := _find_button(get_tree().root, want, exact)
+		print("WALK press ", want, " -> ", "found" if hit != null else "NOT FOUND")
+		if hit != null:
+			hit.emit_signal("pressed")
+		else:
+			_fails += 1
+	elif st.has("buttons"):
+		var names: Array = []
+		_collect_buttons(get_tree().root, names)
+		print("WALK buttons: ", str(names))
+	elif st.has("waitfor"):
+		var ex2 := Expression.new()
+		var ok2 := false
+		if ex2.parse(str(st["waitfor"]), ["s", "g"]) == OK:
+			var r2 = ex2.execute([_screen(), Game], self)
+			ok2 = (not ex2.has_execute_failed()) and bool(r2)
+		var left: int = int(st.get("_left", st.get("max", 600)))
+		if not ok2 and left > 0:
+			st["_left"] = left - 1
+			_i -= 1
+		else:
+			print("WALK: waitfor ", "ok" if ok2 else "TIMEOUT", " ", str(st["waitfor"]))
+			if not ok2:
+				_fails += 1
+	elif st.has("eval"):
+		var ex := Expression.new()
+		if ex.parse(str(st["eval"]), ["s", "g"]) == OK:
+			var r = ex.execute([_screen(), Game], self)
+			print("WALK eval: ", str(st["eval"]), " -> ", str(r).substr(0, 400))
+			if ex.has_execute_failed():
+				_fails += 1
+				print("WALK FAIL eval ", str(st["eval"]))
+		else:
+			_fails += 1
+			print("WALK FAIL parse ", ex.get_error_text())
