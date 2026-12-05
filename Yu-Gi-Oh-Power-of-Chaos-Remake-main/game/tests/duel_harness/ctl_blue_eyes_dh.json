@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "CONTROL Blue-Eyes 2000 vs opponent Dark Hole 335 -> dies (cell can see a destruction)",
+   "name": "CONTROL Blue-Eyes 2000 vs opponent Dark Hole 335 -> dies (zone empty AND the card in the graveyard)",
    "hand": [
     [],
     [
@@ -31,7 +31,8 @@
     "card": 335
    },
    "expect": {
-    "p0.field.0": 2000
+    "p0.field.0": 0,
+    "p0.grave.has:2000": true
    }
   }
  ]
