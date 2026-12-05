@@ -1,5 +1,170 @@
 # Headless duel harness (dev tool)
 
+## 2026-12-05 late cut: ONE player mapping, proven per key; guard fixed in both directions
+
+**Read this first. What this cut changes and what it does NOT prove.**
+
+- **One scenario-to-engine player mapping.** `_query` maps the player ONCE, before the key match (`_rp`, next to
+  `_RAW_P_KEYS`, which is empty on purpose). On Joey `pN` means `1 - N` in the engine for every key; on Core and Kaiba
+  it is the identity. Before this cut only `field` and `atk` were flipped, so a Joey cell read `hand`, `grave`, `lp`,
+  `def` and the pile queries one player over. `_state` (the printed diagnostic) uses the same mapping for every field;
+  before, it printed field mapped but hand, grave, LP, deck unmapped, so the printed line disagreed with the verdict.
+- **Proven per key, both directions, on Yugi, Joey and Kaiba:** `player_map_probe.json` reads
+  `field.0 atk.0 def.0 level.0 race.0 attr.0 lp hand.has grave.has grave.count` for p0 and p1 (24 asserts); each
+  player sees its own side. Yugi rc=0, Joey rc=0, Kaiba rc=0, 24 asserted, 0 failed. The mutant
+  `player_map_swap.json` (same expects, p0 and p1 swapped) goes red on Yugi and Joey: 18 of 24 red, rc=1. The six
+  that stay green are keys whose value is equal for both players in this fixture (race, attr, grave.count), so they
+  prove nothing about the swap; they are proven by the direct probe only.
+- **NOT probed:** `zlock`, `banish`, `decktop`, `counter`, `canopt`, `canhopt`, `zflag`, `flag`, `up`, `atkpos`,
+  `events`, `sbskip`. They are mapped BY CONSTRUCTION (the mapping sits above the key match) and no cell shows each
+  one reading the right side. A Joey green on one of these is unproven until a cell reads it for p0 and p1.
+  `hand.count` differs between Joey and Core by 1 per player in that fixture because Joey's `jfield`/`jgy` take the
+  card out of the hand and Core's `field` does not; assert `hand.has`, not `hand.count`, across engines.
+- **A seeded board with terrain 0 says nothing about field translation** in either mode: the fixture places the
+  Field Spell directly and never goes through the path that sets the terrain nibble. Do not call terrain 0 a Joey
+  defect.
+
+### Board guard (`!! BOARD NOT LOADED`)
+
+The old guard counted only monster zones 0-4 and read them through `duel` (the adapter on Joey), so it was wrong
+three ways: it called an S/T-only board empty (a face-up Continuous Spell at zone 5, or a monster that arrives from
+the effect), it read through a reader that flips on Joey and invented an empty Joey board, and it failed a Core board
+that was fine. Now it scans zones 0-10 of BOTH players on the engine, so no player mapping can fool it.
+- S/T-only board passes: `board_guard_st.json` (Spell at zone 5), Yugi rc=0, asserted=1. The same file on the previous
+  cut (2dcd2c13): rc=1 with `BOARD NOT LOADED ... every monster zone reads empty`.
+- A board that loads nothing still trips it: `board_guard_empty.json`, **synthesised** (Joey-dialect `jfield` declared
+  on a Core run, nothing is placed), Yugi rc=1 with `!! BOARD NOT LOADED ... no zone reads a card at all`.
+- A loaded Core board passes: `player_map_probe`, `menae`, `tribute`, `cell_dmg_ai` all ran with the new guard.
+- Correction to an earlier claim: `board_guard_neg.json` on Joey no longer trips and must not be quoted as the
+  proof. The harness now translates a Core-shaped `field` into a Joey placement (`FIELD->JOEY` line), so that board
+  DOES load, and the old trip was the guard reading through the adapter. That "proven for wrong dialect" was proven on
+  a defective read; the proof above replaces it.
+- `NO EXPECTATION REGISTERED` is counted as a FAILURE (failed and guards both rise, rc=1), not a silent pass: measured
+  on `ss_c16_e.json` (`failed=2 guards=2 rc=1`) and `board_guard_st` on the old cut.
+
+### Summon pump (summon_hook / summon_trigger)
+
+Both acts now pump once inside the act boundary (`_pump_choices` after the hook and `run_until_idle`), so a "you can"
+summon trigger that QUEUES its prompt gets answered. Proven on a **synthesised control** (not the 3273 cell): Cyber
+Dragon Vier 2536 reacting to a Cyber Dragon (`custom_effects_monsters_1.gd:1671`). `summon_pump_ok.json` rc=0,
+asserted=1, Vier on the field; `summon_pump_withheld.json` (answer 0) rc=1, `expected p0.field.1 == 2536, got 0`; and
+with the two pump calls removed the ok cell is red (Vier stays in the hand), so the pump is what makes it green.
+The census lane's `hero3_ss.json` / `vl3201.json` need card handlers that are not in this tree; run here they are red
+with "declared answers never used" because nothing opens a prompt. They are not runnable on this tree; run them on
+the tree that carries the handlers.
+
+### card_action: the `answers` array (partial, labelled)
+
+`card_action`'s frame loop used to answer EVERY dialog with the scalar `answer` before the pump ran, so a declared
+`answers` array was reported as never used. The loop now consumes `answers` in order (cumulative `_ans_used`; the pump at
+the end of the act continues from the same counter); with no `answers` the scalar behaves as before, so no existing
+cell changes. Measured on the FLIP lane's Rigras Leever 1256 cell with `answers: [1]`: `CARDACT answers[0] -> 1`
+printed, no PUMP GAP; `card_action_answers_extra.json` (six declared, one dialog) raises `PUMP GAP ... 5 of 6 declared`.
+**Not proven:** an answered-resolves / withheld-goes-red card pair on `card_action`. 1256 also needs a target pick and
+a list pick that `card_action` does not make, so its own expect (`p0.hand.count == 5`) stays red on this tree
+(`got 6`): that is the missing click/list handling, not the answers array. Hand activation is NOT a `card_action`
+feature: the act kind for a hand card is `core_hand_action` (`duel_harness.gd` core_menu / core_hand_action block).
+The "card: 0 hover" click defect reported by a lane is not in this file: it is in that lane's own copy
+(`harness_mine_602b9285`, line 1492); this file resolves the hover card through `f5419b0`/`f541a90`.
+
+### Fresh worktree flood (`Game` is Nil at platform_input.gd:155) - INFERENCE, not measured
+
+The error `Invalid access to property '_screen_host' on a base object of type 'Nil'` says the autoload `Game` itself is
+Nil, not that `_screen_host` is. Zero occurrences in any run of this session (a tree with a populated `.godot` cache).
+Probable cause: a fresh worktree with no `.godot` cache cannot resolve `class_name` scripts, so the `Game` autoload fails
+to load and `PlatformInput._process` floods before any scenario. If you see it, run `Godot --headless --import --path game`
+once in that worktree, then re-run. Not reproduced here; a defect in the game tree is NOT ruled out.
+
+### Reading a run correctly
+
+- **Windowed vs headless.** `answers` and `list_picks` act only when the process has a display. A Godot started with
+  `--headless` returns from `_pump_choices` at once and raises PUMP GAP. The scripts used for these runs
+  (`xvfb-run`) are windowed. State which one your numbers came from.
+- **rc=124 means the budget ran out, not that a cell hung.** A hang is a hang only if a longer budget stops at the same
+  line. Every report states its budget. The `== HARNESS` line prints `elapsed=` (wall time since process start) so
+  a lane can size its budget instead of guessing.
+- **`answers` is an ARRAY**, one entry per dialog in order, at the scenario or the act. A Dictionary (the older
+  `{"*": 1}` form) is refused at load, the whole file, rc=2, zero scenarios, with a line of the form
+  `key 'answers' is Dictionary, must be an array`. A build that still reads a Dictionary will throw a type error
+  or never resolve the card; check that "answers were consumed" shows `CHOICE dialog` lines in the log.
+- **Command line:** pass the scenario file with `--scenarios=res://...json` AFTER the `--` separator. Putting a
+  `.json` path where the `.tscn` belongs, or leaving out `--`, makes Godot load the JSON as a scene and the process
+  prints nothing until killed. That looks exactly like a hang.
+- `PILE_PICKS` stays **unproven**. From the online rig, in its words: in Joey the pile prompts arrive through
+  `eng.custom_prompt` rather than `dialog_open`, so `PILE_PICKS` only proves something if the pump path reaches a
+  Joey custom prompt. Not measured here.
+- The trailer's `lines=` was one too high (it counted a trailing newline as a line); it now equals `wc -l`.
+  The `md5=` on that line is the md5 of the file that ran.
+
+
+## 2026-12-05 cut: Joey fixtures are written in the Core convention now (MIGRATION REQUIRED)
+
+The expect reader used to read the adapter's player while the placement keys wrote the engine's, so a Joey
+fixture had to write `1 - p` by hand and remember that its expects read the other side. That is gone: the
+reader now applies the same flip as the writer (`field`, `atk` and the `_state` diagnostic), so on Joey the
+`p` in `jfield` / `jplace` / `jgy` is the player your `expect` reads, exactly as in every other mode.
+
+**Every existing Joey fixture written before this cut is one player over and must be re-run.** A file whose
+numbers do not move has not been re-read. Worked example: `c16j_2902atk.json` reports
+`p1.field.1 == 2690 got 0` and `p1.atk.0 == 1800 got 500` with no pre-change baseline, so its Joey numbers
+are **unstated**, not green and not red. A fixture that places cards with those keys prints a `NOTE:` line
+naming it, so a pre-migration file is visible in its own log.
+
+Cheapest defence against a wrong-side green, from the Ojama lane: re-run each suspect cell twice, once as
+written and once with p0 and p1 swapped. A green that survives both readings is vacuous; a green that moves
+is reported as moved.
+
+## Ways a green can lie (additions)
+
+- A declared answer or list_pick the effect never asks for is a PUMP GAP and fails under `--strict`. Declare
+  only what the effect actually asks for; removing a stale declaration is not weakening a cell.
+- A cell whose prompt is still open at scenario end has not proven its claim, even when its expects passed.
+- A green read from the wrong player's zone is indistinguishable from a real one by name. See the swap method.
+- A cell written before prompts had to be declared (the harness used to answer them itself) stalls now.
+  That is fixture debt, not a card defect, and the fix is to declare the prompt.
+
+## Joey costs and chunking
+
+Joey cells run ~21-57s against ~8-13s for a Core cell (a Joey battle cell is the top of that range). Chunk
+a Joey file to **three cells** and set the timeout above the arithmetic sum: a five-cell Joey file at ~31s
+needs ~160s and dies at a 100s cap, and rc=124 on a Joey file is a scheduling fact until the sum is ruled
+out, not a hang. Core batches, Joey runs per card.
+- `jgy` places a GY card by summoning it from hand and sending it to the GY, so the card must ALSO be in that
+  player's hand or nothing lands in the GY.
+- The Joey engine cannot load `field` / `grave` from a scenario in the Core shape for everything; a fixture
+  that declares a field card and reads an empty board now prints `!! BOARD NOT LOADED` and stops as a guard.
+
+## This cut also contains
+
+- **One pump per act boundary.** An act that pumped its own prompt (`battle_damage`) consumed the declared
+  answer, then `_check_expect` pumped again, found nothing open, and reported the same answer as never used -
+  turning greens red. Consumed counts are now cumulative per scenario. `menae.json` is the named regression
+  control: on the previous cut it reported `1 of 1 declared answers were never used`; on this cut that line is
+  gone and its remaining red is a genuine undeclared `list_picks`. The guard still fires: a cell declaring an
+  answer nothing asks for is red (`pump_unused_mutant.json`).
+- **Summon pump.** `summon_hook` and `summon_trigger` called the hook and settled the duel but never pumped, so a
+  "you can" summon trigger queued its prompt, nothing opened it, and the declared answer was reported as never
+  used - the cell read red while the effect never got a chance to run. Both acts now pump once, inside the act
+  boundary, the way `battle_damage` does (`duel_harness.gd:2859` and `:3328`); the cumulative per-scenario
+  counters keep `_check_expect` from pumping a second time. **The pump itself is unproven**: no fixture in the
+  tree declares `answers` on a summon act, so no cell exercises it yet, and `hero3_ss.json` (the 3273 Solid
+  Soldier answered/withheld pair) has not arrived. Until that pair lands, treat the summon pump as landed code
+  with no green cell behind it.
+- `pile_picks`: pile prompts (`ask_pile_card`) take a row the way list windows take `list_picks`, row 0 stays
+  the default, and an unused declaration is a PUMP GAP. **Unproven** until its green cell and withheld-row
+  mutant land - do not rely on it yet.
+- `_check_game_image` no longer reads `duel.loaded_image_path` on an adapter that has none, so Joey runs stop
+  printing a SCRIPT ERROR on every scenario.
+- **Known-genuine red in `menae.json`** (not a harness bug, do not "fix" it): both remaining reds are
+  `!! PUMP GAP ... list window #1 opened with no declared list_picks entry; row 0 was picked by default` - the
+  cell opens a Deck/GY list window and declares no `list_picks`, and the pump gap is the guard doing its job.
+  The cells are *"battle damage, the Deck bullet adds a Dark Scorpion"* and *"decline the Deck bullet, the
+  Graveyard bullet adds the GY copy"*. Current cut: `3 scenarios, 4 failed`, `guards=2`, and no
+  "declared answers were never used" line anywhere in the log.
+- `!! BOARD NOT LOADED`: a fixture that declares a field card and reads every monster zone empty stops as a
+  guard instead of letting its expects produce card verdicts. Proven for the wrong-dialect case only.
+
+
 Runs card effect code against a real duel state without a phone or UI. Lives in `tests/`, which
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
 is never committed.
@@ -310,3 +475,204 @@ The orphan list is "IDS entry with no dispatch case in that file's router". It i
   and one excluded the owning file. A static search is not a reachability test; only a cell is.
 - kb3039.json is a broken fixture (asserted=0, unasserted=3, failed=4, guards=4, unknown keys). Do not cite it
   either way. p19_3039_defpos.json is the working Kelbek cell and it is green.
+
+## Network-mode driving: one machine with a recording transport, and the two-machine rigs
+
+Two ways to run a duel in network mode, and they answer different questions.
+
+**One machine, recording transport (`"net": true`).** Inside `act.kind = "ai_battle"` (and the two verbs below) it
+sets `duel.game_mode = GAME_NETWORK`, installs a sink as `duel.net` that only collects what the engine sends, and
+arms the engine's own prompt hook (`CustomDuelOps.net_test_hook`). It answers no question about the peer; it shows
+what this machine computes and what it would put on the wire.
+- `act.net_answers`: answers to the peer's own requests, one array per request (`[yes, val]`); default `[1, 0]`.
+- `act.net_picks`: scripted answers to the engine's prompts, consumed in order. Each entry is
+  `{"yes": bool, "val": int}`, optionally narrowed by `"kind": "opt"|"pile"` or by `"has": "<substring>"` (entries
+  whose `has` is not in the prompt text are skipped). `val` is the row index a list prompt reads as the choice.
+  When the script runs out the answer is `{"yes": net_val >= 0, "val": net_val}` (default yes/0).
+- Prints: `NET DRIVE on`, one `NET HOOK #n kind= text= options= -> yes= val=` per prompt (the candidate rows are in
+  `options`, so a scenario can be written from the log), `NET WAITING requests=...` once if the drive stops moving
+  while the peer still owes an answer, and `NET sent=N requests=M ops={op:count}` at teardown.
+- Queries: `p0.netreq` = peer requests sent, `p0.netop<NN>` = packets with opcode NN.
+- `act.kind = "net_attack"`: attack declaration through the real path,
+  `CustomCardEffects.on_attack_declare(eng, p, z, 1-p, dz)` with network mode and the sink installed, then frames.
+  Fields: `p`, `z`, `dz` (-1 = direct), `frames`, `net_picks`.
+- `act.kind = "net_pump"`: frames with the hook armed, answering every prompt (a summon or target pick resolves on
+  the owner machine and leaves as a packet). Same fields as above plus `dlg`/`dlg_ans`/`list_ans`.
+- There is no `net_battle` verb. A battle driven by writing the battle registers by hand and issuing the engine's
+  0x33 command did not resolve (LP unchanged, nothing sent); use the two-machine rig below, where a battle resolves
+  and the peer's engine shows the same result.
+
+**Two machines (`kind = "core_net" | "ct_net" | "joey_net"`).** Merged from the harness-r3-net lineage. Two engines
+in one process, joined by a relay transport, each set up as its own side (A's P0 is B's P1). This is the only shape
+that shows the PEER sees an effect.
+- `core_net`: two Core engines over a `LoopT` pair. `ct_net`: two Joey presentation adapters. `joey_net`: Joey
+  against the native transport.
+- Keys: `card`, `hand`, `field`, `grave`, `deck_extra`, `boot`, `phase`, `phase2`, `frames`, `every`, `clicks`,
+  `click_mask`, `targets`, `atk_tgt`, `bp`, `ends`, `picks`, `hook`, `synth`, `gy_post`, `src_zone`, `turn_no`,
+  `dump_packets`, `dump_cmds`, `url`, `pool`, `owner`, `settle`, `transport`, `two_step`.
+- They are own-check rigs like `net_mrs`: they print their own PASS/FAIL and are listed under `NATIVE-NET`, not
+  counted in the shared asserted total. Their fixtures therefore also report "NOTHING ASSERTED" in the trailer,
+  which is the rig convention, not a red.
+- Fixtures in this directory: `ce_1027.json` (end-phase resolution, mirrored on both engines), `cbat_hunter.json`
+  (a battle: attacker survives, defender to the GY, P1 8000 -> 7000, and B shows the same from its own side),
+  `cn4.json` (chain).
+- `url` is the relay address and is never written here as a literal; the scenario supplies it.
+
+**The prompt hook must be cleared before any quit.** `CustomDuelOps.net_test_hook` is a static Callable into this
+harness. If it outlives the run, the process aborts at exit (`corrupted size vs. prev_size in fastbins`, rc=134) or
+hangs after a clean trailer (rc=124). Both quit paths in `duel_harness.gd` clear it, and so does the start of every
+scenario. A run that exits 134 or 124 is a void run, not a pass.
+
+### The mode trap: a --game flag in front of a hardcoded "yugi"
+
+core_net used to create its two engines with `Duel.create(data, "yugi")` while the harness was launched with
+`--game=kaiba`. The run printed green, and the report said "kaiba". It was a yugi measurement wearing a kaiba
+label. Three modes of green were one mode.
+
+The rig now takes the mode from `--game` (the scenario's `game` key only as a fallback), prints
+`CORE_NET requested=<x> got_A=<a> got_B=<b>` from the engines' own `rules_game` on EVERY run, and turns the cell
+red on a mismatch. `engine_game` is the mutation control for that guard (it builds the engines in another game
+than the one requested); `net_mode_guard_ctl.json` with `--game=kaiba` proves the red:
+`CORE_NET requested=kaiba got_A=yugi got_B=yugi` and `!! CORE_NET MODE MISMATCH`, rc=1, failed=1.
+
+Before this, every core_net cell in this directory had only ever run in Yugi. Any report of a core_net cell names
+the mode it actually ran in, and names the modes that were not run.
+
+## Ways a green can lie: run this checklist before trusting a cell
+
+Five defects have produced green cells in this tree that measured something other than what they claimed. Each
+one is now guarded, and each guard has a control that has been seen firing. A cell writer should be able to answer
+all five for their own cell.
+
+1. **The mode trap.** A `--game` flag in front of a hardcoded engine. Three modes of green that were one mode. See
+   "The mode trap" above; the guard prints `CORE_NET requested=/got_A=/got_B=` on every run.
+2. **An act that declares an expect and registers none.** `attack_declare` and `can_attack_target` are the two that
+   did this, and they are among the most-used acts in the corpus. `_run` now fails the cell with
+   `!! NO EXPECTATION REGISTERED: act kind '<kind>' ...` when a scenario declares an expect and the assertion
+   counter did not move during the act. Control: `noexpect_guard_ctl.json`.
+3. **An act name with no handler.** The name falls through to the generic activate path, that path asserts, and the
+   cell reads green for a drive it never ran. `_check_act_kind_known` derives the handled names from this file's own
+   `act_kind == "..."` comparisons at runtime (89 of them today) and fails the cell with
+   `!! UNKNOWN ACT KIND '<name>'`. Control: `unknown_act_ctl.json`, which names `flip_then_turn` - a real act in
+   another lane's copy, absent here - and goes red. Nothing to maintain: add a handler and the name is known.
+4. **A print-only or shortcut act.** `field_stats` prints `STATS atk/def/attr` and then calls `_check_expect`, so it
+   can go red - but it reaches the state through `CustomDuelOps.resolve_chain_link` called directly, with no chain,
+   no prompt and no dispatch. It is a shortcut act: it can tell you what a card's body computes and cannot tell you
+   that the card works. `probe_pile` and `direct_flip_body` are in the same family by design (they exist to split a
+   broken helper from a broken caller). A green from any of these three is never evidence of a working card.
+5. **Fixture debt: a stall is neither a pass nor a defect.** Since prompts must now be declared, a cell written
+   when the harness auto-answered stalls: `!! EFFECT STALLED - a prompt opened during resolution and nothing
+   answered it ... declare act.drive + act.dlg_ans`, or it opens a custom prompt that is answered 0 by default and
+   prints a `PUMP GAP ... with no declared answer`. A stalled cell is VOID: it is not green (nothing was proven) and
+   it is not a card defect (the card was never given an answer). The corpus count keeps stalled cells in their own
+   bucket for that reason, separate from failed.
+
+## Ending a duel: through the real UI, not the battle table
+
+The honest way to end a duel is the way a player does: press the visible button, click the monster, click the
+target, attack, end the turn, repeat until the result screen exists. That needs a conditional step - a "while this
+holds, run this body" wrapper over the existing re-queue (`waitfor`) mechanism - and the level-UI lane is defining
+it. When it lands here it becomes the preferred path for any cell whose claim is "the duel ends".
+
+Until then, `joey_battle` drives the native battle sub-phase table (`0xa57840` descriptor, confirm slot
+`0xa558b4`, `f5a4090` per step) and **never produces a result screen**: no `_result`, no `apply_result`, no panel
+anywhere in its body. It can prove a battle resolves at engine level. It cannot prove a duel ends.
+
+## Joey cells: the standard recipe
+
+On the Joey engine `duel` is the presentation adapter and `duel.engine` is the rules engine. The adapter's player
+`p` is the engine's player `1 - p`, and the harness does that flip itself in every Joey setup key - **a fixture
+never maps a player index by hand**, which is the mistake that produces a board placed on the wrong side.
+
+- `jplace`: `[{p, card, zone}]` - special-summon `card` into `zone` (adapter `p`).
+- `jfield`: `[{p, card, down}]` - take `card` from the hand (or the fusion pile) and special-summon it face-up in
+  attack position; `down: true` starts it face-down, for flip cells.
+- `jst`: `[{p, card}]` - set a Spell/Trap from the hand.
+- `jgy`: `[{p, card}]` - summon then send to the GY.
+- Monsters only. A Core-shaped `field` entry in a S/T zone (5-9) is NOT translated and prints a named guard rather
+  than being dropped.
+- Prompts: `act.drive 120` plus `dlg_ans 1`, with engine indices in the act.
+
+Worked example, measured: `cell_dmg_ai.json` run with `--game=joey`. Before the translation the field was dropped,
+the act ABORTED and P1 kept `lp=8000`. After it, the log shows `FIELD->JOEY: 2 monster(s) placed by zone`,
+`jplace 2620 -> zone 0`, `jplace 2000 -> zone 0`, and the engine holds P1 2620@4500 / P0 2000@3000. The cell is
+still red on the battle itself (`ai_battle` does not survive the Joey engine), which is why a Joey battle cell is
+written with `joey_battle` or with the UI cycle, not with `ai_battle`.
+
+**Turn advance on Joey: canonical has none.** There is no `end_turn`, `end_phase` or `next_turn` anywhere under
+`duel/joey/`, and no act here advances a Joey turn. `JoeyMem.TURN` is a byte a cell can write - bit 0 is the turn
+player (engine index), bits 1-3 the phase - and writing it does not enter a phase, the same trap documented under
+"Writing the phase byte does not enter a phase". So a cell that needs a Joey turn ends it the way a player does,
+through the adapter's own End Turn button, which is the UI cycle above. Two lanes are blocked on this; it is not a
+missing key, it is a missing step, and the step is the same one that ends a duel.
+
+## The quit-path hook clear is part of the contract
+
+`CustomDuelOps.net_test_hook` must be cleared before any quit. Both quit sites do it
+(`duel_harness.gd`: `net_test_hook = Callable()` before `quit(2)` and before `quit(1 if failures > 0 else 0)`), and
+so does the start of every scenario. Without it the process aborts at exit (rc=134) or hangs after a clean trailer
+(rc=124) - and a hang eats a whole run and looks like nothing happened, which is worse than a red.
+
+## The pump key: `answers` and `list_picks`, not `dlg_ans`
+
+Two different prompt paths, two different keys, and mixing them costs a run.
+
+- `dlg_ans` answers the game's OWN dialog (`duel.dialog_open`): the confirm/optional boxes with a msg id.
+- A **custom prompt** - "Draw 1 card?", "Choose the card to discard", the optional-text and pile prompts raised
+  inside an effect - never touches `dialog_open`. It is consumed by `_pump_live`, which reads **`answers`** (a list
+  of yes/no answers) and **`list_picks`** (a list of row indices), taken from the act first and the scenario second
+  (`act.answers` / `act.list_picks`, else `sc.answers` / `sc.list_picks`).
+- Declaring either one sets `duel.auto_answer = -1`, so the prompt really opens instead of being auto-answered 0.
+  That is deliberate: a prompt that never opens cannot be measured.
+- A cell that declares `answers`/`list_picks` and does not consume them ends on
+  `== PUMP GAP (declared choice not exercised, NOT a PASS under --strict)`.
+
+So `act.drive 240` + `act.dlg_ans 1` will not move a custom prompt's counter; `act.answers` is the key that does.
+
+## allow_open_prompt: a prompt that is the thing under test
+
+`allow_open_prompt: true` at scenario level says "expect these, and a prompt may still be open at the end". Without
+it, a prompt left open at scenario end is `!! PROMPT LEFT OPEN at scenario end` - which is the right default,
+because anything after the prompt never ran. It exists in canonical and the key is in `KNOWN_KEYS`; use it when the
+open prompt IS the observation (a Kaiba cell whose prompt opens at the very end of the handler, after its expects
+have already passed, is exactly that case). It does not excuse an unanswered prompt inside a resolution: that is
+`EFFECT STALLED` and stays a guard.
+
+## A default that changes what the act MEANS must be explicit
+
+`joey_hand_action` defaults `set` to 1, so a cell written as "Normal Summon" was silently performing a Set. A Set
+goes through the relocate path and correctly reports "special", so the cell read as a port misclassification and a
+lane wrote two port patches that did nothing. With `"set": 0` the summon arrives as "normal" and the port was never
+the problem.
+
+The rule: an act key whose default changes the meaning of the act (rather than its cosmetics) must either be
+required or printed in the trailer. The semantics-changing defaults in this file today, to check in any cell that
+touches them:
+
+- `set` (joey_hand_action) default **1** - a summon is a Set.
+- `position` default **1** - face-up attack; a cell that meant defense gets attack.
+- `dlg_ans` default **1** (12 sites) - the game's own dialog is answered YES unless the cell says otherwise.
+- `jdlg` default **1** (9 sites) - the same on the Joey dialogs.
+- `phase` default **2** (11 sites) - Battle Phase unless the cell names another.
+- `temp` and `opp_effect` default **true** - effect flags that change what runs.
+- `n`, `turns`, `times`, `repeat`, `drawer`, `tp`, `trap_engine_p` default to a count - they decide how many passes
+  happened, and "the effect ran once" is a claim a cell usually means to make.
+
+If a cell's claim depends on any of these, write the value out. A cell that is a lie about itself is worse than a
+red, because nothing downstream can catch it.
+
+## Packed arrays: the file will not parse, and every lane dies
+
+`PackedInt32Array` has no `push_front`/`pop_front`. One of them in this file is a parse error, the script does not
+load, and every run reports rc=124 having executed nothing - a void that looks like a hang. Use `insert(0, x)`.
+Before handing this file to anyone, grep it (`grep -nE '\.(push_front|pop_front)\(' duel_harness.gd` must be
+empty) and run one cell that should be green and one that should be red on the engine. A harness whose first
+execution happens in a lane's run is how a whole lane's window gets spent.
+
+## The pump op: answering a prompt between steps
+
+`{"op": "pump", "answers": [...], "list_picks": [...]}` inside a steps list answers whatever prompt is open at that
+point. Without it, a lane driving its own settle loop sits between act boundaries, where nothing pumps: a prompt the
+engine opens mid-loop stays open, the cell ends on `PROMPT LEFT OPEN`, and the answers it declared are never
+consumed. Declare the pump keys **inside the act** (or the step), not only on the scenario - the act-level
+declaration is the one that reaches the pump in practice.
