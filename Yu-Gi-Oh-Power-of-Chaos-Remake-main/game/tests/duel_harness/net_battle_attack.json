@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "NETWORK DRIVE, battle: the same battle as cell_dmg_ai (P0 2620 4500 ATK attacks P1 2000 in ATTACK position) driven with \"net\": true - game_mode GAME_NETWORK and the recording transport installed - so the packets the battle sends are counted. Asserts the battle still resolves and the damage still lands in network mode: P1 lp 6500, defender destroyed.",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2620,
+    "loc": "field",
+    "kind": "ai_battle",
+    "bp": true,
+    "turn_p": 0,
+    "net": true,
+    "frames": 120,
+    "every": 2,
+    "pick": {
+     "p": 0,
+     "loc": 0,
+     "idx": 0,
+     "z": 0,
+     "click_at": 4,
+     "natural": true,
+     "len": 4,
+     "hz": 0
+    },
+    "pick2": {
+     "p": 1,
+     "loc": 0,
+     "idx": 0,
+     "hz": 0,
+     "start": 14,
+     "len": 8
+    },
+    "dlg": true,
+    "dlg_ans": 1,
+    "list_ans": 0
+   },
+   "expect": {
+    "p1.lp": 6500,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

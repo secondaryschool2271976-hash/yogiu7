@@ -1,0 +1,55 @@
+{
+ "scenarios": [
+  {
+   "name": "MODE GUARD control: requested kaiba, engines built in yugi - the cell must go RED, not report kaiba",
+   "kind": "core_net",
+   "card": 2620,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1
+     }
+    ],
+    [
+     {
+      "card": 2616,
+      "zone": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1
+     }
+    ]
+   ],
+   "boot": 600,
+   "phase": 4,
+   "frames": 10,
+   "clicks": 0,
+   "every": 999,
+   "declare": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "frames": 150
+   },
+   "expect_declare": {
+    "p0.field.0": 0,
+    "p0.field.1": 0
+   },
+   "engine_game": "yugi"
+  }
+ ]
+}

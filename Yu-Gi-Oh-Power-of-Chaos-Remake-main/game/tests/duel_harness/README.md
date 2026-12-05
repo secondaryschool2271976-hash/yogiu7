@@ -310,3 +310,65 @@ The orphan list is "IDS entry with no dispatch case in that file's router". It i
   and one excluded the owning file. A static search is not a reachability test; only a cell is.
 - kb3039.json is a broken fixture (asserted=0, unasserted=3, failed=4, guards=4, unknown keys). Do not cite it
   either way. p19_3039_defpos.json is the working Kelbek cell and it is green.
+
+## Network-mode driving: one machine with a recording transport, and the two-machine rigs
+
+Two ways to run a duel in network mode, and they answer different questions.
+
+**One machine, recording transport (`"net": true`).** Inside `act.kind = "ai_battle"` (and the two verbs below) it
+sets `duel.game_mode = GAME_NETWORK`, installs a sink as `duel.net` that only collects what the engine sends, and
+arms the engine's own prompt hook (`CustomDuelOps.net_test_hook`). It answers no question about the peer; it shows
+what this machine computes and what it would put on the wire.
+- `act.net_answers`: answers to the peer's own requests, one array per request (`[yes, val]`); default `[1, 0]`.
+- `act.net_picks`: scripted answers to the engine's prompts, consumed in order. Each entry is
+  `{"yes": bool, "val": int}`, optionally narrowed by `"kind": "opt"|"pile"` or by `"has": "<substring>"` (entries
+  whose `has` is not in the prompt text are skipped). `val` is the row index a list prompt reads as the choice.
+  When the script runs out the answer is `{"yes": net_val >= 0, "val": net_val}` (default yes/0).
+- Prints: `NET DRIVE on`, one `NET HOOK #n kind= text= options= -> yes= val=` per prompt (the candidate rows are in
+  `options`, so a scenario can be written from the log), `NET WAITING requests=...` once if the drive stops moving
+  while the peer still owes an answer, and `NET sent=N requests=M ops={op:count}` at teardown.
+- Queries: `p0.netreq` = peer requests sent, `p0.netop<NN>` = packets with opcode NN.
+- `act.kind = "net_attack"`: attack declaration through the real path,
+  `CustomCardEffects.on_attack_declare(eng, p, z, 1-p, dz)` with network mode and the sink installed, then frames.
+  Fields: `p`, `z`, `dz` (-1 = direct), `frames`, `net_picks`.
+- `act.kind = "net_pump"`: frames with the hook armed, answering every prompt (a summon or target pick resolves on
+  the owner machine and leaves as a packet). Same fields as above plus `dlg`/`dlg_ans`/`list_ans`.
+- There is no `net_battle` verb. A battle driven by writing the battle registers by hand and issuing the engine's
+  0x33 command did not resolve (LP unchanged, nothing sent); use the two-machine rig below, where a battle resolves
+  and the peer's engine shows the same result.
+
+**Two machines (`kind = "core_net" | "ct_net" | "joey_net"`).** Merged from the harness-r3-net lineage. Two engines
+in one process, joined by a relay transport, each set up as its own side (A's P0 is B's P1). This is the only shape
+that shows the PEER sees an effect.
+- `core_net`: two Core engines over a `LoopT` pair. `ct_net`: two Joey presentation adapters. `joey_net`: Joey
+  against the native transport.
+- Keys: `card`, `hand`, `field`, `grave`, `deck_extra`, `boot`, `phase`, `phase2`, `frames`, `every`, `clicks`,
+  `click_mask`, `targets`, `atk_tgt`, `bp`, `ends`, `picks`, `hook`, `synth`, `gy_post`, `src_zone`, `turn_no`,
+  `dump_packets`, `dump_cmds`, `url`, `pool`, `owner`, `settle`, `transport`, `two_step`.
+- They are own-check rigs like `net_mrs`: they print their own PASS/FAIL and are listed under `NATIVE-NET`, not
+  counted in the shared asserted total. Their fixtures therefore also report "NOTHING ASSERTED" in the trailer,
+  which is the rig convention, not a red.
+- Fixtures in this directory: `ce_1027.json` (end-phase resolution, mirrored on both engines), `cbat_hunter.json`
+  (a battle: attacker survives, defender to the GY, P1 8000 -> 7000, and B shows the same from its own side),
+  `cn4.json` (chain).
+- `url` is the relay address and is never written here as a literal; the scenario supplies it.
+
+**The prompt hook must be cleared before any quit.** `CustomDuelOps.net_test_hook` is a static Callable into this
+harness. If it outlives the run, the process aborts at exit (`corrupted size vs. prev_size in fastbins`, rc=134) or
+hangs after a clean trailer (rc=124). Both quit paths in `duel_harness.gd` clear it, and so does the start of every
+scenario. A run that exits 134 or 124 is a void run, not a pass.
+
+### The mode trap: a --game flag in front of a hardcoded "yugi"
+
+core_net used to create its two engines with `Duel.create(data, "yugi")` while the harness was launched with
+`--game=kaiba`. The run printed green, and the report said "kaiba". It was a yugi measurement wearing a kaiba
+label. Three modes of green were one mode.
+
+The rig now takes the mode from `--game` (the scenario's `game` key only as a fallback), prints
+`CORE_NET requested=<x> got_A=<a> got_B=<b>` from the engines' own `rules_game` on EVERY run, and turns the cell
+red on a mismatch. `engine_game` is the mutation control for that guard (it builds the engines in another game
+than the one requested); `net_mode_guard_ctl.json` with `--game=kaiba` proves the red:
+`CORE_NET requested=kaiba got_A=yugi got_B=yugi` and `!! CORE_NET MODE MISMATCH`, rc=1, failed=1.
+
+Before this, every core_net cell in this directory had only ever run in Yugi. Any report of a core_net cell names
+the mode it actually ran in, and names the modes that were not run.

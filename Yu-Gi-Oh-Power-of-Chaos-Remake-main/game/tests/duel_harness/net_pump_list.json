@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "core_net PUMP: Pyramid Turtle (2870) destroyed by battle on the owner engine raises its Zombie list prompt; the hook answers row 1 (2678) and the peer engine must hold the same summon.",
+   "kind": "core_net",
+   "card": 2870,
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0
+     }
+    ]
+   ],
+   "boot": 600,
+   "phase": 2,
+   "frames": 10,
+   "clicks": 0,
+   "every": 999,
+   "picks": [
+    {
+     "yes": true,
+     "val": 1
+    },
+    {
+     "yes": true,
+     "val": 1
+    }
+   ],
+   "pump": {
+    "destroy": {
+     "p": 0,
+     "z": 0,
+     "by_battle": true
+    },
+    "frames": 150
+   },
+   "expect_pump": {
+    "p0.field.0": 2678,
+    "p0.grave.has:2870": true
+   },
+   "deck_top": [
+    [
+     2651,
+     2678,
+     3007,
+     3045
+    ],
+    []
+   ]
+  }
+ ]
+}

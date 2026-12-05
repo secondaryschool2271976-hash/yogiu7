@@ -1,0 +1,26 @@
+{
+ "scenarios": [
+  {
+   "name": "MIRROR GUARD control: empty boards, no clicks, no picks - the mirror must report a GUARD, not MIRROR OK",
+   "kind": "core_net",
+   "card": 2699,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "boot": 120,
+   "phase": 2,
+   "frames": 5,
+   "clicks": 0,
+   "every": 999
+  }
+ ]
+}

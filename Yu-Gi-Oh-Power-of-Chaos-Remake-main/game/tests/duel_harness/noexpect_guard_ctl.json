@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "NO-EXPECT GUARD control: act attack_declare (an act that never registers an expect) with an expect declared - the run must fail loudly",
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2620,
+      "zone": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2620,
+    "loc": "field",
+    "kind": "attack_declare",
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 6500
+   }
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "scenarios": [
+  {
+   "kind": "core_net",
+   "name": "cbat_hunter",
+   "card": 2699,
+   "hand": [
+    [],
+    []
+   ],
+   "frames": 300,
+   "every": 50,
+   "clicks": 1,
+   "click_mask": 4,
+   "boot": 600,
+   "phase": -1,
+   "src_zone": 0,
+   "field": [
+    [
+     {
+      "card": 2699,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2575,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "picks": [
+    {
+     "yes": true,
+     "val": 1
+    },
+    {
+     "yes": true,
+     "val": 1
+    },
+    {
+     "yes": true,
+     "val": 1
+    }
+   ],
+   "targets": [
+    {
+     "p": 1,
+     "loc": 0,
+     "i": 0,
+     "z": 0
+    }
+   ],
+   "atk_tgt": {
+    "at": 10,
+    "len": 6
+   },
+   "bp": true,
+   "grave": [
+    [],
+    []
+   ],
+   "mirror_break": true
+  }
+ ]
+}
