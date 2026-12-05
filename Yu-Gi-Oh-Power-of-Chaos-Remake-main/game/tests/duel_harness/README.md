@@ -67,6 +67,21 @@ feature: the act kind for a hand card is `core_hand_action` (`duel_harness.gd` c
 The "card: 0 hover" click defect reported by a lane is not in this file: it is in that lane's own copy
 (`harness_mine_602b9285`, line 1492); this file resolves the hover card through `f5419b0`/`f541a90`.
 
+### Setup traps (each one has cost a lane a night)
+
+- **`jplace` does not run the card's summon effect.** It special-summons by id, so anything the card records when it is
+  summoned (Ojama King/Knight lock flags, `LOCK_KEY`, HOPT marks) is NOT set. A cell that expects lock flags after a
+  `jplace` measures nothing: `zlock_probe.json` shows King 3179 on the field (`P0 field={0: "3179@0"}`) with
+  `p1.zlock.0` false. Summon through a real path first, then assert.
+- **`zlock` semantics:** `pN.zlock.Z` asks whether zone Z of player N is locked; `CustomOjama.zone_locked` reads the
+  OPPONENT of N to find the King/Knight and its bits. So a King on p0 shows as `p1.zlock.*`, not `p0.zlock.*`.
+  `usable` takes the zone's owner directly.
+- **Writing `JoeyMem.TURN` by hand** changes the turn-player bit and advances nothing; the cell then measures its own
+  write. Click the phase plate instead (`joey_turn_probe`).
+- **A declared id the tree does not carry** is dropped by the deal (`!! UNKNOWN CARD`). Check the tree's
+  `extra_cards.json` row count before suspecting the engine.
+- **A ported act block** must set `_sc_ok = true` before its `return`, or the runner reads it as a dead handler.
+
 ### Joey turn advance: MEASURED, plate clicks DO advance the turn (probe act `joey_turn_probe`)
 
 The open question was whether the Joey engine can be walked through a turn without writing a byte by hand. Measured with
