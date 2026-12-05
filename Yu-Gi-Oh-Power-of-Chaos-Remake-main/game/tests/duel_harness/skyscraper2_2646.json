@@ -1,0 +1,80 @@
+{
+ "_note": "Skyscraper 2 - Hero City 2646. Printed: 'Once per turn, during your Main Phase, if you control this card: You can target 1 \"Elemental HERO\" monster in your GY that was destroyed by battle and sent there; Special Summon that target.' Cells ask can_activate with no legal target. Not measured: the case with a battle-destroyed HERO (needs a battle, attack step not reachable in my harness yet); Joey, Kaiba, online. WITH-TARGET HALF: green on a MODELLED battle-destroyed flag in the census lane's field_2646_revive.json (R1-R3, Avian from the GY to the field, with a mutation where it stays); NOT confirmed on a real battle followed by a Main Phase 2 activation. This file only measures the no-legal-target gate. Trailer note: expect_fail controls run and print their expected red, but the trailer shows controls=0 (the trailer does not count scenario-level expect_fail).",
+ "scenarios": [
+  {
+   "name": "2646 no HERO in the GY: activation is not offered (expect_can false)",
+   "field": [
+    [
+     {
+      "card": 2646,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "field",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "2646 a HERO in the GY that was NOT destroyed by battle (milled): activation is not offered",
+   "field": [
+    [
+     {
+      "card": 2646,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "field",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "2646 CONTROL (expect_fail): empty GY, expecting offered would be the bug",
+   "field": [
+    [
+     {
+      "card": 2646,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2646,
+    "loc": "field",
+    "z": 10,
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect_fail": true
+  }
+ ]
+}
