@@ -47,6 +47,14 @@ static func pool_label(pool: String) -> String:
 	return "Sandbox" if sandbox else "Ranked"
 
 
+## Shown instead of a position while the player has no ranked result yet.
+static func unranked_label() -> String:
+	match _lang():
+		"a": return "غير مصنّف"
+		"s": return "Sin clasificar"
+	return "Unranked"
+
+
 static func rank_label() -> String:
 	match _lang():
 		"a": return "مركزك"
@@ -393,8 +401,13 @@ func _render(rows: Array) -> void:
 		_list.add_child(_row(r, str(r["id"]) == own_id))
 	var rank: int = RankedPoints.rank_of(all, own_id)
 	var pts: int = RankedStore.points(_pool)
+	# Every player tied on 0 points shares position 1 (the relay's competition ranking), which is
+	# correct arithmetic but reads as a false claim on a fresh account. Until the player has played
+	# a ranked match, say so instead of printing a position.
+	var played: int = int(rec.get("wins", 0)) + int(rec.get("losses", 0)) + int(rec.get("draws", 0))
+	var rank_text: String = unranked_label() if (pts == 0 and played == 0) else (("#%d" % rank) if rank > 0 else "-")
 	_footer.text = "%s: %d   ·   %s: %s   ·   %s   ·   %s" % [points_label(), pts, rank_label(),
-			("#%d" % rank) if rank > 0 else "-", tier_label(RankedPoints.tier_of(pts)), pool_label(_pool)]
+			rank_text, tier_label(RankedPoints.tier_of(pts)), pool_label(_pool)]
 
 
 func _render_card(rec: Dictionary) -> void:
