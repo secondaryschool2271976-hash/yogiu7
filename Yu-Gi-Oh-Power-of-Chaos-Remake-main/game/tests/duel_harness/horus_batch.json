@@ -440,13 +440,12 @@
     "expect_can": false
   },
   {
-    "name": "H3406 Ra's Disciple summoned, second copy in hand, optional SS answered YES",
+    "name": "H3406 Ra's Disciple summoned, hand cleared so the only copy is in the Deck, optional SS answered YES -> a copy arrives on the field",
     "hand": [
-      [
-        3406
-      ],
+      [],
       []
     ],
+    "clear_hand": 0,
     "field": [
       [
         {
@@ -458,7 +457,7 @@
       []
     ],
     "act": {
-      "kind": "summon_hook",
+      "kind": "summon_trigger",
       "p": 0,
       "card": 3406,
       "loc": "field",
@@ -470,15 +469,21 @@
     },
     "expect": {
       "p0.field.0": 3406,
-      "p0.field.1": 3406
+      "p0.field.1": 3406,
+      "p0.field.2": 0
     }
   },
   {
-    "name": "RED-BEFORE H3406: no second copy in hand or deck, same YES, expect of a summon must go red",
+    "name": "RED-BEFORE H3406: no copy in hand or Deck (hand cleared, deck empty) -> the optional SS has no legal target, nothing is summoned, and an expect of a summon goes red",
     "hand": [
       [],
       []
     ],
+    "deck_only": [
+      [],
+      []
+    ],
+    "clear_hand": 0,
     "field": [
       [
         {
@@ -490,15 +495,12 @@
       []
     ],
     "act": {
-      "kind": "summon_hook",
+      "kind": "summon_trigger",
       "p": 0,
       "card": 3406,
       "loc": "field",
       "z": 0,
-      "how": "normal",
-      "answers": [
-        1
-      ]
+      "how": "normal"
     },
     "expect": {
       "p0.field.0": 3406,
