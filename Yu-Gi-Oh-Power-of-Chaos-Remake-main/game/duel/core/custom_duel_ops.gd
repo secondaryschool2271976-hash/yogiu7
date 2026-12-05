@@ -687,9 +687,13 @@ static func monster_race(duel, idx: int) -> int:
 		return 0
 	# D. Tribe (2796): todos los monstruos del campo son Dragon ese turno.
 	var tn := turn_number(duel)
-	if int(pflags(duel, 0).get("all_monsters_dragon_turn", -1)) == tn \
-			or int(pflags(duel, 1).get("all_monsters_dragon_turn", -1)) == tn:
-		return 1
+	# Printed text: "All monsters on YOUR side of the field are treated as Dragon-Types until the End Phase": only the activator's own
+	# monster zones, so the card index must sit in one of the flag owner's monster zones (not the opponent's, not the GY/hand/Deck).
+	for dt_p in 2:
+		if int(pflags(duel, dt_p).get("all_monsters_dragon_turn", -1)) == tn:
+			for dt_z in 5:
+				if zone_idx(duel, dt_p, dt_z) == idx:
+					return 1
 	var tm_r: Dictionary = trap_monster_at(duel, idx)
 	if not tm_r.is_empty():
 		return int(tm_r.get("type", ctype(duel, idx)))
