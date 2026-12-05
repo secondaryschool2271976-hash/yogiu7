@@ -113,3 +113,14 @@ into the window, for either player:
 
 Does not rely on this window: 2546 Dark Paladin - Wave-Motion (printed text has no negate; its code handler is
 extra), 2823 Gravekeeper's Watcher (hand effect, different path), and every set S/T negate (f551dc0 covers zones 5-9).
+
+## Effect-level cells for the chain negates (horus_lv8_chain.json) - NOT window cells
+
+Three harness cells pass: LV8 negates its own controller's Spell, LV8 negates the opponent's, 2741 Ryu Senshi
+negates a Normal Trap. Each drives `chainlink` (which writes the entry directly, like the engine's f53b960) then
+`activate` with `can: true`, and asserts `chainneg.<n>` - so they prove the card's negate works and marks the
+entry once it is activated.
+
+They do NOT prove the response window offers it: removing the zone 0-4 scan in f552090 leaves all three green,
+because `activate` goes through f551a40 and never asks f552090. That is the "cell that passes on a broken card"
+trap. The window is measured by RIG-LV8-OWN (scene, green with the scan, red without it).

@@ -1,0 +1,34 @@
+{
+  "scenarios": [
+    {
+      "name": "LV8 2593 negates its OWN controller's Spell (chain_p=0)",
+      "field": [[{"card": 2593, "zone": 0, "c": 0}], []],
+      "act": {"p": 0, "kind": "p16_steps", "steps": [
+        {"op": "chainlink", "p": 0, "card": 335, "zone": 0, "flags": 0, "count": 1},
+        {"op": "activate", "card": 2593, "loc": "field", "z": 0, "can": true, "resolve": true,
+         "ctx": {"event": "chain_negate", "is_spell": true, "is_trap": false, "chain_p": 0, "target_entry": 0}}
+      ]},
+      "expect": {"chainneg.0": true}
+    },
+    {
+      "name": "LV8 2593 negates the OPPONENT's Spell (chain_p=1)",
+      "field": [[{"card": 2593, "zone": 0, "c": 0}], []],
+      "act": {"p": 0, "kind": "p16_steps", "steps": [
+        {"op": "chainlink", "p": 1, "card": 335, "zone": 0, "flags": 0, "count": 1},
+        {"op": "activate", "card": 2593, "loc": "field", "z": 0, "can": true, "resolve": true,
+         "ctx": {"event": "chain_negate", "is_spell": true, "is_trap": false, "chain_p": 1, "target_entry": 0}}
+      ]},
+      "expect": {"chainneg.0": true}
+    },
+    {
+      "name": "2741 Ryu Senshi negates a Normal Trap (chain_p=1)",
+      "field": [[{"card": 2741, "zone": 0, "c": 0}], []],
+      "act": {"p": 0, "kind": "p16_steps", "steps": [
+        {"op": "chainlink", "p": 1, "card": 939, "zone": 0, "flags": 0, "count": 1},
+        {"op": "activate", "card": 2741, "loc": "field", "z": 0, "can": true, "resolve": true,
+         "ctx": {"event": "chain_negate", "is_spell": false, "is_trap": true, "is_normal_trap": true, "chain_p": 1, "target_entry": 0}}
+      ]},
+      "expect": {"chainneg.0": true}
+    }
+  ]
+}
