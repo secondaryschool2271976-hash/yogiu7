@@ -22,7 +22,8 @@
    "act": {"p": 0, "card": "King's Sarcophagus", "loc": "st", "z": 5},
    "expect_can": true,
    "expect": {"p0.grave.has:81": true, "p0.grave.has:3402": true},
-   "answers": [1]
+   "answers": [1],
+   "list_picks": [0]
   },
   {
    "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
@@ -31,7 +32,7 @@
    "act": {"p": 0, "card": "Imsety, Glory of Horus", "loc": "hand"},
    "expect_can": true,
    "expect": {"p0.hand.has:3400": true, "p0.grave.has:3401": true, "p0.grave.has:81": true},
-   "answers": [1]
+   "answers": [1, 0]
   },
   {
    "name": "H3401 Imsety in GY with King's Sarcophagus -> Special Summon",
