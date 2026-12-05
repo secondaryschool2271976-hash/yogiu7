@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "AUTO-ANSWER PATH, NOT PEER PATH: Arsenal Robber 3041 makes the OPPONENT pick an Equip Spell from their own Deck; single-engine, this machine answers for the remote side and the engine's own pick is used with no local prompt",
+   "note": "Single-engine reading, not the peer path: nothing crosses a machine boundary. The remote player's pile question returns false before any prompt (role 'none' under net_remote_auto, or role '' offline where the local-side gate refuses), so choose_pile_then falls back to its scoring pick. The harness has no key that sets net_remote_auto, so the gate this cell exercises is the offline local-side gate.",
+   "hand": [
+    [
+     3041
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     310
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3041,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3041
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p1.grave.has:310": true,
+    "p0.grave.has:3041": true
+   }
+  }
+ ]
+}
