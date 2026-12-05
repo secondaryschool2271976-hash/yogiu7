@@ -558,7 +558,10 @@ func deck(game: String) -> Dictionary:
 
 func set_deck(game: String, deck_data: Dictionary) -> void:
 	data["decks"][game] = deck_data
-	_startup_checked[game] = true
+	# El mazo ha cambiado: la validacion de arranque (_ensure_startup_deck) tiene que volver a
+	# pasar por el, o el mazo se queda sin podar copias por encima del limite nativo.
+	_startup_checked.erase(game)
+	save()
 
 
 func _new_game(initial_game := "") -> Dictionary:
