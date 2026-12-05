@@ -67,7 +67,7 @@
    }
   },
   {
-   "name": "Rigras Leever 1256 destroyed in battle: destroyer keeps its stats",
+   "name": "Rigras Leever 1256 destroyed in battle: destroyer loses 500/500 (printed text)",
    "field": [
     [
      {
@@ -95,8 +95,8 @@
     "loc": "field"
    },
    "expect": {
-    "p0.atk.0": 800,
-    "p0.def.0": 2000
+    "p0.atk.0": 300,
+    "p0.def.0": 1500
    }
   }
  ]
