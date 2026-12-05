@@ -1,0 +1,28 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY chain-window probe: P0 activates Book of Moon from hand while P1's GY holds Exxod 3405 - does the Joey scan run at all?",
+   "hand": [
+    [
+     2520
+    ],
+    []
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 3405
+    }
+   ],
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p1.grave.has:3405": true
+   }
+  }
+ ]
+}
