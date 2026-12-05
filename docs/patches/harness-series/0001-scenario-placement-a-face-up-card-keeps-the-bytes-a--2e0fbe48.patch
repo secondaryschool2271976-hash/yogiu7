@@ -1,0 +1,284 @@
+From 4e800175a9a2c424a275824d56f2f3c776f40f7e Mon Sep 17 00:00:00 2001
+From: harness <harness@local>
+Date: Sat, 5 Dec 2026 11:00:37 +0200
+Subject: [PATCH 1/8] scenario placement: a face-up card keeps the bytes a real
+ summon leaves (0x12)
+
+apply_scenario placed a face-up monster through the 0xf4 tutorial handler, and the phase pass
+(duel_cmds.gd:359) clears the face-up bit 0x02 of every monster on the field. A real summon sets it
+again; a fixture placement never did, so a placed face-up card read 0x10 while a summoned one read
+0x12 and a card-menu flip read 0x02. apply_scenario now records the zones it placed face-up and
+re-asserts 0x12 each frame, and only while the byte looks like the pass left it, so a card the game
+flips keeps its 0x02.
+
+Measured (Core Yugi, card 731): fixture face-up 0x10 before / 0x12 after, real Normal Summon 0x12,
+card-menu flip 0x10 -> 0x02. Cell st_faceup_bytes.json asserts all three; with the fixup disabled
+the placement scenario goes red (expected 18, got 16). New harness act kind card_action (the
+flip-census-b88 dispatch, 62951c4/6f389d0), act kind hold, and expect key pP.zb.Z.N.
+
+Co-authored-by: flip-census-b88 <noreply@example.invalid>
+---
+ .../game/duel/core/duel.gd                    | 29 +++++++
+ .../game/tests/duel_harness/README.md         |  4 +
+ .../game/tests/duel_harness/duel_harness.gd   | 54 +++++++++++++
+ .../tests/duel_harness/st_faceup_bytes.json   | 80 +++++++++++++++++++
+ 4 files changed, 167 insertions(+)
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_faceup_bytes.json
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel.gd
+index b40389a..0508e13 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel.gd
+@@ -141,6 +141,7 @@ func apply_scenario(scenario: Dictionary) -> PackedStringArray:
+ 	# El reparto empieza con el comando 0x10, que vacia el campo: las cartas se colocan cuando
+ 	# el reparto ha terminado (ver frame()).
+ 	_scenario_field.clear()
++	_scenario_flags.clear()
+ 	# `grave[p]`: cartas del mazo que van al cementerio tras el reparto con el comando 0x67
+ 	# (FUN_00549550), que busca la entrada por su valor (ver _place_scenario_field).
+ 	_scenario_grave.clear()
+@@ -153,11 +154,22 @@ func apply_scenario(scenario: Dictionary) -> PackedStringArray:
+ 	for p in mini(field.size(), 2):
+ 		for entry: Dictionary in field[p]:
+ 			_scenario_field.append(PackedInt32Array([(p << 15) | 0xf4, int(entry.get("zone", 0)), int(entry["card"]), int(entry.get("c", 0))]))
++			var fz := int(entry.get("zone", 0))
++			var fc := int(entry.get("c", 0))
++			if fz < 5 and fc < 10:
++				_scenario_flags["%d:%d" % [p, fz]] = 0x12
+ 	return warnings
+ 
+ 
+ ## Comandos 0xf4 del escenario pendientes de colocar tras el reparto.
+ var _scenario_field: Array[PackedInt32Array] = []
++## Banderas que un escenario exige en zone+7 de sus monstruos colocados, por "p:z". La pasada de
++## fase (duel_cmds.gd:359) limpia el bit 0x02 de todo monstruo del campo, y en una partida real la
++## invocacion o el volteo lo vuelven a poner. Una carta colocada por el escenario no pasa por
++## ninguno de los dos, asi que el fixture reafirma sus banderas en cada fotograma:
++## 0x12 = boca arriba y sin voltear desde que llego, que es lo que deja una invocacion normal
++## (medido: invocacion normal 0x12, volteo por el menu de carta 0x02, colocacion sin esto 0x10).
++var _scenario_flags: Dictionary = {}
+ ## LP del escenario que se fijan tras el reparto (el comando 0x10 los pone a 8000).
+ var _scenario_lp: Array = []
+ ## Cartas [jugador, id] del escenario que pasan del mazo al cementerio tras el reparto.
+@@ -198,6 +210,22 @@ func _place_scenario_field() -> void:
+ 	_scenario_field.clear()
+ 
+ 
++func _apply_scenario_flags() -> void:
++	for key: String in _scenario_flags:
++		var parts := key.split(":")
++		var zp := int(parts[0])
++		var zz := int(parts[1])
++		var zone := DuelMem.zone(zp, zz)
++		if (m.u16(zone) & 0xfff) == 0:
++			continue
++		# Solo se corrige la forma que deja la pasada de fase (0x10 boca arriba sin voltear, 0x00
++		# marcada como volteada). Si el bit 0x02 ya esta puesto por el juego (un volteo real, o la
++		# propia colocacion) el fixture no lo toca: asi una carta volteada de verdad conserva su 0x02.
++		var cur := m.u8(zone + 7)
++		if (cur & 0x02) == 0:
++			m.set_u8(zone + 7, cur | 0x12)
++
++
+ ## FUN_00436900 (lectura): ids del archivo -> indices en 0xa112c0, rellenando con ceros.
+ func _load_deck(p: int, deck: Dictionary) -> void:
+ 	var at := DuelMem.DECKS + p * DuelMem.DECK_SIZE
+@@ -317,6 +345,7 @@ func frame() -> bool:
+ 		if game_mode == GAME_NETWORK and CustomDuelOps.net_hand_act_tick(self):
+ 			return true
+ 		_place_scenario_field()
++		_apply_scenario_flags()
+ 		var active := f53dbf0() == 0
+ 		CustomCardEffects.on_phase_tick(self, m.u8(0xa133f2) & 1, (m.u8(0xa133f2) >> 1) & 7)
+ 		return active
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
+index 9fa4736..7cc036d 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
+@@ -128,6 +128,10 @@ A card effect that lets the player choose one card used to be untestable offline
+   lowest with `prefer_highest=false`), which is exactly what a fixture's false-expect control asserts.
+ - Fixtures: `pick_2715_disappear.json` (Disappear 2715), `pick_2766_soul_demolition.json` (Soul Demolition 2766).
+   Both run with `--control`; the control scenario expects the highest-ATK card to be taken and must fail.
++- Zone bytes after a fixture placement: a face-up placement must read zone+7 = 0x12, the bytes a real Normal Summon
++  leaves (0x10 = on the field and not flipped since it arrived, 0x02 = face-up); the phase pass at `duel_cmds.gd:359`
++  clears 0x02 for every monster on the field, so `apply_scenario` re-asserts it each frame, and a card the game itself
++  flips keeps its 0x02. Cells assert either with `pP.zb.Z.N`; `st_faceup_bytes.json` proves both readings.
+ - Limits: only the Core engine. Joey has its own `custom_prompt` path (`prompt_pick` also drives it) and the real
+   phone UI list window is not exercised.
+ 
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+index 36f2ede..a8d2431 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -756,6 +756,43 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		_check_expect(eng, sc)
+ 		_sc_ok = true
+ 		return
++	if act_kind == "hold":
++		# Pump the engine without touching anything, then assert. Used to read the state a scenario
++		# fixture left behind (for example the zone bytes of a card the fixture placed).
++		for _hf in int(act.get("frames", 3)):
++			duel.run_until_idle(400)
++			duel.frame()
++		_check_expect(eng, sc)
++		_sc_ok = true
++		return
++	if act_kind == "card_action":
++		# Field card-menu dispatch, ported from the flip-census-b88 line (their card_action act kind,
++		# 62951c4 / 6f389d0): set the menu fields the way the UI does and call f53a400, the game's own
++		# card-action entry. action 1 with the field location is the position change / flip (f56ffe0).
++		var cz: int = int(act.get("z", 0))
++		var ca: int = int(act.get("action", 1))
++		var czb: int = DuelMem.zone(p & 1, cz)
++		print("CARDACT before action=%d p=%d z=%d +6=0x%x +7=0x%x id=%d" % [ca, p & 1, cz, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff])
++		eng.m.set_u8(0xa1340f, (p & 1) | (0 << 1))
++		eng.m.set_u8(0xa13410, cz & 0xff)
++		eng.m.set_u16(0xa13404, eng.m.u16(czb) & 0xfff)
++		eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | ((ca & 0xf) << 2))
++		eng.f53a400()
++		for _ck in int(act.get("frames", 40)):
++			duel.run_until_idle(400)
++			duel.frame()
++			if not duel.dialog_open.is_empty():
++				print("   CARDACT dlg f%d %s" % [_ck, str(duel.dialog_open).substr(0, 140)])
++				_answer(duel, int(act.get("answer", 1)))
++		print("CARDACT after action=%d +6=0x%x +7=0x%x id=%d" % [ca, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff])
++		for bz in act.get("bytes", []):
++			var bzp: int = int(bz.get("p", 0))
++			var bzz: int = int(bz.get("z", 0))
++			var bza: int = DuelMem.zone(bzp, bzz)
++			print("  ZONEBYTES p%d z%d +6=0x%x +7=0x%x id=%d" % [bzp, bzz, eng.m.u8(bza + 6), eng.m.u8(bza + 7), eng.m.u16(bza) & 0xfff])
++		_check_expect(eng, sc)
++		_sc_ok = true
++		return
+ 	if act_kind == "native_flip":
+ 		# Drives the engine's own flip primitive f54d420 (the same one the position-change and
+ 		# flip-summon paths reach) so the real flip dispatch runs: the native chain entry plus the
+@@ -775,6 +812,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
+ 		else:
+ 			duel.run_until_idle(4000)
++		if act.has("bytes"):
++			# Print the raw zone bytes a real flip produces, so a fixture-placed face-up card can be compared with
++			# one that was actually flipped: z+6 (position/flip state) and z+7 (flags, bit 0x10 = "not flipped").
++			for bz in act["bytes"]:
++				var bzp: int = int(bz.get("p", 0))
++				var bzz: int = int(bz.get("z", 0))
++				var bza: int = DuelMem.zone(bzp, bzz)
++				print("  ZONEBYTES p%d z%d +6=0x%x +7=0x%x id=%d" % [bzp, bzz, eng.m.u8(bza + 6), eng.m.u8(bza + 7), eng.m.u16(bza) & 0xfff])
+ 		print("NATIVE_FLIP before=", fbefore)
+ 		print("NATIVE_FLIP after=", _state(eng))
+ 		print("  NATIVE_FLIP ui_pending=", str(duel.ui_pending), " dialog=", str(duel.get("dialog_open")), " sel=", str(duel.get("selection")), " running=", str(duel.is_running()))
+@@ -1452,6 +1497,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			var cret: int = eng.f53a400()
+ 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
+ 			duel.run_until_idle(3000)
++			for bz in act.get("bytes", []):
++				var bzp: int = int(bz.get("p", 0))
++				var bzz: int = int(bz.get("z", 0))
++				var bza: int = DuelMem.zone(bzp, bzz)
++				print("  ZONEBYTES p%d z%d +6=0x%x +7=0x%x id=%d" % [bzp, bzz, eng.m.u8(bza + 6), eng.m.u8(bza + 7), eng.m.u16(bza) & 0xfff])
+ 			# Core pick injection: answer the native Tribute question (answer lands in 0xa16178 like FUN_00540d80), then
+ 			# point at each Tribute and click, re-entering f53a400 (state machine f56e6e0, step 0xa1340d) once per frame.
+ 			if act.has("picks") or act.has("dlg_answer"):
+@@ -3382,6 +3432,10 @@ func _query(duel, q: String) -> Variant:
+ 	match parts[1]:
+ 		"lp": return CustomDuelOps.get_lp(duel, p)
+ 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
++		"zb":
++			# pP.zb.Z.N = byte N of the zone struct (N 6 = position/flip state, 7 = flags:
++			# 0x10 on the field and not flipped since it arrived, 0x02 face-up).
++			return duel.m.u8(DuelMem.zone(p, int(parts[2])) + int(parts[3]))
+ 		"zlock": return CustomOjama.zone_locked(duel, p, int(parts[2]))
+ 		"zflag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
+ 		"usable": return CustomDuelOps.monster_zone_usable(duel, p, int(parts[2]))
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_faceup_bytes.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_faceup_bytes.json
+new file mode 100644
+index 0000000..a7a1207
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_faceup_bytes.json
+@@ -0,0 +1,80 @@
++{
++ "_comment": "A fixture-placed face-up card must carry the same zone bytes a real Normal Summon leaves (0x12: on the field, face-up, not flipped), and a card flipped by the game must read 0x02. Measured before the fix: placement left 0x10, summon 0x12, card-menu flip 0x02.",
++ "scenarios": [
++  {
++   "name": "faceup_bytes: fixture face-up placement reads like a summon (0x12)",
++   "hand": [
++    [],
++    []
++   ],
++   "field": [
++    [
++     {
++      "card": 731,
++      "zone": 0,
++      "c": 0
++     }
++    ],
++    []
++   ],
++   "act": {
++    "kind": "hold",
++    "frames": 3
++   },
++   "expect": {
++    "p0.zb.0.7": 18,
++    "p0.zb.0.6": 2
++   }
++  },
++  {
++   "name": "faceup_bytes: a real Normal Summon reads 0x12",
++   "hand": [
++    [
++     731
++    ],
++    []
++   ],
++   "field": [
++    [],
++    []
++   ],
++   "act": {
++    "kind": "core_hand_action",
++    "p": 0,
++    "card": 731,
++    "loc": "hand",
++    "action": 0
++   },
++   "expect": {
++    "p0.zb.0.7": 18
++   }
++  },
++  {
++   "name": "faceup_bytes: a set card flipped by the card menu reads 0x02",
++   "hand": [
++    [],
++    []
++   ],
++   "field": [
++    [
++     {
++      "card": 731,
++      "zone": 1,
++      "c": 11
++     }
++    ],
++    []
++   ],
++   "act": {
++    "kind": "card_action",
++    "p": 0,
++    "z": 1,
++    "action": 1,
++    "frames": 40
++   },
++   "expect": {
++    "p0.zb.1.7": 2
++   }
++  }
++ ]
++}
+\ No newline at end of file
+-- 
+2.34.1
+

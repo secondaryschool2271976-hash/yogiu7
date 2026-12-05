@@ -1,0 +1,32 @@
+From dfe312aa3947f50ae0bf3e42bb83de5fdb07f406 Mon Sep 17 00:00:00 2001
+From: harness <harness@local>
+Date: Sat, 5 Dec 2026 11:51:58 +0200
+Subject: [PATCH 5/8] harness: a declared step the engine cannot run is a
+ guard, not a skip
+
+The standby branch printed 'STEP engine_draw skipped: Core only' and moved on, so a fixture that declared
+an engine_draw step against a non-Core engine read clean with the step never run. It now counts a guard
+and a failure.
+---
+ .../game/tests/duel_harness/duel_harness.gd                  | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+index faa584b..40e699b 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -2593,7 +2593,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 						slot_id = CustomDuelOps.raw_id(eng, si2)
+ 					print("  DRAWDBG p=%d hand_n_byte=%d hand_slot_at_count_id=%d queue=%d running=%s deck_n=%d" % [dp, hb, slot_id, eng.m.u16(DuelMem.QUEUE_COUNT), str(duel.is_running()), CustomDuelOps.pile_count(eng, dp, 13)])
+ 				else:
+-					print("  STEP engine_draw skipped: Core only")
++					# A step the fixture declared but the engine cannot run must not pass silently: guard.
++					print("  !! STEP engine_draw skipped: Core only - guard, not a pass")
++					guard_failures += 1
++					failures += 1
+ 			elif typ == "change_control":
+ 				CustomDuelOps.change_control(eng, sp, sz, int(step.get("to", 0)), false)
+ 				duel.run_until_idle(4000)
+-- 
+2.34.1
+

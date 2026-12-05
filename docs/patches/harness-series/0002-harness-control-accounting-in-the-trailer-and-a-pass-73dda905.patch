@@ -1,0 +1,137 @@
+From 7326d84a2b725c92ce9cd84d35a57dead279b0ac Mon Sep 17 00:00:00 2001
+From: harness <harness@local>
+Date: Sat, 5 Dec 2026 11:38:59 +0200
+Subject: [PATCH 2/8] harness: control accounting in the trailer, and a passing
+ control is its own red
+
+An expect_fail control that unexpectedly passed was folded into the guard counter, so a run could read
+"failed=0 guards=1" and a reader could not tell a stale control from a harness guard, nor see how many
+controls a run leaned on. The trailer now ends | excluded=N controls_fail=N broken=N: excluded counts
+the failed checks a control absorbed on purpose, controls_fail counts the expect_fail scenarios that
+ran, and broken counts controls that unexpectedly passed - a RED of its own, never folded into guards
+or assertion failures. A control's expected failure prints "!! expected (CONTROL, must fail)" so it is
+distinguishable from a real one in the log.
+
+Also: joey_battle now calls _check_expect before its return (ai_battle already did), ported from the
+parent's patch; without it a joey_battle cell's expect block was never checked.
+
+Proven by st_control_broken.json, whose only assertion is an expect_fail that cannot fail: before the
+patch the run printed "!! CONTROL BROKEN" and "failed=2 guards=1"; after it prints
+"failed=0 guards=0 | excluded=0 controls_fail=1 broken=1", the red surviving as broken. flip_3059
+shows the other side: "excluded=1 controls_fail=1 broken=0" with the labelled control print.
+---
+ .../game/tests/duel_harness/README.md         |  6 ++++++
+ .../game/tests/duel_harness/duel_harness.gd   | 21 +++++++++++++------
+ .../tests/duel_harness/st_control_broken.json | 13 ++++++++++++
+ 3 files changed, 34 insertions(+), 6 deletions(-)
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_control_broken.json
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
+index 7cc036d..546a677 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
+@@ -197,6 +197,12 @@ deck summon, then drives a presenter (yugi, `net_fast = true`) idle for 8 ticks
+ - The verdict is the `== TRAILER` line and nothing else. A run with no TRAILER is NO VERDICT, never a pass: a parse
+   error, a crash, or a hang all produce no TRAILER, and an exit code of 0 proves nothing. Any sweep script must gate
+   on the TRAILER line; a cell that printed expects and then stopped must be re-run, not counted.
++- Controls are visible and counted. The trailer ends `| excluded=N controls_fail=N broken=N`: `controls_fail` is how many
++  `expect_fail` scenarios ran, `excluded` is how many failed checks they absorbed on purpose, and `broken` is how many of
++  them unexpectedly passed. `broken` above zero is a RED of its own even when `failed=0`, because a control that passes
++  means the behaviour it characterizes changed and the cell's premise is gone. A control's expected failure prints
++  `!! expected (CONTROL, must fail)` so it never reads like a real assertion failure. A run that leans on twelve controls
++  and one that leans on none do not carry the same weight; the trailer now says which it was.
+ - Guards are red unless the fixture declares `expect_guards`. A guard means the cell could not prove its claim.
+ - A scenario that dies mid-way is ABORTED and a failure. A scenario that executed but asserted nothing is unasserted,
+   also a failure. Both are reported apart from ordinary expect failures.
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+index a8d2431..cad5f2d 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -33,6 +33,10 @@ const KNOWN_KEYS := ["act", "allow_open_prompt", "answer", "answers", "banish",
+ var _cur = null              # duel of the scenario currently running
+ var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
+ var _asserted := 0           # individual expect keys evaluated (live)
++var _excluded := 0            # failed checks absorbed by an expect_fail control (expected failures)
++var _controls_fail := 0       # expect_fail scenarios that ran
++var _broken := 0              # expect_fail controls that unexpectedly passed: a RED of their own
++var _in_control := false      # inside an expect_fail scenario, so a printed failure is the expected one
+ var _controls := 0           # flipped keys evaluated
+ var _control_caught := 0     # flipped keys that the check correctly rejected
+ var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
+@@ -118,7 +122,9 @@ func _run() -> void:
+ 		var guard_before := guard_failures
+ 		var ran_before := ran
+ 		_sc_ok = false
++		_in_control = bool(sc.get("expect_fail", false))
+ 		_scenario(data, sc)
++		_in_control = false
+ 		# A GDScript runtime error (a missing act key, a bad index) does not stop the run: Godot aborts the handler and
+ 		# _run carries on, so the scenario used to report "0 failed" with its act never performed. An aborted handler
+ 		# never reaches a return, so _sc_ok stays false. Aborted is a FAILURE, reported apart from unasserted.
+@@ -172,12 +178,14 @@ func _run() -> void:
+ 			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
+ 			# broken harness could satisfy the control and the cell would read green.
+ 			failures = fail_before + got_guard
++			_controls_fail += 1
+ 			if got_check <= 0:
+-				print("  !! CONTROL BROKEN: no check of its own failed (guard failures kept: %d), so this control cannot detect a wrong result" % got_guard)
+-				if got_guard == 0:
+-					guard_failures += 1
+-					failures += 1
++				# A control that passes cannot detect anything: the behaviour it characterizes has changed and the
++				# cell's premise is gone. It is its own RED (broken=), never folded into guards or assertion failures.
++				_broken += 1
++				print("  !! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a guard): no check of its own failed, so this control cannot detect a wrong result (guard failures kept: %d)" % got_guard)
+ 			else:
++				_excluded += got_check
+ 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
+ 		_finish_expect(sc, _sc_name)
+ 		# Guards are RED by default: a guard means the harness could not prove what the cell claims (mode mismatch, no
+@@ -203,7 +211,7 @@ func _run() -> void:
+ 		if _strict:
+ 			failures += 1
+ 	print("== %d scenarios, %d failed" % [ran, failures])
+-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d guards=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures, guard_failures])
++	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures, guard_failures, _excluded, _controls_fail, _broken])
+ 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
+ 	for oc in _own_checks:
+ 		print("== OWN-CHECK (not unified): ", oc)
+@@ -2241,6 +2249,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				print("  JB f%d rr=%d %s" % [fr, rr, line])
+ 				last = line
+ 			if rr != 0 and fr > 2: pass
++		_check_expect(eng, sc)  # without this the joey_battle branch reported "0 failed" on a scenario that was red
+ 		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "ai_battle":
+@@ -3828,7 +3837,7 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
+ 		if got == null or not _same(got, want):
+ 			bad += 1
+ 			if loud:
+-				print("  !! expected %s == %s, got %s" % [key, want, got])
++				print("  !! expected%s %s == %s, got %s" % [" (CONTROL, must fail)" if _in_control else "", key, want, got])
+ 	return bad
+ 
+ 
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_control_broken.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_control_broken.json
+new file mode 100644
+index 0000000..f0dd6b7
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_control_broken.json
+@@ -0,0 +1,13 @@
++{
++ "_comment": "Proves a control that unexpectedly passes is a red of its own. The only scenario is a declared expect_fail control whose single expect HOLDS, so the control cannot detect anything; the run must not read clean.",
++ "scenarios": [
++  {
++   "name": "control_broken: an expect_fail whose expect passes must be red",
++   "hand": [[], []],
++   "field": [[], []],
++   "act": {"kind": "hold", "frames": 2},
++   "expect_fail": true,
++   "expect": {"p0.lp": 8000}
++  }
++ ]
++}
+-- 
+2.34.1
+

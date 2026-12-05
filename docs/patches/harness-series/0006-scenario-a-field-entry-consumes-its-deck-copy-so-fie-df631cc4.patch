@@ -1,0 +1,50 @@
+From e61ef19fac82531f884923f96f4dfbd4fd52f69e Mon Sep 17 00:00:00 2001
+From: harness <harness@local>
+Date: Sat, 5 Dec 2026 12:04:14 +0200
+Subject: [PATCH 6/8] scenario: a field entry consumes its deck copy, so field
+ and deck are disjoint
+
+A scenario's field entries are placed through the 0xf4 tutorial command, which builds the card from its
+id and never takes a copy out of the deck. So a card named only in "field" still sat in the deck, and a
+deck search could offer a copy the scenario never put in that pile - the spell lane's 3164 scenario saw
+Avian as a second, real copy at resolve time and the wrong row it produced read as a card defect.
+
+apply_scenario now consumes one deck copy for each field entry that names a card, using the same
+swap-to-the-end-and-drop-the-count move the grave reservation already makes. Disjoint by default; a
+scenario that ever needs a card in both places can say so then.
+
+Checked after the change: st_faceup_bytes (failed=1 is its known summon-scenario LATE debt),
+flip_3059 asserted=3 failed=0, ctl_0022_answer_now asserted=1 failed=0.
+---
+ .../game/duel/core/duel.gd                        | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel.gd
+index 0508e13..570babd 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel.gd
+@@ -154,6 +154,21 @@ func apply_scenario(scenario: Dictionary) -> PackedStringArray:
+ 	for p in mini(field.size(), 2):
+ 		for entry: Dictionary in field[p]:
+ 			_scenario_field.append(PackedInt32Array([(p << 15) | 0xf4, int(entry.get("zone", 0)), int(entry["card"]), int(entry.get("c", 0))]))
++			# El campo y el mazo tienen que ser disjuntos: la colocacion por 0xf4 crea la carta a partir
++			# de su id y no gasta ninguna copia del mazo, asi que sin esto una carta nombrada solo en
++			# "field" seguia en el mazo y una busqueda podia ofrecer una copia que el escenario nunca
++			# puso en la pila. Se consume una copia (se cambia por la ultima y se baja la cuenta).
++			var fdid := int(entry["card"])
++			var fddeck := DuelMem.pl(p) + DuelMem.P_DECK
++			var fdn := m.u8(DuelMem.pl(p) + DuelMem.P_DECK_N)
++			for fdk in fdn:
++				if cards.id_of(m.u16(fddeck + fdk * 4) & 0xfff) == fdid:
++					var fdlast := fdn - 1
++					var fdswap := m.u32(fddeck + fdlast * 4)
++					m.set_u32(fddeck + fdlast * 4, m.u32(fddeck + fdk * 4))
++					m.set_u32(fddeck + fdk * 4, fdswap)
++					m.set_u8(DuelMem.pl(p) + DuelMem.P_DECK_N, fdn - 1)
++					break
+ 			var fz := int(entry.get("zone", 0))
+ 			var fc := int(entry.get("c", 0))
+ 			if fz < 5 and fc < 10:
+-- 
+2.34.1
+

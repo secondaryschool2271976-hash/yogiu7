@@ -1,0 +1,240 @@
+From f3cf944e9d6004edf9df6152d4f8a5cad3fc824e Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.com>
+Date: Sat, 5 Dec 2026 12:36:19 +0200
+Subject: [PATCH 1/3] AI defender: custom traps activate when legal (CPU
+ heuristic branch)
+
+Defect: the AI defender never activates a set trap at attack declaration.
+Root cause measured: the CPU attack-response loop (duel_port_l f569c30
+state 200) reaches f5691b0 and f551a40, builds the right ctx (attack_declare,
+atk_p/def_p/def_z correct) and the custom can_activate returns true - then
+f57f090, the CPU per-card heuristic, ends in 'return 0' for any id outside
+its original-card table, so custom cards are invisible to it.
+
+Fix: f57f090 returns 1 for custom-handled cards once the window is legal
+(the project's CPU-always-Yes convention for custom content).
+
+Red-first: p23 cell A 3 failures before (/tmp/aifix_before.log), 0 after
+(/tmp/aifix_a.log), control with a non-legal set card stays face-down.
+Cell B (opponent chain, defect 2) is committed RED with a note: the chain
+forms but stalls at 1 link and never resolves - the chain-flow fix comes
+next, and f57fb00 needs the same branch once a green cell can back it.
+---
+ .../game/duel/core/duel_port_o.gd             |   4 +
+ .../game/tests/duel_harness/p23_ai_traps.json | 188 ++++++++++++++++++
+ 2 files changed, 192 insertions(+)
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/p23_ai_traps.json
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_o.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_o.gd
+index c18e963..36bc670 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_o.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_o.gd
+@@ -770,6 +770,10 @@ func f57f090(effect: int) -> int:
+ 			return 1
+ 		0x591:
+ 			return int(f5431b0(0) != 0)
++	# Las cartas personalizadas no tienen fila de prioridad de la IA original: la CPU las activa
++	# siempre que la ventana sea legal (convención CPU-siempre-Si del proyecto para contenido propio).
++	if CustomCardEffects.handles(cards.id_of(index) & 0xffff):
++		return 1
+ 	return 0
+ 
+ ## FUN_0057fb00: decide qué carta colocada encadenar contra un efecto rival.
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/p23_ai_traps.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/p23_ai_traps.json
+new file mode 100644
+index 0000000..02d9191
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/p23_ai_traps.json
+@@ -0,0 +1,188 @@
++{
++ "scenarios": [
++  {
++   "name": "AI DEFENDER cell A: P0 Neos attacks P1 Clayman, P1 (AI) has set 3169 Clay Charge legal at attack_declare -> the AI must activate it: attacker destroyed, Clayman destroyed, 800 damage to the attacker (p0 lp 7200, p1 lp 8000)",
++   "field": [
++    [
++     {
++      "card": 2561,
++      "zone": 0,
++      "c": 0
++     }
++    ],
++    [
++     {
++      "card": 2558,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 3169,
++      "zone": 5,
++      "c": 1
++     }
++    ]
++   ],
++   "act": {
++    "kind": "ai_battle",
++    "p": 0,
++    "card": 2561,
++    "loc": "field",
++    "z": 0,
++    "turn_p": 0,
++    "bp": true,
++    "frames": 100,
++    "dlg": true,
++    "pick": {
++     "p": 0,
++     "loc": 0,
++     "idx": 0,
++     "z": 0,
++     "click_at": 4,
++     "natural": true,
++     "len": 4,
++     "hz": 0
++    },
++    "every": 2,
++    "dlg_ans": 1,
++    "list_ans": 0,
++    "pick2": {
++     "p": 1,
++     "loc": 0,
++     "idx": 0,
++     "hz": 0,
++     "start": 14,
++     "len": 8
++    }
++   },
++   "expect": {
++    "p1.grave.has:3169": true,
++    "p0.grave.has:2561": true,
++    "p1.grave.has:2558": true,
++    "p0.lp": 7200,
++    "p1.lp": 8000
++   }
++  },
++  {
++   "name": "AI DEFENDER control: same board but the set card is 2521 Bottomless Trap Hole, NOT legal at attack_declare -> the AI must NOT activate it: attack resolves, Clayman destroyed, 1700 damage (lp 6300), 2521 stays face-down",
++   "field": [
++    [
++     {
++      "card": 2561,
++      "zone": 0,
++      "c": 0
++     }
++    ],
++    [
++     {
++      "card": 2558,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 2521,
++      "zone": 5,
++      "c": 1
++     }
++    ]
++   ],
++   "act": {
++    "kind": "ai_battle",
++    "p": 0,
++    "card": 2561,
++    "loc": "field",
++    "z": 0,
++    "turn_p": 0,
++    "bp": true,
++    "frames": 100,
++    "dlg": true,
++    "pick": {
++     "p": 0,
++     "loc": 0,
++     "idx": 0,
++     "z": 0,
++     "click_at": 4,
++     "natural": true,
++     "len": 4,
++     "hz": 0
++    },
++    "every": 2,
++    "dlg_ans": 1,
++    "list_ans": 0,
++    "pick2": {
++     "p": 1,
++     "loc": 0,
++     "idx": 0,
++     "hz": 0,
++     "start": 14,
++     "len": 8
++    }
++   },
++   "expect": {
++    "p1.grave.has:2521": false,
++    "p1.grave.has:2558": true,
++    "p1.lp": 6300,
++    "p0.field.0": 2561
++   }
++  },
++  {
++   "name": "AI CHAIN cell B: P0 (human defender) activates set 3163 Hero Barrier in P1's attack; P1 (AI) has set 3102 Trap Jammer legal in that chain -> the AI must chain it: 3163 negated and destroyed, attack goes through, Avian destroyed, 1500 damage (lp 6500)",
++   "field": [
++    [
++     {
++      "card": 2555,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 3163,
++      "zone": 5,
++      "c": 1
++     }
++    ],
++    [
++     {
++      "card": 2561,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 3102,
++      "zone": 5,
++      "c": 1
++     }
++    ]
++   ],
++   "act": {
++    "p": 1,
++    "card": 2561,
++    "loc": "field",
++    "kind": "ai_battle",
++    "bp": true,
++    "turn_p": 1,
++    "frames": 60,
++    "every": 4,
++    "dlg": true,
++    "dlg_ans": 1,
++    "pick": {
++     "p": 0,
++     "loc": 5,
++     "idx": 0,
++     "z": 0,
++     "click_at": 3,
++     "natural": true,
++     "len": 6,
++     "hz": 5
++    }
++   },
++   "expect": {
++    "p1.grave.has:3102": true,
++    "p0.grave.has:3163": true,
++    "p0.grave.has:2555": true,
++    "p0.lp": 6500,
++    "p1.lp": 8000
++   },
++   "note": "RED for defect 2, blocked on the chain flow: with the fix in f57f090 alone the chain FORMS (chain=1, 3163 face-up) but never resolves - a 1-link chain jumps from chain state 7 to state 11 and the flow stalls there; the opponent is never offered, the chain never resolves, and the attack never continues. The same custom-card branch is needed in f57fb00 (chain heuristic) but was reverted until a green cell can exist behind it. This cell is the target for the chain-flow fix."
++  }
++ ]
++}
+\ No newline at end of file
+-- 
+2.34.1
+

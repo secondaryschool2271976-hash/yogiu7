@@ -1,0 +1,42 @@
+From 9223d836cb94537c9ee8b66f23b06c2400c8c8bd Mon Sep 17 00:00:00 2001
+From: harness <harness@local>
+Date: Sat, 5 Dec 2026 11:49:23 +0200
+Subject: [PATCH 4/8] harness: can_attack_target checks its expects; an
+ unsupported engine is a guard, not a pass
+
+can_attack_target had no _check_expect anywhere in its branch, so its per-target expects were only
+ever evaluated by the LATE fallback. set_activate_probe's Joey early return printed 'not supported on
+Joey' and returned as a PASS with nothing counted - absence reading as a green - and now counts a guard
+and runs the check.
+---
+ .../game/tests/duel_harness/duel_harness.gd                | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+index 6af9640..faa584b 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -670,6 +670,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				print("  !! expected can_attack_target p", int(ct.get("p", 0)), " z", int(ct.get("z", 0)), " == ", str(ct["expect"]))
+ 				failures += 1
+ 		print("after:  ", _state(eng))
++		_check_expect(eng, sc)
+ 		_sc_ok = true
+ 		return
+ 	if act_kind == "pay_lp" or act_kind == "damage_step_pay_lp":
+@@ -1255,7 +1256,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		# turn), then the native validated activation append (f53b960) on every face-down S/T, at the
+ 		# current turn and the next. Compares a just-set trap with a deal-placed (old) one.
+ 		if CustomDuelOps.is_joey(eng):
+-			print("  SETPROBE not supported on Joey (no native S/T set entry ported)")
++			# An unsupported engine must never read as a pass: guard, so the run is red unless declared.
++			print("  !! SETPROBE not supported on Joey (no native S/T set entry ported) - guard, not a pass")
++			guard_failures += 1
++			failures += 1
++			_check_expect(eng, sc)
+ 			_sc_ok = true
+ 			return
+ 		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+-- 
+2.34.1
+

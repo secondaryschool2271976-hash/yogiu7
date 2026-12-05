@@ -1,0 +1,469 @@
+From 7df25474ba4d26efe7036e58dfbe4c8761016170 Mon Sep 17 00:00:00 2001
+From: harness <harness@local>
+Date: Sat, 5 Dec 2026 12:08:53 +0200
+Subject: [PATCH 7/8] hero cells: acts that read a card from the field say
+ loc=field
+
+The prelude resolves an act's "card" in the pile named by "loc", which defaults to hand, and returns a
+guard when it is missing. Every summon_trigger and battle_end scenario in the HERO file places its card
+with the field spec and names it in the act, so the prelude failed with "card N is not in that pile" and
+the kind's branch never ran: eight scenarios measured nothing, four of them reading "green" through the
+LATE fallback. Adding "loc": "field" to those eight acts makes the branch run.
+
+After the fix, one 100s run plus the Shining Flare pair extracted: 8 pass with late=0 (3152 Heat x2,
+3153 Lady Heat x2, 3166 Captain Gold, 2559 Flame Wingman, 2565 Shining Flare Wingman x2) and 3 red
+(3159 Stratos hand missing 2555, 3174 Blazeman atk 1200 vs 1000, 2568 Thunder Giant no destruction).
+---
+ .../game/tests/duel_harness/README.md         |   5 +
+ .../game/tests/duel_harness/hero_cells.json   | 342 ++++++++++++++++++
+ .../game/tests/duel_harness/hero_sfw.json     |  71 ++++
+ 3 files changed, 418 insertions(+)
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_cells.json
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_sfw.json
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
+index 546a677..d5a1041 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/README.md
+@@ -128,6 +128,11 @@ A card effect that lets the player choose one card used to be untestable offline
+   lowest with `prefer_highest=false`), which is exactly what a fixture's false-expect control asserts.
+ - Fixtures: `pick_2715_disappear.json` (Disappear 2715), `pick_2766_soul_demolition.json` (Soul Demolition 2766).
+   Both run with `--control`; the control scenario expects the highest-ATK card to be taken and must fail.
++- An act that takes its card from the field must say so: `"loc": "field"` on the act. The prelude looks the
++  act's `card` up in the pile named by `loc`, and `loc` defaults to `hand`; a card placed by the fixture's
++  `field` spec is not in the hand, so the prelude failed with "card N is not in that pile", counted a guard
++  and returned before the kind's branch ever ran. That is what made eight HERO scenarios read red (and four
++  of them read "green" through the LATE fallback) when their cards and effects were fine.
+ - Zone bytes after a fixture placement: a face-up placement must read zone+7 = 0x12, the bytes a real Normal Summon
+   leaves (0x10 = on the field and not flipped since it arrived, 0x02 = face-up); the phase pass at `duel_cmds.gd:359`
+   clears 0x02 for every monster on the field, so `apply_scenario` re-asserts it each frame, and a card the game itself
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_cells.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_cells.json
+new file mode 100644
+index 0000000..03bab25
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_cells.json
+@@ -0,0 +1,342 @@
++{
++ "format": "duel_harness_scenarios",
++ "source": "hero cells, 14-card list from main",
++ "scenarios": [
++  {
++   "name": "3152 Heat: +200 ATK per face-up Elemental HERO you control (Heat + Avian = 2000)",
++   "note": "mutation pinned: custom_effects_monsters_2.gd modify_continuous() case 3152 (heat_n loop + out.atk_delta += 200*heat_n). Delete that branch -> 1600.",
++   "field": [
++    [
++     {
++      "card": 3152,
++      "zone": 0
++     },
++     {
++      "card": 2555,
++      "zone": 1
++     }
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 3152,
++    "z": 0,
++    "kind": "summon_trigger",
++    "how": "normal",
++    "loc": "field"
++   },
++   "expect": {
++    "p0.atk.0": 2000
++   }
++  },
++  {
++   "name": "3152 Heat alone: the count includes Heat itself (1800)",
++   "note": "same branch; pins that Heat's own zone is counted (no zz != z filter). A port that excluded self would read 1600.",
++   "field": [
++    [
++     {
++      "card": 3152,
++      "zone": 0
++     }
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 3152,
++    "z": 0,
++    "kind": "summon_trigger",
++    "how": "normal",
++    "loc": "field"
++   },
++   "expect": {
++    "p0.atk.0": 1800
++   }
++  },
++  {
++   "name": "3153 Lady Heat: End Phase 200 damage per face-up Elemental HERO (Lady Heat + Avian = 400)",
++   "note": "mutation pinned: custom_effects_monsters_2.gd on_end_phase() case 3153 (lh_n loop + CustomDuelOps.damage(duel, 1-pl, 200*lh_n, false)). Delete the damage call -> 8000.",
++   "field": [
++    [
++     {
++      "card": 3153,
++      "zone": 0
++     },
++     {
++      "card": 2555,
++      "zone": 1
++     }
++    ],
++    []
++   ],
++   "lp": [
++    8000,
++    8000
++   ],
++   "act": {
++    "p": 0,
++    "card": 3153,
++    "z": 0,
++    "kind": "summon_trigger",
++    "how": "normal",
++    "then_ep": true,
++    "loc": "field"
++   },
++   "expect": {
++    "p1.lp": 7600
++   }
++  },
++  {
++   "name": "3153 Lady Heat alone: 200 damage (counts itself)",
++   "note": "same branch; alone = 1 face-up Elemental HERO -> 200.",
++   "field": [
++    [
++     {
++      "card": 3153,
++      "zone": 0
++     }
++    ],
++    []
++   ],
++   "lp": [
++    8000,
++    8000
++   ],
++   "act": {
++    "p": 0,
++    "card": 3153,
++    "z": 0,
++    "kind": "summon_trigger",
++    "how": "normal",
++    "then_ep": true,
++    "loc": "field"
++   },
++   "expect": {
++    "p1.lp": 7800
++   }
++  },
++  {
++   "name": "3159 Stratos: on Normal Summon add 1 Elemental HERO from Deck (Avian)",
++   "note": "mutation pinned: custom_effects_monsters_2.gd on_summon_or_flip() case 3159 st_add (choose_pile_card DECK + add_from_pile_to_hand). Delete st_add/st_has_hero block -> hand lacks 2555. NOTE: runs through optional_effect(); the cell only goes green if the harness answers the optional prompt yes.",
++   "field": [
++    [
++     {
++      "card": 3159,
++      "zone": 0
++     }
++    ],
++    []
++   ],
++   "deck_top": [
++    [
++     2555
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 3159,
++    "z": 0,
++    "kind": "summon_trigger",
++    "how": "normal",
++    "loc": "field"
++   },
++   "expect": {
++    "p0.hand.has:2555": true
++   }
++  },
++  {
++   "name": "3174 Blazeman: Main Phase ignition sends Avian to GY and copies its 1000/1000",
++   "note": "mutation pinned: custom_effects_monsters_2.gd can_activate case 3174 (line ~323) and resolve case 3174 (line ~457: move_pile_card to GRAVE + add_stat_mod(bz_atk-cur, bz_def-cur)). Delete the add_stat_mod -> ATK stays 1200; delete the move -> grave lacks 2555.",
++   "field": [
++    [
++     {
++      "card": 3174,
++      "zone": 0
++     }
++    ],
++    []
++   ],
++   "deck_top": [
++    [
++     2555
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 3174,
++    "loc": "field",
++    "z": 0
++   },
++   "expect_can": true,
++   "expect": {
++    "p0.atk.0": 1000,
++    "p0.def.0": 1000,
++    "p0.grave.has:2555": true
++   }
++  },
++  {
++   "name": "3166 Captain Gold: discard itself from the hand, add Skyscraper",
++   "note": "mutation pinned: custom_effects_monsters_2.gd can_activate case 3166 (LOC_HAND + deck has 2645) and resolve case 3166 (move 3166 hand->GY, add 2645 deck->hand). Delete the resolve block -> both expects red.",
++   "hand": [
++    [
++     3166
++    ],
++    []
++   ],
++   "deck_top": [
++    [
++     2645
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 3166,
++    "loc": "hand"
++   },
++   "expect_can": true,
++   "expect": {
++    "p0.grave.has:3166": true,
++    "p0.hand.has:2645": true
++   }
++  },
++  {
++   "name": "2568 Thunder Giant: discard 1, destroy an opponent monster with lower original ATK",
++   "note": "mutation pinned: custom_effects_monsters_1.gd can_activate case 2568 (line ~669) and resolve case 2568 (line ~1038: discard_cost + destroy_zone on the chosen zone). Delete the destroy_zone -> p1 zone 0 still holds 2555.",
++   "field": [
++    [
++     {
++      "card": 2568,
++      "zone": 0
++     }
++    ],
++    [
++     {
++      "card": 2555,
++      "zone": 0
++     }
++    ]
++   ],
++   "hand": [
++    [
++     1003
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 2568,
++    "loc": "field",
++    "z": 0
++   },
++   "expect_can": true,
++   "expect": {
++    "p1.field.0": 0,
++    "p0.grave.has:1003": true
++   }
++  },
++  {
++   "name": "2559 Flame Wingman: burn equal to the destroyed monster's ATK (Avian 1000)",
++   "note": "mutation pinned: custom_effects_monsters_1.gd on_battle_end() 'if acid == 2559 or acid == 2565' branch (base_atk(def_idx) -> damage(def_p)). Delete it -> 8000.",
++   "field": [
++    [
++     {
++      "card": 2559,
++      "zone": 0
++     }
++    ],
++    [
++     {
++      "card": 2555,
++      "zone": 0
++     }
++    ]
++   ],
++   "lp": [
++    8000,
++    8000
++   ],
++   "act": {
++    "p": 0,
++    "card": 2559,
++    "z": 0,
++    "kind": "battle_end",
++    "dz": 0,
++    "def_destroyed": true,
++    "loc": "field"
++   },
++   "expect": {
++    "p1.lp": 7000
++   }
++  },
++  {
++   "name": "2565 Shining Flare Wingman: +300 ATK per Elemental HERO in GY (3 in GY -> 3400)",
++   "note": "mutation pinned: custom_effects_monsters_2.gd modify_continuous() case 2565 (_count_ids_in_gy * 300). Delete it -> 2500.",
++   "field": [
++    [
++     {
++      "card": 2565,
++      "zone": 0
++     }
++    ],
++    []
++   ],
++   "grave": [
++    [
++     2555,
++     3149,
++     3175
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 2565,
++    "z": 0,
++    "kind": "summon_trigger",
++    "how": "normal",
++    "loc": "field"
++   },
++   "expect": {
++    "p0.atk.0": 3400
++   }
++  },
++  {
++   "name": "2565 Shining Flare Wingman: burn equal to the destroyed monster's ATK (Avian 1000)",
++   "note": "mutation pinned: same on_battle_end() 2559/2565 branch in custom_effects_monsters_1.gd.",
++   "field": [
++    [
++     {
++      "card": 2565,
++      "zone": 0
++     }
++    ],
++    [
++     {
++      "card": 2555,
++      "zone": 0
++     }
++    ]
++   ],
++   "lp": [
++    8000,
++    8000
++   ],
++   "act": {
++    "p": 0,
++    "card": 2565,
++    "z": 0,
++    "kind": "battle_end",
++    "dz": 0,
++    "def_destroyed": true,
++    "loc": "field"
++   },
++   "expect": {
++    "p1.lp": 7000
++   }
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_sfw.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_sfw.json
+new file mode 100644
+index 0000000..6821b40
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/hero_sfw.json
+@@ -0,0 +1,71 @@
++{
++ "_comment": "Shining Flare Wingman pair, extracted to finish the run.",
++ "scenarios": [
++  {
++   "name": "2565 Shining Flare Wingman: +300 ATK per Elemental HERO in GY (3 in GY -> 3400)",
++   "note": "mutation pinned: custom_effects_monsters_2.gd modify_continuous() case 2565 (_count_ids_in_gy * 300). Delete it -> 2500.",
++   "field": [
++    [
++     {
++      "card": 2565,
++      "zone": 0
++     }
++    ],
++    []
++   ],
++   "grave": [
++    [
++     2555,
++     3149,
++     3175
++    ],
++    []
++   ],
++   "act": {
++    "p": 0,
++    "card": 2565,
++    "z": 0,
++    "kind": "summon_trigger",
++    "how": "normal",
++    "loc": "field"
++   },
++   "expect": {
++    "p0.atk.0": 3400
++   }
++  },
++  {
++   "name": "2565 Shining Flare Wingman: burn equal to the destroyed monster's ATK (Avian 1000)",
++   "note": "mutation pinned: same on_battle_end() 2559/2565 branch in custom_effects_monsters_1.gd.",
++   "field": [
++    [
++     {
++      "card": 2565,
++      "zone": 0
++     }
++    ],
++    [
++     {
++      "card": 2555,
++      "zone": 0
++     }
++    ]
++   ],
++   "lp": [
++    8000,
++    8000
++   ],
++   "act": {
++    "p": 0,
++    "card": 2565,
++    "z": 0,
++    "kind": "battle_end",
++    "dz": 0,
++    "def_destroyed": true,
++    "loc": "field"
++   },
++   "expect": {
++    "p1.lp": 7000
++   }
++  }
++ ]
++}
+\ No newline at end of file
+-- 
+2.34.1
+

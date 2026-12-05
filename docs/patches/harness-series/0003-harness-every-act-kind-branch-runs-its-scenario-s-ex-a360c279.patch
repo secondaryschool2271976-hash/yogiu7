@@ -1,0 +1,299 @@
+From 8424c538a6d5e743bca0559610e48b03fa324cb7 Mon Sep 17 00:00:00 2001
+From: harness <harness@local>
+Date: Sat, 5 Dec 2026 11:45:57 +0200
+Subject: [PATCH 3/8] harness: every act-kind branch runs its scenario's expect
+ block
+
+27 of the 57 act-kind branches returned before calling _check_expect, so a scenario built on one of them
+had its expect block evaluated only by the LATE fallback, or not at all. Each of the 27 now calls
+_check_expect before its branch-level return, and scan_u32's dump_from path - which returns earlier
+than the branch end - calls it too.
+
+Proven by st_branch_check.json, four scenarios on four of the patched branches (zone_probe, scan_u32,
+field_stats, ns_check), each carrying a deliberately false expect (p0.lp is 8000, the cell says 9999):
+- before: "late=4 ... failed=8 guards=4", every assert arriving from the LATE fallback as debt
+- after:  "late=0 ... failed=4 guards=0", every assert evaluated inside its own branch
+
+Not fixed, and declared rather than guessed at: five branches still have a return that precedes their
+check - can_attack_target (662), set_activate_probe (1253), menu_sweep (1480), joey_chain_ctx (2184),
+seq (3160). Inserting the check before those returns produced a GDScript parse error (an inserted
+statement between a return and the following elif), so they are left untouched and listed here as debt
+with their line numbers instead of shipping a harness that does not load.
+---
+ .../game/tests/duel_harness/duel_harness.gd   | 55 +++++++++++++++++++
+ .../tests/duel_harness/st_branch_check.json   |  9 +++
+ 2 files changed, 64 insertions(+)
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_branch_check.json
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+index cad5f2d..6af9640 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -981,6 +981,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				for _kk in 10: duel.frame()
+ 				print("  DS summon %d set=%d ret=%d | %s" % [cc, sset, rr5, _state(eng)])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "fgate":
+ 		# Core: Fusion Gate (0x60b) activation trace: material list f563e50 per fusion monster, then f5703c0 steps.
+@@ -996,6 +998,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			var r3: int = eng.f5703c0()
+ 			print("  FG f5703c0 step %d ret=%d a1340d=%d a15fe0=0x%x ui_pending=%s" % [st3, r3, eng.m.u8(0xa1340d), eng.m.u8(0xa15fe0), str(duel.ui_pending).substr(0, 100)])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "fusion_list":
+ 		var tot: int = CustomDuelOps.pile_count(eng, p, 12)
+@@ -1007,6 +1011,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			print("  FL target=%d result=%d out=%04x %04x %04x | hand=%s field=%s fusionpile=%s" % [CustomDuelOps.raw_id(eng, fidx3), ok3, eng.m.u16(out3), eng.m.u16(out3 + 2), eng.m.u16(out3 + 4), str(_pile(eng, p, 11)), str(_state(eng).substr(0, 0)), str(_pile(eng, p, 12))])
+ 		if tot == 0: print("  FL no fusion pile")
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "bom":
+ 		var tp5: int = int(act.get("tp", 1 - p if CustomDuelOps.is_joey(eng) else 1))
+@@ -1030,6 +1036,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		for _k9 in 100: duel.frame()
+ 		rd.call("after_idle_and_100_frames")
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "fgate2":
+ 		# Core: drive Fusion Gate (f5703c0) through the pick: taps = list of hand card ids to tap in order.
+@@ -1098,6 +1106,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		for probe in act.get("probes", []):
+ 			_sc_probe(eng, p, probe)
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "lock_check":
+ 		# Direct-call: resolve the card's chain link, then print summon locks and the attack gate.
+@@ -1113,6 +1123,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			for a_z in az:
+ 				print("  ATK again zone %d: can_attack=%s" % [int(a_z), str(CustomCardEffects.can_attack(eng, p, int(a_z)))])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "native_destroy":
+ 		# Core: run the native destroy primitive f54e250 (what native Spell/Trap effects call) on (p, z) after enforcing flags.
+@@ -1192,6 +1204,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		duel.run_until_idle(2000)
+ 		print("  STANDBY turn_p=%d z=%d id=%d atk=%d | %s" % [stp, int(act.get("z", 0)), CustomDuelOps.zone_id(eng, stp, int(act.get("z", 0))), CustomDuelOps.eff_atk(eng, stp, int(act.get("z", 0))), _state(eng)])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_native_destroy":
+ 		# Joey: run the native destroy primitive f576360 with a Spell/Trap cause (cause = a card id of that type).
+@@ -1270,6 +1284,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				eng.m.set_u16(0xa15fc2, before3)
+ 				print("  SETPROBE zone=%d id=%d turn=%d append ret=%d appended=%s" % [zz3, zid3, CustomDuelOps.turn_number(eng), ra3, str(app3)])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "ss_prims":
+ 		# Special Summon audit: run every primitive and report the presented events (engine numbering).
+@@ -1302,6 +1318,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			print("  SSPRIM %s %s ret=%d" % [kind_c, str(cs.get("card", cs.get("type", ""))), ret_c])
+ 			_ss_report(eng, duel, before_c, snap_c)
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "ss_st_events":
+ 		# Special Summon from a Spell/Trap zone must present move + special (animation) and leave the card face-up in a monster zone.
+@@ -1314,6 +1332,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		var ev_ok: bool = sz_ret >= 0 and CustomDuelOps.zone_id(eng, p, sz_ret) == int(act["card"]) and CustomDuelOps.is_face_up(eng, p, sz_ret) and "special" in ev_k + ev_a and "move" in ev_k + ev_a
+ 		print("  SSST ret=%d id=%d faceup=%s eng.events=%s adapter.events=%s -> %s" % [sz_ret, CustomDuelOps.zone_id(eng, p, sz_ret) if sz_ret >= 0 else -1, str(CustomDuelOps.is_face_up(eng, p, sz_ret)) if sz_ret >= 0 else "-", str(ev_k), str(ev_a), "OK" if ev_ok else "FAIL"])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "zone_probe":
+ 		# Core/Joey: after the scenario setup, enforce continuous effects and print protection flags of a field zone.
+@@ -1322,6 +1342,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		duel.run_until_idle(2000)
+ 		print("  ZPROBE p=%d z=%d id=%d flags=%s battle_indestructible=%s | %s" % [p, zq, CustomDuelOps.zone_id(eng, p, zq), str(CustomDuelOps.zflags(eng, p, zq)), str(CustomDuelOps.battle_indestructible(eng, p, zq)), _state(eng)])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "bounce":
+ 		var bz: int = int(act.get("z", 0))
+@@ -1617,6 +1639,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			print("  MENU ep=%d idx=%d id=%d MODE=0x%x f5a02a0=0x%x f5aab90(normal/set)=0x%x f5aae00(special)=0x%x lvl=%d" % [ep, eidx2, CustomDuelOps.raw_id(eng, eidx2), eng.m.u8(JoeyMem.MODE), a_menu, a_norm, a_spec, eng.f4026c0(eidx2) & 0xffff])
+ 			print("    custom: handles=%s can_normal(false)=%s can_normal(true)=%s can_ss(hand)=%s" % [str(CustomCardEffects.handles(CustomDuelOps.raw_id(eng, eidx2))), str(CustomCardEffects.can_normal_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), false)), str(CustomCardEffects.can_normal_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), true)), str(CustomCardEffects.can_special_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), 11, pi3))])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_zone_menu":
+ 		# Joey only: S/T zone action mask (f5a08f0) for the card in zone z (5..9, 10 = field spell) of engine player ep.
+@@ -1752,6 +1776,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				verdict = "SS_OFFERED" + (" TRIBUTE_PROMPT_UNPATCHED(lvl>=5)" if lvl5 >= 5 else "")
+ 			print("SWEEP %d lvl=%d can_normal=%s can_set=%s can_ss=%s f5aab90=0x%x f5aae00=0x%x menu=0x%x %s" % [cid5, lvl5, str(cn), str(cs), str(css), a_n, a_s, a_m, verdict])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_evolve":
+ 		var fz: int = int(act.get("z", 0))
+@@ -1799,6 +1825,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		dump.call("after_150_frames_more_idle")
+ 		print("   STATE ", _state(eng))
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "dna_ui":
+ 		eng.f5bcfa0(int(act.get("p", 0)), 0x479)
+@@ -1846,6 +1874,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			duel.frame()
+ 		print("  DNA end: answers=", stub.answers, " a558b4=", eng.m.u16(0xa558b4), " a57822=", eng.m.u16(0xa57822), " dialog_open=", str(duel.dialog_open).substr(0, 80))
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_resolve":
+ 		# Joey only. Runs the effect-table resolve handler (f59de30 -> table 0x5ed0a8 slot +0x10) for the card at hand.
+@@ -1902,12 +1932,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			print("AFTER2 ", _state(eng))
+ 		print("AFTER  ", _state(eng))
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "attr_list":
+ 		for k in CustomDuelOps.pile_count(eng, p, 11):
+ 			var ix: int = CustomDuelOps.pile_idx(eng, p, 11, k)
+ 			print("  hand[%d] id=%d attr=%d level=%d" % [k, CustomDuelOps.raw_id(eng, ix), CustomDuelOps.monster_attr(eng, ix), CustomDuelOps.monster_level(eng, ix)])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "can_normal":
+ 		print("can_normal_summon(%d)=%s tribute_req=%d level_f=%s" % [cid, str(CustomCardEffects.can_normal_summon(eng, p, cid, false)), CustomCardEffects.normal_tribute_requirement(cid), "n/a"])
+@@ -1922,6 +1956,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				line += "%x " % eng.m.u32(da + q * 4)
+ 				if q % 8 == 7:
+ 					print("  @0x%x: %s" % [da + (q - 7) * 4, line]); line = ""
++			_check_expect(eng, sc)
+ 			_sc_ok = true
+ 			return
+ 		var want: int = int(act["value"])
+@@ -1932,6 +1967,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			a += 4
+ 		print("scan hits for 0x%x: %s" % [want, str(hits.slice(0, 20))])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_endphase_link":
+ 		# Joey only. Puts a type-3 link (ref = linker card index) on the zone of act.target_card, then runs the
+@@ -1966,6 +2003,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		dump.call("AFTER")
+ 		print("linker still on field: ", CustomDuelOps.zone_id(eng, jp0, lz), " target zone id: ", CustomDuelOps.zone_id(eng, jp0, tz))
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "m2_phase":
+ 		if str(act.get("which", "ep")) == "ep":
+@@ -1976,6 +2015,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		for _k in 100: duel.frame()
+ 		print("  M2PHASE state: ", _state(eng))
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "ctx_probe":
+ 		var stt: Dictionary = CustomDuelOps.state(eng)
+@@ -2064,6 +2105,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			CustomCardEffects.necroshade_consume(eng, p)
+ 			print("  NS after consume: can(f57a490)=", eng.f57a490(p, nsj), " free=", CustomCardEffects.necroshade_free(eng, p, nsj))
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "field_stats":
+ 		var fr: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, 5, z, {}) if act.get("resolve", false) else true
+@@ -2071,6 +2114,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		var fidx: int = CustomDuelOps.zone_idx(eng, p, z)
+ 		print("  STATS id=%d atk=%d def=%d attr=%d resolved=%s" % [cid, CustomDuelOps.eff_atk(eng, p, z), CustomDuelOps.eff_def(eng, p, z), CustomDuelOps.monster_attr(eng, fidx), str(fr)])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_ai":
+ 		# Joey: make engine player p the AI attacker and let the real per-frame step (f5bc620) run its battle handler.
+@@ -2105,6 +2150,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				print("  JA f%d %s" % [fr, lj])
+ 				lastj = lj
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_multi":
+ 		# Joey: several battles in a row by one attacker (az) against defender zones act.dzs; prints the
+@@ -2131,6 +2178,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 				duel.frame()
+ 			print("  JM battle %d (dz=%d): atk_mask_before=0x%x after=0x%x bit_az=%d | %s" % [bi2 + 1, mdz, mask_before, eng.m.u16(mpl + 0x10), (eng.m.u16(mpl + 0x10) >> maz) & 1, _state(eng)])
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_chain_ctx":
+ 		# Joey: builds a real chain entry (0xa55b40) for chain_card from the opponent's hand, records its target with the
+@@ -2169,6 +2218,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		print("  JCTX n=%d ev=%s chain_p=%s is_trap=%s is_spell=%s target_p=%s target_z=%s t1m=%s t1st=%s destroys_st=%s -> can_activate(%d)=%s" % [eng.m.u16(centry + 4) >> 13, str(cjc.get("event")), str(cjc.get("chain_p")), str(cjc.get("is_trap")), str(cjc.get("is_spell")), str(cjc.get("target_p")), str(cjc.get("target_z")), str(cjc.get("targets_1_monster")), str(cjc.get("targets_1_st")), str(cjc.get("destroys_st")), cid, str(cca)])
+ 		_check_bool("can_activate(joey ctx)", act.get("expect_can", null), cca)
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "joey_battle":
+ 		# Joey: run the real battle sub-phase table (f5a4090) for attacker zone az vs defender zone dz.
+@@ -2348,6 +2399,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		CustomCardEffects.on_continuous_enforce(eng)
+ 		print("DIRECT can_direct_attack=", CustomEffectsMonsters2.can_direct_attack(eng, p, z, cid))
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "battle_destroy":
+ 		# Direct call of the engine battle-destroy handler: destroyed monster at (dp,dz) was
+@@ -2405,6 +2458,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 		for _k in 200: duel.frame()
+ 		print("after2: ", _state(eng))
+ 		_sc_ok = true
++		_check_expect(eng, sc)
++		_sc_ok = true
+ 		return
+ 	if str(act.get("kind", "activate")) == "control":
+ 		# Direct call of the engine's control-change primitive: card at (p, z) goes to player `to`.
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_branch_check.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_branch_check.json
+new file mode 100644
+index 0000000..3639e5a
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/st_branch_check.json
+@@ -0,0 +1,9 @@
++{
++ "_comment": "Proves that an act-kind branch returning without _check_expect swallows its expect block. Every scenario carries a deliberately FALSE expect (p0.lp is 8000, the cell says 9999): a branch that really checks must go red, a branch that returns early cannot.",
++ "scenarios": [
++  {"name": "branch_check zone_probe", "hand": [[], []], "field": [[], []], "act": {"kind": "zone_probe", "p": 0, "z": 0}, "expect": {"p0.lp": 9999}},
++  {"name": "branch_check scan_u32", "hand": [[], []], "field": [[], []], "act": {"kind": "scan_u32", "dump_from": 10500000, "dump_n": 2}, "expect": {"p0.lp": 9999}},
++  {"name": "branch_check field_stats", "hand": [[731], []], "field": [[{"card": 731, "zone": 0, "c": 0}], []], "act": {"kind": "field_stats", "p": 0, "z": 0}, "expect": {"p0.lp": 9999}},
++  {"name": "branch_check ns_check", "hand": [[731], []], "field": [[], []], "act": {"kind": "ns_check", "p": 0, "card": 731}, "expect": {"p0.lp": 9999}}
++ ]
++}
+-- 
+2.34.1
+

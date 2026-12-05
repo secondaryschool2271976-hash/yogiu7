@@ -1,0 +1,211 @@
+From 72fb1c7c008012e6894b0d92579ac2f9d1781b77 Mon Sep 17 00:00:00 2001
+From: a <a@b>
+Date: Sat, 5 Dec 2026 12:45:42 +0200
+Subject: [PATCH 8/8] harness: two pending pick windows, and seq ops
+ resolve/banish_pile
+
+picks: a list of pick windows, each with its own start/click_at/hold. One window is
+armed at a time and a later window only preempts the current one once the current
+one has delivered its click, so a second pick can be armed while the first is still
+pending. Proof: picks_two_windows.json - window 1 arms at f2 while window 0's click
+is still pending at f3, both land (trap 3163 activates, attack negated); with naive
+preemption the same cell is red (p0.grave.has:3163 false).
+
+seq: op "resolve" calls resolve_chain_link without the can_activate gate, op
+"banish_pile" removes a card from a pile via find_pile_index_by_id +
+banish_from_pile, and an ordinary step honours "resolve": false. Proof:
+seq_ops_proof.json (grave.count 0, banish.count 1, gate skipped on a card whose
+can_activate is false).
+---
+ .../game/tests/duel_harness/duel_harness.gd   | 67 +++++++++++++++++-
+ .../tests/duel_harness/picks_two_windows.json | 70 +++++++++++++++++++
+ .../tests/duel_harness/seq_ops_proof.json     |  7 ++
+ 3 files changed, 143 insertions(+), 1 deletion(-)
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/picks_two_windows.json
+ create mode 100644 Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/seq_ops_proof.json
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+index 40e699b..bfd9ca2 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/duel_harness.gd
+@@ -31,6 +31,7 @@ var _bad_keys: Array = []    # scenarios carrying keys no code reads
+ var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
+ const KNOWN_KEYS := ["act", "allow_open_prompt", "answer", "answers", "banish", "boot", "cancel_confirms", "card", "carddb", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "dbg_eng", "deck_only", "deck_top", "dlg_ans", "dragon", "drive", "effon", "expect", "expect_guards", "expect_can", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "fusion", "gap", "grave", "gy_post", "hand", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "name", "needs_prompt", "note", "order", "owner", "phase", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "steps", "summon_post", "trap", "who"]
+ var _cur = null              # duel of the scenario currently running
++var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
+ var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
+ var _asserted := 0           # individual expect keys evaluated (live)
+ var _excluded := 0            # failed checks absorbed by an expect_fail control (expected failures)
+@@ -2345,6 +2346,48 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 					_sc_list_text = str(duel.list_open)
+ 					duel.list_close(int(act["list_ans"]))
+ 					duel.list_gone()
++			if act.has("picks"):
++				# Ventanas de pick encoladas: cada entrada tiene sus propios frames y solo una esta armada a la vez.
++				# La ultima ventana que ya empezo manda, asi que una ventana puede armarse mientras la anterior
++				# sigue pendiente (el caso de Pyramid Turtle: un pick con otro pick todavia abierto).
++				var wins: Array = act["picks"]
++				var cur_w := -1
++				for wi in wins.size():
++					if fr < int((wins[wi] as Dictionary).get("start", 0)):
++						continue
++					if cur_w < 0:
++						cur_w = wi
++						continue
++					# Una ventana nueva solo desplaza a la actual cuando la actual ya entrego su click:
++					# asi una segunda ventana puede quedar armada mientras la primera sigue pendiente, sin
++					# robarle el click (el caso Pyramid Turtle).
++					var cw: Dictionary = wins[cur_w]
++					var cw_click: int = int(cw.get("start", 0)) + int(cw.get("click_at", 3))
++					if fr > cw_click:
++						cur_w = wi
++				if cur_w != _picks_cur:
++					if cur_w >= 0:
++						var nw: Dictionary = wins[cur_w]
++						print("  PICKS window %d/%d f%d p=%d loc=%d idx=%d start=%d click_at=%d" % [cur_w, wins.size(), fr, int(nw.get("p", 0)), int(nw.get("loc", 0)), int(nw.get("idx", 0)), int(nw.get("start", 0)), int(nw.get("click_at", 3))])
++					else:
++						print("  PICKS no window armed f%d" % fr)
++					_picks_cur = cur_w
++				if cur_w >= 0:
++					var w2: Dictionary = wins[cur_w]
++					var w_start: int = int(w2.get("start", 0))
++					var w_click: int = w_start + int(w2.get("click_at", 3))
++					var w_hold: int = int(w2.get("hold", 2))
++					eng.ui_hover_object = true
++					eng.m.set_u32(0xa161a4, int(w2.get("p", 0)))
++					eng.m.set_u32(0xa161a8, int(w2.get("loc", 0)))
++					eng.m.set_u32(0xa161ac, int(w2.get("idx", 0)))
++					eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~2)
++					if bool(w2.get("natural", true)):
++						eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(w2.get("p", 0)), int(w2.get("hz", 0)))
++					if fr >= w_click and fr <= w_click + w_hold:
++						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
++					else:
++						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
+ 			if act.has("pick") and fr >= 1 and fr <= int(act["pick"].get("click_at", 3)) + int(act["pick"].get("len", 1)):
+ 				var pk: Dictionary = act["pick"]
+ 				eng.ui_hover_object = true
+@@ -3196,7 +3239,29 @@ func _scenario(data: String, sc: Dictionary) -> void:
+ 			print("  seq can_activate(%d loc=%d z=%d): %s" % [scid, sloc, sz, str(s_can)])
+ 			var s_want: Variant = stp.get("expect_can", null)
+ 			_check_bool("seq can_activate", s_want, s_can)
+-			if s_can:
++			var s_op: String = str(stp.get("op", "activate"))
++			if s_op == "banish_pile":
++				# Sacar una carta de un pozo (GY, destierro, mano) sin pasar por can_activate: deja modelar
++				# una cadena que elimina el objetivo entre la activacion y la resolucion.
++				var bl: int = int(LOC.get(str(stp.get("loc", "grave")), 14))
++				var bi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, bl, scid)
++				if bi < 0:
++					print("  !! banish_pile: card %d not in loc %d" % [scid, bl])
++					guard_failures += 1
++					failures += 1
++				else:
++					var brc: int = CustomDuelOps.banish_from_pile(eng, sp, bl, bi)
++					duel.run_until_idle(4000)
++					print("  banish_pile(%d loc=%d idx=%d) -> %d | %s" % [scid, bl, bi, brc, _state(eng)])
++				continue
++			if s_op == "resolve":
++				# Resolver SIN la puerta can_activate: el escenario ya sabe que la cadena estaba en curso
++				# y lo que quiere medir es el "then" con el objetivo ya fuera.
++				var r_handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, scid, sloc, sz, sctx)
++				duel.run_until_idle(4000)
++				print("  resolve (can gate skipped, can_activate=%s) -> %s | %s" % [str(s_can), str(r_handled), _state(eng)])
++				continue
++			if s_can and bool(stp.get("resolve", true)):
+ 				var s_handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, scid, sloc, sz, sctx)
+ 				duel.run_until_idle(4000)
+ 				print("  seq resolved: ", s_handled, " | ", _state(eng))
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/picks_two_windows.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/picks_two_windows.json
+new file mode 100644
+index 0000000..678a1de
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/picks_two_windows.json
+@@ -0,0 +1,70 @@
++{
++ "_comment": "Two pick windows: window 1 arms at f2 while window 0's click is still pending (f3). Both must land: the trap activates and the attack is negated. Mutation: with naive preemption (later window wins immediately) window 0 never clicks and this cell goes red.",
++ "scenarios": [
++  {
++   "name": "picks_overlap_true",
++   "hand": [
++    [],
++    []
++   ],
++   "field": [
++    [
++     {
++      "card": 2555,
++      "zone": 0,
++      "c": 0
++     },
++     {
++      "card": 3163,
++      "zone": 5,
++      "c": 1
++     }
++    ],
++    [
++     {
++      "card": 2561,
++      "zone": 0,
++      "c": 0
++     }
++    ]
++   ],
++   "act": {
++    "p": 0,
++    "card": 2555,
++    "loc": "field",
++    "kind": "ai_battle",
++    "bp": true,
++    "turn_p": 1,
++    "frames": 60,
++    "every": 5,
++    "dlg": true,
++    "dlg_ans": 1,
++    "picks": [
++     {
++      "p": 0,
++      "loc": 5,
++      "idx": 0,
++      "hz": 5,
++      "start": 1,
++      "click_at": 2,
++      "hold": 1
++     },
++     {
++      "p": 0,
++      "loc": 0,
++      "idx": 0,
++      "hz": 0,
++      "start": 2,
++      "click_at": 2,
++      "hold": 2
++     }
++    ]
++   },
++   "expect": {
++    "p0.grave.has:3163": true,
++    "p1.lp": 8000,
++    "p0.field.0": 2555
++   }
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/seq_ops_proof.json b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/seq_ops_proof.json
+new file mode 100644
+index 0000000..c31bde5
+--- /dev/null
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/seq_ops_proof.json
+@@ -0,0 +1,7 @@
++{"_comment":"Proves the two seq ops: banish_pile takes a GY card out of the pile without any activation gate, and op resolve runs a chain link whose can_activate is false (gate skipped on purpose).",
++ "scenarios":[{"name":"seq_banish_pile_and_gate_free_resolve","hand":[[],[]],"grave":[[1003],[]],
++  "field":[[{"card":2555,"zone":0,"c":0},{"card":3163,"zone":5,"c":1}],[]],
++  "act":{"p":0,"card":2555,"loc":"field","kind":"seq","steps":[
++    {"op":"banish_pile","p":0,"card":1003,"loc":"grave"},
++    {"op":"resolve","p":0,"card":3163,"loc":"st","z":5,"expect_can":false}]},
++  "expect":{"p0.grave.count":0,"p0.banish.count":1}}]}
+-- 
+2.34.1
+

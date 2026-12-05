@@ -1,0 +1,96 @@
+From 571b39c2e56f1c8df30c5b1af39d1918076160cd Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.com>
+Date: Sat, 5 Dec 2026 12:43:30 +0200
+Subject: [PATCH 2/3] AI chain: candidate loop + link build in f53bd50; custom
+ cards chain when legal
+
+- f53bd50 state 200 was a stub that asked the chain heuristic about the
+  OPPONENT's chain entry (the card being responded to), so the AI never
+  chose one of its own set cards and no link was ever built.
+- Port the twin machine's states 200/201 (f569c30): loop the responder's
+  set S/T zones, replicate f5691b0's face-down/window filters, validate
+  with f551a40(entry, chain_link, 0) so the event maps to chain_negate
+  (f5691b0 hardcodes other=0, which is why counter traps failed), ask the
+  chain heuristic on the CANDIDATE, then build the link like the human
+  path's state 11 with the chain's builder f53bac0.
+- f57fb00: custom cards chain when legal (CPU-always-yes convention),
+  decided on the candidate entry.
+- p23 cell B red before (3 failed), green after (14/14 in the file).
+---
+ .../game/duel/core/duel_port_f.gd             | 43 ++++++++++++++++++-
+ .../game/duel/core/duel_port_o.gd             |  5 +++
+ 2 files changed, 46 insertions(+), 2 deletions(-)
+
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_f.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_f.gd
+index 5c43f52..6a3a7ef 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_f.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_f.gd
+@@ -2167,8 +2167,47 @@ func f53bd50(effect: int, p: int) -> int:
+ 		101:
+ 			return (m.u32(0xa15a44) >> 16) & 1
+ 		200:
+-			if f57fb00(effect) != 0:
+-				m.set_u32(0xa16090, m.u32(0xa16090) | 0x800000)
++			# Igual que la maquina gemela f569c30 200: recorre las colocadas del respondedor,
++			# valida cada una con f5691b0 y pregunta al heuristico de CADENA sobre la candidata
++			# (antes se preguntaba sobre la entrada rival de la cadena, que es la carta que se
++			# intenta responder, no la que la CPU usaria).
++			# La validacion NO puede usar f5691b0: termina en f551a40(entry, 0, 0), y con other=0
++			# el evento nunca se mapea a chain_negate, asi que las contras de cadena (3102) no
++			# pasan. Se replican sus filtros de colocada y se valida contra el eslabon rival.
++			for z in range(5, 10):
++				var a := DuelMem.zone(p, z)
++				var index := m.u16(a) & 0xfff
++				if index == 0 or ctype(index) < 0x15:
++					continue
++				var zflags := m.u8(a + 6)
++				if (zflags & 2) != 0 and not CustomCardEffects.handles(cards.id_of(index) & 0xffff):
++					continue
++				var flags2 := m.u16(a + 0x8e)
++				if (flags2 & 0x200) == 0 or (flags2 & 0x400) != 0:
++					continue
++				m.set_u16(0xa160aa, index)
++				m.set_u16(0xa160aa + 2, ((z & 0x3f) << 4) | (m.u16(0xa160aa + 2) & 0xfc0e) | (p & 1))
++				if f551a40(0xa160aa, effect, 0) == 0:
++					continue
++				if f57fb00(0xa160aa) != 0:
++					m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (z & 0xf))
++					m.set_u8(0xa16090, 201)
++					return 0
++			return 1
++		201:
++			# Construye el eslabon igual que el camino humano (estado 11) pero con la zona
++			# elegida por la CPU, y con el constructor de cadena f53bac0.
++			var flags := m.u16(0xa16092)
++			var z := flags & 0xf
++			if (m.u8(DuelMem.zone(p, z) + 6) & 2) == 0:
++				issue(((flags & 0xfff0) << 11) | 0x91, z, 0, 0)
++				flags = m.u16(0xa16092)
++			var descriptor := (5 << 9) | ((p & 1) << 8)
++			var code := ((((descriptor & 0xffffff03) << 8) | m.u16(effect + 2)) & 0xfffffc40) | 0x40
++			code = (code << 15) | ((z & 31) << 16) | (m.u32(DuelMem.zone(p & 1, z)) & 0xfff)
++			f53bac0(code & 0xffffffff, m.u32(effect + 6))
++			m.set_u16(0xa16092, (m.u16(0xa16092) & 0xffbf) | 0x80)
++			return 1
+ 	return 1
+ 
+ ## FUN_00404070: reacción de retrato del comando; objetos gráficos pasan a present().
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_o.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_o.gd
+index 36bc670..2121408 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_o.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/duel_port_o.gd
+@@ -854,6 +854,11 @@ func f57fb00(effect: int) -> int:
+ 			return 1
+ 		if m.u8(0xa1269a) != 0 and f57f9c0(effect, 0x405) != 0:
+ 			return 1
++	# Las cartas personalizadas no tienen fila en la tabla original: la CPU las encadena cuando
++	# la ventana es legal (convencion CPU-siempre-Si del proyecto). Se decide sobre la carta
++	# CANDIDATA (la colocada propia), no sobre la entrada rival de la cadena.
++	if CustomCardEffects.handles(effect_card_id(index) & 0xffff):
++		return 1
+ 	return int(f57f9c0(effect, 0x5a7) != 0)
+ 
+ ## FUN_00580940: recorre las prioridades de activación de magias de la CPU.
+-- 
+2.34.1
+
