@@ -25,6 +25,9 @@ is reported as moved.
 - A green read from the wrong player's zone is indistinguishable from a real one by name. See the swap method.
 - A cell written before prompts had to be declared (the harness used to answer them itself) stalls now.
   That is fixture debt, not a card defect, and the fix is to declare the prompt.
+- A `CONTROL BROKEN` line can be the **correct** result. In a red-before run the `expect_fail` control passes
+  because the defect makes its wrong expectation true; in the green run the control fails as designed. A
+  reader who starts hunting that "broken control" is hunting the proof. (Vampire Lord 2678, card-fixes lane.)
 
 ## Joey costs and chunking
 
