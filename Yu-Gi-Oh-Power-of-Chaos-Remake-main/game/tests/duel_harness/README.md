@@ -137,3 +137,176 @@ A card effect that lets the player choose one card used to be untestable offline
 deck summon, then drives a presenter (yugi, `net_fast = true`) idle for 8 ticks with engine memory ahead of the table. With
 `uncollected_events` true (events not yet collected by the scene) zone 1 must stay empty; with it false the heal must fire
 (the control). Before the fix the heal painted the summoned monster after 4 idle ticks online (ghost before the summon).
+
+## Step ops that write a chain entry: the low word is the card INDEX, not the id
+
+`chainlink`, `chainneg` and `window` all write a chain entry the way the engine's own writer does. The entry's
+low word holds the card INDEX in the duel's card list (`eng.cards.index_of(id)`), not the card id. `f551a40`
+reads the effect type out of that index, so writing an id there makes every answer read as "not a Spell" and
+every window/negate cell goes red for the wrong reason. The ops map id -> index themselves and also accept an
+explicit `"index"` for fixtures that want the literal value. In the 2660 fixture the numbers 2501/2520/2660 are
+indices for that reason.
+
+`window` asserts the thing the scene used to be clicked for: `{"op":"window","p":<responder>,"owner":<entry
+owner>,"card":<id>,"zone":<0-4>,"count":<entry n>,"expect":true|false}` writes entry `count-1` and then asks
+`f552090(entry, responder)`, the function the chain state machine calls to decide whether to open the response
+window at all. Green means the window offers that responder a legal answer; it says nothing about resolution.
+
+## act kind "ids_census": a dispatch case with no IDS entry is a dead card
+
+`{"act":{"kind":"ids_census","files":["spells","traps","monsters_1","monsters_2"]}}` reads each
+`res://duel/core/custom_effects_<file>.gd` as text and compares the passcodes it dispatches on against that
+file's `IDS` array. A passcode with a dispatch case but no IDS entry is never reached at all, because
+`handles()` returns false and the router skips the card (3249 was lost that way). It fails loudly with the list.
+
+Both dispatch shapes count: a `match cid:` case label AND an `if/elif cid == N:` guard. A first version that
+read only `match cid:` reported seven false orphans in custom_effects_spells.gd (3155, 3156, 3160, 3161, 3162,
+3170, 3171) for exactly that reason. Ids that `handles()` allows outside IDS (1532 in spells) are counted as
+handled, not dead. The fixture declares `"expect_ids_dead": 0` so the cell is a real assertion; the reverse
+direction (an IDS entry with no case) is printed as a note, not a red. Record the counts per file, not as one
+aggregate: ids=162 cases=156 guards=23 specials=1 dead=0 orphan=0 is spells only.
+
+## act kind "standby_tick": one pass per tick, plus the pass the SETUP already ran
+
+A scenario's board is built by `apply_scenario`, and that already puts the engine through one Standby pass.
+Measured with act `engine_standby`, which does nothing but read the board on entry: Exodia Necross (2573, +500
+ATK in the Standby Phase, base 1800) reads 2300 before any act runs. One `standby_tick` then adds exactly one
+more pass (2800). So a standby cell's number is `base + the setup pass + one pass per standby_tick`, and the
+cell should say which of the two it is asserting. `engine_standby` is the act that measures the setup pass
+alone; it takes an optional `from_phase` to start from an earlier phase.
+
+## act kind "auto_turn": the engine's own turn, driven by the phase panel
+
+This replaces the old "nothing runs a turn under the engine's own state machine" gap. `auto_turn` runs a real
+turn: the only inputs are the phase panel (0xa114a8 with `phase_hover` = plate, read by `f461350`) and answers to
+the engine's own dialogs and lists. It writes no phase register, calls no `standby_tick` and forces no state. The
+engine's own state machine (`f53dbf0`, table at 0xa0faf8 indexed by 0xa16180) does the rest.
+
+Measured (real_turn_standby.json, yugi): entry turn 0 phase 2 state 5, 2573 at 2300; plate 5 ends the turn; the
+AI plays turn 1 by itself (phases 0, 1, 2, 5); on turn 2 P0 gets phase 0 (DP) then phase 1 (SP) and 2573 goes
+2300 -> 2800 at frame 141. One pass, no double, with no register write. real_turn_phases.json reaches
+DP, SP, M1, BP, M2 and EP.
+
+### The contract (a cell writer needs this, not the source)
+
+1. Keys a cell declares.
+   - scenario level: `field`, `hand`, `grave`, `deck` as usual, plus `expect_baseline_atk` (the watched card's
+     ATK on entry, before any act input).
+   - act: `{"kind":"auto_turn","p":0,"frames":N,"dlg_ans":1,"list_ans":0,"watch_p":P,"watch_z":Z}` and,
+     optionally, `stop_atk`, `stop_when_phases`, `expect_phases`, `attack`.
+   - `watch_z` turns on the per-change ATK print and the `stop_atk` stop; without it the act reports phases and
+     turns only.
+2. What the act asserts by itself, and what the cell still has to declare.
+   - It asserts `expect_baseline_atk` (scenario key) and `expect_phases` (act key: every phase listed must be
+     seen). Both land in `asserted`, so do not re-declare them in `expect`.
+   - It asserts nothing else. The card's outcome is the cell's `expect` block (`p0.atk.0`, `p1.lp`,
+     `p0.grave.has:N`, ...). A cell with only `expect_phases` has asserted the walk, not the card.
+   - It never fills in an `expect` for you, so a LATE check means the act returned before the state the `expect`
+     describes: fix the stop key, not the expect.
+3. New keys and the audit.
+   - `expect_baseline_atk` (scenario), `expect_phases` (act), `stop_atk`, `stop_when_phases`, `attack` (act).
+   - `expect_phases` must be an ACT key. At scenario level it is flagged `UNKNOWN SCENARIO KEY`, because the
+     scenario-level audit whitelists exact names and prefixes only.
+   - Any other `expect*` key you invent will be flagged the same way until it is added to the whitelist at
+     duel_harness.gd:100 (scenario) and :372 (act).
+4. The thing a cell writer gets wrong without reading the source.
+   - The phase panel cannot open the Battle Phase while the turn counter `0xa133f0` is 0, because `f571d30`
+     (duel_port_m.gd:191) returns 0 there. A scenario's setup leaves the duel on turn 0, so a cell that wants a
+     Battle Phase must let `auto_turn` end turn 0 first (it does that automatically) and then look for phase 3 on
+     the NEXT turn. A cell that clicks plate 3 on turn 0 sees nothing happen and will blame the card.
+   - Phase numbers are the engine's: 0 DP, 1 SP, 2 M1, 3 BP, 4 M2, 5 EP.
+   - `stop_atk` stops the run at the moment the number is reached, so the `expect` must describe that moment, not
+     a later turn. A cell that also runs three more turns asserts a number it never produced.
+
+### The attack step (measured, works)
+
+`"attack":{"z":0,"target_p":1,"target_z":0}` is the whole input: hover the attacker's zone and hold click+confirm
+(0x201), then click the defender. Three things have to be true in that order, and each one was a failure before it
+was measured:
+
+1. **The attacker click must be HELD for at least three frames.** Frame 1 the hover arms `0xa1340a` (0x4 for your
+   own monster) and bit 0 of `0xa13408`. Frame 2 `f53a1a0` step 0 (duel_port_f.gd:810) picks the first action in
+   the 0x59df1c order into bits 2-5 of `0xa13408` and bumps `0xa1340c` to 1 - measured 0x40009, action code
+   `(0xa13408 >> 2) & 0xf` = 2, ATTACK. Frame 3 step 1 sets bit 1 only if `f579890() != 0`, and `f579890`
+   (duel_port_n.gd:275) is `0xa114a8 & 0x201` - **the click bit itself**. Bit 1 is what makes `f571530` call
+   `f53a400`. Release after one frame and `0xa13408` stays 0x40009 with bit 1 clear forever: the action is picked
+   and never executed. That is exactly what a single press frame produces.
+2. **The battle object must reach state 3.** `0xa133f4` walks 1 -> 2 -> 3 after the commit. State 3 of `f572340`
+   (duel_port_m.gd:1595) is the target selection: it calls `f57a060(0xf0 << (((~0xa133f2) & 1) << 4))`, i.e.
+   0xf00000 for the opponent's monster zones, and confirms with `f579890() != 0`.
+3. **The defender click must carry 0x200 on a frame where `0xa133f4` is ALREADY 3.** Measured: state 3 on the
+   first defender frame, `ui_target_selection_mask` = 0xf00000, `0xa114a8` = 0x201, and the next frame
+   `0xa133f4` = 4. The hover and the press cannot be in different frames.
+
+What the target is NOT: it is not a `f5713b0` hover. `f5713b0` only asks `f5712b0` for the ACTION mask of the
+hovered object, and `f5710d0` (duel_port_m.gd:1200) returns 0 for an object the human does not own unless bits
+10-11 of `0xa114b4` are 2 - a mode `f53db10` (duel.gd:263) can write but whose only caller (duel.gd:240) passes
+`MODE_HOT_SEAT` or 0. So an opponent's monster never gets a non-zero action mask in a normal duel, the arm falls
+back to 0x8, and that 0x8 means "eligible but no action offered", not "not a target".
+
+Zone byte `+6` of a defender, measured with the `zone_bytes` act (probe_z6, asserted=3 failed=0): c=0 -> 0x2,
+c=1 -> 0x3, c=2 -> 0x2. Bit 1 is set in all three placements, so `f5713b0`'s `(zone + 6 & 2) != 0` was never the
+blocker, and no placement makes a target legal or illegal.
+
+Measured end to end on b92 (yugi, cell_attack_dmg.json): P0 2620 (4500 ATK) attacks P1 2000 (Blue-Eyes, ATTACK
+position). The defender is destroyed - P1 graveyard `[2000]`, `0xa114d0` = 0x38 with bit 3 (destroyed) set - and
+**P1 LP stays 8000**. With the same defender in DEF position (cell_attack_damage.json) the result is the same:
+destroyed, no damage. Neither cell moves LP.
+
+**The DEF cell's expect is wrong, and the damage cell's number was wrong too.** `cell_attack_damage.json` expects
+`p1.lp == 6000` for "4500 - 2500 DEF"; attacking a DEFENSE-position monster with higher ATK destroys it and deals
+NO damage, so 8000 is the correct result for that board. `cell_attack_dmg.json` is the rules-correct sibling: the
+same defender in ATTACK position (3000 ATK), where the rules say 4500-3000 = 1500 to P1, so `p1.lp == 6500`. It
+measures 8000. The destruction happens; the damage does not.
+
+That missing damage is NOT an engine defect, and it is the clearest case of the rule below in this file. In the
+`ai_battle` rig's own natural pick (`cell_dmg_ai.json`, same board: P0 2620 vs P1 2000 in ATTACK position) the
+damage lands: P1 lp 8000 -> 6500, P1 graveyard `[2000]`, trailer executed=1 asserted=2 failed=0. So
+`f574420`/`f574d20` ARE reached, and a static search that finds no caller finds nothing about reachability. What
+`auto_turn`'s attack step lacks is a stage: after the target click the battle byte `0xa133f4` goes 3 -> 4 -> 1 and
+sits at 1 with `0xa114c0` = 0x32, defender destroyed and no damage. The difference between the two paths is the
+frame driver, not the engine: `ai_battle` forces the handler state (`0xa16180` = 5), clears `0xa13402` bit 0, sets
+`0xa133fc` = 0x15 and runs `run_until_idle(200)` before every frame; `auto_turn` only calls `duel.frame()`.
+Adding `run_until_idle(200)` alone was not enough (measured, still 8000), so the missing piece is in that setup,
+and it is the next thing to find. **Until it is found, a battle clause that depends on damage is measured through
+the `ai_battle` rig, not through `auto_turn`.**
+
+## Three corrections, and the rule they share
+
+Three readings in one afternoon were wrong in the same way, and the next person should read this before trusting
+any register in this harness:
+
+- an "arm" I called the defender's was the attacker's (`0xa13408` bit 1 is set by the frame the click lands, and
+  the attacker's own zone was still under the cursor);
+- a "target test" I called `f5713b0` was the engine refusing an action mask, not testing a target (`f5710d0`
+  returns 0 for an opponent-owned object and the arm falls back to 0x8);
+- an "action code" I read was in a field nothing had written yet (`(0xa13408 >> 2) & 0xf` before step 0 ran).
+
+**Before reading an arm, a mask or a phase, establish whose state it is.**
+
+## Writing the phase byte does not enter a phase
+
+`0xa133f2` bits 1-3 are the phase the engine REPORTS. Writing 4 or 5 into them does not run the engine's
+phase-entry step, so a fixture that sets the byte and then expects an End-Phase trigger to fire looks like a
+phase test and silently measures nothing. The engine enters a phase through a step, and the op for it is
+`{"op": "end_phase", "p": 0}` driven from act kind `st_native` with steps, the way `reborn_ra.json` does it.
+Measured on the HERO census lane, not here: 3153 Lady Heat burns 8000 -> 7600 with two HEROs face up and
+7800 with one, through that op. The `dev_scenario_start` flag in normal_duel.gd (scenario keys
+`start_phase`/`start_turn`) sets a STARTING state and is the same trap: it puts the panel and the engine in
+the Battle Phase on turn 2 for a rendered run, and it does not exercise phase entry.
+
+## act kind "ids_census": what the counts mean and where the method stops
+
+The counts are a CODE READ of the four `custom_effects_<file>.gd` files plus the three shared modules
+(`custom_duel_ops.gd`, `extra_card_effects.gd`, `custom_card_effects.gd`), not a run. They do not depend on the
+character mode, so one mode (yugi) is enough for the census and Kaiba/Joey would re-read the same files. That is
+the reason the census is not run in three modes.
+
+The orphan list is "IDS entry with no dispatch case in that file's router". It is NOT "the card does nothing":
+- the same card is often implemented in a shared module (id lists and helpers), which the router read does not
+  see;
+- an id inside a long `elif` chain or a `const` table is easy for a static search to miss. Two searches here did
+  miss them: one matched function boundaries with `^func` while every function in those files is `static func`,
+  and one excluded the owning file. A static search is not a reachability test; only a cell is.
+- kb3039.json is a broken fixture (asserted=0, unasserted=3, failed=4, guards=4, unknown keys). Do not cite it
+  either way. p19_3039_defpos.json is the working Kelbek cell and it is green.
