@@ -1,0 +1,51 @@
+{
+ "scenarios": [
+  {
+   "name": "rs_set_trap_activatable_same_turn",
+   "phase": 3,
+   "field": [
+    [
+     {
+      "card": 2626,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2606
+    ],
+    []
+   ],
+   "clear_engine_dialog": true,
+   "act": {
+    "kind": "seq",
+    "steps": [
+     {
+      "card": 2626,
+      "loc": "field",
+      "z": 0,
+      "expect_can": true
+     },
+     {
+      "op": "st_menu",
+      "p": 0,
+      "card": 2606,
+      "mask_has": 8
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

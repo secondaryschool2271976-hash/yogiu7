@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "joey_kc_full_path_flag_written_by_card_then_gate_reads_it",
+   "hand": [
+    [
+     3501,
+     2521
+    ],
+    [
+     2000
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3501,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2521
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 2000,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": true,
+    "turn_hi": 2,
+    "force_ans": 1,
+    "ui_target": true,
+    "menu_after": {
+     "p": 0,
+     "phase": 2,
+     "expect_activate": {
+      "5": true
+     }
+    }
+   },
+   "expect": {
+    "p0.field.5": 2521
+   }
+  }
+ ]
+}

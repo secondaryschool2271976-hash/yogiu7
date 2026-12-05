@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "fang_doom_virus_dragon_reachable",
+   "phase": 2,
+   "hand": [
+    [
+     2656,
+     660
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2551
+    ],
+    []
+   ],
+   "clear_engine_dialog": true,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {},
+    "drive": 40,
+    "dlg_ans": 0,
+    "pile_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2551
+   }
+  },
+  {
+   "name": "fang_mirror_force_dragon_reachable",
+   "phase": 2,
+   "hand": [
+    [
+     2656,
+     1056
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2616
+    ],
+    []
+   ],
+   "clear_engine_dialog": true,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {},
+    "drive": 40,
+    "dlg_ans": 0,
+    "pile_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 2616
+   }
+  }
+ ]
+}

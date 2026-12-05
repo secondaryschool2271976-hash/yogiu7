@@ -1,0 +1,169 @@
+{
+ "scenarios": [
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 9,
+      "dz": 0,
+      "expect": {
+       "p0.atk.1": 3500
+      }
+     }
+    ],
+    "card": 2000,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_hsd_atk_bonus_dragon",
+   "expect": {
+    "p0.atk.1": 3500
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3505,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 2000,
+     "zone": 1
+    }
+   ],
+   "hand": [
+    [
+     3505,
+     2000
+    ],
+    []
+   ]
+  },
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 9,
+      "dz": 0,
+      "expect": {
+       "p0.atk.0": 3000
+      }
+     }
+    ],
+    "card": 2000,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_hsd_atk_bonus_ctrl_none",
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     2000
+    ],
+    []
+   ]
+  },
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 0,
+      "dz": -1,
+      "expect": {
+       "p0.atk.0": 1100
+      }
+     }
+    ],
+    "card": 3503,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_td_direct_with_opp_monster_halved",
+   "expect": {
+    "p0.atk.0": 1100
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3503,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     3503
+    ],
+    [
+     2000
+    ]
+   ]
+  },
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 0,
+      "dz": -1,
+      "expect": {
+       "p0.atk.0": 2200
+      }
+     }
+    ],
+    "card": 3503,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_td_direct_empty_field_not_halved",
+   "expect": {
+    "p0.atk.0": 2200
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3503,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     3503
+    ],
+    []
+   ]
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "hermos_pick_off_group_fusion_refused",
+   "phase": 2,
+   "hand": [
+    [
+     2654,
+     2000
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2506
+    ],
+    []
+   ],
+   "clear_engine_dialog": true,
+   "act": {
+    "kind": "seq",
+    "p": 0,
+    "steps": [
+     {
+      "card": 2654,
+      "loc": "hand",
+      "op": "resolve"
+     }
+    ],
+    "dlg_ans": 0
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}
