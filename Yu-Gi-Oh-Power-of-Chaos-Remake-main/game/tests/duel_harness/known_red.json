@@ -1,5 +1,5 @@
 {
-  "_header": "A listed red does not fail anything: this is a record, not a gate on the build. The md5 on each entry is that entry's expiry. If a cell's md5 no longer matches its entry, the entry is stale by definition - someone changed the cell and did not update the manifest - and that must be visible rather than assumed away. Anyone who edits a listed cell updates or removes its entry in the same commit.",
+  "_header": "A listed red does not fail anything: this is a record, not a gate on the build. The md5 on each entry is that entry's expiry. If a cell's md5 no longer matches its entry, the entry is stale by definition - someone changed the cell and did not update the manifest - and that must be visible rather than assumed away. Anyone who edits a listed cell updates or removes its entry in the same commit. The checker compares one direction only, listed -> file: it cannot tell you about a red cell that was never listed, because that needs a run and this manifest is static. So the absence of a STALE line does not mean the manifest is complete.",
   "known_red": [
     {
       "fixture": "pick_2585_gigarays_joey.json",

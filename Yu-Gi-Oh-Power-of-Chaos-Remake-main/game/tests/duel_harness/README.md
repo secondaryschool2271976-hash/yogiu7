@@ -160,6 +160,22 @@ Runs card effect code against a real duel state without a phone or UI. Lives in 
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
 is never committed.
 
+## known_red.json and check_known_red.py
+
+`known_red.json` lists cells that ship red on purpose, one entry each: fixture, the md5 of the file
+when it was listed, a one-line reason, and the date. The md5 is the entry's expiry - if a cell's md5
+no longer matches its entry, someone changed the cell and did not update the manifest, and that is
+stale by definition. Anyone who edits a listed cell updates or removes its entry in the same commit.
+
+`check_known_red.py` compares each entry against the file beside it and prints OK, STALE or MISSING
+per entry, then a count. STALE and MISSING are separate lines on purpose: an edited cell and a
+deleted cell need different fixes. It checks one direction only, listed -> file, so it cannot tell
+you about a red cell that was never listed - that needs a run.
+
+It exits 0 whether it finds staleness or not: it is a record, not a gate on the build. `--strict`
+exits 1 for a human who wants that; nothing in the build calls it, and it is deliberately not wired
+into static_checks.py.
+
 ## Run
 
 ```
