@@ -3013,7 +3013,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var widx: int = int(step.get("index", -1))
 				if widx < 0:
 					widx = wcard
-					if eng.cards.index_of(wcard) > 0:
+					if eng.cards.index_of(wcard) >= 0:
 						widx = eng.cards.index_of(wcard)
 				var wowner: int = int(step.get("owner", sp))
 				var wresp: int = int(step.get("p", sp))
