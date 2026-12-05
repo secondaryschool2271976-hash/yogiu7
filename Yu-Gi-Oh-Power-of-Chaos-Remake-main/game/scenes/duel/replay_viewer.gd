@@ -1060,7 +1060,8 @@ func _redraw() -> void:
 		var deck_height := DuelCardTable.ClassicPile.visible_count(deck)
 		if deck_height > 0:
 			_pile_top_card(p, DuelMem.LOC_DECK, deck, _pile_position(p, DuelMem.LOC_DECK, deck_height))
-			_count(DuelGeometry.DECK[p], int(deck["count"]))
+			# El contador de la baraja propia sube al centro de la pila: la fila de la mano tapa el borde inferior.
+			_count(DuelGeometry.DECK[p] + Vector2(0, -36) if p == 0 else DuelGeometry.DECK[p], int(deck["count"]))
 		var grave: Dictionary = table.piles[p][DuelMem.LOC_GRAVE]
 		if int(grave["count"]) > 0:
 			var grave_top = _pile_position(p, DuelMem.LOC_GRAVE, int(grave["count"]))
