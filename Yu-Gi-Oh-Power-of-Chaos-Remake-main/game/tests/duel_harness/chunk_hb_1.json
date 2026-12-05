@@ -104,7 +104,9 @@
    "act": {
     "p": 0,
     "card": "Imsety, Glory of Horus",
-    "loc": "hand"
+    "loc": "hand",
+    "drive": 240,
+    "dlg_ans": 1
    },
    "expect_can": true,
    "expect": {
