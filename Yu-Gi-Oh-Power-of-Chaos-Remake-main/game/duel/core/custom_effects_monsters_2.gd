@@ -903,13 +903,43 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		var ns_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in ns_ids
 		if CustomDuelOps.free_monster_zone(duel, p) >= 0 and (CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ns_pred, true) >= 0 or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ns_pred, true) >= 0):
 			CustomDuelOps.optional_effect(duel, p, 3293, func() -> void:
-				var ns_h: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ns_pred, true)
-				if ns_h >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ns_h, p, true, true)
-				else:
-					var ns_d: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ns_pred, true)
-					if ns_d >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, ns_d, p, true, true))
+				# "from your hand or Deck" is ONE choice over two piles, and the player can go BACK to the pile question
+				# from the cards: pile -> cards -> Confirm / Change pile -> pile ... The card is summoned only on Confirm.
+				# Closing the card window summons nothing: it never commits a card the player did not choose.
+				var ns_again: Array = []
+				var ns_summon := func(ns_loc: int, ns_i: int) -> void:
+					CustomDuelOps.special_summon_from_pile(duel, p, ns_loc, ns_i, p, true, true)
+				var ns_step := func(ns_tries: int) -> void:
+					if ns_tries > 8:
+						return
+					var ns_back := func() -> void: (ns_again[0] as Callable).call(ns_tries + 1)
+					var ns_asked: bool = CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر", "Elige", "Choose"),
+							["Hand", "Deck"], [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK], func(ns_loc: int) -> void:
+						var ns_win: bool = CustomDuelOps.ask_pile_card(duel, p, ns_loc, ns_pred, func(ns_i: int) -> void:
+							if ns_i < 0:
+								ns_back.call()
+								return
+							var ns_name: String = CustomDuelOps.display_name(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, ns_loc, ns_i)))
+							var ns_q: String = CustomDuelOps.lang_text("استدعِ %s؟ نعم = تأكيد، لا = غيّر المجموعة" % ns_name,
+									"¿Invocar a %s? Si = confirmar, No = cambiar de pila" % ns_name,
+									"Summon %s? Yes = confirm, No = change pile" % ns_name)
+							var ns_ok := func() -> void: ns_summon.call(ns_loc, ns_i)
+							if not CustomDuelOps.ask_optional(duel, p, ns_q, ns_ok, ns_back):
+								ns_ok.call()
+						, true)
+						if not ns_win:
+							# No local player for the cards (CPU / remote / replay): scored pick inside the chosen pile.
+							var ns_i3: int = CustomDuelOps.choose_pile_card(duel, p, ns_loc, ns_pred, true)
+							if ns_i3 >= 0:
+								ns_summon.call(ns_loc, ns_i3))
+					if not ns_asked:
+						# No local player to ask at all (CPU / remote / replay): scored pick, hand first, then Deck.
+						var ns_loc2: int = CustomDuelOps.LOC_HAND if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ns_pred, true) >= 0 else CustomDuelOps.LOC_DECK
+						var ns_i2: int = CustomDuelOps.choose_pile_card(duel, p, ns_loc2, ns_pred, true)
+						if ns_i2 >= 0:
+							ns_summon.call(ns_loc2, ns_i2)
+				ns_again.append(ns_step)
+				ns_step.call(0))
 	if cid == 3159 and (kind == "normal" or kind == "tribute" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Stratos
 		var st_z: int = z
 		var st_hero_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
