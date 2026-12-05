@@ -139,3 +139,18 @@ entry once it is activated.
 They do NOT prove the response window offers it: removing the zone 0-4 scan in f552090 leaves all three green,
 because `activate` goes through f551a40 and never asks f552090. That is the "cell that passes on a broken card"
 trap. The window is measured by RIG-LV8-OWN (scene, green with the scan, red without it).
+
+## Open lead (unproven): the eligibility scan may skip the ask instead of gating it
+
+`f53c2a0` states 11/13 (duel_port_f.gd) call `f552090` and then `_f_chain_advance()` in BOTH branches, with a
+second advance in the eligible branch. `_f_chain_advance(2)` moves the machine one state, so the eligible branch
+steps 11 -> 13 and never reaches state 12, which is the `f53bd50` ask.
+
+Measured once, opponent's turn, LV8 face-up: the scan returned 0 for P0, the machine advanced once to state 12 and
+P0 was asked, which is how RIG-LV8-OPP passes. So the ineligible branch asks. The eligible branch is NOT measured.
+
+If the reading is right, a native responder the scan does find (a set S/T accepted by `f551dc0`) is never asked.
+That is a real engine defect, opposite in shape to the retracted one, and it needs one run: a set S/T on P0 that
+`f551dc0` accepts against Dark Hole, with the state trace showing 11 -> 13 with no 12 and no dialog. Do not change
+the branch order before that run, and do not cite this note as a finding.
+
