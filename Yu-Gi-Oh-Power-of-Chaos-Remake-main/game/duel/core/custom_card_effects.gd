@@ -1271,6 +1271,7 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)
 		# The Winged Dragon of Ra - Sphere Mode (2503): "Your opponent cannot target this card for attacks or by card effects."
 		if tg_id == 2503 and CustomDuelOps.is_face_up(duel, def_p, def_z):
+			return false
 		# Qebehsenuef (3404): this turn the opponent's monsters cannot target "Horus" monsters for attacks.
 		if CustomEffectsHorus.shielded(duel, def_p, def_z):
 			return false
