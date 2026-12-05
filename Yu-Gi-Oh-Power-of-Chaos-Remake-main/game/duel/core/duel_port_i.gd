@@ -650,6 +650,9 @@ func f55b030(a: int) -> int:
 	var zone := DuelMem.zone(p & 1, z)
 	var index := m.u32(zone) & 0xfff
 	if index != 0:
+		# "Unaffected by Spell effects": a native Spell (Change of Heart) must not link it to the other side.
+		if CustomDuelOps.native_spell_immune(self, p & 1, z):
+			return 0
 		if effect_card_id(index) == 0x4b1 and (m.u16(zone + 6) & 3) == 1:
 			issue((0x8000 if p != 0 else 0) | 0x80, z, 0, 0)
 			f54eed0(p, index, z)

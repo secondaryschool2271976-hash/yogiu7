@@ -170,8 +170,10 @@ func f53b960(list: int, code: int, extra: int) -> int:
 	m.set_u16(e + 2, packed)
 	m.set_u16(e + 8, extra >> 16)
 	if list == 0:
+		CustomDuelOps.note_native_chain_card(self, int(m.u16(0xa15fc2)), sc_cid)
 		m.set_u16(0xa15fc2, m.u16(0xa15fc2) + 1)
 	else:
+		CustomDuelOps.note_native_chain_card(self, int(m.u16(0xa15fc0)), sc_cid)
 		m.set_u16(0xa15fc0, m.u16(0xa15fc0) + 1)
 		CustomCardEffects.on_chain_link_added(self)
 	CustomDuelOps.note_activation(self, sc_pl, sc_cid)
@@ -594,6 +596,9 @@ func f543780(p: int, z: int) -> int:
 ## FUN_005437c0: devuelve la carta de la zona a la mano de su propietario (las de fusion a
 ## su mazo de fusion), borra los vinculos a ella y vacia la zona.
 func f5437c0(p: int, z: int) -> int:
+	# "Unaffected by Spell effects": a native Spell must not return it to the hand either.
+	if CustomDuelOps.native_spell_immune(self, p, z):
+		return 0
 	var zone := 0xa1195c + (p & 1) * PS + z * 0x94
 	if f542280(m.u16(zone) & 0xfff) == 0:
 		f544c50((m.u32(zone) >> 12) & 1, zone)

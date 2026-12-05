@@ -1,0 +1,81 @@
+{
+ "scenarios": [
+  {
+   "name": "LV6 2592 vs opponent Change of Heart 1027 -> stays with its controller",
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 240
+     }
+    ],
+    "card": 1027
+   },
+   "expect": {
+    "p0.field.0": 2592
+   }
+  },
+  {
+   "name": "CONTROL Trap: LV6 2592 vs Ring of Destruction 939 -> destroyed (a Trap must not be blocked by a Spell flag)",
+   "hand": [
+    [],
+    [
+     939
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 939,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 939
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 240
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2592": true,
+    "p1.grave.has:939": true
+   }
+  }
+ ]
+}

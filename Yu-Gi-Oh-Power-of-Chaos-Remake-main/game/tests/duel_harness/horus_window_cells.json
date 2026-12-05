@@ -1,0 +1,128 @@
+{
+  "scenarios": [
+    {
+      "name": "WINDOW LV8 offered for its OWN controller's Spell (entry owner 0, responder 0)",
+      "field": [
+        [
+          {
+            "card": 2593,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "window",
+            "p": 0,
+            "owner": 0,
+            "card": 335,
+            "zone": 0,
+            "count": 1,
+            "expect": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.chaindepth": 1
+      }
+    },
+    {
+      "name": "WINDOW LV8 offered for the OPPONENT's Spell (entry owner 1, responder 0)",
+      "field": [
+        [
+          {
+            "card": 2593,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "window",
+            "p": 0,
+            "owner": 1,
+            "card": 335,
+            "zone": 0,
+            "count": 1,
+            "expect": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.chaindepth": 1
+      }
+    },
+    {
+      "name": "WINDOW 2741 Ryu Senshi offered for a Normal Trap (owner 1, responder 0)",
+      "field": [
+        [
+          {
+            "card": 2741,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "window",
+            "p": 0,
+            "owner": 1,
+            "card": 939,
+            "zone": 0,
+            "count": 1,
+            "expect": true
+          }
+        ]
+      },
+      "expect": {
+        "p0.chaindepth": 1
+      }
+    },
+    {
+      "name": "CONTROL WINDOW LV8 NOT offered for a monster-effect entry",
+      "field": [
+        [
+          {
+            "card": 2593,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        []
+      ],
+      "act": {
+        "p": 0,
+        "kind": "p16_steps",
+        "steps": [
+          {
+            "op": "window",
+            "p": 0,
+            "owner": 1,
+            "card": 2501,
+            "zone": 0,
+            "count": 1,
+            "expect": false
+          }
+        ]
+      },
+      "expect": {
+        "p0.chaindepth": 1
+      }
+    }
+  ]
+}

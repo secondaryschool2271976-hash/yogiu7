@@ -1,0 +1,28 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY probe: Exxod Fires of Rage placed in P0's GY by jgy (placement only, asserts the pile)",
+   "hand": [
+    [],
+    [
+     3405
+    ]
+   ],
+   "jgy": [
+    {
+     "p": 1,
+     "card": 3405
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "activate",
+    "card": 3405,
+    "loc": "grave"
+   },
+   "expect": {
+    "p0.grave.has:3405": true
+   }
+  }
+ ]
+}

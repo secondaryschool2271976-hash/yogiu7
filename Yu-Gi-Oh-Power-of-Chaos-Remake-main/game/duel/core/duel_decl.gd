@@ -1666,6 +1666,11 @@ func f551d40(_p: int, _z: int) -> int:
 func f551dc0(_other: int, _p: int, _z: int) -> int:
 	return _unported(0x551dc0)
 
+## Ventana de respuesta desde un monstruo boca arriba (zonas 0-4). No existe en el original: el motor solo miraba
+## magia/trampa colocada (f551dc0) y la mano (f551f50), asi que ningun monstruo en campo podia responder en cadena.
+func f551e40(_other: int, _p: int, _z: int) -> int:
+	return 0
+
 func f551f50(_other: int, _p: int, _i: int) -> int:
 	return _unported(0x551f50)
 

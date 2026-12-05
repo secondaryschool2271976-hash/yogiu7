@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "H3400 KS second effect, deck list offers Hapi and Imsety, player picks row 1",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3402,
+     3401
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 1,
+      "ui_ans": 0,
+      "expect": {
+       "p0.field.5": 3400
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.5": 3400
+   }
+  }
+ ]
+}

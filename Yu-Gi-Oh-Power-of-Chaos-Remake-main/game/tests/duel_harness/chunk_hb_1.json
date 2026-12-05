@@ -1,0 +1,141 @@
+{
+ "scenarios": [
+  {
+   "name": "H3400 KS in hand activates (no condition)",
+   "hand": [
+    [
+     "King's Sarcophagus"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "hand"
+   },
+   "expect_can": true
+  },
+  {
+   "name": "H3400 KS face-up, 1 card in hand, no Horus in Deck -> second effect off",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "King's Sarcophagus",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": false
+  },
+  {
+   "name": "H3400 KS second effect: player discards Red-Eyes (its own pick among six), deck window then resolves (row = instrument default; player-clicked proof is RIG-SCENE-3)",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3402,
+     3401
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "King's Sarcophagus",
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "Red-Eyes",
+   "act": {
+    "p": 0,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 200,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "expect": {
+       "p0.grave.has:81": true,
+       "p0.grave.has:3402": true,
+       "p0.grave.has:3401": false,
+       "p0.hand.has:2521": true
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.grave.has:3402": true,
+    "p0.grave.has:3401": false,
+    "p0.hand.has:2521": true
+   },
+   "note": "KS second effect resolves and takes exactly one Horus from the deck. The deck window's row is the harness hook's default (kind 'pile' returns val 0); list_ans does not reach it (a mutant with list_ans withheld stays green). RIG-SCENE-3 is the cell where a real click picks the row."
+  },
+  {
+   "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
+   "hand": [
+    [
+     "Imsety, Glory of Horus",
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "King's Sarcophagus"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Imsety, Glory of Horus",
+    "loc": "hand",
+    "drive": 240,
+    "dlg_ans": 1,
+    "answers": [
+     1,
+     1
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3400": true,
+    "p0.grave.has:3401": true,
+    "p0.grave.has:81": true
+   },
+   "answers": [
+    1,
+    1
+   ]
+  }
+ ]
+}

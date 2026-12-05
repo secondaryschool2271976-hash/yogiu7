@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "st_native same-turn 1026: set turn menu mask has no activation bit (0x8), next turn it does",
+   "hand": [
+    [
+     1026
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1026,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1026
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native same-turn CONTROL false-expect 1306: expects activation offered on the set turn",
+   "expect_fail": true,
+   "hand": [
+    [
+     1306
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1306,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1306
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "st_native same-turn CONTROL false-expect 1026: expects activation offered on the set turn",
+   "expect_fail": true,
+   "hand": [
+    [
+     1026
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1026,
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 1026
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ]
+   }
+  }
+ ]
+}

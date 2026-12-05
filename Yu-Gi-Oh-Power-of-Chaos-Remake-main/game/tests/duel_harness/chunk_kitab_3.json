@@ -1,0 +1,23 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY 2984 Spellbook Organization: resolve keeps deck intact",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.deck.count": 35
+   }
+  }
+ ]
+}

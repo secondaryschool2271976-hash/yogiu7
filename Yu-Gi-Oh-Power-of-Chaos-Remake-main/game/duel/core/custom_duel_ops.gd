@@ -39,7 +39,15 @@ const KURIBOH_IDS := [2681, 2682, 2683, 2684, 2685]
 const ARCHFIEND_IDS := [21, 2694, 2696, 2710, 2728, 2757, 2988, 2990, 2992, 3009, 3022, 3023, 3035, 3042, 3048, 3057, 3058]
 const CYBER_DRAGON_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2623, 2668]
 const CYBER_IDS := [2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2602, 2623, 2668, 3025]
-const HORUS_IDS := [2590, 2591, 2592, 2593]
+const HORUS_IDS := [2590, 2591, 2592, 2593, 3401, 3402, 3403, 3404]
+
+## Cartas custom cuyo efecto responde dentro de una cadena ("Quick Effect", "cuando se activa una Magia..."). El
+## validador central (f551a40) saca la velocidad de la tabla original, donde estas cartas no tienen fila y vuelven
+## como 1, y "speed == 1" se rechaza siempre: sin esto no pueden encadenarse nunca. Curado por el texto impreso.
+const CHAIN_RESPONSE_IDS := [2545, 2593, 2635, 2638, 2639, 2643, 2648, 2660, 2741, 2772, 2785, 2965, 2823]
+
+static func chain_response_speed(duel, idx: int) -> int:
+	return 2 if raw_id(duel, idx) in CHAIN_RESPONSE_IDS else 0
 ## Face-up cards that have an effect negating Trap effects (Double Snare 2704 targets these). Source: Yugipedia "Card Rulings:Double Snare"
 ## (https://yugipedia.com/wiki/Card_Rulings:Double_Snare) lists Jinzo, Royal Decree, The Dragon's Bead, Tyrant Dragon, Fiend Skull Dragon and
 ## Sorcerer of Dark Magic as valid targets. Ryu Senshi (2741) can be targeted but negates the Spell, so it is deliberately not listed.
@@ -980,6 +988,9 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 	if cid <= 0:
 		return false
 	var low = substr.to_lower()
+	# Exxod Fires of Rage (3405) is always treated as an "Exodd" and "Obliterate!!!" card.
+	if cid == 3405 and (low == "obliterate" or low == "exodd"):
+		return true
 	match low:
 		"exodia": return cid in EXODIA_IDS
 		"forbidden one": return cid in FORBIDDEN_ONE_IDS
@@ -1741,6 +1752,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	# This path skips the on_sent_to_gy dispatch that destruction reaches. Ra must still wake Immortal Phoenix (2504) in the GY.
 	if cid == 2501 and zone_idx(duel, p, z) == 0:
 		CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, LOC_FIELD_MONSTER, false)
+	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
 	sync_visuals(duel)
 	return true
 
@@ -1889,12 +1901,19 @@ static func tempest_protects(duel, p: int, idx: int) -> bool:
 ## custom monster in (p, z): Exodia Necross / Shield of the Millennium Dynasty ("cannot be destroyed by Spell/Trap effects")
 ## and monsters with a general "cannot be destroyed by effects" flag. The native destroy primitives never looked at
 ## the custom protection flags (destroy_zone does, but native cards do not go through it).
-static func native_effect_destroy_blocked(duel, p: int, z: int) -> bool:
+static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) -> bool:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
 		return false
 	if is_skill_drain_active(duel):
 		return false
+	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
+	# Whether the removing card targets comes from its own printed text (CustomEffectsHorus.NATIVE_*_REMOVERS), not
+	# from the resolver. src_cid is 0 when the port cannot name the removing card: then the protection stays off.
+	if src_cid <= 0 and chain_depth(duel) == 1:
+		src_cid = native_chain_card(duel, 0) # only a single-link resolution can name its card unambiguously
+	if CustomEffectsHorus.ks_protects_native(duel, p, z, src_cid):
+		return true
 	var zf = zflags(duel, p, z)
 	return bool(zf.get("indest_st_effect", false)) or bool(zf.get("indest_effect", false))
 
@@ -2007,6 +2026,9 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 			and (int(pflags(duel, 0).get("timidity_until_turn", -1)) >= turn_number(duel) \
 			or int(pflags(duel, 1).get("timidity_until_turn", -1)) >= turn_number(duel)):
 		return false
+	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
+	if not by_battle and CustomEffectsHorus.ks_protects(duel, p, z):
+		return false
 	if bool(zf.get("indest_once", false)):
 		zf["indest_once"] = false
 		return false
@@ -2080,6 +2102,8 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 				set_st_from_pile(duel, p, LOC_GRAVE, wi, p, true)
 		optional_text(duel, p, lang_text("وضع الوحش في منطقة السحر والفخ بدل المقبرة؟", "¿Colocar el monstruo en la zona de Magia/Trampa en vez de enviarlo al Cementerio?", "Place the monster in your Spell & Trap Zone instead of sending it to the GY?"), wedju_run)
 	process_pending_gy_banish(duel)
+	# Horus (3401..3404): a card you controlled left the field by an opponent's card effect.
+	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
 	return true
 
 
@@ -2089,12 +2113,15 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 		return false
 	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
 		return false
+	var left_idx: int = zone_idx(duel, p, z)
+	var left_cid: int = raw_id(duel, left_idx)
 	note_banished(duel, p, zone_id(duel, p, z))
 	if is_joey(duel):
 		duel.f5778f0(p, z, 1 if face_down else 0)
 	else:
 		duel.f54e340(p, z, 1 if face_down else 0)
 	clear_zone_state(duel, p, z)
+	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
 	return true
 
 
@@ -2108,11 +2135,14 @@ static func bounce_zone(duel, p: int, z: int) -> bool:
 		return false
 	if wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z):
 		return false
+	var left_idx: int = zone_idx(duel, p, z)
+	var left_cid: int = raw_id(duel, left_idx)
 	if is_joey(duel):
 		duel.f5779d0(p, z, p, 0)
 	else:
 		duel.f54e420(p, z, 0)
 	clear_zone_state(duel, p, z)
+	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
 	# Spring of Rebirth (2784): su controlador gana 500 cada vez que un monstruo vuelve a la mano.
 	for pl in 2:
 		if has_faceup_id(duel, pl, 2784):
@@ -3181,6 +3211,9 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 	while cands.size() < 11:
 		var ex: Array = excluded
 		var wrapped := func(d, pl, z, idx) -> bool:
+			# Qebehsenuef (3404): this turn the opponent cannot target the controller's "Horus" monsters with card effects.
+			if pl != (owner_p & 1) and CustomEffectsHorus.shielded(d, pl, z):
+				return false
 			return not ([pl, z] in ex) and bool(filter.call(d, pl, z, idx))
 		var c: Dictionary = choose_zone(duel, owner_p, wrapped, prefer_highest, target_opp)
 		if c.is_empty():
@@ -5086,6 +5119,51 @@ static func wedju_battle_place(duel, p: int, cid: int) -> void:
 
 ## Elemental HERO Wildheart (2570, c86188410): unaffected by Trap effects. Covers the zone-moving operations (destroy, GY, banish,
 ## bounce, control) and the choose_zone targeting, not stat changes.
+## True when the card the engine is resolving right now is a Spell. The type comes from the card table entry of the
+## card the Core named at chain entry (native_chain_card), not from the id range: an unnamed resolution returns false,
+## so no protection is invented.
+static func native_spell_sourced(duel) -> bool:
+	return native_spell_source_type(duel) == 0x16
+
+
+## Type of the card the engine is resolving right now, read from the resolution block entry itself
+## (0xa15e80 + cursor*0x14, whose u16 is the card INDEX that f53b960 wrote at chain entry). -1 when there is no
+## resolution to read. The type comes from the card table, never from the id.
+static func native_spell_source_type(duel) -> int:
+	var i: int = resolving_chain_entry(duel)
+	if i < 0 and chain_depth(duel) >= 1:
+		i = chain_depth(duel) - 1
+	if i < 0:
+		return -1
+	var idx: int = int(duel.m.u16(0xa15e80 + i * 0x14))
+	if idx <= 0:
+		return -1
+	return ctype(duel, idx)
+
+
+## Player who activated the link being resolved (the low bit of the entry's packed word), or -1 when unknown.
+static func native_spell_source_p(duel) -> int:
+	var i: int = resolving_chain_entry(duel)
+	if i < 0 and chain_depth(duel) >= 1:
+		i = chain_depth(duel) - 1
+	if i < 0:
+		return -1
+	var w: int = int(duel.m.u16(0xa15e80 + i * 0x14 + 2))
+	return w & 1
+
+
+## "Unaffected by Spell effects" against a native Spell: the resolving card is a Spell and the monster carries
+## spell_immune. A Trap resolution never reaches here, so a Trap is never blocked by a Spell flag.
+static func native_spell_immune(duel, p: int, z: int) -> bool:
+	if not native_spell_sourced(duel):
+		return false
+	var zf := zflags(duel, p, z)
+	if bool(zf.get("spell_immune", false)):
+		return true
+	var sp := native_spell_source_p(duel)
+	return sp >= 0 and bool(zf.get("spell_immune_opp", false)) and sp == 1 - (p & 1)
+
+
 ## Spell immunity (shared check): "unaffected by Spell effects" (flag spell_immune) or "unaffected by your opponent's Spell effects"
 ## (flag spell_immune_opp, only when the resolving Spell belongs to the other player). Called wherever wildheart_trap_immune is.
 static func spell_immune_at(duel, p: int, z: int) -> bool:
@@ -5454,6 +5532,21 @@ static func discard_matching_hand(duel, p: int, filter: Callable) -> int:
 
 ## Eslabones ya anadidos a la cadena en curso (Core: lista activa 0xa15e80, contador 0xa15fc0;
 ## Joey: lista en construccion 0xa558c0, contador 0xa55c84). Lo usa el "Eslabon 3+" de LV9.
+## Card id of the native effect that entered the chain at `index`, recorded by f53b960 when the link was
+## added. The map is cleared when the engine transfers the pending links into the resolution block
+## (f53d550), so an id can never outlive the resolution it belongs to.
+static func note_native_chain_card(duel, index: int, cid: int) -> void:
+	state(duel).get_or_add("native_chain_ids", {})[str(index)] = cid
+
+
+static func native_chain_card(duel, index: int) -> int:
+	return int(state(duel).get("native_chain_ids", {}).get(str(index), 0))
+
+
+static func clear_native_chain_cards(duel) -> void:
+	state(duel).get_or_add("native_chain_ids", {}).clear()
+
+
 static func chain_depth(duel) -> int:
 	if is_joey(duel):
 		return duel.m.u16(0xa55c84)
