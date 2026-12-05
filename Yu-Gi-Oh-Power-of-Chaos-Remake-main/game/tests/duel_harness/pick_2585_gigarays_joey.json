@@ -1,14 +1,70 @@
-{"scenarios":[
- {"name":"JOEY 2585: hand-only, 3 other monsters, player picks Spy then Blue-Eyes via the combined list",
-  "hand":[[2585,2820,2000,2708],[]],
-  "prompt_pick":"Blue-Eyes White Dragon (hand)",
-  "act":{"kind":"special_summon","p":0,"card":2585,"loc":"hand","z":0,"ctx":{"pile_i":0}},
-  "expect_can":true,
-  "expect":{"p1.grave.has:2000":true,"p1.grave.has:2820":true,"p1.hand.has:2708":true,"p1.field.0":2585}},
- {"name":"CONTROL JOEY 2585: expects Opticlops sent (the old lowest-hand-slot auto order) (must fail)",
-  "hand":[[2585,2820,2000,2708],[]],
-  "prompt_pick":"Blue-Eyes White Dragon (hand)",
-  "act":{"kind":"special_summon","p":0,"card":2585,"loc":"hand","z":0,"ctx":{"pile_i":0}},
-  "expect_can":true,
-  "expect":{"p1.grave.has:2708":true},"expect_fail":true}
-]}
+{
+ "scenarios": [
+  {
+   "name": "JOEY 2585: hand-only, 3 other monsters, player picks Spy then Blue-Eyes via the combined list",
+   "hand": [
+    [
+     2585,
+     2820,
+     2000,
+     2708
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2000": true,
+    "p0.grave.has:2820": true,
+    "p0.hand.has:2708": true,
+    "p0.field.0": 2585
+   },
+   "prompt_picks": [
+    "Gravekeeper's Spy (hand)",
+    "Blue-Eyes White Dragon (hand)"
+   ],
+   "note": "PLAYER FIXED, MECHANISM OPEN (6 Dec, harness audit). (1) PROVEN: expects re-pointed p1->p0 because act p=0 and the cards land on P0 - the after-state of the cell's own run shows gy=[2000,2820], 2708 in P0 hand, 2585 in P0 field zone 0, and nothing on P1. Ids and counts are unchanged; only the player was corrected. (2) ATTEMPTED AND DID NOT FIX: one `prompt_pick` was replaced by `prompt_picks` and the cell is still RED. The engine's prompt on this path is \"Choose a monster to send to the GY (1/2)\" with buttons=2 and NO option list, so a list pick can never reach it. This is a known mechanism mismatch, not a card defect: nothing here says the card is wrong. (3) OPEN QUESTION: whether the harness can answer a buttons=2 prompt at all - i.e. whether `answers` is addressed to the wrong dialog index for this prompt shape. Unresolved; the run with `answers: [1,1]` printed no PUMP ANSWERS line, so the answers never reached that dialog. (4) NOT A FIX: with `answers: [1,1]` both cells reported ok / control-ok while the after-state showed nothing had moved (2585 still in hand, gy empty, field empty). A green with zero state change is the unasserted trap, not coverage. (5) THE CONTROL IS DISCRIMINATING: it expects Opticlops (2708) in the grave - the old lowest-hand-slot auto order - so it correctly FAILS when the player's own picks are honoured. Its expect_fail is the good sign here, not a problem. Evidence: /tmp/slice-j.logs/pick_2585_gigarays_joey.json.log and /tmp/slice-diag.logs/zz_diag_2585_joey.json.log."
+  },
+  {
+   "name": "CONTROL JOEY 2585: expects Opticlops sent (the old lowest-hand-slot auto order) (must fail)",
+   "hand": [
+    [
+     2585,
+     2820,
+     2000,
+     2708
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 2585,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:2708": true
+   },
+   "expect_fail": true,
+   "prompt_picks": [
+    "Gravekeeper's Spy (hand)",
+    "Blue-Eyes White Dragon (hand)"
+   ],
+   "note": "PLAYER FIXED, MECHANISM OPEN (6 Dec, harness audit). (1) PROVEN: expects re-pointed p1->p0 because act p=0 and the cards land on P0 - the after-state of the cell's own run shows gy=[2000,2820], 2708 in P0 hand, 2585 in P0 field zone 0, and nothing on P1. Ids and counts are unchanged; only the player was corrected. (2) ATTEMPTED AND DID NOT FIX: one `prompt_pick` was replaced by `prompt_picks` and the cell is still RED. The engine's prompt on this path is \"Choose a monster to send to the GY (1/2)\" with buttons=2 and NO option list, so a list pick can never reach it. This is a known mechanism mismatch, not a card defect: nothing here says the card is wrong. (3) OPEN QUESTION: whether the harness can answer a buttons=2 prompt at all - i.e. whether `answers` is addressed to the wrong dialog index for this prompt shape. Unresolved; the run with `answers: [1,1]` printed no PUMP ANSWERS line, so the answers never reached that dialog. (4) NOT A FIX: with `answers: [1,1]` both cells reported ok / control-ok while the after-state showed nothing had moved (2585 still in hand, gy empty, field empty). A green with zero state change is the unasserted trap, not coverage. (5) THE CONTROL IS DISCRIMINATING: it expects Opticlops (2708) in the grave - the old lowest-hand-slot auto order - so it correctly FAILS when the player's own picks are honoured. Its expect_fail is the good sign here, not a problem. Evidence: /tmp/slice-j.logs/pick_2585_gigarays_joey.json.log and /tmp/slice-diag.logs/zz_diag_2585_joey.json.log."
+  }
+ ]
+}
