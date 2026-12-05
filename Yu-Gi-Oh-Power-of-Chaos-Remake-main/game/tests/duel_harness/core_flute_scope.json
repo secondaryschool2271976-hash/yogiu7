@@ -106,6 +106,112 @@
     "p0.deck.has:199": true,
     "p0.field.0": 740
    }
+  },
+  {
+   "name": "C core flute list: 3 dragons in hand (is the list capped at 2?)",
+   "hand": [
+    [
+     966,
+     3,
+     199,
+     38,
+     13
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 740,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     1,
+     2,
+     5,
+     12,
+     1,
+     2,
+     5,
+     12,
+     1,
+     2
+    ],
+    []
+   ],
+   "first": 0,
+   "seed": 1234,
+   "act": {
+    "kind": "core_flute_list",
+    "p": 0,
+    "card": 966,
+    "loc": "hand",
+    "want_ids": [
+     3,
+     199,
+     38
+    ],
+    "want_kind": 1
+   },
+   "expect": {
+    "p0.field.0": 740
+   }
+  },
+  {
+   "name": "D core flute list: one dragon in hand, one in deck (mixed)",
+   "hand": [
+    [
+     966,
+     3,
+     13,
+     11,
+     1
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 740,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_only": [
+    [
+     199,
+     2,
+     12,
+     5,
+     1,
+     2,
+     5,
+     12,
+     1,
+     2
+    ],
+    []
+   ],
+   "first": 0,
+   "seed": 1234,
+   "act": {
+    "kind": "core_flute_list",
+    "p": 0,
+    "card": 966,
+    "loc": "hand",
+    "want_ids": [
+     3
+    ],
+    "want_kind": 1
+   },
+   "expect": {
+    "p0.deck.has:199": true
+   }
   }
  ]
 }
