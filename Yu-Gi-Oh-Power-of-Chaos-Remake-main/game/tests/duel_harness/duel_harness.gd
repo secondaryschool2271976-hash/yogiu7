@@ -2588,43 +2588,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u8(0xa5780e, 0)
 			eng.f5b8c60()
 			print("  JNC queued: chain_n=%d" % eng.m.u16(0xa55c84))
-			# A real player's tap, through the adapter's own input path: set_frame_input writes the cursor
-			# (ui_set_cursor: player/area/index) and the press mask (ui_press: 0xa54e54), which is what the Joey
-			# picker state machine reads. "taps" is a list of card ids: the hand copy first, then a face-up field zone.
-			var tapq: Array = act.get("taps", []).duplicate()
 			for nf in int(act.get("frames", 300)):
-				# A tap only makes sense while the MATERIAL picker is up. Observed sequence in this cell: msg 91 opens
-				# first (a message the player dismisses), then msg 92, the material selection. Tapping into 91 does
-				# nothing, so taps wait for 92 and 91 is answered.
-				var dmsg: int = -1
-				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty():
-					dmsg = int(ui2.dialog_open.get("msg", -1))
-				if not tapq.is_empty() and dmsg == 92:
-					var tid: int = int(tapq[0])
-					var tloc: int = 11
-					var ti: int = -1
-					for pj in CustomDuelOps.pile_count(eng, ncp, 11):
-						if CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, ncp, 11, pj)) == tid:
-							ti = pj
-							break
-					if ti < 0:
-						for zz in 5:
-							if CustomDuelOps.zone_id(eng, ncp, zz) == tid:
-								tloc = 0
-								ti = zz
-								break
-					if ti >= 0:
-						print("  JNC TAP card %d view_p=%d loc=%d i=%d" % [tid, p, tloc, ti])
-						ui2.set_frame_input(0x201, 0, {"p": p, "loc": tloc, "i": ti}, -1)
-						ui2.frame()
-						ui2.set_frame_input(0, 0, {}, -1)
-						for _t in 12:
-							ui2.frame()
-						tapq.pop_front()
-						continue
-					else:
-						print("  JNC TAP card %d NOT FOUND in hand or field" % tid)
-						tapq.pop_front()
 				if ui2 != duel and ui2.has_method("set_frame_input"):
 					ui2.set_frame_input(0, 0, {}, -1)
 				else:
@@ -2640,116 +2604,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						ui2._collect_native_events()
 				if nf % 25 == 0:
 					print("  JNC f%d chain_n=%d chain2=%d | %s" % [nf, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), _state(eng).substr(0, 160)])
-				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty() and (tapq.is_empty() or dmsg != 92):
-					# Which machine is this? A run called "joey" must say so here, at the frame the dialog opens, or a
-					# green/red on this cell is a claim about an engine it never touched.
-					print("  JNC MODE f%d duel_is_adapter=%s rules_game=%s engine_script=%s dialog=%s" % [nf, str(duel is JoeyPresentationAdapter), str(eng.get("rules_game")), str(eng.get_script().resource_path), str(ui2.dialog_open).substr(0, 90)])
+				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty():
 					print("  JNC dialog f", nf, " answered ", act.get("jdlg", 1))
-					ui2.answer_dialog(int(act.get("jdlg", 1)))
-			# The chain can settle AFTER the frame loop and leave its dialog open, which would end the scenario with the
-			# effect never applied and read as a card defect. Keep pumping frames and answer whatever opens.
-			for _af in 160:
-				var dmsg2: int = -1
-				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty():
-					dmsg2 = int(ui2.dialog_open.get("msg", -1))
-				if not tapq.is_empty() and dmsg2 == 92:
-					var tid2: int = int(tapq[0])
-					var tl2: int = 11
-					var ti2: int = -1
-					for pj2 in CustomDuelOps.pile_count(eng, ncp, 11):
-						if CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, ncp, 11, pj2)) == tid2:
-							ti2 = pj2
-							break
-					if ti2 < 0:
-						for zz2 in 5:
-							if CustomDuelOps.zone_id(eng, ncp, zz2) == tid2:
-								tl2 = 0
-								ti2 = zz2
-								break
-					print("  JNC TAP after loop card %d loc=%d i=%d" % [tid2, tl2, ti2])
-					if ti2 >= 0:
-						ui2.set_frame_input(0x201, 0, {"p": p, "loc": tl2, "i": ti2}, -1)
-						ui2.frame()
-						ui2.set_frame_input(0, 0, {}, -1)
-						for _t2 in 12:
-							ui2.frame()
-					tapq.pop_front()
-					continue
-				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty() and dmsg2 != 92:
-					print("  JNC dialog after the frame loop, pump %d: answered %d (msg %d)" % [_af, int(act.get("jdlg", 1)), dmsg2])
-					ui2.answer_dialog(int(act.get("jdlg", 1)))
-				if ui2 != duel and ui2.has_method("frame"):
-					ui2.frame()
-				else:
-					duel.frame()
-			duel.run_until_idle(2000)
-			# The chain can settle on the idle pump and open its picker only then; keep going until nothing is pending.
-			for _af2 in 120:
-				var dmsg3: int = -1
-				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty():
-					dmsg3 = int(ui2.dialog_open.get("msg", -1))
-				if not tapq.is_empty() and dmsg3 == 92:
-					var tid3: int = int(tapq[0])
-					var ti3: int = -1
-					var tl3: int = 11
-					for pj3 in CustomDuelOps.pile_count(eng, ncp, 11):
-						if CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, ncp, 11, pj3)) == tid3:
-							ti3 = pj3
-							break
-					if ti3 < 0:
-						for zz3 in 5:
-							if CustomDuelOps.zone_id(eng, ncp, zz3) == tid3:
-								tl3 = 0
-								ti3 = zz3
-								break
-					print("  JNC TAP settle card %d loc=%d i=%d" % [tid3, tl3, ti3])
-					if ti3 >= 0:
-						ui2.set_frame_input(0x201, 0, {"p": p, "loc": tl3, "i": ti3}, -1)
-						ui2.frame()
-						ui2.set_frame_input(0, 0, {}, -1)
-						for _t3 in 12:
-							ui2.frame()
-					tapq.pop_front()
-					continue
-				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty() and dmsg3 != 92:
-					print("  JNC dialog settle pump %d: answered %d (msg %d)" % [_af2, int(act.get("jdlg", 1)), dmsg3])
-					ui2.answer_dialog(int(act.get("jdlg", 1)))
-				if ui2 != duel and ui2.has_method("frame"):
-					ui2.frame()
-				else:
-					duel.frame()
-			# run_until_idle pumps the ENGINE, not the adapter, and that is what opens the picker here. Alternate the
-			# idle pump with the tap so the picker is answered on whichever pump opened it.
-			for _rd in 6:
-				duel.run_until_idle(2000)
-				var dmsg4: int = -1
-				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty():
-					dmsg4 = int(ui2.dialog_open.get("msg", -1))
-				print("  JNC settle round %d dialog msg=%d taps_left=%d" % [_rd, dmsg4, tapq.size()])
-				if dmsg4 == 92 and not tapq.is_empty():
-					var tid4: int = int(tapq[0])
-					var ti4: int = -1
-					var tl4: int = 11
-					for pj4 in CustomDuelOps.pile_count(eng, ncp, 11):
-						if CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, ncp, 11, pj4)) == tid4:
-							ti4 = pj4
-							break
-					if ti4 < 0:
-						for zz4 in 5:
-							if CustomDuelOps.zone_id(eng, ncp, zz4) == tid4:
-								tl4 = 0
-								ti4 = zz4
-								break
-					print("  JNC TAP round card %d loc=%d i=%d" % [tid4, tl4, ti4])
-					if ti4 >= 0:
-						ui2.set_frame_input(0x201, 0, {"p": p, "loc": tl4, "i": ti4}, -1)
-						ui2.frame()
-						ui2.set_frame_input(0, 0, {}, -1)
-						for _t4 in 12:
-							ui2.frame()
-					tapq.pop_front()
-				elif dmsg4 >= 0 and dmsg4 != 92:
-					print("  JNC dialog round %d answered %d (msg %d)" % [_rd, int(act.get("jdlg", 1)), dmsg4])
 					ui2.answer_dialog(int(act.get("jdlg", 1)))
 			duel.run_until_idle(2000)
 			print("  JNC after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
