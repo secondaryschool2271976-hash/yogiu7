@@ -130,6 +130,14 @@ func f5b8c60() -> int:
 						f59fd60(1, 0, 0)
 						return 0
 					var raw_hand_id: int = cards.id_of(card & 0xfff) & 0xffff
+					if JoeyFlute.handles(raw_hand_id) and JoeyFlute.can_activate(self, p):
+						CustomDuelOps.note_activation(self, p, raw_hand_id)
+						# Red: el rival aplica los mismos movimientos (0xf0c2), como el resto de efectos.
+						if get("network_transport") != null:
+							CustomDuelOps.net_send_hand_act(self, raw_hand_id, z, p)
+						JoeyFlute.resolve(self, p)
+						_jw_clear_window()
+						return 0
 					if CustomCardEffects.handles(raw_hand_id) and CustomCardEffects.can_activate(self, p, raw_hand_id, CustomDuelOps.LOC_HAND, z, {"pile_i": z}):
 						CustomDuelOps.note_activation(self, p, raw_hand_id)
 						# Red: el rival ejecuta el mismo efecto (0xf0c1), asi su estado coincide con el nuestro.

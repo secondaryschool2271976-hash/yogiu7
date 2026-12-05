@@ -447,6 +447,9 @@ func f5abd00() -> int:
 		1:
 			if a & 0x4000:
 				f5b9170((a << 15) | 0xe6, f4022e0(m.u16(0xa55084)), 0, ((a >> 26) & 1) + ((a >> 25) & 1))
+				if JoeyFlute.handles(effect_card_id(m.u16(0xa55084)) & 0xffff) and JoeyFlute.can_activate(self, a & 1):
+					CustomDuelOps.note_activation(self, a & 1, JoeyFlute.CARD)
+					JoeyFlute.resolve(self, a & 1)
 			_ju_pay_tributes()
 			a = m.u32(_JU_ACTION)
 			f5b9170((a << 15) | 0xce, f4022e0(m.u16(0xa55084)), (((a >> 1) & 0x1f) << 8) | ((a >> 6) & 0xff), (((a >> 15) & 1) << 8) | ((a >> 14) & 1))
@@ -582,6 +585,11 @@ func f5ac990() -> int:
 	match _ju_step():
 		0:
 			f5b9170((a << 15) | 0xe6, f4022e0(card), 0, 3)
+			# Flauta de convocar al Dragon (966): Joey no tiene rutina nativa para esta carta, asi que
+			# el efecto se resuelve aqui, en el punto donde la magia acaba de activarse.
+			if JoeyFlute.handles(effect_card_id(card) & 0xffff) and JoeyFlute.can_activate(self, a & 1):
+				CustomDuelOps.note_activation(self, a & 1, JoeyFlute.CARD)
+				JoeyFlute.resolve(self, a & 1)
 			if m.u8(_ju_at() + 6) & 1:
 				f5b9170((a << 15) | 0x7f, (a >> 1) & 0x1f, 1, 1)
 				m.set_u16(0xa55092, (m.u16(0xa55092) & 0xff01) | 1)
