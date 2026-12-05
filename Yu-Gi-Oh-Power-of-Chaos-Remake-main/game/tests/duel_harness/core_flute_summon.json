@@ -176,6 +176,72 @@
     "p0.field.2": 0,
     "p0.hand.has:11": true
    }
+  },
+  {
+   "name": "J flute: Blackland Fire Dragon (9) and Seiyaryu (357) from the hand",
+   "hand": [
+    [
+     966,
+     9,
+     357,
+     11,
+     13
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 740,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 966,
+    "kind": "core_flute_summon",
+    "iters": 40,
+    "dlg_ans": 1
+   },
+   "expect": {
+    "p0.field.1": 9,
+    "p0.field.2": 357,
+    "p0.atk.1": 1500,
+    "p0.def.1": 800,
+    "p0.atk.2": 2500,
+    "p0.def.2": 2300
+   }
+  },
+  {
+   "name": "K normal summon: Blackland Fire Dragon (9) level 4",
+   "hand": [
+    [
+     9,
+     11,
+     13
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 9,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0
+   },
+   "expect": {
+    "p0.field.0": 9,
+    "p0.atk.0": 1500,
+    "p0.def.0": 800
+   }
   }
  ]
 }
