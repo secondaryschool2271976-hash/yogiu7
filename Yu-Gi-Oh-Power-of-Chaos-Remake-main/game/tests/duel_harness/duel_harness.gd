@@ -2999,6 +2999,43 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# entry, or a negate that reads "the entry being resolved" lands on -1 and marks nothing.
 					eng.m.set_u8(0xa15fcf, cidx)
 				print("STEP chainlink count=", cn, " card=", ccard, " p=", sp, " zone=", cz, " flags=", cfl)
+			elif typ == "window":
+				# resp_window: does the engine's chain response window offer this responder a legal answer to
+				# this entry? Writes the entry the way `chainlink` does and then asks f552090 - the function the
+				# chain state machine (duel_port_f.gd, states 11-13) calls to decide whether to open the window
+				# at all. Green here means the window offers it; it says nothing about whether it resolves.
+				var wcount: int = int(step.get("count", 1))
+				var wflags: int = int(step.get("flags", 0))
+				var wzone: int = int(step.get("zone", 0))
+				var wcard: int = int(step.get("card", 0))
+				# The chain entry's low word is the card INDEX, not the id (the real writer stores the index);
+				# f551a40 reads the effect type from it, so an id here makes every answer read as "not a Spell".
+				var widx: int = int(step.get("index", -1))
+				if widx < 0:
+					widx = wcard
+					if eng.cards.index_of(wcard) > 0:
+						widx = eng.cards.index_of(wcard)
+				var wowner: int = int(step.get("owner", sp))
+				var wresp: int = int(step.get("p", sp))
+				var wexp: bool = bool(step.get("expect", true))
+				var wentry: int = 0xa15e80 + (wcount - 1) * 0x14
+				if CustomDuelOps.is_joey(eng):
+					wentry = 0xa55b40 + (wcount - 1) * 20
+					eng.m.set_u16(wentry, widx & 0xffff)
+					eng.m.set_u16(wentry + 2, ((wzone & 0x3f) << 4) | (wowner & 1))
+					eng.m.set_u8(wentry + 4, wflags)
+					eng.m.set_u16(0xa55c84, wcount)
+				else:
+					eng.m.set_u16(wentry, widx & 0xffff)
+					eng.m.set_u16(wentry + 2, ((wzone & 0x3f) << 4) | (wowner & 1))
+					eng.m.set_u8(wentry + 4, wflags)
+					eng.m.set_u16(0xa15fc0, wcount)
+					eng.m.set_u8(0xa15fcf, wcount - 1)
+				var wgot: int = 1 if eng.f552090(wentry, wresp) != 0 else 0
+				print("STEP window entry=%d card=%d owner=%d responder=%d -> %d (expected %d)" % [wcount - 1, wcard, wowner, wresp, wgot, 1 if wexp else 0])
+				if (wgot == 1) != wexp:
+					failures += 1
+					print(" !! STEP window: responder %d was %s offered the window for entry %d (card %d, owner %d)" % [wresp, "NOT" if wexp else "wrongly", wcount - 1, wcard, wowner])
 			elif typ == "phase":
 				CustomCardEffects.on_phase_tick(eng, sp, int(step["phase"]))
 			elif typ == "draw":
