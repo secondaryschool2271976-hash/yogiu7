@@ -15,6 +15,10 @@ var failures := 0
 ## asserted). They are counted separately so an expect_fail control cannot swallow them as "the
 ## control failed as intended".
 var guard_failures := 0
+## Cells whose act kind exists but is not implemented on THIS engine (Core-only kinds on joey and the reverse). They
+## are failures - a cell that cannot run is not a green - but they are reported in their own bucket so a report can
+## separate "the card is broken" from "this cell cannot be measured here".
+var not_measurable := 0
 ## Readers this instrument CANNOT implement because the engine does not store what they read. A cell asserting one
 ## of these is BLOCKED-BY-ENGINE, not failed and never a pass: the key cannot be answered here at all, so counting it
 ## as a red would blame the card and counting it as green would be a lie. Kept as a named list so the trailer can
@@ -153,6 +157,9 @@ var _controls := 0           # flipped keys evaluated
 var _control_caught := 0     # flipped keys that the check correctly rejected
 var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
 var _late_checks := 0
+## Late checks in the CURRENT cell, printed on its DONE line: a green with late>0 was checked after the
+## state settled and must be quoted with the word late attached to it.
+var _cell_late := 0
 var _sc_cur: String = ""  # the scenario being run, for guards raised outside _run's scope
 var _stalled_cells: Array[String] = []  # VOID cells: a prompt opened during resolution and nothing answered it (own trailer bucket)
 var _open_exempt: Array[String] = []  # scenarios that ended with a prompt open and were exempted by msg id (trailer reports the count and the id)        # scenarios whose expect only ran at end-of-scenario (handler returned early)
@@ -623,7 +630,7 @@ func _run() -> void:
 	# A lane that can see the list does not spend a run discovering an absence. "activate" is the DEFAULT kind and is
 	# itself a kind: two cells were caught by the unknown-act-kind rule before it was added here.
 	print("== ACT_KINDS n=%d default=activate :: %s" % [ACT_KINDS.size(), ", ".join(ACT_KINDS)])
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d | blocked_by_engine=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns, blocked_by_engine])
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d | blocked_by_engine=%d | not_measurable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns, blocked_by_engine, not_measurable])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
 		print("== OWN-CHECK (not unified): ", oc)
@@ -2513,7 +2520,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# current turn and the next. Compares a just-set trap with a deal-placed (old) one.
 		if CustomDuelOps.is_joey(eng):
 			# An unsupported engine must never read as a pass: guard, so the run is red unless declared.
-			print("  !! SETPROBE not supported on Joey (no native S/T set entry ported) - guard, not a pass")
+			print("  !! NOT MEASURABLE ON THIS ENGINE: SETPROBE has no native S/T set entry on Joey - the cell fails here and this is not a card finding")
+			not_measurable += 1
 			guard_failures += 1
 			failures += 1
 			_check_expect(eng, sc)
@@ -4614,7 +4622,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		#   op "expect_fd": assert a card id sits face-down in S/T zone z (fails otherwise)
 		# Every step may carry "expect" (same queries as the scenario). A DIRECT can_activate/resolve call is never used here.
 		if CustomDuelOps.is_joey(eng):
-			print("  ST_NATIVE not supported on Joey (no native S/T entry ported)")
+			print("  !! NOT MEASURABLE ON THIS ENGINE: ST_NATIVE has no native S/T entry on Joey - the cell fails here and this is not a card finding")
+			not_measurable += 1
 			failures += 1
 			_sc_ok = true
 			return
@@ -4827,13 +4836,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var midx: int = CustomDuelOps.zone_idx(eng, spp, mz)
 				var fm: int = eng.f5710d0(0, 0, midx)
 				print("  ST_NATIVE st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [mz, CustomDuelOps.zone_id(eng, spp, mz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, spp, mz)), fm])
+				# A DECLARED MASK CHECK IS THE CELL'S ASSERTION. It is a claim about a value the step just read, so it
+				# counts in _asserted - cells whose only check was a mask read UNASSERTED - and it is NOT a guard:
+				# counting it as one printed UNDECLARED GUARD for every cell that merely measured the mask, and made
+				# a control that fails on exactly this check read CONTROL BROKEN.
+				if stp.has("mask_has"):
+					_asserted += 1
+					_sc_checks += 1
 				if stp.has("mask_has") and (fm & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! ST_NATIVE st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), fm])
-					guard_failures += 1
 					failures += 1
+				if stp.has("mask_not"):
+					_asserted += 1
+					_sc_checks += 1
 				if stp.has("mask_not") and (fm & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE st_menu has forbidden bits 0x%x (mask 0x%x)" % [fm & int(stp["mask_not"]), fm])
-					guard_failures += 1
 					failures += 1
 				continue
 			elif sop == "attack":
@@ -4888,7 +4905,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if not cpu_atk and curph == 3 and declared and dz2 >= 0:
 						hov = {"p": 1 - ap, "loc": 0, "i": dz2, "card": eng.f5419b0(1 - ap, 0, dz2)}
 						pressed = 0x200
-					if cpu_atk and (eng.m.u16(0xa16092) & 0x40) != 0:
+					# 0xc0, not 0x40: the engine sets 0x80 and CLEARS 0x40 when the response window is an attack
+					# declaration (duel_port_l.gd:1104; measured a16092=0x80, a16091=0x11, kind 0x10). Testing only
+					# 0x40 meant this op never clicked the Set trap in that state - chain count stayed 1 and both
+					# boards were byte-identical for 700 frames: waiting, not resolving. Every attack-declaration
+					# cell rests on this op, so a cell where the engine used 0x80 was silently not exercising it.
+					if cpu_atk and (eng.m.u16(0xa16092) & 0xc0) != 0:
 						var wstate: int = eng.m.u8(0xa16091)
 						if wstate >= 10 and wstate < 0xf0 and (eng.m.u16(0xa1608a) & 0x3f) in win_kinds:
 							var pi: int = int(stp.get("pick_i", 0))
@@ -4905,7 +4927,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					duel.frame()
 					if not duel.dialog_open.is_empty():
 						if cpu_atk:
-							if (eng.m.u16(0xa16092) & 0x40) != 0:
+							if (eng.m.u16(0xa16092) & 0xc0) != 0:
 								var wk: int = eng.m.u16(0xa1608a) & 0x3f
 								_answer(duel, 1 if wk in win_kinds else 0)
 							else:
@@ -4933,9 +4955,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						eng.m.set_u32(0xa161ac, az2)
 						var amask: int = eng.f570cb0(aidx2, ap)
 						print("  ST_NATIVE attack z=%d id=%d atk=%d mask=0x%x" % [az2, CustomDuelOps.zone_id(eng, ap, az2), CustomDuelOps.eff_atk(eng, ap, az2), amask])
+						if stp.has("mask_has"):
+							_asserted += 1
+							_sc_checks += 1
 						if stp.has("mask_has") and (amask & int(stp["mask_has"])) != int(stp["mask_has"]):
 							print("  !! ST_NATIVE attack mask missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), amask])
-							guard_failures += 1
 							failures += 1
 						eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (2 << 2))
 						eng.m.set_u8(0xa1340f, (0 << 1) | (ap & 1))
@@ -4976,13 +5000,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					continue
 				var mmask: int = eng.f570450(spp, mhi, CustomDuelOps.pile_idx(eng, spp, 11, mhi))
 				print("  ST_NATIVE mask id=%s mask=0x%x" % [str(stp["card"]), mmask])
+				if stp.has("mask_has"):
+					_asserted += 1
+					_sc_checks += 1
 				if stp.has("mask_has") and (mmask & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! ST_NATIVE mask missing bits 0x%x" % int(stp["mask_has"]))
-					guard_failures += 1
 					failures += 1
+				if stp.has("mask_not"):
+					_asserted += 1
+					_sc_checks += 1
 				if stp.has("mask_not") and (mmask & int(stp["mask_not"])) != 0:
 					print("  !! ST_NATIVE mask has forbidden bits 0x%x" % (mmask & int(stp["mask_not"])))
-					guard_failures += 1
 					failures += 1
 				continue
 			elif sop == "discard":
@@ -5150,13 +5178,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var smidx: int = CustomDuelOps.zone_idx(eng, sp, smz)
 				var smm: int = eng.f5710d0(0, 0, smidx)
 				print("  SEQ st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [smz, CustomDuelOps.zone_id(eng, sp, smz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, sp, smz)), smm])
+				if stp.has("mask_has"):
+					_asserted += 1
+					_sc_checks += 1
 				if stp.has("mask_has") and (smm & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! SEQ st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), smm])
-					guard_failures += 1
 					failures += 1
+				if stp.has("mask_not"):
+					_asserted += 1
+					_sc_checks += 1
 				if stp.has("mask_not") and (smm & int(stp["mask_not"])) != 0:
 					print("  !! SEQ st_menu has forbidden bits 0x%x (mask 0x%x)" % [int(stp["mask_not"]), smm])
-					guard_failures += 1
 					failures += 1
 				continue
 			if str(stp.get("op", "activate")) == "st_menu":
@@ -5173,13 +5205,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var smidx: int = CustomDuelOps.zone_idx(eng, sp, smz)
 				var smm: int = eng.f5710d0(0, 0, smidx)
 				print("  SEQ st_menu z=%d id=%d turn=%d face_up=%s mask=0x%x" % [smz, CustomDuelOps.zone_id(eng, sp, smz), CustomDuelOps.turn_number(eng), str(CustomDuelOps.is_face_up(eng, sp, smz)), smm])
+				if stp.has("mask_has"):
+					_asserted += 1
+					_sc_checks += 1
 				if stp.has("mask_has") and (smm & int(stp["mask_has"])) != int(stp["mask_has"]):
 					print("  !! SEQ st_menu missing bits 0x%x (mask 0x%x)" % [int(stp["mask_has"]), smm])
-					guard_failures += 1
 					failures += 1
+				if stp.has("mask_not"):
+					_asserted += 1
+					_sc_checks += 1
 				if stp.has("mask_not") and (smm & int(stp["mask_not"])) != 0:
 					print("  !! SEQ st_menu has forbidden bits 0x%x (mask 0x%x)" % [int(stp["mask_not"]), smm])
-					guard_failures += 1
 					failures += 1
 				continue
 			var sloc: int = int(LOC.get(str(stp.get("loc", "hand")), 11))
@@ -5669,12 +5705,14 @@ func _net_disarm(dl) -> void:
 const SLOW_MS := 10000
 var _sc_failed := 0
 func _sc_done(name: String, idx: int, declared: int, t0: int, failed: bool, control := false) -> void:
+	var cell_late: int = _cell_late
+	_cell_late = 0
 	var ms: int = Time.get_ticks_msec() - t0
 	# A control that "fails" its expect is a control that worked: say so, or the line reads backwards.
 	var verdict: String = ("control-ok" if failed else "BROKEN CONTROL") if control else ("FAILED" if failed else "ok")
 	if verdict == "FAILED" or verdict == "BROKEN CONTROL":
 		_sc_failed += 1
-	print("== DONE %d/%d '%s' %s (%.1fs)%s" % [idx, declared, name, verdict, ms / 1000.0, "  <-- SLOW" if ms >= SLOW_MS else ""])
+	print("== DONE %d/%d '%s' %s (%.1fs)%s late=%d" % [idx, declared, name, verdict, ms / 1000.0, "  <-- SLOW" if ms >= SLOW_MS else "", cell_late])
 
 
 ## The negate bit of a chain entry (see the "chainneg.<entry>" query). Shared process memory means a
@@ -6410,7 +6448,14 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 	var has_ex: bool = not sc.get("expect", {}).is_empty()
 	if has_ex and _sc_checks == 0:
 		_late_checks += 1
+		_cell_late += 1
 		print("  LATE expect check (handler returned without asserting): ", name)
+		# THE ACT DID NOT ASSERT. A cell whose act never reached its own _check_expect is checking the SETUP board,
+		# whatever its kind is - the unknown-kind rule only catches exotic kinds, and "activate" is the generic path
+		# every common cell takes. So this fails the cell by name, in every mode, and the late check below still runs
+		# for visibility: the expects printed after this line are a setup check, not a verdict.
+		print("  !! ACT DID NOT ASSERT: '%s' declared an act and an expect, but the act never reached its own check - the expects below are a setup check, not a verdict." % name)
+		failures += 1
 		if _strict:
 			# Debt, not a red: the late check below still runs, and its own mismatch is what decides `failed`.
 			# Counting the route as a failure too made a true expect fail because of how it was reached
