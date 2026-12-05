@@ -80,6 +80,27 @@ animation.
 Result: P0 Graveyard `[8, 3402]`, Sarcophagus still face-up at zone 5, no prompt left. Both cards were the
 player's own choices, which is the part the headless cell could not exercise.
 
+## RIG-SCENE-4: Imsety from hand, both picks made by the player
+
+Cell 4 was gate-green only: headless cannot answer its picks. Closed here on the real scene (rc=0).
+Setup: `hand_p` [3401, 81], deck whose main list starts with King's Sarcophagus 3400.
+Drive (`c4flow2`): click an empty zone for Main Phase 1; click the Imsety hand card to select it, click it
+again to activate (mask 0x8, offered); the pick list opens with the remaining hand cards by name plus
+`Auto-select`; press the first row; then the `Draw 1 card?` box is answered with a real click on its Yes
+button.
+Result: P0 Graveyard `[81, 3401]`, King's Sarcophagus 3400 in hand. `C4B RESULT gy=[81, 3401] hand=[..., 3400] -> PASS`.
+Both picks were the player's own clicks, which is what the headless cell could not do.
+
+## RIG-SCENE-12: Exxod Fires of Rage from the Graveyard
+
+Cell 12 was gate-green only. Closed here on the real scene (rc=0).
+Setup: `grave_p` [3405], normal deck.
+Drive: empty-zone click for Main Phase 1, click the Graveyard pile at (760,360), click the card in it.
+Result: the card banishes itself - `P0 ... banish=[3405]` - and its second part opens the box
+`Add 1 "Forbidden One" monster to your hand`, whose Yes button at (409.5,316.5) the player clicks; the hand
+gains the card (deck 34 -> 33) and no prompt is left. `p0.banish.has:3405` holds with the pick made by the
+player, not by the engine.
+
 ## RIG-LV8-OPP (scene, offline yugi) - LV8 must also negate the opponent's Spell
 
 Setup: `field_p` LV8 (2593) at P0 zone 0; Dark Hole (335) moved into P1's hand with `idmv 1 335 11`; normal deck.

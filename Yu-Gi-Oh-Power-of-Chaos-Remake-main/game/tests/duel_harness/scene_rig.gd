@@ -117,6 +117,13 @@ func _click(x: int, y: int, right := false) -> void:
 	OS.delay_msec(250)
 	_x(["click", "3" if right else "1"])
 
+func _buttons_of(node: Node, out: Array) -> void:
+	for ch in node.get_children():
+		if ch is Button and ch.visible:
+			out.append(ch)
+		_buttons_of(ch, out)
+
+
 func _actions_line() -> String:
 	var dm = _duel()
 	var mp = Game._mobile_pointer
@@ -301,6 +308,133 @@ func _exec(line: String) -> void:
 			var offered: bool = (hover_mask & 8) != 0
 			var ok: bool = lv8_alive and dh_in_gy and offered
 			_say("OPP2 RESULT offered=%s lv8_alive=%s dh_in_gy=%s -> %s" % [str(offered), str(lv8_alive), str(dh_in_gy), "PASS" if ok else "FAIL"])
+		"prows":  # prows : the live pick-list rows (card_name_picker) as the player sees them
+			var pk = _scr()._declare_picker
+			if pk == null or not is_instance_valid(pk):
+				_say("PROWS no-picker")
+			else:
+				var bs: Array = []
+				_buttons_of(pk, bs)
+				var rs := []
+				for i in bs.size():
+					rs.append("%d:'%s'@%s" % [i, str(bs[i].text), str(bs[i].get_global_rect().get_center())])
+				_say("PROWS %s" % " | ".join(rs))
+		"c4flow2":  # c4flow2 : cell 4 - Imsety from hand, both picks made by the player through the real UI
+			var sc5 = _scr()
+			var dq5 = _duel()
+			var z5: Vector2 = DuelGeometry.zone(0, 2)
+			_x(["mousemove", str(int(z5.x)), str(int(z5.y))])
+			OS.delay_msec(200)
+			_x(["click", "1"])
+			await get_tree().create_timer(1.2).timeout
+			for pass_i in 2:
+				for c in sc5._hit_cards:
+					if int(c.get("p", -1)) == 0 and int(c.get("loc", -1)) == 11 and str(c.get("id", "")) == "3401":
+						var r5: Rect2 = c["rect"]
+						_x(["mousemove", str(int(r5.get_center().x)), str(int(r5.get_center().y))])
+						OS.delay_msec(300)
+						_x(["click", "1"])
+						_say("C4B clicked Imsety pass %d at %s" % [pass_i, str(r5.get_center())])
+						break
+				await get_tree().create_timer(2.2).timeout
+			_say("C4B mask=0x%x dlg=%s" % [dq5.m.u16(0xa1340a), str(not dq5.dialog_open.is_empty())])
+			for k in 6:
+				var t5 := Time.get_ticks_msec()
+				var pk5 = null
+				while Time.get_ticks_msec() - t5 < 7000:
+					pk5 = sc5._declare_picker
+					if (pk5 != null and is_instance_valid(pk5)) or (sc5._dialog_box != null and is_instance_valid(sc5._dialog_box)):
+						break
+					await get_tree().create_timer(0.2).timeout
+				if pk5 != null and is_instance_valid(pk5):
+					var bs5: Array = []
+					_buttons_of(pk5, bs5)
+					var rws := []
+					for i in bs5.size():
+						rws.append("%d:'%s'" % [i, str(bs5[i].text)])
+					_say("C4B PICKER %d rows=%s" % [k, " | ".join(rws)])
+					if bs5.is_empty():
+						_say("C4B picker with no rows")
+						break
+					var pc: Vector2 = bs5[0].get_global_rect().get_center()
+					_x(["mousemove", str(int(pc.x)), str(int(pc.y))])
+					OS.delay_msec(300)
+					_x(["click", "1"])
+					_say("C4B pressed row 0 at %s" % str(pc))
+					await get_tree().create_timer(1.4).timeout
+					continue
+				if sc5._dialog_box != null and is_instance_valid(sc5._dialog_box):
+					var w5 = sc5._dialog_box
+					var y5 := Rect2()
+					for it in w5._items:
+						if int(it.get("answer", -99)) == 1:
+							y5 = it.get("rect", Rect2())
+					_say("C4B BOX %d literal='%s'" % [k, str(w5.data.get("literal", ""))])
+					if y5.size == Vector2.ZERO:
+						break
+					var c5: Vector2 = y5.get_center()
+					_x(["mousemove", str(int(c5.x)), str(int(c5.y))])
+					OS.delay_msec(300)
+					_x(["click", "1"])
+					await get_tree().create_timer(1.4).timeout
+					continue
+				_say("C4B no ui after %d" % k)
+				break
+			await get_tree().create_timer(1.0).timeout
+			_say("C4B STATE " + _state())
+			var gy5: Array = _pile(dq5, 0, 14)
+			var hand5: Array = _pile(dq5, 0, 11)
+			var ok5: bool = gy5.has(3401) and gy5.has(81) and hand5.has(3400)
+			_say("C4B RESULT gy=%s hand=%s -> %s" % [str(gy5), str(hand5), "PASS" if ok5 else "FAIL"])
+		"c4flow":  # c4flow : cell 4 on the real scene - Imsety from hand, both picks made by the player
+			var sc4 = _scr()
+			var dq4 = _duel()
+			var z4: Vector2 = DuelGeometry.zone(0, 2)
+			_x(["mousemove", str(int(z4.x)), str(int(z4.y))])
+			OS.delay_msec(200)
+			_x(["click", "1"])
+			await get_tree().create_timer(1.0).timeout
+			_say("C4 phase=%d after zone click" % CustomDuelOps.phase(dq4))
+			for pass_i in 2:
+				for c in sc4._hit_cards:
+					if int(c.get("p", -1)) == 0 and int(c.get("loc", -1)) == 11 and str(c.get("id", "")) == "3401":
+						var r4: Rect2 = c["rect"]
+						_x(["mousemove", str(int(r4.get_center().x)), str(int(r4.get_center().y))])
+						OS.delay_msec(300)
+						_x(["click", "1"])
+						_say("C4 clicked Imsety pass %d at %s" % [pass_i, str(r4.get_center())])
+						break
+				await get_tree().create_timer(2.2).timeout
+			_say("C4 mask=0x%x dlg=%s" % [dq4.m.u16(0xa1340a), str(not dq4.dialog_open.is_empty())])
+			for k in 6:
+				var t4 := Time.get_ticks_msec()
+				while (sc4._dialog_box == null or not is_instance_valid(sc4._dialog_box)) and Time.get_ticks_msec() - t4 < 6000:
+					await get_tree().create_timer(0.2).timeout
+				if sc4._dialog_box == null or not is_instance_valid(sc4._dialog_box):
+					_say("C4 no more boxes after %d" % k)
+					break
+				var w4 = sc4._dialog_box
+				var rows4 := []
+				var yes_rect := Rect2()
+				for it in w4._items:
+					rows4.append("ans=%d rect=%s" % [int(it.get("answer", -99)), str(it.get("rect", Rect2()))])
+					if int(it.get("answer", -99)) == 1:
+						yes_rect = it.get("rect", Rect2())
+				_say("C4 BOX %d literal='%s' items=%s" % [k, str(w4.data.get("literal", "")), " | ".join(rows4)])
+				if yes_rect.size == Vector2.ZERO:
+					_say("C4 no yes button on box %d" % k)
+					break
+				var c4: Vector2 = yes_rect.get_center()
+				_x(["mousemove", str(int(c4.x)), str(int(c4.y))])
+				OS.delay_msec(300)
+				_x(["click", "1"])
+				await get_tree().create_timer(1.2).timeout
+			await get_tree().create_timer(1.0).timeout
+			_say("C4 STATE " + _state())
+			var gy4: Array = _pile(dq4, 0, 14)
+			var hand4: Array = _pile(dq4, 0, 11)
+			var ok4: bool = gy4.has(3401) and gy4.has(81) and hand4.has(3400)
+			_say("C4 RESULT gy=%s hand=%s -> %s" % [str(gy4), str(hand4), "PASS" if ok4 else "FAIL"])
 		"oppflow":  # oppflow [answer] : the whole opponent-side response sequence as the player gives it
 			var sc_o = _scr()
 			var dq_o = _duel()
