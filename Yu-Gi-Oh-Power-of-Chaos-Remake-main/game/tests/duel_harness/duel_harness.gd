@@ -352,6 +352,12 @@ func _run() -> void:
 		var _a_before: int = _asserted
 		var _g_before: int = guard_failures
 		_scenario(data, sc)
+		# DECLARE_PICKS VERDICT, once per scenario and only here. A declaration nothing ever asked for is a cell that
+		# cannot go red, so it must be reported - but only after the act and every pump have had their chance, or a
+		# window that opens later (Legend of Heart's once-per-turn) is named unused before it exists. The pump used to
+		# take this verdict per call, which made a correct cell read red (measured 5 Dec, lane report).
+		if not _declare_picks.is_empty():
+			_pump_gap(sc, "%d declared declare_picks were never used (no declare dialog took one)" % _declare_picks.size())
 		# NO-EXPECTATION GUARD: an act that declares an expect and returns without registering one cannot go red, so
 		# it must not pass. This is the flip_then_turn defect (it printed its state and returned): a cell whose right
 		# numbers appear in the log with nothing asserting them reads green. The act kind is named so the fixture is
@@ -1529,6 +1535,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if tl.is_empty():
 						_tgt_done = true
 		print("CARDACT after action=%d +6=0x%x +7=0x%x idx=%d id=%d" % [ca, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff, CustomDuelOps.zone_id(eng, p & 1, cz)])
+		if sc.get("dump_cmds", false) or act.get("dump_cmds", false):
+			# `dump_cmds` was read only in the two-engine mirror path (~line 7256), so a card_action that set it got no
+			# output and unknown_keys=0: it looked like a trace had been requested and nothing came back. Print the
+			# recorded commands here, plus the engine's own running-command state, so a stalled effect can be NAMED
+			# instead of guessed (FLIP lane, 5 Dec: issue() enqueues four words, and a 0xc0 whose cmd_b is 0 returns
+			# without next_step or finish at duel_port_d.gd:585, so nothing behind it runs either).
+			var rcmds: Array = duel.recorded
+			var rtail: Array = rcmds.slice(maxi(0, rcmds.size() - 12))
+			print("  CARDACT CMDS n=%d tail=%s" % [rcmds.size(), str(rtail)])
+			if CustomDuelOps.is_joey(duel):
+				print("  CARDACT ENGINE running=%s (joey: the a15fe0/QUEUE line is Core-addressed and skipped here)" % str(duel.is_running()))
+			else:
+				var qn2: int = eng.m.u16(DuelMem.QUEUE_COUNT)
+				var q0 := ""
+				if qn2 > 0:
+					q0 = "0x%x %d %d %d" % [eng.m.u16(DuelMem.QUEUE), eng.m.u16(DuelMem.QUEUE + 2), eng.m.u16(DuelMem.QUEUE + 4), eng.m.u16(DuelMem.QUEUE + 6)]
+				print("  CARDACT ENGINE a15fe0=0x%x running=%s queue=%d first=[%s]" % [eng.m.u8(0xa15fe0), str(duel.is_running()), qn2, q0])
 		for bz in act.get("bytes", []):
 			var bzp: int = int(bz.get("p", 0))
 			var bzz: int = int(bz.get("z", 0))
@@ -5707,9 +5730,13 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 	var sc_act_c: Dictionary = sc.get("act", {})
 	var ans: Array = sc.get("answers", sc_act_c.get("answers", []))
 	var picks: Array = sc.get("list_picks", sc_act_c.get("list_picks", []))
-	if ans.is_empty() and picks.is_empty():
-		if not _declare_picks.is_empty():
-			_pump_gap(sc, "%d declared declare_picks were never used (no declare dialog took one)" % _declare_picks.size())
+	# A pump cannot know which windows are still to come, so it does not judge `declare_picks` here. A cell whose
+	# declare dialog opens after this pump (Legend of Heart's once-per-turn, 5 Dec) was reported unused before the
+	# window existed, and a PUMP GAP is permanent - the correct cell read red. The verdict is taken ONCE per
+	# scenario, after the act has had its chance (see the _declare_picks check after _scenario() in _run).
+	# The early return stays for the case it was written for (no answers, no picks, nothing declared to judge):
+	# with declare_picks outstanding the loop runs, so a declare dialog the pump has to open gets opened.
+	if ans.is_empty() and picks.is_empty() and _declare_picks.is_empty():
 		return
 	var ai: int = _ans_used
 	var li: int = _pick_used
@@ -5730,10 +5757,17 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 				pump_done = true
 				break
 		if has_d:
-			var a: int = int(ans[ai]) if ai < ans.size() else 0
-			if ai >= ans.size():
+			# A DECLARE dialog (declare_holder) is answered YES once the holder carries the pick: the real picker
+			# writes holder[0] and answers 1 (normal_duel.gd:986-999). A cell that declares only `declare_picks` must
+			# therefore not be answered 0 by default here - that is No, the dialog is never accepted, and the entry is
+			# then reported unused on a card that was never asked. No answer is consumed in that case.
+			var dd: Dictionary = ui.dialog_open
+			var implicit_decl: bool = dd.has("declare_holder") and not _declare_picks.is_empty() and ai >= ans.size()
+			var a: int = int(ans[ai]) if ai < ans.size() else (1 if implicit_decl else 0)
+			if ai < ans.size():
+				ai += 1
+			elif not implicit_decl:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
-			ai += 1
 			print("  CHOICE dialog %d: literal=%s keys=%s msg=%s" % [a, str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(ui.dialog_open.get("msg", ""))])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
 			_answer(ui, a)
@@ -5784,8 +5818,8 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 		_pump_gap(sc, "%d of %d declared answers were never used" % [ans.size() - ai, ans.size()])
 	if li < picks.size():
 		_pump_gap(sc, "%d of %d declared list_picks were never used (no list window opened for them)" % [picks.size() - li, picks.size()])
-	if not _declare_picks.is_empty():
-		_pump_gap(sc, "%d declared declare_picks were never used (no declare dialog took one)" % _declare_picks.size())
+	# `declare_picks` is NOT judged here: this pump may run before the declare dialog opens. Its verdict is taken
+	# once per scenario in _run, after _scenario() has returned.
 
 
 func _joey_standby_probe(duel, sc: Dictionary) -> void:
