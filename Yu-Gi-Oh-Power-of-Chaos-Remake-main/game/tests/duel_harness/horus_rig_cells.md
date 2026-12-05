@@ -60,3 +60,22 @@ that list (unchanged for the mask); action 3 with one slot resolves it exactly a
 it opens `CustomDuelOps.ask_pile_card` on the Graveyard and resolves the slot the player picks. Headless,
 CPU, replay and non-normal game modes still fall back to the first slot, because `ask_pile_card` refuses
 there (same fallback rule as every other custom pick).
+
+## RIG-SCENE-3: King's Sarcophagus second effect, both picks made by the player
+
+Cell 3 of the harness was gate-green only: headless cannot answer its two picks. Closed here on the real scene.
+
+Setup: P0 hand [81], King's Sarcophagus (3400) face-up at zone 5, 40-card deck whose main list starts with Hapi
+3402. Clicks: an empty zone to reach Main Phase 1, hover the Sarcophagus, click it to activate, then answer the
+two prompts. `wait dlg` / `wait list` (new rig verb) replace fixed sleeps so the run cannot click into an
+animation.
+
+| step | what the player did | state |
+|---|---|---|
+| 1 | activate Sarcophagus (hover, click) | "Choose the card to discard" over the hand |
+| 2 | clicked the 2nd hand card | that card (id 8) to the Graveyard |
+| 3 | deck list opens for the Horus | list window, one card |
+| 4 | clicked the card | Hapi 3402 to the Graveyard |
+
+Result: P0 Graveyard `[8, 3402]`, Sarcophagus still face-up at zone 5, no prompt left. Both cards were the
+player's own choices, which is the part the headless cell could not exercise.

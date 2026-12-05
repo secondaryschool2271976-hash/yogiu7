@@ -168,6 +168,19 @@ func _exec(line: String) -> void:
 			else:
 				# Desktop builds no touch pointer; bit 3 is the Activate option (bit n -> action n+1, action 4 = Activate).
 				_say("ACTIONS no-mobile-pointer mask=0x%x activate_offered=%s" % [dm.m.u16(0xa1340a), str((dm.m.u16(0xa1340a) & 8) != 0)])
+		"wait":  # wait dlg|list|none [secs] : block until that prompt state holds (no fixed sleeps)
+			var want := a[1]
+			var secs := float(a[2]) if a.size() > 2 else 8.0
+			var t0 := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t0 < int(secs * 1000.0):
+				var dw = _duel()
+				var has_d: bool = dw != null and not dw.dialog_open.is_empty()
+				var has_l: bool = dw != null and not dw.list_open.is_empty()
+				if (want == "dlg" and has_d) or (want == "list" and has_l) or (want == "none" and not has_d and not has_l):
+					_say("WAIT %s ok after %d ms" % [want, Time.get_ticks_msec() - t0])
+					return
+				await get_tree().create_timer(0.2).timeout
+			_say("WAIT %s TIMEOUT" % want)
 		"key": _x(["key", a[1]])
 		"pos":
 			var d = _duel()
