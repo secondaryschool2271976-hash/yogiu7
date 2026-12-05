@@ -1036,6 +1036,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 		return
 	CustomEffectsMonsters1.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
 	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
+	CustomOjama.on_destroyed(duel, p, cid, by_battle)  # Ojama Blue (3252): battle destruction only
 	# Mound of the Bound Creator (2619): "When this card on the field is destroyed by card effect and sent to the GY:
 	# you can add 1 DIVINE monster from your Deck to your hand".
 	if cid == 2619 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
