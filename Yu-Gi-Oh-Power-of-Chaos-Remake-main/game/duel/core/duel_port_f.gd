@@ -1679,7 +1679,17 @@ func f53ca00() -> int:
 				_f_resolve_advance()
 				return 1
 			var target := m.u32(0xa15fd8)
+			# Every native chain link resolves through this invoke_original. Record who controls the resolving link and its
+			# card type (0x16 Spell, 0x15 Trap) for the native destroy gate; restored afterwards so nothing outside a native
+			# resolution sees it. Separate from effect_source/effect_source_p, which the custom resolve path owns.
+			var nat_st: Dictionary = CustomDuelOps.state(self)
+			var nat_prev: Variant = nat_st.get("native_src", null)
+			nat_st["native_src"] = {"p": m.u16(entry + 2) & 1, "type": ctype(m.u16(entry) & 0xfff)}
 			var result := invoke_original(target, [entry, 0 if count < 2 else entry - 0x14])
+			if nat_prev == null:
+				nat_st.erase("native_src")
+			else:
+				nat_st["native_src"] = nat_prev
 			m.set_u8(0xa15fe0, result)
 			if m.u8(0xa15fe0) != 0:
 				return 1
