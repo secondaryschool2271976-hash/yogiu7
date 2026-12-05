@@ -1605,6 +1605,10 @@ func _begin_grace() -> void:
 		_wait_label.visible = false
 	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
 		_online_timer_panel.visible = false
+	# _label() already parents the node; adding it again crashed with "already has a parent"
+	# the moment a peer dropped. Reuse the label if it is still alive, otherwise make one.
+	if _grace_label != null and is_instance_valid(_grace_label):
+		_grace_label.queue_free()
 	_grace_label = _label(Vector2(140, 28), Vector2(640, 32), 16)
 	_grace_label.z_index = 95
 	_grace_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1618,7 +1622,6 @@ func _begin_grace() -> void:
 	_grace_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	_grace_label.add_theme_constant_override("shadow_offset_x", 1)
 	_grace_label.add_theme_constant_override("shadow_offset_y", 1)
-	add_child(_grace_label)
 	_grace_shown = -1
 	_tick_grace()
 
