@@ -571,6 +571,7 @@ func _populate() -> void:
 	# 2. Rival preset decks
 	_rival_items.clear()
 	_rival_items.append({"path": "", "label": _tr("عشوائي حسب مستوى الصعوبة", "Aleatorio según dificultad", "Random by difficulty")})
+	_rival_items.append({"path": RivalDeckChoice.NEW_DECK_RANDOM, "label": _tr("🎲 عشوائي من المجموعات الجديدة (سهل ← صعب)", "🎲 Aleatorio de los mazos nuevos (fácil → difícil)", "🎲 Random from the new decks (easy → hard)")})
 	_rival_selected = 0
 	for entry: Dictionary in RivalDeckChoice.available_presets(_game, true):
 		var p := str(entry.get("path", ""))

@@ -1049,6 +1049,8 @@ func after_swap(game: String) -> void:
 func choose_rival_deck(game: String) -> String:
 	if not joey_demo and is_instance_valid(LauncherSettings):
 		var chosen_deck := LauncherSettings.get_offline_rival_deck(game)
+		if RivalDeckChoice.is_new_deck_random(chosen_deck):
+			return NewDeckRanking.random_deck(func(): return UiRandom.draw(), "", game)
 		if chosen_deck != "" and (RivalDeckChoice.is_my_deck(chosen_deck) or Assets.exists(chosen_deck)):
 			return chosen_deck
 		var diff := LauncherSettings.get_offline_difficulty(game)
