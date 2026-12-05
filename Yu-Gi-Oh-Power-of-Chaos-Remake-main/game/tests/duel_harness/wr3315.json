@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "Wroughtweiler 3315: destroyed by battle -> add 1 Elemental HERO card + 1 Polymerization from GY to hand",
+   "note": "RED BEFORE measured on harness 7ca40beb with no handler: 5 failed (hand.has:2555, hand.has:1003, grave.has:2555, grave.has:1003, hand.count). GREEN after the handler in CustomEffectsMonsters2.on_destroyed + IDS entry. Battle-path shape: zone cleared, then on_destroyed(by_battle).",
+   "field": [
+    [
+     {
+      "card": 3315,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555,
+     1003
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "native_destroy",
+    "z": 0,
+    "empty_only": true,
+    "then_on_destroyed": {
+     "cid": 3315,
+     "by_battle": true
+    }
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.hand.has:1003": true,
+    "p0.grave.has:2555": false,
+    "p0.grave.has:1003": false,
+    "p0.hand.count": 8
+   },
+   "list_picks": [
+    0
+   ],
+   "expect_guards": 0
+  }
+ ]
+}

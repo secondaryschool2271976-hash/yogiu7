@@ -1,0 +1,12 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY Poison Rose 3272: inflicts battle damage -> gains 200 ATK and loses 200 DEF",
+   "note": "Joey engine: JSON p0 attacks (engine p1), so expects are on engine p1 under this cut's convention.",
+   "hand": [[3272],[3177]],
+   "jfield": [{"p":0,"card":3272,"zone":0},{"p":1,"card":3177,"zone":0}],
+   "act": {"p":0,"card":3272,"loc":"field","kind":"joey_battle","az":0,"dz":0,"frames":30,"dlg":true,"dlg_ans":1,"resp":false,"probe":false,"turn_hi":2,"force_ans":1,"ui_target":true},
+   "expect": {"p1.atk.0": 2100, "p1.def.0": 1800}
+  }
+ ]
+}
