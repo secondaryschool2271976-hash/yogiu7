@@ -472,3 +472,42 @@ because anything after the prompt never ran. It exists in canonical and the key 
 open prompt IS the observation (a Kaiba cell whose prompt opens at the very end of the handler, after its expects
 have already passed, is exactly that case). It does not excuse an unanswered prompt inside a resolution: that is
 `EFFECT STALLED` and stays a guard.
+
+## A default that changes what the act MEANS must be explicit
+
+`joey_hand_action` defaults `set` to 1, so a cell written as "Normal Summon" was silently performing a Set. A Set
+goes through the relocate path and correctly reports "special", so the cell read as a port misclassification and a
+lane wrote two port patches that did nothing. With `"set": 0` the summon arrives as "normal" and the port was never
+the problem.
+
+The rule: an act key whose default changes the meaning of the act (rather than its cosmetics) must either be
+required or printed in the trailer. The semantics-changing defaults in this file today, to check in any cell that
+touches them:
+
+- `set` (joey_hand_action) default **1** - a summon is a Set.
+- `position` default **1** - face-up attack; a cell that meant defense gets attack.
+- `dlg_ans` default **1** (12 sites) - the game's own dialog is answered YES unless the cell says otherwise.
+- `jdlg` default **1** (9 sites) - the same on the Joey dialogs.
+- `phase` default **2** (11 sites) - Battle Phase unless the cell names another.
+- `temp` and `opp_effect` default **true** - effect flags that change what runs.
+- `n`, `turns`, `times`, `repeat`, `drawer`, `tp`, `trap_engine_p` default to a count - they decide how many passes
+  happened, and "the effect ran once" is a claim a cell usually means to make.
+
+If a cell's claim depends on any of these, write the value out. A cell that is a lie about itself is worse than a
+red, because nothing downstream can catch it.
+
+## Packed arrays: the file will not parse, and every lane dies
+
+`PackedInt32Array` has no `push_front`/`pop_front`. One of them in this file is a parse error, the script does not
+load, and every run reports rc=124 having executed nothing - a void that looks like a hang. Use `insert(0, x)`.
+Before handing this file to anyone, grep it (`grep -nE '\.(push_front|pop_front)\(' duel_harness.gd` must be
+empty) and run one cell that should be green and one that should be red on the engine. A harness whose first
+execution happens in a lane's run is how a whole lane's window gets spent.
+
+## The pump op: answering a prompt between steps
+
+`{"op": "pump", "answers": [...], "list_picks": [...]}` inside a steps list answers whatever prompt is open at that
+point. Without it, a lane driving its own settle loop sits between act boundaries, where nothing pumps: a prompt the
+engine opens mid-loop stays open, the cell ends on `PROMPT LEFT OPEN`, and the answers it declared are never
+consumed. Declare the pump keys **inside the act** (or the step), not only on the scenario - the act-level
+declaration is the one that reaches the pump in practice.

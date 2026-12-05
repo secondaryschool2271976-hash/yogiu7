@@ -3393,6 +3393,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomCardEffects.on_continuous_enforce(eng)
 			elif typ == "damage":
 				CustomCardEffects.on_battle_damage(eng, sp, sz, 1-sp, int(step.get("n", 100)), bool(step.get("direct", true)))
+			elif typ == "pump":
+				# Answer whatever prompt is open RIGHT NOW, between steps. A lane that drives its own settle loop sits
+				# between act boundaries, where nothing pumps, so a prompt the engine opens mid-loop was unanswerable and
+				# the cell ended on PROMPT LEFT OPEN with its declared answers never consumed. Keys: answers, list_picks.
+				var psc: Dictionary = sc.duplicate(true)
+				psc["answers"] = step.get("answers", sc.get("answers", []))
+				psc["list_picks"] = step.get("list_picks", sc.get("list_picks", []))
+				_pump_choices(duel, psc)
+				print("  PUMP op: answers=%s list_picks=%s open_now=%s" % [str(psc["answers"]), str(psc["list_picks"]), str(duel.get("dialog_open"))])
 			elif typ == "sent":
 				CustomCardEffects.on_sent_to_gy(eng, sp, int(step["card"]), int(step.get("from", 11)), bool(step.get("opp", false)))
 			elif typ == "summon" or typ == "summon_trigger":
