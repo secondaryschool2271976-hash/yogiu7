@@ -108,6 +108,13 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var str_keys := ["expect_text"]
 	for sc: Dictionary in parsed.get("scenarios", []):
 		var nm := str(sc.get("name", sc.get("card", "?")))
+		# The pump reads answers/list_picks as ARRAYS. A non-array (the FLIP lane's `{"*": 1}`) was silently ignored,
+		# so the cell's declared choice was never made and the run still looked like it had declared one.
+		var _act_d: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+		for _pk in ["answers", "list_picks"]:
+			for _src in [sc, _act_d]:
+				if _src.has(_pk) and typeof(_src[_pk]) != TYPE_ARRAY:
+					bad.append("%s: key '%s' is %s, must be an array (the pump reads arrays; a non-array is ignored and the declared choice is never made)" % [nm, _pk, type_string(typeof(_src[_pk]))])
 		for k in sc:
 			var ks := str(k)
 			if not ks.begins_with("expect"):
@@ -3325,6 +3332,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	if act_kind == "p16_steps":
+		# A STEP that declares answers/list_picks wants the question ASKED. With auto_answer left at 0 the engine
+		# answers itself, the window never opens, and the pump that follows finds nothing to answer - the same
+		# silent-auto-answer trap the st_native steps already guard. Only a step that declares answers sets it.
+		if bool(sc.get("clear_engine_dialog", false)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.has("custom_yes"):
+			# Same clear the activate act does: the engine's opening-phase message is still open, and a custom
+			# effect prompt cannot queue behind it - the pump would answer the engine's message instead of the card's.
+			print("  HARNESS cleared a pre-existing engine dialog: ", str(duel.dialog_open).substr(0, 120))
+			duel.dialog_open = {}
+		for _ps in act.get("steps", []):
+			if _ps.has("answers") or _ps.has("list_picks"):
+				duel.auto_answer = -1
+				print("  PUMP: step declares answers/list_picks -> auto_answer=-1 so the prompt really opens")
+				break
 		for step in act.get("steps", []):
 			var sp: int = int(step.get("p", p))
 			var sz: int = int(step.get("z", 0))
@@ -3439,6 +3459,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var psc: Dictionary = sc.duplicate(true)
 				psc["answers"] = step.get("answers", sc.get("answers", []))
 				psc["list_picks"] = step.get("list_picks", sc.get("list_picks", []))
+				# The step before this one only QUEUES its prompt (resolve_chain_link); the window appears when the
+				# engine advances. Without this settle the pump looks at an empty window, answers nothing, and the
+				# cell ends with its declared answers reported unused - the very failure this op exists to remove.
+				if duel.has_method("run_until_idle"):
+					duel.run_until_idle(4000)
+				for _pf in 8:
+					duel.frame()
 				_pump_choices(duel, psc)
 				print("  PUMP op: answers=%s list_picks=%s open_now=%s" % [str(psc["answers"]), str(psc["list_picks"]), str(duel.get("dialog_open"))])
 			elif typ == "sent":

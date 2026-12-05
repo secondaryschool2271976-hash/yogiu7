@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "PUMP NEG CONTROL: Match activate opens 'send Green?' prompt; no pump, nothing answers",
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3177,
+     2508
+    ],
+    []
+   ],
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 3181,
+      "loc": "hand",
+      "ctx": {},
+      "can": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3177
+   },
+   "clear_engine_dialog": true
+  }
+ ]
+}

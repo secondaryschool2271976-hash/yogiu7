@@ -1,0 +1,56 @@
+{
+ "scenarios": [
+  {
+   "name": "PUMP POS CONTROL: identical, one pump answers the prompt and the summon resolves",
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3177,
+     2508
+    ],
+    []
+   ],
+   "list_picks": [
+    0,
+    0,
+    0
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 3181,
+      "loc": "hand",
+      "ctx": {},
+      "can": true
+     },
+     {
+      "op": "pump",
+      "answers": [
+       1
+      ],
+      "list_picks": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3177
+   },
+   "choice_steps": 40,
+   "clear_engine_dialog": true
+  }
+ ]
+}
