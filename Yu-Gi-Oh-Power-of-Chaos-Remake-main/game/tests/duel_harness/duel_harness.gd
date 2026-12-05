@@ -3631,6 +3631,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
+	if str(act.get("kind", "activate")) == "joey_turn_probe":
+		# FIND the Joey state byte: turn_run drives the Core state table at 0xa16180, and nothing in the file says what
+		# the Joey engine uses. Click the phase plate (0x200 + plate, one frame at a time, the input a player gives) and
+		# print every candidate that CHANGES, so the state byte is identified by measurement instead of guessed.
+		var jp_p: int = p & 1
+		var cands: Array = []
+		for _off in range(0xa577e0, 0xa57840):
+			cands.append(_off)
+		var last := {}
+		for _off2 in cands:
+			last[_off2] = eng.m.u8(_off2)
+		var jp_plates: Array = act.get("plates", [5])
+		var jp_frames: int = int(act.get("frames", 240))
+		print("  JTP start turn=0x%x p=%d | %s" % [eng.m.u16(JoeyMem.TURN), jp_p, _state(eng)])
+		for _jf in jp_frames:
+			var _plate: int = int(jp_plates[mini(_jf / 60, jp_plates.size() - 1)])
+			var _press: int = 0x200 if (_jf % 4) == 0 else 0
+			duel.set_frame_input(_press, 0, {}, _plate)
+			duel.frame()
+			var ch: Array = []
+			for _off3 in cands:
+				var v: int = eng.m.u8(_off3)
+				if v != last[_off3]:
+					ch.append("0x%x:%d->%d" % [_off3, last[_off3], v])
+					last[_off3] = v
+			if not ch.is_empty():
+				print("  JTP f%d plate=%d turn=0x%x changed %s | %s" % [_jf, _plate, eng.m.u16(JoeyMem.TURN), " ".join(ch), _state(eng)])
+		print("  JTP end turn=0x%x | %s" % [eng.m.u16(JoeyMem.TURN), _state(eng)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if str(act.get("kind", "activate")) == "turn_run":
 		# Ported from the flip line (d1991ea + 16935aa, flip-census-b88): drive the engine's own turn loop
 		# (duel.frame -> f53dbf0 -> the state table at 0xa0faf8 indexed by 0xa16180) and report every state and

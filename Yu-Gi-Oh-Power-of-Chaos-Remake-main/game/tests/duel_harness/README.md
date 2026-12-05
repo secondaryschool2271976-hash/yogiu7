@@ -67,6 +67,27 @@ feature: the act kind for a hand card is `core_hand_action` (`duel_harness.gd` c
 The "card: 0 hover" click defect reported by a lane is not in this file: it is in that lane's own copy
 (`harness_mine_602b9285`, line 1492); this file resolves the hover card through `f5419b0`/`f541a90`.
 
+### Joey turn advance: MEASURED, plate clicks DO advance the turn (probe act `joey_turn_probe`)
+
+The open question was whether the Joey engine can be walked through a turn without writing a byte by hand. Measured with
+the new probe act `joey_turn_probe` (clicks the phase plate, `0x200` + plate, one frame at a time, and prints every byte
+in 0xa577e0-0xa57840 that changes): **yes**. `joey_turn_probe.json`, Joey engine, 180 frames, plate 5:
+
+    JTP start turn=0x5          (turn word 0xa577f8: bit0 = turn player, bits1-3 = phase; 0x5 = p1, phase 2)
+    f2   turn=0xb               phase 5 (End Phase)
+    f15  turn=0xe               phase 7
+    f18  turn=0x0               turn player flips to p0, phase 0
+    f36  turn=0x2               p0, phase 1 (Standby)
+
+So the turn word advances through phases and hands over to the other player on plate clicks alone, exactly as on Core.
+Also measured: `0xa577fa` mirrors the turn word (it took the values 5, 11, 14, 0, 2 at the same frames), and
+`0xa577fe`/`0xa577ff` walk every frame (step counters, not the state). **Not yet identified:** the Joey equivalent of
+Core's state byte 0xa16180. 0xa577ff is the candidate (it reaches 100/101) but it changes almost every frame, so it is
+not proven. Until a `turn_run` Joey branch exists, a cell can advance a turn by clicking plate 5 with
+`act.kind = "joey_turn_probe"`-style frames and asserting on `JoeyMem.TURN` (0xa577f8) - that is a real turn, not a
+hand-written byte. Acceptance test when the branch lands: a Joey cell advances a turn without writing JoeyMem.TURN, and
+the same cell goes red when its expect is wrong.
+
 ### The two trailer counts (from md5 b6 onward), and the `_sc_ok` trap for a ported act
 
 **`failure_events` vs `failed_scenarios`.** The line used to read `== N scenarios, M failed` where M was the number of

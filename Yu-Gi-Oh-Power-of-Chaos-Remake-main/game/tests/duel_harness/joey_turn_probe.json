@@ -1,0 +1,21 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY TURN PROBE: click the phase plate and watch which Joey byte walks (finding the state byte)",
+   "hand": [
+    [
+     2531
+    ],
+    []
+   ],
+   "act": {
+    "kind": "joey_turn_probe",
+    "p": 0,
+    "plates": [
+     5
+    ],
+    "frames": 180
+   }
+  }
+ ]
+}
