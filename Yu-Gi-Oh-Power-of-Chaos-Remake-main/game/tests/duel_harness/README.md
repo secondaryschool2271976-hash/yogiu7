@@ -67,6 +67,60 @@ feature: the act kind for a hand card is `core_hand_action` (`duel_harness.gd` c
 The "card: 0 hover" click defect reported by a lane is not in this file: it is in that lane's own copy
 (`harness_mine_602b9285`, line 1492); this file resolves the hover card through `f5419b0`/`f541a90`.
 
+### The two trailer counts (from md5 b6 onward), and the `_sc_ok` trap for a ported act
+
+**`failure_events` vs `failed_scenarios`.** The line used to read `== N scenarios, M failed` where M was the number of
+FAILURE EVENTS, not of failed cells - one cell can raise several (an expect, an undeclared guard, a late check). Read as
+a scenario count it turned six ok cells and one red into "7 scenarios, 7 failed". Both numbers are printed now:
+`== 7 scenarios, 1 failed (failure_events=7, failed_scenarios=1: one cell can raise several events)`. The old phrase is
+kept so a grep still matches. Measured: armed10_list_cancel 4 executed / 3 failed / 8 events; ojama_blue_red 4 / 4 / 18.
+If you quote a count from a cut older than this one, quote it as failure events, not failed cells.
+
+**Ported act blocks: `_sc_ok`.** A handler that returns from its own block must set `_sc_ok = true` before the return,
+or the runner treats the cell as a dead handler and aborts it. A block ported from another fork usually ends in
+`_check_expect(...)` then `return` and does not set it, so it silently aborts until you add the line:
+```
+			_check_expect(eng, sc)
+			_sc_ok = true
+			return
+```
+The flag cannot be set by the runner instead: it is exactly what tells a clean return apart from a GDScript runtime
+error inside the handler, which leaves it false on purpose. So a ported block must carry the line.
+
+### `NO EXPECTATION REGISTERED`, two forms (from md5 e1c2f3b6 onward)
+
+A scenario that stopped at setup (UNKNOWN CARD, "card is not in that pile", BOARD NOT LOADED) is already counted by the
+guard that stopped it. It used to be counted a SECOND time as NO EXPECTATION REGISTERED, which named the wrong cause:
+the act never ran. Now:
+- stopped at setup: `!! NO EXPECTATION REGISTERED: act kind 'X' - no verdict: the scenario stopped at setup, so this act
+  never ran. The guard line above names the cause; not counted a second time.` (no extra failure, no extra guard)
+- ran and returned without asserting: the old line, unchanged, and still a failure.
+The old string is kept verbatim in both, so a grep over an older log still finds it. Cuts before e1c2f3b6 count the
+setup case twice; if a trailer from one of those shows failed=2 for a single broken cell, that is why.
+
+### Joey: how to seat a fixture, run a battle, and (not) advance a turn
+
+**Seat a Core-shaped fixture on the Joey engine.** Do not write `field`/`grave` for a Joey run: that engine ignores them
+(`warn: El motor nativo de Joey solo aplica mano y LP del escenario; se ignora field`). Use `jfield` (monster, placed by
+`special_summon_from_pile` then forced face-up ATK), `jplace` (monster by id, any zone), `jgy` (monster into the GY),
+`jst` (S/T face-down, `ready: true` sets the 0x400 bit) and `jst_up` (S/T face-up). Each takes `p` in the SCENARIO's
+sense and the harness writes the engine's `1 - p`, so `p` matches what your `expect` reads. `hand` and `lp` DO load on
+Joey (measured). Worked example: `jhand_probe.json` (hand [[81],[2555,1003]], jfield 3315) and `player_map_probe.json`
+(24 asserts, rc=0 on Joey).
+
+**Run a battle to resolution.** `act.kind = "joey_battle"` drives the engine's own battle. That act ends in
+`_check_expect`, so it can go red.
+
+**Advance a turn: NOT SUPPORTED ON JOEY TODAY.** `turn_run` is Core-only: it drives the engine's turn loop but reads and
+writes Core addresses (`0xa133f2` phase, `0xa133f0` turn, `0xa16180` state). On Joey the equivalents that ARE known are
+`JoeyMem.TURN` (`0xa577f8`: bit 0 = turn player, bits 1-3 = phase) and `0xa577fc` (step) - that is what the harness's own
+Joey acts write when they set a phase. What is NOT known is the Joey state byte that `turn_run` reads at `0xa16180`, so a
+Joey `turn_run` cannot be written from the file alone; it needs one probe that prints the Joey state byte across frames
+while the phase plate is clicked. Until that probe exists, do not write a Joey turn advance into a cell: a step that
+writes `JoeyMem.TURN` by hand changes the turn player but does not advance the engine, and a cell built on it measures
+its own write (this is what produced a false "p0.isturn false" red on Cerulean 2526). Writing the turn counter with
+`act.turn` or `step.turn` sets the counter only (Joey `0xa577f8`, Core `0xa133f0`) and advances nothing.
+
 ### `!! UNKNOWN CARD <id>` (new)
 
 A declared card id the engine's card table does not hold is dropped by the deal, and the cell then fails several steps
