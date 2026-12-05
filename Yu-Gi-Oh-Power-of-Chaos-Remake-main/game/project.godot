@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Yu-Gi-Oh!"
-config/version="0.1.0-Abdo.91"
+config/version="0.1.0-Abdo.92"
 config/icon="res://assets/icons/launcher.png"
 config/windows_native_icon="res://assets/icons/launcher.ico"
 config/github_repository=""
