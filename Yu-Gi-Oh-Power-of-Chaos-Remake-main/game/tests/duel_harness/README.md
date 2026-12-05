@@ -764,5 +764,18 @@ line means the run is VOID: nothing in it may be quoted, and nothing in it may b
 at least 105s per run on this engine - CUT 20 costs 13-16s for a Core cell and 38-52s for a joey cell, before the
 engine's own ~10s start.
 
+**12a. The runner has to do it, not just the reader.** The run helper must run `--headless --import --path <tree>/game`
+once per tree before the first cell; a helper that skips it turns a missing import into an rc=124 that reads as a
+hang. Mine did skip it, invisibly, because the tree it ran in had been imported in an earlier session - so the hole
+survived every run I made and would have been inherited by anyone who copied the helper. The helper now does it,
+guarded on `.godot` not existing, so it costs nothing after the first run.
+
+**12. A fresh worktree needs one import pass before any run, and its failure does not look like a missing
+import.** Without `godot --headless --import --path <tree>/game` first, every cell dies with
+`Invalid access to property or key '_screen_host' on a base object of type 'Nil'` repeated to the end of the log and
+the run exits rc=124 - which reads as a hang or a budget kill. With the import pass the same cell runs in about
+20s. So: rc=124 with a wall of `_screen_host on Nil` is a missing import pass, not a budget kill and not a red. It
+bit the harness users the same night it bit the rig.
+
 **11. The board is empty before about frame 860, and the two loader lines are cosmetic.** A cell that reads the
 board earlier measures a load, not a duel. The loader prints two lines on every run and they mean nothing.
