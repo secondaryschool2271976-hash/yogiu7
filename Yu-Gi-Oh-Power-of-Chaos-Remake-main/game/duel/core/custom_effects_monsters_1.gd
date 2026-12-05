@@ -2350,7 +2350,7 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 			CustomDuelOps.net_send_flag(duel, p, -1, "no_effect_damage_turn", t)
 		2526, 2630: # Cerulean / Sacred Phoenix revive next Standby Phase
 			if cid == 2526 or not by_battle:
-				CustomDuelOps.schedule_delayed(duel, t + 1, CustomDuelOps.PHASE_SP, p, cid, "revive_phoenix", {})
+				CustomDuelOps.schedule_delayed_on_turn_of(duel, t + 1, CustomDuelOps.PHASE_SP, p, cid, "revive_phoenix", {})
 		2563: # Neos Kluger -> SS "Neos Wiseman" from hand or Deck (that card is not in the game: nothing to summon)
 			pass
 		2583: # Gandora-X Blackmetal Rampaging Dragon -> search Final Geas
