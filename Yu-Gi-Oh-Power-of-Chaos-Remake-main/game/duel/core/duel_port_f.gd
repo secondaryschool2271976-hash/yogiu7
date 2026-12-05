@@ -81,14 +81,27 @@ func f53f860(index: int) -> int:
 ## ids in joey_port_w.gd. Clicking your own Graveyard offers Activate when one of these cards can use its GY effect.
 const GY_ACT_IDS := [2507, 2625, 2650, 2653, 2658, 3138, 3139, 3181, 3401, 3402, 3403, 3404, 3405]
 
-func _m_gy_act_pick(p: int) -> int:
+## Every Graveyard card whose effect can be activated right now, as pile slots, in pile order.
+func _m_gy_act_slots(p: int) -> Array:
+	var out := []
 	var n: int = CustomDuelOps.pile_count(self, p & 1, CustomDuelOps.LOC_GRAVE)
 	for gi in range(n):
 		var g_idx: int = CustomDuelOps.pile_idx(self, p & 1, CustomDuelOps.LOC_GRAVE, gi)
 		var g_cid: int = cards.id_of(g_idx) & 0xffff
 		if g_cid in GY_ACT_IDS and CustomCardEffects.can_activate(self, p & 1, g_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi}):
-			return gi
-	return -1
+			out.append(gi)
+	return out
+
+func _m_gy_act_pick(p: int) -> int:
+	var slots := _m_gy_act_slots(p)
+	return int(slots[0]) if not slots.is_empty() else -1
+
+## Activate the Graveyard effect of the card in pile slot `gi`.
+func _m_gy_activate_slot(p: int, gi: int) -> void:
+	var gy_idx: int = CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_GRAVE, gi)
+	var gy_cid: int = cards.id_of(gy_idx) & 0xffff
+	CustomDuelOps.note_activation(self, p, gy_cid)
+	CustomCardEffects.resolve_chain_link(self, p, gy_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gi})
 
 ## FUN_0053a400: ejecuta la accion elegida en el menu de una carta.
 func f53a400() -> int:
@@ -117,13 +130,23 @@ func f53a400() -> int:
 			return action
 		3:
 			if loc == 14:
-				var gy_i: int = _m_gy_act_pick(p)
-				if gy_i >= 0:
-					var gy_idx: int = CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_GRAVE, gy_i)
-					var gy_cid: int = cards.id_of(gy_idx) & 0xffff
-					CustomDuelOps.note_activation(self, p, gy_cid)
-					CustomCardEffects.resolve_chain_link(self, p, gy_cid, CustomDuelOps.LOC_GRAVE, -1, {"pile_i": gy_i})
-				_f_card_action_finish()
+				var gy_slots := _m_gy_act_slots(p)
+				if gy_slots.size() <= 1:
+					if not gy_slots.is_empty():
+						_m_gy_activate_slot(p, int(gy_slots[0]))
+					_f_card_action_finish()
+					return 0
+				# More than one Graveyard card can be activated: the player picks which one. The engine never picks for him.
+				var gy_idxs := []
+				for gs in gy_slots:
+					gy_idxs.append(CustomDuelOps.pile_idx(self, p, CustomDuelOps.LOC_GRAVE, int(gs)))
+				var gy_flt := func(_d, idx, _i) -> bool: return int(idx) in gy_idxs
+				var gy_done := func(slot: int) -> void:
+					_m_gy_activate_slot(p, slot if slot in gy_slots else int(gy_slots[0]))
+					_f_card_action_finish()
+				if CustomDuelOps.ask_pile_card(self, p, CustomDuelOps.LOC_GRAVE, gy_flt, gy_done):
+					return 0
+				gy_done.call(int(gy_slots[0]))
 				return 0
 			var packed := m.u16(0xa1340e)
 			match loc:
