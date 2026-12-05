@@ -123,3 +123,85 @@ test("sweep with fewer than two players does nothing", () => {
   assert.strictEqual(m.findSweepPair([], 0), null);
   assert.strictEqual(m.findSweepPair([q(1000, 0)], 99999), null);
 });
+
+test("pool names: competitive is the default, sandbox the second board", () => {
+  assert.deepStrictEqual(m.POOLS, ["competitive", "sandbox"]);
+  assert.strictEqual(m.poolOf("sandbox"), "sandbox");
+  assert.strictEqual(m.poolOf(" Sandbox "), "sandbox");
+  assert.strictEqual(m.poolOf("competitive"), "competitive");
+  assert.strictEqual(m.poolOf(""), "competitive");
+  assert.strictEqual(m.poolOf(undefined), "competitive");
+  assert.strictEqual(m.poolOf("ranked"), "competitive");
+  assert.strictEqual(m.poolOf(7), "competitive");
+});
+
+test("each board has its own points and never reads the other's", () => {
+  const stats = { points: 340, points_sandbox: 180 };
+  assert.strictEqual(m.poolPoints(stats, "competitive"), 340);
+  assert.strictEqual(m.poolPoints(stats, "sandbox"), 180);
+  assert.strictEqual(m.poolPoints(stats), 340);
+  assert.strictEqual(m.poolPoints({ points_sandbox: 180 }), m.DEFAULT_POINTS);
+  assert.strictEqual(m.poolPoints({ points: 340 }, "sandbox"), m.DEFAULT_POINTS);
+  assert.strictEqual(m.poolPoints({ points_sandbox: "junk" }, "sandbox"), m.DEFAULT_POINTS);
+});
+
+test("both boards' records are stored side by side", () => {
+  const both = m.sanitizeBoards({
+    r_wins: 7, r_losses: 3, r_draws: 1, streak: 2, best_streak: 5,
+    s_wins: 4, s_losses: 5, s_draws: 0, streak_sandbox: 1, best_streak_sandbox: 1
+  });
+  assert.deepStrictEqual(both, {
+    r_wins: 7, r_losses: 3, r_draws: 1, streak: 2, best_streak: 5,
+    s_wins: 4, s_losses: 5, s_draws: 0, streak_sandbox: 1, best_streak_sandbox: 1
+  });
+  const empty = m.sanitizeBoards({});
+  assert.deepStrictEqual(empty, {
+    r_wins: 0, r_losses: 0, r_draws: 0, streak: 0, best_streak: 0,
+    s_wins: 0, s_losses: 0, s_draws: 0, streak_sandbox: 0, best_streak_sandbox: 0
+  });
+});
+
+test("the sandbox record has its own best_streak rule", () => {
+  const both = m.sanitizeBoards({ s_wins: 2, streak_sandbox: 4, best_streak_sandbox: 1 });
+  assert.strictEqual(both.streak_sandbox, 4);
+  assert.strictEqual(both.best_streak_sandbox, 4);
+  assert.strictEqual(both.streak, 0);
+  assert.strictEqual(both.best_streak, 0);
+});
+
+test("a leaderboard row reads the board it was asked for", () => {
+  const player = {
+    playerId: "123",
+    displayName: "Ali",
+    stats: {
+      points: 340, r_wins: 7, r_losses: 2, r_draws: 1, streak: 3, best_streak: 5,
+      points_sandbox: 180, s_wins: 4, s_losses: 5, s_draws: 0, streak_sandbox: 1, best_streak_sandbox: 2
+    }
+  };
+  const rankedRow = m.leaderboardEntry(player, false);
+  assert.strictEqual(rankedRow.points, 340);
+  assert.strictEqual(rankedRow.tier, "gold");
+  assert.strictEqual(rankedRow.r_wins, 7);
+  assert.strictEqual(rankedRow.best_streak, 5);
+  assert.strictEqual(rankedRow.winRate, 0.7);
+  const sandboxRow = m.leaderboardEntry(player, true, "sandbox");
+  assert.strictEqual(sandboxRow.points, 180);
+  assert.strictEqual(sandboxRow.tier, "silver");
+  assert.strictEqual(sandboxRow.r_wins, 4);
+  assert.strictEqual(sandboxRow.r_losses, 5);
+  assert.strictEqual(sandboxRow.streak, 1);
+  assert.strictEqual(sandboxRow.best_streak, 2);
+  assert.strictEqual(sandboxRow.winRate, 4 / 9);
+  assert.strictEqual(sandboxRow.online, true);
+  assert.deepStrictEqual(Object.keys(sandboxRow).sort(), Object.keys(rankedRow).sort());
+  const fresh = m.leaderboardEntry({ playerId: "9" }, false, "sandbox");
+  assert.strictEqual(fresh.points, m.DEFAULT_POINTS);
+  assert.strictEqual(fresh.r_wins, 0);
+});
+
+test("a sandbox-only player still has a row on the competitive board", () => {
+  const row = m.leaderboardEntry({ playerId: "9", displayName: "New", stats: { points_sandbox: 900 } });
+  assert.strictEqual(row.points, 0);
+  assert.strictEqual(row.tier, "bronze");
+  assert.strictEqual(row.r_wins, 0);
+});
