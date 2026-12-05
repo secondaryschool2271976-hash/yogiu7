@@ -262,6 +262,545 @@ Shape of every entry: what looked true / what was actually true / how it was set
 - Settled: `tests/voice_wait_test.tscn` (a scene, because the script needs the autoloads at compile time) keeps a line "playing" via the Audio speech queue and checks `_active_finished()` for every tick of a 2.00 s line, for the plain voice and the portrait reaction, on all three games. It failed 6 of 20 checks on the old cap (released at tick 15 and 48) and passes after the fix. Fix: `VOICE_WAIT_CAP` 15 -> 150 (5 s, safety stop only). Animation speed is untouched. Online is untouched: `_begin()` clears `wait_voice` when `net_skip_voice_wait` is set (code read, not run here).
 - Do instead: a hard cap on a wait must be above the longest real line. If a longer dub is added, raise `VOICE_WAIT_CAP`. Device audio and the real feel are not checked from this machine.
 
+## F12. Tree discipline: three lineages, and a result from the wrong one is not a result (Dec 3)
+- Looked true: any checkout of the repo is "the" tree, so a rig result or a patch cut on it applies to the build.
+- Was true: there are at least three lineages. Public `origin/main` at 2384291 (5 commits ahead of the public base 6a36faf, only substantive difference is relay-side; it is not in the ship tree). The ship line `b68/consolidated` (8a4432a, now a333ea5, Abdo.73) descends from base 6a36faf and contains eb8cfdd (Abdo.71). `b72w` at 944601e (reported, not in the bundle). Checked in the bundle: 385 commits in 6a36faf..a333ea5; 2384291 is not an ancestor of a333ea5, eb8cfdd is.
+- Two costly errors, same class. (1) The two-client rig "rediscovered" Silent Magician LV4 as a live divergence on origin/main, when it was already fixed and verified on two machines the day before. (2) The latency work: a patch was cut and A/B'd on the rig against `duel_presentation.gd` e3dfa86c (2,448 lines) while the ship tree had 101b4649 (2,404 lines); a whole night went on it. Reported; the 2,404 line count was checked on a333ea5 (`wc -l` = 2404), the e3dfa86c blob was not.
+- Do instead: hash every file from the actual tree (`git hash-object`) before cutting anything against it, and state the commit hash in every result. A result with no commit hash is not a result.
+- **Recovered Dec 4, now permanent:** the ship tree is `b74/final` = 1ad1ddf ("Version 0.1.0-Abdo.75", code 96132175), pushed to origin so it no longer exists only in a bundle. Until then it was bundle-only (`b74-delta-*.bundle`) and an agent correctly refused to build on a tree it could not obtain - that refusal is the behaviour wanted, not a delay.
+- **Correction, Dec 4 02:29: `b74/final` is the base, not the build.** Patches are cut against `b74/final` (1ad1ddf), but Abdo.77 was built from `merged/b75` = 0a417fd (1ad1ddf + 24 merge commits) and that tree existed only in the build agent's box until it was pushed to `origin/build/b77`. The build base from now on is `build/b77`. Checked on plain 1ad1ddf: `autoload/lan.gd` still says `PROTOCOL_VERSION` 4, `duel_port_n.gd:695` still has the ungated `p != 0` summon-window line, there is no `custom_ojama.gd`, and 2984 is absent - so a build cut from `b74/final` silently undoes the whole of .77. The build agent caught this before building, which is the behaviour wanted.
+- **`origin/reference` is not the ship tree.** `git diff --stat b74/final origin/reference -- Yu-Gi-Oh-Power-of-Chaos-Remake-main/game` = 26 files, 173 insertions, 1538 deletions (checked Dec 4 01:26). Build, port and cut patches against `b74/final`; never against `reference`, never against `main` 2384291.
+
+- **The rig generation is newer than the ship tree, and it does not cherry-pick.** Every `net_client.gd` driver the 2384291 lineage uses (`--scenario=attack`, the hand-action driver, `--joey_set`, `--union_probe`) is absent from .75's 307-line file, and `duel_harness.gd` there has no `_post_step`. Cells and rig patches written on 2384291 conflict or script-error on `b74/final` even when the production code is fine. Porting the rig onto .75 is re-authoring, not applying - and only one agent touches `net_client.gd` at a time.
+
+## F13. The gate itself was lying (Dec 3)
+- Looked true: `--headless` scenario runs are the gate, and wk6_ss red for weeks was background noise.
+- Was true: under `--headless` a cell that opens a prompt with nothing answering it PASSES, because headless takes the auto option (same family as F6). Under xvfb two cells that had been green turned out to leave prompts unanswered: 2755 (discard pick left open) and 3054 (return-to-hand Yes/No left open). wk6_ss was red for a real reason, see F14.
+- Rule (reported): the gate runs under xvfb through `game/tests/duel_harness/run_scenarios.sh`, never `--headless`, and exits nonzero on any failure. Run files one at a time; parallel `xvfb-run` returns empty output. Control cells carry `expect_fail: true`, otherwise the gate is red by design and everyone learns to ignore a red gate. "Green except the known red" is never a gate result.
+- Not verifiable from the tree: `run_scenarios.sh` is not in a333ea5 (only `run_online_pair.sh` is under `tests/duel_harness/`), so that script is reported, not seen. `expect_fail: true` is used in existing cells (for example poly_be3.json, p20_2818.json).
+
+## F14. Winged Kuriboh LV6 (2683): a real defect the broken gate had been hiding
+- Looked true: the wk6_ss failures were a harness limit, because the hand-cost cells passed.
+- Was true: when the cost (Kuriboh LV1, 2681) sat in the graveyard, the 2683 handler did not wait for the pick. It fell through the other cost choosers and returned -1. The player paid the cost and no monster was summoned.
+- Fix (reported as a0a48c06; the tip carries the Kuriboh series a85c809, 11ae6fd, b8e2e72): the summon after the cost is now a callback run when the pick returns, and the hand and field cost paths got the same guard. All four wk6_ss cells pass under xvfb with a live control that fails as it should (reported, not re-run here).
+- Do instead: a cell that "passes" on one cost source says nothing about the other sources. Test each cost pile.
+
+## F15. Position locks: the gate that was never asked (Dec 3)
+- Looked true: a locked monster cannot change position.
+- Was true: the human "Change position" menu entry is built in `duel_port_m.gd` (phases 2/4) and asks native f544100 in `duel_port_g.gd` whether the monster can change position. f544100 never looked at any custom lock. The lock fields were only read inside `CustomDuelOps.change_position`, so a card effect was blocked while the player could flip the monster by hand. The AI paths in `duel_port_o.gd` (~line 622) use the same check.
+- Fix 631ab7f4 (tip: 012166e): new `CustomDuelOps.position_locked(duel, p, z)` covers `cannot_pos`, `cannot_pos_turn`, `lock_pos_until_turn` and the free case. `change_position` and f544100 both call it (seen at custom_duel_ops.gd:2505, :2524 and duel_port_g.gd:91). Verified 6 of 6 cells with a failing control (reported).
+- Do instead: when a lock is added, find every caller that decides the same question, not only the effect that sets it.
+
+## F16. Combination Attack (2902): root cause recorded, fix NOT shipped in .73
+- Was true (reported): `special_summon_from_st` never cleared the old S/T zone state, so an equip_link keyed to that zone survived the summon and the target kept its boosted ATK. The fix calls `clear_zone_state` on the old zone (3a0884b0). That commit is not in a333ea5 (checked: neither hash nor a matching subject).
+- Why it waits: the same function serves Union unequip, trap-as-monster and every spell/trap that summons from the S/T zone, and only one of those was tested. Blast radius is wider than the card.
+- Do instead: test each caller of `special_summon_from_st` (custom_duel_ops.gd:2410) before shipping 3a0884b0.
+
+## F17. Spell fixes in Abdo.73, traceable, and two that were already dead
+Reported hash from the testers' tree, then the hash in a333ea5 matched by subject (the subject match is mine; the one-to-one mapping was not diffed).
+- Class A, 2680 Wedju Temple and 2760 Array of Revealing Light scan Field Spell zone 10: 753d6d59 / 223a842.
+- 2645 Skyscraper and 2879 Buster Rancher boost during damage calculation only: be9a2727 / 6ec874f.
+- 2646 Skyscraper 2, spurious permanent +1000 removed: f9903e31 / a0b329f.
+- 3082 Shooting Star Bow, -1000 ATK applied once: 819875dd / e55659f.
+- 3054 Butterfly Dagger, return to hand only when it is destroyed: 4508dd45 / 52e2520.
+- 3016 Gravity Axe, effect path (change_position): 9b143543 / bece0d5.
+- 3076 Morale Boost, either player's equip: c5778ab9 / 23d8178.
+- 2755 Smoke Grenade, discard from the opponent's hand: 24fe3dfb / bfc7651.
+- 3081 Rod of Silence, negate and destroy targeting Spells: a04ed886 / 4377855.
+- Already fixed before the pass, do not fix again: 2807 Banner of Courage (0ecef41, +200 in the Battle Phase only) and 3096 Fuhma Shuriken (aea622a).
+- Lesson: the testers built on the public tree, so some reported "failures" were already dead. See F12.
+
+## F18. Measurement discipline from the latency work (reported unless marked)
+- Source cost is not frame cost. The presentation frees and recreates its children every tick and has at most one direct child alive, so the node pool was correct and moved nothing.
+- Measure the share of a frame before optimising anything. Never compare absolute numbers across sessions on this box (it swung from 17 to 57 fps). Never mix a pre-swap control with post-swap patched runs. Only within-session interleaved comparisons count.
+- Measured and innocent: the wire (31 ms attacker, ~147 ms defender through the real public relay, frames per attack unchanged); the presentation busy gate (busy 29-31% of frames, step rate identical busy and idle); the backlog gate (max 1-2 against lookahead 4); player_prompt (genuine, but the side with MORE grants was the SLOWER side); the HUD cache patch (flat); the presentation node pool (3.2-3.6% of creations, flat); the board redraw (1.4-2.0 ms of a 37-40 ms frame, a perfect pool buys under 1%); per-frame online-only work (microseconds).
+- The frame on the rig is 37-40 ms. The game's own work is a small slice. The rest is llvmpipe software rasterisation with no GPU, so the rig cannot say what is slow on a phone and its absolute times do not transfer.
+- Related: F7, F8.
+
+## F19. On-device timing readout (Abdo.73, a333ea5) and a known z_index defect
+- What it is (reported layout; code present in the commit): a 154x26 black strip at x 96..250, y 0..26 on the duel root. Line 1: fps and ms per frame. Line 2: board / presentation / engine / rest in ms. It times `_redraw()` in `replay_viewer.gd`, `_advance_visual(vis_delta)` in `normal_duel.gd`, and `_duel.frame()` through `_perf_engine_step()` (7 call sites reported; I counted 8 `_perf_engine_step()` lines in normal_duel.gd, one of which is the definition). Rest = frame total minus those three. One ColorRect and one Label, `mouse_filter` IGNORE, z 4095/4096, no input path touched, string built once a second. The commit touches only normal_duel.gd and replay_viewer.gd.
+- Known defect, NOT fixed: `_setup_online_timer_hud` sets `panel.z_index = 4097` (normal_duel.gd:1137 in a333ea5; reported as :1133 before the readout commit shifted lines). Godot's range is -4096..4096, so the assignment errors and the panel stays at z 0. It works today only by child order.
+- Do instead: keep new overlays within -4096..4096.
+
+## F20. Verified fixed on two clients against ship tree a333ea50 (reported by the rig, not re-run here)
+Do not re-open these.
+- Silent Magician LV4 counters/ATK: both clients reach 5 counters / 3500 ATK with identical intermediate states.
+- Online surrender hang at LP 0: game over within 3 frames, both clients agree.
+- Tripled online battle damage: Cyber Jar at 900 ATK costs exactly 900 LP, not 2700, both clients agree.
+- Dragon's Bead 2780 as an online hand trap: window opens at f=357, can_activate true, answered, and the attack is negated end to end.
+- Rule: a two-client result names the tree hash it ran on (F12).
+
+## F21. Audit session notes (Dec 2-3): how to read them
+Source: the update logs of the audit todo tree, written by the coordinating agent. Nothing here was re-run by the person who wrote this file. Labels used below:
+- **executed** = a harness or rig run with a result and, where stated, a control that fails as designed.
+- **code-read** = read in source only.
+- **reported** = told by a tester or fixer and not seen by the writer.
+- **candidate** = a failure with a live assert but no root cause or no independent replay.
+- **blocked** = the harness cannot reach the path. Blocked is not a pass and not a defect.
+- Branch names and commit hashes in this section (p2601, p2704, p_spimm and so on) are the fixer's local branches. They are not in `reference` unless a section says so. Hashes are as reported.
+
+## F22. Audit scope, coverage and what the numbers mean
+- Inventory (executed by the fixer): 1790 distinct internal card ids, 1113 base plus 677 extra, no overlap, including 4 tokens. Base `cards.json` alone is incomplete.
+- Overnight pass (Dec 2-3): 20 tester partitions by `engine id % 20`. The morning report was sent from the ledgers delivered. P0, P2, P3, P11, P14, P19 had not delivered a ledger by then. Many "PASS" rows are handler-level or hook-level only. Final counts must keep these apart: executed pass, handler-partial, menu-legality-only, code-inspected, blocked, candidate.
+- Spell pass (10 testers, 161 cards, executed, xvfb, true plus control pairs): 109 pass, 33 fail, 19 code-read. This is the only completed class. **Traps and Monsters have not been audited as a class.** The standing goal is every card, not a sample.
+- Part A (ids 0-1509, 724 texted cards) and part B (ids 1510-3176, 724 cards): mostly static. Part B: 724 checked statically, 116 deep-read, only a counted subset executed. Of the 1,791 table ids only 771 have Arabic text; 343 base cards have no Arabic text at all.
+- Text census (reported): engine `.bin` text 1091 have / 699 missing of 0..1789; `arabic-cards.json` 767 have / 1023 missing; 36 placeholder passwords. Two text sources exist per card and the English and Arabic text can differ (3118, Magic-Arm Shield, 2752).
+- Method lesson: the Spell testers built on public `2384291`, which predates the ship line, so 2807 Banner of Courage and 3096 Fuhma Shuriken showed as failures that were already fixed. See F12. Mark every failure "already fixed on the ship tree" before patching.
+
+## F23. Real defects found and fixed (each with the proof it has)
+Executed with a failing-first or control cell unless marked. Core engine only unless Joey is named. See F17 for the Spell fixes already shipped in Abdo.73.
+- **card_name() returned "" for every card (code-read plus executed in the harness).** `CustomDuelOps.card_name()` (custom_duel_ops.gd ~876-885) calls `db.get_card_by_internal_id()`, which `autoload/card_db.gd` does not define. Harness run: the method is absent and `card_name(1010)` is "". So every branch that matches a card by name was dead; only id-list branches worked. "Dead in the shipped game" is code-read, the game itself was not observed. Narrow fix (temp edit, commit ac0e1b2 reported): call `name_of(cid,"eng")` and treat "?" as missing. With `common/db/cards.json` extracted from the data pack, `name_of(1010,"eng")` is "Pot of Greed". Before and after: 2532 Cyber Dragon (full), 2539 Limiter Removal (probe only: `name_matches` false in English and Arabic UI before, true after; its full search was not run). The 3093 double-draw worry was checked and is dead. Not shipped as far as this tree shows.
+- **Missing card data, not a lookup bug:** no card named "King's Sarcophagus", "Final Geas" or anything containing "favorite" in the loaded data (1114 db plus 677 extra, all languages). So 2590 Horus the Black Flame Deity, 2583 Gandora-X and 2560 can never find their target in this build. Whether the cards are meant to be absent is unknown.
+- **Winged Kuriboh LV6 2683:** see F14.
+- **Position locks:** see F15. Executed on the decision function, 6 of 6. A real click through the menu and Joey were not run.
+- **2601 Maiden of the Aqua (not "neither" honoured when attacking):** fixed per battle (7 scenarios pass with false control, plus the weaker-attacker case that also failed at baseline). The auditor's own scenario fails on baseline 2879fe6 and passes on the patched tree, so the auditor's "live defect" was a stale-tree result. Handler and step level, not a full ai_battle rerun (MM3-MM7 died when too many Godot processes ran in parallel). The theory that the AI path skips the fix was disproved.
+- **2521 Bottomless Trap Hole:** baseline left the monster in the GY and nothing banished; the false control passed on baseline. Fixed in `_bottomless` (custom_effects_traps.gd) by checking `destroy_zone`'s return and calling the banish helper. BT1 passes, BT2 fails as designed, BT3 (800 ATK) cannot activate. Core only.
+- **2704 Double Snare:** baseline activated on Skill Drain (negates monsters, not Traps) and could not target Jinzo or Royal Decree. Now `TRAP_NEGATOR_IDS` = 751, 1033, 2780, 2785, 2757, 2648, checked against the card rulings and the game's own loaded text. 10 scenarios, 1 failed (the control). Ryu Senshi 2741 left out on purpose.
+- **2807 Banner of Courage:** 1000 in Main Phases, 800 correct; fixed with a Battle Phase gate (Core and Joey stat hooks), and proven in a real ai_battle. Same fix as the one in F17.
+- **is_direct battle damage:** nothing passed `is_direct` to `on_battle_damage`, so every `if is_direct` branch was dead in both engines. Fix passes the bit. Executed: 2881 Reaper on the Nightmare (hand 6 to 5). Covered by the same hunk but not separately executed: 2651, 2905, 2641 lv5_direct_turn. Joey not run.
+- **Spell immunity:** `spell_immune` was set in four places and read in one (`destroy_zone`). Shared `spell_immune_at` helper at five sites, plus `spell_immune_opp` for opponent-only. Executed on Core: immune monsters survive banish, bounce, to-GY and destroy while plain monsters are hit; owner split proven. Not executed: Lunatite setter (code-read), Joey, Dark Core activation, full regression. Skill Drain exact-1000-LP edge (`can_pay_lp` strict `>`, 33 call sites) is left alone, report-only.
+- **2626 Reactor Slime:** `spawn_token(duel,p,0,false,500,500)` made type 0 (id 1920, an Insect token at 100/100). One-line fix to type 3 (id 0x783 = 1923). Executed. The card's other two faults and the token race/attribute are unverified.
+- **2969 Giant Orc** validated and patched locally (phase and lock logic replayed via zflag plus phase ticks, lock end at t+2 read from code only; `core_regression` timed out at 115 s both before and after, identical failure lines, so not a full pass). Siblings 2671 and 2723 use the same pattern and were not validated.
+- **Tokens:** 3111 Multiplication of Ants spawned 100/100 instead of 500/1200 (cause code-read: stats stored under the reserved zone while the token lands in another). This may affect every token spawn. Whether it was fixed is not in the logs read.
+- **Other fixed with executed cells (Dec 3 sweeps, ids as logged):** 2984, 2722 (online control swap reverted: `swap_control` double-applied plus pending ctrl_rec, proven on two clients), 2726 (redo prompt, online proven), 2788, 2789, 2809, 2862, 2717, 2879 (proven on two clients in a real battle), 2892 (positive control passes), 2902 and 2918 (second attack proven on Core), 2930 Kaiser Colosseum (did not block real Normal Summon or Set; fixed Core and Joey with controls), 3051, 3078, 3079, 3118, 3119, 3120, 3137, 3143 and 3170 (duplicate-copy pick), 3176 (could not target base Black Skull Dragon 216, recipe missing), 3010, 3011, 2729, 2977, 3055.
+- **Joey Set from hand made a face-up defense monster (patch 0027):** fixed for the AI, online and replay paths. The real-UI Joey Set was already face-down. No tribute, flip or CPU regression.
+- **3057 Desrook Archfiend clause 3 (revive Terrorking) has no handler.** Blocked on a structural gap, see F25. Not fixed.
+- **Archfiend die-roll negation, 7 cards:** each proven with a negating and a passing seeded roll. Engine-side skip of a negated effect unproven in the harness; Joey fails closed.
+- **Evolution prompt** uses `card_name` (English) instead of `display_name`, so Arabic shows English names (monsters_1.gd:2257-2258, possibly :2917). Queued, not confirmed fixed.
+- **Online (two clients, executed):** summon response window was missing for all summons. `duel_port_n.gd` f57c710 sends descriptor 0xf05a only when the local summoner is p1, and each client is p0 locally. Fixed; Normal, Tribute, Flip and God 2502 open the window and both clients agree. Special Summon (Monster Reborn) still shows no window, unexplained. Card-effect flags replicate for Ra and Array of Revealing Light, with controls that split the two machines. Snatch Steal return: face-up variants return face-up and in place after the fix 85dcd87f (it removes a flap between the two fields).
+- **Native fusion never matches (reported by the rig, two clients):** f563e50 compares the remake card id with table keys that are card codes, so the option is never offered (Fusion Gate, probably Polymerization, offline too). Follow-up status is not in the logs read.
+
+## F24. Tested and disproven, withdrawn, or not reproduced
+Do not count these as defects.
+- **3130 Level Up AD3->AD5:** setup artifact. The harness standby tick promotes 2510 to 2511 during setup, consuming the deck top, so Level Up correctly finds no target. The AD5->AD7 control does not fail.
+- **1546 De-Fusion:** not a defect. Driven through the real Polymerization flow it prompts (msg 89); Yes returns the materials, No leaves them in the GY. The earlier candidate came from a fixture that created no fusion record.
+- **3093 Spirit of the Pot of Greed:** not a defect. With a faithful resting state (effects-off bit cleared) it draws 3 (hand 9), not 2.
+- **2846 Necrovalley** missing bonus: the harness bit, not the card. Still PARTIAL on unexercised clauses.
+- **Withdrawn after checking:** Slifer ATK, 3008 ATK, 3062 own-hand summon, Momonga and 2726 reroll, 2743 (not a defect), Ameba 483, Needle Ball 489 (CPU auto-decline), Murasame 2729 (harness staging), Zaborg 2713 concern, 3135, 3095 Ojama Delta Hurricane (kept Green-only because Yellow and Black are not in the data, a content gap, no change approved), the 12:34 "35 of 35" class sweep (void, see F26).
+- **Damage number shown twice (Magic-Arm Shield):** not reproduced. The user confirmed LP is deducted once. The number is drawn by the presentation layer, needs a rendering check the headless harness cannot do. The card's movement is native engine code, code-read only, not patchable here. The English text (redirect the attack) and the Arabic text (take control) differ; which one the engine follows was not traced.
+- **Polymerization select-twice loop:** not caused by the fusion change (fb1639a only adds a 4+ material pool check). It lives in native selection code. Blocked by route, no failing replay.
+- **Crash scan, ids 3129-3175:** 317 scenarios, 0 script errors, 0 parse errors, no run died. The harness drives can_activate, resolve, hooks, battle and destroy directly and does not run the engine's activation flow or the full duel loop, so a crash there could still hide. 3166 Captain Gold could not be tested on the field.
+- **Stolen monster returns face-down with a detached image:** not reproduced. A face-down victim is never stolen. Every driveable face-up variant returns face-up on both clients. Working hypothesis, unproven: the user saw a frame of the old flap.
+- **Fusion Gate shows no Activate button in Kaiba online:** not reproduced at engine level (mask 0x18 offers Activate) nor in the desktop scene. The mobile touch path was still being checked.
+- **Pyramid Turtle / Apprentice Magician presentation:** the card object exists from frame 0, nothing drops a face-down summon. A face-down DEF summon may just look small. Open pending his answer. `special_summon_by_id` (2952 and the remote apply) has no move event, a small set, no fix proposed.
+- **Latency:** the claimed 683 to 162 ms was not reproduced (driver about 75-80 ms in both modes). See F18.
+- **Gods online:** the God Set online works on both clients (the earlier GY was a harness over-step). Real Set then Reborn works, the 0x200 mark holds, the Bottomless window opens.
+- **Silent Magician LV4 as a live divergence:** it was already fixed (F12, F20).
+
+## F25. Harness facts and traps
+- The harness runs headless and auto-picks. It never opens list windows, so only a non-headless `scene_rig` run proves that a picker appears. Under `--headless` a cell that opens a prompt with nothing answering it passes (F6, F13).
+- Joey cells need `--game=joey`. A Joey replay that defaulted to Core looked like a "Joey gap" for 2802 Raigeki Break and was not one. Joey indexes the players the other way round, so older Joey cells asserted the wrong side.
+- The 2 GB box runs one Godot at a time. Parallel runs kill scenarios (the 2601 MM3-MM7 reruns) and parallel `xvfb-run` returns empty output.
+- Pipe harness stdout through `| cat`. Exit code 134 after "0 failed" is a teardown crash, not a test failure.
+- Untracked files need `git add -N` before `git diff` or `git format-patch` shows them.
+- **Effects-off bit 0x1000 (executed, Core only):** scenario placement goes through tutorial command 0xf4 (FUN_005422b0), which always stamps 0x1000 on monster zones. Real play does not. The harness default now clears it on both players' monster zones, with an opt-out and per-zone negative controls. The Joey placement path never sets it. Not applicable on every tester's tree (zone dumps showed no bit on P7 and P9).
+- **Field spells** placed in zone 10 do not apply their auras in the harness (329, 1069, 1129). These are setup limits, not defect claims.
+- **Relay card_index is not the engine card id.** Rows keyed by relay index pointed at the wrong card (Dark Hole and Raigeki came out as monster masks). A map of 1114 entries, engine id to name, was built from `common/db/cards.json`, cross-checked against `common/card/list_card.txt` (Dark Hole 335, Raigeki 336, Pot of Greed 1010, Trap Hole 1002, Mirror Force 1056). Any row not keyed by a verified engine id is not validated. P16 used engine ids directly and is cleared.
+- **Hollow greens.** (1) The `p16_steps` act kind sat below the generic `act["card"]` read, so scenarios without a top-level card threw and the aborted scenario counted as a pass: the 35/35 sweep was void. Corrected run: 29 scenarios, 15 green and 14 red under the guard. (2) A scenario whose subject was destroyed during setup passed (Armor Exe at standby). A guard now fails any scenario whose subject is not on the field when the step runs (patch 0065, test-only). A guard also fails any scenario with an expect that never reaches `_check_expect`. Ten level-up reds were harness gaps (the phase op did not run `on_phase_tick`, and the optional prompt had no answers). The tally for this sweep was never completed.
+- The +500 from an equip is read from native zone links. The spell must sit in a real S/T zone; from the hand the link is zone -1 and the bonus silently does not apply.
+- `choose_zone_then` candidate order is not zone order. Assert on which card moved, never on a zone index.
+- `card_name` resolves through the `CardDB` autoload, which is absent in the harness scene, so prompt names can be blank there (a harness artifact).
+- The harness battle model calls `on_destroyed` with `by_battle` false (duel_port_e.gd:118); only the real battle routine (duel_port_m.gd:1399/1403, joey_port_t.gd:687/691) passes true. Cards such as 3064 Keldo are proven against the dispatch contract, not the engine battle loop.
+- **No post-destroy resolution point in non-Joey duels:** `on_sent_to_gy` fires before the card reaches the GY, and the port queues the move as a command processed per step after the function returns. An after-destroy queue was built twice and reverted twice because `find_pile_index_by_id` still returned -1. This blocks every "when destroyed and sent to the GY" card, including 3057.
+- Hand activation has a working harness step (menu f570450 plus handler f53a400 action 3, with scripted prompt answers): 306 Elf's Light and 326 Follow Wind PASS, 966 Flute of Summoning Dragon PASS (single-Dragon path), 1046 Germ Infection PARTIAL (the -300 ATK equip effect unverified). Cards that exist only as native scripts (652, 1032, 672, 1072, 312) cannot be driven: blocked, neither defect nor pass. Set traps (686, 1026, 1306) have no activation path and are blocked.
+- A response-card patch (resp-b2c6f4a8) infers the chain target offset and injects assumed bytes. It stays experimental. Natural-chain checks are blocked.
+- A repeat of a transient "object not found" on an agent message is not an expiry.
+
+## F26. Open items, undecided questions and known gaps
+Defects confirmed or candidate, not fixed, as of Dec 3 23:50 (reported):
+- 2541 D.D. Warrior Lady: only DDWL is banished, the monster it kills goes to the GY (cause code-read: `ddl_run` skips `banish_zone` when battle destruction is already flagged). Reproduced and executed, not patched.
+- 2641 and 2601 other clauses; 2592 Horus LV6 (Baou equip gives 2800): confirmed by replay, covered by the spell-immunity patch above only to the extent executed there.
+- 2667 Toon Cannon Soldier destroyed whenever Toon World is absent (the official script only destroys it when Toon World leaves). Narrow, low priority.
+- 3054 Butterfly Dagger and 3096 Fuhma Shuriken: see F17. 3039 Kelbek (destroyed defender id lost in `on_battle_end`, log-read) and 1516 Spirit of Flames (banish cost unpaid, 4 FIRE samples, cause not pinned) are validated at log level only.
+- 2685 Sabatiel (search scope hard-coded to 1003 and 2615 at custom_effects_monsters_1.gd:3132, Extra Deck lock not applied), 2865 Moisture Creature (3-Tribute zflag read at custom_effects_monsters_2.gd:911, set nowhere), 2769 Abacus (send and tribute path, no 500 damage on send), 2832 Ordeal of a Traveler (resolve stub), 2572 Exiled Force, 650 Kunai with Chain (empty target in the attack-declaration window), 950 Time Machine (trigger window never offered after battle destruction), 3053 Contract with the Abyss (never asks which monsters to Tribute), 2622 Obliterate!!! Blaze, 2930 and 2948 Senri Eye, 2753 Convulsion of Nature (no code; upside-down meaning asked of the user), 2786 (Obelisk and Holactie are race 15, which the engine reads as Warrior: data wrong or race check wrong, undecided), 3004 Non-Spellcasting Area (decision: follow the printed text strictly), 3005 Fairy of the Spring, 2549 Divine Evolution (`divine_evolved` is written and never read), 2654 The Claw of Hermos (Hermos does not exist in the card pool), 3010 Cost Down (reduction lost after Summon), Obelisk "effect only 2 monsters" (reproduced by two agents on two trees, cause unknown), 3057 clause 3, 3060 clause 3, 2620, 2777, 2642, 2618, 3176 name-becomes-Red-Eyes clause. Whether each is fixed since is not in the logs read.
+- 2902 Combination Attack: root cause in F16. A later Dec 3 log entry says it was fixed on a sweep branch (patch 0012, second attack proven on Core and in a Joey real battle). That branch is not the ship tree. The Joey first-attacker case is unproven.
+- Joey is largely unexecuted for the fixes above. No fix on this list has run on a phone.
+- Built or shipped status: the tap-slop 16 px fix (card list drag must not count as a tap, code-read, predicate executed only), the Emergency Call pick fix (offline only, list click ignored and auto pick used, 64 cards share the path), the Cancel and Auto-select picker split (patch 0005, bench only), and the voice wait (F11) were all written and tested on the rig but **not built** into an APK at the time of the log. Device behaviour, Arabic dub lengths and real mobile touch are not checked.
+- **Cancel on optional effects.** The real cause of "Cancel auto-selects" is the one-candidate gate: `choose_zone_then` (custom_duel_ops.gd:3134, `cands.size() >= 2`), `ask_pick` (:4427) and `pick_pile_then` (:4684) auto-pick below two. Executed offline: Cannonholder 2891 with exactly one other Gravekeeper opens no prompt and pays. Ten migrated call sites only change behaviour with 2 or more candidates. Required shape: an optional effect still shows the pick with one candidate and a decline; a mandatory pick keeps auto-resolving; the decline reuses the existing Cancel path. Joey one-Spell "Cancel but still paid" is fixed (873d581e, 898e9762). Online half: a local relay run with 2 candidates, No answered, no stall, peer board unchanged. Unproven: a prompt owned by the client that does not own the card, resolution-time picks (Mobius group), cost-first picks (Uria), and Joey generally.
+- **Online hand slot index (executed on two clients, code-traced):** a monster summoned from hand travels as a hand slot index, not a card id. `duel_cmds.gd:538-562` (op 0xc4, f405750) computes the local slot and `expect_card` only records a mismatch, so the peer places whatever sits in its own slot (the cell: wire 2909, peer placed 2870). This is every summon from hand, not one card. Fix direction, not designed: carry the card id and make the check a guard. The next read is 0xc5 (Spell/Trap from hand), which may have the same shape. If it does, some Spell failures in F23 may be the peer playing a different card, not broken card logic. Unproven until 0xc5 is read.
+- Same-root card state not replicated (2638, 2706, 2564): three gate drops written failing-first (2588, 2504, 2534), 2619 and 2621 need a `resolve_chain_link` helper for a remote owner, 2583 and 3026 need fixtures. `mark_hopt` writes the once-per-turn state locally, so the owner can reuse it the same turn. Resolver-only firing of `on_destroyed` and `on_sent_to_gy` was shown by the rig on two machines. Held for a build at the time.
+- Questions for the project owner, not answered: Ojama Yellow and Black (3095); 2753 intended meaning; 2786 and 2752 which text wins; Magic-Arm Shield which text the build shows; whether to implement the missing "Exodia online versus offline" pacing check and an APK reference line in the README; scope and licence of animated card art (see G).
+- Audit still owed: Traps and Monsters as classes, run on the ship tree through the xvfb runner; the tally for the evolution sweep; Joey paths; two-client runs for most fixes; real-device checks.
+
+## F27. Harness defects (own block; read this before trusting any harness or rig result)
+Source: the harness work of Dec 3 00:00 to Dec 4 00:30 and the coordinating agent's update logs, written up from that
+record and not re-run by the person who wrote this file. The project owner asked for these as their own block because a
+harness defect turns into a false game defect every time, and several already did this session. F25 carries a few of them
+as harness traps; this block is the complete labelled list and supersedes it where the two overlap.
+Labels: **proven** = settled inside this session by a run, or by the code that ran, with the cell or file named.
+**assumption** = a working belief, not proven; do not cut a fix from it.
+Standing rule: any earlier conclusion of the form "a real UI click did nothing" is void unless it was re-run after H1.
+Re-run after the fix and therefore still valid: 2917 Set, flip and pick in the Joey real scene; 2917 and 2830 in the
+Yugi/Kaiba real scenes; 2902's Union chain; 2679's single-tap activation; 3181's three pick dialogs; the Ojama GY
+activations in F32. Everything else in that class is void until it is re-run.
+
+H1. The harness click sent no press (proven).
+- ui_driver's mouse "click" mutated the same InputEvent from pressed to released before dispatch, so the engine only ever
+  saw a release. Every click path looked dead, so no negative click result from before the fix means anything.
+- Fix: a fresh event per press and per release, dispatched separately.
+- Do instead: after any change to the driver, re-run one known-good click cell (a hand card that must activate) before
+  believing any negative click result.
+
+H2. `_k_fusion_pick` re-showed dialog 92 on hover (proven, observed in a rig run).
+- duel_port_k's `_k_fusion_pick` re-showed dialog 92 on every frame the pointer hovered a hand card without a click, so
+  the dialog kept re-opening and ate the input meant for the card.
+- Do instead: a picker that re-opens on hover is a harness defect, not a game prompt. Fix the port before calling the
+  card broken.
+
+H3. Headless auto-picks and never opens list windows (proven, executed).
+- Under `--headless` the harness takes the automatic choice and never opens a list window, so a headless pass says
+  nothing about whether a picker appears. Only a non-headless `scene_rig` run proves a picker. Same fact as F25.
+
+H4. Picker screens are not dialog windows (proven, code-read plus executed).
+- A picker is `scenes/duel/card_name_picker.gd` with mode "list" and real Button nodes. `scene._dialog_box` is null and
+  its `_items` is empty, so a loop that looks for dialog items can never answer a picker.
+- Executed: the 2902 Union chain stopped at "Choose the Union monster's position" because the rig's first dialog loop
+  searched the normal dialog window. The second loop finds the picker Buttons by text (`_find_btn` / `_push`).
+- Do instead: answer pickers by Button text, never by dialog index.
+
+H5. `--st_marks=1` writes a mark the scenario then overwrites (proven, executed).
+- `--st_marks=1` writes the 0x200 mark at f=0, before the scenario's Set commands run, and the Set rewrites +0x8e and
+  drops it. The cell then reports "chain entry received, can_activate true, no PROMPT", which reads as a game bug.
+- Executed: 2971 Dramatic Rescue. Same class as the 2917 Book artifact (F30).
+- Do instead: when a cell shows a response window that never opens, suspect the fixture's mark write order before the
+  game.
+
+H6. `--hand_ids` moves the card, `--deck_extra` only adds to the deck (proven, executed).
+- `--hand_ids` moves a card into the hand, so a deck-dependent cell sees an empty deck and fails for the wrong reason.
+  `--deck_extra` adds to the deck only and does not move anything.
+- Executed: 2870 Pyramid Turtle, which then looked broken and is not (F30).
+- Assumption: that the same care is needed for every other card whose effect reads the deck. The mechanism is proven;
+  the per-card consequences are not.
+
+H7. `--hand_mon=1068` is required for the hand-thief mirror (proven for 1068).
+- Without `--hand_mon=1068` the peer's mirror of the thief's hand diverges and the rig reports flaps that are not there.
+- Assumption: that other control-change cards need their own equivalent fixture option. Only 1068 was established.
+
+H8. A driver that keeps clicking after a kill reads as a re-steal (proven, executed).
+- Brain Control 2522: the driver kept clicking after the kill and the rig read the extra input as a second steal.
+- Do instead: stop the driver on the kill frame, then read state.
+
+H9. Acts without a "card" key crashed before running their branch (proven, executed, fixed).
+- `standby_tick` and `prot` acts without a top-level "card" key threw before reaching their branch, so their expects
+  were silently unchecked. One cell passed falsely because of it.
+- Fixed in patch 0023; patch 0026 also applies `hand_to_deck` / `hand_keep` before `standby_tick` acts (2838 cells had
+  been silently wrong). After the fix cells_WMC and the 2679 accrual cell really pass 6/6.
+- Same family as the hollow greens in F25: a scenario that dies before its assert is never a pass.
+
+H10. A fresh harness duel fires one real Standby tick for p0 during setup (proven, executed).
+- So a face-up continuous card starts with 1 counter, and a card that counts "one Standby since activation" can look
+  broken or look fixed depending on the fixture. Executed on 2679 Wave-Motion Cannon, where the "STATE 14" worry was
+  this and not the card.
+
+H11. A batch `git am` stops silently (proven, executed).
+- One `git am` of 20 patches stopped after 0009 with no error. Apply them one by one and verify the commit count
+  (`git rev-list --count` against the base) before reporting the run.
+
+H12. Exit codes, stdout and parallel runs (proven, executed).
+- rc=134 after "0 failed" is a teardown crash, not a test failure.
+- Pipe harness stdout through `| cat`; without it the output is lost or interleaved.
+- The box runs one Godot at a time. Parallel runs kill scenarios and parallel `xvfb-run` returns empty output.
+- Patch 0030 needs `git apply`, not `git am` (its base blob does not survive `am`).
+
+H13. Fixture artifacts that read as game bugs (proven, executed; each re-run with a valid fixture passes).
+- 2917 Book: needs 2+ Spells in its owner's GY and turn_player==p. `--nogy=1` reproduces the old failure exactly.
+- 2680 Wedju Temple: the fixture had no monster in hand, and the printed text needs one.
+- 2971 Dramatic Rescue: mark write order (H5).
+- 2870 Pyramid Turtle: the deck was emptied by `--hand_ids` (H6).
+- Do instead: read the printed text's condition against the fixture before writing a defect down.
+
+H14. A harness over-step made God Set look like it went to the GY online (proven, executed on two clients).
+- With the over-step removed, God Set works on both clients, the 0x200 mark holds and the Bottomless window opens.
+  The earlier "GY" reading was the harness stepping past the Set.
+
+H15. `scene_rig` is not a separate file (proven, code-read).
+- It is `net_client.gd --rig=scene`. A search for a scene_rig script finds nothing, and a patch against a scene_rig file
+  cannot exist.
+
+H16. Mobile touch does not go through `Input.parse_input_event` (proven, code-read; the working alternative executed).
+- Mobile touch reaches `mobile_pointer._input` directly, so a synthetic InputEvent click does not reach the mobile path.
+- Executed: calling `_input` directly drives the Fusion Gate menu and tap in the simulated mobile scene.
+- Assumption: that no other synthetic path reaches it. Only this one route was tried.
+
+H17. Test-only prints never ship (rule; same family as F1).
+- Prints added for a test in `duel_port_*` and `duel_base` must be removed before a patch is cut, and all of
+  `net_client.gd` (the rig) must never ship. F1 is what a leftover trace line cost.
+
+H18. A sweep "mismatch" is a fixture question first (rule, derived from proven cases).
+- Of the four mismatches this session produced (2680, 2917, 2971, 2870) all four were fixtures or mark order. Sweep
+  mismatches are leads, not defects, until a hand-built cell with the printed condition reproduces them.
+
+H19. The answers hook was installed after field setup, so setup-time optional prompts were never answerable (found Dec 4, Level Up AD3->AD5).
+- Looked true: a cell that fields a card with a Standby-time optional trigger was testing that trigger.
+- Was true: the harness installed the `answers` hook *after* field setup. A prompt that fires during setup had no hook, headless
+  returned "not asked", and `_evolve_optional` auto-evolves on "not asked" - so the cell silently took the automatic answer and
+  then tested the aftermath. 2510 evolved to 2511 during setup and Level Up correctly refused, which read as a game defect and
+  was a stale cell (same verdict as Obelisk, F29). Fixed by installing `net_test_hook` before `start_normal` (commit 0040 on the
+  2384291 line; a standalone patch against `b74/final` is owed).
+- Do instead: install the answers hook before field setup in every cell, and when a card's own trigger fires during setup, answer
+  it explicitly rather than letting the default stand. Any cell that fields a card with a setup-time optional trigger needs
+  re-reading before its green counts.
+
+H21. A cell that does not declare answers still takes the automatic option for any optional prompt that fires during setup (rule, proven Dec 4).
+- Only a cell that declares answers - `setup_answers` on `b74/final` - proves its prompts. Nine cells fielded a card with a setup-time optional Standby
+  trigger (2510/2636/2640/2641 family); one was a false red, one was a confirmed vacuous green that asserted nothing, two had a Joey loader that ignored
+  `field`, and five were green but ran over the auto path.
+- Do instead: when a cell fields a card whose own trigger can fire during setup, declare the setup answer explicitly and put the before-state in the
+  cell. A before-state that already shows the effect resolved is the signature of this trap.
+
+H27. A pile-pick cell needs `list_picks`, or the effect stops with everything looking fine (executed Dec 4).
+- Symptom: the cell prints `can_activate true` and `resolved true`, the pile is untouched, and the list window is still open. `_pump_choices` returns early and nothing after the first window ever runs.
+- Do instead: declare `list_picks` once per list window the effect opens (5 for Fifth Hope, 2 for Dark Factory, 3 for Spell Reproduction in these cells). Without it the run is not a failed effect, it is an unanswered window.
+
+H28. Harness action codes: action 10 is the Special-Summon-DEF branch, not "resolve this Spell" (executed Dec 4).
+- `sr3013.json` in the tree activates with `kind: core_hand_action, action: 10`. Action 10 is the Special-Summon-DEF branch of f53a400, so the effect never runs: hand keeps 3013, GY keeps its card, and all three expects fail. Action 3 only places the card in the Spell/Trap zone without resolving it.
+- The path that actually resolves a custom Spell is `kind: "activate"` (resolve_chain_link). A cell built on the wrong action is red for a reason that has nothing to do with the card, and it will never go green.
+
+H29. The test called `winner()` before LP init and latched a draw on a disconnect
+Label: parent relay; not re-verified by this writer.
+- Looked true: a draw, so the disconnect looked like a draw path.
+- Was true: calling `winner()` from f=0 forces `f53d730` and latches 0x60 while LP are 0/0, before LP init; only the guest latches (bit0 of a133f2 is 0). The shipped game gives the forfeit win.
+- Do instead: log a133f2 bits, never `winner()`, before LP init.
+
+H30. A headless online pair proves nothing about an optional or pick effect
+Label: executed Dec 4 (Pyramid Turtle 2870 two-client cell).
+- Looked true: "the effect does nothing online" reproduced on the engine: the trigger fired and no prompt appeared.
+- Was true: under `--headless` a client reports `net_role` "none" unless `net_test_hook` is set, and `ask_optional` / `ask_pile_card` then skip the effect entirely. The test never asked, so it could not see a defect or a pass.
+- Do instead: set the hook on both clients (`--hook=1` in `net_client.gd`) and make the log print `net_role` per player; only then do the real role split (solo on the owner, remote on the other) and the real 0xf0c4/0xf0c0 wire run.
+
+H31. Morale Boost 3076: the exit-half expectation was the error, not the engine
+Label: executed Dec 4.
+- Looked true: the exit half was wrong because the opponent's LP did not drop.
+- Was true: the printed text deals the 1000 to the equip's controller, the same player who gained it. The engine was right and the expectation was mine.
+- Do instead: read the printed text for the exit or cost half as well, not only for the entry half.
+
+H32. Harness hover is a record, not a pixel test
+Label: parent relay; not re-verified by this writer.
+- Looked true: cursor 0 read as "the click missed".
+- Was true: the harness records the hover object it was handed; cursor 0 says nothing about what the real UI would do with the pointer.
+- Do instead: never read cursor 0 as a missed click, and never use a hover cell as evidence about the real UI.
+
+H33. A battle-response "defect" that was a bad fixture
+Label: parent relay; not re-verified by this writer.
+- Looked true: the response window never opened.
+- Was true: the fixture did not put the responding card where the window reads it. The fixture was wrong, not the card.
+- Do instead: when a response window is missing, suspect the fixture first and rebuild it from a cell that already works.
+
+H34. Host and guest frame counters are not the same clock
+Label: parent relay; not re-verified by this writer.
+- Looked true: a desync, from comparing the two clients at the same `f=`.
+- Was true: the counters differ by 50-80 frames, so the same f is not the same moment.
+- Do instead: compare end states and state changes across the two logs, never same-f snapshots.
+
+H35. ui_kitab dialog clicks only register at 800x600
+Label: parent relay; not re-verified by this writer.
+- Looked true: clicks on the dialog were ignored.
+- Was true: the hit boxes only line up under xvfb at 800x600 with `--resolution 800x600`.
+- Do instead: drive ui_kitab cells at `--resolution 800x600` and treat an ignored click as a resolution problem first.
+
+H36. `p16_steps` without `card` and `loc` asserts nothing (continuation of the hollow-green entry above)
+Label: executed Dec 4 (Silent Magician cells).
+- Looked true: `sm_lv4_lv8.json` was 3 of 3 red under xvfb with its control printing CONTROL BROKEN, which read as a card problem.
+- Was true: a `p16_steps` act without `card` and `loc` runs `late=4` and asserts nothing: counters read 0 and even the control cannot fail. Adding the two keys took the same shape from `late=4` to `late=0`, 4 of 4 and 8 of 8 green.
+- Do instead: give every `p16_steps` act its `card` and `loc`, and treat `late>0` in the trailer as "this cell proved nothing".
+
+H37. `git apply` from inside `game/` skips silently and exits 0
+Label: executed (this writer's export runs).
+- Looked true: a patch reported as applied.
+- Was true: from inside `game/` git prints "Skipped" and exits 0, leaving the tree unchanged.
+- Do instead: run `git apply --check --directory=<prefix>` from the repo root on a clean worktree of the stated base, then grep the target file for an identifier the patch adds.
+
+H38. A fresh worktree without an import cache breaks `class_name` and autoloads
+Label: executed (this writer's worktrees).
+- Looked true: every `class_name` and autoload failed to parse.
+- Was true: a new worktree has no `.godot` import cache, so class registration and autoloads are missing.
+- Do instead: run one `godot --import` in a fresh worktree before any scenario run.
+
+H39. `choice_run --game=kaiba` printed an identical PASS without switching engines (continuation of the kaiba-image entry above)
+Label: parent relay; not re-verified by this writer.
+- Looked true: a Kaiba pass identical to the Yugi pass.
+- Was true: the flag was accepted but the engine was not switched, so the same run passed twice.
+- Do instead: make the cell prove which engine it ran (a card or a value only that engine has); an identical second pass is the same pass.
+
+H40. Joey: `field` does nothing, and a Core-shaped cell run under `--game=joey` is not a Joey verdict (continuation of the recorded Joey harness trap)
+Label: executed Dec 4 (Silent Magician LV8 arm).
+- Looked true: the LV8 evolve cell on `--game=joey` failed every scenario with `p0.field.0 == 0`, which reads as "the evolve does not work on Joey".
+- Was true: on Joey `field` does nothing; a Joey cell uses `jfield` and the card must also be in `hand`. The zone was empty because the fixture never landed, and the Core-shaped assertions also use p0 where the Joey layout differs.
+- Do instead: build a Joey-shaped cell (`jfield`, card in hand, own cards asserted on the side Joey uses) and never run a Core cell under `--game=joey` and call the result a Joey verdict.
+
+H41. A card's ATK copied into its DEF assertion
+Label: executed Dec 4 (Pyramid Turtle 2678).
+- Looked true: `expected p0.def.0 == 2000, got 1500` read as a wrong summoned monster.
+- Was true: 2678's ATK is 2000 and its DEF is 1500; the assertion had the other stat.
+- Do instead: take each stat from the card itself, never from another stat on the same line.
+
+
+H26. A scenario's field cards can land after the effect fires, so the cell reads the fixture instead of the effect (found Dec 4, Kaiba online 2585).
+- Looked true: 2585 in Kaiba online paid its cost, took two real taps, and never summoned - the first suspected production defect in that mode.
+- Was true: the summon happened and returned zone 0, and about two seconds later the fixture's own field cards (2528, 2544) were applied and replaced it. The effect fires at `resolve_at`, default 60; a Duel applies a scenario's field cards later than the frame-40 hand forcing. State lines from one run: 14.6 s field=["0:2585@0"], 16.9 s field=["0:2528@2300","1:2544@2800"]. The Joey scene passed only because its loader ignores the scenario field.
+- Do instead: fire the effect after the board is set (`--resolve_at=300` here) and check the fixture is in place first. The rig now prints `FIXTURE_FIELD_PENDING mine=[...] field=[]` when the field has not landed at the moment the effect fires.
+- Result: 2585 is the first card in this project with an asserted cell in all six cells - Yugi, Joey and Kaiba, offline and online - including two real taps on the Kaiba online run and a negative control at the frame-60 trigger.
+
+H25. `--game=kaiba` is a real engine image, not a label (settled Dec 4, and it was argued both ways first).
+- `duel_harness.gd:129` builds the duel with `Duel.create(data, game)`; `duel.gd:31` picks `data_dir/common/duel/kaiba_image.bin` when the game id is kaiba and `yugi_image.bin` otherwise. md5: yugi e7c4a51257d1382cf6342e4c1aae3e8d, kaiba 16d254231f52472e1a1f747810873a42. Proven by one print inside `Duel.create`, run both ways and reverted.
+- `rules_game` branches as well: duel_port_f.gd:868/888/1548, duel_port_g.gd:679, duel_port_d.gd:112, duel_port_a.gd:649. The online scene reaches the same create at normal_duel.gd:85.
+- So a kaiba-labelled run is a Kaiba run. What is still missing is not the label but the coverage: 2585 in Kaiba online pays the cost, takes two real taps, and never summons, while the same fixture offline completes. Undiagnosed as of 02:50 - it is either the first production defect found in Kaiba online or a rig gap, and the two are not yet told apart.
+
+H24. An equip activated from the hand in the harness links zone -1 and looks like it stops (found Dec 4).
+- Looked true: activating an equip Spell from the hand does not complete - the cost is paid (a card reaches the GY), the card stays in the hand, nothing is linked, the host's ATK is unchanged. Read as a production defect.
+- Was true: with the card activated from the hand the harness passes `z = -1`, the resolve writes the equip link to zone -1, which is nothing, and nothing moves the card out of the hand. The game completes the activation correctly: the same card placed in S/T zone 5 and activated with `loc: "st", z: 5` pays the cost, links, and drops the host 2300 -> 1800. No prompt was pending at the stop point (ui_pending 0, optional_queue 0), which is what ruled out the unanswered-prompt family.
+- Do instead: activate an equip from its S/T zone in the scenario, never from the hand. With that, 3008 (host 2300 -> 1800, max_attacks 2) and 3082 (2300 -> 1300, direct_atk true) are proven with the new `p0.flag.<zone>.<key>` query.
+
+H23. The data-pack extraction recipe in the docs is enough for the offline harness and not enough for the scene rig (found Dec 4).
+- Looked true: the documented extraction (everything except audio, ~17 MB) is the setup for any Godot run.
+- Was true: without the images the scene rig boots and runs but the field and the native list window draw with no art - and the se picker is a plain Control, so it still works and the run looks normal in the logs. Both runs had identical startup lines. With images extracted (259 MB) the same scenario draws the real field and the real list window.
+- Do instead: extract the whole data pack minus audio for anything that drives the scene rig; the trimmed recipe is for the offline harness only. A scene-rig result taken on a trimmed pack is not a scene-rig result.
+
+H22. The harness had a silent engine default: a `*_joey.json` cell run without `--game=joey` executes on the Core engine and produces garbage (out-of-bounds DuelMem writes, missing engine functions), which reads as a broken fixture and cost a full sweep's worth of false negatives. Fixed in harness 0041: a Joey cell is now refused unless the engine resolves to joey via the flag, a file-level `game` key or a per-scenario `game` key, and every `*_joey.json` / `jy_*` / `jam.json` / `ss_joey_native_destroy.json` now names its engine. Same patch adds `pN.field.has:<id>` so assertions do not depend on which zone a legal pick landed in.
+
+H20. A run can exit 134 after printing a clean summary (harness trap, seen repeatedly Dec 4).
+- Looked true: exit code 134 from glibc "fastbins" heap corruption means the run failed.
+- Was true: the abort often happens after the summary has printed. `== N scenarios, M failed` is the verdict; the exit code is
+  not. Reading the exit code alone turns green runs red and wastes a re-run.
+- Do instead: take the verdict from the summary line, and note the abort separately. Never report "failed" from an exit code
+  without reading the summary.
+
+
+## F28. Session notes Dec 3-4: scope, method and what the numbers mean
+- Four workstreams ran at once: the Spell class sweep (two continuation streams), the card-id sweep over the Book cards,
+  the Ojama card set, and the online two-client rig. All of them ran from a clone of public base `2384291` or of ship
+  base `35c2cca`. The sweep branches and patches are local; this file is the only thing from the session that is pushed.
+- Spell class sweep (started Dec 3 00:27): 10 testers, 161 Spell cards in chunks of 16 to 17, xvfb, TRUE+CONTROL pairs.
+  Result: 109 executed pass, 33 executed fail, 19 code-read. It is still the only completed class (F22).
+- The 33 fails went to two continuation streams (sweep2 and sweep4) that turned each one into a fix or a withdrawal.
+  At close: 20+ patches applied one by one over `2384291`, 28 commits verified, nothing pushed. Patch numbers restart
+  per stream, so a patch number without its stream name is ambiguous.
+- Card-id sweep (book-of stream, ids 2576 to 3176): ids 2576-2753 gave 58 ok, 17 condition-unmet, 1 mismatch (2680,
+  later a fixture); ids 2755-2977 (100 scenarios) gave 160 verdicts ok, 40 condition-unmet, 0 BAD, 0 mismatch; ids
+  2979-3176 (92 ids) were not run. "condition-unmet" means the fixture did not satisfy the printed Arabic condition,
+  which is correct behaviour and not a defect.
+- Method lesson: 4 of 4 "mismatches" this session were fixtures or mark order (H18). The fixture is the first suspect.
+
+## F29. Real defects found and fixed this session (each with the proof it has)
+Executed with a failing-first cell or a control unless marked. Branch and patch numbers are local (F21).
+- **2807 Banner of Courage:** +200 ATK applied for the controller's whole turn; the Arabic says Battle Phase only. Gated
+  on PHASE_BP in Core and Joey. Patch 0024, 4/4 cells with controls, and later confirmed in a real ai_battle. The
+  earlier "already gated" pass had been read on a tree that differs from the public line (01:16).
+- **2760 Array of Revealing Light:** it is a Field Spell, so it sits in zone 10, and the can_attack loop read zones 5-9
+  only, so it never blocked anything. Patch 0027, 3/3 with the old range failing.
+- **2717 Super Rejuvenation:** the Arabic counts Dragons discarded OR sacrificed from hand or field, and `tribute_zone`
+  did not count sacrificed Dragons, so the counter stayed 1 and the End Phase drew nothing. Now 2 and it draws 2. Patch
+  0028, 4/4 with a non-Dragon and a before-activation control. Caveat: Tributes made by the engine's own
+  tribute-summon path (not `tribute_zone`) are still not counted.
+- **2930 Kaiser Colosseum:** did not block a real Normal Summon or Set, because `colosseum_blocks` was only called from
+  `special_locked`, `special_summon_from_pile` and `spawn_token`. Patch 0025, Core and Joey, with controls.
+- **3176 Red-Eyes Fusion:** could not target base-game Black Skull Dragon 216, the recipe was missing. Patch 0020. The
+  name-becomes-Red-Eyes clause is still not implemented anywhere (F26).
+- **2879 Buster Rancher:** +2500 applied permanently; moved to `on_damage_calc` with a battle-end reversal that checks
+  the same card and zone. Patch 0001, proven on two clients in a real battle. DEF case and Joey not run.
+- **2645 Skyscraper and 2646 Skyscraper 2:** same class as 2879, moved to `on_damage_calc`. 2646 also carried a spurious
+  permanent +1000 with no basis in its text, removed.
+- **2902 Combination Attack:** the Union returned to the monster zone but the equip bonus and the equip link stayed
+  (2200 should drop to 1800) and there was no has-attacked check. Patch 0012, 5 cells; the second attack was then
+  proven on Core and in a Joey real battle.
+- **2918 Double Spell:** patch 0013.
+- **2892 Tribute Doll:** accepted a Special-Summon-only Lv7; now rejects it. Positive control passes.
+- **3051:** tribute_count 5 (Exodia path), 7 cells. **3137:** replace ran twice. **3078 (Joey):** destroyed level
+  recorded. **2984:** fixed offline, 4/4 and failing before the fix; online not run.
+- **2722:** `swap_control` double-applied plus a pending ctrl_rec; proven on two clients.
+- **Joey Set from hand made a face-up defense monster (patch 0027):** fixed for the AI, online and replay paths. The
+  real-UI Joey Set was already face-down. No tribute, flip or CPU regression after the patch.
+- Owed and not confirmed in the tree: the 2680 face-down flip-up gate and the 2658 gate against its own resolve (F31).
+
+## F30. Disproven, withdrawn and fixture artifacts this session
+Do not count these as defects.
+- **2917 Book online "activates only if Yes at the Draw-phase prompt":** fixture. The card needs 2+ Spells in its
+  owner's GY and turn_player==p. With a valid GY it passes 3/3 on two clients and `--nogy=1` reproduces the old failure
+  exactly. Joey real scene: Set, turn cycle, real click on the picker row, resolves.
+- **2971 Dramatic Rescue "response window never opens after a hand-activated Spell":** fixture, mark write order (H5).
+  The real path re-offers the response window correctly.
+- **2780 Dragon's Bead "negation leaves both cards on the field":** intended, per `bead_persist.json`. The doc is wrong:
+  `docs/online-duel-testing.md` example 2 should say the Bead stays face-up.
+- **1068 "detached image stuck on the opponent's field":** engine state is correct on both clients; the detached image
+  is presentation only (`duel_presentation.gd` zone_move reads `d["hidden"]` from source flags `&2==0`, and f548730 in
+  `duel_port_c.gd`). Not verified at scene level.
+- **2870 Pyramid Turtle:** works both directions on two clients. The earlier failure was the fixture's deck emptied by
+  `--hand_ids` (H6).
+- **2680 Wedju Temple as a sweep mismatch:** fixture, the hand had no monster and the printed text needs one. A narrower
+  real defect remains (F31).
+- **2902 Joey "kind 0 / mask 0x0":** test mistake, not a game defect. 2690 can only equip to a face-up X-Head Cannon
+  2686 and the probe used Feral Imp; the summon also left the "Activate the effect of a card?" dialog open, which
+  swallowed the later clicks. The working real-input chain is recorded in the 00:21 update (summon 2686, End phase, CPU
+  turn, summon 2690, answer No, hover 2690, click, `equip_links {"1:5": target 1:0, card 2690}`, X-Head 1800 to 2200).
+- **2679 Wave-Motion Cannon "STATE 14":** harness artifact, the setup Standby tick is H10. In a real non-headless scene
+  one tap on 2679 in hand activates it face-up into the first free S/T zone.
+- **2753 Convulsion of Nature "stale drawn top" in Joey:** rig bug. The Joey scene works.
+- **2809 2nd-Standby destroy:** not observable. Banish, store and the 1st-Standby control pass and `destroy_zone`
+  returns true, but the engine command queue stays busy after a harness S/T activation, so the destroy is not visible in
+  field or GY (a plain destroy works in the probe cell). Blocked: not a pass and not a defect.
+- **2853 level-match branch:** the opponent's Level declaration prompt is not hookable, so the default-guess path passes
+  and the level-match branch (all excavated cards to the GY) is unproven.
+- **3118:** the English data text disagrees with the Arabic and the code follows the Arabic. A text gap, not a defect.
+
+## F31. Book-of (كتاب) cards: one sweep, two gates owed
+- Only 2984 was actually broken, and another agent had already fixed it. 2520, 2793, 2830 and 2917 resolve in headless
+  Core and in Core real prompts. 2917 Set, turn, Activate passes in the real scene on Yugi and Kaiba; 2830 passes in the
+  Kaiba real scene. The 2830 Kaiba headless result was fixture-limited.
+- Owed, fix ordered but not confirmed in the tree:
+  (1) 2680 Wedju Temple: a face-down set copy cannot be flipped up with no monster in hand, although the printed text
+  puts no condition on activating the card itself. Return true for a face-down copy in the Field Zone and keep the gate
+  only when it is already face-up.
+  (2) 2658: the gate is stricter than its own resolve. The resolve already handles no-Slifer by drawing both players to
+  6 (`custom_effects_traps.gd:520-526`) but can_activate refuses unless Slifer 2502 is in the GY. Keep the resolve, fix
+  the gate.
+- Not proven: 2830 set-then-activate online (the card activated straight from the hand and no SETACT lines appeared in
+  900 frames, so only hand-activation is shown); online 2793, 2520 and 2984; real-scene UI for 2520, 2793, 2984; ids
+  2979-3176.
+- Arabic dialog templates: `translations/arabic_dialogs.gd` has 9 rules, the 4 Draw-phase ones plus "Chain another
+  card?", "Designate the monster that you wish to equip", "Your opponent is about to end his turn", "It is your
+  opponent's turn", "Discard from your hand." The wording is ours and 5 of them still wait for the owner's review.
+- Arabic texts for the deferred ids are not in `widen_texts.txt`; read them from the `ara` descriptions in
+  `extra_cards.json`.
+
+## F32. Ojama card set: added, one online defect fixed, what is not proven
+- Added: Ojama Yellow 3177, Ojama Black 3178, Ojama King 3179, Ojama Knight 3180, Ojama Match 3181. 3095 Delta
+  Hurricane needs Green plus Yellow plus Black and stays Green-only in the data (content gap, F24).
+- Real defect fixed (online): the Trio tokens lost the "ojama_token" flag on the token owner's machine (host saw
+  tokens=[], guest true), so the 300 LP penalty could be skipped there. Cause: the flag packet arrived while the zone was
+  still empty and the stale-zone sweep cleared it. Fix: the op 13 receive path registers `pending_token_zones`
+  (`custom_duel_ops.gd`). Two clients after the fix: both flag the tokens, and destroying one Token takes 300 LP from its
+  owner on both machines (7700 each side).
+- Proven: Joey suites `ojama_joey` 2/2, `ojama_match_joey` 1/1, `ojama_joey2` 4/4 after correcting a fixture (Joey
+  starts with 5 cards, so the Match draw is 6, not 7). Core real scene, real clicks on the GY pile: GY activation works
+  for 2507, 2625, 2650, 2658, 3138 (pick list), 3139 and 3181 (3 pick dialogs, 3 Ojamas back to the Deck, draw 1).
+  Online: Knight 3180 shows exactly 2 zone prompts and the locks agree on both clients; Match GY with 3 banished Ojamas
+  agrees on both clients (deck 37, hand 7, same cards). Joey summon of Ojama Yellow by UI.
+- Not proven: 2653 GY (needs a Tribute logged that turn), in scene and online; online 3138, 3139 and 2625 (the gyact
+  setup is flaky, the GY card often does not land, `--deckadd`/`--gyadd` were added but 3138/3139 still did not set up);
+  Joey Yellow and Black real battle (the Joey scene ignores `field` in opts and turn 1 cannot attack); CPU summoning into
+  a locked zone.
+- Open decision for the owner, still unanswered: change the Beast type tag to حيوان game-wide (the scans print حيوان,
+  the engine says وحش).
+
+## F33. Online two-client session (rig cont9 to cont11): what was closed, what was carried
+- The first finding of the session, Silent Magician LV4 as a live divergence, was made against `origin/main` 2384291
+  and was already fixed and verified on the ship tree (F12). The standing rule was restated in writing: every
+  reproduction names the exact commit the build is cut from.
+- Proven on two clients: card and zone flags travel by name (int, string, array), and an old .73 client ignores op 23
+  under load (90 packets, no errors, no stalls, match to FINAL), so no version gate is needed; the LV8 standby evolve
+  replicates (the host computed it, the guest followed 2636 to 0 to 2637 within 2 frames); God Set online works and the
+  0x200 mark holds (the earlier GY reading was a harness over-step, H14); Pyramid Turtle 2870 both directions; 2948 and
+  2753 agree on both clients (Core, headless; UI and notice not tested); the 2722 revert; 2879 in a real battle; the
+  mobile Fusion Gate menu and tap in the simulated scene.
+- No mid-duel reconnect exists, so there is no flag-resync hole: on a peer leave `normal_duel.gd:1532` ends the match at
+  once with a forfeit win. Side finding for the owner, not a bug: the same code ends the match as a loss on a transient
+  `local_timeout`, which is a fairness question on mobile data.
+- Native fusion never matches: f563e50 compares the remake card id against table keys that are card codes, so the option
+  is never offered (Fusion Gate, and by the same call sites probably Polymerization, offline too). A whole mechanic,
+  reported to the owner.
+- Coordination gap to close: the fixer's commits 85dcd87f and 6a7df28d exist only on the fixer's local branch and are not
+  in the repo, so no rig result can cover them until the consolidated build picks them up.
+- Carried to rig cont12: God Set then flip or trap response, the latency cells, the Joey side.
 ## F12. Partial audit: scenario files re-run under xvfb after the headless false greens (Dec 3, partial, stopped on purpose)
 
 - Looked true: a scenario file that exits green under `--headless` passes. wk6_ss was red and dismissed as noise.
@@ -280,3 +819,289 @@ Repo: https://github.com/zeak6464/Spine2D-Master-Duel (also listed in the README
 - **Style:** a different art style from the Power of Chaos look this project reproduces.
 - **Status: parked** until the online latency work is done. The user wants animated card art from it afterwards. Do not copy code or assets into the project before the user decides.
 - Source: user request (Telegram, Dec 2 2026), repo checked by a task agent. Label: code-read.
+
+## H. Build distribution point
+
+- **Where builds go: gofile, one folder per build.** Each build gets its own public gofile folder holding that build's
+  artifacts: the APK and the PC build (exe + pck) together in the same folder. The folder link for each build is recorded
+  below, and that link is what testers are given.
+- **His choice of host.** Do not mirror, re-host or substitute another host for this one unless the owner says so.
+- **Uploads are anonymous.** No gofile account and no credential is used, so a folder cannot be added to after the fact:
+  every build gets a new folder, and the link for that build is the one to keep.
+- **Do not upload into https://gofile.io/d/IqWyqSJj.** That is the owner's own folder holding Abdo.74; it is not a
+  destination for new builds.
+- Builds published so far:
+  - **Abdo.77**: https://gofile.io/d/WQRsLfSE (PowerOfChaos-Android.apk, PowerOfChaos.exe, PowerOfChaos.pck)
+
+## I. Build coverage: what is in Abdo.77 and what is only in an agent's series
+
+- **Provenance of .77, from the build agent, verbatim:** "Abdo.77 = 1ad1ddf (.75) + tribute 0001-0023 + kitab run12 + Ojama code run16 and art run15 + lat-window-1 + summon-window fix with PROTOCOL_VERSION 5; commit 0a417fd, version 0.1.0-Abdo.77 code 96132177." Merge order, also from that report: ef47923 tribute 0001-0023, 43eaaf5 kitab run11 (superseded by 3cc71e3), 16d00ba Ojama code run16 + art run15 with lat-window-1, 3cc71e3 kitab run12 (2984 implemented), 0a417fd the summon-window fix with `PROTOCOL_VERSION` 5. That commit is now `origin/build/b77`, so .77 is reproducible from the repo instead of from one agent's box.
+- **Abdo.78 SHIPPED** (folder https://gofile.io/d/QVBf0oGt, built Dec 4 06:25 from `build/b77` 0c11df5 + the version stamp, tip 5591b43, version 0.1.0-Abdo.78 code 96132178, `PROTOCOL_VERSION` 5). Nine commits over 0a417fd: the 2902 pair (production, custom_duel_ops.gd and custom_effects_spells.gd), 3013 (production, custom_effects_spells.gd), and six harness/cell commits. PC exe sha256 44f42bfbdee7cb555e78489072af4698ec0743d75919fbf6341e00330c229480 (unchanged from .75-.77), PC pck sha256 dcc3a1e9d41543b4277ed137bab0d966c5ab485997470db6b68f7fd4d1319f1f, APK sha256 5921cca0a3e096473dbb2e0633d5e740333e186e2c8b08e039d456a754466b5c, versionCode 96132178, cert 5e1946af...b992ee60. Boot check: the pck exports and runs 40 frames headless with the data pack deliberately absent, banner plus blank line, exit 0, no script errors - NOT a device run and not a run with the real data pack.
+- **Abdo.78 is** `build/b77` plus what landed after 0a417fd: the 2902 pair (the Union drops its equip link when it becomes a monster; 2902 needs a monster that attacked this turn with a Union, picks Attack/Defense, and may attack again) and 3013 (the activating card is no longer one of the two Spells it sends). Version 0.1.0-Abdo.78 code 96132178, `PROTOCOL_VERSION` left at 5 - none of it touches the wire. Every one of those fixes is Core offline proven; Joey is after-only or unrun, and online is unproven for all three, so .78 does not fix them online by any evidence we have.
+
+- **Abdo.77** (folder https://gofile.io/d/WQRsLfSE) is `b74/final` plus: the tribute/fusion series 0001-0023, Book-of kitab run12 (includes 2984), Ojama code run16 + art run15, lat-window-1, the summon response window, and `PROTOCOL_VERSION` 5.
+- **Not in it**, and this matters more than any list of what is: the whole spell-targets series (0001-0038), the sweep-2 series, sweep-4, and every other card series still living only in an agent's branch. A fix existing somewhere is not a fix shipped.
+- **Concrete example, checked in the tree:** on `b74/final`, `custom_effects_monsters_1.gd` lines 378-385 give 2515/2527/2528 **no player pick at all** - the engine banishes the first LIGHT and the first DARK from the GY on its own. The player-pick version exists only in spell-targets 0032, so the shipped .77 auto-picks that cost. Verified in the ported tree: `case 2515, 2527, 2528` calling the async `_pay_gy_attr_banish(duel, p, [1,2], on_paid)`, and `grep` for that function on clean 1ad1ddf returns 0.
+
+
+### Joey online latency: measured numbers (Dec 4, base 1ad1ddf, 46 result files)
+
+Metric: click -> card visible in the driver's field zone / in the peer's field zone, medians in ms, two Godot clients plus local relay, `RELAY_DELAY_MS` one-way, Normal Summon of 2907, n=3-4 per cell.
+
+| one-way delay | W1 driver/peer | W4 driver/peer (patched) | Yugi online driver/peer (control) |
+| --- | --- | --- | --- |
+| 0 ms | 209 / 224 | 152 / 156 | 117 / 160 |
+| 75 ms | 832 / 926 | 254 / 344 | 120 / 242 |
+| 150 ms | 1481 / 1645 | 388 / 561 | 120 / 313 |
+
+- The delay was a serial per-command confirm: Joey sends each engine command as f041 and blocks on the peer's f042 before the next (bit `0x100` in `0xa58260`, joey_port_j.gd ~884-885), and f042 is sent when the peer *starts* applying the command, so each wait is a full round trip (330 ms at 150 one-way). No retries: every f041 got exactly one f042. W4 pipelines up to 4 commands, 12 confirms either way, next-confirm gap 330 -> 83 ms.
+- Patch delta at 150 ms: driver 1481 -> 388 (-74%, 3.8x), peer 1645 -> 561 (-66%). At 75 ms: 824 -> 254 and 911 -> 344. At 0 ms: 192 -> 152 and 208 -> 156.
+- Still slower than Yugi online in every cell: at 150 ms W4 is 388 against Yugi's 120 (+268 ms). Joey still pays a per-command confirm, only 4 deep; Core pays none. The patch narrows the gap, it does not close it.
+- The patch does NOT fix the trap-response drop; the drop is present in .77 and survives the patch. On the rig's numbers it moves the threshold outward to at least 150 ms each way.
+- The patch is APPLIED in the .77 tree (joey_port_j.gd has `_jj_window` / `_jj_inflight` and the gate at 904/907; joey_port_zs.gd has `_net_conf_rx` at 121 and 186/187) but INERT: line 761 reads `_jj_win = maxi(1, int(raw)) if raw != "" else 1`, so the shipped default is 1 and Joey online runs the old stop-and-wait path. The 3.8x needs `YOGIU7_JOEY_WINDOW=4` at runtime. Do not report the speedup as shipped.
+- Correctness, after the full comparison: Joey online only, summon cell, W1 vs W4 at 0/75/150 ms, 4 reps each, both clients - deduped logical state sequences identical 12/12 pairs and END byte-identical across all 24 runs; the attack cell has one pair at 75 ms, also identical. NOT covered: the trap-response cell (no both-boards cell exists), any delay above 150, Kaiba online, all three offline modes, the attack cell at 0 and 150, any duel longer than one action, and any loss, reorder or jitter.
+- Recommendation from the measurement work: do NOT default W>1. Pipelining is the design whose behaviour changes under loss, reorder and jitter, and there is zero data on any of them; the one cell known to break (the trap response) breaks in the patched build too and is unexplained. What would change it: a loss/reorder/jitter cell at W4, the trap-response cell, and a multi-turn duel compared by the same deduped projection.
+
+### Six-cell evidence: 2585 Gigarays (the first card complete in all six)
+
+Re-run Dec 4 on the tree carrying rig patch 0046 (local 47a1cde); Kaiba online on f331a96, one commit before 0046, which only adds a log line. `rc=134` at teardown is the known heap abort after the verdict prints.
+
+| cell | command | verdict |
+| --- | --- | --- |
+| Yugi offline sync | `bash run.sh gg` (gg.json, cell c2585) | `== 1 scenarios, 0 failed` |
+| Yugi offline async | `bash run.sh gg --async_picks=1` | `== 1 scenarios, 0 failed` |
+| Yugi online | `scene.sh giw 700 gig 1,1 --game=yugi --ss=2585 --ss_loc=11 --hand_ids=2585,2510,2511,2528,2544 --resolve_at=300 --cell_at=650 --expect_field=2585` | `CELL gig ss=2585 engine_field=[2528, 2585] engine_gy=[2544, 2510] -> PASS`; two real taps (DMoC on field, LV3 in hand) |
+| Joey offline sync | `bash run.sh jy_j` | `== 3 scenarios, 0 failed` |
+| Joey offline async | `bash run.sh jy_j --async_picks=1` | `== 3 scenarios, 0 failed` |
+| Joey online | `scene.sh gix 700 gig 1 --game=joey --ss=2585 --ss_engine=1 --expect_field=2585 --expect_gy=2511,2510 --cell_at=650` | `CELL ... engine_field=[2585] engine_gy=[2511, 2510] -> PASS`; one real tap, second pick automatic. Caveat: `SCENARIO_HAND_ONLY` - proves the hand cost and the summon, nothing about field cards |
+| Kaiba offline sync | `bash run.sh gg --game=kaiba` | `== 1 scenarios, 0 failed` (kaiba_image.bin) |
+| Kaiba offline async | `bash run.sh gg --game=kaiba --async_picks=1` | `== 1 scenarios, 0 failed` |
+| Kaiba online | `scene.sh giv 700 gig 1,1 --game=kaiba --resolve_at=300 --cell_at=650 --expect_field=2585` | `CELL ... engine_field=[2528, 2585] engine_gy=[2544, 2510] -> PASS`; two real taps. `--resolve_at=300` is required: at the default 60 the fixture field lands on the summon and the same expectations FAIL |
+
+Controls: the Joey and Kaiba online cells FAIL the same expectations with `--ss_engine=0` (adapter path) and at the frame-60 trigger (fixture not in place), so neither PASS is a check that cannot fail.
+
+- **Rule for reports:** every claim about a fix says which build it is in, not which branch. "Fixed" without a build number means "fixed on somebody's branch", and that is how a night of work ends up not in the game.
+
+
+## Measurements recorded Dec 4 by this writer (Pyramid Turtle 2870, Snatch Steal 1068, Morale Boost 3076, Silent Magician LV4/LV8)
+
+All executed on `build/b77` 97959c2e plus the two-client rig series (d09a42c2, d24623d5, 06a50fe3, 77500dff, db0098d4); cells and logs in the agent's export folder, patches local only.
+
+- **Pyramid Turtle 2870, Core:** 5 scenarios 0 failed. Clicking row 1 of the Deck list summons that row's Zombie (2678), row 0 summons a different one (2870 itself, from the Deck), the decline summons nothing, and both false controls fired. Row indices are not card ids.
+- **Pyramid Turtle 2870, online pair:** the trigger reaches the owner's machine. The host receives `0xf0c4` "Activate the effect of Pyramid Turtle?" (answered yes) and then "Choose a card" with `declare_options ["Pyramid Turtle", "Vampire Lord"]` (answered row 0). End state identical on both clients: host `p0z0=2870@1200` with `p0gy=[2870]`, guest `p1z0=2870@1200` with `p1gy=[2870]`. With one Zombie in the Deck no pick request is sent at all and the summon still lands on both. Decline: nothing summoned on either client, no pick request, the Turtle still goes to the GY.
+- **Snatch Steal 1068 with 85dcd87f:** 7 scenarios 0 failed. Activation takes the monster and records the link (`equip_link.5=1068`, `tgt.5=0`); destroy or send to the GY returns it face-up in ATK to p1 zone 0 with the link cleared. Without the fix 3 of 7 fail and no link is recorded, so the link is the whole fix.
+- **Morale Boost 3076 with 1068:** entry p0 8000 -> 9000, exit p0 9000 -> 8000, p1 flat at 8000, 3076 stays on the field. Without the 1068 fix the LP never moves (5 of 5 fail).
+- **Silent Magician LV4 2636 counters:** the opponent drawing 1 gives 1 Spell Counter and ATK 1000 -> 1500; 6 draws stop at 5 counters and ATK 3500; the owner's own draws give 0 counters and ATK 1000; the control expecting a 6th counter fails.
+- **Silent Magician LV8 2637 summon:** 8 scenarios 0 failed. The LV4 with 5 counters evolves on its NEXT Standby from the Deck; No keeps the LV4; a non-LV4 zone (2635) never evolves; with the 5th counter landing on the current turn the same-turn Standby does not evolve. A proof scenario shows the same-turn Standby scan does run and does evolve when the ready flag is not set, so the gate result is not vacuous. Joey not executed as a real arm and the online pair was not run: this window is a Standby phase on the owner's machine and `net_client.gd` has no standby-evolve scenario.
+- **Printed text used for these (arabic-cards.json):** 2636 is the opponent's draw, max 5 counters, +500 ATK each, and the window is the next Standby after the 5th, from hand or Deck, optional. 2637 cannot be Normal Summoned or Set, must be Special Summoned by LV4 and by no other way, and is unaffected by the opponent's Spell effects. The tree matches all of it, and LV8 is also refused by `can_normal_summon`.
+
+## Findings recorded Dec 4 (13:50): harness audit, Joey st-menu, branch-only fixes, test hygiene, latency, disconnect window
+Each item says MEASURED (run and seen) or UNTESTED / UNPROVEN. Items 1 to 6 below are reported by the agents that ran them; this block was written by the build agent from those reports and from its own runs on t80.
+
+### J1. Harness audit (reported by the audit agent)
+- MEASURED: scenarios that are hollow (no real assertion) pass green by default.
+- MEASURED: `ui_driver` cannot go red.
+- MEASURED: `winner()` latches a win, so a later state does not clear it.
+- MEASURED: `choice_run` ignores `--game` and hardcodes yugi.
+- MEASURED: strict-default patches exist. They are NOT shipped.
+- Rule: a green cell with a vacuous check is not a pass. Say what the cell asserted and whether its control fired.
+
+### J2. Joey st-menu and engine-native resolution
+- MEASURED: the Joey st-menu runs the custom layer, but engine-native resolution (Snatch Steal, Change of Heart, Axe of Despair) does nothing through it, even with the adapter pump and `f5bd2d0` run every frame.
+- UNPROVEN: the cause. No verdict on Joey 1068 either way.
+
+### J3. Fixes that lived only on local branches
+- MEASURED (git): the Dec 2 gate drops (2746, 2588, 2504, 2534), HOPT op 23 replication and `resolve_for_remote` existed only on local branches until t80 8994f78.
+- On t80 they are commits 9b307c2, 0c1b83e, e4c2f89, a2a3b0f (prod) and four test commits (106d67b net_remote_gy_hooks, 5cdfb88 net_remote_2746, 7bc86d5 net_hopt, 8994f78 ctx_gate).
+- MEASURED on t80 8994f78 (real datapack, xvfb, one cell per process): net_remote_gy_hooks 6/0 failed, 3 controls fired; ctx_gate 2/0 failed, 1 control; net_hopt 2/0, 1 control; net_remote_2746 2/0, 1 control. All rc=0, 0 SCRIPT ERROR.
+- UNTESTED: any two-client online run of these four. Cells are Core with a recording transport only.
+
+### J4. Test hygiene
+- MEASURED: leaving `CustomDuelOps.net_test_hook` set at process exit aborts the process (rc=134, "corrupted size vs. prev_size in fastbins") after the trailer, with 0 failed. Seen on ctx_gate (as first delivered), fd_2532_gate and cancel_pile_gates. Adding one line that clears the hook after the TRAILER print made fd_2532_gate and cancel_pile_gates exit rc=0 (edit reverted, not shipped).
+- MEASURED caveat: pick_2585_gigarays also sets the hook and exited 0, so a left-set hook is not always fatal.
+- MEASURED: a recording transport sink needs `active()`, `terminated` and `take_custom(seq)`. With `send()` only, product code calls `active()` (duel_port_f.gd:296) and `bool(t.get("terminated"))` (custom_duel_ops.gd:4452, bool(null) is invalid), the link counts as dead, and the request is never answered. With those three added the same cell went from 2 failed to 0 failed.
+
+### J5. Latency (reported by the latency agent)
+- MEASURED: pending-cap 2 versus 6 shows no difference.
+- MEASURED: about 1.1 steps per frame.
+- MEASURED but INCONCLUSIVE: A/B b74 versus b77 overlapping ranges, no separation.
+
+### J6. Disconnect window (reported)
+- MEASURED: 30 s from the last packet.
+- MEASURED: a silent drop is detected in 25 to 30 s.
+
+## K. Harness review and decisions recorded Dec 4 (15:30)
+Sources: the review agents' reports relayed by the coordinator (todo updates 13:50 to 14:12 Dec 4) and the build agent's own runs on t80. Each item is tagged MEASURED (run and seen), CODE-READ (read in the source, not run) or UNPROVEN. The build agent measured only K3 (its own gate-test run); everything else here is as reported.
+
+### K1. Seven-slice harness review: ways a cell can go green without testing
+- Zero scenarios executed still exits green. MEASURED (spell/target slice).
+- Typo keys in `expect` are ignored (`_norm_expect` drops unknown items; typo flags default to false), so the check never runs. MEASURED (spell/target slice, sweep slice); CODE-READ (PC/input slice).
+- `_same` compares with `int()` truncation; the sweep cells also compare floats. CODE-READ (PC/input slice); sweep float compare reported measured.
+- A SCRIPT ERROR does not turn a cell red. MEASURED.
+- Unasserted act kinds: 187 of 263 spell/target scenarios assert nothing. 68 sweep cells assert nothing. Overall earlier count: 159 of 1854 scenarios hollow, 47 files fully hollow. MEASURED by mutation (hollow cells exit 0 without `--strict`).
+- Joey vacuous negatives: a "not X" check on Joey that passes because the thing was never reachable. MEASURED (spell/target slice).
+- Headless pump skips (list windows skipped, a queued list left open, row clamps, unused picks); `expect_fail` passes on any failure; characterization cells never go red. REPORTED by the search/list-window slice (patch harness-pump-gaps); not re-run by the build agent.
+- `net_client` always exits 0; fixture warnings are only logged; typo args are ignored; a driver with 0 clicks is green. MEASURED (patch net_client-fail-loud, test-only, not shipped). A positive control (link 2971/2907/1027) ran green, fail=0. `net_client` still calls `winner()` (:778, :925), which latches. CODE-READ.
+- `ui_driver`: an unknown step, a `waitfor` timeout and an eval parse error all exit 0. MEASURED. `phase` step has no handler; the game defaults to yugi; no touch or drag step. CODE-READ. The `tap_intent` cell: 6 mutations all go red. MEASURED.
+- `choice_run.gd:35` hardcodes yugi and ignores `--game`; no Kaiba or Joey claim from `choice_run` was ever a Kaiba or Joey run. MEASURED.
+- Scene rig: no assertion in `sumab`; hand slot is seeded; `accepted = cursor_action != 0`; tap bypasses hit-testing; latches; silent write to /tmp/g. CODE-READ only (no b77 tree was available to run it).
+- Seeded versus real placement: a seeded trap shows `+8f = 03`, a really placed one shows `+8f = 01`. MEASURED that they differ; UNPROVEN which is right, so field-mode fixtures may not equal what a real Set produces.
+- Sink: a global recording sink is shared across cells. CODE-READ. No host-versus-guest comparator exists. CODE-READ. `net_negate` has typo holes. CODE-READ.
+- Trailer: control cells pass when the prompt never appears; `late > 0` never fails even under `--strict`; 9 cells are invisible in the trailer. MEASURED.
+- `trap_six_joey_chain` (flip mutation): one boolean (`can_activate`) per scenario, nothing on resolution. MEASURED.
+
+### K2. The strict series (11 test-only patches, described, not attached here)
+- Content, as reported: strict by default (unasserted, late and zero-scenario cells fail), `choice_run` honours `--game`, `ui_driver` exits non-zero on unknown step, `waitfor` timeout and eval parse error, `net_client` fails loud, sweep cells guarded with NOTHING RAN / NOTHING ASSERTED and typo-key detection, spell/target patch with a `run_checked.sh` wrapper, pump-gap fixes.
+- Not included: scene-rig hunks, `net_negate`/`who`, the host-versus-guest comparator (all code-read only).
+- Status: all 11 received, apply clean on b77 97959c2 (reported). NOT applied to t80 and NOT in any build or gate. MEASURED on the b77 baseline: 25 files / 83 scenarios, strict default flips 30 green cells red. The full 285-combination census on the final tree was still running at 14:12; the red-cell diff is the input for deciding whether it goes into a gate. One new real red was found while writing it: the 2704 Double Snare case fails on b77 (assigned to the card-fixes agent).
+- Rule that stands: a green cell with a vacuous check is not a pass.
+
+### K3. Online room password gate test (MEASURED)
+- Hardening patch pins the password and the four refuse/cancel messages as literals, adds a typed-text check and a minimum check count. Reported by the reviewer: 39/39 host, 36/36 guest; 6 mutations go red on both sides; 3 mutations that were green before now go red.
+- Build agent's run on t80 4c79bc1 (real UI, xvfb, local relay): host rc=0, 39 checks, 0 fails; guest rc=0, 36 checks, 0 fails. Mutations were not re-run on t80.
+
+### K4. Arabic FLIP texts versus English (reported; rule from the owner)
+- Rule: the English text decides. Arabic card text must follow the English text.
+- Census: 61 cards by printed word. A first series corrects 14 Arabic FLIP texts (with a shown-text test); 377 Swordstalker follows; 651 is awaited. Jigen 731 probe was INCONCLUSIVE (the pick was not fed). Owner reads the old/new file before anything ships; not shipped as of this note.
+
+### K5. Disconnect decisions
+- DECIDED: the disconnect window is 30 s from the last packet.
+- DECIDED: a clean close starts the grace at the disconnect time (`grace_start_msec` in `lan.gd`, 5 lines).
+- Series reconnect-h1 e16c789 (5 commits on b77 97959c2). MEASURED by its author: Kaiba online red to green, Yugi and Joey clean close. NOT YET RUN: Joey guard with an open dialog, the mid-pick hook cell. Held out of Abdo.80 until those run, unless shipped with them listed untested.
+
+## Test tool errors found 2026-12-04
+
+Nine ways the test tools themselves produced wrong answers this session. Each line is the error, its cause, and what guards it now.
+
+1. Game id "ln" does not exist. `open_card_effect_test` silently coerces an unknown id to Yugi, so every run labelled "ln" was a Yugi duel and its Kaiba claims were void. Proof of mode is the loaded image md5: kaiba 16d254231f52472e1a1f747810873a42, yugi e7c4a51257d1382cf6342e4c1aae3e8d, joey 45816925... The old "== GAME" line printed the argument, not the loaded mode; the harness now prints the engine image and its md5.
+2. The native_flip dialog answer key is `jdlg` (default 1). Twenty-one cells in ten files used `dlg_ans`, which is never read, so those cells ran the default answer and never tested what they claimed. Guard: 0015.
+3. `scene_rig`'s mode guard compared `Game.current_game` with the very request it had just been set from, so it could never fail. Fixed in 0017, which reads the engine's own `loaded_image_path`.
+4. The card-effect-test path (`card_effect_test.gd:1014`, `scene_rig.gd:42`, `ui_kitab.gd:161`, `ui_driver.gd`) always renders the normal Yugi duel, even for a Joey request, and the harness `_check_game_image` returned green for joey without reading anything. Joey results from those drivers are not Joey. 0018 pending. (CORRECTED below, 2026-12-04 17:00: the Joey engine is native on those paths; only the view image is yugi_image.bin. This item overstated it.)
+5. A scenario error (SCRIPT ERROR, or an act with a missing `card`) still printed "0 failed". Guard: the `run_checked.sh` wrapper, plus failing on a missing card.
+6. The online `setact` fixture was not mirrored: each machine applied the same board, so the two sims described different duels and the run compared two games that never existed. Guard: `--mirror=1`.
+7. Click coordinates cut against one layout hit the transparent bottom of the card art and miss. On .79 the hand slot 0 rect is (269.0, 479.5) 100x145, and the cell's click at (320, 570) lands inside it but on transparent pixels, so the hit test rejects it and `hover_card` stays 0. Guard: aim at the scene's own hit rects and require `hover_card` non-zero before trusting a click.
+8. REFERENCE carried a `--hook=1` note. No such flag exists; the implemented one is `--pickhook=<index>` (with `--pilepick` for pile prompts), and it answers prompts rather than dropping the connection.
+9. A cell that cannot discriminate proves nothing: with the guard removed it produced the same result, so it never tested the guard. The Joey disconnect guard is the current example.
+
+10. One cell, two environments, two answers (PARKED 2026-12-04, unexplained). The Kaiba fusion cell (kfusion_real, hand 1003+21+81, fusion_p 2694) stalls at list_open in the build agent's environment on ef47923 (1ad1ddf + 0001-0023 + the 699 gate, i.e. the tree the PASS log came from), on 43eaaf5, on 2617591 (.79) and on t80 with the gate both on and reverted. In the Tribute environment (xvfb 800x600, real clicks, ~51 fps, data /tmp/data/data/data) the same cell shows the "Select 2 monsters ... Fusion material" box open and completes. Same cell, same inputs, same duel image md5 16d254231f52472e1a1f747810873a42 on both sides, and forcing --fixed-fps 51 here does not change the stall. Cause not established. Do NOT read a product fact from either side: neither "the game is broken" nor "the cell is stale" is supported. Fusion in Kaiba will be settled on the user's device with the next build.
+
+## Corrections and additions 2026-12-04 (17:00 to 17:40)
+
+Source tags: "measured" means run by the release builder on t80-prep (a local branch, not pushed to GitHub). "auditor, measured" means the auditor ran it and the builder did not reproduce it. "code-read" means read, not run.
+
+### Joey identity (corrects item 4 above)
+1. The Joey engine is native on every path: `joey_presentation_adapter.gd` (rules_game joey, native_version 1300). Only the view image is `yugi_image.bin`, set by the adapter at lines 110-113 when that file exists. `Duel.create` sends joey to the adapter (`duel.gd:30-31`). Auditor, measured: Joey through scene_rig, with and without card_test, loads the adapter. Joey screenshots are Joey rules on the legacy Yugi card-art image. No Joey result needs redoing on engine grounds.
+2. `joey_image.bin` (md5 45816925...) is NOT what the Joey path loads. A Joey check must key on engine identity (adapter script, rules_game, native_version 1300), never on an image md5. A Joey cell must not assert 45816925.
+3. scene_rig (ed1ae98) derived the engine id from `loaded_image_path`, which for Joey is `yugi_image.bin`, so a correct Joey run exited 5. Fixed in 69b9965 on t80-prep. Measured: Joey exits 0, with the mutation `--break_identity=1` Joey exits 5, Yugi still exits 0. Cell: `tests/duel_harness/run_rig_identity.sh`. Kaiba on the rig: not run.
+4. The harness joey branch now proves identity positively (auditor 0018, 4201ee8). Measured line: "GAME_LOADED joey engine=joey_presentation_adapter.gd rules=joey native_version=1300 view_image=yugi_image.bin". Auditor, measured: mutating native_version 1300 to 1301 fires MODE MISMATCH (that fixture hangs, rc=124, so no trailer; a clean rc for that mutation is untested). Builder: the harness line "== ENGINE IMAGE ... joey_image.bin md5=45816925" was a stale label; it now prints "joey_data_image=... (NOT the image the Joey engine loads)" (fac62ae).
+5. ui_driver is not Joey-blind: it passes `game` into opts and Joey runs Joey (auditor, measured, rc=0). Its real defect was that it accepted any game id and `open_card_effect_test` coerced unknown ids to Yugi. 096ce8d refuses unknown ids (auditor, measured: rc=6, Joey rc=0).
+6. Census queue: 234 yugi, 49 joey, 2 kaiba of 285 (auditor).
+
+### auto_dlg cells that never opened a dialog (auditor finding, builder confirmed on one cell)
+7. 38 cells declare `auto_dlg` (31 native_flip, 6 joey_flip, 1 native_flip_summon). Every run showed 0 AUTO_DLG lines and "AUTO_TIMEOUT after 200 frames": they were green and empty. 0020 moved three joey_flip fixtures from `dlg_ans` to `jdlg` (values kept, 09abac2). 0021 makes such a cell fail with NO DIALOG. 0022 counts every answer route at one `_answer()` point and prints "NO AUTO DIALOG" (af7a167, three hunks placed by hand; a third Joey answer site at ~line 1350 was also routed). The 38 cells turn red, which is correct. The count goes in the separate debt number, not as a ship blocker. Joey flip never prompts (flip_joey_489, builder, measured).
+8. Control for 0022 (0023, ctl_0022_answer_now.json, fac62ae). GAME=yugi: green. With the driver-only counter put back: "NO AUTO DIALOG", rc=1 (builder, measured). GAME=joey is not a valid run of that control, because Joey never opens the flip dialog.
+9. 0024 (6f1a6b1, partial merge, strict-series hunks skipped): an `expect_fail` control passes only on failures of its own checks. Guard failures are kept and fail the run, and the trailer prints guards=N. Measured: ctl_0024_guard_in_control rc=1, ctl_0024_ok rc=0, flip_joey_489 rc=1 (failed=2 guards=2). The patch added `guard_failures += 1` twice in a row at three sites; the duplicates were removed. 21 expect_fail scenarios declare auto_dlg. The full count of flipping controls is not measured.
+10. The `p0.lp == 8000, got 6000` line in flip_joey_489 is the control scenario's deliberate false expectation. It is not a defect.
+
+### Pre-existing reds on a clean 97959c2 (auditor, measured 16:55)
+11. core_regression: p1.field.0 expected 0 got 47, p1.field.1 expected 0 got 34, p0.hand.count expected 5 got 6, p0.field.0 expected 2511 got 2510; it times out. kitab_cells10: can_activate expected false; UNASSERTED 2679 cell C. p20_1048: p0.up.0 expected false got true; p0.events.flip.0 expected 2.0 got 1.
+12. kitab_cells12 has no expects on its 4 cells. The image-fallback red is code-read only for the reverse direction.
+
+### Online drop and surrender cells (builder, measured on t80-prep)
+13. Yugi's clean-close drop was red: `_incoming` stuck at 3 so `_lose()` never ran. The drain cap (8861d63, 1.5 s) fixes it. Clean-close drop on the drain cap: Kaiba, Joey, Yugi pass (grace from about 20 s, forfeit at about 49 to 50 s). Reds (the two grace guards removed) are red in all three: forfeit within one frame of the countdown.
+14. Surrender: Yugi and Kaiba pass on the default `--via=engine`. Joey passes on `--via=flag` and on the real menu (`--via=click`: deck click, prompt, Yes). `--via=engine` on Joey issues the LP-0 command the product deliberately stopped sending (ca5941a) and hangs both sides. That is a harness driver mismatch, not a product defect. 6531b9a prints a warning for it.
+15. Silent drop (`run_silent.sh`, host frozen with SIGSTOP, relay reason "timeout"): all three modes forfeit correctly. The silent window is 30 s total from the rival's last game packet (`lan.gd` `grace_start_msec`), so when the relay heartbeat reports late little or none of the countdown is visible: Kaiba logged 4,3,2,1; Yugi and Joey logged none. A one-frame "Duel ended: draw" text appears just before the forfeit in Yugi and Joey (not in Kaiba); not investigated. The full 30 s silent countdown is not exercised by any cell yet.
+16. No GAME_LOADED line appears in net_client drop logs, so those runs do not prove their mode by their own output.
+
+
+## L. Engineering record, 2026-12-05 (product defects, test-tool defects, standing rules)
+
+Written at the owner's request (voice note): one place for every problem the test work found, its cause, its fix and its state, so work can continue from here.
+Source tags: REPO = checked against this branch's files when this section was written. REPORTED = told to the writer by a working agent from its own tree; the work is in local trees and patch files (`/downloads/yubel_patches` 0005 to 0009 and the harness patches), NOT pushed, so it cannot be checked from this repo. No fix commit hashes are recorded for REPORTED items because none exist on any pushed branch. Add the hash when the work is pushed.
+
+### L-A. Product defects and their state
+
+A1. Ritual summons stall (OPEN, fix not landed). REPORTED.
+- Measured: a material leaves the field inside the chain state machine before the ritual state machine selects it, so the level check sees half the materials and the summon never happens.
+- Cause, narrowed: chain state 4's body, or the packet it issues in that frame. Exact file and line not yet fixed. Ritual code lives in `game/duel/core/` (`duel_port_b.gd`, `duel_port_l.gd`, `custom_effects_monsters_1.gd`, `custom_effects_monsters_2.gd`, `custom_effects_spells.gd`). Existing cells: `tests/duel_harness/ss_ritual_menu.json`, `ss_ritual_menu_joey.json`.
+- State: open. Needs a red cell that fails on the stall, then the fix, then the same cell green.
+
+WHERE THE CODE LIVES: A2 and A3 code is NOT on the reference branch. It exists as patches on top of main 2384291 in the card-fix lane (Yubel: patches 0005 to 0009). Until pushed, nothing in this repo reproduces those results.
+
+A2. Yubel 3230 had no effect code (FIXED in the working tree, 5 of 5 clauses, each measured red then green). REPORTED. REPO: the only "Yubel" in this branch is text in `assets/cards/extra_cards.json`; no 3230 handler exists here. The code is in patches 0006 to 0009 on top of 0005 (harness expect fix).
+- Clauses, all in `game/duel/core/custom_effects_monsters_2.gd` and `custom_duel_ops.gd` (`on_damage_calc`, `battle_damage_final`, `on_destroyed` match cid 3230, `on_end_phase`):
+  1. Cannot be destroyed by battle.
+  2. No battle damage to its controller.
+  3. Burn: inflicts damage equal to the attacker's ATK.
+  4. Once per turn in its controller's End Phase: tribute 1 other monster (the player picks) or destroy itself.
+  5. If destroyed other than by its own effect: may Special Summon Yubel - Terror Incarnate (3231) from hand, Deck or GY.
+- Control: clause 4's self-destruction must not trigger clause 5. A marker `yubel_self_destroy` is set by clause 4 and erased by clause 5. Cell: Yubel alone, 3231 in hand, End Phase: Yubel in GY and 3231 still in hand.
+- Other controls: opponent's End Phase does nothing; once per turn (`yubel_ep_turn`).
+- Not a bug, do not file: Terror Incarnate lands in zone 1, not the freed zone 0, because `on_destroyed` runs while the destroyed card still occupies its zone. Legal.
+- Not proven: the harness resolves optional prompts without a UI, so these cells prove the prompt path runs and which branch it takes, not that a human sees the yes/no box. A real-display duel is still owed.
+- 3231 (Terror Incarnate): battle half done (burn at two attacker values, 1300 and 2500, red then green). End Phase wipe and the "leaves the field" evolution to 3234 are in progress, not done.
+
+A3. Contact fusion for the Neo-Spacian cards does not exist (OPEN). REPORTED.
+- Materials come from the field only, there is no generic contact-fusion path, no End Phase return to the Deck, and the Neo-Spacian material rows were missing from the database.
+- State: not implemented. Needs the material rows first, then a generic path, then the return.
+
+A4. Card art. REPORTED (script results); the rules below are REPO.
+- Eight rows resolved to a face not in the pack and drew a closed back. Six were truly missing and are fixed. Two were false positives (see B4).
+- Sixteen Elemental HERO rows drew English TCG faces instead of Arabic ones; they now draw Arabic.
+
+A5. Card data merge rules (REPO, `autoload/card_db.gd`, `duel/core/card_tables.gd`, `autoload/save_data.gd`).
+- MEASURED (by the builder, 2026-12-05; source: builder via coordinator): `cards.json` is the base. `extra_cards.json` (`_load_extra_pack`, `_merge_extra_cards`) only appends rows whose `internal_id` is not already in the base, so an extra row cannot override a base row. The writer read the loader code but did not trace the duplicate skip; the measurement is the builder's.
+- MEASURED (builder): `original_art` is keyed by the base row's `internal_id` and applies only to base rows. REPO: it is one map read from `extra_cards.json` (`_orig_art_map`). It is keyed by the base row's `internal_id` and applies to base rows. Extra rows resolve faces from their own `image` / `arab_image` field.
+- `SaveData.unlock_all()` gives 3 copies only when `CardDB.has_card_art(card)` is true AND `pack != 0`. A card with a pack but no real art, or art but pack 0, is not unlocked. `has_card_art` is false when both `image` and `arab_image` are card backs.
+
+### L-B. Test-tool defects (false greens)
+
+B1. Act-kind branches that return before `_check_expect`. REPORTED, class confirmed on this branch.
+- What: an `expect` block on a cell using such a branch was ignored. The `ai_battle` and `joey_battle` branches produced a false "0 failed" with a monster visibly in the graveyard. The audit found 27 of 57 act-kind branches affected (ds_seq, fgate, fusion_list, bom, soul_crossing, lock_check, standby_tick, set_activate_probe, ss_prims, ss_st_events, zone_probe, joey_menu, joey_sweep, joey_evolve, dna_ui, joey_resolve, attr_list, scan_u32, joey_endphase_link and others; full list with line numbers is with the harness owner).
+- Found: by a visible monster in the graveyard under a green cell, then by reading every branch for a return without a check.
+- Fix: two-line fix for `ai_battle` and `joey_battle`; a patch of all 27 is assigned, to ship as its own test-only patch. A fixed checker must itself be checked: pick four of the 27, write a cell that fails on the unfixed harness and passes on the fixed one, record both lines. Not done yet.
+- REPO today: the `joey_battle` branch (`duel_harness.gd` around line 1375) has no `_check_expect` before its return. The `ai_battle` branch has `_check_expect` at its exits (around lines 1528 to 1556). So this branch still has the joey half of the bug.
+- Rule until the patch lands: a cell using one of the 27 is debt, not a green.
+- Past greens: the 17 greens of the harness agent used native_flip, st_native, native_flip_summon and p16_steps only, none affected. The spell-cards agent's committed greens (2577 series, 2988, 2984, 2793, older joey and god cells) use none of the affected kinds. REPORTED.
+
+B2. `st_native` steps default `auto_answer` to 0. REPO: `duel_harness.gd:2015` reads `stp.get("auto_answer", act.get("auto_answer", 0))`.
+- What: 0 auto-answers every native dialog, so a prompt cell goes green without any prompt opening.
+- Fix: a prompt cell sets `auto_answer` to -1 at act level. Related earlier guards: 0021 and 0022 (NO DIALOG / NO AUTO DIALOG), see section K, items 7 to 9.
+- Cell shape that discriminates: one scenario answering Yes, one answering No. Silent-yes fails the No cell, silent-no or no prompt fails the Yes cell, a real dialog passes both (p18_nuzzler320.json, reported).
+
+B3. `--headless` can never open a prompt. REPO: `custom_duel_ops.gd` and `duel_harness.gd` check `DisplayServer.get_name() == "headless"` (e.g. `duel_harness.gd:3141, 3213, 3262`) and take the automatic option; the picker takes the first card.
+- Consequence: a headless cell proves the fallback, not that the player chooses. Earlier entries F6, F13, F25, H3, H30 say the same.
+- Fix: prompt cells run under `xvfb-run -a`, one file at a time.
+
+B4. Stale zip listing as art truth. REPORTED.
+- A cached zip listing produced two false "missing art" findings. The zip's own namelist, read at the time, is the only authority.
+
+B5. Timeouts read as hangs. REPORTED, matches F27 history.
+- A cell killed by a helper cap is unmeasured, not failed and not a hang. Re-run with headroom before classifying.
+
+B6. CPU answers optional effects with a pre-set Yes (note, not a fix). REPORTED.
+- The CPU side pre-sets the answer register to Yes in `f556210`, so the CPU never declines an optional cost on the 8 resolves sharing it (0x12f, 0x136, 0x138, 0x139, 0x140, 0x1de, 0x412, 0x4da). The human side opens a dialog on all 8. This is an AI weakness, not a prompt defect. Not opened.
+
+### L-C. Standing rules for test work
+
+1. Every green needs a mutation that turns it red. Record the mutation and the red line next to the green. A fix to a checker needs its own failing cell.
+2. A cell states its mode (yugi, kaiba or joey; prove it from the engine identity line, not the argument) and whether it ran online or offline.
+3. A prompt cell sets `auto_answer` to -1 and has a Yes scenario and a No scenario.
+4. Headless runs never prove a prompt. Prompt cells run on a display (xvfb).
+5. Unmeasured is not green. A timeout, a SCRIPT ERROR, zero scenarios executed, or `asserted=0` in the trailer means no result.
+6. A cell using an act kind that returns before `_check_expect` is debt until the kind is fixed.
+7. Read the last TRAILER line every time: executed, asserted, unasserted, late, controls, holes, failed.
+8. Tag every record MEASURED, CODE-READ or REPORTED, and give a commit hash only for work that is pushed.
+
+### L-D. Hero merge and build .91, release builder's numbers (MEASURED unless tagged)
+
+Source: release builder, branch build/b91 (tip dae72dca, on line90 091e0449), 2026-12-05.
+
+1. extra_cards.json: 690 -> 722 rows (683 on line90, +7 Ojama slice rows 1798-1804 / internal 3182-3188, +32 hero rows). 722 unique index, 722 unique internal_id, index range 1115..1836.
+2. Hero rows: index 1805-1836 (3200-3206 = 1805-1811, 3210-3217 = 1812-1819, 3220-3228 = 1820-1828, 3230-3237 = 1829-1836), internal_id 3200-3237 kept from the bundle. custom_effect false on all 32 (no handler id 3200-3237 exists in the custom_effects files; 3220-3228 were true in the bundle and set false, 3210-3217 had no key and got false).
+3. arabic_cards.zip: 54 entries added (32 row faces, 16 Arabic replacements for HERO rows 3145-3175, 6 faces for closed-back rows 3176-3181), 1463 members, testzip OK. 2891 (ad_99877698) and 3129 (ad_5405694) were already in the zip with valid faces and were not changed; closed backs fixed: six, not eight.
+4. Board proof (ui_kitab, real normal_duel scene, offline card-test duel, clean save, unlock_all): Yugi mode 3200, 3210, 3220, 3230, 3177, 2891, 3129, 3176 show real faces; Kaiba and Joey modes 3200 only. Per-row script, Yugi data, all 32 rows: art true, collection count 3, deck-editor rule true, texture 200x290, BAD=0. Not run: online, visual deck-editor screen, Android device.
+5. Six base rows with native bitmaps only (MRD139 Ring of Magnetism 1058, MRL093 Sonic Bird 1122, SDK043 Mysterious Puppeteer 165, LON042 Hysteric Fairy 1442, PSV021 Mystic Probe 1138, MRD028 Mystic Lamp 386) are in neither the .pck, arabic_cards.zip nor card_art_b64.json, so they resolve only from the owner's own extracted data directory (not seen by the builder, unverified on his device). LON081 Riryoku Field 1531 resolves from the zip (lon081.jpg).
+6. tools/tests/test_ygojson_and_extra_effects.py: 5 failures before and 5 after, same five (stale card-count and id-range asserts, hook and visual-sync asserts); not caused by the merge.
+7. Fusion: no generic contact-fusion path (CODE-READ: duel_port_e.gd:236 and :244, duel_port_k.gd:543 decide native fusion; contact fusion exists only as per-card hooks for 2513 and 2687-2691), so the Neos contact fusions are present and unsummonable.
+8. Build .91: version 0.1.0-Abdo.91 / 96132191 / PV 6. APK 105,130,969 B md5 8d28019e7d120626c38c36c289206c0b, PCK 66,714,808 B md5 a43c6100c1c33afb735e22c7e564d2b9, gofile folder https://gofile.io/d/gwEK8baX (gofile response size and md5 equal local). Cert 5e1946af...ee60, same as .90.
