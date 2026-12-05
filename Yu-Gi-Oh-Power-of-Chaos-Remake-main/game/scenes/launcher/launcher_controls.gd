@@ -29,7 +29,8 @@ const ROW_TOP := 82.0             # primera fila bajo la cabecera del panel
 const ROW_PITCH := 43.0
 const CONTROL_X := 224.0          # columna de valores, alineada en todas las filas
 const KEY_STEP := 0.01            # one percent per key press (ui_left / ui_right)
-const SLIDERS := 2                # row 0 = music volume, row 1 = voice volume; selectors start at row 2
+const SLIDERS := 3                # row 0 = music, row 1 = voices, row 2 = effects; selectors start after them
+const SLIDER_KEYS := ["slider", "voice_slider", "sfx_slider"]
 const OPTION_KEYS := ["aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub"]
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const TOOLTIP_DELAY := 0.45
@@ -47,7 +48,8 @@ const SVG_CLOUD := SVG_HEAD + "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5
 const DEFAULT_VOLUME := 1.0
 var volume := DEFAULT_VOLUME      # music, 0..1
 var voice_volume := 1.0           # character voices, 0..1
-var _drag_voice := false
+var sfx_volume := 1.0             # effects: everything that is not music or a voice, 0..1
+var _drag_row := -1               # slider being dragged, -1 when none
 var muted := false
 var pointer_mode := "menu"
 var panel_open := false
@@ -129,8 +131,10 @@ func _ready() -> void:
 	config.load(Paths.settings_path())
 	volume = clampf(float(config.get_value("launcher", "music_volume", saved.get("music_volume", DEFAULT_VOLUME))), 0.0, 1.0)
 	voice_volume = clampf(float(config.get_value("launcher", "voice_volume", saved.get("voice_volume", 1.0))), 0.0, 1.0)
+	sfx_volume = clampf(float(config.get_value("launcher", "sfx_volume", saved.get("sfx_volume", 1.0))), 0.0, 1.0)
 	Audio.set_music_percent(roundi(volume * 100.0))
 	Audio.set_voice_percent(roundi(voice_volume * 100.0))
+	Audio.set_sfx_percent(roundi(sfx_volume * 100.0))
 	muted = bool(config.get_value("launcher", "music_muted", saved.get("music_muted", false)))
 	pointer_mode = "menu"
 	for pair in [["sound", SVG_SOUND], ["muted", SVG_MUTED], ["gear", SVG_GEAR],
@@ -305,6 +309,8 @@ func _hit(pos: Vector2) -> String:
 			return "slider"
 		if _slider_rect(1).grow_individual(8, 12, 8, 12).has_point(pos):
 			return "voice_slider"
+		if _slider_rect(2).grow_individual(8, 12, 8, 12).has_point(pos):
+			return "sfx_slider"
 		for row in OPTION_KEYS.size():
 			if _option_rect(row).has_point(pos):
 				return OPTION_KEYS[row]
@@ -342,7 +348,7 @@ func _input(event: InputEvent) -> void:
 		else:
 			_clear_tooltip()
 		if _dragging:
-			_set_volume_from(local_pos.x, _drag_voice)
+			_set_volume_from(local_pos.x, _drag_row)
 		if panel_open or _hover != "":
 			get_viewport().set_input_as_handled()
 		return
@@ -402,11 +408,11 @@ func _input(event: InputEvent) -> void:
 				_save_pointer_mode()
 			"close", "outside":
 				_open_panel(false)
-			"slider", "voice_slider":
-				_drag_voice = _hit(local_pos) == "voice_slider"
-				_focused_row = 1 if _drag_voice else 0
+			"slider", "voice_slider", "sfx_slider":
+				_drag_row = SLIDER_KEYS.find(_hit(local_pos))
+				_focused_row = _drag_row
 				_dragging = true
-				_set_volume_from(local_pos.x, _drag_voice)
+				_set_volume_from(local_pos.x, _drag_row)
 			"aspect", "fps", "speed", "fast_play", "translations", "card_style", "bg_style", "card_back", "dub":
 				_focused_row = OPTION_KEYS.find(_hit(local_pos)) + SLIDERS
 				_cycle_option(_focused_row - SLIDERS, 1)
@@ -428,7 +434,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		var step := -1 if event.is_action_pressed("ui_left") else 1
 		if _focused_row < SLIDERS:
-			nudge_volume(_focused_row == 1, step)
+			nudge_volume(_focused_row, step)
 		elif _focused_row < _reset_row():
 			_cycle_option(_focused_row - SLIDERS, step)
 		elif _focused_row == _reset_row() and _pack_available():
@@ -740,8 +746,10 @@ func _confirm_reset() -> void:
 		Assets.set_language(Assets.preferred_language())
 		volume = DEFAULT_VOLUME
 		voice_volume = 1.0
+		sfx_volume = 1.0
 		Audio.set_music_percent(roundi(volume * 100.0))
 		Audio.set_voice_percent(roundi(voice_volume * 100.0))
+		Audio.set_sfx_percent(roundi(sfx_volume * 100.0))
 		muted = false
 		pointer_mode = "menu"
 		if is_instance_valid(Game._mobile_pointer):
@@ -844,21 +852,21 @@ func _toggle_mute() -> void:
 	_save()
 
 
-func _set_volume_from(x: float, voice := false) -> void:
-	var r := _slider_rect(1 if voice else 0)
+func _set_volume_from(x: float, row := 0) -> void:
+	var r := _slider_rect(row)
 	var v := (x - r.position.x) / r.size.x
-	if voice:
-		_set_voice_volume(v)
-	else:
-		_set_volume(v)
+	match row:
+		1: _set_voice_volume(v)
+		2: _set_sfx_volume(v)
+		_: _set_volume(v)
 
 
-## Keyboard / controller: one percent per press, for either slider.
-func nudge_volume(voice: bool, step: int) -> void:
-	if voice:
-		_set_voice_volume(voice_volume + KEY_STEP * step)
-	else:
-		_set_volume(volume + KEY_STEP * step)
+## Keyboard / controller: one percent per press, for any of the three sliders.
+func nudge_volume(row: int, step: int) -> void:
+	match row:
+		1: _set_voice_volume(voice_volume + KEY_STEP * step)
+		2: _set_sfx_volume(sfx_volume + KEY_STEP * step)
+		_: _set_volume(volume + KEY_STEP * step)
 	_save()
 
 
@@ -877,11 +885,18 @@ func _set_voice_volume(v: float) -> void:
 	changed.emit()
 
 
+func _set_sfx_volume(v: float) -> void:
+	sfx_volume = snappedf(clampf(v, 0.0, 1.0), 0.01)
+	Audio.set_sfx_percent(roundi(sfx_volume * 100.0))
+	changed.emit()
+
+
 func _save() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
 	config.set_value("launcher", "music_volume", volume)
 	config.set_value("launcher", "voice_volume", voice_volume)
+	config.set_value("launcher", "sfx_volume", sfx_volume)
 	config.set_value("launcher", "music_muted", muted)
 	var error := config.save(Paths.settings_path())
 	if error != OK:
@@ -1050,7 +1065,7 @@ func _draw_panel() -> void:
 	_medallion(_close_center(), 15.0, "close", _hover == "close")
 	var arabic := Assets.lang == "a"
 	var spanish := Assets.lang == "s"
-	var names := [Assets.port_label(2), _tr("صوت الشخصيات", "Voces", "Voices")]
+	var names := [Assets.port_label(2), _tr("صوت الشخصيات", "Voces", "Voices"), _tr("المؤثرات الصوتية", "Efectos", "Effects")]
 	names.append_array(
 		["نسبة العرض", "FPS", "سرعة اللعب", "لعب سريع", "ترجمة البطاقات", "شكل البطاقات", "شكل الخلفية", "خلفية البطاقة", "الدبلجة"] if arabic else (
 		["Aspecto", "FPS", "Simulación", "Juego rápido", "Traducciones", "Diseño cartas", "Fondo", "Reverso carta", "Doblaje"] if spanish else
@@ -1074,10 +1089,10 @@ func _draw_panel() -> void:
 		bg_label,
 		back_label,
 		"العربية" if Assets.dub_lang() == "a" else "English"]
-	var keys := ["slider", "voice_slider"] + OPTION_KEYS
+	var keys := SLIDER_KEYS + OPTION_KEYS
 	for row in OPTION_KEYS.size() + SLIDERS:
 		var line := _row_rect(row)
-		var hot: bool = _focused_row == row or _hover == keys[row] or (row < SLIDERS and _dragging and _drag_voice == (row == 1))
+		var hot: bool = _focused_row == row or _hover == keys[row] or (row < SLIDERS and _dragging and _drag_row == row)
 		if _focused_row == row:
 			_round_rect(line, Color(CYAN, 0.08), 8)
 		_label_mid(names[row], Vector2(r.position.x + 36, line.get_center().y), 16, GOLD_LIGHT)
@@ -1162,13 +1177,13 @@ func _draw_selector(box: Rect2, value: String, hot: bool) -> void:
 
 func _draw_slider(row := 0) -> void:
 	var t := _slider_rect(row)
-	var shown := voice_volume if row == 1 else volume
-	var on := not muted or row == 1
+	var shown: float = [volume, voice_volume, sfx_volume][clampi(row, 0, 2)]
+	var on := not muted or row != 0
 	_round_rect(t, Color(0.0, 0.0, 0.0, 0.6), 4, Color(GOLD, 0.3))
 	if shown > 0.0:
 		_round_rect(Rect2(t.position, Vector2(maxf(t.size.x * shown, 8.0), t.size.y)), GOLD if on else Color(0.4, 0.35, 0.3), 4)
 	var knob := Vector2(t.position.x + t.size.x * shown, t.get_center().y)
-	var hot := _hover == ("voice_slider" if row == 1 else "slider") or (_dragging and _drag_voice == (row == 1))
+	var hot: bool = _hover == SLIDER_KEYS[clampi(row, 0, 2)] or (_dragging and _drag_row == row)
 	var radius := 9.0 if hot else 8.0
 	draw_circle(knob + Vector2(1, 2), radius, Color(0, 0, 0, 0.5), true, -1.0, true)
 	draw_circle(knob, radius, GOLD_DARK, true, -1.0, true)
