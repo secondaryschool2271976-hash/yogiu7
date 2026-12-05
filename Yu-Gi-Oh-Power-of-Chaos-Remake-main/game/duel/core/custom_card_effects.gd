@@ -1053,6 +1053,10 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 	CustomEffectsMonsters1.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
 	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
 	CustomOjama.on_destroyed(duel, p, cid, by_battle)  # Ojama Blue (3252): battle destruction only
+	# Horus (3401..3404): the engine calls this hook for its own (native) destructions too, with opp_effect already
+	# worked out by the port, so a native card effect removing a Horus card fires the leave-field trigger.
+	if not by_battle:
+		CustomEffectsHorus.on_left_field(duel, p, cid, opp_effect)
 	# Mound of the Bound Creator (2619): "When this card on the field is destroyed by card effect and sent to the GY:
 	# you can add 1 DIVINE monster from your Deck to your hand".
 	if cid == 2619 and not by_battle and not CustomDuelOps.net_remote_owner(duel, p):
