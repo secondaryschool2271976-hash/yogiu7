@@ -39,3 +39,24 @@ Activate tab is gone from the screenshot. Restored with `git checkout --`; the c
 ### Not covered yet
 Joey's own list (`joey_port_w.gd`) and the online/hot-seat path: the same click cell has to be repeated
 for the Joey engine before this wiring can be called covered in all three modes.
+
+## RIG-GY-CHOICE: the Graveyard offers a choice when more than one card can be activated
+
+Interaction, found by driving the real scene: click your Graveyard once (the pile highlights, the Activate
+option appears), click it a second time to take Activate.
+
+Before the fix, with Imsety 3401 and Hapi 3402 both eligible in the Graveyard: the second click summoned
+Imsety (the first slot) with no prompt, field `0: 3401`, Graveyard `[3402]`. The player could not summon
+Hapi. That is the red.
+
+| cell | Graveyard | click 2 | result |
+|---|---|---|---|
+| RIG-GY-CHOICE red (pre-fix) | 3401, 3402 | Activate | field 3401, no prompt: engine picked |
+| RIG-GY-CHOICE green (post-fix) | 3401, 3402 | Activate, then the second card in the list | list opens with both; picking the second summons 3402, Graveyard keeps 3401 |
+| RIG-GY-SINGLE regression | 3402 | Activate | resolves directly, no list, field 3402 |
+
+Fix: `duel_port_f.gd` `_m_gy_act_slots` collects every eligible slot; `_m_gy_act_pick` returns the first of
+that list (unchanged for the mask); action 3 with one slot resolves it exactly as before, with more than one
+it opens `CustomDuelOps.ask_pile_card` on the Graveyard and resolves the slot the player picks. Headless,
+CPU, replay and non-normal game modes still fall back to the first slot, because `ask_pile_card` refuses
+there (same fallback rule as every other custom pick).
