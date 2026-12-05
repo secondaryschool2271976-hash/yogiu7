@@ -1019,6 +1019,8 @@ A1. Ritual summons stall (OPEN, fix not landed). REPORTED.
 - Cause, narrowed: chain state 4's body, or the packet it issues in that frame. Exact file and line not yet fixed. Ritual code lives in `game/duel/core/` (`duel_port_b.gd`, `duel_port_l.gd`, `custom_effects_monsters_1.gd`, `custom_effects_monsters_2.gd`, `custom_effects_spells.gd`). Existing cells: `tests/duel_harness/ss_ritual_menu.json`, `ss_ritual_menu_joey.json`.
 - State: open. Needs a red cell that fails on the stall, then the fix, then the same cell green.
 
+WHERE THE CODE LIVES: A2 and A3 code is NOT on the reference branch. It exists as patches on top of main 2384291 in the card-fix lane (Yubel: patches 0005 to 0009). Until pushed, nothing in this repo reproduces those results.
+
 A2. Yubel 3230 had no effect code (FIXED in the working tree, 5 of 5 clauses, each measured red then green). REPORTED. REPO: the only "Yubel" in this branch is text in `assets/cards/extra_cards.json`; no 3230 handler exists here. The code is in patches 0006 to 0009 on top of 0005 (harness expect fix).
 - Clauses, all in `game/duel/core/custom_effects_monsters_2.gd` and `custom_duel_ops.gd` (`on_damage_calc`, `battle_damage_final`, `on_destroyed` match cid 3230, `on_end_phase`):
   1. Cannot be destroyed by battle.
@@ -1041,8 +1043,8 @@ A4. Card art. REPORTED (script results); the rules below are REPO.
 - Sixteen Elemental HERO rows drew English TCG faces instead of Arabic ones; they now draw Arabic.
 
 A5. Card data merge rules (REPO, `autoload/card_db.gd`, `duel/core/card_tables.gd`, `autoload/save_data.gd`).
-- `cards.json` is the base. `extra_cards.json` (`_load_extra_pack`, `_merge_extra_cards`) only adds rows by `index` and `internal_id`; the brief says it cannot override a base row whose `internal_id` already exists. The append-only check was not traced line by line by the writer; test it with a duplicate id before relying on it.
-- `original_art` is one map read from `extra_cards.json` (`_orig_art_map`). It is keyed by the base row's `internal_id` and applies to base rows. Extra rows resolve faces from their own `image` / `arab_image` field.
+- MEASURED (by the builder, 2026-12-05; source: builder via coordinator): `cards.json` is the base. `extra_cards.json` (`_load_extra_pack`, `_merge_extra_cards`) only appends rows whose `internal_id` is not already in the base, so an extra row cannot override a base row. The writer read the loader code but did not trace the duplicate skip; the measurement is the builder's.
+- MEASURED (builder): `original_art` is keyed by the base row's `internal_id` and applies only to base rows. REPO: it is one map read from `extra_cards.json` (`_orig_art_map`). It is keyed by the base row's `internal_id` and applies to base rows. Extra rows resolve faces from their own `image` / `arab_image` field.
 - `SaveData.unlock_all()` gives 3 copies only when `CardDB.has_card_art(card)` is true AND `pack != 0`. A card with a pack but no real art, or art but pack 0, is not unlocked. `has_card_art` is false when both `image` and `arab_image` are card backs.
 
 ### L-B. Test-tool defects (false greens)
