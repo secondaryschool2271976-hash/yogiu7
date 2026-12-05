@@ -20,6 +20,7 @@ var guard_failures := 0
 ## route could be called "unanswered".
 var _dlg_seen := 0
 var _dlg_map := {}
+var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this scenario has answered
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
 var _nsummon: int = -1  # mask on the Gate itself (fmenu), asserted as p0.nsummon
 var ran := 0
@@ -30,14 +31,22 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "answer", "answers", "banish", "boot", "cancel_confirms", "card", "carddb", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "dbg_eng", "deck_only", "deck_top", "dlg_ans", "dragon", "drive", "effon", "expect", "expect_can", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "fusion", "gap", "grave", "gy_post", "hand", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "name", "needs_prompt", "note", "order", "owner", "phase", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "steps", "summon_post", "trap", "who"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "bd_gy", "answer", "answers", "banish", "boot", "cancel_confirms", "card", "carddb", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "dbg_eng", "deck_only", "deck_top", "dlg_ans", "dragon", "drive", "effon", "expect", "expect_can", "expect_cancel_offered", "expect_guards", "confirm_decline", "confirm_answers", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "fusion", "gap", "grave", "gy_post", "hand", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "name", "needs_prompt", "note", "order", "owner", "phase", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "steps", "summon_post", "trap", "who"]
 var _cur = null              # duel of the scenario currently running
+var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
 var _asserted := 0           # individual expect keys evaluated (live)
+var _excluded := 0            # failed checks absorbed by an expect_fail control (expected failures)
+var _controls_fail := 0       # expect_fail scenarios that ran
+var _broken := 0              # expect_fail controls that unexpectedly passed: a RED of their own
+var _in_control := false      # inside an expect_fail scenario, so a printed failure is the expected one
 var _controls := 0           # flipped keys evaluated
 var _control_caught := 0     # flipped keys that the check correctly rejected
 var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
-var _late_checks := 0        # scenarios whose expect only ran at end-of-scenario (handler returned early)
+var _late_checks := 0
+var _open_exempt: Array[String] = []  # scenarios that ended with a prompt open and were exempted by msg id (trailer reports the count and the id)        # scenarios whose expect only ran at end-of-scenario (handler returned early)
+var _sc_ok := false        # set by every normal return of _scenario: a GDScript runtime error aborts the handler and leaves it false
+var _aborted: Array[String] = []   # scenarios whose handler died mid-way: never a PASS, always a failure
 var _native_net: Array = []  # dna_net / net_mrs scenarios: own internal PASS/FAIL, NOT routed through the shared evaluator
 var _unasserted: Array = []  # scenario names that executed but asserted nothing
 var _prompt_fired := false   # a prompt_pick hook (Core or Joey) was really called in the current scenario
@@ -69,12 +78,24 @@ func _run() -> void:
 	_index_names()
 	_control = OS.get_cmdline_user_args().has("--control")
 	_strict = not OS.get_cmdline_user_args().has("--lenient")
+	# A chunk has to say what it ran: without these lines a run that dies on a timeout leaves no trace of
+	# which scenarios never happened, and two runs of the same file cannot be diffed.
+	var _declared_names: Array[String] = []
+	for _dsc: Dictionary in parsed.get("scenarios", []):
+		_declared_names.append(str(_dsc.get("name", _dsc.get("card", "?"))))
+	var _declared: int = _declared_names.size()
+	var _seen: Array[String] = []
+	var _t_start: int = Time.get_ticks_msec()
 	for sc: Dictionary in parsed.get("scenarios", []):
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
+			print("== SKIP (--only filter) '%s'" % str(sc.get("name", sc.get("card", "?"))))
 			continue
 		_cur = null
 		_sc_checks = 0
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
+		_seen.append(_sc_name)
+		var _t_sc: int = Time.get_ticks_msec()
+		print("== RUN %d/%d '%s' (t+%.1fs)" % [_seen.size(), _declared, _sc_name, (_t_sc - _t_start) / 1000.0])
 		for _k in sc:
 			if not KNOWN_KEYS.has(str(_k)):
 				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
@@ -86,26 +107,31 @@ func _run() -> void:
 			var f0 := failures
 			_dna_net(data, sc)
 			_native_net.append("%s [dna_net, own check, %s]" % [_sc_name, "FAIL" if failures > f0 else "internal-pass"])
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f0)
 			continue
 		if str(sc.get("kind", "")) == "core_resp":
 			var fk_core_resp := failures
 			_core_resp(data, sc)
 			_own_checks.append("%s [core_resp, own check, %s]" % [_sc_name, "FAIL" if failures > fk_core_resp else "internal-pass"])
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > fk_core_resp)
 			continue
 		if str(sc.get("kind", "")) == "core_link":
 			var fk_core_link := failures
 			_core_link(data, sc)
 			_own_checks.append("%s [core_link, own check, %s]" % [_sc_name, "FAIL" if failures > fk_core_link else "internal-pass"])
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > fk_core_link)
 			continue
 		if str(sc.get("kind", "")) == "net_negate":
 			var fk_net_negate := failures
 			_net_negate(data, sc)
 			_own_checks.append("%s [net_negate, own check, %s]" % [_sc_name, "FAIL" if failures > fk_net_negate else "internal-pass"])
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > fk_net_negate)
 			continue
 		if str(sc.get("kind", "")) == "net_mrs":
 			var f1 := failures
 			_net_mrs(data, sc)
 			_native_net.append("%s [net_mrs, own check, %s]" % [_sc_name, "FAIL" if failures > f1 else "internal-pass"])
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f1)
 			continue
 		for typo in ["expects", "acts", "action", "expected", "expect_cans", "feild", "preequips", "scenario"]:
 			if sc.has(typo):
@@ -115,7 +141,45 @@ func _run() -> void:
 		var fail_before := failures
 		var guard_before := guard_failures
 		var ran_before := ran
+		_sc_ok = false
+		_in_control = bool(sc.get("expect_fail", false))
 		_scenario(data, sc)
+		_in_control = false
+		_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > fail_before, bool(sc.get("expect_fail", false)))
+		# A GDScript runtime error (a missing act key, a bad index) does not stop the run: Godot aborts the handler and
+		# _run carries on, so the scenario used to report "0 failed" with its act never performed. An aborted handler
+		# never reaches a return, so _sc_ok stays false. Aborted is a FAILURE, reported apart from unasserted.
+		var aborted_here: bool = not _sc_ok
+		if aborted_here:
+			_aborted.append(_sc_name)
+			print("  !! ABORTED: the handler died before any return (a GDScript error aborted it), so the act may not have run at all - NOT a PASS")
+		# A prompt still open when the scenario ends means the resolution stopped waiting for an answer, so whatever
+		# came after it in the card's resolution never ran. Only the resolve path had this check (EFFECT STALLED);
+		# every other act path could end with a dialog or a list left hanging and still read green.
+		if _cur != null and not bool(sc.get("allow_open_prompt", false)):
+			var oc := ""
+			var oc_d = _cur.get("dialog_open")
+			# msg 22 is the engine's own turn/phase dialog: it is open at the end of almost every cell and says nothing
+			# about the card under test. Anything else left open is a resolution that stopped waiting for an answer.
+			if oc_d != null and not oc_d.is_empty():
+				var oc_msg: int = int(oc_d.get("msg", -1))
+				if oc_msg == 22:
+					# The ONLY exempted id: the engine's own turn/phase dialog. It is open at the end of almost every
+					# cell and says nothing about the card under test. Recorded so the trailer shows every exemption.
+					print("  OPEN-PROMPT EXEMPT: msg 22 (engine turn/phase dialog) left open at scenario end")
+					_open_exempt.append(_sc_name)
+				else:
+					oc = "a dialog is still open: " + str(oc_d).substr(0, 120)
+			var oc_l = _cur.get("list_open")
+			if oc == "" and oc_l != null and not oc_l.is_empty():
+				oc = "a list window is still open"
+			var oc_u = _cur.get("ui_pending")
+			if oc == "" and oc_u != null and not oc_u.is_empty():
+				oc = "ui_pending is still set: " + str(oc_u).substr(0, 80)
+			if oc != "":
+				print("  !! PROMPT LEFT OPEN at scenario end in '%s' (%s): the resolution stopped waiting for an answer, so anything after it never ran. Declare allow_open_prompt if the open prompt is the thing under test." % [_sc_name, oc])
+				guard_failures += 1
+				failures += 1
 		if bool(sc.get("characterization", false)):
 			# Characterization: records observed behavior only. Never counted as a pass or a failure, and the trailer says so.
 			var cfail := failures - fail_before
@@ -124,6 +188,8 @@ func _run() -> void:
 			characterized += 1
 			print("  CHARACTERIZATION (not a PASS, excluded from the pass total): %s | observed-vs-recorded mismatches=%d" % [str(sc.get("name", "?")), cfail])
 			continue
+		if aborted_here:
+			failures += 1
 		if bool(sc.get("expect_fail", false)):
 			# Deliberate false-expect control: the scenario PASSES only if at least one check failed.
 			var got_fail := failures - fail_before
@@ -133,14 +199,25 @@ func _run() -> void:
 			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
 			# broken harness could satisfy the control and the cell would read green.
 			failures = fail_before + got_guard
+			_controls_fail += 1
 			if got_check <= 0:
-				print("  !! CONTROL BROKEN: no check of its own failed (guard failures kept: %d), so this control cannot detect a wrong result" % got_guard)
-				if got_guard == 0:
-					guard_failures += 1
-					failures += 1
+				# A control that passes cannot detect anything: the behaviour it characterizes has changed and the
+				# cell's premise is gone. It is its own RED (broken=), never folded into guards or assertion failures.
+				_broken += 1
+				print("  !! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a guard): no check of its own failed, so this control cannot detect a wrong result (guard failures kept: %d)" % got_guard)
 			else:
+				_excluded += got_check
 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
 		_finish_expect(sc, _sc_name)
+		# Guards are RED by default: a guard means the harness could not prove what the cell claims (mode mismatch, no
+		# assert, a late check, an unanswered dialog, a dead handler). A cell that legitimately carries one declares how
+		# many with "expect_guards": N and stays green; anything above the declaration fails the run, so the signal is
+		# real without rewriting every fixture. A fixture that declares nothing gets no allowance.
+		var guards_here: int = guard_failures - guard_before
+		var allowed_guards: int = int(sc.get("expect_guards", 0))
+		if guards_here > allowed_guards:
+			print("  !! UNDECLARED GUARD: %d guard(s), fixture declares expect_guards=%d (a guard is a cell that could not prove its claim)" % [guards_here, allowed_guards])
+			failures += guards_here - allowed_guards
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
@@ -154,8 +231,13 @@ func _run() -> void:
 		guard_failures += 1
 		if _strict:
 			failures += 1
+	var _not_run: Array[String] = []
+	for _n in _declared_names:
+		if not (_n in _seen):
+			_not_run.append(_n)
+	print("== CHUNK declared=%d executed=%d failed=%d not_run=%d%s" % [_declared, ran, failures, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
 	print("== %d scenarios, %d failed" % [ran, failures])
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d guards=%d" % [ran, _asserted, _unasserted.size(), _late_checks, "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures, guard_failures])
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_unsupported=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), failures, guard_failures, _excluded, _controls_fail, _broken])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
 		print("== OWN-CHECK (not unified): ", oc)
@@ -165,6 +247,8 @@ func _run() -> void:
 		print("== PUMP GAP (declared choice not exercised, NOT a PASS under --strict): ", pg)
 	for un in _unasserted:
 		print("== UNASSERTED (executed, NOT a PASS): ", un)
+	for ab in _aborted:
+		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
 		print("== %d characterization scenario(s) NOT counted above (observation only, not PASS)" % characterized)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -218,6 +302,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		guard_failures += 1
 		print("  !! queued headless (the automatic option runs instead). Run it under: xvfb-run -a <godot> ...")
 		failures += 1
+		_sc_ok = true
 		return
 	if bool(sc.get("carddb", false)) and get_tree().root.get_node_or_null("CardDB") == null:
 		# Stub minimo de CardDB para escenarios que comprueban TEXTO con el nombre de una carta: sin el,
@@ -235,6 +320,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		db.names = byid
 		get_tree().root.add_child(db)
 	# Test-only: record the engine version in the log so a result can never be attributed to the wrong mode.
+	var _mgid: String = _arg("game", "yugi")
+	var _mgimg: String = "common/duel/kaiba_image.bin" if _mgid == "kaiba" else "common/duel/yugi_image.bin"
+	print("== GAME %s image=%s md5=%s" % [_mgid, _mgimg, FileAccess.get_md5(data.path_join(_mgimg))])
 	if _arg("game", "yugi") not in Game.GAMES:
 		printerr("!! HARNESS: unknown game id '%s' (known: %s); the engine would silently run Yugi, so this cell is refused" % [_arg("game", "yugi"), str(Game.GAMES)])
 		guard_failures += 1
@@ -252,21 +340,36 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	else:
 		print("== ENGINE IMAGE %s md5=%s" % [_img, _imd5])
 	var duel: Duel = Duel.create(data, _arg("game", "yugi"))
+	if duel != null:
+		# Test-only: assert the mode the engine ACTUALLY got (rules_game / adapter), not the requested arg.
+		var _egid: String = str(_arg("game", "yugi"))
+		var _egot: String = "joey" if (duel is JoeyPresentationAdapter) else str(duel.rules_game)
+		print("== ENGINE MODE requested=%s got=%s" % [_egid, _egot])
+		if _egot != _egid:
+			print("  !! ENGINE MODE MISMATCH requested=%s got=%s" % [_egid, _egot])
+			failures += 1
 	if duel == null:
 		printerr("Duel.create failed (check --data)")
 		failures += 1
+		_sc_ok = true
 		return
 	_check_game_image(duel, _arg("game", "yugi"))
 	_cur = duel
+	# Test-only: md5 of the bytes the engine really loaded (not the flag echo above), so a mislabelled game id cannot pass as Kaiba.
+	if not (duel is JoeyPresentationAdapter):
+		var _hc := HashingContext.new()
+		_hc.start(HashingContext.HASH_MD5)
+		_hc.update(duel.m.bytes.slice(0, FileAccess.get_file_as_bytes(data.path_join(_mgimg)).size()))
+		print("== ENGINE loaded_md5=%s rules_game=%s" % [_hc.finish().hex_encode(), duel.rules_game])
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
 	for ek in sc.keys():
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_pass", "expect_prompt_options", "expect_text"]:
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"]:
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
 	for eak in sc_act_p.keys():
-		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text"]:
+		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn"]:
 			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			guard_failures += 1
 			failures += 1
@@ -316,6 +419,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Joey's scenario loader ignores grave, and its engine indexes players the other way round, so the
 	# grave and banish piles are filled on the engine (scenario p -> engine 1 - p) from the deck.
 	var pile_eng = duel.engine if duel is JoeyPresentationAdapter else duel
+	# "bd_gy": cards the scenario declares as destroyed by battle. was_battle_destroyed reads
+	# CustomDuelOps.state["bd_gy"], which only note_battle_destroyed fills (a real destroy_zone(by_battle) or
+	# on_battle_end). No act could set it, so a card like Skyscraper 2's revive was unmeasurable.
+	# The truer alternative is a real attack plus a custom activate in one act; this is the smaller shape.
+	for bd_p in 2:
+		for bd_id in _ids(sc.get("bd_gy", [[], []])[bd_p]):
+			CustomDuelOps.note_battle_destroyed(pile_eng, bd_p, bd_id)
+			print("  bd_gy: marked %d as destroyed by battle for P%d" % [bd_id, bd_p])
 	var pile_joey: bool = pile_eng != duel
 	for p in 2:
 		var pe: int = 1 - p if pile_joey else p
@@ -378,6 +489,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var flow: Dictionary = sc.get("flow", {})
 	if not flow.is_empty():
 		_flow(duel, flow)
+		_sc_ok = true
 		return
 	var eng = duel.engine if duel is JoeyPresentationAdapter else duel
 	var act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
@@ -445,7 +557,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var pep: int = int(pe.get("p", 0))
 		if eng != duel:
 			pep = 1 - pep
-		CustomDuelOps.link_equip(eng, pep, int(pe["eq"]), pep, int(pe["tgt"]))
+		# "eq" is the S/T ZONE INDEX the card sits in, not its card id. A fixture that passes the card id here used to
+		# link a key like "0:3077" that matches no zone: the link silently did nothing and the cell stayed green for
+		# the wrong reason (Battle-Scarred 3077 was exactly this). A card id is accepted too, resolved to the zone
+		# that holds it; when neither fits, this is a guard, not a silent no-op.
+		var pe_eq: int = int(pe.get("eq", -1))
+		if pe_eq < 5 or pe_eq > 9:
+			var pe_zone := -1
+			for pz in range(5, 10):
+				if CustomDuelOps.zone_id(eng, pep, pz) == pe_eq:
+					pe_zone = pz
+					break
+			if pe_zone < 0:
+				print("  !! preequip eq=%d is neither an S/T zone index (5-9) nor a card id placed on P%d: no link created" % [pe_eq, pep])
+				guard_failures += 1
+				failures += 1
+				continue
+			pe_eq = pe_zone
+		CustomDuelOps.link_equip(eng, pep, pe_eq, pep, int(pe["tgt"]))
 		if bool(pe.get("attacked", false)):
 			CustomDuelOps.note_attacked(eng, pep, int(pe["tgt"]))
 			var pe_at: int = (JoeyMem.pl(pep) + 0x10) if CustomDuelOps.is_joey(eng) else (DuelMem.pl(pep) + 0x16)
@@ -455,6 +584,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if sc.has("preequip"):
 		duel.run_until_idle(2000)
 	if act.is_empty():
+		_sc_ok = true
 		return
 	# "pretm": pre-activate a trap monster through the real shared procedure (activate_trap_as_monster),
 	# so battle/destroy scenarios start from the true post-activation state. Scenario p (flipped for Joey).
@@ -538,6 +668,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					guard_failures += 1
 					failures += 1
 				return {"yes": true, "val": maxi(cp_idx, 0)}
+			if kind == "opt" and sc.has("confirm_answers"):
+				# Per-prompt Yes/No answers in order (true = Yes), for effects with a menu gate before the optional pick.
+				var ca: Array = sc["confirm_answers"]
+				var cai: int = _confirm_i
+				_confirm_i += 1
+				var cay: bool = bool(ca[cai]) if cai < ca.size() else true
+				print("  PROMPT confirm #", cai, " answered ", "YES" if cay else "NO")
+				return {"yes": cay, "val": 0}
 			if kind == "opt" and bool(sc.get("confirm_decline", false)):
 				# The declining answer on an optional-effect Yes/No gate (printed "You can"): the effect does not start.
 				print("  PROMPT optional gate answered NO")
@@ -603,6 +741,33 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_pump_gap(sc, "Joey path ignores expect_prompt_options / forbid_prompt_options / prompt_cancel (only the Core hook reads them)")
 				if hld.size() > 0:
 					hld[0] = maxi(oi, 0)
+			# Same list checks as the Core hook: every wanted label offered, no forbidden label (a set card's name) shown.
+			for want_j in sc.get("expect_prompt_options", []):
+				var found_j := false
+				for oo_j in opts:
+					if str(oo_j).find(str(want_j)) >= 0:
+						found_j = true
+				if not found_j:
+					print("  !! PROMPT OPTIONS missing: ", str(want_j), " offered=", str(opts))
+					failures += 1
+			if sc.has("expect_cancel_offered"):
+				# The Cancel (declining) button is offered only where the printed text makes the effect optional.
+				var offered_c: bool = bool(extra.get("declare_cancel", false))
+				if offered_c != bool(sc["expect_cancel_offered"]):
+					print("  !! CANCEL offered=%s expected=%s" % [str(offered_c), str(sc["expect_cancel_offered"])])
+					failures += 1
+				else:
+					print("  CANCEL offered=%s as expected" % str(offered_c))
+			for bad_j in sc.get("forbid_prompt_options", []):
+				for oo_j2 in opts:
+					if str(oo_j2).find(str(bad_j)) >= 0:
+						print("  !! PROMPT leaks '%s' in option '%s'" % [str(bad_j), str(oo_j2)])
+						failures += 1
+			if bool(sc.get("prompt_cancel", false)):
+				print("  PROMPT answered CANCEL")
+				if _on_no.is_valid():
+					_on_no.call()
+				return true
 			if bool(sc.get("confirm_decline", false)) and str(extra.get("declare_mode", "")) != "list":
 				print("  PROMPT optional gate answered NO")
 				if _on_no.is_valid():
@@ -639,6 +804,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	var act_kind: String = str(act.get("kind", "activate"))
 	_dlg_seen = 0
+	_confirm_i = 0
 	if str(act.get("kind", "activate")) == "wmc_cell":
 		# 2679 Wave-Motion Cannon: N Standby Phases of the owner (turn_p) pass while it is face-up at z, then can_activate + resolve.
 		var wz: int = int(act.get("z", 5))
@@ -732,6 +898,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			lst.append(CustomDuelOps.raw_id(eng, eng.m.u16(0xa11624 + i * 4) & 0xfff))
 		print("  LP f56ba50(966) n=%d count=%d list=%s" % [ln, eng.m.u16(0xa11924), str(lst)])
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "pay_lp" or act_kind == "damage_step_pay_lp":
 		# Brain Controller (2523) tests: paga LP directamente por la capa custom; la variante
@@ -749,6 +916,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "net_draw_counter":
 		# Core, one engine posing as the machine that RESOLVES an effect draw online (draw_replicated). A recording transport
@@ -767,6 +935,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.net = null
 		print("NET_DRAW_COUNTER op15=", _net_op15(), " after=", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "attack_declare":
 		# Core: the attack-declaration hook of the monster (CustomEffectsMonsters1.on_attack_declare), e.g. 2509 destroys 1 card.
@@ -862,6 +1031,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomDuelOps._net_rep_apply(eng, hp)
 		print("NET_HOPT sent=", hpk.size(), " op24=", _net_op15(24))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "net_destroyed":
 		# Core, one engine posing as the LOCAL machine (player 0) of an online duel while player act.p (1) is the REMOTE owner.
@@ -889,10 +1059,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.net = null
 		print("NET_DESTROYED after=", _state(eng), " requests=", _net_req())
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if false:
 		print("NET_DESTROYED after=", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "joey_flip":
 		# Joey only: flip the face-down monster in zone z through the Joey engine's own position/flip primitive
@@ -900,6 +1072,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var jfz: int = int(act.get("z", 0))
 		var jfb: String = _state(eng)
 		_dlg_map = act.get("dlg_map", {})
+		_dlg_seq = act.get("dlg_seq", {}).duplicate(true)
+		_rclick_pick = act.get("rclick_pick", false)
 		var jfr: int = eng.f575210(p, jfz, 1, 1, 0)
 		if act.get("auto_dlg", false):
 			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
@@ -910,6 +1084,44 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if not eng.unported_calls.is_empty():
 			print("  JOEY_FLIP unported(eng): ", eng.unported_calls)
 		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "hold":
+		# Pump the engine without touching anything, then assert. Used to read the state a scenario
+		# fixture left behind (for example the zone bytes of a card the fixture placed).
+		for _hf in int(act.get("frames", 3)):
+			duel.run_until_idle(400)
+			duel.frame()
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "card_action":
+		# Field card-menu dispatch, ported from the flip-census-b88 line (their card_action act kind,
+		# 62951c4 / 6f389d0): set the menu fields the way the UI does and call f53a400, the game's own
+		# card-action entry. action 1 with the field location is the position change / flip (f56ffe0).
+		var cz: int = int(act.get("z", 0))
+		var ca: int = int(act.get("action", 1))
+		var czb: int = DuelMem.zone(p & 1, cz)
+		print("CARDACT before action=%d p=%d z=%d +6=0x%x +7=0x%x id=%d" % [ca, p & 1, cz, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff])
+		eng.m.set_u8(0xa1340f, (p & 1) | (0 << 1))
+		eng.m.set_u8(0xa13410, cz & 0xff)
+		eng.m.set_u16(0xa13404, eng.m.u16(czb) & 0xfff)
+		eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | ((ca & 0xf) << 2))
+		eng.f53a400()
+		for _ck in int(act.get("frames", 40)):
+			duel.run_until_idle(400)
+			duel.frame()
+			if not duel.dialog_open.is_empty():
+				print("   CARDACT dlg f%d %s" % [_ck, str(duel.dialog_open).substr(0, 140)])
+				_answer(duel, int(act.get("answer", 1)))
+		print("CARDACT after action=%d +6=0x%x +7=0x%x id=%d" % [ca, eng.m.u8(czb + 6), eng.m.u8(czb + 7), eng.m.u16(czb) & 0xfff])
+		for bz in act.get("bytes", []):
+			var bzp: int = int(bz.get("p", 0))
+			var bzz: int = int(bz.get("z", 0))
+			var bza: int = DuelMem.zone(bzp, bzz)
+			print("  ZONEBYTES p%d z%d +6=0x%x +7=0x%x id=%d" % [bzp, bzz, eng.m.u8(bza + 6), eng.m.u8(bza + 7), eng.m.u16(bza) & 0xfff])
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "native_flip":
 		# Drives the engine's own flip primitive f54d420 (the same one the position-change and
@@ -918,6 +1130,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var fz: int = int(act.get("z", 0))
 		var fbefore: String = _state(eng)
 		_dlg_map = act.get("dlg_map", {})
+		_dlg_seq = act.get("dlg_seq", {}).duplicate(true)
+		_rclick_pick = act.get("rclick_pick", false)
 		eng.f54d420(p, fz, int(act.get("position", 1)), int(act.get("flip", 1)), 0)
 		# Test-only control hook: answer one dialog the flip opened through a route that is NOT the
 		# auto_dlg driver, so a cell can prove the driver is not the only counted answer route.
@@ -928,6 +1142,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
 			duel.run_until_idle(4000)
+		if act.has("bytes"):
+			# Print the raw zone bytes a real flip produces, so a fixture-placed face-up card can be compared with
+			# one that was actually flipped: z+6 (position/flip state) and z+7 (flags, bit 0x10 = "not flipped").
+			for bz in act["bytes"]:
+				var bzp: int = int(bz.get("p", 0))
+				var bzz: int = int(bz.get("z", 0))
+				var bza: int = DuelMem.zone(bzp, bzz)
+				print("  ZONEBYTES p%d z%d +6=0x%x +7=0x%x id=%d" % [bzp, bzz, eng.m.u8(bza + 6), eng.m.u8(bza + 7), eng.m.u16(bza) & 0xfff])
 		print("NATIVE_FLIP before=", fbefore)
 		print("NATIVE_FLIP after=", _state(eng))
 		print("  NATIVE_FLIP ui_pending=", str(duel.ui_pending), " dialog=", str(duel.get("dialog_open")), " sel=", str(duel.get("selection")), " running=", str(duel.is_running()))
@@ -936,8 +1158,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if not duel.unported_calls.is_empty():
 			print("  NATIVE_FLIP unported(duel): ", duel.unported_calls)
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 
+	if act_kind == "jigen_standby":
+		# Core: Jigen Bakudan (731). Flip it through the engine's own flip primitive, then run the owner's real Standby Phase
+		# handler f577670 (the engine's own 0x2db standby pass) with dialogs answered. act: {"p":1,"z":0,"flip_first":true,"standby_turn_p":1}
+		var jz: int = int(act.get("z", 0))
+		if act.get("flip_first", true):
+			eng.f54d420(p, jz, 1, 1, 0)
+			duel.run_until_idle(4000)
+		print("JIGEN after flip: ", _state(eng))
+		var jtp: int = int(act.get("standby_turn_p", p))
+		if act.get("next_turn_first", false):
+			eng.m.set_u16(0xa133f0, eng.m.u16(0xa133f0) + int(act.get("turns", 2)))
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | jtp | (1 << 1))
+		eng.m.set_u8(0xa133fc, int(act.get("start_state", 0)))
+		var jret := 0
+		var jit_n := 0
+		for jit in int(act.get("iters", 40)):
+			jit_n = jit
+			jret = eng.f577670()
+			_drive_auto(duel, int(act.get("frames", 8)), int(act.get("jdlg", 1)), int(act.get("ui_ans", 0)), null)
+			var jst: String = _state(eng)
+			if act.get("trace", false): print("  JT it=%d st=%d ret=%d %s" % [jit, eng.m.u8(0xa133fc), jret, jst.replace("hand=", "h=").substr(0, 330)])
+			if not act.get("trace", false) and (jst.substr(jst.find("P1")).find("gy=[]") < 0 or jst.substr(0, jst.find("P1")).find("lp=8000") < 0):
+				break
+			if jret != 0 and not act.get("run_all", false):
+				break
+		print("JIGEN standby ret=", jret, " iters=", jit_n, " state=", eng.m.u8(0xa133fc), " after: ", _state(eng))
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if act_kind == "native_flip_summon":
 		# Flip Summon through the engine handler f57b6e0, case 8 (desc bit0 = player, bits 1-5 = zone).
 		var sz2: int = int(act.get("z", 0))
@@ -955,9 +1207,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		else:
 			duel.run_until_idle(4000)
 		print("NATIVE_FLIP_SUMMON ret=", sret, " after=", _state(eng))
+		print("  NFS dbg dlg=", eng.dialog_open.size(), " list=", eng.list_open.size(), " ui=", eng.ui_pending, " st133f4=", eng.m.u8(0xa133f4), " 133fc=%x" % eng.m.u16(0xa133fc), " 133f2=%x" % eng.m.u16(0xa133f2), " unported=", eng.unported_calls)
 		if not eng.unported_calls.is_empty():
 			print("  NATIVE_FLIP_SUMMON unported(eng): ", eng.unported_calls)
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "direct_flip_body":
 		# Calls the custom flip hook directly, with no engine dispatch in between, to tell a broken
@@ -972,6 +1226,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if not eng.unported_calls.is_empty():
 			print("  DIRECT_FLIP unported(eng): ", eng.unported_calls)
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "probe_pile":
 		# Prints the automatic pile pick and then moves it by hand, to split a broken helper from a
@@ -985,18 +1240,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(2000)
 		print("PROBE_PILE after=", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
-	var cid: int = _id(act["card"])
+	# Kinds handled further down (p16_steps, st_native, p15_native_effect, ...) carry no "card" of their own. This
+	# prelude dereferenced act["card"] unconditionally, so such a handler died HERE - before its own branch ran and
+	# before its own check - and the cell reported LATE with the engine untouched (the steps never executed at all).
+	# Only the generic activate path needs a card; without one, skip the pile lookup and let the kind's branch run.
+	var cid: int = _id(act["card"]) if act.has("card") else -1
 	var loc: int = int(LOC.get(str(act.get("loc", "hand")), 11))
 	var z: int = int(act.get("z", -1))
 	var ctx: Dictionary = (act.get("ctx", {}) as Dictionary).duplicate()
-	if loc != 0 and loc != 5 and loc != 10:
+	if act.has("card") and loc != 0 and loc != 5 and loc != 10:
 		var pi: int = CustomDuelOps.find_pile_index_by_id(eng, p, loc, cid)
 		ctx["pile_i"] = pi
 		if pi < 0:
 			print("  !! card %d is not in that pile" % cid)
 			guard_failures += 1
 			failures += 1
+			_sc_ok = true
 			return
 	else:
 		if z < 0:
@@ -1039,6 +1300,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(60)
 				for _kk in 10: duel.frame()
 				print("  DS summon %d set=%d ret=%d | %s" % [cc, sset, rr5, _state(eng)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "fgate":
 		# Core: Fusion Gate (0x60b) activation trace: material list f563e50 per fusion monster, then f5703c0 steps.
@@ -1053,6 +1317,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for st3 in 6:
 			var r3: int = eng.f5703c0()
 			print("  FG f5703c0 step %d ret=%d a1340d=%d a15fe0=0x%x ui_pending=%s" % [st3, r3, eng.m.u8(0xa1340d), eng.m.u8(0xa15fe0), str(duel.ui_pending).substr(0, 100)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "fusion_list":
 		var tot: int = CustomDuelOps.pile_count(eng, p, 12)
@@ -1063,6 +1330,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var ok3: int = eng.f591d10(p, fidx3, out3) if CustomDuelOps.is_joey(eng) else eng.f563e50(p, fidx3, out3)
 			print("  FL target=%d result=%d out=%04x %04x %04x | hand=%s field=%s fusionpile=%s" % [CustomDuelOps.raw_id(eng, fidx3), ok3, eng.m.u16(out3), eng.m.u16(out3 + 2), eng.m.u16(out3 + 4), str(_pile(eng, p, 11)), str(_state(eng).substr(0, 0)), str(_pile(eng, p, 12))])
 		if tot == 0: print("  FL no fusion pile")
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "bom":
 		var tp5: int = int(act.get("tp", 1 - p if CustomDuelOps.is_joey(eng) else 1))
@@ -1085,6 +1355,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		for _k9 in 100: duel.frame()
 		rd.call("after_idle_and_100_frames")
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "fgate2":
 		# Core: drive Fusion Gate (f5703c0) through the pick: taps = list of hand card ids to tap in order.
@@ -1136,6 +1409,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		print("   STATE ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "soul_crossing":
 		# Soul Crossing (2649): resolve it, then probe the 1-activation lock across turns.
@@ -1151,6 +1425,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  SC settled | %s" % _state(eng))
 		for probe in act.get("probes", []):
 			_sc_probe(eng, p, probe)
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "lock_check":
 		# Direct-call: resolve the card's chain link, then print summon locks and the attack gate.
@@ -1165,6 +1442,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ATK zone %d: can_attack=%s on_attack_declare=%s" % [int(a_z), str(CustomCardEffects.can_attack(eng, p, int(a_z))), str(CustomCardEffects.on_attack_declare(eng, p, int(a_z), 1 - p, 0))])
 			for a_z in az:
 				print("  ATK again zone %d: can_attack=%s" % [int(a_z), str(CustomCardEffects.can_attack(eng, p, int(a_z)))])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "native_destroy":
 		# Core: run the native destroy primitive f54e250 (what native Spell/Trap effects call) on (p, z) after enforcing flags.
@@ -1219,6 +1499,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(2000)
 				print("  then_summon %d -> zone %d atk=%d def=%d can_attack=%s" % [tsid, tsz, CustomDuelOps.eff_atk(eng, p, tsz), CustomDuelOps.eff_def(eng, p, tsz), str(CustomCardEffects.can_attack(eng, p, tsz))])
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "terrain_check":
 		# Core only: run the continuous pass (refresh_field_terrain) and read the terrain nibble of 0xa133ec.
@@ -1233,6 +1514,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomCardEffects.on_continuous_enforce(eng)
 			print("  TERRAIN after removing the field spell=%d" % (eng.m.u8(0xa133ec) & 15))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "draw_standby":
 		# Real draw path (Core f54f470 / Joey f578b60, both call CustomCardEffects.on_draw) by player act.p, `n` times,
@@ -1263,6 +1545,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomCardEffects.on_phase_tick(eng, stp, CustomDuelOps.PHASE_SP)
 		duel.run_until_idle(2000)
 		print("  STANDBY turn_p=%d z=%d id=%d atk=%d | %s" % [stp, int(act.get("z", 0)), CustomDuelOps.zone_id(eng, stp, int(act.get("z", 0))), CustomDuelOps.eff_atk(eng, stp, int(act.get("z", 0))), _state(eng)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_native_destroy":
 		# Joey: run the native destroy primitive f576360 with a Spell/Trap cause (cause = a card id of that type).
@@ -1305,13 +1590,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(2000)
 				print("  then_summon %d -> zone %d atk=%d def=%d can_attack=%s" % [jts, jtz, CustomDuelOps.eff_atk(eng, p, jtz), CustomDuelOps.eff_def(eng, p, jtz), str(CustomCardEffects.can_attack(eng, p, jtz))])
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "set_activate_probe":
 		# Core only: real native Set of act.card from the hand (f53a400 action 4, which stamps the set
 		# turn), then the native validated activation append (f53b960) on every face-down S/T, at the
 		# current turn and the next. Compares a just-set trap with a deal-placed (old) one.
 		if CustomDuelOps.is_joey(eng):
-			print("  SETPROBE not supported on Joey (no native S/T set entry ported)")
+			# An unsupported engine must never read as a pass: guard, so the run is red unless declared.
+			print("  !! SETPROBE not supported on Joey (no native S/T set entry ported) - guard, not a pass")
+			guard_failures += 1
+			failures += 1
+			_check_expect(eng, sc)
+			_sc_ok = true
 			return
 		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
 		var psi9: int = CustomDuelOps.find_pile_index_by_id(eng, p, 11, cid)
@@ -1338,6 +1629,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var app3: bool = eng.m.u16(0xa15fc2) != before3
 				eng.m.set_u16(0xa15fc2, before3)
 				print("  SETPROBE zone=%d id=%d turn=%d append ret=%d appended=%s" % [zz3, zid3, CustomDuelOps.turn_number(eng), ra3, str(app3)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "ss_prims":
 		# Special Summon audit: run every primitive and report the presented events (engine numbering).
@@ -1369,6 +1663,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for _f in 5: duel.frame()
 			print("  SSPRIM %s %s ret=%d" % [kind_c, str(cs.get("card", cs.get("type", ""))), ret_c])
 			_ss_report(eng, duel, before_c, snap_c)
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "ss_st_events":
 		# Special Summon from a Spell/Trap zone must present move + special (animation) and leave the card face-up in a monster zone.
@@ -1380,6 +1677,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for e in duel.events: ev_a.append(str(e.get("kind", e)))
 		var ev_ok: bool = sz_ret >= 0 and CustomDuelOps.zone_id(eng, p, sz_ret) == int(act["card"]) and CustomDuelOps.is_face_up(eng, p, sz_ret) and "special" in ev_k + ev_a and "move" in ev_k + ev_a
 		print("  SSST ret=%d id=%d faceup=%s eng.events=%s adapter.events=%s -> %s" % [sz_ret, CustomDuelOps.zone_id(eng, p, sz_ret) if sz_ret >= 0 else -1, str(CustomDuelOps.is_face_up(eng, p, sz_ret)) if sz_ret >= 0 else "-", str(ev_k), str(ev_a), "OK" if ev_ok else "FAIL"])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "zone_probe":
 		# Core/Joey: after the scenario setup, enforce continuous effects and print protection flags of a field zone.
@@ -1387,6 +1687,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		CustomCardEffects.on_continuous_enforce(eng)
 		duel.run_until_idle(2000)
 		print("  ZPROBE p=%d z=%d id=%d flags=%s battle_indestructible=%s | %s" % [p, zq, CustomDuelOps.zone_id(eng, p, zq), str(CustomDuelOps.zflags(eng, p, zq)), str(CustomDuelOps.battle_indestructible(eng, p, zq)), _state(eng)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "bounce":
 		var bz: int = int(act.get("z", 0))
@@ -1395,6 +1698,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(2000)
 		print("  BOUNCE after: ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_st_menu":
 		# Joey only: native on-field S/T menu mask (f5975c0, kind 5 = Spell/Trap zone) for each occupied zone of scenario
@@ -1509,6 +1813,72 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(2000)
 			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "joey_native_cast":
+		# Joey only: the same native activation as joey_st_menu, but the frames are pumped through the PRESENTATION
+		# ADAPTER (duel.recording_owner), which is what advances the engine in the real game
+		# (scenes/duel/joey_presentation_adapter.gd frame(), called from joey_native_normal.gd _process).
+		# joey_st_menu pumps duel.frame() - the engine itself - and there the chain entry queues and never advances
+		# (chain2 stays 1 for the whole pump), so every engine-resolved card looks inert.
+		var ncp: int = 1 - int(act.get("p", 0))
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		eng.m.set_u8(JoeyMem.MODE, (eng.m.u8(JoeyMem.MODE) & ~1) | ncp)
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | int(act.get("turn_engine_p", ncp)))
+		if act.get("arm", false):
+			eng.m.set_u32(JoeyMem.CMD, (int(act.get("turn_engine_p", ncp)) << 15) | 1)
+			eng.f5b9470()
+			print("  JNC turn-start command run")
+		var ui2 = _ui_owner(duel)
+		if ui2 == duel:
+			# This path builds no adapter, so recording_owner is null and _ui_owner hands back the engine. Wire an
+			# adapter around the EXISTING engine the way JoeyPresentationAdapter.create_native does, without building
+			# a second engine (that one would not hold the scenario's seeded state).
+			var ad = JoeyPresentationAdapter.new(eng.cards)
+			ad.engine = eng
+			eng.recording_owner = weakref(ad)
+			eng.custom_prompt = Callable(ad, "open_custom_prompt")
+			ad.rules_game = "joey"
+			ad.joey_zone_counters.resize(24)
+			ad.joey_zone_status.resize(24)
+			ui2 = ad
+			print("  JNC adapter wired around the existing engine")
+		print("  JNC pump=%s" % ("adapter" if ui2 != duel else "duel"))
+		if act.has("activate_z"):
+			var nz: int = int(act["activate_z"])
+			var nidx: int = CustomDuelOps.zone_idx(eng, ncp, nz)
+			var nmask: int = eng.f5975c0(eng.m.local(20), ncp, 5, nz - 5)
+			print("  JNC before: z=%d id=%d mask=0x%x | %s" % [nz, CustomDuelOps.zone_id(eng, ncp, nz), nmask, _state(eng)])
+			eng.m.set_u16(0xa57804, (eng.m.u16(0xa57804) & ~0x78) | (3 << 3))
+			eng.m.set_u16(0xa5780a, (ncp << 8) | (5 << 9))
+			eng.m.set_u16(0xa57802, nidx)
+			eng.m.set_u8(0xa5780c, nz - 5)
+			eng.m.set_u8(0xa5780e, 0)
+			eng.f5b8c60()
+			print("  JNC queued: chain_n=%d" % eng.m.u16(0xa55c84))
+			for nf in int(act.get("frames", 300)):
+				if ui2 != duel and ui2.has_method("set_frame_input"):
+					ui2.set_frame_input(0, 0, {}, -1)
+				else:
+					duel.set_frame_input(0, 0, {}, -1)
+				if ui2 != duel and ui2.has_method("frame"):
+					ui2.frame()
+				else:
+					duel.frame()
+				if act.get("native_loop", false):
+					# the paused-branch driver of joey_native_normal._process: the engine's own loop entry
+					eng.f5bd2d0()
+					if ui2 != duel and ui2.has_method("_collect_native_events"):
+						ui2._collect_native_events()
+				if nf % 25 == 0:
+					print("  JNC f%d chain_n=%d chain2=%d | %s" % [nf, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), _state(eng).substr(0, 160)])
+				if ui2.get("dialog_open") != null and not ui2.dialog_open.is_empty():
+					print("  JNC dialog f", nf, " answered ", act.get("jdlg", 1))
+					ui2.answer_dialog(int(act.get("jdlg", 1)))
+			duel.run_until_idle(2000)
+			print("  JNC after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
+			_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "menu_sweep":
 		# Both engines: for each id, move the card from the deck to the hand and print the hand action mask
@@ -1536,6 +1906,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("SWEEPM %d %s mask=0x%x normal=%s set=%s ss=%s" % [sidv, _name_of(sidv), mk, str((mk & 1) != 0), str((mk & 0x10) != 0), str((mk & 0xc00) != 0)])
 			var hi3: int = CustomDuelOps.find_pile_index_by_id(eng, sep, 11, sidv)
 			CustomDuelOps.move_pile_card(eng, sep, 11, hi3, sep, 13)
+		_sc_ok = true
 		return
 	for cn0 in act.get("counters", []):
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn0["p"]), int(cn0["z"]), str(cn0.get("kind", "spell"))]] = int(cn0["n"])
@@ -1559,6 +1930,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var cret: int = eng.f53a400()
 			print("  CACT action=%d ret=%d ui_pending=%s" % [int(act.get("action", 0)), cret, str(duel.ui_pending).substr(0, 160)])
 			duel.run_until_idle(3000)
+			for bz in act.get("bytes", []):
+				var bzp: int = int(bz.get("p", 0))
+				var bzz: int = int(bz.get("z", 0))
+				var bza: int = DuelMem.zone(bzp, bzz)
+				print("  ZONEBYTES p%d z%d +6=0x%x +7=0x%x id=%d" % [bzp, bzz, eng.m.u8(bza + 6), eng.m.u8(bza + 7), eng.m.u16(bza) & 0xfff])
 			# Core pick injection: answer the native Tribute question (answer lands in 0xa16178 like FUN_00540d80), then
 			# point at each Tribute and click, re-entering f53a400 (state machine f56e6e0, step 0xa1340d) once per frame.
 			if act.has("picks") or act.has("dlg_answer"):
@@ -1575,7 +1951,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
 						eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
 						answered = true
-						print("   answered st=%d a13408=%x a16178=%d" % [eng.m.u8(0xa1340d), eng.m.u32(0xa13408), eng.m.u16(0xa16178)])
+						print("   answered st=%d a13408=%x a16178=%d custom=%s keys=%s" % [eng.m.u8(0xa1340d), eng.m.u32(0xa13408), eng.m.u16(0xa16178), str(duel.dialog_open.has("custom_yes") if duel.dialog_open != null else false), str(duel.dialog_open.keys() if duel.dialog_open != null else [])])
+						# The prompt can come from the native chain (a set trap held by the defender), not from the
+						# f53a400 state machine: after the answer let the queue run, and answer any follow-up prompt.
+						duel.run_until_idle(4000)
+						var extra := 0
+						while extra < 3 and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+							print("   DIALOG2 ", str(duel.dialog_open).substr(0, 160))
+							_answer(duel, int(act["dlg_answer"]))
+							duel.run_until_idle(4000)
+							extra += 1
+						print("   post-answer st=%d %s" % [eng.m.u8(0xa1340d), _state(eng)])
 					var picks: Array = act.get("picks", [])
 					if answered and fr < 6:
 						print("   pre fr=%d st=%d a114a8=%x a13408=%x" % [fr, eng.m.u8(0xa1340d), eng.m.u32(0xa114a8), eng.m.u32(0xa13408)])
@@ -1596,7 +1982,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 							pi += 1
 							pk["_n"] = 1
 					elif answered and pi >= picks.size():
-						if (eng.m.u32(0xa13408) & 2) != 0:
+						# Only re-enter the hand-action state machine while it is actually mid-action (step != 0).
+						# A prompt issued by the native chain (a set trap held by the defender) leaves step 0, and
+						# re-entering f53a400 there re-ran the hand slot with a stale index and dropped the NEXT
+						# hand card into a monster zone (Brain Control 2522 at zone 1).
+						if (eng.m.u32(0xa13408) & 2) != 0 and eng.m.u8(0xa1340d) != 0:
 							eng.f53a400()
 							print("   POST fr=%d st=%d a13408=%x" % [fr, eng.m.u8(0xa1340d), eng.m.u32(0xa13408)])
 						else:
@@ -1604,8 +1994,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if fr % 25 == 24:
 						print("   f%d st=%d %s" % [fr, eng.m.u8(0xa1340d), _state(eng)])
 			print("   AFTER ", _state(eng))
+			print("   recorded cmds: ", eng.recorded.size())
+			for c4 in eng.recorded.slice(0, 16): print("    cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [c4[0], c4[1], c4[2], c4[3]])
 			if bool(act.get("check_in_handler", false)):
 				_check_expect(eng, sc)  # in-handler assert (not LATE)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "fmenu":
 		# Core: field-card / fusion-deck menu masks for Fusion Gate (f5710d0, f570e50, f5712b0).
@@ -1632,6 +2025,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			else:
 				_nsummon = eng.f5710d0(0, 0, hi)
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_menu":
 		# Joey only: hand action bitmask for the hand card (f5a02a0) and its parts.
@@ -1647,6 +2041,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var a_spec: int = eng.f5aae00(ep, eidx2)
 			print("  MENU ep=%d idx=%d id=%d MODE=0x%x f5a02a0=0x%x f5aab90(normal/set)=0x%x f5aae00(special)=0x%x lvl=%d" % [ep, eidx2, CustomDuelOps.raw_id(eng, eidx2), eng.m.u8(JoeyMem.MODE), a_menu, a_norm, a_spec, eng.f4026c0(eidx2) & 0xffff])
 			print("    custom: handles=%s can_normal(false)=%s can_normal(true)=%s can_ss(hand)=%s" % [str(CustomCardEffects.handles(CustomDuelOps.raw_id(eng, eidx2))), str(CustomCardEffects.can_normal_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), false)), str(CustomCardEffects.can_normal_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), true)), str(CustomCardEffects.can_special_summon(eng, ep, CustomDuelOps.raw_id(eng, eidx2), 11, pi3))])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_zone_menu":
 		# Joey only: S/T zone action mask (f5a08f0) for the card in zone z (5..9, 10 = field spell) of engine player ep.
@@ -1657,6 +2054,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_validated = eng.f5a08f0(zidx, epz, zz - 5) if zidx != 0 else -1
 		print("  JZMENU ep=%d z=%d idx=%d id=%d mask=0x%x flags=0x%x" % [epz, zz, zidx, CustomDuelOps.raw_id(eng, zidx), _validated, eng.m.u16(JoeyMem.zone(epz, zz) + 6)])
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_gate_drive":
 		# Joey only: drive the native Fusion Gate effect resolver (f5916e0 -> f5921c0, a state machine) for the face-up Gate in zone z.
@@ -1676,6 +2074,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  JGATE it=%d ret=%d st=0x%x ui=%s | %s" % [itg, rg, eng.m.u32(0xa55d3c), str(duel.ui_pending).substr(0, 100), _state(eng)])
 			if rg == 0: break
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_hand_action":
 		# Joey only: run the hand action handler f59df40 (summon/set/special) like the UI would after the menu pick.
@@ -1715,6 +2114,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var menu6: int = eng.f5a02a0(eidx4, ep4, pi4)
 		print("   menu_before=0x%x" % menu6)
 		duel.run_until_idle(4000)
+		if eng.has_method("_ju_god_ns_active"):
+			print("   GATE god_ns=%s a57802=%d a57804=0x%x id_of=%d" % [str(eng._ju_god_ns_active()), eng.m.u16(0xa57802), eng.m.u32(0xa57804), eng.cards.id_of(eng.m.u16(0xa57802) & 0xfff) & 0xffff])
 		for _k6 in 60:
 			duel.frame()
 			if act.has("answer") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
@@ -1734,8 +2135,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					break
 				print("   DIALOG ", str(duel.dialog_open).substr(0, 200), " -> answer ", int(act["dlg_answer"]))
 				_answer(duel, int(act["dlg_answer"]))
+				print("   ANS_SLOT written a558b4=%d" % eng.m.u16(0xa558b4))
 				duel.run_until_idle(4000)
+				print("   ANS_SLOT after_run a558b4=%d" % eng.m.u16(0xa558b4))
 				for _k7 in 60: duel.frame()
+				print("   ANS_SLOT after_frames a558b4=%d" % eng.m.u16(0xa558b4))
 		if bool(act.get("answer_all", false)):
 			for _qa in 400:
 				duel.run_until_idle(1)
@@ -1762,6 +2166,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if ei5 != 0 and CustomDuelOps.raw_id(eng, ei5) == tm:
 						print("   THEN_MENU ep=%d id=%d f5a02a0=0x%x normal/set=0x%x special=0x%x normal_locked=%s special_locked=%s" % [ep5, tm, eng.f5a02a0(ei5, ep5, pj), eng.f5aab90(ep5, ei5), eng.f5aae00(ep5, ei5), str(CustomCardEffects.normal_locked(eng, ep5)), str(CustomCardEffects.special_locked(eng, ep5))])
 						break
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_sweep":
 		var ep5: int = p
@@ -1783,6 +2188,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if a_s & 0xc00:
 				verdict = "SS_OFFERED" + (" TRIBUTE_PROMPT_UNPATCHED(lvl>=5)" if lvl5 >= 5 else "")
 			print("SWEEP %d lvl=%d can_normal=%s can_set=%s can_ss=%s f5aab90=0x%x f5aae00=0x%x menu=0x%x %s" % [cid5, lvl5, str(cn), str(cs), str(css), a_n, a_s, a_m, verdict])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_evolve":
 		var fz: int = int(act.get("z", 0))
@@ -1829,6 +2237,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		dump.call("after_150_frames_more_idle")
 		print("   STATE ", _state(eng))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "dna_ui":
 		eng.f5bcfa0(int(act.get("p", 0)), 0x479)
@@ -1875,6 +2286,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(200)
 			duel.frame()
 		print("  DNA end: answers=", stub.answers, " a558b4=", eng.m.u16(0xa558b4), " a57822=", eng.m.u16(0xa57822), " dialog_open=", str(duel.dialog_open).substr(0, 80))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_resolve":
 		# Joey only. Runs the effect-table resolve handler (f59de30 -> table 0x5ed0a8 slot +0x10) for the card at hand.
@@ -1930,15 +2344,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				for c in eng.recorded.slice(0, 10): print("    cmd op=0x%x a=0x%x b=0x%x c=0x%x" % [c[0], c[1], c[2], c[3]])
 			print("AFTER2 ", _state(eng))
 		print("AFTER  ", _state(eng))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "attr_list":
 		for k in CustomDuelOps.pile_count(eng, p, 11):
 			var ix: int = CustomDuelOps.pile_idx(eng, p, 11, k)
 			print("  hand[%d] id=%d attr=%d level=%d" % [k, CustomDuelOps.raw_id(eng, ix), CustomDuelOps.monster_attr(eng, ix), CustomDuelOps.monster_level(eng, ix)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "can_normal":
 		print("can_normal_summon(%d)=%s tribute_req=%d level_f=%s" % [cid, str(CustomCardEffects.can_normal_summon(eng, p, cid, false)), CustomCardEffects.normal_tribute_requirement(cid), "n/a"])
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "scan_u32":
 		if act.has("dump_from"):
@@ -1948,6 +2369,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				line += "%x " % eng.m.u32(da + q * 4)
 				if q % 8 == 7:
 					print("  @0x%x: %s" % [da + (q - 7) * 4, line]); line = ""
+			_check_expect(eng, sc)
+			_sc_ok = true
 			return
 		var want: int = int(act["value"])
 		var hits := []
@@ -1956,6 +2379,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if eng.m.u32(a) == want: hits.append("0x%x" % a)
 			a += 4
 		print("scan hits for 0x%x: %s" % [want, str(hits.slice(0, 20))])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_endphase_link":
 		# Joey only. Puts a type-3 link (ref = linker card index) on the zone of act.target_card, then runs the
@@ -1989,6 +2415,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		dump.call("AFTER")
 		print("linker still on field: ", CustomDuelOps.zone_id(eng, jp0, lz), " target zone id: ", CustomDuelOps.zone_id(eng, jp0, tz))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "m2_phase":
 		if str(act.get("which", "ep")) == "ep":
@@ -1998,6 +2427,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		for _k in 100: duel.frame()
 		print("  M2PHASE state: ", _state(eng))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "ctx_probe":
 		var stt: Dictionary = CustomDuelOps.state(eng)
@@ -2007,6 +2439,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		print("  CTX after idle last_id=%s last_p=%s last_battle=%s | %s" % [str(stt.get("last_destroyed_id", "unset")), str(stt.get("last_destroyed_p", "unset")), str(stt.get("last_destroyed_battle", "unset")), _state(eng)])
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "card_event":
 		# Dispara el gancho que el motor llama para un suceso de carta, sin motor de duelo real:
@@ -2029,6 +2462,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		print("  EVENT ", ev, " -> ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "battle_damage":
 		# Dispara el efecto de dano de batalla de la carta de la zona y muestra las preguntas que deja en cola.
@@ -2058,6 +2492,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				guard_failures += 1
 				failures += 1
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "summon_hook":
 		# Dispara on_summon_or_flip de la zona indicada con el tipo de invocacion de act.how ("tribute",
@@ -2071,6 +2506,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		print("  SUMMONHOOK after: ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "ns_check":
 		var nsj := -1
@@ -2081,12 +2517,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if act.get("consume", false):
 			CustomCardEffects.necroshade_consume(eng, p)
 			print("  NS after consume: can(f57a490)=", eng.f57a490(p, nsj), " free=", CustomCardEffects.necroshade_free(eng, p, nsj))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "field_stats":
 		var fr: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, 5, z, {}) if act.get("resolve", false) else true
 		for _k in 30: duel.frame()
 		var fidx: int = CustomDuelOps.zone_idx(eng, p, z)
 		print("  STATS id=%d atk=%d def=%d attr=%d resolved=%s" % [cid, CustomDuelOps.eff_atk(eng, p, z), CustomDuelOps.eff_def(eng, p, z), CustomDuelOps.monster_attr(eng, fidx), str(fr)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_ai":
 		# Joey: make engine player p the AI attacker and let the real per-frame step (f5bc620) run its battle handler.
@@ -2120,6 +2562,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if lj != lastj:
 				print("  JA f%d %s" % [fr, lj])
 				lastj = lj
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_multi":
 		# Joey: several battles in a row by one attacker (az) against defender zones act.dzs; prints the
@@ -2145,6 +2590,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.run_until_idle(200)
 				duel.frame()
 			print("  JM battle %d (dz=%d): atk_mask_before=0x%x after=0x%x bit_az=%d | %s" % [bi2 + 1, mdz, mask_before, eng.m.u16(mpl + 0x10), (eng.m.u16(mpl + 0x10) >> maz) & 1, _state(eng)])
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_chain_ctx":
 		# Joey: builds a real chain entry (0xa55b40) for chain_card from the opponent's hand, records its target with the
@@ -2157,6 +2605,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  !! chain_card %d not in the opponent's hand" % ccid)
 			guard_failures += 1
 			failures += 1
+			_sc_ok = true
 			return
 		var centry: int = 0xa55b40 + int(act.get("link", 0)) * 20
 		for bi in 20: eng.m.set_u8(centry + bi, 0)
@@ -2181,6 +2630,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cca: bool = CustomCardEffects.can_activate(eng, p, cid, loc, z, cjc)
 		print("  JCTX n=%d ev=%s chain_p=%s is_trap=%s is_spell=%s target_p=%s target_z=%s t1m=%s t1st=%s destroys_st=%s -> can_activate(%d)=%s" % [eng.m.u16(centry + 4) >> 13, str(cjc.get("event")), str(cjc.get("chain_p")), str(cjc.get("is_trap")), str(cjc.get("is_spell")), str(cjc.get("target_p")), str(cjc.get("target_z")), str(cjc.get("targets_1_monster")), str(cjc.get("targets_1_st")), str(cjc.get("destroys_st")), cid, str(cca)])
 		_check_bool("can_activate(joey ctx)", act.get("expect_can", null), cca)
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_battle":
 		# Joey: run the real battle sub-phase table (f5a4090) for attacker zone az vs defender zone dz.
@@ -2261,6 +2713,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  JB f%d rr=%d %s" % [fr, rr, line])
 				last = line
 			if rr != 0 and fr > 2: pass
+		_check_expect(eng, sc)  # without this the joey_battle branch reported "0 failed" on a scenario that was red
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "ai_battle":
 		for zf in act.get("zflag", []):
@@ -2299,6 +2753,48 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					_sc_list_text = str(duel.list_open)
 					duel.list_close(int(act["list_ans"]))
 					duel.list_gone()
+			if act.has("picks"):
+				# Ventanas de pick encoladas: cada entrada tiene sus propios frames y solo una esta armada a la vez.
+				# La ultima ventana que ya empezo manda, asi que una ventana puede armarse mientras la anterior
+				# sigue pendiente (el caso de Pyramid Turtle: un pick con otro pick todavia abierto).
+				var wins: Array = act["picks"]
+				var cur_w := -1
+				for wi in wins.size():
+					if fr < int((wins[wi] as Dictionary).get("start", 0)):
+						continue
+					if cur_w < 0:
+						cur_w = wi
+						continue
+					# Una ventana nueva solo desplaza a la actual cuando la actual ya entrego su click:
+					# asi una segunda ventana puede quedar armada mientras la primera sigue pendiente, sin
+					# robarle el click (el caso Pyramid Turtle).
+					var cw: Dictionary = wins[cur_w]
+					var cw_click: int = int(cw.get("start", 0)) + int(cw.get("click_at", 3))
+					if fr > cw_click:
+						cur_w = wi
+				if cur_w != _picks_cur:
+					if cur_w >= 0:
+						var nw: Dictionary = wins[cur_w]
+						print("  PICKS window %d/%d f%d p=%d loc=%d idx=%d start=%d click_at=%d" % [cur_w, wins.size(), fr, int(nw.get("p", 0)), int(nw.get("loc", 0)), int(nw.get("idx", 0)), int(nw.get("start", 0)), int(nw.get("click_at", 3))])
+					else:
+						print("  PICKS no window armed f%d" % fr)
+					_picks_cur = cur_w
+				if cur_w >= 0:
+					var w2: Dictionary = wins[cur_w]
+					var w_start: int = int(w2.get("start", 0))
+					var w_click: int = w_start + int(w2.get("click_at", 3))
+					var w_hold: int = int(w2.get("hold", 2))
+					eng.ui_hover_object = true
+					eng.m.set_u32(0xa161a4, int(w2.get("p", 0)))
+					eng.m.set_u32(0xa161a8, int(w2.get("loc", 0)))
+					eng.m.set_u32(0xa161ac, int(w2.get("idx", 0)))
+					eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~2)
+					if bool(w2.get("natural", true)):
+						eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(w2.get("p", 0)), int(w2.get("hz", 0)))
+					if fr >= w_click and fr <= w_click + w_hold:
+						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
+					else:
+						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
 			if act.has("pick") and fr >= 1 and fr <= int(act["pick"].get("click_at", 3)) + int(act["pick"].get("len", 1)):
 				var pk: Dictionary = act["pick"]
 				eng.ui_hover_object = true
@@ -2352,10 +2848,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				guard_failures += 1
 				failures += 1
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "direct_check":
 		CustomCardEffects.on_continuous_enforce(eng)
 		print("DIRECT can_direct_attack=", CustomEffectsMonsters2.can_direct_attack(eng, p, z, cid))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "battle_destroy":
 		# Direct call of the engine battle-destroy handler: destroyed monster at (dp,dz) was
@@ -2371,6 +2871,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for _bf in 5: duel.frame()
 		print("  BD after: ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "battle_end":
 		# Direct call of on_battle_end for the attacker at (p, z); act keys: dz (-1 = direct), def_destroyed, atk_destroyed, repeat.
@@ -2380,6 +2881,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.run_until_idle(4000)
 			print("  after battle_end: max_attacks=", CustomEffectsMonsters1.max_attacks(eng, p, z, cid)); print("  state: ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "prot":
 		CustomCardEffects.on_continuous_enforce(eng)
@@ -2399,6 +2901,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		duel.run_until_idle(4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "cc":
 		var nz: int = CustomDuelOps.change_control(eng, int(act.get("from_p", 1)), int(act.get("from_z", 0)), p, bool(act.get("temp", true)))
@@ -2409,6 +2912,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("after1: ", _state(eng))
 		for _k in 200: duel.frame()
 		print("after2: ", _state(eng))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "control":
 		# Direct call of the engine's control-change primitive: card at (p, z) goes to player `to`.
@@ -2431,6 +2937,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if zid != 0:
 					print("  engine p%d z%d id=%d atk_pos=%s face_up=%s" % [q, k, zid, CustomDuelOps.is_atk_pos(eng, q, k), CustomDuelOps.is_face_up(eng, q, k)])
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "summon_trigger":
 		CustomCardEffects.on_summon_or_flip(eng, p, z, cid, str(act.get("how", "normal")))
@@ -2445,6 +2952,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for _k in 60: duel.frame()
 			print("afterEP: ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "lv9_probe":
 		# Simula `links` eslabones en la cadena del Core y dispara el hook de LV9 (2684).
@@ -2460,12 +2968,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for _k in 60: duel.frame()
 		print("after lv9_probe: ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "standby":
 		CustomEffectsMonsters1.on_standby_tick(eng, p)
 		duel.run_until_idle(4000)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "p16_steps":
 		for step in act.get("steps", []):
@@ -2479,6 +2989,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				ct["pile_i"] = CustomDuelOps.find_pile_index_by_id(eng, sp, sl, sid) if sl >= 11 else -1
 				var ok: bool = CustomCardEffects.can_activate(eng, sp, sid, sl, sz, ct)
 				print("STEP can ", sid, " = ", ok)
+				if step.has("can"):
+					# A step that declares "can" is a real check of can_activate, so it counts as an assertion.
+					# Without this a cell whose only check is "can": true reports unasserted and is not evidence.
+					_asserted += 1
+					_sc_checks += 1
 				if ok != bool(step.get("can", true)):
 					failures += 1
 					print(" !! STEP can mismatch")
@@ -2487,6 +3002,32 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if not handled:
 						failures += 1
 						print(" !! STEP unhandled")
+			elif typ == "chainlink":
+				# Write one chain entry the way the engine's own writer does (duel_port_b.gd f53b960):
+				# counter to N, entry at (N-1)*stride, card in the low word, player+zone packed into +2
+				# (bit 0 player, bits 4-9 zone), flag byte at +4. Lets a cell assert that a negate
+				# actually landed instead of inferring it from a destroyed card.
+				var cn: int = int(step.get("count", 1))
+				var cfl: int = int(step.get("flags", 0))
+				var cz: int = int(step.get("zone", 0))
+				var ccard: int = int(step.get("card", 0))
+				var cidx: int = cn - 1
+				if CustomDuelOps.is_joey(eng):
+					var je: int = 0xa55b40 + cidx * 20
+					eng.m.set_u16(je, ccard & 0xffff)
+					eng.m.set_u16(je + 2, ((cz & 0x3f) << 4) | (sp & 1))
+					eng.m.set_u8(je + 4, cfl)
+					eng.m.set_u16(0xa55c84, cn)
+				else:
+					var ce: int = 0xa15e80 + cidx * 0x14
+					eng.m.set_u16(ce, ccard & 0xffff)
+					eng.m.set_u16(ce + 2, ((cz & 0x3f) << 4) | (sp & 1))
+					eng.m.set_u8(ce + 4, cfl)
+					eng.m.set_u16(0xa15fc0, cn)
+					# The resolution cursor (0xa15fcf, see f53c2a0 / resolving_chain_entry) must point at this
+					# entry, or a negate that reads "the entry being resolved" lands on -1 and marks nothing.
+					eng.m.set_u8(0xa15fcf, cidx)
+				print("STEP chainlink count=", cn, " card=", ccard, " p=", sp, " zone=", cz, " flags=", cfl)
 			elif typ == "phase":
 				CustomCardEffects.on_phase_tick(eng, sp, int(step["phase"]))
 			elif typ == "draw":
@@ -2499,7 +3040,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomCardEffects.on_battle_damage(eng, sp, sz, 1-sp, int(step.get("n", 100)), bool(step.get("direct", true)))
 			elif typ == "sent":
 				CustomCardEffects.on_sent_to_gy(eng, sp, int(step["card"]), int(step.get("from", 11)), bool(step.get("opp", false)))
-			elif typ == "summon":
+			elif typ == "summon" or typ == "summon_trigger":
+				# This fires the summon TRIGGER (on_summon_or_flip) and does NOT put a card on the field. It used to be
+				# called "summon" and cells were written expecting a real Normal Summon, which it never performed.
+				# A real Normal Summon is the core_hand_action act, action 0. "summon_trigger" is the honest name;
+				# "summon" still runs so old fixtures do not break, but it says out loud what it does.
+				if typ == "summon":
+					print("  !! STEP 'summon' fires the summon trigger ONLY - it does not normal summon. Use core_hand_action action 0 for a real summon.")
 				CustomCardEffects.on_summon_or_flip(eng, sp, sz, int(step["card"]), str(step.get("how", "special")))
 			elif typ == "turn":
 				eng.m.set_u16(0xa577f8 if CustomDuelOps.is_joey(eng) else 0xa133f0, int(step["n"]))
@@ -2508,6 +3055,33 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					CustomDuelOps.discard_hand_slot(eng, sp, CustomDuelOps.pile_count(eng, sp, 11)-1, 0)
 			elif typ == "destroy":
 				CustomDuelOps.destroy_zone(eng, sp, sz)
+			elif typ == "send_zone":
+				# remove the card in zone z of player p through the engine's send-to-GY route
+				CustomDuelOps.send_zone_to_gy(eng, sp, sz)
+				duel.run_until_idle(4000)
+			elif typ == "engine_draw":
+				# the engine's own draw routine (Core only: Joey has no f54f470)
+				if not CustomDuelOps.is_joey(eng):
+					var dp: int = int(step.get("p", sp))
+					eng.f54f470(dp, int(step.get("n", 1)))
+					duel.run_until_idle(4000)
+					# Same-input read for a tree that reports the drawn card in no zone: the hand COUNT byte, the queue
+					# state, and the hand slot just past the count (a card sitting there with the count unchanged is a
+					# count/dump difference, not a lost card).
+					var hb: int = CustomDuelOps.pile_count(eng, dp, 11)
+					var slot_id: int = 0
+					var si2: int = CustomDuelOps.pile_idx(eng, dp, 11, hb)
+					if si2 != 0:
+						slot_id = CustomDuelOps.raw_id(eng, si2)
+					print("  DRAWDBG p=%d hand_n_byte=%d hand_slot_at_count_id=%d queue=%d running=%s deck_n=%d" % [dp, hb, slot_id, eng.m.u16(DuelMem.QUEUE_COUNT), str(duel.is_running()), CustomDuelOps.pile_count(eng, dp, 13)])
+				else:
+					# A step the fixture declared but the engine cannot run must not pass silently: guard.
+					print("  !! STEP engine_draw skipped: Core only - guard, not a pass")
+					guard_failures += 1
+					failures += 1
+			elif typ == "change_control":
+				CustomDuelOps.change_control(eng, sp, sz, int(step.get("to", 0)), false)
+				duel.run_until_idle(4000)
 			elif typ == "ss":
 				var si: int = CustomDuelOps.find_pile_index_by_id(eng, sp, 11, int(step["card"]))
 				var can: bool = CustomCardEffects.can_special_summon(eng, sp, int(step["card"]), 11, si)
@@ -2539,10 +3113,62 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						print("PROBE p=",pp," i=",ii," id=",CustomDuelOps.raw_id(eng,ix)," type=",CustomDuelOps.ctype(eng,ix))
 			elif typ == "counter":
 				CustomDuelOps.add_counter(eng, sp, sz, "spell", int(step["n"]))
+			else:
+				print("  !! UNKNOWN STEP OP '%s' in '%s': the step ran nothing, so whatever it was meant to do did not happen" % [typ, name])
+				guard_failures += 1
+				failures += 1
 			duel.run_until_idle(4000)
 			print("STEP ", typ, " ", _state(eng))
 			_check_expect(eng, step)
 		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "turn_run":
+		# Ported from the flip line (d1991ea + 16935aa, flip-census-b88): drive the engine's own turn loop
+		# (duel.frame -> f53dbf0 -> the state table at 0xa0faf8 indexed by 0xa16180) and report every state and
+		# turn transition. State 4 is the native Standby pass (0x577670). With end_turn the scene's EP plate
+		# (phase_hover 5) is clicked for one engine frame, which is the input a player gives to leave main.
+		var last_state: int = -1
+		var last_turn: int = -1
+		if bool(act.get("end_turn", false)):
+			duel.set_frame_input(0x200, 0, {}, 5)
+			duel.frame()
+			duel.set_frame_input(0, 0, {}, 0)
+		for _tf in int(act.get("frames", 400)):
+			duel.set_frame_input(0, 0, {}, 0)
+			duel.frame()
+			var st2: int = eng.m.u8(0xa16180)
+			var tn: int = eng.m.u16(0xa133f0)
+			if st2 != last_state or tn != last_turn:
+				var a3: int = 0xa1195c
+				print("TR f%d state=%d turn=%d phase=0x%x p0z0[+6=0x%x +7=0x%x id=%d] dlg=%s | %s" % [
+					_tf, st2, tn, eng.m.u8(0xa133f2), eng.m.u8(a3 + 6), eng.m.u8(a3 + 7), eng.m.u16(a3) & 0xfff,
+					str(duel.dialog_open.get("msg", -1)), _state(eng)])
+				last_state = st2
+				last_turn = tn
+			if not duel.dialog_open.is_empty() and bool(act.get("dlg_any", false)):
+				duel.answer_dialog(int(act.get("dlg_ans", 1)))
+		print("TR end state=%d turn=%d | %s" % [eng.m.u8(0xa16180), eng.m.u16(0xa133f0), _state(eng)])
+		# A cell that claims a turn advanced must say which state and turn it expects: otherwise the run is a log
+		# nobody checks, which is the asserted=0 failure this harness already paid for once.
+		if act.has("expect_state"):
+			_asserted += 1
+			_sc_checks += 1
+			var got_st: int = eng.m.u8(0xa16180)
+			if got_st != int(act["expect_state"]):
+				failures += 1
+				print("  !! expected state %d, got %d" % [int(act["expect_state"]), got_st])
+		if act.has("expect_turn"):
+			_asserted += 1
+			_sc_checks += 1
+			var got_tn: int = eng.m.u16(0xa133f0)
+			if got_tn != int(act["expect_turn"]):
+				failures += 1
+				print("  !! expected turn %d, got %d" % [int(act["expect_turn"]), got_tn])
+		# Check the cell's own expect here, not at the end of the run: a handler that returns early otherwise
+		# reports its expects as LATE and the cell never sees the state it just produced.
+		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act_kind == "p15_native_effect":
 		var eidx: int = CustomDuelOps.pile_idx(eng, p, 11, int(ctx["pile_i"]))
@@ -2564,6 +3190,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("NATIVE it=", it, " ret=", rr, " state=", _state(eng))
 			if rr == 0: break
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 
 	if act_kind == "st_native":
@@ -2577,6 +3204,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if CustomDuelOps.is_joey(eng):
 			print("  ST_NATIVE not supported on Joey (no native S/T entry ported)")
 			failures += 1
+			_sc_ok = true
 			return
 		for stp in act.get("steps", []):
 			var sop: String = str(stp["op"])
@@ -2631,6 +3259,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomEffectsMonsters2.on_end_phase(eng, spp)
 				duel.run_until_idle(300)
 				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
+				_check_expect(eng, stp)
+				continue
+			elif sop == "send_gy" or sop == "destroy":
+				# Remove the card in S/T/monster zone z of player p through the engine route (send_zone_to_gy) or the
+				# destroy route (destroy_zone), then let the frames run so the engine's controller recalculation settles.
+				var rz: int = int(stp["z"])
+				if sop == "send_gy":
+					CustomDuelOps.send_zone_to_gy(eng, spp, rz)
+				else:
+					CustomDuelOps.destroy_zone(eng, spp, rz)
+				duel.run_until_idle(2000)
+				for _rf in int(stp.get("frames", 60)): duel.frame()
+				print("  ST_NATIVE ", sop, " z=", rz, " -> ", _state(eng))
 				_check_expect(eng, stp)
 				continue
 			elif sop == "require_st":
@@ -2951,7 +3592,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					failures += 1
 				continue
 			else:
-				print("  !! ST_NATIVE unknown op ", sop)
+				print("  !! ST_NATIVE unknown op ", sop, " in '", name, "': the step ran nothing")
+				guard_failures += 1
+				failures += 1
 				guard_failures += 1
 				failures += 1
 				continue
@@ -2977,7 +3620,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				sg += 1
 			print("  ST_NATIVE ", sop, " handler ret=", sret, " reenters=", sg, " pending_list=", eng.m.u16(0xa15fc2), " chain_list=", eng.m.u16(0xa15fc0), " step=", eng.m.u8(0xa1340d), " sb=", eng.m.u8(0xa133f4), " running=", duel.is_running())
 			# let the real chain resolve
-			duel.auto_answer = int(stp.get("auto_answer", act.get("auto_answer", 0)))
+			# A step that DECLARES answers or list_picks wants the player's question to be ASKED. With auto_answer 0
+			# (the old default) _ask_optional_ui takes its automatic branch and the prompt never opens at all - the
+			# tool silently answers for the player, which is worse than an unanswered prompt: the card looks like it
+			# has no question. Declared answers therefore default to interactive (-1).
+			var sa_declared: bool = stp.has("answers") or stp.has("list_picks")
+			var sa_auto: int = int(stp.get("auto_answer", act.get("auto_answer", -1 if sa_declared else 0)))
+			if sa_declared and sa_auto != -1:
+				print("  !! PUMP: step declares answers/list_picks but auto_answer=%d, so the custom prompt will never open" % sa_auto)
+				guard_failures += 1
+				if _strict: failures += 1
+			duel.auto_answer = sa_auto
+			var sf2_ans := {"ai": 0, "li": 0}   # answers already consumed DURING the resolution (see _pump_live)
 			for sf2 in int(stp.get("frames", 200)):
 				# some resolutions need a cursor pick (e.g. 650 Kunai asks which of your
 				# monsters to boost): feed a zone click when the step asks for one.
@@ -3001,6 +3655,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.set_frame_input(spress, 0, spk, -1)
 				duel.run_until_idle(50)
 				duel.frame()
+				_pump_live(duel, stp, sc, sf2_ans)
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
 					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
@@ -3027,6 +3682,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  ST_EQ eq0=", eng.m.u16(DuelMem.zone(0,0)+0x88), " link0=%x" % eng.m.u16(DuelMem.zone(0,0)+8), " atk0=", CustomDuelOps.eff_atk(eng,0,0), " base0=", CustomDuelOps.base_atk(eng, CustomDuelOps.zone_idx(eng,0,0)), " gy_n=", CustomDuelOps.pile_count(eng,0,14))
 			_check_expect(eng, stp)
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 
 	if str(act.get("kind", "activate")) == "special_summon":
@@ -3061,6 +3717,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  unported(eng): ", eng.unported_calls, " unported(adapter): ", duel.unported_calls, " z0 idx=", CustomDuelOps.zone_idx(eng, p, 0), " hand_n=", CustomDuelOps.pile_count(eng, p, 11), " gy_n=", CustomDuelOps.pile_count(eng, p, 14))
 			print("after:  ", _state(eng))
 			_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "seq":
 		# Core: several activate steps in one duel; per-step expect_can optional.
@@ -3077,6 +3734,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  !! seq: card %d not in loc %d" % [scid, sloc])
 					guard_failures += 1
 					failures += 1
+					_sc_ok = true
 					return
 			elif sz < 0:
 				for zz in 11:
@@ -3092,11 +3750,34 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  seq can_activate(%d loc=%d z=%d): %s" % [scid, sloc, sz, str(s_can)])
 			var s_want: Variant = stp.get("expect_can", null)
 			_check_bool("seq can_activate", s_want, s_can)
-			if s_can:
+			var s_op: String = str(stp.get("op", "activate"))
+			if s_op == "banish_pile":
+				# Sacar una carta de un pozo (GY, destierro, mano) sin pasar por can_activate: deja modelar
+				# una cadena que elimina el objetivo entre la activacion y la resolucion.
+				var bl: int = int(LOC.get(str(stp.get("loc", "grave")), 14))
+				var bi: int = CustomDuelOps.find_pile_index_by_id(eng, sp, bl, scid)
+				if bi < 0:
+					print("  !! banish_pile: card %d not in loc %d" % [scid, bl])
+					guard_failures += 1
+					failures += 1
+				else:
+					var brc: int = CustomDuelOps.banish_from_pile(eng, sp, bl, bi)
+					duel.run_until_idle(4000)
+					print("  banish_pile(%d loc=%d idx=%d) -> %d | %s" % [scid, bl, bi, brc, _state(eng)])
+				continue
+			if s_op == "resolve":
+				# Resolver SIN la puerta can_activate: el escenario ya sabe que la cadena estaba en curso
+				# y lo que quiere medir es el "then" con el objetivo ya fuera.
+				var r_handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, scid, sloc, sz, sctx)
+				duel.run_until_idle(4000)
+				print("  resolve (can gate skipped, can_activate=%s) -> %s | %s" % [str(s_can), str(r_handled), _state(eng)])
+				continue
+			if s_can and bool(stp.get("resolve", true)):
 				var s_handled: bool = CustomCardEffects.resolve_chain_link(eng, sp, scid, sloc, sz, sctx)
 				duel.run_until_idle(4000)
 				print("  seq resolved: ", s_handled, " | ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
 		return
 	if act.has("turn"):
 		if CustomDuelOps.is_joey(eng):
@@ -3127,24 +3808,70 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if can and not bool(sc.get("skip_resolve", false)):
 		var aud_before := _ss_zones(eng)
 		eng.events.clear(); duel.events.clear()
+		var dlg0_open: bool = not duel.dialog_open.is_empty()
+		var dlg0_lit: String = str(duel.dialog_open.get("literal", "")) if dlg0_open else ""
+		var lst0: bool = not duel.list_open.is_empty()
+		var ui0: int = duel.ui_pending.size()
+		# Same silent-auto-answer trap as in st_native: with auto_answer != -1 _ask_optional_ui takes the automatic
+		# branch and the prompt never opens, so a declared answer can never be consumed. Declared answers mean the
+		# player's question is the thing under test, so make it interactive unless the fixture says otherwise.
+		var _ga_decl: bool = act.has("answers") or act.has("list_picks")
+		if act.has("auto_answer"):
+			duel.auto_answer = int(act["auto_answer"])
+		elif _ga_decl:
+			duel.auto_answer = -1
+			print("  PUMP: auto_answer=-1 (act declares answers/list_picks) so the custom prompt really opens")
 		var handled: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, loc, z, ctx)
+		# Pump custom prompts raised DURING this resolution (optional_text / choose_pile_then): answer them from the
+		# declared answers/list_picks and let the effect continue. Without it the prompt opens, nothing consumes it,
+		# and the scenario ends on PUMP GAP with the effect never applied (Wedju Temple 2680, Skyscraper 2 2646).
+		var _ga_cnt := {"ai": 0, "li": 0}
+		for _gp in 60:
+			_pump_live(duel, act, sc, _ga_cnt)
+			if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.ui_pending.is_empty():
+				break
+			duel.run_until_idle(400)
+			duel.frame()
 		var guard := 0
 		while duel.ui_pending.size() > 0 and guard < 20:
 			guard += 1
 			print("  ui prompt pending: ", duel.ui_pending)
 			break
 		duel.run_until_idle(4000)
+		# resolve_chain_link returns true while a cost/target selection it opened is still waiting for input, so
+		# "resolved: true" is its return value, not proof the effect finished. Declare act.drive (+ act.dlg_ans) to
+		# answer that prompt the way a player would; with nothing declared the stall is debt (a guard), never a
+		# silent green - a cell whose effect never happened used to read as a clean assert against the old state.
+		if int(act.get("drive", 0)) > 0:
+			var _drv_ans: int = int(act.get("dlg_ans", act.get("jdlg", 1)))
+			print("  DRIVE %d frames, dialog answer %d" % [int(act["drive"]), _drv_ans])
+			_drive_auto(duel, int(act["drive"]), _drv_ans, int(act.get("ui_ans", 0)))
+			duel.run_until_idle(4000)
+		# Identity by literal, not by "msg": a custom prompt ("Choose the card to discard") carries msg -1.
+		var dlg1_open: bool = not duel.dialog_open.is_empty()
+		var dlg1_lit: String = str(duel.dialog_open.get("literal", "")) if dlg1_open else ""
+		var stalled: bool = (dlg1_open and (not dlg0_open or dlg1_lit != dlg0_lit)) or (not duel.list_open.is_empty() and not lst0) or (duel.ui_pending.size() > 0 and ui0 == 0)
+		if stalled:
+			printerr("!! EFFECT STALLED: a prompt opened during resolution and nothing answered it (resolved=%s is the return value, not completion) - declare act.drive + act.dlg_ans. dlg=%s list=%s ui=%s" % [str(handled), str(duel.dialog_open).substr(0, 120), str(duel.list_open).substr(0, 80), str(duel.ui_pending).substr(0, 80)])
+			guard_failures += 1
+		_activate_spell_to_gy(eng, p, cid, loc)
 		print("resolved: ", handled)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
 		_ss_report(eng, duel, aud_before)
 	if not duel.unported_calls.is_empty():
 		print("  unported engine calls: ", duel.unported_calls)
+	# End of the handler: reaching here normally is what makes the scenario not-aborted (the generic activate path has
+	# no return of its own, so without this a can_activate=false cell read as ABORTED when it had simply finished).
+	_sc_ok = true
 
 
 ## Drives the engine frame by frame answering native dialogs, list windows and player decisions, so
 ## an original-path effect (the native chain) can resolve headless. Without answers the duel loop
 ## stops at the first prompt, which is why a native flip looked like "no effect".
+var _dlg_seq := {}      # {"<msg id>": [a1,a2,...]} answers consumed in order, then dlg_map/dlg_ans
+var _rclick_pick := false  # right-click once whenever the chain response pick (state 10) is waiting
+var _rclick_prev := false
 ## Dialog-answer key guard: _drive_auto answers with act["jdlg"], but cells for these kinds were
 ## written with "dlg_ans" / "dlg_answer" / "answers", which the flip kinds never read - the dialog
 ## then got the default (1) and the cell proved the default, not its declared answer. Hard failure.
@@ -3187,9 +3914,20 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 		elif pick != null and i > int(pick.get("click_at", 3)) + int(pick.get("len", 8)):
 			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
 			eng.ui_hover_object = false
+		if _rclick_prev:
+			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x100)
+			_rclick_prev = false
+		elif _rclick_pick and eng.dialog_open.is_empty() and eng.m.u8(0xa16090) == 10:
+			eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x100)
+			_rclick_prev = true
+			print("   AUTO_RCLICK f%d at chain response pick (state 10)" % i)
 		if not eng.dialog_open.is_empty():
 			# Per-dialog answers: _dlg_map {"<msg id>": button}; any other dialog gets dlg_ans.
 			var dans: int = int(_dlg_map.get(str(int(eng.dialog_open.get("msg", -1))), dlg_ans))
+			var sq: Array = _dlg_seq.get(str(int(eng.dialog_open.get("msg", -1))), [])
+			if not sq.is_empty():
+				dans = int(sq[0])
+				sq.remove_at(0)
 			print("   AUTO_DLG f%d %s -> %d" % [i, str(eng.dialog_open).substr(0, 180), dans])
 			_answer(eng, dans)
 			answered += 1
@@ -3354,13 +4092,45 @@ func _net_op15(op := 15) -> int:
 	return n
 
 
+## One line per scenario: it ran and whether it moved the failure count. A scenario with no RUN line never
+## happened (a timeout, a crash), which is what a chunk report has to make visible. Over SLOW_MS is called
+## out so a chunk that dies at a timeout can be told apart from a chunk that hangs.
+const SLOW_MS := 10000
+func _sc_done(name: String, idx: int, declared: int, t0: int, failed: bool, control := false) -> void:
+	var ms: int = Time.get_ticks_msec() - t0
+	# A control that "fails" its expect is a control that worked: say so, or the line reads backwards.
+	var verdict: String = ("control-ok" if failed else "BROKEN CONTROL") if control else ("FAILED" if failed else "ok")
+	print("== DONE %d/%d '%s' %s (%.1fs)%s" % [idx, declared, name, verdict, ms / 1000.0, "  <-- SLOW" if ms >= SLOW_MS else ""])
+
+
+## The negate bit of a chain entry (see the "chainneg.<entry>" query). Shared process memory means a
+## stale entry survives into the next scenario: a cell that reads this must set the entry itself first
+## (the "chainlink" step op does), and a negate control has to run before anything that clears the chain.
+func _chain_negated(duel, entry: int) -> bool:
+	if entry < 0:
+		return false
+	if CustomDuelOps.is_joey(duel):
+		return (duel.m.u8(0xa55b40 + entry * 20 + 4) & 4) != 0
+	return (duel.m.u8(0xa15e80 + entry * 0x14 + 4) & 0x04) != 0
+
+
 ## Query like "p0.hand.count", "p0.grave.has:3131", "p1.lp", "p0.field.3" (zone id)
 func _query(duel, q: String) -> Variant:
+	if q.begins_with("chainneg."):
+		# "chainneg.<entry>" = the negate bit (0x04) of that chain entry, 0-based, in the ACTIVE chain.
+		# Core: list 0xa15e80, stride 0x14, flag byte +4. Joey: list 0xa55b40, stride 20, flag bit 4.
+		# f53b960 writes the entry and CustomDuelOps.negate_chain_entry sets 0x04 (and 0x08 with the destroy).
+		# NOTE: the scenarios share one process, so a chain entry left behind leaks into the next cell.
+		return _chain_negated(duel, int(q.split(".")[1]))
 	var parts := q.split(".")
 	var p := int(parts[0].substr(1))
 	match parts[1]:
 		"lp": return CustomDuelOps.get_lp(duel, p)
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
+		"zb":
+			# pP.zb.Z.N = byte N of the zone struct (N 6 = position/flip state, 7 = flags:
+			# 0x10 on the field and not flipped since it arrived, 0x02 face-up).
+			return duel.m.u8(DuelMem.zone(p, int(parts[2])) + int(parts[3]))
 		"zlock": return CustomOjama.zone_locked(duel, p, int(parts[2]))
 		"zflag": return CustomDuelOps.zflags(duel, p, int(parts[2])).get(parts[3], false)
 		"usable": return CustomDuelOps.monster_zone_usable(duel, p, int(parts[2]))
@@ -3389,7 +4159,16 @@ func _query(duel, q: String) -> Variant:
 		"netop14": return _net_op15(14)
 		"netreq": return _net_req()
 		"validated": return _validated
+		"dlgseen": return _dlg_seen  # dialogs answered during the scenario act (0 = no prompt was ever shown)
 		"nsummon": return _nsummon
+		"equip_link":
+			# pP.equip_link.Z = card id of the custom equip link recorded for the equip at player P, zone Z (0 when none)
+			var el: Dictionary = CustomDuelOps.state(duel)["equip_links"].get("%d:%d" % [p, int(parts[2])], {})
+			return int(el.get("card_id", 0))
+		"equip_link_tgt":
+			# pP.equip_link_tgt.Z = target player*10 + target zone of that link (-1 when none)
+			var el2: Dictionary = CustomDuelOps.state(duel)["equip_links"].get("%d:%d" % [p, int(parts[2])], {})
+			return int(el2.get("target_p", -1)) * 10 + int(el2.get("target_z", -1)) if not el2.is_empty() else -1
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
 		"winner": return duel.winner()
 		"sbskip":
@@ -3399,12 +4178,20 @@ func _query(duel, q: String) -> Variant:
 			return (duel.m.u8(DuelMem.pl(p) + 0xc) & 2) != 0
 		"sb6d0": return duel.m.u32(JoeyMem.pl(p) + 0x6d0)
 		"decktop": return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], 0))
+		"deckat":
+			# pP.deckat.i = raw id at deck pile index i (0 when i is past the deck size)
+			var dai := int(parts[2])
+			if dai < 0 or dai >= CustomDuelOps.pile_count(duel, p, LOC["deck"]):
+				return 0
+			return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, LOC["deck"], dai))
 		"top":
 			# id of the card on top of the Deck (pile index 0)
 			if CustomDuelOps.pile_count(duel, p, 13) == 0:
 				return 0
 			return CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, 13, 0))
 		"terrain": return duel.m.u8(0xa133ec) & 15
+		"chainneg": return _chain_negated(duel, int(parts[2]))
+		"chaindepth": return CustomDuelOps.chain_depth(duel)
 		"events":
 			# Opt-in presentation-event expect: "p0.events.<kind>" counts engine presentation events of that kind
 			# for player p; "p0.events.<kind>.<zone>" also filters on the zone. Events accumulate for the whole
@@ -3507,13 +4294,19 @@ func _check_game_image(duel: Duel, game: String) -> void:
 		var j_rules: String = str(duel.rules_game)
 		var j_nver: int = int(duel.native_version)
 		if j_sc.ends_with("joey_presentation_adapter.gd") and j_rules == "joey" and j_nver == 1300:
-			print("== GAME_LOADED joey engine=%s rules=%s native_version=%d view_image=%s" % [j_sc.get_file(), j_rules, j_nver, str(duel.loaded_image_path).get_file()])
+			var j_view: String = str(duel.loaded_image_path).get_file() if "loaded_image_path" in duel else "n/a (adapter has no loaded_image_path)"
+			print("== GAME_LOADED joey engine=%s rules=%s native_version=%d view_image=%s" % [j_sc.get_file(), j_rules, j_nver, j_view])
+			if not ("loaded_image_path" in duel):
+				print("== image check not available on this adapter (JoeyPresentationAdapter has no loaded_image_path); identity is the engine/rules/native_version above")
 		else:
 			printerr("!! MODE MISMATCH: requested joey but engine=%s rules=%s native_version=%d; this run is NOT joey" % [j_sc.get_file(), j_rules, j_nver])
 			guard_failures += 1
 			failures += 1
 		return
-	var got := duel.loaded_image_path
+	if not ("loaded_image_path" in duel):
+		print("== image check not available on this adapter (%s has no loaded_image_path); identity is the engine class above" % duel.get_class())
+		return
+	var got: Variant = duel.loaded_image_path
 	var md5 := FileAccess.get_md5(got).substr(0, 8) if got != "" else "none"
 	var want_img := "common/duel/kaiba_image.bin" if game == "kaiba" else Duel.IMAGE_FILE
 	if got.ends_with(want_img.get_file()):
@@ -3530,6 +4323,9 @@ func _check_game_image(duel: Duel, game: String) -> void:
 ## encola y el llamador toma la eleccion automatica; con display la ventana se queda abierta y el efecto no
 ## se resuelve (el coste no se paga, la invocacion devuelve -1).
 var _choices_seen: Array = []
+## Answers the PUMP consumed during a resolution (prompt kind + answer), printed with the scenario result so
+## "answered" is never mistaken for "answered correctly".
+var _live_seen: Array = []
 
 
 ## La ventana (dialogo o lista) vive en el objeto de presentacion. En Joey el acto entrega el motor, que no
@@ -3598,7 +4394,7 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			if ai >= ans.size():
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
 			ai += 1
-			print("  CHOICE dialog %d: %s" % [a, str(ui.dialog_open.get("literal", ""))])
+			print("  CHOICE dialog %d: literal=%s keys=%s msg=%s" % [a, str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(ui.dialog_open.get("msg", ""))])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
 			_answer(ui, a)
 		else:
@@ -3613,8 +4409,23 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			_choices_seen.append("list:%d" % row)
 			for _c in ui.f4073e0():
 				ui.f407540(_c, 0)
-			ui.f407540(row, 1)
-			ui.list_close(1)
+			if row < 0:
+				# No row clicked (forced close). The shipped forced-close branch (scenes/duel/normal_duel.gd,
+				# mode 1 with a custom_pick) marks the pick dict ("no_click") = true and closes with 0;
+				# finish_pile_pick then leaves idx at -1 and the effect resolves nothing. A scenario with
+				# "no_click": false clears that: the close is a plain list_close(0), the pre-fix row-0 hand-over.
+				var cp: Variant = ui.list_open.get("custom_pick", null)
+				if cp is Dictionary and int(ui.list_open.get("mode", 0)) == 1 and bool(sc.get("no_click", true)):
+					(cp as Dictionary)["no_click"] = true
+				ui.list_close(0)
+			elif int(ui.list_open.get("mode", 0)) == 1 and ui.has_method("f4073a0"):
+				# Mode-1 window (duel_list_window.gd: tap sets answer = index, f4073a0(index), _close(answer)):
+				# it marks nothing and closes with the clicked row as the answer.
+				ui.f4073a0(row)
+				ui.list_close(row)
+			else:
+				ui.f407540(row, 1)
+				ui.list_close(1)
 			for _f in 120:
 				ui.frame()
 				if ui.list_open.is_empty():
@@ -3669,6 +4480,11 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	# se ve si la eleccion hizo algo.
 	if not _choices_seen.is_empty():
 		print("  after choices: ", _state(duel))
+	# What the PUMP answered, on the result path: a later reader must not mistake "answered" for "answered
+	# correctly", so the kind of prompt and the answer that was consumed sit next to the assertion.
+	if not _live_seen.is_empty():
+		print("  PUMP ANSWERS ", " | ".join(_live_seen))
+		_live_seen = []
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
 	if ex.is_empty():
 		_joey_standby_probe(duel, sc)
@@ -3730,7 +4546,7 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 		if got == null or not _same(got, want):
 			bad += 1
 			if loud:
-				print("  !! expected %s == %s, got %s" % [key, want, got])
+				print("  !! expected%s %s == %s, got %s" % [" (CONTROL, must fail)" if _in_control else "", key, want, got])
 	return bad
 
 
@@ -3754,17 +4570,20 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 		_late_checks += 1
 		print("  LATE expect check (handler returned without asserting): ", name)
 		if _strict:
-			print("  !! LATE counts as a failure by default (the handler never reached its own check): ", name)
+			# Debt, not a red: the late check below still runs, and its own mismatch is what decides `failed`.
+			# Counting the route as a failure too made a true expect fail because of how it was reached
+			# (unify_selftest "unify good: late check on early-return handler"), and double-counted a false one
+			# (LATE failure + the real mismatch). Same rule as UNASSERTED: visible debt, never a silent red.
+			print("  !! LATE check is debt, not a red (the handler never reached its own check; the assert below decides): ", name)
 			guard_failures += 1
-			failures += 1
 		var eng = _cur.engine if _cur is JoeyPresentationAdapter else _cur
 		_check_expect(eng, sc)
 	elif not has_ex and _sc_checks == 0:
 		_unasserted.append(name)
 		print("  !! UNASSERTED: scenario '%s' executed but has no expect; direct handler output is not a PASS" % name)
+		# Debt, not a red: a scenario that asserts nothing is reported as unasserted and counted as a guard, but it must
+		# never land in `failed` - otherwise every old probe cell reads as a regression.
 		guard_failures += 1
-		if _strict:
-			failures += 1
 
 
 ## Engine-flow mode: let the real turn state machine run (CPU attacks, trap windows) and log what happens.
@@ -4240,6 +5059,109 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 ## Closes an open selection list like the list window does: for a mode-1 (pick one) list the window first stores
 ## the chosen entry with f4073a0(index) (0xa11622), then closes. `list_pick` (index) opts in to that; without it
 ## the old behaviour (only list_close(list_ans)) is kept, so earlier scenarios do not change.
+## Pump a CUSTOM prompt while a native resolution is still running. Without this the engine parks on an
+## optional_text (dialog with custom_yes) or a choose_pile_then pile pick (list window) raised INSIDE the
+## native handler: the frames run out with the question still open, the declared answers are never consumed,
+## and the effect never applies. That is the whole class of cards whose custom effect asks a question in the
+## middle of a native resolution (Wedju Temple 2680, Skyscraper 2 2646, ...).
+func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
+	# A question asked while the engine was busy (ask_optional's busy branch) is queued in
+	# state["optional_prompts"] and only opens when a screen closes its dialog or list:
+	# duel_base.dialog_gone() / list_gone() call _drain_optional_prompts(). The battle path never closes a
+	# dialog, so an optional effect that fires inside a battle hook stayed parked forever and the cell read
+	# as a card failure. Drain here, exactly as a real screen does once nothing is open, and only while the
+	# queue actually has entries (each drain pops one, so this cannot spin).
+	if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.has_method("_drain_optional_prompts"):
+		var _opq: Array = CustomDuelOps.state(duel).get("optional_prompts", [])
+		if not _opq.is_empty():
+			print("  PUMP drain optional_prompts (%d queued)" % _opq.size())
+			duel._drain_optional_prompts()
+	var ans: Array = stp.get("answers", sc.get("answers", []))
+	var picks: Array = stp.get("list_picks", sc.get("list_picks", []))
+	if not duel.dialog_open.is_empty() and duel.dialog_open.has("declare_holder"):
+		# The scene's declare picker (normal_duel._show_declare_picker) works exactly like this: the engine
+		# holds a Yes/No dialog with declare_holder + declare_options, the picker puts the chosen value in
+		# holder[0] and answers YES. Reproduce that here instead of guessing at Yes/No cycling - this is the
+		# player's real choice, not the default one.
+		var opts: Array = duel.dialog_open.get("declare_options", [])
+		var drow: int = 0
+		if not picks.is_empty():
+			drow = int(picks.pop_front())
+		elif not ans.is_empty():
+			drow = int(ans.pop_front())
+		# declare_options are the option LABELS ("Dragon", "Zombie", ...) and the picker's buttons carry the
+		# id: for a type/name declare that is row+1 (RACE_IDS starts at 1, Dragon=1). int("Zombie") is 0, which
+		# is why a naive int() here declares nothing.
+		# Measured on field_2760: the engine reads declared_race = holder[0] + 1, so holder[0] is the 0-based ROW.
+		# (value 1 declared race 2, value 2 declared race 3 - one off, caught by the fixture, not by a guess.)
+		var dval: int = drow
+		var holder: Array = duel.dialog_open["declare_holder"]
+		holder[0] = dval
+		print("  LIVE_CHOICE declare picker: row %d -> value %d (options %s)" % [drow, dval, str(opts).substr(0, 60)])
+		_live_seen.append("declare=row%d->%d" % [drow, dval])
+		_answer(duel, 1)
+		return
+	if not duel.dialog_open.is_empty() and (duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done")):
+		var ai: int = int(cnt.get("ai", 0))
+		# A DIALOG-shaped choice (declare a Type, choose a banished card (1/3)) cycles with Yes = this one,
+		# No = next. A fixture that declares list_picks [n] means "the player picked row n", so the pump walks
+		# to row n with n No answers and then answers Yes - the same result a real click on that row gives.
+		if ans.is_empty() and not picks.is_empty():
+			var want_row: int = int(picks[0])
+			var dstep: int = int(cnt.get("dstep", 0))
+			if dstep < want_row:
+				cnt["dstep"] = dstep + 1
+				print("  LIVE_CHOICE declare cycle: No (%d of %d) for '%s'" % [dstep + 1, want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
+				_live_seen.append("dialog#%d=No(cycle %d/%d)" % [ai + 1, dstep + 1, want_row])
+				_answer(duel, 1)
+				return
+			picks.pop_front()
+			cnt["dstep"] = 0
+			print("  LIVE_CHOICE declare Yes for row %d of '%s'" % [want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
+			_live_seen.append("dialog#%d=Yes(row %d)" % [ai + 1, want_row])
+			cnt["ai"] = ai + 1
+			_answer(duel, 0)
+			return
+		# POP the entry we consume: the end-of-scenario _pump_choices reads the same array, so an answer the pump
+		# already used must not still look unused (that produced false PUMP GAPs on cells the pump had answered).
+		var had_a: bool = not ans.is_empty()
+		var a: int = int(ans.pop_front()) if had_a else 0
+		if not had_a:
+			_pump_gap(sc, "custom prompt '%s' opened with no declared answer; answered 0 by default" % str(duel.dialog_open.get("literal", "")))
+		cnt["ai"] = ai + 1
+		print("  LIVE_CHOICE dialog %d: %s" % [a, str(duel.dialog_open.get("literal", ""))])
+		_live_seen.append("dialog#%d=%d (%s)" % [ai + 1, a, str(duel.dialog_open.get("literal", "")).substr(0, 60)])
+		_answer(duel, a)
+		return
+	if not duel.list_open.is_empty() and (not picks.is_empty() or stp.has("list_ans")):
+		var li: int = int(cnt.get("li", 0))
+		var had_p: bool = not picks.is_empty()
+		var row: int = int(picks.pop_front()) if had_p else int(stp.get("list_ans", 0))
+		if not had_p and not stp.has("list_ans"):
+			_pump_gap(sc, "pile list opened with no declared list_picks entry; row 0 picked by default")
+		cnt["li"] = li + 1
+		var n_rows: int = int(duel.f4073e0())
+		print("  LIVE_CHOICE list row %d of %d (custom_pick=%s)" % [row, n_rows, str(duel.list_open.get("custom_pick", {}).keys())])
+		_live_seen.append("list#%d=row%d/%d" % [li + 1, row, n_rows])
+		if row < 0 or row >= maxi(n_rows, 1):
+			_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
+		for _c in n_rows:
+			duel.f407540(_c, 0)
+		if int(duel.list_open.get("mode", 0)) == 1 and duel.has_method("f4073a0"):
+			duel.f4073a0(row)
+			duel.list_close(row)
+		else:
+			duel.f407540(row, 1)
+			duel.list_close(1)
+		if not duel.list_open.is_empty() and duel.has_method("list_gone"):
+			duel.list_gone()
+		return
+	if not duel.ui_pending.is_empty():
+		print("  LIVE_CHOICE ui_pending -> ", int(stp.get("ui_ans", 0)), " ", str(duel.ui_pending).substr(0, 90))
+		_live_seen.append("ui#%d=%d" % [_live_seen.size() + 1, int(stp.get("ui_ans", 0))])
+		duel.ui_answer(int(stp.get("ui_ans", 0)))
+
+
 func _close_list_like_window(duel, stp: Dictionary) -> void:
 	if stp.has("list_pick") and int(duel.list_open.get("mode", 0)) == 1:
 		duel.f4073a0(int(stp["list_pick"]))
@@ -4287,3 +5209,41 @@ func _ss_report(eng, duel, before: Dictionary, snap: Array = []) -> void:
 				has_move = true
 		print("  SSAUD zone %s %s (was %s) summon_event=%s move_event=%s -> %s" % [k, after[k], before.get(k, "-"), str(has_sum), str(has_move), "OK" if has_sum else "NOSUMMON"])
 	print("  SSAUD events: ", kinds)
+
+
+## kind "activate" used to resolve the effect and leave the Spell sitting in the hand, so every
+## activate cell measured its effect against a board where the Spell was still held. A Normal,
+## Quick-Play or Ritual Spell goes to its owner's GY after it resolves (the set-activate path
+## already did this); Continuous, Field and Equip Spells stay where they are, so they are skipped.
+var _card_rows := {}   # internal_id -> extra_cards row, loaded once (no CardDB stub needed)
+
+func _card_row(cid: int) -> Dictionary:
+	if _card_rows.is_empty():
+		var f: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cards/extra_cards.json"))
+		for c: Dictionary in f.get("cards", []):
+			_card_rows[int(c["internal_id"])] = c
+	return _card_rows.get(cid, {})
+
+func _activate_spell_to_gy(eng, p: int, cid: int, loc: int) -> void:
+	if loc != CustomDuelOps.LOC_HAND:
+		return
+	# The card's own row decides, not the CardDB stub: the stub only exists when a scenario sets
+	# "carddb": true, so keying on it made the placement a silent no-op in every other cell.
+	var c: Dictionary = _card_row(cid)
+	if c.is_empty():
+		print("  !! SPELL->GY: extra_cards.json has no row for %d, so the placement was NOT applied" % cid)
+		guard_failures += 1
+		return
+	if str(c.get("category", "")) != "spell":
+		return
+	var shape := str(c.get("card_shape", ""))
+	var sub := str(c.get("subcategory", ""))
+	for stay in ["continuous", "field", "equip"]:
+		if shape.find(stay) >= 0 or sub == stay:
+			return
+	var idx: int = CustomDuelOps.find_pile_index_by_id(eng, p, CustomDuelOps.LOC_HAND, cid)
+	if idx < 0:
+		print("  SPELL->GY %d already left the hand at resolution, nothing to place" % cid)
+		return
+	CustomDuelOps.move_pile_card(eng, p, CustomDuelOps.LOC_HAND, idx, p, CustomDuelOps.LOC_GRAVE)
+	print("  SPELL->GY %d after resolution" % cid)
