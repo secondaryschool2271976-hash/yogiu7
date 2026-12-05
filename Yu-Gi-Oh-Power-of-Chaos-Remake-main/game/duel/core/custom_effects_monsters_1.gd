@@ -2717,7 +2717,7 @@ static func on_continuous_enforce(duel) -> void:
 			if mound_bound and CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, pl, z)) >= 10:
 				zf["indest_effect"] = true
 				zf["untargetable"] = true
-			if paradise_p == pl and cid in CustomDuelOps.SACRED_BEAST_IDS:
+			if paradise_p == pl and cid in CustomDuelOps.FALLEN_PARADISE_IDS:
 				zf["indest_opp_effect"] = true
 				zf["untargetable"] = true
 			if cid == 2601: # Maiden of the Millennium Moon: la batalla no la destruye (ni al rival que la combate)
