@@ -1,0 +1,95 @@
+{
+ "scenarios": [
+  {
+   "name": "3178 Ojama Black plain monster (Core): Normal Summon from hand through the engine's hand action",
+   "hand": [
+    [
+     3178
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3178,
+    "loc": "hand",
+    "action": 0,
+    "phase": 2
+   },
+   "expect": {
+    "p0.field.0": 3178,
+    "p0.atk.0": 1000,
+    "p0.def.0": 1000,
+    "p0.level.0": 2,
+    "p0.hand.has:3178": false
+   }
+  },
+  {
+   "name": "3178 Ojama Black set face-down (Core): the body reaches the field by Set",
+   "hand": [
+    [
+     3178
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3178,
+    "loc": "hand",
+    "action": 1,
+    "phase": 2
+   },
+   "expect": {
+    "p0.field.0": 3178,
+    "p0.hand.has:3178": false
+   }
+  },
+  {
+   "name": "3178 Ojama Black as a Delta Hurricane material: Green+Yellow+Black face-up destroys the opponent's card",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3177,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3178,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0
+   }
+  }
+ ]
+}
