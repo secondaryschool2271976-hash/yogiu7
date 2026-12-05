@@ -80,7 +80,7 @@ func _run() -> void:
 	controls.muted = false
 	controls._set_volume(0.5)
 	_check("launcher music level uses the same curve (50% = 0.25 amplitude)", is_equal_approx(controls.level(), 0.25), str(controls.level()))
-	_check("selectors start after two slider rows", controls.SLIDERS == 2 and controls._reset_row() == controls.OPTION_KEYS.size() + 2)
+	_check("selectors start after three slider rows", controls.SLIDERS == 3 and controls._reset_row() == controls.OPTION_KEYS.size() + 3 + (1 if controls._mobile_controls() else 0))
 	_check("panel rows fit the panel", controls._row_rect(controls._repo_row()).end.y <= controls._panel_rect().size.y + controls._panel_rect().position.y, str(controls._row_rect(controls._repo_row())))
 
 	# --- persistence of volume
