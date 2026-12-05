@@ -3134,6 +3134,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  ui prompt pending: ", duel.ui_pending)
 			break
 		duel.run_until_idle(4000)
+		_activate_spell_to_gy(eng, p, cid, loc)
 		print("resolved: ", handled)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
@@ -3141,6 +3142,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if not duel.unported_calls.is_empty():
 		print("  unported engine calls: ", duel.unported_calls)
 
+
+
+## kind "activate" used to resolve the effect and leave the Spell sitting in the hand, so every
+## activate cell measured its effect against a board where the Spell was still held. A Normal,
+## Quick-Play or Ritual Spell goes to its owner's GY after it resolves (the set-activate path
+## already did this); Continuous, Field and Equip Spells stay where they are, so they are skipped.
+func _activate_spell_to_gy(eng, p: int, cid: int, loc: int) -> void:
+	if loc != CustomDuelOps.LOC_HAND:
+		return
+	var db: Node = get_tree().root.get_node_or_null("CardDB")
+	if db == null:
+		return
+	var c: Dictionary = db.by_id(cid)
+	if c.is_empty() or str(c.get("category", "")) != "spell":
+		return
+	var shape := str(c.get("card_shape", ""))
+	var sub := str(c.get("subcategory", ""))
+	for stay in ["continuous", "field", "equip"]:
+		if shape.find(stay) >= 0 or sub == stay:
+			return
+	var idx: int = CustomDuelOps.find_pile_index_by_id(eng, p, CustomDuelOps.LOC_HAND, cid)
+	if idx < 0:
+		return
+	CustomDuelOps.move_pile_card(eng, p, CustomDuelOps.LOC_HAND, idx, p, CustomDuelOps.LOC_GRAVE)
+	print("  SPELL->GY %d after resolution" % cid)
 
 ## Drives the engine frame by frame answering native dialogs, list windows and player decisions, so
 ## an original-path effect (the native chain) can resolve headless. Without answers the duel loop
