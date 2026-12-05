@@ -1,16 +1,6 @@
 {
  "format": 1,
  "source": "arab-duelists.com",
- "original_rows": {
-  "363": {
-   "pack": 7,
-   "image": "ad_5405694.webp"
-  },
-  "669": {
-   "pack": 7,
-   "image": "ad_55761792.webp"
-  }
- },
  "original_art": {
   "1745": "ad_25290459.webp",
   "0": "ad_89631139.webp",
@@ -828,7 +818,6 @@
   "3244": "ad_80344569.webp",
   "3245": "ad_89621922.webp",
   "3246": "ad_78734254.webp",
-  "3247": "ad_98446407.webp",
   "3610": "ad_16625614.webp"
  },
  "cards": [
@@ -39184,407 +39173,6 @@
   },
   {
    "index": 1893,
-   "internal_id": 3247,
-   "password": "98446407",
-   "names": {
-    "eng": "Hand of Nephthys",
-    "ara": "يد نِفتيس"
-   },
-   "descriptions": {
-    "eng": "You can Tribute this card and 1 other monster; Special Summon 1 \"Sacred Phoenix of Nephthys\" from your hand or Deck.",
-    "ara": ""
-   },
-   "atk": 600,
-   "defense": 600,
-   "level": 2,
-   "attribute": "wind",
-   "type_id": 18,
-   "kind_bits": 1,
-   "category": "monster",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_98446407.webp",
-   "prop": 3307501628,
-   "monster_kind": "effect",
-   "effect_alias": 0,
-   "abilities": [],
-   "classifications": [
-    "effect"
-   ],
-   "monster_card_types": [],
-   "subcategory": "normal",
-   "divine": false,
-   "series": [],
-   "frame_type": "effect",
-   "card_shape": "effect",
-   "custom_effect": true
-  },
-  {
-   "index": 1894,
-   "internal_id": 3400,
-   "password": "16528181",
-   "names": {
-    "eng": "King's Sarcophagus",
-    "ara": "الناووس الفرعوني"
-   },
-   "descriptions": {
-    "eng": "\"Horus\" monsters you control cannot be destroyed by card effects that do not target them. You can send 1 card from your hand to the GY; send 1 \"Horus\" monster from your Deck to the GY. You can only use this effect of \"King's Sarcophagus\" up to four times per turn. Once per turn, at the start of the Damage Step, if your \"Horus\" monster battles an opponent's monster: You can send that opponent's monster to the GY.",
-    "ara": "لا يمكن تدمير وحوش \"حورس\" التي تتحكم بها بتأثيرات البطاقات، غير باستهدافهم. يمكنك إرسال بطاقة 1 من يدك إلى المقبرة؛ أرسل وحش 1 \"حورس\" من مجموعتك إلى المقبرة. يمكنك فقط استخدام هذا التأثير لـ\"الناووس الفرعوني\" ما يصل إلى أربع مرات كل دور. مرة كل دور، في بداية خطوة الضرر، إذا عارك وحش \"حورس\" لك وحشا للخصم: يمكنك إرسال وحش الخصم ذاك إلى المقبرة."
-   },
-   "atk": 0,
-   "defense": 0,
-   "level": 0,
-   "attribute": "spell",
-   "type_id": 22,
-   "kind_bits": 0,
-   "category": "spell",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_16528181.webp",
-   "prop": 23592960,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [],
-   "monster_card_types": [],
-   "divine": false,
-   "subcategory": "continuous",
-   "frame_type": "spell",
-   "card_shape": "spell_continuous",
-   "custom_effect": true
-  },
-  {
-   "index": 1895,
-   "internal_id": 3401,
-   "password": "84941194",
-   "names": {
-    "eng": "Imsety, Glory of Horus",
-    "ara": "إمستي، مجد حورس"
-   },
-   "descriptions": {
-    "eng": "If you control \"King's Sarcophagus\", you can Special Summon this card (from your GY). You can only Special Summon \"Imsety, Glory of Horus\" once per turn this way. You can only use each of the following effects of \"Imsety, Glory of Horus\" once per turn. You can send 2 cards from your hand to the GY, including this card; add 1 \"King's Sarcophagus\" from your Deck to your hand, then you can draw 1 card. If another card(s) you control leaves the field by an opponent's card effect, while this card is in your Monster Zone (except during the Damage Step): You can send 1 card on the field to the GY.",
-    "ara": "إذا كنت تتحكم بـ\"الناووس الفرعوني\"، يمكنك استدعاء هذه البطاقة بشكل خاص (من مقبرتك). يمكنك فقط استدعاء \"إمستي، مجد حورس\" مرة كل دور بهذه الطريقة. يمكنك فقط استخدام كل من التأثيرات التالية لـ\"إمستي، مجد حورس\" مرة كل دور. يمكنك إرسال بطاقتين 2 من يدك إلى المقبرة، بما في ذلك هذه البطاقة؛ أضف 1 \"الناووس الفرعوني\" من مجموعتك إلى يدك، ثم يمكنك سحب بطاقة 1. إذا غادرت بطاقة(بطاقات) أخرى تتحكم بها الملعب بتأثير بطاقة للخصم بينما أنت تتحكم بهذا الوحش (إلا خلال خطوة الضرر): يمكنك إرسال بطاقة 1 من الملعب إلى المقبرة."
-   },
-   "atk": 3000,
-   "defense": 1800,
-   "level": 8,
-   "attribute": "dark",
-   "type_id": 18,
-   "kind_bits": 1,
-   "category": "monster",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_84941194.webp",
-   "prop": 1361467572,
-   "monster_kind": "effect",
-   "divine": false,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [
-    "effect"
-   ],
-   "monster_card_types": [],
-   "subcategory": "normal",
-   "frame_type": "effect",
-   "card_shape": "effect",
-   "custom_effect": true
-  },
-  {
-   "index": 1896,
-   "internal_id": 3402,
-   "password": "47330808",
-   "names": {
-    "eng": "Hapi, Guidance of Horus",
-    "ara": "حابي، طليعة حورس"
-   },
-   "descriptions": {
-    "eng": "If you control \"King's Sarcophagus\", you can Special Summon this card (from your GY). You can only Special Summon \"Hapi, Guidance of Horus\" once per turn this way. If another card(s) you control leaves the field by an opponent's card effect, while this card is in your Monster Zone (except during the Damage Step): You can target 2 cards that are banished and/or in the GYs; either add both to the hand or shuffle both into the Deck. You can only use this effect of \"Hapi, Guidance of Horus\" once per turn.",
-    "ara": "إذا كنت تتحكم بـ\"الناووس الفرعوني\"، يمكنك استدعاء هذه البطاقة بشكل خاص (من مقبرتك). يمكنك فقط استدعاء \"حابي، طليعة حورس\" مرة كل دور بهذه الطريقة. إذا غادرت بطاقة(بطاقات) أخرى تتحكم بها الملعب بتأثير بطاقة للخصم بينما أنت تتحكم بهذا الوحش (إلا خلال خطوة الضرر): يمكنك استهداف بطاقتين 2 مستبعدتين و/أو في أي مقبرة؛ إما أن تضيفهما كلاهما إلى اليد أو اخلط كلاهما في المجموعة. يمكنك فقط استخدام هذا التأثير لـ\"حابي، طليعة حورس\" مرة كل دور."
-   },
-   "atk": 2400,
-   "defense": 1600,
-   "level": 8,
-   "attribute": "wind",
-   "type_id": 12,
-   "kind_bits": 1,
-   "category": "monster",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_47330808.webp",
-   "prop": 3502629024,
-   "monster_kind": "effect",
-   "divine": false,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [
-    "effect"
-   ],
-   "monster_card_types": [],
-   "subcategory": "normal",
-   "frame_type": "effect",
-   "card_shape": "effect",
-   "custom_effect": true
-  },
-  {
-   "index": 1897,
-   "internal_id": 3403,
-   "password": "11335209",
-   "names": {
-    "eng": "Duamutef, Blessing of Horus",
-    "ara": "دواموتف، بركة حورس"
-   },
-   "descriptions": {
-    "eng": "If you control \"King's Sarcophagus\", you can Special Summon this card (from your GY). You can only Special Summon \"Duamutef, Blessing of Horus\" once per turn this way. Gains 1200 ATK/DEF for each \"Horus\" monster you control. If another card(s) you control leaves the field by an opponent's card effect, while this card is in your Monster Zone (except during the Damage Step): You can draw cards equal to the number of monsters with different names in your Main Monster Zone. You can only use this effect of \"Duamutef, Blessing of Horus\" once per turn.",
-    "ara": "إذا كنت تتحكم بـ\"الناووس الفرعوني\"، يمكنك استدعاء هذه البطاقة بشكل خاص (من مقبرتك). يمكنك فقط استدعاء \"دواموتف، بركة حورس\" مرة كل دور بهذه الطريقة. تكسب هذه البطاقة 1200 نقطة هجوم/دفاع لكل وحش \"حورس\" تتحكم به. إذا غادرت بطاقة(بطاقات) أخرى تتحكم بها الملعب بتأثير بطاقة للخصم بينما أنت تتحكم بهذا الوحش (إلا خلال خطوة الضرر): يمكنك سحب بطاقات مساوية لعدد الوحوش بأسماء مختلفة في منطقة وحوشك الرئيسية. يمكنك فقط استخدام هذا التأثير لـ\"دواموتف، بركة حورس\" مرة كل دور."
-   },
-   "atk": 0,
-   "defense": 0,
-   "level": 8,
-   "attribute": "water",
-   "type_id": 11,
-   "kind_bits": 1,
-   "category": "monster",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_11335209.webp",
-   "prop": 1890844672,
-   "monster_kind": "effect",
-   "divine": false,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [
-    "effect"
-   ],
-   "monster_card_types": [],
-   "subcategory": "normal",
-   "frame_type": "effect",
-   "card_shape": "effect",
-   "custom_effect": true
-  },
-  {
-   "index": 1898,
-   "internal_id": 3404,
-   "password": "74725513",
-   "names": {
-    "eng": "Qebehsenuef, Protection of Horus",
-    "ara": "قبح سنوف، حامي حورس"
-   },
-   "descriptions": {
-    "eng": "If you control \"King's Sarcophagus\", you can Special Summon this card (from your GY). You can only Special Summon \"Qebehsenuef, Protection of Horus\" once per turn this way. If another card(s) you control leaves the field by an opponent's card effect, while this card is in your Monster Zone (except during the Damage Step): You can activate this effect; this turn, your opponent's monsters cannot target \"Horus\" monsters for attacks, also your opponent cannot target \"Horus\" monsters on the field with card effects. You can only use this effect of \"Qebehsenuef, Protection of Horus\" once per turn.",
-    "ara": "إذا كنت تتحكم بـ\"الناووس الفرعوني\"، يمكنك استدعاء هذه البطاقة بشكل خاص (من مقبرتك). يمكنك فقط استدعاء \"قبح سنوف، حامي حورس\" مرة كل دور بهذه الطريقة. إذا غادرت بطاقة(بطاقات) أخرى تتحكم بها الملعب بتأثير بطاقة للخصم بينما أنت تتحكم بهذا الوحش (إلا خلال خطوة الضرر): يمكنك تفعيل هذا التأثير؛ في هذا الدور، لا يمكن لوحوش خصمك استهداف وحوش \"حورس\" لهجمات، أيضا لا يمكن لخصمك استهداف وحوش \"حورس\" التي في الملعب بتأثيرات البطاقات. يمكنك فقط استخدام هذا التأثير لـ\"قبح سنوف، حامي حورس\" مرة كل دور."
-   },
-   "atk": 2500,
-   "defense": 2000,
-   "level": 8,
-   "attribute": "earth",
-   "type_id": 16,
-   "kind_bits": 1,
-   "category": "monster",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_74725513.webp",
-   "prop": 2969957576,
-   "monster_kind": "effect",
-   "divine": false,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [
-    "effect"
-   ],
-   "monster_card_types": [],
-   "subcategory": "normal",
-   "frame_type": "effect",
-   "card_shape": "effect",
-   "custom_effect": true
-  },
-  {
-   "index": 1899,
-   "internal_id": 3405,
-   "password": "23617756",
-   "names": {
-    "eng": "Exxod Fires of Rage",
-    "ara": "نيران غضب إكسودو"
-   },
-   "descriptions": {
-    "eng": "(This card is always treated as an \"Exodd\" and \"Obliterate!!!\" card.)\nIf you control a Level 10 or higher \"Exodia\" monster: Destroy all cards your opponent controls. If this card is in your GY, except the turn it was sent there: You can banish it, then activate 1 of these effects;\n● Add 1 \"Forbidden One\" monster from your Deck or GY to your hand.\n● Shuffle up to 5 \"Forbidden One\" monsters from your GY and/or banishment into the Deck.\nYou can only use each effect of \"Exxod Fires of Rage\" once per turn.",
-    "ara": "(تعامل هذه البطاقة دائما كبطاقة \"امحهم!!!\" و \"إكسودو\".)\nإذا كنت تتحكم بوحش \"إكسوديا\" من المستوى 10 أو أعلى: دمر كل البطاقات التي يتحكم بها خصمك. إذا كانت هذه البطاقة من مقبرتك، إلا في الدور الذي أرسلت فيه: يمكنك استبعادها، ثم فعل 1 من هذه التأثيرات؛\n● أضف وحش 1 \"المحظور\" من مجموعتك أو مقبرتك إلى يدك.\n● اخلط ما يصل إلى 5 وحوش \"المحظور\" التي في مقبرتك و/أو مستبعدة لك إلى المجموعة.\nيمكنك فقط استخدام كل تأثير لـ\"نيران غضب إكسودو\" مرة كل دور."
-   },
-   "atk": 0,
-   "defense": 0,
-   "level": 0,
-   "attribute": "trap",
-   "type_id": 21,
-   "kind_bits": 0,
-   "category": "trap",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_23617756.webp",
-   "prop": 22020096,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [],
-   "monster_card_types": [],
-   "divine": false,
-   "subcategory": "normal",
-   "frame_type": "trap",
-   "card_shape": "trap_normal",
-   "custom_effect": true
-  },
-  {
-   "index": 1900,
-   "internal_id": 3406,
-   "password": "74875003",
-   "names": {
-    "eng": "Ra's Disciple",
-    "ara": "تابع رع"
-   },
-   "descriptions": {
-    "eng": "When this card is Summoned: You can Special Summon up to 2 \"Ra's Disciple\" from your hand and/or Deck. Cannot be Tributed, except for the Tribute Summon of \"Slifer the Sky Dragon\", \"Obelisk the Tormentor\" or \"The Winged Dragon of Ra\". You cannot Special Summon monsters, except by the effect of \"Ra's Disciple\".",
-    "ara": "عند استدعاء هذه البطاقة: يمكنك استدعاء ما يصل إلى 2 \"تابع رع\" من يدك و/أو مجموعتك. لا يمكن التضحية به إلا لاستدعاء التضحية لـ\"سلايفر تنين السماء\" أو \"العملاق المعذب\" أو \"تنين رع المجنح\". لا يمكنك استدعاء وحوش بشكل خاص إلا بتأثير \"تابع رع\"."
-   },
-   "atk": 1100,
-   "defense": 600,
-   "level": 4,
-   "attribute": "light",
-   "type_id": 17,
-   "kind_bits": 1,
-   "category": "monster",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_74875003.webp",
-   "prop": 689232956,
-   "monster_kind": "effect",
-   "divine": false,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [
-    "effect"
-   ],
-   "monster_card_types": [],
-   "subcategory": "normal",
-   "frame_type": "effect",
-   "card_shape": "effect",
-   "custom_effect": true
-  },
-  {
-   "index": 1901,
-   "internal_id": 3407,
-   "password": "11587414",
-   "names": {
-    "eng": "The True Sun God",
-    "ara": "وحش الشمس الحقيقي"
-   },
-   "descriptions": {
-    "eng": "(1) When this card is activated: Add 1 \"The Winged Dragon of Ra\" or 1 card that mentions it from your Deck to your hand, except \"The True Sun God\".\n(2) Monsters, except \"The Winged Dragon of Ra\", cannot attack the turn they are Special Summoned.\n(3) Once per turn, during your Main Phase: You can send this card from the field, or 1 \"The Winged Dragon of Ra - Immortal Phoenix\" from your Deck, to the GY, then send 1 \"The Winged Dragon of Ra\" from your Monster Zone to the GY.\nYou can only activate 1 \"The True Sun God\" per turn.",
-    "ara": "(1) عند تفعيل هذه البطاقة: أضف 1 \"تنين رع المجنح\" أو بطاقة 1 تذكره من مجموعتك إلى يدك، باستثناء \"وحش الشمس الحقيقي\".\n(2) لا يمكن للوحوش أن تهاجم في نفس الدور الذي استُدعِيت فيه بشكل خاص، باستثناء \"تنين رع المجنح\".\n(3) مرة كل دور، خلال مرحلتك الرئيسية: يمكنك إرسال هذه البطاقة من الملعب، أو 1 \"تنين رع المجنح - العنقاء الأبدية\" من مجموعتك إلى المقبرة، ثم أرسل 1 \"تنين رع المجنح\" من منطقة الوحوش إلى المقبرة.\nيمكنك فقط تفعيل 1 \"وحش الشمس الحقيقي\" كل دور."
-   },
-   "atk": 0,
-   "defense": 0,
-   "level": 0,
-   "attribute": "spell",
-   "type_id": 22,
-   "kind_bits": 0,
-   "category": "spell",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_11587414.webp",
-   "prop": 23592960,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [],
-   "monster_card_types": [],
-   "divine": false,
-   "subcategory": "continuous",
-   "frame_type": "spell",
-   "card_shape": "spell_continuous",
-   "custom_effect": true
-  },
-  {
-   "index": 1902,
-   "internal_id": 3408,
-   "password": "54475145",
-   "names": {
-    "eng": "Heart of the Blue-Eyes",
-    "ara": "تنين الألفية أزرق العينين"
-   },
-   "descriptions": {
-    "eng": "(1) Control of this card cannot switch. (2) You can discard this card; add 1 \"Millennium Ankh\" from your Deck to your hand. You can only use this effect of \"Heart of the Blue-Eyes\" once per turn.\n(3) If your opponent Normal or Special Summons a monster(s) that is Level 8 or higher, and/or has 3000 or more ATK, while this card is in your GY: You can send that monster(s) to the GY, and if you do, Special Summon this card. You can only use this effect of \"Heart of the Blue-Eyes\" once per Duel, and only during a Duel in which \"Millennium Ankh\" was successfully activated.",
-    "ara": "(1) لا يمكن تغيير مِلكيّة هذه البطاقة. (2) يمكنك رمي هذه البطاقة؛ أضف 1 \"مفتاح الألفية\" من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ\"تنين الألفية أزرق العينين\" مرة كل دور.\n(3) إذا استدعى خصمك وحشاً (وحوشاً) من المستوى 8 أو أعلى، و/أو وحشاً (وحوشاً) بـ 3000 نقطة هجوم أو أكثر بشكل عادي أو خاص، بينما هذه البطاقة في مقبرتك: فيمكنك إرسال ذلك الوحش (الوحوش) إلى المقبرة، وإذا فعلت، فاستدع هذه البطاقة بشكل خاص. يمكنك فقط استخدام هذا التأثير لـ\"تنين الألفية أزرق العينين\" مرة كل مبارزة، وفقط خلال مبارزة تم فيها تفعيل \"مفتاح الألفية\"."
-   },
-   "atk": 3000,
-   "defense": 2500,
-   "level": 8,
-   "attribute": "light",
-   "type_id": 1,
-   "kind_bits": 1,
-   "category": "monster",
-   "pack": 7,
-   "games": [
-    "yugi",
-    "kaiba",
-    "joey"
-   ],
-   "image": "ad_54475145.webp",
-   "prop": 806770938,
-   "monster_kind": "effect",
-   "divine": false,
-   "effect_alias": 0,
-   "ygojson_id": "",
-   "abilities": [],
-   "classifications": [
-    "effect"
-   ],
-   "monster_card_types": [],
-   "subcategory": "normal",
-   "frame_type": "effect",
-   "card_shape": "effect",
-   "custom_effect": true
-  },
-  {
-   "index": 1844,
    "internal_id": 3252,
    "password": "64627453",
    "names": {
@@ -39636,7 +39224,7 @@
    "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
   },
   {
-   "index": 1845,
+   "index": 1894,
    "internal_id": 3253,
    "password": "37132349",
    "names": {
@@ -39688,7 +39276,7 @@
    "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
   },
   {
-   "index": 1846,
+   "index": 1895,
    "internal_id": 3254,
    "password": "90011152",
    "names": {
@@ -39737,7 +39325,7 @@
    "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
   },
   {
-   "index": 1847,
+   "index": 1896,
    "internal_id": 3255,
    "password": "24643836",
    "names": {
@@ -39786,6 +39374,378 @@
    "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
   },
   {
+   "index": 1897,
+   "internal_id": 3400,
+   "password": "16528181",
+   "names": {
+    "eng": "King's Sarcophagus",
+    "ara": "الناووس الفرعوني"
+   },
+   "descriptions": {
+    "eng": "\"Horus\" monsters you control cannot be destroyed by card effects that do not target them. You can send 1 card from your hand to the GY; send 1 \"Horus\" monster from your Deck to the GY. You can only use this effect of \"King's Sarcophagus\" up to four times per turn. Once per turn, at the start of the Damage Step, if your \"Horus\" monster battles an opponent's monster: You can send that opponent's monster to the GY.",
+    "ara": "لا يمكن تدمير وحوش \"حورس\" التي تتحكم بها بتأثيرات البطاقات، غير باستهدافهم. يمكنك إرسال بطاقة 1 من يدك إلى المقبرة؛ أرسل وحش 1 \"حورس\" من مجموعتك إلى المقبرة. يمكنك فقط استخدام هذا التأثير لـ\"الناووس الفرعوني\" ما يصل إلى أربع مرات كل دور. مرة كل دور، في بداية خطوة الضرر، إذا عارك وحش \"حورس\" لك وحشا للخصم: يمكنك إرسال وحش الخصم ذاك إلى المقبرة."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_16528181.webp",
+   "prop": 23592960,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "subcategory": "continuous",
+   "frame_type": "spell",
+   "card_shape": "spell_continuous",
+   "custom_effect": true,
+   "series": null,
+   "monster_kind": "effect"
+  },
+  {
+   "index": 1898,
+   "internal_id": 3401,
+   "password": "84941194",
+   "names": {
+    "eng": "Imsety, Glory of Horus",
+    "ara": "إمستي، مجد حورس"
+   },
+   "descriptions": {
+    "eng": "If you control \"King's Sarcophagus\", you can Special Summon this card (from your GY). You can only Special Summon \"Imsety, Glory of Horus\" once per turn this way. You can only use each of the following effects of \"Imsety, Glory of Horus\" once per turn. You can send 2 cards from your hand to the GY, including this card; add 1 \"King's Sarcophagus\" from your Deck to your hand, then you can draw 1 card. If another card(s) you control leaves the field by an opponent's card effect, while this card is in your Monster Zone (except during the Damage Step): You can send 1 card on the field to the GY.",
+    "ara": "إذا كنت تتحكم بـ\"الناووس الفرعوني\"، يمكنك استدعاء هذه البطاقة بشكل خاص (من مقبرتك). يمكنك فقط استدعاء \"إمستي، مجد حورس\" مرة كل دور بهذه الطريقة. يمكنك فقط استخدام كل من التأثيرات التالية لـ\"إمستي، مجد حورس\" مرة كل دور. يمكنك إرسال بطاقتين 2 من يدك إلى المقبرة، بما في ذلك هذه البطاقة؛ أضف 1 \"الناووس الفرعوني\" من مجموعتك إلى يدك، ثم يمكنك سحب بطاقة 1. إذا غادرت بطاقة(بطاقات) أخرى تتحكم بها الملعب بتأثير بطاقة للخصم بينما أنت تتحكم بهذا الوحش (إلا خلال خطوة الضرر): يمكنك إرسال بطاقة 1 من الملعب إلى المقبرة."
+   },
+   "atk": 3000,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "dark",
+   "type_id": 18,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_84941194.webp",
+   "prop": 1361467572,
+   "monster_kind": "effect",
+   "divine": false,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "series": null
+  },
+  {
+   "index": 1899,
+   "internal_id": 3402,
+   "password": "47330808",
+   "names": {
+    "eng": "Hapi, Guidance of Horus",
+    "ara": "حابي، طليعة حورس"
+   },
+   "descriptions": {
+    "eng": "If you control \"King's Sarcophagus\", you can Special Summon this card (from your GY). You can only Special Summon \"Hapi, Guidance of Horus\" once per turn this way. If another card(s) you control leaves the field by an opponent's card effect, while this card is in your Monster Zone (except during the Damage Step): You can target 2 cards that are banished and/or in the GYs; either add both to the hand or shuffle both into the Deck. You can only use this effect of \"Hapi, Guidance of Horus\" once per turn.",
+    "ara": "إذا كنت تتحكم بـ\"الناووس الفرعوني\"، يمكنك استدعاء هذه البطاقة بشكل خاص (من مقبرتك). يمكنك فقط استدعاء \"حابي، طليعة حورس\" مرة كل دور بهذه الطريقة. إذا غادرت بطاقة(بطاقات) أخرى تتحكم بها الملعب بتأثير بطاقة للخصم بينما أنت تتحكم بهذا الوحش (إلا خلال خطوة الضرر): يمكنك استهداف بطاقتين 2 مستبعدتين و/أو في أي مقبرة؛ إما أن تضيفهما كلاهما إلى اليد أو اخلط كلاهما في المجموعة. يمكنك فقط استخدام هذا التأثير لـ\"حابي، طليعة حورس\" مرة كل دور."
+   },
+   "atk": 2400,
+   "defense": 1600,
+   "level": 8,
+   "attribute": "wind",
+   "type_id": 12,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_47330808.webp",
+   "prop": 3502629024,
+   "monster_kind": "effect",
+   "divine": false,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "series": null
+  },
+  {
+   "index": 1900,
+   "internal_id": 3403,
+   "password": "11335209",
+   "names": {
+    "eng": "Duamutef, Blessing of Horus",
+    "ara": "دواموتف، بركة حورس"
+   },
+   "descriptions": {
+    "eng": "If you control \"King's Sarcophagus\", you can Special Summon this card (from your GY). You can only Special Summon \"Duamutef, Blessing of Horus\" once per turn this way. Gains 1200 ATK/DEF for each \"Horus\" monster you control. If another card(s) you control leaves the field by an opponent's card effect, while this card is in your Monster Zone (except during the Damage Step): You can draw cards equal to the number of monsters with different names in your Main Monster Zone. You can only use this effect of \"Duamutef, Blessing of Horus\" once per turn.",
+    "ara": "إذا كنت تتحكم بـ\"الناووس الفرعوني\"، يمكنك استدعاء هذه البطاقة بشكل خاص (من مقبرتك). يمكنك فقط استدعاء \"دواموتف، بركة حورس\" مرة كل دور بهذه الطريقة. تكسب هذه البطاقة 1200 نقطة هجوم/دفاع لكل وحش \"حورس\" تتحكم به. إذا غادرت بطاقة(بطاقات) أخرى تتحكم بها الملعب بتأثير بطاقة للخصم بينما أنت تتحكم بهذا الوحش (إلا خلال خطوة الضرر): يمكنك سحب بطاقات مساوية لعدد الوحوش بأسماء مختلفة في منطقة وحوشك الرئيسية. يمكنك فقط استخدام هذا التأثير لـ\"دواموتف، بركة حورس\" مرة كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 8,
+   "attribute": "water",
+   "type_id": 11,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_11335209.webp",
+   "prop": 1890844672,
+   "monster_kind": "effect",
+   "divine": false,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "series": null
+  },
+  {
+   "index": 1901,
+   "internal_id": 3404,
+   "password": "74725513",
+   "names": {
+    "eng": "Qebehsenuef, Protection of Horus",
+    "ara": "قبح سنوف، حامي حورس"
+   },
+   "descriptions": {
+    "eng": "If you control \"King's Sarcophagus\", you can Special Summon this card (from your GY). You can only Special Summon \"Qebehsenuef, Protection of Horus\" once per turn this way. If another card(s) you control leaves the field by an opponent's card effect, while this card is in your Monster Zone (except during the Damage Step): You can activate this effect; this turn, your opponent's monsters cannot target \"Horus\" monsters for attacks, also your opponent cannot target \"Horus\" monsters on the field with card effects. You can only use this effect of \"Qebehsenuef, Protection of Horus\" once per turn.",
+    "ara": "إذا كنت تتحكم بـ\"الناووس الفرعوني\"، يمكنك استدعاء هذه البطاقة بشكل خاص (من مقبرتك). يمكنك فقط استدعاء \"قبح سنوف، حامي حورس\" مرة كل دور بهذه الطريقة. إذا غادرت بطاقة(بطاقات) أخرى تتحكم بها الملعب بتأثير بطاقة للخصم بينما أنت تتحكم بهذا الوحش (إلا خلال خطوة الضرر): يمكنك تفعيل هذا التأثير؛ في هذا الدور، لا يمكن لوحوش خصمك استهداف وحوش \"حورس\" لهجمات، أيضا لا يمكن لخصمك استهداف وحوش \"حورس\" التي في الملعب بتأثيرات البطاقات. يمكنك فقط استخدام هذا التأثير لـ\"قبح سنوف، حامي حورس\" مرة كل دور."
+   },
+   "atk": 2500,
+   "defense": 2000,
+   "level": 8,
+   "attribute": "earth",
+   "type_id": 16,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_74725513.webp",
+   "prop": 2969957576,
+   "monster_kind": "effect",
+   "divine": false,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "series": null
+  },
+  {
+   "index": 1902,
+   "internal_id": 3405,
+   "password": "23617756",
+   "names": {
+    "eng": "Exxod Fires of Rage",
+    "ara": "نيران غضب إكسودو"
+   },
+   "descriptions": {
+    "eng": "(This card is always treated as an \"Exodd\" and \"Obliterate!!!\" card.)\nIf you control a Level 10 or higher \"Exodia\" monster: Destroy all cards your opponent controls. If this card is in your GY, except the turn it was sent there: You can banish it, then activate 1 of these effects;\n● Add 1 \"Forbidden One\" monster from your Deck or GY to your hand.\n● Shuffle up to 5 \"Forbidden One\" monsters from your GY and/or banishment into the Deck.\nYou can only use each effect of \"Exxod Fires of Rage\" once per turn.",
+    "ara": "(تعامل هذه البطاقة دائما كبطاقة \"امحهم!!!\" و \"إكسودو\".)\nإذا كنت تتحكم بوحش \"إكسوديا\" من المستوى 10 أو أعلى: دمر كل البطاقات التي يتحكم بها خصمك. إذا كانت هذه البطاقة من مقبرتك، إلا في الدور الذي أرسلت فيه: يمكنك استبعادها، ثم فعل 1 من هذه التأثيرات؛\n● أضف وحش 1 \"المحظور\" من مجموعتك أو مقبرتك إلى يدك.\n● اخلط ما يصل إلى 5 وحوش \"المحظور\" التي في مقبرتك و/أو مستبعدة لك إلى المجموعة.\nيمكنك فقط استخدام كل تأثير لـ\"نيران غضب إكسودو\" مرة كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "kind_bits": 0,
+   "category": "trap",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_23617756.webp",
+   "prop": 22020096,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "subcategory": "normal",
+   "frame_type": "trap",
+   "card_shape": "trap_normal",
+   "custom_effect": true,
+   "series": null,
+   "monster_kind": "effect"
+  },
+  {
+   "index": 1903,
+   "internal_id": 3406,
+   "password": "74875003",
+   "names": {
+    "eng": "Ra's Disciple",
+    "ara": "تابع رع"
+   },
+   "descriptions": {
+    "eng": "When this card is Summoned: You can Special Summon up to 2 \"Ra's Disciple\" from your hand and/or Deck. Cannot be Tributed, except for the Tribute Summon of \"Slifer the Sky Dragon\", \"Obelisk the Tormentor\" or \"The Winged Dragon of Ra\". You cannot Special Summon monsters, except by the effect of \"Ra's Disciple\".",
+    "ara": "عند استدعاء هذه البطاقة: يمكنك استدعاء ما يصل إلى 2 \"تابع رع\" من يدك و/أو مجموعتك. لا يمكن التضحية به إلا لاستدعاء التضحية لـ\"سلايفر تنين السماء\" أو \"العملاق المعذب\" أو \"تنين رع المجنح\". لا يمكنك استدعاء وحوش بشكل خاص إلا بتأثير \"تابع رع\"."
+   },
+   "atk": 1100,
+   "defense": 600,
+   "level": 4,
+   "attribute": "light",
+   "type_id": 17,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_74875003.webp",
+   "prop": 689232956,
+   "monster_kind": "effect",
+   "divine": false,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "series": null
+  },
+  {
+   "index": 1904,
+   "internal_id": 3407,
+   "password": "11587414",
+   "names": {
+    "eng": "The True Sun God",
+    "ara": "وحش الشمس الحقيقي"
+   },
+   "descriptions": {
+    "eng": "(1) When this card is activated: Add 1 \"The Winged Dragon of Ra\" or 1 card that mentions it from your Deck to your hand, except \"The True Sun God\".\n(2) Monsters, except \"The Winged Dragon of Ra\", cannot attack the turn they are Special Summoned.\n(3) Once per turn, during your Main Phase: You can send this card from the field, or 1 \"The Winged Dragon of Ra - Immortal Phoenix\" from your Deck, to the GY, then send 1 \"The Winged Dragon of Ra\" from your Monster Zone to the GY.\nYou can only activate 1 \"The True Sun God\" per turn.",
+    "ara": "(1) عند تفعيل هذه البطاقة: أضف 1 \"تنين رع المجنح\" أو بطاقة 1 تذكره من مجموعتك إلى يدك، باستثناء \"وحش الشمس الحقيقي\".\n(2) لا يمكن للوحوش أن تهاجم في نفس الدور الذي استُدعِيت فيه بشكل خاص، باستثناء \"تنين رع المجنح\".\n(3) مرة كل دور، خلال مرحلتك الرئيسية: يمكنك إرسال هذه البطاقة من الملعب، أو 1 \"تنين رع المجنح - العنقاء الأبدية\" من مجموعتك إلى المقبرة، ثم أرسل 1 \"تنين رع المجنح\" من منطقة الوحوش إلى المقبرة.\nيمكنك فقط تفعيل 1 \"وحش الشمس الحقيقي\" كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_11587414.webp",
+   "prop": 23592960,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "subcategory": "continuous",
+   "frame_type": "spell",
+   "card_shape": "spell_continuous",
+   "custom_effect": true,
+   "series": null,
+   "monster_kind": "effect"
+  },
+  {
+   "index": 1905,
+   "internal_id": 3408,
+   "password": "54475145",
+   "names": {
+    "eng": "Heart of the Blue-Eyes",
+    "ara": "تنين الألفية أزرق العينين"
+   },
+   "descriptions": {
+    "eng": "(1) Control of this card cannot switch. (2) You can discard this card; add 1 \"Millennium Ankh\" from your Deck to your hand. You can only use this effect of \"Heart of the Blue-Eyes\" once per turn.\n(3) If your opponent Normal or Special Summons a monster(s) that is Level 8 or higher, and/or has 3000 or more ATK, while this card is in your GY: You can send that monster(s) to the GY, and if you do, Special Summon this card. You can only use this effect of \"Heart of the Blue-Eyes\" once per Duel, and only during a Duel in which \"Millennium Ankh\" was successfully activated.",
+    "ara": "(1) لا يمكن تغيير مِلكيّة هذه البطاقة. (2) يمكنك رمي هذه البطاقة؛ أضف 1 \"مفتاح الألفية\" من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ\"تنين الألفية أزرق العينين\" مرة كل دور.\n(3) إذا استدعى خصمك وحشاً (وحوشاً) من المستوى 8 أو أعلى، و/أو وحشاً (وحوشاً) بـ 3000 نقطة هجوم أو أكثر بشكل عادي أو خاص، بينما هذه البطاقة في مقبرتك: فيمكنك إرسال ذلك الوحش (الوحوش) إلى المقبرة، وإذا فعلت، فاستدع هذه البطاقة بشكل خاص. يمكنك فقط استخدام هذا التأثير لـ\"تنين الألفية أزرق العينين\" مرة كل مبارزة، وفقط خلال مبارزة تم فيها تفعيل \"مفتاح الألفية\"."
+   },
+   "atk": 3000,
+   "defense": 2500,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_54475145.webp",
+   "prop": 806770938,
+   "monster_kind": "effect",
+   "divine": false,
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true,
+   "series": null
+  },
+  {
    "index": 1970,
    "internal_id": 3610,
    "password": "16625614",
@@ -39820,6 +39780,290 @@
    "divine": false,
    "frame_type": "spell",
    "card_shape": "spell_field",
+   "custom_effect": true
+  },
+  {
+   "index": 2030,
+   "internal_id": 3500,
+   "password": "80019195",
+   "names": {
+    "eng": "Legendary Knight Timaeus",
+    "ara": "الفارس الأسطوري تيمايوس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. When this card is targeted for an attack: You can target 1 Spell in your GY; Set that target.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف سحر 1 في مقبرتك؛ ضع ذلك الهدف محجوبًا."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_80019195.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2031,
+   "internal_id": 3501,
+   "password": "85800949",
+   "names": {
+    "eng": "Legendary Knight Critias",
+    "ara": "الفارس الأسطوري كريتياس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. When this card is targeted for an attack: You can target 1 Trap in your GY; Set that target. It can be activated this turn.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف فخ 1 في مقبرتك؛ ضع ذلك الهدف محجوبًا. يمكن تفعيله في هذا الدور."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_85800949.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2032,
+   "internal_id": 3502,
+   "password": "84565800",
+   "names": {
+    "eng": "Legendary Knight Hermos",
+    "ara": "الفارس الأسطوري هيرموس"
+   },
+   "descriptions": {
+    "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Legend of Heart\". When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target. Once per turn, when this card is targeted for an attack: You can target 1 Effect Monster in your GY; until the End Phase of your next turn, this card's name becomes that target's original name, and replace this effect with that target's original effects.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص بـ \"أسطورة القلب\". عندما تُستدعى هذه البطاقة بشكل خاص: يمكنك استهداف سحر/فخ 1 مكشوف في الملعب؛ استبعد ذلك الهدف. مرة كل دور، عندما تُستهدف هذه البطاقة بهجوم: يمكنك استهداف وحش تأثير 1 في مقبرتك؛ حتى مرحلة النهاية من دورك التالي، يصبح اسم هذه البطاقة هو الاسم الأصلي لذلك الهدف، واستبدل هذا التأثير بتأثيرات ذلك الهدف الأصلية."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_84565800.webp",
+   "prop": 821440692,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2033,
+   "internal_id": 3503,
+   "password": "85837903",
+   "names": {
+    "eng": "Timaeus the Legendary Dragon",
+    "ara": "تيمايوس التنين الأسطوري"
+   },
+   "descriptions": {
+    "eng": "This card can attack your opponent directly. If it attacks using this effect, its ATK is halved during damage calculation only.",
+    "ara": "يمكن لهذه البطاقة مهاجمة خصمك مباشرة. إذا هاجمت باستخدام هذا التأثير، يُقسَم هجومها إلى النصف أثناء حساب الضرر فقط."
+   },
+   "atk": 2200,
+   "defense": 1800,
+   "level": 6,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_85837903.webp",
+   "prop": 739621044,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2034,
+   "internal_id": 3504,
+   "password": "",
+   "names": {
+    "eng": "Critias the Trap Dragon",
+    "ara": "كريتياس تنين الفخ"
+   },
+   "descriptions": {
+    "eng": "You can send this card from your hand to the GY; add 1 \"The Fang of Critias\" from your Deck to your hand. You can banish this card from your GY; add 1 Normal Trap from your Deck to your hand. You can only use each effect of \"Critias the Trap Dragon\" once per turn.",
+    "ara": "يمكنك إرسال هذه البطاقة من يدك إلى المقبرة؛ أضف \"ناب كريتياس\" 1 من مجموعتك إلى يدك. يمكنك استبعاد هذه البطاقة من مقبرتك؛ أضف فخًا عاديًا 1 من مجموعتك إلى يدك. يمكنك فقط استخدام كل تأثير من تأثيرات \"كريتياس تنين الفخ\" مرة كل دور."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_fan_critias_trap_dragon.webp",
+   "prop": 806760628,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2035,
+   "internal_id": 3505,
+   "password": "4481604259",
+   "names": {
+    "eng": "Hermos the Support Dragon",
+    "ara": "هيرموس تنين الدعم"
+   },
+   "descriptions": {
+    "eng": "(You can also treat this card as \"Legendary Dragon Hermos\")\nYou can send 1 \"Red-eyes\" monster or 1 Spell/Trap that mentions \"Red-eyes Black Dragon\", from your Deck or face-up field to the GY; then Special Summon this card from your hand. During your Main Phase: You can Fusion Summon 1 Fusion Monster from your Extra Deck, using monsters from your Deck or hand, including 1 \"Red-eyes\" monster. You can use each effect of \"Hermos the Support Dragon\" once per turn. While this card is on the Field, Dragon & Warrior monsters gain 500 ATK.",
+    "ara": "(يمكنك أيضًا معاملة هذه البطاقة كـ \"التنين الأسطوري هيرموس\")\nيمكنك إرسال وحش \"عيون حمراء\" 1 أو سحر/فخ 1 يذكر \"التنين الأسود ذو العيون الحمراء\"، من مجموعتك أو من الملعب وهو مكشوف إلى المقبرة؛ ثم استدع هذه البطاقة بشكل خاص من يدك. خلال مرحلتك الرئيسية: يمكنك استدعاء وحش دمج 1 من مجموعتك الإضافية بالدمج، باستخدام وحوش من مجموعتك أو يدك، بما فيها وحش \"عيون حمراء\" 1. يمكنك استخدام كل تأثير من تأثيرات \"هيرموس تنين الدعم\" مرة كل دور. بينما توجد هذه البطاقة في الملعب، تكسب وحوش التنين والمحارب 500 نقطة هجوم."
+   },
+   "atk": 2800,
+   "defense": 1800,
+   "level": 8,
+   "attribute": "light",
+   "type_id": 1,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_fan_hermos_support_dragon.webp",
+   "prop": 806760628,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  },
+  {
+   "index": 2036,
+   "internal_id": 3506,
+   "password": "89397517",
+   "names": {
+    "eng": "Legend of Heart",
+    "ara": "أسطورة القلب"
+   },
+   "descriptions": {
+    "eng": "Pay 2000 LP and Tribute 1 Warrior monster; banish up to 3 \"Legendary Dragon\" Spells with different names from your hand and/or GY, and if you do, Special Summon that many \"Legendary Knight\" monsters with different names from your hand, Deck, and/or GY. You can only activate 1 \"Legend of Heart\" per turn.",
+    "ara": "ادفع 2000 نقطة حياة وضحِّ بوحش محارب 1؛ استبعد حتى 3 سحر \"التنين الأسطوري\" بأسماء مختلفة من يدك و/أو مقبرتك، وإذا فعلت، استدع بشكل خاص بنفس العدد وحوش \"الفارس الأسطوري\" بأسماء مختلفة من يدك و/أو مجموعتك و/أو مقبرتك. يمكنك فقط تفعيل 1 \"أسطورة القلب\" كل دور."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_89397517.webp",
+   "prop": 23068672,
+   "effect_alias": 0,
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "spell",
+   "card_shape": "spell_normal",
    "custom_effect": true
   }
  ],
