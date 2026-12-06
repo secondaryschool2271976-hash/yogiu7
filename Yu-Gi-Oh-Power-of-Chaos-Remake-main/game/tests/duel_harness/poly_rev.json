@@ -23,7 +23,10 @@
     "p": 0,
     "card": 2610,
     "loc": "hand",
-    "phase": 2
+    "phase": 2,
+    "answers": [
+     0
+    ]
    },
    "expect": {
     "p0.grave.has:1912": false,
@@ -57,12 +60,20 @@
     "p": 0,
     "card": 2610,
     "loc": "st",
-    "phase": 2
+    "phase": 2,
+    "prompt_pick": "Choose a card",
+    "prompt_picks": [
+     0
+    ],
+    "answers": [
+     1
+    ]
    },
    "expect": {
     "p0.grave.has:1912": true,
     "p0.field.5": 2610
-   }
+   },
+   "note": "UNMEASURED past the first window: this card asks two questions in one resolution (the yes/no then a 'Choose a card' hand pick) and the driver has no answer route for the second one - answers, declare_picks, pile_picks and prompt_pick/prompt_picks were each tried and none is consumed, so the window opens with no declared answer and the cell stops there. Kept as one cell on purpose: splitting it into two cells that each answer one question would prove less than the chain the card actually does."
   },
   {
    "name": "rev_faceup_e2_nogod (Ra in GY, Monster Reborn in hand)",
@@ -124,12 +135,20 @@
     "p": 0,
     "card": 2610,
     "loc": "st",
-    "phase": 2
+    "phase": 2,
+    "prompt_pick": "Choose a card",
+    "prompt_picks": [
+     0
+    ],
+    "answers": [
+     1
+    ]
    },
    "expect": {
     "p0.grave.has:1912": false
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "UNMEASURED past the first window: this card asks two questions in one resolution (the yes/no then a 'Choose a card' hand pick) and the driver has no answer route for the second one - answers, declare_picks, pile_picks and prompt_pick/prompt_picks were each tried and none is consumed, so the window opens with no declared answer and the cell stops there. Kept as one cell on purpose: splitting it into two cells that each answer one question would prove less than the chain the card actually does. The expect below is the failure this control was written to produce; it is not reached while the second window is unanswerable."
   }
  ]
 }

@@ -60,15 +60,6 @@ const EXTRA_FUSION_RECIPES := {
 	3262: [2561, 9045], # Elemental HERO Brave Neos: "Elemental HERO Neos" + 1 Level 4 or lower Effect Monster
 	3263: [9001, 9001, 9001], # Elemental HERO Core: 3 "Elemental HERO" monsters
 	3267: [9001, 9044], # Elemental HERO Gaia: 1 "Elemental HERO" monster + 1 EARTH monster
-	# Recipes written from the printed text of bucket-C cards whose materials are all specific cards.
-	2563: [2561, 3230], # Elemental HERO Neos Kluger: "Elemental HERO Neos" + "Yubel"
-	3184: [2566, 3175], # Elemental HERO Darkbright: "Elemental HERO Sparkman" + "Elemental HERO Necroshade"
-	3188: [2558, 2557], # Elemental HERO Rampart Blaster: "Elemental HERO Clayman" + "Elemental HERO Burstinatrix"
-	3202: [3152, 3153], # Elemental HERO Inferno: "Elemental HERO Heat" + "Elemental HERO Lady Heat"
-	3203: [3158, 3154], # Elemental HERO Terra Firma: "Elemental HERO Ocean" + "Elemental HERO Woodsman"
-	3205: [2570, 2555], # Elemental HERO Wild Wingman: "Elemental HERO Wildheart" + "Elemental HERO Avian"
-	3216: [3148, 2566], # Elemental HERO Shining Phoenix Enforcer: "Elemental HERO Phoenix Enforcer" + "Elemental HERO Sparkman"
-	3235: [2570, 3175], # Elemental HERO Necroid Shaman: "Elemental HERO Wildheart" + "Elemental HERO Necroshade"
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
@@ -770,7 +761,8 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 					atk_delta += 700
 				3217: # Favorite Hero: the equipped monster gains ATK equal to its ORIGINAL DEF, and only while
 					# its controller has a card in the Field Zone. A gain, not a set, so it adds here.
-					if m_lv >= 5 and "HERO" in CustomDuelOps.display_name(duel, raw_id) and CustomDuelOps.zone_idx(duel, owner, 10) != 0:
+					# The Field Zone check is the EQUIP's controller, not the equipped monster's controller: link&1.
+					if m_lv >= 5 and "HERO" in CustomDuelOps.display_name(duel, raw_id) and CustomDuelOps.zone_idx(duel, link & 1, 10) != 0:
 						atk_delta += CustomDuelOps.base_def(duel, idx)
 	if atk_delta != 0:
 		m.set_u32(out + 4, maxi(0, int(m.u32(out + 4)) + atk_delta))

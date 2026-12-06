@@ -3,7 +3,9 @@
   {
    "name": "eq_3008_tryce_minus500",
    "hand": [
-    [],
+    [
+     3008
+    ],
     []
    ],
    "field": [
@@ -12,26 +14,22 @@
       "card": 37,
       "zone": 0,
       "c": 1
-     },
-     {
-      "card": 3008,
-      "zone": 5,
-      "c": 1
      }
     ],
     []
    ],
-   "preequip": [
-    {
-     "p": 0,
-     "eq": 5,
-     "tgt": 0
-    }
-   ],
    "phase": 2,
    "expect": {
     "p0.atk.0": 1800
-   }
+   },
+   "act": {
+    "p": 0,
+    "card": 3008,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "note": "Activated from the hand onto monster 37 (2300/2300). The harness places the activated equip in a free S/T zone before resolution, the way the engine does, so the arm links from a real zone. Replaces the old preequip+no-act shape, which cost a guard and a NO EXPECTATION REGISTERED line."
   },
   {
    "name": "ctrl_3008_no_equip",
@@ -53,12 +51,21 @@
    "phase": 2,
    "expect": {
     "p0.atk.0": 2300
-   }
+   },
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect_guards": 1,
+   "note": "No equip anywhere: the control for the seven activation cells. Expect-only by design, so the guard is declared rather than charged, and the claim is read on the final board."
   },
   {
    "name": "eq_3016_gravity_axe_plus500",
    "hand": [
-    [],
+    [
+     3016
+    ],
     []
    ],
    "field": [
@@ -67,31 +74,29 @@
       "card": 37,
       "zone": 0,
       "c": 1
-     },
-     {
-      "card": 3016,
-      "zone": 5,
-      "c": 1
      }
     ],
     []
    ],
-   "preequip": [
-    {
-     "p": 0,
-     "eq": 5,
-     "tgt": 0
-    }
-   ],
    "phase": 2,
    "expect": {
     "p0.atk.0": 2800
-   }
+   },
+   "act": {
+    "p": 0,
+    "card": 3016,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "note": "Activated from the hand onto monster 37 (2300/2300). The harness places the activated equip in a free S/T zone before resolution, the way the engine does, so the arm links from a real zone. Replaces the old preequip+no-act shape, which cost a guard and a NO EXPECTATION REGISTERED line."
   },
   {
    "name": "eq_3052_baou_plus500",
    "hand": [
-    [],
+    [
+     3052
+    ],
     []
    ],
    "field": [
@@ -100,31 +105,29 @@
       "card": 37,
       "zone": 0,
       "c": 1
-     },
-     {
-      "card": 3052,
-      "zone": 5,
-      "c": 1
      }
     ],
     []
-   ],
-   "preequip": [
-    {
-     "p": 0,
-     "eq": 5,
-     "tgt": 0
-    }
    ],
    "phase": 2,
    "expect": {
     "p0.atk.0": 2800
-   }
+   },
+   "act": {
+    "p": 0,
+    "card": 3052,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "note": "Activated from the hand onto monster 37 (2300/2300). The harness places the activated equip in a free S/T zone before resolution, the way the engine does, so the arm links from a real zone. Replaces the old preequip+no-act shape, which cost a guard and a NO EXPECTATION REGISTERED line."
   },
   {
    "name": "eq_3054_elma_plus300",
    "hand": [
-    [],
+    [
+     3054
+    ],
     []
    ],
    "field": [
@@ -133,31 +136,29 @@
       "card": 37,
       "zone": 0,
       "c": 1
-     },
-     {
-      "card": 3054,
-      "zone": 5,
-      "c": 1
      }
     ],
     []
-   ],
-   "preequip": [
-    {
-     "p": 0,
-     "eq": 5,
-     "tgt": 0
-    }
    ],
    "phase": 2,
    "expect": {
     "p0.atk.0": 2600
-   }
+   },
+   "act": {
+    "p": 0,
+    "card": 3054,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "note": "Activated from the hand onto monster 37 (2300/2300). The harness places the activated equip in a free S/T zone before resolution, the way the engine does, so the arm links from a real zone. Replaces the old preequip+no-act shape, which cost a guard and a NO EXPECTATION REGISTERED line."
   },
   {
    "name": "eq_3082_ceal_minus1000",
    "hand": [
-    [],
+    [
+     3082
+    ],
     []
    ],
    "field": [
@@ -166,31 +167,29 @@
       "card": 37,
       "zone": 0,
       "c": 1
-     },
-     {
-      "card": 3082,
-      "zone": 5,
-      "c": 1
      }
     ],
     []
-   ],
-   "preequip": [
-    {
-     "p": 0,
-     "eq": 5,
-     "tgt": 0
-    }
    ],
    "phase": 2,
    "expect": {
     "p0.atk.0": 1300
-   }
+   },
+   "act": {
+    "p": 0,
+    "card": 3082,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "note": "Activated from the hand onto monster 37 (2300/2300). The harness places the activated equip in a free S/T zone before resolution, the way the engine does, so the arm links from a real zone. Replaces the old preequip+no-act shape, which cost a guard and a NO EXPECTATION REGISTERED line."
   },
   {
    "name": "eq_3081_kayest_plus500_def",
    "hand": [
-    [],
+    [
+     3081
+    ],
     []
    ],
    "field": [
@@ -199,32 +198,30 @@
       "card": 37,
       "zone": 0,
       "c": 1
-     },
-     {
-      "card": 3081,
-      "zone": 5,
-      "c": 1
      }
     ],
     []
-   ],
-   "preequip": [
-    {
-     "p": 0,
-     "eq": 5,
-     "tgt": 0
-    }
    ],
    "phase": 2,
    "expect": {
     "p0.def.0": 2600,
     "p0.atk.0": 2300
-   }
+   },
+   "act": {
+    "p": 0,
+    "card": 3081,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "note": "Activated from the hand onto monster 37 (2300/2300). The harness places the activated equip in a free S/T zone before resolution, the way the engine does, so the arm links from a real zone. Replaces the old preequip+no-act shape, which cost a guard and a NO EXPECTATION REGISTERED line."
   },
   {
    "name": "eq_3079_mindseye_no_stat_change",
    "hand": [
-    [],
+    [
+     3079
+    ],
     []
    ],
    "field": [
@@ -233,26 +230,22 @@
       "card": 37,
       "zone": 0,
       "c": 1
-     },
-     {
-      "card": 3079,
-      "zone": 5,
-      "c": 1
      }
     ],
     []
    ],
-   "preequip": [
-    {
-     "p": 0,
-     "eq": 5,
-     "tgt": 0
-    }
-   ],
    "phase": 2,
    "expect": {
     "p0.atk.0": 2300
-   }
+   },
+   "act": {
+    "p": 0,
+    "card": 3079,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "note": "Activated from the hand onto monster 37 (2300/2300). The harness places the activated equip in a free S/T zone before resolution, the way the engine does, so the arm links from a real zone. Replaces the old preequip+no-act shape, which cost a guard and a NO EXPECTATION REGISTERED line."
   },
   {
    "name": "eq_3011_cestus_nonfairy_activation_refused",
