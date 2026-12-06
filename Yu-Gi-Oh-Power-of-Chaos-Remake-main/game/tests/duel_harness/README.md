@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: twenty ways this instrument has returned a false result
+## Trap register: twenty-two ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All twenty are one defect wearing twenty coats: **the instrument accepts a declaration it does not
+All twenty-two are one defect wearing twenty-two coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -924,6 +924,46 @@ remaining no-claim cells by hand against what their title promises. Until that p
 **Fix (routed to the build lane).** The detector is the queue generator's, not the driver's, so the
 driver cannot repair it; what the driver can do is refuse to accept the label silently - entry 16 is
 the same fact from the other side.
+
+### 21. A harness feature that exists only in a patch is a feature no lane can cite
+
+**Looks like.** A key or a guard one lane measures with, which no branch contains. `block_screen` is the
+worked example: four occurrences in the card lane's local edit to `duel_harness.gd`, inside the
+activate path of `_scenario` - `KNOWN_KEYS` gains the key, a dummy dialog is opened before
+`resolve_chain_link` so that no list window can open, and it is cleared on every return path so a
+failing cell cannot leave a blocked screen behind for the next one. It is carried in
+`card-fix-askqueue-e393845.patch`, which applies clean on a pristine `e393845` checkout, and it appears
+in **none** of the six drivers on the remote (entry 19).
+
+**Why it is dangerous.** A measurement made with it is real and not reproducible: no other lane can
+re-run it, and a reader cannot tell the feature from a rumour. The rule is the same one this register
+uses for md5s: **a lane quotes the commit it measured with, and "it is in a patch I have locally" is
+not a commit.** A patch waiting to land is a proposal; a branch is an instrument.
+
+**Check.** `git log -S block_screen --oneline -- duel_harness.gd` on the line you intend to quote. If
+it returns nothing, the feature is not in that line and no count from it can be attributed to that
+line.
+
+**Provenance.** This entry records the patch as its author described it. The patch was not present in
+the tree this register was written against, so the description is a report and not a reading, which is
+exactly the status the entry warns about.
+
+### 22. A guard honoured on one act kind is a silent no-op on the others
+
+**Looks like.** Cells whose `act.kind` is `summon_trigger` or `battle_damage` run with no held window at
+all, so nothing queues and nothing is screened. No line in the log says the guard stood aside; the
+cell's silence reads as a product result.
+
+**Why it is dangerous.** `block_screen` exists to stop a screen the harness itself left behind from
+swallowing the next cell's prompts. Consulted by one handler and not by the other two, it silently does
+nothing where the prompt traffic is heaviest, and a rate quoted from the activate path alone is not a
+rate about the pool: the card lane measured **7 of 9 held, and the two that did not were
+`summon_trigger` and `battle_damage`**.
+
+**Check.** The cell's act kind. If it is not `activate`, the guard does nothing, whatever the fixture
+declares, and a cell that queued nothing has to be read as unguarded rather than as clean.
+
+**Fix.** Belongs to whoever lands the patch on the canonical line; nothing here builds it.
 
 ### The schema list has drifted from the code in both directions
 
