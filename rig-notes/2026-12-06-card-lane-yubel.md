@@ -130,3 +130,26 @@ Two cells, generic act kind "activate" (the player route) instead of st_native h
 - 669 with [669, 364, 2556, 2566], 363 absent: same refusal, same GREEN.
 So the grave entry seen in the hand_activate cells was the harness forcing an activation the game's own gate refuses.
 The spell-to-grave item is CLOSED: not a defect. Log /downloads/ritual_playerpath.log, fixture probe_ritual_playerpath.json.
+
+## HERO_IDS membership fix (2026-12-07, base 605eff2e, harness md5 2fa5003418c48bd485ffd5a53c43c38e)
+
+Branch card-fix-hero-ids at 519e2bcb, patch /downloads/hero-ids-fix-605eff2e.patch.
+
+Census: 77 Elemental HERO monsters in the shipped card data, 46 in HERO_IDS, 31 missing. All 31 are genuine
+misses, checked per card record: 6 main-deck effect monsters (3187, 3201, 3206, 3212, 3214, 3227) and 25 Fusions
+(3182, 3183, 3184, 3188, 3200, 3202-3205, 3210-3211, 3213, 3215-3216, 3220-3226, 3228, 3235, 3250, 3251).
+The Fusions are misses because HERO_IDS already carried 23 Fusions; the list never excluded them. 77 in both
+HERO_IDS and ELEMENTAL_HERO_IDS now.
+
+2646 Skyscraper 2 - Hero City and 3108 A Hero Emerges were NOT deleted. They stay for the plain "hero" lookup,
+which the list comment says is why they are there. The defect was one list answering two lookups: name_matches
+("elemental hero") now requires is_monster, so an Elemental HERO effect cannot be offered a Spell or Trap.
+
+Cells probe_hero_ids.json, all RED before / GREEN after:
+- HI-A 3315 destroyed by battle, 2646 in GY: before, a list window opened offering the Spell; after, it stays in GY.
+- HI-C same with 3108 (Trap): before offered, after stays.
+- HI-B same with 3187 Shadow Mist: before, never offered; after, offered and added to hand.
+Regression traps_hero_ids.json HI1/HI2/HI3 3 of 3 GREEN, 0 failure events.
+
+Cell gotcha for the next lane: on an ai_battle cell the effect's list window needs "list_picks", and declaring
+"answers" for a yes/no the effect never asks makes the cell RED on an unused-answer pump gap, not on the claim.
