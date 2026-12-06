@@ -100,6 +100,37 @@ func input_right_held() -> bool:
 
 
 var auto_answer := -1
+
+## Materiales ya consumidos por el cuadro de niveles ritual (tipo 8/9). Cada entrada es
+## {"p", "id", "lv"}: se apunta en el momento del clic porque f56b290 manda la carta al
+## cementerio en el acto y sin esta lista no hay nada que devolver al cancelar.
+var ritual_picks: Array = []
+
+## Cancela la seleccion de materiales de un ritual: devuelve al cementerio lo ya consumido,
+## restaura las estrellas que faltaban y cierra el cuadro. Devuelve false si la pregunta
+## abierta no es de tipo 8/9.
+func abort_ritual_selection() -> bool:
+	if dialog_open.is_empty():
+		return false
+	if int(dialog_open.get("type", 0)) not in [8, 9]:
+		return false
+	for pick in ritual_picks:
+		var pid: int = int(pick.get("id", 0))
+		var pp: int = int(pick.get("p", 0)) & 1
+		if pid != 0:
+			for gi in range(CustomDuelOps.pile_count(self, pp, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
+				var gi_idx: int = CustomDuelOps.pile_idx(self, pp, CustomDuelOps.LOC_GRAVE, gi)
+				if CustomDuelOps.raw_id(self, gi_idx) == pid:
+					CustomDuelOps.move_pile_card(self, pp, CustomDuelOps.LOC_GRAVE, gi, pp, CustomDuelOps.LOC_HAND)
+					break
+		m.set_u8(0xa15fe1, mini(0x3f, m.u8(0xa15fe1) + int(pick.get("lv", 0))))
+	ritual_picks.clear()
+	dialog_open = {}
+	m.set_u8(0xa0fb08, 0)
+	m.set_u32(0xa0fb04, 0)
+	m.set_u8(0xa15fe0, 0)
+	return true
+
 ## Scene9 de Yugi: f3 consulta el ratón y f7 espera su máscara, sin respuestas automáticas.
 var tutorial_interactive := false
 var tutorial_pick_mask := 0

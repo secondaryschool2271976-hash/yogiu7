@@ -1401,6 +1401,16 @@ func _trigger_cancel() -> void:
 	_release()
 	if ctx in ["", "menu"]:
 		return
+	# Cuadro de niveles ritual (8/9): no tiene botones, asi que el clic derecho no le llega y el
+	# jugador quedaba encerrado. Se cancela en el motor y se le devuelve lo ya ofrecido.
+	if ctx == "cancel":
+		var scene: Node = Game._screen
+		if is_instance_valid(scene) and scene.get("_duel") != null:
+			var d = scene._duel
+			var dt := int(d.dialog_open.get("type", 0)) if not d.dialog_open.is_empty() else 0
+			if dt in [8, 9] and d.has_method("abort_ritual_selection") and d.abort_ritual_selection():
+				_update_cancel_button()
+				return
 	var bounds := get_viewport().get_visible_rect()
 	_dispatch_click.call_deferred(MOUSE_BUTTON_RIGHT, bounds.position + Vector2(4, 4))
 

@@ -59,6 +59,7 @@ func f56b290() -> int:
 		if loc == 0 or loc == 0xb:
 			if f56af00(p, loc, index) != 0 and f579890() != 0:
 				var card := m.u16(f5419b0(p, loc, index)) & 0xfff
+				ritual_picks.append({"p": p, "id": effect_card_id(card), "lv": f4457d0(card)})
 				_l_ritual_level(f4457d0(card))
 				if loc == 0:
 					f54ea40(p, index)
