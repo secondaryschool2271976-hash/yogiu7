@@ -714,8 +714,11 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3186: # Double Hero Attack
 		CustomDuelOps.mark_hopt(duel, p, 3186)
 		var dha_list: Array = _dha_gy_targets(duel, p)
+		# Printed text: "Special Summon 1 HERO Fusion Monster from your GY, ignoring its Summoning conditions."
+		# ignore_conditions=true (9th arg) is required: the Core guard at custom_duel_ops.gd:2464 refuses a
+		# bit-14 "Must be Fusion Summoned" entry such as 2559 Flame Wingman, and the card's own text overrides it.
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return idx in dha_list, true, func(dha_i: int) -> void:
-			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dha_i, p))
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dha_i, p, true, false, -1, true))
 		return true
 	if cid == 3298: # O - Oversoul
 		var os_list: Array = _hero_gy_normals(duel, p)
