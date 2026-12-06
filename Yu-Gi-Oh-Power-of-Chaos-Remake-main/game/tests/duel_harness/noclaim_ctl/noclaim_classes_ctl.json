@@ -1,0 +1,123 @@
+{
+ "note": "CONTROL DIRECTORY for the no-claim classifier in duel_harness.gd (PRE-FLIGHT NO-CLAIM CLASSES). Not part of the corpus: the census walks top-level *.json only, so nothing here is counted unless a run names this directory. Expected on --preflight=res://tests/duel_harness/noclaim_ctl : st_native=4 other_path=1 nothing=3 total=8, cells=9, rejected=0.",
+ "scenarios": [
+  {
+   "name": "ctl_noclaim_none_plain",
+   "expect_noclaim_class": "nothing",
+   "note": "CONTROL for the no-claim classifier: a cell with no act and no expect of any kind declares nothing, so it is class nothing. If this cell lands anywhere else the classifier is inventing a site."
+  },
+  {
+   "name": "ctl_noclaim_none_st_native_set_only",
+   "expect_noclaim_class": "nothing",
+   "note": "CONTROL, the discriminator against classifying BY KIND: the act is st_native but no step carries an assert site, so the cell asserts nothing and must be class nothing. A classifier that keys on act.kind puts this in st_native and the counts move 3/4/1 -> 2/5/1.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_st_native_expect_fd",
+   "expect_noclaim_class": "st_native",
+   "note": "CONTROL: the expect_fd op IS the check (duel_harness.gd:6740-6750, _asserted on every run, failure on a miss).",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "expect_fd",
+      "card": 2521,
+      "z": 5
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_st_native_mask_has",
+   "expect_noclaim_class": "st_native",
+   "note": "CONTROL: mask_has on a mask step is read at 6716 and _asserted there; _count_declared never sees it.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "mask",
+      "card": 2521,
+      "mask_has": 8
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_st_native_sweep_probe",
+   "expect_noclaim_class": "st_native",
+   "note": "CONTROL: the sweep_probe op asserts by construction (6474-6504) and can go red with a BAD_ verdict.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "sweep_probe",
+      "card": 2521
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_st_native_expect_mask_set",
+   "expect_noclaim_class": "st_native",
+   "note": "CONTROL: expect_mask_set on a set step is read at 6412.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521,
+      "expect_mask_set": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_other_ai_battle_expect_list",
+   "expect_noclaim_class": "other_path",
+   "note": "CONTROL for the third class: act.expect_list is read by the ai_battle branch at 5500 and _asserted there, and it is not an st_native site, so a cell carrying it must NOT be counted as asserting nothing.",
+   "act": {
+    "kind": "ai_battle",
+    "expect_list": [
+     "anything"
+    ]
+   }
+  },
+  {
+   "name": "ctl_noclaim_other_net_negate_expect_pass",
+   "expect_noclaim_class": "other_path",
+   "note": "CONTROL: scenario kind net_negate ends in _check_bool(expect_pass), which moves _asserted; _count_declared does not read it.",
+   "kind": "net_negate",
+   "owner": 0,
+   "expect_pass": true
+  },
+  {
+   "name": "ctl_declares_a_claim_not_classified",
+   "note": "CONTROL in the other direction: this cell DOES declare a claim in a form the counters count, so it must not appear in any no-claim class. The run's class total must be 9 against 10 cells in this file; if the total is 10 the classes are not restricted to the no-claim population.",
+   "expect": {
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "ctl_noclaim_none_text_mentions_keys",
+   "expect_noclaim_class": "nothing",
+   "note": "CONTROL against matching on TEXT: this note and this name say expect_mask_set, mask_has and sweep_probe, and the cell declares none of them. The classifier reads keys and ops, not prose, so this is class nothing.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521
+     }
+    ]
+   }
+  }
+ ]
+}
