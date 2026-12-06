@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: eleven ways this instrument has returned a false result
+## Trap register: twelve ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All eleven are one defect wearing eleven coats: **the instrument accepts a declaration it does not
+All twelve are one defect wearing twelve coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -693,6 +693,35 @@ the gap as "the prompt was never answered" will rewrite a cell that was already 
 
 **Check.** A cell whose only list window has one row: without `list_picks` it takes row 0 and prints
 the gap; with `list_picks: [0]` it takes row 0 and prints nothing.
+
+### 12. The prompt left open at the end of a cell is usually the RESPONSE WINDOW, not the card
+
+**Looks like.** `!! PROMPT LEFT OPEN at scenario end in '<cell>' (a dialog is still open: ...msg: 204...)`
+followed by `!! UNDECLARED GUARD`, on a cell whose effect assertions were all satisfied first.
+
+**Why it is dangerous.** msg 204 is the response window, the "do you want to respond" question,
+opened by the act of activation itself. Measured by the sweep lane: it opens even when
+`skip_resolve` is true and the act is only a `can_activate` predicate on a face-down SET Trap, so it
+is not the card's message. The driver's end-of-cell rule (1927-1952) exempts exactly one id, msg 22,
+the engine's turn/phase dialog, and charges every other open dialog as "the resolution stopped
+waiting for an answer". For this prompt that statement is false: nothing stopped, the window is open
+because the activation happened. The pump is called at 3276, 5501, 5534, 6096, 6294 and 9373 and
+never at the end of a cell, so a window that opens after the last pump is answered by nobody.
+
+**Can a cell decline it.** Only by declaring an `answers` entry that the pump consumes while the
+window is open, and the pump returns before touching any dialog when `answers` and `list_picks` are
+both empty (9239). So a cell that declares neither has no way to decline it, and for a cell that
+does, the entries are positional: which answer lands on the response window depends on every prompt
+before it. That is why five different cards red the same way, and why one fixture-shaped fix cannot
+close them.
+
+**Check.** `grep -n 'msg: 204' log` for the cell, then check whether it declares `answers`. No
+`answers` means no fixture edit can close the window.
+
+**Fix (routed, out of scope for this pass).** Pump once before the guard at 1927 and answer the
+phase-window and response-window ids there, with a trailer counter for prompts auto-answered, and
+leave msg 22 exempted as it is. An exemption list for 204 was considered and rejected: it buys a
+green by excusing a line, which is the shape of an absorbed guard.
 
 ### The schema list has drifted from the code in both directions
 
@@ -1056,8 +1085,16 @@ fractional `expect_baseline_atk`.
 ### Fixes routed to the build lane
 
 Out of scope for this pass, recorded so the register and the table agree with the driver as it
-changes: PARTLY BLOCKED must not be absorbable by `expect_guards`, and the joined line should print;
-`_check_num` should compare floats the way `_same` does; the type validator should cover the five
-act-level expect keys and refuse a non-boolean rather than coerce it; `expect_guards` should be
-capped with an absorbed-guard count in the trailer; and `expect_pass` should be checked before the
-verdict line is printed.
+changes. In the order the build lane is taking them:
+
+1. PARTLY BLOCKED (9407) must not be absorbable by `expect_guards`, and the two lines should be one.
+2. `_check_num` (9478) should compare floats the way `_same` (7806) does, rather than by refusing them.
+3. The type validator (446) should cover the five act-level expect keys and refuse a non-boolean
+   instead of letting `bool()` coerce it.
+4. `expect_guards` (2002) should be capped, with the absorbed count in the trailer as its own number.
+5. `expect_pass` should be checked before the own-check rig prints its verdict (10002 against 10005).
+6. `expect_state` (6622) and `expect_turn` (6629) increment `_asserted` and `_sc_checks` but not
+   `_asserted_claim`, so a lane reading `asserted_claim` sees fewer claims than were checked. Two
+   counters that disagree about whether a claim was made is the same disease as the rest.
+7. The end-of-cell guard (1927) should pump and answer the phase-window and response-window prompts
+   rather than charge them, with a trailer counter for what it answered (register entry 12).
