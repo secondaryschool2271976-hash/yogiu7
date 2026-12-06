@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Core card-action handler for 2500 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name": "core god Obelisk 3 tributes vs BTH",
+   "record_only": true, "record_reason": "claim decided ({\"p0.field.0\": 2500}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "core god Obelisk 3 tributes vs BTH",
    "hand": [
     [
      2500
@@ -40,7 +40,7 @@
    "expect": {}
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Core card-action handler for 77 and prints the menu mask and the result; no expect declared, so the handler's answer is recorded and never asserted", "name": "core ctl Axe Raider vs BTH",
+   "record_only": true, "record_reason": "claim decided ({\"p0.field.0\": 0}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "core ctl Axe Raider vs BTH",
    "hand": [
     [
      77

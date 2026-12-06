@@ -1771,6 +1771,9 @@ func _run() -> void:
 		_sc_cur = _sc_name
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
 		_count_declared(sc)
+		# A reader that skips a cell is the failure the exit rule exists to catch, so every cell whose marker we
+		# actually look at is counted here and printed as cells_read= next to the executed count.
+		_cells_read += 1
 		_cell_record_reason = _record_reason_of(sc)
 		_cov_by_cell[_sc_name] = _cov_declared
 		_cov_forms_by_cell[_sc_name] = _cov_forms.duplicate()
@@ -1896,7 +1899,24 @@ func _run() -> void:
 		# numbers appear in the log with nothing asserting them reads green. The act kind is named so the fixture is
 		# obvious, and the scenario is a failure, not a note.
 		var _act_kind_g: String = str((sc.get("act", {}) as Dictionary).get("kind", "activate")) if typeof(sc.get("act")) == TYPE_DICTIONARY else "?"
-		var _declares_expect: bool = sc.has("expect") or sc.has("expect_can") or sc.has("expect_prompt_options") or sc.has("expect_cancel_offered")
+		# AN EMPTY FORM DECLARES NOTHING. "expect": {} is the placeholder many record-only cells carry; sc.has() made the
+		# guard below fire on it, so a record cell that claimed nothing was charged a failure event for "declaring an expect
+		# and returning without checking one" - a red with no finding, and the reason a record-only cell could look like a
+		# reader that never evaluated. A cell with no marker and an empty form is still refused by pre-flight (PF27), so
+		# emptying a claim cannot buy a silent pass this way.
+		var _declares_expect: bool = false
+		for _ek in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered"]:
+			if not sc.has(_ek):
+				continue
+			var _ev: Variant = sc.get(_ek)
+			if typeof(_ev) == TYPE_DICTIONARY and (_ev as Dictionary).is_empty():
+				continue
+			if typeof(_ev) == TYPE_ARRAY and (_ev as Array).is_empty():
+				continue
+			if typeof(_ev) == TYPE_STRING and str(_ev).strip_edges() == "":
+				continue
+			_declares_expect = true
+			break
 		if _declares_expect and _asserted == _a_before and not _all_blocked_cell:
 			# A scenario that already stopped at setup (UNKNOWN CARD, card not in that pile, BOARD NOT LOADED) has been
 			# counted once, by the guard that stopped it. Counting it again here named the wrong cause - it read as an
@@ -2042,6 +2062,8 @@ func _run() -> void:
 			_record_cells[_sc_name] = _cell_record_reason
 			if _cell_red:
 				_sc_record_red += 1
+				# THE EVIDENCE FOR THE COUNT: a record_red number with no names behind it is a red a reader cannot check.
+				_record_red_cells.append(_sc_name)
 		elif _ua_here > 0:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
@@ -2071,10 +2093,16 @@ func _run() -> void:
 		if _strict:
 			failures += 1
 	elif _asserted == 0 and _controls == 0 and ran > 0 and _wrong_dialect.size() + _sc_unasserted_cells < ran:
-		print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
-		guard_failures += 1
-		if _strict:
-			failures += 1
+		if _sc_record >= ran:
+			# Every executed cell is record-only by its own marker, so there was nothing to assert: this is the
+			# record-only family doing its job, not a file whose assertions went missing. Charging the guard here
+			# made an all-record file exit 1 while the trailer said record=N record_red=0 - a red with no finding.
+			print("  .. NO ASSERTIONS BY DESIGN: all %d executed cell(s) are record-only, so there was nothing to assert (not a NOTHING-ASSERTED failure)" % ran)
+		else:
+			print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
+			guard_failures += 1
+			if _strict:
+				failures += 1
 	var _not_run: Array[String] = []
 	for _n in _declared_names:
 		if not (_n in _seen):
@@ -2231,8 +2259,24 @@ func _run() -> void:
 	_rec_names.sort()
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
+	# JUDGED CELLS, not the failures counter: a guard charge can land outside the cell loop (NOTHING ASSERTED,
+	# a file-level refusal), and subtracting record-cell events cannot tell that apart from a judged claim failing.
+	var _judged_fail_cells: int = _sc_rejected
 	var _judged_fail_events: int = failures - _record_fail_events
+	# THE EXIT RULE, one condition: a run exits 0 if and only if either (a) at least one cell was JUDGED, or
+	# (b) every executed cell carries its OWN record_only marker and every executed cell's marker was actually read.
+	# The marker is the licence, so it is read per cell (_cells_read counts the reads, not the carriers): a reader that
+	# skips a cell cannot buy the pass, and a file that was meant to assert and asserted nothing still fails - which is
+	# the case that has burned this harness twice. A zero that is not printed is indistinguishable from a counter that
+	# never ran, so the exit line below prints judged=, record_only=, failed= and cells_read= on EVERY run.
+	var _judged_cells: int = _sc_passed + _sc_rejected
+	var _all_record_only: bool = ran > 0 and _cells_read == ran and _sc_record == ran
 	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	if _all_record_only and _judged_cells == 0:
+		_exit_code = 0
+	elif _judged_cells == 0:
+		# nothing was judged and this was not an honest all-record run: the auditor's case, and it must not pass.
+		_exit_code = 1
 	# WHY THE EXIT IS NON-ZERO, in one line, next to the RECORD list. A record-only cell that raised events keeps the
 	# non-zero exit (that is real information), but a lane reading the tail must be able to tell a card finding from an
 	# unclaimed observation without re-reading the whole log. record_red counts CELLS; the claim counts are failure EVENTS.
@@ -2242,13 +2286,22 @@ func _run() -> void:
 	for _hc2 in _headless_prompt_cells:
 		if not _record_cells.has(String(_hc2)):
 			_prompt_nonrecord += 1
+	print("== EXIT judged=%d record_only=%d failed=%d cells_read=%d record_red=%d" % [_judged_cells, _sc_record, failures, _cells_read, _sc_record_red])
+	print("== RECORD_RED_CELLS record_red_cells=[%s]" % ", ".join(_record_red_cells))
+	if _sc_record_red > 0 and _record_red_cells.size() != _sc_record_red:
+		print("== EXIT FORCED NONZERO: record_red=%d but %d name(s) recorded - the count and its evidence disagree" % [_sc_record_red, _record_red_cells.size()])
+		_exit_code = 1
+	if _exit_code == 0 and _all_record_only and _sc_record_red > 0:
+		# An honest all-record file passes by the rule, but a record-only cell that RAISED events is information a
+		# sweep must not have to dig for: it is printed as its own line rather than folded into the zero.
+		print("== EXIT 0 ON RECORD-ONLY CELLS WITH EVENTS: record_red=%d of record_only=%d - nothing was judged, the events are unclaimed" % [_sc_record_red, _sc_record])
 	if _exit_code != 0:
-		if _judged_fail_events == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
+		if _judged_fail_cells == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
 			print("== EXIT NONZERO FROM RECORD-ONLY CELLS ONLY: record_red=%d, judged claims failed=0" % _sc_record_red)
-		elif _judged_fail_events > 0:
-			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d, record_red=%d" % [_judged_fail_events, _sc_record_red])
+		elif _judged_fail_cells > 0:
+			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d cell(s) (%d failure event(s)), record_red=%d" % [_judged_fail_cells, _judged_fail_events, _sc_record_red])
 		else:
-			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord])
+			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d failure_events_outside_cells=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord, _judged_fail_events])
 	for ab in _aborted:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
@@ -8064,6 +8117,8 @@ var _sc_record_red := 0
 # whether a non-zero exit is a card finding or an unclaimed observation; it does not move the exit code.
 var _record_fail_events := 0
 var _cell_record_reason := ""
+var _cells_read := 0
+var _record_red_cells: Array[String] = []
 var _record_cells: Dictionary = {}
 # Its own bucket: a cell that executed and printed no verdict line at all. The instrument failed to judge; that is
 # neither a pass nor the card's fault. counted = executed - verdicts printed.

@@ -1,7 +1,10 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2500 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Obelisk 2500 3 tributes vs BTH (set=0)",
+   "expect": {
+    "p1.field.0": 2500
+   },
+   "name": "god Obelisk 2500 3 tributes vs BTH (set=0)",
    "hand": [
     [],
     [
@@ -39,7 +42,6 @@
     "face": 1,
     "zflags": true
    },
-   "expect": {},
    "jst": [
     {
      "p": 0,
@@ -49,7 +51,10 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2502 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Slifer 2502 3 tributes vs BTH (set=0)",
+   "expect": {
+    "p1.field.0": 2502
+   },
+   "name": "god Slifer 2502 3 tributes vs BTH (set=0)",
    "hand": [
     [],
     [
@@ -87,7 +92,6 @@
     "face": 1,
     "zflags": true
    },
-   "expect": {},
    "jst": [
     {
      "p": 0,
@@ -97,7 +101,10 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2501 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Ra 2501 3 tributes vs BTH (set=0)",
+   "expect": {
+    "p1.field.0": 2501
+   },
+   "name": "god Ra 2501 3 tributes vs BTH (set=0)",
    "hand": [
     [],
     [
@@ -135,7 +142,6 @@
     "face": 1,
     "zflags": true
    },
-   "expect": {},
    "jst": [
     {
      "p": 0,
@@ -145,7 +151,11 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2500 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
+   "expect": {
+    "p1.hand.has:2500": true,
+    "p1.field.0": 81
+   },
+   "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
    "hand": [
     [],
     [
@@ -183,7 +193,6 @@
     "face": 0,
     "zflags": true
    },
-   "expect": {},
    "jst": [
     {
      "p": 0,
