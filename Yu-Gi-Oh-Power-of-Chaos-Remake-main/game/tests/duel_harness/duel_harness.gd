@@ -2071,10 +2071,16 @@ func _run() -> void:
 		if _strict:
 			failures += 1
 	elif _asserted == 0 and _controls == 0 and ran > 0 and _wrong_dialect.size() + _sc_unasserted_cells < ran:
-		print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
-		guard_failures += 1
-		if _strict:
-			failures += 1
+		if _sc_record >= ran:
+			# Every executed cell is record-only by its own marker, so there was nothing to assert: this is the
+			# record-only family doing its job, not a file whose assertions went missing. Charging the guard here
+			# made an all-record file exit 1 while the trailer said record=N record_red=0 - a red with no finding.
+			print("  .. NO ASSERTIONS BY DESIGN: all %d executed cell(s) are record-only, so there was nothing to assert (not a NOTHING-ASSERTED failure)" % ran)
+		else:
+			print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
+			guard_failures += 1
+			if _strict:
+				failures += 1
 	var _not_run: Array[String] = []
 	for _n in _declared_names:
 		if not (_n in _seen):
@@ -2231,6 +2237,9 @@ func _run() -> void:
 	_rec_names.sort()
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
+	# JUDGED CELLS, not the failures counter: a guard charge can land outside the cell loop (NOTHING ASSERTED,
+	# a file-level refusal), and subtracting record-cell events cannot tell that apart from a judged claim failing.
+	var _judged_fail_cells: int = _sc_rejected
 	var _judged_fail_events: int = failures - _record_fail_events
 	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	# WHY THE EXIT IS NON-ZERO, in one line, next to the RECORD list. A record-only cell that raised events keeps the
@@ -2243,12 +2252,12 @@ func _run() -> void:
 		if not _record_cells.has(String(_hc2)):
 			_prompt_nonrecord += 1
 	if _exit_code != 0:
-		if _judged_fail_events == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
+		if _judged_fail_cells == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
 			print("== EXIT NONZERO FROM RECORD-ONLY CELLS ONLY: record_red=%d, judged claims failed=0" % _sc_record_red)
-		elif _judged_fail_events > 0:
-			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d, record_red=%d" % [_judged_fail_events, _sc_record_red])
+		elif _judged_fail_cells > 0:
+			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d cell(s) (%d failure event(s)), record_red=%d" % [_judged_fail_cells, _judged_fail_events, _sc_record_red])
 		else:
-			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord])
+			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d failure_events_outside_cells=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord, _judged_fail_events])
 	for ab in _aborted:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
