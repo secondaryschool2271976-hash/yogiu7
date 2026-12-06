@@ -13,6 +13,7 @@ const IDS: Array[int] = [
 	2979, 2980, 2982, 2985, 3006, 3007, 3012, 3014, 3015, 3024,
 	3037, 3040, 3041, 3042, 3044, 3067, 3068, 3073, 3075, 3077,
 	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173,
+	3283, 3286, 3288, 3289, 3291, 3297, 3313,
 ]
 
 
@@ -29,8 +30,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		return false
 	if int(pf.get("locked_st_until_ep", -1)) == CustomDuelOps.turn_number(duel):
 		return false
-	# A Trap Card in the hand is never activatable, except this turn after Bubble Illusion (3276) set trap_hand_turn.
-	if loc == CustomDuelOps.LOC_HAND and int(pf.get("trap_hand_turn", -1)) != CustomDuelOps.turn_number(duel):
+	# A Trap Card in the hand is never activatable, except this turn after Bubble Illusion (3276) set trap_hand_turn,
+	# and NEXT (3297), whose own text lets it be activated from the hand while its controller controls no cards.
+	if loc == CustomDuelOps.LOC_HAND and int(pf.get("trap_hand_turn", -1)) != CustomDuelOps.turn_number(duel) \
+			and not (cid == 3297 and CustomDuelOps.count_monsters(duel, p, false) == 0 and CustomDuelOps.count_st(duel, p, true) == 0):
 		return false
 	match cid:
 		3172: # Hero Counterattack
@@ -44,6 +47,22 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		3169: # Clay Charge
 			var cc_dz: int = int(ctx.get("def_z", -1))
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p and cc_dz >= 0 and cc_dz < 5 and CustomDuelOps.zone_idx(duel, p, cc_dz) != 0 and CustomDuelOps.zone_id(duel, p, cc_dz) == 2558
+		3283: # Feather Wind: negate the activation of a Spell/Trap while a face-up Elemental HERO Avian is controlled
+			return ev == "chain_negate" and (bool(ctx.get("is_spell", false)) or bool(ctx.get("is_trap", false))) \
+					and CustomDuelOps.has_faceup_id(duel, p, 2555)
+		3286: # Hero Spirit: an Elemental HERO of yours was destroyed by battle this turn
+			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and _hero_battle_destroyed_turn(duel, p)
+		3288: # Kid Guard: Tribute 1 "Hero Kid" (no card in the pool carries that name, so this is never legal today)
+			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and _hero_kid_zone(duel, p) >= 0 and _ehero_in_deck(duel, p)
+		3291: # Mirror Gate: the attack targets a face-up Elemental HERO you control
+			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p \
+					and _mirror_gate_zone(duel, p, int(ctx.get("def_z", -1))) >= 0
+		3297: # NEXT: Neo-Spacian / Elemental HERO Neos monsters in the hand or GY; from the hand only with no cards controlled
+			return CustomDuelOps.can_opt(duel, p, 3297) and _next_cids(duel, p).size() > 0 \
+					and CustomDuelOps.free_monster_zone(duel, p) >= 0
+		3313: # Terra Firma Gravity: during the opponent's Battle Phase while you control Elemental HERO Terra Firma
+			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and CustomDuelOps.has_faceup_id(duel, p, 3203) \
+					and CustomDuelOps.count_monsters(duel, opp, false) > 0
 		3163: # Hero Barrier
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp
 		3164: # Hero Signal
@@ -326,6 +345,60 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if cc_dz >= 0 and cc_dz < 5 and CustomDuelOps.zone_idx(duel, p, cc_dz) != 0 and CustomDuelOps.zone_id(duel, p, cc_dz) == 2558:
 				CustomDuelOps.destroy_zone(duel, p, cc_dz)
 			CustomDuelOps.damage(duel, opp, 800)
+			return true
+		3283: # Feather Wind
+			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
+			return true
+		3286: # Hero Spirit: the battle damage from that one attack becomes 0
+			var hs_az: int = int(ctx.get("atk_z", -1))
+			if hs_az >= 0 and hs_az < 5 and CustomDuelOps.zone_idx(duel, opp, hs_az) != 0:
+				CustomDuelOps.set_zflag_net(duel, opp, hs_az, "no_battle_dmg_to_controller", true)
+			return true
+		3288: # Kid Guard: Tribute the Hero Kid, negate the attack, add 1 Elemental HERO from the Deck
+			var kg_z: int = _hero_kid_zone(duel, p)
+			var kg_az: int = int(ctx.get("atk_z", -1))
+			if kg_z >= 0:
+				CustomDuelOps.tribute_zone(duel, p, kg_z)
+			if kg_az >= 0 and kg_az < 5 and CustomDuelOps.zone_idx(duel, opp, kg_az) != 0:
+				ctx["negate_attack"] = true
+				CustomDuelOps.negate_attack(duel, p, opp, kg_az)
+			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true) >= 0:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, func(di: int) -> void:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
+					CustomDuelOps.shuffle_deck(duel, p))
+			return true
+		3291: # Mirror Gate: swap the attacker with the targeted Elemental HERO, back again in the End Phase
+			var mg_az: int = int(ctx.get("atk_z", -1))
+			var mg_dz: int = int(ctx.get("def_z", -1))
+			if mg_az >= 0 and mg_az < 5 and mg_dz >= 0 and mg_dz < 5 \
+					and CustomDuelOps.zone_idx(duel, opp, mg_az) != 0 and CustomDuelOps.zone_idx(duel, p, mg_dz) != 0:
+				if CustomDuelOps.swap_control(duel, mg_dz, mg_az):
+					CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, p, 3291, "return_control", {"from_p": 0, "from_z": mg_dz, "orig_p": 1})
+					CustomDuelOps.schedule_delayed(duel, t, CustomDuelOps.PHASE_EP, 1 - p, 3291, "return_control", {"from_p": 1, "from_z": mg_az, "orig_p": 0})
+			return true
+		3297: # NEXT: Special Summon every distinct Neo-Spacian / Elemental HERO Neos in Defense, effects negated
+			CustomDuelOps.mark_opt(duel, p, 3297)
+			for nx_cid in _next_cids(duel, p):
+				if CustomDuelOps.free_monster_zone(duel, p) < 0:
+					break
+				var nx_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, int(nx_cid))
+				var nx_loc: int = CustomDuelOps.LOC_HAND
+				if nx_i < 0:
+					nx_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, int(nx_cid))
+					nx_loc = CustomDuelOps.LOC_GRAVE
+				if nx_i < 0:
+					continue
+				var nx_z: int = CustomDuelOps.special_summon_from_pile(duel, p, nx_loc, nx_i, p, true, true)
+				if nx_z >= 0:
+					CustomDuelOps.set_zflag_net(duel, p, nx_z, "effects_negated", true)
+			return true
+		3313: # Terra Firma Gravity: every Level 4 or lower monster the opponent controls must attack Terra Firma
+			var tf_z: int = -1
+			for zz in 5:
+				if CustomDuelOps.zone_id(duel, p, zz) == 3203 and CustomDuelOps.is_face_up(duel, p, zz):
+					tf_z = zz
+			if tf_z >= 0:
+				CustomDuelOps.set_pflag_net(duel, opp, "must_attack_zone_turn", [t, tf_z])
 			return true
 		3163: # Hero Barrier: negate 1 attack; needs a face-up Elemental HERO to resolve
 			var hb_az := int(ctx.get("atk_z", -1))
@@ -1448,3 +1521,53 @@ static func _has_equipped_union(duel, p: int) -> bool:
 		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.UNION_IDS:
 			return true
 	return false
+
+
+## Hero Spirit (3286): an "Elemental HERO" monster this player controlled was destroyed by battle this turn.
+static func _hero_battle_destroyed_turn(duel, p: int) -> bool:
+	for cid in CustomDuelOps.ELEMENTAL_HERO_IDS:
+		if CustomDuelOps.was_battle_destroyed(duel, p, cid):
+			return true
+	return false
+
+
+## Kid Guard (3288): the zone of a face-up "Hero Kid" this player controls, or -1. No card in the pool carries that
+## name (checked against assets/cards/extra_cards.json and the pack's common/db/cards.json), so the cost of the card
+## cannot be paid and it is never legal; the lookup is the card's real cost, not a placeholder.
+static func _hero_kid_zone(duel, p: int) -> int:
+	for z in 5:
+		if CustomDuelOps.zone_idx(duel, p, z) != 0 and CustomDuelOps.is_face_up(duel, p, z) \
+				and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, p, z), "hero kid"):
+			return z
+	return -1
+
+
+static func _ehero_in_deck(duel, p: int) -> bool:
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true) >= 0
+
+
+## Mirror Gate (3291): the face-up "Elemental HERO" in zone z of p, or -1.
+static func _mirror_gate_zone(duel, p: int, z: int) -> int:
+	if z < 0 or z >= 5:
+		return -1
+	if CustomDuelOps.zone_idx(duel, p, z) == 0 or not CustomDuelOps.is_face_up(duel, p, z):
+		return -1
+	return z if CustomDuelOps.zone_id(duel, p, z) in CustomDuelOps.ELEMENTAL_HERO_IDS else -1
+
+
+## NEXT (3297): one entry per distinct name among the "Neo-Spacian" monsters and "Elemental HERO Neos" in the hand or GY.
+static func _next_cids(duel, p: int) -> Array:
+	var out: Array = []
+	for loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
+		var n: int = CustomDuelOps.pile_count(duel, p, loc)
+		for i in n:
+			var idx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+			if idx < 0 or not CustomDuelOps.is_monster(duel, idx):
+				continue
+			var cid: int = CustomDuelOps.raw_id(duel, idx)
+			if cid in out:
+				continue
+			if cid != 2561 and not CustomDuelOps.name_matches(duel, idx, "neo-spacian"):
+				continue
+			out.append(cid)
+	return out
