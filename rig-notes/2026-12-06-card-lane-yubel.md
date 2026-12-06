@@ -181,3 +181,21 @@ the field (field {0: 3273@1300, 1: 3159@1800}), GREEN. So the instrument works a
 
 Text: "If this card is Normal or Special Summoned: You can add 1 'Polymerization' from your Deck to your hand."
 Status: measured defect, not fixed. Fix belongs with the HERO effect work, not this lane's HERO_IDS patch.
+
+## CORRECTION: Blazeman is NOT dead; the cell was (2026-12-07)
+
+The section above calling 3174 Blazeman a measured defect is WRONG and superseded by this one.
+
+The cell log said "PROMPT LEFT OPEN at scenario end" and I read an unanswered optional prompt as silence. Blazeman has
+a handler at custom_effects_monsters_2.gd:891, it fires on Normal Summon, and it asks "add Polymerization?". The cell
+declared no answer, the prompt stayed open, nothing was added, and the expect failed. A diagnostic cell with 1003
+buried second in the deck prints the same PROMPT LEFT OPEN. Effect fires; the cell did not answer it.
+
+Standing lesson for every lane on this harness: an unanswered prompt and a dead effect both show as RED with an
+unchanged board. The PROMPT LEFT OPEN line is the only thing that separates them. Check it before calling a card
+dead. Every "quiet" cell in the 20-of-24 Elemental HERO probe has to be re-read against that line.
+
+What survives as a real finding: the Blazeman handler searches id 1003 only, hardcoded. 1003 and 1034 are both
+"Polymerization" in the card data and the code treats them as a pair elsewhere (Wroughtweiler's filter accepts
+either). With only 1034 in the deck Blazeman asked nothing - the cell declared an answer and the harness reported it
+unused. Fix: search both ids. Not patched yet.
