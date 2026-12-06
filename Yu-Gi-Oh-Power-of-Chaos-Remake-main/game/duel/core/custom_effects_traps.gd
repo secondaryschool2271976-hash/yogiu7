@@ -1585,8 +1585,11 @@ static func _next_cids(duel, p: int) -> Array:
 
 
 ## Magistery Alchemist (3289). Attribute numbers are the engine's own (prop bits 29-31): 1 EARTH, 2 WATER, 3 FIRE,
-## 4 WIND, 5 LIGHT, 6 DARK, 7 DIVINE. The text names the first four.
-const MAGISTERY_ATTRS: Array[int] = [1, 2, 3, 4]
+## 4 WATER, 5 EARTH, 6 WIND, 7 DIVINE. That order is the engine's, measured 2026-12-06 by printing monster_attr for
+## the sixteen Elemental HERO ids 2555..2570 (Neos 2561 reads 1 = LIGHT, Clayman 2558 reads 5 = EARTH, Burstinatrix
+## 2556 reads 3 = FIRE, Bubbleman 2557 reads 4 = WATER, Avian 2555 reads 6 = WIND) and matching them against the
+## attribute order card_db.gd publishes.
+const MAGISTERY_ATTRS: Array[int] = [3, 4, 5, 6]
 
 
 ## 3289 is legal when 4 HERO monsters can be banished from the GY and/or the face-up field AND at least one HERO is
@@ -1623,40 +1626,55 @@ static func _magistery_candidates(duel, p: int) -> Array:
 	return out
 
 
-## The four-card cost: one list window per card, re-collected after every banish so the GY indices stay valid.
-## A single remaining candidate is taken without a window (the same automatic choice ask_pick makes everywhere).
+## The four-card cost: one list window per card over a snapshot of the candidates, with the picks collected first and
+## applied once at the end (see _magistery_step for why). A single remaining candidate is taken without a window (the
+## same automatic choice ask_pick makes everywhere).
 static func _magistery_banish_pick(duel, p: int, left: int, attrs: Array, done: Callable) -> void:
 	var cands: Array = _magistery_candidates(duel, p)
 	if left <= 0 or cands.is_empty():
 		done.call()
 		return
+	_magistery_step(duel, p, cands, [], left, attrs, done)
+
+
+## One window per card, over a SNAPSHOT of the candidates, collecting the picks first and applying them once at the
+## end. The first version banished inside the callback, which shifted the GY under the open window and lost picks
+## (measured: four windows answered, two cards banished). Same shape as CustomEffectsHorus._exxod_shuffle_step.
+static func _magistery_step(duel, p: int, cands: Array, picked: Array, left: int, attrs: Array, done: Callable) -> void:
+	if picked.size() >= left or picked.size() >= cands.size():
+		_magistery_apply(duel, p, cands, picked, attrs)
+		done.call()
+		return
 	var labels: Array = []
 	var tokens: Array = []
-	for c in cands:
-		var cd: Dictionary = c
+	for k in cands.size():
+		if k in picked:
+			continue
+		var cd: Dictionary = cands[k]
 		var where: String = "GY: " if int(cd.loc) == CustomDuelOps.LOC_GRAVE else "Field: "
 		labels.append(where + CustomDuelOps.display_name(duel, int(cd.cid)))
-		tokens.append(cd)
-	var take := func(c: Variant) -> void:
-		var pick: Dictionary = c
-		var cidx: int = -1
-		if int(pick.loc) == CustomDuelOps.LOC_GRAVE:
-			cidx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, int(pick.i))
-		else:
-			cidx = CustomDuelOps.zone_idx(duel, p, int(pick.z))
-		if cidx >= 0:
-			attrs.append(CustomDuelOps.monster_attr(duel, cidx))
-		if int(pick.loc) == CustomDuelOps.LOC_GRAVE:
-			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(pick.i))
-		else:
-			CustomDuelOps.banish_zone(duel, p, int(pick.z))
-		# The next window opens only after this one has closed: a prompt opened from inside a pick callback is not
-		# answered by the same pump pass, so the remaining picks fell through to the automatic first candidate.
-		CustomDuelOps.after_queue(duel, func() -> void:
-			_magistery_banish_pick(duel, p, left - 1, attrs, done))
+		tokens.append(k)
+	var step := func(tok: Variant) -> void:
+		picked.append(int(tok))
+		_magistery_step(duel, p, cands, picked, left, attrs, done)
 	var title: String = CustomDuelOps.lang_text("ساحر الماجستري: اختر بطلاً لثقبه", "Alquimista Magistery: elige un HERO para desterrar", "Magistery Alchemist: choose a HERO to banish")
-	if not CustomDuelOps.ask_pick(duel, p, title, labels, tokens, take, 0, false):
-		take.call(cands[0])
+	if not CustomDuelOps.ask_pick(duel, p, title, labels, tokens, step, 0, false):
+		step.call(tokens[0])
+
+
+static func _magistery_apply(duel, p: int, cands: Array, picked: Array, attrs: Array) -> void:
+	for k in picked:
+		var cd: Dictionary = cands[int(k)]
+		if int(cd.loc) == CustomDuelOps.LOC_GRAVE:
+			var gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, int(cd.cid))
+			if gi >= 0:
+				attrs.append(CustomDuelOps.monster_attr(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)))
+				CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		else:
+			var fidx: int = CustomDuelOps.zone_idx(duel, p, int(cd.z))
+			if fidx >= 0:
+				attrs.append(CustomDuelOps.monster_attr(duel, fidx))
+				CustomDuelOps.banish_zone(duel, p, int(cd.z))
 
 
 static func _magistery_four_attrs(attrs: Array) -> bool:

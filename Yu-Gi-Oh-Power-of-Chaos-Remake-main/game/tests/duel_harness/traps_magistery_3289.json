@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "MA1 3289 Magistery Alchemist: banish EARTH/WATER/FIRE/WIND HERO from the field, Summon 3149 with doubled ATK",
+   "name": "MA1 3289 Magistery Alchemist: banish EARTH/WATER/FIRE/WIND HERO from the field, Summon Neos with doubled ATK",
    "hand": [
     [],
     []
@@ -61,8 +61,8 @@
    "expect_can": true,
    "expect": {
     "p0.banish.count": 4,
-    "p0.field.0": 2561,
-    "p0.atk.0": 5000
+    "p0.field.4": 2561,
+    "p0.atk.4": 5000
    }
   },
   {
@@ -114,7 +114,8 @@
    },
    "expect_can": false,
    "expect": {
-    "p0.field.0": 2558
+    "p0.field.0": 2558,
+    "p0.banish.count": 0
    }
   },
   {
@@ -178,8 +179,8 @@
    "expect_can": true,
    "expect": {
     "p0.banish.count": 4,
-    "p0.field.0": 2561,
-    "p0.atk.0": 2500
+    "p0.field.4": 2561,
+    "p0.atk.4": 2500
    }
   }
  ]
