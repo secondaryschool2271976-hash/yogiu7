@@ -21,6 +21,9 @@ func _arg(name: String, fallback := "") -> String:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_shots = _arg("shots", "/tmp/rival")
+	var lang := _arg("lang", "")
+	if lang != "":
+		Assets.set_language(lang)
 	DirAccess.make_dir_recursive_absolute(_shots)
 	_run.call_deferred()
 

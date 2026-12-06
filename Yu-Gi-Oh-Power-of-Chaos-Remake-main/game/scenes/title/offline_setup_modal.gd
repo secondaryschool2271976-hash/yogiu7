@@ -12,6 +12,23 @@ const CHAR_NAMES := {
 	"joey": {"a": "جوي (Joey)", "s": "Joey", "e": "Joey"},
 }
 
+## The few original-ladder decks that have no preset entry of their own: named by what the deck
+## actually does (read from its cards), never by its file stem.
+const LADDER_DECK_NAMES := {
+	"joey/file/ful_1ins.json": {"ar": "حشرات: كل وحش يتحوّل إلى حشرة، والملكة تتغذى عليها",
+			"es": "Insectos: todo monstruo se vuelve insecto y la Reina se alimenta de ellos",
+			"en": "Insects: every monster turns insect, and the Queen feeds on them"},
+	"joey/file/ful_1umi.json": {"ar": "بحر: أمي تقوّي الأفاعي البحرية، والصياد الأسطوري يختبئ فيه",
+			"es": "Mar: Umi refuerza a las serpientes marinas y el Pescador legendario se esconde en él",
+			"en": "Sea: Umi boosts the sea serpents, and the Legendary Fisherman hides in it"},
+	"joey/file/ful_2val.json": {"ar": "مغناطيس: ألفا وبيتا وغاما تتّحد في فالكيريون",
+			"es": "Imanes: Alfa, Beta y Gamma se unen en Valkyrion",
+			"en": "Magnets: Alpha, Beta and Gamma merge into Valkyrion"},
+	"joey/file/ful_1too.json": {"ar": "كرتون: عالم الكرتون يخفيها، والحشرات تملأ الميدان",
+			"es": "Toons: el Mundo Toon las esconde y los bichos llenan el campo",
+			"en": "Toons: Toon World hides them, and the swarm keeps the field full"},
+}
+
 const DIFFICULTY_OPTIONS := [
 	{"id": "auto", "a": "تلقائي (التدرج الأصلي)", "s": "Automático (Original)", "e": "Auto (Classic Progression)"},
 	{"id": "easy", "a": "سهل (مبتدئ)", "s": "Fácil (Principiante)", "e": "Easy (Beginner)"},
@@ -607,6 +624,10 @@ func _populate() -> void:
 	var original_group := _tr("التدرج الأصلي · 8 مستويات", "Escala original · 8 niveles", "Original ladder · 8 levels")
 	var new_group := _tr("التدرج الجديد · 8 مستويات", "Escala nueva · 8 niveles", "New ladder · 8 levels")
 	var order: Array = ["new", "original"] if saved_diff.begins_with("nl") else ["original", "new"]
+	# A deck a player recognises: the preset's own name in this language, never the file stem.
+	var deck_names := {}
+	for entry: Dictionary in RivalDeckChoice.available_presets(_game, false):
+		deck_names[str(entry.get("path", ""))] = str(entry.get(preset_key, entry.get("en", "")))
 	for which: String in order:
 		if which == "original":
 			for level in range(1, DuelLevel.MAX_LEVEL + 1):
@@ -614,7 +635,12 @@ func _populate() -> void:
 				if dpath == "":
 					continue
 				var idx := _rival_items.size()
-				_rival_items.append({"path": dpath, "label": "L%d · %s" % [level, dpath.get_file().get_basename()], "group": original_group})
+				var dname := str(deck_names.get(dpath, ""))
+				if dname == "":
+					dname = str(LADDER_DECK_NAMES.get(dpath, {}).get(preset_key, ""))
+				if dname == "":
+					dname = dpath.get_file().get_basename()
+				_rival_items.append({"path": dpath, "label": "L%d · %s" % [level, dname], "group": original_group})
 				if dpath == saved_rival:
 					_rival_selected = idx
 		else:
