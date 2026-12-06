@@ -1343,21 +1343,48 @@ func _cancel_context() -> String:
 		return "cancel"
 	return ""
 
+## Identidad de la pregunta que tiene abierto el boton de cancelar. La esquina se decide UNA vez por
+## pregunta y se mantiene: `avoid_top_hand` sale de estado del motor que puede alternar cada fotograma
+## (bit 0x10000 de ui_target_selection_mask, o el descubierto de la mano rival), y recalcularlo por
+## fotograma hacia que el boton saltara de esquina en esquina a 30 Hz en el movil. Una pregunta nueva
+## (otro tipo, otro mensaje, otra lista) vuelve a decidir la esquina.
+var _cancel_corner_key := ""
+var _cancel_corner_bottom := false
+
+func _cancel_corner_signature(ctx: String) -> String:
+	var scene: Node = Game._screen
+	if not is_instance_valid(scene) or scene.get("_duel") == null:
+		return ctx
+	var d = scene._duel
+	# `executed` is the engine's command counter: it does not move inside one prompt and has moved by
+	# the time a new one opens, so two prompts with the same type and message still get their own corner.
+	if not d.dialog_open.is_empty():
+		return "%s|dlg%s|msg%s|n%d" % [ctx, str(d.dialog_open.get("type", 0)), str(d.dialog_open.get("msg", -1)), int(d.executed)]
+	if not d.list_open.is_empty():
+		return "%s|list%d|n%d" % [ctx, d.list_open.size(), int(d.executed)]
+	return "%s|n%d" % [ctx, int(d.executed)]
+
+
 func _update_cancel_button() -> void:
 	var ctx := _cancel_context()
 	if ctx == "":
 		_cancel_btn.hide()
+		_cancel_corner_key = ""
 		return
 	_cancel_btn.text = _ui_label(ctx if ctx in ["close", "done", "undo"] else "cancel")
 	var bounds := get_viewport().get_visible_rect()
-	var avoid_top_hand := false
-	var scene: Node = Game._screen
-	if ctx == "cancel" and is_instance_valid(scene) and scene.get("_duel") != null:
-		var d = scene._duel
-		var mask := int(d.get("ui_target_selection_mask"))
-		if (mask & 0x10000) != 0 or (d.has_method("hand_face_up") and d.hand_face_up(1)):
-			avoid_top_hand = true
-	if avoid_top_hand:
+	var key := _cancel_corner_signature(ctx)
+	if key != _cancel_corner_key:
+		_cancel_corner_key = key
+		var avoid_top_hand := false
+		var scene: Node = Game._screen
+		if ctx == "cancel" and is_instance_valid(scene) and scene.get("_duel") != null:
+			var d = scene._duel
+			var mask := int(d.get("ui_target_selection_mask"))
+			if (mask & 0x10000) != 0 or (d.has_method("hand_face_up") and d.hand_face_up(1)):
+				avoid_top_hand = true
+		_cancel_corner_bottom = avoid_top_hand
+	if _cancel_corner_bottom:
 		_cancel_btn.position = Vector2(bounds.position.x + 12.0, bounds.end.y - _cancel_btn.size.y - 12.0)
 	else:
 		_cancel_btn.position = Vector2(bounds.end.x - _cancel_btn.size.x - 14.0, bounds.position.y + 12.0)
