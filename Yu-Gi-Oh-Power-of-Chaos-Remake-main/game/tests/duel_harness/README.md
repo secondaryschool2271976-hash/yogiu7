@@ -528,6 +528,15 @@ Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by 
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
 none is declared.
 
+**What "unread" means in this document: unread on the path the cell takes, never unread anywhere.** The
+six keys the driver already refuses by name on `attack_declare` (`ATTACK_DECLARE_UNREAD`, line 170:
+`expect_can`, `turn`, `turn_p`, `counters`, `zflag`, and the scenario key `clear_engine_dialog`) are
+every one of them read elsewhere in the driver - `turn` at four sites, `turn_p` at five, `counters` at
+two, `zflag` at eight, `clear_engine_dialog` at two, `expect_can` at eleven - and on that kind the act
+prints a red rather than ignoring them. So a table row that says a key is read on some kinds and
+dropped on the rest is a statement about **reachability**, not about the key. A lane that flattens it
+into "the driver does not read X" will go and repair a path that works.
+
 ## What the corpus says: the live count behind each entry
 
 Read this before the entries. It is the whole register in one table: what was scanned, and what the
@@ -569,6 +578,10 @@ no `DRIVE n frames` line under it was not driven.
 **Worked example.** `{"act": {"kind": "special_summon", "card": 2680, "drive": 60}}`: the special
 summon runs, the cost pick opens, nothing answers it, and the expect measures the pre-cost board.
 The same key written one level up (`"drive": 60` beside `act`) works on that path.
+
+`post_frames` is read on `menu_sweep` and nowhere else, so it is not an unread key: it is a key whose
+reader is one branch. That distinction is the whole entry - the trap is the other 98 kinds, not the
+key.
 
 ### 2. A missing `hand` declaration kills a grave Special Summon with no guard
 
