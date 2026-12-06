@@ -25,9 +25,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p0.lp==7500"
-   ]
+   "expect": {
+    "p0.lp": 7500
+   }
   },
   {
    "name": "CONTROL 2842: expecting no damage (must fail)",
@@ -55,9 +55,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p0.lp==8000"
-   ]
+   "expect": {
+    "p0.lp": 8000
+   }
   },
   {
    "name": "FLIP classic 500 Man-Eater Bug destroys a monster",
@@ -84,9 +84,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p0.field.0==0"
-   ]
+   "expect": {
+    "p0.field.0": 0
+   }
   },
   {
    "name": "CONTROL 500: expecting the monster to survive (must fail)",
@@ -114,9 +114,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p0.field.0==37"
-   ]
+   "expect": {
+    "p0.field.0": 37
+   }
   },
   {
    "name": "FLIP custom 2933 Old Vindictive Magician destroys a monster",
@@ -143,9 +143,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p0.field.0==0"
-   ]
+   "expect": {
+    "p0.field.0": 0
+   }
   },
   {
    "name": "CONTROL 2933: expecting the monster to survive (must fail)",
@@ -173,9 +173,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p0.field.0==37"
-   ]
+   "expect": {
+    "p0.field.0": 37
+   }
   },
   {
    "name": "FLIP classic 427 Magician of Faith returns a spell from the GY to the hand",
@@ -202,9 +202,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p1.hand.has:2901==true"
-   ]
+   "expect": {
+    "p1.hand.has:2901": true
+   }
   }
  ]
 }
