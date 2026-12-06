@@ -83,10 +83,8 @@
     "kind": "native_flip",
     "position": 1,
     "flip": 1,
-    "auto_dlg": true,
     "frames": 400,
-    "ui_ans": 0,
-    "jdlg": 1
+    "ui_ans": 0
    },
    "expect": {
     "p0.field.0": 0
@@ -116,10 +114,8 @@
     "kind": "native_flip",
     "position": 1,
     "flip": 1,
-    "auto_dlg": true,
     "frames": 400,
-    "ui_ans": 0,
-    "jdlg": 1
+    "ui_ans": 0
    },
    "expect": {
     "p0.field.0": 0,
