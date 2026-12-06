@@ -1,0 +1,126 @@
+{
+ "scenarios": [
+  {
+   "name": "DS1 2553 Draining Shield: opponent attacks, the attack is negated and its controller gains LP equal to the attacker's ATK",
+   "note": "Authored board: 2553 set face down, CPU attacks with 81 (ATK 2400). Measured outcome: P0 lp 8000 -> 10400, P1 lp unchanged, 81 still on the field, no battle damage.",
+   "hand": [
+    [
+     2553
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2553,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2553
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2553
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 10400,
+    "p1.lp": 8000,
+    "p1.field.0": 81
+   },
+   "record_only": false,
+   "expect_guards": 0
+  },
+  {
+   "name": "DS2 2553 Draining Shield: after it resolves the trap must leave the field for the GY (records a defect, expected RED)",
+   "note": "Same board and same outcome as DS1 except the trap's own destination. A resolved Normal Trap goes to the GY; measured, 2553 stays face up in the Spell/Trap zone and the GY stays empty, while the native Enchanted Javelin 1098 on the same board does go to the GY. Nothing in the trap dispatch moves the card (custom_card_effects.gd:430-440), so each handler owns it and 2553's handler (custom_effects_traps.gd:471-479) does not do it.",
+   "hand": [
+    [
+     2553
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2553,
+    "steps": [
+     {
+      "op": "set",
+      "card": 2553
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2553
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2553": true
+   },
+   "record_only": false,
+   "expect_guards": 0
+  }
+ ]
+}
