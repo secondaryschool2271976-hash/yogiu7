@@ -1,0 +1,105 @@
+{
+ "scenarios": [
+  {
+   "name": "CTL declared: p_core_ask 2669 with dlg_answer 1",
+   "hand": [
+    [
+     2669
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 81,
+      "zone": 3
+     },
+     {
+      "card": 81,
+      "zone": 4
+     },
+     {
+      "card": 954,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2669,
+    "loc": "hand",
+    "kind": "p_core_ask",
+    "warm": 400,
+    "frames": 60,
+    "dlg_answer": 1
+   },
+   "expect": {
+    "p0.field.0": 2669
+   },
+   "note": "control A: the answer IS declared, so the fallback bucket must stay 0"
+  },
+  {
+   "name": "CTL undeclared: same cell, no dlg_answer",
+   "hand": [
+    [
+     2669
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0
+     },
+     {
+      "card": 81,
+      "zone": 1
+     },
+     {
+      "card": 81,
+      "zone": 2
+     },
+     {
+      "card": 81,
+      "zone": 3
+     },
+     {
+      "card": 81,
+      "zone": 4
+     },
+     {
+      "card": 954,
+      "zone": 5
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2669,
+    "loc": "hand",
+    "kind": "p_core_ask",
+    "warm": 400,
+    "frames": 60
+   },
+   "expect": {
+    "p0.field.0": 2669
+   },
+   "note": "control B: identical except the declaration is absent; the guard must fire"
+  }
+ ]
+}

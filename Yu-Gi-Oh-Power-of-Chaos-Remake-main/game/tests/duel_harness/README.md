@@ -985,6 +985,46 @@ declares, and a cell that queued nothing has to be read as unguarded rather than
 
 **Fix.** Belongs to whoever lands the patch on the canonical line; nothing here builds it.
 
+### 23. An undeclared prompt answer is a fallback, and a guard nobody has seen fire is not a guard
+
+**Looks like.** A cell answers a prompt it never declared. The runner supplies a default, the board
+moves, and the cell is scored against the default the runner chose. Nothing in the log separates
+that from a cell that named its answer.
+
+**Why it is dangerous.** The cell then proves the runner's default, not its own claim. The first
+guard for this, patched at 086eba6e, scored an undeclared tribute prompt **GREEN with
+`guards+0`**; the widened instrument scores the same cell `RED (GUARD: 1 prompt answer(s) nobody
+declared: msg -1->1)`. One fixture, two cells, one key different: `ctl_dlg_pair.json`, cell one
+declares `dlg_answer: 1` and is green with 0 fallbacks, cell two omits it and is red. Both cells
+green is the failure, not the clean case.
+
+**What the measurement says about the corpus.** Every answer site on the canonical driver except
+one is gated on `act.has(...)`, so an undeclared cell never reaches it: a prompt the cell never
+answers cannot be answered wrongly, and the corpus was not at risk. The one ungated shape is the
+`st_native` `end_ans` / `bp_ans` / `win_kind` branch, and no fixture opens a dialog there (575
+corpus logs, 30 print a dialog, none of them an `st_native` file; `fd_optional_batch1.json`, 12
+cells, 0 dialogs). The guard is insurance against the next route, not a cleanup of this one.
+
+**The route that makes it falsifiable.** `act.kind = "p_core_ask"` taps a hand card through
+`set_frame_input` and answers any dialog the tap opens. It is a driver route, not a probe, and it
+is in the instrument because a guard with no route that can fire cannot be shown to work. It keeps
+`arm`, which forces `0xa1340c = 1` (the engine's own input-armed counter) because a cell that
+builds its board by hand cannot get the engine to set it; a cell either declares `arm` or does not.
+`_route_tap` and `_route_inject` count which seam drove each cell and print on `== ROUTE`; they are
+counters, not verdicts.
+
+**Check.** `== DLG FALLBACKS cells=N answers=N :: <dict>` and the trailer's `dlg_fallback_cells=` /
+`dlg_fallbacks=`. The count is independent of the verdict, so an `expect_guards` allowance cannot
+hide it.
+
+**For a sweep reader.** `ctl_dlg_pair.json` is in the corpus, so a full sweep shows one file with a
+guard and `dlg_fallbacks>=1` by design. That is the control working, not a corpus failure.
+
+**Provenance.** Measured 2026-12-07 on 086eba6e00fb76f4702ea1aa92b6037a plus
+`p_dlg_guard_widened.patch` (md5 f917e94a41cd6f3c0cbaa4a51e46b638, 52 hunks), producing
+f4e39128d8035257d1c54af1e6a2230b at 12,180 lines. The narrow guard it replaces is b7e10a10 ->
+63b4b3f242f5a556bf47d38d9d4cbe06.
+
 ### The schema list has drifted from the code in both directions
 
 - **Read by the driver, refused by the schema.** `jdlg` is read from the scenario dict at line 7406
