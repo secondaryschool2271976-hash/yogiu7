@@ -6756,6 +6756,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
 				_check_expect(eng, stp)
 				continue
+			elif sop == "diag_equip":
+				# DIAGNOSTIC (print only, no verdict): where the activated card is and whether an equip link exists.
+				# "the equip never linked" and "the activated card goes to the GY after resolving" look identical in a
+				# board print that only shows occupied zones, so this prints all three facts together.
+				for _de in int(stp.get("frames", 5)):
+					_idle(duel, 200)
+					duel.frame()
+				var _dz: Array = []
+				for _dz2 in range(5, 11):
+					if CustomDuelOps.zone_id(eng, spp, _dz2) != 0:
+						_dz.append("%d:%d%s" % [_dz2, CustomDuelOps.zone_id(eng, spp, _dz2), "" if CustomDuelOps.is_face_up(eng, spp, _dz2) else "(fd)"])
+				var _dgy: Array = []
+				for _dg in CustomDuelOps.pile_count(eng, spp, 14):
+					_dgy.append(CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, spp, 14, _dg)))
+				var _deq: Dictionary = CustomDuelOps.state(eng).get("equip_links", {})
+				print("  DIAG_EQUIP after=%df p%d st_zones=%s gy=%s equip_links=%s | %s" % [int(stp.get("frames", 5)), spp, str(_dz), str(_dgy), str(_deq), _state(eng).substr(0, 200)])
+				continue
 			elif sop == "send_gy" or sop == "destroy":
 				# Remove the card in S/T/monster zone z of player p through the engine route (send_zone_to_gy) or the
 				# destroy route (destroy_zone), then let the frames run so the engine's controller recalculation settles.
