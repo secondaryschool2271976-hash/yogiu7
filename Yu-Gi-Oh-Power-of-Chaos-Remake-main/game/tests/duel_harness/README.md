@@ -314,3 +314,32 @@ The orphan list is "IDS entry with no dispatch case in that file's router". It i
   and one excluded the owning file. A static search is not a reachability test; only a cell is.
 - kb3039.json is a broken fixture (asserted=0, unasserted=3, failed=4, guards=4, unknown keys). Do not cite it
   either way. p19_3039_defpos.json is the working Kelbek cell and it is green.
+
+## The opening deal SHUFFLES `deck_only`, so deck position cannot keep a card out of a hand
+
+Measured three times on driver 07914f8, seed 1234, same fixture shape (the Brain Controller cell):
+- `deck_top [[2522]]`: 2522 in P0's opening hand, deck came out `[1,47,2523,81,34,552]`.
+- 2522 last of a ten-card `deck_only` `[34,47,81,5,1,73,552,500,34,2522]`: 2522 STILL in hand
+  (`[2523,5,34,34,500,2522]`), deck `[552,1,73,81,47]` - not a prefix of the declared list, with both
+  copies of 47 and of 1 straddling the split.
+- 2522 last of an eleven-card `deck_only`: 2522 still in hand, deck=6.
+`_scenario()` only assembles the deck list (duel_harness.gd:1997-2001); nothing in the harness sets the draw
+order. **A card's position in `deck_only` therefore says nothing about whether it is dealt**, and a cell that
+needs a card to be in the deck when the act runs cannot get that from where it put it.
+
+What does remove the dependence: `clear_hand: <p>` empties that player's hand at act time (duel_harness.gd:2695),
+so whatever the deal drew is gone before the act, and declaring the card twice in `deck_only` leaves a copy in the
+deck to be found. The Brain Controller cell uses that shape, with a control cell next to it that proves the hand
+stays empty and the card stays in the deck when the effect does not search. Measured: before the act hand=[] and
+deck=15, after hand=[2522] and deck=14.
+
+## "PROMPT LEFT OPEN" means the cell was never told what to press - not that the card failed
+
+An act that opens an activation prompt needs its answer in the cell (`answers: [1]` for "Activate the effect of
+X?"), or the act ends with the dialog still open and the effect never resolves. Measured: the Brain Controller cell
+without `answers` came back RED with `!! PROMPT LEFT OPEN ... "Activate the effect of Brain Controller?"` and an
+empty hand, while the card itself was fine; with `answers: [1]` the same cell went GREEN and the card moved.
+So a RED carrying PROMPT LEFT OPEN is a statement about the CELL, and today a reader cannot tell it from a card
+that did not work. Recommendation (not implemented): the census should count cells that ended with a prompt open
+as their own bucket, the way it counts `no_declared_claim`, so "the harness was not told what to press" stops
+arriving as a card verdict.
