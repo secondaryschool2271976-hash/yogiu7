@@ -280,9 +280,42 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 	var pref = _preferred_ritual_monsters(raw_spell)
 	var chosen_id = 0
 	var chosen_lv = 8
+	var is_abyss: bool = raw_spell == 3053
 	for pl in players:
 		var a = DuelMem.pl(pl)
 		var hand_n = m.u8(a + DuelMem.P_HAND_N)
+		if is_abyss:
+			# Contract with the Abyss no nombra monstruo: pide uno de OSCURIDAD. Con dos o mas en
+			# la mano el jugador elige; el 3084 fijo de `pref` ya no manda (elegia en silencio).
+			var darks: Array = []
+			for di in hand_n:
+				var d_idx: int = m.u16(a + DuelMem.P_HAND + di * 4) & 0xfff
+				if _is_ritual_monster_core(duel, d_idx) and CustomDuelOps.monster_attr(duel, d_idx) == 2:
+					darks.append(d_idx)
+			if int(duel.get("ritual_choice_id")) != 0:
+				var c_idx0: int = duel.cards.index_of(int(duel.ritual_choice_id))
+				if c_idx0 > 0:
+					chosen_id = int(duel.ritual_choice_id)
+					chosen_lv = maxi(1, (duel.f401a20(c_idx0) >> 25) & 0xf)
+			elif darks.size() >= 2:
+				if not bool(duel.get("ritual_choice_pending")):
+					duel.ritual_choice_pending = true
+					var labels0: Array = []
+					var tokens0: Array = []
+					for dk in darks:
+						labels0.append(CustomDuelOps.card_name(duel, duel.cards.id_of(dk)))
+						tokens0.append(duel.cards.id_of(dk))
+					print("ABYSS picker: ", labels0)
+					CustomDuelOps.ask_pick(duel, pl, "Contract with the Abyss", labels0, tokens0, func(v: int) -> void:
+						duel.ritual_choice_id = int(v)
+						duel.ritual_choice_pending = false
+					)
+			elif darks.size() == 1:
+				chosen_id = duel.cards.id_of(darks[0])
+				chosen_lv = maxi(1, (duel.f401a20(darks[0]) >> 25) & 0xf)
+			if chosen_id != 0:
+				break
+			continue
 		for target_id in pref:
 			for i in hand_n:
 				var h_idx = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
@@ -292,15 +325,6 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
-		if chosen_id == 0 and raw_spell == 3053:
-			# Contract with the Abyss no nombra un monstruo: pide uno de OSCURIDAD. Se busca en la
-			# mano uno ritual y oscuro, en vez del 3084 fijo que rechazaba a los demas (364).
-			for i in hand_n:
-				var h_dark: int = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
-				if _is_ritual_monster_core(duel, h_dark) and CustomDuelOps.monster_attr(duel, h_dark) == 2:
-					chosen_id = duel.cards.id_of(h_dark)
-					chosen_lv = maxi(1, (duel.f401a20(h_dark) >> 25) & 0xf)
-					break
 		if chosen_id != 0:
 			break
 	# La pareja ritual es la que nombra la carta, y solo esa. Si el monstruo nombrado no

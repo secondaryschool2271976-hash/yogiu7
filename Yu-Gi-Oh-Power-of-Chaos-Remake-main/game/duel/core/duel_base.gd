@@ -106,6 +106,10 @@ var auto_answer := -1
 ## cementerio en el acto y sin esta lista no hay nada que devolver al cancelar.
 var ritual_picks: Array = []
 
+## Monstruo ritual elegido por el jugador cuando la carta no nombra uno (3053). 0 = sin eleccion.
+var ritual_choice_id := 0
+var ritual_choice_pending := false
+
 ## True si la pregunta abierta es un ritual (8/9) que todavia no ha consumido lo que pide.
 func ritual_prompt_unpaid() -> bool:
 	if dialog_open.is_empty():
