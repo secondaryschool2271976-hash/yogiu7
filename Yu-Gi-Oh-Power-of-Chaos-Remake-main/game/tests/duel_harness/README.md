@@ -521,3 +521,18 @@ cells, rc=0, executed=3 asserted=6 failed=0 guards=0, `expect_fail_ran=1` `exclu
 Limits: Joey only (there is no Core arm; the act refuses on Core by name). It drives the hand menu, so it measures
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
+
+## Notes for a lane reading these cells (measured 2026-12-06, harness md5 1a30576981d6dd1ac4ae5da8cb87742e)
+
+**`set: 0` is the one real key.** `joey_hand_action` calls `f59df40(int(act.get("face", 1)), int(act.get("set", 1)), 0)`.
+`set` defaults to 1 (a face-down Set), so a summon needs `"set": 0` written out. `face` already defaults to 1 and
+`zflags` is only a print switch (`if bool(act.get("zflags", false))` prints the ZFLAGS lines after the act and changes
+no state). Cells that carry all three keys as though they were one fix are carrying one real key behind two no-ops.
+
+**A claim must be true of the board the fixture itself declares.** `god_set_joey.json` "god Obelisk 2500 face-down
+Set attempt" declares three 81s in P1 zones 0-2 by `jplace`, and its table claim read `{"p1.field.0": 0, ...}` - zone 0
+holds 81 before the act runs, so that claim could only fail. It is a table defect, not a card finding. Read `jplace` /
+`field` / `hand` before charging a red to the cell.
+
+**Ra's cost, measured.** `god_ra_joey.json` "god Ra 2501 3 tributes vs BTH (set=0)": Ra lands at 15100 ATK and P1 pays
+7900 LP for it (8000 -> 100). Both are numbers from the run, not from the card text.
