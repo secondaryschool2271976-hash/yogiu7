@@ -14,7 +14,7 @@
     "loc": "hand",
     "action": 10,
     "frames": 120,
-    "answers": [1, 1],
+    "answers": [1],
     "dump_events": true
    },
    "expect": {
@@ -37,7 +37,7 @@
     "loc": "hand",
     "action": 10,
     "frames": 120,
-    "answers": [1],
+    "answers": [],
     "dump_events": true
    },
    "expect": {
