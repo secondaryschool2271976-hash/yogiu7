@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE horus continuous b94: Duamutef 3403 alone - printed ATK 0 + 1200 for the one face-up Horus monster it controls",
+   "hand": [
+    [
+     3403,
+     2521
+    ],
+    [
+     21
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3403,
+     "zone": 0
+    }
+   ],
+   "expect": {
+    "p0.atk.0": 1200
+   },
+   "note": "Duamutef counts itself (custom_effects_horus.gd:355-362). Printed ATK is 0 (pack row 3403 atk 0 def 0, and the harness board dump prints 3403@0), so the one-Horus reading is 1200, not the 4200 a 3000 base would give. This is the B1 proof cell: 0 before the route, 1200 after.",
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "src_p": 0
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 {"scenarios":[
 {"name":"nec standby all 5 pieces","grave":[[16,17,18,19,20],[]],"field":[[{"card":2573,"zone":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0,"z":0},"expect":{"p0.field.0":2573,"p0.atk.0":3500}},
 {"name":"nec standby missing one piece","grave":[[16,17,18,19],[]],"field":[[{"card":2573,"zone":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0,"z":0},"expect":{"p0.field.0":0,"p0.grave.count":5}},
-{"name":"nec standby all 5 pieces turn 2","grave":[[16,17,18,19,20],[]],"field":[[{"card":2573,"zone":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0,"z":0}}
+{"record_only": true, "record_reason": "runs one Standby tick for ? and prints the state; no expect declared, so it is recorded and never asserted", "name":"nec standby all 5 pieces turn 2","grave":[[16,17,18,19,20],[]],"field":[[{"card":2573,"zone":0}],[]],"act":{"p":0,"kind":"standby_tick","turn_p":0,"z":0}}
 ]}

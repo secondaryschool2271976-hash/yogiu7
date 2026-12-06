@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE horus dispatch b94: Duamutef 3403 ALONE in the Main Monster Zones, opp-effect destroy of a face-up S/T (2690) -> count 1 -> draw 1",
+   "hand": [
+    [
+     3403,
+     2690,
+     2521
+    ],
+    [
+     21
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3403,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 21,
+     "zone": 0
+    }
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2690
+    }
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "src_p": 0
+     },
+     {
+      "op": "destroy",
+      "p": 1,
+      "z": 5
+     }
+    ]
+   },
+   "expect": {
+    "p0.grave.has:2690": true,
+    "p0.hand.count": 5,
+    "p0.deck.count": 36
+   },
+   "note": "THE DISPATCH PROOF. Duamutef is the only monster in the trigger controller's Main Monster Zones and the departing card is a face-up S/T, so _distinct_main_zone_names reads 1 and a wired dispatch draws exactly 1: p0.hand.count 4 -> 5 and the Deck 37 -> 36 (both printed before and after in the run log). Before the dispatcher patch this cell reads hand 4 and no draw with the same prompt accepted. ENGINE-PLAYER NOTE: p16_steps reads step p RAW (duel_harness.gd:3497) and jfield/jst_up write 1-p, so scenario p0 is engine p1: the destroy names p=1 and src_p=0 is its opponent. ANSWERS [1] = Yes on the joey adapter (joey_presentation_adapter.gd:1031-1035); on the Core engine the pump's 0 is Yes. SYNTHESISED BOARD - a wiring probe, not a card-behaviour claim. | pile asserts: the destroyed S/T 2690 is in the GY and the deck is one shorter; hand.count kept alongside for the before/after in the record",
+   "answers": [
+    1
+   ]
+  }
+ ],
+ "note": "cell 2 of probe_horus_dispatch_joey: Duamutef 3403 alone, count 1, draw 1"
+}

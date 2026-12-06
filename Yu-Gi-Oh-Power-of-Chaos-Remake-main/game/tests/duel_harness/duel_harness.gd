@@ -863,11 +863,26 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 					_pf_targets_expect_files[fname] = true
 					break
 	if _cov_declared == 0:
-		_pf_noclaim_cells += 1
-		# ... and WHICH KIND of no-claim cell it is. no_declared_claim alone mixes a cell that asserts nothing with a cell
-		# that asserts through a reader _count_declared cannot see; the split is recorded here, at the same place and by
-		# the same population, so the classes and the counter can never describe different cells.
-		_pf_noclaim_classify(fname, sname, sc)
+		var _pf_rec := _record_reason_of(sc)
+		if _pf_rec != "":
+			_pf_record_cell(fname, sname, sc, _pf_rec)
+		else:
+			_pf_noclaim_cells += 1
+			# ... and WHICH KIND of no-claim cell it is. no_declared_claim alone mixes a cell that asserts nothing with a
+			# cell that asserts through a reader _count_declared cannot see; the split is recorded here, at the same place
+			# and by the same population, so the classes and the counter can never describe different cells.
+			_pf_noclaim_classify(fname, sname, sc)
+			# PF27 - THE SILENT MIDDLE IS CLOSED (parent ruling 2026-12-06). A cell that declares no claim in any form the
+			# instrument counts, and does not say it is record-only, is a cell somebody gave up on: its name usually
+			# promises an outcome and nothing checks it. It is a REJECT, not a warning, because a census that walks past
+			# it is a census whose clean number covers a cell that proves nothing. The fix is one of two: give the cell
+			# the claim its name promises, or mark it record_only with a reason.
+			_pf_rej(fname, sname, "declares no claim in any counted form and carries no record_only marker", "a cell that asserts nothing must say so: give it the claim its name promises, or mark it record_only with a reason (the trailer then counts it as RECORD, never as a pass)", "PF27")
+	elif sc.has("record_only") and _pf_truthy(sc.get("record_only")):
+		# PF28: the two answers are exclusive. A cell that declares a claim is judged; a cell that is record-only declares
+		# none. A fixture that says both is telling two lanes two different things, and whichever number it lands in, the
+		# other is a lie.
+		_pf_rej(fname, sname, "record_only marker on a cell that declares %d claim(s)" % _cov_declared, "a cell cannot be both judged and record-only: drop the marker (it is a judged cell) or drop the claim (it is record-only)", "PF28")
 	# ---- PF03: every two-row key the loader indexes [0]/[1] and then iterates.
 	for key in PF_PAIR_KEYS:
 		if not sc.has(key):
@@ -1705,7 +1720,7 @@ func _run() -> void:
 	# the same reason: the wrong-player warnings lived only in a header, and a capped run lost them. They print as PAIRS
 	# and NAMES separately - the containers are keyed file::cell because 218 cell names in this corpus are carried by
 	# two or more files, so a name-keyed number undercounts the cells it claims to count.
-	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _self_md5, _self_lines])
+	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d record=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf_record_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _self_md5, _self_lines])
 	_pf_noclaim_report()
 	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
 	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
@@ -1756,6 +1771,7 @@ func _run() -> void:
 		_sc_cur = _sc_name
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
 		_count_declared(sc)
+		_cell_record_reason = _record_reason_of(sc)
 		_cov_by_cell[_sc_name] = _cov_declared
 		_cov_forms_by_cell[_sc_name] = _cov_forms.duplicate()
 		_cov_a0_by_cell[_sc_name] = _asserted_claim
@@ -2017,6 +2033,13 @@ func _run() -> void:
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
+		elif _cell_record_reason != "":
+			# RECORD, never GREEN. A record-only cell has no claim to pass, so the verdict says what it is; the failure
+			# events it did raise stay on the same line and in failed=, and record_red counts how many cells did that.
+			_cell_bucket(_sc_name, "record")
+			_record_cells[_sc_name] = _cell_record_reason
+			if _cell_red:
+				_sc_record_red += 1
 		elif _ua_here > 0:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
@@ -2025,7 +2048,15 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "rejected")
 		else:
 			_cell_bucket(_sc_name, "passed")
-		var _cell_verdict: String = "NOT JUDGEABLE (wrong dialect for this sweep)" if _sc_wrong_dialect else ("NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)" if _ua_here > 0 else ("RED" if _cell_red else "GREEN"))
+		var _cell_verdict: String = "GREEN"
+		if _sc_wrong_dialect:
+			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
+		elif _cell_record_reason != "":
+			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
+		elif _ua_here > 0:
+			_cell_verdict = "NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)"
+		elif _cell_red:
+			_cell_verdict = "RED"
 		_verdict_names[_sc_name] = true
 		# controls_broken is counted by _cell_bucket at the verdict below
 		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before])
@@ -2062,7 +2093,7 @@ func _run() -> void:
 	# false red. Until there is a per-cell signal that distinguishes "finished green without a CELL line" from "never
 	# reached a verdict", a cell that lands nowhere is caught by the mismatch line below, which names the count.
 	var _census_rejected: int = _sc_rejected
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -2106,9 +2137,9 @@ func _run() -> void:
 			_st2 += 1
 		else:
 			_st3 += 1
-	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3])
+	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d controls_broken=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_ctl_broken])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -2177,7 +2208,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -2194,6 +2225,10 @@ func _run() -> void:
 		print("== PUMP GAP (declared choice not exercised, NOT a PASS under --strict): ", pg)
 	for un in _unasserted:
 		print("== UNASSERTED (executed, NOT a PASS): ", un)
+	var _rec_names: Array = _record_cells.keys()
+	_rec_names.sort()
+	for _rn in _rec_names:
+		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
 	for ab in _aborted:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
@@ -5452,6 +5487,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_ran_keys["expect_text"] = true
 		for want in sc.get("expect_text", []):
 			_asserted += 1
+			_asserted_claim += 1
 			_sc_checks += 1
 			var hit: bool = false
 			for bt in bd_seen:
@@ -5924,6 +5960,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if act.has("expect_list"):
 			# The player's choice window must have been offered, with every candidate in it.
 			_asserted += 1
+			_asserted_claim += 1
 			_sc_checks += 1
 			var want: Array = act["expect_list"]
 			var missing: Array = []
@@ -6108,6 +6145,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# A step that declares "can" is a real check of can_activate, so it counts as an assertion.
 					# Without this a cell whose only check is "can": true reports unasserted and is not evidence.
 					_asserted += 1
+					_asserted_claim += 1
 					_sc_checks += 1
 				if ok != bool(step.get("can", true)):
 					failures += 1
@@ -7994,6 +8032,17 @@ var _sc_passed := 0
 # it must never sit in judged_rejected - a lane reading that number has to be able to tell a card from a harness.
 var _sc_ctl_broken := 0
 var _ctl_broken_this_cell := false
+# RECORD-ONLY cells (2026-12-06). A cell that RECORDS what the engine did and declares no claim any counter can judge:
+# the whole st_native family (decision: it drives the native S/T action handler, so it records, it does not judge) and
+# every cell whose fixture says "record_only". It is not a pass, not a rejection and not debt, so it gets its own bucket
+# that is COUNTED and PRINTED. A record-only cell printing GREEN is the defect this bucket closes: the green came from
+# asserted= moving on a reader the claim counters cannot see, and no lane could tell it from a judged pass.
+# _cell_record_reason is the reason for the cell being run ("" for a judged cell); _record_cells carries the reasons to
+# the trailer so the record population is named, not just counted.
+var _sc_record := 0
+var _sc_record_red := 0
+var _cell_record_reason := ""
+var _record_cells: Dictionary = {}
 # Its own bucket: a cell that executed and printed no verdict line at all. The instrument failed to judge; that is
 # neither a pass nor the card's fault. counted = executed - verdicts printed.
 var _sc_verdicts := 0
@@ -8042,7 +8091,7 @@ func _cell_bucket(name: String, bucket: String) -> void:
 			_cd_n = int(_cd0[0])
 		elif typeof(_cd0) == TYPE_INT:
 			_cd_n = int(_cd0)
-		if _cd_n == 0:
+		if _cd_n == 0 and bucket != "record":
 			if bucket != "no_declared_claim":
 				print("  !! COVERAGE OVERRIDES BUCKET: '%s' concluded '%s' but declares no claim - bucketed no_declared_claim" % [name, bucket])
 			bucket = "no_declared_claim"
@@ -8055,6 +8104,8 @@ func _cell_bucket(name: String, bucket: String) -> void:
 		_sc_unasserted_cells += 1
 	elif bucket == "controls_broken":
 		_sc_ctl_broken += 1
+	elif bucket == "record":
+		_sc_record += 1
 
 ## Count every form a cell can declare a claim in, and keep the dotted names so the print can say what never ran.
 func _count_declared(sc: Dictionary) -> void:
@@ -8103,6 +8154,78 @@ func _count_declared(sc: Dictionary) -> void:
 								else:
 									_cov_declared += 1
 									_cov_forms.append("act.%s[%d].%s" % [key, i, k3])
+	# ---- THE CLAIMS THE HANDLERS EVALUATE THAT THIS COUNTER DID NOT KNOW (2026-12-06) ----------------------------
+	# Every site below is a comparison in this file: it prints a mismatch, charges a failure, and moves _asserted and
+	# _asserted_claim, so it can fail and it registers when it passes. Not counting them is what made a cell whose only
+	# check was one of these read "declares no claim" while it could go red - the census and the cell disagreed about
+	# what the cell claims. Counted here so both numbers describe the same cells.
+	# act.expect_activate stays OUT on purpose: that comparison charges a failure but never registers a pass, so a green
+	# there proves nothing and the cell is not a declared claim (see the failures-only note in the no-claim block).
+	var _ak: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var _akind: String = str(_ak.get("kind", "activate"))
+	# net_negate and dna_net are SCENARIO kinds (no act block): their expect_pass is read by the scenario branch, so the
+	# act kind alone would miss them - which it did, and the four net_negate cells stayed in the no-claim population.
+	var _skind: String = str(sc.get("kind", ""))
+	if (_akind in ["net_negate", "dna_net"] or _skind in ["net_negate", "dna_net"]) and sc.has("expect_pass"):
+		_cov_declared += 1
+		_cov_forms.append("scenario.expect_pass")
+	if _akind == "battle_damage" and sc.has("expect_text"):
+		var _etv: Variant = sc["expect_text"]
+		var _etn: int = (_etv as Array).size() if typeof(_etv) == TYPE_ARRAY else 1
+		_cov_declared += _etn
+		_cov_forms.append("battle_damage.expect_text")
+	if _akind == "p16_steps":
+		var _p16v: Variant = _ak.get("steps")
+		if typeof(_p16v) == TYPE_ARRAY:
+			var _pi := 0
+			for _pst in (_p16v as Array):
+				if typeof(_pst) == TYPE_DICTIONARY and (_pst as Dictionary).has("can"):
+					_cov_declared += 1
+					_cov_forms.append("act.steps[%d].can" % _pi)
+				_pi += 1
+	if _akind == "ai_battle" and _ak.has("expect_list"):
+		_cov_declared += 1
+		_cov_forms.append("ai_battle.expect_list")
+	if sc.has("joey_standby"):
+		var _jsv: Variant = sc["joey_standby"]
+		if typeof(_jsv) == TYPE_ARRAY:
+			var _ji := 0
+			for _jx in (_jsv as Array):
+				if typeof(_jx) == TYPE_DICTIONARY and (_jx as Dictionary).has("expect_skip"):
+					_cov_declared += 1
+					_cov_forms.append("joey_standby[%d].expect_skip" % _ji)
+				_ji += 1
+	if _akind == "ids_census" or _skind == "ids_census":
+		for _k5 in sc.keys():
+			if str(_k5).begins_with("expect_ids_dead"):
+				_cov_declared += 1
+				_cov_forms.append("ids_census." + str(_k5))
+	if _akind == "turn_run" and _ak.has("expect_atk"):
+		_cov_declared += 1
+		_cov_forms.append("turn_run.expect_atk")
+
+## ---- RECORD-ONLY: a cell that records, and says so ---------------------------------------------------------------
+## THE DECISION (2026-12-06, parent ruling, not a lane's preference): st_native is a RECORD-ONLY family by nature - it
+## drives the native S/T action handler and prints what the engine did, so its green is not a card claim and must never
+## be printed as one. The family's cells are counted and printed as RECORD. A cell in any other family that declares no
+## claim is the silent middle: it is either given the claim its name promises, or it carries "record_only": true (or a
+## string reason) with "record_reason" and is counted as RECORD. The pre-flight rejects a cell that declares nothing and
+## does neither (PF27), so the middle cannot reopen; and a cell that carries the marker AND declares a claim is a
+## contradiction it rejects too (PF28), because a cell cannot be both judged and record-only.
+func _record_reason_of(sc: Dictionary) -> String:
+	if _cov_declared > 0:
+		return ""
+	if sc.has("record_only") and _pf_truthy(sc.get("record_only")):
+		var why := str(sc.get("record_reason", "")).strip_edges()
+		if why == "" and typeof(sc.get("record_only")) == TYPE_STRING:
+			why = str(sc.get("record_only")).strip_edges()
+		if why == "":
+			why = "record_only marker without a record_reason (the pre-flight rejects this)"
+		return why
+	var _ract: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	if str(_ract.get("kind", "")) == "st_native":
+		return "st_native family: records the native S/T action handler and declares no counted claim"
+	return ""
 
 ## ---- NO-CLAIM CLASSES: which of the no-claim cells assert, and through what --------------------------------------
 ## WHAT THIS ANSWERS, IN THE ONLY WORDS THAT ARE TRUE. _count_declared (above) answers "does this cell declare a claim
@@ -8154,6 +8277,17 @@ const NOCLAIM_SC_SITES := {
 	"auto_turn": ["expect_baseline_atk"],
 }
 var _pf_noclaim_class_n := {"st_native": 0, "other_path": 0, "nothing": 0, "uncounted_path": 0}
+# RECORD-ONLY census (2026-12-06): the cells that declare nothing and SAY SO, split the same way the no-claim classes
+# are split, plus the per-file counts. These are the population the trailer prints as record=, and they are removed
+# from no_declared_claim on purpose: no_declared_claim now means "declares nothing and did not say so", which is the
+# silent middle and a PF27 reject. A census that counted a declared record cell as debt would be asking a cell that
+# records to assert, which is the mistake the record bucket exists to stop.
+var _pf_record_cells := 0
+var _pf_record_st_native := 0
+var _pf_record_marked := 0
+var _pf_record_by_class: Dictionary = {}
+var _pf_record_by_file: Dictionary = {}
+var _pf_record_examples: Dictionary = {}
 var _pf_noclaim_sites: Dictionary = {}      # site -> number of no-claim cells carrying it
 var _pf_noclaim_by_kind: Dictionary = {}    # class -> {act kind: count}
 var _pf_noclaim_examples: Dictionary = {}   # class -> up to 3 "file::cell [kind] sites" lines
@@ -8284,6 +8418,37 @@ func _pf_noclaim_classify(fname: String, sname: String, sc: Dictionary) -> void:
 			_pf_rej(fname, sname, "expect_noclaim_class='%s' but the instrument classified it '%s'" % [want, cls], "the classifier and the cell disagree about this cell: one of them is wrong, and a census taken over a corpus where they disagree proves nothing", "PF26")
 
 
+## Record one record-only cell. Classified with the SAME site reader the no-claim classes use, so the census can still
+## say what a record cell records: st_native family, a reader _count_declared cannot see (other_path), a branch that
+## cannot register (uncounted_path), or nothing at all (nothing - a pure observation cell).
+func _pf_record_cell(fname: String, sname: String, sc: Dictionary, why: String) -> void:
+	_pf_record_cells += 1
+	var _st_family: bool = why.begins_with("st_native family")
+	if _st_family:
+		_pf_record_st_native += 1
+	else:
+		_pf_record_marked += 1
+		# PF29: a marker with no reason is a shrug, not a review. The whole point of the marker is that the next lane
+		# can read WHY this cell records instead of asserting.
+		if str(sc.get("record_reason", "")).strip_edges() == "" and typeof(sc.get("record_only")) != TYPE_STRING:
+			_pf_rej(fname, sname, "record_only with no record_reason", "say in one line what the cell records and why that is not a claim: an unexplained marker is the silent middle with a label on it", "PF29")
+	var _cls := "st_native"
+	if not _st_family:
+		var _sites: Array = _pf_noclaim_sites_of(sc)
+		_cls = "other_path" if not _sites.is_empty() else "nothing"
+		if _cls == "nothing":
+			var _a2: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+			if str(_a2.get("kind", "")) in ["can_attack_target", "wmc_cell"]:
+				_cls = "uncounted_path"
+	_pf_record_by_class[_cls] = int(_pf_record_by_class.get(_cls, 0)) + 1
+	_pf_record_by_file[fname] = int(_pf_record_by_file.get(fname, 0)) + 1
+	if not _pf_record_examples.has(_cls):
+		_pf_record_examples[_cls] = []
+	var _ex: Array = _pf_record_examples[_cls]
+	if _ex.size() < 2:
+		_ex.append("%s :: %s [%s]" % [fname, sname, why])
+
+
 ## The split, printed where the verdict is printed and BEFORE any cell runs, so a capped census still carries it.
 func _pf_noclaim_report() -> void:
 	var tot: int = int(_pf_noclaim_class_n["st_native"]) + int(_pf_noclaim_class_n["other_path"]) + int(_pf_noclaim_class_n["nothing"]) + int(_pf_noclaim_class_n["uncounted_path"])
@@ -8304,6 +8469,17 @@ func _pf_noclaim_report() -> void:
 	for k in ks:
 		sp.append("%s=%d" % [str(k), int(_pf_noclaim_sites[k])])
 	print("== PRE-FLIGHT NO-CLAIM SITES %s" % (" ".join(sp) if not sp.is_empty() else "(none: no no-claim cell carries a site)"))
+	if _pf_record_cells > 0:
+		print("== PRE-FLIGHT RECORD-ONLY %d cell(s) in %d file(s): st_native_family=%d marked=%d | by class: st_native=%d other_path=%d nothing=%d uncounted_path=%d | these are counted as RECORD in the trailer, never as a pass, and they are NOT in no_declared_claim" % [_pf_record_cells, _pf_record_by_file.size(), _pf_record_st_native, _pf_record_marked, int(_pf_record_by_class.get("st_native", 0)), int(_pf_record_by_class.get("other_path", 0)), int(_pf_record_by_class.get("nothing", 0)), int(_pf_record_by_class.get("uncounted_path", 0))])
+		var _rf: Array = _pf_record_by_file.keys()
+		_rf.sort()
+		var _rows := PackedStringArray()
+		for _f in _rf:
+			_rows.append("%s=%d" % [str(_f), int(_pf_record_by_file[_f])])
+		print("== PRE-FLIGHT RECORD-ONLY PER FILE (%d file(s)): %s" % [_rf.size(), " ".join(_rows)])
+		for _c2 in ["st_native", "other_path", "nothing", "uncounted_path"]:
+			for _e2 in (_pf_record_examples.get(_c2, []) as Array):
+				print("     record e.g. %s" % str(_e2))
 	for c in ["st_native", "other_path", "uncounted_path", "nothing"]:
 		var bk: Dictionary = _pf_noclaim_by_kind.get(c, {})
 		var kk: Array = bk.keys()
@@ -9155,6 +9331,7 @@ func _joey_standby_probe(duel, sc: Dictionary) -> void:
 			if pr.has("expect_skip"):
 				_sc_checks += 1
 				_asserted += 1
+				_asserted_claim += 1
 			if pr.has("expect_skip") and bool(pr["expect_skip"]) != (jph == 200):
 				print("  !! JOEY_STANDBY_PROBE expected skip=", pr["expect_skip"], " got phase ", jph)
 				failures += 1
@@ -9426,6 +9603,11 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 		# cell that RAN and had nothing to check, not for a cell that never had a board to measure.
 		if _sc_wrong_dialect:
 			print("  NOT JUDGEABLE: '%s' declares no expect, and this sweep cannot judge it; not counted in unasserted=" % name)
+			return
+		if _cell_record_reason != "":
+			# A record-only cell's silence is declared, not debt: the fixture says it records and the pre-flight counts
+			# it. No UNASSERTED guard, no unasserted list - the RECORD bucket carries it.
+			print("  RECORD: '%s' declares no claim and is record-only (%s) - recorded, not asserted, not a pass" % [name, _cell_record_reason])
 			return
 		_unasserted.append(name)
 		print("  !! UNASSERTED: scenario '%s' executed but has no expect; direct handler output is not a PASS" % name)

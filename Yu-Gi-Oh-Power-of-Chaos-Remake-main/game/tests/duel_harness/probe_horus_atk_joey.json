@@ -1,0 +1,109 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE horus continuous CONTROL b94: Armed Dragon LV5 2511 alone, no Horus - ATK must stay its printed 2400",
+   "hand": [
+    [
+     2511,
+     2521
+    ],
+    [
+     21
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2511,
+     "zone": 0
+    }
+   ],
+   "expect": {
+    "p0.atk.0": 2400
+   },
+   "note": "CONTROL: the route must not touch a non-Horus monster. 2511 printed ATK 2400 (pack extra_cards.json).",
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "src_p": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "PROBE horus continuous b94: Duamutef 3403 alone - printed ATK 0 + 1200 for the one face-up Horus monster it controls",
+   "hand": [
+    [
+     3403,
+     2521
+    ],
+    [
+     21
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3403,
+     "zone": 0
+    }
+   ],
+   "expect": {
+    "p0.atk.0": 1200
+   },
+   "note": "Duamutef counts itself (custom_effects_horus.gd:355-362). Printed ATK is 0 (pack row 3403 atk 0 def 0, and the harness board dump prints 3403@0), so the one-Horus reading is 1200, not the 4200 a 3000 base would give. This is the B1 proof cell: 0 before the route, 1200 after.",
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "src_p": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "PROBE horus continuous b94: Duamutef 3403 + Imsety 3401 - 0 + 1200 x 2 face-up Horus monsters = 2400",
+   "hand": [
+    [
+     3403,
+     3401,
+     2521
+    ],
+    [
+     21
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3403,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 3401,
+     "zone": 1
+    }
+   ],
+   "expect": {
+    "p0.atk.0": 2400
+   },
+   "note": "Discriminator for 'per Horus monster': a second face-up Horus monster doubles the bonus. 1200 alone vs 2400 here means the count is live, not a flat 1200.",
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "source",
+      "src_p": 0
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "CONTROL Kunai 650 at attack declaration + own-monster zone pick (expect +500: P0 LP 6900)",
+   "name": "RECORD CONTROL Kunai 650 at attack declaration + own-monster zone pick (records LP: 6900 if +500 applied, else 6400)",
    "hand": [
     [
      650
