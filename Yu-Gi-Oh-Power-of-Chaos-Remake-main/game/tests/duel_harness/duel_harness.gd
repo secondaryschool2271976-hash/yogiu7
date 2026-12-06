@@ -499,6 +499,7 @@ var _pf_engine_why: String = ""      # both paths and sizes on success, or WHICH
 var _pf_names: Dictionary = {}   # lower english name -> id, from the CUSTOM PACK ONLY (see _index_names)
 var _pf_segs: Dictionary = {}    # expect reader names _query implements
 var _pf_kinds: Dictionary = {}   # act kinds this file compares
+var _pf_token_ids: Dictionary = {}  # id -> true: ids the ENGINE'S OWN spawn path can create as a token (PF20 exemption a)
 # Act kinds that reach the generic prelude's pile/zone lookup ("var cid: int = _id(act[\"card\"])"). A kind
 # dispatched ABOVE that line returns before the lookup, so its act.card is not required to be in any pile
 # (measured: wmc_cell 2311, net_destroyed 2618, card_action 2689, jplay 2811). Derived from the own source.
@@ -676,6 +677,36 @@ func _pf_load_vocabulary() -> void:
 			_pf_segs[mm3.get_string(1)] = true
 	else:
 		_pf_notes.append("could not derive the expect reader vocabulary from this file's own _query match block")
+
+
+func _pf_load_token_ids() -> void:
+	# PF20 exemption (a): a TOKEN has no declaration key, because it does not start in any pile - the act CREATES it.
+	# CustomDuelOps.spawn_token computes the id itself (tid = 0x780 + clampi(token_type, 0, 4) on the Core path, and the
+	# port's 0xa5 handler does b + 0x780), so the set is DERIVED from that one expression instead of hardcoded: an
+	# exemption written as "1920 and 1924" would be exactly as broad as tonight's three fixtures and no further.
+	# Fail closed: if the expression cannot be read, no id is exempt and PF20 behaves as before.
+	var tp := "res://duel/core/custom_duel_ops.gd"
+	if not FileAccess.file_exists(tp):
+		_pf_notes.append("PF20 token exemption OFF: '" + tp + "' is not reachable, so a token expect still rejects")
+		return
+	var tsrc := FileAccess.get_file_as_string(tp)
+	var tf := tsrc.find("func spawn_token")
+	if tf < 0:
+		_pf_notes.append("PF20 token exemption OFF: no spawn_token in '" + tp + "'")
+		return
+	var tre := RegEx.new()
+	if tre.compile("0x([0-9a-fA-F]+)\\s*\\+\\s*clampi\\(token_type,\\s*0,\\s*([0-9]+)\\)") != OK:
+		_pf_notes.append("PF20 token exemption OFF: the token id pattern did not compile")
+		return
+	var tm := tre.search(tsrc.substr(tf, 4000))
+	if tm == null:
+		_pf_notes.append("PF20 token exemption OFF: spawn_token no longer computes its id as 'base + clampi(token_type, 0, N)', so the set cannot be derived and nothing is exempt")
+		return
+	var tbase := int(tm.get_string(1).hex_to_int())
+	var thi := int(tm.get_string(2))
+	for ti in range(0, thi + 1):
+		_pf_token_ids[tbase + ti] = true
+	_pf_notes.append("PF20 token exemption ON: ids %d..%d, derived from spawn_token's own expression (never hardcoded)" % [tbase, tbase + thi])
 
 
 func _pf_rej(fname: String, sname: String, decl: String, why: String, rule: String) -> void:
@@ -983,6 +1014,13 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			if p3.begins_with("has:") and p3.substr(4).is_valid_int():
 				want_id = p3.substr(4).to_int()
 		if want_id > 0 and not dec.has(want_id):
+			# PF20 EXEMPTION (a): an id the ENGINE CAN SPAWN AS A TOKEN, in a FIELD read. A token starts in no pile, so
+			# no declaration can ever name it and the reject would be permanent for a correct cell. The set comes from
+			# spawn_token's own expression (_pf_load_token_ids), and the field-read condition keeps the exemption from
+			# covering a hand/grave/deck read, where a token can never legitimately be.
+			if parts.size() >= 2 and parts[1] == "field" and _pf_token_ids.has(want_id):
+				_pf_notes.append("%s :: %s :: PF20 not applied: card %d is a token the engine spawns (field read), and a token is created by the act, not declared" % [fname, sname, want_id])
+				continue
 			_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is in no declaration of this fixture (hand/grave/deck/field/banish/fusion), so the engine cannot put it there: the expect can only fail, and its red names no cause" % want_id, "PF20")
 			continue
 		# ---- PF24: a hand.has: expect naming a filler id. 2521 and 2522 are the 40 stand-in Traps every deck is
@@ -1242,6 +1280,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 		print("== PRE-FLIGHT CARD SOURCE none (engine tables not reachable: %s; catalogs incomplete: pack=%d rows, base=%d rows): PF12 id-existence UNVERIFIED - nothing is rejected on PF12 and the run-time UNKNOWN CARD guard still fires" % [_pf_engine_why, _pf_cat_rows[0], _pf_cat_rows[1]])
 		_pf_notes.append("PF12 id-existence UNVERIFIED: no complete source (the engine's two tables are not both reachable, and the two catalogs are not both loaded). No fixture is rejected on PF12 - a half source is the bug this round fixed; the engine-side UNKNOWN CARD guard still fires at run time.")
 	_pf_load_vocabulary()
+	_pf_load_token_ids()
 	if dir_path != "":
 		var da := DirAccess.open(dir_path)
 		if da == null:
