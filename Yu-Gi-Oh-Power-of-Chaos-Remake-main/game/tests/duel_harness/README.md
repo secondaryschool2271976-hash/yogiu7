@@ -31,6 +31,18 @@ Cards are numeric internal ids or the English name of an extra card (ids 2500+).
 `act`: `{"p":0,"card":..,"loc":"hand|field|st|grave|deck|banish","z":..,"kind":"activate|special_summon","ctx":{}}`.
 `expect_can`: expected result of `can_activate` (or `can_special_summon`).
 `expect`: queries such as `p1.lp`, `p0.field.0` (card id in zone), `p0.grave.has:81`, `p0.hand.count`.
+
+### A default that yields a plausible board instead of a refusal
+
+`act.kind = joey_hand_action` drives the engine's hand action as
+`f59df40(int(act.get("face", 1)), int(act.get("set", 1)), 0)` in `duel_harness.gd`. `set` defaults to **1**,
+which is a face-down **Set**. A god card cannot be Set, so a cell that omits `set` summons nothing, opens no
+prompt and raises no guard: it prints a clean RECORD of a board it never touched. Measured on
+`god_bth_joey.json` "god ctl Obelisk 2500 3 tributes, local BTH" - without `"set": 0` the 2500 stayed in hand
+and the cell read as an empty board; with it the summon, the three tributes and the BTH window all happened.
+Write `"set": 0` whenever the act means a summon. `"face": 1` is already the default, and `"zflags": true`
+only turns on the ZFLAGS log line after the act - it changes no state, so a cell "fixed" with the three keys
+is really fixed by `set` alone.
 Duels start in Main Phase 1, turn 1; override with `"phase"`.
 
 ## What it covers
