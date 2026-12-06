@@ -749,6 +749,10 @@ does, the entries are positional: which answer lands on the response window depe
 before it. That is why five different cards red the same way, and why one fixture-shaped fix cannot
 close them.
 
+**Independently sighted three times on the night of 6 Dec by three lanes**, on cards that resolve
+normally and leave only this prompt behind, which is what makes it the most common red of this family:
+a reader who treats it as a card finding will chase cards that are working.
+
 **Check.** `grep -n 'msg: 204' log` for the cell, then check whether it declares `answers`. No
 `answers` means no fixture edit can close the window.
 
@@ -1039,6 +1043,11 @@ red was compatible with two causes, no handler or a pile that never loaded. With
 added they read `asserted+2` with only the `can_` line failing, and only then is the red a
 discriminator. Same defect, different cause: the red did not distinguish "the card is wrong" from
 "the cell never ran".
+
+**First cause to check: the frames budget.** `frames` is the only thing that decides whether the act
+reaches its end, so a battle cell with `frames: 12` on a step that needs 26 is a red about the clock.
+Raise the budget until the same board resolves, then re-read the red: if it survives, it is about the
+card; if it does not, it never was.
 
 **Check.** Before classifying a battle red, read the last JB frame and confirm the act completed
 (damage dealt, card destroyed, state changed). For a red-before, check that every precondition the
@@ -1447,6 +1456,14 @@ which is exactly why the gap one level down is invisible. Latent today: all 15 a
 own verdict is green; the only trace is an inline `.. N guard(s) ABSORBED` line. Corpus today: 12
 cells, values 0 and 1. An allowance is not a claim, and an allowance with no cap is a green anyone
 can buy.
+
+**The unknown-key guard is inside that allowance's reach, which is the sharpest instance.** An unknown
+scenario key charges `guard_failures` (1797) and, because `_strict` defaults to true (160, 1752), also
+adds a failure, so under the default the cell reds and says `!! UNKNOWN SCENARIO KEY`. But the guard
+accounting at 1996 subtracts only pump gaps and unhonoured guards, so an unknown key stays in
+`guards_here` and `"expect_guards": 1` pays for it: the cell goes green with a key no code reads. The
+check is the MODE line (2219), which counts every `_bad_keys` entry whatever the mode:
+`unknown_keys=` greater than zero on a cell that reads green means the allowance paid for it.
 
 **3. `expect_pass` is checked after the verdict is printed.** The own-check rig prints
 `=> PASS`/`=> FAIL` at 10002 from its own comparison and consults the cell's claim at 10005. A cell
