@@ -270,8 +270,8 @@
     "p": 0
    },
    "expect": {
-    "p0.hand.has:2521": true,
-    "p0.grave.has:2521": false,
+    "p0.hand.has:2509": true,
+    "p0.grave.count": 0,
     "p1.grave.has:2510": false
    },
    "prompt_cancel": true,
@@ -311,7 +311,7 @@
     "p": 0
    },
    "expect": {
-    "p0.grave.has:2521": true
+    "p0.grave.count": 1
    },
    "prompt_cancel": true,
    "cancel_confirms": true,

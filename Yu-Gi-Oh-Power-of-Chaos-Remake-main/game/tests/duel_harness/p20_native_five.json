@@ -75,7 +75,7 @@
    "field": [
     [
      {
-      "card": 2521,
+      "card": 2631,
       "zone": 5,
       "c": 1
      }
@@ -100,7 +100,7 @@
     "jdlg": 1
    },
    "expect": {
-    "p0.hand.has:2521": true
+    "p0.hand.has:2631": true
    }
   },
   {
