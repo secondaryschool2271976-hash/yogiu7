@@ -1,0 +1,130 @@
+{
+ "scenarios": [
+  {
+   "name": "leg7k_3512_copy_atk_def_then_undone_at_battle_end",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3512,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2000,
+    "loc": "field",
+    "z": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "expect": {
+       "p1.atk.0": 3000,
+       "p1.def.0": 3000,
+       "p0.atk.0": 3000
+      }
+     },
+     {
+      "op": "battleend",
+      "p": 0,
+      "z": 0,
+      "dp": 1,
+      "dz": 0,
+      "expect": {
+       "p1.atk.0": 0,
+       "p1.def.0": 0
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 0,
+    "p1.def.0": 0,
+    "p0.atk.0": 3000
+   }
+  },
+  {
+   "name": "leg7k_3512_once_per_battle_gate",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3513,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3512,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "card": 2000,
+    "loc": "field",
+    "z": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "expect": {
+       "p1.atk.0": 3000,
+       "p1.def.0": 3000
+      }
+     },
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 3513,
+      "loc": "field",
+      "z": 5,
+      "expect": {
+       "p0.atk.0": 3400
+      }
+     },
+     {
+      "op": "damagecalc",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "expect": {
+       "p1.atk.0": 3000,
+       "p1.def.0": 3000,
+       "p0.atk.0": 3400
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.atk.0": 3000,
+    "p1.def.0": 3000,
+    "p0.atk.0": 3400
+   },
+   "allow_open_prompt": true,
+   "gap": "same engine dialog msg 204 left open after the Trap activation step as in the 3513 cells (driver-lane register entry); the Trap here only raises the highest ATK between two damage calculations, the asserted outcomes are the stats"
+  }
+ ]
+}

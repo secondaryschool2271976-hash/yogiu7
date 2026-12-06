@@ -714,9 +714,19 @@ static func _knight_of_destiny_atk(duel, atk_p: int, atk_z: int, def_p: int, def
 			continue
 		if CustomDuelOps.zone_id(duel, kp, kz) != KNIGHT_OF_DESTINY or _suppressed(duel, kp, kz):
 			continue
+		# Once per battle: the gate is keyed by the card's own zone and cleared by end_battle_atk.
+		var used: Array = CustomDuelOps.state(duel).get_or_add("kod_battle_used", [])
+		var ukey: String = "%d:%d:%d" % [kp, kz, CustomDuelOps.zone_idx(duel, kp, kz)]
+		if ukey in used:
+			continue
+		used.append(ukey)
+		# ATK and DEF both become equal to the highest ATK (the value is the same whichever tied monster is chosen).
 		var cur: int = CustomDuelOps.eff_atk(duel, kp, kz)
-		if highest > cur:
+		if highest != cur:
 			CustomDuelOps.add_battle_atk(duel, kp, kz, highest - cur)
+		var cur_def: int = CustomDuelOps.eff_def(duel, kp, kz)
+		if highest != cur_def:
+			CustomDuelOps.add_battle_def(duel, kp, kz, highest - cur_def)
 
 
 ## The opponent's cards on the field (monster zones and Spell/Trap zones), for Destruction Dragon's target check.

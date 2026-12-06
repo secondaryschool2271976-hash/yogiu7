@@ -1937,9 +1937,24 @@ static func add_battle_atk(duel, p: int, z: int, delta: int) -> void:
 	state(duel).get_or_add("battle_atk_mods", []).append({"p": p & 1, "z": z, "delta": delta, "idx": zone_idx(duel, p, z), "turn": turn_number(duel)})
 
 
+## Battle DEF change (Timaeus the Knight of Destiny 3512), undone in end_battle_atk together with the ATK changes.
+static func add_battle_def(duel, p: int, z: int, delta: int) -> void:
+	if delta == 0 or zone_idx(duel, p, z) == 0:
+		return
+	add_stat_mod(duel, p, z, 0, delta, true)
+	state(duel).get_or_add("battle_def_mods", []).append({"p": p & 1, "z": z, "delta": delta, "idx": zone_idx(duel, p, z), "turn": turn_number(duel)})
+
+
 static func end_battle_atk(duel) -> void:
 	var mods: Array = state(duel).get("battle_atk_mods", [])
 	state(duel)["battle_atk_mods"] = []
+	# 3512's once-per-battle gate ends with the battle.
+	state(duel)["kod_battle_used"] = []
+	var dmods: Array = state(duel).get("battle_def_mods", [])
+	state(duel)["battle_def_mods"] = []
+	for dmd in dmods:
+		if int(dmd["turn"]) == turn_number(duel) and zone_idx(duel, int(dmd["p"]), int(dmd["z"])) == int(dmd["idx"]):
+			add_stat_mod(duel, int(dmd["p"]), int(dmd["z"]), 0, -int(dmd["delta"]), true)
 	for md in mods:
 		# The monster may have left the zone (destroyed, bounced) and another one taken its place: only undo on the same card.
 		if int(md["turn"]) == turn_number(duel) and zone_idx(duel, int(md["p"]), int(md["z"])) == int(md["idx"]):
