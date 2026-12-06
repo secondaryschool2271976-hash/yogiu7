@@ -1315,7 +1315,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(hi: int) -> void:
 					if CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true) >= 0:
 						CustomDuelOps.mark_hopt(duel, p, 2680)
-						var mi = _find_in_pile(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.MILLENNIUM_IDS)
+						var mi: int = _find_millennium_monster_in_deck(duel, p)
 						if mi >= 0:
 							CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, mi, p, true), true)
 			return true
@@ -2187,6 +2187,12 @@ static func _has_race_on_field(duel, p: int, race: int, face_up_only := true) ->
 	return false
 
 
+## Wedju Temple (2680): the deck placement takes a Millennium MONSTER only. MILLENNIUM_IDS also holds spells
+## (2608, 2610) and 2680 itself, so the id list alone let a Millennium Spell come out of the deck on a clause
+## that entitles you to a monster. Mirrors 2633 Sengenjin's deck search in custom_effects_monsters_1.gd, which
+## already requires is_monster.
+static func _find_millennium_monster_in_deck(duel, p: int) -> int:
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS and CustomDuelOps.is_monster(d, idx))
 static func _find_in_pile(duel, p: int, loc: int, ids: Array) -> int:
 	return CustomDuelOps.choose_pile_card(duel, p, loc, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in ids)
 
