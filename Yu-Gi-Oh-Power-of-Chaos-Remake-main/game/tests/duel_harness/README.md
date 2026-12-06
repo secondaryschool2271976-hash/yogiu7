@@ -62,7 +62,7 @@ path is exercised instead of the automatic one. The list window has no UI here, 
 `on_battle_damage`, prints the prompts, answers them in order from `act.answers` and checks `expect_text`; the
 opt-in `"carddb": true` key installs a CardDB stub so `display_name()` resolves without the game UI.
 - The activated card itself is not moved to the GY by the harness (the engine does that in a real duel).
-- Joey native engine: `--game=joey` places cards with `jfield` (monster from hand, `"down":true` for face-down), `jplace`, `jgy`, `jst`/`jst_up` (S/T), and flips with the `joey_flip` act. Joey indexes players the other way round, so `expect` uses engine indices (adapter p0 = engine p1). See `flip_joey_*.json`, `pick_joey_*.json`.
+- Joey native engine: `--game=joey` places cards with `jfield` (monster from hand, `"down":true` for face-down), `jplace`, `jgy`, `jst`/`jst_up` (S/T), and flips with the `joey_flip` act. Joey's engine holds the scenario's player 0 as its player 1, so the harness converts every player-keyed read once, before it is matched (`_rp`: 1 - p on Joey, identity on Core/Kaiba), and `jfield` placement maps the same way. Effective semantics: write the SCENARIO player in `expect`, and a key written with the same `p` as its own placement reads the same engine side that placement used. (The old wording here said the opposite - that `expect` uses engine indices - which would author a reversed-side cell.) See `flip_joey_*.json`, `pick_joey_*.json`.
 - `summon_post` / `gy_post` (`[[p0],[p1]]`): cards put on the field / in the GY after the deal through the effect ops.
 
 ## Special Summon audit scenarios (ss_*.json)

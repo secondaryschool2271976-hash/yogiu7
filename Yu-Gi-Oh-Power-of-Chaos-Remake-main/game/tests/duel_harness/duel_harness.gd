@@ -439,10 +439,10 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var bad: Array = []
 	var dict_keys := ["expect", "expect_declare", "expect_pump", "expect_a", "expect_b"]
 	var can_keys := ["expect_can"]  # the corpus writes this as a bool (284 sites, 60 files); an object is also accepted
-	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
+	var arr_keys := ["expect_prompt_options", "expect_ids_dead", "expect_text"]  # expect_text is one substring per entry: the only consumer iterates it
 	var num_keys := ["expect_baseline_atk", "expect_guards"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
-	var str_keys := ["expect_text", "expect_noclaim_class"]
+	var str_keys := ["expect_noclaim_class"]
 	for sc: Dictionary in parsed.get("scenarios", []):
 		var nm := str(sc.get("name", sc.get("card", "?")))
 		# The pump reads answers/list_picks as ARRAYS. A non-array (the FLIP lane's `{"*": 1}`) was silently ignored,
