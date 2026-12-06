@@ -108,6 +108,7 @@ const ACT_KINDS := [
 	"p15_native_effect",
 	"p16_steps",
 	"pay_lp",
+	"pile_press",
 	"probe_pile",
 	"prot",
 	"scan_u32",
@@ -154,7 +155,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "hold", "pile_i", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
@@ -3356,6 +3357,46 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				break
 			_idle(duel, 400)
 			duel.frame()
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if act_kind == "pile_press":
+		# REAL player press on an Extra Deck pile entry (loc 12). The cursor is put on the pile through
+		# set_frame_input's hover path and nothing else: 0xa1340a, 0xa1340f, 0xa13410 and 0xa13404 are never
+		# written here, they are read back. The button is held the frames f53a1a0 needs (frame 1 arms
+		# 0xa1340a, frame 2 puts the picked action into bits 2-5 of 0xa13408, frame 3 sets bit 1, which is
+		# what makes f571530 call f53a400), then released and the engine's own chain runs.
+		var ppi: int = int(act.get("pile_i", 0))
+		var pp_hold: int = int(act.get("hold", 4))
+		var pp_frames: int = int(act.get("frames", 40))
+		var pp_mask: int = int(act.get("mask", 0x400))
+		var pp_idx: int = CustomDuelOps.pile_idx(eng, 0, 12, ppi)
+		print("  PILE_PRESS pile_i=%d idx=%d card=%d hold=%d frames=%d want_mask=0x%x" % [ppi, pp_idx, CustomDuelOps.raw_id(eng, pp_idx), pp_hold, pp_frames, pp_mask])
+		var pp_seen := false
+		var pp_declared := false
+		for ppf in pp_frames:
+			var pp_press := 0x201 if ppf < pp_hold else 0
+			duel.set_frame_input(pp_press, 0, {"p": 0, "loc": 12, "i": ppi, "card": pp_idx}, -1)
+			duel.frame()
+			var pp_a: int = eng.m.u16(0xa1340a)
+			if (pp_a & pp_mask) != 0:
+				pp_seen = true
+			if ((eng.m.u32(0xa13408) >> 2) & 0xf) != 0:
+				pp_declared = true   # an action was picked into bits 2-5 of 0xa13408 (f53a1a0 step 0)
+			if ppf < pp_hold + 3:
+				print("  PILE_PRESS f%d press=0x%x a1340a=0x%x a13408=0x%x loc=%d i=%d idx=%d | %s" % [ppf, pp_press, pp_a, eng.m.u32(0xa13408), eng.m.u8(0xa1340f) >> 1, eng.m.u8(0xa13410), eng.m.u16(0xa13404), _state(eng)])
+			if not duel.dialog_open.is_empty():
+				print("  PILE_PRESS dialog ", str(duel.dialog_open).substr(0, 120))
+				_answer(duel, int(act.get("dlg_ans", 0)))
+			if not duel.list_open.is_empty():
+				print("  PILE_PRESS list ", str(duel.list_open).substr(0, 120))
+				duel.list_close(int(act.get("list_ans", 0)))
+				duel.list_gone()
+		print("  PILE_PRESS RESULT offered=%s declared=%s a1340a=0x%x a13408=0x%x" % [str(pp_seen), str(pp_declared), eng.m.u16(0xa1340a), eng.m.u32(0xa13408)])
+		if not pp_seen:
+			print("  !! PILE_PRESS: the pile never offered mask 0x%x at loc 12, so no declaration came and nothing was pressed" % pp_mask)
+			guard_failures += 1
+			failures += 1
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
