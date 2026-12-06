@@ -1122,9 +1122,21 @@ so the first deck file added there is dead in the APK by construction. Measured 
 the duel level deck table were empty on a device while the source tests were green. The ladder fix, 24
 new-ladder decks and the rival grouping were dead in every shipped build.
 
-**Check.** For every file a test reads, name the `include_filter` pattern that ships it. If there is no
-pattern, the test cannot fail on a device. A cell class for this is an artifact check that lists the
-files a test depends on and asserts each one is inside the built APK.
+**The second gate, and it is the one that bit: the publication allowlist.** The preset filter is
+necessary and not sufficient. The Android build copies the tree through `tools/prepare_android_public.py`,
+which imports `allowed()` from `tools/prepare_public.py` (44-62, md5 `432a41e7` at both 48eab53 and the
+reference tip), and that function is an explicit allowlist, not a pattern. Under `game/` it returns
+False for any path with a part named `assets`, `tests`, `.godot`, `artifacts`, `temp` or `scenarios`
+(58-60), so **every file under `game/assets/` is dropped unless its exact path is in `TOP`,
+`OWN_ASSETS` or `LAUNCHER_ART`**. Adding an `include_filter` pattern for a new assets subdirectory
+therefore changes nothing: the file never reaches the tree Godot exports from. That is what cost
+.101 to .104.
+
+**Check.** For every file a test reads, name BOTH gates: the `include_filter` pattern in
+`game/export_presets.cfg`, and the exact path in `tools/prepare_public.py`'s `allowed()` (or the fact
+that it is under `game/tests/duel_harness/`, the one directory that ships by suffix). A file with one
+gate and not the other is not shipped. A cell class for this is an artifact check that lists the files
+a test depends on and asserts each one is inside the built APK.
 
 ### 28. A forced call is not the player's path
 
@@ -1153,8 +1165,13 @@ appeared, so three attempts looked like three fixes. The harness has no legal wa
 proof: the only counter is a local `hook_log` array (10592), and the one cell that tried to declare one
 (`spspec2506.json`, `hook_log` and `print_counters`) is refused by the unknown-key guard at 1796.
 
-**Check.** A hook must prove it fired, a counter or a printed line, before any green that depends on it
-counts. A green from a hook that never ran is the same defect as a claim nothing reads.
+**Each of the three attempts printed nothing and the row still appeared**, which is why three dead
+hooks looked like three fixes in a row: the green was produced by code that was never entered.
+
+**Check.** A hook must prove it fired before any green that depends on it counts, and the proof must be
+**a counter the trailer prints**, not a line someone remembers to look for. A line that only appears
+when the hook runs is indistinguishable from a hook that did not run, to a reader skimming a log; a
+trailer number that moves is not.
 
 ### 30. A reader of a file that may be absent reads an empty string as an empty result
 
