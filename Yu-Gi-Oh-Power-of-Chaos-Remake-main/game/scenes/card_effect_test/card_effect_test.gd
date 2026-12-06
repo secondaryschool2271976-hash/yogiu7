@@ -518,12 +518,15 @@ func _list_add(text: String, id: int) -> void:
 	_tap(gy_btn, _on_add_pressed.bind(id, "grave"))
 	row.add_child(gy_btn)
 
+	var fusion_btn := Button.new()
+	fusion_btn.text = _txt("Fusion", "دمج", "Fusión")
+	fusion_btn.custom_minimum_size = Vector2(72, ROW_HEIGHT)
+	fusion_btn.clip_text = true
+	fusion_btn.set_meta("role", "fusion")
+	_tap(fusion_btn, _on_add_pressed.bind(id, "fusion"))
+	row.add_child(fusion_btn)
+
 	var deck_btn := Button.new()
-	deck_btn.text = _txt("Fusion", "دمج", "Fusión")
-	deck_btn.custom_minimum_size = Vector2(72, ROW_HEIGHT)
-	deck_btn.clip_text = true
-	deck_btn.set_meta("role", "fusion")
-	_tap(deck_btn, _on_add_pressed.bind(id, "fusion"))
 	deck_btn.text = _txt("Deck", "الديك", "Mazo")
 	deck_btn.custom_minimum_size = Vector2(72, ROW_HEIGHT)
 	deck_btn.clip_text = true
@@ -568,8 +571,7 @@ func _style_row(row: HBoxContainer) -> void:
 				_color_button(child, C_ADD, 18)
 			"gy":
 				_color_button(child, C_GY, 16)
-			"fusion":
-			"deck":
+			"fusion", "deck":
 				_color_button(child, Color(0.20, 0.45, 0.30), 16)
 
 
