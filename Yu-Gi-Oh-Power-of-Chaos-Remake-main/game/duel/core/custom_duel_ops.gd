@@ -2160,6 +2160,10 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# por otras cartas ese turno, asi que no lo destruye ningun efecto.
 	if not by_battle and int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
 		return false
+	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects." Read from the card id on the board, so a
+	# Timaeus placed by any route has it. Covers destruction by an effect only (see the 3512 gaps note).
+	if not by_battle and z < 5 and zone_id(duel, p, z) == 3512 and is_face_up(duel, p, z) and not is_skill_drain_active(duel):
+		return false
 	# D. D. Dragon (3036): a Spell/Trap effect that does not target it cannot destroy it.
 	if not by_battle and str(state(duel).get("effect_source", "")) in ["spell", "trap"] \
 			and not bool(state(duel).get("effect_targeted", false)) and bool(zf.get("nontarget_st_immune", false)):
