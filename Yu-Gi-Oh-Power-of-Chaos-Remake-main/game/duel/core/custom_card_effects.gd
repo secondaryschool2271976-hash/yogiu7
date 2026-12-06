@@ -863,6 +863,15 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 				var br_stat: int = CustomDuelOps.eff_atk(duel, br_side[2], br_side[3]) if br_atkpos else CustomDuelOps.eff_def(duel, br_side[2], br_side[3])
 				if br_stat >= 2500:
 					CustomDuelOps.add_battle_atk(duel, br_side[0], br_side[1], 2500)
+	# Yubel (3230): "Before damage calculation, when this face-up Attack Position card is attacked by an opponent's
+	# monster: Inflict damage to your opponent equal to that monster's ATK." The defender is the Yubel, so the damage
+	# lands on the attacker's controller.
+	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5 \
+			and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0 \
+			and CustomDuelOps.zone_id(duel, def_p & 1, def_z) == 3230 \
+			and CustomDuelOps.is_face_up(duel, def_p & 1, def_z) \
+			and CustomDuelOps.is_atk_pos(duel, def_p & 1, def_z):
+		CustomDuelOps.damage(duel, atk_p & 1, CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z), false)
 	CustomEffectsMonsters1.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	CustomEffectsMonsters2.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	# Kishido Spirit (2949): a monster you control is not destroyed in battle against a monster with the
@@ -1017,6 +1026,24 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 					"مدفع اللهب: هل تريد إرسال كل وحوش الخصم إلى المقبرة؟",
 					"Blaze Cannon: ¿Mandar al Cementerio todos los monstruos del rival?",
 					"Blaze Cannon: Send all monsters your opponent controls to the GY?"), blaze_wipe)
+	# Yubel - The Ultimate Nightmare (3234): "At the end of the Damage Step, if this face-up Attack Position card
+	# battles an opponent's monster: Inflict damage equal to that monster's ATK to your opponent, also destroy that
+	# monster." Either side can be the one carrying 3234.
+	for yb_side in [[atk_p & 1, atk_z, def_p & 1, def_z], [def_p & 1, def_z, atk_p & 1, atk_z]]:
+		var yb_p: int = int(yb_side[0])
+		var yb_z: int = int(yb_side[1])
+		var yb_op: int = int(yb_side[2])
+		var yb_oz: int = int(yb_side[3])
+		if yb_z < 0 or yb_z >= 5 or yb_oz < 0 or yb_oz >= 5:
+			continue
+		if CustomDuelOps.zone_id(duel, yb_p, yb_z) != 3234 or not CustomDuelOps.is_face_up(duel, yb_p, yb_z) \
+				or not CustomDuelOps.is_atk_pos(duel, yb_p, yb_z):
+			continue
+		if CustomDuelOps.zone_idx(duel, yb_op, yb_oz) == 0:
+			continue
+		var yb_dmg: int = CustomDuelOps.eff_atk(duel, yb_op, yb_oz)
+		CustomDuelOps.damage(duel, yb_op, yb_dmg, false)
+		CustomDuelOps.destroy_zone(duel, yb_op, yb_oz)
 	check_and_apply_win(duel)
 	CustomDuelOps.sync_visuals(duel)
 
@@ -1347,7 +1374,11 @@ static func hand_limit(duel, p: int) -> int:
 static func battle_damage_blocked(duel, p: int, z: int) -> bool:
 	if z < 0 or z >= 5:
 		return false
-	return bool(CustomDuelOps.zflags(duel, p & 1, z).get("no_battle_dmg_to_controller", false))
+	if bool(CustomDuelOps.zflags(duel, p & 1, z).get("no_battle_dmg_to_controller", false)):
+		return true
+	# Yubel (3230), Spirit of Yubel (3232), Yubel - The Ultimate Nightmare (3234): "you take no Battle Damage from
+	# battles involving this card".
+	return CustomDuelOps.yubel_battle_protected(duel, p & 1, z)
 
 
 static func can_direct_attack(duel, p: int, z: int, cid := -1) -> bool:
