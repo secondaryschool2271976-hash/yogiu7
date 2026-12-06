@@ -85,8 +85,40 @@
     "flip": 1
    },
    "expect": {
-    "p0.field.0": 0
+    "p0.field.0": 0,
+    "p0.grave.has:37": true,
+    "p0.hand.has:37": false
    }
+  },
+  {
+   "name": "CONTROL 2933: the destroyed monster must not turn up in the hand (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2933,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.hand.has:37": true
+   },
+   "expect_fail": true
   },
   {
    "name": "custom 2826 Gravekeeper's Guard -> return 37",
@@ -114,8 +146,40 @@
     "flip": 1
    },
    "expect": {
-    "p0.field.0": 0
+    "p0.field.0": 0,
+    "p0.hand.has:37": true,
+    "p0.grave.has:37": false
    }
+  },
+  {
+   "name": "CONTROL 2826: the returned monster must not turn up in the GY (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2826,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.grave.has:37": true
+   },
+   "expect_fail": true
   },
   {
    "name": "2900 UNDERFILLED mandatory flip but no partial return",
@@ -283,8 +347,45 @@
     "flip": 1
    },
    "expect": {
-    "p0.field.5": 0
+    "p0.field.5": 0,
+    "p0.grave.has:2971": true,
+    "p0.hand.has:2971": false
    }
+  },
+  {
+   "name": "CONTROL 3098: the destroyed trap must not turn up in the hand (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.hand.has:2971": true
+   },
+   "expect_fail": true
   },
   {
    "name": "custom 2960 Des Koala -> 400 per card in opp hand",
