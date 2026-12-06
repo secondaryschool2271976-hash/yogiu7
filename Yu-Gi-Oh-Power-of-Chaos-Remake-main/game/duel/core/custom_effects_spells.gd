@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3276, 3186, 3237, 3277, 3298, 3309, 3314, 3506,
+	3274, 3276, 3186, 3237, 3277, 3298, 3309, 3314, 3506, 3610,
 ]
 
 
@@ -914,6 +914,8 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if CustomDuelOps.can_opt(duel, p, 2576, z) and _has_any_id_on_field(duel, p, [2677, 2589, 2624, 2513, 2514]):
 					CustomDuelOps.mark_opt(duel, p, 2576, z)
 					CustomDuelOps.draw_replicated(duel, p, 2)
+			return true
+		3610: # Dark Sanctuary: Field Spell, its effects are the replacement hook (Destiny Board placement) and the attack coin toss
 			return true
 		2577: # Fallen Paradise of the Sacred Beasts
 			if loc == CustomDuelOps.LOC_FIELD_SPELL or loc == CustomDuelOps.LOC_FIELD_ST:
