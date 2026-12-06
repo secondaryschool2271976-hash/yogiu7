@@ -1136,6 +1136,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							CustomDuelOps.add_counter(duel, pl, zz, "spell", 1)
 		2900: # Dark Cat with White Tail FLIP: bounce 2 opp + 1 yours
 			if kind == "flip_summon" or kind == "flipped":
+				# The mandatory flip still occurs; an incomplete target set applies no return.
+				if CustomDuelOps.count_monsters(duel, opp) < 2 or CustomDuelOps.count_monsters(duel, p) < 1:
+					return
 				var dc_mine := func() -> void:
 					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(mine: Dictionary) -> void:
 						CustomDuelOps.bounce_zone(duel, int(mine["p"]), int(mine["z"])))
