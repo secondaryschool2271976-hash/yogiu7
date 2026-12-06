@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: twenty-two ways this instrument has returned a false result
+## Trap register: twenty-six ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All twenty-two are one defect wearing twenty-two coats: **the instrument accepts a declaration it does not
+All twenty-six are one defect wearing twenty-six coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -1018,6 +1018,85 @@ rate about the pool: the card lane measured **7 of 9 held, and the two that did 
 declares, and a cell that queued nothing has to be read as unguarded rather than as clean.
 
 **Fix.** Belongs to whoever lands the patch on the canonical line; nothing here builds it.
+
+### 23. A red that cannot be reached reads exactly like a red that was earned
+
+**Looks like.** A red with a trailer, a named cell and a plausible cause, on a board that never got
+there. Nothing about the log is malformed; it is a red in every way except that the act did not finish.
+
+**Why it is dangerous.** Three fixtures in this corpus are the same cell: `zz_sweep_cell.json` and
+`zz_wr3315.json` (joey_battle, `frames: 12`) and `wr3315_joey.json` (joey_battle, `frames: 30`), all
+three titled "JOEY Wroughtweiler 3315: destroyed by battle", all three asserting
+`p0.hand.has:2555`, `p0.hand.has:1003` and `p0.grave.has:2555: false`. At 12 frames the act stops at
+f11 with the battle step unfinished - no damage, no destroy - so its red says nothing about 3315.
+At 30 frames the same board resolves at f26 (lp 6400, 3315 in the GY, both search targets in hand),
+measured by the record-only lane. A red whose act never completed is not a card finding, and a
+green-after measured against it proves nothing either.
+
+**Sub-case: a red that could have failed for a load reason.** Four red-before cells for the legendary
+dragons asserted `can_activate == false` without asserting the fusion was in the Extra pile, so each
+red was compatible with two causes, no handler or a pile that never loaded. With the pile assertion
+added they read `asserted+2` with only the `can_` line failing, and only then is the red a
+discriminator. Same defect, different cause: the red did not distinguish "the card is wrong" from
+"the cell never ran".
+
+**Check.** Before classifying a battle red, read the last JB frame and confirm the act completed
+(damage dealt, card destroyed, state changed). For a red-before, check that every precondition the
+claim depends on is itself asserted, so the failure can only have one cause.
+
+### 24. A helper that cannot report failure reports success
+
+**Looks like.** "ALL CELLS MEASURED", rc 0, or a completed file, from a tool that hit an error and
+carried on. The success line and the failure are in the same log, sometimes one line apart.
+
+**Why it is dangerous.** Three instances in one night, from three lanes: a generator whose OSError
+path returned 0; a runner that printed "ALL CELLS MEASURED" one second after its own give-up line,
+because a leftover process held the harness; and the same runner's resume logic keyed on "a DONE line
+exists in any log for this file", which would have declared a 94-cell file complete at 73 because a
+killed run had left 20 DONE lines behind. This is entries 13, 15 and 20 one layer out: the layer that
+reports is not the layer that knows. A tool whose error path returns success is worse than one that
+crashes, because a crash is visible and a success line is quoted.
+
+**Check.** For every helper, read its error path and ask what it returns. If any failure branch
+returns 0, exits 0, or falls through to the success print, that is the defect. The rule the runner
+now uses is the one to copy: a run with no TRAILER does not count, the give-up path exits non-zero,
+does not advance, and names the file.
+
+### 25. A key inside a real claim that no board can falsify
+
+**Looks like.** A green. The claim is read, credited, counted in `asserted`, and could not have failed.
+
+**Why it is dangerous.** `p1.atk.0 == 0` passes with the monster in the zone and passes with the zone
+empty, because the card it names has ATK 0 (Ojama Yellow, Ojama Black). `p0.grave.has:2555 == false`
+passes on a player who never held 2555, which is one of the three assertions in the 3315 cells above.
+Both were measured before and after a re-keying, so neither is an artefact. This is the vacuous green
+one level below entry 16: not a claim nobody made, but a key inside a claim that no board can
+contradict. It inflates `asserted` and it makes a control look like it proves something.
+
+**Check.** For each expect key, name the board that would falsify it. If no reachable board can, the
+key is decoration: replace it with a read that can move (`pN.up.<zone>`, `pN.field.<zone>`, the ATK of
+a card whose ATK is not 0, `has:<id>` on a pile that has held the card).
+
+### 26. The driver ignores a key it does not read, except inside three allow-lists
+
+**Looks like.** Nothing. A key in a dict that no branch on this path asks for is never mentioned again.
+
+**Why it is dangerous.** The driver has exactly two behaviours for a key it does not use, and only one
+of them is safe. A dict is read by whichever branch reaches it, so a key whose branch is not reached is
+never asked for, and nothing enumerates a dict's keys against a per-path schema. The refusals come from
+three allow-lists that each cover one dict: the scenario dict against the flat `KNOWN_KEYS` (1796), the
+pre-flight rules PF04-PF28 against field entries and claims, and the act-level typo guard at 2397,
+which only looks at names beginning `expect`. Everything outside those three scopes is ignored, and the
+silence is not a decision anyone made.
+
+**Three sub-shapes, one mechanism:** act-level keys (the 16 KIND rows in the table below, plus the five
+act-level expect keys, none of which the validator at 446 can see), scenario-level keys (`effon`, and
+the reverse drift `jdlg` / `no_click`), and schema keys inside a field entry (entry 17, where a fourth
+key is dropped by the rebuild at 2501).
+
+**Check.** Ask which guard's scope contains this dict. If one does, the key is refused and the run
+says so. If none does, the key is ignored. That question is answerable from the schema alone and it
+tells a lane which of the two it is looking at.
 
 ### The schema list has drifted from the code in both directions
 
