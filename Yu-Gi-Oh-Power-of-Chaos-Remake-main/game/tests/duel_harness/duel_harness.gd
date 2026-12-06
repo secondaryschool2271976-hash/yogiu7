@@ -4901,7 +4901,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var st1: int = eng.m.u8(0xa1340d)
 						print("   PICK %d fr=%d st %d -> %d a114a8=%x a13408=%x a13406=%x" % [pi, fr, st0, st1, eng.m.u32(0xa114a8), eng.m.u32(0xa13408), eng.m.u16(0xa13406)])
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
-						if (st1 != st0 and st1 != 6) or st1 == 0:
+						if st1 != st0 or st1 == 0:
 							pi += 1
 							pk["_n"] = 1
 					elif answered and pi >= picks.size():
