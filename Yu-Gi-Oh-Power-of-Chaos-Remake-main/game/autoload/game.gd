@@ -1076,7 +1076,10 @@ func choose_rival_deck(game: String) -> String:
 		var fresh_group := NewLadder.next_group(game)
 		if not fresh_group.is_empty():
 			return str(fresh_group["path"])
-	if not joey_demo and game in ["yugi", "kaiba"] and duel_mode in [0, 1]:
+	# Joey offline too: his eight authentic decks are the original ladder's, so the duel must read
+	# them like Yugi's and Kaiba's. (He left ONLINE, not offline; his own level rule still decides
+	# which of the eight he plays.)
+	if not joey_demo and game in ["yugi", "kaiba", "joey"] and duel_mode in [0, 1]:
 		var group := DuelLevel.next_group(game)
 		if not group.is_empty():
 			return str(group["deck"])
