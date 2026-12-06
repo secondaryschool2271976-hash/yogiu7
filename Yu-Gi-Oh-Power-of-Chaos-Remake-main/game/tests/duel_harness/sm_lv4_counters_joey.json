@@ -88,7 +88,7 @@
    ]
   },
   {
-   "name": "CONTROL (must be red): wrong expectation counters==3 after 2 draws",
+   "name": "CONTROL (expect_fail wired): counters==3 after 2 draws; green = the counter still reads 2; CONTROL BROKEN = it read 3",
    "hand": [
     [
      2636
@@ -112,7 +112,8 @@
      "card": 2636,
      "zone": 0
     }
-   ]
+   ],
+   "expect_fail": true
   }
  ]
 }

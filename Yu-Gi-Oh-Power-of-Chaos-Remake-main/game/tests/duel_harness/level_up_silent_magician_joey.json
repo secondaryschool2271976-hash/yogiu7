@@ -55,7 +55,7 @@
    "expect_can": false
   },
   {
-   "name": "joey CONTROL (must be red): LV8 + LV4 expects can_activate true",
+   "name": "joey CONTROL (expect_fail wired): LV8 on field + LV4 in hand asserts can_activate true; green = the activation is still refused; CONTROL BROKEN = it activated",
    "hand": [
     [
      3130,
@@ -77,7 +77,8 @@
     "loc": "hand",
     "kind": "activate"
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect_fail": true
   }
  ]
 }

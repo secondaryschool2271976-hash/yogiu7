@@ -24,10 +24,6 @@
      "zone": 0
     }
    ],
-   "ui_rows": [
-    0,
-    1
-   ],
    "phase": 3,
    "preequip": [
     {
@@ -82,10 +78,6 @@
      "zone": 0
     }
    ],
-   "ui_rows": [
-    0,
-    1
-   ],
    "phase": 3,
    "preequip": [
     {
@@ -133,10 +125,6 @@
      "card": 8,
      "zone": 0
     }
-   ],
-   "ui_rows": [
-    0,
-    1
    ],
    "phase": 3,
    "preequip": null,

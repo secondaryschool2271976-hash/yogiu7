@@ -41,7 +41,8 @@
     "card": 2648,
     "loc": "hand",
     "kind": "joey_hand_action",
-    "kind_code": 10
+    "kind_code": 10,
+    "answer": 1
    },
    "expect": {
     "p0.hand.has:2648": false,
@@ -80,7 +81,8 @@
     "card": 2648,
     "loc": "hand",
     "kind": "joey_hand_action",
-    "kind_code": 10
+    "kind_code": 10,
+    "answer": 1
    },
    "expect": {
     "p0.hand.has:2648": false,
@@ -225,7 +227,8 @@
     "card": 2627,
     "loc": "hand",
     "kind": "joey_hand_action",
-    "kind_code": 10
+    "kind_code": 10,
+    "answer": 1
    },
    "expect": {
     "p0.hand.has:2627": false

@@ -164,7 +164,6 @@
    ],
    "prompt_pick": "",
    "prompt_cancel": true,
-   "expect_cancel_offered": null,
    "act": {
     "kind": "p16_steps",
     "card": 2588,
@@ -345,7 +344,7 @@
    "prompt_pick": "",
    "prompt_pick_any": true,
    "prompt_cancel": true,
-   "expect_cancel_offered": null,
+   "expect_cancel_offered": false,
    "act": {
     "card": 3139,
     "loc": "hand",
@@ -382,8 +381,8 @@
     "p": 0
    },
    "expect": {
-    "p1.field.6": 0,
-    "p0.hand.has:2510": true
+    "p0.hand.has:2510": true,
+    "p0.field.5": 0
    }
   },
   {
@@ -404,7 +403,7 @@
    ],
    "prompt_pick": "",
    "prompt_cancel": true,
-   "expect_cancel_offered": null,
+   "expect_cancel_offered": false,
    "act": {
     "card": 2680,
     "loc": "st",
@@ -412,7 +411,7 @@
     "p": 0
    },
    "expect": {
-    "p0.field.6": 2510
+    "p0.field.5": 2510
    },
    "expect_fail": true
   },
@@ -594,7 +593,6 @@
    ],
    "prompt_pick": "",
    "prompt_cancel": true,
-   "expect_cancel_offered": null,
    "act": {
     "kind": "p16_steps",
     "card": 2619,
@@ -780,7 +778,7 @@
    ],
    "prompt_pick": "",
    "prompt_cancel": true,
-   "expect_cancel_offered": null,
+   "expect_cancel_offered": false,
    "act": {
     "kind": "p16_steps",
     "card": 2660,
