@@ -2803,6 +2803,15 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 	# Global aura modifiers from Wicked Dreadroot, Cyber Dragon Vier, Hunter, etc.
 	if cid != 2662 and (CustomDuelOps.has_faceup_id(duel, 0, 2662) or CustomDuelOps.has_faceup_id(duel, 1, 2662)):
 		out["half"] = true
+	# Elemental HERO Sunrise (3182): an aura on every monster its controller has, so it cannot live in the
+	# per-card match of another module: this function runs for every card, that match only for its own ids.
+	if CustomDuelOps.has_faceup_id(duel, p, 3182):
+		var sr_attrs: Dictionary = {}
+		for sa in 5:
+			var sa_idx: int = CustomDuelOps.zone_idx(duel, p, sa)
+			if sa_idx != 0 and CustomDuelOps.is_face_up(duel, p, sa):
+				sr_attrs[CustomDuelOps.monster_attr(duel, sa_idx)] = true
+		out["atk_delta"] = int(out.get("atk_delta", 0)) + sr_attrs.size() * 200
 	if cid in CustomDuelOps.CYBER_DRAGON_IDS or int(zf.get("name_cyber_dragon_turn", -1)) == t:
 		var vier_n = CustomDuelOps.count_faceup_id(duel, p, 2536)
 		out["atk_delta"] = int(out.get("atk_delta", 0)) + vier_n * 500

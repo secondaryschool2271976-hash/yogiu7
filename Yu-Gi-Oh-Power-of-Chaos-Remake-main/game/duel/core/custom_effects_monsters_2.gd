@@ -23,7 +23,7 @@ const IDS: Array[int] = [
 	3113, 3115, 3116, 3121, 3122, 3123, 3124, 3125, 3126, 3127,
 	3128, 3129, 3133, 3136, 3138, 3139, 3140, 3141, 3142, 3145,
 	3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3179, 3180,
-	3201, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
+	3182, 3200, 3201, 3204, 3216, 3220, 3226, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -2145,6 +2145,35 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 			var bn = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) * 400
 			out["atk_set"] = bn
 			out["def_set"] = bn
+		3200: # Elemental HERO Escuridao: +100 ATK for each Elemental HERO monster in your GY
+			var es_n: int = 0
+			for ei in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				var eix: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, ei)
+				if CustomDuelOps.is_monster(duel, eix) and CustomDuelOps.raw_id(duel, eix) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+					es_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + es_n * 100
+		3204: # Elemental HERO The Shining: +300 ATK for each of your banished Elemental HERO monsters
+			var ts_n: int = 0
+			for ti in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH):
+				var tix: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_BANISH, ti)
+				if CustomDuelOps.raw_id(duel, tix) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+					ts_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + ts_n * 300
+		3216: # Elemental HERO Shining Phoenix Enforcer: +300 ATK for each Elemental HERO card in your GY
+			var sp_n: int = 0
+			for si in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, si)) in CustomDuelOps.ELEMENTAL_HERO_IDS:
+					sp_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + sp_n * 300
+		3220: # Elemental HERO Shining Neos Wingman: +300 ATK for each monster in your GY
+			var nw_n: int = 0
+			for ni in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, ni)):
+					nw_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + nw_n * 300
+		3226: # Elemental HERO Flare Neos: +400 ATK for each Spell/Trap Card on the field
+			var fn_st: int = CustomDuelOps.count_st(duel, 0, true) + CustomDuelOps.count_st(duel, 1, true)
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + fn_st * 400
 
 
 static func can_attack(duel, p: int, z: int, cid: int) -> bool:
