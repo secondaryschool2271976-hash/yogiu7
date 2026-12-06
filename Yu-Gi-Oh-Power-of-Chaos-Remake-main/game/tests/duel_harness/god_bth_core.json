@@ -43,7 +43,7 @@
   },
   {
    "record_only": true,
-   "record_reason": "claim decided ({\"p0.field.0\": 0}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it",
+   "record_reason": "claim {\"p0.field.0\": 0} cannot be reached on this fixture and is HELD 2026-12-06: the Axe Raider summons and stays (field { 0: \"77@1700\" }) and no window ever opens. The BTH here is a face-up S/T entry in P1 zone 5 (field { 5: \"2521\" }, no \"(fd)\"), so it is not a Set trap and cannot be activated; the joey siblings arm theirs with jst + ready, which this core cell does not carry. Arming it changes the board, so the claim would be new: held pending that decision",
    "name": "core ctl Axe Raider vs BTH",
    "hand": [
     [
