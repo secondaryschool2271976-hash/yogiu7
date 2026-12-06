@@ -16,3 +16,8 @@
 - 3512 destroyed-by-battle cells drive the destroyed hook directly (steps op ondestroyed), not a played battle. First-list options of the three-Knight pick are not asserted (the harness checks only the last prompt); the second list is. The third Knight is auto-picked (single candidate).
 - 3512 ATK/DEF copy is driven by the damagecalc step, not a played battle. "Your choice if tied" cannot change the value (ATK is the same), so no choice is asked.
 - 3512 and 3513 once-per-battle cell uses the 3513 activation step; the same msg 204 dialog is declared open there.
+- Arms (driver 086eba6e, run at the end of the session on the branch tip, same cell files, no edits):
+  * kaiba (--game=kaiba, engine image 16d25423): every cell of leg7_green_a..i GREEN (a,b,c,d,e,f,g,h,i). Red twins were NOT re-run on kaiba, so kaiba greens have no same-board red and are not discriminator evidence for that arm.
+  * joey (--game=joey): only leg7_green_d was tried. The two 3511 Fang cells GREEN. The two 3511 ignition cells are RED for a harness reason the driver prints itself: Joey does not translate S/T field entries or face-down/defense entries from `field` (jst/jst_up needed), and the pick never opened. That is a fixture/translation gap, not a verdict on the card. Files a, b, c, e, f, g, h, i were not run on joey (their fixtures use S/T entries, set Traps or steps flows that need Joey-space rewrites). Named gap.
+  * online: not run for any card.
+- Separation note for 3512 cell h2: the ATK 3400 line isolates the once-per-battle gate; the DEF lines fail on the old code because DEF was never set. Two causes, separated.
