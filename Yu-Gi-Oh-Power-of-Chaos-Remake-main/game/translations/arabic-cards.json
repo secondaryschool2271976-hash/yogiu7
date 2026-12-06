@@ -108,7 +108,9 @@
       "password": "70781052",
       "english_name": "Summoned Skull",
       "name": "الجمجمة المستدعاة",
-      "description": "شيطان بقوى ظلامية تربك الضعفاء. من بين وحوش الشياطين، يُعد من الأقوى."
+      "description": "شيطان بقوى ظلامية تربك الضعفاء. من بين وحوش الشياطين، يُعد من الأقوى.\n\n(تُعامل هذه البطاقة دائماً كبطاقة «آرشفِند».)",
+      "official_english_description": "A fiend with dark powers for confusing the enemy. Among the Fiend-Type monsters, this monster boasts considerable force.\n\n(This card is always treated as an \"Archfiend\" card.)",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=70781052"
     },
     "22": {
       "password": "06285791",
@@ -216,7 +218,9 @@
       "password": "26202165",
       "english_name": "Sangan",
       "name": "سانغان",
-      "description": "عندما تُرسل هذه البطاقة من الملعب إلى المقبرة، أضف وحشاً واحداً بهجوم 1500 أو أقل من مجموعتك إلى يدك."
+      "description": "إذا أُرسلت هذه البطاقة من الملعب إلى المقبرة: أضف وحشاً واحداً بهجوم 1500 أو أقل من مجموعتك إلى يدك، لكن لا يمكنك تفعيل بطاقات أو تأثيرات بطاقات بذلك الاسم لبقية هذا الدور. يمكنك استخدام هذا التأثير لـ«سانغان» مرة واحدة في كل دور.",
+      "official_english_description": "If this card is sent from the field to the GY: Add 1 monster with 1500 or less ATK from your Deck to your hand, but you cannot activate cards, or the effects of cards, with that name for the rest of this turn. You can only use this effect of \"Sangan\" once per turn.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=26202165"
     },
     "49": {
       "password": "89091579",
@@ -290,7 +294,9 @@
       "password": "12206212",
       "english_name": "Harpie Lady Sisters",
       "name": "أخوات سيدة الهاربي",
-      "description": "لا يمكن استدعاؤها بشكل عادي. يجب استدعاؤها استدعاءً خاصاً ببطاقة «المغرور الأنيق»."
+      "description": "لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة. يجب أولاً استدعاؤها استدعاءً خاصاً ببطاقة «المغرور الأنيق».",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned with \"Elegant Egotist\".",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=12206212"
     },
     "63": {
       "password": "49791927",
@@ -396,7 +402,9 @@
       "password": "95727991",
       "english_name": "Catapult Turtle",
       "name": "السلحفاة المنجنيق",
-      "description": "يمكنك التضحية بوحش واحد لإلحاق ضرر بنقاط حياة خصمك يساوي نصف نقاط هجوم الوحش المضحى به."
+      "description": "مرة كل دور: يمكنك التضحية بوحش واحد؛ ألحق ضرراً بنقاط حياة خصمك يساوي نصف نقاط هجوم الوحش المضحى به على الملعب.",
+      "official_english_description": "Once per turn: You can Tribute 1 monster; inflict damage to your opponent equal to half the Tributed monster's ATK on the field.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=95727991"
     },
     "90": {
       "password": "68516705",
@@ -590,7 +598,9 @@
       "password": "28725004",
       "english_name": "Tainted Wisdom",
       "name": "الحكمة الملوثة",
-      "description": "عقل مشوّش يعجز الخصوم عن توقع خطوته التالية."
+      "description": "إذا تغيّرت هذه البطاقة وهي في وضعية الهجوم إلى وضعية الدفاع المكشوفة: اخلط مجموعتك.",
+      "official_english_description": "If this Attack Position card is changed to face-up Defense Position: Shuffle your Deck.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=28725004"
     },
     "164": {
       "password": "28003512",
@@ -1046,7 +1056,9 @@
       "password": "63102017",
       "english_name": "Stop Defense",
       "name": "إيقاف الدفاع",
-      "description": "اختر وحشاً واحداً في ملعب خصمك واجعله في وضع الهجوم المكشوف."
+      "description": "اختر وحشاً واحداً في وضع الدفاع في ملعب خصمك واجعله في وضع الهجوم المكشوف.",
+      "official_english_description": "Select 1 Defense Position monster on your opponent's side of the field and change it to Attack Position.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=63102017"
     },
     "320": {
       "password": "99597615",
@@ -1058,7 +1070,9 @@
       "password": "15052462",
       "english_name": "Violet Crystal",
       "name": "البلورة البنفسجية",
-      "description": "يمكن تجهيزه لوحش الزومبي فقط. يزيد هجوم ودفاع الوحش المجهز بـ 300 نقطة."
+      "description": "(لا تُعامل هذه البطاقة كبطاقة «كريستال».)\nيمكن تجهيزه لوحش الزومبي فقط. يزيد هجوم ودفاع الوحش المجهز بـ 300 نقطة.",
+      "official_english_description": "(This card is not treated as a \"Crystal\" card.)\nEquip only to a Zombie monster. It gains 300 ATK/DEF.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=15052462"
     },
     "322": {
       "password": "91595718",
@@ -1208,7 +1222,9 @@
       "password": "45895206",
       "english_name": "Dark-Piercing Light",
       "name": "نور الظلام المخترق",
-      "description": "اكشف جميع البطاقات المقلوبة في ملعب خصمك (تُطبّق تأثيرات الانقلاب)."
+      "description": "اكشف جميع البطاقات المقلوبة في ملعب خصمك.",
+      "official_english_description": "Flip all face-down monsters on your opponent's side of the field face-up.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=45895206"
     },
     "350": {
       "password": "71280811",
@@ -1448,7 +1464,9 @@
       "password": "09293977",
       "english_name": "Metal Dragon",
       "name": "التنين المعدني",
-      "description": "«التنين الصغير الأقل» + «التنين ذو الدرع والعين الواحدة»."
+      "description": "«غول الفولاذ من الكهف #1» + «التنين الصغير الأقل».",
+      "official_english_description": "\"Steel Ogre Grotto #1\" + \"Lesser Dragon\"",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=9293977"
     },
     "411": {
       "password": "08471389",
@@ -1624,13 +1642,17 @@
       "password": "08131171",
       "english_name": "Sinister Serpent",
       "name": "الثعبان الشرير",
-      "description": "خلال مرحلة الاستعداد (Standby Phase) الخاصة بك، إذا كانت هذه البطاقة في مقبرتك، يمكنك إعادتها إلى يدك."
+      "description": "خلال مرحلة استعدادك، إذا كانت هذه البطاقة في مقبرتك: يمكنك إضافتها إلى يدك، وفي هذه الحالة استبعد «الثعبان الشرير» واحداً من مقبرتك خلال مرحلة النهاية القادمة لخصمك. يمكنك استخدام هذا التأثير لـ«الثعبان الشرير» مرة واحدة في كل دور.",
+      "official_english_description": "During your Standby Phase, if this card is in your GY: You can add it to your hand, also banish 1 \"Sinister Serpent\" from your GY during your opponent's next End Phase. You can only use this effect of \"Sinister Serpent\" once per turn.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=8131171"
     },
     "477": {
       "password": "07019529",
       "english_name": "Insect Soldiers of the Sky",
       "name": "جنود الحشرات السماوية",
-      "description": "تزداد نقاط هجوم هذا الوحش بمقدار 1000 نقطة عند قتاله ضد وحش من نوع الريح."
+      "description": "إذا هاجم هذا الوحش وحشاً من نوع الريح، تزداد نقاط هجومه بمقدار 1000 نقطة خلال خطوة الضرر فقط.",
+      "official_english_description": "If this card attacks a WIND monster, it gains 1000 ATK during the Damage Step only.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=7019529"
     },
     "478": {
       "password": "33413638",
@@ -1708,7 +1730,9 @@
       "password": "28563545",
       "english_name": "Dragon Seeker",
       "name": "صائد التنانين",
-      "description": "عند استدعاء هذا الوحش استدعاءً عادياً (بما في ذلك الاستدعاء بالتضحية)، دمّر وحشاً واحداً من نوع التنين مكشوفاً على الملعب."
+      "description": "عند استدعاء هذا الوحش استدعاءً عادياً (بما في ذلك الاستدعاء بالتضحية) أو استدعاءً بالقلب، دمّر وحشاً واحداً من نوع التنين مكشوفاً على الملعب.",
+      "official_english_description": "When this card is Normal Summoned or Flip Summoned, destroy 1 face-up Dragon-Type monster on the field.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=28563545"
     },
     "500": {
       "password": "54652250",
@@ -1954,7 +1978,9 @@
       "password": "78010363",
       "english_name": "Witch of the Black Forest",
       "name": "ساحرة الغابة السوداء",
-      "description": "عندما تُرسل هذه البطاقة من الملعب إلى المقبرة، أضف وحشاً واحداً بدفاع 1500 أو أقل من مجموعتك إلى يدك."
+      "description": "إذا أُرسلت هذه البطاقة من الملعب إلى المقبرة: أضف وحشاً واحداً بدفاع 1500 أو أقل من مجموعتك إلى يدك، لكن لا يمكنك تفعيل بطاقات أو تأثيرات بطاقات تحمل ذلك الاسم لبقية هذا الدور. يمكنك فقط استخدام هذا التأثير لـ«ساحرة الغابة السوداء» مرة كل دور.",
+      "official_english_description": "If this card is sent from the field to the GY: Add 1 monster with 1500 or less DEF from your Deck to your hand, but you cannot activate cards, or the effects of cards, with that name for the rest of this turn. You can only use this effect of \"Witch of the Black Forest\" once per turn.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=78010363"
     },
     "574": {
       "password": "14015067",
@@ -2266,7 +2292,9 @@
       "password": "42578427",
       "english_name": "Eatgaboon",
       "name": "آكل الغابون",
-      "description": "عندما يستدعي خصمك وحشاً بدفاع 500 أو أقل استدعاءً عادياً أو مقلوباً (باستثناء الاستدعاء الخاص)، دمّر ذلك الوحش."
+      "description": "إذا كانت نقاط هجوم وحش استدعاه خصمك (باستثناء الاستدعاء الخاص) 500 نقطة أو أقل، يُدمّر ذلك الوحش.",
+      "official_english_description": "If the ATK of a monster summoned by your opponent (excluding Special Summon) is 500 points or less, the monster is destroyed.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=42578427"
     },
     "684": {
       "password": "41356845",
@@ -2428,7 +2456,9 @@
       "password": "64631466",
       "english_name": "Relinquished",
       "name": "المستسلم (ريلينكويشد)",
-      "description": "يُستدعى استدعاء طقوس ببطاقة «طقوس الوهم الأسود». اختر وحشاً واحداً في ملعب خصمك وجهّزه لهذه البطاقة (حد أقصى وحش واحد). يصبح هجوم ودفاع هذه البطاقة مساوياً لهجوم ودفاع الوحش المجهز. إذا دُمّر هذا الوحش في معركة، يُدمّر الوحش المجهز بدلاً منه، ويتكبد خصمك أي ضرر معركة تتكبده."
+      "description": "يُستدعى استدعاء طقوس ببطاقة «طقوس الوهم الأسود». مرة كل دور: يمكنك استهداف وحش واحد يتحكم به خصمك؛ جهّز ذلك الهدف لهذه البطاقة (حد أقصى وحش واحد). يصبح هجوم ودفاع هذه البطاقة مساويين لهجوم ودفاع الوحش المجهز. إذا كان هذا الوحش سيُدمَّر بالمعركة، فدمّر الوحش المجهز بدلاً منه. ما دام مجهزاً بذلك الوحش، فأي ضرر معركة تتكبده من معارك تشمل هذه البطاقة يُلحق ضرراً مكافئاً بخصمك.",
+      "official_english_description": "You can Ritual Summon this card with \"Black Illusion Ritual\". Once per turn: You can target 1 monster your opponent controls; equip that target to this card (max. 1). This card's ATK/DEF become equal to that equipped monster's. If this card would be destroyed by battle, destroy that equipped monster instead. While equipped with that monster, any battle damage you take from battles involving this card inflicts equal effect damage to your opponent.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=64631466"
     },
     "731": {
       "password": "90020065",
@@ -2446,7 +2476,9 @@
       "password": "26302522",
       "english_name": "Blast Sphere",
       "name": "الكرة المتفجرة",
-      "description": "إذا هاجم خصمك هذا الوحش وهو مقلوب بوضع الدفاع، لا تحتسب ضرر المعركة وجهّز هذه البطاقة بالوحش المهاجم. في مرحلة الاستعداد التالية لخصمك، تُدمّر هذه البطاقة والوحش المجهز، ويتكبد خصمك ضرراً يساوي الهجوم الأصلي لذلك الوحش."
+      "description": "إذا هاجم خصمك هذه البطاقة وهي مقلوبة في وضعية الدفاع، فقبل حساب الضرر: جهّز هذه البطاقة بالوحش المهاجم. ثم خلال مرحلة الاستعداد التالية لخصمك: دمّر الوحش المجهّز بهذه البطاقة، وإذا فعلت، ألحق بخصمك ضرراً مساوياً لهجوم ذلك الوحش في الملعب.",
+      "official_english_description": "If this face-down Defense Position card was attacked by an opponent's monster, before damage calculation: Equip this card to the attacking monster. Then, during your opponent's next Standby Phase: Destroy the monster this card is equipped to, and if you do, inflict damage to your opponent equal to the ATK the destroyed monster had on the field.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=26302522"
     },
     "736": {
       "password": "62397231",
@@ -2524,7 +2556,9 @@
       "password": "91512835",
       "english_name": "Insect Queen",
       "name": "ملكة الحشرات",
-      "description": "تزداد نقاط هجوم هذا الوحش بمقدار 200 نقطة مقابل كل وحش حشرة مكشوف على الملعب. يجب التضحية بوحش واحد على ملعبك لإعلان هجوم بهذه البطاقة. عند تدميرها لوحش، استدعِ رمز حشرة (100/100) في نهاية الدور."
+      "description": "تزداد نقاط هجوم هذا الوحش بمقدار 200 نقطة مقابل كل وحش حشرة مكشوف على الملعب. يجب التضحية بوحش واحد على ملعبك لإعلان هجوم بهذه البطاقة. خلال مرحلة النهاية، مرة كل دور، إذا دمّرت هذه البطاقة وحشاً للخصم بالمعركة في هذا الدور: استدعِ «رمز وحش الحشرات» (حشرة/أرض/المستوى 1/هجوم 100/دفاع 100) في وضعية الهجوم.",
+      "official_english_description": "This card gains 200 ATK for each Insect monster on the field. Cannot declare an attack unless you Tribute 1 monster. Once per turn, during the End Phase, if this card destroyed an opponent's monster by battle this turn: Special Summon 1 \"Insect Monster Token\" (Insect/EARTH/Level 1/ATK 100/DEF 100) in Attack Position.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=91512835"
     },
     "762": {
       "password": "27911549",
@@ -2602,7 +2636,9 @@
       "password": "83555666",
       "english_name": "Ring of Destruction",
       "name": "حلقة الدمار",
-      "description": "دمّر وحشاً واحداً مكشوفاً على الملعب، وألحق ضرراً بكلا اللاعبين يساوي هجوم ذلك الوحش."
+      "description": "خلال دور خصمك: استهدف وحشاً واحداً مكشوفاً يتحكم به خصمك ونقاط هجومه أقل من أو مساوية لنقاط حياته؛ دمّر ذلك الوحش المكشوف، وإذا فعلت، تتكبد ضرراً مساوياً لنقاط هجومه الأصلية، ثم تلحق بخصمك ضرراً مساوياً للضرر الذي تكبدته.",
+      "official_english_description": "During your opponent's turn: Target 1 face-up monster your opponent controls whose ATK is less than or equal to their LP; destroy that face-up monster, and if you do, take damage equal to its original ATK, then inflict damage to your opponent, equal to the damage you took. You can only activate 1 \"Ring of Destruction\" per turn.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=83555666"
     },
     "945": {
       "password": "81210420",
@@ -2622,7 +2658,9 @@
       "password": "15259703",
       "english_name": "Toon World",
       "name": "عالم التون",
-      "description": "تُفعّل بدفع 1000 نقطة حياة. تُمكّن من استدعاء وحوش التون استدعاءً خاصاً."
+      "description": "تُفعّل بدفع 1000 نقطة حياة.",
+      "official_english_description": "Activate this card by paying 1000 LP.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=15259703"
     },
     "958": {
       "password": "41426869",
@@ -2676,7 +2714,9 @@
       "password": "48642904",
       "english_name": "Mesmeric Control",
       "name": "التحكم التنويمي",
-      "description": "تُفعّل خلال دورك: لن يتمكن خصمك من تغيير وضعيات معركة وحوشه خلال دوره القادم."
+      "description": "تُفعّل خلال دورك: لن يتمكن خصمك من تغيير وضعيات معركة وحوشه خلال دوره القادم، باستثناء تأثير بطاقة.",
+      "official_english_description": "During your opponent's next turn after you activate this card, your opponent cannot change the battle positions of monsters, except with a card effect.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=48642904"
     },
     "990": {
       "password": "96008713",
@@ -3210,7 +3250,9 @@
       "password": "96890582",
       "english_name": "Flash Assailant",
       "name": "المهاجم الخاطف",
-      "description": "تنقص نقاط هجوم هذا الوحش بمقدار 400 نقطة مقابل كل بطاقة في يدك."
+      "description": "تنقص نقاط هجوم ودفاع هذه البطاقة بمقدار 400 نقطة مقابل كل بطاقة في يدك.",
+      "official_english_description": "Decrease the ATK and DEF of this card by 400 points for each card in your hand.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=96890582"
     },
     "1112": {
       "password": "23289281",
@@ -3222,7 +3264,9 @@
       "password": "59784896",
       "english_name": "Dark Zebra",
       "name": "الحمار الوحشي المظلم",
-      "description": "إذا كان هذا هو الوحش الوحيد في ملعبك أثناء مرحلة الاستعداد، يُرسل إلى وضع الهجوم ولا يمكن تغيير وضعيته حتى نهاية الدور."
+      "description": "إذا كان هذا هو الوحش الوحيد الذي تتحكم به أثناء مرحلة الاستعداد، يُغيَّر إلى وضع الدفاع. لا يمكنك تغيير وضعية هذه البطاقة في نفس الدور.",
+      "official_english_description": "If this is the only Monster Card in your control during your Standby Phase, it is changed to Defense Position. You cannot change the position of this card during the same turn.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=59784896"
     },
     "1114": {
       "password": "95178994",
@@ -3234,7 +3278,9 @@
       "password": "22567609",
       "english_name": "Nimble Momonga",
       "name": "مومونغا الرشيق",
-      "description": "عندما يُدمّر في معركة ويُرسل للمقبرة، تزداد نقاط حياتك بـ 1000 نقطة ويمكنك استدعاء حتى بطاقتي «مومونغا الرشيق» استدعاءً خاصاً من مجموعتك مقلوبتين."
+      "description": "عندما يُدمّر في معركة ويُرسل للمقبرة، تزداد نقاط حياتك بـ 1000 نقطة ويمكنك استدعاء أي عدد من «مومونغا الرشيق» استدعاءً خاصاً من مجموعتك وهي مقلوبة في وضعية الدفاع.",
+      "official_english_description": "When this card is destroyed by battle and sent to the Graveyard: Gain 1000 Life Points, then you can Special Summon any number of \"Nimble Momongas\" from your Deck in face-down Defense Position.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=22567609"
     },
     "1116": {
       "password": "58551308",
@@ -3420,7 +3466,9 @@
       "password": "36468556",
       "english_name": "Ceasefire",
       "name": "وقف إطلاق النار",
-      "description": "اكشف جميع الوحوش المقلوبة على الملعب (لا تُطبّق تأثيرات الانقلاب) وألحق 500 نقطة ضرر بخصمك عن كل وحش تأثير مكشوف على الملعب."
+      "description": "إذا وُجد وحش مقلوب في وضعية الدفاع أو وحش تأثير على الملعب: اقلب جميع الوحوش المقلوبة في وضعية الدفاع على الملعب إلى وضعية الدفاع المكشوفة (لا تُفعَّل تأثيرات الانقلاب في هذا الوقت)، وألحق 500 نقطة ضرر بخصمك عن كل وحش تأثير على الملعب.",
+      "official_english_description": "If a face-down Defense Position monster or an Effect Monster is on the field: Change all face-down Defense Position monsters on the field to face-up Defense Position (Flip monsters' effects are not activated at this time), also inflict 500 damage to your opponent for each Effect Monster on the field.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=36468556"
     },
     "1151": {
       "password": "62867251",
@@ -3468,7 +3516,9 @@
       "password": "16227556",
       "english_name": "Inspection",
       "name": "التفتيش",
-      "description": "ادفع 500 نقطة حياة أثناء مرحلة الاستعداد لخصمك لتنظر إلى يد خصمك."
+      "description": "خلال مرحلة استعداد خصمك، يمكنك دفع 500 نقطة حياة لاختيار بطاقة واحدة عشوائياً من يد خصمك والنظر إليها.",
+      "official_english_description": "During your opponent's Standby Phase, you can pay 500 Life Points to randomly select 1 card in your opponent's hand and look at it.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=16227556"
     },
     "1162": {
       "password": "43711255",
@@ -3516,7 +3566,9 @@
       "password": "04266839",
       "english_name": "Kiseitai",
       "name": "كيسيتاي",
-      "description": "عندما يهاجم وحش لخصمك هذه البطاقة وهي مقلوبة في وضع الدفاع، جهّز هذه البطاقة للوحش المهاجم بدلاً من إرسالها للمقبرة. في كل مرحلة استعداد لخصمك تزداد نقاط حياتك بنصف هجوم الوحش المجهز."
+      "description": "عندما يهاجم وحش لخصمك هذه البطاقة وهي مقلوبة في وضع الدفاع، تصبح هذه البطاقة بطاقة سحر تجهيز مجهّزة للوحش المهاجم (ولا يُجرى حساب ضرر). في كل مرحلة استعداد لخصمك تزداد نقاط حياتك بنصف هجوم الوحش المجهّز بهذه البطاقة.",
+      "official_english_description": "When your opponent's monster attacks this card in face-down Defense Position, this card becomes an Equip Spell Card equipped to the attacking monster (No damage calculation is conducted). During each of your opponent's Standby Phases, increase your Life Points by half of the ATK of the monster equipped with this card.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=4266839"
     },
     "1171": {
       "password": "30655537",
@@ -3552,7 +3604,9 @@
       "password": "22537443",
       "english_name": "Sebek's Blessing",
       "name": "بركة سيبك",
-      "description": "عندما يسبب أحد وحوشك ضرر معركة لخصمك، تزداد نقاط حياتك بمقدار ذلك الضرر."
+      "description": "عندما يسبب أحد وحوشك ضرر معركة لخصمك بهجوم مباشر، تزداد نقاط حياتك بمقدار ذلك الضرر.",
+      "official_english_description": "If your monster inflicts battle damage to your opponent by a direct attack: Gain the same amount of LP.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=22537443"
     },
     "1180": {
       "password": "58921041",
@@ -3570,13 +3624,17 @@
       "password": "61405855",
       "english_name": "Sword of Dragon's Soul",
       "name": "سيف روح التنين",
-      "description": "يمكن تجهيزه لوحش من نوع المحارب فقط. يزداد هجوم الوحش المجهز بمقدار 700 نقطة. بعد حساب الضرر، دمّر أي وحش من نوع التنين قاتل الوحش المجهز."
+      "description": "يمكن تجهيزه لوحش من نوع المحارب فقط. يزداد هجوم الوحش المجهز بمقدار 700 نقطة. بعد حساب الضرر، إذا كان الوحش المجهز قد قاتل وحشاً من نوع التنين: دمّر ذلك الوحش في نهاية مرحلة المعركة تلك.",
+      "official_english_description": "Equip only to a Warrior monster. It gains 700 ATK. After damage calculation, if the equipped monster battled a Dragon monster: Destroy that monster at the end of that Battle Phase.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=61405855"
     },
     "1183": {
       "password": "97809599",
       "english_name": "Seal of the Ancients",
       "name": "ختم القدماء",
-      "description": "ادفع 1000 نقطة حياة: انظر إلى جميع البطاقات المقلوبة في ملعب خصمك وأعدها إلى وضعها المقلوب."
+      "description": "ادفع 1000 نقطة حياة: انظر إلى جميع البطاقات المقلوبة في ملعب خصمك وأعدها إلى وضعها المقلوب. (لا تُفعَّل تأثيرات البطاقات المقلوبة.)",
+      "official_english_description": "Pay 1000 Life Points. Pick up and see all face-down cards on your opponent's side of the field, then return them to their original positions. (The effects of the face-down cards are not activated.)",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=97809599"
     },
     "1201": {
       "password": "65240384",
@@ -3600,7 +3658,9 @@
       "password": "05556668",
       "english_name": "Exchange",
       "name": "التبادل",
-      "description": "يكشف كلا اللاعبين أوراق أيديهما، ويختار كل لاعب بطاقة واحدة من يد خصمه ويضيفها إلى يده حتى نهاية المبارزة."
+      "description": "يكشف كلا اللاعبين أوراق أيديهما، ويختار كل لاعب بطاقة واحدة من يد خصمه ويضيفها إلى يده.",
+      "official_english_description": "Both players reveal their hands and add 1 card from each other's hand to their hand.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=5556668"
     },
     "1211": {
       "password": "63391643",
@@ -3612,7 +3672,9 @@
       "password": "99789342",
       "english_name": "Dark Magic Curtain",
       "name": "ستار السحر المظلم",
-      "description": "ادفع نصف نقاط حياتك: استدعِ «ساحر الظلام» استدعاءً خاصاً من مجموعتك، ولا يمكنك استدعاء وحش آخر (عادي أو مقلوب أو خاص) في هذا الدور."
+      "description": "ادفع نصف نقاط حياتك: استدعِ «ساحر الظلام» استدعاءً خاصاً من مجموعتك. لا يمكنك استدعاء وحوش أخرى في الدور الذي تفعّل فيه هذه البطاقة (لكن يمكنك وضعها محجوبة).",
+      "official_english_description": "Pay half your LP; Special Summon 1 \"Dark Magician\" from your Deck. You cannot Summon other monsters the turn you activate this card (but you can Set).",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=99789342"
     },
     "1213": {
       "password": "25774450",
@@ -3666,7 +3728,9 @@
       "password": "04796100",
       "english_name": "Chimera the Flying Mythical Beast",
       "name": "كيميرا الوحش الأسطوري الطائر",
-      "description": "«غزال ملك الوحوش الأسطورية» + «بيرفوميت». عندما يُدمّر هذا الوحش، يمكنك استدعاء «غزال» أو «بيرفوميت» استدعاءً خاصاً من مقبرتك."
+      "description": "«غزال ملك الوحوش الأسطورية» + «بيرفوميت».\n(تُعامل هذه البطاقة دائماً كبطاقة «الوحش الشبحي».)\nعندما يُدمّر هذا الوحش: يمكنك استهداف «بيرفوميت» أو «غزال ملك الوحوش الأسطورية» في مقبرتك؛ استدعِ ذلك الهدف استدعاءً خاصاً.",
+      "official_english_description": "\"Gazelle the King of Mythical Beasts\" + \"Berfomet\"\n(This card is always treated as a \"Phantom Beast\" card.)\nWhen this card is destroyed: You can target 1 \"Berfomet\" or 1 \"Gazelle the King of Mythical Beasts\" in your Graveyard; Special Summon that target.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=4796100"
     },
     "1242": {
       "password": "50287060",
@@ -3678,7 +3742,9 @@
       "password": "54912977",
       "english_name": "Ancient Lamp",
       "name": "المصباح القديم",
-      "description": "أثناء مرحلتك الرئيسية، يمكنك التضحية بهذا الوحش المكشوف لاستدعاء «لا جين الجني الغامض للمصباح» استدعاءً خاصاً من يدك. إذا هوجم وهو مقلوب، يمكنك تحويل الهجوم إلى وحش آخر لخصمك."
+      "description": "خلال مرحلتك الرئيسية: يمكنك استدعاء «لا جين الجني الغامض للمصباح» استدعاءً خاصاً من يدك. يجب أن تكون هذه البطاقة مكشوفة على الملعب لتفعيل هذا التأثير وتنفيذه. قبل حساب الضرر، إذا هاجم وحش لخصمك هذه البطاقة وهي مقلوبة: يمكنك استهداف الوحش المهاجم؛ ألغِ ذلك الهجوم، وإذا فعلت، يختار خصمك وحشاً واحداً يتحكم به فتسيطر عليه، وإذا فعلت، يصبح ذلك الوحش هدف الهجوم الجديد.",
+      "official_english_description": "During your Main Phase: You can Special Summon \"La Jinn the Mystical Genie of the Lamp\" from your hand. This card must be face-up on the field to activate and to resolve this effect. Before damage calculation, if this card is being attacked by an opponent's monster, and was face-down at the start of the Damage Step: You can target 1 monster your opponent controls, except the attacking monster; the attacking monster attacks it instead, and you proceed to damage calculation.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=54912977"
     },
     "1246": {
       "password": "26376390",
@@ -3690,7 +3756,9 @@
       "password": "27827272",
       "english_name": "Makiu",
       "name": "ضباب ماكيو",
-      "description": "تُفعّل فقط بوجود «الجمجمة المستدعاة» أو «وحش رعد» في ملعبك: دمّر جميع الوحوش في ملعب خصمك التي دفاعها أقل من هجوم ذلك الوحش، ولا يمكنك تنفيذ مرحلة المعركة هذا الدور."
+      "description": "تُفعّل فقط بوجود «الجمجمة المستدعاة» أو «وحش رعد» في ملعبك: دمّر جميع الوحوش في ملعب خصمك التي دفاعها أقل من أو يساوي هجوم ذلك الوحش، ولا يمكنك تنفيذ مرحلة المعركة هذا الدور.",
+      "official_english_description": "Target 1 \"Summoned Skull\", or 1 Thunder monster, in your Monster Zone; destroy all monsters your opponent controls with DEF less than or equal to the ATK of that monster. You cannot conduct your Battle Phase the turn you activate this card.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=27827272"
     },
     "1253": {
       "password": "79853073",
@@ -3708,7 +3776,9 @@
       "password": "07914843",
       "english_name": "Electromagnetic Bagworm",
       "name": "الدودة الكهرومغناطيسية",
-      "description": "انقلاب (FLIP): تحكم بوحش واحد من نوع الآلة في ملعب خصمك حتى نهاية مرحلة النهاية. إذا دُمّر هذا الوحش في معركة، ينقص هجوم ودفاع الوحش الذي دمّره بـ 500 نقطة."
+      "description": "انقلاب (FLIP): استهدف وحشاً واحداً من نوع الآلة يتحكم به خصمك؛ تحكم بذلك الهدف حتى مرحلة نهاية دورك القادم. إذا دُمّر هذا الوحش في معركة: ينقص هجوم ودفاع الوحش الذي دمّره بـ 500 نقطة.",
+      "official_english_description": "FLIP: Target 1 Machine-Type monster your opponent controls; take control of that target until your next End Phase.\nIf this card is destroyed by battle: The monster that destroyed it loses 500 ATK and DEF.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=7914843"
     },
     "1256": {
       "password": "39180960",
@@ -3728,7 +3798,9 @@
       "password": "01918087",
       "english_name": "Minor Goblin Official",
       "name": "موظف الغوبلن الصغير",
-      "description": "تُفعّل فقط عندما تكون نقاط حياة خصمك 3000 أو أقل: ألحق 500 نقطة ضرر بنقاط حياة خصمك."
+      "description": "تُفعّل فقط عندما تكون نقاط حياة خصمك 3000 أو أقل: ألحق 500 نقطة ضرر بنقاط حياة خصمك خلال كل مرحلة استعداد له.",
+      "official_english_description": "You can only activate this card when your opponent's Life Points are 3000 or less. Inflict 500 points of damage to your opponent's Life Points during each of his/her Standby Phases.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=1918087"
     },
     "1303": {
       "password": "37313786",
@@ -3740,7 +3812,9 @@
       "password": "63689843",
       "english_name": "Attack and Receive",
       "name": "اهجم واستلم",
-      "description": "تُفعّل فقط عندما تتكبد ضرر معركة: ألحق 700 نقطة ضرر بخصمك بالإضافة إلى 300 نقطة عن كل بطاقة «اهجم واستلم» في مقبرتك."
+      "description": "يمكنك تفعيل هذه البطاقة فقط عندما تتكبد ضرراً في نقاط حياتك: ألحق 700 نقطة ضرر بنقاط حياة خصمك، وألحق أيضاً 300 نقطة ضرر بنقاط حياة خصمك عن كل بطاقة «اهجم واستلم» في مقبرتك.",
+      "official_english_description": "You can only activate this card when you take damage to your Life Points. Inflict 700 points of damage to your opponent's Life Points. Also, inflict 300 points of damage to your opponent's Life Points for each \"Attack and Receive\" card in your Graveyard.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=63689843"
     },
     "1305": {
       "password": "35346968",
@@ -3836,7 +3910,9 @@
       "password": "90502999",
       "english_name": "Ground Collapse",
       "name": "انهيار الأرض",
-      "description": "اختر ما يصل إلى خانتي وحوش شاغرتين في ملعب خصمك: لا يمكن استخدام الخانات المختارة ما دامت هذه البطاقة مكشوفة."
+      "description": "اختر منطقتَي وحوش رئيسيتين على الملعب. لا يمكن لأي لاعب استخدام المنطقتين المختارتين. لا يمكنك اختيار منطقة يشغلها وحش.",
+      "official_english_description": "Select 2 Main Monster Zones on the field. Neither player can use the selected zones. You cannot select a zone that is occupied by a Monster Card.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=90502999"
     },
     "1321": {
       "password": "59344077",
@@ -3880,13 +3956,17 @@
       "password": "51345461",
       "english_name": "Sword Hunter",
       "name": "صياد السيوف",
-      "description": "عندما يدمر هذا الوحش وحشاً في معركة ويُرسل للمقبرة، جهّز الوحش المدمر لهذه البطاقة في نهاية مرحلة المعركة ليزداد هجومها بـ 200 نقطة."
+      "description": "في نهاية مرحلة المعركة، إذا دمّر هذا الوحش وحشاً أو أكثر بالمعركة وأُرسل إلى المقبرة في مرحلة المعركة هذه: جهّز كل تلك الوحوش من المقبرة لهذه البطاقة كبطاقات سحر تجهيز بهذا التأثير. ● يزداد هجوم الوحش المجهز 200 نقطة.",
+      "official_english_description": "At the end of the Battle Phase, if this card destroyed a monster(s) by battle and sent it to the Graveyard this Battle Phase: Equip all those monsters from the Graveyard to this card as an Equip Spell Card(s) with this effect.\n● The equipped monster gains 200 ATK.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=51345461"
     },
     "1328": {
       "password": "88733579",
       "english_name": "Drill Bug",
       "name": "حشرة الحفر",
-      "description": "عندما يسبب هذا الوحش ضرر معركة لخصمك، يمكنك وضع بطاقة وحش حشرة واحدة من مجموعتك أعلى مجموعتك."
+      "description": "عندما يُلحق هذا الوحش ضرر معركة بنقاط حياة خصمك، يمكنك اختيار بطاقة واحدة «الطفيلي المتسلل» من مجموعتك، ثم تخلط مجموعتك وتضع «الطفيلي المتسلل» على أعلى المجموعة.",
+      "official_english_description": "When this card inflicts Battle Damage to your opponent's Life Points, you can select 1 \"Parasite Paracide\" card from your Deck, shuffle the Deck, and place \"Parasite Paracide\" on top of the Deck.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=88733579"
     },
     "1329": {
       "password": "24128274",
@@ -4114,13 +4194,17 @@
       "password": "21888494",
       "english_name": "Chosen One",
       "name": "المختار",
-      "description": "اكشف وحشاً واحداً من يدك وبطاقتي وحش غيره (أو بطاقتي سحر/فخ): إذا اختار خصمك الوحش استدعِه استدعاءً خاصاً وألقِ الباقي للمقبرة؛ وإلا فألقِ الجميع للمقبرة."
+      "description": "اختر من يدك بطاقة وحش واحدة وبطاقتين غير وحش. يختار خصمك بطاقة واحدة منها عشوائياً: إذا كانت بطاقة وحش، تُستدعى استدعاءً خاصاً وتُرسل البطاقتان الباقيتان إلى المقبرة؛ وإلا فأرسل جميع البطاقات إلى المقبرة.",
+      "official_english_description": "Select 1 Monster Card and 2 non-Monster Cards from your hand. Your opponent randomly selects 1 card among them. If it is a Monster Card, it is Special Summoned and send the remaining 2 cards to the Graveyard. If not, send all the cards to the Graveyard.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=21888494"
     },
     "1415": {
       "password": "57882509",
       "english_name": "Mask of Weakness",
       "name": "قناع الضعف",
-      "description": "اختر وحشاً واحداً مكشوفاً على الملعب: ينقص هجومه بمقدار 700 نقطة حتى نهاية هذا الدور."
+      "description": "استهدف وحشاً واحداً مهاجماً؛ ينقص هجوم ذلك الهدف بمقدار 700 نقطة حتى نهاية هذا الدور.",
+      "official_english_description": "Target 1 attacking monster; that target loses 700 ATK until the end of this turn.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=57882509"
     },
     "1416": {
       "password": "94377247",
@@ -4132,7 +4216,9 @@
       "password": "20765952",
       "english_name": "Mask of Dispel",
       "name": "قناع التبديد",
-      "description": "اختر بطاقة سحر واحدة مكشوفة على الملعب: يتكبد المتحكم بها 500 نقطة ضرر في كل مرحلة استعداد لك ما دامت هذه البطاقة مكشوفة."
+      "description": "اختر بطاقة سحر واحدة مكشوفة على الملعب: يتكبد المتحكم بها 500 نقطة ضرر في كل مرحلة استعداد لك ما دامت هذه البطاقة مكشوفة. عندما تُزال البطاقة المختارة من الملعب، دمّر هذه البطاقة.",
+      "official_english_description": "Select 1 face-up Spell Card on the field. The controller of the Spell Card takes 500 points of damage during each of your Standby Phases. When the selected card is removed from the field, destroy this card.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=20765952"
     },
     "1418": {
       "password": "29549364",
@@ -4168,13 +4254,17 @@
       "password": "18605135",
       "english_name": "Tornado Wall",
       "name": "جدار الإعصار",
-      "description": "تُفعّل فقط بوجود «المحيط (أومي)» مكشوفاً على الملعب: ما دامت «المحيط (أومي)» مكشوفة، يصبح ضرر المعركة الذي تتكبده من الهجمات 0."
+      "description": "تُفعّل فقط بوجود «المحيط (أومي)» مكشوفاً على الملعب: ما دامت «المحيط (أومي)» مكشوفة، يصبح ضرر المعركة الذي تتكبده من الوحوش المهاجمة 0. دمّر هذه البطاقة عندما يغادر «المحيط (أومي)» الملعب.",
+      "official_english_description": "Activate only while \"Umi\" is on the field. While \"Umi\" is face-up on the field, you take no Battle Damage from attacking monsters. Destroy this card when \"Umi\" leaves the field.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=18605135"
     },
     "1424": {
       "password": "21598948",
       "english_name": "Fairy Box",
       "name": "صندوق الجنية",
-      "description": "عندما يعلن وحش لخصمك الهجوم: ارمِ عملة معدنية واختر وجهاً أو كتابة. إذا أصبت يصبح هجوم الوحش المهاجم 0. ادفع 500 نقطة حياة في كل مرحلة استعداد لك أو دمّر هذه البطاقة."
+      "description": "عندما يعلن وحش لخصمك الهجوم: ارمِ عملة معدنية واختر وجهاً أو كتابة. إذا أصبت، يصبح هجوم الوحش المهاجم 0 حتى نهاية مرحلة المعركة. ادفع 500 نقطة حياة في كل مرحلة استعداد لك أو دمّر هذه البطاقة.",
+      "official_english_description": "When your opponent's monster declares an attack: Toss a coin and call it. If you call it right, the attacking monster's ATK becomes 0 until the end of the Battle Phase. During each of your Standby Phases, pay 500 Life Points or destroy this card.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=21598948"
     },
     "1425": {
       "password": "53582587",
@@ -4186,7 +4276,9 @@
       "password": "21770260",
       "english_name": "Jam Breeding Machine",
       "name": "آلة تفريخ المربى",
-      "description": "في كل مرحلة استعداد لك، استدعِ «رمز سلايم» واحداً (ماء/أكوا/المستوى 1/هجوم 500/دفاع 500) استدعاءً خاصاً في وضع الهجوم. لا يمكنك استدعاء وحوش أخرى ما دامت مكشوفة."
+      "description": "في كل مرحلة استعداد لك، استدعِ «رمز سلايم» واحداً (ماء/أكوا/المستوى 1/هجوم 500/دفاع 500) استدعاءً خاصاً في وضع الهجوم. لا يمكنك استدعاء وحوش أخرى ما دامت هذه البطاقة مكشوفة (لكن يمكنك وضعها محجوبة).",
+      "official_english_description": "During each of your Standby Phases: Special Summon 1 \"Slime Token\" (Aqua-Type/WATER/LEVEL 1/ATK 500/DEF 500) in Attack Position. You cannot Summon any monsters, except \"Slime Tokens\" (but you can Set).",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=21770260"
     },
     "1427": {
       "password": "94163677",
@@ -4210,13 +4302,17 @@
       "password": "38480590",
       "english_name": "Lady Panther",
       "name": "سيدة النمر",
-      "description": "عندما يدمر هذا الوحش وحشاً لخصمك في معركة، يمكنك وضع ذلك الوحش المدمر أعلى مجموعة خصمك بدلاً من إرساله للمقبرة."
+      "description": "ضحِّ بهذه البطاقة المكشوفة لإعادة وحش واحد من وحوشك دُمّر نتيجة معركة هذا الدور إلى أعلى مجموعتك.",
+      "official_english_description": "Tribute this face-up card to return 1 of your monsters destroyed as a result of battle during this turn to the top of your Deck.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=38480590"
     },
     "1431": {
       "password": "65475294",
       "english_name": "The Unfriendly Amazon",
       "name": "الأمازونية العدائية",
-      "description": "يجب عليك التضحية بوحش واحد في ملعبك أثناء كل مرحلة استعداد لك أو تُدمّر هذه البطاقة."
+      "description": "يجب عليك التضحية بوحش واحد في ملعبك، باستثناء هذه البطاقة، خلال كل مرحلة استعداد لك؛ وإلا تُدمّر هذه البطاقة.",
+      "official_english_description": "Tribute 1 of your monsters on the field (excluding this monster) during each of your Standby Phases. If you do not, this card is destroyed.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=65475294"
     },
     "1432": {
       "password": "91869203",
@@ -4228,7 +4324,9 @@
       "password": "28358902",
       "english_name": "Crimson Sentry",
       "name": "الحارس القرمزي",
-      "description": "يمكنك التضحية بهذا الوحش المكشوف لإرجاع وحش واحد من المستوى 4 أو أقل دُمّر في معركة هذا الدور إلى أعلى مجموعة صاحبه."
+      "description": "يمكنك التضحية بهذا الوحش المكشوف لإرجاع وحش واحد من المستوى 4 أو أقل دُمّر في معركة هذا الدور إلى أسفل مجموعة صاحبه.",
+      "official_english_description": "Tribute this face-up card to return 1 of your monsters destroyed as a result of battle during this turn to the bottom of your Deck.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=28358902"
     },
     "1434": {
       "password": "64752646",
@@ -4264,7 +4362,9 @@
       "password": "22419772",
       "english_name": "Fairy Guardian",
       "name": "الجنية الحارسة",
-      "description": "ضحّ بهذه البطاقة المكشوفة لإرجاع بطاقة سحر واحدة من مقبرتك أُرسلت إليها بتأثير بطاقة خصم خلال هذا الدور إلى أعلى مجموعتك."
+      "description": "ضحّ بهذه البطاقة المكشوفة لإرجاع بطاقة سحر واحدة من مقبرتك أُرسلت إليها بتأثير بطاقة خصم خلال هذا الدور إلى أسفل مجموعتك.",
+      "official_english_description": "Tribute this face-up card to return 1 Spell Card sent to your Graveyard by your opponent's card effect during this turn to the bottom of your Deck.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=22419772"
     },
     "1440": {
       "password": "58818411",
@@ -4434,13 +4534,17 @@
       "password": "13522325",
       "english_name": "Spirit of Flames",
       "name": "روح اللهب",
-      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بإزالة وحش نار واحد من مقبرتك. يزداد هجومها بـ 300 نقطة خلال مرحلة معركتك فقط."
+      "description": "لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ تُستدعى استدعاءً خاصاً (من يدك) باستبعاد وحش نار واحد من مقبرتك. يزداد هجومها بـ 300 نقطة خلال مرحلة معركتك فقط.",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by banishing 1 FIRE monster from your Graveyard. This card gains 300 ATK during your Battle Phase only.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=13522325"
     },
     "1517": {
       "password": "40916023",
       "english_name": "Aqua Spirit",
       "name": "روح الماء",
-      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بإزالة وحش ماء واحد من مقبرتك. في كل مرحلة استعداد لخصمك، يمكنك تغيير وضعية وحش واحد مكشوف لخصمك."
+      "description": "لا يمكن استدعاء هذه البطاقة بشكل عادي أو محجوب؛ لا يمكن استدعاؤها بشكل خاص إلا باستبعاد وحش ماء واحد من مقبرتك. خلال كل مرحلة استعداد لخصمك، يمكنك تغيير وضعية وحش واحد مكشوف يتحكم به خصمك. بعد تغييره، يجب أن يبقى الوحش في تلك الوضعية حتى نهاية الدور.",
+      "official_english_description": "This card cannot be Normal Summoned or Set. This card can only be Special Summoned by removing from play 1 WATER monster in your Graveyard. During each of your opponent's Standby Phases, you can change the battle position of 1 of your opponent's face-up Monster Cards. Once changed, the monster must remain in this position for the rest of the turn.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=40916023"
     },
     "1518": {
       "password": "76305638",
@@ -4452,7 +4556,9 @@
       "password": "12800777",
       "english_name": "Garuda the Wind Spirit",
       "name": "غارودا روح الريح",
-      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بإزالة وحش ريح واحد من مقبرتك. في كل مرحلة نهاية لخصمك، يمكنك تغيير وضعية وحش واحد مكشوف لخصمك."
+      "description": "لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ تُستدعى استدعاءً خاصاً باستبعاد وحش ريح واحد من مقبرتك. في كل مرحلة نهاية لخصمك، يمكنك تغيير وضعية وحش واحد مكشوف لخصمك.",
+      "official_english_description": "This card cannot be Normal Summoned or Set. This card can only be Special Summoned by removing from play 1 WIND monster in your Graveyard. During your opponent's End Phase, you can select 1 face-up monster your opponent controls, and change its battle position.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=12800777"
     },
     "1520": {
       "password": "45894482",
@@ -4500,7 +4606,9 @@
       "password": "07565547",
       "english_name": "Collected Power",
       "name": "القوة المجتمعة",
-      "description": "انقل جميع بطاقات التجهيز المكشوفة على الملعب إلى وحش واحد تحدده في ملعبك (تُدمّر البطاقات غير الصالحة له)."
+      "description": "استهدف وحشاً واحداً مكشوفاً على الملعب؛ جهّزه بجميع بطاقات التجهيز على الملعب. تُدمّر أي بطاقة من تلك البطاقات إذا أصبحت مجهّزة لوحش غير صالح.",
+      "official_english_description": "Target 1 face-up monster on the field; equip it with all Equip Cards on the field. If any of those Equip Cards is now equipped to an incorrect target, destroy that Equip Card.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=7565547"
     },
     "1528": {
       "password": "94212438",
@@ -4524,7 +4632,9 @@
       "password": "70344351",
       "english_name": "Riryoku Field",
       "name": "حقل ريريوكو",
-      "description": "ألغِ تفعيل بطاقة سحر تستهدف وحشاً واحداً على الملعب ودمّرها."
+      "description": "عند تفعيل بطاقة سحر تستهدف وحشاً واحداً بالضبط على الملعب (ولا تستهدف بطاقات أخرى): ألغِ التفعيل، وإذا فعلت، فدمّرها.",
+      "official_english_description": "When a Spell Card that targets exactly 1 monster on the field (and no other cards) is activated: Negate the activation, and if you do, destroy it.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=70344351"
     },
     "1532": {
       "password": "06733059",
@@ -4542,7 +4652,9 @@
       "password": "69122763",
       "english_name": "Deal of Phantom",
       "name": "صفقة الشبح",
-      "description": "تُفعّل عند إرسال وحش إلى المقبرة: تزداد نقاط هجوم الوحوش المكشوفة في ملعبك بـ 100 نقطة مقابل كل وحش في مقبرتك حتى نهاية هذا الدور."
+      "description": "استهدف وحشاً واحداً مكشوفاً على الملعب: خلال الدور الذي تُفعّل فيه هذه البطاقة، تزداد نقاط هجوم الوحش المستهدف بمقدار 100 نقطة عن كل وحش في مقبرتك.",
+      "official_english_description": "Select 1 face-up monster on the field. Increase the selected monster's ATK by 100 points for each monster in your Graveyard during the turn this card is activated. The number of monsters is applied when this card is activated.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=69122763"
     },
     "1535": {
       "password": "05616412",
@@ -4608,7 +4720,9 @@
       "password": "07165085",
       "english_name": "Bait Doll",
       "name": "الدمية الطُعم",
-      "description": "اختر بطاقة فخ واحدة مقلوبة على الملعب واكشفها للتحقق: إذا كان وقت تفعيلها مناسباً فعّلها، وإن لم يكن فدمّرها. أعد هذه البطاقة إلى مجموعتك واخلطها."
+      "description": "استهدف بطاقة محجوبة واحدة في منطقة السحر والفخ؛ اكشف ذلك الهدف، وأجبرها على التفعيل إن كانت بطاقة فخ، ثم ألغِ تأثيرها إذا كان توقيت التفعيل غير صحيح، وإذا فعلت فدمّرها. (إن لم تكن بطاقة فخ، فأعدها مقلوبة.) عند حل هذه البطاقة، اخلطها في مجموعتك بدلاً من إرسالها إلى المقبرة.",
+      "official_english_description": "Target 1 Set card in the Spell & Trap Card Zone; reveal that target, force its activation if it is a Trap Card, then negate its effect if the activation timing is incorrect, and if you do, destroy it. (If it is not a Trap Card, return it face-down.) When this card resolves, shuffle it into the Deck instead of sending it to the Graveyard.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=7165085"
     },
     "1546": {
       "password": "95286165",
@@ -4644,7 +4758,9 @@
       "password": "69832741",
       "english_name": "Spirit Elimination",
       "name": "إزالة الروح",
-      "description": "عند إزالة وحوش من المقبرة لأي سبب هذا الدور، أزل وحوشاً من مقبرة خصمك بدلاً من مقبرتك."
+      "description": "عند استبعاد وحوش من المقبرة، استبعد وحوشاً من ملعبك بدلاً منها. تبقى هذه البطاقة فعّالة حتى نهاية الدور.",
+      "official_english_description": "When monsters in the Graveyard are removed from play, remove monsters on your side of the field from play as substitutes. This card remains active until the end of the turn that it is activated. The substitutes remain removed from play.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=69832741"
     },
     "1552": {
       "password": "95220856",
@@ -4770,9 +4886,11 @@
     },
     "2515": {
       "name": "جندي البريق الأسود - مبعوث البداية",
-      "description": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه أولًا بشكل خاص (من يدك) عبر استبعاد وحش ضوء 1  ووحش ظلام 1 من مقبرتك. \n(1) مرة كل دور: يمكنك تفعيل 1 من هذين التأثيرين.\n● مرة كل دور: يمكنك استهداف وحش 1 يتحكم به خصمك؛ استبعده. لا يمكن لهذه البطاقة الهجوم في الدور الذي فعلت فيه هذا التأثير.\n● إذا دَمرت هذه البطاقة المهاجمة وحشًا للخصم بالمعركة: فيمكنها القيام بهجوم ثانٍ على التوالي.",
+      "description": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه أولًا بشكل خاص (من يدك) عبر استبعاد وحش ضوء 1  ووحش ظلام 1 من مقبرتك. \n(1) مرة كل دور: يمكنك تفعيل 1 من هذين التأثيرين.\n● استهدف وحشاً واحداً على الملعب؛ استبعده. لا يمكن لهذه البطاقة الهجوم في الدور الذي فعلت فيه هذا التأثير.\n● إذا دَمرت هذه البطاقة المهاجمة وحشًا للخصم بالمعركة: فيمكنها القيام بهجوم ثانٍ على التوالي.",
       "password": "72989439",
-      "english_name": "Black Luster Soldier - Envoy of the Beginning"
+      "english_name": "Black Luster Soldier - Envoy of the Beginning",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by banishing 1 LIGHT and 1 DARK monster from your GY. Once per turn, you can activate 1 of these effects.\n● Target 1 monster on the field; banish it. This card cannot attack the turn this effect is activated.\n● If this attacking card destroys an opponent's monster by battle: It can make a second attack in a row.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=72989439"
     },
     "2516": {
       "name": "جندي البريق الأسود - مبعوث شفق المساء",
@@ -4848,9 +4966,11 @@
     },
     "2528": {
       "name": "مشعوذ الفوضى",
-      "description": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه أولا بشكل خاص (من يدك) عبر استبعاد وحش  ضوء 1 و وحش ظلام 1 من مقبرتك. مرة واحدة كل دور: يمكنك استهداف بطاقة 1 على الملعب؛ استبعد ذلك الهدف. لا يمكن لهذه البطاقة الهجوم في الدور الذي فعّلت فيه هذا التأثير.",
+      "description": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه أولا بشكل خاص (من يدك) عبر استبعاد وحش  ضوء 1 و وحش ظلام 1 من مقبرتك. مرة واحدة كل دور: يمكنك استهداف وحش واحد مكشوف على الملعب؛ استبعد ذلك الهدف. لا يمكن لهذه البطاقة الهجوم في الدور الذي فعّلت فيه هذا التأثير.",
       "password": "09596126",
-      "english_name": "Chaos Sorcerer"
+      "english_name": "Chaos Sorcerer",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by banishing 1 LIGHT and 1 DARK monster from your GY. Once per turn: You can target 1 face-up monster on the field; banish that target. This card cannot attack the turn you activate this effect.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=9596126"
     },
     "2529": {
       "name": "جهاز الإخلاء الاضطراري",
@@ -5004,9 +5124,11 @@
     },
     "2554": {
       "name": "هلاميّ الحكيم المصري",
-      "description": "وحش بحري 1 + وحش ماء 1 من المستوى 10\n يجب أولاً استدعاؤه إما بالدمج، أو بشكل خاص (من مجموعتك الإضافية) عبر التضحية بوحش بحري 1 من المستوى 10 بهجوم 0. \n(1) يمكن معاملته كـ3 تضحيات لاستدعاء التضحية.\n(2) لا يمكن تدميره بالمعركة. \n(3) لا يمكن لخصمك استهداف وحش تتحكم به لهجوم أو بتأثير بطاقة غير \"هلاميّ الحكيم المصري\".",
+      "description": "وحش بحري 1 + وحش ماء 1 من المستوى 10\n يجب أولاً استدعاؤه إما بالدمج، أو بشكل خاص (من مجموعتك الإضافية) عبر التضحية بوحش بحري 1 من المستوى 10 بهجوم 0. \n(1) يمكن معاملته كتضحية واحدة أو ثلاث تضحيات لاستدعاء التضحية.\n(2) لا يمكن تدميره بالمعركة. \n(3) لا يمكن لخصمك استهداف وحش تتحكم به لهجوم أو بتأثير بطاقة غير \"هلاميّ الحكيم المصري\".",
       "password": "42166000",
-      "english_name": "Egyptian God Slime"
+      "english_name": "Egyptian God Slime",
+      "official_english_description": "1 Aqua monster + 1 Level 10 WATER monster\nMust first be either Fusion Summoned, or Special Summoned from your Extra Deck by Tributing 1 Level 10 Aqua monster with 0 ATK. This card can be treated as 1 or 3 Tributes for the Tribute Summon of a monster. Cannot be destroyed by battle. Your opponent's monsters cannot target for attacks, and your opponent cannot target with card effects, any monsters you control, except \"Egyptian God Slime\".",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=42166000"
     },
     "2555": {
       "name": "رجل الريش، بطل العناصر",
@@ -5328,9 +5450,11 @@
     },
     "2608": {
       "name": "مفتاح الألفية",
-      "description": "(1) أظهر 5 بطاقات وحوش \"المحظور\" من يدك و/أو مجموعتك و/أو مكشوفة في ملعبك، ثم استدع 1 \"تجسيد شبح إكسوديا\" بشكل خاص من مجموعتك الإضافية، ثم اخلط أية بطاقات وحوش مكشوفة تتحكم بها إلى المجموعة، باستثناء بطاقات وحوش \"إكسوديا\" التي مستواها الأصلي هو 10 أو أعلى وبطاقات وحوش \"الألفية\"، أيضًا لا يمكنك استدعاء وحوش بشكل خاص لبقية هذا الدور (لكن يمكنك الاستدعاء العادي بشكل محجوب). \n(2) بعد التفعيل، اخلط هذه البطاقة في المجموعة بدلًا من إرسالها إلى المقبرة.",
+      "description": "(1) أظهر 5 بطاقات وحوش \"المحظور\" من يدك و/أو مجموعتك و/أو مكشوفة في ملعبك، ثم استدع 1 \"تجسيد شبح إكسوديا\" بشكل خاص من مجموعتك الإضافية، ثم اخلط أية بطاقات وحوش مكشوفة تتحكم بها إلى المجموعة، باستثناء بطاقات وحوش \"إكسوديا\" التي مستواها الأصلي هو 10 أو أعلى وبطاقات وحوش \"الألفية\"، أيضًا لا يمكنك استدعاء أي وحش لبقية هذا الدور. \n(2) بعد التفعيل، اخلط هذه البطاقة في المجموعة بدلًا من إرسالها إلى المقبرة.",
       "password": "37613663",
-      "english_name": "Millennium Ankh"
+      "english_name": "Millennium Ankh",
+      "official_english_description": "Show 5 \"Forbidden One\" Monster Cards from your hand, Deck, and/or face-up field, then Special Summon 1 \"The Unstoppable Exodia Incarnate\" from your Extra Deck, then shuffle the face-up Monster Cards you control into the Deck, except \"Exodia\" Monster Cards whose original Levels are 10 or higher, and \"Millennium\" Monster Cards, also you cannot Summon for the rest of this turn. After activation, shuffle this card into the Deck instead of sending it to the GY.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=37613663"
     },
     "2609": {
       "name": "غولم الألفية",
@@ -5520,9 +5644,11 @@
     },
     "2640": {
       "name": "السياف الصامت مستوى 3",
-      "description": "الغ تأثيرات سحر خصمك التي تستهدف هذه البطاقة. خلال مرحلة استعدادك: يمكنك إرسال هذه البطاقة المكشوفة إلى المقبرة؛ استدعِ بشكل خاص \"السياف الصامت مستوى 5\" من يدك أو مجموعتك. لا يمكنك تفعيل هذا التأثير في الدور الذي اُستُدعِيت فيه هذه البطاقة أو قُلِبت مكشوفة.",
+      "description": "ألغِ تأثيرات سحر خصمك التي تستهدف هذه البطاقة. خلال مرحلة استعدادك: يمكنك إرسال هذه البطاقة المكشوفة إلى المقبرة؛ استدعِ بشكل خاص \"السياف الصامت مستوى 5\" من يدك أو مجموعتك. لا يمكنك تفعيل هذا التأثير في الدور الذي اُستُدعِيت فيه هذه البطاقة أو قُلِبت مكشوفة.",
       "password": "01995985",
-      "english_name": "Silent Swordsman LV3"
+      "english_name": "Silent Swordsman LV3",
+      "official_english_description": "Negate your opponent's Spell effects that target this card. During your Standby Phase: You can send this face-up card to the Graveyard; Special Summon 1 \"Silent Swordsman LV5\" from your hand or Deck. You cannot activate this effect the turn this card is Summoned or flipped face-up.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=1995985"
     },
     "2641": {
       "name": "السياف الصامت مستوى 5",
@@ -5682,9 +5808,11 @@
     },
     "2667": {
       "name": "جندي المدفع الكرتوني",
-      "description": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. بينما تتحكم بـ\"العالم الكرتوني\" وخصمك لا يتحكم بوحش (وحوش) كرتوني، يمكن لهذه البطاقة الهجوم مباشرة على خصمك. يمكنك التضحية بوحش 1؛ ألحق 500 نقطة ضرر بخصمك.",
+      "description": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا دُمّر «العالم الكرتوني» على الملعب، فدمّر هذه البطاقة. بينما تتحكم بـ«العالم الكرتوني» وخصمك لا يتحكم بوحش (وحوش) كرتوني، يمكن لهذه البطاقة الهجوم مباشرة على خصمك. يمكنك التضحية بوحش واحد؛ ألحق 500 نقطة ضرر بخصمك.",
       "password": "79875176",
-      "english_name": "Toon Cannon Soldier"
+      "english_name": "Toon Cannon Soldier",
+      "official_english_description": "This card cannot attack the turn it is Summoned. If \"Toon World\" on the field is destroyed, destroy this card. While you control \"Toon World\" and your opponent controls no Toon Monsters, this card can attack your opponent directly. You can Tribute 1 monster; inflict 500 damage to your opponent.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=79875176"
     },
     "2668": {
       "name": "التنين الإلكتروني الكرتوني",
@@ -5802,9 +5930,11 @@
     },
     "2687": {
       "name": "مدفع التنين - هـ و",
-      "description": "\"مدفع الرأس - هـ\" + \"تنين الرأس - و\"\nيجب استدعاؤه أولا بشكل خاص (من مجموعتك الإضافية) باستبعاد البطاقات المذكورة أعلاه التي تتحكم بها. (لا تستخدم \"الانصهار\".) لا يمكن استدعاؤه بشكل خاص من المقبرة.\n(1) يمكنك رمي بطاقة 1، ثمّ استهدف بطاقة سحر/فخ 1 محجوبة يتحكم بها خصمك؛ دمّرها.",
+      "description": "\"مدفع الرأس - هـ\" + \"تنين الرأس - و\"\nيجب استدعاؤه أولا بشكل خاص (من مجموعتك الإضافية) باستبعاد البطاقات المذكورة أعلاه التي تتحكم بها. (لا تستخدم \"الانصهار\".) لا يمكن استدعاؤه بشكل خاص من المقبرة.\n(1) يمكنك رمي بطاقة 1، ثمّ استهدف بطاقة سحر/فخ 1 مكشوفة يتحكم بها خصمك؛ دمّرها.",
       "password": "02111707",
-      "english_name": "XY-Dragon Cannon"
+      "english_name": "XY-Dragon Cannon",
+      "official_english_description": "\"X-Head Cannon\" + \"Y-Dragon Head\"\nMust first be Special Summoned (from your Extra Deck) by banishing the above cards you control. (You do not use \"Polymerization\".) Cannot be Special Summoned from the Graveyard. You can discard 1 card, then target 1 face-up Spell/Trap Card your opponent controls; destroy that target.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=2111707"
     },
     "2688": {
       "name": "مدفع التنّين - هـ و ي",
@@ -5874,9 +6004,11 @@
     },
     "2699": {
       "name": "الصياد ذو 7 أسلحة",
-      "description": "عند استدعاء هذه البطاقة، أعلن نوع 1 من الوحوش. عند معاركة ذلك النوع من الوحش، ارفع نقاط هجوم هذه البطاقة بـ1000 نقطة خلال حساب الضرر.",
+      "description": "عند استدعاء هذه البطاقة استدعاءً عادياً، أعلن نوعاً واحداً من الوحوش. عند معاركة ذلك النوع من الوحش، ارفع نقاط هجوم هذه البطاقة بـ1000 نقطة خلال حساب الضرر.",
       "password": "01525329",
-      "english_name": "The Hunter with 7 Weapons"
+      "english_name": "The Hunter with 7 Weapons",
+      "official_english_description": "When this card is Normal Summoned, declare 1 Type of monster. When battling that Type of monster, increase the ATK of this card by 1000 points during Damage Calculation.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=1525329"
     },
     "2700": {
       "name": "ناسك آسورا",
@@ -5934,9 +6066,11 @@
     },
     "2709": {
       "name": "فارس الجمجمة #2",
-      "description": "إذا استدعيت بالتضحية وحشا من نوع شيطان بالتضحية بهذا الوحش، استدع  1 \"فارس الجمجم #2\" بشكل خاص من يدك. ثمّ اخلط مجموعتك.",
+      "description": "إذا استدعيت بالتضحية وحشاً من نوع شيطان بالتضحية بهذا الوحش، استدعِ «فارس الجمجمة #2» واحداً بشكل خاص من مجموعتك. ثمّ اخلط مجموعتك.",
       "password": "15653824",
-      "english_name": "Skull Knight #2"
+      "english_name": "Skull Knight #2",
+      "official_english_description": "If you Tribute Summon a Fiend-Type monster by Tributing this monster, Special Summon 1 \"Skull Knight #2\" from your Deck. Then shuffle your Deck.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=15653824"
     },
     "2710": {
       "name": "الشيطان الأحقر",
@@ -6240,9 +6374,11 @@
     },
     "2760": {
       "name": "ظهور الضوء الكاشف",
-      "description": "أعلن عن نوع وحش 1.  لا يمكن لأي وحش من النوع المعلن أن يهاجم في الدور الذي استُدعِي فيه بشكل عادي أو خاص.",
+      "description": "أعلن عن نوع وحش واحد. لا يمكن لأي وحش من النوع المعلن أن يعلن الهجوم في الدور الذي استُدعي فيه استدعاءً عادياً أو بالقلب أو استدعاءً خاصاً.",
       "password": "69296555",
-      "english_name": "Array of Revealing Light"
+      "english_name": "Array of Revealing Light",
+      "official_english_description": "Declare 1 Type of monster. Any monster of the declared Type cannot declare an attack during the turn it is Normal Summoned, Flip Summoned or Special Summoned.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=69296555"
     },
     "2761": {
       "name": "البرق نيان نيان",
@@ -6414,9 +6550,11 @@
     },
     "2789": {
       "name": "سر اللص",
-      "description": "يمكن تفعيل هذه البطاقة فقط خلال المرحلة الرئيسية 1. استهدف وحش 1 مكشوف في الملعب. في كل مرة يلحق فيها الوحش المُجَهز ضرر معركة بخصمك، يرمي خصمك بطاقة 1 عشوائية.",
+      "description": "لا يمكن تفعيل هذه البطاقة إلا خلال المرحلة الرئيسية 1. استهدف وحشاً واحداً مكشوفاً على الملعب. في كل مرة يُلحق الوحش المستهدف ضرر معركة بخصمك في هذا الدور، يرمي خصمك بطاقة واحدة عشوائية.",
       "password": "99351431",
-      "english_name": "The Secret of the Bandit"
+      "english_name": "The Secret of the Bandit",
+      "official_english_description": "This card can only be activated during Main Phase 1. Select 1 face-up monster on the field. Each time the selected monster inflicts Battle Damage to your opponent's Life Points this turn, your opponent discards 1 random card.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=99351431"
     },
     "2790": {
       "name": "غولم الحمم",
@@ -6462,9 +6600,11 @@
     },
     "2797": {
       "name": "لعنة الملكي",
-      "description": "عندما يتم تفعيل بطاقة سحر/فخ تستهدف سحر/فخ 1 في الملعب (ولا أية بطاقات أخرى): ألغ التفعيل، وإذا فعلت، فدمر تلك البطاقة.",
+      "description": "عندما يتم تفعيل بطاقة سحر أو فخ تتضمن تأثير تدمير بطاقة سحر أو فخ واحدة: ألغِ التفعيل والتأثير، ثم دمّر تلك البطاقة.",
       "password": "02926176",
-      "english_name": "Curse of Royal"
+      "english_name": "Curse of Royal",
+      "official_english_description": "Negate the activation and the effect of a Spell or Trap Card that includes the effect of destroying 1 Spell or Trap Card and destroy it.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=2926176"
     },
     "2798": {
       "name": "فخ الباب الماسح",
@@ -6582,9 +6722,11 @@
     },
     "2817": {
       "name": "مِلزَمة الصعق",
-      "description": "إذا اُستدعيت هذه البطاقة: أعد كل البطاقات في الملعب إلى اليد.",
+      "description": "إذا اُستدعيت هذه البطاقة: أعد كل البطاقات المحجوبة في الملعب إلى اليد.",
       "password": "17597059",
-      "english_name": "Byser Shock"
+      "english_name": "Byser Shock",
+      "official_english_description": "If this card is Summoned: Return all Set cards on the field to the hand.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=17597059"
     },
     "2818": {
       "name": "بومة الحظ",
@@ -6912,9 +7054,11 @@
     },
     "2872": {
       "name": "الممر السري للكنز",
-      "description": "استهدف وحشًا 1 مكشوفًا بـ 1000 نقطة هجوم أو أقل في ملعبك. خلال هذا الدور، يمكن للوحش المجهز مهاجمة نقاط حياة خصمك مباشرة.",
+      "description": "استهدف وحشاً واحداً مكشوفاً في ملعبك بنقاط هجوم 1000 نقطة أو أقل. خلال الدور الذي فُعّلت فيه هذه البطاقة، يمكن للوحش المستهدف أن يهاجم نقاط حياة خصمك مباشرة.",
       "password": "77876207",
-      "english_name": "Secret Pass to the Treasures"
+      "english_name": "Secret Pass to the Treasures",
+      "official_english_description": "Select 1 face-up monster with an ATK equal to 1000 points or less on your side of the field. During the turn this card is activated, the selected monster can attack your opponent's Life Points directly.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=77876207"
     },
     "2873": {
       "name": "محدد الظلام",
@@ -7110,9 +7254,11 @@
     },
     "2905": {
       "name": "القائد الفاسد",
-      "description": "عند استدعاء هذه البطاقة بشكل عادي: يمكنك استدعاء 1 \"نمر الزومبي\" بشكل خاص من يدك. إذا ألحقت هذه البطاقة ضرر معركة fخصمك بهجوم مباشر: ارمِ  بطاقة 1 عشوائية من يده.",
+      "description": "عند استدعاء هذه البطاقة بشكل عادي: يمكنك استدعاء 1 \"نمر الزومبي\" بشكل خاص من يدك. إذا ألحقت هذه البطاقة ضرر معركة بخصمك بهجوم مباشر: ارمِ  بطاقة 1 عشوائية من يده.",
       "password": "10209545",
-      "english_name": "Decayed Commander"
+      "english_name": "Decayed Commander",
+      "official_english_description": "When this card is Normal Summoned: You can Special Summon 1 \"Zombie Tiger\" from your hand. If this card inflicts battle damage to your opponent by a direct attack: Discard 1 random card from their hand.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=10209545"
     },
     "2906": {
       "name": "لص الطيف العظيم",
@@ -7170,9 +7316,11 @@
     },
     "2915": {
       "name": "العفريت الثاني",
-      "description": "مرة كل دور، خلال مرحلة استعدادك، إذا كنت تتحكم بهذا الوحش في الملعب، يمكنك تجهيزه لـ\" العُرْك العملاق\" كبطاقة سحر تجهيز، أو جرد تجهيز هذه البطاقة واستدعها بشكل خاص مكشوفة في وضعية الهجوم. بينما هذه البطاقة مجهزة لوحش، يمكنك تغيير وضعية معركة الوحش المجهز مرة كل دور. وحش 1 فقط يمكن تجهيزه بوحش تركيب 1 في كل مرة. إذا سيُدمَّر الوحش المجهز بهذه البطاقة بالمعركة أو بتأثير بطاقة، دمّر هذه البطاقة بدلا من ذلك.)",
+      "description": "مرة كل دور، خلال مرحلتك الرئيسية، إذا كنت تتحكم بهذا الوحش في الملعب، يمكنك تجهيزه لـ\" العُرْك العملاق\" كبطاقة سحر تجهيز، أو جرد تجهيز هذه البطاقة واستدعها بشكل خاص مكشوفة في وضعية الهجوم. بينما هذه البطاقة مجهزة لوحش، يمكنك تغيير وضعية معركة الوحش المجهز مرة كل دور. وحش 1 فقط يمكن تجهيزه بوحش تركيب 1 في كل مرة. إذا سيُدمَّر الوحش المجهز بهذه البطاقة بالمعركة أو بتأثير بطاقة، دمّر هذه البطاقة بدلا من ذلك.)",
       "password": "19086954",
-      "english_name": "Second Goblin"
+      "english_name": "Second Goblin",
+      "official_english_description": "Once per turn, during your Main Phase, if you control this monster on the field, you can equip it to your \"Giant Orc\" as an Equip Spell Card, OR unequip the Union equipment and Special Summon this card in face-up Attack Position. While equipped to a monster by this card's effect, you can change the equipped monster's battle position once per turn. (1 monster can only be equipped with 1 Union Monster at a time. If the equipped monster is destroyed as a result of battle, destroy this card instead.)",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=19086954"
     },
     "2916": {
       "name": "نزع السلاح",
@@ -7542,9 +7690,11 @@
     },
     "2977": {
       "name": "السريان المتموّج",
-      "description": "إذا كان خصمك يتحكم بوحوش: ادفع 1000 نقطة حياة، ثم استهدف وحش ساحر 1 من المستوى 7 أو أعلى تتحكم به؛ هذا الدور، يجب عليه مهاجمة جميع الوحوش التي يتحكم بها خصمك مرة لكل واحد، أيضًا لا يمكن للوحوش الأخرى التي تتحكم بها الهجوم. لا يمكن تفعيل تأثيرات الوحوش المدمرة بهذه الهجمات ويتم إلغاؤها.",
+      "description": "(لا تُعامل هذه البطاقة كبطاقة «دمج».)\nإذا كان خصمك يتحكم بوحوش: ادفع 1000 نقطة حياة، ثم استهدف وحش ساحر 1 من المستوى 7 أو أعلى تتحكم به؛ هذا الدور، يجب عليه مهاجمة جميع الوحوش التي يتحكم بها خصمك مرة لكل واحد، أيضًا لا يمكن للوحوش الأخرى التي تتحكم بها الهجوم. لا يمكن تفعيل تأثيرات الوحوش المدمرة بهذه الهجمات ويتم إلغاؤها.",
       "password": "87880531",
-      "english_name": "Diffusion Wave-Motion"
+      "english_name": "Diffusion Wave-Motion",
+      "official_english_description": "(This card is not treated as a \"Fusion\" card.)\nIf your opponent controls a monster: Pay 1000 LP, then target 1 Level 7 or higher Spellcaster monster you control; this turn, it must attack all monsters your opponent controls once each, also other monsters you control cannot attack. The effects of monsters destroyed by these attacks cannot activate and are negated.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=87880531"
     },
     "2978": {
       "name": "إنفجار القنبلة الديناميتية",
@@ -8438,9 +8588,11 @@
     },
     "3126": {
       "name": "السحلية المنتفخة",
-      "description": "ضع عدادا 1 على هذه البطاقة خلال كل من مراحل استعدادك. عند تدمير هذه البطاقة، ألحق ضرراً لمتحكمها مساويا لعدد العدادات × 400.",
+      "description": "ضع عدادا 1 على هذه البطاقة خلال كل من مراحل استعدادك. عند تدمير هذه البطاقة، ألحق ضرراً لمتحكم البطاقة التي دمّرتها مساوياً لعدد العدادات × 400.",
       "password": "39892082",
-      "english_name": "Balloon Lizard"
+      "english_name": "Balloon Lizard",
+      "official_english_description": "Put 1 counter on this card during each of your Standby Phases. When this card is destroyed, inflict damage to the controller of the card that destroyed it equal to the number of counters X 400 points.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=39892082"
     },
     "3127": {
       "name": "سيد السمّ",
@@ -8456,9 +8608,11 @@
     },
     "3129": {
       "name": "جندي البريق الأسود",
-      "description": "يمكنك استدعاء هذه البطاقة بطقوس الاستدعاء بواسطة بطاقة \"طقوس البريق الأسود\" أو بالتضحية من يدك.",
+      "description": "يمكنك استدعاء هذه البطاقة بطقوس الاستدعاء بواسطة بطاقة \"طقوس البريق الأسود\".",
       "password": "05405694",
-      "english_name": "Black Luster Soldier"
+      "english_name": "Black Luster Soldier",
+      "official_english_description": "You can Ritual Summon this card with \"Black Luster Ritual\".",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=5405694"
     },
     "3130": {
       "name": "رفع المستوى!",
@@ -8510,9 +8664,11 @@
     },
     "3138": {
       "name": "حجر الأسطورة الأسود",
-      "description": "يمكنك التضحية بهذه البطاقة؛ استدعِ بشكل خاص وحشًا 1 \"أحمر العينين\" من المستوى 7 أو أقل من مجموعتك. إذا كانت هذه البطاقة في مقبرتك: يمكنك استهداف وحش 1 \"أحمر العينين\" من المستوى 7 أو أقل في مقبرتك؛ اخلطه في المجموعة، وإذا فعلت، أضف هذه البطاقة إلى يدك. يمكنك استخدام تأثير واحد فقط من تأثيرات \"حجر الأسطورة الأسود\" كل دور، ومرة واحدة فقط في ذلك الدور.",
+      "description": "يمكنك التضحية بهذه البطاقة؛ استدعِ بشكل خاص وحشاً واحداً «أحمر العينين» من المستوى 7 أو أقل من مجموعتك، باستثناء «فرخ التنين الأسود». إذا كانت هذه البطاقة في مقبرتك: يمكنك استهداف وحش واحد «أحمر العينين» من المستوى 7 أو أقل في مقبرتك؛ أضف ذلك الهدف إلى يدك. يمكنك فقط استخدام هذا التأثير لـ«حجر الأسطورة الأسود» مرة كل دور.",
       "password": "66574418",
-      "english_name": "The Black Stone of Legend"
+      "english_name": "The Black Stone of Legend",
+      "official_english_description": "You can Tribute this card; Special Summon 1 Level 7 or lower \"Red-Eyes\" monster from your Deck, except \"Red-Eyes B. Chick\". If this card is in your Graveyard: You can target 1 Level 7 or lower \"Red-Eyes\" monster in your Graveyard, except \"Red-Eyes B. Chick\"; shuffle it into the Deck, and if you do, add this card to your hand. You can only use 1 \"The Black Stone of Legend\" effect per turn, and only once that turn.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=66574418"
     },
     "3139": {
       "name": "تنين النيزك الأسود أحمر العينين",
@@ -8534,9 +8690,11 @@
     },
     "3142": {
       "name": "الوايفرن أحمر العينين",
-      "description": "مرة كل دور، خلال مرحلة نهايتك: يمكنك استبعاد هذه البطاقة من مقبرتك، ثم استهداف وحش 1 \"أحمر العينين\" في مقبرتك؛ استدعِ ذلك الهدف بشكل خاص. لا يمكنك الاستدعاء العادي/الوضع المحجوب خلال الدور الذي تفعّل فيه هذا التأثير.",
+      "description": "خلال مرحلة نهايتك، إذا لم تُجرِ استدعاءً عادياً أو تضع وحشاً محجوباً في هذا الدور: يمكنك استبعاد هذه البطاقة من مقبرتك؛ استدعِ بشكل خاص وحشاً واحداً «أحمر العينين» من مقبرتك، باستثناء «فرخ التنين الأسود».",
       "password": "67300516",
-      "english_name": "Red-Eyes Wyvern"
+      "english_name": "Red-Eyes Wyvern",
+      "official_english_description": "During your End Phase, if you did not Normal Summon/Set a monster this turn: You can banish this card from your Graveyard; Special Summon 1 \"Red-Eyes\" monster from your Graveyard, except \"Red-Eyes B. Chick\".",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=67300516"
     },
     "3143": {
       "name": "مصنع الظلام للإنتاج الضخم",
