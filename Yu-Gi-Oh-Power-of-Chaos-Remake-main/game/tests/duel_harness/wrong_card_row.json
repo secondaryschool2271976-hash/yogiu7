@@ -1,0 +1,244 @@
+{
+ "scenarios": [
+  {
+   "name": "SONICBIRD row 0",
+   "record_only": "row-to-entry measurement: the hand after the pick is the record, this cell asserts nothing",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     673,
+     958,
+     720,
+     669,
+     670,
+     672
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "list_picks": [
+    0
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD row 1",
+   "record_only": "row-to-entry measurement: the hand after the pick is the record, this cell asserts nothing",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     673,
+     958,
+     720,
+     669,
+     670,
+     672
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "list_picks": [
+    1
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD row 2",
+   "record_only": "row-to-entry measurement: the hand after the pick is the record, this cell asserts nothing",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     673,
+     958,
+     720,
+     669,
+     670,
+     672
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     2
+    ]
+   },
+   "list_picks": [
+    2
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD row 3",
+   "record_only": "row-to-entry measurement: the hand after the pick is the record, this cell asserts nothing",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     673,
+     958,
+     720,
+     669,
+     670,
+     672
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     3
+    ]
+   },
+   "list_picks": [
+    3
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD row 4",
+   "record_only": "row-to-entry measurement: the hand after the pick is the record, this cell asserts nothing",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     673,
+     958,
+     720,
+     669,
+     670,
+     672
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     4
+    ]
+   },
+   "list_picks": [
+    4
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "SONICBIRD row 5",
+   "record_only": "row-to-entry measurement: the hand after the pick is the record, this cell asserts nothing",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     673,
+     958,
+     720,
+     669,
+     670,
+     672
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     5
+    ]
+   },
+   "list_picks": [
+    5
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

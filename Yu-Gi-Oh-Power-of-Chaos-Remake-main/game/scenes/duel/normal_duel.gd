@@ -16,6 +16,10 @@ var _press_last_msec := 0
 const PRESS_BUFFER_MS := 1000
 ## Ventana de la lista de seleccion (duel_list_window.gd) mientras existe.
 var _list_window: Node2D = null
+## El diccionario duel.list_open con el que se construyo _list_window. El motor crea uno
+## nuevo por cada lista que abre (duel/core/duel_port_a.gd:896), asi que la identidad del
+## diccionario dice si la ventana sigue sirviendo a la lista que el motor tiene delante.
+var _list_window_src: Dictionary = {}
 ## Panel de fases (objeto DAT_005af874, 0x4614b0): phase.txt da las posiciones x*1000+y
 ## (207,49+82n) de las hojas pha_s_* (2x2 celdas de 40x90) y las tiras de volteo pha_b_*/pha_r_*
 ## (9 celdas de 40x90) usadas al cambiar de jugador.
@@ -882,8 +886,18 @@ func _collect_visual_events() -> bool:
 ## Ventana de la lista de seleccion del original (FUN_0042e820) mientras el motor la tiene
 ## abierta (Duel.list_open); se crea al aparecer y se libera sola al cerrarse.
 func _show_list() -> void:
+	# La ventana lee row, row_max, has_scroll y slot_exists UNA sola vez, en setup(). Si el
+	# motor abre otra lista distinta mientras la ventana sigue viva, esos valores son los de
+	# la lista anterior: la fila vieja se queda y la ranura 0 devuelve una entrada que el
+	# jugador no ha visto nunca (medido: fila 6 sobrevive a una lista nueva y la ranura 0
+	# devuelve la entrada 6 de la lista nueva). La ventana se reconstruye desde la fila 0.
 	if _list_window != null and is_instance_valid(_list_window):
-		return
+		if is_same(_list_window_src, _duel.list_open):
+			return
+		_list_window.set_process(false)
+		_list_window.queue_free()
+		_list_window = null
+	_list_window_src = _duel.list_open
 	_list_window = preload("res://scenes/duel/duel_list_window.gd").new()
 	_list_window.setup(self, _duel, game)
 	add_child(_list_window)

@@ -104,6 +104,8 @@ const DRAG_STEP := 32
 var _press_held := false
 var _press_slot := -1
 var _press_at := Vector2i.ZERO
+## Fila que habia bajo el dedo al apoyarlo (ver _press_input).
+var _press_row := 0
 var _released := false
 var _held := false
 var _drag_scroll := false
@@ -329,6 +331,9 @@ func _list_input() -> void:
 				_press_held = true
 				_press_slot = i
 				_press_at = mouse
+				# La fila que el jugador tiene delante al tocar. Si la lista se mueve con el dedo
+				# apoyado (rueda, teclas, barra), soltar no puede elegir la carta de la fila nueva.
+				_press_row = row
 			if mode == 1:
 				highlight = true
 				if _key(6):
@@ -360,8 +365,8 @@ func _list_input() -> void:
 
 ## Elige la ranura i (o la desmarca). Se llama al soltar un toque sin arrastre y con la tecla
 ## de decidir: la pulsacion sola ya no elige.
-func _pick(i: int) -> void:
-	var index := row + i
+func _pick(i: int, from_row: int = -1) -> void:
+	var index := (row if from_row < 0 else from_row) + i
 	if mode == 1:
 		slot_blink[i] = 0x100
 		closing = true
@@ -413,7 +418,10 @@ func _press_input() -> void:
 		return
 	if not Rect2i(_slot_pos(slot) - CARD / 2, CARD).has_point(mouse):
 		return
-	_pick(slot)
+	# La fila de la pulsacion, no la de ahora: con la lista movida bajo el dedo, row ya no es la
+	# fila que el jugador toco (medido: fila 6 al tocar, fila 7 al soltar, y la ranura 2 devolvia
+	# la entrada 9 en vez de la 8 que estaba dibujada bajo el dedo).
+	_pick(slot, _press_row)
 
 
 ## Ficha de detalle de la carta senalada (DAT_005af708).
