@@ -1608,3 +1608,14 @@ changes. In the order the build lane is taking them:
    a local `hook_log` array (10592), and the one cell that tried to declare `hook_log` and
    `print_counters` (`spspec2506.json`) is refused as an unknown key at 1796. A key the schema accepts
    and the trailer prints, so a green that depends on a hook can name the hook it fired.
+12. **A standing ship check, so entry 27's class cannot recur.** `ship_check.py` walks `game/` for every
+   `res://` reference (`load`/`preload`, `FileAccess.*`, `JSON.parse_string`, `.tscn` `ext_resource`
+   paths), ignores references from files that do not ship themselves, and calls
+   `prepare_public.allowed()` on each target. It fails on a referenced file that exists but is not
+   allowed, and on a referenced `game/assets/` path that is absent; build-produced paths (the data
+   pack, `bundled/`, `build_info.json`) and run-time-built `res://` strings are warnings, because a
+   check that cries wolf is the disease. On this tree it reports 0 failures, 9 build-produced warnings
+   and 21 dynamic sites. Two controls prove it fires: a fixture repo where a shipping script reads
+   `res://assets/decks/new_ladder.json` returns rc 1 and names that file and the line, and the same
+   with the file deleted also returns rc 1. Run it as a pre-build step and let its exit code fail the
+   build.
