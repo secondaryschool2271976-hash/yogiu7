@@ -1314,3 +1314,11 @@ P4. **A reader of a file that may be absent reads an empty string as an empty re
 4. An absent file is not an empty file. A reader asserts existence; a cell asserts content.
 
 The register's fix list is now eleven items: N-G's ten, plus item 11, a legal hook-proof declaration (P3).
+
+### P-C. The standing ship check (register fix item 12)
+
+`ship_check.py` closes O1/P1 instead of describing it. It walks `game/` for every `res://` reference - `load`/`preload`, `FileAccess.get_file_as_string|get_as_text|open`, `JSON.parse_string` on a `res://` literal, and `.tscn`/`.tres` `ext_resource` paths - ignores references that come from files which do not ship themselves (a test scene pointing at a test script is irrelevant), and calls `prepare_public.allowed()` on every target. It fails on a referenced file that exists in the repo but is not allowed, and on a referenced `game/assets/` path that is absent. Absent paths elsewhere (the data pack, `bundled/`, `build_info.json`, `build_version.txt`) and `res://` strings built at run time are warnings, deliberately: the failure condition is the class that cost .101 to .104, and a check that cries wolf is the disease this whole register is about.
+
+REPO, on the reference tree: 338 files scanned, 285 of them ship, 162 distinct `res://` paths, 640 shipped files under `game/`. Result: **0 failures**, 9 warnings for build-produced paths, 21 dynamic `res://` sites, and 8 shipped assets nothing references statically (the launcher icons and `card_art_b64.json`, the last of which is loaded through a variable and so appears in the dynamic list too, which is the two lists agreeing). Two controls, both rc 1: a fixture repo where a shipping script reads `res://assets/decks/new_ladder.json` names that file and the referencing line, and the same fixture with the file deleted also fails. A check that has never been shown to fire is not a check.
+
+Wiring: run it as a pre-build step with `--root` at the repo root (the directory holding `tools/` and `game/`), and let its exit code fail the build. Script md5 `f55a89171f36c08c0f1df23e635d47d8`, 7,040 bytes.
