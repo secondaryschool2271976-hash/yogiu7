@@ -1,0 +1,188 @@
+{
+ "scenarios": [
+  {
+   "name": "Insight: Red-Eyes in hand, Red-Eyes S/T in deck",
+   "hand": [
+    [
+     "Red-Eyes Insight",
+     81
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "Red-Eyes Spirit"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Red-Eyes Insight",
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.hand.has:3131": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "Insight: no Red-Eyes monster (should not activate)",
+   "hand": [
+    [
+     "Red-Eyes Insight"
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     "Red-Eyes Spirit"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Red-Eyes Insight",
+    "loc": "hand"
+   },
+   "expect_can": false,
+   "answers": [
+    1
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "Alternative Black Dragon: SS from hand tributing Red-Eyes on field",
+   "hand": [
+    [
+     "Red-Eyes Alternative Black Dragon"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Red-Eyes Alternative Black Dragon",
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:81": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "Alternative Black Dragon: no Red-Eyes to tribute (should not)",
+   "hand": [
+    [
+     "Red-Eyes Alternative Black Dragon"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Red-Eyes Alternative Black Dragon",
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": false,
+   "answers": [
+    1
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "Inferno Fire Blast: B. Dragon on field",
+   "hand": [
+    [
+     "Inferno Fire Blast"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Inferno Fire Blast",
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 5600
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "Inferno Fire Blast: no B. Dragon (should not)",
+   "hand": [
+    [
+     "Inferno Fire Blast"
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Inferno Fire Blast",
+    "loc": "hand"
+   },
+   "expect_can": false,
+   "answers": [
+    1
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "Spirit: no target in GY (should not activate)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": "Red-Eyes Spirit",
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Red-Eyes Spirit",
+    "loc": "st",
+    "z": 5
+   },
+   "expect_can": false,
+   "answers": [
+    1
+   ],
+   "expect_fail": true
+  }
+ ]
+}
