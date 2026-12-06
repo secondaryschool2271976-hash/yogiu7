@@ -126,6 +126,43 @@
     "p0.atk.0": 1800
    },
    "note": "counters are applied at :6990, after this act returns. MEASURED 2026-12-06: GREEN on c2d416d (no counter on the board), RED on the guarded driver."
+  },
+  {
+   "name": "AD KEY zflag: act.zflag on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "ad_proof",
+      "value": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "zflag is applied at :6992, after this act returns. MEASURED 2026-12-06: GREEN on c2d416d, RED on the guarded driver."
   }
  ]
 }
