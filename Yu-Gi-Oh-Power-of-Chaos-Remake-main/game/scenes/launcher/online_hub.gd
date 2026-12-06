@@ -2268,14 +2268,11 @@ func _local_self_profile_snapshot() -> Dictionary:
 					col_out[str(id)] = cnt
 					unique_cards += 1
 					total_cards += cnt
-		var raw_stats: Variant = SaveData.data.get("stats", {})
-		if raw_stats is Dictionary:
-			for g: String in ["yugi", "kaiba", "joey"]:
-				var gs: Variant = (raw_stats as Dictionary).get(g, {})
-				if gs is Dictionary:
-					wins_total += int((gs as Dictionary).get("win", 0))
-					losses_total += int((gs as Dictionary).get("lose", 0))
-					draws_total += int((gs as Dictionary).get("draw", 0))
+		# One shared slot, read once. The old keys "win"/"lose"/"draw" do not exist.
+		var rec: Dictionary = SaveData.shared_record()
+		wins_total = int(rec["wins"])
+		losses_total = int(rec["losses"])
+		draws_total = int(rec["draws"])
 	return {
 		"playerId": Online.player_id,
 		"displayName": Online.display_name if Online.display_name != "" else "Duelist",

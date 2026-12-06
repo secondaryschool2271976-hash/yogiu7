@@ -395,17 +395,13 @@ func _build_collection_payload() -> Dictionary:
 						traps += 1
 					else:
 						monsters += 1
-	var wins := 0
-	var losses := 0
-	var draws := 0
+	# One shared slot for the three titles: read once, never summed over the rows.
+	var rec := {"wins": 0, "losses": 0, "draws": 0}
 	if is_instance_valid(SaveData) and SaveData.data.get("stats") is Dictionary:
-		var stats_map: Dictionary = SaveData.data["stats"]
-		for g: String in ["yugi", "kaiba", "joey"]:
-			if stats_map.get(g) is Dictionary:
-				var gs: Dictionary = stats_map[g]
-				wins += int(gs.get("wins", 0))
-				losses += int(gs.get("losses", 0))
-				draws += int(gs.get("draws", 0))
+		rec = SaveData.shared_record()
+	var wins: int = int(rec["wins"])
+	var losses: int = int(rec["losses"])
+	var draws: int = int(rec["draws"])
 	return {
 		"collection": col,
 		"stats": {
