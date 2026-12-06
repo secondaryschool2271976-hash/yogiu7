@@ -1259,3 +1259,34 @@ REPO, each branch's `duel_harness.gd` fetched today: `record-only-harness` 48eab
 5. Declared and exposed are different numbers, and only the second is the work. `clear_engine_dialog` is declared by 12 cells and exposed in 6; `settle` by 6 and exposed in 1.
 6. "Unread" always means unread on the path the cell takes. The six `ATTACK_DECLARE_UNREAD` keys (line 170) are each read elsewhere in the driver and refused by name on that kind, so a KIND row is a statement about reachability, not about the key.
 7. One register per branch, entries numbered inside it, and a lane cites branch, commit and README md5.
+
+## O. Level groups: 4/5/5/6/6/7/8/9, and the repeated-deck cell (2026-12-06)
+
+REPORTED by the owner (Telegram, 2026-12-06 22:25): level 1 = 4 groups, 2 = 5, 3 = 5, 4 = 6,
+5 = 6, 6 = 7, 7 = 8, 8 = 9, fifty groups in all; a level must not advance until every group in
+it is won; and title_screen.gd named a `duel_level_panel.gd` that does not exist.
+
+REPO: branch `level-groups-97`, commit `6e1bc250`, off build-97 `34e421c1`. Files:
+`game/core/duel_level.gd`, `game/scenes/title/title_screen.gd`, and the new instrument
+`game/tests/duel_level_measure.gd` + `.tscn` (tests/ does not ship).
+
+MEASURED on that tree, real data pack, headless run of the instrument, fails=0:
+- LEVEL lines 1..8: groups 4, 5, 5, 6, 6, 7, 8, 9. Before: 4, 5, 5, 6 and then 6, 6, 6, 6 from
+  the LEVEL_TAIL shortcut, so the strip read 0/6 at levels 5-8.
+- STRIP lines: `Level N · 0/N` for both Yugi and Kaiba at every level, e.g. level 7 now reads
+  0/8 and level 8 0/9. Screenshot of the strip on the duel menu at level 5 reads
+  `المستوى 5 · 0/6` on v0.1.0-Abdo.97.
+- ADVANCE: level 1 stays 1 after wins 1-3 and goes to 2 on the fourth; level 5 stays 5 through
+  wins 1-5 and goes to 6 on the sixth; level 8 records all nine wins and stays 8 (MAX_LEVEL).
+- Two defects only visible at these lengths. (a) `cell_for` returned the first group with a
+  deck, so a deck used by several groups in one level filled one cell only and the level could
+  never complete: level 5 stuck at 5/6, level 8 at 8/9, measured. It now returns the first
+  group of that deck still unbeaten. (b) the strip reference in title_screen.gd pointed at the
+  non-existent `duel_level_panel.gd`; it names `duel_level_strip.gd`, which is the strip he
+  approved and the only one that exists.
+- REPEAT, measured per level from the decks that actually exist in the pack (Yugi's hard pool
+  holds only cpuk, expert only cpukk, so his repeats are worse than the preset list suggests):
+  Yugi L5 6 slots / 4 distinct / 2 repeats, L6 7/4/3, L7 8/2/6, L8 9/2/7.
+  Kaiba L5 6/6/0, L6 7/7/0, L7 8/5/3, L8 9/5/4.
+- Not decided here: whether to add expert decks so levels 5-8 stop repeating. The owner has
+  been asked; these are his numbers implemented as given.
