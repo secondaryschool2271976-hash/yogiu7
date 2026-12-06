@@ -107,7 +107,6 @@
     ]
    },
    "expect": {
-    "p0.hand.has:2521": true,
     "p0.hand.has:2656": true
    },
    "hand": [

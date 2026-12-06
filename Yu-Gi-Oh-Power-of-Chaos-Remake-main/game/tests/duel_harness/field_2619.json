@@ -379,8 +379,15 @@
     "ui_ans": 0,
     "loc": "field"
    },
+   "banish": [
+    [
+     1910
+    ],
+    []
+   ],
    "expect": {
     "p0.field.10": 0,
+    "p0.banish.has:1910": true,
     "p0.hand.has:1910": false
    }
   }

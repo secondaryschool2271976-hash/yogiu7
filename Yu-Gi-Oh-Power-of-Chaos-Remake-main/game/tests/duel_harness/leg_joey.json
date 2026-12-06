@@ -49,7 +49,7 @@
   {
    "deck_top": [
     [
-     2521
+     2631
     ],
     []
    ],
@@ -71,7 +71,7 @@
    "expect_can": true,
    "expect": {
     "p0.banish.has:3504": true,
-    "p0.hand.has:2521": true
+    "p0.hand.has:2631": true
    },
    "needs_prompt": true,
    "clear_engine_dialog": true,
@@ -125,7 +125,7 @@
     "card": 3500,
     "z": 0,
     "loc": "field",
-    "kind": "dispatch_summon",
+    "kind": "summon_trigger",
     "how": "special",
     "answers": [
      1
@@ -136,7 +136,7 @@
    },
    "needs_prompt": true,
    "clear_engine_dialog": true,
-   "name": "joey_kt_summon_banish_spelltrap",
+   "name": "joey_kt_summon_trigger_banish_spelltrap",
    "jfield": [
     {
      "p": 0,

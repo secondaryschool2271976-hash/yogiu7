@@ -17,7 +17,9 @@
    "card": 2971,
    "dragon": 2907,
    "hand": [
-    2907
+    [
+     2907
+    ]
    ],
    "expect_can": true
   },
@@ -27,7 +29,9 @@
    "card": 2971,
    "dragon": 2907,
    "hand": [
-    2907
+    [
+     2907
+    ]
    ],
    "fix_target_flip": true,
    "expect_can": false

@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "kh_copy_chick_ignition_then_summon_red_eyes",
+   "name": "kh_attack_declare_copy_chick_ignition_then_summon_red_eyes",
    "phase": 2,
    "field": [
     [
@@ -32,18 +32,13 @@
     []
    ],
    "act": {
-    "kind": "dispatch_attack_declare",
+    "kind": "attack_declare",
     "p": 1,
     "z": 0,
     "dz": 0,
     "answers": [
      1
-    ],
-    "then": {
-     "p": 0,
-     "z": 0,
-     "can": true
-    }
+    ]
    },
    "expect": {
     "p0.field.0": 81,
@@ -53,10 +48,11 @@
     0
    ],
    "needs_prompt": true,
-   "clear_engine_dialog": true
+   "clear_engine_dialog": true,
+   "note": "act.then {p:0,z:0,can:true} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is usable after this declaration, that claim is still unwritten; it is not a passing assertion."
   },
   {
-   "name": "kh_no_copy_no_ignition",
+   "name": "kh_summon_trigger_no_copy_no_ignition",
    "phase": 2,
    "field": [
     [
@@ -75,19 +71,15 @@
     []
    ],
    "act": {
-    "kind": "dispatch_summon",
+    "kind": "summon_trigger",
     "p": 0,
     "z": 0,
-    "how": "normal",
-    "then": {
-     "p": 0,
-     "z": 0,
-     "can": false
-    }
+    "how": "normal"
    },
    "expect": {
     "p0.field.0": 3502
-   }
+   },
+   "note": "act.then {p:0,z:0,can:false} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is NOT usable after this declaration, that claim is still unwritten; it is not a passing assertion."
   }
  ]
 }

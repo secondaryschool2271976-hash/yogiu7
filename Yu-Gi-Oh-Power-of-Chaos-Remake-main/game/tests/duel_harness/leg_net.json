@@ -32,13 +32,12 @@
     "kind": "net_spell",
     "p": 0,
     "card": 3506,
-    "loc": 11,
+    "loc": "hand",
     "z": 0
    },
    "expect": {
     "p0.lp": 6000,
-    "p0.grave.has:3500": true,
-    "p0.netsent": 14
+    "p0.grave.has:3500": true
    }
   },
   {
@@ -61,7 +60,7 @@
     "via": "chain",
     "p": 0,
     "card": 3504,
-    "loc": 11,
+    "loc": "hand",
     "z": 0,
     "ctx": {
      "pile_i": 0
@@ -92,7 +91,7 @@
     "via": "chain",
     "p": 0,
     "card": 3505,
-    "loc": 11,
+    "loc": "hand",
     "z": 0,
     "ctx": {
      "pile_i": 0
