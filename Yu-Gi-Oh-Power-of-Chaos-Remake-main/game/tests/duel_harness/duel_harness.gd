@@ -6936,7 +6936,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		elif _ga_decl:
 			duel.auto_answer = -1
 			print("  PUMP: auto_answer=-1 (act declares answers/list_picks) so the custom prompt really opens")
-		var handled: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, loc, z, ctx)
+		# The engine moves an activated card from the hand into a free S/T zone BEFORE its effect resolves, so the
+		# effect runs with loc = FIELD_ST and an equip has a zone to link from. The harness used to leave the card
+		# in the hand and only sweep it to the GY after resolution, which left an equip activated from the hand
+		# with no zone (3217 Favorite Hero). Place it the way the engine does and resolve with the placed loc and
+		# zone, so no arm needs a special case.
+		var res_loc: int = loc
+		var res_z: int = z
+		if loc == CustomDuelOps.LOC_HAND:
+			var placed: int = _activate_place_staying(eng, p, cid)
+			if placed >= 0:
+				res_loc = CustomDuelOps.LOC_FIELD_ST
+				res_z = placed
+		var handled: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, res_loc, res_z, ctx)
 		# Pump custom prompts raised DURING this resolution (optional_text / choose_pile_then): answer them from the
 		# declared answers/list_picks and let the effect continue. Without it the prompt opens, nothing consumes it,
 		# and the scenario ends on PUMP GAP with the effect never applied (Wedju Temple 2680, Skyscraper 2 2646).
@@ -6971,7 +6983,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			guard_failures += 1
 			if not (_sc_cur in _stalled_cells):
 				_stalled_cells.append(_sc_cur)
-		_activate_spell_to_gy(eng, p, cid, loc)
+		_activate_spell_to_gy(eng, p, cid, res_loc)
 		print("resolved: ", handled)
 		print("after:  ", _state(eng))
 		_check_expect(eng, sc)
@@ -9288,6 +9300,37 @@ func _card_row(cid: int) -> Dictionary:
 		for c: Dictionary in f.get("cards", []):
 			_card_rows[int(c["internal_id"])] = c
 	return _card_rows.get(cid, {})
+
+
+## An activated Continuous, Field or Equip Spell STAYS on the field, so before its effect resolves the harness
+## places it in the S/T zone the engine would use: a Field Spell in the Field Zone (replacing whatever is there),
+## anything else in a free S/T zone. Returns the zone, or -1 when the card does not stay on the field - a Normal,
+## Quick-Play or Ritual Spell is swept to the GY after resolution by _activate_spell_to_gy, and a card the fixture
+## data does not describe is left in the hand.
+func _activate_place_staying(eng, p: int, cid: int) -> int:
+	var c: Dictionary = _card_row(cid)
+	if c.is_empty() or str(c.get("category", "")) != "spell":
+		return -1
+	var shape: String = str(c.get("card_shape", ""))
+	var sub: String = str(c.get("subcategory", ""))
+	var is_field: bool = shape == "spell_field" or sub == "field"
+	var stays: bool = is_field or shape == "spell_continuous" or shape == "spell_equip" or sub == "continuous" or sub == "equip"
+	if not stays:
+		return -1
+	var i: int = CustomDuelOps.find_pile_index_by_id(eng, p, CustomDuelOps.LOC_HAND, cid)
+	if i < 0:
+		return -1
+	var tz: int = 10 if is_field else CustomDuelOps.free_st_zone(eng, p)
+	if tz < 0:
+		printerr("!! HARNESS no free S/T zone for activated card %d (p%d): resolving with it still in the hand" % [cid, p])
+		return -1
+	if is_field and CustomDuelOps.zone_idx(eng, p, 10) != 0:
+		CustomDuelOps.destroy_zone(eng, p, 10)
+	var nz: int = CustomDuelOps.set_st_from_pile(eng, p, CustomDuelOps.LOC_HAND, i, p, true)
+	if nz < 0:
+		return -1
+	print("  HARNESS placed activated card %d from the hand into S/T zone %d before resolution (the engine does this)" % [cid, nz])
+	return nz
 
 func _activate_spell_to_gy(eng, p: int, cid: int, loc: int) -> void:
 	if loc != CustomDuelOps.LOC_HAND:
