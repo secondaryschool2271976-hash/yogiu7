@@ -18,6 +18,16 @@ const DIFFICULTY_OPTIONS := [
 	{"id": "normal", "a": "متوسط (عادي)", "s": "Normal", "e": "Normal"},
 	{"id": "hard", "a": "صعب (محترف)", "s": "Difícil (Pro)", "e": "Hard (Pro)"},
 	{"id": "expert", "a": "أسطوري (أقصى صعوبة)", "s": "Experto (Máximo)", "e": "Expert (Master)"},
+	# New ladder: eight entries, one per level of it, each its own name. Picking one picks that
+	# level (core/new_ladder.gd); its decks are the ones that play the new cards.
+	{"id": "nl1", "a": "سهل-جديد", "s": "Fácil-Nuevo", "e": "Easy-New"},
+	{"id": "nl2", "a": "أعلى قليلا-جديد", "s": "Un poco más-Nuevo", "e": "A Bit Higher-New"},
+	{"id": "nl3", "a": "متوسط-جديد", "s": "Normal-Nuevo", "e": "Normal-New"},
+	{"id": "nl4", "a": "فوق المتوسط-جديد", "s": "Sobre la media-Nuevo", "e": "Above Average-New"},
+	{"id": "nl5", "a": "صعب-جديد", "s": "Difícil-Nuevo", "e": "Hard-New"},
+	{"id": "nl6", "a": "خبير-جديد", "s": "Experto-Nuevo", "e": "Expert-New"},
+	{"id": "nl7", "a": "نخبة-جديد", "s": "Élite-Nuevo", "e": "Elite-New"},
+	{"id": "nl8", "a": "أسطوري-جديد", "s": "Legendario-Nuevo", "e": "Legendary-New"},
 ]
 
 var _game := "joey"

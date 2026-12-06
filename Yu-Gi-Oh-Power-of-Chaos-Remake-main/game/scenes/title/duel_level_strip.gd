@@ -22,9 +22,10 @@ func setup(game_id: String, panel_pos: Vector2, panel_size: Vector2) -> void:
 
 
 func text() -> String:
-	var level := DuelLevel.current(game)
-	var done := DuelLevel.beaten_count(game)
-	var total := DuelLevel.total_cells(game)
+	var fresh := NewLadder.is_active(game)
+	var level := NewLadder.current(game) if fresh else DuelLevel.current(game)
+	var done := NewLadder.beaten_count(game) if fresh else DuelLevel.beaten_count(game)
+	var total := NewLadder.total_cells(game) if fresh else DuelLevel.total_cells(game)
 	if Assets.lang == "a":
 		return "المستوى %d · %d/%d" % [level, done, total]
 	if Assets.lang == "s":

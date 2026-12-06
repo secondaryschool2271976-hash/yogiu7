@@ -107,7 +107,10 @@ func _record(duel_flags := 0) -> void:
 	if game in ["yugi", "kaiba"]:
 		# Nivel por grupos: cada grupo del nivel actual cuenta una vez, y el nivel solo sube
 		# cuando estan todos ganados (core/duel_level.gd).
-		DuelLevel.apply_result(game, result, Game.rival_deck)
+		if NewLadder.is_new_path(Game.rival_deck):
+			NewLadder.apply_result(game, result, Game.rival_deck)
+		else:
+			DuelLevel.apply_result(game, result, Game.rival_deck)
 		stats = SaveData.data["stats"][game]
 	if game in ["yugi", "kaiba"]:
 		var other := "kaiba" if game == "yugi" else "yugi"

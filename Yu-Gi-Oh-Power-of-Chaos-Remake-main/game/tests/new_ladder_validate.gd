@@ -84,6 +84,56 @@ func _ready() -> void:
 				avg_atks.append(int(atk_sum / maxi(1, monsters)))
 			print("LEVEL %s %d groups=%d new=%s avg_atk=%s" % [game, level, entries.size(), str(new_counts), str(avg_atks)])
 		print("DECKS %s total=%d" % [game, char_decks])
+	# The ladder itself: counts per level, and winning every group advances the level.
+	for game: String in ["yugi", "kaiba", "joey"]:
+		for li in LEVEL_COUNTS.size():
+			var level := li + 1
+			_check(NewLadder.group_count(level) == int(LEVEL_COUNTS[li]),
+					"LADDER count %s level %d = %d" % [game, level, NewLadder.group_count(level)])
+			var groups := NewLadder.groups_for(game, level)
+			_check(groups.size() == int(LEVEL_COUNTS[li]),
+					"LADDER groups %s level %d = %d" % [game, level, groups.size()])
+			var dd: Dictionary = NewLadder.deck_dict(str(groups[0]["path"])) if not groups.is_empty() else {}
+			_check(dd.get("main", []).size() == 40, "LADDER deck_dict %s level %d" % [game, level])
+	for game: String in ["yugi", "kaiba", "joey"]:
+		for level in [1, 4, 8]:
+			SaveData.data["stats"][game]["new_level"] = level
+			SaveData.data["stats"][game]["new_progress"] = {"level": level, "beaten": []}
+			var groups := NewLadder.groups_for(game, level)
+			for i in groups.size():
+				NewLadder.apply_result(game, 1, str(groups[i]["path"]))
+				var now := NewLadder.current(game)
+				var want: int = level if i < groups.size() - 1 else mini(level + 1, NewLadder.MAX_LEVEL)
+				_check(now == want, "LADDER advance %s level %d win %d/%d -> %d want %d"
+						% [game, level, i + 1, groups.size(), now, want])
+			SaveData.data["stats"][game]["new_level"] = 1
+			SaveData.data["stats"][game]["new_progress"] = {"level": 1, "beaten": []}
+	# The strip must read the ACTIVE ladder: level 6 is where the two differ (6 groups vs 7).
+	SaveData.data["stats"]["yugi"]["level"] = 6
+	SaveData.data["stats"]["yugi"]["progress"] = {"level": 6, "beaten": []}
+	SaveData.data["stats"]["yugi"]["new_level"] = 6
+	SaveData.data["stats"]["yugi"]["new_progress"] = {"level": 6, "beaten": []}
+	for diff: String in ["auto", "nl6"]:
+		LauncherSettings.offline_difficulty["yugi"] = diff
+		var strip: Node = load("res://scenes/title/duel_level_strip.gd").new()
+		strip.set("game", "yugi")
+		var line := str(strip.call("text"))
+		strip.free()
+		print("STRIP difficulty=%s -> %s" % [diff, line])
+		var want := "/7" if diff.begins_with("nl") else "/6"
+		_check(line.ends_with(want), "STRIP %s reads %s" % [diff, line])
+	LauncherSettings.offline_difficulty["yugi"] = "nl6"
+	var first: Dictionary = NewLadder.groups_for("yugi", 6)[0]
+	NewLadder.apply_result("yugi", 1, str(first["path"]))
+	print("AFTER new-ladder win: new=%d/7 original=%d/6"
+			% [NewLadder.beaten_count("yugi"), DuelLevel.beaten_count("yugi")])
+	_check(NewLadder.beaten_count("yugi") == 1, "new ladder credited")
+	_check(DuelLevel.beaten_count("yugi") == 0, "original ladder untouched")
+	LauncherSettings.offline_difficulty["yugi"] = "auto"
+	SaveData.data["stats"]["yugi"]["level"] = 1
+	SaveData.data["stats"]["yugi"]["progress"] = {"level": 1, "beaten": []}
+	SaveData.data["stats"]["yugi"]["new_level"] = 1
+	SaveData.data["stats"]["yugi"]["new_progress"] = {"level": 1, "beaten": []}
 	print("TOTAL decks=%d" % total)
 	_check(total == 150, "total decks=%d want 150" % total)
 	print("VALIDATE done fails=%d" % _fails)

@@ -5,7 +5,12 @@ const BG_STYLES := ["new", "classic", "yugi_bg", "kaiba_bg", "joey_bg"]
 const CARD_STYLES := ["arab", "classic"]
 const CARD_BACKS := ["classic", "anime_classic", "ember_burst", "ocg_crimson_portal", "shadow_obsidian", "crimson_abyss", "crimson_dragon", "arcane_gold_violet", "yugi_edition", "kaiba_edition", "joey_edition", "gold_millennium", "dark_violet", "blue_eyes", "crimson_egyptian", "obsidian_cyan", "custom"]
 const FRAME_RATES := [30, 60, 0] # 0: frecuencia del monitor actual.
-const OFFLINE_DIFFICULTIES := ["auto", "easy", "normal", "hard", "expert"]
+## The five original tiers plus their new-ladder twins ("<tier>_new"), which select the ladder
+## that plays the new cards. Same tiers, same order, so the two lists read as twins.
+const OFFLINE_DIFFICULTIES := ["auto", "easy", "normal", "hard", "expert",
+		"nl1", "nl2", "nl3", "nl4", "nl5", "nl6", "nl7", "nl8"]
+## "nlN" = the new ladder at level N (its own eight levels, see core/new_ladder.gd).
+const NEW_LADDER_PREFIX := "nl"
 var aspect := _default_aspect()
 var bg_style := "new"
 var card_style := "arab"
@@ -361,6 +366,17 @@ func set_offline_setup(game: String, difficulty: String, rival_path: String, pla
 	if game not in ["yugi", "kaiba", "joey"]:
 		return
 	offline_difficulty[game] = difficulty if difficulty in OFFLINE_DIFFICULTIES else "auto"
+	# Picking a new-ladder difficulty is also picking that level of it: the ladder then advances
+	# from there when every group of the level is beaten.
+	if difficulty.begins_with(NEW_LADDER_PREFIX) and is_instance_valid(SaveData) and SaveData.data.has("stats"):
+		var lv := int(difficulty.substr(NEW_LADDER_PREFIX.length()))
+		if lv >= 1 and lv <= 8:
+			var all_stats: Dictionary = SaveData.data.get("stats", {})
+			var st: Dictionary = all_stats.get(game, {})
+			st["new_level"] = lv
+			st["new_progress"] = {"level": lv, "beaten": []}
+			all_stats[game] = st
+			SaveData.data["stats"] = all_stats
 	offline_rival_deck[game] = rival_path.strip_edges()
 	offline_player_deck[game] = player_path.strip_edges()
 	save_preferences()

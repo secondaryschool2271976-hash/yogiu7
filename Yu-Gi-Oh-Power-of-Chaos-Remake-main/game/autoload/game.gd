@@ -1072,6 +1072,10 @@ func choose_rival_deck(game: String) -> String:
 	# Nivel por grupos: en Yugi y Kaiba el rival de un duelo offline es el mazo del primer
 	# grupo sin ganar del nivel actual. La estructura del nivel manda sobre la eleccion manual
 	# del lanzador: si no, el jugador gana y el contador no se mueve.
+	if not joey_demo and duel_mode in [0, 1] and NewLadder.is_active(game):
+		var fresh_group := NewLadder.next_group(game)
+		if not fresh_group.is_empty():
+			return str(fresh_group["path"])
 	if not joey_demo and game in ["yugi", "kaiba"] and duel_mode in [0, 1]:
 		var group := DuelLevel.next_group(game)
 		if not group.is_empty():
