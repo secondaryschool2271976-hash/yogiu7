@@ -1,3 +1,3 @@
 {"scenarios":[
- {"record_only": true, "record_reason": "drives the Joey card-action handler for 966 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name":"joey flute activate opt3","hand":[[966,2000,81,740],[]],"jfield":[{"p":0,"card":740}],"phase":2,"act":{"p":0,"card":966,"kind":"joey_hand_action","kind_code":3,"kind_loc":11,"face":1,"set":0,"dlg_ans":1,"answer_all":true}}
+ {"record_only": true, "record_reason": "the drive activates the Flute and answers its prompt, but the fixture does not say which card id the answer picks, so \"two dragons\" or \"no lord\" cannot be turned into a board claim without inventing the ids", "name": "joey flute activate opt3","hand":[[966,2000,81,740],[]],"jfield":[{"p":0,"card":740}],"phase":2,"act":{"p":0,"card":966,"kind":"joey_hand_action","kind_code":3,"kind_loc":11,"face":1,"set":0,"dlg_ans":1,"answer_all":true}}
 ]}

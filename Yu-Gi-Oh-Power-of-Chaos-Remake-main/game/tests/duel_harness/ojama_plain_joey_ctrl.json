@@ -45,7 +45,7 @@
    }
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); Joey battle drive (attacker 81) that prints LP and GY; no expect declared, so the outcome its name states is recorded and never asserted", "name": "CTRL original 81 attacks original 5",
+   "record_only": true, "record_reason": "claim decided ({\"p1.grave.has:5\": true, \"p0.field.0\": 81}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "CTRL original 81 attacks original 5",
    "hand": [
     [
      81

@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "prints the Joey hand-menu mask for 2515; no query exists for a menu mask, so the shape its name states is recorded and never asserted", "name": "bls LIGHT+DARK in GY menu",
+   "record_only": true, "record_reason": "the cell drives the BLS menu with LIGHT and DARK in the graveyard on the Joey engine; the outcome is which options were offered and no expect key reads a menu mask", "name": "bls LIGHT+DARK in GY menu",
    "hand": [
     [
      2515,
@@ -66,7 +66,7 @@
    "note": "expect from printed text (BLS Envoy 2515: 'Must first be Special Summoned (from your hand) by banishing 1 LIGHT and 1 DARK monster from your GY') + mutation test on joey_port_g.gd f404b40 to_banish"
   },
   {
-   "record_only": true, "record_reason": "drives the Joey card-action handler for 2515 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bls LIGHT+DARK in GY special act k11",
+   "record_only": true, "record_reason": "claim decided ({\"p0.field.0\": 2515}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "bls LIGHT+DARK in GY special act k11",
    "hand": [
     [
      2515,
@@ -96,7 +96,7 @@
    }
   },
   {
-   "record_only": true, "record_reason": "drives the Joey card-action handler for 2515 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bls 2 monsters tribute attempt k0",
+   "record_only": true, "record_reason": "the name says an action or a tribute attempt on a ritual monster while the board holds no monsters to tribute, so whether the cell means refused or resolved cannot be read from it", "name": "bls 2 monsters tribute attempt k0",
    "hand": [
     [
      2515,
@@ -128,7 +128,7 @@
    }
   },
   {
-   "record_only": true, "record_reason": "drives the Joey card-action handler for 2515 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bls 2 monsters tribute attempt k1",
+   "record_only": true, "record_reason": "the name says an action or a tribute attempt on a ritual monster while the board holds no monsters to tribute, so whether the cell means refused or resolved cannot be read from it", "name": "bls 2 monsters tribute attempt k1",
    "hand": [
     [
      2515,

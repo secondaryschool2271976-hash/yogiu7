@@ -1,31 +1,31 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "dna_net owner_first",
+   "record_only": true, "record_reason": "the name is a card nickname or a scenario label, not an outcome, so there is no claim to give it", "name": "dna_net owner_first",
    "kind": "dna_net",
    "order": "owner_first",
    "gap": 0
   },
   {
-   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "dna_net other_first",
+   "record_only": true, "record_reason": "the name is a card nickname or a scenario label, not an outcome, so there is no claim to give it", "name": "dna_net other_first",
    "kind": "dna_net",
    "order": "other_first",
    "gap": 0
   },
   {
-   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "dna_net owner_first_late_20",
+   "record_only": true, "record_reason": "the name is a card nickname or a scenario label, not an outcome, so there is no claim to give it", "name": "dna_net owner_first_late_20",
    "kind": "dna_net",
    "order": "owner_first",
    "gap": 20
   },
   {
-   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "dna_net owner_first_late_200",
+   "record_only": true, "record_reason": "the name is a card nickname or a scenario label, not an outcome, so there is no claim to give it", "name": "dna_net owner_first_late_200",
    "kind": "dna_net",
    "order": "owner_first",
    "gap": 200
   },
   {
-   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "dna_net same",
+   "record_only": true, "record_reason": "the name is a card nickname or a scenario label, not an outcome, so there is no claim to give it", "name": "dna_net same",
    "kind": "dna_net",
    "order": "same"
   }
