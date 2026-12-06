@@ -117,3 +117,36 @@ Believed: the vault-delivered GitHub token had expired when the first push faile
 True: the credential helper is a shell function run by git's child process, so the token has to be exported;
 without `export` it expanded to nothing and GitHub rejected an empty password.
 Evidence: the failed push, then the same command with `export TOKEN=$(cat ~/.vault/github-token-yogiu7-87748d/password)`.
+
+## 2026-12-06 (fourth run)
+
+**The validator and the consumer disagree in both directions, and the consumer decides.**
+Believed: an `expect` written as an array was a fixture defect, since the load-time check wants an object.
+True: the runtime parser already reads that array form (splits on "==", maps query -> literal), so those cells
+would have asserted exactly what they meant and only the validator stopped them; converting them was neutral.
+The inverse case is the dangerous one: expect_text is refused as an array, but its only consumer ITERATES it
+("una por entrada"), so writing it as a string would make the loop walk characters and match almost any prompt.
+Rule: before repairing a fixture, read the consumer of that key. If the consumer handles the shape, the
+validator is the defect; if the consumer would misread it, the fixture is.
+Evidence: duel_harness.gd _check_expect (array parse), 5507 (expect_text loop), 444-445 (str_keys).
+
+**An unknown act sub-key is a silent no-op, and the driver already knows that is wrong for scenario keys.**
+Believed: `"via": "chain"` in two net_spell acts was a stale driver key.
+True: it was never a driver key (no history, not in KNOWN_KEYS, no reader), so the cells never selected a chain
+route and their intent is unrecorded. Scenario-level unknown keys are refused with "no code reads it"; act
+sub-keys are not checked at all. Same hole as a malformed expect, and it needs the same load-time refusal.
+Evidence: leg_net.json (the only file with the key), duel_harness.gd:1796 vs the net_spell branch at 3524.
+
+**1520's route is a Yes/No dialog, not the summon menu.**
+Believed: a hand card that special summons itself would be offered in the Summon menu.
+True: the engine's op 19 dispatches f53e180, which for the human opens a Yes/No box (message 0xe plus the card
+name) and stores the answer in 0xa13428; the duel UI renders engine dialogs through normal_duel.gd:_show_dialog.
+The menu (Special Attack / Summon / Set) is a different door. A rig that looks for a menu entry will never see it.
+Evidence: duel_port_f.gd:1095, 1198-1207; normal_duel.gd:961.
+
+**The nine Horus cards are granted, not dropped.**
+Believed: "not in the pack" meant a player might not be able to get them.
+True: the pack field is a bitfield and all nine are 7 (yugi|kaiba|joey), USABLE_BITS is all bits for every game,
+and SaveData._grant_extra_cards gives 3 copies of every playable extra card once per save, so they sit in the
+trunk and the deck editor without a drop, a shop entry or a starter deck.
+Evidence: extra_cards.json rows 3400-3408, card_db.gd:39-41, save_data.gd:137-196.
