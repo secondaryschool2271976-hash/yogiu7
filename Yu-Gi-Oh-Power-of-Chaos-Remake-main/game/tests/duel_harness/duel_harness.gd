@@ -1102,7 +1102,6 @@ func _pf_file(path: String, fname: String) -> void:
 	if _pf_files_done.has(path):
 		return
 	_pf_files_done[path] = true
-	_pf_files_seen += 1
 	var txt := FileAccess.get_file_as_string(path)
 	if txt == "":
 		_pf_rej(fname, "-", path, "cannot be read (empty or missing), so nothing in it can be validated", "PF01")
@@ -1122,6 +1121,10 @@ func _pf_file(path: String, fname: String) -> void:
 	if typeof(scs) != TYPE_ARRAY or (scs as Array).is_empty():
 		_pf_rej(fname, "-", "scenarios=%s" % str(scs).substr(0, 50), "no scenarios array: the file runs nothing", "PF01")
 		return
+	# COUNTED HERE, NOT ON OPEN: files= used to be incremented before the `cases` skip and the scenarios check, so a
+	# directory where every file was a cases list printed files=N cells=0 rejected=0 and passed - files= counted files
+	# OPENED and overlapped skipped_files. A file now counts when it is a fixture this census actually validated.
+	_pf_files_seen += 1
 	for sc in (scs as Array):
 		if typeof(sc) != TYPE_DICTIONARY:
 			_pf_rej(fname, "?", str(sc).substr(0, 50), "a scenario entry must be an object", "PF02")
@@ -1445,7 +1448,24 @@ func _run() -> void:
 	# so a capped run still yields the number, and it names what was walked rather than only what was refused.
 	# TWO reject counts, because they are not the same statement: events can outnumber pairs (one cell with several
 	# rejects) and pairs can outnumber names (two files, one cell name).
-	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d cells=%d skipped_files=%d no_declared_claim=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells])
+	# THE VERDICT NAMES ITS INSTRUMENT (parent ruling 2026-12-06). _self_identity() has already run at this point, so the
+	# md5 is in hand; before this it appeared only in the trailer, which a capped census never prints - so the one
+	# artifact that carries rejected=0 could not be tied to the driver that produced it. pf21_cells= rides here for the
+	# same reason: the 92 wrong-player warnings lived only in a header, and a capped run lost the number.
+	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d pf21_cells=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf21_warn_cells.size(), _self_md5, _self_lines])
+	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
+	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
+	# every file is a `cases` list. Both used to print a clean verdict and carry on. Both refuse now.
+	if _argv_seen.has("preflight") and _pf_dir == "":
+		printerr("!! PRE-FLIGHT REFUSED: --preflight= was given an EMPTY value, so the census walked nothing. Pass a directory (--preflight=res://tests/duel_harness) or drop the flag: a clean verdict over zero files is not a measurement.")
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(2)
+		return
+	if _pf_dir != "" and _pf_cells_seen == 0:
+		printerr("!! PRE-FLIGHT REFUSED: the census validated 0 cell(s) in %s (%d file(s) validated, %d skipped). A clean verdict over zero cells proves nothing about the corpus." % [_pf_dir, _pf_files_seen, _pf_skips.size()])
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(2)
+		return
 	if _pf_n > 0:
 		for _pfr in _pf_rejects:
 			printerr("!! FIXTURE REJECTED (nothing measured): ", _pfr)
