@@ -117,10 +117,9 @@
     "kind": "core_hand_action",
     "action": 10
    },
-   "expect": {
-    "p0.field.0": 2515,
-    "p0.banish.count": 2
-   }
+   "expect": {},
+   "record_only": true,
+   "record_reason": "claim {\"p0.field.0\": 2515, \"p0.banish.count\": 2} NOT applied; CANDIDATE INSTRUMENT, list_picks probe owed (2026-12-06, harness md5 1a30576981d6dd1ac4ae5da8cb87742e). The act opens a list window and leaves it open (PROMPT LEFT OPEN, a list window is still open): CMENU idx=1130 id=2515 lvl=8 mask=0xc00 normal=false set=false ss=true, CACT action=10 ret=0, board unchanged (field empty, banish 0, gy [1, 5]). Nothing drove the pick, so nothing was measured. The claim ran RED when applied, but that red is not a finding while the window is unanswered."
   }
  ]
 }
