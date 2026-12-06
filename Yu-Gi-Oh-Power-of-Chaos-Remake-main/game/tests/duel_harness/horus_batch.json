@@ -75,16 +75,22 @@
     "p": 0,
     "card": "King's Sarcophagus",
     "loc": "st",
-    "z": 5
+    "z": 5,
+    "declare_picks": [
+     0
+    ],
+    "list_picks": [
+     0
+    ],
+    "auto_answer": -1,
+    "dlg_ans": 1,
+    "ui_ans": 0
    },
    "expect_can": true,
    "expect": {
     "p0.grave.has:81": true,
     "p0.grave.has:3402": true
-   },
-   "answers": [
-    1
-   ]
+   }
   },
   {
    "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",
