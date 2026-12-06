@@ -441,6 +441,25 @@ per-frame cost to anything, and if your default is already OpenGL, say so rather
 Where a box does fall back to a non-OpenGL driver under xvfb, the flag is the thing that brings it back to llvmpipe - but
 that is a per-box fact to measure, not a rule to copy.
 
+## act kind "joey_battle": the direct call only reaches the battle table when the act supplies the tap
+
+Swept all 25 joey_battle cells in the corpus (one process per cell, 12 frames each, results in `sweep/results.jsonl`,
+2026-12-06). 16 advanced past step 1, 8 stalled at step 1, and 1 produced no state lines at all.
+
+The rule the 24 well-formed cells follow: the table moves past step 1 if the attacker is fixture player 1, OR if the act
+carries `ui_target`. Measured, cell by cell:
+- `p: 0` with no `ui_target` -> stalls at step 1: ojama_plain_joey#1, #2, #4, #5, ojama_plain_joey_dlg#0, #1,
+  swords_woman_joey#0, #1. `probe` alone does NOT save it - the two `dlg` cells carry `probe: true` and still stall.
+- `p: 0` with `ui_target` -> advances: jb5#0, jb7#0-2, leg_joey_battle#0, leg_joey_battle_kc#0, ojama_joey_battle#0-3,
+  ojama_plain_joey_ctrl#0, #1, pr3272_joey#0.
+- `p: 1` with no UI keys -> advances: ss_cards_c16_joey#1 (step 4), ss_mrs_joey#2 (step 7), #3 (step 4).
+- The exception is wr3315_joey#0, which has `ui_target` and still produced no state lines at all - a different failure
+  from a step-1 stall, not yet diagnosed.
+
+So a joey_battle cell whose attacker is fixture player 0 and whose act does not set `ui_target` measures a table that
+never leaves step 1: it writes the pair register, calls f5a4090, and waits for a tap nobody sends. That is the gap
+`joey_pbattle` fills - it supplies the touch on the attacker, and the same table then walks steps 1 to 11.
+
 ## A cell that needs more frames than one run allows is not scoped yet
 
 Do not raise a cap to fit a cell. Measure the frame count at which the battle actually resolves, cut the cell to that
