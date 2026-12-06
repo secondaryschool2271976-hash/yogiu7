@@ -740,6 +740,16 @@ Every joey fixture in the corpus is exposed, e.g. `god_fix_joey` (`joey_hand_act
 code: `executed` can be greater than zero while nothing was judged. A joey fixture needs
 `--game=joey`.
 
+**Fix (routed to the build lane, item 8).** The exit expression at 2235 reads
+`failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and prompt cells)`. Add a
+fourth term: nonzero when `not_judgeable > 0` **and** the judged count is zero, where judged is
+`_sc_passed + _census_rejected`. Not "judged count is zero" alone, because a record-only batch
+legitimately judges nothing - `record=N` with no claim is a result, not a failure - and a blanket rule
+would redden every record-only run and teach every lane to ignore the code again. With the
+`not_judgeable` term, a wrong-dialect run goes red and a record-only run stays green. The EXIT NONZERO
+breakdown (2245-2251) should gain its own line for this case, naming `not_judgeable=N of executed=M`,
+so the reason is on the same page as the code.
+
 ### 14. A duplicate JSON key deletes the claim and the fixture still parses
 
 **Looks like.** Nothing. The file parses, the cells run, and the claim is not there. A `grep` for the
@@ -752,7 +762,10 @@ and runs as an empty sweep. Nothing in the driver or the pre-flight compares key
 duplicate is legal JSON, so no parser will tell you.
 
 **Check.** Load and re-dump the fixture and compare against what you meant to write, or scan the raw
-text for duplicate keys before running. Never confirm an insertion by grepping for the key.
+text for duplicate keys before running. **NEVER CONFIRM AN INSERTION BY GREPPING FOR THE KEY.**
+
+**Swept at this tree.** All 411 json files were parsed with a duplicate-key hook: zero duplicate keys,
+zero parse failures. So this is a hazard for apply scripts, not a live defect in the corpus.
 
 ### 15. A slow cell killed mid-run is UNMEASURED, not red
 
@@ -1144,3 +1157,5 @@ changes. In the order the build lane is taking them:
    counters that disagree about whether a claim was made is the same disease as the rest.
 7. The end-of-cell guard (1927) should pump and answer the phase-window and response-window prompts
    rather than charge them, with a trailer counter for what it answered (register entry 12).
+8. The exit code (2235) should be nonzero when `not_judgeable > 0` and the judged count is zero, with
+   its own line in the EXIT NONZERO breakdown (register entry 13).
