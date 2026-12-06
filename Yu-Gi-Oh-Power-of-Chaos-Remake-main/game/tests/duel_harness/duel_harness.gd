@@ -215,7 +215,7 @@ var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left o
 
 ## Flags this file reads as --name=value. Anything else WITH a value is refused: a flag nobody reads is a lane
 ## believing it set something, and that is how `--game kaiba` (space form) ran every "Kaiba" cell as Yugi.
-const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget"]
+const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump"]
 ## Bare flags (presence only) that this file or its runners pass. --strict is the default and is accepted so
 ## corpus.sh keeps working; --control and --lenient are read by the runner below.
 const ARG_BARE_NAMES := ["control", "lenient", "strict"]
@@ -464,6 +464,12 @@ var _pf_rejects: Array = []     # "file :: scenario :: declaration :: why [PFnn]
 # path. Every one is counted here and every warned CELL is named in the header block, so a sweep record that reads
 # the header cannot miss it (parent ruling 2026-12-06).
 var _pf21_warn_keys: int = 0
+# PF21 UNATTRIBUTABLE: player-keyed claims the extractor could not turn into a card id (a count, a stat, a zone read
+# whose value is not an id). They are never compared, so the guard is silent on them - and its silence was being read as
+# agreement. Counted and dumped, never refused: a count claim is legitimate, it just cannot be checked this way.
+var _pf21_unattr_keys: int = 0
+var _pf21_unattr_cells: Array = []
+var _pf21_unattr_rows: Array = []   # "file :: cell :: key :: reader"
 var _pf21_warn_cells: Array = []
 # PF24 TURN STEP WITHOUT "tp" (parent ruling 2026-12-06): a turn step writes the turn COUNTER only. Without "tp" the
 # engine's turn-player byte keeps its old value, so the step changes half of what its name says and reports nothing -
@@ -1176,6 +1182,28 @@ func _pf_file(path: String, fname: String) -> void:
 ##   by that rule today (flip_sweep_b "Invader of the Throne", ss_tribute_full_field "lava golem",
 ##   ss_cards_c16_joey "2746 ... SS from deck"). A refusal that refuses correct cells blocks the corpus; the warning
 ##   names the cell, the key and the player the fixture actually drove, which is what a lane needs.
+## Which reader a player-keyed claim belongs to, for the unattributable dump. The reader is the reason the extractor
+## could not get an id: a count has no id in it, a stat has no id in it, and a zone read carries whatever value the
+## fixture wrote.
+func _pf_reader_of(rest: String) -> String:
+	for r in ["hand.count", "grave.count", "deck.count", "banish.count", "decktop.count", "field.count", "lp", "atk.", "def.", "canatk.", "canattack.", "field.", "hand.", "grave.", "deck.", "banish.", "up.", "events."]:
+		if rest.begins_with(r):
+			return r.rstrip(".") + " (no card id in the claim)"
+	# Named by its own head rather than "unclassified": a dump that says "unclassified" 208 times tells a reader
+	# nothing about which reader is blind.
+	var head := rest
+	var dot := rest.find(".")
+	if dot > 0:
+		head = rest.substr(0, dot)
+	return "%s (no card id in the claim, and not a reader this dump names)" % head
+
+
+## Where the unattributable dump goes. A side file, not log noise: hundreds of lines in a census log bury the lines
+## a reader is looking for. --pf-dump=<path> overrides, --pf-dump= (empty) turns it off.
+func _pf_dump_path() -> String:
+	return _arg("pf-dump", "/tmp/pf21_unattributable.txt").strip_edges()
+
+
 func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 	var exp: Variant = sc.get("expect")
 	if typeof(exp) != TYPE_DICTIONARY or (exp as Dictionary).is_empty():
@@ -1199,6 +1227,13 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 			elif typeof(vv) == TYPE_STRING and str(vv).is_valid_int():
 				id = int(vv)
 		if id <= 0:
+			# ATTRIBUTABLE OR NOT: this claim names a player and the extractor found no card id in it. It is counted
+			# here rather than skipped in silence, because a guard that reports only what it can attribute must also
+			# report what it could not, or its silence is a claim.
+			_pf21_unattr_keys += 1
+			if not _pf21_unattr_cells.has(sname):
+				_pf21_unattr_cells.append(sname)
+			_pf21_unattr_rows.append("%s :: %s :: %s :: %s" % [fname, sname, ks, _pf_reader_of(rest)])
 			continue
 		asserts.append([ks, (exp as Dictionary)[k], id, p])
 	if asserts.is_empty():
@@ -1356,6 +1391,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	# PF21 HEADER: the count and EVERY warned cell, here rather than only in the body, so a sweep record reading the
 	# header cannot miss a wrong-player assert (parent ruling 2026-12-06). The count is warnings ACROSS cells; the
 	# second number is the cells, because "16 warnings" and "16 cells" are not the same statement.
+	print("== PF21 UNATTRIBUTABLE claims=%d across %d cell(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: %s)" % [_pf21_unattr_keys, _pf21_unattr_cells.size(), _pf_dump_path()])
 	print("== PF21 WRONG-PLAYER warnings=%d across %d cell(s) (a warning, not a refusal: a card that legitimately moves to the other player makes it correct)" % [_pf21_warn_keys, _pf21_warn_cells.size()])
 	for _wc in _pf21_warn_cells:
 		print("== PF21 warned cell: %s" % str(_wc))
@@ -1367,6 +1403,18 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	# THE WALK SAYS IT FINISHED. A pre-flight that raises mid-walk used to look exactly like one that found nothing:
 	# same verdict line, no error counted. This line prints only when the walk reached its end, so its ABSENCE is the
 	# signal, and it carries the same three numbers the verdict does.
+	var _dump := _pf_dump_path()
+	if _dump != "":
+		var df := FileAccess.open(_dump, FileAccess.WRITE)
+		if df == null:
+			printerr("!! PF21 UNATTRIBUTABLE DUMP: cannot write '%s' (err %s); the count above still stands" % [_dump, str(FileAccess.get_open_error())])
+		else:
+			df.store_line("# player-keyed claims the wrong-player guard could not attribute: file :: cell :: key :: reader")
+			df.store_line("# duel_harness.gd pre-flight: %d claim(s) across %d cell(s)" % [_pf21_unattr_keys, _pf21_unattr_cells.size()])
+			for _r in _pf21_unattr_rows:
+				df.store_line(str(_r))
+			df.close()
+			print("== PF21 UNATTRIBUTABLE dump written to %s (%d line(s))" % [_dump, _pf21_unattr_rows.size()])
 	print("== PRE-FLIGHT WALK complete files=%d cells=%d rejects=%d (printed only when the walk reached its end; its absence means the walk stopped early)" % [_pf_files_seen, _pf_cells_seen, _pf_rejects.size()])
 	return _pf_rejects.size()
 
@@ -1480,7 +1528,7 @@ func _run() -> void:
 	# md5 is in hand; before this it appeared only in the trailer, which a capped census never prints - so the one
 	# artifact that carries rejected=0 could not be tied to the driver that produced it. pf21_cells= rides here for the
 	# same reason: the 92 wrong-player warnings lived only in a header, and a capped run lost the number.
-	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d pf21_cells=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf21_warn_cells.size(), _self_md5, _self_lines])
+	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d pf21_cells=%d pf21_unattributable=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf21_warn_cells.size(), _pf21_unattr_keys, _self_md5, _self_lines])
 	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
 	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
 	# every file is a `cases` list. Both used to print a clean verdict and carry on. Both refuse now.
