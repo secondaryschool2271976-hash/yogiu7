@@ -741,9 +741,7 @@ func _close() -> void:
 
 func _open_apk_download() -> void:
 	# Release de esta misma versión: su APK acepta el formato del .pck que crea este launcher.
-	var repo := Updates.repository_url()
-	if repo != "":
-		OS.shell_open(repo + "/releases/download/%s/PowerOfChaos-Android.apk" % Updates.current)
+	OS.shell_open(UpdateFeed.APK_URL)
 
 
 func _open_licenses() -> void:
