@@ -155,6 +155,13 @@ var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or 
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
 const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick"]
+## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
+## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
+## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
+## be green for a drive that never happened. MEASURED 2026-12-06 on driver c2d416d: ad_unread_keys.proof.txt holds one
+## cell per key, GREEN on c2d416d and RED here with the key named. ONE KEY PER COMMIT, each with its own cell.
+## Curated rather than computed: a per-act allowlist of honoured keys would red cells in every lane in one commit.
+const ATTACK_DECLARE_UNREAD := ["turn"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
@@ -202,6 +209,10 @@ var _pump_gap_seen: Dictionary = {}
 ## Guards raised by PUMP GAP, subtracted from UNDECLARED GUARD in _run: a pump gap already fails the cell on its
 ## own, and counting it a second time as an undeclared guard inflated failed= by one per gap.
 var _pump_gap_guards := 0
+## Unread-key guards raised so far by _attack_declare_unread. Exempted from the expect_guards allowance the same way a
+## PUMP GAP is (:1846): the guard charges its own failure event, so letting the allowance charge it again counted ONE
+## dead declaration as two failure events (measured 2026-12-06: 6 cells read failed=12 guards=6 before this line).
+var _unhonoured_guards := 0
 ## Cells whose ANSWER came from the fixture (prompt_pick / prompt_picks / pile_picks / net_picks). The trailer
 ## names them: such a cell proves what the client does with an answer, never that the card asks the question.
 var _synthetic_cells: Array[String] = []
@@ -370,6 +381,20 @@ func _check_dict_keys(d: Dictionary, where: String, sc_name: String) -> void:
 		guard_failures += 1
 		if _strict:
 			failures += 1
+
+
+## Names every key a cell declared that the attack_declare act does not read, and fails the cell. A dead declaration is
+## not a small thing: the cell was green for a gate nobody set. Charged the way the scenario-level unread-key guard is
+## charged - the key is named, guard_failures and failures both move - so a cell cannot stay green while it declares one.
+func _attack_declare_unread(act: Dictionary, sc: Dictionary) -> void:
+	for _k in ATTACK_DECLARE_UNREAD:
+		var _lvl := "act" if act.has(_k) else ("scenario" if sc.has(_k) else "")
+		if _lvl == "":
+			continue
+		printerr("!! HARNESS: act kind attack_declare does not honour %s key '%s' in '%s': it reads p, z, dz and, before the dispatch, net; the key is applied only on the generic path this act returns before, so the declaration never ran and this cell would be credited for a gate nobody set - drop the key, or make the act honour it" % [_lvl, str(_k), _sc_cur])
+		_unhonoured_guards += 1
+		guard_failures += 1
+		failures += 1
 
 
 func _ready() -> void:
@@ -1702,6 +1727,7 @@ func _run() -> void:
 		var fail_before := failures
 		var guard_before := guard_failures
 		var _pg_before: int = _pump_gap_guards
+		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
 		_ctl_broken_this_cell = false
 		if _is_synthetic_question(sc):
@@ -1823,7 +1849,7 @@ func _run() -> void:
 		# real without rewriting every fixture. A fixture that declares nothing gets no allowance.
 		# A PUMP GAP already failed the cell inside _pump_gap, so it is taken out here: counting it again as an
 		# undeclared guard made one gap two failure events. The trailer's guards= still counts it.
-		var guards_here: int = (guard_failures - guard_before) - (_pump_gap_guards - _pg_before)
+		var guards_here: int = (guard_failures - guard_before) - (_pump_gap_guards - _pg_before) - (_unhonoured_guards - _uh_before)
 		# ROUND 3, FIX 3: an UNASSERTED is not a guard that could not prove a claim, it is a cell with NO claim. It sat
 		# in the same bucket, so "expect_guards": 1 on an expect-less cell bought a GREEN with zero assertions - the
 		# allowance covered the one thing it must never cover. It is charged here, outside the allowance.
@@ -3187,6 +3213,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	if act_kind == "attack_declare":
+		_attack_declare_unread(act, sc)
 		# Core: the attack-declaration hook of the monster (CustomEffectsMonsters1.on_attack_declare), e.g. 2509 destroys 1 card.
 		CustomEffectsMonsters1.on_attack_declare(eng, int(act.get("p", 0)), int(act.get("z", 0)), 1 - int(act.get("p", 0)), int(act.get("dz", -1)))
 		_idle(duel, 4000)

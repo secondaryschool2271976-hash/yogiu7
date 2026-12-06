@@ -1,0 +1,35 @@
+{
+ "_comment": "PROOF CELLS for the attack_declare unread-key guard (duel_harness.gd, ATTACK_DECLARE_UNREAD). Deliberately a .txt, not a .json: the pre-flight walks every *.json in this directory, so a .json here would join the corpus and red it by design. Run it directly: --scenarios=res://tests/duel_harness/ad_unread_keys.proof.txt. Each cell is the same prompt-free board (Cyber Dragon Zwei 2537 attacking, 1500 ATK + the hook's 300 = 1800) plus ONE key the act does not read. On driver c2d416d every cell is GREEN and the key leaves no trace in the log: that green is the defect. On a driver with that key in ATTACK_DECLARE_UNREAD the cell is RED and the log names the key. One cell per key, one key per commit.",
+ "scenarios": [
+  {
+   "name": "AD KEY turn: act.turn on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "turn": 3
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "The expect is a real claim about the card (2537's hook adds 300 until the End Phase, 1500 -> 1800), so the cell also proves the act ran. It is NOT sensitive to act.turn, and that is the finding: turn is applied at duel_harness.gd:6976, after this act returns, so nothing here could ever have observed it. The verdict on a guarding driver comes from the guard, not from this expect. MEASURED 2026-12-06: GREEN on c2d416d (asserted=1, failed=0, guards=0, AFTER line shows turn=1, not 3), RED on the guarded driver (failed=2 guards=1, log names 'turn')."
+  }
+ ]
+}
