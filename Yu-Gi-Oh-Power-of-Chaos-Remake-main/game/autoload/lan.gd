@@ -992,14 +992,17 @@ func _on_peer_connected(id: int) -> void:
 func _on_hello(packet: PackedByteArray) -> void:
 	var parts := packet.slice(2).get_string_from_utf8().split("\n")
 	if parts.size() >= 3 and parts[0] == MAGIC and parts[1] == game:
-		# Compilacion antigua (saludo sin version): no se juega contra ella.
-		_log("rival con version antigua del protocolo (sin numero), actual %d" % PROTOCOL_VERSION)
-		_reject_version("old")
+		# Compilacion antigua (saludo sin version): se acepta y se avisa. El usuario pidio que una
+		# version nueva pueda jugar contra una vieja; el rechazo se cambio por un aviso (ver VERSION-WARN).
+		_log("VERSION-WARN rival con protocolo antiguo (sin numero), actual %d" % PROTOCOL_VERSION)
+		remote_name = parts[2]
+		_hello_received = true
+		state = State.CONNECTED
+		connected.emit()
 		return
 	if parts.size() >= 4 and parts[0] == HELLO_MAGIC and parts[1] == game and parts[3] != str(PROTOCOL_VERSION):
-		_log("version de protocolo distinta: rival %s, propia %d" % [parts[3], PROTOCOL_VERSION])
-		_reject_version(parts[3])
-		return
+		# Aviso, no rechazo: una version nueva debe poder jugar contra una vieja.
+		_log("VERSION-WARN protocolo distinto: rival %s, propia %d" % [parts[3], PROTOCOL_VERSION])
 	if parts.size() < 4 or parts[0] != HELLO_MAGIC or parts[1] != game:
 		# Otro programa u otro juego: no es un rival valido.
 		_log("saludo invalido: %s" % str(parts))
