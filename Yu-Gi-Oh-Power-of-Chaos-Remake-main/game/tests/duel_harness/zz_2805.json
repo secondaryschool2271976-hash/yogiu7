@@ -351,7 +351,10 @@
       }
      }
     ]
-   }
+   },
+   "pick_ids": [
+    2000
+   ]
   },
   {
    "name": "CONTROL 2805 'until the end of the turn': the controlled monster must still be on my side after the End Phase (must fail)",
@@ -405,7 +408,10 @@
       }
      }
     ]
-   }
+   },
+   "pick_ids": [
+    2000
+   ]
   },
   {
    "name": "erase probe: a direct_atk_turn written on the destination zone before the control change is gone after it",
@@ -540,7 +546,10 @@
       }
      }
     ]
-   }
+   },
+   "pick_ids": [
+    2000
+   ]
   }
  ]
 }

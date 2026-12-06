@@ -9320,10 +9320,13 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			# then reported unused on a card that was never asked. No answer is consumed in that case.
 			var dd: Dictionary = ui.dialog_open
 			var implicit_decl: bool = dd.has("declare_holder") and not _declare_picks.is_empty() and ai >= ans.size()
-			var a: int = int(ans[ai]) if ai < ans.size() else (1 if implicit_decl else 0)
+			# pick_ids: the cell names the card, _answer taps that row and says Yes. Without this the pump answers 0
+			# (No), the picker closes with no row, and the question reopens forever - the same gap the native route had.
+			var implicit_id: bool = dd.has("declare_holder") and not _pick_ids.is_empty()
+			var a: int = int(ans[ai]) if ai < ans.size() else (1 if (implicit_decl or implicit_id) else 0)
 			if ai < ans.size():
 				ai += 1
-			elif not implicit_decl:
+			elif not implicit_decl and not implicit_id:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
 			print("  CHOICE dialog %d: literal=%s keys=%s msg=%s" % [a, str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(ui.dialog_open.get("msg", ""))])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
