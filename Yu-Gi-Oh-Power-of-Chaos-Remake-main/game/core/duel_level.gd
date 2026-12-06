@@ -31,7 +31,13 @@ static var _decks := {}
 
 static func deck_table() -> Dictionary:
 	if _decks.is_empty():
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
+		# Same guard as NewLadder.registry(): a table that is not in this build is a state, not an error.
+		if not FileAccess.file_exists(REGISTRY):
+			return _decks
+		var text := FileAccess.get_file_as_string(REGISTRY)
+		if text.strip_edges() == "":
+			return _decks
+		var parsed: Variant = JSON.parse_string(text)
 		if parsed is Dictionary:
 			_decks = parsed.get("original", {})
 	return _decks
