@@ -11,6 +11,7 @@ var _menu: Node
 var _click := false
 var _skip_signin := false
 var _current_code := -1
+var _dump := false
 
 
 func _ready() -> void:
@@ -28,6 +29,8 @@ func _ready() -> void:
 			_skip_signin = true
 		elif arg.begins_with("--lang="):
 			Assets.lang = arg.trim_prefix("--lang=")
+		elif arg == "--dump":
+			_dump = true
 		elif arg.begins_with("--current-code="):
 			_current_code = int(arg.trim_prefix("--current-code="))
 	if _size != Vector2i.ZERO:
@@ -68,12 +71,38 @@ func _process(delta: float) -> void:
 			controls._input(ev)
 		await get_tree().create_timer(0.8).timeout
 		print("SHOT dialog_visible=%s title=%s" % [str(footer._dialog.visible), footer._dialog.title])
+	if _dump:
+		_dump_layout()
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	if _shot != "":
 		image.save_png(_shot)
 		print("SHOT saved=%s size=%s" % [_shot, str(image.get_size())])
 	get_tree().quit()
+
+
+## Medidas reales de la fila de botones, del boton ONLINE y del pie.
+func _dump_layout() -> void:
+	print("DUMP lang=%s screen=%s" % [Assets.lang, str(get_viewport().get_visible_rect().size)])
+	for key in ["_wheel_button", "_special_wheel_button", "_code_button", "_card_back_button", "_ydc_button", "_ydc_export_button", "_admin_code_button", "_card_test_button"]:
+		var btn: Button = _menu.get(key)
+		if btn != null and btn.visible:
+			var f: Font = btn.get_theme_font("font")
+			var fs: int = btn.get_theme_font_size("font_size")
+			var tw: float = f.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			print("DUMP btn %s min=%.1f tw=%.1f fs=%d size=%s pos=%s clip=%s" % [key,
+					btn.get_combined_minimum_size().x, tw, fs, str(btn.size), str(btn.position), str(btn.clip_text)])
+	var hero: Button = _menu.get("_online_mode_button")
+	if hero != null:
+		print("DUMP hero pos=%s size=%s" % [str(hero.position), str(hero.size)])
+	var footer: Variant = _menu.get("_release_footer")
+	var row: HBoxContainer = footer._row
+	print("DUMP row pos=%s size=%s sep=%d" % [str(row.position), str(row.size), row.get_theme_constant("separation")])
+	for child in row.get_children():
+		if child is Control and (child as Control).visible:
+			var c := child as Control
+			print("DUMP rowitem %s pos=%s size=%s min=%.1f" % [c.get_class(), str(c.position), str(c.size), c.get_combined_minimum_size().x])
+	print("DUMP status pos=%s size=%s" % [str(footer._status.position), str(footer._status.size)])
 
 
 ## Pulsa el primer boton visible cuyo texto empiece por `prefix`.

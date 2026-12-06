@@ -11,6 +11,7 @@ const DESIGN := Vector2(800, 600)
 const SLOT := Vector2(204, 132)          # caja en la que se encaja cada logo
 const SLOT_GAP := 26.0
 const LOGO_Y := 262.0                    # centro vertical de la fila de logos (en DESIGN)
+const DOCK_PAD := 14.0                   # margen a cada lado de la etiqueta en los botones del dock
 const TITLE_Y := 118.0
 const TITLE_SIZE := 44
 const SELECTED_SCALE := 1.15
@@ -699,7 +700,7 @@ func _layout_feature_dock(dock_y: float) -> void:
 		_layout_online_hero(dock_y)
 		return
 	var gap := 12.0
-	var max_total := clampf(_screen.x - 44.0, 560.0, 820.0)
+	var max_total := clampf(_screen.x - 24.0, 560.0, 900.0)
 	var use_two_rows: bool = dock_buttons.size() > 4
 	var rows: Array[Array] = []
 	if use_two_rows:
@@ -713,27 +714,36 @@ func _layout_feature_dock(dock_y: float) -> void:
 		var widths: Array[float] = []
 		var sum_w := 0.0
 		for btn: Button in row_btns:
-			var bw := clampf(btn.get_combined_minimum_size().x + 8.0, 122.0, 184.0)
+			# El ancho sale del texto medido con su propia fuente y tamano, nunca de una caja
+			# fija: con clip_text el minimo del boton colapsa y la etiqueta se recortaba.
+			var bw := _dock_width(btn)
 			widths.append(bw)
 			sum_w += bw
 		var avail_buttons := max_total - gap * float(row_btns.size() - 1)
-		if sum_w > avail_buttons and sum_w > 0.0:
-			var ratio := avail_buttons / sum_w
-			sum_w = 0.0
-			for i in widths.size():
-				widths[i] = floorf(widths[i] * ratio)
-				sum_w += widths[i]
+		if sum_w > avail_buttons:
+			# Solo se aprieta la separacion; las cajas nunca bajan del texto medido.
+			gap = 6.0
+			avail_buttons = max_total - gap * float(row_btns.size() - 1)
 		var total_w := sum_w + gap * float(row_btns.size() - 1)
 		var bx := (_screen.x - total_w) * 0.5
 		var row_h := 34.0 if use_two_rows else 38.0
 		for i in row_btns.size():
 			var btn: Button = row_btns[i]
-			btn.clip_text = true
+			btn.clip_text = false
 			btn.size = Vector2(widths[i], row_h)
 			btn.position = Vector2(bx, y_cursor)
 			bx += widths[i] + gap
 		y_cursor += row_h + 10.0
 	_layout_online_hero(y_cursor)
+
+
+## Ancho que necesita un boton del dock: el texto medido con su fuente mas el margen del
+## estilo, con el minimo de siempre para que la fila no baile entre idiomas.
+func _dock_width(btn: Button) -> float:
+	var font: Font = btn.get_theme_font("font")
+	var font_size: int = btn.get_theme_font_size("font_size")
+	var text_w := font.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	return maxf(ceilf(text_w) + 2.0 * DOCK_PAD, 122.0)
 
 
 func _start_music() -> void:
@@ -869,7 +879,8 @@ func _draw() -> void:
 		var voices_prefix := "الأصوات: " if Assets.lang == "a" else ("Voices: " if Assets.lang == "e" else "Voces: ")
 		var vtext = voices_prefix + str(Assets.LANGUAGES.get(voice_language, voice_language))
 		var vw := _font.get_string_size(vtext, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		draw_string(_font, Vector2((_screen.x - vw) * 0.5, _origin.y + 478),
+		# Encima del dock: antes caia sobre el boton ONLINE.
+		draw_string(_font, Vector2((_screen.x - vw) * 0.5, _origin.y + logo_y + 96.0),
 				vtext, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(GOLD_LIGHT, 0.88))
 
 
