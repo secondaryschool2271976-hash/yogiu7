@@ -29,8 +29,8 @@ const FORBIDDEN_ONE_IDS := [0x10, 0x11, 0x12, 0x13, 0x14]
 ## every "HERO" effect silently skipped the custom-pool HEROes: 3289 refused to Summon Bladedge 3149 (measured, cell
 ## HI1 in traps_hero_ids.json), and Solid Soldier 3273 / Liquid Soldier 3271 could not reach a level-4 HERO from that
 ## pool. ELEMENTAL_HERO_IDS must stay a subset of this list.
-const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273]
-const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273]
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251]
+const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251]
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2955, 2968, 2972, 2981]
 const SACRED_BEAST_IDS := [2513, 2514, 2525, 2577, 2589, 2594, 2595, 2624, 2677]
@@ -1109,7 +1109,12 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 	match low:
 		"exodia": return cid in EXODIA_IDS
 		"forbidden one": return cid in FORBIDDEN_ONE_IDS
-		"hero", "elemental hero": return cid in HERO_IDS
+		"hero": return cid in HERO_IDS
+		# "elemental hero" is a MONSTER-name lookup: two cards whose printed names contain "hero" without
+		# being Elemental HERO cards (Skyscraper 2 - Hero City 2646, A Hero Emerges 3108) stay in HERO_IDS so
+		# plain "hero" lookups still match them, but an Elemental HERO effect must never offer them. Measured
+		# 2026-12-07: Wroughtweiler 3315 asked the player to pick 2646 and 3108 out of the GY as "Elemental HERO".
+		"elemental hero": return cid in HERO_IDS and is_monster(duel, idx)
 		"gravekeeper": return cid in GRAVEKEEPER_IDS
 		"amazoness": return cid in AMAZONESS_IDS
 		"sacred beast": return cid in SACRED_BEAST_IDS
