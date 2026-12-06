@@ -270,7 +270,9 @@ func f540db0() -> int:
 	if _dialog_constructor_closed:
 		pass # El constructor ya entregó la respuesta; la ranura queda inactiva.
 	elif auto_answer != -1:
-		f540d80(scripted_answer())
+		# La respuesta automatica tampoco puede saltarse el pago de un ritual.
+		if not ritual_prompt_unpaid():
+			f540d80(scripted_answer())
 	else:
 		# Todas las ventanas ocupan DAT_005af76c+0x11ec y bloquean el bucle hasta que la escena
 		# contesta con answer_dialog() (FUN_0042fda0 -> FUN_00540d80). Tipos: 0 mensaje con OK

@@ -106,6 +106,17 @@ var auto_answer := -1
 ## cementerio en el acto y sin esta lista no hay nada que devolver al cancelar.
 var ritual_picks: Array = []
 
+## True si la pregunta abierta es un ritual (8/9) que todavia no ha consumido lo que pide.
+func ritual_prompt_unpaid() -> bool:
+	if dialog_open.is_empty():
+		return false
+	var dt := int(dialog_open.get("type", 0))
+	if dt == 9:
+		return m.u8(0xa15fe1) != 0
+	if dt == 8:
+		return m.u8(0xa16101) != 0
+	return false
+
 ## Cancela la seleccion de materiales de un ritual: devuelve al cementerio lo ya consumido,
 ## restaura las estrellas que faltaban y cierra el cuadro. Devuelve false si la pregunta
 ## abierta no es de tipo 8/9.
@@ -286,6 +297,12 @@ func list_gone() -> void:
 ## La escena contesta el cuadro de dialogo abierto (FUN_0042fda0 -> FUN_00540d80).
 func answer_dialog(value: int) -> void:
 	if dialog_open.is_empty():
+		return
+	# El cuadro de niveles del ritual (9) y el de descartes (8) no tienen botones: la unica
+	# salida legitima es haber consumido las estrellas (a15fe1) o los descartes (a16101).
+	# Sin esta puerta, responder el cuadro por la via directa invocaba el ritual sin pagar
+	# nada: medido, answer_dialog(0) con a15fe1=8 invocaba el monstruo con el cementerio vacio.
+	if ritual_prompt_unpaid():
 		return
 	if dialog_open.has("custom_yes"):
 		# Pregunta Si/No de un efecto opcional personalizado: no pasa por el motor original.
