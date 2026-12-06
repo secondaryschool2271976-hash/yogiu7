@@ -22,7 +22,10 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3508": true
+   }
   },
   {
    "name": "leg7_claw_3509_dragon",
@@ -46,7 +49,10 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3509": true
+   }
   },
   {
    "name": "leg7_claw_3510_warrior",
@@ -70,7 +76,10 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3510": true
+   }
   },
   {
    "name": "leg7_knight_of_destiny_ss",
@@ -107,7 +116,10 @@
     "kind": "special_summon",
     "ctx": {}
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3512": true
+   }
   }
  ]
 }
