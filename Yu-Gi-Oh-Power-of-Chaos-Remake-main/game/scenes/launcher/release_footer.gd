@@ -12,6 +12,9 @@ var _dialog := ConfirmationDialog.new()
 var _review := VBoxContainer.new()
 var _update_message := Label.new()
 var _noticed_version := ""
+## Las pantallas con la fila de botones de la esquina (selector) suben el pie lo justo para
+## que la linea de licencias no quede debajo del boton de actualizaciones.
+var bottom_offset := 0.0
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 
@@ -142,8 +145,9 @@ func _layout() -> void:
 	if not is_inside_tree():
 		return
 	var screen := get_viewport_rect().size
+	var foot := screen.y - bottom_offset
 	_row.size = _row.get_combined_minimum_size()
-	_row.position = Vector2((screen.x - _row.size.x) / 2.0, screen.y - 50)
+	_row.position = Vector2((screen.x - _row.size.x) / 2.0, foot - 50)
 	# Far-left, vertically centered side tab. The rotated shape stays in the edge margin,
 	# so it does not cover the game logos even on narrow phone screens.
 	var kofi_long := clampf(screen.x * 0.25, 112.0, 136.0)
@@ -153,7 +157,12 @@ func _layout() -> void:
 	_kofi.rotation = -PI * 0.5
 	_kofi.position = Vector2(kofi_thin * 0.5, screen.y * 0.5) - _kofi.pivot_offset
 	_status.size = _status.get_combined_minimum_size()
-	_status.position = Vector2((screen.x - _status.size.x) / 2.0, screen.y - 84)
+	if bottom_offset > 0.0:
+		# Con la fila de botones de la esquina: la linea de estado pasa debajo de los enlaces
+		# y a la izquierda, para no quedar bajo el boton grande ni bajo el de actualizaciones.
+		_status.position = Vector2(140.0, _row.position.y + _row.size.y + 4.0)
+	else:
+		_status.position = Vector2((screen.x - _status.size.x) / 2.0, foot - 84)
 
 
 func _on_status_pressed() -> void:
