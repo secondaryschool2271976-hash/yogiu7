@@ -45,7 +45,7 @@
    }
   },
   {
-   "record_only": true, "record_reason": "claim decided ({\"p1.grave.has:5\": true, \"p0.field.0\": 81}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "CTRL original 81 attacks original 5",
+   "name": "CTRL original 81 attacks original 5",
    "hand": [
     [
      81
@@ -82,7 +82,10 @@
     "force_ans": 1,
     "ui_target": true
    },
-   "expect": {}
+   "expect": {
+    "p1.grave.has:5": true,
+    "p0.field.0": 81
+   }
   }
  ]
 }
