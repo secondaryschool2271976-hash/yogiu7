@@ -1,0 +1,1 @@
+{"scenarios":[{"name":"zd4.json :: ZD C3 Dreadroot alone (Core)","field":[[{"card":2662,"zone":0,"c":0}],[]],"act":{"p":0,"card":2662,"loc":"field","kind":"field_stats","z":0},"expect":{"p0.atk.0":4000}}]}

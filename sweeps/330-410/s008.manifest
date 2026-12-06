@@ -1,0 +1,3 @@
+st_attack_traps.json	1	RECORD PROBE Magic Cylinder 1214 (no target): records attack negated, 2400 to P1
+st_attack_traps.json	2	RECORD PROBE Mask of Weakness 1415 (targets the attacker): records ATK 1900
+st_bp_control.json	0	CONTROL Black Pendant 310 (native equip spell, same +500 table row) on 3136: 800

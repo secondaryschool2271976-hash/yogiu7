@@ -1,0 +1,12 @@
+terrain_sweep.json	2	2619 Mound of the Bound Creator sets terrain 0 (normal)
+terrain_sweep.json	3	2645 Skyscraper sets terrain 3 (yama)
+terrain_sweep.json	4	2646 Skyscraper 2 - Hero City sets terrain 3 (yama)
+terrain_sweep.json	5	2680 Wedju Temple sets terrain 11 (desert)
+terrain_sweep.json	6	2697 A Legendary Ocean sets terrain 5 (umi)
+terrain_sweep.json	7	2760 Array of Revealing Light sets terrain 12 (shine)
+terrain_sweep.json	8	2846 Necrovalley sets terrain 6 (yami)
+terrain_sweep.json	9	3078 Pandemonium sets terrain 13 (dark)
+terrain_sweep.json	10	CONTROL Necrovalley: expects a terrain of its own, not Yami (must fail)
+tr6.json	0	rope
+tr7.json	0	signal
+tr7.json	1	counter

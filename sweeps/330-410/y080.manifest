@@ -1,0 +1,12 @@
+trap_six.json	11	shield_mode2_spell_in_hand
+trap_six.json	12	shield_trap_not_allowed
+trap_six.json	13	curse_destroys_st_one_target
+trap_six.json	14	curse_no_destroy
+trap_six.json	15	curse_not_single_st
+trap_six.json	16	zero_negates_targeting
+trap_six.json	17	zero_not_targeted
+tribute.json	0	pcb_tribute_two
+tribute.json	1	pcb_normal_summon
+tribute.json	2	pcb_low_level
+tribute.json	3	pcb_no_card
+unify_selftest.json	0	unify good: Spirit cannot activate with empty GY (expect_can false)

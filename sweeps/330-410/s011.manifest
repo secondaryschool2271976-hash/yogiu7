@@ -1,0 +1,3 @@
+st_native.json	3	st_native 1306 CONTROL false-expect: activated trap expects card face-down
+st_native.json	4	st_native 1026 real: Monster Reborn activation bit (0x8) present before, gone af
+st_native.json	5	RECORD st_native 1026 CONTROL false-expect: set but never activated, records tha

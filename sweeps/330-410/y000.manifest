@@ -1,0 +1,12 @@
+ss_necross_native_destroy.json	0	native destroy on Necross (5 pieces)
+ss_necross_native_destroy.json	1	native destroy on normal monster
+ss_necross_standby.json	0	nec standby all 5 pieces
+ss_necross_standby.json	1	nec standby missing one piece
+ss_necross_standby.json	2	nec standby all 5 pieces turn 2
+ss_prims.json	0	SS primitives A (hand/grave/banish/deck/face-down)
+ss_prims.json	1	SS primitives B (extra deck, by_id, token, S/T, trap monster)
+ss_ritual_menu.json	0	core ritual and ss-only menu
+ss_ritual_menu_joey.json	0	joey ritual and ss-only menu
+ss_st_events.json	0	Special Summon from S/T zone presents move+special (Millennium monster 2586 in S
+ss_tribute_field_effects.json	0	core full 2966 paladin field effect
+ss_tribute_field_effects.json	1	core full 2884 dezard effect

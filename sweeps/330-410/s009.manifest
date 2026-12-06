@@ -1,0 +1,3 @@
+st_characterization.json	0	st_native 650: main-phase activation flips face-up, no attack event so no effect
+st_characterization.json	1	st_native 950: activation without a battle-destroy event, card goes to GY
+st_characterization.json	2	st_native forced same-turn activation of set 1306 via handler f53a400 (observed:

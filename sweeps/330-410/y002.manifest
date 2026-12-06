@@ -1,0 +1,12 @@
+ss_tribute_full_field.json	8	full 2648 sorcerer
+ss_tribute_full_field.json	9	full 2657 exodia incarnate
+ss_tribute_full_field.json	10	full 2669 toon dmg
+ss_tribute_full_field.json	11	full 3133 alt black
+ss_tribute_full_field.json	12	full 2790 lava golem (opp field full)
+st_650_apply.json	0	CHECK: Kunai with Chain 650 activated in main phase, target own 3136; +500 appli
+st_650_death.json	0	CHECK: Kunai 650 equips 3136 (+500 -> 1300); the CPU (81, 2400) attacks and dest
+st_650_main.json	0	PROBE 650 in main phase: set, next_turn x2, activate z5, then 3136 attacks 81 (2
+st_650_pair.json	0	CHECK: Kunai with Chain 650 activated in main phase, target own 3136; +500 appli
+st_650_pair.json	1	CONTROL Black Pendant 310 (native equip spell, same +500 table row) on 3136: 800
+st_650_probe.json	0	PROBE Kunai 650 main phase: read field/gy state after resolution (no expectation
+st_650_run.json	0	CHECK: Kunai with Chain 650 activated in main phase, target own 3136; +500 appli

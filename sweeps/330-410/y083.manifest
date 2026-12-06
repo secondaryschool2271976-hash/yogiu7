@@ -1,0 +1,10 @@
+watchbear.json	0	3063 Watchbear: Pandemonium survives an opponent's card effect
+watchbear.json	1	control: without the Watchbear the same effect destroys Pandemonium
+wk6_ss.json	0	partB 2683 SS from hand, slot 0, Winged Kuriboh in hand
+wk6_ss.json	1	partB 2683 SS from hand, slot 0, Winged Kuriboh in GY
+wk6_ss.json	2	partB 2683 SS from GY, slot 0, Winged Kuriboh in hand
+wk6_ss.json	3	partB 2683 SS from GY, slot 1, Winged Kuriboh before it in the GY
+wr3315.json	0	Wroughtweiler 3315: destroyed by battle -> add 1 Elemental HERO card + 1 Polymer
+zd4.json	0	ZD C1 own 81 + Dreadroot (Core)
+zd4.json	1	ZD C2 opp 81 vs Dreadroot (Core)
+zd4.json	2	ZD C3 Dreadroot alone (Core)

@@ -1,0 +1,3 @@
+wanghu_2878.json	6	2878 flipped face-up by an effect/attack, <=1400: survives (not a Summon)
+wanghu_2878.json	7	2878 no Wanghu on the field: the <=1400 monster survives
+wanghu_2878.json	8	2878 CONTROL (expect_fail): Wanghu up, normal <=1400, expecting it survives

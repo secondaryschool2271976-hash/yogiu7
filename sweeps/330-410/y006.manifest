@@ -1,0 +1,12 @@
+st_verify_yugi.json	0	CONTROL Mirror Force 1056 at attack declaration: attack negated, 81 destroyed, n
+st_verify_yugi.json	1	FALSE CONTROL: same Mirror Force run with a wrong LP expectation (must fail)
+st_verify_yugi.json	2	CHARACTERIZATION Kunai with Chain 650 at attack declaration: 81 should end in De
+sw2_equips.json	0	eq_3008_tryce_minus500
+sw2_equips.json	1	ctrl_3008_no_equip
+sw2_equips.json	2	eq_3016_gravity_axe_plus500
+sw2_equips.json	3	eq_3052_baou_plus500
+sw2_equips.json	4	eq_3054_elma_plus300
+sw2_equips.json	5	eq_3082_ceal_minus1000
+sw2_equips.json	6	eq_3081_kayest_plus500_def
+sw2_equips.json	7	eq_3079_mindseye_no_stat_change
+sw2_equips.json	8	eq_3011_cestus_nonfairy_activation_refused

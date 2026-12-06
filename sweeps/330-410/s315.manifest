@@ -1,0 +1,3 @@
+tribute.json	2	pcb_low_level
+tribute.json	3	pcb_no_card
+unify_selftest.json	0	unify good: Spirit cannot activate with empty GY (expect_can false)

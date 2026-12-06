@@ -1,0 +1,3 @@
+st_650_pair.json	1	CONTROL Black Pendant 310 (native equip spell, same +500 table row) on 3136: 800
+st_650_probe.json	0	PROBE Kunai 650 main phase: read field/gy state after resolution (no expectation
+st_650_run.json	0	CHECK: Kunai with Chain 650 activated in main phase, target own 3136; +500 appli

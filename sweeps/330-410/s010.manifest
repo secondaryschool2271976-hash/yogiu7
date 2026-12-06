@@ -1,0 +1,3 @@
+st_native.json	0	st_native 1306 real: set fd, next turn, native activate, discard hits owner for 
+st_native.json	1	st_native 1306 CONTROL false-expect: discard while still face-down must NOT cost
+st_native.json	2	st_native 1306 negative known-good: never activated, discard leaves LP 8000

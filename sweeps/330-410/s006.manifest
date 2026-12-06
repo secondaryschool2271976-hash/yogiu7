@@ -1,0 +1,3 @@
+st_attack_650.json	0	PROBE 650 Kunai with Chain: P0 sets trap, CPU (81, 2400) attacks 3136 (800); res
+st_attack_650pick.json	0	RECORD CONTROL Kunai 650 at attack declaration + own-monster zone pick (records 
+st_attack_950.json	0	PROBE 950 Time Machine: set z5, CPU attacks and destroys 3136 by battle; accept 

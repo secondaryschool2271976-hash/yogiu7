@@ -1,0 +1,12 @@
+st_attack_traps.json	1	RECORD PROBE Magic Cylinder 1214 (no target): records attack negated, 2400 to P1
+st_attack_traps.json	2	RECORD PROBE Mask of Weakness 1415 (targets the attacker): records ATK 1900
+st_bp_control.json	0	CONTROL Black Pendant 310 (native equip spell, same +500 table row) on 3136: 800
+st_characterization.json	0	st_native 650: main-phase activation flips face-up, no attack event so no effect
+st_characterization.json	1	st_native 950: activation without a battle-destroy event, card goes to GY
+st_characterization.json	2	st_native forced same-turn activation of set 1306 via handler f53a400 (observed:
+st_native.json	0	st_native 1306 real: set fd, next turn, native activate, discard hits owner for 
+st_native.json	1	st_native 1306 CONTROL false-expect: discard while still face-down must NOT cost
+st_native.json	2	st_native 1306 negative known-good: never activated, discard leaves LP 8000
+st_native.json	3	st_native 1306 CONTROL false-expect: activated trap expects card face-down
+st_native.json	4	st_native 1026 real: Monster Reborn activation bit (0x8) present before, gone af
+st_native.json	5	RECORD st_native 1026 CONTROL false-expect: set but never activated, records tha

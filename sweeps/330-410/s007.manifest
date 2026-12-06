@@ -1,0 +1,3 @@
+st_attack_meta.json	0	RECORD PROBE Metalmorph 657 (equip trap, targets): records 81 -> 2700
+st_attack_mf.json	0	PROBE Mirror Force (internal 1056) at attack declaration: P0 sets, CPU (81, 2400
+st_attack_traps.json	0	RECORD PROBE Enchanted Javelin 1098 (no target): records LP +2400

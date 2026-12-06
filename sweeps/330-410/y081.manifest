@@ -1,0 +1,12 @@
+unify_selftest.json	1	unify good: LP and hand count asserted
+unify_selftest.json	2	unify false_control: wrong LP must fail
+unify_selftest.json	3	unify good: late check on early-return handler (zone_probe)
+unify_selftest.json	4	unify false_control: late check false expect must fail
+v1.json	0	lastturn
+v1.json	1	hugerev
+v1.json	2	pineapple
+vilepawn.json	0	3058: Vilepawn shields the other Archfiend, itself attackable
+vilepawn.json	1	control: without Vilepawn the Archfiend is attackable
+vl3201.json	0	Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO 
+vl3201_two_candidates.json	0	Voltic 3201: inflicts battle damage -> Special Summon 1 banished Elemental HERO 
+vlord_2678.json	0	2678 destroyed by the OPPONENT's effect on its owner's turn 1: NOT back in p1's 

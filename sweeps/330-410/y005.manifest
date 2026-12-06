@@ -1,0 +1,12 @@
+st_native.json	6	st_native 650 CONTROL false-expect: expects +500 equip ATK that main-phase activ
+st_native.json	7	st_native same-turn 1306: set turn menu mask has no activation bit (0x8), next t
+st_native.json	8	RECORD st_native same-turn 1026: records the set-turn menu mask (no activation b
+st_native.json	9	RECORD st_native same-turn CONTROL false-expect 1306: records whether activation
+st_native.json	10	RECORD st_native same-turn CONTROL false-expect 1026: records whether activation
+st_native_kaiba.json	0	st_native 686 Goblin Fan (kaiba) set fd then native activate face-up
+st_native_kaiba.json	1	st_native 686 CONTROL false-expect: expects still face-down after activation
+st_trap_regression.json	0	CHECK Mirror Force 1056 resolves at attack declaration and the normal trap leave
+st_trap_regression.json	1	FALSE CONTROL: same Mirror Force run, expects the trap to STILL be in zone 5 (mu
+st_trap_regression.json	2	CHECK Enchanted Javelin 1098 at attack declaration: LP 8800 and the normal trap 
+st_verify_kaiba.json	0	KAiba CONTROL Mirror Force 1056 at attack declaration
+st_verify_kaiba.json	1	KAiba CHARACTERIZATION Kunai 650 at attack declaration: 81 should end in Defense

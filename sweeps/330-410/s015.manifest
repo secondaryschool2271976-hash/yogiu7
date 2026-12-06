@@ -1,0 +1,3 @@
+st_trap_regression.json	2	CHECK Enchanted Javelin 1098 at attack declaration: LP 8800 and the normal trap 
+st_verify_kaiba.json	0	KAiba CONTROL Mirror Force 1056 at attack declaration
+st_verify_kaiba.json	1	KAiba CHARACTERIZATION Kunai 650 at attack declaration: 81 should end in Defense

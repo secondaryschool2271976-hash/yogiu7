@@ -1,0 +1,3 @@
+terrain_sweep.json	8	2846 Necrovalley sets terrain 6 (yami)
+terrain_sweep.json	9	3078 Pandemonium sets terrain 13 (dark)
+terrain_sweep.json	10	CONTROL Necrovalley: expects a terrain of its own, not Yami (must fail)

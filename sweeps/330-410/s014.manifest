@@ -1,0 +1,3 @@
+st_native_kaiba.json	1	st_native 686 CONTROL false-expect: expects still face-down after activation
+st_trap_regression.json	0	CHECK Mirror Force 1056 resolves at attack declaration and the normal trap leave
+st_trap_regression.json	1	FALSE CONTROL: same Mirror Force run, expects the trap to STILL be in zone 5 (mu

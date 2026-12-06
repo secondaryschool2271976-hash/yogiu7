@@ -1,0 +1,3 @@
+st_650_death.json	0	CHECK: Kunai 650 equips 3136 (+500 -> 1300); the CPU (81, 2400) attacks and dest
+st_650_main.json	0	PROBE 650 in main phase: set, next_turn x2, activate z5, then 3136 attacks 81 (2
+st_650_pair.json	0	CHECK: Kunai with Chain 650 activated in main phase, target own 3136; +500 appli

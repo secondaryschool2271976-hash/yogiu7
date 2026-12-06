@@ -1,0 +1,3 @@
+st_attack.json	0	ST attack route known-good: 3136 (800) attacks 81 (2400), attacker destroyed, 16
+st_attack.json	1	CONTROL false-expect: same attack, wrong LP (must fail)
+st_attack_467.json	0	PROBE Mirror Force 467 at attack declaration

@@ -1,0 +1,3 @@
+st_verify_yugi.json	0	CONTROL Mirror Force 1056 at attack declaration: attack negated, 81 destroyed, n
+st_verify_yugi.json	1	FALSE CONTROL: same Mirror Force run with a wrong LP expectation (must fail)
+st_verify_yugi.json	2	CHARACTERIZATION Kunai with Chain 650 at attack declaration: 81 should end in De

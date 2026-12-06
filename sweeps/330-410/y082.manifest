@@ -1,0 +1,12 @@
+vlord_2678.json	1	2678 destroyed by the opponent's effect on the OPPONENT's turn 2: back in p0's S
+vlord_2678.json	2	2678 destroyed by BATTLE (not an opponent card effect): never revives
+vlord_2678.json	3	2678 CONTROL (expect_fail): own-turn effect death expecting a revive in p1's Sta
+wanghu_2878.json	0	2878 Normal Summon of an <=1400 ATK monster (2714, 1100) while Wanghu is up: des
+wanghu_2878.json	1	2878 Special Summon of an <=1400 ATK monster: destroyed
+wanghu_2878.json	2	2878 Tribute Summon of an <=1400 ATK monster: destroyed
+wanghu_2878.json	3	2878 the OPPONENT's <=1400 ATK monster Summoned: destroyed too (text covers both
+wanghu_2878.json	4	2878 1500 ATK monster (2776) Summoned: survives
+wanghu_2878.json	5	2878 Flip Summon of an <=1400 monster: survives (Flip Summon is not in the print
+wanghu_2878.json	6	2878 flipped face-up by an effect/attack, <=1400: survives (not a Summon)
+wanghu_2878.json	7	2878 no Wanghu on the field: the <=1400 monster survives
+wanghu_2878.json	8	2878 CONTROL (expect_fail): Wanghu up, normal <=1400, expecting it survives

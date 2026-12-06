@@ -1,0 +1,12 @@
+tr7.json	2	reflector
+trap_six.json	0	bead_trap_targets_dragon
+trap_six.json	1	bead_spell_not_allowed
+trap_six.json	2	bead_target_not_dragon
+trap_six.json	3	bead_no_target_info
+trap_six.json	4	tutan_targets_zombie
+trap_six.json	5	tutan_trap_targets_zombie
+trap_six.json	6	tutan_target_not_zombie
+trap_six.json	7	dramatic_targets_amazoness
+trap_six.json	8	dramatic_not_amazoness
+trap_six.json	9	dramatic_no_hand_monster
+trap_six.json	10	shield_mode1_targets_monster
