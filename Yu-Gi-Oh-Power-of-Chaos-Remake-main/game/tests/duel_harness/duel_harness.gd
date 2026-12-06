@@ -154,7 +154,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
@@ -408,7 +408,7 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
 	var num_keys := ["expect_baseline_atk", "expect_guards"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
-	var str_keys := ["expect_text"]
+	var str_keys := ["expect_text", "expect_noclaim_class"]
 	for sc: Dictionary in parsed.get("scenarios", []):
 		var nm := str(sc.get("name", sc.get("card", "?")))
 		# The pump reads answers/list_picks as ARRAYS. A non-array (the FLIP lane's `{"*": 1}`) was silently ignored,
@@ -814,8 +814,26 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	# The same counter the runtime bucket uses (_count_declared), so the census number and the trailer number are the
 	# same question asked at the same place. Static: it needs no execution, which is why a capped run can still print it.
 	_count_declared(sc)
+	# THE OTHER SHAPE, and the reason this line exists: _count_declared DOES read act.targets[].expect (7617-7632), so such a
+	# cell is counted as declaring and never reaches the no-claim classifier - but the can_attack_target branch compares it
+	# in-branch with a bare failures += 1 (3017-3019) that never touches _asserted. Counted, and asserted by nothing. It sits
+	# outside the no-claim population entirely, so neither no_declared_claim nor the class split can see it, and a lane that
+	# read either number alone would conclude these cells claim something they never check.
+	var _te_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	if str(_te_act.get("kind", "")) == "can_attack_target":
+		var te: Variant = _te_act.get("targets")
+		if typeof(te) == TYPE_ARRAY:
+			for tet in (te as Array):
+				if typeof(tet) == TYPE_DICTIONARY and (tet as Dictionary).has("expect"):
+					_pf_targets_expect_cells += 1
+					_pf_targets_expect_files[fname] = true
+					break
 	if _cov_declared == 0:
 		_pf_noclaim_cells += 1
+		# ... and WHICH KIND of no-claim cell it is. no_declared_claim alone mixes a cell that asserts nothing with a cell
+		# that asserts through a reader _count_declared cannot see; the split is recorded here, at the same place and by
+		# the same population, so the classes and the counter can never describe different cells.
+		_pf_noclaim_classify(fname, sname, sc)
 	# ---- PF03: every two-row key the loader indexes [0]/[1] and then iterates.
 	for key in PF_PAIR_KEYS:
 		if not sc.has(key):
@@ -1555,6 +1573,7 @@ func _run() -> void:
 	# and NAMES separately - the containers are keyed file::cell because 218 cell names in this corpus are carried by
 	# two or more files, so a name-keyed number undercounts the cells it claims to count.
 	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _self_md5, _self_lines])
+	_pf_noclaim_report()
 	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
 	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
 	# every file is a `cases` list. Both used to print a clean verdict and carry on. Both refuse now.
@@ -2160,7 +2179,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -7625,6 +7644,215 @@ func _count_declared(sc: Dictionary) -> void:
 								else:
 									_cov_declared += 1
 									_cov_forms.append("act.%s[%d].%s" % [key, i, k3])
+
+## ---- NO-CLAIM CLASSES: which of the no-claim cells assert, and through what --------------------------------------
+## WHAT THIS ANSWERS, IN THE ONLY WORDS THAT ARE TRUE. _count_declared (above) answers "does this cell declare a claim
+## in a form the counters count". It does NOT answer "can this cell assert at all". Several handlers register an
+## assertion through a key or an op that _count_declared never looks at, so a cell whose only check is one of those is
+## counted in no_declared_claim while it does assert. The number is therefore NOT a list of cells that assert nothing;
+## it is a list of cells the counters cannot SEE asserting. This block splits that list and prints the split.
+##
+## EVERY SITE BELOW IS A READER IN THIS FILE (lines on driver e10d7390f40d8f156829d667f86f6d5d, 10937 lines):
+##   st_native steps  op expect_fd (6740-6750) and op sweep_probe (6474-6504): the op IS the check - it moves _asserted
+##                    on every run and charges a failure on a miss, so the cell can go red on it. Step keys
+##                    expect_mask_set (6412), expect_ret (6518), expect_flag_after (6524), mask_has (6556/6671/6716),
+##                    mask_not (6562/6722).
+##   seq steps        mask_has (6909), mask_not (6915).
+##   p16_steps        step key "can" (5679). A step "expect" (5772) is counted by _count_declared, so it is not here.
+##   ai_battle        act.expect_list (5500).
+##   turn_run         act.expect_atk (6128, through _check_bool), expect_state (6132), expect_turn (6139).
+##   auto_turn        act.expect_phases (6308); scenario expect_baseline_atk (6168, through _check_num).
+##   standby_tick     scenario expect_baseline_atk (4108).
+##   battle_damage    scenario expect_text (5084).
+##   ids_census       scenario expect_ids_dead and expect_ids_dead_<file> (4057).
+##   core_net         scenario expect_pump (9942), expect_declare (9978).
+##   two_client       scenario expect_a / expect_b (10870), plus one unconditional assertion at 10930.
+##   joey_standby     joey_standby[i].expect_skip (8464).
+##   joey_st_menu, joey_battle, menu_sweep: act.expect_activate (4315/4384/5345) - FAILURES-ONLY: it can redden a cell
+##                    but never moves _asserted, so a cell whose only check is this one still reads unasserted at run
+##                    time. Counted here as an assertion and named as failures-only, because a comparison that can fail
+##                    is not "nothing" and calling it nothing would be the same mistake in the other direction.
+##
+## IT IS A STATIC READ, like the rest of the pre-flight: it says what the cell DECLARES, not what ran. A cell classified
+## as asserting here can still end UNASSERTED at run time if its step never reaches the check (a require_st step breaks
+## first, a prompt is left open). The class is a statement about the fixture, and it is named that way in the print.
+const NOCLAIM_ST_STEP_KEYS := ["expect_mask_set", "expect_ret", "expect_flag_after", "mask_has", "mask_not"]
+const NOCLAIM_ST_STEP_OPS := ["expect_fd", "sweep_probe"]
+const NOCLAIM_ACT_SITES := {
+	"ai_battle": ["expect_list"],
+	"turn_run": ["expect_state", "expect_turn", "expect_atk"],
+	"auto_turn": ["expect_phases"],
+	"joey_st_menu": ["expect_activate"],
+	"joey_battle": ["expect_activate"],
+	"menu_sweep": ["expect_activate"],
+}
+const NOCLAIM_SC_SITES := {
+	"battle_damage": ["expect_text"],
+	"core_net": ["expect_pump", "expect_declare"],
+	"two_client": ["expect_a", "expect_b"],
+	"ids_census": ["expect_ids_dead"],
+	"standby_tick": ["expect_baseline_atk"],
+	"auto_turn": ["expect_baseline_atk"],
+}
+var _pf_noclaim_class_n := {"st_native": 0, "other_path": 0, "nothing": 0, "uncounted_path": 0}
+var _pf_noclaim_sites: Dictionary = {}      # site -> number of no-claim cells carrying it
+var _pf_noclaim_by_kind: Dictionary = {}    # class -> {act kind: count}
+var _pf_noclaim_examples: Dictionary = {}   # class -> up to 3 "file::cell [kind] sites" lines
+var _pf_noclaim_decl_mismatch := 0          # control cells whose declared class the instrument disagreed with (PF26)
+var _pf_noclaim_empty_expect := 0           # class nothing, but the cell carries an EMPTY expect block (meant to claim, said nothing)
+var _pf_noclaim_unc_declaring := 0          # class uncounted_path, of which the cell declares through act.targets[].expect
+var _pf_noclaim_unc_silent := 0             # class uncounted_path, of which the cell declares nothing at all
+var _pf_noclaim_unc_targets := 0            # class uncounted_path, how many act.targets[] entries carry an expect
+var _pf_targets_expect_cells := 0           # cells declaring through act.targets[].expect under can_attack_target: COUNTED by _count_declared, never asserted
+var _pf_targets_expect_files: Dictionary = {}
+
+
+## The assertion sites this cell declares that _count_declared cannot see. Empty means the cell declares none.
+func _pf_noclaim_sites_of(sc: Dictionary) -> Array:
+	var out: Array = []
+	var act: Dictionary = {}
+	if typeof(sc.get("act")) == TYPE_DICTIONARY:
+		act = sc["act"]
+	var kind := str(act.get("kind", "activate"))
+	var steps: Variant = act.get("steps")
+	if kind == "st_native" and typeof(steps) == TYPE_ARRAY:
+		for st in (steps as Array):
+			if typeof(st) != TYPE_DICTIONARY:
+				continue
+			var sd: Dictionary = st
+			var op := str(sd.get("op", ""))
+			if op in NOCLAIM_ST_STEP_OPS and not out.has("st_native.op." + op):
+				out.append("st_native.op." + op)
+			for k in NOCLAIM_ST_STEP_KEYS:
+				if sd.has(k) and not out.has("st_native." + str(k)):
+					out.append("st_native." + str(k))
+	if kind == "seq" and typeof(steps) == TYPE_ARRAY:
+		for st in (steps as Array):
+			if typeof(st) != TYPE_DICTIONARY:
+				continue
+			for k in ["mask_has", "mask_not"]:
+				if (st as Dictionary).has(k) and not out.has("seq." + str(k)):
+					out.append("seq." + str(k))
+	if kind == "p16_steps" and typeof(steps) == TYPE_ARRAY:
+		for st in (steps as Array):
+			if typeof(st) == TYPE_DICTIONARY and (st as Dictionary).has("can") and not out.has("p16_steps.can"):
+				out.append("p16_steps.can")
+	for k2 in NOCLAIM_ACT_SITES.get(kind, []):
+		if act.has(str(k2)) and not out.has(kind + "." + str(k2)):
+			out.append(kind + "." + str(k2))
+	for k3 in NOCLAIM_SC_SITES.get(kind, []):
+		if sc.has(str(k3)) and not out.has(kind + "." + str(k3)):
+			out.append(kind + "." + str(k3))
+	if kind == "ids_census":
+		for k4 in sc.keys():
+			if str(k4).begins_with("expect_ids_dead") and not out.has("ids_census." + str(k4)):
+				out.append("ids_census." + str(k4))
+	# _net_negate (scenario kind, not act kind) ends in _check_bool("expect_pass") unconditionally; that moves _asserted and
+	# _count_declared never reads it. Found by sweeping every _check_bool/_check_num caller after the first delivery.
+	if str(sc.get("kind", "")) in ["net_negate", "dna_net"] and sc.has("expect_pass"):
+		out.append(str(sc.get("kind")) + ".expect_pass")
+	var js: Variant = sc.get("joey_standby")
+	if typeof(js) == TYPE_ARRAY:
+		for x in (js as Array):
+			if typeof(x) == TYPE_DICTIONARY and (x as Dictionary).has("expect_skip") and not out.has("joey_standby.expect_skip"):
+				out.append("joey_standby.expect_skip")
+	return out
+
+
+## Classify ONE no-claim cell and record it. Called only from the branch where _count_declared returned 0, so the three
+## classes always describe exactly the population no_declared_claim counts, and the report checks that they add up.
+func _pf_noclaim_classify(fname: String, sname: String, sc: Dictionary) -> void:
+	var sites: Array = _pf_noclaim_sites_of(sc)
+	var act: Dictionary = {}
+	if typeof(sc.get("act")) == TYPE_DICTIONARY:
+		act = sc["act"]
+	var kind := str(act.get("kind", "activate"))
+	var cls := "nothing"
+	if not sites.is_empty():
+		cls = "other_path"
+		for s in sites:
+			if str(s).begins_with("st_native."):
+				cls = "st_native"
+				break
+	# A THIRD CLASS, and the one this instrument exists to expose: the act kind's branch cannot register an assertion at all.
+	# can_attack_target compares act.targets[].expect in-branch with a bare failures += 1 that never touches _asserted
+	# (3017-3019), then falls through to the generic prelude and _check_expect against a board nothing touched. wmc_cell runs
+	# no _check_expect at all: it sets _sc_ok = true and returns (2986-3009), so a declared expect there would fall to the late
+	# route and print ACT DID NOT ASSERT - red with the wrong cause. A cell of either kind that declares a claim declares
+	# through a path the counter cannot see, and calling that "nothing" is the same mistake in the other direction.
+	if cls == "nothing" and kind in ["can_attack_target", "wmc_cell"]:
+		cls = "uncounted_path"
+		var udecl := 0
+		var utg: Variant = act.get("targets")
+		if typeof(utg) == TYPE_ARRAY:
+			for ut in (utg as Array):
+				if typeof(ut) == TYPE_DICTIONARY and (ut as Dictionary).has("expect"):
+					udecl += 1
+		_pf_noclaim_unc_targets += udecl
+		if udecl > 0:
+			_pf_noclaim_unc_declaring += 1
+		else:
+			_pf_noclaim_unc_silent += 1
+	_pf_noclaim_class_n[cls] = int(_pf_noclaim_class_n[cls]) + 1
+	# A cell in class nothing that carries an empty expect block is a different animal from one that never meant to
+	# assert: the first wrote the block and left it empty (st_650_main, st_650_probe), the second logs only (ab2769
+	# AB3-Ab5). Both assert nothing, and the number says how many of each kind of nothing there are.
+	if cls == "nothing":
+		var ex0: Variant = sc.get("expect")
+		if typeof(ex0) == TYPE_DICTIONARY and (ex0 as Dictionary).is_empty():
+			_pf_noclaim_empty_expect += 1
+	if not _pf_noclaim_by_kind.has(cls):
+		_pf_noclaim_by_kind[cls] = {}
+	var bk: Dictionary = _pf_noclaim_by_kind[cls]
+	bk[kind] = int(bk.get(kind, 0)) + 1
+	for s in sites:
+		_pf_noclaim_sites[s] = int(_pf_noclaim_sites.get(s, 0)) + 1
+	if not _pf_noclaim_examples.has(cls):
+		_pf_noclaim_examples[cls] = []
+	var ex: Array = _pf_noclaim_examples[cls]
+	if ex.size() < 3:
+		ex.append("%s :: %s [%s] %s" % [fname, sname, kind, ("no site" if sites.is_empty() else ",".join(sites))])
+	# SELF-CHECK, and the reason the control directory exists. A cell may declare the class this instrument must put it in.
+	# A disagreement is a REJECT, not a warning: a classifier that disagrees with a cell about that cell is a classifier
+	# whose numbers cannot be quoted, and a check that has never been shown to fire is not a check.
+	if sc.has("expect_noclaim_class"):
+		var want := str(sc["expect_noclaim_class"])
+		if want != cls:
+			_pf_noclaim_decl_mismatch += 1
+			_pf_rej(fname, sname, "expect_noclaim_class='%s' but the instrument classified it '%s'" % [want, cls], "the classifier and the cell disagree about this cell: one of them is wrong, and a census taken over a corpus where they disagree proves nothing", "PF26")
+
+
+## The split, printed where the verdict is printed and BEFORE any cell runs, so a capped census still carries it.
+func _pf_noclaim_report() -> void:
+	var tot: int = int(_pf_noclaim_class_n["st_native"]) + int(_pf_noclaim_class_n["other_path"]) + int(_pf_noclaim_class_n["nothing"]) + int(_pf_noclaim_class_n["uncounted_path"])
+	print("== PRE-FLIGHT NO-CLAIM CLASSES st_native=%d other_path=%d nothing=%d uncounted_path=%d | nothing_with_empty_expect=%d | total=%d no_declared_claim=%d%s | method=static read of each no-claim fixture against the assertion sites _count_declared cannot see (see NOCLAIM_* above; each site is a reader in this file, not a guess)" % [int(_pf_noclaim_class_n["st_native"]), int(_pf_noclaim_class_n["other_path"]), int(_pf_noclaim_class_n["nothing"]), int(_pf_noclaim_class_n["uncounted_path"]), _pf_noclaim_empty_expect, tot, _pf_noclaim_cells, ("" if tot == _pf_noclaim_cells else " !! CLASSES DO NOT ADD UP")])
+	if _pf_targets_expect_cells > 0:
+		var tks: Array = _pf_targets_expect_files.keys()
+		tks.sort()
+		print("== PRE-FLIGHT DECLARED-BUT-NEVER-ASSERTED %d cell(s) in %d file(s) declaring through act.targets[].expect under can_attack_target (%s) | these ARE counted by _count_declared and register NOTHING in _asserted at run time (3017-3019: a bare failures += 1), so they are outside the no-claim population and neither number above describes them" % [_pf_targets_expect_cells, tks.size(), ", ".join(tks)])
+	if int(_pf_noclaim_class_n["uncounted_path"]) > 0:
+		print("  !! UNCOUNTED-PATH CLASS (%d cell(s)): the act kind's branch cannot register an assertion - can_attack_target compares act.targets[].expect in-branch with a bare failures += 1 that never touches _asserted (3017-3019) and then falls through; wmc_cell runs no _check_expect and returns with _sc_ok (2986-3009). %d of them declare through act.targets[].expect (%d target entries): a PASS there registers NOTHING in _asserted, so their green is invisible to every counter - they can go RED for a real reason, but a green says nothing. The other %d declare nothing at all, and their kind has no assertion path to declare through." % [int(_pf_noclaim_class_n["uncounted_path"]), _pf_noclaim_unc_declaring, _pf_noclaim_unc_targets, _pf_noclaim_unc_silent])
+	if tot != _pf_noclaim_cells:
+		print("  !! NO-CLAIM CLASSES DO NOT ADD UP: %d classified against %d counted by no_declared_claim - the classifier and the counter are describing different cells, so neither number can be quoted" % [tot, _pf_noclaim_cells])
+	if _pf_noclaim_decl_mismatch > 0:
+		print("  !! NO-CLAIM CLASS SELF-CHECK FAILED on %d cell(s): a cell declared a class and the instrument computed another (PF26, listed above)" % _pf_noclaim_decl_mismatch)
+	var ks: Array = _pf_noclaim_sites.keys()
+	ks.sort()
+	var sp := PackedStringArray()
+	for k in ks:
+		sp.append("%s=%d" % [str(k), int(_pf_noclaim_sites[k])])
+	print("== PRE-FLIGHT NO-CLAIM SITES %s" % (" ".join(sp) if not sp.is_empty() else "(none: no no-claim cell carries a site)"))
+	for c in ["st_native", "other_path", "uncounted_path", "nothing"]:
+		var bk: Dictionary = _pf_noclaim_by_kind.get(c, {})
+		var kk: Array = bk.keys()
+		kk.sort()
+		var pp := PackedStringArray()
+		for k in kk:
+			pp.append("%s=%d" % [str(k), int(bk[k])])
+		print("== PRE-FLIGHT NO-CLAIM %s by act kind: %s" % [c, (" ".join(pp) if not pp.is_empty() else "-")])
+		for e in (_pf_noclaim_examples.get(c, []) as Array):
+			print("     e.g. %s" % str(e))
+
 
 func _sc_done(name: String, idx: int, declared: int, t0: int, failed: bool, control := false, charge_now := true) -> void:
 	if _cov_a0_by_cell.has(name):
