@@ -287,7 +287,9 @@
     "p": 0,
     "card": "Exxod Fires of Rage",
     "loc": "st",
-    "z": 5
+    "z": 5,
+    "drive": 40,
+    "dlg_ans": 1
    },
    "expect_can": true,
    "expect": {
