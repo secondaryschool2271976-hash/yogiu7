@@ -204,6 +204,39 @@ function normalizeGiftCode(value) {
   return cleaned;
 }
 
+// Deck share codes: uppercase, no spaces or dashes. Same shape the client generates.
+function normalizeDeckCode(value) {
+  if (typeof value !== "string") return "";
+  const cleaned = value.trim().toUpperCase().replace(/[\s_-]/g, "");
+  if (!/^[A-Z0-9]{4,12}$/.test(cleaned)) return "";
+  return cleaned;
+}
+
+// A deck is three lists of card ids. Anything else is refused before it reaches the store.
+function sanitizeDeckPayload(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const limits = { main: 80, fusion: 15, side: 15 };
+  const out = {};
+  let total = 0;
+  for (const zone of ["main", "fusion", "side"]) {
+    const list = value[zone];
+    if (list === undefined) {
+      out[zone] = [];
+      continue;
+    }
+    if (!Array.isArray(list) || list.length > limits[zone]) return null;
+    const ids = [];
+    for (const raw of list) {
+      const id = Number(raw);
+      if (!Number.isInteger(id) || id <= 0 || id > 0xffff) return null;
+      ids.push(id);
+    }
+    out[zone] = ids;
+    total += ids.length;
+  }
+  return total > 0 ? out : null;
+}
+
 function sanitizeCardCode(value) {
   if (typeof value !== "string" && typeof value !== "number") return "";
   const asciiDigits = String(value)
@@ -1301,6 +1334,52 @@ async function handleHttp(req, res) {
       }
 
       writeJson(res, 404, { ok: false, error: "not_found" });
+      return;
+    }
+
+    // --- Deck share codes: public, because a code is all the other player needs ---
+    if (req.method === "POST" && pathname === "/api/deck-codes/publish") {
+      if (!checkRateLimit(req)) {
+        writeJson(res, 429, { ok: false, error: "rate_limited" });
+        return;
+      }
+      const body = await readJsonBody(req);
+      const code = normalizeDeckCode(body.code);
+      if (!code) {
+        writeJson(res, 400, { ok: false, error: "invalid_code" });
+        return;
+      }
+      const deck = sanitizeDeckPayload(body.deck);
+      if (!deck) {
+        writeJson(res, 400, { ok: false, error: "invalid_deck" });
+        return;
+      }
+      const saved = await store.publishDeckCode({
+        code,
+        name: typeof body.name === "string" ? body.name : "",
+        deck
+      });
+      if (!saved) {
+        // The code is the primary key: a second deck can never take the same code.
+        writeJson(res, 409, { ok: false, error: "code_taken" });
+        return;
+      }
+      writeJson(res, 200, { ok: true, code: saved.code, name: saved.name, createdAt: saved.createdAt });
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/deck-codes/get") {
+      const code = normalizeDeckCode(parsedUrl.searchParams.get("code") || "");
+      if (!code) {
+        writeJson(res, 404, { ok: false, error: "code_not_found" });
+        return;
+      }
+      const entry = await store.getDeckCode(code);
+      if (!entry) {
+        writeJson(res, 404, { ok: false, error: "code_not_found" });
+        return;
+      }
+      writeJson(res, 200, { ok: true, code: entry.code, name: entry.name, deck: entry.deck });
       return;
     }
 

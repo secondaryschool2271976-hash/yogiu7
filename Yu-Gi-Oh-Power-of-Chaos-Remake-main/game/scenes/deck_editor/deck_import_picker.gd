@@ -6,6 +6,10 @@ extends CanvasLayer
 signal confirmed(names: PackedStringArray)
 signal cancelled
 signal browse_external
+## Guardar el dike abierto en el editor como dike importado, con nombre y codigo.
+signal save_current_requested
+## Recuperar un dike por codigo y anadirlo a los dikes importados.
+signal recover_by_code_requested
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 ## Names returned for built-in ready decks start with this prefix followed by the resource path.
@@ -34,12 +38,17 @@ var _tab_ready: Button = null
 var _tab_photo: Button = null
 var _list_ready: VBoxContainer = null
 var _list_photo: VBoxContainer = null
+var _notice: Label = null
+var _notice_text := ""
+var _notice_code := ""
 
 
-func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = []) -> void:
+func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = [], notice := "", code := "") -> void:
 	_decks_dir = decks_dir
 	_files = files
 	_presets = presets
+	_notice_text = notice
+	_notice_code = code
 
 
 func _total() -> int:
@@ -101,7 +110,7 @@ func _build_ui() -> void:
 	panel.add_child(root)
 
 	var title := Label.new()
-	title.text = _tr("استيراد المجموعات", "Importar mazos", "Import decks")
+	title.text = _tr("الديكات المستوردة", "Mazos importados", "Imported decks")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", Assets.ui_font(700))
 	title.add_theme_font_size_override("font_size", 24)
@@ -118,6 +127,39 @@ func _build_ui() -> void:
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
 	root.add_child(hint)
+
+	# Guardar el dike actual y recuperar por codigo: van arriba, antes de las listas.
+	var codes := HBoxContainer.new()
+	codes.add_theme_constant_override("separation", 10)
+	root.add_child(codes)
+	var save_btn := _make_button(_tr("حفظ الديك الحالي", "Guardar el mazo actual", "Save current deck"), true)
+	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_btn.pressed.connect(func() -> void:
+		if _done:
+			return
+		_done = true
+		save_current_requested.emit())
+	codes.add_child(save_btn)
+	_btns.append(save_btn)
+	var recover_btn := _make_button(_tr("استرداد بالكود", "Recuperar con código", "Recover by code"), false)
+	recover_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	recover_btn.pressed.connect(func() -> void:
+		if _done:
+			return
+		_done = true
+		recover_by_code_requested.emit())
+	codes.add_child(recover_btn)
+	_btns.append(recover_btn)
+
+	if _notice_text != "":
+		_notice = Label.new()
+		_notice.text = _notice_text if _notice_code == "" else "%s    %s" % [_notice_text, _notice_code]
+		_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_notice.add_theme_font_override("font", Assets.ui_font(700))
+		_notice.add_theme_font_size_override("font_size", 17)
+		_notice.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+		root.add_child(_notice)
 
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)

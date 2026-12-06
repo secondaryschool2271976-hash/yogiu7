@@ -7,6 +7,7 @@ extends DuelCmds
 ##     duel.start_replay(Ydr.load_file(ruta))
 ##     duel.run_until_idle()
 
+const DeckCodeLib = preload("res://core/deck_code.gd")
 const IMAGE_FILE := "common/duel/yugi_image.bin"
 
 ## DAT_005af770 / DAT_005af774: opciones y semilla de la partida (cabecera del .ydr).
@@ -242,6 +243,13 @@ func _place_scenario_field() -> void:
 func _load_deck(p: int, deck: Dictionary) -> void:
 	var at := DuelMem.DECKS + p * DuelMem.DECK_SIZE
 	m.clear(at, DuelMem.DECK_SIZE)
+	# index_of() no devuelve -1 (card_tables.gd:100): un id que el paquete no trae cae en
+	# el indice de una carta BASE y el dike se cargaria con la carta equivocada, sin error.
+	# Un dike que nombre cartas ausentes se rechaza aqui y se dicen los ids.
+	var unresolved: Array = DeckCodeLib.unresolved_ids(deck, cards)
+	if not unresolved.is_empty():
+		push_error("_load_deck: jugador %d: el dike nombra cartas que este paquete no trae: %s" % [p, DeckCodeLib.describe(unresolved)])
+		return
 	var main: PackedInt32Array = deck["main"]
 	var fusion: PackedInt32Array = deck["fusion"]
 	var side: PackedInt32Array = deck["side"]

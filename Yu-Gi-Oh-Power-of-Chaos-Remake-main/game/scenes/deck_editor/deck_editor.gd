@@ -312,6 +312,7 @@ func _init(game_id: String, mode := "edit") -> void:
 
 
 const LOCALIZED_SCRIPTS := ["dlg_export_ok", "dlg_export_cancel", "dlg_import_ok", "dlg_import_cancel"]
+const DeckCodeLib = preload("res://core/deck_code.gd")
 
 func _script(name: String) -> Layout:
 	if not _scripts.has(name):
@@ -2957,7 +2958,7 @@ func _deck_files() -> PackedStringArray:
 
 ## Importar: lista grande con seleccion multiple (reemplaza la ventana pequena del original,
 ## donde un toque en la fila equivocada importaba ese mazo al instante).
-func _open_import_picker() -> void:
+func _open_import_picker(notice := "", notice_code := "") -> void:
 	var picker: CanvasLayer = preload("res://scenes/deck_editor/deck_import_picker.gd").new()
 	var ready_decks: Array[Dictionary] = []
 	for key: String in ReadyDecks.keys():
@@ -2976,7 +2977,7 @@ func _open_import_picker() -> void:
 			for z: String in ["main", "side", "fusion"]:
 				n_cards += (pj.get(z, []) as Array).size()
 		ready_decks.append({"path": entry.get("path", ""), "label": "%s    (%d)" % [lbl, n_cards] if n_cards > 0 else lbl, "name": lbl})
-	picker.setup(_decks_dir(), SaveData.user_imported_deck_names(_deck_files()), ready_decks)
+	picker.setup(_decks_dir(), SaveData.user_imported_deck_names(_deck_files()), ready_decks, notice, notice_code)
 	_modal = picker
 	_hover = ""
 	_pressed = ""
@@ -2990,6 +2991,14 @@ func _open_import_picker() -> void:
 	picker.confirmed.connect(func(names: PackedStringArray) -> void:
 		_modal = null
 		_import_many(names))
+	picker.save_current_requested.connect(func() -> void:
+		_modal = null
+		picker.queue_free()
+		_open_save_deck_code_dialog())
+	picker.recover_by_code_requested.connect(func() -> void:
+		_modal = null
+		picker.queue_free()
+		_open_recover_deck_code_dialog())
 	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
 	add_child(picker)
 
@@ -3035,6 +3044,180 @@ func _import_many(raw_names: PackedStringArray) -> void:
 		SaveData.import_ydc_to_all_games(_decks_dir().path_join(names[i] + ".ydc"), names[i], true)
 	SaveData.save()
 	_import(names[0])
+
+
+## Guardar el dike abierto en el editor como dike importado: nombre + codigo opcional.
+## Sin codigo queda local (funciona sin internet); con codigo el relay guarda el codigo unico.
+func _open_save_deck_code_dialog() -> void:
+	var main_ids: Variant = _deck.get("main", [])
+	if main_ids == null or main_ids.size() == 0:
+		_message("warning", "dlg_ok_ok_derr")
+		return
+	var d: CanvasLayer = preload("res://scenes/deck_editor/deck_code_dialog.gd").new()
+	d.setup("save", _suggested_deck_name())
+	_modal = d
+	d.cancelled.connect(func() -> void:
+		_modal = null
+		Audio.play_sfx("%s/voice/internal/return.wav" % game))
+	d.submitted.connect(_save_deck_with_code)
+	add_child(d)
+	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
+
+
+func _open_recover_deck_code_dialog() -> void:
+	var d: CanvasLayer = preload("res://scenes/deck_editor/deck_code_dialog.gd").new()
+	d.setup("recover")
+	_modal = d
+	d.cancelled.connect(func() -> void:
+		_modal = null
+		Audio.play_sfx("%s/voice/internal/return.wav" % game))
+	d.submitted.connect(_recover_deck_by_code)
+	add_child(d)
+	Audio.play_sfx("%s/voice/internal/decide.wav" % game)
+
+
+func _suggested_deck_name() -> String:
+	var base := "ديك جديد" if Assets.lang == "a" else ("Mazo nuevo" if Assets.lang == "s" else "New deck")
+	var n := 1
+	while FileAccess.file_exists(_decks_dir().path_join("%s %d.ydc" % [base, n])):
+		n += 1
+	return "%s %d" % [base, n]
+
+
+func _safe_deck_name(raw: String) -> String:
+	var out := ""
+	for ch: String in raw.strip_edges():
+		if ch.is_valid_identifier() or ch.is_valid_int() or ch in " -_()." or ch.unicode_at(0) > 127:
+			out += ch
+	return out.strip_edges().substr(0, 40)
+
+
+func _unique_deck_name(raw: String) -> String:
+	var base := _safe_deck_name(raw)
+	if base == "":
+		base = "ديك مستورد" if Assets.lang == "a" else ("Mazo importado" if Assets.lang == "s" else "Imported deck")
+	var deck_name := base
+	var n := 2
+	while FileAccess.file_exists(_decks_dir().path_join(deck_name + ".ydc")):
+		deck_name = "%s %d" % [base, n]
+		n += 1
+	return deck_name
+
+
+func _deck_tables():
+	var tables = preload("res://duel/core/card_tables.gd").new()
+	if not tables.load_from(Paths.data_dir):
+		return null
+	return tables
+
+
+func _code_status(text: String, is_error: bool) -> void:
+	var dlg = _modal
+	if dlg != null and is_instance_valid(dlg) and dlg.has_method("set_status"):
+		dlg.set_status(text, is_error)
+		if dlg.has_method("set_busy"):
+			dlg.set_busy(false)
+
+
+func _close_code_dialog() -> void:
+	var dlg = _modal
+	_modal = null
+	if dlg != null and is_instance_valid(dlg):
+		dlg.queue_free()
+
+
+## Guarda el dike con su codigo. El codigo se publica ANTES de escribir nada: si esta tomado
+## o no hay internet, no se guarda ningun dike y el dialogo lo dice con palabras.
+func _save_deck_with_code(deck_name: String, code: String) -> void:
+	var clean := _safe_deck_name(deck_name)
+	if clean == "":
+		_code_status("اكتب اسماً للديك", true)
+		return
+	var tables = _deck_tables()
+	if tables == null:
+		_code_status("تعذر قراءة بطاقات اللعبة", true)
+		return
+	var bad: Array = DeckCodeLib.unresolved_ids(_deck, tables)
+	if not bad.is_empty():
+		_code_status("هذا الديك فيه بطاقات غير موجودة في نسختك: %s" % DeckCodeLib.describe(bad), true)
+		return
+	if code == "":
+		_finish_deck_save(clean, "")
+		return
+	var dlg = _modal
+	if dlg != null and is_instance_valid(dlg) and dlg.has_method("set_status"):
+		dlg.set_status("جارٍ حفظ الكود على الخادم…", false)
+		if dlg.has_method("set_busy"):
+			dlg.set_busy(true)
+	var res: Dictionary = await Online.publish_deck_code(code, clean, DeckCodeLib.payload(_deck))
+	if bool(res.get("ok", false)):
+		_finish_deck_save(clean, code)
+		return
+	var err := str(res.get("error", ""))
+	var text := "يجب الاتصال بالانترنت"
+	if err == "code_taken":
+		text = "هذا الكود موجود بالفعل، استخدم كود آخر"
+	elif err == "invalid_code":
+		text = "الكود غير صالح: استخدم 4 إلى 12 حرفاً أو رقماً"
+	elif err == "invalid_deck":
+		text = "هذا الديك لا يمكن مشاركته"
+	_code_status(text, true)
+
+
+func _finish_deck_save(deck_name: String, code: String) -> void:
+	var path := _decks_dir().path_join(deck_name + ".ydc")
+	if not Ydc.save(path, _deck, SaveData.deck_file_header(true)):
+		_code_status("تعذر حفظ ملف الديك", true)
+		return
+	var res: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true)
+	if not bool(res.get("ok", false)):
+		_code_status("تعذر إضافة الديك إلى الديكات المستوردة", true)
+		return
+	SaveData.save()
+	_autosave_deck()
+	_close_code_dialog()
+	if code == "":
+		_open_import_picker("تم حفظ الديك:", deck_name)
+	else:
+		_open_import_picker("تم حفظ الديك، كوده:", code)
+
+
+## Entrada por codigo: se valida cada id contra el paquete instalado ANTES de escribir el .ydc.
+## Un id ausente se nombra y no se importa nada.
+func _recover_deck_by_code(_deck_name: String, code: String) -> void:
+	var dlg = _modal
+	if dlg != null and is_instance_valid(dlg) and dlg.has_method("set_status"):
+		dlg.set_status("جارٍ البحث عن الكود…", false)
+		if dlg.has_method("set_busy"):
+			dlg.set_busy(true)
+	var res: Dictionary = await Online.fetch_deck_code(code)
+	if not bool(res.get("ok", false)):
+		_code_status("لا يوجد ديك بهذا الكود" if str(res.get("error", "")) == "code_not_found" else "يجب الاتصال بالانترنت", true)
+		return
+	var deck: Dictionary = DeckCodeLib.deck_from_json(res.get("deck", null))
+	if deck.is_empty():
+		_code_status("هذا الكود لا يحتوي ديكاً صالحاً", true)
+		return
+	var tables = _deck_tables()
+	if tables == null:
+		_code_status("تعذر قراءة بطاقات اللعبة", true)
+		return
+	var bad: Array = DeckCodeLib.unresolved_ids(deck, tables)
+	if not bad.is_empty():
+		_code_status("هذا الديك فيه بطاقات غير موجودة في نسختك: %s" % DeckCodeLib.describe(bad), true)
+		return
+	var deck_name := _unique_deck_name(str(res.get("name", "")))
+	var path := _decks_dir().path_join(deck_name + ".ydc")
+	if not Ydc.save(path, deck, SaveData.deck_file_header(true)):
+		_code_status("تعذر حفظ ملف الديك", true)
+		return
+	var imported: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true)
+	if not bool(imported.get("ok", false)):
+		_code_status("تعذر إضافة الديك إلى الديكات المستوردة", true)
+		return
+	SaveData.save()
+	_close_code_dialog()
+	_open_import_picker("تم استيراد الديك بالكود:", code)
 
 
 func _open_file_dialog(mode: String) -> void:

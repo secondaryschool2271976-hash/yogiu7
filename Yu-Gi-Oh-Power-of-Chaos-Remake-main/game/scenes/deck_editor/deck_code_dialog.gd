@@ -1,0 +1,283 @@
+extends CanvasLayer
+## Dialogo de codigos de dike. Dos modos:
+##   "save"    -> nombre (obligatorio) + codigo (opcional: sin codigo el dike queda local)
+##   "recover" -> solo el codigo
+## Los errores se dicen con palabras en la linea de estado; nada falla en silencio.
+
+signal submitted(deck_name: String, code: String)
+signal cancelled
+
+const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
+
+var mode := "save"
+
+var _name_edit: LineEdit = null
+var _code_edit: LineEdit = null
+var _status: Label = null
+var _confirm: Button = null
+var _cancel: Button = null
+var _done := false
+var _busy := false
+var _press_point := Vector2.ZERO
+var _moved := false
+
+
+static func _tr(ar: String, es: String, en: String) -> String:
+	if is_instance_valid(Assets):
+		if Assets.lang == "a":
+			return ar
+		if Assets.lang == "s":
+			return es
+	return en
+
+
+func setup(dialog_mode: String, suggested_name := "") -> void:
+	mode = dialog_mode
+	set_meta("suggested_name", suggested_name)
+
+
+func _ready() -> void:
+	layer = 99
+	_build_ui()
+
+
+func _build_ui() -> void:
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.015, 0.04, 0.86)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var pstyle := StyleBoxFlat.new()
+	pstyle.bg_color = DialogTheme.BACKGROUND
+	pstyle.border_color = DialogTheme.GOLD
+	pstyle.set_border_width_all(2)
+	pstyle.set_corner_radius_all(14)
+	pstyle.set_content_margin_all(18)
+	pstyle.shadow_color = Color(0, 0, 0, 0.72)
+	pstyle.shadow_size = 20
+	panel.add_theme_stylebox_override("panel", pstyle)
+	center.add_child(panel)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 12)
+	panel.add_child(root)
+
+	var title := Label.new()
+	title.text = _tr("حفظ الديك الحالي", "Guardar el mazo actual", "Save current deck") if mode == "save" \
+			else _tr("استرداد بالكود", "Recuperar con código", "Recover by code")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", Assets.ui_font(700))
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", DialogTheme.GOLD)
+	root.add_child(title)
+
+	var hint := Label.new()
+	hint.text = _tr("اكتب اسماً للديك، وأضف كوداً لمشاركته مع لاعب آخر.",
+			"Ponle un nombre y añade un código para compartirlo con otro jugador.",
+			"Name the deck, and add a code to share it with another player.") if mode == "save" \
+			else _tr("اكتب الكود الذي وصلك من اللاعب الآخر.",
+					"Escribe el código que te pasó el otro jugador.",
+					"Type the code the other player gave you.")
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_override("font", Assets.ui_font())
+	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
+	root.add_child(hint)
+
+	if mode == "save":
+		_name_edit = _make_edit(str(get_meta("suggested_name", "")), _tr("اسم الديك", "Nombre del mazo", "Deck name"), 40)
+		root.add_child(_field(_tr("اسم الديك", "Nombre del mazo", "Deck name"), _name_edit))
+	_code_edit = _make_edit("", _tr("الكود (اختياري)", "Código (opcional)", "Code (optional)") if mode == "save" \
+			else _tr("الكود", "Código", "Code"), 12)
+	root.add_child(_field(_tr("الكود", "Código", "Code"), _code_edit))
+
+	_status = Label.new()
+	_status.text = ""
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size = Vector2(0, 44)
+	_status.add_theme_font_override("font", Assets.ui_font(700))
+	_status.add_theme_font_size_override("font_size", 15)
+	_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	root.add_child(_status)
+
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 10)
+	root.add_child(bar)
+	_cancel = _make_button(_tr("إلغاء", "Cancelar", "Cancel"), false)
+	_cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cancel.pressed.connect(_cancel_pressed)
+	bar.add_child(_cancel)
+	_confirm = _make_button(_tr("حفظ", "Guardar", "Save") if mode == "save" else _tr("استرداد", "Recuperar", "Recover"), true)
+	_confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_confirm.pressed.connect(_confirm_pressed)
+	bar.add_child(_confirm)
+
+	if _name_edit != null:
+		_name_edit.grab_focus()
+	else:
+		_code_edit.grab_focus()
+
+
+func _field(label_text: String, edit: LineEdit) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var l := Label.new()
+	l.text = label_text
+	l.add_theme_font_override("font", Assets.ui_font(700))
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	box.add_child(l)
+	box.add_child(edit)
+	return box
+
+
+func _make_edit(value: String, placeholder: String, max_len: int) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = value
+	e.placeholder_text = placeholder
+	e.max_length = max_len
+	e.custom_minimum_size = Vector2(0, 52)
+	e.add_theme_font_override("font", Assets.ui_font(700))
+	e.add_theme_font_size_override("font_size", 20)
+	e.add_theme_color_override("font_color", Color(0.98, 0.98, 1.0))
+	e.add_theme_color_override("font_placeholder_color", Color(0.62, 0.66, 0.76))
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.082, 0.098, 0.205, 0.98)
+	st.border_color = DialogTheme.GOLD
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	e.add_theme_stylebox_override("normal", st)
+	e.add_theme_stylebox_override("focus", st)
+	return e
+
+
+func _make_button(text: String, primary: bool) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 54)
+	b.add_theme_font_override("font", Assets.ui_font(700))
+	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_color_override("font_color", Color(0.98, 0.98, 1.0))
+	b.add_theme_color_override("font_disabled_color", Color(0.6, 0.62, 0.7))
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var s := StyleBoxFlat.new()
+		if primary:
+			s.bg_color = Color(0.10, 0.52, 0.34) if state != "pressed" else Color(0.07, 0.38, 0.25)
+		else:
+			s.bg_color = DialogTheme.SURFACE_HOVER if state in ["hover", "pressed"] else DialogTheme.SURFACE
+		if state == "disabled":
+			s.bg_color = Color(0.12, 0.13, 0.20, 0.9)
+		s.border_color = DialogTheme.GOLD if state != "disabled" else Color(0.3, 0.32, 0.4)
+		s.set_border_width_all(2)
+		s.set_corner_radius_all(10)
+		b.add_theme_stylebox_override(state, s)
+	return b
+
+
+func set_status(text: String, is_error: bool) -> void:
+	if _status == null:
+		return
+	_status.text = text
+	_status.add_theme_color_override("font_color", Color(1.0, 0.52, 0.48) if is_error else DialogTheme.GOLD_LIGHT)
+
+
+func set_busy(busy: bool) -> void:
+	_busy = busy
+	if _confirm != null:
+		_confirm.disabled = busy
+	if _cancel != null:
+		_cancel.disabled = busy
+
+
+func _confirm_pressed() -> void:
+	if _done or _busy:
+		return
+	var code: String = DeckCode.normalize_code(_code_edit.text) if _code_edit != null else ""
+	var typed_code: String = _code_edit.text.strip_edges() if _code_edit != null else ""
+	if typed_code != "" and code == "":
+		set_status(_tr("الكود غير صالح: استخدم 4 إلى 12 حرفاً أو رقماً",
+				"Código no válido: usa de 4 a 12 letras o números",
+				"Invalid code: use 4 to 12 letters or digits"), true)
+		return
+	var deck_name := ""
+	if _name_edit != null:
+		deck_name = _name_edit.text.strip_edges()
+		if deck_name == "":
+			set_status(_tr("اكتب اسماً للديك", "Escribe un nombre para el mazo", "Type a deck name"), true)
+			return
+	if mode == "recover" and code == "":
+		set_status(_tr("اكتب الكود", "Escribe el código", "Type the code"), true)
+		return
+	_done = true
+	submitted.emit(deck_name, code)
+
+
+func _cancel_pressed() -> void:
+	if _done:
+		return
+	_done = true
+	cancelled.emit()
+	queue_free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_cancel_pressed()
+
+
+## El puntero movil consume el toque y reinyecta raton en coordenadas de escena; los Control de
+## este CanvasLayer viven en pixeles del viewport, asi que el toque se convierte aqui igual que
+## en deck_import_picker.
+func _viewport_point(scene_pos: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform() * scene_pos
+
+
+func _control_at(point: Vector2) -> Control:
+	for c: Control in [_confirm, _cancel, _name_edit, _code_edit]:
+		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.get_global_rect().grow(6.0).has_point(point):
+			return c
+	return null
+
+
+func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bool:
+	if _done:
+		return true
+	var point: Vector2 = _viewport_point(scene_pos)
+	if event.pressed:
+		_press_point = point
+		_moved = false
+		return true
+	if _moved:
+		return true
+	var c := _control_at(point)
+	if c is Button:
+		if not (c as Button).disabled:
+			(c as Button).pressed.emit()
+	elif c is LineEdit:
+		var e: LineEdit = c
+		e.grab_focus()
+		e.caret_column = e.text.length()
+	return true
+
+
+func handle_mobile_drag(event: InputEventScreenDrag, scene_pos: Vector2) -> bool:
+	if _done:
+		return true
+	if _viewport_point(scene_pos).distance_to(_press_point) > 12.0:
+		_moved = true
+	return true

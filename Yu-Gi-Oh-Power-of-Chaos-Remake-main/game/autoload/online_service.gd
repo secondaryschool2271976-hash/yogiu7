@@ -469,6 +469,19 @@ func _request(method: int, path: String, body: Variant = null, auth := false) ->
 	return {"ok": http_status >= 200 and http_status < 300, "http_status": http_status, "error": "invalid_response"}
 
 
+## Codigos de dike: el mismo transporte y el mismo servidor que el resto de /api.
+func publish_deck_code(code: String, deck_name: String, deck: Dictionary) -> Dictionary:
+	return await _request(HTTPClient.METHOD_POST, "/api/deck-codes/publish", {
+		"code": code,
+		"name": deck_name,
+		"deck": deck
+	})
+
+
+func fetch_deck_code(code: String) -> Dictionary:
+	return await _request(HTTPClient.METHOD_GET, "/api/deck-codes/get?code=" + code.uri_encode())
+
+
 func fetch_config() -> Dictionary:
 	var res: Dictionary = await _request(HTTPClient.METHOD_GET, "/api/config")
 	if bool(res.get("ok", false)):

@@ -48,6 +48,7 @@ class JsonStore {
       directMessages: [],
       giftCodes: {},
       giftRedemptions: [],
+      deckCodes: {},
       meta: {}
     };
   }
@@ -65,6 +66,7 @@ class JsonStore {
           this.state.directMessages = Array.isArray(parsed.directMessages) ? parsed.directMessages : [];
           this.state.giftCodes = parsed.giftCodes && typeof parsed.giftCodes === "object" ? parsed.giftCodes : {};
           this.state.giftRedemptions = Array.isArray(parsed.giftRedemptions) ? parsed.giftRedemptions : [];
+          this.state.deckCodes = parsed.deckCodes && typeof parsed.deckCodes === "object" ? parsed.deckCodes : {};
           this.state.meta = parsed.meta && typeof parsed.meta === "object" ? parsed.meta : {};
         }
       } catch {
@@ -391,6 +393,25 @@ class JsonStore {
     return this._formatGiftCode(this.state.giftCodes[code]);
   }
 
+  // Deck share codes: the code is the primary key, so it can never repeat.
+  async publishDeckCode({ code, name = "", deck = {}, playerId = "" }) {
+    if (this.state.deckCodes[code]) return null;
+    const entry = {
+      code,
+      name: String(name || "").slice(0, 60),
+      deck,
+      playerId: String(playerId || ""),
+      createdAt: Date.now()
+    };
+    this.state.deckCodes[code] = entry;
+    this._persist();
+    return entry;
+  }
+
+  async getDeckCode(code) {
+    return this.state.deckCodes[code] || null;
+  }
+
   async listGiftCodes() {
     const list = Object.values(this.state.giftCodes).map((g) => this._formatGiftCode(g));
     list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -577,6 +598,14 @@ class PostgresStore {
       CREATE INDEX IF NOT EXISTS idx_dm_pair ON direct_messages (LEAST(from_id, to_id), GREATEST(from_id, to_id), created_at DESC, id DESC);
       CREATE INDEX IF NOT EXISTS idx_gift_codes_created ON gift_codes (created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_gift_redemptions_code ON gift_code_redemptions (code, redeemed_at DESC);
+      CREATE TABLE IF NOT EXISTS deck_codes (
+        code TEXT PRIMARY KEY,
+        name TEXT NOT NULL DEFAULT '',
+        deck_json JSONB NOT NULL,
+        player_id TEXT NOT NULL DEFAULT '',
+        created_at BIGINT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_deck_codes_created ON deck_codes (created_at DESC);
     `);
   }
 
@@ -967,6 +996,33 @@ class PostgresStore {
   async getGiftCode(code) {
     const res = await this.pool.query("SELECT * FROM gift_codes WHERE code = $1", [code]);
     return res.rowCount > 0 ? this._rowToGiftCode(res.rows[0]) : null;
+  }
+
+  _rowToDeckCode(row) {
+    return {
+      code: String(row.code || ""),
+      name: String(row.name || ""),
+      deck: row.deck_json && typeof row.deck_json === "object" ? row.deck_json : {},
+      playerId: String(row.player_id || ""),
+      createdAt: Number(row.created_at || 0)
+    };
+  }
+
+  // The code is the PRIMARY KEY: a second publish of the same code inserts nothing.
+  async publishDeckCode({ code, name = "", deck = {}, playerId = "" }) {
+    const res = await this.pool.query(
+      `INSERT INTO deck_codes (code, name, deck_json, player_id, created_at)
+       VALUES ($1, $2, $3::jsonb, $4, $5)
+       ON CONFLICT (code) DO NOTHING
+       RETURNING *`,
+      [code, String(name || "").slice(0, 60), JSON.stringify(deck || {}), String(playerId || ""), Date.now()]
+    );
+    return res.rowCount > 0 ? this._rowToDeckCode(res.rows[0]) : null;
+  }
+
+  async getDeckCode(code) {
+    const res = await this.pool.query("SELECT * FROM deck_codes WHERE code = $1", [code]);
+    return res.rowCount > 0 ? this._rowToDeckCode(res.rows[0]) : null;
   }
 
   async listGiftCodes() {
