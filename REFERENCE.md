@@ -1291,3 +1291,24 @@ MEASURED on that tree, real data pack, headless run of the instrument, fails=0:
   Kaiba L5 6/6/0, L6 7/7/0, L7 8/5/3, L8 9/5/4.
 - Not decided here: whether to add expert decks so levels 5-8 stop repeating. The owner has
   been asked; these are his numbers implemented as given.
+
+## P. Engineering record, 2026-12-07 (a green is not evidence: artifact, route, hook, absent file)
+
+Written by the harness-audit lane after the night's three reports. REPO items were read in the tree named per item; MEASURED items were run by the lane named and are reported here, not reproduced. Register entries 27 to 30 in the harness `README.md` on `record-only-harness` carry the same four with their checks.
+
+### P-A. The four holes
+
+P1. **A green in source is not a green in the artifact.** REPO: `game/export_presets.cfg` has two presets, `Windows Launcher` and `Android Tablet`, and neither `include_filter` reaches an `assets/` subdirectory that is not named explicitly. Android: `*.pck,*.json,translations/*.json,*.sha256,assets/cards/*.zip,assets/cards/*.json,assets/card_backs/*.jpg,assets/voice_ar/*,assets/field_art/*.jpg`. Windows: the same shape with `bundled/*,build_info.json` at the front. The bare `*.json` does not cross a directory, so a JSON file under any other `assets/` subdirectory is not shipped. REPO: on `ff34475` the `game/assets/` subdirectories are audio, backgrounds, card_backs, cards, field_art, fonts, icons, music, voice_ar; there is no `assets/decks/` yet, so the first deck file added there is dead in the APK by construction. MEASURED (build lane): `assets/decks/new_ladder.json` was in neither preset, and in .101, .102 and .103 the ladder registry and the duel level deck table were empty on a device while every source test was green. The ladder fix, the 24 new-ladder decks and the rival grouping were dead in every shipped build. Check: for every file a test reads, name the include_filter pattern that ships it; if none exists, the test cannot fail on a device. An artifact check that lists a test's dependencies and asserts they are inside the built APK is the cell class this implies.
+
+P2. **A forced call is not the player's path.** REPO: the harness offers `hand_activate` and `activate` as step ops and `can_activate` as a predicate; the corpus uses `hand_activate` in 91 steps against 58 `activate` steps, and nine cells say "force" in their names. `hand_activate` bypasses the availability gate. MEASURED (card lane): a ritual Spell with its named monster absent looked like it went to the grave through `hand_activate`, and the same cell through the `activate` route showed the game refusing it itself (`can_activate=false`), so the defect was the route, not the card. Check: a cell that asserts a card was spent or a prompt appeared must go through `activate`, `set` or `st_menu`, or carry "forced" in its name.
+
+P3. **A hook that never fires looks like a fix that works.** MEASURED (ritual lane): the picker was placed in three places that never run (state 0x80, `f56b490`, `sync_ritual_table_core`) because the card goes through `custom_effects_spells.gd` `_abyss_plan` instead; each attempt printed nothing and the row still appeared, so three dead attempts looked like three fixes. REPO: the harness has no legal way to declare a hook proof - the only counter is a local `hook_log` array (`duel_harness.gd:10592`), and the one cell that tried to declare one (`spspec2506.json`, keys `hook_log` and `print_counters`) is refused by the unknown-key guard at 1796. Check: a hook must prove it fired, a counter or a printed line, before any green that depends on it counts.
+
+P4. **A reader of a file that may be absent reads an empty string as an empty result.** REPO: `JSON.parse_string` on an absent file returns an empty result rather than raising, so a missing file and an empty file are the same value. This tree has 50 `JSON.parse_string` sites in 29 files; 11 have a `file_exists` within eight lines, so 39 parse a file they have not checked. MEASURED (build lane): both ladder readers did exactly this, and the only reason it was noticed was a test counting ERROR lines rather than reading a value. Check: any reader of a `res://` path in a test path asserts `FileAccess.file_exists` first, and a cell that depends on such a reader asserts the table is non-empty, not merely that the call returned.
+
+### P-B. Rules added
+
+1. A test's green is a claim about the tree it ran on. Name the artifact the file ships in, or the green is about the source only.
+2. State the route a cell takes. A forced call measures the handler, not the game.
+3. A hook must prove it fired before a green that depends on it counts, and the harness needs a legal way to declare that proof (entry 29; the key exists in no schema today).
+4. An absent file is not an empty file. A reader asserts existence; a cell asserts content.
