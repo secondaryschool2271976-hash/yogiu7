@@ -3063,6 +3063,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_idle(duel, 4000)
 		for _kf in 30: duel.frame()
 		print("  AFTER ", _state(eng))
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if act_kind == "net_spell":
 		# Core, one engine posing as the machine that RESOLVES a spell online: runs CustomEffectsSpells.resolve through a recording
 		# transport and counts what it sends. Queries "p0.netop13" / "p0.netop14" = zone / player flag packets.
