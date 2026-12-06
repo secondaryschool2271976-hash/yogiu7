@@ -1394,11 +1394,22 @@ func f56e6e0(mode: int, alternate: int) -> int:
 				CustomCardEffects.necroshade_consume(self, p)
 			if custom_tribs == 0 or (custom_tribs < 0 and level <= 4):
 				_l_summon_done(mode, alternate != 0, f543360(p), 0)
-				if effect_card_id(index) == 0x5f0 and ((m.u32(0xa13408) >> 2) & 15) in [10, 11]:
-					var other := 1 - p
-					if f56ba50(other, 0x447, 0) != 0 and f543330(other) > 0 and f56e660(other) != 0:
-						f53baa0(((((m.u32(0xa1340e) & 0xffffff1c) << 7) | ((m.u32(0xa13410) >> 8) & 0x1f) | 0xe40) << 16) | index, 0)
-						_l_action_end()
+				# GILA1520 DIAGNOSTIC (build lane, 2026-12-06): the card is placed here and its script is posted only
+				# when the action is a Special Summon (engine ids 10/11) AND three opponent-side gates hold. The rig
+				# taps Special Attack, the card lands and no box appears, so one of these four values is wrong. This
+				# print names which. Same order and the same short-circuit as before, so nothing is evaluated early.
+				if effect_card_id(index) == 0x5f0:
+					var _g_act := int((m.u32(0xa13408) >> 2) & 15)
+					print("  GILA1520 placed; action_id=", _g_act, " word=0x%08x" % m.u32(0xa13408))
+					if _g_act in [10, 11]:
+						var other := 1 - p
+						var _g_scan := f56ba50(other, 0x447, 0)
+						var _g_zones := f543330(other) if _g_scan != 0 else 0
+						var _g_gate := f56e660(other) if _g_zones > 0 else 0
+						print("  GILA1520 gates: scan=", _g_scan, " opp_zones=", _g_zones, " gate3=", _g_gate)
+						if _g_scan != 0 and _g_zones > 0 and _g_gate != 0:
+							f53baa0(((((m.u32(0xa1340e) & 0xffffff1c) << 7) | ((m.u32(0xa13410) >> 8) & 0x1f) | 0xe40) << 16) | index, 0)
+							_l_action_end()
 				return 0
 			if custom_tribs == 1 or (custom_tribs < 0 and level <= 6):
 				_l_tribute_question(0x5ad288, 10)
