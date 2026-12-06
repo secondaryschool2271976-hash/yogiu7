@@ -278,6 +278,22 @@ function sanitizeDeckName(raw) {
   return n.length >= 1 && n.length <= 40 && n !== "__proto__" ? n : "";
 }
 
+const DECK_CODE_MIN = 4;
+const DECK_CODE_MAX = 12;
+
+/** A deck code is A-Z0-9 only, 4-12 chars, upper-cased so the lookup and the uniqueness ignore case. */
+function normalizeDeckCode(raw) {
+  const code = typeof raw === "string" ? raw.trim().toUpperCase() : "";
+  return new RegExp(`^[A-Z0-9]{${DECK_CODE_MIN},${DECK_CODE_MAX}}$`).test(code) ? code : "";
+}
+
+/** The deck a published code carries: the same three lists an account deck has, without timestamps. */
+function sanitizePublishedDeck(raw) {
+  const d = sanitizeDeck(raw);
+  if (!d) return null;
+  return { main: d.main, fusion: d.fusion, side: d.side };
+}
+
 /** The account's decks: named decks, the three active decks and explicit deletes. */
 function sanitizeDecks(raw) {
   const out = { items: {}, active: {}, deleted: {} };
@@ -1301,6 +1317,55 @@ async function handleHttp(req, res) {
       }
 
       writeJson(res, 404, { ok: false, error: "not_found" });
+      return;
+    }
+
+    // --- Deck codes (public): save a deck under a short code, read it back on another device ---
+    if (req.method === "POST" && pathname === "/api/deck-codes/publish") {
+      if (!checkRateLimit(req)) {
+        writeJson(res, 429, { ok: false, error: "rate_limited" });
+        return;
+      }
+      const body = await readJsonBody(req);
+      const code = normalizeDeckCode(body.code);
+      if (!code) {
+        writeJson(res, 400, { ok: false, error: "invalid_code" });
+        return;
+      }
+      const deck = sanitizePublishedDeck(body.deck);
+      if (!deck) {
+        writeJson(res, 400, { ok: false, error: "invalid_deck" });
+        return;
+      }
+      const name = sanitizeDeckName(body.name) || "Deck";
+      let publisherId = null;
+      try {
+        const who = await authenticateRequest(req);
+        if (who) publisherId = who.playerId;
+      } catch {
+        publisherId = null;
+      }
+      const created = await store.publishDeckCode({ code, name, deck, playerId: publisherId });
+      if (!created) {
+        writeJson(res, 409, { ok: false, error: "code_taken" });
+        return;
+      }
+      writeJson(res, 200, { ok: true, code: created.code, name: created.name, createdAt: created.createdAt });
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/deck-codes/get") {
+      const code = normalizeDeckCode(parsedUrl.searchParams.get("code"));
+      if (!code) {
+        writeJson(res, 404, { ok: false, error: "code_not_found" });
+        return;
+      }
+      const saved = await store.getDeckCode(code);
+      if (!saved) {
+        writeJson(res, 404, { ok: false, error: "code_not_found" });
+        return;
+      }
+      writeJson(res, 200, { ok: true, code: saved.code, name: saved.name, deck: saved.deck });
       return;
     }
 
