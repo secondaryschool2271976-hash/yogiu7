@@ -130,9 +130,8 @@ func _ready() -> void:
 	_controls.exit_requested.connect(_request_exit)
 	_controls.update_requested.connect(_request_update)
 	_controls.card_code_requested.connect(_open_card_code)
-	_controls.github_repo_requested.connect(_open_repo_editor)
 	add_child(_release_footer)
-	Updates.changed.connect(_update_badge)
+	UpdateFeed.changed.connect(_update_badge)
 	_update_badge()
 	# En el selector ninguna escena usa la partida: momento seguro para traer cambios de la nube.
 	CloudSync.save_replaced.connect(_refresh_resume_button)
@@ -187,13 +186,8 @@ func _request_update() -> void:
 		_release_footer.open_update()
 
 
-func _open_repo_editor() -> void:
-	if not _leaving:
-		_release_footer.open_repo_editor()
-
-
 func _update_badge() -> void:
-	_controls.update_available = Updates.state == "available"
+	_controls.update_available = UpdateFeed.state == "available"
 
 
 func _style_control(control: Control) -> void:
