@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: twelve ways this instrument has returned a false result
+## Trap register: fifteen ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All twelve are one defect wearing twelve coats: **the instrument accepts a declaration it does not
+All fifteen are one defect wearing fifteen coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -722,6 +722,65 @@ close them.
 phase-window and response-window ids there, with a trailer counter for prompts auto-answered, and
 leave msg 22 exempted as it is. An exemption list for 204 was considered and rejected: it buys a
 green by excusing a line, which is the shape of an absorbed guard.
+
+### 13. A joey-dialect fixture in the default sweep judges nothing and exits 0
+
+**Looks like.** `== NOT JUDGEABLE IN THIS SWEEP (wrong dialect ...): N cells :: <names>`, then
+`== DONE ... not-judgeable` per cell, `not_judgeable=N` in the trailer, and the last line
+`== EXIT code=0`. No red line anywhere.
+
+**Why it is dangerous.** The exit code is built from failed claims, and a cell this sweep cannot judge
+is deliberately kept out of that count (2054-2055 sets the verdict, 8534 keeps it out of
+`_sc_failed`). So a run over a joey fixture without `--game=joey` measures nothing and exits 0. The
+danger is not that the driver is silent: it prints the bucket. The danger is that **the exit code is
+not evidence**. `rc=0` says "no claim failed", and "no claim was tested" says exactly the same thing.
+Every joey fixture in the corpus is exposed, e.g. `god_fix_joey` (`joey_hand_action`).
+
+**Check.** Read `executed=`, `judged_passed=` and `not_judgeable=` from the trailer, never the exit
+code: `executed` can be greater than zero while nothing was judged. A joey fixture needs
+`--game=joey`.
+
+**Fix (routed to the build lane, item 8).** The exit expression at 2235 reads
+`failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and prompt cells)`. Add a
+fourth term: nonzero when `not_judgeable > 0` **and** the judged count is zero, where judged is
+`_sc_passed + _census_rejected`. Not "judged count is zero" alone, because a record-only batch
+legitimately judges nothing - `record=N` with no claim is a result, not a failure - and a blanket rule
+would redden every record-only run and teach every lane to ignore the code again. With the
+`not_judgeable` term, a wrong-dialect run goes red and a record-only run stays green. The EXIT NONZERO
+breakdown (2245-2251) should gain its own line for this case, naming `not_judgeable=N of executed=M`,
+so the reason is on the same page as the code.
+
+### 14. A duplicate JSON key deletes the claim and the fixture still parses
+
+**Looks like.** Nothing. The file parses, the cells run, and the claim is not there. A `grep` for the
+key still finds it twice in the text, which reads as present.
+
+**Why it is dangerous.** JSON resolves a duplicated key last-wins, so an apply script that appends
+`"expect": {...}` to a cell that already carries one leaves whichever object came last, often `{}`.
+The cell then declares nothing, and a fixture whose cells all lose their claims in this way parses
+and runs as an empty sweep. Nothing in the driver or the pre-flight compares key counts: the
+duplicate is legal JSON, so no parser will tell you.
+
+**Check.** Load and re-dump the fixture and compare against what you meant to write, or scan the raw
+text for duplicate keys before running. **NEVER CONFIRM AN INSERTION BY GREPPING FOR THE KEY.**
+
+**Swept at this tree.** All 411 json files were parsed with a duplicate-key hook: zero duplicate keys,
+zero parse failures. So this is a hazard for apply scripts, not a live defect in the corpus.
+
+### 15. A slow cell killed mid-run is UNMEASURED, not red
+
+**Looks like.** A log that stops before `== TRAILER`, no `== EXIT code=` line at the end, or a clean
+trailer followed by rc=124.
+
+**Why it is dangerous.** Joey-dialect cells cost about 55 s against about 8 s for a core cell
+(measured by the sweep lane), so a four-cell joey fixture does not fit a 110 s window and the run is
+killed mid-fixture. A run that ends without its trailer judged nothing, and counting it as a failure
+blames the card for the clock. The driver already prints `<-- SLOW` on any cell over `SLOW_MS`
+(10 000 ms, 8025); a lane that ignores that flag is the one that miscounts a timeout as a red.
+
+**Check.** The last line of the log must be `== EXIT code=`. Run with `--cell-budget=<seconds>` so a
+stalled cell reports a named budget red instead of the run being killed, and give a joey fixture a
+window of about 60 s per cell.
 
 ### The schema list has drifted from the code in both directions
 
@@ -1098,3 +1157,5 @@ changes. In the order the build lane is taking them:
    counters that disagree about whether a claim was made is the same disease as the rest.
 7. The end-of-cell guard (1927) should pump and answer the phase-window and response-window prompts
    rather than charge them, with a trailer counter for what it answered (register entry 12).
+8. The exit code (2235) should be nonzero when `not_judgeable > 0` and the judged count is zero, with
+   its own line in the EXIT NONZERO breakdown (register entry 13).
