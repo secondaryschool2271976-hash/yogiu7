@@ -448,3 +448,39 @@ count, and put the measured count in the cell and in the message that quotes it.
 frame 29 (damage at f24, the destroyed monster in the GY at f28, the table back at step 1 at f29), so the 200 frames the
 reference cell asks for are ~170 frames of nothing. Setup alone is ~38s (setup_idle 12.7s + setup_tail 27.0s), which is
 why a 200-frame cell cannot fit a single call: 38 + 144 = 182s at 0.72s/frame.
+
+## act kind "p_jst": the Joey S/T set declared by the INPUT, with jst as the control
+
+`jst` (and `jst_up`) put a card into an S/T zone by calling `CustomDuelOps.set_st_from_pile`, which moves
+hand -> zone through the engine's own placement primitive with no menu action, no action cost and no turn. A cell
+that goes green on that board has proved the zone, not the route a player takes to put a card there.
+
+`p_jst` writes none of `0xa57802`, `0xa5780b`, `0xa5780c`, `0xa5780e` and never writes bits 3-6 of `0xa57804`. It
+turns on JoeyPortZJ's own human-input layer (`ui_enabled`, `ui_set_cursor`, `ui_press` through the adapter's
+`set_frame_input`), puts the cursor on the hand card and presses it; the engine's own hand menu (`f5b8910` over the
+`0x5dd980` action table) offers the actions, and the confirm is pressed on the action the fixture names. The engine
+then writes the slot registers itself and the Set is READ BACK from the board.
+
+Keys: `card` (id, must be in that player's hand), `p` (scenario player), `frames` (default 240), `action` (the action
+code the fixture expects the engine to offer; **4** is what the engine offers for a hand S/T under mask bit 0x10,
+**11** is "place in defence" for a monster), `settle` (frames after the set, default 120), `answer` (for a dialog the
+Set opens; an undeclared dialog is a PUMP GAP, not a silent answer).
+
+What it asserts by itself: nothing. The claim is the cell's `expect` (`p0.field.5`, `p0.hand.has:<id>`), and the act
+fails with a guard when the engine never takes the Set from the press - that guard is a statement about the route,
+not about the card.
+
+Measured (2026-12-06, driver md5 46aac12f59f84a977572770cb612cec2, Godot 4.7.stable.official.5b4e0cb0f, yugi data
+pack, `--game=joey`, xvfb + `--rendering-driver opengl3`, no Godot process before or after): `pjst_joey.json`, three
+cells, rc=0, executed=3 asserted=6 failed=0 guards=0, `expect_fail_ran=1` `excluded=2`.
+- p_jst, 2780 Dragon's Bead in hand: press 0x201 on the hand card at f0 -> menu 0x10 action 4; confirm 0x200 at f4 ->
+  `field={5: "2780(fd)"}`, hand 6 -> 5, `SET BY INPUT zone=5 face_up=false`. GREEN on `p0.field.5 == 2780` and
+  `p0.hand.has:2780 == false`.
+- control, the same board seeded by `jst` with no press: GREEN on the same two keys. The expects describe the board,
+  so they cannot tell the route by themselves - which is why the next cell exists.
+- negative control, the same board and the same expects with NO press and no `jst`: RED on both keys
+  (`expected (CONTROL, must fail) p0.field.5 == 2780.0, got 0`), `expect_fail_ran=1`. The cell can fail.
+
+Limits: Joey only (there is no Core arm; the act refuses on Core by name). It drives the hand menu, so it measures
+the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
+path for fixtures that only need a card in a zone.
