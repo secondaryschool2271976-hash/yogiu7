@@ -21,6 +21,8 @@ var guards_absorbed := 0
 var _partial_blocked_guards := 0   # PARTLY BLOCKED events: a cell that compared only part of its claim
 var _phase_window_answered := 0     # engine phase-window prompts (258/204/197) answered at end of cell
 var _phase_window_unanswered := 0   # ...and could not be answered: those reds are the driver, not the card
+var _key_guard_failures := 0        # scenario-key refusals, charged AFTER the per-cell baseline (see fail_before)
+var _key_refused := false           # this cell declared a scenario key the driver refuses by name: it cannot be green
 const PHASE_WINDOW_MSGS: Array[int] = [258, 204, 197]
 var guards_charged := 0
 ## Cells whose act kind exists but is not implemented on THIS engine (Core-only kinds on joey and the reverse). They
@@ -1780,6 +1782,8 @@ func _run() -> void:
 		_act_refused = false
 		_sc_wrong_dialect = false
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
+		var _kg_before := _key_guard_failures
+		_key_refused = false
 		_sc_cur = _sc_name
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
 		_count_declared(sc)
@@ -1815,6 +1819,8 @@ func _run() -> void:
 				guard_failures += 1
 				if _strict:
 					failures += 1
+					_key_guard_failures += 1
+				_key_refused = true
 				continue
 			if not KNOWN_KEYS.has(str(_k)) and not str(_k).begins_with("expect_ids_dead") and not str(_k).begins_with("expect_baseline_atk"):
 				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
@@ -1822,6 +1828,7 @@ func _run() -> void:
 				guard_failures += 1
 				if _strict:
 					failures += 1
+					_key_guard_failures += 1
 		if str(sc.get("kind", "")) == "dna_net":
 			var f0 := failures
 			var a0 := _asserted
@@ -1891,6 +1898,11 @@ func _run() -> void:
 				print("  !! UNKNOWN KEY '%s' in scenario '%s' (typo of a real key; it would be ignored)" % [typo, _sc_name])
 				guard_failures += 1
 				failures += 1
+		# A SCENARIO-KEY REFUSAL IS CHARGED HERE, not where it is detected. The key loop runs before this baseline is
+		# captured, so a charge there was absorbed into fail_before and the cell still read GREEN - measured on
+		# banner2807: five cells printed EFFON AT SCENARIO LEVEL and all five came out GREEN with failure_events+0.
+		if _key_guard_failures > _kg_before:
+			failures += _key_guard_failures - _kg_before
 		var fail_before := failures
 		var guard_before := guard_failures
 		var _ga_before := guards_absorbed
@@ -2074,6 +2086,11 @@ func _run() -> void:
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
 		_charge_budget_red()
+		# A REFUSED KEY IS RED WHATEVER THE COUNTERS SAY. The charge above is arithmetic and can be absorbed by a
+		# baseline; this flag cannot. A cell that declares effon at scenario level has a gate nothing reads, so its
+		# green would certify a drive that did not happen.
+		if _key_refused and failures == fail_before:
+			failures += 1
 		var _cell_red: bool = failures > fail_before
 		if _cell_red and not _done_failed:
 			_sc_failed += 1
