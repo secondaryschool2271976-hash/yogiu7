@@ -23,7 +23,7 @@ const NOTICES_URL := "https://github.com/secondaryschool2271976-hash/yogiu7/blob
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.add_theme_constant_override("separation", 26)
+	_row.add_theme_constant_override("separation", 18)
 	_version.hide()
 	_row.add_child(_version)
 	_row.add_child(_github)
