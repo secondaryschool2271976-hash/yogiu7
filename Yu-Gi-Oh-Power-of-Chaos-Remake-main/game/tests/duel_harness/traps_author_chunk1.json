@@ -249,6 +249,66 @@
     "p0.grave.has:3108": true
    },
    "expect_guards": 0
+  },
+  {
+   "name": "HB1 3163 Hero Barrier: the attack is negated and the trap must leave the field (records the defect, expected RED)",
+   "note": "Discriminator for the trap-GY question, measured: 3075 (redirects) and 3108 (summons) end in the GY; 2553 and 3163 both NEGATE the attack and both stay face up in the Spell/Trap zone. Same dispatch, same activation gate. So the mechanism is the negation path, not the card: when the resolution sets negate_attack the zone cleanup does not run. This cell asserts the negation (P0 stays 8000) and the destination (GY) and is RED on the destination only.",
+   "hand": [
+    [
+     3163
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3163,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3163
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 3163
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p0.grave.has:3163": true
+   },
+   "expect_guards": 0
   }
  ]
 }
