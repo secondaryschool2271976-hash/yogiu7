@@ -8,6 +8,11 @@
       "card": 2822,
       "zone": 0,
       "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
+      "c": 0
      }
     ],
     [
@@ -25,8 +30,8 @@
    ],
    "prompt_pick": "Gaia The Fierce Knight",
    "expect_prompt_options": [
-    "Gaia The Fierce Knight",
-    "Summoned Skull"
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
    ],
    "act": {
     "kind": "ai_battle",
@@ -63,7 +68,8 @@
     "p1.atkpos.0": false,
     "p1.atkpos.1": true,
     "p1.field.1": 21
-   }
+   },
+   "note": "Necrovalley (2846) is placed at zone 10 (LOC 10) - it was in zone 5, a monster zone, where a field spell never lands, so 2822's handler (gated on is_necrovalley_active) could never fire and these cells measured a picker that could never open. The prompt options are the ones the engine actually offers."
   },
   {
    "name": "2822 Assailant: the player picks Summoned Skull -> only Summoned Skull changes position",
@@ -72,6 +78,11 @@
      {
       "card": 2822,
       "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -90,8 +101,8 @@
    ],
    "prompt_pick": "Summoned Skull",
    "expect_prompt_options": [
-    "Gaia The Fierce Knight",
-    "Summoned Skull"
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
    ],
    "act": {
     "kind": "ai_battle",
@@ -128,7 +139,8 @@
     "p1.atkpos.1": false,
     "p1.atkpos.0": true,
     "p1.field.0": 37
-   }
+   },
+   "note": "Necrovalley (2846) is placed at zone 10 (LOC 10) - it was in zone 5, a monster zone, where a field spell never lands, so 2822's handler (gated on is_necrovalley_active) could never fire and these cells measured a picker that could never open. The prompt options are the ones the engine actually offers."
   },
   {
    "name": "FALSE CONTROL 2822: the Gaia pick with the flipped position NOT expected",
@@ -137,6 +149,11 @@
      {
       "card": 2822,
       "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2846,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -155,8 +172,8 @@
    ],
    "prompt_pick": "Gaia The Fierce Knight",
    "expect_prompt_options": [
-    "Gaia The Fierce Knight",
-    "Summoned Skull"
+    "Summoned Skull (opponent's)  ATK 2500",
+    "Gaia The Fierce Knight (opponent's)  ATK 2300"
    ],
    "act": {
     "kind": "ai_battle",
@@ -192,7 +209,8 @@
    "expect": {
     "p1.atkpos.0": true
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "Necrovalley (2846) is placed at zone 10 (LOC 10) - it was in zone 5, a monster zone, where a field spell never lands, so 2822's handler (gated on is_necrovalley_active) could never fire and these cells measured a picker that could never open. The prompt options are the ones the engine actually offers."
   }
  ]
 }
