@@ -258,7 +258,9 @@
       "password": "ffffffff",
       "english_name": "Great Moth",
       "name": "العثة العظيمة",
-      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بالتضحية بـ«يرقة العثة» في دورك الرابع بعد تفعيل «شرنقة التطور»."
+      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بالتضحية بـ«العثة الصغيرة» في دورك الرابع بعد تجهيزها بـ«شرنقة التطور».",
+      "official_english_description": "This monster cannot be Normal Summoned or Set. This card can only be Special Summoned by Tributing \"Petit Moth\" during your 4th turn after \"Petit Moth\" has been equipped with \"Cocoon of Evolution\".",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=14141448"
     },
     "57": {
       "password": "40640057",
@@ -312,7 +314,9 @@
       "password": "ffffffff",
       "english_name": "Perfectly Ultimate Great Moth",
       "name": "العثة العظيمة المثالية المطلقة",
-      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بالتضحية بـ«يرقة العثة» في دورك السادس بعد تفعيل «شرنقة التطور»."
+      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بالتضحية بـ«العثة الصغيرة» في دورك السادس بعد تجهيزها بـ«شرنقة التطور».",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by Tributing 1 \"Petit Moth\" on your 6th turn or later after it was equipped with \"Cocoon of Evolution\".",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=48579379"
     },
     "67": {
       "password": "14977074",
@@ -372,7 +376,9 @@
       "password": "00062121",
       "english_name": "Castle of Dark Illusions",
       "name": "قلعة الأوهام المظلمة",
-      "description": "انقلاب (FLIP): تزداد نقاط هجوم ودفاع جميع وحوش الزومبي بمقدار 200 نقطة. خلال الـ4 أدوار التالية لخصمك بعد تفعيل هذا التأثير، تزداد نقاط هجوم ودفاع وحوش الزومبي بمقدار 200 نقطة إضافية في بداية كل دور لخصمك."
+      "description": "انقلاب (FLIP): تزداد نقاط هجوم ودفاع جميع وحوش الزومبي بمقدار 200 نقطة. خلال كل مرحلة استعداد من مراحل استعدادك الأربع التالية، تزداد نقاط هجوم ودفاع كل من تلك الوحوش بمقدار 200 نقطة إضافية. يستمر هذان التأثيران طالما بقيت هذه البطاقة مكشوفة على الملعب.",
+      "official_english_description": "FLIP: All Zombie-Type monsters gain 200 ATK and DEF. During each of your next 4 Standby Phases, each of those Zombie-Type monsters gains 200 more ATK and DEF. These effects last as long as this card is face-up on the field.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=62121"
     },
     "83": {
       "password": "33066139",
@@ -414,7 +420,9 @@
       "password": "93889755",
       "english_name": "Crass Clown",
       "name": "المهرج الجلف",
-      "description": "عندما تتغير وضعية هذه البطاقة المكشوفة من الهجوم إلى الدفاع، اختر وحشاً واحداً لخصمك وأعده إلى يد صاحبه."
+      "description": "عندما تتغير وضعية هذه البطاقة من وضع الدفاع إلى وضع الهجوم، اختر وحشاً واحداً في ملعب خصمك وأعده إلى يد صاحبه.",
+      "official_english_description": "When this card is changed from Defense Position to Attack Position, return 1 monster on your opponent's side of the field to the owner's hand.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=93889755"
     },
     "95": {
       "password": "20277860",
@@ -1458,7 +1466,9 @@
       "password": "70138455",
       "english_name": "Blast Juggler",
       "name": "المشعوذ المتفجر",
-      "description": "يمكنك التضحية بوحشين على ملعبك: دمّر جميع الوحوش المكشوفة بهجوم 1000 أو أقل على الملعب."
+      "description": "لا يمكنك تفعيل هذا التأثير إلا خلال مرحلة الاستعداد الخاصة بك. ضحِّ بهذه البطاقة المكشوفة لاختيار وحشين مكشوفين بهجوم 1000 نقطة أو أقل وتدميرهما.",
+      "official_english_description": "You can only activate this effect during your Standby Phase. Tribute this face-up card to select and destroy 2 face-up monsters with an ATK 1000 or less.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=70138455"
     },
     "419": {
       "password": "69015963",
@@ -2388,19 +2398,25 @@
       "password": "38369349",
       "english_name": "Manga Ryu-Ran",
       "name": "مانغا ريو-ران",
-      "description": "لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ يجب استدعاؤها استدعاءً خاصاً أثناء وجود «عالم التون» على الملعب. لا تستطيع الهجوم في نفس الدور الذي استُدعيت فيه، وتتطلب دفع 500 نقطة حياة للهجوم. إذا دُمّر «عالم التون»، تُدمّر هذه البطاقة. تستطيع مهاجمة نقاط حياة خصمك مباشرة ما لم يكن لديه وحش تون."
+      "description": "(تُعامل هذه البطاقة دائماً كبطاقة «تون».)\nلا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ يجب أولاً استدعاؤها استدعاءً خاصاً من يدك بالتضحية بوحشين، ما دمت تتحكم بـ«عالم التون». لا تستطيع الهجوم في نفس الدور الذي استُدعيت فيه، ويجب أن تدفع 500 نقطة حياة لتعلن الهجوم بها. إذا دُمّر «عالم التون» على الملعب، تُدمّر هذه البطاقة. تستطيع مهاجمة نقاط حياة خصمك مباشرة ما لم يكن خصمه يتحكم بوحش تون، فحينها يجب أن يستهدف هجومها وحش تون.",
+      "official_english_description": "(This card is always treated as a \"Toon\" card.)\nCannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by Tributing 2 monsters, while you control \"Toon World\". Cannot attack the turn it is Special Summoned. You must pay 500 LP to declare an attack with this monster. If \"Toon World\" on the field is destroyed, destroy this card. Can attack your opponent directly, unless they control a Toon monster, in which case this card must target a Toon monster for its attacks.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=38369349"
     },
     "727": {
       "password": "65458948",
       "english_name": "Toon Mermaid",
       "name": "حورية البحر التون",
-      "description": "لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ يجب استدعاؤها استدعاءً خاصاً أثناء وجود «عالم التون» على الملعب. لا تستطيع الهجوم في نفس الدور الذي استُدعيت فيه، وتتطلب دفع 500 نقطة حياة للهجوم. إذا دُمّر «عالم التون»، تُدمّر هذه البطاقة. تستطيع مهاجمة نقاط حياة خصمك مباشرة ما لم يكن لديه وحش تون."
+      "description": "لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ يجب أولاً استدعاؤها استدعاءً خاصاً من يدك، ما دمت تتحكم بـ«عالم التون». لا تستطيع الهجوم في نفس الدور الذي استُدعيت فيه، ويجب أن تدفع 500 نقطة حياة لتعلن الهجوم بها. إذا دُمّر «عالم التون» على الملعب، تُدمّر هذه البطاقة. تستطيع مهاجمة نقاط حياة خصمك مباشرة ما لم يكن خصمه يتحكم بوحش تون، فحينها يجب أن يستهدف هجومها وحش تون.",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand), while you control \"Toon World\". Cannot attack the turn it is Special Summoned. You must pay 500 LP to declare an attack with this monster. If \"Toon World\" on the field is destroyed, destroy this card. Can attack your opponent directly, unless they control a Toon monster, in which case this card must target a Toon monster for its attacks.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=65458948"
     },
     "728": {
       "password": "91842653",
       "english_name": "Toon Summoned Skull",
       "name": "الجمجمة المستدعاة التون",
-      "description": "لا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ يجب استدعاؤها استدعاءً خاصاً أثناء وجود «عالم التون» على الملعب. لا تستطيع الهجوم في نفس الدور الذي استُدعيت فيه، وتتطلب دفع 500 نقطة حياة للهجوم. إذا دُمّر «عالم التون»، تُدمّر هذه البطاقة. تستطيع مهاجمة نقاط حياة خصمك مباشرة ما لم يكن لديه وحش تون."
+      "description": "(تُعامل هذه البطاقة دائماً كبطاقة «آرشفِند».)\nلا يمكن استدعاؤها بشكل عادي أو وضعها مقلوبة؛ يجب أولاً استدعاؤها استدعاءً خاصاً من يدك بالتضحية بوحش واحد، ما دمت تتحكم بـ«عالم التون». لا تستطيع الهجوم في نفس الدور الذي استُدعيت فيه، ويجب أن تدفع 500 نقطة حياة لتعلن الهجوم بها. إذا دُمّر «عالم التون» على الملعب، تُدمّر هذه البطاقة. تستطيع مهاجمة نقاط حياة خصمك مباشرة ما لم يكن خصمه يتحكم بوحش تون، فحينها يجب أن يستهدف هجومها وحش تون.",
+      "official_english_description": "(This card is always treated as an \"Archfiend\" card.)\nCannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by Tributing 1 monster, while you control \"Toon World\". Cannot attack the turn it is Special Summoned. You must pay 500 LP to declare an attack with this monster. If \"Toon World\" on the field is destroyed, destroy this card. Can attack your opponent directly, unless they control a Toon monster, in which case this card must target a Toon monster for its attacks.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=91842653"
     },
     "729": {
       "password": "38247752",
@@ -2520,7 +2536,9 @@
       "password": "53183600",
       "english_name": "Blue-Eyes Toon Dragon",
       "name": "التنين الأبيض أزرق العينين التون",
-      "description": "لا يمكن استدعاؤها بشكل عادي؛ يجب استدعاؤها استدعاءً خاصاً أثناء وجود «عالم التون» على الملعب. يتطلب دفع 500 نقطة حياة للهجوم، ولا يهاجم في دور استدعائه."
+      "description": "لا يمكن استدعاؤها بشكل عادي أو محجوب. يجب أولاً استدعاؤها استدعاءً خاصاً من يدك بالتضحية بوحشين، ما دمت تتحكم بـ«عالم التون». لا تهاجم في الدور الذي تُستدعى فيه استدعاءً خاصاً. يجب أن تدفع 500 نقطة حياة لتعلن الهجوم بهذا الوحش. إذا دُمّر «عالم التون» على الملعب، دمّر هذه البطاقة. يمكنها مهاجمة نقاط حياة خصمك مباشرة، إلا إذا كان يتحكم بوحش تون، فحينها يجب أن يستهدف هجومها وحش تون.",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by Tributing 2 monsters, while you control \"Toon World\". Cannot attack the turn it is Special Summoned. You must pay 500 LP to declare an attack with this monster. If \"Toon World\" on the field is destroyed, destroy this card. Can attack your opponent directly, unless they control a Toon monster, in which case this card must target a Toon monster for its attacks.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=53183600"
     },
     "794": {
       "password": "12493482",
@@ -2562,7 +2580,9 @@
       "password": "03366982",
       "english_name": "Alligator's Sword Dragon",
       "name": "تنين سيف التمساح",
-      "description": "«تنين الصغير» + «سيف التمساح»."
+      "description": "«التنين الصغير» + «سيف التمساح».\nيمكن لهذه البطاقة مهاجمة نقاط حياة خصمك مباشرة إذا كانت جميع الوحوش المكشوفة التي يتحكم بها من عنصر الأرض أو الماء أو النار فقط.",
+      "official_english_description": "\"Baby Dragon\" + \"Alligator's Sword\"\nThis card can attack your opponent directly if the only face-up monsters they control are EARTH, WATER, or FIRE.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=3366982"
     },
     "837": {
       "password": "14898066",
@@ -2574,7 +2594,9 @@
       "password": "75347539",
       "english_name": "Valkyrion the Magna Warrior",
       "name": "فالكيريون المحارب المغناطيسي",
-      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بإلقاء «ألفا» و«بيتا» و«غاما» من يدك أو ملعبك إلى المقبرة. يمكنك التضحية به لاستدعاء الثلاثة من المقبرة."
+      "description": "لا يمكن استدعاؤها بشكل عادي أو محجوب. يجب أولاً استدعاؤها استدعاءً خاصاً من يدك بالتضحية بـ«ألفا» و«بيتا» و«غاما» من يدك و/أو ملعبك. يمكنك التضحية بهذه البطاقة، ثم استهداف «ألفا» و«بيتا» و«غاما» في مقبرتك؛ استدعهم استدعاءً خاصاً.",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by Tributing 1 \"Alpha The Magnet Warrior\", \"Beta The Magnet Warrior\", and \"Gamma The Magnet Warrior\" from your hand and/or field. You can Tribute this card, then target 1 \"Alpha The Magnet Warrior\", \"Beta The Magnet Warrior\", and \"Gamma The Magnet Warrior\" in your Graveyard; Special Summon them.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=75347539"
     },
     "939": {
       "password": "83555666",
@@ -2586,7 +2608,9 @@
       "password": "81210420",
       "english_name": "Magical Hats",
       "name": "القبعات السحرية",
-      "description": "تُفعّل فقط في مرحلة معركة خصمك: اختر بطاقتي سحر أو فخ من مجموعتك، واخلطهما مع وحش واحد تختاره في ملعبك واضعاً إياها جميعاً مقلوبة في وضع الدفاع. تُدمّر بطاقتا السحر والفخ في نهاية مرحلة المعركة."
+      "description": "تُفعّل فقط خلال مرحلة معركة خصمك: اختر بطاقتي سحر أو فخ من مجموعتك ووحشاً واحداً في منطقة وحوشك. استدعِ البطاقتين استدعاءً خاصاً كوحشين عاديين (هجوم 0/دفاع 0) مقلوبتين في وضع الدفاع، وضع الوحش المختار مقلوباً إذا كان مكشوفاً، ثم اخلطها على الملعب. تُدمّر البطاقتان المختارتان من مجموعتك في نهاية مرحلة المعركة، ولا يمكن أن تبقيا على الملعب خارج هذه المرحلة.",
+      "official_english_description": "During your opponent's Battle Phase: Choose 2 Spell/Trap Cards from your Deck and 1 monster in your Main Monster Zone. Special Summon them as Normal Monsters (ATK 0/DEF 0) in face-down Defense Position, Set the chosen monster if it is face-up, and shuffle them on the field. The 2 cards chosen from your Deck are destroyed at the end of the Battle Phase, and cannot remain on the field except during this Battle Phase.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=81210420"
     },
     "950": {
       "password": "80987696",
@@ -2658,7 +2682,9 @@
       "password": "96008713",
       "english_name": "Magic-Arm Shield",
       "name": "درع الذراع السحرية",
-      "description": "تُفعّل عندما يعلن خصمك الهجوم بوجود وحش في ملعبه غير المهاجم: تحكم بوحش آخر لخصمك ليتلقى الهجوم بدلاً من الهدف."
+      "description": "تُفعّل عندما يعلن خصمك الهجوم ما دمت تتحكم بوحش: استهدف وحشاً واحداً مكشوفاً يتحكم به خصمك غير الوحش المهاجم؛ تحكم بذلك الهدف حتى نهاية مرحلة المعركة، وإذا فعلت، يُهاجَم الهدف بدلاً من ذلك، وتُجرى خطوة حساب الضرر.",
+      "official_english_description": "When your opponent declares an attack while you control a monster: Target 1 face-up monster your opponent controls, except the attacking monster; take control of that target until the end of the Battle Phase, and if you do, it is attacked instead, and you proceed to damage calculation.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=96008713"
     },
     "1001": {
       "password": "66788016",
@@ -2976,7 +3002,9 @@
       "password": "12470447",
       "english_name": "Curse of Fiend",
       "name": "لعنة الشيطان",
-      "description": "مرة واحدة في الدور أثناء مرحلة الاستعداد، بدّل وضعيات جميع الوحوش في وضع الهجوم إلى الدفاع والعكس."
+      "description": "بدّل وضعيات جميع الوحوش في وضع الهجوم على الملعب إلى وضع الدفاع، والعكس. لا يمكن تغيير هذه الوضعيات في الدور الذي فُعّلت فيه هذه البطاقة إلا بتأثير بطاقة سحر أو فخ أو وحش تأثير. لا يمكن تفعيل هذه البطاقة إلا خلال مرحلة الاستعداد الخاصة بك.",
+      "official_english_description": "Change the battle positions of all Attack Position monsters on the field to Defense Position and vice-versa. These positions cannot be changed during the turn this card is activated except by the effect of a Spell, Trap or Effect Monster Card. You can only activate this card during your Standby Phase.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=12470447"
     },
     "1065": {
       "password": "70368879",
@@ -3150,7 +3178,9 @@
       "password": "34124316",
       "english_name": "Cyber Jar",
       "name": "الجرة السيبرانية",
-      "description": "انقلاب (FLIP): دمّر جميع الوحوش على الملعب. يكشف اللاعبون أعلى 5 بطاقات من مجموعاتهم: تُستدعى الوحوش ذات المستوى 4 أو أقل استدعاءً خاصاً وتُضاف البقية لليد."
+      "description": "انقلاب (FLIP): دمّر جميع الوحوش على الملعب، ثم يكشف كلا اللاعبين أعلى 5 بطاقات من مجموعتيهما. تُستدعى جميع الوحوش المكشوفة ذات المستوى 4 أو أقل استدعاءً خاصاً، إما في وضع الهجوم المكشوف أو مقلوبة في وضع الدفاع، وتُضاف البطاقات المتبقية إلى يد صاحبها. (إذا كان في مجموعة أحد اللاعبين أقل من 5 بطاقات، يكشف ما تيسّر منها.)",
+      "official_english_description": "FLIP: Destroy all monsters on the field, then both players reveal the top 5 cards from their Decks, then Special Summon all revealed Level 4 or lower monsters in face-up Attack Position or face-down Defense Position, also add any remaining cards to their hand. (If either player has less than 5 cards in their Deck, reveal as many as possible.)",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=34124316"
     },
     "1107": {
       "password": "61528025",
@@ -3306,13 +3336,17 @@
       "password": "73079365",
       "english_name": "Gust",
       "name": "العاصفة الخفيفة",
-      "description": "تُفعّل فقط عندما تُدمّر بطاقة سحر في ملعبك وتُرسل للمقبرة بتأثير سحر خصمك: دمّر بطاقة سحر أو فخ واحدة على الملعب."
+      "description": "لا يمكن تفعيل هذه البطاقة إلا عندما تُدمَّر بطاقة سحر واحدة أو أكثر من بطاقاتك وتُرسل من الملعب إلى المقبرة بتأثير بطاقة يتحكم بها خصمك. دمّر بطاقة سحر أو فخ واحدة على الملعب.",
+      "official_english_description": "You can activate this card when 1 or more of your Spell Cards are destroyed and sent from the field to the Graveyard by a card effect your opponent controls. Destroy 1 Spell or Trap Card on the field.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=73079365"
     },
     "1135": {
       "password": "00473469",
       "english_name": "Driving Snow",
       "name": "الثلج الكثيف",
-      "description": "تُفعّل فقط عندما يُدمّر فخ في ملعبك بتأثير سحر خصمك: دمّر بطاقة سحر أو فخ واحدة على الملعب."
+      "description": "لا يمكن تفعيل هذه البطاقة إلا عندما تُدمَّر بطاقة فخ واحدة أو أكثر من بطاقاتك وتُرسل من الملعب إلى المقبرة بتأثير بطاقة يتحكم بها خصمك. دمّر بطاقة سحر أو فخ واحدة على الملعب.",
+      "official_english_description": "You can only activate this card when 1 or more of your Trap Cards are destroyed and sent from the field to the Graveyard by a card effect your opponent controls. Destroy 1 Spell or Trap Card on the field.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=473469"
     },
     "1136": {
       "password": "36868108",
@@ -3366,7 +3400,9 @@
       "password": "00296499",
       "english_name": "The Regulation of Tribe",
       "name": "تنظيم القبيلة",
-      "description": "اختر نوع وحش واحد في كل مرحلة استعداد لك (بتضحية وحش): لا تستطيع الوحوش من ذلك النوع إعلان الهجوم."
+      "description": "أعلن نوع وحش واحد. لا تستطيع الوحوش من ذلك النوع إعلان الهجوم. ضحِّ بوحش واحد من ملعبك خلال كل مرحلة استعداد لك. إذا لم تفعل، تُدمّر هذه البطاقة.",
+      "official_english_description": "Declare 1 Type of monster. Monsters of the declared Type cannot attack. Tribute 1 monster from your side of the field during each of your Standby Phases. If you do not, this card is destroyed.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=296499"
     },
     "1147": {
       "password": "36280194",
@@ -3678,7 +3714,9 @@
       "password": "39180960",
       "english_name": "Rigras Leever",
       "name": "ريغراس ليفر",
-      "description": "انقلاب (FLIP): يختار كل لاعب بطاقة من يد اللاعب الآخر ويُلقيها إلى المقبرة. أي وحش يدمّر هذه البطاقة في المعركة ينقص هجومه ودفاعه 500 نقطة."
+      "description": "انقلاب (FLIP): يرمي كل لاعب بطاقة واحدة من يده. إذا دُمّر هذا الوحش في معركة، يفقد الوحش الذي دمّره 500 نقطة هجوم ودفاع.",
+      "official_english_description": "FLIP: Each player discards 1 card.\nIf this card is destroyed by battle: The monster that destroyed it loses 500 ATK and DEF.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=39180960"
     },
     "1301": {
       "password": "37580756",
@@ -3828,7 +3866,9 @@
       "password": "58621589",
       "english_name": "Shadow of Eyes",
       "name": "ظل العيون",
-      "description": "عندما يستدعي خصمك وحشاً في وضع الدفاع المقلوب، يُقلب ذلك الوحش إلى وضع الدفاع المكشوف (لا تُطبّق تأثيرات الانقلاب)."
+      "description": "عندما يُوضع وحش (أو أكثر) بشكل محجوب في ملعب خصمك: استهدف واحداً من تلك الوحوش المحجوبة؛ غيّر ذلك الوحش المحجوب إلى وضع الهجوم المكشوف. (لا تُفعَّل تأثيرات القلب.)",
+      "official_english_description": "When a monster(s) is Set on your opponent's field: Target 1 of those Set monsters; change that Set monster to face-up Attack Position. (Flip Effects are not activated.)",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=58621589"
     },
     "1326": {
       "password": "03643300",
@@ -4380,7 +4420,9 @@
       "password": "31829185",
       "english_name": "Dark Necrofear",
       "name": "نيكروفير الظلام",
-      "description": "لا يمكن استدعاؤها بشكل عادي؛ تُستدعى استدعاءً خاصاً بإزالة 3 وحوش شيطان من مقبرتك من اللعب. إذا دُمّر بتأثير خصم، يُجهّز لوحش لخصمك لتتحكم به."
+      "description": "لا يمكن استدعاؤها بشكل عادي أو محجوب. يجب أولاً استدعاؤها استدعاءً خاصاً من يدك باستبعاد 3 وحوش من نوع الشيطان من مقبرتك. خلال مرحلة النهاية، إذا كانت هذه البطاقة في مقبرتك لأن بطاقة خصم دمّرتها في منطقة وحوشك وأرسلتها إلى المقبرة في هذا الدور: استهدف وحشاً واحداً مكشوفاً يتحكم به خصمك؛ جهّز هذه البطاقة لذلك الوحش. طالما كانت هذه البطاقة مجهّزة لوحش بهذا التأثير، تتحكم بذلك الوحش.",
+      "official_english_description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by banishing 3 Fiend monsters from your GY. During the End Phase, if this card is in your GY because it was destroyed in your Monster Zone by an opponent's card and sent there this turn: Target 1 face-up monster your opponent controls; equip this card to that target. While this card is equipped to a monster by this effect, take control of that monster.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=31829185"
     },
     "1515": {
       "password": "77527210",
@@ -4620,7 +4662,9 @@
       "password": "ffffffff",
       "english_name": "Scapegoat",
       "name": "كبش الفداء (سكيبغوت)",
-      "description": "استدعِ 4 «رموز خراف» (أرض/وحش/المستوى 1/هجوم 0/دفاع 0) في وضع الدفاع في ملعبك (لا يمكن التضحية بها لاستدعاء بالتضحية). لا يمكنك استدعاء أي وحش آخر في نفس الدور."
+      "description": "استدعِ 4 «رموز خراف» (أرض/وحش/المستوى 1/هجوم 0/دفاع 0) في وضع الدفاع في ملعبك (لا يمكن التضحية بها لاستدعاء بالتضحية). لا يمكنك استدعاء أي وحش آخر في الدور الذي تُفعّل فيه هذه البطاقة، لكن يمكنك وضع وحش بشكل محجوب.",
+      "official_english_description": "Special Summon 4 \"Sheep Tokens\" (Beast/EARTH/Level 1/ATK 0/DEF 0) in Defense Position. They cannot be Tributed for a Tribute Summon. You cannot Summon other monsters the turn you activate this card (but you can Normal Set).",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=73915051"
     },
     "2000": {
       "password": "80906030",
@@ -8344,9 +8388,11 @@
     },
     "3118": {
       "name": "منفضة ريش الغريفين",
-      "description": "دمر كل بطاقات السحر والفخر التي في ملعب خصمك، ارفع نقاط حياتك بعدد البطاقات × 500.",
+      "description": "دمّر كل بطاقات السحر والفخ التي في ملعبك، ثم تزداد نقاط حياتك بمقدار 500 نقطة عن كل بطاقة دُمّرت.",
       "password": "34370473",
-      "english_name": "Gryphon's Feather Duster"
+      "english_name": "Gryphon's Feather Duster",
+      "official_english_description": "Destroy all Spell and Trap Cards on your side of the field. Increase your Life Points by the number of destroyed cards x 500 points.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=34370473"
     },
     "3119": {
       "name": "التعثّر",
@@ -8737,6 +8783,62 @@
       "description": "يُمكنك التضحية بهذه البطاقة وبوحش واحد آخر؛ استدعِ بشكل خاص 1 \"نِفتيس عنقاء السماء\" من يدك أو من مجموعة أوراقك.",
       "password": "98446407",
       "english_name": "Hand of Nephthys"
+    },
+    "3240": {
+      "password": "17732278",
+      "english_name": "Neo-Spacian Glow Moss",
+      "name": "الطحلب المضيء الفضائي المستحدث",
+      "description": "إذا هاجم هذا الوحش أو هوجم: يسحب خصمك بطاقة واحدة ويكشفها، ثم يُطبَّق التأثير المناسب لنوعها. ● وحش: تنتهي مرحلة المعركة في هذا الدور. ● سحر: إذا كان هذا الوحش هو المهاجم، يمكنك تحويل هجومه إلى هجوم مباشر بدلاً من ذلك. ● فخ: يُغيَّر هذا الوحش إلى وضع الدفاع.",
+      "official_english_description": "If this card attacks or is attacked: Your opponent draws 1 card and shows it, then, based on its type apply this effect. ● Monster: End the Battle Phase of this turn. ● Spell: If this card is attacking, you can change it to a direct attack instead. ● Trap: Change this card to Defense Position.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=17732278"
+    },
+    "3241": {
+      "password": "17955766",
+      "english_name": "Neo-Spacian Aqua Dolphin",
+      "name": "الدلفين المائي الفضائي المستحدث",
+      "description": "مرة كل دور: يمكنك إلقاء بطاقة واحدة من يدك؛ انظر إلى يد خصمك واختر وحشاً واحداً منها. إذا كنت تتحكم بوحش هجومه مساوٍ أو أكبر من هجوم البطاقة المختارة، دمّر البطاقة المختارة، وإذا فعلت ذلك فألحق 500 نقطة ضرر بخصمك. وإلا فتتلقى أنت 500 نقطة ضرر.",
+      "official_english_description": "Once per turn: You can discard 1 card; look at your opponent's hand and choose 1 monster. If you control a monster with ATK greater than or equal to the ATK of the chosen card, destroy the chosen card, and if you do, inflict 500 damage to your opponent. Otherwise, take 500 damage.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=17955766"
+    },
+    "3242": {
+      "password": "54959865",
+      "english_name": "Neo-Spacian Air Hummingbird",
+      "name": "الطنان الجوّي الفضائي المستحدث",
+      "description": "مرة كل دور: تزداد نقاط حياتك بمقدار 500 نقطة عن كل بطاقة في يد خصمك.",
+      "official_english_description": "Once per turn: You can gain 500 LP for each card in your opponent's hand.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=54959865"
+    },
+    "3243": {
+      "password": "43237273",
+      "english_name": "Neo-Spacian Dark Panther",
+      "name": "النمر المظلم الفضائي المستحدث",
+      "description": "مرة كل دور: يمكنك استهداف وحش واحد مكشوف يتحكم به خصمك؛ حتى مرحلة النهاية يصبح اسم هذه البطاقة اسم ذلك الوحش الأصلي، وتُستبدل تأثيرات هذه البطاقة بتأثيرات ذلك الوحش الأصلية (إن وُجدت).",
+      "official_english_description": "Once per turn: You can target 1 face-up monster your opponent controls; until the End Phase, this card's name becomes that monster's original name, also replace this effect with that monster's original effects (if any).",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=43237273"
+    },
+    "3244": {
+      "password": "80344569",
+      "english_name": "Neo-Spacian Grand Mole",
+      "name": "الخلد الكبير الفضائي المستحدث",
+      "description": "في بداية خطوة الضرر، إذا حارب هذا الوحش وحشاً لخصمك: يمكنك إعادة وحش الخصم وهذا الوحش معاً إلى اليد.",
+      "official_english_description": "At the start of the Damage Step, if this card battles an opponent's monster: You can return both the opponent's monster and this card to the hand.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=80344569"
+    },
+    "3245": {
+      "password": "89621922",
+      "english_name": "Neo-Spacian Flare Scarab",
+      "name": "الخنفس المتوهج الفضائي المستحدث",
+      "description": "تزداد نقاط هجوم هذا الوحش بمقدار 400 نقطة عن كل بطاقة سحر أو فخ يتحكم بها خصمك.",
+      "official_english_description": "Gains 400 ATK for each Spell/Trap your opponent controls.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=89621922"
+    },
+    "3246": {
+      "password": "78734254",
+      "english_name": "Neo-Spacian Marine Dolphin",
+      "name": "الدلفين البحري الفضائي المستحدث",
+      "description": "يُعدّ اسم هذه البطاقة أيضاً «الدلفين المائي الفضائي المستحدث». لا يمكن استدعاء هذه البطاقة استدعاءً خاصاً إلا بـ«NEX». مرة كل دور، يمكنك إلقاء بطاقة واحدة من يدك لتنظر إلى يد خصمك وتختار وحشاً واحداً منها. إذا كنت تتحكم بوحش هجومه مساوٍ أو أكبر من هجوم الوحش المختار، دمّر الوحش المختار وألحق 500 نقطة ضرر بخصمك.",
+      "official_english_description": "This card's name is also treated as \"Neo-Spacian Aqua Dolphin\". This card cannot be Special Summoned except with \"NEX\". Once per turn, you can discard 1 card to look at your opponent's hand and select 1 Monster Card in it. If you control a monster with ATK greater than or equal to the selected monster's, destroy the selected monster and inflict 500 damage to your opponent.",
+      "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=78734254"
     }
   }
 }
