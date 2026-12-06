@@ -47,20 +47,22 @@ repository and is deliberately **not** published as a public release asset.
 
 ## What this pack is not
 
-This branch carries the five files above and nothing else, and the reason is not that someone
-stopped early: **a kaiba engine image cannot be produced from the Yugi data at all.**
+This branch carries the five files above and nothing else, and that set is **incomplete for
+anything but a yugi run**. Correcting an earlier version of this note: the pck does carry the
+other two engine images. A lane with the pck extracted reports `common/duel` holding
+`joey_image.bin`, `kaiba_image.bin` and `yugi_image.bin`, all three from the same pack. So the
+images exist; what is missing is them, in this branch. Until they are added here, a box that
+fetches only these five files cannot run a kaiba or joey duel.
 
-`common/duel/kaiba_image.bin` is not extracted from `PowerOfChaos.pck`. It is built from the
-user's own *Kaiba the Revenge* executable: `tools/pocx/executable.py::duel_image(raw, game)`
-dispatches to `kaiba_image.build(pe)` for kaiba - a module whose own header reads "Adapt Kaiba
-data addresses to the shared port memory model; no game bytes", re-addressing that
-executable's tables (`FUNCTIONS` maps 0x53de80 -> 0x53b790 and hundreds more). For yugi the
-same function slices `PROFILES` spans; for joey it appends `canonical_resources`. So unpacking
-the yugi pck harder will never yield a kaiba image. You need the other edition's executable
-and the importer.
+There is a second, independent source for the engine images: `tools/pocx/executable.py` builds
+one from a game executable - `duel_image(raw, game)` slices `PROFILES` spans for yugi, calls
+`kaiba_image.build(pe)` for kaiba (a module that re-addresses that executable's own tables;
+`FUNCTIONS` maps 0x53de80 -> 0x53b790 and hundreds more), and appends `canonical_resources` for
+joey. That is an alternative route, not the only one, and it is why a kaiba image can be built
+from a Kaiba the Revenge executable rather than found.
 
-The project's own doc already says the harness needs all three: `docs/online-duel-testing.md:20`
-- "and `common/duel/yugi_image.bin|kaiba_image.bin|joey_image.bin`. That is everything the
+The project's own doc says the harness needs all three: `docs/online-duel-testing.md:20` -
+"and `common/duel/yugi_image.bin|kaiba_image.bin|joey_image.bin`. That is everything the
 harness needs." This branch ships one of the three.
 
 Three failure modes follow, each observed in a real run on 2026-12-06, each of which reads like
@@ -74,9 +76,13 @@ a product defect and is a missing file:
 
 2. **No `inventory.json`.** `Paths.has_data()` is a `file_exists` on it, so the product prints
    `UNKNOWN/UNAVAILABLE GAME ID 'yugi' ... falling back to yugi - this run is NOT yugi` and
-   duels something nobody asked for. That line means "missing file", not "broken game".
+   duels something nobody asked for. That line means "missing file", not "broken game". The
+   file is a membership list and nothing more: `paths.gd:42-45` reads it, takes
+   `inventory.get("games", {})` and uses it only for `_installed.has(game)`, so
+   `{"games": {"yugi": {}, "kaiba": {}, "joey": {}}}` is the whole of it - and with that file
+   present the fallback line disappears from the run.
 
-3. **No `common/duel/kaiba_image.bin`.** A kaiba run gets
+3. **No `common/duel/kaiba_image.bin`** (and no `joey_image.bin`). A kaiba run gets
    `== ENGINE IMAGE common/duel/kaiba_image.bin md5=MISSING` and
    `== ENGINE loaded_md5=d41d8cd98f00b204e9800998ecf8427e` (the md5 of an empty file), and the
    harness then prints `!! MODE MISMATCH: requested kaiba but the engine loaded
