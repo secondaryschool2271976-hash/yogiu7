@@ -88,3 +88,22 @@ So the hardcoded single-id mapping refuses a legal DARK ritual monster and never
 The ritual fix belongs to the ritual lane (it is patching the same function). This lane measured and handed over the
 table, the two code locations, and the 3129 invented-id fallback; it did not patch. Standing check: re-run these cells
 against that lane's patch, from a lane that did not write it.
+
+## Re-run of the same ritual cells on build-100 b6ae2a2e (2026-12-07)
+
+Fresh worktree at b6ae2a2e, harness md5 2fa5003418c48bd485ffd5a53c43c38e, 11970 lines. Same fixture JSON,
+no edits. Logs /downloads/ritual_b100_rerun.log (17 cells) and /downloads/ritual_b100_tribute82.log.
+
+- Wrong monster: 5 of 5 RED, identical ids to e393845 (2904->3084, 3018->2966, 3047->3046, 3083->3071, 669->no summon).
+- Named monster present: 5 of 5 GREEN, identical.
+- 3053 DARK-only: RED, nothing summoned with 364 Fiend's Mirror in hand. two-DARK: 3084 taken.
+- Tribute: 5 of 5 RED, unchanged. Hand after every cell is [2556, 2566, 2521, 2522] with the monster on the field
+  and the Spell in the grave, so the 2556+2566 material never leaves the hand.
+
+Replicated the ritual lane's own 669 cell on this build with their material [669, 363, 82, 82] (82 = Castle of Dark
+Illusions, dark lv4): before [669,363,82,82,2521,2522], after [82,82,2521,2522], field 363@3000, GY [669]. 2904 with
+[2904,2966,82,82]: after [82,82,2521,2522], field 2966@1900. So on b6ae2a2e their material also pays nothing here.
+Their reported end state (hand [465,301], GY [82,82,669]) cannot be reached from a hand of [669,363,82,82] - 465 Skull
+Red Bird and 301 Sword of Dark Destruction are neither in that hand nor the declared deck top - so their board differed
+from mine in a way the summary does not show. Open item: get their exact fixture cell JSON before anyone calls the
+free-summon result a base difference.
