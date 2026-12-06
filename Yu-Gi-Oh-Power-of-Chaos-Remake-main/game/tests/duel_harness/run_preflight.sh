@@ -16,6 +16,16 @@ xvfb-run -a "$GODOT" --path "$HERE/../.." res://tests/duel_harness/duel_harness.
 	--data="$DATA" --preflight="$PFDIR" "$@" >"$LOG" 2>&1
 rc=$?
 n=$(grep -c 'SCRIPT ERROR' "$LOG" || true)
+# THE COUNT GOES INSIDE THE ARTIFACT, not beside it (parent ruling 2026-12-06). A number that lives next to a log gets
+# separated from it; a number inside it does not. This block appends the count to the log the census produced, so a log
+# can never be quoted as a clean walk while carrying errors: the reader either sees count=0 written there, or sees that
+# no such line exists and knows the wrapper did not produce this log.
+{
+	echo "== PRE-FLIGHT SCRIPT ERRORS count=$n (written into this log by run_preflight.sh after the walk; count=0 means the walk carried no SCRIPT ERROR, and no such line means the wrapper did not produce this log)"
+	if [ "$n" -gt 0 ]; then
+		grep -A1 'SCRIPT ERROR' "$LOG" | grep -oE 'at: [a-z_]+ \(res://[^)]+:[0-9]+\)' | sort | uniq -c | sed 's/^/== PRE-FLIGHT SCRIPT ERROR site: /'
+	fi
+} >>"$LOG"
 if [ "$n" -gt 0 ]; then
 	echo "!! PRE-FLIGHT SCRIPT ERRORS: $n in the walk (log $LOG) - each one is a check that stopped mid-statement:"
 	grep -A1 'SCRIPT ERROR' "$LOG" | grep -oE 'at: [a-z_]+ \(res://[^)]+:[0-9]+\)' | sort | uniq -c
