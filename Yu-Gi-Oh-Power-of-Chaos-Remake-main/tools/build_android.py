@@ -70,6 +70,12 @@ def build(cache: Path, out: Path, keystore: Path | None, custom_key: bool = Fals
     resolved_keystore = keystore.resolve()
     engine = install_engine(cache, android=True)
     godot = portable_editor(engine, cache, work, java, sdk, resolved_keystore)
+    # Gate: a res:// file the shipping code reads but the publication allowlist drops never
+    # reaches a phone, and an APK that builds without it looks like a good build.
+    gate = subprocess.run([sys.executable, str(ROOT / "tools/ship_check.py"), "--root", str(ROOT)],
+                          check=False)
+    if gate.returncode != 0:
+        raise RuntimeError("Ship check failed: a referenced res:// file is not in the publication allowlist")
     source = out / "source"
     prepare_android(ROOT, source)
     apk = out / "PowerOfChaos-Android.apk"
