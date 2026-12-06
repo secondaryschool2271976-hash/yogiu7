@@ -35,7 +35,7 @@
    }
   },
   {
-   "name": "1048 The Stern Mystic flip: face-down cards turned up then returned to hand",
+   "name": "1048 The Stern Mystic flip: reveals the face-down card, then returns it face-down (printed text)",
    "field": [
     [
      {
@@ -61,7 +61,9 @@
     "frames": 200
    },
    "expect": {
-    "p0.hand.has:33": true
+    "p0.up.0": false,
+    "p0.field.0": 33,
+    "p0.events.flip.0": 2
    }
   },
   {
