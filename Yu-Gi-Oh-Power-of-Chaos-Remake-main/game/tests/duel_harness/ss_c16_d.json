@@ -27,6 +27,7 @@
   },
   {
    "name": "2626 Reactor Slime Normal Summon -> 2 Slime Tokens",
+   "note": "Token id comes from the card's own spawn site: custom_effects_monsters_1.gd:1394-1408 (case 2626, Main Phase branch) calls spawn_token(duel, p, 3, false) twice, and spawn_token computes 0x780 + clampi(type, 0, 4) = 1923. Measured on c2d416d before this correction: the field after the act was {0: 2626, 1: 1923, 2: 1923} and the cell was RED, because it asserted 1920 - the id Cobra Jar 2882 spawns (custom_effects_monsters_2.gd:1116-1118). The card was right and the cell was wrong; the PF20 token exemption, which used to waive any token id in a field read, is why the census never said so.",
    "field": [
     [
      {
@@ -44,8 +45,8 @@
     "kind": "activate"
    },
    "expect": {
-    "p0.field.1": 1920,
-    "p0.field.2": 1920
+    "p0.field.1": 1923,
+    "p0.field.2": 1923
    }
   }
  ]
