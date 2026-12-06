@@ -1,0 +1,1204 @@
+{
+ "scenarios": [
+  {
+   "name": "EH-STOCK 2556 Elemental HERO Bubbleman: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2556,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 2556
+   }
+  },
+  {
+   "name": "EH-STOCK 2562 Elemental HERO Neos Alius: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 2562,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2562,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 2562
+   }
+  },
+  {
+   "name": "EH-STOCK 2570 Elemental HERO Wildheart: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 2570,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2570,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 2570
+   }
+  },
+  {
+   "name": "EH-STOCK 3149 Elemental HERO Bladedge: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3149,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3149
+   }
+  },
+  {
+   "name": "EH-STOCK 3152 Elemental HERO Heat: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3152,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3152
+   }
+  },
+  {
+   "name": "EH-STOCK 3153 Elemental HERO Lady Heat: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3153,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3153
+   }
+  },
+  {
+   "name": "EH-STOCK 3154 Elemental HERO Woodsman: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3154,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3154
+   }
+  },
+  {
+   "name": "EH-STOCK 3157 Elemental HERO Knospe: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3157,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3157
+   }
+  },
+  {
+   "name": "EH-STOCK 3158 Elemental HERO Ocean: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3158,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3158
+   }
+  },
+  {
+   "name": "EH-STOCK 3159 Elemental HERO Stratos: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3159
+   }
+  },
+  {
+   "name": "EH-STOCK 3166 Elemental HERO Captain Gold: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3166,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3166,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3166
+   }
+  },
+  {
+   "name": "EH-STOCK 3174 Elemental HERO Blazeman: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3174
+   }
+  },
+  {
+   "name": "EH-STOCK 3175 Elemental HERO Necroshade: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3175,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3175,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3175
+   }
+  },
+  {
+   "name": "EH-STOCK 3269 Elemental HERO Flash: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3269,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3269
+   }
+  },
+  {
+   "name": "EH-STOCK 3270 Elemental HERO Ice Edge: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3270,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3270,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3270
+   }
+  },
+  {
+   "name": "EH-STOCK 3271 Elemental HERO Liquid Soldier: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3271,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3271
+   }
+  },
+  {
+   "name": "EH-STOCK 3272 Elemental HERO Poison Rose: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3272,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3272
+   }
+  },
+  {
+   "name": "EH-STOCK 3273 Elemental HERO Solid Soldier: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3273,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3273
+   }
+  },
+  {
+   "name": "EH-STOCK 3187 Elemental HERO Shadow Mist: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3187,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3187
+   }
+  },
+  {
+   "name": "EH-STOCK 3201 Elemental HERO Voltic: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3201,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3201,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3201
+   }
+  },
+  {
+   "name": "EH-STOCK 3206 Elemental HERO Neo Bubbleman: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3206,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3206
+   }
+  },
+  {
+   "name": "EH-STOCK 3212 Elemental HERO Spirit of Neos: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3212,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3212
+   }
+  },
+  {
+   "name": "EH-STOCK 3214 Elemental HERO Prisma: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3214,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3214
+   }
+  },
+  {
+   "name": "EH-STOCK 3227 Elemental HERO Honest Neos: on the field with material everywhere - another HERO at zone 1, HEROs in hand, Stratos 3159 in the GY, Shadow Mist 3187 on top of the deck - and its Normal-Summon trigger driven. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3227,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.field.0": 3227
+   }
+  }
+ ]
+}

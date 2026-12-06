@@ -1,0 +1,844 @@
+{
+ "scenarios": [
+  {
+   "name": "EH-NSTRIG 2556 Elemental HERO Bubbleman: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2556,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 2556
+   }
+  },
+  {
+   "name": "EH-NSTRIG 2562 Elemental HERO Neos Alius: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 2562,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2562,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 2562
+   }
+  },
+  {
+   "name": "EH-NSTRIG 2570 Elemental HERO Wildheart: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 2570,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2570,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 2570
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3149 Elemental HERO Bladedge: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3149,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3149
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3152 Elemental HERO Heat: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3152,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3152
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3153 Elemental HERO Lady Heat: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3153,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3153
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3154 Elemental HERO Woodsman: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3154,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3154
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3157 Elemental HERO Knospe: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3157,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3157
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3158 Elemental HERO Ocean: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3158,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3158
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3159 Elemental HERO Stratos: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3159
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3166 Elemental HERO Captain Gold: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3166,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3166,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3166
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3174 Elemental HERO Blazeman: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3174
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3175 Elemental HERO Necroshade: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3175,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3175,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3175
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3269 Elemental HERO Flash: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3269,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3269
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3270 Elemental HERO Ice Edge: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3270,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3270,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3270
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3271 Elemental HERO Liquid Soldier: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3271,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3271
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3272 Elemental HERO Poison Rose: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3272,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3272
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3273 Elemental HERO Solid Soldier: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3273,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3273
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3187 Elemental HERO Shadow Mist: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3187,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3187
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3201 Elemental HERO Voltic: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3201,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3201,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3201
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3206 Elemental HERO Neo Bubbleman: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3206,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3206
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3212 Elemental HERO Spirit of Neos: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3212,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3212
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3214 Elemental HERO Prisma: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3214,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3214
+   }
+  },
+  {
+   "name": "EH-NSTRIG 3227 Elemental HERO Honest Neos: the card is on the field and its Normal-Summon trigger is driven with an empty opponent board and nothing legal to target. Records whether it asks anything or changes the board. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3227,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 3227
+   }
+  }
+ ]
+}
