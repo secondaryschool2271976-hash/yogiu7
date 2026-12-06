@@ -28,6 +28,17 @@ Evidence: --card=77 -> field z0:77A@1700/1150. 3137 with GY [81,3133]: LIST entr
 Red-on-purpose: same board, --expect_zone0=81 -> "RUNNER VERDICT PASS" rc 0; --expect_zone0=3133 ->
 "RUNNER VERDICT FAIL" rc 1.
 
+
+## GREEN: ui_ritual with the fixed runner (real clicks)
+ui_ritual --card=669 --hand_p=669,363,82,82 --mats=82,82 -> RIT VERDICT PASS expect_zone0=363
+expect_gy=[82, 82, 669] gy_seen=[82, 82, 669], rc 0. The ritual ran through real clicks end to end with the
+coordinate fix in place, so the fix is proven on BOTH runners, not inferred from one.
+
+## GREEN: watchdog VOID verdict (both runners)
+A ui run that hung printed nothing, so rc=124 was indistinguishable from a slow run. Both runners now arm a
+watchdog (_wd_left, --watchdog=<seconds>, default 95) and print RUNNER VERDICT VOID (timeout): last step = ...
+plus a state line, then exit 124. Verified on the 2932 cell that hangs.
+
 ## FINDING (measured 2x2): a custom Trap does not activate from a set zone; an original Trap does
 All four cells declare the trap {"card": <id>, "zone": 5, "c": 1} (face down, confirmed by the harness's own
 FIELD CHECK ... up=false (c=1)), summoner Axe Raider 77 from the hand:
