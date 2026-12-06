@@ -161,7 +161,7 @@ const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", 
 ## be green for a drive that never happened. MEASURED 2026-12-06 on driver c2d416d: ad_unread_keys.proof.txt holds one
 ## cell per key, GREEN on c2d416d and RED here with the key named. ONE KEY PER COMMIT, each with its own cell.
 ## Curated rather than computed: a per-act allowlist of honoured keys would red cells in every lane in one commit.
-const ATTACK_DECLARE_UNREAD := ["turn", "expect_can", "turn_p"]
+const ATTACK_DECLARE_UNREAD := ["turn", "expect_can", "turn_p", "counters"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
