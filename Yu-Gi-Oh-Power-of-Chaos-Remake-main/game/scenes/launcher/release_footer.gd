@@ -23,7 +23,7 @@ const NOTICES_URL := "https://github.com/secondaryschool2271976-hash/yogiu7/blob
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.add_theme_constant_override("separation", 18)
+	_row.add_theme_constant_override("separation", 26)
 	_version.hide()
 	_row.add_child(_version)
 	_row.add_child(_github)
@@ -119,7 +119,7 @@ func refresh() -> void:
 	_version.show()
 	_version.tooltip_text = _version.text
 	_github.text = _tr("📢 قناة التليجرام · t.me/games2creator ↗", "📢 Canal de Telegram · t.me/games2creator ↗", "📢 Telegram Channel · t.me/games2creator ↗")
-	_kofi.text = "ادعم المطور"
+	_kofi.text = _tr("ادعم المطور", "Apoya al desarrollador", "Support the developer")
 	_licenses.text = _tr("التراخيص", "Licencias", "Licenses")
 	_github.tooltip_text = TELEGRAM_URL
 	_kofi.tooltip_text = KOFI_URL

@@ -14,6 +14,10 @@ var update_available := false
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 const _CardBackArt = preload("res://core/card_back_art.gd")
 const RADIUS := 23.0
+## Boton de texto de actualizaciones, en el grupo de abajo a la derecha.
+const CHECK_FONT_SIZE := 16
+const CHECK_PAD_X := 16.0
+const CHECK_HEIGHT := 34.0
 const MARGIN := 18.0
 const ICON_SIZE := 21.0
 const GOLD := DialogTheme.GOLD
@@ -174,8 +178,36 @@ func _cloud_center() -> Vector2:
 	return _exit_center() - Vector2(RADIUS * 2.0 + 14.0, 0)
 
 
-func _update_center() -> Vector2:
-	return _cloud_center() - Vector2(RADIUS * 2.0 + 14.0, 0)
+## Etiqueta del boton en el idioma del menu.
+func _check_label() -> String:
+	return _tr("التحقق من وجود تحديثات", "Buscar actualizaciones", "Check for updates")
+
+
+## Caja del boton: encima del icono de sincronizacion, alineada al borde derecho del grupo.
+## El ancho sale del texto medido, asi que la etiqueta nunca se recorta.
+func _check_rect() -> Rect2:
+	var label_w := _font.get_string_size(_check_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_FONT_SIZE).x
+	var width := label_w + CHECK_PAD_X * 2.0
+	var right := _exit_center().x + RADIUS
+	var bottom := _cloud_center().y - RADIUS - 8.0
+	return Rect2(Vector2(right - width, bottom - CHECK_HEIGHT), Vector2(width, CHECK_HEIGHT))
+
+
+## Mismo lenguaje que los botones del menu; dorado cuando el actualizador sabe de una version nueva.
+func _draw_check_updates() -> void:
+	if panel_open or _dialog_visible():
+		return
+	var box := _check_rect()
+	var hot := _hover == "update"
+	var fill := DialogTheme.SURFACE_HOVER if hot else DialogTheme.SURFACE
+	var border := GOLD if (hot or update_available) else Color(CYAN, 0.52)
+	_round_rect(box, fill, 8, border)
+	var label := _check_label()
+	var baseline := Vector2(box.position.x, box.get_center().y + _baseline(CHECK_FONT_SIZE))
+	draw_string_outline(_font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x,
+			CHECK_FONT_SIZE, 4, Color(0, 0, 0, 0.7))
+	draw_string(_font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x,
+			CHECK_FONT_SIZE, GOLD_LIGHT)
 
 
 func _settings_center() -> Vector2:
@@ -323,7 +355,7 @@ func _hit(pos: Vector2) -> String:
 		return "exit"
 	if pos.distance_to(_cloud_center()) <= RADIUS:
 		return "cloud"
-	if update_available and pos.distance_to(_update_center()) <= RADIUS:
+	if _check_rect().has_point(pos):
 		return "update"
 	return ""
 
@@ -918,9 +950,7 @@ func _draw() -> void:
 	_medallion(_sound_center(), RADIUS, "muted" if muted else "sound", _hover == "sound")
 	_medallion(_exit_center(), RADIUS, "exit", _hover == "exit")
 	_draw_cloud_badge(_cloud_center(), RADIUS, _hover == "cloud")
-	if update_available:
-		_medallion(_update_center(), RADIUS, "update", _hover == "update")
-		draw_circle(_update_center() + Vector2(17, -17), 5, GOLD_LIGHT)
+	_draw_check_updates()
 	if panel_open:
 		_draw_panel()
 	_draw_tooltip()
