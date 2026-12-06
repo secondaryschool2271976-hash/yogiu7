@@ -666,14 +666,11 @@
     "card": 2523,
     "loc": "field",
     "kind": "summon_trigger",
-    "how": "normal"
+    "how": "normal",
+    "answers": [
+     1
+    ]
    },
-   "deck_top": [
-    [
-     2522
-    ],
-    []
-   ],
    "expect": {
     "p0.hand.has:2522": true
    },
@@ -688,6 +685,16 @@
      552,
      500,
      34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     2522,
+     2522,
+     34,
      47
     ],
     [
@@ -700,9 +707,21 @@
      552,
      500,
      34,
-     47
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47,
+     81,
+     5
     ]
-   ]
+   ],
+   "clear_hand": 0,
+   "note": "The deal SHUFFLES deck_only, it does not draw from the front: measured, 2522 landed in P0 opening hand both with deck_top [[2522]] and with 2522 last in a ten-card deck_only (boards in /tmp/r_bc_control.log and /tmp/r_bc_control2.log). So no deck position can keep it out of the hand. clear_hand empties P0 hand at act time (duel_harness.gd:2695) and the deck declares 2522 twice, so a copy is discarded with the hand and a copy stays in the deck: the only way 2522 reaches the hand after this setup is the summoned effect searching the deck for it."
   },
   {
    "name": "CONTROL for the Brain Controller cell: same deck_only, same deck_top [[2522]], an inert summon - 2522 is still in the deck and not in either hand",
@@ -738,6 +757,16 @@
      552,
      500,
      34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     2522,
+     2522,
+     34,
      47
     ],
     [
@@ -750,20 +779,25 @@
      552,
      500,
      34,
-     47
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47,
+     81,
+     5
     ]
-   ],
-   "deck_top": [
-    [
-     2522
-    ],
-    []
    ],
    "expect": {
     "p0.hand.has:2522": false,
     "p0.deck.has:2522": true
    },
-   "note": "This cell exists to make the Brain Controller cell's green mean something. With deck_only the PF24 filler rule is skipped (duel_harness.gd:952), so nothing else checks that 2522 was out of the hand before the act. The act summons card 2000, which this corpus already uses as a plain body (leg_all and leg_kh put it on the opponent's field and expect it to stay), and asserts where 2522 IS: in the deck, not in the hand. Green here means the deal did not reach 2522, so the main cell's p0.hand.has:2522 can only be true if the effect searched the deck. Red here means the ordering claim is wrong and the main cell is vacuous - the printed board says which card moved and therefore which of the two failed."
+   "note": "Control for the Brain Controller cell. Same deck_only (2522 twice), same clear_hand, an inert summon (2000). It asserts where 2522 IS: not in the hand, still in the deck. Green means the setup cannot satisfy the main cell by itself; red means 2522 is nowhere in the deck and the main cell would be measuring a card that cannot be found.",
+   "clear_hand": 0
   },
   {
    "name": "Vampiric Orchis SS Des Dendle",
