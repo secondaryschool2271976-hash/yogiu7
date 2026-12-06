@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: twenty-six ways this instrument has returned a false result
+## Trap register: thirty ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All twenty-six are one defect wearing twenty-six coats: **the instrument accepts a declaration it does not
+All thirty are one defect wearing thirty coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -1106,6 +1106,69 @@ key is dropped by the rebuild at 2501).
 **Check.** Ask which guard's scope contains this dict. If one does, the key is refused and the run
 says so. If none does, the key is ignored. That question is answerable from the schema alone and it
 tells a lane which of the two it is looking at.
+
+### 27. A green in source is not a green in the artifact
+
+**Looks like.** Every source test passes and the feature is absent on the device.
+
+**Why it is dangerous.** The instrument a lane runs reads the working tree; the artifact reads what the
+export preset copies. `game/export_presets.cfg` has two presets and neither `include_filter` reaches an
+`assets/` subdirectory that is not named explicitly: the Android filter is
+`*.pck,*.json,translations/*.json,*.sha256,assets/cards/*.zip,assets/cards/*.json,assets/card_backs/*.jpg,assets/voice_ar/*,assets/field_art/*.jpg`
+and the Windows launcher has the same shape. The bare `*.json` does not cross a directory, so a JSON
+file under any other `assets/` subdirectory is dropped. On this tree there is no `assets/decks/` at all,
+so the first deck file added there is dead in the APK by construction. Measured by the build lane:
+`assets/decks/new_ladder.json` was in neither preset, and in .101, .102 and .103 the ladder registry and
+the duel level deck table were empty on a device while the source tests were green. The ladder fix, 24
+new-ladder decks and the rival grouping were dead in every shipped build.
+
+**Check.** For every file a test reads, name the `include_filter` pattern that ships it. If there is no
+pattern, the test cannot fail on a device. A cell class for this is an artifact check that lists the
+files a test depends on and asserts each one is inside the built APK.
+
+### 28. A forced call is not the player's path
+
+**Looks like.** A green on a card being spent, or on a prompt appearing, from a cell that called the
+handler directly.
+
+**Why it is dangerous.** The harness offers both routes: `hand_activate` and `activate` as step ops, and
+`can_activate` as a predicate. `hand_activate` bypasses the availability gate, so a card the game would
+refuse still resolves. Measured by the card lane: a ritual Spell with its named monster absent looked
+like it went to the grave through `hand_activate`, and the same cell through the `activate` route showed
+the game refusing it itself (`can_activate=false`), so the "defect" was the route. This corpus uses
+`hand_activate` in 91 steps against 58 `activate` steps, so the forced route is the common one.
+
+**Check.** A cell that asserts a card was spent or a prompt appeared must go through the route a player
+has (`activate`, `set`, `st_menu`), or say in its name that it forces the call. Nine cells say "force"
+today; the other 82 forced steps do not.
+
+### 29. A hook that never fires looks like a fix that works
+
+**Looks like.** The behaviour appears anyway. Nothing prints, and the row is green.
+
+**Why it is dangerous.** Measured by the ritual lane: the picker was placed in three places that never
+run (state 0x80, `f56b490`, `sync_ritual_table_core`) because the card goes through
+`custom_effects_spells.gd` `_abyss_plan` instead. Each attempt printed nothing and the row still
+appeared, so three attempts looked like three fixes. The harness has no legal way to declare a hook
+proof: the only counter is a local `hook_log` array (10592), and the one cell that tried to declare one
+(`spspec2506.json`, `hook_log` and `print_counters`) is refused by the unknown-key guard at 1796.
+
+**Check.** A hook must prove it fired, a counter or a printed line, before any green that depends on it
+counts. A green from a hook that never ran is the same defect as a claim nothing reads.
+
+### 30. A reader of a file that may be absent reads an empty string as an empty result
+
+**Looks like.** An empty table, an empty registry, no error. The feature simply does not exist at run
+time, and the run says nothing.
+
+**Why it is dangerous.** `JSON.parse_string` on an absent file returns an empty result rather than
+raising, so a missing file and an empty file are the same value. This tree has 50 `JSON.parse_string`
+sites in 29 files and 11 of them have a `file_exists` within eight lines; the other 39 parse a file they
+have not checked. Both ladder readers did exactly this, and the only reason anyone noticed was a test
+counting ERROR lines rather than reading a value.
+
+**Check.** Any reader of a `res://` path in a test path asserts `FileAccess.file_exists` first, and a
+cell that depends on such a reader asserts the table is non-empty, not merely that the call returned.
 
 ### The schema list has drifted from the code in both directions
 
