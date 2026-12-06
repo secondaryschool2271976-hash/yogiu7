@@ -528,6 +528,27 @@ Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by 
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
 none is declared.
 
+## What the corpus says: the live count behind each entry
+
+Read this before the entries. It is the whole register in one table: what was scanned, and what the
+scan found in this corpus. An entry with a zero is as much a result as an entry with a number, because
+it tells a reader where the checking stopped.
+
+A register that says "watch out for this" is weaker than one that says "this exists in 0 of 411
+files". Every entry where a corpus-wide scan can settle whether the trap is live has been scanned at
+this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
+
+| Entry | Scan | Result |
+|---|---|---|
+| 1, `drive`/`post_frames` inside `act` | cells carrying either inside `act`, against the kinds that read them | 18 declarations: `drive` in 7 cells, all `activate`, which reads it; `post_frames` in 11 cells, all 11 also declare `picks` or `dlg_answer`, which is the guard on its only reader (4862-4867). **Zero exposed today.** |
+| 13, wrong dialect | cells declaring `jfield`/`jplace`/`jgy`/`jst`/`jst_up` with no `field` | **249 cells in 92 files**, about 11% of the corpus, all silently `not_judgeable` in a core sweep. The trap is not a corner: it is one cell in nine. |
+| 14, duplicate JSON key | all 411 files parsed with a duplicate-key hook | **0 duplicates, 0 parse failures.** An apply-script hazard, not a live defect. |
+| 12, response window | cells declaring no `answers` and no `list_picks` | **2162 of 2249 cells** (96%). The pump returns before touching any dialog when both are empty (9239), so those cells cannot decline the window by declaration and no fixture edit can close it for them. |
+| 16, `record_red` | cells carrying `record_only` and a claim | **17 cells.** PF28 refuses the combination when the pre-flight runs, which is why the hole shows on runs without it. |
+| 3, reverse drift | cells declaring `jdlg` / `no_click` | `jdlg` **64 cells** (read at 7406, absent from `KNOWN_KEYS`, so each hits the guard at 1790); `no_click` 0 cells (read at 9300). |
+| 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
+
+
 ### 1. `drive` and `post_frames` inside `act` are silently ignored
 
 **Looks like.** The act runs, prints a state, reads its expect, and the cell is green. Nothing in
@@ -1211,22 +1232,6 @@ for `expect_baseline_atk` and `expect_guards`. `2899.6` is credited as 2899.
 keys could not be read on the tree; `expect_guards` (2002) absorbs guards. A cell can therefore
 declare an allowance that covers a partial block and stay green, and its green then covers only the
 keys that were compared. The log says so on two separate lines and the verdict says nothing.
-
-### What the corpus says: the live count behind each entry
-
-A register that says "watch out for this" is weaker than one that says "this exists in 0 of 411
-files". Every entry where a corpus-wide scan can settle whether the trap is live has been scanned at
-this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
-
-| Entry | Scan | Result |
-|---|---|---|
-| 1, `drive`/`post_frames` inside `act` | cells carrying either inside `act`, against the kinds that read them | 18 declarations: `drive` in 7 cells, all `activate`, which reads it; `post_frames` in 11 cells, all 11 also declare `picks` or `dlg_answer`, which is the guard on its only reader (4862-4867). **Zero exposed today.** |
-| 13, wrong dialect | cells declaring `jfield`/`jplace`/`jgy`/`jst`/`jst_up` with no `field` | **249 cells in 92 files**, about 11% of the corpus, all silently `not_judgeable` in a core sweep. The trap is not a corner: it is one cell in nine. |
-| 14, duplicate JSON key | all 411 files parsed with a duplicate-key hook | **0 duplicates, 0 parse failures.** An apply-script hazard, not a live defect. |
-| 12, response window | cells declaring no `answers` and no `list_picks` | **2162 of 2249 cells** (96%). The pump returns before touching any dialog when both are empty (9239), so those cells cannot decline the window by declaration and no fixture edit can close it for them. |
-| 16, `record_red` | cells carrying `record_only` and a claim | **17 cells.** PF28 refuses the combination when the pre-flight runs, which is why the hole shows on runs without it. |
-| 3, reverse drift | cells declaring `jdlg` / `no_click` | `jdlg` **64 cells** (read at 7406, absent from `KNOWN_KEYS`, so each hits the guard at 1790); `no_click` 0 cells (read at 9300). |
-| 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
 
 ### The procedure for any expect key: the removal test
 
