@@ -762,6 +762,22 @@ func _migrate_shared_stats() -> void:
 			stats[game][pair[0]] = mini(int(pair[1]), total)
 
 
+## The win/loss/draw record is ONE slot shared by the three titles: record_result writes the same
+## total into all three rows. Read it once. Summing the rows triples it (30 real wins reached the
+## relay as 90).
+func shared_record() -> Dictionary:
+	var stats: Dictionary = data.get("stats", {})
+	var out := {"wins": 0, "losses": 0, "draws": 0}
+	for key: String in out:
+		var best := 0
+		for game in GAMES:
+			var row: Variant = stats.get(game, {})
+			if row is Dictionary:
+				best = maxi(best, int((row as Dictionary).get(key, 0)))
+		out[key] = best
+	return out
+
+
 ## 5406f0/540720/540760: todos los juegos actualizan la misma ranura +10f8.
 func record_result(game: String, result: int) -> Dictionary:
 	ensure_game(game)

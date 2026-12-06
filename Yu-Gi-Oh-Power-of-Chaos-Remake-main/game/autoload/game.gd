@@ -457,12 +457,13 @@ func surrender_match() -> void:
 	PointerGlide.cancel()
 	if is_instance_valid(_mobile_pointer):
 		_mobile_pointer.cancel()
-	var surrendered_stats: Dictionary = SaveData.record_result(game_id, 2)
-	if int(surrendered_stats.get("streak_last", 0)) == 1:
-		surrendered_stats["streak"] = 0
-	surrendered_stats["streak_last"] = 2
-	SaveData.data["stats"][game_id] = surrendered_stats
-	SaveData.save()
+	if recording_enabled():
+		var surrendered_stats: Dictionary = SaveData.record_result(game_id, 2)
+		if int(surrendered_stats.get("streak_last", 0)) == 1:
+			surrendered_stats["streak"] = 0
+		surrendered_stats["streak_last"] = 2
+		SaveData.data["stats"][game_id] = surrendered_stats
+		SaveData.save()
 	duel_mode = 0
 	match_duel = 1
 	match_results = [0, 0, 0]
@@ -832,6 +833,24 @@ func open_joey_demo() -> void:
 ## (misma maquinaria que --scenario, ver DuelScenario). Vacio = duelo normal.
 var card_test_scenario: Dictionary = {}
 
+## A test duel (card effect test screen, --scenario, rig, harness) never writes the player's record.
+var test_duel := false
+
+
+## Command-line switches that mean a script or a rig is driving the game, not the account owner.
+const DEV_DRIVER_SWITCHES := ["scenario", "ui-replay", "ui-shots", "ui-anchor", "scene", "start",
+		"report", "shot"]
+
+
+## A duel counts only if it is a real duel of the account owner on this device.
+func recording_enabled() -> bool:
+	if test_duel or "--no-record" in OS.get_cmdline_user_args():
+		return false
+	for switch in DEV_DRIVER_SWITCHES:
+		if Paths.cmdline_value(switch) != "":
+			return false
+	return true
+
 
 ## Empieza un duelo de practica con `card_id` en la mano inicial del jugador.
 ## opts: field_p/field_o/grave_p/grave_o = [[{"card": id, "zone": z, "c": c}]], lp_p/lp_o.
@@ -857,6 +876,7 @@ func open_card_effect_test(opts := {}) -> void:
 		"decks": decks,
 	}
 	DuelResume.clear()
+	test_duel = true
 	duel_mode = 0
 	match_duel = 1
 	match_results = [0, 0, 0]
@@ -882,6 +902,7 @@ func open_card_effect_test(opts := {}) -> void:
 
 func open_normal_duel(game: String, start_options := -1) -> void:
 	current_game = game
+	test_duel = false
 	if game == "joey":
 		goto(load("res://scenes/duel/joey_native_normal.gd").new(start_options))
 	else:

@@ -51,6 +51,8 @@ var _joey_previous_down := false
 var _joey_pointer := Vector2.ZERO
 ## Joey a54e5c & 0x40 (comando 0x28, 408410): rendición; 446df0 no cuenta el resultado.
 var _surrendered := false
+## The record is written once per duel, and only for a real duel.
+var _recorded := false
 var _online_reward := false
 
 
@@ -77,6 +79,9 @@ func setup(game_id: String, winner: int, duel_flags: int = 0, surrendered := fal
 
 ## 0x433e50: estadisticas comunes y racha (DAT_00a11218, DAT_00a11215/16).
 func _record(duel_flags := 0) -> void:
+	if _recorded or not Game.recording_enabled():
+		return
+	_recorded = true
 	# 446df0 con a54e5c & 0x40 (Joey) y 433e50 con DAT_a114b4 bit8 (Yugi/Kaiba, comando0x40):
 	if (_surrendered and game == "joey") or (game != "joey" and (duel_flags & 0x100) != 0):
 		var surrendered_stats: Dictionary = SaveData.record_result(game, 2)
