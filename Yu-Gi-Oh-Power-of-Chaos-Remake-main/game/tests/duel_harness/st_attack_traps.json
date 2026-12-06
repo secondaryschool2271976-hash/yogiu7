@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "PROBE Enchanted Javelin 1098 (no target): LP +2400 expected",
+   "name": "RECORD PROBE Enchanted Javelin 1098 (no target): records LP +2400",
    "hand": [
     [
      1098
@@ -56,7 +56,7 @@
    "expect": {}
   },
   {
-   "name": "PROBE Magic Cylinder 1214 (no target): attack negated, 2400 to P1 expected",
+   "name": "RECORD PROBE Magic Cylinder 1214 (no target): records attack negated, 2400 to P1",
    "hand": [
     [
      1214
@@ -111,7 +111,7 @@
    "expect": {}
   },
   {
-   "name": "PROBE Mask of Weakness 1415 (targets the attacker): ATK 1900 expected",
+   "name": "RECORD PROBE Mask of Weakness 1415 (targets the attacker): records ATK 1900",
    "hand": [
     [
      1415

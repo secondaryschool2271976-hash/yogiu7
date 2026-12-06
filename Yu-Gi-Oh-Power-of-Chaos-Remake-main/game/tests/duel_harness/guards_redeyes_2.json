@@ -1,0 +1,68 @@
+{
+ "note": "the two positive-claim cells of redeyes.json with a behaviour guard",
+ "scenarios": [
+  {
+   "name": "Alternative Black Dragon: SS from hand tributing Red-Eyes on field",
+   "hand": [
+    [
+     "Red-Eyes Alternative Black Dragon"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Red-Eyes Alternative Black Dragon",
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:81": true
+   },
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "Inferno Fire Blast: B. Dragon on field",
+   "hand": [
+    [
+     "Inferno Fire Blast"
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": "Inferno Fire Blast",
+    "loc": "hand"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.lp": 5600
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

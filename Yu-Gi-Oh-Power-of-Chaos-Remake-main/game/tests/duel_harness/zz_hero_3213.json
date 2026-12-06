@@ -1,0 +1,56 @@
+{
+ "scenarios": [
+  {
+   "name": "3213 Nova Master (2600) attacks 2556 Bubbleman (800) DECLARED BY INPUT on 3213: Bubbleman destroyed, 1800 to P1, and the draw",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3213,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "p_attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "frames": 80
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6200,
+    "p0.lp": 8000,
+    "p1.grave.has:2556": true,
+    "p0.field.0": 3213
+   }
+  }
+ ]
+}

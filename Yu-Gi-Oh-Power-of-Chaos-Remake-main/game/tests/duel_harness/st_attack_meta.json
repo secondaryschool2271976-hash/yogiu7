@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "PROBE Metalmorph 657 (equip trap, targets): 81 -> 2700 expected",
+   "name": "RECORD PROBE Metalmorph 657 (equip trap, targets): records 81 -> 2700",
    "hand": [
     [
      657

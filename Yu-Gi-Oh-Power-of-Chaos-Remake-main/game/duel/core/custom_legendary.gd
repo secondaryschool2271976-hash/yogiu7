@@ -23,10 +23,24 @@ const HERMOS_COPY_KEY := "hermos_copy_cid"
 const HERMOS_COPY_UNTIL := "hermos_copy_until"
 ## Spell/Trap cards whose text mentions "Red-Eyes Black Dragon" (Red-Eyes Spirit 3131, Inferno Fire Blast 3135 names "Red-Eyes B. Dragon").
 const RED_EYES_MENTION_ST := [3131, 3135]
+## 3507-3513 batch. Type ids verified against pack rows, not comments: 18 = Breaker the Magical Warrior
+## (71413901), Chaos Sorcerer (09596126); 15 = D.D. Warrior Lady (07572887), Don Zaloog (76922029);
+## 1 = Armed Dragon LV10 (59464593), Amulet Dragon (75380687).
+const TIME_HAMMER := 3507
+const ROCKET_CANNON := 3508
+const DRAGON_SWORD := 3509
+const GODDESS_BOW := 3510
+const DESTRUCTION_DRAGON := 3511
+const KNIGHT_OF_DESTINY := 3512
+const TYRANT_WING := 3513
+const HERMOS_FUSIONS := {3507: 18, 3508: 15, 3509: 1, 3510: 15}
+const RING_OF_DESTRUCTION := 939
+## 3512's printed materials: the three Knights, one per slot, sent to the GY (no Polymerization).
+const CONTACT_KNIGHTS := [[3500], [3501], [3502]]
 
 
 static func handles(cid: int) -> bool:
-	return cid >= KT and cid <= LOH
+	return cid >= KT and cid <= TYRANT_WING
 
 
 static func _txt(ar: String, en: String) -> String:
@@ -73,11 +87,17 @@ static func _pick(duel, p: int, title: String, cands: Array, labels: Array, cb: 
 
 ## Knights: "Cannot be Normal Summoned/Set".
 static func can_normal_summon(_duel, _p: int, cid: int, _is_set: bool) -> bool:
-	return not (cid in KNIGHTS)
+	# Knights: "Cannot be Normal Summoned/Set" (3503-3505 keep their old rule). The Hermos and Fang fusions
+	# (3507-3511), Timaeus the Knight of Destiny (3512) and the Tyrant Wing Trap (3513) are never Normal Summoned.
+	return not (cid in KNIGHTS) and cid <= LOH
 
 
 ## Knights: "Must be Special Summoned with Legend of Heart": no other Special Summon route is legal.
-static func can_special_summon(_duel, _p: int, _cid: int, _loc: int, _slot: int) -> bool:
+static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
+	if cid == KNIGHT_OF_DESTINY:
+		# Printed: send the three Knights you control to the GY, no Polymerization. The contact-fusion path picks
+		# each material slot by slot and _cf_finish sends these to the GY instead of the Deck.
+		return loc == CustomDuelOps.LOC_FUSION and CustomEffectsMonsters2._cf_feasible(duel, p & 1, CONTACT_KNIGHTS, 0, [])
 	return false
 
 
@@ -100,6 +120,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, _ctx: Diction
 			return CustomDuelOps.can_hopt(duel, p, CTD, 1) and not CustomDuelOps.is_necrovalley_active(duel) \
 					and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, Callable(CustomLegendary, "_is_normal_trap_pred")) >= 0
 		return false
+	if cid == DESTRUCTION_DRAGON:
+		return loc == CustomDuelOps.LOC_FIELD_MONSTER and _main_phase(duel, p) and CustomDuelOps.is_face_up(duel, p, z) \
+				and not _suppressed(duel, p, z) and CustomDuelOps.can_opt(duel, p, DESTRUCTION_DRAGON, z) and not _opp_cards(duel, p).is_empty()
 	if cid == HSD:
 		if not _main_phase(duel, p):
 			return false
@@ -144,6 +167,20 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		elif loc == CustomDuelOps.LOC_FIELD_MONSTER:
 			CustomDuelOps.mark_hopt(duel, p, HSD, 1)
 			_hsd_fusion(duel, p)
+	elif cid == DESTRUCTION_DRAGON:
+		if _opp_cards(duel, p).is_empty():
+			return
+		var dd_run := func(pick: Dictionary) -> void:
+			CustomDuelOps.mark_opt(duel, p, DESTRUCTION_DRAGON, z)
+			var tz: int = int(pick["z"])
+			var tp: int = int(pick["p"])
+			var didx: int = CustomDuelOps.zone_idx(duel, tp, tz)
+			var was_monster: bool = tz < 5 and didx != 0 and CustomDuelOps.is_monster(duel, didx)
+			var orig: int = CustomDuelOps.base_atk(duel, didx) if was_monster else 0
+			if CustomDuelOps.destroy_zone(duel, tp, tz) and was_monster and orig > 0:
+				CustomDuelOps.damage(duel, 1 - p, orig, false)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool: return pl == 1 - p and CustomDuelOps.zone_idx(d, pl, zz) != 0, false, true, dd_run,
+				_txt("التنين المدمر: اختر بطاقة الخصم لتدميرها", "Destruction Dragon: choose the opponent's card to destroy"), true)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -276,21 +313,45 @@ static func _hsd_fusion(duel, p: int) -> void:
 			CustomDuelOps.state(duel)["mf_keep"] = false)
 
 
-## "While this card is on the Field, Dragon & Warrior monsters gain 500 ATK" (both sides, itself included).
+## "While this card is on the Field, Dragon & Warrior monsters gain 500 ATK" (both sides, itself included), plus the
+## Red-Eyes Black Dragon Sword (3509) bonus for the monster it is equipped to.
 static func atk_bonus(duel, p: int, z: int) -> int:
 	if z < 0 or z > 4:
 		return 0
 	var idx: int = CustomDuelOps.zone_idx(duel, p, z)
 	if idx == 0 or not CustomDuelOps.is_face_up(duel, p, z):
 		return 0
+	var bonus: int = 0
 	var race: int = CustomDuelOps.monster_race(duel, idx)
-	if race != 1 and race != 15:
-		return 0
+	if race == 1 or race == 15:
+		for pl in 2:
+			var found: bool = false
+			for zz in 5:
+				if CustomDuelOps.zone_id(duel, pl, zz) == HSD and CustomDuelOps.is_face_up(duel, pl, zz) and not _suppressed(duel, pl, zz):
+					found = true
+					break
+			if found:
+				bonus += 500
+				break
+	# Red-Eyes Black Dragon Sword: the equipped monster gains 1000 ATK and 500 more for each Dragon on the field and in the GYs.
+	if CustomDuelOps.equipped_with(duel, p, z, DRAGON_SWORD):
+		bonus += 1000 + 500 * _dragon_count(duel)
+	return bonus
+
+
+## Dragon monsters (Type 1) face-up on either field plus every Dragon in both GYs, for the Red-Eyes Black Dragon Sword.
+static func _dragon_count(duel) -> int:
+	var n: int = 0
 	for pl in 2:
 		for zz in 5:
-			if CustomDuelOps.zone_id(duel, pl, zz) == HSD and CustomDuelOps.is_face_up(duel, pl, zz) and not _suppressed(duel, pl, zz):
-				return 500
-	return 0
+			var fidx: int = CustomDuelOps.zone_idx(duel, pl, zz)
+			if fidx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.monster_race(duel, fidx) == 1:
+				n += 1
+		for i in CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_GRAVE):
+			var gidx: int = CustomDuelOps.pile_idx(duel, pl, CustomDuelOps.LOC_GRAVE, i)
+			if CustomDuelOps.is_monster(duel, gidx) and CustomDuelOps.monster_race(duel, gidx) == 1:
+				n += 1
+	return n
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -302,8 +363,10 @@ static func can_direct_attack(duel, p: int, z: int, cid: int) -> bool:
 
 
 ## Called from on_damage_calc: the halving applies when the attack was declared directly while the opponent has monsters.
-static func on_damage_calc(duel, atk_p: int, atk_z: int, _def_p: int, def_z: int) -> void:
+static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> void:
 	atk_p &= 1
+	def_p &= 1
+	_knight_of_destiny_atk(duel, atk_p, atk_z, def_p, def_z)
 	if atk_z < 0 or atk_z > 4 or def_z >= 0:
 		return
 	if CustomDuelOps.zone_id(duel, atk_p, atk_z) != TD or _suppressed(duel, atk_p, atk_z):
@@ -319,6 +382,9 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, _def_p: int, def_z: int
 
 ## "When this card is Special Summoned: You can target 1 face-up Spell/Trap on the field; banish that target."
 static func on_summon(duel, p: int, z: int, cid: int, kind: String) -> void:
+	if cid in HERMOS_FUSIONS and kind == "special":
+		_hermos_equip_on_summon(duel, p & 1, z, cid)
+		return
 	if not (cid in KNIGHTS) or kind != "special" or _suppressed(duel, p & 1, z):
 		return
 	var flt := func(d, pl, zz, _idx) -> bool: return zz >= 5 and CustomDuelOps.is_face_up(d, pl, zz)
@@ -516,6 +582,20 @@ static func _finish_banish(duel, p: int, picked_idx: Array) -> void:
 	CustomDuelOps.after_queue(duel, func() -> void: _choose_knights(duel, p, n, []))
 
 
+## Timaeus the Knight of Destiny (3512): "When this card is destroyed by battle: You can Special Summon 3 Legendary Knight
+## monsters from your hand, Deck, and/or Graveyard". The player says yes or no, then picks each Knight (same picker as
+## Legend of Heart). Names are distinct because each Knight is a different card.
+static func on_knight_of_destiny_destroyed(duel, p: int, by_battle: bool) -> void:
+	p &= 1
+	if not by_battle or CustomDuelOps.is_skill_drain_active(duel):
+		return
+	if _knight_cands(duel, p, []).is_empty() or CustomDuelOps.free_monster_zone(duel, p) < 0:
+		return
+	var run := func() -> void:
+		CustomDuelOps.after_queue(duel, func() -> void: _choose_knights(duel, p, 3, []))
+	CustomDuelOps.optional_text(duel, p, _txt("%s: استدعاء 3 فرسان أسطوريين؟" % _name(duel, KNIGHT_OF_DESTINY), "%s: Special Summon 3 Legendary Knights?" % _name(duel, KNIGHT_OF_DESTINY)), run)
+
+
 static func _choose_knights(duel, p: int, left: int, used_cids: Array) -> void:
 	if left <= 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
 		return
@@ -541,3 +621,148 @@ static func _choose_knights(duel, p: int, left: int, used_cids: Array) -> void:
 		if sz >= 0:
 			CustomCardEffects.on_summon_or_flip(duel, p, sz, int(c["cid"]), "special")
 		CustomDuelOps.after_queue(duel, func() -> void: _choose_knights(duel, p, left - 1, nu)))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The Claw of Hermos / The Fang of Critias fusions (3507-3511, 2676)
+# ---------------------------------------------------------------------------------------------------------------
+
+## Hermos fusion -> printed material Type (monster Type ids read off pack rows: 18 Spellcaster, 15 Warrior, 1 Dragon).
+
+
+## The Trap (internal id) The Fang of Critias sends for each Fusion Monster.
+static func fang_trap_for(fid: int) -> int:
+	match fid:
+		2551: return CustomDuelOps.NATIVE_CRUSH_CARD
+		3511: return RING_OF_DESTRUCTION
+		2676: return TYRANT_WING
+	return CustomDuelOps.NATIVE_MIRROR_FORCE
+
+
+## Hand monsters (pile index) and field monsters (zone) of the given Type.
+static func _claw_materials(duel, p: int, race: int) -> Dictionary:
+	var hands: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, i)
+		if CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.monster_race(duel, idx) == race:
+			hands.append(i)
+	var zones: Array = []
+	for zz in 5:
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if fidx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.monster_race(duel, fidx) == race:
+			zones.append(zz)
+	return {"hand": hands, "field": zones}
+
+
+static func _claw_fusion_ok(duel, p: int, fid: int) -> bool:
+	if not HERMOS_FUSIONS.has(fid):
+		return false
+	var m: Dictionary = _claw_materials(duel, p, int(HERMOS_FUSIONS[fid]))
+	return not (m["hand"] as Array).is_empty() or not (m["field"] as Array).is_empty()
+
+
+static func claw_can_activate(duel, p: int) -> bool:
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		if _claw_fusion_ok(duel, p, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))):
+			return true
+	return false
+
+
+## The player picks the fusion, then the material (hand or field) of its printed Type; nothing is taken automatically.
+static func claw_resolve(duel, p: int) -> void:
+	p &= 1
+	var fflt := func(d, idx, _i) -> bool: return _claw_fusion_ok(d, p, CustomDuelOps.raw_id(d, idx))
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, fflt, true, func(fi: int) -> void:
+		if fi < 0:
+			return
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		var race: int = int(HERMOS_FUSIONS.get(fid, -1))
+		if race < 0:
+			return
+		var go := func() -> void:
+			CustomDuelOps.after_queue(duel, func() -> void:
+				var f2: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+				if f2 >= 0:
+					var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, f2, p)
+					if sz >= 0:
+						CustomCardEffects.on_summon_or_flip(duel, p, sz, fid, "special"))
+		var hflt := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == race
+		var zflt := func(d, pl, zz, idx) -> bool:
+			return pl == p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == race
+		var from_hand := func() -> void:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, hflt, true, func(hi: int) -> void:
+				if hi >= 0 and CustomDuelOps.discard_hand_slot(duel, p, hi, 1) > 0:
+					go.call())
+		var from_field := func() -> void:
+			CustomDuelOps.choose_zone_then(duel, p, zflt, false, false, func(pick: Dictionary) -> void:
+				if CustomDuelOps.send_zone_to_gy(duel, p, int(pick["z"])):
+					go.call())
+		var m: Dictionary = _claw_materials(duel, p, race)
+		var has_h: bool = not (m["hand"] as Array).is_empty()
+		var has_f: bool = not (m["field"] as Array).is_empty()
+		if has_h and has_f:
+			CustomDuelOps.optional_one_of(duel, p, [
+				_txt("إرسال وحش من اليد إلى المقبرة؟", "Send a monster from your hand to the GY?"),
+				_txt("إرسال وحش من الملعب إلى المقبرة؟", "Send a monster from your field to the GY?")], [from_hand, from_field], 0)
+		elif has_h:
+			from_hand.call()
+		elif has_f:
+			from_field.call())
+
+
+## Timaeus the Knight of Destiny (3512): "Once per battle, if this card battles, during damage calculation ... you can make
+## this card's ATK and DEF become equal to the ATK of the monster on the field with the highest ATK". Applied to whichever
+## side of the battle it is on; the highest ATK is read with the same eff_atk the engine compares.
+static func _knight_of_destiny_atk(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> void:
+	var highest: int = 0
+	for pl in 2:
+		for zz in 5:
+			if CustomDuelOps.zone_idx(duel, pl, zz) != 0 and CustomDuelOps.is_face_up(duel, pl, zz):
+				highest = maxi(highest, CustomDuelOps.eff_atk(duel, pl, zz))
+	if highest <= 0:
+		return
+	for spec in [[atk_p, atk_z], [def_p, def_z]]:
+		var kp: int = int(spec[0])
+		var kz: int = int(spec[1])
+		if kz < 0 or kz > 4:
+			continue
+		if CustomDuelOps.zone_id(duel, kp, kz) != KNIGHT_OF_DESTINY or _suppressed(duel, kp, kz):
+			continue
+		# Once per battle: the gate is keyed by the card's own zone and cleared by end_battle_atk.
+		var used: Array = CustomDuelOps.state(duel).get_or_add("kod_battle_used", [])
+		var ukey: String = "%d:%d:%d" % [kp, kz, CustomDuelOps.zone_idx(duel, kp, kz)]
+		if ukey in used:
+			continue
+		used.append(ukey)
+		# ATK and DEF both become equal to the highest ATK (the value is the same whichever tied monster is chosen).
+		var cur: int = CustomDuelOps.eff_atk(duel, kp, kz)
+		if highest != cur:
+			CustomDuelOps.add_battle_atk(duel, kp, kz, highest - cur)
+		var cur_def: int = CustomDuelOps.eff_def(duel, kp, kz)
+		if highest != cur_def:
+			CustomDuelOps.add_battle_def(duel, kp, kz, highest - cur_def)
+
+
+## The opponent's cards on the field (monster zones and Spell/Trap zones), for Destruction Dragon's target check.
+static func _opp_cards(duel, p: int) -> Array:
+	var out: Array = []
+	for zz in 11:
+		if CustomDuelOps.zone_idx(duel, 1 - (p & 1), zz) != 0:
+			out.append({"p": 1 - (p & 1), "z": zz})
+	return out
+
+
+## "If this card is Special Summoned: Target 1 other face-up monster on the field; equip this card to it."
+## The pick is the player's; an empty board offers nothing.
+static func _hermos_equip_on_summon(duel, p: int, z: int, cid: int) -> void:
+	if z < 0 or z > 4 or CustomDuelOps.zone_id(duel, p, z) != cid or _suppressed(duel, p, z):
+		return
+	var flt := func(d, pl, zz, idx) -> bool:
+		return pl == p and zz < 5 and zz != z and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz)
+	if CustomDuelOps.collect_matching_zones(duel, flt).is_empty():
+		return
+	CustomDuelOps.choose_zone_then(duel, p, flt, false, false, func(pick: Dictionary) -> void:
+		var tz: int = int(pick["z"])
+		if CustomEffectsMonsters2._equip_monster_to(duel, p, CustomDuelOps.LOC_FIELD_MONSTER, z, tz):
+			CustomDuelOps.apply_equip_flags(duel, cid, p, tz),
+		_txt("اختر الوحش المكشوف لتجهيز هذه البطاقة إليه", "Choose the face-up monster to equip this card to"))

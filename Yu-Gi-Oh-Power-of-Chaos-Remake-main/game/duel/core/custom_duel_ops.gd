@@ -1937,9 +1937,24 @@ static func add_battle_atk(duel, p: int, z: int, delta: int) -> void:
 	state(duel).get_or_add("battle_atk_mods", []).append({"p": p & 1, "z": z, "delta": delta, "idx": zone_idx(duel, p, z), "turn": turn_number(duel)})
 
 
+## Battle DEF change (Timaeus the Knight of Destiny 3512), undone in end_battle_atk together with the ATK changes.
+static func add_battle_def(duel, p: int, z: int, delta: int) -> void:
+	if delta == 0 or zone_idx(duel, p, z) == 0:
+		return
+	add_stat_mod(duel, p, z, 0, delta, true)
+	state(duel).get_or_add("battle_def_mods", []).append({"p": p & 1, "z": z, "delta": delta, "idx": zone_idx(duel, p, z), "turn": turn_number(duel)})
+
+
 static func end_battle_atk(duel) -> void:
 	var mods: Array = state(duel).get("battle_atk_mods", [])
 	state(duel)["battle_atk_mods"] = []
+	# 3512's once-per-battle gate ends with the battle.
+	state(duel)["kod_battle_used"] = []
+	var dmods: Array = state(duel).get("battle_def_mods", [])
+	state(duel)["battle_def_mods"] = []
+	for dmd in dmods:
+		if int(dmd["turn"]) == turn_number(duel) and zone_idx(duel, int(dmd["p"]), int(dmd["z"])) == int(dmd["idx"]):
+			add_stat_mod(duel, int(dmd["p"]), int(dmd["z"]), 0, -int(dmd["delta"]), true)
 	for md in mods:
 		# The monster may have left the zone (destroyed, bounced) and another one taken its place: only undo on the same card.
 		if int(md["turn"]) == turn_number(duel) and zone_idx(duel, int(md["p"]), int(md["z"])) == int(md["idx"]):
@@ -2175,6 +2190,10 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# Blaze Cannon (2517) y el Ra revivido por Ancient Chant: el monstruo no puede ser afectado
 	# por otras cartas ese turno, asi que no lo destruye ningun efecto.
 	if not by_battle and int(zf.get("unaffected_until_turn", -1)) >= turn_number(duel):
+		return false
+	# Timaeus the Knight of Destiny (3512): "Unaffected by other cards' effects." Read from the card id on the board, so a
+	# Timaeus placed by any route has it. Covers destruction by an effect only (see the 3512 gaps note).
+	if not by_battle and z < 5 and zone_id(duel, p, z) == 3512 and is_face_up(duel, p, z) and not is_skill_drain_active(duel):
 		return false
 	# D. D. Dragon (3036): a Spell/Trap effect that does not target it cannot destroy it.
 	if not by_battle and str(state(duel).get("effect_source", "")) in ["spell", "trap"] \
@@ -3070,6 +3089,11 @@ static func apply_equip_flags(duel, cid: int, tgt_p: int, tgt_z: int) -> void:
 			zf["indest_targeted"] = true
 		2676:
 			zf["max_attacks"] = 3
+		3508: # Rocket Hermos Cannon: second attack each Battle Phase, piercing
+			zf["max_attacks"] = 2
+			zf["pierce"] = true
+		3513: # Tyrant Wing: up to 2 attacks on monsters each Battle Phase
+			zf["max_attacks"] = 2
 
 
 ## Morale Boost (3076) works for any player's equip Spell: one effect per face-up copy on either side of the field.

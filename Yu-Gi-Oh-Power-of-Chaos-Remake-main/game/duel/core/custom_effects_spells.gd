@@ -441,8 +441,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if loc == CustomDuelOps.LOC_GRAVE:
 				return CustomDuelOps.can_hopt(duel, p, 2653, 2) and CustomDuelOps.brg_tribute_trigger(duel, p) and _count_pile_monsters(duel, opp, CustomDuelOps.LOC_GRAVE) > 0
 			return CustomDuelOps.can_hopt(duel, p, 2653) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not CustomDuelOps.is_necrovalley_active(duel) and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [2500]) >= 0 or _find_in_pile(duel, p, CustomDuelOps.LOC_GRAVE, [2500]) >= 0)
-		2654: # The Claw of Hermos
-			return false # no Fusion Monster in the card pool can only be summoned with The Claw of Hermos
+		2654: # The Claw of Hermos: needs an Extra Deck Hermos fusion whose printed Type has a monster in hand or on the field
+			return CustomDuelOps.can_hopt(duel, p, 2654) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomLegendary.claw_can_activate(duel, p)
 		2655: # The Eye of Timaeus
 			return CustomDuelOps.can_hopt(duel, p, 2655) and _has_dm_on_field(duel, p) and (_find_in_pile(duel, p, CustomDuelOps.LOC_FUSION, [2506, 2542]) >= 0)
 		2656: # The Fang of Critias
@@ -1197,34 +1197,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if mz >= 0:
 					CustomDuelOps.zone_flag_int(duel, p, mz, "unaffected_until_turn", t)
 			return true
-		2654: # The Claw of Hermos
+		2654: # The Claw of Hermos: the player picks the fusion, then the monster (of its printed Type) to send
 			CustomDuelOps.mark_hopt(duel, p, 2654)
-			var fi = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_FUSION, func(_d, _idx, _i): return true)
-			if fi >= 0:
-				# Cost: send 1 monster from your hand or your field to the GY. The player picks the card and the place
-				# (it used to send the first monster in the hand, and never used the field).
-				var hm_flt := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx)
-				var hm_go := func() -> void:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, fi, p)
-				var hm_hand := func() -> void:
-					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, hm_flt, true, func(hi: int) -> void:
-						if CustomDuelOps.discard_hand_slot(duel, p, hi, 1) > 0:
-							hm_go.call())
-				var hm_zflt := func(_d, pl, zz, _idx) -> bool: return pl == p and zz < 5
-				var hm_field := func() -> void:
-					CustomDuelOps.choose_zone_then(duel, p, hm_zflt, false, false, func(pick: Dictionary) -> void:
-						if CustomDuelOps.send_zone_to_gy(duel, p, int(pick["z"])):
-							hm_go.call())
-				var hm_has_h: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, hm_flt, true) >= 0
-				var hm_has_f: bool = not CustomDuelOps.collect_matching_zones(duel, hm_zflt).is_empty()
-				if hm_has_h and hm_has_f:
-					CustomDuelOps.optional_one_of(duel, p, [
-						CustomDuelOps.lang_text("إرسال وحش من اليد إلى المقبرة؟", "¿Enviar un monstruo de la mano al Cementerio?", "Send a monster from your hand to the GY?"),
-						CustomDuelOps.lang_text("إرسال وحش من الملعب إلى المقبرة؟", "¿Enviar un monstruo del campo al Cementerio?", "Send a monster from your field to the GY?")], [hm_hand, hm_field], 0)
-				elif hm_has_h:
-					hm_hand.call()
-				elif hm_has_f:
-					hm_field.call()
+			CustomLegendary.claw_resolve(duel, p)
 			return true
 		2655: # The Eye of Timaeus
 			CustomDuelOps.mark_hopt(duel, p, 2655)
@@ -1249,7 +1224,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				var fi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
 				if fi >= 0:
 					# Cost: send the listed Trap from hand or field to the GY
-					var fang_trap: int = CustomDuelOps.NATIVE_CRUSH_CARD if fid == 2551 else CustomDuelOps.NATIVE_MIRROR_FORCE
+					var fang_trap: int = CustomLegendary.fang_trap_for(fid)
 					# Cost: send the listed Trap from your hand or your field to the GY. The player picks the card and
 					# the place (it used to prefer the hand and take the first copy there).
 					var fang_flt := func(d, idx, _i) -> bool: return CustomDuelOps.raw_id(d, idx) == fang_trap
@@ -2576,11 +2551,13 @@ static func _count_hero_materials(duel, p: int) -> int:
 
 
 static func _can_fang_of_critias(duel, p: int) -> int:
-	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2551) >= 0 and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [CustomDuelOps.NATIVE_CRUSH_CARD]) >= 0 or CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_CRUSH_CARD, false) >= 0):
-		return 2551
-	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2616) >= 0 and (_find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [CustomDuelOps.NATIVE_MIRROR_FORCE]) >= 0 or CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_MIRROR_FORCE, false) >= 0):
-		return 2616
-	# Tyrant Burst Dragon (2676) needs "Tyrant Wing", which is not in the card pool: it cannot be summoned.
+	# Each Fusion Monster needs its own listed Trap in hand or on the field; no partial match is enough.
+	for fid in [2551, 2616, 3511, 2676]:
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid) < 0:
+			continue
+		var tr: int = CustomLegendary.fang_trap_for(fid)
+		if _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [tr]) >= 0 or CustomDuelOps.find_zone_of_id(duel, p, tr, false) >= 0:
+			return fid
 	return -1
 
 

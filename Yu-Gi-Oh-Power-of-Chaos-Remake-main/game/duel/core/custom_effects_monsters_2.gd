@@ -23,7 +23,7 @@ const IDS: Array[int] = [
 	3113, 3115, 3116, 3121, 3122, 3123, 3124, 3125, 3126, 3127,
 	3128, 3129, 3133, 3136, 3138, 3139, 3140, 3141, 3142, 3145,
 	3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3179, 3180,
-	3182, 3200, 3201, 3204, 3216, 3220, 3226, 3260, 3262, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
+	3182, 3200, 3201, 3204, 3216, 3220, 3226, 3260, 3262, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505, 3511,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -76,6 +76,7 @@ const CONTACT_FUSION_RECIPES := {
 	3261: [[2561, 2562], [3242]],                      # Air Neos: Neos + Air Hummingbird
 	3268: [[2561, 2562], [3244], [3243]],              # Nebula Neos: Neos + Grand Mole + Dark Panther
 	# Cosmo Neos: Neos + 3 "Neo-Spacian" monsters with different Attributes (checked in _cf_finish).
+	3512: [[3500], [3501], [3502]],                 # Timaeus the Knight of Destiny: the three Legendary Knights (to the GY, not the Deck)
 	3264: [[2561, 2562], [3240, 3241, 3242, 3243, 3244, 3245, 3246], [3240, 3241, 3242, 3243, 3244, 3245, 3246], [3240, 3241, 3242, 3243, 3244, 3245, 3246]],
 }
 ## Printed "During the End Phase: shuffle this card into the Extra Deck". Marine Neos (3228) and Shining Neos Wingman (3220)
@@ -146,9 +147,14 @@ static func _cf_finish(duel, p: int, cid: int, loc: int, slot: int, used: Array)
 			if seen_attr.has(at):
 				return -1
 			seen_attr.append(at)
+	var to_gy: bool = cid == 3512 # Timaeus the Knight of Destiny: "by sending the above cards you control to the Graveyard"
 	for z in used:
-		CustomDuelOps.spin_zone(duel, p, int(z)) # cost: shuffle the materials into the Deck
-	CustomDuelOps.shuffle_deck(duel, p)
+		if to_gy:
+			CustomDuelOps.send_zone_to_gy(duel, p, int(z))
+		else:
+			CustomDuelOps.spin_zone(duel, p, int(z)) # cost: shuffle the materials into the Deck
+	if not to_gy:
+		CustomDuelOps.shuffle_deck(duel, p)
 	var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 	# Zone of the last finished contact fusion, for callers that got -1 because the material prompt was still open
 	# (screen path): {p, cid, z}. The summon is complete once this is set for the card.
@@ -1661,6 +1667,8 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
 						CustomDuelOps.shuffle_deck(duel, p))
 	match cid:
+		3512: # Timaeus the Knight of Destiny: destroyed by battle -> may Special Summon 3 Legendary Knights
+			CustomLegendary.on_knight_of_destiny_destroyed(duel, p, by_battle)
 		3187: # Elemental HERO Shadow Mist: sent to the GY -> the player may add 1 "HERO" monster from the Deck to the hand
 			# (except another copy of this card). The player picks: choose_pile_then, never the scored pick, because the
 			# text gives the choice to the player.

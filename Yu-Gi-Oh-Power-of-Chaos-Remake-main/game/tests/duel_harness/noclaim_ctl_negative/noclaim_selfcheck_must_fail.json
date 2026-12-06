@@ -1,0 +1,19 @@
+{
+ "note": "NEGATIVE CONTROL. This file exists to be REFUSED: its one cell declares a class it does not belong to, so PF26 must fire and the run must exit 2. A self-check that has never been shown to fire is not a check. Do not add it to any corpus run.",
+ "scenarios": [
+  {
+   "name": "ctl_noclaim_selfcheck_must_fail",
+   "expect_noclaim_class": "st_native",
+   "note": "declares st_native; carries no assert site of any kind, so the instrument computes nothing and PF26 must reject.",
+   "act": {
+    "kind": "st_native",
+    "steps": [
+     {
+      "op": "set",
+      "card": 2521
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -12,7 +12,7 @@ const IDS: Array[int] = [
 	2932, 2944, 2951, 2952, 2953, 2954, 2955, 2957, 2971, 2978,
 	2979, 2980, 2982, 2985, 3006, 3007, 3012, 3014, 3015, 3024,
 	3037, 3040, 3041, 3042, 3044, 3067, 3068, 3073, 3075, 3077,
-	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173,
+	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173, 3513,
 ]
 
 
@@ -33,6 +33,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 	if loc == CustomDuelOps.LOC_HAND and int(pf.get("trap_hand_turn", -1)) != CustomDuelOps.turn_number(duel):
 		return false
 	match cid:
+		3513: # Tyrant Wing: equip to 1 face-up Dragon monster on the field
+			return not _tw_dragon_zones(duel).is_empty()
 		3172: # Hero Counterattack
 			return _destroyed_ev(ev, ctx) and int(ctx.get("destroyed_p", -1)) == p and bool(ctx.get("destroyed_battle", false)) and int(ctx.get("destroyed_id", 0)) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0
 		3173: # Change of Hero - Reflector Ray
@@ -281,6 +283,21 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		3513: # Tyrant Wing: the player picks the Dragon, then the Trap equips itself to it (+400 ATK/DEF, 2 attacks on monsters)
+			var tw_cands: Array = _tw_dragon_zones(duel)
+			if tw_cands.is_empty():
+				return true
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx) -> bool:
+				return zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == 1, false, false, func(pick: Dictionary) -> void:
+					if z < 5:
+						return
+					var tp: int = int(pick["p"])
+					var tz: int = int(pick["z"])
+					CustomDuelOps.link_equip(duel, p, z, tp, tz)
+					CustomDuelOps.apply_equip_flags(duel, 3513, tp, tz)
+					CustomDuelOps.add_stat_mod(duel, tp, tz, 400, 400, false),
+				CustomDuelOps.lang_text("جناح الطاغية: اختر تنينًا مكشوفًا لتجهيز هذه البطاقة إليه", "Ala del Tirano: elige un Dragon boca arriba para equipar esta carta", "Tyrant Wing: choose the face-up Dragon to equip this card to"))
+			return true
 		3172: # Hero Counterattack: random card from your hand; if an Elemental HERO, destroy 1 opposing monster and SS it
 			CustomDuelOps.state(duel)["last_destroyed_battle"] = false
 			var hc_n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
@@ -1448,3 +1465,14 @@ static func _has_equipped_union(duel, p: int) -> bool:
 		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.zone_id(duel, p, zz) in CustomDuelOps.UNION_IDS:
 			return true
 	return false
+
+
+## Face-up Dragon monsters (Type 1) on either field, for Tyrant Wing (3513).
+static func _tw_dragon_zones(duel) -> Array:
+	var out: Array = []
+	for pl in 2:
+		for zz in 5:
+			var idx: int = CustomDuelOps.zone_idx(duel, pl, zz)
+			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.monster_race(duel, idx) == 1:
+				out.append({"p": pl, "z": zz})
+	return out

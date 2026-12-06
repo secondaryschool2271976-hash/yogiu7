@@ -1,1 +1,1 @@
-{"scenarios": [{"name": "dna_ui", "hand": [[1145], [1145]], "jgy": [], "field": [[], []], "act": {"p": 0, "card": 1145, "loc": "hand", "kind": "dna_ui"}}]}
+{"scenarios": [{"record_only": true, "record_reason": "drives the DNA-UI path for 1145 and prints the prompt; no expect declared, so the prompt is recorded and never asserted", "name": "dna_ui", "hand": [[1145], [1145]], "jgy": [], "field": [[], []], "act": {"p": 0, "card": 1145, "loc": "hand", "kind": "dna_ui"}}]}

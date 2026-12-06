@@ -15,6 +15,10 @@ var failures := 0
 ## asserted). They are counted separately so an expect_fail control cannot swallow them as "the
 ## control failed as intended".
 var guard_failures := 0
+## Guards a fixture's expect_guards allowance ABSORBED, and guards CHARGED past it. guard_failures counts both and
+## is increment-only, so without these two a run cannot tell a declared-and-covered guard from a declared-and-failed one.
+var guards_absorbed := 0
+var guards_charged := 0
 ## Cells whose act kind exists but is not implemented on THIS engine (Core-only kinds on joey and the reverse). They
 ## are failures - a cell that cannot run is not a green - but they are reported in their own bucket so a report can
 ## separate "the card is broken" from "this cell cannot be measured here".
@@ -75,6 +79,7 @@ const ACT_KINDS := [
 	"jigen_standby",
 	"joey_ai",
 	"joey_battle",
+	"joey_pbattle",
 	"joey_chain_ctx",
 	"joey_endphase_link",
 	"joey_evolve",
@@ -107,6 +112,7 @@ const ACT_KINDS := [
 	"ns_check",
 	"p15_native_effect",
 	"p16_steps",
+	"p_jst",
 	"pay_lp",
 	"probe_pile",
 	"prot",
@@ -154,7 +160,14 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason"]
+## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
+## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
+## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
+## be green for a drive that never happened. MEASURED 2026-12-06 on driver c2d416d: ad_unread_keys.proof.txt holds one
+## cell per key, GREEN on c2d416d and RED here with the key named. ONE KEY PER COMMIT, each with its own cell.
+## Curated rather than computed: a per-act allowlist of honoured keys would red cells in every lane in one commit.
+const ATTACK_DECLARE_UNREAD := ["turn", "expect_can", "turn_p", "counters", "zflag", "clear_engine_dialog"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
@@ -173,6 +186,9 @@ var _late_checks := 0
 var _cell_late := 0
 var _sc_cur: String = ""  # the scenario being run, for guards raised outside _run's scope
 var _stalled_cells: Array[String] = []  # VOID cells: a prompt opened during resolution and nothing answered it (own trailer bucket)
+var _partial_blocked: Dictionary = {}  # cells that had SOME expect keys blocked and some compared: green on the rest
+var _headless_prompt_cells: Array[String] = []  # cells that depend on a player choice, seen in a headless run
+var _ran_keys: Dictionary = {}  # expect-family keys a reader actually consumed this cell (for the declared-vs-evaluated audit)
 var _open_exempt: Array[String] = []  # scenarios that ended with a prompt open and were exempted by msg id (trailer reports the count and the id)        # scenarios whose expect only ran at end-of-scenario (handler returned early)
 var _sc_ok := false        # set by every normal return of _scenario: a GDScript runtime error aborts the handler and leaves it false
 ## META_SELFTEST_PATCH_0006: set when a scenario never reached its act (board guard, refused act kind). The guard that
@@ -202,6 +218,10 @@ var _pump_gap_seen: Dictionary = {}
 ## Guards raised by PUMP GAP, subtracted from UNDECLARED GUARD in _run: a pump gap already fails the cell on its
 ## own, and counting it a second time as an undeclared guard inflated failed= by one per gap.
 var _pump_gap_guards := 0
+## Unread-key guards raised so far by _attack_declare_unread. Exempted from the expect_guards allowance the same way a
+## PUMP GAP is (:1846): the guard charges its own failure event, so letting the allowance charge it again counted ONE
+## dead declaration as two failure events (measured 2026-12-06: 6 cells read failed=12 guards=6 before this line).
+var _unhonoured_guards := 0
 ## Cells whose ANSWER came from the fixture (prompt_pick / prompt_picks / pile_picks / net_picks). The trailer
 ## names them: such a cell proves what the client does with an answer, never that the card asks the question.
 var _synthetic_cells: Array[String] = []
@@ -215,7 +235,7 @@ var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left o
 
 ## Flags this file reads as --name=value. Anything else WITH a value is refused: a flag nobody reads is a lane
 ## believing it set something, and that is how `--game kaiba` (space form) ran every "Kaiba" cell as Yugi.
-const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget"]
+const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump"]
 ## Bare flags (presence only) that this file or its runners pass. --strict is the default and is accepted so
 ## corpus.sh keeps working; --control and --lenient are read by the runner below.
 const ARG_BARE_NAMES := ["control", "lenient", "strict"]
@@ -372,6 +392,20 @@ func _check_dict_keys(d: Dictionary, where: String, sc_name: String) -> void:
 			failures += 1
 
 
+## Names every key a cell declared that the attack_declare act does not read, and fails the cell. A dead declaration is
+## not a small thing: the cell was green for a gate nobody set. Charged the way the scenario-level unread-key guard is
+## charged - the key is named, guard_failures and failures both move - so a cell cannot stay green while it declares one.
+func _attack_declare_unread(act: Dictionary, sc: Dictionary) -> void:
+	for _k in ATTACK_DECLARE_UNREAD:
+		var _lvl := "act" if act.has(_k) else ("scenario" if sc.has(_k) else "")
+		if _lvl == "":
+			continue
+		printerr("!! HARNESS: act kind attack_declare does not honour %s key '%s' in '%s': it reads p, z, dz and, before the dispatch, net; the key is applied only on the generic path this act returns before, so the declaration never ran and this cell would be credited for a gate nobody set - drop the key, or make the act honour it" % [_lvl, str(_k), _sc_cur])
+		_unhonoured_guards += 1
+		guard_failures += 1
+		failures += 1
+
+
 func _ready() -> void:
 	_probe_capabilities()
 	_run.call_deferred()
@@ -408,7 +442,7 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
 	var num_keys := ["expect_baseline_atk", "expect_guards"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
-	var str_keys := ["expect_text"]
+	var str_keys := ["expect_text", "expect_noclaim_class"]
 	for sc: Dictionary in parsed.get("scenarios", []):
 		var nm := str(sc.get("name", sc.get("card", "?")))
 		# The pump reads answers/list_picks as ARRAYS. A non-array (the FLIP lane's `{"*": 1}`) was silently ignored,
@@ -464,7 +498,17 @@ var _pf_rejects: Array = []     # "file :: scenario :: declaration :: why [PFnn]
 # path. Every one is counted here and every warned CELL is named in the header block, so a sweep record that reads
 # the header cannot miss it (parent ruling 2026-12-06).
 var _pf21_warn_keys: int = 0
-var _pf21_warn_cells: Array = []
+# PF21 UNATTRIBUTABLE: player-keyed claims the extractor could not turn into a card id (a count, a stat, a zone read
+# whose value is not an id). They are never compared, so the guard is silent on them - and its silence was being read as
+# agreement. Counted and dumped, never refused: a count claim is legitimate, it just cannot be checked this way.
+var _pf21_unattr_keys: int = 0
+# KEYED ON file::cell, NOT ON THE CELL NAME. 218 cell names in this corpus are carried by two or more files, so a
+# name-keyed container silently merges them: measured 2026-12-06, 920 claims resolve to 561 file::cell pairs but only
+# 532 distinct name strings - 29 real cells invisible in the only number the counter publishes. Both numbers print now,
+# each labelled with what it counts.
+var _pf21_unattr_pairs: Array = []   # "file::cell"
+var _pf21_unattr_rows: Array = []   # "file :: cell :: key :: reader"
+var _pf21_warn_pairs: Array = []    # "file::cell", same rule as the unattributable container
 # PF24 TURN STEP WITHOUT "tp" (parent ruling 2026-12-06): a turn step writes the turn COUNTER only. Without "tp" the
 # engine's turn-player byte keeps its old value, so the step changes half of what its name says and reports nothing -
 # the same shape as the unknown step op. It produced one RED that blamed a card (phoenix_2630 scenario 1: "the
@@ -804,8 +848,41 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	# The same counter the runtime bucket uses (_count_declared), so the census number and the trailer number are the
 	# same question asked at the same place. Static: it needs no execution, which is why a capped run can still print it.
 	_count_declared(sc)
+	# THE OTHER SHAPE, and the reason this line exists: _count_declared DOES read act.targets[].expect (7617-7632), so such a
+	# cell is counted as declaring and never reaches the no-claim classifier - but the can_attack_target branch compares it
+	# in-branch with a bare failures += 1 (3017-3019) that never touches _asserted. Counted, and asserted by nothing. It sits
+	# outside the no-claim population entirely, so neither no_declared_claim nor the class split can see it, and a lane that
+	# read either number alone would conclude these cells claim something they never check.
+	var _te_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	if str(_te_act.get("kind", "")) == "can_attack_target":
+		var te: Variant = _te_act.get("targets")
+		if typeof(te) == TYPE_ARRAY:
+			for tet in (te as Array):
+				if typeof(tet) == TYPE_DICTIONARY and (tet as Dictionary).has("expect"):
+					_pf_targets_expect_cells += 1
+					_pf_targets_expect_files[fname] = true
+					break
 	if _cov_declared == 0:
-		_pf_noclaim_cells += 1
+		var _pf_rec := _record_reason_of(sc)
+		if _pf_rec != "":
+			_pf_record_cell(fname, sname, sc, _pf_rec)
+		else:
+			_pf_noclaim_cells += 1
+			# ... and WHICH KIND of no-claim cell it is. no_declared_claim alone mixes a cell that asserts nothing with a
+			# cell that asserts through a reader _count_declared cannot see; the split is recorded here, at the same place
+			# and by the same population, so the classes and the counter can never describe different cells.
+			_pf_noclaim_classify(fname, sname, sc)
+			# PF27 - THE SILENT MIDDLE IS CLOSED (parent ruling 2026-12-06). A cell that declares no claim in any form the
+			# instrument counts, and does not say it is record-only, is a cell somebody gave up on: its name usually
+			# promises an outcome and nothing checks it. It is a REJECT, not a warning, because a census that walks past
+			# it is a census whose clean number covers a cell that proves nothing. The fix is one of two: give the cell
+			# the claim its name promises, or mark it record_only with a reason.
+			_pf_rej(fname, sname, "declares no claim in any counted form and carries no record_only marker", "a cell that asserts nothing must say so: give it the claim its name promises, or mark it record_only with a reason (the trailer then counts it as RECORD, never as a pass)", "PF27")
+	elif sc.has("record_only") and _pf_truthy(sc.get("record_only")):
+		# PF28: the two answers are exclusive. A cell that declares a claim is judged; a cell that is record-only declares
+		# none. A fixture that says both is telling two lanes two different things, and whichever number it lands in, the
+		# other is a lie.
+		_pf_rej(fname, sname, "record_only marker on a cell that declares %d claim(s)" % _cov_declared, "a cell cannot be both judged and record-only: drop the marker (it is a judged cell) or drop the claim (it is record-only)", "PF28")
 	# ---- PF03: every two-row key the loader indexes [0]/[1] and then iterates.
 	for key in PF_PAIR_KEYS:
 		if not sc.has(key):
@@ -1176,6 +1253,41 @@ func _pf_file(path: String, fname: String) -> void:
 ##   by that rule today (flip_sweep_b "Invader of the Throne", ss_tribute_full_field "lava golem",
 ##   ss_cards_c16_joey "2746 ... SS from deck"). A refusal that refuses correct cells blocks the corpus; the warning
 ##   names the cell, the key and the player the fixture actually drove, which is what a lane needs.
+## Which reader a player-keyed claim belongs to, for the unattributable dump. The reader is the reason the extractor
+## could not get an id: a count has no id in it, a stat has no id in it, and a zone read carries whatever value the
+## fixture wrote.
+func _pf_reader_of(rest: String) -> String:
+	for r in ["hand.count", "grave.count", "deck.count", "banish.count", "decktop.count", "field.count", "lp", "atk.", "def.", "canatk.", "canattack.", "field.", "hand.", "grave.", "deck.", "banish.", "up.", "events."]:
+		if rest.begins_with(r):
+			return r.rstrip(".") + " (no card id in the claim)"
+	# Named by its own head rather than "unclassified": a dump that says "unclassified" 208 times tells a reader
+	# nothing about which reader is blind.
+	var head := rest
+	var dot := rest.find(".")
+	if dot > 0:
+		head = rest.substr(0, dot)
+	return "%s (no card id in the claim, and not a reader this dump names)" % head
+
+
+## Where the unattributable dump goes. A side file, not log noise: hundreds of lines in a census log bury the lines
+## a reader is looking for. --pf-dump=<path> overrides, --pf-dump= (empty) turns it off.
+## Distinct cell NAMES behind a list of "file::cell" pairs. Two numbers, never one: a pair count and a name count
+## answer different questions and the corpus makes them differ.
+func _pf_names_in(pairs: Array) -> int:
+	var seen: Array = []
+	for _p in pairs:
+		var _s := str(_p)
+		var _i := _s.find("::")
+		var _n := _s.substr(_i + 2) if _i >= 0 else _s
+		if not seen.has(_n):
+			seen.append(_n)
+	return seen.size()
+
+
+func _pf_dump_path() -> String:
+	return _arg("pf-dump", "/tmp/pf21_unattributable.txt").strip_edges()
+
+
 func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 	var exp: Variant = sc.get("expect")
 	if typeof(exp) != TYPE_DICTIONARY or (exp as Dictionary).is_empty():
@@ -1199,6 +1311,14 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 			elif typeof(vv) == TYPE_STRING and str(vv).is_valid_int():
 				id = int(vv)
 		if id <= 0:
+			# ATTRIBUTABLE OR NOT: this claim names a player and the extractor found no card id in it. It is counted
+			# here rather than skipped in silence, because a guard that reports only what it can attribute must also
+			# report what it could not, or its silence is a claim.
+			_pf21_unattr_keys += 1
+			var _pair_u := "%s::%s" % [fname, sname]
+			if not _pf21_unattr_pairs.has(_pair_u):
+				_pf21_unattr_pairs.append(_pair_u)
+			_pf21_unattr_rows.append("%s :: %s :: %s :: %s" % [fname, sname, ks, _pf_reader_of(rest)])
 			continue
 		asserts.append([ks, (exp as Dictionary)[k], id, p])
 	if asserts.is_empty():
@@ -1227,8 +1347,9 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		if drove.has(int(a[3])):
 			continue
 		_pf21_warn_keys += 1
-		if not _pf21_warn_cells.has(sname):
-			_pf21_warn_cells.append(sname)
+		var _pair_w := "%s::%s" % [fname, sname]
+		if not _pf21_warn_pairs.has(_pair_w):
+			_pf21_warn_pairs.append(_pair_w)
 		print("  !! WRONG PLAYER (warning, not a refusal): '%s' asserts %s but this cell's own declarations gave card %d to player(s) %s - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it" % [sname, str(a[0]), id2, str(drove)])
 
 
@@ -1356,9 +1477,15 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	# PF21 HEADER: the count and EVERY warned cell, here rather than only in the body, so a sweep record reading the
 	# header cannot miss a wrong-player assert (parent ruling 2026-12-06). The count is warnings ACROSS cells; the
 	# second number is the cells, because "16 warnings" and "16 cells" are not the same statement.
-	print("== PF21 WRONG-PLAYER warnings=%d across %d cell(s) (a warning, not a refusal: a card that legitimately moves to the other player makes it correct)" % [_pf21_warn_keys, _pf21_warn_cells.size()])
-	for _wc in _pf21_warn_cells:
-		print("== PF21 warned cell: %s" % str(_wc))
+	print("== PF21 UNATTRIBUTABLE claims=%d across %d file::cell pair(s) / %d cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: %s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _pf_dump_path()])
+	# WHAT THE NUMBER BESIDE IT MEANS, in the header, because 166 warnings read as 166 broken cells and they are not.
+	# Three facts a reader needs on the same line: these are only the claims the guard could ATTRIBUTE (the ones it
+	# could not are pf21_unattributable, printed just above, and are NOT in this number); a warning is not a refusal;
+	# and most of these are correct by construction, because a Joey cell writes its expect in ENGINE player space and
+	# its declarations in ADAPTER space, so the same card legitimately reads as one player and is declared as the other.
+	print("== PF21 WRONG-PLAYER warnings=%d across %d file::cell pair(s) / %d cell name(s): only claims this guard could ATTRIBUTE to a card id (the %d it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other." % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_keys])
+	for _wc in _pf21_warn_pairs:
+		print("== PF21 warned pair (file::cell): %s" % str(_wc))
 	# PF24 HEADER, same rule as PF21: the count AND every cell, in the header, because a sweep record that reads the
 	# header must not be able to miss a turn step that never said whose turn it is. Steps and cells are two numbers.
 	print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
@@ -1367,6 +1494,18 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	# THE WALK SAYS IT FINISHED. A pre-flight that raises mid-walk used to look exactly like one that found nothing:
 	# same verdict line, no error counted. This line prints only when the walk reached its end, so its ABSENCE is the
 	# signal, and it carries the same three numbers the verdict does.
+	var _dump := _pf_dump_path()
+	if _dump != "":
+		var df := FileAccess.open(_dump, FileAccess.WRITE)
+		if df == null:
+			printerr("!! PF21 UNATTRIBUTABLE DUMP: cannot write '%s' (err %s); the count above still stands" % [_dump, str(FileAccess.get_open_error())])
+		else:
+			df.store_line("# player-keyed claims the wrong-player guard could not attribute: file :: cell :: key :: reader")
+			df.store_line("# duel_harness.gd pre-flight: %d claim(s) across %d file::cell pair(s) / %d cell name(s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs)])
+			for _r in _pf21_unattr_rows:
+				df.store_line(str(_r))
+			df.close()
+			print("== PF21 UNATTRIBUTABLE dump written to %s (%d line(s))" % [_dump, _pf21_unattr_rows.size()])
 	print("== PRE-FLIGHT WALK complete files=%d cells=%d rejects=%d (printed only when the walk reached its end; its absence means the walk stopped early)" % [_pf_files_seen, _pf_cells_seen, _pf_rejects.size()])
 	return _pf_rejects.size()
 
@@ -1389,6 +1528,99 @@ func _self_identity() -> void:
 	_self_lines = src.count("\n") + (0 if src.ends_with("\n") else 1)
 
 
+## ---------------------------------------------------------------- Godot-process guard
+## A timing number taken while another Godot process is alive is a number about the machine, not about the
+## harness: on the morning of 2026-12-06 timing conclusions were drawn while fourteen orphaned Godot processes
+## were alive. So this instrument refuses to start beside another Godot, and a run that ends with a Godot it
+## did not start stamps its timing numbers CONTENDED in the log and in the verdict line.
+const GODOT_GUARD_REFUSE_RC: int = 3
+
+var _gg_before: Array = []       # [pid, ppid, age_s, args] alive before the run; empty on every run that starts
+var _gg_after: Array = []
+var _gg_ps_unreadable: bool = false
+var _timing_contended: bool = false
+var _timing_contended_note: String = ""
+
+
+func _godot_procs() -> Array:
+	# Every live process whose command line names Godot, except this harness itself. ps is the source of truth:
+	# /proc/<pid>/cmdline is not reachable through FileAccess on every platform, and a guard that cannot read the
+	# table has to say so rather than report clean.
+	var rows: Array = []
+	var out: Array = []
+	var rc: int = OS.execute("ps", ["-eo", "pid=,ppid=,etimes=,stat=,comm=,args="], out, false)
+	if rc != 0 or out.is_empty():
+		_gg_ps_unreadable = true
+		return rows
+	var self_pid: int = OS.get_process_id()
+	for raw: String in str(out[0]).split("\n", false):
+		var parts: PackedStringArray = raw.strip_edges().split(" ", false)
+		if parts.size() < 6:
+			continue
+		if not parts[0].is_valid_int():
+			continue
+		var pid: int = int(parts[0])
+		if pid == self_pid:
+			continue
+		# A defunct process is a corpse: it holds no CPU, so it cannot skew a timing, and it cannot be killed either,
+		# so counting it blocks a clean box forever (measured: four zombies refused a run on the merged tree).
+		var stat: String = parts[3]
+		var comm: String = parts[4]
+		if stat.begins_with("Z") or comm.findn("defunct") >= 0:
+			continue
+		# comm, not args: a shell whose command line merely mentions the binary path is not a Godot process, and
+		# matching args made every wrapper and every lane's own command line look like one. comm is the executable.
+		if comm.findn("godot") < 0:
+			continue
+		rows.append([pid, int(parts[1]), int(parts[2]), " ".join(parts.slice(5))])
+	return rows
+
+
+func _godot_guard_dump(label: String, rows: Array) -> void:
+	if rows.is_empty():
+		print("== GODOT-GUARD %s: no other Godot process alive" % label)
+		return
+	print("== GODOT-GUARD %s: %d other Godot process(es) alive" % [label, rows.size()])
+	for r: Array in rows:
+		print("   pid=%d ppid=%d age=%ss args=%s" % [int(r[0]), int(r[1]), int(r[2]), str(r[3])])
+
+
+## True when the run may start. False means the caller quits with GODOT_GUARD_REFUSE_RC and produces no number.
+func _godot_guard_preflight() -> bool:
+	_gg_before = _godot_procs()
+	_godot_guard_dump("before run", _gg_before)
+	if _gg_ps_unreadable:
+		printerr("!! HARNESS REFUSED: the process table could not be read, so this run cannot say whether another Godot was alive. Nothing ran, no number produced.")
+		return false
+	if not _gg_before.is_empty():
+		printerr("!! HARNESS REFUSED: %d other Godot process(es) alive before the run (table above). Nothing ran, no number produced. A timing number taken beside a live Godot is a number about the machine, not about the harness: kill them and start again." % _gg_before.size())
+		return false
+	return true
+
+
+## Marks this run's timing numbers contended when a Godot it did not start is alive at the end.
+func _godot_guard_postflight() -> void:
+	_gg_after = _godot_procs()
+	_godot_guard_dump("after run", _gg_after)
+	var before_pids: Array = []
+	for b: Array in _gg_before:
+		before_pids.append(int(b[0]))
+	var new_rows: Array = []
+	var survivors: Array = []
+	for r: Array in _gg_after:
+		if before_pids.has(int(r[0])):
+			survivors.append(r)
+		else:
+			new_rows.append(r)
+	if not _gg_ps_unreadable and new_rows.is_empty() and survivors.is_empty():
+		print("== TIMING CLEAN: no other Godot appeared or survived during this run")
+		return
+	_timing_contended = true
+	_timing_contended_note = "appeared=%d survived=%d ps_unreadable=%s" % [new_rows.size(), survivors.size(), str(_gg_ps_unreadable)]
+	printerr("!! TIMING CONTENDED: %s. A Godot this run did not start was alive during it, so every timing number below (SPEED TOTAL, elapsed, the per-cell SPEED lines) is a number about the machine, not about the harness. The verdict stands; the timings do not." % _timing_contended_note)
+	print("== TIMING CONTENDED %s :: this run's timing numbers are not usable" % _timing_contended_note)
+
+
 func _run() -> void:
 	await get_tree().process_frame
 	_t_proc = Time.get_ticks_msec()
@@ -1400,6 +1632,12 @@ func _run() -> void:
 			printerr("!! HARNESS ARGUMENT REFUSED (nothing ran, no number produced): ", _ap)
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
+		return
+	# BEFORE ANY CELL: refuse to measure beside another Godot. The process table is printed either way, so a log
+	# says what the machine looked like before the run as well as after it.
+	if not _godot_guard_preflight():
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(GODOT_GUARD_REFUSE_RC)
 		return
 	_cell_budget_ms = int(_arg("cell-budget", "0")) * 1000
 	if _cell_budget_ms > 0:
@@ -1478,9 +1716,12 @@ func _run() -> void:
 	# rejects) and pairs can outnumber names (two files, one cell name).
 	# THE VERDICT NAMES ITS INSTRUMENT (parent ruling 2026-12-06). _self_identity() has already run at this point, so the
 	# md5 is in hand; before this it appeared only in the trailer, which a capped census never prints - so the one
-	# artifact that carries rejected=0 could not be tied to the driver that produced it. pf21_cells= rides here for the
-	# same reason: the 92 wrong-player warnings lived only in a header, and a capped run lost the number.
-	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d pf21_cells=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf21_warn_cells.size(), _self_md5, _self_lines])
+	# artifact that carries rejected=0 could not be tied to the driver that produced it. The PF21 numbers ride here for
+	# the same reason: the wrong-player warnings lived only in a header, and a capped run lost them. They print as PAIRS
+	# and NAMES separately - the containers are keyed file::cell because 218 cell names in this corpus are carried by
+	# two or more files, so a name-keyed number undercounts the cells it claims to count.
+	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d record=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf_record_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _self_md5, _self_lines])
+	_pf_noclaim_report()
 	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
 	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
 	# every file is a `cases` list. Both used to print a clean verdict and carry on. Both refuse now.
@@ -1523,12 +1764,14 @@ func _run() -> void:
 			continue
 		_cur = null
 		_sc_checks = 0
+		_ran_keys.clear()
 		_act_refused = false
 		_sc_wrong_dialect = false
 		var _sc_name := str(sc.get("name", sc.get("card", "?")))
 		_sc_cur = _sc_name
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
 		_count_declared(sc)
+		_cell_record_reason = _record_reason_of(sc)
 		_cov_by_cell[_sc_name] = _cov_declared
 		_cov_forms_by_cell[_sc_name] = _cov_forms.duplicate()
 		_cov_a0_by_cell[_sc_name] = _asserted_claim
@@ -1627,7 +1870,9 @@ func _run() -> void:
 				failures += 1
 		var fail_before := failures
 		var guard_before := guard_failures
+		var _ga_before := guards_absorbed
 		var _pg_before: int = _pump_gap_guards
+		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
 		_ctl_broken_this_cell = false
 		if _is_synthetic_question(sc):
@@ -1749,7 +1994,7 @@ func _run() -> void:
 		# real without rewriting every fixture. A fixture that declares nothing gets no allowance.
 		# A PUMP GAP already failed the cell inside _pump_gap, so it is taken out here: counting it again as an
 		# undeclared guard made one gap two failure events. The trailer's guards= still counts it.
-		var guards_here: int = (guard_failures - guard_before) - (_pump_gap_guards - _pg_before)
+		var guards_here: int = (guard_failures - guard_before) - (_pump_gap_guards - _pg_before) - (_unhonoured_guards - _uh_before)
 		# ROUND 3, FIX 3: an UNASSERTED is not a guard that could not prove a claim, it is a cell with NO claim. It sat
 		# in the same bucket, so "expect_guards": 1 on an expect-less cell bought a GREEN with zero assertions - the
 		# allowance covered the one thing it must never cover. It is charged here, outside the allowance.
@@ -1767,9 +2012,17 @@ func _run() -> void:
 			# claim, which is the number a lane uses to decide a card is broken. The run's non-zero exit carries it.
 			pass  # counted by _cell_bucket(_sc_name, "no_declared_claim") at the verdict
 		var _absorbable: int = maxi(0, guards_here - _ua_here)
-		if _absorbable > allowed_guards:
-			print("  !! UNDECLARED GUARD: %d guard(s), fixture declares expect_guards=%d (a guard is a cell that could not prove its claim)" % [_absorbable, allowed_guards])
-			failures += _absorbable - allowed_guards
+		# A declared allowance never reduces guard_failures (that counter is increment-only), so the guards it covers are
+		# counted here and printed: a cell that stays green under an allowance must still say how many guards it covered.
+		var _absorbed_here: int = mini(_absorbable, allowed_guards)
+		var _charged_here: int = _absorbable - _absorbed_here
+		guards_absorbed += _absorbed_here
+		guards_charged += _charged_here
+		if _absorbed_here > 0:
+			print("  .. %d guard(s) ABSORBED by expect_guards=%d: this cell is green with %d guard(s) it did not prove (counted as guards_absorbed)" % [_absorbed_here, allowed_guards, _absorbed_here])
+		if _charged_here > 0:
+			print("  !! UNDECLARED GUARD: %d guard(s) past the declared expect_guards=%d (a guard is a cell that could not prove its claim)" % [_charged_here, allowed_guards])
+			failures += _charged_here
 		# THE CELL'S VERDICT, after every counter has had its say. This is the line to quote: it is computed from the
 		# final counters, so a cell that _finish_expect or the guard accounting turned red cannot read green here, and
 		# failed_scenarios below counts it.
@@ -1777,9 +2030,18 @@ func _run() -> void:
 		var _cell_red: bool = failures > fail_before
 		if _cell_red and not _done_failed:
 			_sc_failed += 1
+		if _cell_red and _cell_record_reason != "":
+			_record_fail_events += failures - fail_before
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
+		elif _cell_record_reason != "":
+			# RECORD, never GREEN. A record-only cell has no claim to pass, so the verdict says what it is; the failure
+			# events it did raise stay on the same line and in failed=, and record_red counts how many cells did that.
+			_cell_bucket(_sc_name, "record")
+			_record_cells[_sc_name] = _cell_record_reason
+			if _cell_red:
+				_sc_record_red += 1
 		elif _ua_here > 0:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
@@ -1788,10 +2050,18 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "rejected")
 		else:
 			_cell_bucket(_sc_name, "passed")
-		var _cell_verdict: String = "NOT JUDGEABLE (wrong dialect for this sweep)" if _sc_wrong_dialect else ("NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)" if _ua_here > 0 else ("RED" if _cell_red else "GREEN"))
+		var _cell_verdict: String = "GREEN"
+		if _sc_wrong_dialect:
+			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
+		elif _cell_record_reason != "":
+			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
+		elif _ua_here > 0:
+			_cell_verdict = "NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)"
+		elif _cell_red:
+			_cell_verdict = "RED"
 		_verdict_names[_sc_name] = true
 		# controls_broken is counted by _cell_bucket at the verdict below
-		print("== CELL '%s' %s (failure_events+%d guards+%d asserted+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, _asserted - _a_before])
+		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before])
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
@@ -1825,7 +2095,7 @@ func _run() -> void:
 	# false red. Until there is a per-cell signal that distinguishes "finished green without a CELL line" from "never
 	# reached a verdict", a cell that lands nowhere is caught by the mismatch line below, which names the count.
 	var _census_rejected: int = _sc_rejected
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -1869,9 +2139,9 @@ func _run() -> void:
 			_st2 += 1
 		else:
 			_st3 += 1
-	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3])
+	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d controls_broken=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_ctl_broken])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -1883,9 +2153,10 @@ func _run() -> void:
 		print("  !! CENSUS MISMATCH: buckets sum to %d but executed=%d - %d cell(s) landed in no bucket. Cells that never reached the CELL verdict block: %s" % [_census_sum, ran, ran - _census_sum, (", ".join(_missing) if not _missing.is_empty() else "none named - a failure was charged outside these counters")])
 	if not _wrong_dialect.is_empty():
 		print("== NOT JUDGEABLE IN THIS SWEEP (wrong dialect: neither a pass nor a card finding - run these with --game=joey): %d cells :: %s" % [_wrong_dialect.size(), ", ".join(_wrong_dialect)])
-	print("== SPEED TOTAL cells=%d proc_boot=%dms create=%dms start=%dms apply=%dms setup_idle=%dms act=%dms total=%dms" % [int(_sp_tot["cells"]), _t_proc, int(_sp_tot["create"]), int(_sp_tot["start"]), int(_sp_tot["apply"]), int(_sp_tot["setup"]), int(_sp_tot["act"]), int(_sp_tot["total"])])
+	_godot_guard_postflight()
+	print("== SPEED TOTAL cells=%d proc_boot=%dms create=%dms start=%dms apply=%dms setup_idle=%dms act=%dms total=%dms%s" % [int(_sp_tot["cells"]), _t_proc, int(_sp_tot["create"]), int(_sp_tot["start"]), int(_sp_tot["apply"]), int(_sp_tot["setup"]), int(_sp_tot["act"]), int(_sp_tot["total"]), (" | timing=CONTENDED" if _timing_contended else "")])
 	print("== CELL BUDGET over_budget=%d idle_calls=%d idle_frames=%d" % [_cells_over, _idle_calls, _idle_frames])
-	print("== HARNESS md5=%s lines=%d elapsed=%.1fs (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0])
+	print("== HARNESS md5=%s lines=%d elapsed=%.1fs%s (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0, (" CONTENDED" if _timing_contended else "")])
 	# A file whose cell certifies a HOOK rather than a card prints its scope at the TOP of the trailer. A limitation
 	# that lives only in a comment or a fixture note gets cited as the real proof by the next person in a hurry.
 	if _hook_only_cells > 0:
@@ -1939,7 +2210,11 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_cells.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix)
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	if not _headless_prompt_cells.is_empty():
+		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
+		for _hc in _headless_prompt_cells:
+			print("== headless prompt cell: %s" % str(_hc))
 	print("== BLOCKED-BY-ENGINE capabilities=%s keys=%d" % [str(_blocked_caps) if not _blocked_caps.is_empty() else "none", _blocked_keys.size()])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
@@ -1952,6 +2227,28 @@ func _run() -> void:
 		print("== PUMP GAP (declared choice not exercised, NOT a PASS under --strict): ", pg)
 	for un in _unasserted:
 		print("== UNASSERTED (executed, NOT a PASS): ", un)
+	var _rec_names: Array = _record_cells.keys()
+	_rec_names.sort()
+	for _rn in _rec_names:
+		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
+	var _judged_fail_events: int = failures - _record_fail_events
+	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	# WHY THE EXIT IS NON-ZERO, in one line, next to the RECORD list. A record-only cell that raised events keeps the
+	# non-zero exit (that is real information), but a lane reading the tail must be able to tell a card finding from an
+	# unclaimed observation without re-reading the whole log. record_red counts CELLS; the claim counts are failure EVENTS.
+	# A headless prompt cell that is itself record-only is not a second reason for the exit: it is the same cell. Only a
+	# prompt cell that is NOT record-only makes "record-only cells only" untrue.
+	var _prompt_nonrecord: int = 0
+	for _hc2 in _headless_prompt_cells:
+		if not _record_cells.has(String(_hc2)):
+			_prompt_nonrecord += 1
+	if _exit_code != 0:
+		if _judged_fail_events == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
+			print("== EXIT NONZERO FROM RECORD-ONLY CELLS ONLY: record_red=%d, judged claims failed=0" % _sc_record_red)
+		elif _judged_fail_events > 0:
+			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d, record_red=%d" % [_judged_fail_events, _sc_record_red])
+		else:
+			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord])
 	for ab in _aborted:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
@@ -1965,7 +2262,6 @@ func _run() -> void:
 	# that was then killed, and rc=124 after a clean trailer is exactly that shape. With this line a runner compares
 	# two facts it already has - the last line and rc - and a disagreement is VOID by rule, not by judgement. A timeout
 	# never becomes a bucket: a timeout is not a cell state, it is the absence of an ending.
-	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0) else 0
 	print("== EXIT code=%d" % _exit_code)
 	get_tree().quit(_exit_code)
 
@@ -2012,6 +2308,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# tiene que fallar aqui, con su nombre, en vez de pasar en silencio.
 	var sc_act_p: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	var sc_needs_prompt: bool = bool(sc.get("needs_prompt", false)) or sc_act_p.has("answers") or sc_act_p.has("expect_text") or sc_act_p.has("dlg_ans")
+	# A HEADLESS RUN CANNOT CERTIFY A CELL THAT DEPENDS ON A PLAYER CHOICE. Optional and custom prompts are not queued
+	# headless (the refusal below, and the "no screen" branches in custom_duel_ops.gd), so the effect takes its
+	# automatic option and the cell's claim describes a board no player chose. sc_needs_prompt above only covers the
+	# keys written INSIDE act; these are the top-level ones that also make a cell prompt-shaped.
+	var sc_prompt_shaped: bool = sc_needs_prompt or sc.has("answers") or sc.has("list_picks") or sc.has("prompt_pick") or sc.has("prompt_picks") or sc.has("prompt_pick_any") or sc.has("confirm_answers") or sc.has("dlg_ans") or sc.has("expect_prompt_options") or sc.has("expect_cancel_offered") or sc.has("forbid_prompt_options")
+	if sc_prompt_shaped and DisplayServer.get_name() == "headless" and not _headless_prompt_cells.has(name):
+		_headless_prompt_cells.append(name)
 	if sc_needs_prompt and DisplayServer.get_name() == "headless":
 		print("=== %s" % name)
 		print("  !! this scenario needs a prompt, but the display server is headless and optional prompts are never")
@@ -2081,7 +2384,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
 	for ek in sc.keys():
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		# FOUR IMPLEMENTED KEYS WERE MISSING FROM THIS LIST and each has a live reader: expect_declare (read in the
+		# tc branch), expect_pump (read there too), expect_a and expect_b (read by _tc_expect). _validate_expect_fields
+		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
+		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
+		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -2099,18 +2407,69 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for id in post_summon[pp] + post_gy[pp]:
 			hands[pp].append(id)
 	var decks: Array[Dictionary] = []
+	# SEED_DECK40: THE PLAYER PATH FOR A CARD THAT HAS TO BE IN THE HAND.
+	#
+	# Measured on the old path (2026-12-06, filler deck, yugi, --data): hand [[2530]] gives P0 hand=6 and
+	# deck=35, so the pool is 41; two declared cards give 42, six give 46. The declared cards are APPENDED to
+	# the 40 fillers, so every cell that needs a card in hand hands its player a deck no player can build.
+	# Under this flag the declared cards come OUT of the 40 instead of being added on top: the declared cards
+	# go in first and filler fills the deck back up to 40, so the pool is 40 and the hand is the 6 the deal
+	# already produces (5 opening plus the turn-1 draw), measured as hand=6 deck=34 on the same filler deck.
+	# Off by default: no existing cell changes. Cells migrate one at a time.
+	var _deck40: bool = bool(sc.get("seed_deck40", false))
+	if _deck40 and sc.has("deck_only"):
+		print("  !! SEED_DECK40 WITH deck_only: seed_deck40 builds the 40-card pool and deck_only names it, so the two cannot both say what the deck is. Ignoring deck_only for player %s." % str(sc.get("name", "")))
+		guard_failures += 1
+		failures += 1
 	for p in 2:
 		var main := _filler()
-		if sc.has("deck_only"):
+		if _deck40:
+			# A player's deck is 40 cards. Everything the cell needs must fit inside those 40.
+			# A `field` entry is not a card the pool already holds. The 0xf4 placement (duel_port_a.gd:334
+			# f403760) MANUFACTURES the handle from the id - "403760 crea la carta con 413f50 antes de escribir
+			# la ranura logica" - instead of taking an entry out of a pile, so every field entry adds one card
+			# to the pool. Measured 2026-12-06, applied copy: seed_deck40 + hand [[2530]] + field [{2531,z0}]
+			# gives hand 6 field 1 deck 34 = pool 41, while the same cell with no field entry gives 40. So the
+			# field cards stay out of the deck list and the deck is built one card smaller per entry, which is
+			# what makes the pool 40 again (measured after the change: hand 6 field 1 deck 33).
+			var field_p: Array = sc.get("field", [[], []])[p]
+			var declared_p: Array = []
+			declared_p.append_array(hands[p])
+			declared_p.append_array(_ids(sc.get("grave", [[], []])[p]))
+			declared_p.append_array(_ids(sc.get("deck_top", [[], []])[p]))
+			declared_p.append_array(_ids(sc.get("banish", [[], []])[p]))
+			if field_p.size() >= 40:
+				printerr("!! SEED_DECK40: player %d declares %d field entr(ies); a 40-card pool cannot carry that many placed cards. Nothing was dropped; fix the cell or keep it on the old path." % [p, field_p.size()])
+				guard_failures += 1
+				failures += 1
+			if declared_p.size() > 40:
+				# Refuse, do not truncate: a 41st declared card cannot be in a 40-card deck, and dropping it
+				# silently would leave the cell measuring a board it did not declare.
+				printerr("!! SEED_DECK40: player %d declares %d card(s) and a player's deck is 40, so this cell cannot be seeded on the player path. Nothing was dropped; fix the cell or keep it on the old path." % [p, declared_p.size()])
+				guard_failures += 1
+				failures += 1
+			main = PackedInt32Array()
+			main.append_array(PackedInt32Array(declared_p))
+			var fill_p := _filler()
+			for fi in maxi(0, 40 - main.size() - field_p.size()):
+				main.append(int(fill_p[fi]))
+		elif sc.has("deck_only"):
 			main = PackedInt32Array()
 			for id in _ids(sc["deck_only"][p]):
 				main.append(id)
-		for id in hands[p] + _ids(sc.get("grave", [[], []])[p]) + _ids(sc.get("deck_top", [[], []])[p]):
-			main.append(id)
-		for e in sc.get("field", [[], []])[p]:
-			main.append(_id(e["card"]))
-		for id in _ids(sc.get("banish", [[], []])[p]):
-			main.append(id)
+			for id in hands[p] + _ids(sc.get("grave", [[], []])[p]) + _ids(sc.get("deck_top", [[], []])[p]):
+				main.append(id)
+			for e in sc.get("field", [[], []])[p]:
+				main.append(_id(e["card"]))
+			for id in _ids(sc.get("banish", [[], []])[p]):
+				main.append(id)
+		else:
+			for id in hands[p] + _ids(sc.get("grave", [[], []])[p]) + _ids(sc.get("deck_top", [[], []])[p]):
+				main.append(id)
+			for e in sc.get("field", [[], []])[p]:
+				main.append(_id(e["card"]))
+			for id in _ids(sc.get("banish", [[], []])[p]):
+				main.append(id)
 		if main.size() > 80:
 			var dropped_ids: Array = []
 			while main.size() > 80:
@@ -2199,6 +2558,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomDuelOps.note_battle_destroyed(pile_eng, bd_e, bd_id)
 			print("  bd_gy: marked %d as destroyed by battle for scenario p%d (engine p%d)" % [bd_id, bd_p, bd_e])
 	var pile_joey: bool = pile_eng != duel
+	# SEED_DECK40 FIELD SPLIT: a card on the field did not come from nowhere. The 0xf4 placement creates the
+	# field card, so under seed_deck40 the deck is already one card smaller per entry; what is still wrong is
+	# the split, which reads 6 in hand with 1 on the field. Move one NON-declared hand card back into the deck
+	# per field entry, so the deal that produced it reads 5 in hand and the pool stays 40.
+	if _deck40:
+		for fsp in 2:
+			var f_entries: Array = sc.get("field", [[], []])[fsp]
+			if f_entries.is_empty():
+				continue
+			var fsp_e: int = fsp if pile_eng == duel else 1 - fsp
+			var declared_hand: Array = hands[fsp]
+			for fk in f_entries.size():
+				var moved := false
+				for hs in CustomDuelOps.pile_count(pile_eng, fsp_e, 11):
+					var hid: int = CustomDuelOps.raw_id(pile_eng, CustomDuelOps.pile_idx(pile_eng, fsp_e, 11, hs))
+					if declared_hand.has(hid):
+						continue
+					if CustomDuelOps.move_pile_card(pile_eng, fsp_e, 11, hs, fsp_e, 13, true) > 0:
+						moved = true
+						print("  SEED_DECK40 FIELD SPLIT: field entry %d on scenario p%d takes its card out of the deal - hand card %d goes to the bottom of the deck" % [fk, fsp, hid])
+						break
+				if not moved:
+					printerr("!! SEED_DECK40 FIELD SPLIT: scenario p%d declares a field entry but has no non-declared card in hand to give back, so the split stays 6+1. Nothing was dropped." % fsp)
+					guard_failures += 1
+					failures += 1
 	# deck_top: the declared card must BE the top of the deck (pile index 0). The normal path only put the ids into
 	# the deck contents (~line 668), so the card landed wherever the deal put it, and on Joey it was never applied at
 	# all (census lane, 5 Dec: "joey field set: deck=37 decktop=2521" while the scenario asked for another card, which
@@ -2283,7 +2667,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	print("=== %s" % name)
 	# The defaults a result is quoted with: first player, seed, and deck composition (filler = the 40
 	# stand-in Traps any undeclared deck gets; deck_only = the scenario declared its deck).
-	print("  SETUP first=%d seed=%d decks=%s" % [int(sc.get("first", 0)), int(sc.get("seed", 1234)), "deck_only" if sc.has("deck_only") else "filler40"])
+	# THREE MODES, THREE VALUES. seed_deck40 is a declared 40-card pool and it is neither deck_only nor the filler
+	# deck, so a two-value line named the wrong deck for it - on the line a reader is told to trust.
+	print("  SETUP first=%d seed=%d decks=%s" % [int(sc.get("first", 0)), int(sc.get("seed", 1234)), "deck_only" if sc.has("deck_only") else ("seed_deck40" if _deck40 else "filler40")])
 	var names := []
 	for p2 in 2:
 		for id in hands[p2] + graves[p2]:
@@ -2292,7 +2678,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _eng_m = duel.engine if duel is JoeyPresentationAdapter else duel
 	print("mode: game=", _arg("game", "yugi"), " rules_game=", str(_eng_m.rules_game) if "rules_game" in _eng_m else ("joey-engine(" + str(duel.get("rules_game")) + ")"), " class=", _eng_m.get_class())
 	print("before: ", _state(duel))
-	if sc.has("deck_only"):
+	if sc.has("deck_only") or _deck40:
 		for pp in 2:
 			var top := []
 			for i in mini(8, CustomDuelOps.pile_count(duel, pp, 13)):
@@ -2537,6 +2923,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if duel.get("net") != null:
 		duel.net = null
 	duel.game_mode = 0  # DuelBase.GAME_NETWORK is 3; 0 is the local game the scenario starts in
+	# "hot_seat": the second player is a human at this machine, so the four chooser helpers must open a window for p1
+	# instead of taking the CPU shortcut. Set HERE, before the board and before the act, because chooser_for() reads
+	# duel.hot_seat at the decision itself. NOT set by this key: the engine's own MODE_HOT_SEAT bit (0xa114b4 0x200) -
+	# the only writer is f541850, called from f5418a0, and the harness never starts the duel through that path. A cell
+	# that needs the mode bit must say so; this key sets the variable the gate reads.
+	duel.hot_seat = bool(sc.get("hot_seat", false))
+	if duel.hot_seat:
+		print("== HOT SEAT on: p1 decisions are answered on this machine (chooser_for(p1) = HOT_SEAT; engine mode bit not set)")
 	_prompt_fired = false
 	_list_prompt_fired = false
 	_pick_seq_i = 0
@@ -2921,6 +3315,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			CustomCardEffects.resolve_chain_link(eng, 0, 2679, CustomDuelOps.LOC_FIELD_ST, wz, {})
 			_idle(duel, 2000)
 		print("  WMC opp_lp_before=%d ticks_p0=%d ticks_p1=%d counters=%d can_activate=%s | %s" % [lp0, int(act.get("ticks_p0", 0)), int(act.get("ticks_p1", 0)), wc, str(wcan), _state(eng)])
+		# This branch used to return without reading the declared expect, so the claim fell to the LATE route and was
+		# re-read at the end of the run against whatever board was left. Read it here, on the board this kind built.
+		_check_expect(eng, sc)
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "can_attack_target":
@@ -2934,6 +3331,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! expected can_attack_target p", int(ct.get("p", 0)), " z", int(ct.get("z", 0)), " == ", str(ct["expect"]))
 				failures += 1
 		print("after:  ", _state(eng))
+		# This branch used to fall through into the generic activation body, which runs with cid = -1 because this kind
+		# carries no card: a top-level expect was then read against a board nothing touched, which is a false claim
+		# rather than an unread one. Read it here, on the board this kind built, and return so the generic body never
+		# runs for it.
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if act_kind == "flute_probe":
 		var e: int = eng.m.local(24)
 		eng.m.clear(e, 24)
@@ -3108,6 +3512,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	if act_kind == "attack_declare":
+		_attack_declare_unread(act, sc)
 		# Core: the attack-declaration hook of the monster (CustomEffectsMonsters1.on_attack_declare), e.g. 2509 destroys 1 card.
 		CustomEffectsMonsters1.on_attack_declare(eng, int(act.get("p", 0)), int(act.get("z", 0)), 1 - int(act.get("p", 0)), int(act.get("dz", -1)))
 		_idle(duel, 4000)
@@ -4496,7 +4901,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var st1: int = eng.m.u8(0xa1340d)
 						print("   PICK %d fr=%d st %d -> %d a114a8=%x a13408=%x a13406=%x" % [pi, fr, st0, st1, eng.m.u32(0xa114a8), eng.m.u32(0xa13408), eng.m.u16(0xa13406)])
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
-						if (st1 != st0 and st1 != 6) or st1 == 0:
+						if st1 != st0 or st1 == 0:
 							pi += 1
 							pk["_n"] = 1
 					elif answered and pi >= picks.size():
@@ -4686,6 +5091,102 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if ei5 != 0 and CustomDuelOps.raw_id(eng, ei5) == tm:
 						print("   THEN_MENU ep=%d id=%d f5a02a0=0x%x normal/set=0x%x special=0x%x normal_locked=%s special_locked=%s" % [ep5, tm, eng.f5a02a0(ei5, ep5, pj), eng.f5aab90(ep5, ei5), eng.f5aae00(ep5, ei5), str(CustomCardEffects.normal_locked(eng, ep5)), str(CustomCardEffects.special_locked(eng, ep5))])
 						break
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "p_jst":
+		# Joey, PLAYER ROUTE: the same board as jst, with the Set coming from the INPUT instead of from a pile write.
+		# jst (duel_harness.gd:2488) calls CustomDuelOps.set_st_from_pile, which moves hand -> S/T zone through the
+		# engine's own placement primitive with no menu action, no action cost and no turn; a cell that goes green
+		# beside it has proved the zone, not the route a player takes to put a card there.
+		# p_jst writes none of 0xa57802 / 0xa5780b / 0xa5780c / 0xa5780e and never writes bits 3-6 of 0xa57804:
+		# it turns on JoeyPortZJ's own human-input layer (ui_enabled, ui_set_cursor, ui_press through the adapter's
+		# set_frame_input), puts the cursor on the hand card and presses, and lets the engine's own hand menu
+		# (f5b8910 over the 0x5dd980 action table) offer and take the action. The Set is READ BACK from the engine
+		# (the card's S/T zone and its face-up flag), never assumed. jst stays beside it as the negative control.
+		if not CustomDuelOps.is_joey(eng):
+			print("  !! NOT MEASURABLE ON THIS ENGINE: p_jst drives the Joey hand menu and has no Core arm")
+			not_measurable += 1
+			guard_failures += 1
+			failures += 1
+			_sc_ok = true
+			return
+		var pjn: int = p
+		var pjid: int = _id(act["card"])
+		var pjslot: int = -1
+		var pjhn: int = CustomDuelOps.pile_count(eng, pjn, 11)
+		for pji in pjhn:
+			var pjx: int = CustomDuelOps.pile_idx(eng, pjn, 11, pji)
+			if pjx != 0 and CustomDuelOps.raw_id(eng, pjx) == pjid:
+				pjslot = pji
+				break
+		if pjslot < 0:
+			for pjd in 2:
+				var pjids: Array = []
+				for pjq in CustomDuelOps.pile_count(eng, pjd, 11):
+					pjids.append(CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, pjd, 11, pjq)))
+				print("  PJST debug engine p%d hand=%s" % [pjd, str(pjids)])
+			print("  !! p_jst card %d is not in engine p%d's hand, so there is nothing to press" % [pjid, pjn])
+			guard_failures += 1
+			failures += 1
+			_sc_ok = true
+			return
+		eng.ui_enabled = true
+		eng.m.set_u8(JoeyMem.MODE, (eng.m.u8(JoeyMem.MODE) & ~1) | pjn)
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | pjn)
+		# 4 is the code the engine offers for a hand S/T under mask bit 0x10 (f5a02a0 actions |= 16, table 0x5dd980):
+		# 11 is "place in defence" for a MONSTER. The fixture declares the code it expects the engine to offer.
+		var pjwant: int = int(act.get("action", 4))
+		# set_frame_input takes the SCENARIO player and the adapter flips it; `p` here is already the engine index.
+		var pjhover: Dictionary = {"p": 1 - p, "loc": 11, "i": pjslot}
+		var pjseen: Array = []
+		var pjset: int = -1
+		var pjlast: String = ""
+		print("  PJST entry id=%d engine_p=%d hand_slot=%d hand_n=%d want_action=%d menu=0x%x action=%d turn=0x%x | %s" % [pjid, pjn, pjslot, pjhn, pjwant, eng.m.u16(0xa57806), (eng.m.u16(0xa57804) >> 3) & 15, eng.m.u8(JoeyMem.TURN), _state(eng).substr(0, 160)])
+		for pjf in int(act.get("frames", 240)):
+			var pjmask: int = 0
+			var pjav: int = eng.m.u16(0xa57806)
+			if pjav == 0:
+				pjmask = 0x201
+			else:
+				var pja: int = (eng.m.u16(0xa57804) >> 3) & 15
+				if pja == pjwant:
+					pjmask = 0x200
+				else:
+					pjmask = 0x400
+			duel.set_frame_input(pjmask, 0, pjhover, -1)
+			duel.frame()
+			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
+				var pjans: Variant = act.get("answer", null)
+				print("  PJST f%d dialog: %s -> answer %s" % [pjf, str(duel.dialog_open).substr(0, 140), str(pjans)])
+				if pjans == null:
+					_pump_gap(sc, "p_jst opened a dialog the fixture did not declare (add answer to the act); answered 1")
+					pjans = 1
+				_answer(duel, int(pjans))
+			var pja2: int = (eng.m.u16(0xa57804) >> 3) & 15
+			if not pjseen.has(pja2):
+				pjseen.append(pja2)
+			var pjnow: String = "menu=0x%x action=%d hand_n=%d" % [eng.m.u16(0xa57806), pja2, CustomDuelOps.pile_count(eng, pjn, 11)]
+			if pjnow != pjlast:
+				pjlast = pjnow
+				print("  PJST f%d press=0x%x %s | %s" % [pjf, pjmask, pjnow, _state(eng).substr(0, 140)])
+			if pjset < 0:
+				for pjz in range(5, 10):
+					if CustomDuelOps.zone_id(eng, pjn, pjz) == pjid:
+						pjset = pjz
+						print("  PJST f%d SET BY INPUT zone=%d face_up=%s press=0x%x" % [pjf, pjz, str(CustomDuelOps.is_face_up(eng, pjn, pjz)), pjmask])
+						break
+			if pjset >= 0 and pjf > 4:
+				break
+		for pjk in int(act.get("settle", 120)):
+			duel.set_frame_input(0, 0, {}, -1)
+			duel.frame()
+		print("  PJST result zone=%d face_up=%s hand_n=%d actions_seen=%s | %s" % [pjset, str(CustomDuelOps.is_face_up(eng, pjn, pjset)) if pjset >= 0 else "-", CustomDuelOps.pile_count(eng, pjn, 11), str(pjseen), _state(eng).substr(0, 220)])
+		if pjset < 0:
+			print("  !! p_jst: the engine never accepted a Set from the press (card %d still in hand after %d frames, actions offered %s)" % [pjid, int(act.get("frames", 240)), str(pjseen)])
+			guard_failures += 1
+			failures += 1
+		_check_expect(eng, sc)
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_sweep":
@@ -5001,8 +5502,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		bd_seen.append_array(_choices_seen)
 		print("  DMG prompts=", bd_seen.size(), " ", str(bd_seen))
 		print("  DMG after: ", _state(eng))
+		if sc.has("expect_text"):
+			_ran_keys["expect_text"] = true
 		for want in sc.get("expect_text", []):
 			_asserted += 1
+			_asserted_claim += 1
 			_sc_checks += 1
 			var hit: bool = false
 			for bt in bd_seen:
@@ -5155,6 +5659,62 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  JCTX n=%d ev=%s chain_p=%s is_trap=%s is_spell=%s target_p=%s target_z=%s t1m=%s t1st=%s destroys_st=%s -> can_activate(%d)=%s" % [eng.m.u16(centry + 4) >> 13, str(cjc.get("event")), str(cjc.get("chain_p")), str(cjc.get("is_trap")), str(cjc.get("is_spell")), str(cjc.get("target_p")), str(cjc.get("target_z")), str(cjc.get("targets_1_monster")), str(cjc.get("targets_1_st")), str(cjc.get("destroys_st")), cid, str(cca)])
 		_check_bool("can_activate(joey ctx)", act.get("expect_can", null), cca)
 		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "joey_pbattle":
+		# Joey, PLAYER ROUTE: the same battle as joey_battle, declared by the input instead of by the pair
+		# register. joey_battle writes 0xa57840 (attacker player/zone and defender zone) and then calls the
+		# battle table f5a4090; a cell that goes green through it has proved the table and nothing about how a
+		# player reaches it. This branch writes none of 0xa57840 / 0xa57810 / 0xa577fc / 0xa5799e: it turns on
+		# the joey engine's own human-input layer (JoeyPortZJ.ui_enabled, read by the gates f5bf180 on
+		# 0xa54e54 & 0x201 and f5bf1a0 on 0x502), puts the cursor on the attacker's zone with the click held,
+		# and lets f5a4090 walk its own declaration table. The declaration is then READ back: the engine writes
+		# the pair itself when it accepts the attacker, so 0xa57840 turning non-zero is the engine's own word.
+		# joey_battle stays beside it as the negative control.
+		var paz: int = int(act.get("az", 0))
+		var pdz: int = int(act.get("dz", 0))
+		var pop: int = 1 - p
+		eng.ui_enabled = true
+		var pdecl := false
+		var ptgt := false
+		var plast := ""
+		print("  JPB entry turn=0x%x step=%d pair=0x%x ans=%d" % [eng.m.u16(JoeyMem.TURN), eng.m.u16(JoeyMem.TURN) >> 8, eng.m.u32(0xa57840), eng.m.u16(0xa558b4)])
+		# RED-BEFORE SWITCH: "no_input": true runs the identical board with the touch removed - the cursor is never set and
+		# no button is ever pressed. A cell that stays green with it is a cell about the board, not about the route.
+		var jp_touch: bool = not bool(act.get("no_input", false))
+		if not jp_touch:
+			print("  JPB RED-BEFORE: no cursor, no press - the engine gets no touch at all")
+		for fr in int(act.get("frames", 200)):
+			if jp_touch:
+				if not pdecl:
+					eng.ui_set_cursor(p, 0, paz)
+				else:
+					eng.ui_set_cursor(pop, 0, pdz)
+				eng.ui_press(0x201)
+			var prr: int = eng.f5a4090(p)
+			# The engine's own confirm slot. Answering it is the player's answer, not a forced value: the
+			# branch only writes it on a frame where the engine has opened it (0xa53774 != 0) and left it at 0.
+			if eng.m.u16(0xa558b4) == 0 and eng.m.u8(0xa53774) != 0:
+				eng.ui_answer(int(act.get("ans", 1)))
+				print("  JPB f%d answered the engine's confirm with %d" % [fr, int(act.get("ans", 1))])
+			_idle(duel, 200)
+			duel.frame()
+			# The pair register alone is NOT the declaration: measured 2026-12-06, a run with the cursor and the press removed
+			# still reaches pair=0x1, because the engine writes the pair as its own frame bookkeeping. What only the touch
+			# produces is the battle walking PAST step 1, so the declaration is read as "pair set AND the table has moved on".
+			if not pdecl and eng.m.u32(0xa57840) != 0 and (eng.m.u16(JoeyMem.TURN) >> 8) >= 2:
+				pdecl = true
+				print("  JPB f%d DECLARED BY INPUT pair=0x%x step=%d rr=%d" % [fr, eng.m.u32(0xa57840), eng.m.u16(JoeyMem.TURN) >> 8, prr])
+			var pl2 := "turn=0x%x step=%d pair=0x%x ans=%d" % [eng.m.u16(JoeyMem.TURN), eng.m.u16(JoeyMem.TURN) >> 8, eng.m.u32(0xa57840), eng.m.u16(0xa558b4)]
+			if pl2 != plast:
+				plast = pl2
+				print("  JPB f%d %s | %s" % [fr, pl2, _state(eng).substr(0, 140)])
+		print("  JPB result lp0=%d lp1=%d pair=0x%x | %s" % [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa57840), _state(eng).substr(0, 200)])
+		if not pdecl:
+			print("  !! joey_pbattle: the input never moved the battle past step 1 (pair=0x%x, step=%d) - the pair register alone is the engine's own bookkeeping and is not evidence of a touch" % [eng.m.u32(0xa57840), eng.m.u16(JoeyMem.TURN) >> 8])
+			guard_failures += 1
+			failures += 1
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -5419,6 +5979,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if act.has("expect_list"):
 			# The player's choice window must have been offered, with every candidate in it.
 			_asserted += 1
+			_asserted_claim += 1
 			_sc_checks += 1
 			var want: Array = act["expect_list"]
 			var missing: Array = []
@@ -5488,6 +6049,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	if str(act.get("kind", "activate")) == "cc":
 		var nz: int = CustomDuelOps.change_control(eng, int(act.get("from_p", 1)), int(act.get("from_z", 0)), p, bool(act.get("temp", true)))
+		# BYPASS, named. change_control is product code (twelve card effects call it), so a fixture that calls it here
+		# has moved a monster between sides with no card, no chain and no player path. The line is printed so a reader
+		# of the log can tell an injected control switch from one a resolved card produced; it is not a failure event,
+		# because a fixture may legitimately set a board this way before it measures something else.
+		print("  BYPASS change_control: act kind cc moved the monster p%d z%d -> p%d (temp=%s) with no card effect and no player path - a cell that claims 'the player took control' from this board is claiming the injection" % [int(act.get("from_p", 1)), int(act.get("from_z", 0)), p, str(bool(act.get("temp", true)))])
 		print("cc nz=", nz, " pending=", duel.ui_pending.size())
 		print("after0: ", _state(eng))
 		for c in eng.recorded.slice(0, 10): print("  rec op=0x%x a=0x%x b=0x%x c=0x%x" % [c[0], c[1], c[2], c[3]])
@@ -5598,6 +6164,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# A step that declares "can" is a real check of can_activate, so it counts as an assertion.
 					# Without this a cell whose only check is "can": true reports unasserted and is not evidence.
 					_asserted += 1
+					_asserted_claim += 1
 					_sc_checks += 1
 				if ok != bool(step.get("can", true)):
 					failures += 1
@@ -5829,6 +6396,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var cc_tmp: bool = bool(step.get("temp", false))
 				var cc_fz: int = int(step.get("forced_z", -1))
 				print("  STEP change_control p=%d z=%d to=%d temp=%s forced_z=%d" % [sp, sz, int(step.get("to", 0)), str(cc_tmp), cc_fz])
+				# BYPASS, named (same reason as the cc act): the step moves a monster between sides with no card and no
+				# player path, so the log has to say so where the move happens.
+				print("  BYPASS change_control: the change_control STEP moved the monster p%d z%d -> p%d (temp=%s) with no card effect and no player path - a cell that claims 'the player took control' from this board is claiming the injection" % [sp, sz, int(step.get("to", 0)), str(cc_tmp)])
 				CustomDuelOps.change_control(eng, sp, sz, int(step.get("to", 0)), cc_tmp, cc_fz)
 				_idle(duel, 4000)
 			elif typ == "ss":
@@ -6369,6 +6939,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE end_phase hooks run: ", _state(eng))
 				_check_expect(eng, stp)
 				continue
+			elif sop == "diag_equip":
+				# DIAGNOSTIC (print only, no verdict): where the activated card is and whether an equip link exists.
+				# "the equip never linked" and "the activated card goes to the GY after resolving" look identical in a
+				# board print that only shows occupied zones, so this prints all three facts together.
+				for _de in int(stp.get("frames", 5)):
+					_idle(duel, 200)
+					duel.frame()
+				var _dz: Array = []
+				for _dz2 in range(5, 11):
+					if CustomDuelOps.zone_id(eng, spp, _dz2) != 0:
+						_dz.append("%d:%d%s" % [_dz2, CustomDuelOps.zone_id(eng, spp, _dz2), "" if CustomDuelOps.is_face_up(eng, spp, _dz2) else "(fd)"])
+				var _dgy: Array = []
+				for _dg in CustomDuelOps.pile_count(eng, spp, 14):
+					_dgy.append(CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, spp, 14, _dg)))
+				var _deq: Dictionary = CustomDuelOps.state(eng).get("equip_links", {})
+				print("  DIAG_EQUIP after=%df p%d st_zones=%s gy=%s equip_links=%s | %s" % [int(stp.get("frames", 5)), spp, str(_dz), str(_dgy), str(_deq), _state(eng).substr(0, 200)])
+				continue
 			elif sop == "send_gy" or sop == "destroy":
 				# Remove the card in S/T/monster zone z of player p through the engine route (send_zone_to_gy) or the
 				# destroy route (destroy_zone), then let the frames run so the engine's controller recalculation settles.
@@ -6486,7 +7073,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  !! ST_NATIVE st_menu has forbidden bits 0x%x (mask 0x%x)" % [fm & int(stp["mask_not"]), fm])
 					failures += 1
 				continue
-			elif sop == "attack":
+			elif sop == "attack" or sop == "p_attack":
 				# Native attack declaration. Enters the Battle Phase through the engine's outer state machine
 				# (main-phase handler f576e40 -> "to Battle Phase?" dialog 0xe5 answered 0 = Battle; 1 = next
 				# phase, 2 = back to main), picks the attacker with the field-menu attack action (mask bit 2 ->
@@ -6519,6 +7106,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var dframe := 0
 				var alast := ""
 				var adbg: bool = stp.get("dbg", false)
+				# p_attack: THE SAME BOARD, WITH THE DECLARATION COMING FROM THE INPUT INSTEAD OF A WRITE.
+				# "attack" writes 0xa13408/0f/10/04 and calls f53a400 itself, so a cell that goes green through it
+				# has proved the board and the resolution but nothing about the route a player takes to declare.
+				# p_attack writes none of those: the cursor sits on the attacker with the click+confirm press
+				# held, f53a1a0 picks the action out of the mask and f571530 calls f53a400 action 2. The
+				# declaration is then READ back from the engine, never assumed. "attack" stays beside it as the
+				# negative control: it must reach the same board without any input on the attacker, so a red on
+				# p_attack is a statement about the route and not about the card.
+				var input_declare: bool = sop == "p_attack"
+				var adecl_frames: int = 0
+				var alp_entry: int = eng.m.u8(0xa133f2)
+				print("  ST_NATIVE %s entry lp0=%d lp1=%d turn_p=%d phase=%d turn=%d sb=%d" % [sop, CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), alp_entry & 1, (alp_entry >> 1) & 7, eng.m.u16(0xa133f0), eng.m.u8(0xa133f4)])
 				var aframes: int = int(stp.get("frames", 200))
 				# jump the main-phase handler to its "to Battle Phase?" question (0xe5, or 0xe6 on turn 0).
 				# cpu mode keeps auto_answer interactive (-1) so every dialog really opens: the phase dialog
@@ -6535,7 +7134,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var curph: int = (eng.m.u8(0xa133f2) >> 1) & 7
 					var hov := {}
 					var pressed := 0
-					if not cpu_atk and curph == 3 and declared and dz2 >= 0:
+					if input_declare and not declared and curph == 3 and (eng.m.u8(0xa133f2) & 1) == ap and adecl_frames < 4:
+						# The attacker touch. Three held frames is the measured minimum: frame 1 the hover arms
+						# 0xa1340a, frame 2 f53a1a0 step 0 picks the first action of 0x59df1c into bits 2-5 of
+						# 0xa13408, frame 3 step 1 sets bit 1 because f579890 is 0xa114a8 & 0x201 - the click bit
+						# itself. Released earlier the action is picked and never executed.
+						hov = {"p": ap, "loc": 0, "i": az2, "card": CustomDuelOps.zone_idx(eng, ap, az2)}
+						pressed = 0x201
+						adecl_frames += 1
+					elif not cpu_atk and curph == 3 and declared and dz2 >= 0:
 						hov = {"p": 1 - ap, "loc": 0, "i": dz2, "card": eng.f5419b0(1 - ap, 0, dz2)}
 						pressed = 0x200
 					# 0xc0, not 0x40: the engine sets 0x80 and CLEARS 0x40 when the response window is an attack
@@ -6580,7 +7187,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						declared = true
 						dframe = af
 						print("  ST_NATIVE cpu attack declared at af%d: a114c0=%x" % [af, eng.m.u32(0xa114c0)])
-					if not cpu_atk and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap:
+					if input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap and (eng.m.u8(0xa133f4) >= 2 or eng.m.u32(0xa114c0) != 0):
+						# The engine declared it: f53a400 action 2 set the battle object going (state >= 2) or wrote
+						# the attacker into 0xa114c0. Nothing here writes either register.
+						declared = true
+						dframe = af
+						print("  ST_NATIVE p_attack DECLARED BY INPUT af%d sb=%d a114c0=%x a13408=0x%x a1340a=0x%x" % [af, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u32(0xa13408), eng.m.u16(0xa1340a)])
+					if not cpu_atk and not input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap:
 						declared = true
 						var aidx2: int = CustomDuelOps.zone_idx(eng, ap, az2)
 						eng.m.set_u32(0xa161a4, ap)
@@ -6620,6 +7233,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					guard_failures += 1
 					failures += 1
 				print("  ST_NATIVE after attack: ", _state(eng), " os=", eng.m.u8(0xa16180), " st=", eng.m.u8(0xa133fc), " sb=", eng.m.u8(0xa133f4))
+				print("  ST_NATIVE %s result lp0=%d lp1=%d a114c0=0x%x p0field0=%d p1field0=%d" % [sop, CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa114c0), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0)])
 				print("  ST_DIAG eq0=", eng.m.u16(DuelMem.zone(0,0)+0x88), " link0=%x" % eng.m.u16(DuelMem.zone(0,0)+8), " atk0=", CustomDuelOps.eff_atk(eng,0,0), " s90=", eng.m.u8(0xa16090), " pend=", eng.m.u16(0xa15fc2), " s5cf=", eng.m.u8(0xa15fcf), " s5fce=", eng.m.u16(0xa15fce), " s91=", eng.m.u8(0xa16091), " s92=%x" % eng.m.u16(0xa16092), " s8a=%x" % eng.m.u16(0xa1608a), " s8c=%x" % eng.m.u32(0xa1608c), " chain_n=", eng.m.u16(0xa15fc0), " s178=", eng.m.u16(0xa16178), " unported_duel=", duel.unported_calls, " unported_eng=", eng.unported_calls)
 				_check_expect(eng, stp)
 				continue
@@ -7437,6 +8051,20 @@ var _sc_passed := 0
 # it must never sit in judged_rejected - a lane reading that number has to be able to tell a card from a harness.
 var _sc_ctl_broken := 0
 var _ctl_broken_this_cell := false
+# RECORD-ONLY cells (2026-12-06). A cell that RECORDS what the engine did and declares no claim any counter can judge:
+# the whole st_native family (decision: it drives the native S/T action handler, so it records, it does not judge) and
+# every cell whose fixture says "record_only". It is not a pass, not a rejection and not debt, so it gets its own bucket
+# that is COUNTED and PRINTED. A record-only cell printing GREEN is the defect this bucket closes: the green came from
+# asserted= moving on a reader the claim counters cannot see, and no lane could tell it from a judged pass.
+# _cell_record_reason is the reason for the cell being run ("" for a judged cell); _record_cells carries the reasons to
+# the trailer so the record population is named, not just counted.
+var _sc_record := 0
+var _sc_record_red := 0
+# Failure EVENTS raised inside record-only cells. Kept apart from `failures` only so the end of the run can say
+# whether a non-zero exit is a card finding or an unclaimed observation; it does not move the exit code.
+var _record_fail_events := 0
+var _cell_record_reason := ""
+var _record_cells: Dictionary = {}
 # Its own bucket: a cell that executed and printed no verdict line at all. The instrument failed to judge; that is
 # neither a pass nor the card's fault. counted = executed - verdicts printed.
 var _sc_verdicts := 0
@@ -7485,7 +8113,7 @@ func _cell_bucket(name: String, bucket: String) -> void:
 			_cd_n = int(_cd0[0])
 		elif typeof(_cd0) == TYPE_INT:
 			_cd_n = int(_cd0)
-		if _cd_n == 0:
+		if _cd_n == 0 and bucket != "record":
 			if bucket != "no_declared_claim":
 				print("  !! COVERAGE OVERRIDES BUCKET: '%s' concluded '%s' but declares no claim - bucketed no_declared_claim" % [name, bucket])
 			bucket = "no_declared_claim"
@@ -7498,6 +8126,8 @@ func _cell_bucket(name: String, bucket: String) -> void:
 		_sc_unasserted_cells += 1
 	elif bucket == "controls_broken":
 		_sc_ctl_broken += 1
+	elif bucket == "record":
+		_sc_record += 1
 
 ## Count every form a cell can declare a claim in, and keep the dotted names so the print can say what never ran.
 func _count_declared(sc: Dictionary) -> void:
@@ -7546,6 +8176,343 @@ func _count_declared(sc: Dictionary) -> void:
 								else:
 									_cov_declared += 1
 									_cov_forms.append("act.%s[%d].%s" % [key, i, k3])
+	# ---- THE CLAIMS THE HANDLERS EVALUATE THAT THIS COUNTER DID NOT KNOW (2026-12-06) ----------------------------
+	# Every site below is a comparison in this file: it prints a mismatch, charges a failure, and moves _asserted and
+	# _asserted_claim, so it can fail and it registers when it passes. Not counting them is what made a cell whose only
+	# check was one of these read "declares no claim" while it could go red - the census and the cell disagreed about
+	# what the cell claims. Counted here so both numbers describe the same cells.
+	# act.expect_activate stays OUT on purpose: that comparison charges a failure but never registers a pass, so a green
+	# there proves nothing and the cell is not a declared claim (see the failures-only note in the no-claim block).
+	var _ak: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var _akind: String = str(_ak.get("kind", "activate"))
+	# net_negate and dna_net are SCENARIO kinds (no act block): their expect_pass is read by the scenario branch, so the
+	# act kind alone would miss them - which it did, and the four net_negate cells stayed in the no-claim population.
+	var _skind: String = str(sc.get("kind", ""))
+	if (_akind in ["net_negate", "dna_net"] or _skind in ["net_negate", "dna_net"]) and sc.has("expect_pass"):
+		_cov_declared += 1
+		_cov_forms.append("scenario.expect_pass")
+	if _akind == "battle_damage" and sc.has("expect_text"):
+		var _etv: Variant = sc["expect_text"]
+		var _etn: int = (_etv as Array).size() if typeof(_etv) == TYPE_ARRAY else 1
+		_cov_declared += _etn
+		_cov_forms.append("battle_damage.expect_text")
+	if _akind == "p16_steps":
+		var _p16v: Variant = _ak.get("steps")
+		if typeof(_p16v) == TYPE_ARRAY:
+			var _pi := 0
+			for _pst in (_p16v as Array):
+				if typeof(_pst) == TYPE_DICTIONARY and (_pst as Dictionary).has("can"):
+					_cov_declared += 1
+					_cov_forms.append("act.steps[%d].can" % _pi)
+				_pi += 1
+	if _akind == "ai_battle" and _ak.has("expect_list"):
+		_cov_declared += 1
+		_cov_forms.append("ai_battle.expect_list")
+	if sc.has("joey_standby"):
+		var _jsv: Variant = sc["joey_standby"]
+		if typeof(_jsv) == TYPE_ARRAY:
+			var _ji := 0
+			for _jx in (_jsv as Array):
+				if typeof(_jx) == TYPE_DICTIONARY and (_jx as Dictionary).has("expect_skip"):
+					_cov_declared += 1
+					_cov_forms.append("joey_standby[%d].expect_skip" % _ji)
+				_ji += 1
+	if _akind == "ids_census" or _skind == "ids_census":
+		for _k5 in sc.keys():
+			if str(_k5).begins_with("expect_ids_dead"):
+				_cov_declared += 1
+				_cov_forms.append("ids_census." + str(_k5))
+	if _akind == "turn_run" and _ak.has("expect_atk"):
+		_cov_declared += 1
+		_cov_forms.append("turn_run.expect_atk")
+
+## ---- RECORD-ONLY: a cell that records, and says so ---------------------------------------------------------------
+## THE DECISION (2026-12-06, parent ruling, not a lane's preference): st_native is a RECORD-ONLY family by nature - it
+## drives the native S/T action handler and prints what the engine did, so its green is not a card claim and must never
+## be printed as one. The family's cells are counted and printed as RECORD. A cell in any other family that declares no
+## claim is the silent middle: it is either given the claim its name promises, or it carries "record_only": true (or a
+## string reason) with "record_reason" and is counted as RECORD. The pre-flight rejects a cell that declares nothing and
+## does neither (PF27), so the middle cannot reopen; and a cell that carries the marker AND declares a claim is a
+## contradiction it rejects too (PF28), because a cell cannot be both judged and record-only.
+func _record_reason_of(sc: Dictionary) -> String:
+	if _cov_declared > 0:
+		return ""
+	if sc.has("record_only") and _pf_truthy(sc.get("record_only")):
+		var why := str(sc.get("record_reason", "")).strip_edges()
+		if why == "" and typeof(sc.get("record_only")) == TYPE_STRING:
+			why = str(sc.get("record_only")).strip_edges()
+		if why == "":
+			why = "record_only marker without a record_reason (the pre-flight rejects this)"
+		return why
+	var _ract: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	if str(_ract.get("kind", "")) == "st_native":
+		return "st_native family: records the native S/T action handler and declares no counted claim"
+	return ""
+
+## ---- NO-CLAIM CLASSES: which of the no-claim cells assert, and through what --------------------------------------
+## WHAT THIS ANSWERS, IN THE ONLY WORDS THAT ARE TRUE. _count_declared (above) answers "does this cell declare a claim
+## in a form the counters count". It does NOT answer "can this cell assert at all". Several handlers register an
+## assertion through a key or an op that _count_declared never looks at, so a cell whose only check is one of those is
+## counted in no_declared_claim while it does assert. The number is therefore NOT a list of cells that assert nothing;
+## it is a list of cells the counters cannot SEE asserting. This block splits that list and prints the split.
+##
+## EVERY SITE BELOW IS A READER IN THIS FILE (lines on driver e10d7390f40d8f156829d667f86f6d5d, 10937 lines):
+##   st_native steps  op expect_fd (6740-6750) and op sweep_probe (6474-6504): the op IS the check - it moves _asserted
+##                    on every run and charges a failure on a miss, so the cell can go red on it. Step keys
+##                    expect_mask_set (6412), expect_ret (6518), expect_flag_after (6524), mask_has (6556/6671/6716),
+##                    mask_not (6562/6722).
+##   seq steps        mask_has (6909), mask_not (6915).
+##   p16_steps        step key "can" (5679). A step "expect" (5772) is counted by _count_declared, so it is not here.
+##   ai_battle        act.expect_list (5500).
+##   turn_run         act.expect_atk (6128, through _check_bool), expect_state (6132), expect_turn (6139).
+##   auto_turn        act.expect_phases (6308); scenario expect_baseline_atk (6168, through _check_num).
+##   standby_tick     scenario expect_baseline_atk (4108).
+##   battle_damage    scenario expect_text (5084).
+##   ids_census       scenario expect_ids_dead and expect_ids_dead_<file> (4057).
+##   core_net         scenario expect_pump (9942), expect_declare (9978).
+##   two_client       scenario expect_a / expect_b (10870), plus one unconditional assertion at 10930.
+##   joey_standby     joey_standby[i].expect_skip (8464).
+##   joey_st_menu, joey_battle, menu_sweep: act.expect_activate (4315/4384/5345) - FAILURES-ONLY: it can redden a cell
+##                    but never moves _asserted, so a cell whose only check is this one still reads unasserted at run
+##                    time. Counted here as an assertion and named as failures-only, because a comparison that can fail
+##                    is not "nothing" and calling it nothing would be the same mistake in the other direction.
+##
+## IT IS A STATIC READ, like the rest of the pre-flight: it says what the cell DECLARES, not what ran. A cell classified
+## as asserting here can still end UNASSERTED at run time if its step never reaches the check (a require_st step breaks
+## first, a prompt is left open). The class is a statement about the fixture, and it is named that way in the print.
+const NOCLAIM_ST_STEP_KEYS := ["expect_mask_set", "expect_ret", "expect_flag_after", "mask_has", "mask_not"]
+const NOCLAIM_ST_STEP_OPS := ["expect_fd", "sweep_probe"]
+const NOCLAIM_ACT_SITES := {
+	"ai_battle": ["expect_list"],
+	"turn_run": ["expect_state", "expect_turn", "expect_atk"],
+	"auto_turn": ["expect_phases"],
+	"joey_st_menu": ["expect_activate"],
+	"joey_battle": ["expect_activate"],
+	"menu_sweep": ["expect_activate"],
+}
+const NOCLAIM_SC_SITES := {
+	"battle_damage": ["expect_text"],
+	"core_net": ["expect_pump", "expect_declare"],
+	"two_client": ["expect_a", "expect_b"],
+	"ids_census": ["expect_ids_dead"],
+	"standby_tick": ["expect_baseline_atk"],
+	"auto_turn": ["expect_baseline_atk"],
+}
+var _pf_noclaim_class_n := {"st_native": 0, "other_path": 0, "nothing": 0, "uncounted_path": 0}
+# RECORD-ONLY census (2026-12-06): the cells that declare nothing and SAY SO, split the same way the no-claim classes
+# are split, plus the per-file counts. These are the population the trailer prints as record=, and they are removed
+# from no_declared_claim on purpose: no_declared_claim now means "declares nothing and did not say so", which is the
+# silent middle and a PF27 reject. A census that counted a declared record cell as debt would be asking a cell that
+# records to assert, which is the mistake the record bucket exists to stop.
+var _pf_record_cells := 0
+var _pf_record_st_native := 0
+var _pf_record_marked := 0
+var _pf_record_by_class: Dictionary = {}
+var _pf_record_by_file: Dictionary = {}
+var _pf_record_examples: Dictionary = {}
+var _pf_noclaim_sites: Dictionary = {}      # site -> number of no-claim cells carrying it
+var _pf_noclaim_by_kind: Dictionary = {}    # class -> {act kind: count}
+var _pf_noclaim_examples: Dictionary = {}   # class -> up to 3 "file::cell [kind] sites" lines
+var _pf_noclaim_decl_mismatch := 0          # control cells whose declared class the instrument disagreed with (PF26)
+var _pf_noclaim_empty_expect := 0           # class nothing, but the cell carries an EMPTY expect block (meant to claim, said nothing)
+var _pf_noclaim_unc_declaring := 0          # class uncounted_path, of which the cell declares through act.targets[].expect
+var _pf_noclaim_unc_silent := 0             # class uncounted_path, of which the cell declares nothing at all
+var _pf_noclaim_unc_targets := 0            # class uncounted_path, how many act.targets[] entries carry an expect
+var _pf_targets_expect_cells := 0           # cells declaring through act.targets[].expect under can_attack_target: COUNTED by _count_declared, never asserted
+var _pf_targets_expect_files: Dictionary = {}
+
+
+## The assertion sites this cell declares that _count_declared cannot see. Empty means the cell declares none.
+func _pf_noclaim_sites_of(sc: Dictionary) -> Array:
+	var out: Array = []
+	var act: Dictionary = {}
+	if typeof(sc.get("act")) == TYPE_DICTIONARY:
+		act = sc["act"]
+	var kind := str(act.get("kind", "activate"))
+	var steps: Variant = act.get("steps")
+	if kind == "st_native" and typeof(steps) == TYPE_ARRAY:
+		for st in (steps as Array):
+			if typeof(st) != TYPE_DICTIONARY:
+				continue
+			var sd: Dictionary = st
+			var op := str(sd.get("op", ""))
+			if op in NOCLAIM_ST_STEP_OPS and not out.has("st_native.op." + op):
+				out.append("st_native.op." + op)
+			for k in NOCLAIM_ST_STEP_KEYS:
+				if sd.has(k) and not out.has("st_native." + str(k)):
+					out.append("st_native." + str(k))
+	if kind == "seq" and typeof(steps) == TYPE_ARRAY:
+		for st in (steps as Array):
+			if typeof(st) != TYPE_DICTIONARY:
+				continue
+			for k in ["mask_has", "mask_not"]:
+				if (st as Dictionary).has(k) and not out.has("seq." + str(k)):
+					out.append("seq." + str(k))
+	if kind == "p16_steps" and typeof(steps) == TYPE_ARRAY:
+		for st in (steps as Array):
+			if typeof(st) == TYPE_DICTIONARY and (st as Dictionary).has("can") and not out.has("p16_steps.can"):
+				out.append("p16_steps.can")
+	for k2 in NOCLAIM_ACT_SITES.get(kind, []):
+		if act.has(str(k2)) and not out.has(kind + "." + str(k2)):
+			out.append(kind + "." + str(k2))
+	for k3 in NOCLAIM_SC_SITES.get(kind, []):
+		if sc.has(str(k3)) and not out.has(kind + "." + str(k3)):
+			out.append(kind + "." + str(k3))
+	if kind == "ids_census":
+		for k4 in sc.keys():
+			if str(k4).begins_with("expect_ids_dead") and not out.has("ids_census." + str(k4)):
+				out.append("ids_census." + str(k4))
+	# _net_negate (scenario kind, not act kind) ends in _check_bool("expect_pass") unconditionally; that moves _asserted and
+	# _count_declared never reads it. Found by sweeping every _check_bool/_check_num caller after the first delivery.
+	if str(sc.get("kind", "")) in ["net_negate", "dna_net"] and sc.has("expect_pass"):
+		out.append(str(sc.get("kind")) + ".expect_pass")
+	var js: Variant = sc.get("joey_standby")
+	if typeof(js) == TYPE_ARRAY:
+		for x in (js as Array):
+			if typeof(x) == TYPE_DICTIONARY and (x as Dictionary).has("expect_skip") and not out.has("joey_standby.expect_skip"):
+				out.append("joey_standby.expect_skip")
+	return out
+
+
+## Classify ONE no-claim cell and record it. Called only from the branch where _count_declared returned 0, so the three
+## classes always describe exactly the population no_declared_claim counts, and the report checks that they add up.
+func _pf_noclaim_classify(fname: String, sname: String, sc: Dictionary) -> void:
+	var sites: Array = _pf_noclaim_sites_of(sc)
+	var act: Dictionary = {}
+	if typeof(sc.get("act")) == TYPE_DICTIONARY:
+		act = sc["act"]
+	var kind := str(act.get("kind", "activate"))
+	var cls := "nothing"
+	if not sites.is_empty():
+		cls = "other_path"
+		for s in sites:
+			if str(s).begins_with("st_native."):
+				cls = "st_native"
+				break
+	# A THIRD CLASS: the act kind's branch, not the cell, was why a declared claim could not register an assertion.
+	# p6 CLOSED THAT HALF AND FALSIFIED THE SENTENCE THIS CLASS WAS CREATED UNDER. Before p6, wmc_cell set _sc_ok = true
+	# and returned with no _check_expect at all, and can_attack_target fell through to the generic prelude and read the
+	# expect against a board nothing had touched; a declared expect on either kind fell to the late route and printed ACT
+	# DID NOT ASSERT, a red naming the wrong cause. Both branches now read the cell's declared top-level expect in-branch
+	# and return, so "the branch cannot register an assertion at all" is false and must not be quoted again.
+	# What is still true, and is all this class now counts: act.targets[].expect inside can_attack_target compares
+	# in-branch and increments failures WITHOUT touching _asserted, so a PASS there is still invisible to every counter;
+	# and a cell of either kind that declares nothing has no assertion path to declare through.
+	if cls == "nothing" and kind in ["can_attack_target", "wmc_cell"]:
+		cls = "uncounted_path"
+		var udecl := 0
+		var utg: Variant = act.get("targets")
+		if typeof(utg) == TYPE_ARRAY:
+			for ut in (utg as Array):
+				if typeof(ut) == TYPE_DICTIONARY and (ut as Dictionary).has("expect"):
+					udecl += 1
+		_pf_noclaim_unc_targets += udecl
+		if udecl > 0:
+			_pf_noclaim_unc_declaring += 1
+		else:
+			_pf_noclaim_unc_silent += 1
+	_pf_noclaim_class_n[cls] = int(_pf_noclaim_class_n[cls]) + 1
+	# A cell in class nothing that carries an empty expect block is a different animal from one that never meant to
+	# assert: the first wrote the block and left it empty (st_650_main, st_650_probe), the second logs only (ab2769
+	# AB3-Ab5). Both assert nothing, and the number says how many of each kind of nothing there are.
+	if cls == "nothing":
+		var ex0: Variant = sc.get("expect")
+		if typeof(ex0) == TYPE_DICTIONARY and (ex0 as Dictionary).is_empty():
+			_pf_noclaim_empty_expect += 1
+	if not _pf_noclaim_by_kind.has(cls):
+		_pf_noclaim_by_kind[cls] = {}
+	var bk: Dictionary = _pf_noclaim_by_kind[cls]
+	bk[kind] = int(bk.get(kind, 0)) + 1
+	for s in sites:
+		_pf_noclaim_sites[s] = int(_pf_noclaim_sites.get(s, 0)) + 1
+	if not _pf_noclaim_examples.has(cls):
+		_pf_noclaim_examples[cls] = []
+	var ex: Array = _pf_noclaim_examples[cls]
+	if ex.size() < 3:
+		ex.append("%s :: %s [%s] %s" % [fname, sname, kind, ("no site" if sites.is_empty() else ",".join(sites))])
+	# SELF-CHECK, and the reason the control directory exists. A cell may declare the class this instrument must put it in.
+	# A disagreement is a REJECT, not a warning: a classifier that disagrees with a cell about that cell is a classifier
+	# whose numbers cannot be quoted, and a check that has never been shown to fire is not a check.
+	if sc.has("expect_noclaim_class"):
+		var want := str(sc["expect_noclaim_class"])
+		if want != cls:
+			_pf_noclaim_decl_mismatch += 1
+			_pf_rej(fname, sname, "expect_noclaim_class='%s' but the instrument classified it '%s'" % [want, cls], "the classifier and the cell disagree about this cell: one of them is wrong, and a census taken over a corpus where they disagree proves nothing", "PF26")
+
+
+## Record one record-only cell. Classified with the SAME site reader the no-claim classes use, so the census can still
+## say what a record cell records: st_native family, a reader _count_declared cannot see (other_path), a branch that
+## cannot register (uncounted_path), or nothing at all (nothing - a pure observation cell).
+func _pf_record_cell(fname: String, sname: String, sc: Dictionary, why: String) -> void:
+	_pf_record_cells += 1
+	var _st_family: bool = why.begins_with("st_native family")
+	if _st_family:
+		_pf_record_st_native += 1
+	else:
+		_pf_record_marked += 1
+		# PF29: a marker with no reason is a shrug, not a review. The whole point of the marker is that the next lane
+		# can read WHY this cell records instead of asserting.
+		if str(sc.get("record_reason", "")).strip_edges() == "" and typeof(sc.get("record_only")) != TYPE_STRING:
+			_pf_rej(fname, sname, "record_only with no record_reason", "say in one line what the cell records and why that is not a claim: an unexplained marker is the silent middle with a label on it", "PF29")
+	var _cls := "st_native"
+	if not _st_family:
+		var _sites: Array = _pf_noclaim_sites_of(sc)
+		_cls = "other_path" if not _sites.is_empty() else "nothing"
+		if _cls == "nothing":
+			var _a2: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+			if str(_a2.get("kind", "")) in ["can_attack_target", "wmc_cell"]:
+				_cls = "uncounted_path"
+	_pf_record_by_class[_cls] = int(_pf_record_by_class.get(_cls, 0)) + 1
+	_pf_record_by_file[fname] = int(_pf_record_by_file.get(fname, 0)) + 1
+	if not _pf_record_examples.has(_cls):
+		_pf_record_examples[_cls] = []
+	var _ex: Array = _pf_record_examples[_cls]
+	if _ex.size() < 2:
+		_ex.append("%s :: %s [%s]" % [fname, sname, why])
+
+
+## The split, printed where the verdict is printed and BEFORE any cell runs, so a capped census still carries it.
+func _pf_noclaim_report() -> void:
+	var tot: int = int(_pf_noclaim_class_n["st_native"]) + int(_pf_noclaim_class_n["other_path"]) + int(_pf_noclaim_class_n["nothing"]) + int(_pf_noclaim_class_n["uncounted_path"])
+	print("== PRE-FLIGHT NO-CLAIM CLASSES st_native=%d other_path=%d nothing=%d uncounted_path=%d | nothing_with_empty_expect=%d | total=%d no_declared_claim=%d%s | method=static read of each no-claim fixture against the assertion sites _count_declared cannot see (see NOCLAIM_* above; each site is a reader in this file, not a guess)" % [int(_pf_noclaim_class_n["st_native"]), int(_pf_noclaim_class_n["other_path"]), int(_pf_noclaim_class_n["nothing"]), int(_pf_noclaim_class_n["uncounted_path"]), _pf_noclaim_empty_expect, tot, _pf_noclaim_cells, ("" if tot == _pf_noclaim_cells else " !! CLASSES DO NOT ADD UP")])
+	if _pf_targets_expect_cells > 0:
+		var tks: Array = _pf_targets_expect_files.keys()
+		tks.sort()
+		print("== PRE-FLIGHT DECLARED-BUT-NEVER-ASSERTED %d cell(s) in %d file(s) declaring through act.targets[].expect under can_attack_target (%s) | these ARE counted by _count_declared and still register NOTHING in _asserted at run time: the targets comparison increments failures with no _asserted, and p6 does not change this path (it gives the branch the cell's top-level expect, not the target entries). They are outside the no-claim population and neither number above describes them" % [_pf_targets_expect_cells, tks.size(), ", ".join(tks)])
+	if int(_pf_noclaim_class_n["uncounted_path"]) > 0:
+		print("  !! UNCOUNTED-PATH CLASS (%d cell(s)): cells on a branch a declared claim could not reach before p6. That half is CLOSED - both kinds now read the cell's declared top-level expect in-branch and return, so the old sentence 'the branch cannot register an assertion' is false and must not be quoted. What remains: %d of them declare through act.targets[].expect (%d target entries), and that comparison still increments failures with no _asserted, so a PASS there registers NOTHING and their green is invisible to every counter - they can go RED for a real reason, but a green says nothing. The other %d declare nothing at all." % [int(_pf_noclaim_class_n["uncounted_path"]), _pf_noclaim_unc_declaring, _pf_noclaim_unc_targets, _pf_noclaim_unc_silent])
+	if tot != _pf_noclaim_cells:
+		print("  !! NO-CLAIM CLASSES DO NOT ADD UP: %d classified against %d counted by no_declared_claim - the classifier and the counter are describing different cells, so neither number can be quoted" % [tot, _pf_noclaim_cells])
+	if _pf_noclaim_decl_mismatch > 0:
+		print("  !! NO-CLAIM CLASS SELF-CHECK FAILED on %d cell(s): a cell declared a class and the instrument computed another (PF26, listed above)" % _pf_noclaim_decl_mismatch)
+	var ks: Array = _pf_noclaim_sites.keys()
+	ks.sort()
+	var sp := PackedStringArray()
+	for k in ks:
+		sp.append("%s=%d" % [str(k), int(_pf_noclaim_sites[k])])
+	print("== PRE-FLIGHT NO-CLAIM SITES %s" % (" ".join(sp) if not sp.is_empty() else "(none: no no-claim cell carries a site)"))
+	if _pf_record_cells > 0:
+		print("== PRE-FLIGHT RECORD-ONLY %d cell(s) in %d file(s): st_native_family=%d marked=%d | by class: st_native=%d other_path=%d nothing=%d uncounted_path=%d | these are counted as RECORD in the trailer, never as a pass, and they are NOT in no_declared_claim" % [_pf_record_cells, _pf_record_by_file.size(), _pf_record_st_native, _pf_record_marked, int(_pf_record_by_class.get("st_native", 0)), int(_pf_record_by_class.get("other_path", 0)), int(_pf_record_by_class.get("nothing", 0)), int(_pf_record_by_class.get("uncounted_path", 0))])
+		var _rf: Array = _pf_record_by_file.keys()
+		_rf.sort()
+		var _rows := PackedStringArray()
+		for _f in _rf:
+			_rows.append("%s=%d" % [str(_f), int(_pf_record_by_file[_f])])
+		print("== PRE-FLIGHT RECORD-ONLY PER FILE (%d file(s)): %s" % [_rf.size(), " ".join(_rows)])
+		for _c2 in ["st_native", "other_path", "nothing", "uncounted_path"]:
+			for _e2 in (_pf_record_examples.get(_c2, []) as Array):
+				print("     record e.g. %s" % str(_e2))
+	for c in ["st_native", "other_path", "uncounted_path", "nothing"]:
+		var bk: Dictionary = _pf_noclaim_by_kind.get(c, {})
+		var kk: Array = bk.keys()
+		kk.sort()
+		var pp := PackedStringArray()
+		for k in kk:
+			pp.append("%s=%d" % [str(k), int(bk[k])])
+		print("== PRE-FLIGHT NO-CLAIM %s by act kind: %s" % [c, (" ".join(pp) if not pp.is_empty() else "-")])
+		for e in (_pf_noclaim_examples.get(c, []) as Array):
+			print("     e.g. %s" % str(e))
+
 
 func _sc_done(name: String, idx: int, declared: int, t0: int, failed: bool, control := false, charge_now := true) -> void:
 	if _cov_a0_by_cell.has(name):
@@ -8192,6 +9159,9 @@ var _handcount_warns := 0
 ## The same for `p0.deck.count`: the deck is 40 fillers minus the 5 drawn plus the declared cards, so the number is
 ## 35 + declared + the act's delta and any edit to _filler() rewrites every such cell. Warning and trailer field.
 var _deckcount_warns := 0
+## Presentation-event assertions (pN.events.<kind>). Both kinds can be emitted on one route, so the count can be true
+## and still not be the count the cell title is about. Counted and warned, not failed.
+var _events_warns := 0
 ## How many cells in this file declared "hook_only": true - they certify a harness hook, not a card, and the
 ## trailer says so at the top.
 var _hook_only_cells := 0
@@ -8383,6 +9353,7 @@ func _joey_standby_probe(duel, sc: Dictionary) -> void:
 			if pr.has("expect_skip"):
 				_sc_checks += 1
 				_asserted += 1
+				_asserted_claim += 1
 			if pr.has("expect_skip") and bool(pr["expect_skip"]) != (jph == 200):
 				print("  !! JOEY_STANDBY_PROBE expected skip=", pr["expect_skip"], " got phase ", jph)
 				failures += 1
@@ -8414,6 +9385,9 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		if str(hck).find(".hand.count") >= 0:
 			_handcount_warns += 1
 			print("  HARNESS WARNING hand.count assertion '%s': the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this is 5 + declared + the act's delta and not a fixed number. Assert the pile the card ends in (p0.grave.has:<id>, p0.banish.has:<id>), or p0.hand.has:<id> for an id the cell itself declared - never 2521 or 2522, which the opening draw puts in every hand before the act runs. Counted as handcount_warn in the trailer; not a failure." % str(hck))
+		if str(hck).find(".events.") >= 0:
+			_events_warns += 1
+			print("  HARNESS WARNING events assertion '%s': this counts PRESENTATION events, not card behaviour - on a native flip the flipper's zone gets 1 change_position AND 1 flip, and the flip comes from the effect, not from the command, so the count can be TRUE and still not be the count the title is about. Pair it with a board read (pN.up.<zone>). Counted as events_warn in the trailer; not a failure." % str(hck))
 		if str(hck).find(".deck.count") >= 0:
 			_deckcount_warns += 1
 			print("  HARNESS WARNING deck.count assertion '%s': the deck is 40 fillers minus the 5 drawn plus the declared cards, so this is 35 + declared + the act's delta and not a fixed number; any edit to _filler() rewrites it. Counted as deckcount_warn in the trailer; not a failure." % str(hck))
@@ -8432,6 +9406,14 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	_asserted_claim += ex.size() - _blk_n
 	if _blk_n > 0:
 		print("  .. %d of %d expect key(s) BLOCKED-BY-ENGINE on this tree: not counted as assertions" % [_blk_n, ex.size()])
+	if _blk_n > 0 and _blk_n < ex.size():
+		# A PARTIAL block: some keys were compared and some were never read. The cell can read GREEN on the keys it did
+		# compare while the blocked ones were never looked at, and the old code only failed the ALL-blocked case. Counted
+		# as a guard, so it has to be declared with expect_guards and shows up as guards_absorbed in the trailer.
+		guard_failures += 1
+		if not _partial_blocked.has(name):
+			_partial_blocked[name] = true
+		print("  !! PARTLY BLOCKED: %d of %d expect key(s) were never compared on this tree; this cell's green covers only the other %d" % [_blk_n, ex.size(), ex.size() - _blk_n])
 	if _blk_n > 0 and _blk_n == ex.size():
 		# Every declared claim was unreadable: nothing was tested, so this cell has no verdict. Charged here, and the
 		# NO-EXPECTATION guard is told (via _all_blocked_cell) that the cause is already named: one defect, one event.
@@ -8465,6 +9447,7 @@ func _check_bool(label: String, want: Variant, got: bool) -> void:
 	if want == null:
 		return
 	_sc_checks += 1
+	_ran_keys[label] = true
 	_asserted += 1
 	_asserted_claim += 1
 	if bool(want) != got:
@@ -8600,6 +9583,14 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 			_pump_gap(sc, "%s declared but the window that opened was not a list picker, so the option check was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_opt_decl_missing))
 		else:
 			_pump_gap(sc, "%s declared but no list picker window opened, so the option check was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_opt_decl_missing))
+	# A DECLARED CLAIM THIS AUDIT DID NOT ENUMERATE: expect_text and expect_pass are read by their own branches and were
+	# outside this comparison, so a cell whose branch never ran kept the claim unread and could be green on another key.
+	var _unaudited_missing: Array = []
+	for _uk in ["expect_text", "expect_pass"]:
+		if sc.has(_uk) and not _ran_keys.has(_uk):
+			_unaudited_missing.append(_uk)
+	if not _unaudited_missing.is_empty():
+		_pump_gap(sc, "%s declared but the branch that reads it never ran, so the claim was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_unaudited_missing))
 	# Only when a picker DID open: with none open the pick gap above already says it, and two gaps for one defect
 	# would be two failure events for the same missing window.
 	if _list_prompt_fired and _ppseq.size() > _pick_seq_i:
@@ -8634,6 +9625,11 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 		# cell that RAN and had nothing to check, not for a cell that never had a board to measure.
 		if _sc_wrong_dialect:
 			print("  NOT JUDGEABLE: '%s' declares no expect, and this sweep cannot judge it; not counted in unasserted=" % name)
+			return
+		if _cell_record_reason != "":
+			# A record-only cell's silence is declared, not debt: the fixture says it records and the pre-flight counts
+			# it. No UNASSERTED guard, no unasserted list - the RECORD bucket carries it.
+			print("  RECORD: '%s' declares no claim and is record-only (%s) - recorded, not asserted, not a pass" % [name, _cell_record_reason])
 			return
 		_unasserted.append(name)
 		print("  !! UNASSERTED: scenario '%s' executed but has no expect; direct handler output is not a PASS" % name)

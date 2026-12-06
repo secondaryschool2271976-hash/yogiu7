@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "bth ctl local BTH vs opponent Normal Summon Axe Raider 77 (1700): window opens, answer yes",
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 77 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bth ctl local BTH vs opponent Normal Summon Axe Raider 77 (1700): window opens, answer yes",
    "hand": [
     [],
     [
@@ -29,7 +29,7 @@
    ]
   },
   {
-   "name": "bth ctl local BTH vs opponent Axe Raider 77: answer no, summon stays",
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 77 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bth ctl local BTH vs opponent Axe Raider 77: answer no, summon stays",
    "hand": [
     [],
     [
@@ -57,7 +57,7 @@
    ]
   },
   {
-   "name": "bth ctl no trap: opponent summons Axe Raider, no prompt",
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 77 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bth ctl no trap: opponent summons Axe Raider, no prompt",
    "hand": [
     [],
     [

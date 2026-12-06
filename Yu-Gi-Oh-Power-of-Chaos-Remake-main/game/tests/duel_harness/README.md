@@ -17,6 +17,12 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
 `card_pack.bin` and `common/duel/yugi_image.bin` (in the bundled pack these live under `res://data/`).
 Exit code is 1 if any `expect` check fails.
 
+Exit code 3 means the run refused to start: another Godot process was alive when it launched. The log then
+holds the process table and no `SPEED`/`elapsed`/`TRAILER` line, so there is nothing in it to quote as a pass,
+a failure or a cost. Kill the other Godot and run again. A run that ends with a Godot it did not start still
+prints its verdict, but its timing numbers are stamped `CONTENDED` (`== TIMING CONTENDED`, `SPEED TOTAL ...
+| timing=CONTENDED`, `elapsed=... CONTENDED`, `TRAILER ... | timing=CONTENDED`) and may not be quoted as cost.
+
 ## Scenario JSON
 
 `hand`, `grave`, `deck_top`, `banish`, `fusion`: `[[player0 cards], [player1 cards]]`.
@@ -217,6 +223,9 @@ DP, SP, M1, BP, M2 and EP.
 1. Keys a cell declares.
    - scenario level: `field`, `hand`, `grave`, `deck` as usual, plus `expect_baseline_atk` (the watched card's
      ATK on entry, before any act input).
+   - Where a Spell/Trap goes: in the scenario `field` array, at zone 5. A top-level `trap` key is in `KNOWN_KEYS`
+     but is consumed only inside one specific act, so anywhere else it silently places nothing. Same shape as the
+     field spell rule: a Field Spell goes at zone 10 (`fspell`), not in a monster zone.
    - act: `{"kind":"auto_turn","p":0,"frames":N,"dlg_ans":1,"list_ans":0,"watch_p":P,"watch_z":Z}` and,
      optionally, `stop_atk`, `stop_when_phases`, `expect_phases`, `attack`.
    - `watch_z` turns on the per-change ATK print and the `stop_atk` stop; without it the act reports phases and
@@ -234,6 +243,41 @@ DP, SP, M1, BP, M2 and EP.
      scenario-level audit whitelists exact names and prefixes only.
    - Any other `expect*` key you invent will be flagged the same way until it is added to the whitelist at
      duel_harness.gd:100 (scenario) and :372 (act).
+   - An ACT key an act kind does not read is named and RED now, for the six keys measured on `attack_declare`
+     (`ATTACK_DECLARE_UNREAD` in the driver): `expect_can`, `turn`, `turn_p`, `counters`, `zflag`, and the SCENARIO key
+     `clear_engine_dialog`. The act prints `!! HARNESS: act kind attack_declare does not honour ... key 'X'` and the cell
+     is a red: before this, a cell that declared one was green for a gate nobody set. The cells that prove it are in
+     `ad_unread_keys.proof.txt` - a `.txt` on purpose, because the pre-flight walks every `*.json` in this directory and
+     those cells red by design on a guarding driver. One key per commit, one cell per key.
+   - Do not mirror an answer fix from one act kind to another without a control. The activate path's `auto_answer`
+     trap does not exist on `attack_declare`: a 2509 cell that declares nothing still opens its ask with
+     `auto_answer` at 0 (`PROMPT LEFT OPEN ... literal "Choose the target"`), so setting it to -1 changes nothing,
+     and a pump added there grabs the ask mid-act and answers a target dialog as if it were a declare picker.
+     Measured on 2509: it consumed `list_picks` where the cell had declared `answers`, and the state assertion still
+     failed. A wrong answer delivered earlier is not progress.
+   - Where the `auto_answer` flag actually reaches, counted 2026-12-06 over every `*.json` in this directory:
+     73 declaration sites sit on act kinds with no own branch, so they fall through to the generic block and are
+     honoured there (duel_harness.gd:7040-7044 sets `auto_answer = -1` when the act declares `answers` or
+     `list_picks`); 4 sit on `p16_steps`, which has its own step loop (:5685-5690); 2 sit on `card_action`, which
+     consumes a declared `answers` array itself (:3410-3421). Unhandled: 0. An act kind that returns before the
+     generic block inherits nothing from this count and needs its own answer path, or a cell showing it needs none.
+   - NAMED GAP, not fixed: `attack_declare` does not drive every card's attack-declaration effect to its choice.
+     `kt_attack_declare_targeted_set_spell` and `kc_attack_declare_targeted_set_trap` (leg_all.json) and
+     `kh_attack_declare_copy_chick_ignition_then_summon_red_eyes` (leg_kh.json) call
+     `CustomEffectsMonsters1.on_attack_declare(eng, p, z, 1-p, dz)` and expect `p0.field.5 == 2655` / `2521` and
+     `p0.field.0 == 81`. Neither log shows a prompt, a list window or a choice line before or after the act, so the
+     effect never reaches its choice and their declared `answers`/`list_picks` can never be consumed: the two PUMP
+     GAP guards per cell are a symptom, not the fault. Two candidate causes are eliminated by measurement:
+     `auto_answer` is not the gate on this act (the 2509 control above), and there was no engine dialog to clear
+     (honouring scenario `clear_engine_dialog` inside the branch changed nothing and its clearing line never
+     printed). What is left is a card-effect question: does that direct hook call with those arguments reach the
+     card's target selection at all. It belongs to whoever owns `on_attack_declare`, not to the harness.
+   - A rig that taps a hand card by id and then clicks without reading the cursor action sets the card face-down
+     instead of activating it: a hand Spell in Main Phase 1 offers Set (action 4) FIRST. The run returns rc=0 and
+     measures the wrong action. Read the offered mask (`0xa1340a`) and the cursor action (bits 2-5 of `0xa13408`)
+     and cycle to Activate before clicking. (Measured on the activate lane.)
+   - The Yugi starter deck contains no Elemental HERO, so a HERO card that needs a HERO in the Deck legitimately
+     reports `can_activate` false, and the fixture needs `deck_p`. (Measured on the activate lane.)
 4. The thing a cell writer gets wrong without reading the source.
    - The phase panel cannot open the Battle Phase while the turn counter `0xa133f0` is 0, because `f571d30`
      (duel_port_m.gd:191) returns 0 there. A scenario's setup leaves the duel on turn 0, so a cell that wants a
@@ -390,3 +434,99 @@ path, which prints `can_activate: false` and `.. act REFUSED (can_activate=false
 refused board` for a cell that was never refused. The attack_declare cells did exactly this: same board, same asserts,
 same GREEN on both sides of the fix, but six cells printed a refusal that never happened. A line that says an act was
 refused is evidence only if the handler actually refused it.
+
+## The rendering driver under xvfb: measure it in your own log, do not assume the flag helps
+
+Corrected 2026-12-06. An earlier version of this section claimed xvfb's default driver cost ~62x per frame. That was
+wrong, and the way it went wrong is worth keeping: the run it was inferred from had been killed before it finished, and
+the frame count came from counting `JB f` lines - which print only when the engine's state CHANGES, not once per frame.
+Counting print lines is not counting frames.
+
+Measured on one box, the reference joey battle cell (`ojama_plain_joey.json` cell 2, verbatim), 6 frames, 0 live Godot
+before and after each run, every configuration printing the same line: `OpenGL API 4.5 (Core Profile) Mesa
+23.2.1-1ubuntu3.1~22.04.3 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 15.0.7, 256 bits)`.
+
+| configuration | act time for 6 frames | per frame |
+| --- | --- | --- |
+| xvfb, default driver | 2955ms | 0.49s |
+| xvfb, `--rendering-driver opengl3` | 4347ms | 0.72s |
+| headless | 4102ms | 0.68s |
+
+On this box the flag switches nothing, because the default under xvfb is already OpenGL llvmpipe. The three numbers are
+within run-to-run variance of each other and the flag is not a speedup. A second lane measured the same thing
+independently: its default under xvfb is already OpenGL, and the same cell ran 46.3s with the flag against 32.9s
+without - variance, not a path.
+
+So the rule is not "always pass the flag". The rule is: read the renderer line in your own log before you attribute a
+per-frame cost to anything, and if your default is already OpenGL, say so rather than quoting a speedup you did not get.
+Where a box does fall back to a non-OpenGL driver under xvfb, the flag is the thing that brings it back to llvmpipe - but
+that is a per-box fact to measure, not a rule to copy.
+
+## act kind "joey_battle": the direct call only reaches the battle table when the act supplies the tap
+
+Swept all 25 joey_battle cells in the corpus (one process per cell, 12 frames each, results in `sweep/results.jsonl`,
+2026-12-06). 17 advanced past step 1, 8 stalled at step 1, and the rule below matches all 25.
+
+The rule the 24 well-formed cells follow: the table moves past step 1 if the attacker is fixture player 1, OR if the act
+carries `ui_target`. Measured, cell by cell:
+- `p: 0` with no `ui_target` -> stalls at step 1: ojama_plain_joey#1, #2, #4, #5, ojama_plain_joey_dlg#0, #1,
+  swords_woman_joey#0, #1. `probe` alone does NOT save it - the two `dlg` cells carry `probe: true` and still stall.
+- `p: 0` with `ui_target` -> advances: jb5#0, jb7#0-2, leg_joey_battle#0, leg_joey_battle_kc#0, ojama_joey_battle#0-3,
+  ojama_plain_joey_ctrl#0, #1, pr3272_joey#0.
+- `p: 1` with no UI keys -> advances: ss_cards_c16_joey#1 (step 4), ss_mrs_joey#2 (step 7), #3 (step 4).
+- wr3315_joey#0 first came back with no state lines at all, and that was the sweep's own per-cell `timeout 50`: the cell's
+  setup_tail is 39s and the whole run is 54s, so it was killed before its act ran. At `timeout 95` it advances to step 4.
+  A cell that prints nothing is not evidence about the game until the budget that killed it is named.
+
+So a joey_battle cell whose attacker is fixture player 0 and whose act does not set `ui_target` measures a table that
+never leaves step 1: it writes the pair register, calls f5a4090, and waits for a tap nobody sends. That is the gap
+`joey_pbattle` fills - it supplies the touch on the attacker, and the same table then walks steps 1 to 11.
+
+## A cell that needs more frames than one run allows is not scoped yet
+
+Do not raise a cap to fit a cell. Measure the frame count at which the battle actually resolves, cut the cell to that
+count, and put the measured count in the cell and in the message that quotes it. The reference joey battle resolves by
+frame 29 (damage at f24, the destroyed monster in the GY at f28, the table back at step 1 at f29), so the 200 frames the
+reference cell asks for are ~170 frames of nothing. Setup alone is ~38s (setup_idle 12.7s + setup_tail 27.0s), which is
+why a 200-frame cell cannot fit a single call: 38 + 144 = 182s at 0.72s/frame.
+A pile assert is not evidence of absence below ~250 frames. Measured 2026-12-06 on three p_attack cells on yugi and
+kaiba: at 80 frames the battle damage has already landed (the lp moves) and the destroyed card is NOT yet in the
+graveyard; at 250 frames it is. So `grave.has` / `banish.has` taken at fewer than ~250 frames after a battle reports a
+short budget, not a missing card - a false "the defender never reaches the GY" came out of exactly this.
+
+## act kind "p_jst": the Joey S/T set declared by the INPUT, with jst as the control
+
+`jst` (and `jst_up`) put a card into an S/T zone by calling `CustomDuelOps.set_st_from_pile`, which moves
+hand -> zone through the engine's own placement primitive with no menu action, no action cost and no turn. A cell
+that goes green on that board has proved the zone, not the route a player takes to put a card there.
+
+`p_jst` writes none of `0xa57802`, `0xa5780b`, `0xa5780c`, `0xa5780e` and never writes bits 3-6 of `0xa57804`. It
+turns on JoeyPortZJ's own human-input layer (`ui_enabled`, `ui_set_cursor`, `ui_press` through the adapter's
+`set_frame_input`), puts the cursor on the hand card and presses it; the engine's own hand menu (`f5b8910` over the
+`0x5dd980` action table) offers the actions, and the confirm is pressed on the action the fixture names. The engine
+then writes the slot registers itself and the Set is READ BACK from the board.
+
+Keys: `card` (id, must be in that player's hand), `p` (scenario player), `frames` (default 240), `action` (the action
+code the fixture expects the engine to offer; **4** is what the engine offers for a hand S/T under mask bit 0x10,
+**11** is "place in defence" for a monster), `settle` (frames after the set, default 120), `answer` (for a dialog the
+Set opens; an undeclared dialog is a PUMP GAP, not a silent answer).
+
+What it asserts by itself: nothing. The claim is the cell's `expect` (`p0.field.5`, `p0.hand.has:<id>`), and the act
+fails with a guard when the engine never takes the Set from the press - that guard is a statement about the route,
+not about the card.
+
+Measured (2026-12-06, driver md5 46aac12f59f84a977572770cb612cec2, Godot 4.7.stable.official.5b4e0cb0f, yugi data
+pack, `--game=joey`, xvfb + `--rendering-driver opengl3`, no Godot process before or after): `pjst_joey.json`, three
+cells, rc=0, executed=3 asserted=6 failed=0 guards=0, `expect_fail_ran=1` `excluded=2`.
+- p_jst, 2780 Dragon's Bead in hand: press 0x201 on the hand card at f0 -> menu 0x10 action 4; confirm 0x200 at f4 ->
+  `field={5: "2780(fd)"}`, hand 6 -> 5, `SET BY INPUT zone=5 face_up=false`. GREEN on `p0.field.5 == 2780` and
+  `p0.hand.has:2780 == false`.
+- control, the same board seeded by `jst` with no press: GREEN on the same two keys. The expects describe the board,
+  so they cannot tell the route by themselves - which is why the next cell exists.
+- negative control, the same board and the same expects with NO press and no `jst`: RED on both keys
+  (`expected (CONTROL, must fail) p0.field.5 == 2780.0, got 0`), `expect_fail_ran=1`. The cell can fail.
+- `--control` on the p_jst cell alone: rc=0, controls=2 caught=2 holes=0 - both flipped expects were rejected.
+
+Limits: Joey only (there is no Core arm; the act refuses on Core by name). It drives the hand menu, so it measures
+the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
+path for fixtures that only need a card in a zone.

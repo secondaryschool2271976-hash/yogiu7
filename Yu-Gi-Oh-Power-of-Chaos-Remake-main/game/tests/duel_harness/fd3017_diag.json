@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "3017 diag at 5 frames",
+   "field": [[], [{"card": 2000, "zone": 0, "c": 0}]],
+   "hand": [[3017], []],
+   "act": {
+    "kind": "st_native", "card": 3017, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 3017, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 1},
+     {"op": "diag_equip", "frames": 5}
+    ]
+   }
+  },
+  {
+   "name": "3017 diag at 30 frames",
+   "field": [[], [{"card": 2000, "zone": 0, "c": 0}]],
+   "hand": [[3017], []],
+   "act": {
+    "kind": "st_native", "card": 3017, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 3017, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 1},
+     {"op": "diag_equip", "frames": 30}
+    ]
+   }
+  },
+  {
+   "name": "3017 diag at 250 frames",
+   "field": [[], [{"card": 2000, "zone": 0, "c": 0}]],
+   "hand": [[3017], []],
+   "act": {
+    "kind": "st_native", "card": 3017, "loc": "hand", "p": 0, "phase": 2, "auto_answer": -1,
+    "steps": [
+     {"op": "hand_activate", "card": 3017, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 1},
+     {"op": "diag_equip", "frames": 250}
+    ]
+   }
+  }
+ ]
+}
