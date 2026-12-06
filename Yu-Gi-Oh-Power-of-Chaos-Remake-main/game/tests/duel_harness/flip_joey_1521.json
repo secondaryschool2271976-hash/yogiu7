@@ -74,7 +74,7 @@
     "frames": 200
    },
    "expect": {
-    "p1.field.5": 2971
+    "p0.field.5": 2971
    },
    "jst": [
     {

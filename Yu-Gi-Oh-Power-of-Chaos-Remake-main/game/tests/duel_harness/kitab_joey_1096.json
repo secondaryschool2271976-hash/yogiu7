@@ -38,7 +38,7 @@
     "frames": 300
    },
    "expect": {
-    "p1.grave.has:1096": true
+    "p0.grave.has:1096": true
    }
   }
  ]

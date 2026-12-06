@@ -30,9 +30,9 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.field.0": 2678,
-    "p0.up.0": false,
-    "p1.up.0": true
+    "p1.field.0": 2678,
+    "p1.up.0": false,
+    "p0.up.0": true
    }
   },
   {
@@ -112,10 +112,10 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.field.0": 2941,
-    "p0.banish.has:2907": true,
-    "p0.grave.has:2678": true,
-    "p1.grave.has:2842": true
+    "p0.field.0": 2941,
+    "p1.banish.has:2907": true,
+    "p1.grave.has:2678": true,
+    "p0.grave.has:2842": true
    }
   },
   {
@@ -182,7 +182,8 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.deck.count": 35
+    "p1.deck.count": 35,
+    "p0.hand.count": 5
    }
   }
  ]

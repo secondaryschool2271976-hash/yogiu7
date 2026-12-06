@@ -171,10 +171,10 @@
     "loc": "hand"
    },
    "expect": {
-    "p0.field.0": 0,
-    "p0.field.1": 0,
-    "p1.field.0": 2616,
-    "p1.field.1": 5
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p0.field.0": 2616,
+    "p0.field.1": 5
    },
    "fusion": [
     [

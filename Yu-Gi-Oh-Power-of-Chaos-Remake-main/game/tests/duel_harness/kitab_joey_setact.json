@@ -28,10 +28,10 @@
     "frames": 300
    },
    "expect": {
-    "p0.field.0": 2678,
-    "p0.up.0": false,
-    "p1.up.0": true,
-    "p1.grave.has:2520": true
+    "p1.field.0": 2678,
+    "p1.up.0": false,
+    "p0.up.0": true,
+    "p0.grave.has:2520": true
    },
    "jfield": [
     {
@@ -73,9 +73,9 @@
     "frames": 300
    },
    "expect": {
-    "p1.field.0": 2907,
-    "p1.up.0": true,
-    "p1.grave.has:2830": true
+    "p0.field.0": 2907,
+    "p0.up.0": true,
+    "p0.grave.has:2830": true
    },
    "jfield": [
     {
@@ -121,9 +121,9 @@
     "frames": 300
    },
    "expect": {
-    "p1.field.0": 2941,
-    "p0.banish.has:2907": true,
-    "p1.grave.has:2793": true
+    "p0.field.0": 2941,
+    "p1.banish.has:2907": true,
+    "p0.grave.has:2793": true
    },
    "jgy": [
     {
@@ -173,9 +173,9 @@
     "frames": 300
    },
    "expect": {
-    "p1.deck.count": 40,
-    "p1.grave.has:2917": true,
-    "p1.grave.has:2659": true
+    "p0.deck.count": 40,
+    "p0.grave.has:2917": true,
+    "p0.grave.has:2659": true
    },
    "jgy": [
     {

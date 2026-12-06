@@ -46,9 +46,9 @@
    ],
    "expect_cancel_offered": false,
    "expect": {
-    "p1.grave.has:2708": true,
-    "p1.grave.has:2820": true,
-    "p1.hand.has:2585": false
+    "p0.grave.has:2708": true,
+    "p0.grave.has:2820": true,
+    "p0.hand.has:2585": false
    }
   },
   {

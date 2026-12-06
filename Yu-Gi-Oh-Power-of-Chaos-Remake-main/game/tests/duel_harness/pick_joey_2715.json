@@ -40,9 +40,9 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.grave.has:2820": false,
-    "p0.grave.has:2000": true,
-    "p0.banish.has:2820": true
+    "p1.grave.has:2820": false,
+    "p1.grave.has:2000": true,
+    "p1.banish.has:2820": true
    }
   },
   {
@@ -85,8 +85,8 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.grave.has:2000": false,
-    "p0.banish.has:2000": true
+    "p1.grave.has:2000": false,
+    "p1.banish.has:2000": true
    },
    "expect_fail": true
   }

@@ -39,9 +39,9 @@
     "ui_target": true
    },
    "expect": {
-    "p1.lp": 6900,
-    "p1.grave.has:5": true,
-    "p0.field.0": 81
+    "p0.lp": 6900,
+    "p0.grave.has:5": true,
+    "p1.field.0": 81
    }
   },
   {

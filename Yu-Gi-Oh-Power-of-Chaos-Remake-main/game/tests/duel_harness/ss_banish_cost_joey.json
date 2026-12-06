@@ -30,10 +30,10 @@
     "kind_code": 10
    },
    "expect": {
-    "p1.field.0": 2515,
-    "p1.banish.count": 2,
-    "p1.grave.count": 0,
-    "p1.hand.has:2515": false
+    "p0.field.0": 2515,
+    "p0.banish.count": 2,
+    "p0.grave.count": 0,
+    "p0.hand.has:2515": false
    },
    "note": "expect from printed text (BLS Envoy 2515: 'Must first be Special Summoned (from your hand) by banishing 1 LIGHT and 1 DARK monster from your GY') + mutation test on joey_port_g.gd f404b40 to_banish"
   }

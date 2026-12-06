@@ -187,8 +187,8 @@
     "ui_ans": 0
    },
    "expect": {
-    "p1.field.0": 0,
-    "p1.field.1": 395
+    "p0.field.0": 0,
+    "p0.field.1": 395
    }
   },
   {
@@ -230,7 +230,7 @@
     "ui_ans": 0
    },
    "expect": {
-    "p1.field.0": 1504
+    "p0.field.0": 1504
    },
    "expect_fail": true
   },

@@ -35,10 +35,10 @@
     ]
    },
    "expect": {
-    "p1.field.3": 3177,
-    "p1.field.0": 0,
-    "p1.field.1": 0,
-    "p1.field.2": 0
+    "p0.field.3": 3177,
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.field.2": 0
    }
   },
   {
@@ -76,10 +76,10 @@
     ]
    },
    "expect": {
-    "p1.field.3": 3177,
-    "p1.field.0": 0,
-    "p1.field.1": 0,
-    "p1.field.2": 0
+    "p0.field.3": 3177,
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.field.2": 0
    }
   },
   {
@@ -110,7 +110,7 @@
     "zflag": []
    },
    "expect": {
-    "p1.field.3": 3177
+    "p0.field.3": 3177
    },
    "expect_fail": true
   }
