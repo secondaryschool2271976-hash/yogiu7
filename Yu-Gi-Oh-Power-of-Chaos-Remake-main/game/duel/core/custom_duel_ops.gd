@@ -3054,6 +3054,11 @@ static func apply_equip_flags(duel, cid: int, tgt_p: int, tgt_z: int) -> void:
 			zf["indest_targeted"] = true
 		2676:
 			zf["max_attacks"] = 3
+		3508: # Rocket Hermos Cannon: second attack each Battle Phase, piercing
+			zf["max_attacks"] = 2
+			zf["pierce"] = true
+		3513: # Tyrant Wing: up to 2 attacks on monsters each Battle Phase
+			zf["max_attacks"] = 2
 
 
 ## Morale Boost (3076) works for any player's equip Spell: one effect per face-up copy on either side of the field.
