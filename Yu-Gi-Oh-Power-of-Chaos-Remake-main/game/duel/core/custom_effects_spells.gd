@@ -1935,6 +1935,10 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, si)))
 			return true
 		3017: # Falling Down
+			# "Equip this card to it. Take control of it." needs the Equip on the field when the link resolves: an activation whose
+			# Equip already left (destroyed on placement with no Archfiend) takes nothing and links nothing.
+			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.zone_id(duel, p, z) != 3017:
+				return true
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(tgt: Dictionary) -> void:
 				var tz: int = CustomDuelOps.change_control(duel, opp, int(tgt["z"]), p, false)
 				if tz >= 0:
