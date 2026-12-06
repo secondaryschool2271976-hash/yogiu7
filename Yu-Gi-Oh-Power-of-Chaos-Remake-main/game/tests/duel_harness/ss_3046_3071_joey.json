@@ -1,5 +1,60 @@
-{"scenarios":[
-{"record_only": true, "record_reason": "the cell drives the Joey 3046 menu; the outcome is which options were offered and no expect key reads a Joey menu mask", "name": "joey 3046 flame lord menu","hand":[[3046],[]],"act":{"p":0,"ep":1,"card":3046,"loc":"hand","kind":"joey_menu"}},
-{"record_only": true, "record_reason": "the cell drives the Joey 3071 menu; the outcome is which options were offered and no expect key reads a Joey menu mask", "name": "joey 3071 shinato menu","hand":[[3071],[]],"act":{"p":0,"ep":1,"card":3071,"loc":"hand","kind":"joey_menu"}},
-{"record_only": true, "record_reason": "claim decided ({\"p0.field.0\": 3046}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "joey 3046 normal k0","hand":[[3046],[]],"act":{"p":0,"ep":1,"card":3046,"loc":"hand","kind":"joey_hand_action","kind_code":0}}
-]}
+{
+ "scenarios": [
+  {
+   "record_only": true,
+   "record_reason": "the cell drives the Joey 3046 menu; the outcome is which options were offered and no expect key reads a Joey menu mask",
+   "name": "joey 3046 flame lord menu",
+   "hand": [
+    [
+     3046
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3046,
+    "loc": "hand",
+    "kind": "joey_menu"
+   }
+  },
+  {
+   "record_only": true,
+   "record_reason": "the cell drives the Joey 3071 menu; the outcome is which options were offered and no expect key reads a Joey menu mask",
+   "name": "joey 3071 shinato menu",
+   "hand": [
+    [
+     3071
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3071,
+    "loc": "hand",
+    "kind": "joey_menu"
+   }
+  },
+  {
+   "name": "joey 3046 normal k0",
+   "hand": [
+    [
+     3046
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "ep": 1,
+    "card": 3046,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 0
+   },
+   "expect": {},
+   "record_only": true,
+   "record_reason": "claim {\"p0.field.0\": 3046} measured and IMPOSSIBLE 2026-12-06 on harness md5 1a30576981d6dd1ac4ae5da8cb87742e: 3046 is level 7 and the engine offers no normal action for it - HANDACT ep=1 idx=1661 id=3046 lvl=7 kind_code=0, menu_before=0x0, eight iterations all ret=0 - so it stays in hand and the field stays empty. The decided claim is a TABLE DEFECT (it asks a ritual monster to arrive from a normal action), not a card finding. A claim that would fit this board is the refusal itself ({\"p0.hand.has:3046\": true, \"p0.field.0\": 0}); that is a new claim, not applied here."
+  }
+ ]
+}
