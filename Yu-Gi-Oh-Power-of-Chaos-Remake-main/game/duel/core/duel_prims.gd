@@ -721,7 +721,7 @@ func f53d6c0(p: int) -> int:
 	if f542f30(p, 0x5f8) == 0:
 		return 0
 	for card_id in range(0x605, 0x609):
-		if f542da0(p, card_id) < 0:
+		if f542da0(p, card_id) < 0 and CustomDuelOps.spirit_monster_zone(self, p, card_id) < 0:
 			return 0
 	return 1
 
