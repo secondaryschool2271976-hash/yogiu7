@@ -213,6 +213,17 @@ func _confirm_pressed() -> void:
 				"Código no válido: usa de 4 a 12 letras o números",
 				"Invalid code: use 4 to 12 letters or digits"), true)
 		return
+	# Separadores y mayusculas se aceptan; perder un caracter no. "ABDO2026" no puede
+	# publicarse como "ABD226": el jugador enviaria un codigo que no es el que escribio.
+	var stripped := ""
+	for ch: String in typed_code.to_upper():
+		if ch == " " or ch == "-" or ch == "_":
+			continue
+		stripped += ch
+	if code != "" and stripped != code:
+		set_status(_tr("الكود يحتوي حرفاً غير مسموح", "El código tiene un carácter no permitido",
+				"The code has a character that is not allowed"), true)
+		return
 	var deck_name := ""
 	if _name_edit != null:
 		deck_name = _name_edit.text.strip_edges()
