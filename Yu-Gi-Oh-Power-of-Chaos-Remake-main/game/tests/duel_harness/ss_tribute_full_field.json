@@ -573,7 +573,8 @@
 "action": 10
 },
 "expect": {
-"p1.field.0": 2790
+"p1.field.0": 2790,
+"p1.grave.count": 2
 }
 }
 ]
