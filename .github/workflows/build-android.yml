@@ -230,6 +230,31 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Failed to rename $tmpName to $name" }
           }
           Write-Host "Published Android APK to GitHub Release: $tag"
+      - name: Publish the in-game update feed (the cut fails if the notice points at nothing)
+        # The feed is the small file the game fetches at launch. It used to be bumped by hand
+        # after each cut, so a published build could sit behind a notice that pointed at the
+        # old version. This step runs publish_update_feed.py against the release that was just
+        # published and fails the job on any mismatch, so a cut is not done until the feed moved.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokenFile = Join-Path $env:RUNNER_TEMP 'feed-token'
+          Set-Content -Path $tokenFile -Value $env:GH_TOKEN -NoNewline -Encoding ascii
+          $feedUrl = "https://raw.githubusercontent.com/$($env:GH_REPO)/update-feed/android_update.json"
+          $installed = ''
+          try {
+            $prev = Invoke-RestMethod -Uri $feedUrl -Headers @{ 'Cache-Control' = 'no-cache' } -TimeoutSec 30
+            if ($prev.version_code) { $installed = [string]$prev.version_code }
+          } catch {
+            Write-Host "No readable previous feed (first run?): $_"
+          }
+          $feedArgs = @('tools/publish_update_feed.py', '--notes-file', 'update_notes.txt', '--token-file', $tokenFile)
+          if ($installed) { $feedArgs += @('--installed-code', $installed) }
+          python @feedArgs
+          if ($LASTEXITCODE) { throw "update feed step failed with exit $LASTEXITCODE" }
+
       - name: Print Android build diagnostics on failure
         if: failure()
         continue-on-error: true
