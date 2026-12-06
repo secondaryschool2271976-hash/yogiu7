@@ -43,7 +43,7 @@
   },
   {
    "record_only": true,
-   "record_reason": "claim {\"p0.field.0\": 0} cannot be reached on this fixture and is HELD 2026-12-06: the Axe Raider summons and stays (field { 0: \"77@1700\" }) and no window ever opens. The BTH here is a face-up S/T entry in P1 zone 5 (field { 5: \"2521\" }, no \"(fd)\"), so it is not a Set trap and cannot be activated; the joey siblings arm theirs with jst + ready, which this core cell does not carry. Arming it changes the board, so the claim would be new: held pending that decision",
+   "record_reason": "RE-BOARDED 2026-12-06 (new board, not the old cell passing): the BTH is now declared face-down in P1 zone 5 (c=1), which loads - FIELD CHECK p1 z5 declared=2521 got=2521 up=false (c=1) - instead of the old face-up entry that could never fire. The Axe Raider summons and stays (field { 0: \"77@1700\" }) and NO window opens: with answers=[1] declared, 1 of 1 declared answers were never used, so the injected core_hand_action route does not drive the post-summon window. CANDIDATE INSTRUMENT, HELD: the tap route settles it, and no card finding is claimed from this route.",
    "name": "core ctl Axe Raider vs BTH",
    "hand": [
     [
@@ -56,7 +56,8 @@
     [
      {
       "card": 2521,
-      "zone": 5
+      "zone": 5,
+      "c": 1
      }
     ]
    ],
