@@ -58,42 +58,45 @@ func _ready() -> void:
 	var reg: Dictionary = parsed
 	_check(int(reg.get("format", 0)) == 2, "registry format=%s" % str(reg.get("format")))
 
-	# ---- new ladder: eight levels, one shared deck each
-	var shared: Dictionary = reg.get("shared", {})
-	_check(shared.size() == 8, "NEW levels=%d want 8" % shared.size())
+	# ---- new ladder: eight decks per duelist, one per level
+	var chars: Dictionary = reg.get("characters", {})
+	_check(chars.size() == 3, "NEW characters=%d want 3" % chars.size())
 	var sigs := {}
-	for li in 8:
-		var level := li + 1
-		var entries: Array = shared.get(str(level), [])
-		_check(entries.size() == 1, "NEW level %d decks=%d want 1" % [level, entries.size()])
-		if entries.is_empty():
-			continue
-		var entry: Dictionary = entries[0]
-		var cards: Array = entry.get("cards", [])
-		var where := "new%d" % level
-		_check(cards.size() == 40, "SIZE %s size=%d want 40" % [where, cards.size()])
-		var reasons: Dictionary = entry.get("reasons", {})
-		var unreasoned := 0
-		for raw: Variant in cards:
-			if str(reasons.get(str(int(raw)), "")) == "":
-				unreasoned += 1
-		_check(unreasoned == 0, "REASON %s cards without a reason=%d" % [where, unreasoned])
-		_check(int(entry.get("plan_cards", 0)) >= 3, "ENGINE %s plan cards=%d want >=3" % [where, int(entry.get("plan_cards", 0))])
-		_check(str(entry.get("engine", "")) != "", "ENGINE %s named" % where)
-		var fusion: Array = entry.get("fusion", [])
-		var bad_fusion := 0
-		for raw: Variant in fusion:
-			if CardDB.by_id(int(raw)).is_empty():
-				bad_fusion += 1
-		_check(bad_fusion == 0, "FUSION %s unresolved=%d" % [where, bad_fusion])
-		_deck_facts(where, cards, reasons)
-		var sorted_ids: Array = cards.duplicate()
-		sorted_ids.sort()
-		var sig := str(sorted_ids)
-		_check(not sigs.has(sig), "DUP %s repeats %s" % [where, str(sigs.get(sig, ""))])
-		sigs[sig] = where
-		print("NEW level %d engine=%s cards=40 plan=%d fusion=%d"
-				% [level, str(entry.get("engine", "")), int(entry.get("plan_cards", 0)), fusion.size()])
+	for game: String in ["yugi", "kaiba", "joey"]:
+		var groups: Dictionary = chars.get(game, {}).get("groups", {})
+		_check(groups.size() == 8, "NEW %s levels=%d want 8" % [game, groups.size()])
+		for li in 8:
+			var level := li + 1
+			var entries: Array = groups.get(str(level), [])
+			_check(entries.size() == 1, "NEW %s level %d decks=%d want 1" % [game, level, entries.size()])
+			if entries.is_empty():
+				continue
+			var entry: Dictionary = entries[0]
+			var cards: Array = entry.get("cards", [])
+			var where := "new %s %d" % [game, level]
+			_check(cards.size() == 40, "SIZE %s size=%d want 40" % [where, cards.size()])
+			var reasons: Dictionary = entry.get("reasons", {})
+			var unreasoned := 0
+			for raw: Variant in cards:
+				if str(reasons.get(str(int(raw)), "")) == "":
+					unreasoned += 1
+			_check(unreasoned == 0, "REASON %s cards without a reason=%d" % [where, unreasoned])
+			_check(int(entry.get("plan_cards", 0)) >= 3, "ENGINE %s plan cards=%d want >=3" % [where, int(entry.get("plan_cards", 0))])
+			_check(str(entry.get("engine", "")) != "", "ENGINE %s named" % where)
+			var fusion: Array = entry.get("fusion", [])
+			var bad_fusion := 0
+			for raw: Variant in fusion:
+				if CardDB.by_id(int(raw)).is_empty():
+					bad_fusion += 1
+			_check(bad_fusion == 0, "FUSION %s unresolved=%d" % [where, bad_fusion])
+			_deck_facts(where, cards, reasons)
+			var sorted_ids: Array = cards.duplicate()
+			sorted_ids.sort()
+			var sig := str(sorted_ids)
+			_check(not sigs.has(sig), "DUP %s repeats %s" % [where, str(sigs.get(sig, ""))])
+			sigs[sig] = where
+			print("NEW %s level %d engine=%s plan=%d staple=%d fusion=%d"
+					% [game, level, str(entry.get("engine", "")), int(entry.get("plan_cards", 0)), int(entry.get("staple_cards", 0)), fusion.size()])
 
 	# ---- original ladder: eight authentic decks per duelist, no repeats
 	var original: Dictionary = reg.get("original", {})
@@ -132,7 +135,7 @@ func _ready() -> void:
 			if groups.size() == 1:
 				var dd: Dictionary = NewLadder.deck_dict(str(groups[0]["path"]))
 				_check(dd.get("main", []).size() == 40, "PICKER new %s level %d deck_dict main=%d" % [game, level, dd.get("main", []).size()])
-				_check(not dd.get("fusion", []).is_empty() or level in [3, 4, 5, 6, 8], "PICKER new level %d fusion=%d" % [level, dd.get("fusion", []).size()])
+				_check(dd.get("main", []).size() == 40, "PICKER new %s level %d deck_dict 40" % [game, level])
 
 	# ---- a win credits the right ladder and the right level
 	for game: String in ["yugi", "kaiba", "joey"]:

@@ -72,11 +72,11 @@ static func current(game: String) -> int:
 
 ## [{key, index, path}] for the level, straight from the registry (no pool juggling: the ladder
 ## owns its decks, so a level never repeats one).
-## The eight new-ladder decks are one shared set: the same eight levels whichever duelist the
-## player faces. (The original ladder is per character; this one is not.)
-static func groups_for(_game: String, level: int) -> Array:
+## Eight decks per duelist, one per level, same shape as the original ladder.
+static func groups_for(game: String, level: int) -> Array:
 	var out: Array = []
-	var entries: Array = registry().get("shared", {}).get(str(level), [])
+	var chars: Dictionary = registry().get("characters", {})
+	var entries: Array = chars.get(game, {}).get("groups", {}).get(str(level), [])
 	for i in entries.size():
 		var entry: Dictionary = entries[i]
 		out.append({"key": str(entry.get("key", "NL%dG%d" % [level, i])), "index": i,
@@ -122,11 +122,13 @@ static func cell_for(game: String, level: int, deck_path: String) -> Dictionary:
 
 ## {"main": [...], "side": [], "fusion": []} for a "newladder:" path, {} if unknown.
 static func deck_dict(path: String) -> Dictionary:
-	var groups: Dictionary = registry().get("shared", {})
-	for level: Variant in groups:
-		for entry: Dictionary in groups[level]:
-			if str(entry.get("path", "")) == path:
-				return {"main": entry.get("cards", []), "fusion": entry.get("fusion", []), "side": []}
+	var chars: Dictionary = registry().get("characters", {})
+	for game: Variant in chars:
+		var groups: Dictionary = chars[game].get("groups", {})
+		for level: Variant in groups:
+			for entry: Dictionary in groups[level]:
+				if str(entry.get("path", "")) == path:
+					return {"main": entry.get("cards", []), "fusion": entry.get("fusion", []), "side": []}
 	return {}
 
 
