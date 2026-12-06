@@ -1,0 +1,159 @@
+--- a/game/tests/duel_harness/duel_harness.gd
++++ b/game/tests/duel_harness/duel_harness.gd
+@@ -112,6 +112,7 @@
+ 	"ns_check",
+ 	"p15_native_effect",
+ 	"p16_steps",
++	"p_core",
+ 	"p_jst",
+ 	"pay_lp",
+ 	"probe_pile",
+@@ -178,6 +179,8 @@
+ var _broken := 0              # expect_fail controls that unexpectedly passed: a RED of their own
+ var _in_control := false      # inside an expect_fail scenario, so a printed failure is the expected one
+ var _controls := 0           # flipped keys evaluated
++var _route_tap := 0            # cells driven by a real tap (cursor + press through set_frame_input)
++var _route_inject := 0         # cells driven by the harness writing the choice registers itself
+ var _control_caught := 0     # flipped keys that the check correctly rejected
+ var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
+ var _late_checks := 0
+@@ -2238,6 +2241,7 @@
+ 	var _turn_suffix := ""
+ 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
+ 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
++	print("== ROUTE tap=%d inject=%d (tap = cursor + press through set_frame_input; inject = harness wrote the choice registers and called f53a400)" % [_route_tap, _route_inject])
+ 	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+ 	if not _headless_prompt_cells.is_empty():
+ 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
+@@ -4898,6 +4902,8 @@
+ 		var cmask: int = eng.f570450(p, cpi, cidx)
+ 		print("  CMENU p=%d idx=%d id=%d lvl=%d skind=%d mask=0x%x normal=%s set=%s ss=%s" % [p, cidx, CustomDuelOps.raw_id(eng, cidx), (eng.f401a20(cidx) >> 25) & 0xf, eng.f541950(cidx), cmask, str((cmask & 1) != 0), str((cmask & 0x10) != 0), str((cmask & 0xc00) != 0)])
+ 		if str(act.get("kind", "activate")) == "core_hand_action":
++			_route_inject += 1
++			print("  ROUTE inject (core_hand_action: the harness writes 0xa13404/0xa13410/0xa1340f and calls f53a400)")
+ 			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (int(act.get("action", 0)) << 2))
+ 			eng.m.set_u8(0xa1340f, (11 << 1) | (p & 1))
+ 			eng.m.set_u8(0xa13410, cpi)
+@@ -5209,6 +5215,122 @@
+ 						break
+ 		_sc_ok = true
+ 		return
++	if str(act.get("kind", "activate")) == "p_core":
++		# CORE PLAYER ROUTE (act kind "p_core"): the cell is driven the way a player drives it. The cursor goes onto
++		# the hand card through the engine's own set_frame_input (duel_base.gd:217-228), the engine is given warm-up
++		# frames to reach its own action step (it settles at a133f4=0 / phase=2 / 0xa1340c=1 by itself - measured
++		# 2026-12-06), and then ONE 0x200 press is delivered. The engine's own press handler f53a1a0
++		# (duel_port_f.gd:834-890) writes 0xa13404/0xa13410/0xa1340f and its caller duel_port_m.gd:1049-1068 calls
++		# invoke_original(0x53a400). The harness writes NO choice register and never calls f53a400: that is the whole
++		# difference from core_hand_action, which writes 0xa13404/0xa13410/0xa1340f by hand and calls f53a400.
++		# "no_press": true is the red-before: same board, same cursor, no press - the board must stay unchanged.
++		var cpn: int = p
++		var cpid: int = _id(act["card"])
++		var cpslot: int = CustomDuelOps.find_pile_index_by_id(eng, cpn, 11, cpid)
++		if cpslot < 0:
++			print("  !! p_core_probe: card %d is not in engine p%d's hand" % [cpid, cpn])
++			guard_failures += 1
++			failures += 1
++			_sc_ok = true
++			return
++		var cpidx: int = CustomDuelOps.pile_idx(eng, cpn, 11, cpslot)
++		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
++		print("  PCORE entry id=%d engine_p=%d hand_slot=%d card_idx=%d mask=0x%x | %s" % [cpid, cpn, cpslot, cpidx, eng.f570450(cpn, cpslot, cpidx), _state(eng).substr(0, 170)])
++		# normal_duel.gd:790-808 builds the hover the real game passes: {"p","loc","i","card"} where card is
++		# m.u16(f5419b0(p,loc,i)) & 0xfff - the card INDEX, not the id. Passing no card was my first probe's error.
++		var phover: Dictionary = {"p": cpn, "loc": 11, "i": cpslot, "card": cpidx & 0xfff}
++		# duel_port_f.gd:856-890 (the press handler at 0x53a1xx) only arms an action when
++		# (0xa1340c & 0xff) == 1 - the engine's own input-armed counter - and when f579890() != 0.
++		# In normal play the engine sets both; the harness has to stand in the same state.
++		if act.get("arm", false):
++			eng.m.set_u8(0xa1340c, 1)
++			print("  PCORE arm FORCED: a1340c=%d press_bits=%x" % [eng.m.u8(0xa1340c), eng.m.u32(0xa114a8) & 0x201])
++		var plast: String = ""
++		# WARM-UP: let the engine run its own turn structure with the cursor parked on the hand card and NO
++		# press, so the press lands in whatever state the game itself reaches (never a hand-set register).
++		var pwarm: int = int(act.get("warm", 0))
++		var plast2: String = ""
++		for wf in pwarm:
++			duel.set_frame_input(0, 0, phover, -1)
++			duel.frame()
++			var wnow: String = "a133f4=%d turn_p=%d phase=%d a1340c=%d a13408=%x hover=%s" % [eng.m.u8(0xa133f4), eng.m.u16(0xa133f2) & 1, (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u8(0xa1340c), eng.m.u32(0xa13408), str(eng.f5407e0())]
++			if wnow != plast2:
++				plast2 = wnow
++				print("  PCORE warm f%d %s" % [wf, wnow])
++		print("  PCORE warm end after %d frames: a133f4=%d turn_p=%d phase=%d a1340c=%d a13408=%x" % [pwarm, eng.m.u8(0xa133f4), eng.m.u16(0xa133f2) & 1, (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u8(0xa1340c), eng.m.u32(0xa13408)])
++		var pans: int = int(act.get("dlg_answer", 1))
++		var ti := 0
++		var lcard_want: Array = (act.get("list_cards", []) as Array).duplicate()
++		var lrow_want: Array = (act.get("list_picks", []) as Array).duplicate()
++		var panswer_at: int = int(act.get("answer_at", 0))  # 0 = answer any dialog the press opens
++		for pf in int(act.get("frames", 60)):
++			var pmask: int = (0x200 if pf == panswer_at else 0) if not bool(act.get("no_press", false)) else 0
++			duel.set_frame_input(pmask, 0, phover, -1)
++			duel.frame()
++			var pnow: String = "ui_pending=%s a13408=%x a1340d=%x a1340c=%d hover=%s dialog=%s mask=0x%x" % [str(duel.ui_pending).substr(0, 60), eng.m.u32(0xa13408), eng.m.u8(0xa1340d), eng.m.u8(0xa1340c), str(eng.f5407e0()), str(duel.dialog_open).substr(0, 60), eng.f570450(cpn, cpslot, cpidx)]
++			if pnow != plast:
++				plast = pnow
++				print("  PCORE f%d %s | %s" % [pf, pnow, _state(eng).substr(0, 150)])
++			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
++				print("  PCORE ANSWER f%d %s -> %d" % [pf, str(duel.dialog_open).substr(0, 150), pans])
++				_answer(duel, pans)
++				_idle(duel, 4000)
++				print("  PCORE after-answer f%d | %s" % [pf, _state(eng).substr(0, 220)])
++			# ZONE / TARGET TAPS. A native tribute selection is not a dialog answer: the engine asks the player to
++			# POINT at each monster and click (ui_target_selection_mask state). The injected core_hand_action path
++			# writes 0xa161a4/a8/ac by hand and ORs 0x201 into 0xa114a8; here the same thing goes through the engine's
++			# own set_frame_input, one declared zone per tap. Declared in the act as "targets": [{"p":0,"z":0},...].
++			var tlist: Array = act.get("targets", [])
++			while ti < tlist.size() and (duel.get("ui_target_selection_mask") or {} != null and int(duel.ui_target_selection_mask) != 0 or int(duel.m.u8(0xa15fe5)) != 0):
++				var tg: Dictionary = tlist[ti]
++				var thover: Dictionary = {"p": int(tg.get("p", 0)), "loc": int(tg.get("loc", 0)), "i": int(tg.get("z", 0)), "card": 0}
++				print("  PCORE TARGET f%d #%d p%d z%d (selection_mask=0x%x) [zone tap through set_frame_input]" % [pf, ti, int(tg.get("p", 0)), int(tg.get("z", 0)), int(duel.ui_target_selection_mask)])
++				duel.set_frame_input(0x201, 0, thover, -1)
++				duel.frame()
++				duel.set_frame_input(0, 0, thover, -1)
++				duel.frame()
++				ti += 1
++				print("  PCORE after-target f%d | %s" % [pf, _state(eng).substr(0, 200)])
++			if duel.get("list_open") != null and not duel.list_open.is_empty() and not duel.list_open.get("closing", false):
++				# LIST WINDOW. This is the engine-call shape the shipped list widget uses on a click
++				# (scenes/duel/duel_list_window.gd _pick -> duel.f407540(row, marks); _close(answer) ->
++				# duel.list_close(answer)) - NOT a mouse tap, and the log says so on every line.
++				var lkeep: Array = duel.list_open.get("custom_pick", {}).get("keep", [])
++				var lnames: Array = []
++				for lk in lkeep.size():
++					lnames.append(CustomDuelOps.raw_id(duel, duel.m.u16(0xa11624 + lk * 4) & 0xfff))
++				var lrow: int = -1
++				var lwhy: String = ""
++				if lcard_want.size() > 0:
++					var lw: int = int(lcard_want.pop_front())
++					for lk in lnames.size():
++						if int(lnames[lk]) == lw:
++							lrow = lk
++							break
++					lwhy = "declared card %d" % lw
++					if lrow < 0:
++						_pump_gap(sc, "list window %s does not contain the declared card %d" % [str(lnames), lw])
++				elif lrow_want.size() > 0:
++					lrow = int(lrow_want.pop_front())
++					lwhy = "declared row"
++				else:
++					lrow = 0
++					lwhy = "NO declaration: row 0 by default"
++					_pump_gap(sc, "list window %s opened with no declared list_cards/list_picks" % str(lnames))
++				if lrow < 0:
++					lrow = 0
++				print("  PCORE LIST f%d mode=%s entries=%s -> row %d (%s) [engine calls f407540/list_close, not a tap]" % [pf, str(duel.list_open.get("mode", -1)), str(lnames), lrow, lwhy])
++				duel.f407540(lrow, 1)
++				duel.list_close(lrow)
++				duel.list_gone()
++				print("  PCORE after-list f%d | %s" % [pf, _state(eng).substr(0, 240)])
++		duel.set_frame_input(0, 0, {}, -1)
++		print("  PCORE end | %s" % _state(eng).substr(0, 200))
++		_route_tap += 1
++		print("  ROUTE tap (cursor + one 0x200 press through set_frame_input; no register written, no f53a400 call)")
++		_check_expect(eng, sc)
++		_sc_ok = true
++		return
+ 	if str(act.get("kind", "activate")) == "p_jst":
+ 		# Joey, PLAYER ROUTE: the same board as jst, with the Set coming from the INPUT instead of from a pile write.
+ 		# jst (duel_harness.gd:2488) calls CustomDuelOps.set_st_from_pile, which moves hand -> S/T zone through the

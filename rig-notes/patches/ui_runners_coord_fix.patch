@@ -1,0 +1,89 @@
+--- a/game/tests/duel_harness/ui_kitab.gd
++++ b/game/tests/duel_harness/ui_kitab.gd
+@@ -58,7 +58,17 @@
+ 	var e = d.engine
+ 	print("JDIAG ", tag2, " TURN=", e.m.u8(JoeyMem.TURN), " local_native=", d.local_native_player, " running=", d.is_running(), " queue=", e.m.u16(JoeyMem.QUEUE_COUNT), " a577fd=", e.m.u8(0xa577fd), " a577ff=", e.m.u8(0xa577ff), " adapter_wait=", d.waiting_for_player(), " scene_wait=", scene._waiting_for_player(), " ph_phase=", scene._ph_phase, " ph_fade=", scene._ph_fade, " visual_busy=", (scene._visual != null and scene._visual.busy()), " backlog=", scene._presentation_backlog(), " menu_open=", scene._is_action_menu_open(), " dialog=", d.dialog_open, " list=", not d.list_open.is_empty())
+ 
++func _vp(pos: Vector2) -> Vector2:
++	# DESIGN -> WINDOW. Geometry (DuelGeometry, hand hit rects, list slot positions) lives in the game's design
++	# space (600 tall). Input.parse_input_event takes WINDOW coordinates and the viewport does not re-transform
++	# what we push, so a design value used raw lands off-target: measured 2026-12-06, (319,555) is the hand in
++	# design space and mid-board in a 959-px window, which is why no hand card could be clicked at all.
++	# Converted once, here, at the single choke point every click path goes through (_click, _rclick, _list_tap,
++	# the target-zone tap): the instrument adapts to the game, never the other way round.
++	return get_viewport().get_final_transform() * pos
++
+ func _mouse(pos: Vector2, pressed = null) -> void:
++	pos = _vp(pos)
+ 	var vp := get_viewport()
+ 	if pressed == null:
+ 		vp.warp_mouse(pos)
+@@ -485,6 +495,17 @@
+ 	await _shot("5_resolved")
+ 	print("BOARD after: ", _board())
+ 	print("DIALOG ", scene._duel.dialog_open)
++	# A RUNNER THAT CANNOT FAIL IS NOT AN INSTRUMENT. --expect_zone0=<card id> makes the cell claim what p0's
++	# monster zone 0 must hold; the verdict line and the exit code are that claim, so a wrong card is a red run
++	# and a right one is a green run. Without the flag the runner keeps its old exit-0 behaviour.
++	var ez0 := _arg("expect_zone0", "")
++	if ez0 != "":
++		var got0: int = CustomDuelOps.zone_id(scene._duel, 0, 0)
++		var want0 := int(ez0)
++		var okv: bool = got0 == want0
++		print("RUNNER VERDICT %s: p0 zone 0 holds %d, the cell claimed %d" % ["PASS" if okv else "FAIL", got0, want0])
++		get_tree().quit(0 if okv else 1)
++		return   # quit() sets the code but does not stop this function: without this the trailing quit(0) overwrites it
+ 	get_tree().quit(0)
+ 
+ func _list_tap(w, slot: int, label: String) -> bool:
+@@ -714,9 +735,14 @@
+ 					print("RESULT the list tap did not choose anything and list_fallback is off; the cell stops here rather than answering by engine call")
+ 					get_tree().quit(8); return
+ 				print("LIST PATH engine-call (fallback, because list_fallback=1)")
++			# THE ANSWER IS THE ROW THE RUNNER MEANT, not a constant. The only creator of a custom_pick
++			# window in the tree sets mode 1 (duel/core/custom_duel_ops.gd:5012-5013), and in a mode-1 window
++			# the close value IS the clicked row (custom_duel_ops.gd:5064-5066), so a constant 1 answered
++			# "entry 1" on every pick. `list_row` (default 0) is the row this runner means to choose.
++			var kit_row: int = clampi(int(_arg("list_row", "0")), 0, maxi(keep.size() - 1, 0))
+ 			for k in mini(keep.size(), int(_arg("picks", "2"))):
+ 				d.f407540(k, 1)
+-			d.list_close(1)
++			d.list_close(kit_row)
+ 			d.list_gone()
+ 			print("LIST PATH engine-call (f407540/list_close)")
+ 			await _frames(60)
+--- a/game/tests/duel_harness/ui_ritual.gd
++++ b/game/tests/duel_harness/ui_ritual.gd
+@@ -66,7 +66,17 @@
+ 	var e = d.engine
+ 	print("JDIAG ", tag2, " TURN=", e.m.u8(JoeyMem.TURN), " local_native=", d.local_native_player, " running=", d.is_running(), " queue=", e.m.u16(JoeyMem.QUEUE_COUNT), " a577fd=", e.m.u8(0xa577fd), " a577ff=", e.m.u8(0xa577ff), " adapter_wait=", d.waiting_for_player(), " scene_wait=", scene._waiting_for_player(), " ph_phase=", scene._ph_phase, " ph_fade=", scene._ph_fade, " visual_busy=", (scene._visual != null and scene._visual.busy()), " backlog=", scene._presentation_backlog(), " menu_open=", scene._is_action_menu_open(), " dialog=", d.dialog_open, " list=", not d.list_open.is_empty())
+ 
++func _vp(pos: Vector2) -> Vector2:
++	# DESIGN -> WINDOW. Geometry (DuelGeometry, hand hit rects, list slot positions) lives in the game's design
++	# space (600 tall). Input.parse_input_event takes WINDOW coordinates and the viewport does not re-transform
++	# what we push, so a design value used raw lands off-target: measured 2026-12-06, (319,555) is the hand in
++	# design space and mid-board in a 959-px window, which is why no hand card could be clicked at all.
++	# Converted once, here, at the single choke point every click path goes through (_click, _rclick, _list_tap,
++	# the target-zone tap): the instrument adapts to the game, never the other way round.
++	return get_viewport().get_final_transform() * pos
++
+ func _mouse(pos: Vector2, pressed = null) -> void:
++	pos = _vp(pos)
+ 	var vp := get_viewport()
+ 	if pressed == null:
+ 		vp.warp_mouse(pos)
+@@ -348,9 +358,13 @@
+ 			for k in keep.size():
+ 				names.append(CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + k * 4) & 0xfff))
+ 			print("LIST entries ", names, " (list answered through engine calls f407540/list_close, NOT a mouse tap)")
++			# Same fix as ui_kitab.gd: the close value in a mode-1 window IS the clicked row
++			# (custom_duel_ops.gd:5064-5066; the only custom_pick creator sets mode 1 at :5012-5013),
++			# so the constant answered "entry 1" on every pick. `list_row` is the row meant here.
++			var rit_row: int = clampi(int(_arg("list_row", "0")), 0, maxi(keep.size() - 1, 0))
+ 			for k in mini(keep.size(), int(_arg("picks", "2"))):
+ 				d.f407540(k, 1)
+-			d.list_close(1)
++			d.list_close(rit_row)
+ 			d.list_gone()
+ 			await _frames(60)
+ 			continue
