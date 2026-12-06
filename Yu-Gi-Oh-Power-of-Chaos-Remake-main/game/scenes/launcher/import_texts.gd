@@ -73,7 +73,7 @@ const TEXT := {
 		"s": "No se pudo importar", "e": "Import failed", "g": "Import fehlgeschlagen",
 		"f": "Échec de l’importation", "i": "Importazione non riuscita", "j": "インポートできませんでした"},
 	"process_failed": {
-		"a": "تعذر بدء العملية أو انتهت بالرمز %s.",
+		"a": "تعذر بدء العملية أو انتهت بالرمز \u200e%s\u200e.",
 		"s": "El proceso no se pudo iniciar o terminó con código %s.",
 		"e": "The process could not start or exited with code %s.",
 		"g": "Der Vorgang konnte nicht starten oder endete mit Code %s.",
@@ -140,7 +140,7 @@ const TEXT := {
 		"i": "Copia e verifica delle tue risorse…", "j": "リソースをコピーして確認しています…"},
 	"pack_ready": {"a": "الموارد جاهزة.", "s": "Recursos listos.", "e": "Resources ready.", "g": "Ressourcen bereit.", "f": "Ressources prêtes.", "i": "Risorse pronte.", "j": "リソースの準備ができました。"},
 	"pack_engine": {
-		"a": "الحزمة تفتقد بيانات محرك المبارزة للعبة %s. أنشئ ملف .pck جديداً من إصدار الكمبيوتر بعد استيراد اللعبة من ملف ISO أو التثبيت الأصلي.",
+		"a": "الحزمة تفتقد بيانات محرك المبارزة للعبة \u200e%s\u200e. أنشئ ملف .pck جديداً من إصدار الكمبيوتر بعد استيراد اللعبة من ملف ISO أو التثبيت الأصلي.",
 		"s": "El paquete no incluye los datos del motor de duelo de %s. Vuelve a crear el .pck con la versión actual del launcher de PC, importando ese juego desde su ISO o instalación original.",
 		"e": "The pack is missing the %s duel engine data. Create the .pck again with the current PC launcher, importing that game from its original ISO or installation.",
 		"g": "Dem Paket fehlen die Duell-Engine-Daten von %s. Erstelle die .pck erneut mit dem aktuellen PC-Launcher und importiere das Spiel aus seiner originalen ISO oder Installation.",

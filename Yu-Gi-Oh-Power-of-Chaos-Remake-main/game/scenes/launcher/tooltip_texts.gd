@@ -30,7 +30,7 @@ const COPY := {
 		"ランチャーの音楽のミュートを解除します。",
 	],
 	"update": [
-		"مراجعة التغييرات في الإصدار %s قبل التحديث.",
+		"مراجعة التغييرات في الإصدار \u200e%s\u200e قبل التحديث.",
 		"Revisar los cambios de la versión %s antes de actualizar.",
 		"Review the changes in %s before updating.",
 		"Die Änderungen in %s vor dem Update ansehen.",
@@ -246,7 +246,7 @@ const COPY := {
 		"リソースやボイスのインポート画面を開きます。",
 	],
 	"iso": [
-		"اختيار ملف ISO للعبة %s.",
+		"اختيار ملف ISO للعبة \u200e%s\u200e.",
 		"Seleccionar una imagen ISO de %s.",
 		"Select an ISO image for %s.",
 		"Ein ISO-Abbild für %s auswählen.",
@@ -255,7 +255,7 @@ const COPY := {
 		"%s の ISO イメージを選びます。",
 	],
 	"folder": [
-		"اختيار مجلد التثبيت أو القرص للعبة %s.",
+		"اختيار مجلد التثبيت أو القرص للعبة \u200e%s\u200e.",
 		"Seleccionar la carpeta de instalación o el disco de %s.",
 		"Select the installation folder or disc for %s.",
 		"Den Installationsordner oder Datenträger für %s auswählen.",

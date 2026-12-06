@@ -355,7 +355,7 @@ func _refresh_resume_button() -> void:
 	var game_label: String = ""
 	if Assets.lang == "a":
 		game_label = "يوغي" if g == "yugi" else ("كايبا" if g == "kaiba" else "جوي")
-		_resume_button.text = "▶ إكمال المباراة · %s" % game_label
+		_resume_button.text = "▶ إكمال المباراة · \u200e%s\u200e" % game_label
 	elif Assets.lang == "s":
 		game_label = "Yugi" if g == "yugi" else ("Kaiba" if g == "kaiba" else "Joey")
 		_resume_button.text = "▶ Continuar duelo · %s" % game_label
@@ -690,7 +690,7 @@ func _refresh_wheel_label() -> void:
 	else:
 		var t_str := RewardModals.format_duration(rem)
 		if Assets.lang == "a":
-			new_text = "🎡 عجلة الحظ · %s" % t_str
+			new_text = "🎡 عجلة الحظ · \u200e%s\u200e" % t_str
 		elif Assets.lang == "s":
 			new_text = "🎡 Ruleta · %s" % t_str
 		else:

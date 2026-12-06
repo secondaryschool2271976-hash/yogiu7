@@ -237,7 +237,7 @@ func _show_notice() -> void:
 	_dialog.get_ok_button().text = _tr("تحديث الآن", "Actualizar ahora", "Update now")
 	_dialog.get_cancel_button().text = _tr("لاحقاً", "Más tarde", "Later")
 	_dialog.get_cancel_button().show()
-	_update_message.text = _tr("سيُفتح رابط تنزيل الإصدار %s في المتصفح.", "Se abrirá el enlace de descarga de la versión %s en el navegador.", "The download link for version %s will open in your browser.") % version
+	_update_message.text = _tr("سيُفتح رابط تنزيل الإصدار \u200e%s\u200e في المتصفح.", "Se abrirá el enlace de descarga de la versión %s en el navegador.", "The download link for version %s will open in your browser.") % version
 	var notes := UpdateFeed.notes().replace("# ", "").replace("- ", "• ")
 	if notes.is_empty():
 		notes = _tr("الإصدار \u200e%s\u200e جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version

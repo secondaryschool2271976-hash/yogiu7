@@ -1326,7 +1326,7 @@ func _show_global_invite_toast(from_id: String, from_name: String, room_code: St
 	var plbl: String = pool_label(p)
 	if lang == "a":
 		_global_invite_title.text = "⚔️ إشعار تحدي مبارزة أونلاين!"
-		_global_invite_body.text = "%s أرسل لك تحدي مبارزة أونلاين!\n(الحساب: %s #%s  ·  %s  ·  %s)" % [from_name, from_name, from_id, _edition_label(g), plbl]
+		_global_invite_body.text = "\u200e%s\u200e أرسل لك تحدي مبارزة أونلاين!\n(الحساب: \u200e%s\u200e #\u200e%s\u200e  ·  \u200e%s\u200e  ·  \u200e%s\u200e)" % [from_name, from_name, from_id, _edition_label(g), plbl]
 		_global_invite_accept_btn.text = "قبول التحدي"
 		_global_invite_decline_btn.text = "رفض"
 	elif lang == "s":

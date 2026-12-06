@@ -204,7 +204,7 @@ func _refresh() -> void:
 					_copied_code = CloudSync.user_code
 					DisplayServer.clipboard_set(CloudSync.user_code)
 				lines.append_array(
-					["1. افتح %s" % CloudSync.verification_url, "2. أدخل هذا الرمز (تم نسخه):",
+					["1. افتح \u200e%s\u200e" % CloudSync.verification_url, "2. أدخل هذا الرمز (تم نسخه):",
 					"        %s" % CloudSync.user_code, "3. اختر حسابك واسمح بالوصول. ستتحدّث هذه النافذة تلقائياً."] if arabic else (
 					["1. Abre %s" % CloudSync.verification_url, "2. Escribe este código (ya copiado):",
 					"        %s" % CloudSync.user_code, "3. Elige tu cuenta y permite el acceso. Esta ventana se actualizará sola."] if spanish
@@ -224,7 +224,7 @@ func _refresh() -> void:
 			_add(_tr("استخدام حفظ الجهاز", "Usar la de este dispositivo", "Use this device"), "local")
 		_:
 			var acct := CloudSync.account_label if CloudSync.account_label != "" else ("GitHub Gist" if CloudSync.provider == "github" else "Google Drive")
-			var prov_line := _tr("الحساب: %s", "Cuenta: %s", "Account: %s") % acct
+			var prov_line := _tr("الحساب: \u200e%s\u200e", "Cuenta: %s", "Account: %s") % acct
 			match CloudSync.state:
 				"syncing":
 					lines.append(prov_line)
@@ -234,7 +234,7 @@ func _refresh() -> void:
 					lines.append(_tr("خطأ: ", "Error: ", "Error: ") + CloudSync.detail)
 				_:
 					lines.append(prov_line)
-					lines.append(_tr("متصل. آخر مزامنة: %s", "Conectado. Última sincronización: %s", "Connected. Last sync: %s")
+					lines.append(_tr("متصل. آخر مزامنة: \u200e%s\u200e", "Conectado. Última sincronización: %s", "Connected. Last sync: %s")
 							% (_date(CloudSync.last_sync) if CloudSync.last_sync > 0 else _tr("أبداً", "nunca", "never")))
 					lines.append(_tr(
 						"تتم مزامنة البطاقات والمجموعات والمباراة المحفوظة تلقائياً بين الهاتف والكمبيوتر.",
@@ -339,7 +339,7 @@ func _action(action: StringName) -> void:
 
 
 static func _describe(side: Dictionary, label: String, spanish: bool, arabic := false) -> String:
-	var fmt := ("%s (%s, %s): %d بطاقة، %d مميزة، %d فوز، %d خسارة" if arabic else (
+	var fmt := ("\u200e%s\u200e (\u200e%s\u200e, \u200e%s\u200e): %d بطاقة، %d مميزة، %d فوز، %d خسارة" if arabic else (
 		"%s (%s, %s): %d cartas, %d distintas, %d victorias, %d derrotas" if spanish
 		else "%s (%s, %s): %d cards, %d distinct, %d wins, %d losses"))
 	return fmt % [label, side.device, _date(side.time), side.cards, side.distinct, side.wins, side.losses]
