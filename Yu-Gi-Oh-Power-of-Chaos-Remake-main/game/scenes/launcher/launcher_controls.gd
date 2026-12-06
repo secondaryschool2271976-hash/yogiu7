@@ -1131,11 +1131,11 @@ func _draw_panel() -> void:
 	var ydc_exp_hot := _hover == "export_ydc" or (_focused_row == _backup_row() and _backup_choice == "export_ydc")
 	_label_mid(_tr("نسخ احتياطي", "Respaldo", "Backup"), Vector2(r.position.x + 36, export_box.get_center().y), 16, GOLD_LIGHT)
 	_round_rect(export_box, STONE, 7, CYAN if export_hot else Color(CYAN, 0.35))
-	var export_label := "Export .json"
-	_label_mid(export_label, export_box.get_center() - Vector2(_font.get_string_size(export_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+	var export_label := "حفظ الورق على جهازك"
+	_label_wrapped(export_label, export_box, 10, GOLD_LIGHT)
 	_round_rect(import_box, STONE, 7, CYAN if import_hot else Color(CYAN, 0.35))
-	var import_label := "Import .json"
-	_label_mid(import_label, import_box.get_center() - Vector2(_font.get_string_size(import_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+	var import_label := "استرداد الورق من جهازك"
+	_label_wrapped(import_label, import_box, 10, GOLD_LIGHT)
 	_round_rect(ydc_box, STONE, 7, GOLD if ydc_hot else Color(CYAN, 0.35))
 	var ydc_label := "Import .ydc"
 	_label_mid(ydc_label, ydc_box.get_center() - Vector2(_font.get_string_size(ydc_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
@@ -1192,6 +1192,20 @@ func _draw_slider(row := 0) -> void:
 	var text := "%d%%" % roundi(shown * 100)
 	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_label_mid(text, Vector2(_control_rect(row).end.x - 16 - width, t.get_center().y), 16, GOLD_LIGHT)
+
+
+## Etiqueta del respaldo en dos lineas centradas: la frase árabe no cabe en una sola caja.
+func _label_wrapped(text: String, box: Rect2, size: int, color: Color) -> void:
+	var parts := text.split(" ", false)
+	var mid := int(ceil(parts.size() / 2.0))
+	var lines := [" ".join(parts.slice(0, mid)), " ".join(parts.slice(mid))]
+	for i in lines.size():
+		var line: String = lines[i]
+		if line == "":
+			continue
+		var width := _font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var y := box.get_center().y + (-size * 0.55 if i == 0 else size * 0.75)
+		_label_mid(line, Vector2(box.get_center().x - width / 2.0, y), size, color)
 
 
 ## Texto centrado verticalmente en `left_mid.y` (por altura de letra, no por linea base).
