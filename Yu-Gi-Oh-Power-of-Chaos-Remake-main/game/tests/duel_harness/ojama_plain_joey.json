@@ -18,10 +18,11 @@
    },
    "expect": {
     "p0.field.0": 3177,
-    "p0.atk.0": 0,
     "p0.def.0": 1000,
-    "p0.level.0": 2
-   }
+    "p0.level.0": 2,
+    "p0.up.0": true
+   },
+   "note": "Ojama Yellow and Ojama Black both have ATK 0, so atk.0 == 0 was decoration: it passed with the card in the zone and passed with the zone empty. Replaced with p0.up.0 (face state), which cannot pass on an empty zone."
   },
   {
    "name": "JOEY 3177 Ojama Yellow plain monster: attacks a 2400 ATK monster (real battle table), destroyed, 2400 damage",
@@ -117,10 +118,11 @@
    },
    "expect": {
     "p0.field.0": 3178,
-    "p0.atk.0": 0,
     "p0.def.0": 1000,
-    "p0.level.0": 2
-   }
+    "p0.level.0": 2,
+    "p0.up.0": true
+   },
+   "note": "Ojama Yellow and Ojama Black both have ATK 0, so atk.0 == 0 was decoration: it passed with the card in the zone and passed with the zone empty. Replaced with p0.up.0 (face state), which cannot pass on an empty zone."
   },
   {
    "name": "JOEY 3178 Ojama Black plain monster: attacks a 2400 ATK monster (real battle table), destroyed, 2400 damage",
