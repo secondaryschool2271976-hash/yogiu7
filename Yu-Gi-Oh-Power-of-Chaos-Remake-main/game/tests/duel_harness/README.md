@@ -941,6 +941,27 @@ remaining no-claim cells by hand against what their title promises. Until that p
 driver cannot repair it; what the driver can do is refuse to accept the label silently - entry 16 is
 the same fact from the other side.
 
+**The corrected number, with its method.** The instrument's own counter (`_count_declared`, 8133-8230)
+is the definition the cell verdict uses, so it was re-implemented and run over all 2249 cells:
+
+- **1,008 cells declare nothing in any counted form.** The generator's 1,012 differs by 4, and the 4
+  are the `phoenix_2630` cells whose claims are per-step (`act.steps[].expect`) - a form the counter
+  counts and the generator evidently does not. That is the blind spot, and it is one shape.
+- **Composition:** 871 of the 1,008 carry `"expect": {}` - the key present and empty - and 137 carry
+  no `expect` key at all.
+- **Concentration:** 861 of the 1,008 are `st_native` cells, 25 `ai_battle`, 23 `joey_hand_action`,
+  14 with no `act` at all, then a long tail (`core_menu` 13, `joey_battle` 9, `core_hand_action` 8).
+- **Blind spots checked:** no zero-declared cell carries `expect_pass`, `expect_text`,
+  `expect_ids_dead` or a scenario-level `expect_can`, so the four other claim forms are not hiding in
+  the set.
+- **The method's limit:** this is a re-implementation of the driver's counter, not the driver's own
+  run. It inherits that counter's blind spots and cannot see a claim expressed in a form neither the
+  counter nor those four checks name. It is a point estimate with a named method, not a range.
+
+So the no-claim workstream is not 1,012 individual cells. **86% of it is one mechanical class: an
+`st_native` cell whose `expect` object is present and empty**, which a lane can find and fill in one
+pass, and the generator's over-count is a single blind spot rather than a drift of unknown size.
+
 ### 21. A harness feature that exists only in a patch is a feature no lane can cite
 
 **Looks like.** A key or a guard one lane measures with, which no branch contains. `block_screen` is the
