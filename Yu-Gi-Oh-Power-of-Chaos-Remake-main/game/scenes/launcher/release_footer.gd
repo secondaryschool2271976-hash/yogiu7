@@ -59,6 +59,8 @@ func _style_status() -> void:
 	_status.focus_mode = Control.FOCUS_NONE
 	_status.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_status.add_theme_font_size_override("font_size", 14)
+	_status.custom_minimum_size = Vector2(0, 38)
+	_status.clip_text = false
 	_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	_status.add_theme_color_override("font_hover_color", Color.WHITE)
 	_status.add_theme_color_override("font_pressed_color", Color.WHITE)
@@ -151,7 +153,7 @@ func _layout() -> void:
 	_kofi.rotation = -PI * 0.5
 	_kofi.position = Vector2(kofi_thin * 0.5, screen.y * 0.5) - _kofi.pivot_offset
 	_status.size = _status.get_combined_minimum_size()
-	_status.position = Vector2((screen.x - _status.size.x) / 2.0, screen.y - 28)
+	_status.position = Vector2((screen.x - _status.size.x) / 2.0, screen.y - 84)
 
 
 func _on_status_pressed() -> void:
