@@ -1252,9 +1252,10 @@ func f53e2a0(p: int, excluded: int) -> int:
 		return 0
 	if m.u8(0xa13426) != 1:
 		return 1
-	# El humano senala con el cursor otra zona de monstruo enemiga. El nibble alto de la
-	# mascara lleva el jugador dueno de la zona: 0xf00000 son las de p1, 0xf0000 las de p0.
-	var enemy_mask := 0xf00000 if (p & 1) == 0 else 0xf0000
+	# El humano senala con el cursor otra zona de monstruo enemiga. f579630 decodifica la mascara con
+	# shift = (p << 4) & 31 y prueba 0x20/0x10 (boca) y 0x80/0x40 (posicion) desplazados: 0xf0 son las zonas
+	# de monstruo de p0 y 0xf00000 las de p1. El enemigo de p0 es p1 y el de p1 es p0.
+	var enemy_mask := 0xf00000 if (p & 1) == 0 else 0xf0
 	if f57a060(enemy_mask) != 0 and m.u32(0xa161ac) != (excluded & 0xffffffff) and f579890() != 0:
 		m.set_u8(0xa13426, 2)
 		m.set_u16(0xa13428, m.u32(0xa161ac))
