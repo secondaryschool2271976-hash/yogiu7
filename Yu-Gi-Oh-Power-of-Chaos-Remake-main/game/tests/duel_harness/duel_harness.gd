@@ -5256,12 +5256,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var ptgt := false
 		var plast := ""
 		print("  JPB entry turn=0x%x step=%d pair=0x%x ans=%d" % [eng.m.u16(JoeyMem.TURN), eng.m.u16(JoeyMem.TURN) >> 8, eng.m.u32(0xa57840), eng.m.u16(0xa558b4)])
+		# RED-BEFORE SWITCH: "no_input": true runs the identical board with the touch removed - the cursor is never set and
+		# no button is ever pressed. A cell that stays green with it is a cell about the board, not about the route.
+		var jp_touch: bool = not bool(act.get("no_input", false))
+		if not jp_touch:
+			print("  JPB RED-BEFORE: no cursor, no press - the engine gets no touch at all")
 		for fr in int(act.get("frames", 200)):
-			if not pdecl:
-				eng.ui_set_cursor(p, 0, paz)
-			else:
-				eng.ui_set_cursor(pop, 0, pdz)
-			eng.ui_press(0x201)
+			if jp_touch:
+				if not pdecl:
+					eng.ui_set_cursor(p, 0, paz)
+				else:
+					eng.ui_set_cursor(pop, 0, pdz)
+				eng.ui_press(0x201)
 			var prr: int = eng.f5a4090(p)
 			# The engine's own confirm slot. Answering it is the player's answer, not a forced value: the
 			# branch only writes it on a frame where the engine has opened it (0xa53774 != 0) and left it at 0.
@@ -5270,7 +5276,10 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  JPB f%d answered the engine's confirm with %d" % [fr, int(act.get("ans", 1))])
 			_idle(duel, 200)
 			duel.frame()
-			if not pdecl and eng.m.u32(0xa57840) != 0:
+			# The pair register alone is NOT the declaration: measured 2026-12-06, a run with the cursor and the press removed
+			# still reaches pair=0x1, because the engine writes the pair as its own frame bookkeeping. What only the touch
+			# produces is the battle walking PAST step 1, so the declaration is read as "pair set AND the table has moved on".
+			if not pdecl and eng.m.u32(0xa57840) != 0 and (eng.m.u16(JoeyMem.TURN) >> 8) >= 2:
 				pdecl = true
 				print("  JPB f%d DECLARED BY INPUT pair=0x%x step=%d rr=%d" % [fr, eng.m.u32(0xa57840), eng.m.u16(JoeyMem.TURN) >> 8, prr])
 			var pl2 := "turn=0x%x step=%d pair=0x%x ans=%d" % [eng.m.u16(JoeyMem.TURN), eng.m.u16(JoeyMem.TURN) >> 8, eng.m.u32(0xa57840), eng.m.u16(0xa558b4)]
@@ -5279,7 +5288,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  JPB f%d %s | %s" % [fr, pl2, _state(eng).substr(0, 140)])
 		print("  JPB result lp0=%d lp1=%d pair=0x%x | %s" % [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa57840), _state(eng).substr(0, 200)])
 		if not pdecl:
-			print("  !! joey_pbattle: the engine never accepted an attacker from the input (pair stayed 0)")
+			print("  !! joey_pbattle: the input never moved the battle past step 1 (pair=0x%x, step=%d) - the pair register alone is the engine's own bookkeeping and is not evidence of a touch" % [eng.m.u32(0xa57840), eng.m.u16(JoeyMem.TURN) >> 8])
 			guard_failures += 1
 			failures += 1
 		_check_expect(eng, sc)
