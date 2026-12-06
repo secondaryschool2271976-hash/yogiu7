@@ -1323,23 +1323,23 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 			var _afp: String = str(_af).strip_edges()
 			if _afp != "":
 				_pf_file(_afp, _afp.get_file())
-	if not _pf_skips.is_empty():
-		print("== PRE-FLIGHT SKIPPED %d file(s) (not fixtures: a `cases` list, named above with its consumer; counted here so a skip is never silent)" % _pf_skips.size())
+	# A COUNTER THAT PRINTS ONLY WHEN NONZERO IS INDISTINGUISHABLE FROM A CHECK THAT DID NOT RUN (parent ruling
+	# 2026-12-06). Every pre-flight counter below prints its zero, so "ran, found none" and "never ran" are different
+	# lines in the log rather than the same silence.
+	print("== PRE-FLIGHT SKIPPED %d file(s) (not fixtures: a `cases` list, named above with its consumer; counted here so a skip is never silent)" % _pf_skips.size())
 	for n in _pf_notes:
 		print("   pre-flight note: %s" % n)
 	# PF21 HEADER: the count and EVERY warned cell, here rather than only in the body, so a sweep record reading the
 	# header cannot miss a wrong-player assert (parent ruling 2026-12-06). The count is warnings ACROSS cells; the
 	# second number is the cells, because "16 warnings" and "16 cells" are not the same statement.
-	if _pf21_warn_keys > 0:
-		print("== PF21 WRONG-PLAYER warnings=%d across %d cell(s) (a warning, not a refusal: a card that legitimately moves to the other player makes it correct)" % [_pf21_warn_keys, _pf21_warn_cells.size()])
-		for _wc in _pf21_warn_cells:
-			print("== PF21 warned cell: %s" % str(_wc))
+	print("== PF21 WRONG-PLAYER warnings=%d across %d cell(s) (a warning, not a refusal: a card that legitimately moves to the other player makes it correct)" % [_pf21_warn_keys, _pf21_warn_cells.size()])
+	for _wc in _pf21_warn_cells:
+		print("== PF21 warned cell: %s" % str(_wc))
 	# PF24 HEADER, same rule as PF21: the count AND every cell, in the header, because a sweep record that reads the
 	# header must not be able to miss a turn step that never said whose turn it is. Steps and cells are two numbers.
-	if _pf24_turn_no_tp_steps > 0:
-		print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
-		for _tc in _pf24_turn_no_tp_cells:
-			print("== PF24 turn step without tp: %s" % str(_tc))
+	print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
+	for _tc in _pf24_turn_no_tp_cells:
+		print("== PF24 turn step without tp: %s" % str(_tc))
 	return _pf_rejects.size()
 
 ## Identity of the instrument that produced a verdict. Three lanes ran three different copies tonight and the only
@@ -1456,6 +1456,8 @@ func _run() -> void:
 	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
 	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
 	# every file is a `cases` list. Both used to print a clean verdict and carry on. Both refuse now.
+	if _pf_dir == "" and _pf_also == "":
+		print("== PRE-FLIGHT SKIPPED: no --preflight and no --scenarios, so no fixture was walked - this is not a census, and files=0 cells=0 above is the absence of a walk, not a clean one.")
 	if _argv_seen.has("preflight") and _pf_dir == "":
 		printerr("!! PRE-FLIGHT REFUSED: --preflight= was given an EMPTY value, so the census walked nothing. Pass a directory (--preflight=res://tests/duel_harness) or drop the flag: a clean verdict over zero files is not a measurement.")
 		CustomDuelOps.net_test_hook = Callable()
