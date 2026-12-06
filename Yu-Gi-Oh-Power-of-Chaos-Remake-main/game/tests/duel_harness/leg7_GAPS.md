@@ -21,3 +21,10 @@
   * joey (--game=joey): only leg7_green_d was tried. The two 3511 Fang cells GREEN. The two 3511 ignition cells are RED for a harness reason the driver prints itself: Joey does not translate S/T field entries or face-down/defense entries from `field` (jst/jst_up needed), and the pick never opened. That is a fixture/translation gap, not a verdict on the card. Files a, b, c, e, f, g, h, i were not run on joey (their fixtures use S/T entries, set Traps or steps flows that need Joey-space rewrites). Named gap.
   * online: not run for any card.
 - Separation note for 3512 cell h2: the ATK 3400 line isolates the once-per-battle gate; the DEF lines fail on the old code because DEF was never set. Two causes, separated.
+- Kaiba red twins (driver 086eba6e, --game=kaiba, same cell files, trees as on yugi):
+  * d on 0ecf7d3: Fang-with-939 RED, ignition-monster RED, ignition-trap RED, Fang-refused GREEN (guard). Discriminate on kaiba.
+  * h on 13125ab3 (before the DEF/gate change): copy-and-undo RED, once-per-battle gate RED. Discriminate on kaiba.
+  * i on f7576889 (before the destroyed-by-battle hook): summon RED, declined RED (unused-answer guard only), effect-destroyed GREEN (guard). The summon cell discriminates on kaiba.
+  * Basis for the other kaiba greens (a, b, c, e, f, g): behaviour-holds only; their red twins were not re-run on kaiba.
+  * Joey: not run beyond file d, per the lead: Joey-space rewrite is its own pass with its own red twins. Named gap per card: 3507, 3508, 3509, 3510, 3512, 3513, 2551, 2616, 2676. 3511: Fang measured, ignition gap (Joey does not translate S/T or face-down/defense entries from `field`, jst/jst_up needed, picker never opened).
+  * online: not run.
