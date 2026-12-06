@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "record_only": true,
-   "record_reason": "claim {\"p0.field.0\": 2500} not reached and HELD 2026-12-06 on harness md5 1a30576981d6dd1ac4ae5da8cb87742e: the core hand action stops at an open tribute dialog ({ \"type\": 1, \"msg\": 2, \"subs\": [], \"buttons\": 2, \"default\": -1, \"tribs\": 3 }) and the board is unchanged (2500 still in hand, the three 81s untouched). Answered with answers=[1], and separately with [0], the dialog closes and the board is STILL unchanged - no tribute is paid and the god never reaches the field. A real gap, not an unanswered prompt; held, never a pass",
+   "record_reason": "claim {\"p0.field.0\": 2500} not reached; CANDIDATE INSTRUMENT, HELD 2026-12-06 on harness md5 1a30576981d6dd1ac4ae5da8cb87742e. On the injected core_hand_action path the act stops at an open tribute dialog ({ \"type\": 1, \"msg\": 2, \"subs\": [], \"buttons\": 2, \"default\": -1, \"tribs\": 3 }); answered with answers=[1], and separately with [0], the dialog closes and the board does not move (2500 in hand, the three 81s untouched). The tap route drives the same dialog to completion elsewhere (three sequential tribute windows, each answered, three tributes paid), so the injected path cannot drive the selection. This is not a driver gap in the product and must not be reported as one: the tap route settles it.",
    "name": "core god Obelisk 3 tributes vs BTH",
    "hand": [
     [
