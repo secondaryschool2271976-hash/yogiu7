@@ -510,6 +510,15 @@ var _pf_names: Dictionary = {}   # lower english name -> id, from the CUSTOM PAC
 var _pf_segs: Dictionary = {}    # expect reader names _query implements
 var _pf_kinds: Dictionary = {}   # act kinds this file compares
 var _pf_token_ids: Dictionary = {}  # id -> true: ids the ENGINE'S OWN spawn path can create as a token (PF20 exemption a)
+var _pf_token_base := 0   # spawn_token's own base (0x780): a token id is base + clampi(type, 0, _pf_token_hi)
+var _pf_token_hi := -1    # the clamp ceiling from that expression; -1 means it was not read, so no id is exempt
+# PF20 exemption (a) IS BOUND TO THE ACT (round 7). "The engine can spawn this token" is not the claim a cell makes;
+# the claim is that THIS cell's act puts it on the field. These two maps are the card side of that binding, derived
+# from the effect sources' own dispatch regions (_pf_load_token_spawners), never from a hardcoded list:
+#   _pf_token_spawners[card] = {token id -> true}  the card's own handler calls spawn_token with a LITERAL type
+#   _pf_token_spawn_any[card] = true               its spawn_token type is chosen at run time, so any token id can come from it
+var _pf_token_spawners: Dictionary = {}
+var _pf_token_spawn_any: Dictionary = {}
 var _pf_files_seen := 0   # fixture files the census actually walked (a file it never opened is not a file it cleared)
 var _pf_cells_seen := 0   # scenarios it walked
 var _pf_noclaim_cells := 0  # scenarios declaring no claim at all, by the SAME rule the runtime bucket uses (_count_declared)
@@ -717,9 +726,240 @@ func _pf_load_token_ids() -> void:
 		return
 	var tbase := int(tm.get_string(1).hex_to_int())
 	var thi := int(tm.get_string(2))
+	_pf_token_base = tbase
+	_pf_token_hi = thi
 	for ti in range(0, thi + 1):
 		_pf_token_ids[tbase + ti] = true
 	_pf_notes.append("PF20 token exemption ON: ids %d..%d, derived from spawn_token's own expression (never hardcoded)" % [tbase, tbase + thi])
+	# The id set says a token of this id CAN exist. It does not say THIS cell's act creates it, and that is the half
+	# the exemption used to skip. Map the card side now, so the exemption can be granted per act instead of per id.
+	_pf_load_token_spawners()
+
+
+func _pf_line_indent(s: String) -> int:
+	return s.length() - s.lstrip("\t").length()
+
+
+func _pf_paren_balance(s: String) -> int:
+	var n := 0
+	for i in range(s.length()):
+		var ch := s.substr(i, 1)
+		if ch == "(":
+			n += 1
+		elif ch == ")":
+			n -= 1
+	return n
+
+
+func _pf_case_card_ids(body: String) -> Array:
+	# Which cards does this line OPEN a region for? A match-case label (2859: / "2859": / 3015, 3016:) or a cid guard
+	# (if cid == 2792 or cid == 2859: / elif cid in [..]:). Anything else returns [] - including "match cid:" itself,
+	# which opens the BLOCK; the labels inside it are what name a card.
+	var out: Array = []
+	var b := body.strip_edges()
+	if b.begins_with("match ") or b.begins_with("func ") or b.begins_with("var ") or b.begins_with("const ") or b.begins_with("return ") or b.begins_with("#"):
+		return out
+	var colon := b.find(":")
+	if colon > 0:
+		var head := b.substr(0, colon).strip_edges().replace("\"", "")
+		if head != "" and not head.contains("(") and not head.contains("{"):
+			var allnum := true
+			for piece in head.split(","):
+				if not str(piece).strip_edges().is_valid_int():
+					allnum = false
+			if allnum:
+				for piece2 in head.split(","):
+					out.append(str(piece2).strip_edges().to_int())
+				return out
+	if b.begins_with("if ") or b.begins_with("elif "):
+		var rx := RegEx.new()
+		if rx.compile("cid\\s*==\\s*([0-9]+)") == OK:
+			for m in rx.search_all(b):
+				out.append(int(m.get_string(1)))
+		var rx2 := RegEx.new()
+		if rx2.compile("cid\\s+in\\s+\\[([0-9,\\s]+)\\]") == OK:
+			for m2 in rx2.search_all(b):
+				for piece3 in m2.get_string(1).split(","):
+					if str(piece3).strip_edges().is_valid_int():
+						out.append(str(piece3).strip_edges().to_int())
+	return out
+
+
+func _pf_spawn_type_arg(call: String) -> String:
+	# The THIRD argument of spawn_token(duel, p, token_type, ...). Returned verbatim: the caller decides whether it is a
+	# literal (then the id is base + clamp(type)) or an expression (then the id is only known at run time).
+	var at := call.find("spawn_token(")
+	if at < 0:
+		return ""
+	var rest := call.substr(at + len("spawn_token("))
+	var depth := 0
+	var args: Array = []
+	var cur := ""
+	for i in range(rest.length()):
+		var ch := rest.substr(i, 1)
+		if ch == "(" or ch == "[" or ch == "{":
+			depth += 1
+		elif ch == ")" or ch == "]" or ch == "}":
+			if ch == ")" and depth == 0:
+				break
+			depth -= 1
+		if ch == "," and depth == 0:
+			args.append(cur.strip_edges())
+			cur = ""
+			continue
+		cur += ch
+	if cur.strip_edges() != "":
+		args.append(cur.strip_edges())
+	return str(args[2]) if args.size() >= 3 else ""
+
+
+func _pf_load_token_spawners() -> void:
+	# WHICH CARD can create WHICH token. Read out of the effect sources' own dispatch regions: a spawn_token call is
+	# credited to every card whose case label / cid guard encloses it, found by indentation, so a call in card 3015's
+	# case belongs to 3015 and not to the card above it. Fail closed on the id (a card we could not read spawns
+	# nothing) and fail OPEN on a run-time type (the card does spawn a token; which one is not knowable here).
+	var files := ["res://duel/core/custom_effects_spells.gd", "res://duel/core/custom_effects_traps.gd",
+		"res://duel/core/custom_effects_monsters_1.gd", "res://duel/core/custom_effects_monsters_2.gd",
+		"res://duel/core/custom_card_effects.gd"]
+	var scanned := 0
+	var sites := 0
+	var unattributed := 0
+	for fp in files:
+		if not FileAccess.file_exists(fp):
+			_pf_notes.append("PF20 token exemption: '%s' is not reachable, so the cards it dispatches are credited with no token" % str(fp))
+			continue
+		scanned += 1
+		var lines := FileAccess.get_file_as_string(str(fp)).split("\n")
+		var stack: Array = []
+		var matches: Array = []
+		var i := 0
+		while i < lines.size():
+			var raw: String = str(lines[i])
+			var body := raw.strip_edges()
+			if body == "" or body.begins_with("#"):
+				i += 1
+				continue
+			var ind := _pf_line_indent(raw)
+			while stack.size() > 0 and int((stack[stack.size() - 1] as Dictionary)["indent"]) >= ind:
+				stack.pop_back()
+			while matches.size() > 0 and int((matches[matches.size() - 1] as Dictionary)["indent"]) >= ind:
+				matches.pop_back()
+			# A case label only names a card when the match it belongs to is on cid. This file also has
+			# `match ev_code:` and `match reason:` with numeric cases (5, 16, 18, 19, 22, 28), and those numbers are
+			# opcodes: crediting them as card ids would hand an exemption to cards that spawn nothing, which is the
+			# exact shape of the fault this round fixes. Only `match cid:` opens a card region.
+			if body.begins_with("match "):
+				matches.append({"indent": ind, "cid": body.begins_with("match cid")})
+				i += 1
+				continue
+			var ids := _pf_case_card_ids(body)
+			if not ids.is_empty():
+				var is_guard := body.begins_with("if ") or body.begins_with("elif ")
+				var in_cid_match := matches.size() > 0 and bool((matches[matches.size() - 1] as Dictionary)["cid"])
+				if is_guard or in_cid_match:
+					stack.append({"indent": ind, "ids": ids})
+				i += 1
+				continue
+			if body.contains("spawn_token("):
+				var call := body
+				var j := i
+				while _pf_paren_balance(call) > 0 and j + 1 < lines.size():
+					j += 1
+					call += " " + str(lines[j]).strip_edges()
+				sites += 1
+				var targ := _pf_spawn_type_arg(call)
+				var owners: Array = []
+				for fr in stack:
+					for c in ((fr as Dictionary)["ids"] as Array):
+						if not owners.has(int(c)):
+							owners.append(int(c))
+				if owners.is_empty():
+					unattributed += 1
+					_pf_notes.append("PF20 token exemption: the spawn_token call at %s:%d is inside no card region, so no card is credited with it" % [str(fp).get_file(), j + 1])
+				else:
+					for c2 in owners:
+						if targ.is_valid_int():
+							var tid: int = _pf_token_base + clampi(targ.to_int(), 0, _pf_token_hi)
+							if not _pf_token_spawners.has(c2):
+								_pf_token_spawners[c2] = {}
+							(_pf_token_spawners[c2] as Dictionary)[tid] = true
+						else:
+							_pf_token_spawn_any[c2] = true
+				i = j + 1
+				continue
+			i += 1
+	_pf_notes.append("PF20 token exemption is ACT-BOUND: %d spawn_token site(s) in %d source file(s) credited to %d card(s) (%d with a run-time type, %d site(s) credited to no card)" % [sites, scanned, _pf_token_spawners.size() + _pf_token_spawn_any.size(), _pf_token_spawn_any.size(), unattributed])
+
+
+func _pf_act_card_ids(v: Variant, out: Dictionary) -> void:
+	# Every card id the cell's own ACT names, anywhere in it: act.card, act.pre_resolve.card, a step's card, a case's
+	# card, a then_on_destroyed cid. These are the cards whose effect code can run in this cell.
+	match typeof(v):
+		TYPE_DICTIONARY:
+			for k in (v as Dictionary).keys():
+				var kk := str(k)
+				var vv: Variant = (v as Dictionary)[k]
+				if (kk == "card" or kk == "cid") and (typeof(vv) == TYPE_INT or typeof(vv) == TYPE_FLOAT):
+					if int(vv) > 0:
+						out[int(vv)] = true
+				_pf_act_card_ids(vv, out)
+		TYPE_ARRAY:
+			for e in (v as Array):
+				_pf_act_card_ids(e, out)
+
+
+func _pf_act_token_steps(v: Variant, out: Dictionary) -> void:
+	# Token ids the act DECLARES ITSELF: an ss_prims case {"do":"token","type":N} spawns base + clamp(N).
+	match typeof(v):
+		TYPE_DICTIONARY:
+			var d := v as Dictionary
+			if str(d.get("do", "")) == "token" and _pf_token_hi >= 0:
+				out[_pf_token_base + clampi(int(d.get("type", 0)), 0, _pf_token_hi)] = true
+			for k in d.keys():
+				_pf_act_token_steps(d[k], out)
+		TYPE_ARRAY:
+			for e in (v as Array):
+				_pf_act_token_steps(e, out)
+
+
+func _pf_act_spawns_token(ad: Dictionary, want_id: int) -> String:
+	# "" when this cell's act cannot create that token, otherwise the reason it can. Two ways, both from the act:
+	# (i) the act carries its own token step; (ii) the act names a card whose own effect source calls spawn_token.
+	if ad.is_empty():
+		return ""
+	var own: Dictionary = {}
+	_pf_act_token_steps(ad, own)
+	if own.has(want_id):
+		return "the act's own token step creates it (type %d)" % (want_id - _pf_token_base)
+	var cards: Dictionary = {}
+	_pf_act_card_ids(ad, cards)
+	for cid in cards.keys():
+		if _pf_token_spawn_any.has(cid):
+			return "card %d's own effect calls spawn_token with a type chosen at run time, so it can create it" % int(cid)
+		if _pf_token_spawners.has(cid) and (_pf_token_spawners[cid] as Dictionary).has(want_id):
+			return "card %d's own effect spawns token %d" % [int(cid), want_id]
+	return ""
+
+
+func _pf_act_summary(ad: Dictionary) -> String:
+	# What the act CAN produce, in the reject message: a reader has to be able to see the claim the cell did not make.
+	if ad.is_empty():
+		return "the cell has no act at all, so nothing in it creates a token"
+	var kind := str(ad.get("kind", "activate"))
+	var cards: Dictionary = {}
+	_pf_act_card_ids(ad, cards)
+	var parts2: Array = []
+	for cid in cards.keys():
+		var ids: Array = []
+		if _pf_token_spawn_any.has(cid):
+			ids.append("a run-time type")
+		elif _pf_token_spawners.has(cid):
+			for t in (_pf_token_spawners[cid] as Dictionary).keys():
+				ids.append(str(int(t)))
+		parts2.append("card %d spawns %s" % [int(cid), ("[" + ", ".join(ids) + "]") if not ids.is_empty() else "no token"])
+	if parts2.is_empty():
+		return "act.kind=%s names no card, so no card effect runs and no token can appear" % kind
+	return "act.kind=%s names %s" % [kind, "; ".join(parts2)]
 
 
 func _pf_rej(fname: String, sname: String, decl: String, why: String, rule: String) -> void:
@@ -1062,12 +1302,20 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			if bool(sc.get("expect_fail", false)):
 				_pf_notes.append("%s :: %s :: PF20 not applied: expect_fail cell, so its id is not required to be real" % [fname, sname])
 				continue
-			# PF20 EXEMPTION (a): an id the ENGINE CAN SPAWN AS A TOKEN, in a FIELD read. A token starts in no pile, so
-			# no declaration can ever name it and the reject would be permanent for a correct cell. The set comes from
-			# spawn_token's own expression (_pf_load_token_ids), and the field-read condition keeps the exemption from
-			# covering a hand/grave/deck read, where a token can never legitimately be.
+			# PF20 EXEMPTION (a), ACT-BOUND (round 7): an id the ENGINE CAN SPAWN AS A TOKEN, in a FIELD read, and only
+			# when THIS cell's own act is what can create it. A token starts in no pile, so no declaration can ever name
+			# it - that is why the exemption exists. But the id set alone says only that a token of this id CAN exist
+			# somewhere; it does not say this cell's act makes one. Until round 7 the exemption was granted on the id
+			# alone, so EVERY field read of 1920..1924 was waved through whatever the act was - a cell whose act cannot
+			# spawn that token was accepted, ran, and went red with nothing to blame. Bound now to the act: its own token
+			# step, or a card the act names whose effect source calls spawn_token for that id (_pf_load_token_spawners).
+			# The field-read condition stays, so a hand/grave/deck read is still not covered.
 			if parts.size() >= 2 and parts[1] == "field" and _pf_token_ids.has(want_id):
-				_pf_notes.append("%s :: %s :: PF20 not applied: card %d is a token the engine spawns (field read), and a token is created by the act, not declared" % [fname, sname, want_id])
+				var _tok_why := _pf_act_spawns_token(ad, want_id)
+				if _tok_why != "":
+					_pf_notes.append("%s :: %s :: PF20 not applied: card %d is a token and %s (field read)" % [fname, sname, want_id, _tok_why])
+					continue
+				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is a token the engine can spawn, but THIS cell's act cannot create it: %s. A token is created by an act, not declared, so the exemption is bound to the act that creates it - name the spawning card in the act, or assert the card the act really produces" % [want_id, _pf_act_summary(ad)], "PF20")
 				continue
 			_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is in no declaration of this fixture (hand/grave/deck/field/banish/fusion), so the engine cannot put it there: the expect can only fail, and its red names no cause" % want_id, "PF20")
 			continue
