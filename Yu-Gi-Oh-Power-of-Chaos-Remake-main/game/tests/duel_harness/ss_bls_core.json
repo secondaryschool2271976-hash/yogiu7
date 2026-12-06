@@ -124,7 +124,8 @@
    "list_picks": [
     0,
     0
-   ]
+   ],
+   "note": "Proves 2515 lands at 3000 and two cards leave the grave for the banish pile. Does NOT discriminate the pick: list_picks [0], [0,1], [1,0] and [0,0] all give the identical board, so this cell cannot say which card the list chose. [0,0] is used because it is the only form that consumes both list answers and raises no PUMP GAP, not because it is the right row."
   }
  ]
 }

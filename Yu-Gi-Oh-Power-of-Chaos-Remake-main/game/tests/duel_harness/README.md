@@ -542,3 +542,15 @@ holds 81 before the act runs, so that claim could only fail. It is a table defec
 **Arming a Set trap on Core: a `field` entry with `"c": 1`.** PF06 defines c=1 as face-down for Spell/Trap. Measured on god_bth_core.json: `"c": 0` leaves the trap face-up (`field={ 5: "2521" }`, no "(fd)") and it can never fire; `c: 1` loads face-down (`FIELD CHECK p1 z5 declared=2521 got=2521 up=false (c=1)`, `field={ 5: "2521(fd)" }`). `jst` + `ready` is the Joey dialect and Core refuses the cell outright: `NOT JUDGEABLE IN THIS SWEEP: ... declares a j-placement key (jfield/jplace/jgy/jst/jst_up) and no `field`, and a Core run never executes those placement blocks, so the board cannot load and nothing below measures a card.`
 
 **Native tribute selection is not a dialog.** It is `ui_target_selection_mask=0xf0` waiting for a tap on each zone. The injected `core_hand_action` route cannot drive it: the dialog closes on any answer and the board does not move. Use the tap route with zone targets.
+
+**A `joey_battle` cell needs `ui_target: true`, not `force_ans`.** Measured on `ojama_plain_joey.json` "JOEY 3177 Ojama Yellow plain monster: attacks a 2400 ATK monster", one key at a time on a temp copy, `frames` 40, everything else as written:
+
+- `turn_hi: 2` only: advances off the declaration step (`turn=0x205 step=0x102`) and stops at `step=0x103`, board unchanged.
+- `turn_hi: 2` + `force_ans: 1`: identical, stops at `step=0x103`.
+- `turn_hi: 2` + `ui_target: true`: **resolves** - `JB f26 turn=0xa05 ... P0 lp=5600 field={  } gy=[3177] | P1 lp=8000 field={ 0: "81@2400" }`, i.e. the attacker dies and its controller takes the 2400.
+
+So `turn_hi` is necessary and not sufficient, and the missing key is `ui_target` (the native target selector at `0xa577fc == 3` only advances when the cursor sits on the defender and the confirm key is held). The six battle cells in `ojama_plain_joey.json` and `ojama_plain_joey_dlg.json` carry neither and have never run a battle; their claims are unmeasured until they do.
+
+**A battle cell costs about 2 minutes at `frames: 200`.** One frame is 200 engine idle calls, roughly 0.6s of wall clock here, so a 200-frame cell runs ~2 min and a six-cell file runs ~12 min. Budget for it, or lower `frames` on a temp copy while probing; do not read a slow cell as a hang.
+
+**A judged claim can carry a key that cannot fail.** `ojama_plain_joey.json`'s two Normal Summon cells asserted `pN.atk.0 == 0` on Ojama Yellow and Ojama Black, whose ATK is 0: the key passed with the card in the zone and passed with the zone empty (measured, pre-flip, `got 0`). Replaced with `pN.up.0`, which cannot pass on an empty zone. Read a judged claim for keys that a wrong board also satisfies.
