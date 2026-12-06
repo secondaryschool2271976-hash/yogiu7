@@ -615,6 +615,15 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 				elif bs_eq_z >= 0 and zone_idx(duel, bs_eq_p, bs_eq_z) != 0:
 					destroy_zone(duel, bs_eq_p, bs_eq_z)
 				continue
+			# Falling Down (3017): "Take control of it" is tied to the Equip. When this card leaves the field the monster goes back to the
+			# opponent it was taken from (the link target is the stolen monster, now on the equip controller's side).
+			if ek == k and int(link.get("card_id", 0)) == 3017:
+				var fd_tp: int = int(link.get("target_p", -1))
+				var fd_tz: int = int(link.get("target_z", -1))
+				st["equip_links"].erase(ek)
+				if fd_tp >= 0 and fd_tz >= 0 and fd_tz < 5 and zone_idx(duel, fd_tp, fd_tz) != 0:
+					change_control(duel, fd_tp, fd_tz, 1 - fd_tp, false)
+				continue
 			# Big Bang Shot (2950): when this card leaves the field, banish the equipped monster.
 			if ek == k and int(link.get("card_id", 0)) == 2950:
 				var bb_tp: int = int(link.get("target_p", -1))
