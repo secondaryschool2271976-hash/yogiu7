@@ -121,6 +121,71 @@
    },
    "record_only": false,
    "expect_guards": 0
+  },
+  {
+   "name": "SD1 3075 Staunch Defender: opponent attacks, the attack is redirected to the monster I chose",
+   "note": "Authored board: 3075 set face down, P1 attacks with 81 (ATK 2400). My field holds 3136 (ATK 800, zone 0) and 2558 (DEF 2000, zone 1); list_ans 1 takes the second candidate, 2558. With the redirect the attack lands on the DEF monster: no battle damage to me and 3136 survives.",
+   "hand": [
+    [
+     3075
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3075,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3075
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 3075
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p0.field.0": 3136
+   },
+   "expect_guards": 0
   }
  ]
 }
