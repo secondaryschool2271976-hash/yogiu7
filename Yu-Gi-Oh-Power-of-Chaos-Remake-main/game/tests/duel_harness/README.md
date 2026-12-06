@@ -1187,6 +1187,62 @@ counting ERROR lines rather than reading a value.
 **Check.** Any reader of a `res://` path in a test path asserts `FileAccess.file_exists` first, and a
 cell that depends on such a reader asserts the table is non-empty, not merely that the call returned.
 
+### 31. A prompt answered by a fallback is a guard, not a pass, and the guard covers seven of the thirty-one answer sites
+
+**Looks like.** A cell GREEN because a prompt nobody declared was answered by the runner's own default
+(`act.get("dlg_ans", 1)`, `int(stp.get("end_ans", 1))`, a bare `_answer(duel, 1)`). The cell then reads a board
+reached by an answer the fixture never chose, so the trap it was written to exercise was declined by the
+instrument. The measured shape: "Chain another card?" answered No by the driver's own rule.
+
+**Why it is dangerous.** The claim is about the card, and the board it was checked against was produced by a
+default. Nothing in the log said so, and a green is the one number a lane does not re-derive.
+
+**What the guard does.** Patch `p_dlg_guard-a3a24d77.patch` (md5 `b7e10a10f2cf5a6bab0bf91e6b37d743`, 160 lines,
+14 hunks) gives `_answer` a third argument naming where the value came from, and seven call sites pass one
+(`"dlg_ans"`, `"jdlg"`, `"win_kind"`, `"end_ans"`, `"bp_ans"`, or `""`). An answer with no declared source prints
+`!! DLG GUARD: prompt msg=... type=... answered N with NO declared answer`, increments `guard_failures`, and the
+cell gets its own `guarded` bucket and verdict word, with `guarded=` on the CENSUS line and inside its sum.
+
+**What it cannot do, read on the canonical driver.** (a) A fallback answer increments `guard_failures`, and the
+per-cell guard accounting charges an undeclared guard as `failures` when `expect_guards` is 0 (2024-2032), so such
+a cell is already RED before the new branch is reached: the `guarded` bucket is reachable only for a cell whose
+declared allowance absorbs the fallback. The patch moves absorbed-guard cells out of GREEN; it does not create a new
+red, and a run with `guarded=0` is not a run with no fallback answers. (b) It instruments 7 of the 31 `_answer` call
+sites in this file. The other 24 keep the default `src = "declared"` whatever they pass, including the bare literals
+at 10193, 10207 and 10214 and the pump's defaulted value at 10225, which answers 0 and raises a pump gap when nothing
+was declared. So `guarded=0` means "no fallback at the seven instrumented sites", not "no fallback in this run".
+(c) `_dlg_fallback_cells` (158) is written at 7666 and printed nowhere, so the per-cell detail exists only in the DLG
+GUARD line. (d) The reset at 3238 is once per cell, not per act (a cell has one `act`, read at 2726), so it does not
+leak between acts; it is skipped on the early returns (headless refusal, `Duel.create` failure), which are already
+failures, so no false GUARD follows, but the reset belongs at cell entry in `_run`.
+
+**Where it applies.** To the canonical driver `086eba6e00fb76f4702ea1aa92b6037a` (11,854 lines): clean, 14 of 14
+hunks, offsets -1 to -270, result md5 `63b4b3f242f5a556bf47d38d9d4cbe06`, 11,884 lines. To
+`b89abfaed710a0947741495741ffe529` (12,014 lines, the driver of branch `harness-canonical-b89abfae`): also clean,
+offsets -1 to -135. The report that it would not apply there is wrong, and the file it named is `b89abfae`, not
+`b89bfaed`. `65e268fd` is the driver of none of the 233 remote heads and none of the 252 distinct versions of this
+file in their history; its offsets put it larger than the canonical driver.
+
+**Check.** Not run: this box has no engine, and the tree carries no `project.godot` and no `game/data`, so the CENSUS
+`guarded=0` line is UNMEASURED here, never green. One command on a box with Godot and the data pack settles it, and
+the line to read is the CENSUS one.
+
+### 32. No `st_native` cell has ever opened a dialog, so its fallback answers were never reached
+
+**Result, not a risk.** Over the measured corpus the flip count from `st_native` fallback answers is 0: no
+`st_native` cell has ever opened a dialog, so no prompt on that path was ever answered, by a declared answer or by a
+default.
+
+**Why the result is structural and not just observed.** The `st_native` drive path (7403-7620) contains no
+`_answer` call. When a prompt opens during resolution it prints `!! EFFECT STALLED: a prompt opened during resolution
+and nothing answered it ... declare act.drive + act.dlg_ans` and charges a failure. A default answer on that path
+cannot happen quietly: the shape would be a loud error, not a silent green. The `dlgseen` key (8719) reports
+`_dlg_seen`, so any lane can confirm it per cell instead of trusting this paragraph.
+
+**What it does not say.** Nothing about the other paths, which are where the guard of entry 31 matters. A
+`st_native` cell that declares a dialog answer anyway is not counter-evidence: an answer that is never consumed is
+a dead key, not a measured fallback.
+
 ### The schema list has drifted from the code in both directions
 
 - **Read by the driver, refused by the schema.** `jdlg` is read from the scenario dict at line 7406
