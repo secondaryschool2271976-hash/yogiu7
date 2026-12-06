@@ -362,3 +362,10 @@ own history:
 So when a cell goes red, read the log for these three before concluding anything about a card: a prompt left open, an
 answer declared for a dialog that never came, and a reject that says an id is declared nowhere. Each of them has
 already cost a night's worth of "the card is broken" that was not true.
+
+A fourth shape does not change a verdict but does make the log lie, and it is worth knowing before it is quoted: a
+handler that does its work and then FALLS THROUGH to the end of the chain has its claim read by the generic activate
+path, which prints `can_activate: false` and `.. act REFUSED (can_activate=false): reading the expect against the
+refused board` for a cell that was never refused. The attack_declare cells did exactly this: same board, same asserts,
+same GREEN on both sides of the fix, but six cells printed a refusal that never happened. A line that says an act was
+refused is evidence only if the handler actually refused it.
