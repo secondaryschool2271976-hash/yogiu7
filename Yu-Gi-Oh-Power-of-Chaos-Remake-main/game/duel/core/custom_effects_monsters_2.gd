@@ -23,7 +23,7 @@ const IDS: Array[int] = [
 	3113, 3115, 3116, 3121, 3122, 3123, 3124, 3125, 3126, 3127,
 	3128, 3129, 3133, 3136, 3138, 3139, 3140, 3141, 3142, 3145,
 	3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3179, 3180,
-	3182, 3200, 3201, 3204, 3216, 3220, 3226, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
+	3182, 3200, 3201, 3204, 3216, 3220, 3226, 3260, 3262, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -2197,6 +2197,25 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 			var bn = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_BANISH) * 400
 			out["atk_set"] = bn
 			out["def_set"] = bn
+		3260: # Elemental HERO Absolute Zero: +500 ATK for each WATER monster on the field except itself
+			var az_n: int = 0
+			var az_self: int = CustomDuelOps.zone_idx(duel, p, z)
+			for az_p in 2:
+				for az_z in 5:
+					var az_i: int = CustomDuelOps.zone_idx(duel, az_p, az_z)
+					if az_i == 0 or az_i == az_self:
+						continue
+					if CustomDuelOps.is_face_up(duel, az_p, az_z) and CustomDuelOps.monster_attr(duel, az_i) == 3:
+						az_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + az_n * 500
+		3262: # Elemental HERO Brave Neos: +100 ATK for each HERO monster in your GY. The Neo-Spacian half of the
+			# printed text is NOT counted here: the tree carries no Neo-Spacian id list, so that half is an open gap.
+			var bn2_n: int = 0
+			for bi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				var bix: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, bi)
+				if CustomDuelOps.is_monster(duel, bix) and CustomDuelOps.raw_id(duel, bix) in CustomDuelOps.HERO_IDS:
+					bn2_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + bn2_n * 100
 		3200: # Elemental HERO Escuridao: +100 ATK for each Elemental HERO monster in your GY
 			var es_n: int = 0
 			for ei in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
