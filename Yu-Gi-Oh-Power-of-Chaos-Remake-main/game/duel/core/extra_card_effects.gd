@@ -292,17 +292,17 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
-		if chosen_id == 0 and raw_spell != 3053:
-			for i in hand_n:
-				var h_idx = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
-				if _is_ritual_monster_core(duel, h_idx):
-					chosen_id = duel.cards.id_of(h_idx)
-					chosen_lv = maxi(1, (duel.f401a20(h_idx) >> 25) & 0xf)
-					break
 		if chosen_id != 0:
 			break
+	# La pareja ritual es la que nombra la carta, y solo esa. Si el monstruo nombrado no
+	# esta en la mano, la fila se escribe igual con el nombrado: f56ac80 no lo encuentra y
+	# la activacion se rechaza, que es lo que ya hace el par nativo (669 -> 363).
+	# Antes se sustituia por cualquier monstruo ritual de la mano (o por pref[0]/3129
+	# inventado), y la carta invocaba un monstruo que su texto no nombra.
 	if chosen_id == 0:
-		chosen_id = pref[0] if not pref.is_empty() else 3129
+		if pref.is_empty():
+			return
+		chosen_id = pref[0]
 		var c_idx: int = duel.cards.index_of(chosen_id)
 		chosen_lv = maxi(1, (duel.f401a20(c_idx) >> 25) & 0xf) if c_idx > 0 else 8
 	m.set_u32(0x5aa9f0 + target_row * 4, ((chosen_lv & 0x3f) << 26) | (0x2d0 << 13) | (chosen_id & 0x1fff))
@@ -350,17 +350,14 @@ static func sync_ritual_table_joey(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
-		if chosen_id == 0 and raw_spell != 3053:
-			for i in hand_n:
-				var h_idx = m.u16(a + JoeyMem.P_HAND + i * 4) & 0xfff
-				if _is_ritual_monster_joey(duel, h_idx):
-					chosen_id = duel.cards.id_of(h_idx)
-					chosen_lv = maxi(1, duel.f4026c0(h_idx) & 0xffff)
-					break
 		if chosen_id != 0:
 			break
+	# Igual que en core: solo el monstruo que nombra la carta; si no esta en la mano la
+	# activacion se rechaza en vez de sustituirlo por otro ritual de la mano.
 	if chosen_id == 0:
-		chosen_id = pref[0] if not pref.is_empty() else 3129
+		if pref.is_empty():
+			return
+		chosen_id = pref[0]
 		var c_idx: int = duel.cards.index_of(chosen_id)
 		chosen_lv = maxi(1, duel.f4026c0(c_idx) & 0xffff) if c_idx > 0 else 8
 	m.set_u32(0x5ed060 + target_row * 4, ((chosen_lv & 0x3f) << 26) | (0x2d0 << 13) | (chosen_id & 0x1fff))
