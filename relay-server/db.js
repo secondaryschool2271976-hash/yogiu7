@@ -521,6 +521,7 @@ class PostgresStore {
         last_seen_at BIGINT NOT NULL
       );
       ALTER TABLE players ADD COLUMN IF NOT EXISTS all_cards_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE players ADD COLUMN IF NOT EXISTS decks JSONB NOT NULL DEFAULT '{}'::jsonb;
       CREATE TABLE IF NOT EXISTS friendships (
         player_a TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
         player_b TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
@@ -639,6 +640,7 @@ class PostgresStore {
       collection: row.collection && typeof row.collection === "object" ? row.collection : {},
       stats: { ...defaultStats(), ...(row.stats && typeof row.stats === "object" ? row.stats : {}) },
       allCardsUnlocked: Boolean(row.all_cards_unlocked),
+      decks: row.decks && typeof row.decks === "object" ? row.decks : {},
       createdAt: Number(row.created_at || 0),
       lastSeenAt: Number(row.last_seen_at || 0)
     };
