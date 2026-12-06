@@ -369,3 +369,38 @@ path, which prints `can_activate: false` and `.. act REFUSED (can_activate=false
 refused board` for a cell that was never refused. The attack_declare cells did exactly this: same board, same asserts,
 same GREEN on both sides of the fix, but six cells printed a refusal that never happened. A line that says an act was
 refused is evidence only if the handler actually refused it.
+
+## The rendering driver under xvfb: measure it in your own log, do not assume the flag helps
+
+Corrected 2026-12-06. An earlier version of this section claimed xvfb's default driver cost ~62x per frame. That was
+wrong, and the way it went wrong is worth keeping: the run it was inferred from had been killed before it finished, and
+the frame count came from counting `JB f` lines - which print only when the engine's state CHANGES, not once per frame.
+Counting print lines is not counting frames.
+
+Measured on one box, the reference joey battle cell (`ojama_plain_joey.json` cell 2, verbatim), 6 frames, 0 live Godot
+before and after each run, every configuration printing the same line: `OpenGL API 4.5 (Core Profile) Mesa
+23.2.1-1ubuntu3.1~22.04.3 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 15.0.7, 256 bits)`.
+
+| configuration | act time for 6 frames | per frame |
+| --- | --- | --- |
+| xvfb, default driver | 2955ms | 0.49s |
+| xvfb, `--rendering-driver opengl3` | 4347ms | 0.72s |
+| headless | 4102ms | 0.68s |
+
+On this box the flag switches nothing, because the default under xvfb is already OpenGL llvmpipe. The three numbers are
+within run-to-run variance of each other and the flag is not a speedup. A second lane measured the same thing
+independently: its default under xvfb is already OpenGL, and the same cell ran 46.3s with the flag against 32.9s
+without - variance, not a path.
+
+So the rule is not "always pass the flag". The rule is: read the renderer line in your own log before you attribute a
+per-frame cost to anything, and if your default is already OpenGL, say so rather than quoting a speedup you did not get.
+Where a box does fall back to a non-OpenGL driver under xvfb, the flag is the thing that brings it back to llvmpipe - but
+that is a per-box fact to measure, not a rule to copy.
+
+## A cell that needs more frames than one run allows is not scoped yet
+
+Do not raise a cap to fit a cell. Measure the frame count at which the battle actually resolves, cut the cell to that
+count, and put the measured count in the cell and in the message that quotes it. The reference joey battle resolves by
+frame 29 (damage at f24, the destroyed monster in the GY at f28, the table back at step 1 at f29), so the 200 frames the
+reference cell asks for are ~170 frames of nothing. Setup alone is ~38s (setup_idle 12.7s + setup_tail 27.0s), which is
+why a 200-frame cell cannot fit a single call: 38 + 144 = 182s at 0.72s/frame.
