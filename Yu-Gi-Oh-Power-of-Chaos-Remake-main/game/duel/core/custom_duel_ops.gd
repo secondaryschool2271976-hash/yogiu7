@@ -579,15 +579,6 @@ static func clear_zone_state(duel, p: int, z: int) -> void:
 				elif bs_eq_z >= 0 and zone_idx(duel, bs_eq_p, bs_eq_z) != 0:
 					destroy_zone(duel, bs_eq_p, bs_eq_z)
 				continue
-			# Falling Down (3017): "Take control of it" is tied to the Equip. When this card leaves the field the monster goes back to the
-			# opponent it was taken from (the link target is the stolen monster, now on the equip controller's side).
-			if ek == k and int(link.get("card_id", 0)) == 3017:
-				var fd_tp: int = int(link.get("target_p", -1))
-				var fd_tz: int = int(link.get("target_z", -1))
-				st["equip_links"].erase(ek)
-				if fd_tp >= 0 and fd_tz >= 0 and fd_tz < 5 and zone_idx(duel, fd_tp, fd_tz) != 0:
-					change_control(duel, fd_tp, fd_tz, 1 - fd_tp, false)
-				continue
 			# Big Bang Shot (2950): when this card leaves the field, banish the equipped monster.
 			if ek == k and int(link.get("card_id", 0)) == 2950:
 				var bb_tp: int = int(link.get("target_p", -1))
@@ -730,8 +721,7 @@ static func sanct_replace_placement(duel, p: int, stage: int, z: int, free: int,
 		_engine_cmd(duel, flag | 0xe5, stage + 1, free, 0)
 		if on_take.is_valid():
 			on_take.call()
-	var asked: bool = ask_optional(duel, p, lang_text("الملاذ المظلم: استدعاء رسالة الروح كوحش عادي بدلاً من وضعها؟", "Santuario Oscuro: ¿Invocar el Mensaje Espiritual como monstruo normal en vez de colocarlo?", "Dark Sanctuary: Special Summon the Spirit Message as a Normal Monster instead of placing it?"), run, redo)
-	if not asked:
+	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, lang_text("الملاذ المظلم: استدعاء رسالة الروح كوحش عادي بدلاً من وضعها؟", "Santuario Oscuro: ¿Invocar el Mensaje Espiritual como monstruo normal en vez de colocarlo?", "Dark Sanctuary: Special Summon the Spirit Message as a Normal Monster instead of placing it?"), run, redo)):
 		run.call()
 	return true
 
@@ -3417,7 +3407,7 @@ static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highes
 					shown_name = lang_text("سحر/فخ مقلوب %d" % (fd_z - 4), "Magia/Trampa boca abajo %d" % (fd_z - 4), "Face-down Spell/Trap %d" % (fd_z - 4))
 			labels.append(lang_text("%s (%s)%s" % [shown_name, side_ar, atk_txt], "%s (%s)%s" % [shown_name, side_es, atk_txt], "%s (%s)%s" % [shown_name, side_en, atk_txt]))
 		var title: String = pick_title if pick_title != "" else lang_text("اختر الهدف", "Elige el objetivo", "Choose the target")
-		if ask_pick(duel, owner_p, title, labels, cands, hooked_pick, 0, cancelable):
+		if ask_or_queue(duel, owner_p, func() -> bool: return ask_pick(duel, owner_p, title, labels, cands, hooked_pick, 0, cancelable)):
 			return
 	hooked_pick.call(cands[0])
 
@@ -4698,7 +4688,7 @@ static func ask_declare(duel, p: int, title: String, mode: String, on_pick: Call
 		on_pick.call(int(holder[0]))
 	var no := func() -> void:
 		on_pick.call(-1)
-	return ask_optional(duel, p, title, yes, no, {"declare_mode": mode, "declare_holder": holder})
+	return ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, title, yes, no, {"declare_mode": mode, "declare_holder": holder}))
 
 
 ## Eleccion automatica para declarar un nombre de la propia mano/Deck (CPU, red, o cerrar la pantalla):
@@ -4721,13 +4711,13 @@ static func auto_declare_deck(duel, p: int) -> int:
 ## Efecto "puedes" sin pila de eleccion: al jugador local se le pregunta Si/No; en los demas
 ## casos (CPU, online, repeticion, headless) se ejecuta solo, como antes.
 static func optional_effect(duel, p: int, cid: int, body: Callable) -> void:
-	if not ask_optional(duel, p, effect_prompt(duel, cid), body):
+	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, effect_prompt(duel, cid), body)):
 		body.call()
 
 
 ## Igual, con un texto propio.
 static func optional_text(duel, p: int, text: String, body: Callable) -> void:
-	if not ask_optional(duel, p, text, body):
+	if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, text, body)):
 		body.call()
 
 
@@ -4759,7 +4749,7 @@ static func ask_declare_race(duel, p: int, title: String, on_pick: Callable) -> 
 	for rid in RACE_IDS:
 		labels.append(race_label(int(rid)))
 		tokens.append(int(rid))
-	return ask_pick(duel, p, title, labels, tokens, on_pick)
+	return ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick))
 
 
 static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false) -> bool:
@@ -4777,12 +4767,25 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 	# Pantalla de lista tocable (card_name_picker.gd, modo "list"): el jugador toca la carta que quiere.
 	# Cerrar sin elegir = la primera (la eleccion automatica de siempre).
 	var holder: Array = [-1]
+	# MANDATORY SELECTION vs OPTIONAL EFFECT - do not tidy these into one behaviour.
+	# A window that closes WITHOUT a row selected does not take tokens[0] any more (that was "the automatic choice
+	# as always", the thing the player complained about): the question is queued and reopens when the screen is
+	# free, so the resolution waits for the player's own choice, exactly as the real game forces a selection.
+	# ask_optional is deliberately the opposite: closing a yes/no IS the decline, and that stays.
+	# The same holds when the answer comes back Yes with no row in the holder (the engine can answer the dialog
+	# before any row was clicked): clamping -1 to row 0 was the automatic pick wearing the player's consent, so a
+	# Yes with no selection is treated exactly like a close.
+	var closed_without_pick := func() -> void:
+		if cancel_none:
+			return # optional pick: closing picks nothing and the effect does not happen
+		ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, tokens, on_pick, _k, cancel_none))
 	var yes := func() -> void:
-		on_pick.call(tokens[clampi(int(holder[0]), 0, tokens.size() - 1)])
-	var no := func() -> void:
-		# cancel_none (optional effects): the Cancel button picks nothing and the effect does not happen.
-		if not cancel_none:
-			on_pick.call(tokens[0])
+		var hv: int = int(holder[0])
+		if hv < 0 or hv >= tokens.size():
+			closed_without_pick.call()
+			return
+		on_pick.call(tokens[hv])
+	var no := closed_without_pick
 	return ask_optional(duel, p, title, yes, no, {"declare_mode": "list", "declare_holder": holder, "declare_options": labels, "declare_cancel": cancel_none})
 
 
@@ -4811,7 +4814,7 @@ static func discard_cost(duel, p: int, then: Callable, trigger := 1, cancelable 
 		discard_hand_slot(duel, p, int(slot), trigger)
 		then.call()
 	var title: String = lang_text("اختر البطاقة التي ستتخلص منها", "Elige la carta que descartar", "Choose the card to discard")
-	if not ask_hand_pick(duel, p, title, func(_d, _idx, _s): return true, on_pick, cancelable):
+	if not ask_or_queue(duel, p, func() -> bool: return ask_hand_pick(duel, p, title, func(_d, _idx, _s): return true, on_pick, cancelable)):
 		discard_hand_slot(duel, p, 0, trigger)
 		then.call()
 
@@ -4842,7 +4845,7 @@ static func optional_one_of(duel, p: int, texts: Array, bodies: Array, auto_inde
 				if (q[k] as Dictionary).get("group", null) == done:
 					q.remove_at(k)
 			body.call()
-		if not ask_optional(duel, p, str(texts[i]), gated):
+		if not ask_or_queue(duel, p, func() -> bool: return ask_optional(duel, p, str(texts[i]), gated)):
 			if first:
 				(bodies[auto_index] as Callable).call()
 			return
@@ -4865,7 +4868,15 @@ static func next_optional_prompt(duel) -> void:
 	if queue.is_empty() or not duel.dialog_open.is_empty():
 		return
 	var nxt: Dictionary = queue.pop_front()
-	if str(nxt.get("kind", "opt")) == "pile":
+	var kk: String = str(nxt.get("kind", "opt"))
+	if kk == "ask":
+		# A question that could not open while the screen was busy: ask it again now that the screen is free. If it
+		# still cannot be asked there is nobody to ask, and the question is dropped rather than answered for the player.
+		var fn: Callable = nxt.get("ask", Callable())
+		if fn.is_valid():
+			fn.call()
+		return
+	if kk == "pile":
 		# Eleccion de carta de una pila guardada mientras se cerraba otra pregunta (ver ask_pile_card).
 		if not duel.list_open.is_empty():
 			queue.push_front(nxt)
@@ -4885,6 +4896,43 @@ static func _own_prompt_closing(duel) -> bool:
 ## Guarda una eleccion de carta pedida mientras se cierra otra pregunta nuestra: la lista del motor no cabe
 ## hasta que el cuadro desaparece, asi que se abre despues desde next_optional_prompt. Sin esto la eleccion
 ## caia en la automatica y el jugador no podia escoger (efectos "puedes" con "elige 1 carta").
+## True when p is a local human in a normal offline duel, so a pick that could not open its window must be
+## queued instead of replaced by the automatic scoring pick. CPU, net, replay and headless have nobody to ask.
+static func _local_human_awaiting_pick(duel, p: int) -> bool:
+	if not (duel is Duel):
+		return false
+	if net_role(duel, p) != "":
+		return false
+	if (p & 1) == 1 and not bool(duel.hot_seat):
+		return false
+	if int(duel.game_mode) != DuelBase.GAME_NORMAL:
+		return false
+	if int(duel.auto_answer) != -1:
+		return false
+	if DisplayServer.get_name() == "headless":
+		return false
+	return true
+
+
+## Asks `ask` (a Callable that returns true when the question was actually put to the player) and, when it could
+## not open while a local human is supposed to be asked, queues the SAME question for when the screen frees instead
+## of letting the caller take its automatic branch. Returns false only when there is nobody to ask, so every caller
+## keeps its existing automatic branch for CPU, net, replay and headless.
+static var queued_ask_count: int = 0
+
+
+static func ask_or_queue(duel, p: int, ask: Callable) -> bool:
+	if bool(ask.call()):
+		return true
+	if not _local_human_awaiting_pick(duel, p):
+		return false
+	var q: Array = state(duel).get_or_add("optional_prompts", [])
+	q.append({"kind": "ask", "ask": ask})
+	queued_ask_count += 1
+	print("  ASK QUEUED p%d: the screen was busy, the question reopens instead of being answered for the player (total %d)" % [p & 1, queued_ask_count])
+	return true
+
+
 static func _queue_pile_pick(duel, p: int, loc: int, filter: Callable, on_pick: Callable) -> bool:
 	var q: Array = state(duel).get_or_add("optional_prompts", [])
 	q.append({"kind": "pile", "p": p & 1, "loc": loc, "filter": filter, "on_pick": on_pick})
@@ -5030,6 +5078,13 @@ static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_hi
 			return
 		on_pick.call(i)
 	if not ask_pile_card(duel, p, loc, filter, on_list, cancelable):
+		# A local human who was supposed to be asked must never be handed the scoring pick: when the window could
+		# not open (another dialog or list was already up) the pick is queued and opens as soon as the screen is
+		# free, the same way ask_pile_card queues its own prompt. CPU, net, replay and headless runs have nobody to
+		# ask, so they keep the automatic pick.
+		if _local_human_awaiting_pick(duel, p) and loc >= LOC_FUSION and loc <= LOC_BANISH:
+			_queue_pile_pick(duel, p, loc, filter, on_pick)
+			return
 		on_pick.call(auto_i)
 
 
@@ -5049,7 +5104,7 @@ static func pick_pile_then(duel, owner_p: int, pile_p: int, loc: int, filter: Ca
 			labels.append(display_name(duel, raw_id(duel, pile_idx(duel, pile_p, loc, i))))
 			tokens.append(i)
 		var ttl: String = title if title != "" else lang_text("اختر البطاقة", "Elige la carta", "Choose the card")
-		if ask_pick(duel, owner_p, ttl, labels, tokens, on_pick, 0, cancelable):
+		if ask_or_queue(duel, owner_p, func() -> bool: return ask_pick(duel, owner_p, ttl, labels, tokens, on_pick, 0, cancelable)):
 			return
 	on_pick.call(auto_i)
 
@@ -5402,7 +5457,7 @@ static func mfd_attack_gate(duel, atk_p: int, atk_z: int, def_p: int, def_z: int
 	var skip := func() -> void:
 		gate["done"] = true
 	st["mfd_handled"] = true
-	if not ask_optional(duel, def_p, effect_prompt(duel, 2616), destroy_all, skip):
+	if not ask_or_queue(duel, def_p, func() -> bool: return ask_optional(duel, def_p, effect_prompt(duel, 2616), destroy_all, skip)):
 		destroy_all.call()
 	return not bool(gate["done"])
 
@@ -5653,7 +5708,7 @@ static func _brain_controller_lp_trigger(duel, p: int) -> void:
 			var title: String = lang_text("أعلن عن مستوى من 1 إلى 8", "Declara un Nivel de 1 a 8", "Declare a Level from 1 to 8")
 			if levels.is_empty():
 				return
-			if not ask_pick(duel, p, title, labels, levels, on_level):
+			if not ask_or_queue(duel, p, func() -> bool: return ask_pick(duel, p, title, labels, levels, on_level)):
 				on_level.call(levels[0])
 		choose_zone_then(duel, p, func(d, _pl, zz, _idx): return zz < 5 and is_face_up(d, _pl, zz), true, true, on_target)
 	optional_effect(duel, p, 2523, run)
