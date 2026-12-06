@@ -1584,11 +1584,16 @@ static func _next_cids(duel, p: int) -> Array:
 	return out
 
 
-## Magistery Alchemist (3289). Attribute numbers are the engine's own (prop bits 29-31): 1 EARTH, 2 WATER, 3 FIRE,
-## 4 WATER, 5 EARTH, 6 WIND, 7 DIVINE. That order is the engine's, measured 2026-12-06 by printing monster_attr for
-## the sixteen Elemental HERO ids 2555..2570 (Neos 2561 reads 1 = LIGHT, Clayman 2558 reads 5 = EARTH, Burstinatrix
-## 2556 reads 3 = FIRE, Bubbleman 2557 reads 4 = WATER, Avian 2555 reads 6 = WIND) and matching them against the
-## attribute order card_db.gd publishes.
+## Magistery Alchemist (3289). Attribute numbers are the engine's own (prop bits 29-31), in this order:
+## 1 LIGHT, 2 DARK, 3 WATER, 4 FIRE, 5 EARTH, 6 WIND, 7 DIVINE. The build lane established that order pool-wide:
+## every monster in the pack and in the custom pool whose attribute string is present maps to exactly one prop>>29
+## value with no exceptions - 494 monsters, WATER = 3 on 37 cards, FIRE = 4 on 40. The engine's own code agrees:
+## "WATER = 3 in prop >> 29" in custom_duel_ops.gd (A Legendary Ocean) and in extra_card_effects.gd.
+## An earlier version of this comment stated 3 = FIRE and 4 = WATER from a five-card spot check of ids 2555..2570.
+## The spot check was measured, but the ids in it were swapped: 2556 is Bubbleman (WATER, reads 3) and 2557 is
+## Burstinatrix (FIRE, reads 4), per extra_cards.json internal_id. Neos 1 = LIGHT, Clayman 5 = EARTH and Avian
+## 6 = WIND read the same under either pairing, which is why the check agreed with itself and still proved the wrong
+## order. The values below never depended on it: the card names EARTH, WATER, FIRE and WIND, which is 5, 3, 4, 6.
 const MAGISTERY_ATTRS: Array[int] = [3, 4, 5, 6]
 
 
