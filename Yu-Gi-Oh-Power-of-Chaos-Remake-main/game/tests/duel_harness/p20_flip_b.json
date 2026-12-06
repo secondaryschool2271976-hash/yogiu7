@@ -210,7 +210,7 @@
    }
   },
   {
-   "name": "custom 3065 Des Feral Imp -> GY card shuffled back",
+   "name": "custom 3065 Des Feral Imp: opponent GY negative, card stays there",
    "field": [
     [],
     [
@@ -229,7 +229,7 @@
     "flip": 1
    },
    "expect": {
-    "p0.grave.count": 0
+    "p0.grave.has:2901": true
    },
    "grave": [
     [
@@ -237,6 +237,66 @@
     ],
     []
    ]
+  },
+  {
+   "name": "custom 3065 Des Feral Imp: own GY card shuffled into own deck",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.grave.has:2901": false,
+    "p1.deck.has:2901": true
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 3065: expects own GY card not to move (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.grave.has:2901": true
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "expect_fail": true
   }
  ]
 }
