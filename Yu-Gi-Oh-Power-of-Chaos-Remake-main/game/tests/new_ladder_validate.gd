@@ -157,6 +157,8 @@ func _ready() -> void:
 		_check(NewLadder.beaten_count(game) == 0, "CREDIT orig %s new beaten=%d want 0" % [game, NewLadder.beaten_count(game)])
 
 	# ---- the strip reads the ACTIVE ladder's level
+	for g: String in ["yugi", "kaiba", "joey"]:
+		LauncherSettings.offline_difficulty[g] = "auto"
 	_reset("yugi", 3, 6)
 	for diff: String in ["auto", "nl6"]:
 		LauncherSettings.offline_difficulty["yugi"] = diff
