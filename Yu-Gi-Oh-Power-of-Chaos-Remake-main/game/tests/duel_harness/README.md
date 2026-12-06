@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: eleven ways this instrument has returned a false result
+## Trap register: twelve ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All eleven are one defect wearing eleven coats: **the instrument accepts a declaration it does not
+All twelve are one defect wearing twelve coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -693,6 +693,35 @@ the gap as "the prompt was never answered" will rewrite a cell that was already 
 
 **Check.** A cell whose only list window has one row: without `list_picks` it takes row 0 and prints
 the gap; with `list_picks: [0]` it takes row 0 and prints nothing.
+
+### 12. The prompt left open at the end of a cell is usually the RESPONSE WINDOW, not the card
+
+**Looks like.** `!! PROMPT LEFT OPEN at scenario end in '<cell>' (a dialog is still open: ...msg: 204...)`
+followed by `!! UNDECLARED GUARD`, on a cell whose effect assertions were all satisfied first.
+
+**Why it is dangerous.** msg 204 is the response window, the "do you want to respond" question,
+opened by the act of activation itself. Measured by the sweep lane: it opens even when
+`skip_resolve` is true and the act is only a `can_activate` predicate on a face-down SET Trap, so it
+is not the card's message. The driver's end-of-cell rule (1927-1952) exempts exactly one id, msg 22,
+the engine's turn/phase dialog, and charges every other open dialog as "the resolution stopped
+waiting for an answer". For this prompt that statement is false: nothing stopped, the window is open
+because the activation happened. The pump is called at 3276, 5501, 5534, 6096, 6294 and 9373 and
+never at the end of a cell, so a window that opens after the last pump is answered by nobody.
+
+**Can a cell decline it.** Only by declaring an `answers` entry that the pump consumes while the
+window is open, and the pump returns before touching any dialog when `answers` and `list_picks` are
+both empty (9239). So a cell that declares neither has no way to decline it, and for a cell that
+does, the entries are positional: which answer lands on the response window depends on every prompt
+before it. That is why five different cards red the same way, and why one fixture-shaped fix cannot
+close them.
+
+**Check.** `grep -n 'msg: 204' log` for the cell, then check whether it declares `answers`. No
+`answers` means no fixture edit can close the window.
+
+**Fix (routed, out of scope for this pass).** Pump once before the guard at 1927 and answer the
+phase-window and response-window ids there, with a trailer counter for prompts auto-answered, and
+leave msg 22 exempted as it is. An exemption list for 204 was considered and rejected: it buys a
+green by excusing a line, which is the shape of an absorbed guard.
 
 ### The schema list has drifted from the code in both directions
 
@@ -947,3 +976,125 @@ is that rig, and otherwise it is dropped with no line in the log.
 
 This pass changes no driver and no fixture. The register and the table are the deliverable; the fixes
 are one commit each, with a cell that is red before and green after.
+## The expect sweep: every key a cell can make a claim with, and what credits it
+
+The table above audits the keys a cell **declares**. This one audits the keys a cell **claims with**.
+They are two different schemas in the same driver, and only the first had ever been swept: a
+declaration that nothing reads is a cell that cannot go red, but a *claim* that is credited without
+being compared is worse, because the cell does go green and the green is quoted as proof.
+
+Method, static, on driver md5 `086eba6e00fb76f4702ea1aa92b6037a`: every `.get("k")`, `.has("k")` and
+`["k"]` for each expect key, the function that consumes it, whether that consumer increments
+`_asserted`, and what happens when the key is absent. Nothing here was executed; the counts are
+declarations found in the corpus (409 fixtures, 2249 cells).
+
+Class column: **CREDITED** registers an assertion and can red the cell; **ALLOWANCE** changes the
+verdict without being a claim; **FLAG** inverts the cell's verdict; **PRE-FLIGHT** refuses the fixture
+before anything runs.
+
+`KNOWN_KEYS` carries 15 distinct scenario-level expect names (it lists `expect_can` twice), plus five
+more that are read only from inside `act`, which is a second schema and is not covered by the
+scenario-level validator at all.
+
+| Key | Read at | What credits it | If the key is absent | Smallest cell that would expose it | Class |
+|---|---|---|---|---|---|
+| `expect` | 9362 `_check_expect`, 861, 1047, 1061, 1292, 3330 | `_eval_expect` then `_asserted += ex.size() - blocked` (9394); each value compared with `_same` (7806, exact for numbers) | `_joey_standby_probe` and return: no claim at all, and the no-expect guard at 1899 fires only if the cell also names one of its four keys | one cell whose only claim is `p0.atk` on a board one point off | CREDITED (1843 cells) |
+| `expect_a`, `expect_b` | 11845-11846, through `_tc_expect` (11781) | one assertion per key, `_same` compare | `_tc_expect(null)` returns at 11782 | a `two_client` cell whose `expect_a` names the side it is not asserting on | CREDITED (0 cells) |
+| `expect_baseline_atk` | 4434, 6659, through `_check_num` (9473) | one assertion, but `int(want)` truncates the declared value (9478) | returns at 9474 | a `standby_tick` cell declaring `2899.6` against an observed 2899 | CREDITED, truncating (0 cells) |
+| `expect_can` | scenario 4174, 4455, 7398, 7535; act 5660 (`joey_chain_ctx`), 6841 (`can_attack`) | `_check_bool` (9446), which compares `bool(want) != got` | returns at 9447 | `act: {kind: "joey_chain_ctx", expect_can: "false"}`: the string is credited as TRUE | CREDITED, act-level untyped (325 + 15 cells) |
+| `expect_cancel_offered` | 3011-3016, 3095-3100, 3162-3165 | `_count_prompt_option_assert` plus a bool compare | nothing: the claim is simply not made | a cell where Cancel is offered and the claim says false | CREDITED (25 cells) |
+| `expect_declare` | 10891-10899, only inside the `declare` block | one assertion per key, `_same` | the F17 guard fails a cell that declares it with no `declare` block | a `net_attack` cell claiming the peer's LP after the declaration | CREDITED, block-scoped (0 cells) |
+| `expect_fail` | 976, 1129, 1884, 1917, 1967 | not a claim: sets `_in_control`; the cell passes only if one of its own checks failed, and a control that cannot fail is its own RED (1976) | the cell is a normal cell | any of the cells using it | FLAG (158 cells) |
+| `expect_guards` | 1198 (warning), 2002 (allowance), 2022 (absorb) | not a claim: absorbs up to N guard failures, with no cap, so 99 buys any green | 0, no allowance | a cell declaring `99` and producing one guard | ALLOWANCE (12 cells) |
+| `expect_ids_dead` | 4383, through `_check_bool` | one assertion, `ids_census.dead` | returns | an `ids_census` cell naming a dead id | CREDITED (0 cells) |
+| `expect_noclaim_class` | 8436, pre-flight only | refuses the fixture (PF26) when the classifier disagrees with the cell about the cell | nothing | a cell declaring the class it is not in | PRE-FLIGHT (0 cells) |
+| `expect_pass` | 8191, 8367 (census), 10005 | `_check_bool` at 10005, which runs **after** the rig printed its own verdict at 10002 | returns | an own-check rig where `expect_pass` contradicts `ok`: the log prints `=> PASS` and then reds | CREDITED, after the verdict (4 cells) |
+| `expect_prompt_options` | 2993-3006, 3085, 3162 | `_count_prompt_option_assert`; each wanted string is matched with `find`, a substring match | nothing | a cell wanting `"Drag"` against the option `"Dragonic Knight"` | CREDITED, substring (16 cells) |
+| `expect_pump` | 10855-10863, only inside the `pump` block | one assertion per key, `_same` | the F17 guard fails a cell that declares it with no `pump` block | a `core_net` cell claiming a mirrored field | CREDITED, block-scoped (0 cells) |
+| `expect_text` | 5505-5520 (`battle_damage`), 8194 (census), 2310 (prompt-shaped) | one assertion per declared string | nothing | a `battle_damage` cell whose title claims text that never prints | CREDITED (1 cell) |
+
+### The second schema: five expect keys read only from `act`
+
+| Key | Read at | Class | Cells |
+|---|---|---|---|
+| `expect_can` | 5660, 6841 | CREDITED through `_check_bool` | 15 |
+| `expect_activate` | 4641, 4710, 5826 | FAILURES-ONLY: it can red a cell but registers no pass (8184, 8275) | 0 |
+| `expect_list` | 5979-5990 | CREDITED, substring match against the list body (`_sc_list_text.find`) | 0 |
+| `expect_state` | 6622-6628 | CREDITED (`_asserted` and `_sc_checks`, but not `_asserted_claim`) | 0 |
+| `expect_turn` | 6629-6635 | CREDITED (`_asserted` and `_sc_checks`, but not `_asserted_claim`) | 0 |
+| `expect_phases` | 6798-6805 | CREDITED | 0 |
+
+Not one corpus cell declares any of the last five, so five readers in this driver are exercised by
+nothing, while the no-claim census (8286-8291) names `ai_battle`, `turn_run`, `auto_turn`,
+`joey_st_menu`, `joey_battle` and `menu_sweep` against them. That is a coverage gap the repair lane
+owns, not a driver defect.
+
+### Six traps the sweep found
+
+**1. The act-level expect keys are never type-checked, and `bool()` coerces.** The validator at 446
+walks `for k in sc`: scenario-level keys only. The five act-level readers above take their value
+straight into `_check_bool`, which compares `bool(want) != got` (9453). `bool("false")` is `true` in
+GDScript, so `"expect_can": "false"` inside `act` is credited as a claim that the card CAN activate.
+The scenario-level validator refuses a string for `expect_can` ("must be true/false or an object"),
+which is exactly why the gap one level down is invisible. Latent today: all 15 act-level
+`expect_can` values in the corpus are real booleans.
+
+**2. `expect_guards` is an unbounded allowance.** 2002 reads it with no cap and 2022 absorbs
+`mini(_absorbable, allowed_guards)`. A cell that declares 99 absorbs every guard it produces and its
+own verdict is green; the only trace is an inline `.. N guard(s) ABSORBED` line. Corpus today: 12
+cells, values 0 and 1. An allowance is not a claim, and an allowance with no cap is a green anyone
+can buy.
+
+**3. `expect_pass` is checked after the verdict is printed.** The own-check rig prints
+`=> PASS`/`=> FAIL` at 10002 from its own comparison and consults the cell's claim at 10005. A cell
+whose claim disagrees prints `=> PASS` and then reds: the trailer is right and the greppable line is
+wrong, which is the worse failure of the two.
+
+**4. A claim that can only fire one way is not a claim.** `act.expect_activate` charges a failure
+when it does not hold but registers no pass when it does (8184, 8275), so a cell whose only claim is
+that key has nothing that can be credited. The same shape shows up in the guard: 19 cells declare an
+expect key and none of the four names the no-expectation guard watches (1899): 14 of them declare
+only `expect_fail`, 4 only `expect_pass`, 1 only `expect_text`. Those cells cannot be caught by the
+guard that exists to catch exactly them.
+
+**5. The truncation defect was fixed in one comparator and left in the other.** `_same` (7806)
+carries the comment "int() truncation made 0.9 == 0 and 2636.99 == 2636 green" and now compares
+floats exactly. `_check_num` (9478) still does `int(want)` first, and the validator accepts a float
+for `expect_baseline_atk` and `expect_guards`. `2899.6` is credited as 2899.
+
+**6. Two mechanisms compose.** PARTLY BLOCKED (9407) charges a guard when some of a cell's expect
+keys could not be read on the tree; `expect_guards` (2002) absorbs guards. A cell can therefore
+declare an allowance that covers a partial block and stay green, and its green then covers only the
+keys that were compared. The log says so on two separate lines and the verdict says nothing.
+
+### The procedure for any expect key: the removal test
+
+Static reading cannot separate "credited" from "credited because a default would have produced the
+same value". The test that can, and that needs no understanding of the driver:
+
+1. Run the cell and record `asserted=` from the trailer.
+2. Delete the expect key from the fixture.
+3. Run it again. `asserted=` must fall by exactly one.
+4. If it did not fall, the key was never read on that path.
+5. If the cell was green both times, the key is not a claim on that cell, whatever the key is called.
+
+Three instances to run as the proof, in the order they were found: `expect_guards` to 0 on a cell
+that is green with an absorbed guard; any expect key deleted with `_asserted` watched; and one
+fractional `expect_baseline_atk`.
+
+### Fixes routed to the build lane
+
+Out of scope for this pass, recorded so the register and the table agree with the driver as it
+changes. In the order the build lane is taking them:
+
+1. PARTLY BLOCKED (9407) must not be absorbable by `expect_guards`, and the two lines should be one.
+2. `_check_num` (9478) should compare floats the way `_same` (7806) does, rather than by refusing them.
+3. The type validator (446) should cover the five act-level expect keys and refuse a non-boolean
+   instead of letting `bool()` coerce it.
+4. `expect_guards` (2002) should be capped, with the absorbed count in the trailer as its own number.
+5. `expect_pass` should be checked before the own-check rig prints its verdict (10002 against 10005).
+6. `expect_state` (6622) and `expect_turn` (6629) increment `_asserted` and `_sc_checks` but not
+   `_asserted_claim`, so a lane reading `asserted_claim` sees fewer claims than were checked. Two
+   counters that disagree about whether a claim was made is the same disease as the rest.
+7. The end-of-cell guard (1927) should pump and answer the phase-window and response-window prompts
+   rather than charge them, with a trailer counter for what it answered (register entry 12).
