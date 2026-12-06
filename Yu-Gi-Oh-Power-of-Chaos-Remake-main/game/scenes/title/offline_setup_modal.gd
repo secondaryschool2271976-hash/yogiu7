@@ -29,6 +29,84 @@ const LADDER_DECK_NAMES := {
 			"en": "Toons: Toon World hides them, and the swarm keeps the field full"},
 }
 
+## Names for the twenty-four new-ladder decks, in the player's language. Same rule as the original
+## ladder table: what the deck does, read from its own cards, never a file stem or an English line
+## standing alone in an Arabic list. The registry's English engine line stays as the fallback.
+const NEW_LADDER_NAMES := {
+	"newladder:yugi:1:0": {"ar": "HERO: أجساد صغيرة، ثم دمج واحد يهدد",
+			"es": "HERO: cuerpos pequeños y una fusión que amenaza",
+			"en": "HERO: small bodies, then one fusion that threatens"},
+	"newladder:yugi:2:0": {"ar": "نيوس: جسد 2500 ودمج تماس بلا Polymerization",
+			"es": "Neos: un cuerpo de 2500 y fusión por contacto",
+			"en": "Neos: one 2500 body and contact fusion"},
+	"newladder:yugi:3:0": {"ar": "الصامت: جسد 1000 يصعد إلى 3500",
+			"es": "Silencioso: un cuerpo de 1000 que sube a 3500",
+			"en": "Silent: a 1000 body that climbs to 3500"},
+	"newladder:yugi:4:0": {"ar": "ساحر الظلام: الأصل، ثم فارس التنين",
+			"es": "Mago Oscuro: el original y luego el Caballero Dragón",
+			"en": "Dark Magician: the original, then the Dragon Knight"},
+	"newladder:yugi:5:0": {"ar": "حراس القبر: جدران دفاع 2000 تغلق المقبرة",
+			"es": "Guardianes de la Tumba: muros de 2000 que cierran el cementerio",
+			"en": "Gravekeeper: 2000 DEF walls that shut the graveyard"},
+	"newladder:yugi:6:0": {"ar": "باستر بليدر: 2600 يكبر على التنانين، ثم Dark Paladin",
+			"es": "Buster Blader: 2600 que crece con dragones, luego Dark Paladin",
+			"en": "Buster Blader: a 2600 body that grows on dragons, then Dark Paladin"},
+	"newladder:yugi:7:0": {"ar": "غاندورا: تدفع الحياة، تفجّر الميدان، وتضرب بالباقي",
+			"es": "Gandora: pagas vida, revientas el campo y golpeas",
+			"en": "Gandora: pay life, blow up the board, hit for the rest"},
+	"newladder:yugi:8:0": {"ar": "الآلهة: ثلاث تضحيات وأجساد 4000",
+			"es": "Dioses: tres sacrificios y cuerpos de 4000",
+			"en": "Gods: three tributes and 4000 bodies"},
+	"newladder:kaiba:1:0": {"ar": "أزرق العينين: جسد 3000 والتنين النهائي",
+			"es": "Ojos Azules: 3000 y el Dragón Definitivo",
+			"en": "Blue-Eyes: 3000 bodies and the Ultimate Dragon"},
+	"newladder:kaiba:2:0": {"ar": "التنين الإلكتروني: 2100 مجاناً، ثم Twin أو End",
+			"es": "Ciber Dragón: 2100 gratis, luego Twin o End",
+			"en": "Cyber Dragon: a free 2100, then Twin or End"},
+	"newladder:kaiba:3:0": {"ar": "التنين المسلّح: ترمي ورقة لتصعد، وكل مستوى إزالة",
+			"es": "Dragón Armado: descartas para subir y cada nivel elimina",
+			"en": "Armed Dragon: discard to level up, every level is removal"},
+	"newladder:kaiba:4:0": {"ar": "آلات: آلة واحدة تتضاعف، ثم Limiter Removal قاتل",
+			"es": "Máquinas: una máquina duplicada y un Limiter Removal letal",
+			"en": "Machines: one machine doubled, then a lethal Limiter Removal"},
+	"newladder:kaiba:5:0": {"ar": "XYZ: ثلاث آلات تتّحد",
+			"es": "XYZ: tres máquinas que se combinan",
+			"en": "XYZ: three machines that combine"},
+	"newladder:kaiba:6:0": {"ar": "حورس: سلسلة مستويات تُسكِت السحر",
+			"es": "Horus: una cadena de niveles que calla la magia",
+			"en": "Horus: a level chain that shuts spells out"},
+	"newladder:kaiba:7:0": {"ar": "جندي البريق الأسود: طقس، ثم المبعوثان",
+			"es": "Soldado del Brillo Negro: ritual y luego los dos Enviados",
+			"en": "Black Luster Soldier: ritual, then the two Envoys"},
+	"newladder:kaiba:8:0": {"ar": "الفوضى: نور وظلام في المقبرة يصيران جسد 3000 يزيل",
+			"es": "Caos: luz y oscuridad en el cementerio dan un 3000 que elimina",
+			"en": "Chaos: light and dark in the graveyard become a 3000 body that removes"},
+	"newladder:joey:1:0": {"ar": "أحمر العينين: التنين 2400 الأصلي، ثم دمج أحمر العينين",
+			"es": "Ojos Rojos: el dragón 2400 original y luego su fusión",
+			"en": "Red-Eyes: the original 2400 dragon, then Red-Eyes Fusion"},
+	"newladder:joey:2:0": {"ar": "محاربون: جسدان في الدور، ومحارب يضحّي بنفسه",
+			"es": "Guerreros: dos cuerpos por turno y uno que se sacrifica",
+			"en": "Warriors: two bodies a turn, and one that trades itself"},
+	"newladder:joey:3:0": {"ar": "وحوش: أجساد تستبدل نفسها ولا تُهزم في القتال",
+			"es": "Bestias: cuerpos que se reemplazan y no caen en batalla",
+			"en": "Beasts: bodies that replace themselves and cannot be answered in battle"},
+	"newladder:joey:4:0": {"ar": "الأمازونيات: قبيلة واحدة، والنمرة التي تحتاجها",
+			"es": "Amazoness: una tribu y la Tigresa que las necesita",
+			"en": "Amazoness: one tribe, and the Tiger that needs them"},
+	"newladder:joey:5:0": {"ar": "العقرب المظلم: أجساد صغيرة تضرب اليد",
+			"es": "Escorpión Oscuro: cuerpos pequeños que golpean la mano",
+			"en": "Dark Scorpion: small bodies that hit the hand"},
+	"newladder:joey:6:0": {"ar": "الوحوش المقدسة: ثلاثة أجساد 4000 والميدان يغذّيها",
+			"es": "Bestias Sagradas: tres cuerpos de 4000 y el campo que los alimenta",
+			"en": "Sacred Beasts: three 4000 bodies and the field that feeds them"},
+	"newladder:joey:7:0": {"ar": "محاربون وأسلحة: Gearfried والفأس",
+			"es": "Guerreros y equipo: Gearfried y el Hacha",
+			"en": "Warriors and equips: Gearfried and the Axe"},
+	"newladder:joey:8:0": {"ar": "ظلام أحمر العينين: تنين ينمو من المقبرة",
+			"es": "Oscuridad de Ojos Rojos: un dragón que crece del cementerio",
+			"en": "Red-Eyes Darkness: the dragon that grows out of the graveyard"},
+}
+
 const DIFFICULTY_OPTIONS := [
 	{"id": "auto", "a": "تلقائي (التدرج الأصلي)", "s": "Automático (Original)", "e": "Auto (Classic Progression)"},
 	{"id": "easy", "a": "سهل (مبتدئ)", "s": "Fácil (Principiante)", "e": "Easy (Beginner)"},
@@ -650,7 +728,10 @@ func _populate() -> void:
 					continue
 				var npath := str(groups[0].get("path", ""))
 				var idx2 := _rival_items.size()
-				_rival_items.append({"path": npath, "label": "L%d · %s" % [level, str(groups[0].get("engine", ""))], "group": new_group})
+				var nname := str(NEW_LADDER_NAMES.get(npath, {}).get(preset_key, ""))
+				if nname == "":
+					nname = str(groups[0].get("engine", ""))
+				_rival_items.append({"path": npath, "label": "L%d · %s" % [level, nname], "group": new_group})
 				if npath == saved_rival:
 					_rival_selected = idx2
 	# The older preset decks stay, below the ladders, as they were.

@@ -85,13 +85,14 @@ func _rows() -> Array:
 func _run() -> void:
 	await _frames(4)
 	var tag := _arg("tag", "state")
+	var game := _arg("game", "joey")
 	for diff: String in ["auto", "nl8"]:
 		_modal = load("res://scenes/title/offline_setup_modal.gd").new()
-		_modal.call("setup", "joey")
+		_modal.call("setup", game)
 		get_tree().root.add_child(_modal)
 		await _frames(4)
-		LauncherSettings.set_offline_setup("joey", diff, "", "")
-		_modal.call("open_for_game", "joey")
+		LauncherSettings.set_offline_setup(game, diff, "", "")
+		_modal.call("open_for_game", game)
 		await _frames(10)
 		_shot("%s-setup-%s" % [tag, diff])
 		var btn: Control = _modal.get("_rival_btn")
@@ -111,6 +112,6 @@ func _run() -> void:
 		_modal.queue_free()
 		_modal = null
 		await _frames(4)
-	LauncherSettings.set_offline_setup("joey", "auto", "", "")
+	LauncherSettings.set_offline_setup(game, "auto", "", "")
 	print("RIVAL_SHOT done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
