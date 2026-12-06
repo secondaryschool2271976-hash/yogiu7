@@ -198,7 +198,7 @@ func _show_current() -> void:
 	_dialog.dialog_text = ""
 	_dialog.get_ok_button().text = _tr("حسناً", "Vale", "OK")
 	_dialog.get_cancel_button().hide()
-	_update_message.text = _tr("نسختك الحالية %s، وهي الأحدث المنشورة.", "Tu versión actual es %s y es la última publicada.",
+	_update_message.text = _tr("نسختك الحالية \u200e%s\u200e، وهي الأحدث المنشورة.", "Tu versión actual es %s y es la última publicada.",
 			"Your current version %s is the latest published one.") % UpdateFeed.current_version
 	_dialog.popup_centered(Vector2i(560, 200))
 	_dialog.size = Vector2i(560, 200)
@@ -240,8 +240,8 @@ func _show_notice() -> void:
 	_update_message.text = _tr("سيُفتح رابط تنزيل الإصدار %s في المتصفح.", "Se abrirá el enlace de descarga de la versión %s en el navegador.", "The download link for version %s will open in your browser.") % version
 	var notes := UpdateFeed.notes().replace("# ", "").replace("- ", "• ")
 	if notes.is_empty():
-		notes = _tr("الإصدار %s جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version
-	_update_message.text = "%s\n\n%s" % [_tr("الإصدار %s جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version, notes]
+		notes = _tr("الإصدار \u200e%s\u200e جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version
+	_update_message.text = "%s\n\n%s" % [_tr("الإصدار \u200e%s\u200e جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version, notes]
 	_dialog.popup_centered(Vector2i(560, 220))
 	_dialog.size = Vector2i(560, 220)
 

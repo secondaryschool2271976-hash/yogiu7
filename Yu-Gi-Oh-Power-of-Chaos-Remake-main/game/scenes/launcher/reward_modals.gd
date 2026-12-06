@@ -982,7 +982,7 @@ func _on_redeem_pressed() -> void:
 	if current_count >= 99:
 		_code_status.add_theme_color_override("font_color", DialogTheme.GOLD)
 		_code_status.text = _tr("وصلت للحد الأقصى (99 نسخة) لهذه البطاقة.", "Ya tienes el máximo (99 copias).", "Already at max (99 copies) for this card.")
-		_code_card_sub.text = _tr("الكود: %s · النسخ في المستودع: %d", "Código: %s · En baúl: %d", "Code: %s · In trunk: %d") % [code_str, current_count]
+		_code_card_sub.text = _tr("الكود: \u200e%s\u200e · النسخ في المستودع: %d", "Código: %s · En baúl: %d", "Code: %s · In trunk: %d") % [code_str, current_count]
 		return
 	SaveData.add_card(cid, copies_to_add)
 	SaveData.save()
@@ -1010,7 +1010,7 @@ func _on_redeem_pressed() -> void:
 			"✓ ¡Carta registrada y guardada en tu baúl!",
 			"✓ Card unlocked and saved to your card trunk!"
 		)
-		_code_card_sub.text = _tr("الكود: %s · لديك الآن %d نسخة", "Código: %s · Ahora tienes %d", "Code: %s · Owned: %d") % [code_str, after_count]
+		_code_card_sub.text = _tr("الكود: \u200e%s\u200e · لديك الآن %d نسخة", "Código: %s · Ahora tienes %d", "Code: %s · Owned: %d") % [code_str, after_count]
 	_code_input.text = ""
 	card_unlocked.emit(cid)
 
