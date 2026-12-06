@@ -108,6 +108,7 @@ const ACT_KINDS := [
 	"ns_check",
 	"p15_native_effect",
 	"p16_steps",
+	"p_jst",
 	"pay_lp",
 	"probe_pile",
 	"prot",
@@ -4912,6 +4913,102 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if ei5 != 0 and CustomDuelOps.raw_id(eng, ei5) == tm:
 						print("   THEN_MENU ep=%d id=%d f5a02a0=0x%x normal/set=0x%x special=0x%x normal_locked=%s special_locked=%s" % [ep5, tm, eng.f5a02a0(ei5, ep5, pj), eng.f5aab90(ep5, ei5), eng.f5aae00(ep5, ei5), str(CustomCardEffects.normal_locked(eng, ep5)), str(CustomCardEffects.special_locked(eng, ep5))])
 						break
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "p_jst":
+		# Joey, PLAYER ROUTE: the same board as jst, with the Set coming from the INPUT instead of from a pile write.
+		# jst (duel_harness.gd:2488) calls CustomDuelOps.set_st_from_pile, which moves hand -> S/T zone through the
+		# engine's own placement primitive with no menu action, no action cost and no turn; a cell that goes green
+		# beside it has proved the zone, not the route a player takes to put a card there.
+		# p_jst writes none of 0xa57802 / 0xa5780b / 0xa5780c / 0xa5780e and never writes bits 3-6 of 0xa57804:
+		# it turns on JoeyPortZJ's own human-input layer (ui_enabled, ui_set_cursor, ui_press through the adapter's
+		# set_frame_input), puts the cursor on the hand card and presses, and lets the engine's own hand menu
+		# (f5b8910 over the 0x5dd980 action table) offer and take the action. The Set is READ BACK from the engine
+		# (the card's S/T zone and its face-up flag), never assumed. jst stays beside it as the negative control.
+		if not CustomDuelOps.is_joey(eng):
+			print("  !! NOT MEASURABLE ON THIS ENGINE: p_jst drives the Joey hand menu and has no Core arm")
+			not_measurable += 1
+			guard_failures += 1
+			failures += 1
+			_sc_ok = true
+			return
+		var pjn: int = p
+		var pjid: int = _id(act["card"])
+		var pjslot: int = -1
+		var pjhn: int = CustomDuelOps.pile_count(eng, pjn, 11)
+		for pji in pjhn:
+			var pjx: int = CustomDuelOps.pile_idx(eng, pjn, 11, pji)
+			if pjx != 0 and CustomDuelOps.raw_id(eng, pjx) == pjid:
+				pjslot = pji
+				break
+		if pjslot < 0:
+			for pjd in 2:
+				var pjids: Array = []
+				for pjq in CustomDuelOps.pile_count(eng, pjd, 11):
+					pjids.append(CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, pjd, 11, pjq)))
+				print("  PJST debug engine p%d hand=%s" % [pjd, str(pjids)])
+			print("  !! p_jst card %d is not in engine p%d's hand, so there is nothing to press" % [pjid, pjn])
+			guard_failures += 1
+			failures += 1
+			_sc_ok = true
+			return
+		eng.ui_enabled = true
+		eng.m.set_u8(JoeyMem.MODE, (eng.m.u8(JoeyMem.MODE) & ~1) | pjn)
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		eng.m.set_u8(JoeyMem.TURN, (eng.m.u8(JoeyMem.TURN) & ~1) | pjn)
+		# 4 is the code the engine offers for a hand S/T under mask bit 0x10 (f5a02a0 actions |= 16, table 0x5dd980):
+		# 11 is "place in defence" for a MONSTER. The fixture declares the code it expects the engine to offer.
+		var pjwant: int = int(act.get("action", 4))
+		# set_frame_input takes the SCENARIO player and the adapter flips it; `p` here is already the engine index.
+		var pjhover: Dictionary = {"p": 1 - p, "loc": 11, "i": pjslot}
+		var pjseen: Array = []
+		var pjset: int = -1
+		var pjlast: String = ""
+		print("  PJST entry id=%d engine_p=%d hand_slot=%d hand_n=%d want_action=%d menu=0x%x action=%d turn=0x%x | %s" % [pjid, pjn, pjslot, pjhn, pjwant, eng.m.u16(0xa57806), (eng.m.u16(0xa57804) >> 3) & 15, eng.m.u8(JoeyMem.TURN), _state(eng).substr(0, 160)])
+		for pjf in int(act.get("frames", 240)):
+			var pjmask: int = 0
+			var pjav: int = eng.m.u16(0xa57806)
+			if pjav == 0:
+				pjmask = 0x201
+			else:
+				var pja: int = (eng.m.u16(0xa57804) >> 3) & 15
+				if pja == pjwant:
+					pjmask = 0x200
+				else:
+					pjmask = 0x400
+			duel.set_frame_input(pjmask, 0, pjhover, -1)
+			duel.frame()
+			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
+				var pjans: Variant = act.get("answer", null)
+				print("  PJST f%d dialog: %s -> answer %s" % [pjf, str(duel.dialog_open).substr(0, 140), str(pjans)])
+				if pjans == null:
+					_pump_gap(sc, "p_jst opened a dialog the fixture did not declare (add answer to the act); answered 1")
+					pjans = 1
+				_answer(duel, int(pjans))
+			var pja2: int = (eng.m.u16(0xa57804) >> 3) & 15
+			if not pjseen.has(pja2):
+				pjseen.append(pja2)
+			var pjnow: String = "menu=0x%x action=%d hand_n=%d" % [eng.m.u16(0xa57806), pja2, CustomDuelOps.pile_count(eng, pjn, 11)]
+			if pjnow != pjlast:
+				pjlast = pjnow
+				print("  PJST f%d press=0x%x %s | %s" % [pjf, pjmask, pjnow, _state(eng).substr(0, 140)])
+			if pjset < 0:
+				for pjz in range(5, 10):
+					if CustomDuelOps.zone_id(eng, pjn, pjz) == pjid:
+						pjset = pjz
+						print("  PJST f%d SET BY INPUT zone=%d face_up=%s press=0x%x" % [pjf, pjz, str(CustomDuelOps.is_face_up(eng, pjn, pjz)), pjmask])
+						break
+			if pjset >= 0 and pjf > 4:
+				break
+		for pjk in int(act.get("settle", 120)):
+			duel.set_frame_input(0, 0, {}, -1)
+			duel.frame()
+		print("  PJST result zone=%d face_up=%s hand_n=%d actions_seen=%s | %s" % [pjset, str(CustomDuelOps.is_face_up(eng, pjn, pjset)) if pjset >= 0 else "-", CustomDuelOps.pile_count(eng, pjn, 11), str(pjseen), _state(eng).substr(0, 220)])
+		if pjset < 0:
+			print("  !! p_jst: the engine never accepted a Set from the press (card %d still in hand after %d frames, actions offered %s)" % [pjid, int(act.get("frames", 240)), str(pjseen)])
+			guard_failures += 1
+			failures += 1
+		_check_expect(eng, sc)
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "joey_sweep":
