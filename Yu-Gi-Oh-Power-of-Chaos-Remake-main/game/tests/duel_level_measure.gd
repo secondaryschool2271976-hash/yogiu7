@@ -1,11 +1,11 @@
 extends Node
-## Medida del nivel del duelista (herramienta de desarrollo, tests/ no entra en los builds):
+## Medida del nivel del duelista ORIGINAL (herramienta de desarrollo, tests/ no entra en los builds):
 ##   godot --headless --path game res://tests/duel_level_measure.tscn -- --data=... --storage=...
 ## Una linea por nivel con los grupos que cuenta el panel (LEVEL/STRIP), la subida de nivel solo
 ## al ganar el ultimo grupo (ADVANCE), y los mazos que se repiten dentro de cada nivel (REPEAT).
 ## Sale con 1 si alguna comprobacion falla.
 
-const EXPECTED := {1: 4, 2: 5, 3: 5, 4: 6, 5: 6, 6: 7, 7: 8, 8: 9}
+const EXPECTED := {1: 4, 2: 5, 3: 5, 4: 6, 5: 6, 6: 6, 7: 6, 8: 6}
 
 var _fails := 0
 
