@@ -12,6 +12,8 @@ var _dialog := ConfirmationDialog.new()
 var _review := VBoxContainer.new()
 var _update_message := Label.new()
 var _noticed_version := ""
+## El boton y la linea comparten aviso: se marca cuando el jugador pidio comprobar.
+var _wanted_dialog := false
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 
@@ -48,6 +50,7 @@ func _ready() -> void:
 	_dialog.confirmed.connect(_open_download)
 	_dialog.canceled.connect(refresh)
 	UpdateFeed.changed.connect(refresh)
+	UpdateFeed.changed.connect(_after_check)
 	get_viewport().size_changed.connect(_layout)
 	refresh()
 	UpdateFeed.check_once()
@@ -169,7 +172,49 @@ func open_update() -> void:
 	if UpdateFeed.state == "available":
 		_show_notice()
 		return
+	if UpdateFeed.state == "checking":
+		return
+	# El jugador pidio comprobar: pase lo que pase se le dice el resultado en un aviso,
+	# no solo en la linea del pie.
+	_wanted_dialog = true
 	UpdateFeed.check()
+	_after_check()
+
+
+## Muestra el aviso que corresponde al estado en cuanto la comprobacion termina.
+func _after_check() -> void:
+	if not _wanted_dialog or UpdateFeed.state == "checking":
+		return
+	_wanted_dialog = false
+	match UpdateFeed.state:
+		"available": _show_notice()
+		"current": _show_current()
+		_: _show_failure()
+
+
+## Aviso cuando la comprobacion confirma que esta es la ultima version publicada.
+func _show_current() -> void:
+	_dialog.title = _tr("أنت على أحدث نسخة", "Estás en la última versión", "You are on the latest version")
+	_dialog.dialog_text = ""
+	_dialog.get_ok_button().text = _tr("حسناً", "Vale", "OK")
+	_dialog.get_cancel_button().hide()
+	_update_message.text = _tr("نسختك الحالية %s، وهي الأحدث المنشورة.", "Tu versión actual es %s y es la última publicada.",
+			"Your current version %s is the latest published one.") % UpdateFeed.current_version
+	_dialog.popup_centered(Vector2i(560, 200))
+	_dialog.size = Vector2i(560, 200)
+
+
+## Aviso cuando la comprobacion falla: sin red o con un feed que no responde.
+func _show_failure() -> void:
+	_dialog.title = _tr("تعذر التحقق من التحديث", "No se pudo comprobar la actualización", "Could not check for updates")
+	_dialog.dialog_text = ""
+	_dialog.get_ok_button().text = _tr("حسناً", "Vale", "OK")
+	_dialog.get_cancel_button().hide()
+	_update_message.text = _tr("لم يصل التطبيق إلى خادم التحديثات. اضغط زر التحقق مرة أخرى للمحاولة من جديد.",
+			"La aplicación no pudo llegar al servidor de actualizaciones. Pulsa otra vez el botón de comprobar para reintentar.",
+			"The app could not reach the update server. Press the check button again to retry.")
+	_dialog.popup_centered(Vector2i(560, 200))
+	_dialog.size = Vector2i(560, 200)
 
 
 func _setup_review() -> void:
@@ -191,6 +236,7 @@ func _show_notice() -> void:
 	_dialog.dialog_text = ""
 	_dialog.get_ok_button().text = _tr("تحديث الآن", "Actualizar ahora", "Update now")
 	_dialog.get_cancel_button().text = _tr("لاحقاً", "Más tarde", "Later")
+	_dialog.get_cancel_button().show()
 	_update_message.text = _tr("سيُفتح رابط تنزيل الإصدار %s في المتصفح.", "Se abrirá el enlace de descarga de la versión %s en el navegador.", "The download link for version %s will open in your browser.") % version
 	var notes := UpdateFeed.notes().replace("# ", "").replace("- ", "• ")
 	if notes.is_empty():
@@ -201,6 +247,10 @@ func _show_notice() -> void:
 
 
 func _open_download() -> void:
+	# Solo el aviso de "hay actualizacion" abre el enlace; los otros avisos solo informan.
+	if UpdateFeed.state != "available":
+		refresh()
+		return
 	UpdateFeed.open_download()
 	refresh()
 
