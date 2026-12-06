@@ -903,6 +903,17 @@ came from a local working copy that is on no branch of this repository, so no co
 attributed to any of the trees above. The fix is procedural and cheap: a lane quotes the md5 it
 measured with, and a register entry that cannot name one is not an entry.
 
+**The carry list, as of this writing.** The canonical line is ahead of the other five in accounting,
+and it is behind the build tree in three capabilities that exist only in that working copy: the
+pick-record fix, the all-zones and hand snapshot probes, and the left-pick-state signal (reported at
+harness md5 `4714a25c`). So the move onto the canonical line is a union, not a takeover: the target
+file is built once, its md5 reported before anything lands, and the swap is one commit to a known
+file rather than a merge. The acceptance test is that the first run on the new line is loud in exactly
+the ways the rest of this register predicts - PF27 refusing claimless cells with no marker, PF28
+refusing a marker on a cell that claims, the unknown-key guard walking every scenario key, five more
+`KNOWN_KEYS` accepted, and the 249 wrong-dialect cells going red until they run with `--game=joey`. A
+quiet first run means the swap did not fully take.
+
 ### 20. `record_red` and "no claim" are only as good as the detector, and the detector under-counts
 
 **Looks like.** A cell the queue generator filed as record-only comes out GREEN when it is actually
