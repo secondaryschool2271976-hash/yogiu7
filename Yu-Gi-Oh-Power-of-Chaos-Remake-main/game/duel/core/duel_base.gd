@@ -28,6 +28,40 @@ var rules_game := "yugi"
 var native_version := 100
 ## Solo Card Effect Test (Core normal): ambos lados son humanos en este dispositivo.
 var hot_seat := false
+## Quien contesta una decision dirigida al jugador `p` (ver chooser_for).
+const CHOOSER_LOCAL := 0
+const CHOOSER_HOT_SEAT := 1
+const CHOOSER_REMOTE := 2
+const CHOOSER_CPU := 3
+
+
+## 0 = p0 humano local; 1 = segundo humano local (hot seat); 2 = rival por red;
+## 3 = atajo de la CPU del original (sin ventana). `hot_seat` manda sobre la red: en este
+## dispositivo el segundo jugador es humano aunque la partida venga de la red.
+func chooser_for(p: int) -> int:
+	if (p & 1) == 0:
+		return CHOOSER_LOCAL
+	if hot_seat:
+		return CHOOSER_HOT_SEAT
+	if (m.u16(0xa16180) & 0x100) != 0:
+		return CHOOSER_REMOTE
+	return CHOOSER_CPU
+
+
+## true si la decision la contesta un humano en esta maquina (p0, o p1 en hot seat).
+func human_answers(p: int) -> bool:
+	var c := chooser_for(p)
+	return c == CHOOSER_LOCAL or c == CHOOSER_HOT_SEAT
+
+
+## Deja constancia de una decision que deberia contestar el rival por red y para la que
+## todavia no hay transporte: el atajo de la CPU sigue decidiendo, pero el evento lo delata.
+func _note_remote_decision(where: String, p: int, extra: Dictionary = {}) -> void:
+	if chooser_for(p) != CHOOSER_REMOTE:
+		return
+	var payload := {"where": where, "p": p}
+	payload.merge(extra, true)
+	present("chooser_remote", payload)
 ## Eventos de presentacion (animaciones, sonidos, textos) para la escena del duelo.
 var events: Array[Dictionary] = []
 ## Comandos emitidos en esta partida (lo que el original graba en la repeticion).

@@ -36,7 +36,8 @@ func f53dee0(p: int) -> int:
 				break
 		if not eligible:
 			return 1
-		if p != 0:
+		if not human_answers(p):
+			_note_remote_decision("f53dee0", p)
 			m.set_u16(0xa13428, 1)
 			for hand in m.u8(DuelMem.pl(1) + 2):
 				if ctype(m.u16(DuelMem.pl(1) + 0x674 + hand * 4) & 0xfff) == 0x16:
@@ -61,10 +62,10 @@ func f53dee0(p: int) -> int:
 		return 0
 	if f57a060(1) != 0:
 		var hand := m.u32(0xa161ac)
-		var card := m.u32(DuelMem.pl(0) + 0x674 + hand * 4)
+		var card := m.u32(DuelMem.pl(p & 1) + 0x674 + hand * 4)
 		if ctype(card & 0xfff) == 0x16 and (card & 0x60000) == 0 and f579890() != 0:
 			m.set_u16(0xa13428, 1)
-			f54e680(0, hand, 1, 1)
+			f54e680(p & 1, hand, 1, 1)
 			return 1
 	return 0
 
@@ -1194,9 +1195,10 @@ func f53e100(_p: int, card: int) -> int:
 	return 1
 
 
-## FUN_0053e180: la CPU acepta siempre; el humano decide sobre la carta 0x5f0.
+## FUN_0053e180: la CPU acepta siempre; el humano (p0 o, en hot seat, p1) decide sobre 0x5f0.
 func f53e180(p: int) -> int:
-	if p != 0:
+	if not human_answers(p):
+		_note_remote_decision("f53e180", p, {"card": 0x5f0})
 		m.set_u16(0xa13428, 1)
 		return 1
 	if m.u8(0xa13426) != 0:
@@ -1229,10 +1231,12 @@ func f53e220(_p: int, excluded: int) -> int:
 	return 0
 
 
-## FUN_0053e2a0: CPU toma la primera zona ocupada; humano elige otra zona enemiga.
+## FUN_0053e2a0: CPU toma la primera zona ocupada; el humano (p0, o p1 en hot seat) elige
+## otra zona enemiga.
 func f53e2a0(p: int, excluded: int) -> int:
 	if m.u8(0xa13426) == 0:
-		if p != 0:
+		if not human_answers(p):
+			_note_remote_decision("f53e2a0", p)
 			for z in 5:
 				if z != excluded and (m.u32(DuelMem.zone((~p) & 1, z)) & 0xfff) != 0:
 					m.set_u16(0xa13428, z)
@@ -1244,8 +1248,10 @@ func f53e2a0(p: int, excluded: int) -> int:
 		return 0
 	if m.u8(0xa13426) != 1:
 		return 1
-	# El humano senala con el cursor otra zona de monstruo enemiga (mascara 0xf00000).
-	if f57a060(0xf00000) != 0 and m.u32(0xa161ac) != (excluded & 0xffffffff) and f579890() != 0:
+	# El humano senala con el cursor otra zona de monstruo enemiga. El nibble alto de la
+	# mascara lleva el jugador dueno de la zona: 0xf00000 son las de p1, 0xf0000 las de p0.
+	var enemy_mask := 0xf00000 if (p & 1) == 0 else 0xf0000
+	if f57a060(enemy_mask) != 0 and m.u32(0xa161ac) != (excluded & 0xffffffff) and f579890() != 0:
 		m.set_u8(0xa13426, 2)
 		m.set_u16(0xa13428, m.u32(0xa161ac))
 		return 0

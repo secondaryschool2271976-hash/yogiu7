@@ -472,9 +472,11 @@ func f5794e0() -> int:
 	m.set_u8(0xa13426, state + 1)
 	return 0
 
-## FUN_00579fe0: elige entre cinco valores por RNG o selección humana.
+## FUN_00579fe0: elige entre cinco valores por RNG (CPU) o seleccion humana (p0, o p1 en hot seat).
 func f579fe0() -> int:
-	if m.u16(0xa13412) & 0x400:
+	var chooser := (m.u16(0xa13412) & 0x400) >> 10
+	if not human_answers(chooser):
+		_note_remote_decision("f579fe0", chooser)
 		m.set_u16(0xa13428, m.u16(0xa13416 + (rng.rand() % 5) * 2))
 		return 1
 	if m.u8(0xa13426):
