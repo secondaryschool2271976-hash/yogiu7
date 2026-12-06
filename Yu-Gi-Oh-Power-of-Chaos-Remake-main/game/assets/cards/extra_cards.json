@@ -40111,7 +40111,303 @@
    "frame_type": "spell",
    "card_shape": "spell_field",
    "custom_effect": true
-  }
+  },
+ {
+  "index": 2038,
+  "internal_id": 3507,
+  "password": "10960419",
+  "names": {
+   "eng": "Time Magic Hammer",
+   "ara": "مطرقة الوقت السحرية"
+  },
+  "descriptions": {
+   "eng": "Must be Special Summoned with \"The Claw of Hermos\", using a Spellcaster monster. If this card is Special Summoned: Target 1 other face-up monster on the field; equip this card to it. At the start of the Damage Step, if it battles an opponent's monster: You can roll a six-sided die, and banish that opponent's monster until the Standby Phase of the Nth turn after this effect's activation (N = the result)."
+  },
+  "atk": 500,
+  "defense": 400,
+  "level": 2,
+  "attribute": "light",
+  "type_id": 18,
+  "kind_bits": 2,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_10960419.webp",
+  "prop": 623404072,
+  "monster_kind": "fusion",
+  "effect_alias": 0,
+  "ygojson_id": "",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [
+   "fusion"
+  ],
+  "subcategory": "normal",
+  "divine": false,
+  "series": [],
+  "frame_type": "fusion",
+  "card_shape": "fusion",
+  "custom_effect": true
+ },
+ {
+  "index": 2039,
+  "internal_id": 3508,
+  "password": "46354113",
+  "names": {
+   "eng": "Rocket Hermos Cannon",
+   "ara": "مدفع طاروخ هيرموس"
+  },
+  "descriptions": {
+   "eng": "Must be Special Summoned with \"The Claw of Hermos\", using a Warrior monster. If this card is Special Summoned: Target 1 other face-up monster on the field; equip this card to it. It can make a second attack during each Battle Phase, also, if it attacks a Defense Position monster, inflict piercing battle damage to your opponent."
+  },
+  "atk": 1500,
+  "defense": 1300,
+  "level": 4,
+  "attribute": "light",
+  "type_id": 15,
+  "kind_bits": 2,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_46354113.webp",
+  "prop": 687418498,
+  "monster_kind": "fusion",
+  "effect_alias": 0,
+  "ygojson_id": "",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [
+   "fusion"
+  ],
+  "subcategory": "normal",
+  "divine": false,
+  "series": [],
+  "frame_type": "fusion",
+  "card_shape": "fusion",
+  "custom_effect": true
+ },
+ {
+  "index": 2040,
+  "internal_id": 3509,
+  "password": "19747827",
+  "names": {
+   "eng": "Red-Eyes Black Dragon Sword",
+   "ara": "سيف التنين الأسود أحمر العينين"
+  },
+  "descriptions": {
+   "eng": "Must be Special Summoned with \"The Claw of Hermos\", using a Dragon monster. If this card is Special Summoned: Target 1 other face-up monster on the field; equip this card to it. It gains 1000 ATK, and 500 ATK/DEF for each Dragon monster on the field and in the GYs."
+  },
+  "atk": 2400,
+  "defense": 2000,
+  "level": 7,
+  "attribute": "dark",
+  "type_id": 1,
+  "kind_bits": 2,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_19747827.webp",
+  "prop": 1310318792,
+  "monster_kind": "fusion",
+  "effect_alias": 0,
+  "ygojson_id": "",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [
+   "fusion"
+  ],
+  "subcategory": "normal",
+  "divine": false,
+  "series": [],
+  "frame_type": "fusion",
+  "card_shape": "fusion",
+  "custom_effect": true
+ },
+ {
+  "index": 2041,
+  "internal_id": 3510,
+  "password": "83743222",
+  "names": {
+   "eng": "Goddess Bow",
+   "ara": "القوس السماوي"
+  },
+  "descriptions": {
+   "eng": "Must be Special Summoned with \"The Claw of Hermos\", using a Warrior monster. If this card is Special Summoned: Target 1 other face-up monster on the field; equip this card to it. While this card is equipped to a monster by this effect, negate the first effect activated by your opponent during each Battle Phase, also, after that, the equipped monster can make a second attack during this Battle Phase."
+  },
+  "atk": 1500,
+  "defense": 1600,
+  "level": 4,
+  "attribute": "light",
+  "type_id": 15,
+  "kind_bits": 2,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_83743222.webp",
+  "prop": 687418528,
+  "monster_kind": "fusion",
+  "effect_alias": 0,
+  "ygojson_id": "",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [
+   "fusion"
+  ],
+  "subcategory": "normal",
+  "divine": false,
+  "series": [],
+  "frame_type": "fusion",
+  "card_shape": "fusion",
+  "custom_effect": true
+ },
+ {
+  "index": 2042,
+  "internal_id": 3511,
+  "password": "44373896",
+  "names": {
+   "eng": "Destruction Dragon",
+   "ara": "تنين الدمار"
+  },
+  "descriptions": {
+   "eng": "Must be Special Summoned with \"The Fang of Critias\", using \"Ring of Destruction\". Once per turn: You can target 1 card your opponent controls; destroy it. Then, if it was a Monster Card, inflict damage to your opponent equal to its original ATK."
+  },
+  "atk": 2000,
+  "defense": 3000,
+  "level": 8,
+  "attribute": "fire",
+  "type_id": 1,
+  "kind_bits": 2,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_44373896.webp",
+  "prop": 2417594668,
+  "monster_kind": "fusion",
+  "effect_alias": 0,
+  "ygojson_id": "",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [
+   "fusion"
+  ],
+  "subcategory": "normal",
+  "divine": false,
+  "series": [],
+  "frame_type": "fusion",
+  "card_shape": "fusion",
+  "custom_effect": true
+ },
+ {
+  "index": 2043,
+  "internal_id": 3512,
+  "password": "53315891",
+  "names": {
+   "eng": "Timaeus the Knight of Destiny",
+   "ara": "تيمايوس فارس المصير"
+  },
+  "descriptions": {
+   "eng": "\"Legendary Knight Timaeus\" + \"Legendary Knight Critias\" + \"Legendary Knight Hermos\" Must be Special Summoned (from your Extra Deck) by sending the above cards you control to the Graveyard, and cannot be Special Summoned by other ways. (You do not use \"Polymerization\".) Unaffected by other cards' effects. Once per battle, if this card battles, during damage calculation (in either player's turn): You can make this card's ATK and DEF become equal to the ATK of the monster on the field with the highest ATK (your choice, if tied). When this card is destroyed by battle: You can Special Summon 3 \"Legendary Knight\" monsters from your hand, Deck, and/or Graveyard, ignoring their Summoning conditions."
+  },
+  "atk": 0,
+  "defense": 0,
+  "level": 10,
+  "attribute": "light",
+  "type_id": 15,
+  "kind_bits": 2,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_53315891.webp",
+  "prop": 888668160,
+  "monster_kind": "fusion",
+  "effect_alias": 0,
+  "ygojson_id": "",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [
+   "fusion"
+  ],
+  "subcategory": "normal",
+  "divine": false,
+  "series": [],
+  "frame_type": "fusion",
+  "card_shape": "fusion",
+  "custom_effect": true
+ },
+ {
+  "index": 2044,
+  "internal_id": 3513,
+  "password": "57470761",
+  "names": {
+   "eng": "Tyrant Wing",
+   "ara": "الجناح الطاغي"
+  },
+  "descriptions": {
+   "eng": "Target 1 Dragon monster on the field; equip this card to it. It gains 400 ATK/DEF, also it can make up to 2 attacks on monsters during each Battle Phase. Once per turn, during the End Phase, if the monster equipped with this card by this effect attacked an opponent's monster this turn: Destroy this card."
+  },
+  "atk": 0,
+  "defense": 0,
+  "level": 0,
+  "attribute": "trap",
+  "type_id": 21,
+  "kind_bits": 0,
+  "category": "trap",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_57470761.webp",
+  "prop": 22020096,
+  "effect_alias": 0,
+  "ygojson_id": "",
+  "abilities": [],
+  "classifications": [],
+  "monster_card_types": [],
+  "subcategory": "normal",
+  "divine": false,
+  "series": [],
+  "frame_type": "trap",
+  "card_shape": "trap_normal",
+  "custom_effect": true
+ }
  ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }
