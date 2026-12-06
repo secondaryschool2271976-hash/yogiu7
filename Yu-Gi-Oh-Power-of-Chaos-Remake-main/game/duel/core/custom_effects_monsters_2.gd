@@ -23,7 +23,13 @@ const IDS: Array[int] = [
 	3113, 3115, 3116, 3121, 3122, 3123, 3124, 3125, 3126, 3127,
 	3128, 3129, 3133, 3136, 3138, 3139, 3140, 3141, 3142, 3145,
 	3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3179, 3180,
-	3182, 3200, 3201, 3204, 3216, 3220, 3226, 3260, 3262, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505, 3511,
+	3182, 3200, 3201, 3204, 3216, 3220, 3226, 3260, 3262, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
+	# 3507-3513: the Hermos/Critias Fusion Monsters and Timaeus. They were reachable only through
+	# CONTACT_FUSION_RECIPES or their own summon route, so CustomCardEffects.handles() said false and the
+	# monsters_2 gates (can_normal_summon / can_special_summon / can_activate -> CustomLegendary) never ran
+	# for them: a Fusion that cannot be Normal Summoned could be offered as a normal summon. 3513 is a Trap
+	# (CustomEffectsTraps) and 3506 a Spell (CustomEffectsSpells), so neither belongs in this list.
+	3507, 3508, 3509, 3510, 3511, 3512,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]

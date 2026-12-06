@@ -42,7 +42,20 @@ var _update_media_buttons := HBoxContainer.new()
 var _import_pck := Button.new()
 var _pck_dialog := FileDialog.new()
 var _importing_pck := false
+var _data_download := Button.new() # El archivo de datos (YU_GI_OH_DATA.pck) que publica el canal.
+var _telegram := Button.new()      # Canal de Telegram.
+var _how_to_run := Button.new()    # Grupo "como ejecutar": sin URL todavia, oculto mientras este vacia.
+var _first_run_dock := VBoxContainer.new()
 const PACK := preload("res://core/android_content_pack.gd")
+
+## First-run links. The data file is served from the MediaFire page the repo README points at (the pack the
+## harness and the players use: YU_GI_OH_DATA.pck, 307,552,788 bytes, md5 25c970ccefa30bb49e661e3e05916ecd).
+## The page is the stable address; the download*.mediafire.com link behind it is signed and expires.
+const DATA_PACK_URL := "https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file"
+const TELEGRAM_URL := "https://t.me/games2creator"
+## "How to run" group link: NOT supplied by the owner. Empty on purpose: the button is hidden while it is
+## empty, so no dead link ships. Fill this in when the address is confirmed.
+const HOW_TO_RUN_URL := ""
 
 
 const COPY := {
@@ -176,6 +189,29 @@ func _ready() -> void:
 	_style_control(_import_pck)
 	_import_pck.pressed.connect(_browse_pck)
 	add_child(_import_pck)
+	# First-run dock: the data file first, then the channel and the "how to run" group, then the pack selector.
+	_first_run_dock.add_theme_constant_override("separation", 6)
+	add_child(_first_run_dock)
+	_style_control(_data_download)
+	_data_download.pressed.connect(func() -> void: OS.shell_open(DATA_PACK_URL))
+	_first_run_dock.add_child(_data_download)
+	var links := HBoxContainer.new()
+	links.alignment = BoxContainer.ALIGNMENT_CENTER
+	links.add_theme_constant_override("separation", 10)
+	_first_run_dock.add_child(links)
+	_style_control(_telegram)
+	_telegram.pressed.connect(func() -> void: OS.shell_open(TELEGRAM_URL))
+	links.add_child(_telegram)
+	_style_control(_how_to_run)
+	_how_to_run.visible = HOW_TO_RUN_URL != ""
+	_how_to_run.pressed.connect(func() -> void: OS.shell_open(HOW_TO_RUN_URL))
+	links.add_child(_how_to_run)
+	var pack_row := HBoxContainer.new()
+	pack_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pack_row.add_theme_constant_override("separation", 10)
+	_first_run_dock.add_child(pack_row)
+	_import_pck.reparent(pack_row)
+	_convert.reparent(pack_row)
 	_pck_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_pck_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_pck_dialog.use_native_dialog = true
@@ -258,6 +294,9 @@ func _language_updated() -> void:
 	_download_apk.text = {"a": "تنزيل APK", "s": "Descargar APK", "e": "Download APK", "g": "APK herunterladen", "f": "Télécharger l'APK", "i": "Scarica APK", "j": "APKをダウンロード"}.get(Assets.lang, "Download APK")
 	_import_pck.text = {"a": "استيراد .pck", "s": "Importar .pck", "e": "Import .pck", "g": ".pck importieren", "f": "Importer .pck", "i": "Importa .pck", "j": ".pckをインポート"}.get(Assets.lang, "Import .pck")
 	_import_pck.tooltip_text = Tips.text("pack", Assets.lang)
+	_data_download.text = {"a": "تنزيل ملف البيانات · YU_GI_OH_DATA.pck", "s": "Descargar el archivo de datos · YU_GI_OH_DATA.pck", "e": "Download data file · YU_GI_OH_DATA.pck", "g": "Datendatei herunterladen · YU_GI_OH_DATA.pck", "f": "Télécharger le fichier de données · YU_GI_OH_DATA.pck", "i": "Scarica il file dati · YU_GI_OH_DATA.pck", "j": "データファイルをダウンロード · YU_GI_OH_DATA.pck"}.get(Assets.lang, "Download data file · YU_GI_OH_DATA.pck")
+	_telegram.text = {"a": "📢 قناة التليجرام · t.me/games2creator", "s": "📢 Canal de Telegram · t.me/games2creator", "e": "📢 Telegram channel · t.me/games2creator", "g": "📢 Telegram-Kanal · t.me/games2creator", "f": "📢 Canal Telegram · t.me/games2creator", "i": "📢 Canale Telegram · t.me/games2creator", "j": "📢 Telegramチャンネル · t.me/games2creator"}.get(Assets.lang, "📢 Telegram channel · t.me/games2creator")
+	_how_to_run.text = {"a": "طريقة التشغيل", "s": "Cómo ejecutarlo", "e": "How to run", "g": "So startest du", "f": "Comment lancer", "i": "Come avviare", "j": "起動方法"}.get(Assets.lang, "How to run")
 	_pck_dialog.filters = PackedStringArray(["*.pck,*.bppck,*.pak;" + _text("pack_filter") + ";application/octet-stream"])
 	_resources.text = _copy(3)
 	_resources.tooltip_text = _text("resources_tooltip")
@@ -320,14 +359,18 @@ func _layout() -> void:
 	_python.size = Vector2(300, 30)
 	_resources.visible = false
 	_android.visible = false
-	if _convert.visible:
-		_convert.size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34)
-		_convert.position = _origin + Vector2((800.0 - _convert.size.x) * 0.5, actions_y)
-	if _import_pck.visible:
-		_import_pck.size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34)
-		_import_pck.position = _origin + Vector2(800.0 - 24.0 - _import_pck.size.x, actions_y)
-	_status.position = _origin + Vector2(100, actions_y - 2)
-	_status.size = Vector2(500, 22)
+	# First-run dock: data file, then channel / how-to-run, then the pack selector. Sized to its rows so the
+	# three steps read top to bottom exactly as he drew them.
+	_data_download.size = Vector2(360, 34)
+	_telegram.size = Vector2(clampf(_telegram.get_combined_minimum_size().x + 10.0, 200.0, 330.0), 32)
+	_how_to_run.size = Vector2(maxf(120.0, _how_to_run.get_combined_minimum_size().x), 32)
+	_import_pck.size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34)
+	_convert.size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34)
+	var dock_size := _first_run_dock.get_combined_minimum_size()
+	_first_run_dock.size = Vector2(maxf(dock_size.x, 360.0), dock_size.y)
+	_first_run_dock.position = _origin + Vector2((800.0 - _first_run_dock.size.x) * 0.5, actions_y)
+	_status.position = _origin + Vector2(100, actions_y - 26)
+	_status.size = Vector2(600, 22)
 	if _error_link.visible:
 		_status.size.x = 500
 	_error_link.position = _origin + Vector2(300, actions_y + 24)
