@@ -1,0 +1,187 @@
+{
+ "scenarios": [
+  {
+   "name": "MA1 3289 Magistery Alchemist: banish EARTH/WATER/FIRE/WIND HERO from the field, Summon Neos with doubled ATK",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3289,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2561
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3289,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "list_picks": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.count": 4,
+    "p0.field.4": 2561,
+    "p0.atk.4": 5000
+   }
+  },
+  {
+   "name": "MA2 3289 control: only three HERO monsters available -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3289,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3149
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3289,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2558,
+    "p0.banish.count": 0
+   }
+  },
+  {
+   "name": "MA3 3289: four EARTH HERO banished -> Summoned HERO keeps its printed ATK (no attribute quartet)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 2558,
+      "zone": 3,
+      "c": 0
+     },
+     {
+      "card": 3289,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2561
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3289,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "list_picks": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.count": 4,
+    "p0.field.4": 2561,
+    "p0.atk.4": 2500
+   }
+  }
+ ]
+}

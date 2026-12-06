@@ -1,0 +1,459 @@
+{
+ "scenarios": [
+  {
+   "name": "HERO1 3283 Feather Wind: legal vs a Trap activation with face-up Avian",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3283,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3283,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "chain_cid": 3102,
+     "target_link": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {}
+  },
+  {
+   "name": "HERO2 3283 Feather Wind control: no Avian -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3283,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3283,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "is_trap": true,
+     "chain_cid": 3102,
+     "target_link": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2557
+   }
+  },
+  {
+   "name": "HERO3 3291 Mirror Gate: control of attacker and target swaps",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3291,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3291,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 2555
+   }
+  },
+  {
+   "name": "HERO4 3291 Mirror Gate control: no Elemental HERO targeted -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3291,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3291,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0,
+     "def_p": 0,
+     "def_z": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 7
+   }
+  },
+  {
+   "name": "HERO5 3297 NEXT from the hand with no cards: Neos and a Neo-Spacian are Special Summoned",
+   "hand": [
+    [
+     3297,
+     3244,
+     2561
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3297,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3244,
+    "p0.field.1": 2561
+   }
+  },
+  {
+   "name": "HERO6 3297 NEXT control: hand activation refused while a card is controlled",
+   "hand": [
+    [
+     3244,
+     3297
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3297,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {
+     "event": "free"
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2907
+   }
+  },
+  {
+   "name": "HERO7 3313 Terra Firma Gravity: legal during the opponent's attack with Terra Firma out",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3313,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3313,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3203
+   }
+  },
+  {
+   "name": "HERO8 3313 Terra Firma Gravity control: no Terra Firma -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3313,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3313,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "HERO9 3288 Kid Guard: never legal, no card in the pool is named Hero Kid",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3288,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3288,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2555
+   }
+  },
+  {
+   "name": "HERO10 3286 Hero Spirit: legal once an Elemental HERO was battle-destroyed this turn",
+   "hand": [
+    [],
+    []
+   ],
+   "bd_gy": [
+    [
+     2555
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3286,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3286,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {}
+  },
+  {
+   "name": "HERO11 3286 Hero Spirit control: no battle-destroyed Elemental HERO -> not legal",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3286,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3286,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "attack_declare",
+     "atk_p": 1,
+     "atk_z": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {}
+  }
+ ]
+}

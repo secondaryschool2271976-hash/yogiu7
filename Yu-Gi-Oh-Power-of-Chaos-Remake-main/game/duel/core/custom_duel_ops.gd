@@ -22,7 +22,14 @@ const LOC_BANISH := 15
 ## Known archetype & name-group IDs spanning both native (0..2499) and YGOJSON expansion (2500..3129).
 const EXODIA_IDS := [0x10, 0x11, 0x12, 0x13, 0x14, 2530, 2573, 2574, 2575, 2657, 2660, 2674]
 const FORBIDDEN_ONE_IDS := [0x10, 0x11, 0x12, 0x13, 0x14]
-const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108]
+## What name_matches(..., "hero") reads. It must hold every card whose printed name contains "HERO": the sixteen
+## Elemental HEROes of the base pack (2555..2570), the thirty of the custom pool that ELEMENTAL_HERO_IDS already
+## listed, and two cards whose names carry "hero" without being monsters (Skyscraper 2 - Hero City 2646, A Hero
+## Emerges 3108), which name-based lookups need to keep matching. Until 2026-12-06 the list stopped after 2570, so
+## every "HERO" effect silently skipped the custom-pool HEROes: 3289 refused to Summon Bladedge 3149 (measured, cell
+## HI1 in traps_hero_ids.json), and Solid Soldier 3273 / Liquid Soldier 3271 could not reach a level-4 HERO from that
+## pool. ELEMENTAL_HERO_IDS must stay a subset of this list.
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273]
 const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273]
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2955, 2968, 2972, 2981]
