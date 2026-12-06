@@ -1785,6 +1785,14 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_zone_then(duel, p, tb_pred, true, true, func(first: Dictionary) -> void:
 					CustomDuelOps.bounce_zone(duel, int(first["p"]), int(first["z"]))
 					tb_second.call(int(first["p"]), int(first["z"])))
+		540: # Hane-Hane FLIP: "You can return 1 monster on the field to its owner's hand." The player picks
+			# which one, so this goes through choose_zone_then and never a scored pick. Added as a native
+			# override because the ported engine's own flip for 540 returned nothing (measured on .97 and
+			# .98 by traps_native_flip_sep.json, 4/4 cells red on both routes).
+			if kind == "flip_summon" or kind == "flipped":
+				var hh_pred := func(_d, _pl, zz, idx): return zz < 5 and idx != 0
+				CustomDuelOps.choose_zone_then(duel, p, hh_pred, true, true, func(pick: Dictionary) -> void:
+					CustomDuelOps.bounce_zone(duel, int(pick["p"]), int(pick["z"])))
 		2501: # Ra LP -> 100 ATK boost on Normal/Tribute Summon (opcional: "you can")
 			if kind == "normal" or kind == "tribute":
 				var cur_lp = CustomDuelOps.get_lp(duel, p)
