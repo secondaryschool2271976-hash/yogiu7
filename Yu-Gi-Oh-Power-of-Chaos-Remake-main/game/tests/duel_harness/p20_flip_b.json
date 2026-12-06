@@ -118,7 +118,41 @@
    }
   },
   {
-   "name": "custom 2900 Dark Cat with White Tail -> return 37",
+   "name": "2900 UNDERFILLED mandatory flip but no partial return",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 2900,
+    "p1.up.0": true,
+    "p1.cmds.32895": 1,
+    "p0.hand.has:37": false,
+    "p1.hand.has:2900": false
+   }
+  },
+  {
+   "name": "CONTROL 2900 underfilled partial return must fail",
    "field": [
     [
      {
@@ -144,7 +178,79 @@
    },
    "expect": {
     "p0.field.0": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2900 FULL targets reach owners hands",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 33,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.hand.has:37": true,
+    "p0.hand.has:33": true,
+    "p1.hand.has:2900": true
    }
+  },
+  {
+   "name": "CONTROL 2900 full target stays",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 33,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.0": 37
+   },
+   "expect_fail": true
   },
   {
    "name": "custom 3098 Crimson Ninja -> destroy the opp trap",
