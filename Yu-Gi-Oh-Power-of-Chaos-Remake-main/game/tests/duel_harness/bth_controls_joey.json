@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "claim decided ({\"p1.grave.has:77\": true, \"p1.field.0\": 0}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "bth ctl local BTH vs opponent Normal Summon Axe Raider 77 (1700): window opens, answer yes",
+   "name": "bth ctl local BTH vs opponent Normal Summon Axe Raider 77 (1700): window opens, answer yes",
    "hand": [
     [],
     [
@@ -19,7 +19,7 @@
     "turn_ep": 0,
     "dlg_answer": 1
    },
-   "expect": {},
+   "expect": {"p1.grave.has:77": true, "p1.field.0": 0},
    "jst": [
     {
      "p": 0,
