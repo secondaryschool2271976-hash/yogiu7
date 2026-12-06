@@ -17,10 +17,10 @@
     "kind_code": 0
    },
    "expect": {
-    "p1.field.0": 3177,
-    "p1.atk.0": 0,
-    "p1.def.0": 1000,
-    "p1.level.0": 2
+    "p0.field.0": 3177,
+    "p0.atk.0": 0,
+    "p0.def.0": 1000,
+    "p0.level.0": 2
    }
   },
   {
@@ -116,10 +116,10 @@
     "kind_code": 0
    },
    "expect": {
-    "p1.field.0": 3178,
-    "p1.atk.0": 0,
-    "p1.def.0": 1000,
-    "p1.level.0": 2
+    "p0.field.0": 3178,
+    "p0.atk.0": 0,
+    "p0.def.0": 1000,
+    "p0.level.0": 2
    }
   },
   {
