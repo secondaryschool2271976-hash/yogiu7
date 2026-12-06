@@ -27,7 +27,7 @@ for fn,i,sc in cells:
     json.dump({"scenarios":[sc2]},open('/tmp/atk/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/zz_sweep_cell.json','w'))
     log='/tmp/sweep/last.log'
     with open(log,'w') as lf:
-        subprocess.run(['timeout','50','xvfb-run','-a','-s','-screen 0 800x600x24',
+        subprocess.run(['timeout','95','xvfb-run','-a','-s','-screen 0 800x600x24',
             '/tmp/godot/Godot_v4.7.2-stable_linux.x86_64','--path','.','res://tests/duel_harness/duel_harness.tscn',
             '--','--data=/tmp/data','--scenarios=res://tests/duel_harness/../duel_harness/zz_sweep_cell.json','--game=joey'],
             cwd=H,stdout=lf,stderr=subprocess.STDOUT)

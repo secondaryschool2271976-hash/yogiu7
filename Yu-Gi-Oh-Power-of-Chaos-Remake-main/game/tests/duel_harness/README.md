@@ -444,7 +444,7 @@ that is a per-box fact to measure, not a rule to copy.
 ## act kind "joey_battle": the direct call only reaches the battle table when the act supplies the tap
 
 Swept all 25 joey_battle cells in the corpus (one process per cell, 12 frames each, results in `sweep/results.jsonl`,
-2026-12-06). 16 advanced past step 1, 8 stalled at step 1, and 1 produced no state lines at all.
+2026-12-06). 17 advanced past step 1, 8 stalled at step 1, and the rule below matches all 25.
 
 The rule the 24 well-formed cells follow: the table moves past step 1 if the attacker is fixture player 1, OR if the act
 carries `ui_target`. Measured, cell by cell:
@@ -453,8 +453,9 @@ carries `ui_target`. Measured, cell by cell:
 - `p: 0` with `ui_target` -> advances: jb5#0, jb7#0-2, leg_joey_battle#0, leg_joey_battle_kc#0, ojama_joey_battle#0-3,
   ojama_plain_joey_ctrl#0, #1, pr3272_joey#0.
 - `p: 1` with no UI keys -> advances: ss_cards_c16_joey#1 (step 4), ss_mrs_joey#2 (step 7), #3 (step 4).
-- The exception is wr3315_joey#0, which has `ui_target` and still produced no state lines at all - a different failure
-  from a step-1 stall, not yet diagnosed.
+- wr3315_joey#0 first came back with no state lines at all, and that was the sweep's own per-cell `timeout 50`: the cell's
+  setup_tail is 39s and the whole run is 54s, so it was killed before its act ran. At `timeout 95` it advances to step 4.
+  A cell that prints nothing is not evidence about the game until the budget that killed it is named.
 
 So a joey_battle cell whose attacker is fixture player 0 and whose act does not set `ui_target` measures a table that
 never leaves step 1: it writes the pair register, calls f5a4090, and waits for a tap nobody sends. That is the gap
