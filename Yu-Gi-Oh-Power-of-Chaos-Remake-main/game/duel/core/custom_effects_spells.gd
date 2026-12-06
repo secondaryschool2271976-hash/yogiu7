@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3276, 3186, 3237, 3277, 3298, 3309, 3314, 3506, 3610, 3217,
+	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3217,
 ]
 
 
@@ -2560,6 +2560,7 @@ static func _equip_target_pred(p: int, cid: int) -> Callable:
 			3011: return CustomDuelOps.monster_race(d, idx) == 17
 			3096: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NINJA_IDS
 			3217: return CustomDuelOps.monster_level(d, idx) >= 5 and "HERO" in CustomDuelOps.display_name(d, CustomDuelOps.raw_id(d, idx))
+			3294: return CustomDuelOps.raw_id(d, idx) == 2561  # Neos Force: only Elemental HERO Neos
 		return true
 
 
