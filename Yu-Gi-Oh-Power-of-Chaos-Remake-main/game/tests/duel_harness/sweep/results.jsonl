@@ -1,0 +1,9 @@
+{"key": "jb5.json#0", "file": "jb5.json", "idx": 0, "name": "jsig", "max_step": 4, "n_state_lines": 12, "advanced": true, "expect_keys": []}
+{"key": "jb7.json#0", "file": "jb7.json", "idx": 0, "name": "counter", "max_step": 4, "n_state_lines": 12, "advanced": true, "expect_keys": []}
+{"key": "jb7.json#1", "file": "jb7.json", "idx": 1, "name": "reflector", "max_step": 4, "n_state_lines": 12, "advanced": true, "expect_keys": []}
+{"key": "jb7.json#2", "file": "jb7.json", "idx": 2, "name": "rope", "max_step": 4, "n_state_lines": 12, "advanced": true, "expect_keys": []}
+{"key": "leg_joey_battle.json#0", "file": "leg_joey_battle.json", "idx": 0, "name": "joey_kt_targeted_set_spell", "max_step": 4, "n_state_lines": 11, "advanced": true, "expect_keys": ["p0.field.5"]}
+{"key": "leg_joey_battle_kc.json#0", "file": "leg_joey_battle_kc.json", "idx": 0, "name": "joey_kc_targeted_set_trap", "max_step": 4, "n_state_lines": 8, "advanced": true, "expect_keys": ["p0.field.5"]}
+{"key": "ojama_joey_battle.json#0", "file": "ojama_joey_battle.json", "idx": 0, "name": "JOEY 3177 Ojama Yellow plain monster: attacks a 2400 ATK monster (real battle table, turn_", "max_step": 4, "n_state_lines": 12, "advanced": true, "expect_keys": ["p0.field.0", "p0.lp", "p1.grave.has:3177", "p1.lp"]}
+{"key": "ojama_joey_battle.json#1", "file": "ojama_joey_battle.json", "idx": 1, "name": "JOEY 3177 Ojama Yellow plain monster: attacked by a 2400 ATK monster, destroyed, 2400 dama", "max_step": 4, "n_state_lines": 12, "advanced": true, "expect_keys": ["p0.grave.has:3177", "p0.lp", "p1.field.0", "p1.lp"]}
+{"key": "ojama_joey_battle.json#2", "file": "ojama_joey_battle.json", "idx": 2, "name": "JOEY 3178 Ojama Black plain monster: attacks a 2400 ATK monster (real battle table, turn_h", "max_step": 4, "n_state_lines": 12, "advanced": true, "expect_keys": ["p0.field.0", "p0.lp", "p1.grave.has:3178", "p1.lp"]}

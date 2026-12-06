@@ -448,6 +448,10 @@ count, and put the measured count in the cell and in the message that quotes it.
 frame 29 (damage at f24, the destroyed monster in the GY at f28, the table back at step 1 at f29), so the 200 frames the
 reference cell asks for are ~170 frames of nothing. Setup alone is ~38s (setup_idle 12.7s + setup_tail 27.0s), which is
 why a 200-frame cell cannot fit a single call: 38 + 144 = 182s at 0.72s/frame.
+A pile assert is not evidence of absence below ~250 frames. Measured 2026-12-06 on three p_attack cells on yugi and
+kaiba: at 80 frames the battle damage has already landed (the lp moves) and the destroyed card is NOT yet in the
+graveyard; at 250 frames it is. So `grave.has` / `banish.has` taken at fewer than ~250 frames after a battle reports a
+short budget, not a missing card - a false "the defender never reaches the GY" came out of exactly this.
 
 ## act kind "p_jst": the Joey S/T set declared by the INPUT, with jst as the control
 
