@@ -779,6 +779,25 @@ func _pf_where(dec: Dictionary, cid: int) -> String:
 	return "+".join(parts)
 
 
+## Is a FIXTURE VALUE claiming something? Zero, false, "0", "" and null mean no; anything else means yes. Written as
+## type tests rather than `v != 0 and v != false` because a chained comparison across types RAISES in GDScript and
+## a raising pre-flight check is a check that silently did not run (measured: 12 terrain cells, 2026-12-06).
+func _pf_truthy(v: Variant) -> bool:
+	match typeof(v):
+		TYPE_NIL:
+			return false
+		TYPE_BOOL:
+			return bool(v)
+		TYPE_INT:
+			return int(v) != 0
+		TYPE_FLOAT:
+			return not is_zero_approx(float(v))
+		TYPE_STRING:
+			var t := str(v).strip_edges()
+			return t != "" and t != "0" and t.to_lower() != "false"
+	return true
+
+
 func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	var sname := str(sc.get("name", sc.get("card", "?")))
 	_pf_cells_seen += 1
@@ -951,7 +970,12 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		var ex0: Variant = sc.get("expect", {})
 		if typeof(ex0) == TYPE_DICTIONARY:
 			for ek in (ex0 as Dictionary).keys():
-				if str(ek).ends_with(".terrain") and (ex0 as Dictionary)[ek] != 0 and (ex0 as Dictionary)[ek] != false and (ex0 as Dictionary)[ek] != "0":
+				# ONE TEST, NOT THREE CHAINED ONES. This read `v != 0 and v != false and v != "0"`, and GDScript
+				# refuses to compare a float to a bool: on a NUMERIC terrain claim the expression raised
+				# "Invalid operands 'float' and 'bool'" and evaluated false, so wants_terrain stayed false and the
+				# zone-10 guard below never fired for the 12 cells it exists for. _pf_truthy does the same job with
+				# no cross-type comparison, so no fixture value can make it raise.
+				if str(ek).ends_with(".terrain") and _pf_truthy((ex0 as Dictionary)[ek]):
 					wants_terrain = true
 		if wants_terrain and not has_fs:
 			_pf_rej(fname, sname, "act.kind=terrain_check, field has no entry at zone 10", "the terrain nibble (0xa133ec & 15) is computed by refresh_field_terrain from the Field Spell in zone 10; with none the cell can only read terrain=0, so the expect is unsatisfiable and its red names no cause", "PF19")
@@ -1340,6 +1364,10 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
 	for _tc in _pf24_turn_no_tp_cells:
 		print("== PF24 turn step without tp: %s" % str(_tc))
+	# THE WALK SAYS IT FINISHED. A pre-flight that raises mid-walk used to look exactly like one that found nothing:
+	# same verdict line, no error counted. This line prints only when the walk reached its end, so its ABSENCE is the
+	# signal, and it carries the same three numbers the verdict does.
+	print("== PRE-FLIGHT WALK complete files=%d cells=%d rejects=%d (printed only when the walk reached its end; its absence means the walk stopped early)" % [_pf_files_seen, _pf_cells_seen, _pf_rejects.size()])
 	return _pf_rejects.size()
 
 ## Identity of the instrument that produced a verdict. Three lanes ran three different copies tonight and the only
