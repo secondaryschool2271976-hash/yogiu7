@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "claim decided ({\"p1.field.0\": 2500}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "god ctl Obelisk 2500 3 tributes, local BTH",
+   "name": "god ctl Obelisk 2500 3 tributes, local BTH",
    "hand": [
     [],
     [
@@ -34,9 +34,14 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false
+    "steps": false,
+    "set": 0,
+    "face": 1,
+    "zflags": true
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 2500
+   },
    "jst": [
     {
      "p": 0,
@@ -46,7 +51,9 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "claim decided ({\"p1.field.0\": 2502}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "god ctl Slifer 2502 3 tributes",
+   "record_only": true,
+   "record_reason": "claim decided ({\"p1.field.0\": 2502}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it",
+   "name": "god ctl Slifer 2502 3 tributes",
    "hand": [
     [],
     [
