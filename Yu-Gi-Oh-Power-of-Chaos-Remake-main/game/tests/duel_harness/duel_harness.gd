@@ -500,6 +500,9 @@ var _pf_names: Dictionary = {}   # lower english name -> id, from the CUSTOM PAC
 var _pf_segs: Dictionary = {}    # expect reader names _query implements
 var _pf_kinds: Dictionary = {}   # act kinds this file compares
 var _pf_token_ids: Dictionary = {}  # id -> true: ids the ENGINE'S OWN spawn path can create as a token (PF20 exemption a)
+var _pf_files_seen := 0   # fixture files the census actually walked (a file it never opened is not a file it cleared)
+var _pf_cells_seen := 0   # scenarios it walked
+var _pf_noclaim_cells := 0  # scenarios declaring no claim at all, by the SAME rule the runtime bucket uses (_count_declared)
 # Act kinds that reach the generic prelude's pile/zone lookup ("var cid: int = _id(act[\"card\"])"). A kind
 # dispatched ABOVE that line returns before the lookup, so its act.card is not required to be in any pile
 # (measured: wmc_cell 2311, net_destroyed 2618, card_action 2689, jplay 2811). Derived from the own source.
@@ -778,6 +781,12 @@ func _pf_where(dec: Dictionary, cid: int) -> String:
 
 func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	var sname := str(sc.get("name", sc.get("card", "?")))
+	_pf_cells_seen += 1
+	# The same counter the runtime bucket uses (_count_declared), so the census number and the trailer number are the
+	# same question asked at the same place. Static: it needs no execution, which is why a capped run can still print it.
+	_count_declared(sc)
+	if _cov_declared == 0:
+		_pf_noclaim_cells += 1
 	# ---- PF03: every two-row key the loader indexes [0]/[1] and then iterates.
 	for key in PF_PAIR_KEYS:
 		if not sc.has(key):
@@ -1093,6 +1102,7 @@ func _pf_file(path: String, fname: String) -> void:
 	if _pf_files_done.has(path):
 		return
 	_pf_files_done[path] = true
+	_pf_files_seen += 1
 	var txt := FileAccess.get_file_as_string(path)
 	if txt == "":
 		_pf_rej(fname, "-", path, "cannot be read (empty or missing), so nothing in it can be validated", "PF01")
@@ -1429,13 +1439,16 @@ func _run() -> void:
 	var _pf_dir := _arg("preflight")
 	var _pf_also := path if _argv_seen.has("scenarios") else ""
 	var _pf_n: int = _preflight_fixtures(_pf_dir, _pf_also)
+	# A CENSUS THAT PRINTS NOTHING IS NOT A MEASUREMENT (parent ruling 2026-12-06). This verdict used to be printed only
+	# inside the reject branch, so zero rejects printed NOTHING - and a clean corpus, a census that skipped every file,
+	# and a run capped before its trailer all looked identical. It now prints unconditionally and BEFORE any cell runs,
+	# so a capped run still yields the number, and it names what was walked rather than only what was refused.
+	# TWO reject counts, because they are not the same statement: events can outnumber pairs (one cell with several
+	# rejects) and pairs can outnumber names (two files, one cell name).
+	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d cells=%d skipped_files=%d no_declared_claim=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells])
 	if _pf_n > 0:
 		for _pfr in _pf_rejects:
 			printerr("!! FIXTURE REJECTED (nothing measured): ", _pfr)
-		# TWO NUMBERS, because they are not the same statement: events can outnumber pairs (one cell with several
-		# rejects) and pairs can outnumber names (two files, one cell name). The pair count is the one that matches
-		# the events; the name count is what the old key silently collapsed to.
-		print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s) skipped, %d distinct cell name(s) (a declaration that cannot load)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size()])
 		if _pf_dir != "":
 			print("== PRE-FLIGHT REFUSED: the census found %d reject(s); nothing ran, no number produced" % _pf_n)
 			CustomDuelOps.net_test_hook = Callable()
