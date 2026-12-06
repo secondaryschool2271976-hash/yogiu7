@@ -882,6 +882,16 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				for wk in wkeys:
 					if str(wk) == loc or str(wk) == "summon_post" or str(wk) == "gy_post" or str(wk) == "deck_top":
 						ok_pile = true
+					# jgy STAGES THE GRAVE, so it satisfies loc='grave'. The loader summons the card from the hand
+					# and sends it to the GY (the jgy block above), and on Joey pile_count maps LOC_GRAVE to the
+					# Joey grave pile (custom_duel_ops.gd:962-972), which is the pile this act reads. This check used
+					# to compare a declared key STRING against a literal loc name without ever asking the engine
+					# which pile that loc reads, so a joey cell that staged its grave through jgy was rejected as
+					# undeclared (measured: leg_joey joey_ctd_grave_banish_add_normal_trap). The hand declaration is
+					# required too: without it the loader's own jgy guard skips the send, so the card would reach no
+					# pile at all and the act would be right to fail.
+					elif str(wk) == "jgy" and loc == "grave" and wkeys.has("hand"):
+						ok_pile = true
 				# The opening deal draws from deck_only, so a deck_only card can be in the hand - and it is in the
 				# deck as well, which is what a cell asking for loc="deck" means.
 				if not ok_pile and wkeys.has("deck_only") and (loc == "hand" or loc == "deck"):
