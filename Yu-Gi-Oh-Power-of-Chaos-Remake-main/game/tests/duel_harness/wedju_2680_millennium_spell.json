@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "prompt_pick": "Armed Dragon LV3",
+   "name": "2680 Wedju joey: deck holds a Millennium SPELL 2610 - the code places it as a Continuous Spell too",
+   "deck_top": [
+    [
+     2610
+    ],
+    []
+   ],
+   "expect_can": true,
+   "note": "Text-versus-code fact, not a ruling: the printed text says place 1 Millennium MONSTER from your Deck, while MILLENNIUM_IDS (custom_duel_ops.gd 61) also holds spells 2608 and 2610 and 2680 itself, so a Millennium spell from the deck is placed in the Spell and Trap zone as a Continuous Spell. This cell records what the code does today; if the card is ever narrowed to monsters, this cell must change with it.",
+   "expect": {
+    "p0.field.5": 2510,
+    "p0.field.6": 2610,
+    "p0.field.10": 2680,
+    "p0.hand.has:2510": false,
+    "p0.deck.has:2610": false
+   }
+  },
+  {
+   "hand": [
+    [
+     2680,
+     2510,
+     2509
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 2680
+    }
+   ],
+   "act": {
+    "card": 2680,
+    "loc": "st",
+    "z": 5,
+    "p": 0
+   },
+   "prompt_pick": "Armed Dragon LV3",
+   "name": "CONTROL 2680 deck holds 2610: expecting nothing placed from the deck (must fail)",
+   "deck_top": [
+    [
+     2610
+    ],
+    []
+   ],
+   "expect_can": true,
+   "note": "expect_fail: proves the zone-6 assertion can detect the placement.",
+   "expect": {
+    "p0.field.6": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}
