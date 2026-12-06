@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: fifteen ways this instrument has returned a false result
+## Trap register: sixteen ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All fifteen are one defect wearing fifteen coats: **the instrument accepts a declaration it does not
+All sixteen are one defect wearing sixteen coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -782,6 +782,31 @@ blames the card for the clock. The driver already prints `<-- SLOW` on any cell 
 stalled cell reports a named budget red instead of the run being killed, and give a joey fixture a
 window of about 60 s per cell.
 
+### 16. `record_red` can mean the reader never evaluated the cell
+
+**Looks like.** `!! NO EXPECTATION REGISTERED: act kind 'X' declared an expect and returned without
+checking one, so this cell cannot go red`, and then the cell's own line:
+`== CELL '<name>' RECORD (record-only: <reason> - never a pass, never a card finding; 1 failure
+event(s) inside it)`. The board printed above it can match the claim exactly.
+
+**Why it is dangerous.** `record_red` is the bucket a lane learns to skip: a record-only cell recorded
+something and was not judged, so nothing there is the card's fault. A cell that DECLARED a claim and
+returned without comparing it is a different thing - it is a defect - and it lands in the same bucket
+(2038-2046 files any record-only cell into `record`, and counts the failure event into
+`record_red`). The printed board makes it worse: a board that matches the claim is exactly what a
+correct cell looks like, so a reader who skips the guard line concludes the cell was right. The
+pre-flight refuses this combination when it runs (PF28, 885: a `record_only` marker on a cell that
+declares a claim), which is why the hole only shows up on runs without the pre-flight: 17 cells in
+this corpus carry both.
+
+**Check.** Grep the cell's block for `NO EXPECTATION REGISTERED` above its `== CELL` line. If that
+line is there, the claim was never compared and the cell is a finding whatever its board says - do not
+read `record_red` as benign for that cell.
+
+**Fix (routed to the build lane, item 9).** A cell that declares a claim and returns without
+asserting must be `failed`, not folded into `record_red`, and the marker must not cover it: the driver
+should not depend on the pre-flight to catch what its own guard already detected.
+
 ### The schema list has drifted from the code in both directions
 
 - **Read by the driver, refused by the schema.** `jdlg` is read from the scenario dict at line 7406
@@ -804,6 +829,24 @@ Static, on this corpus: `effon` 15 cells (`banner2807.json` 5, `maiden2601.json`
 `attack_declare`, 2 `summon_trigger`, 1 `st_native`); `settle` 1 cell (`joey_regression.json`,
 "AD3 standby Joey", kind `standby`). `note` 55 cells stays: it is the documentation key and is
 supposed to be read by nothing.
+
+**"Declared" and "exposed" are different numbers, and only the second one is the work.** Every
+declaration of these three keys sits at scenario level with no second copy inside `act`, inside a
+`steps` entry or inside a `pump`/`declare` block, so a scenario-level fix covers the whole
+population. But the declaring populations are larger than the exposed ones: `clear_engine_dialog` is
+declared by 12 cells and exposed in 6, `settle` by 6 and exposed in 1. `clear_engine_dialog` is read
+in `activate` and `p16_steps`, so the six cells on other kinds are the exposed set; `settle` is read
+in `control`, `p_jst`, `special_summon`, `st_native` and the five net rigs, so five of its six cells
+are read. A repair that assumes it has seen the whole key when it has seen only the dropped half
+leaves declarations behind that still look live in a grep.
+
+The corollary for those two keys: if the fix is to add the key to the missing kinds' reading path
+rather than to remove the declaration, the cells that already work are the ones that will notice.
+
+**The reverse-direction drift is not a nit.** `jdlg` is read at 7406 but is absent from `KNOWN_KEYS`,
+so 64 cells in this corpus declare it and each one hits the unknown-key guard at 1790-1798. Adding
+it to the list is what clears those 64 cells; `no_click` is read at 9300 and declared by no cell, so
+it is the latent half of the same fix.
 
 ## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
 
@@ -1126,6 +1169,21 @@ keys could not be read on the tree; `expect_guards` (2002) absorbs guards. A cel
 declare an allowance that covers a partial block and stay green, and its green then covers only the
 keys that were compared. The log says so on two separate lines and the verdict says nothing.
 
+### What the corpus says: the live count behind each entry
+
+A register that says "watch out for this" is weaker than one that says "this exists in 0 of 411
+files". Every entry where a corpus-wide scan can settle whether the trap is live has been scanned at
+this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
+
+| Entry | Scan | Result |
+|---|---|---|
+| 1, `drive`/`post_frames` inside `act` | cells carrying either inside `act`, against the kinds that read them | 18 declarations: `drive` in 7 cells, all `activate`, which reads it; `post_frames` in 11 cells, all 11 also declare `picks` or `dlg_answer`, which is the guard on its only reader (4862-4867). **Zero exposed today.** |
+| 13, wrong dialect | cells declaring `jfield`/`jplace`/`jgy`/`jst`/`jst_up` with no `field` | **249 cells in 92 files**, about 11% of the corpus, all silently `not_judgeable` in a core sweep. The trap is not a corner: it is one cell in nine. |
+| 14, duplicate JSON key | all 411 files parsed with a duplicate-key hook | **0 duplicates, 0 parse failures.** An apply-script hazard, not a live defect. |
+| 12, response window | cells declaring no `answers` and no `list_picks` | **2162 of 2249 cells** (96%). The pump returns before touching any dialog when both are empty (9239), so those cells cannot decline the window by declaration and no fixture edit can close it for them. |
+| 16, `record_red` | cells carrying `record_only` and a claim | **17 cells.** PF28 refuses the combination when the pre-flight runs, which is why the hole shows on runs without it. |
+| 3, reverse drift | cells declaring `jdlg` / `no_click` | `jdlg` **64 cells** (read at 7406, absent from `KNOWN_KEYS`, so each hits the guard at 1790); `no_click` 0 cells (read at 9300). |
+
 ### The procedure for any expect key: the removal test
 
 Static reading cannot separate "credited" from "credited because a default would have produced the
@@ -1159,3 +1217,5 @@ changes. In the order the build lane is taking them:
    rather than charge them, with a trailer counter for what it answered (register entry 12).
 8. The exit code (2235) should be nonzero when `not_judgeable > 0` and the judged count is zero, with
    its own line in the EXIT NONZERO breakdown (register entry 13).
+9. A cell that declares a claim and returns without asserting must be `failed`, not folded into
+   `record_red` (2038-2046, register entry 16), and the driver must not rely on PF28 to catch it.
