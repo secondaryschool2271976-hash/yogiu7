@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: nine ways this instrument has returned a false result
+## Trap register: eleven ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,9 +520,13 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All nine are one defect wearing nine coats: **the instrument accepts a declaration it does not read
-on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
+All eleven are one defect wearing eleven coats: **the instrument accepts a declaration it does not
+read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
+
+Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
+the first nine: one is an answer declared where none is consumed, the other an answer consumed where
+none is declared.
 
 ### 1. `drive` and `post_frames` inside `act` are silently ignored
 
@@ -664,6 +668,54 @@ are not void, but a run cannot prove them.
 identity in the log yourself: `md5sum <fixture>` before and after the run, both lines pasted into the
 log you keep. The fix is commit `f3cb564` on the build lane's `native_flip` branch, which prints a
 `FIXTURE` path and md5 per file. It is a driver change and is not in this pass.
+
+### 10. A one-candidate DECLARE dialog takes the option itself, so a declared pick is never consumed
+
+**Looks like.** Red, with `N declared declare_picks were never used (no declare dialog took one)` on a
+card whose declare dialog had exactly one candidate.
+
+**Why it is dangerous.** The engine takes the only candidate without a pick. `_answer` (line 7635) is
+the only consumer of `_declare_picks`, and it pops one only when a dialog carrying `declare_holder`
+is answered through it. The verdict at line 1893 then reports the declaration as unused. The red
+names the cell's declaration while the card was never asked anything.
+
+**Check.** `grep -n 'DECLARE pick' log` for the cell. No such line plus the "never used" gap means the
+dialog had a single candidate and the declaration was the error.
+
+### 11. A one-candidate LIST window still wants `list_picks: [0]`
+
+**Looks like.** `PUMP GAP: list window #1 opened with no declared list_picks entry; row 0 was picked
+by default` (line 9285). The cell reads as an unanswered prompt while the engine did get its answer.
+
+**Why it is dangerous.** The pump takes row 0 by default and then flags the gap, so the default and
+the warning contradict each other: the answer was supplied and the log says none was. A lane reading
+the gap as "the prompt was never answered" will rewrite a cell that was already correct.
+
+**Check.** A cell whose only list window has one row: without `list_picks` it takes row 0 and prints
+the gap; with `list_picks: [0]` it takes row 0 and prints nothing.
+
+### The schema list has drifted from the code in both directions
+
+- **Read by the driver, refused by the schema.** `jdlg` is read from the scenario dict at line 7406
+  and the special-summon branch prints `DRIVE dlg answer defaulting to 1 (declare jdlg to choose)`,
+  which tells the reader to declare a key the guard at line 1796 refuses. `no_click` is read at line
+  9300 and has no legal position at all. Both belong in `KNOWN_KEYS`.
+- **Accepted by the schema, read by nothing.** `effon` is a **step type**, read only as
+  `elif typ == "effon"` (line 6445) inside `p16_steps`; `KNOWN_KEYS` accepts it as a scenario key and
+  15 cells declare it at scenario level. It should be refused at scenario level by the pre-flight.
+  `note` is the documentation key and is meant to be read by nothing.
+
+The lesson is the same one the table teaches: `KNOWN_KEYS` is a flat list that mixes scenario keys,
+act keys, step keys and the *values* the driver compares, so membership in it says nothing about
+whether anything reads the name as a key.
+
+### Live list for the repair lane
+
+Static, on this corpus: `effon` 15 cells (`banner2807.json` 5, `maiden2601.json` 7, `spellimm.json`
+3); `clear_engine_dialog` 6 cells (`leg_all.json`, `leg_joey.json`, `leg_kc.json`, `leg_kh.json`: 3
+`attack_declare`, 2 `summon_trigger`, 1 `st_native`); `settle` 1 cell (`joey_regression.json`,
+"AD3 standby Joey", kind `standby`). `note` 55 cells stays: it is the documentation key and is
+supposed to be read by nothing.
 
 ## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
 
