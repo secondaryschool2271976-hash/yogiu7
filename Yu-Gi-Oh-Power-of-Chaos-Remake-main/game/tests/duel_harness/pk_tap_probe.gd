@@ -40,9 +40,14 @@ func _ready() -> void:
 	# the product's string, not a fixture written by this probe.
 	var side_mine: String = CustomDuelOps.lang_text("ملعبك", "tuyo", "yours")
 	var side_theirs: String = CustomDuelOps.lang_text("الخصم", "del rival", "opponent's")
+	# Card names from the product's own lookup (CustomDuelOps.display_name -> CardDB.name_of), so the
+	# window shows whatever the duel screen would show for the same card in the same language.
+	var n1: String = _name_for(2000)
+	var n2: String = _name_for(37)
+	print("NAMES 2000=", n1, " | 37=", n2)
 	var labels: Array = [
-		"Blue-Eyes White Dragon (%s)  ATK 3000" % side_theirs,
-		"Gaia The Fierce Knight (%s)  ATK 2300" % side_theirs,
+		"%s (%s)  ATK 3000" % [n1, side_theirs],
+		"%s (%s)  ATK 2300" % [n2, side_theirs],
 	]
 	var pk: CanvasLayer = preload("res://scenes/duel/card_name_picker.gd").new()
 	pk.call("setup", "list", CustomDuelOps.lang_text("اختر الهدف", "Elige el objetivo", "Choose the target"), func(v: int) -> void:
@@ -60,11 +65,11 @@ func _ready() -> void:
 		print("PROBE_FAIL no row buttons found")
 		get_tree().quit()
 		return
+	# Rows are in label order (row 0, row 1, then the auto-pick button), so aim selects by index and
+	# the match does not depend on the card name being Latin.
 	var target: Button = null
-	for b in rows:
-		var t: String = b.text
-		if aim == 0 and t.begins_with("Blue-Eyes"): target = b
-		if aim == 1 and t.begins_with("Gaia"): target = b
+	if aim >= 0 and aim < rows.size():
+		target = rows[aim]
 	if target == null:
 		print("PROBE_FAIL no row matched aim=", aim)
 		get_tree().quit()
@@ -128,3 +133,26 @@ func _buttons(n: Node, out: Array) -> void:
 		out.append(n)
 	for c in n.get_children():
 		_buttons(c, out)
+
+
+## The card name the duel screen would print. First the product lookup (CustomDuelOps.display_name ->
+## CardDB.name_of, which is language-aware). This probe scene has no data pack, so CardDB has no rows
+## here and that call returns "": fall back to the game's own shipped name table,
+## res://translations/arabic-cards.json, which is the same value CardDB serves in Arabic mode. No
+## English literals are typed by this probe.
+func _name_for(cid: int) -> String:
+	var n: String = CustomDuelOps.display_name(null, cid)
+	if n != "" and n != "?":
+		return n
+	var f := FileAccess.open("res://translations/arabic-cards.json", FileAccess.READ)
+	if f != null:
+		var parsed: Variant = JSON.parse_string(f.get_as_text())
+		f.close()
+		if parsed is Dictionary and (parsed as Dictionary).has("cards"):
+			var row: Variant = (parsed as Dictionary)["cards"].get(str(cid), null)
+			if row is Dictionary:
+				if Assets.lang == "a" and str((row as Dictionary).get("name", "")) != "":
+					return str((row as Dictionary)["name"])
+				if str((row as Dictionary).get("english_name", "")) != "":
+					return str((row as Dictionary)["english_name"])
+	return "?"
