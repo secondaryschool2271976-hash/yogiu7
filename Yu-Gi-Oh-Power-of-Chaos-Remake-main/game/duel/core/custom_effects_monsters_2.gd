@@ -1379,6 +1379,19 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 	var cid = CustomDuelOps.zone_id(duel, dmg_p, dmg_z)
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		3270: # Elemental HERO Ice Edge: direct-attack battle damage -> destroy 1 Set card in the opponent's S/T zone
+			if is_direct and not CustomDuelOps.is_skill_drain_active(duel):
+				var ie_flt := func(d, pl, zz, idx) -> bool:
+					return pl == (opp_p & 1) and zz >= 5 and zz <= 9 and idx != 0 and not CustomDuelOps.is_face_up(d, pl, zz)
+				# "destroy 1 Set card": WHICH Set card is the player's choice. One question, not two: the list of Set
+				# cards IS the effect's question, and its Cancel is the printed "you can" decline. Asking it directly
+				# (not inside an Activate? callback) is what lets the window open instead of falling through to the
+				# scored first-Set-card pick, which used to fire with a human sitting in front of the screen.
+				if not CustomDuelOps.choose_zone(duel, dmg_p, ie_flt, true, true).is_empty():
+					var ie_q: String = CustomDuelOps.lang_text("إيس إيدج: أي بطاقة مقلوبة ستُدمَّر؟", "Ice Edge: ¿qué carta boca abajo destruir?", "Ice Edge: which Set card do you destroy?")
+					CustomDuelOps.choose_zone_then(duel, dmg_p, ie_flt, true, true, func(ie_pick: Dictionary) -> void:
+						if not ie_pick.is_empty():
+							CustomDuelOps.destroy_zone(duel, int(ie_pick["p"]), int(ie_pick["z"])), ie_q, true)
 		3272: # Elemental HERO Poison Rose: each time it inflicts Battle Damage, +200 ATK / -200 DEF
 			if not CustomDuelOps.is_skill_drain_active(duel):
 				CustomDuelOps.add_stat_mod(duel, dmg_p, dmg_z, 200, -200, false)
@@ -1648,6 +1661,45 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
 						CustomDuelOps.shuffle_deck(duel, p))
 	match cid:
+		3187: # Elemental HERO Shadow Mist: sent to the GY -> the player may add 1 "HERO" monster from the Deck to the hand
+			# (except another copy of this card). The player picks: choose_pile_then, never the scored pick, because the
+			# text gives the choice to the player.
+			if not CustomDuelOps.is_skill_drain_active(duel):
+				var sm_flt := func(d, idx, _s) -> bool:
+					var hr: int = CustomDuelOps.raw_id(d, idx)
+					return CustomDuelOps.is_monster(d, idx) and hr != 3187 and (hr in CustomDuelOps.HERO_IDS)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sm_flt, false, func(di: int) -> void:
+					if di >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
+						CustomDuelOps.shuffle_deck(duel, p))
+		3269: # Elemental HERO Flash: destroyed by battle and sent to the GY -> banish this card and 3 "Elemental HERO"
+			# monsters with different names from the GY, then add 1 Normal Spell from the GY to the hand.
+			# Normal Spell is read from the card row (CardDB.card_subcategory), never from a prop mask: csub() on this
+			# very card returns 2 because it is a monster, so a mask with no is_spell guard matches monsters.
+			if by_battle and not CustomDuelOps.is_skill_drain_active(duel):
+				var fl_self: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3269)
+				var fl_seen := {}
+				var fl_spell_ok := false
+				for fl_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+					var fl_rid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, fl_i))
+					if fl_rid != 3269 and (fl_rid in CustomDuelOps.ELEMENTAL_HERO_IDS):
+						fl_seen[fl_rid] = true
+					if _is_normal_spell_row(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, fl_i)):
+						fl_spell_ok = true
+				# All-or-nothing cost: never banish this card and then find the 3 names are not there.
+				if fl_self >= 0 and fl_seen.size() >= 3 and fl_spell_ok:
+					var fl_spell := func(d, idx, _s) -> bool: return _is_normal_spell_row(d, idx)
+					var fl_go: Callable = func() -> void:
+						var fi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3269)
+						if fi >= 0:
+							CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, fi)
+						_flash_banish(duel, p, [], 3, func(ok: bool) -> void:
+							if not ok:
+								return
+							CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, fl_spell, true, func(si: int) -> void:
+								if si >= 0:
+									CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, si)))
+					CustomDuelOps.optional_effect(duel, p, 3269, fl_go)
 		3315: # Wroughtweiler: destroyed by battle and sent to the GY -> add 1 "Elemental HERO" card and 1 "Polymerization"
 			if by_battle and not CustomDuelOps.is_skill_drain_active(duel):
 				var wr_hero := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "elemental hero")
@@ -2327,3 +2379,40 @@ static func apply_bp_end_positions(duel) -> void:
 				continue
 			CustomDuelOps.change_position(duel, pl, z, 1, -1)
 			CustomDuelOps.set_zflag_net(duel, pl, z, "lock_pos_until_turn", t + 2)
+
+## 3269 (Elemental HERO Flash): the cost is 3 "Elemental HERO" monsters with different names, so each pick
+## excludes the names already chosen. Asks the local player; without one the scored pick is used.
+static func _flash_banish(duel, p: int, names: Array, left: int, done: Callable) -> void:
+	if left <= 0:
+		done.call(true)
+		return
+	var flt := func(d, idx, _s) -> bool:
+		var hr: int = CustomDuelOps.raw_id(d, idx)
+		return CustomDuelOps.is_monster(d, idx) and hr != 3269 and (hr in CustomDuelOps.ELEMENTAL_HERO_IDS) and not (hr in names)
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, flt, true, func(gi: int) -> void:
+		if gi < 0:
+			done.call(false)
+			return
+		names.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi)))
+		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi)
+		_flash_banish(duel, p, names, left - 1, done))
+
+
+## Normal Spell, read from the card row first (CardDB.card_subcategory) and only from the subtype bits when the
+## row is missing. is_spell() is required: csub() on a monster returns its own bit pattern.
+static func _is_normal_spell_row(duel, idx: int) -> bool:
+	if not CustomDuelOps.is_spell(duel, idx):
+		return false
+	# The card row comes from the same place CustomDuelOps.display_name() reads it: the CardDB node on the tree root.
+	var row := {}
+	if Engine.get_main_loop() != null:
+		var root = Engine.get_main_loop().get("root") as Node
+		var db = root.get_node_or_null("CardDB") if root != null else null
+		if db != null and db.has_method("by_id") and db.has_method("card_subcategory"):
+			row = db.by_id(CustomDuelOps.raw_id(duel, idx))
+			if row.is_empty():
+				return CustomDuelOps.csub(duel, idx) == 0
+			if str(row.get("category", "")) != "spell":
+				return false
+			return str(db.call("card_subcategory", row)) == "normal"
+	return CustomDuelOps.csub(duel, idx) == 0
