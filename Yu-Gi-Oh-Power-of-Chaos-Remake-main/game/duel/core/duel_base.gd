@@ -28,6 +28,8 @@ var rules_game := "yugi"
 var native_version := 100
 ## Solo Card Effect Test (Core normal): ambos lados son humanos en este dispositivo.
 var hot_seat := false
+## La accion en curso (0xa13413 bit 1) llego del rival por red: la contesta el, no la CPU.
+var remote_action := false
 ## Quien contesta una decision dirigida al jugador `p` (ver chooser_for).
 const CHOOSER_LOCAL := 0
 const CHOOSER_HOT_SEAT := 1
@@ -51,7 +53,11 @@ func chooser_for(p: int) -> int:
 ## true si la decision la contesta un humano en esta maquina (p0, o p1 en hot seat).
 func human_answers(p: int) -> bool:
 	var c := chooser_for(p)
-	return c == CHOOSER_LOCAL or c == CHOOSER_HOT_SEAT
+	if c == CHOOSER_LOCAL or c == CHOOSER_HOT_SEAT:
+		return true
+	# La accion llego del rival por red (bit 0 de 0xa13413): la contesta el, no la CPU.
+	# El helper abre su ventana y el final de f53e370 devuelve la respuesta con 0xf0a2.
+	return remote_action and (p & 1) == 1
 
 
 ## Deja constancia de una decision que deberia contestar el rival por red y para la que

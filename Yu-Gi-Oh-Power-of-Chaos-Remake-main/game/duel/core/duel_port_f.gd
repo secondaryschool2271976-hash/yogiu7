@@ -1065,6 +1065,9 @@ func f53e370() -> int:
 		m.set_u8(0xa13413, m.u8(0xa13413) & 0xfd)
 		return 0
 	var flags := m.u8(0xa13413)
+	# bit 1 = accion en curso, bit 0 = llego del rival por red: mientras dure, el helper
+	# pregunta en vez de contestar por la CPU, y el final de esta funcion manda 0xf0a2.
+	remote_action = (flags & 3) == 3
 	if (flags & 2) == 0:
 		return 0
 	var done := 0
@@ -1104,6 +1107,7 @@ func f53e370() -> int:
 			return 1
 		f53ea40(0xf0a2, 0xa13428, 0x10)
 	m.set_u8(0xa13413, m.u8(0xa13413) & 0xfd)
+	remote_action = false
 	return 0
 
 
