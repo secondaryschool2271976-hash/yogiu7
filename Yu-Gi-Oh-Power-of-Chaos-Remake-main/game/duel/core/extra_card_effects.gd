@@ -768,6 +768,10 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 				# 3082 Shooting Star Bow - Ceal: -1000 ATK comes from the union branch above (_union_equipped_to); counting it here too applied it twice
 				3096: # Fuhma Shuriken (+700 ATK)
 					atk_delta += 700
+				3217: # Favorite Hero: the equipped monster gains ATK equal to its ORIGINAL DEF, and only while
+					# its controller has a card in the Field Zone. A gain, not a set, so it adds here.
+					if m_lv >= 5 and "HERO" in CustomDuelOps.display_name(duel, raw_id) and CustomDuelOps.zone_idx(duel, owner, 10) != 0:
+						atk_delta += CustomDuelOps.base_def(duel, idx)
 	if atk_delta != 0:
 		m.set_u32(out + 4, maxi(0, int(m.u32(out + 4)) + atk_delta))
 	if def_delta != 0:

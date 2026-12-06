@@ -1,0 +1,87 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 3217 Favorite Hero: Field Zone holds Fallen Paradise (2576) -> equipped Neos (2561, 2500/2000) should read 4500",
+   "note": "Official text (password 11881272): 'If you control a card in your Field Zone, the equipped monster gains ATK equal to its original DEF'. Gains, not sets; conditional. The claim is re-read on the final board (the cell carries no act, so it costs one declared guard).",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3217,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2576,
+      "zone": 10,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "expect": {
+    "p0.atk.0": 4500
+   },
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   }
+  },
+  {
+   "name": "PROBE 3217 Favorite Hero CONTROL: same board with an EMPTY Field Zone -> Neos must read its printed 2500",
+   "note": "Control for the cell above: the gain is conditional, so with no Field Zone card the ATK must not move. The claim is re-read on the final board (the cell carries no act, so it costs one declared guard).",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3217,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "expect": {
+    "p0.atk.0": 2500
+   },
+   "expect_guards": 1,
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   }
+  }
+ ]
+}

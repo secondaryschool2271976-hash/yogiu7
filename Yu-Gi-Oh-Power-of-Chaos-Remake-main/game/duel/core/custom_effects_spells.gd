@@ -1722,6 +1722,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				# The copied Spell resolved from your field, so it goes to your GY afterwards.
 				if CustomDuelOps.zone_id(duel, p, rz) == g_cid:
 					CustomDuelOps.send_zone_to_gy(duel, p, rz)
+				# The borrowed Spell still BELONGS to the opponent, so send_zone_to_gy files it in THEIR Graveyard:
+				# the engine files a card by its owner. It resolved as our card, so it has to end up in ours. Without
+				# this the target simply reappeared in the opponent's GY and Double Spell looked like it took nothing.
+				var ds_gy_n: int = CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE)
+				if ds_gy_n > 0 and CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, ds_gy_n - 1)) == g_cid:
+					CustomDuelOps.move_pile_card(duel, opp, CustomDuelOps.LOC_GRAVE, ds_gy_n - 1, p, CustomDuelOps.LOC_GRAVE)
 			var ds_pick := func() -> void:
 				if ds_gy.size() < 2:
 					ds_use.call(ds_gy[0])
