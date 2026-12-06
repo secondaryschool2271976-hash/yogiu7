@@ -58,3 +58,20 @@ Believed: the zip could be taken as the source branch had it.
 True: 9fbca77's zip drops ad_16625614.webp, the Dark Sanctuary art this line carries. The re-cut adds only
 ad_55761792.webp; all 1,528 pre-existing entries are byte-identical, 0 differ.
 Evidence: entry-by-entry md5 comparison in commit 7cf4961.
+
+## 2026-12-06 (second run)
+
+**The red-before cell was measuring an inflated baseline.**
+Believed: 2990's ATK entered the standby cell at 1900, so accept should read 2900.
+True: the card's real base ATK is 900. The old handler applied a free +1000 during the setup pass, so the entry
+line already read 1900 - the defect was in the instrument as well as the card. Corrected expectations: accept
+900 -> 1900, decline 900.
+Evidence: /tmp/sl47_2990.log (before: 2990@900 after the fix) vs /tmp/sl46_2990.log (before: 2990@1900 before it).
+
+**2990's +1000 is fixed, both branches green.**
+Believed: the gain was unconditional.
+True: it is an optional 500 LP cost, once per turn, until end of turn. Shape used: can_opt + can_pay_lp gate, then
+optional_effect(cid, body), and inside the body re-check can_opt, mark_opt, pay_lp, add_stat_mod(..., true).
+Declining runs nothing. The upkeep at :1997-2002 is separate and untouched.
+Evidence: /tmp/sl48_2990.log, accept ATK 900 -> 1900 and LP 7500 -> 6500, decline ATK 900 and LP 7500 -> 7000;
+commit e0bbb4f.
