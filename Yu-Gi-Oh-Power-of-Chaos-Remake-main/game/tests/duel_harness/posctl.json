@@ -1,0 +1,91 @@
+{
+ "scenarios": [
+  {
+   "name": "POSCTL c=1 on my own field means face-up Defence: p0.atkpos.1 false",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold"
+   },
+   "expect": {
+    "p0.field.1": 2558,
+    "p0.atkpos.1": false
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "POSCTL c=0 on my own field means face-up Attack: p0.atkpos.1 true",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold"
+   },
+   "expect": {
+    "p0.field.1": 2558,
+    "p0.atkpos.1": true
+   },
+   "expect_guards": 0
+  },
+  {
+   "name": "POSCTL c=1 on the OPPONENT field means face-up Defence: p1.atkpos.1 false",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2558,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold"
+   },
+   "expect": {
+    "p1.field.1": 2558,
+    "p1.atkpos.1": false
+   },
+   "expect_guards": 0
+  }
+ ]
+}
