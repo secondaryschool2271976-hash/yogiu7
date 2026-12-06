@@ -228,7 +228,7 @@
     "kind_code": 10
    },
    "expect": {
-    "p1.hand.has:2627": false
+    "p0.hand.has:2627": false
    }
   }
  ]
