@@ -509,3 +509,876 @@ cells, rc=0, executed=3 asserted=6 failed=0 guards=0, `expect_fail_ran=1` `exclu
 Limits: Joey only (there is no Core arm; the act refuses on Core by name). It drives the hand menu, so it measures
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
+
+## Trap register: twenty-two ways this instrument has returned a false result
+
+Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
+at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
+md5. A line number from another lineage is not this document's evidence.
+
+**Standing rule, because most of these produce the same shape: a run with no guard and no trailer is
+UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
+not judged the cell, and must not be quoted as a failure or a pass.
+
+All twenty-two are one defect wearing twenty-two coats: **the instrument accepts a declaration it does not
+read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
+rejected, so both are silent.
+
+Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
+the first nine: one is an answer declared where none is consumed, the other an answer consumed where
+none is declared.
+
+## What the corpus says: the live count behind each entry
+
+Read this before the entries. It is the whole register in one table: what was scanned, and what the
+scan found in this corpus. An entry with a zero is as much a result as an entry with a number, because
+it tells a reader where the checking stopped.
+
+A register that says "watch out for this" is weaker than one that says "this exists in 0 of 411
+files". Every entry where a corpus-wide scan can settle whether the trap is live has been scanned at
+this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
+
+| Entry | Scan | Result |
+|---|---|---|
+| 1, `drive`/`post_frames` inside `act` | cells carrying either inside `act`, against the kinds that read them | 18 declarations: `drive` in 7 cells, all `activate`, which reads it; `post_frames` in 11 cells, all 11 also declare `picks` or `dlg_answer`, which is the guard on its only reader (4862-4867). **Zero exposed today.** |
+| 13, wrong dialect | cells declaring `jfield`/`jplace`/`jgy`/`jst`/`jst_up` with no `field` | **249 cells in 92 files**, about 11% of the corpus, all silently `not_judgeable` in a core sweep. The trap is not a corner: it is one cell in nine. |
+| 14, duplicate JSON key | all 411 files parsed with a duplicate-key hook | **0 duplicates, 0 parse failures.** An apply-script hazard, not a live defect. |
+| 12, response window | cells declaring no `answers` and no `list_picks` | **2162 of 2249 cells** (96%). The pump returns before touching any dialog when both are empty (9239), so those cells cannot decline the window by declaration and no fixture edit can close it for them. |
+| 16, `record_red` | cells carrying `record_only` and a claim | **17 cells.** PF28 refuses the combination when the pre-flight runs, which is why the hole shows on runs without it. |
+| 3, reverse drift | cells declaring `jdlg` / `no_click` | `jdlg` **64 cells** (read at 7406, absent from `KNOWN_KEYS`, so each hits the guard at 1790); `no_click` 0 cells (read at 9300). |
+| 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
+
+
+### 1. `drive` and `post_frames` inside `act` are silently ignored
+
+**Looks like.** The act runs, prints a state, reads its expect, and the cell is green. Nothing in
+the log says the drive never happened.
+
+**Why it is dangerous.** `drive` is read from the scenario dict in the special-summon branch
+(`sc.get("drive", 0)`, line 7403) and from the act dict on the generic activate path
+(`act.get("drive", 0)`, line 7574). A cell of any other kind that puts `drive` in `act` is declaring
+a key nothing reads. `post_frames` is worse: it is read at exactly one site (line 4867, `menu_sweep`,
+as `act.get("post_frames", 300)`) and it is **not in `KNOWN_KEYS`**, so at scenario level it is
+refused as an unknown key and inside `act` it is dropped by every other kind. The cost or target
+prompt the drive was meant to answer stays open, and the expect is read against a board where the
+effect never finished.
+
+**Check.** `grep -n 'DRIVE' log` for the cell. A cell whose act declares `drive` and whose log has
+no `DRIVE n frames` line under it was not driven.
+
+**Worked example.** `{"act": {"kind": "special_summon", "card": 2680, "drive": 60}}`: the special
+summon runs, the cost pick opens, nothing answers it, and the expect measures the pre-cost board.
+The same key written one level up (`"drive": 60` beside `act`) works on that path.
+
+### 2. A missing `hand` declaration kills a grave Special Summon with no guard
+
+**Looks like.** The control cell is red (`can_special_summon: false`) and its negative twin is
+green. The pair looks like a measured refusal.
+
+**Why it is dangerous.** `_board_guard` (line 8821) builds `field_keys` from `field`, `jfield`,
+`jplace`, `jst`, `jst_up` only, and the entire `zones == 0` check sits inside
+`if not field_keys.is_empty()`. The hand check runs only when `hand_declared > 0`. A cell that
+declares a card in `grave` and nothing else has neither, so **no load check runs at all**: the
+control's red cannot be told apart from "the card was never loaded", and the negative is true for
+that reason rather than for the card's.
+
+**Check.** Does the log carry `FIELD CHECK` or `BOARD SETTLE` for the cell? If neither appears, the
+board was never checked and the pair proves nothing.
+
+**Worked example.** A `special_summon` cell with `"grave": [[2680], []]` and no `hand`/`field`: no
+guard line, control red, negative green.
+
+### 3. A wrong `--path` makes the harness idle with no output
+
+**Looks like.** Nothing. No first line, no trailer, no error, and the process sits until the
+timeout. It is indistinguishable from a hang, and it cost five minutes of nothing today.
+
+**Why it is dangerous.** `run_scenarios.sh` does `cd "$(dirname "$0")/../.."` and passes `--path .`;
+every fixture and every engine path is a `res://` path resolved against that directory. Launching
+from the repo parent resolves `res://tests/duel_harness/...` somewhere that does not exist, and
+Godot has nothing to say about it.
+
+**Check.** The first line of any real log is `== ACT_KINDS n=...` (line 2206). A log with no line
+starting `== ` measured nothing, whatever its exit code.
+
+### 4. `--headless` manufactures red cells on every prompt cell
+
+**Looks like.** `!! this scenario needs a prompt, but the display server is headless ...` and a red
+on a cell that is green under `xvfb`.
+
+**Why it is dangerous.** Optional prompts are never queued headless, so the effect takes its
+automatic option and the cell's claim describes a board no player chose. The driver refuses those
+cells by name (lines 2318-2325) and appends them to `headless_prompt_cells` (line 2317), which is the
+honest behaviour; the trap is a reader taking the red as a card finding.
+
+**Check.** `TRAILER display=headless` plus the cell named in `headless_prompt_cells=` means the red
+is the display, not the card. Re-run under `xvfb-run -a` before reading it.
+
+### 5. The filler deck deals the hand to six
+
+**Looks like.** A cell declares `"hand": [[2530]]` and asserts `p0.hand.count == 1`. The log says 6.
+
+**Why it is dangerous.** `_filler()` (line 2295) builds 40 Trap fillers; the declared cards are
+appended to them and the deal takes 5 plus the turn-1 draw. Measured on this driver (comment at
+line 2410): `hand [[2530]]` gives hand 6 deck 35, pool 41; six declared cards give 46. So **no cell
+can declare an empty hand**, and every "should not activate because the hand lacks X" negative is
+unfalsifiable, because the hand always holds six cards including five fillers.
+
+**Check.** Any `hand.count` or `deck.count` expect prints `handcount_warn` / `deckcount_warn` in the
+trailer and the number is `5 + declared + delta`, never a fixed count. `seed_deck40` (line 2419)
+builds a real 40-card pool and is the path to migrate to.
+
+### 6. A fixture that moves its own declared cards out of a pile trips the guard
+
+**Looks like.** `!! BOARD NOT LOADED: the fixture declares N hand card(s) and the engine holds none
+of them` on a board that is exactly what the fixture declared.
+
+**Why it is dangerous.** `moved_ids` (line 8842) excludes declared hand cards that the fixture
+itself places through `jfield`/`jplace`/`jgy`/`jst`/`jst_up`. It does not cover `grave`, `deck_top`
+or `banish`. A Core cell that declares the same id in `hand` and `grave` therefore counts it as a
+missing hand card, `hand_missing == hand_declared`, and a correct board reads as unmeasured. A patch
+that later removes the false guard can then be credited with a fix the card never needed.
+
+**Check.** `BOARD NOT LOADED` on the hand while `_state` shows the card in the pile the fixture
+declared it in (`grave`) means the guard, not the board.
+
+### 7. Placeholder rows: no catalog row, and a level-0 mask of 0x0
+
+**Looks like.** A save_data-only card is rejected as an unknown id (`PF12`), or a legality read on a
+placeholder returns `0x0` no matter how much tribute material is on the board.
+
+**Why it is dangerous.** `_pf_catalog_row` (line 595) needs `internal_id`, `id` or a numeric key. A
+card that exists only in save data contributes no row, so PF12 (line 960-962) refuses the cell on
+"not in either catalog on this tree". And a placeholder whose property row has level 0 reports a
+legality mask of `0x0` for every board: `expect_can: true` on such a card can never pass, and
+`expect_can: false` can never fail.
+
+**Check.** Print the card's level from the property table before trusting a legality read. Level 0
+means the mask is a constant, not a measurement.
+
+### 8. A pick is consumed when the state changes, not when it is recorded
+
+**Looks like.** `PICK 0`, `PICK 1`, then nothing, on a card that needs three tributes. The card
+never leaves the hand.
+
+**Why it is dangerous.** The pick loop (line 4904) advances on `if st1 != st0 or st1 == 0: pi += 1`.
+`48eab53` removed the `and st1 != 6` so a two-tribute summon completes; the same line still advances
+when the engine enters `0x60`, a state only a three-tribute card reaches. The pick that enters it is
+burned without being recorded, so the third pick is never sent and the summon stalls in a state that
+looks like a card failure.
+
+**Check.** A cell with three entries in `act.picks` on a three-tribute card: the log shows
+`PICK 2 ... st 6 -> 96` and no `PICK 3`.
+
+### 9. The fixture's bytes are never hashed
+
+**Looks like.** A clean run against a copy of the fixture directory instead of the repo path. The
+cells are the ones the file says and the file is the one the lane edited, but nothing in the log
+proves which bytes were parsed.
+
+**Why it is dangerous.** It undermines every other entry. The identity lines this driver prints are
+`== HARNESS md5=` (line 2159, the instrument), `== PACK extra_cards.json rows/bytes/sha256`
+(line 2190), `== GAME ... md5=` / `== ENGINE IMAGE ... md5=` (line 2344-2360) and
+`== GAME_LOADED ... md5=` (line 9124, the data). None of them hashes the fixture. `== FILE <path>
+scenarios=N` (line 1678) carries a path and no hash. **So a stale copy is indistinguishable from the
+repo copy, and no run on this tree can prove which cells it actually parsed.** Two lanes' verification
+claims today were made on this tree; their greens are as good as the harness md5 and no better. They
+are not void, but a run cannot prove them.
+
+**Check, today, by hand.** Run from the repo path and never from a copy, and put the fixture's
+identity in the log yourself: `md5sum <fixture>` before and after the run, both lines pasted into the
+log you keep. The fix is commit `f3cb564` on the build lane's `native_flip` branch, which prints a
+`FIXTURE` path and md5 per file. It is a driver change and is not in this pass.
+
+### 10. A one-candidate DECLARE dialog takes the option itself, so a declared pick is never consumed
+
+**Looks like.** Red, with `N declared declare_picks were never used (no declare dialog took one)` on a
+card whose declare dialog had exactly one candidate.
+
+**Why it is dangerous.** The engine takes the only candidate without a pick. `_answer` (line 7635) is
+the only consumer of `_declare_picks`, and it pops one only when a dialog carrying `declare_holder`
+is answered through it. The verdict at line 1893 then reports the declaration as unused. The red
+names the cell's declaration while the card was never asked anything.
+
+**Check.** `grep -n 'DECLARE pick' log` for the cell. No such line plus the "never used" gap means the
+dialog had a single candidate and the declaration was the error.
+
+### 11. A one-candidate LIST window still wants `list_picks: [0]`
+
+**Looks like.** `PUMP GAP: list window #1 opened with no declared list_picks entry; row 0 was picked
+by default` (line 9285). The cell reads as an unanswered prompt while the engine did get its answer.
+
+**Why it is dangerous.** The pump takes row 0 by default and then flags the gap, so the default and
+the warning contradict each other: the answer was supplied and the log says none was. A lane reading
+the gap as "the prompt was never answered" will rewrite a cell that was already correct.
+
+**Check.** A cell whose only list window has one row: without `list_picks` it takes row 0 and prints
+the gap; with `list_picks: [0]` it takes row 0 and prints nothing.
+
+### 12. The prompt left open at the end of a cell is usually the RESPONSE WINDOW, not the card
+
+**Looks like.** `!! PROMPT LEFT OPEN at scenario end in '<cell>' (a dialog is still open: ...msg: 204...)`
+followed by `!! UNDECLARED GUARD`, on a cell whose effect assertions were all satisfied first.
+
+**Why it is dangerous.** msg 204 is the response window, the "do you want to respond" question,
+opened by the act of activation itself. Measured by the sweep lane: it opens even when
+`skip_resolve` is true and the act is only a `can_activate` predicate on a face-down SET Trap, so it
+is not the card's message. The driver's end-of-cell rule (1927-1952) exempts exactly one id, msg 22,
+the engine's turn/phase dialog, and charges every other open dialog as "the resolution stopped
+waiting for an answer". For this prompt that statement is false: nothing stopped, the window is open
+because the activation happened. The pump is called at 3276, 5501, 5534, 6096, 6294 and 9373 and
+never at the end of a cell, so a window that opens after the last pump is answered by nobody.
+
+**Can a cell decline it.** Only by declaring an `answers` entry that the pump consumes while the
+window is open, and the pump returns before touching any dialog when `answers` and `list_picks` are
+both empty (9239). So a cell that declares neither has no way to decline it, and for a cell that
+does, the entries are positional: which answer lands on the response window depends on every prompt
+before it. That is why five different cards red the same way, and why one fixture-shaped fix cannot
+close them.
+
+**Check.** `grep -n 'msg: 204' log` for the cell, then check whether it declares `answers`. No
+`answers` means no fixture edit can close the window.
+
+**Fix (routed, out of scope for this pass).** Pump once before the guard at 1927 and answer the
+phase-window and response-window ids there, with a trailer counter for prompts auto-answered, and
+leave msg 22 exempted as it is. An exemption list for 204 was considered and rejected: it buys a
+green by excusing a line, which is the shape of an absorbed guard.
+
+### 13. A joey-dialect fixture in the default sweep judges nothing and exits 0
+
+**Looks like.** `== NOT JUDGEABLE IN THIS SWEEP (wrong dialect ...): N cells :: <names>`, then
+`== DONE ... not-judgeable` per cell, `not_judgeable=N` in the trailer, and the last line
+`== EXIT code=0`. No red line anywhere.
+
+**Why it is dangerous.** The exit code is built from failed claims, and a cell this sweep cannot judge
+is deliberately kept out of that count (2054-2055 sets the verdict, 8534 keeps it out of
+`_sc_failed`). So a run over a joey fixture without `--game=joey` measures nothing and exits 0. The
+danger is not that the driver is silent: it prints the bucket. The danger is that **the exit code is
+not evidence**. `rc=0` says "no claim failed", and "no claim was tested" says exactly the same thing.
+Every joey fixture in the corpus is exposed, e.g. `god_fix_joey` (`joey_hand_action`).
+
+**Check.** Read `executed=`, `judged_passed=` and `not_judgeable=` from the trailer, never the exit
+code: `executed` can be greater than zero while nothing was judged. A joey fixture needs
+`--game=joey`.
+
+**Fix (routed to the build lane, item 8).** The exit expression at 2235 reads
+`failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and prompt cells)`. Add a
+fourth term: nonzero when `not_judgeable > 0` **and** the judged count is zero, where judged is
+`_sc_passed + _census_rejected`. Not "judged count is zero" alone, because a record-only batch
+legitimately judges nothing - `record=N` with no claim is a result, not a failure - and a blanket rule
+would redden every record-only run and teach every lane to ignore the code again. With the
+`not_judgeable` term, a wrong-dialect run goes red and a record-only run stays green. The EXIT NONZERO
+breakdown (2245-2251) should gain its own line for this case, naming `not_judgeable=N of executed=M`,
+so the reason is on the same page as the code.
+
+### 14. A duplicate JSON key deletes the claim and the fixture still parses
+
+**Looks like.** Nothing. The file parses, the cells run, and the claim is not there. A `grep` for the
+key still finds it twice in the text, which reads as present.
+
+**Why it is dangerous.** JSON resolves a duplicated key last-wins, so an apply script that appends
+`"expect": {...}` to a cell that already carries one leaves whichever object came last, often `{}`.
+The cell then declares nothing, and a fixture whose cells all lose their claims in this way parses
+and runs as an empty sweep. Nothing in the driver or the pre-flight compares key counts: the
+duplicate is legal JSON, so no parser will tell you.
+
+**Check.** Load and re-dump the fixture and compare against what you meant to write, or scan the raw
+text for duplicate keys before running. **NEVER CONFIRM AN INSERTION BY GREPPING FOR THE KEY.**
+
+**Swept at this tree.** All 411 json files were parsed with a duplicate-key hook: zero duplicate keys,
+zero parse failures. So this is a hazard for apply scripts, not a live defect in the corpus.
+
+### 15. A slow cell killed mid-run is UNMEASURED, not red
+
+**Looks like.** A log that stops before `== TRAILER`, no `== EXIT code=` line at the end, or a clean
+trailer followed by rc=124.
+
+**Why it is dangerous.** Joey-dialect cells cost about 55 s against about 8 s for a core cell
+(measured by the sweep lane), so a four-cell joey fixture does not fit a 110 s window and the run is
+killed mid-fixture. A run that ends without its trailer judged nothing, and counting it as a failure
+blames the card for the clock. The driver already prints `<-- SLOW` on any cell over `SLOW_MS`
+(10 000 ms, 8025); a lane that ignores that flag is the one that miscounts a timeout as a red.
+
+**Check.** The last line of the log must be `== EXIT code=`. Run with `--cell-budget=<seconds>` so a
+stalled cell reports a named budget red instead of the run being killed, and give a joey fixture a
+window of about 60 s per cell.
+
+### 16. `record_red` can mean the reader never evaluated the cell
+
+**Looks like.** `!! NO EXPECTATION REGISTERED: act kind 'X' declared an expect and returned without
+checking one, so this cell cannot go red`, and then the cell's own line:
+`== CELL '<name>' RECORD (record-only: <reason> - never a pass, never a card finding; 1 failure
+event(s) inside it)`. The board printed above it can match the claim exactly.
+
+**Why it is dangerous.** `record_red` is the bucket a lane learns to skip: a record-only cell recorded
+something and was not judged, so nothing there is the card's fault. A cell that DECLARED a claim and
+returned without comparing it is a different thing - it is a defect - and it lands in the same bucket
+(2038-2046 files any record-only cell into `record`, and counts the failure event into
+`record_red`). The printed board makes it worse: a board that matches the claim is exactly what a
+correct cell looks like, so a reader who skips the guard line concludes the cell was right. The
+pre-flight refuses this combination when it runs (PF28, 885: a `record_only` marker on a cell that
+declares a claim), which is why the hole only shows up on runs without the pre-flight: 17 cells in
+this corpus carry both.
+
+**The smallest instance: a cell with an expect and no act.** `act kind '?'` in that same print is a
+cell that declares a claim and has nothing to run, so nothing can ever be compared. It is the whole
+trap in one line, and it needs no fixture marker to land in `record_red`.
+
+**Check.** Grep the cell's block for `NO EXPECTATION REGISTERED` above its `== CELL` line. If that
+line is there, the claim was never compared and the cell is a finding whatever its board says - do not
+read `record_red` as benign for that cell.
+
+**Fix (routed to the build lane, item 9).** A cell that declares a claim and returns without
+asserting must be `failed`, not folded into `record_red`, and the marker must not cover it: the driver
+should not depend on the pre-flight to catch what its own guard already detected.
+
+### 17. A field entry is rebuilt from three keys, so a fourth is dropped and a missing `c` is a face-up attack
+
+**Looks like.** Nothing. The board loads, the card is in the zone the cell named, and the position or
+the property the fourth key described is not there.
+
+**Why it is dangerous.** The loader rebuilds every entry from exactly three keys - `card`, `zone`, `c`
+(2501, and again at 10588 and 11182) - so any other key in the entry is dropped with no line in the
+log. The pre-flight does check the three it knows (PF04 requires `card`; PF05 keeps `zone` in 0..10;
+PF06 refuses a `c` outside 0/1/11; PF07 refuses two entries in one zone; PF08 compares the card's
+category with the zone), so this is not an unvalidated schema - it is a validated schema with **no
+check for keys it does not know**, which is the same hole as the act-level expect keys one layer
+down. The unknown-key guard at 1790 walks the scenario dict only and never looks inside a field
+entry. A missing `c` is worse than a wrong one: a wrong `c` is refused (PF06), while a missing `c`
+defaults to 0, face-up attack, with no warning at all (only a missing `zone` warns, W09).
+
+**Check.** Read the entry back from the log or from `_state` rather than trusting the fixture: a card
+printed as `2558@800` with no `(fd)` is face-up, whatever the cell meant. Before a run, load the
+fixture and assert every entry's key set is exactly `{card, zone, c}`.
+
+**Swept at this tree.** 5710 field entries across the corpus: **0** carry a key outside
+`{card, zone, c}`, so the trap is latent for apply scripts. **305** entries declare no `c`, so 305
+cards are placed face-up attack by default, which is the silent half and the one that could be
+hiding a wrong board today.
+
+### 18. The state line prints ATK, not position
+
+**Looks like.** `field={0: "2558@800"}` in a `_state` line, read as "2558 in attack position with 800
+ATK".
+
+**Why it is dangerous.** `_state` (9010-9026) prints, per occupied zone, the card id, `(fd)` when the
+card is face down, and `@<effective ATK>` for the five monster zones (9020). The number after `@` is
+ATK, not a position code. Position is a separate reader, `p0.atkpos.<zone>` (8641, 8676, through
+`CustomDuelOps.is_atk_pos`). A cell that asserts position from the state line is asserting nothing,
+and a lane that edits a cell to "fix" the position it read there reverts a cell that was right: that
+is what happened to the traps lane.
+
+**Check.** A position claim must name `pN.atkpos.<zone>` (or `pN.up.<zone>` for face-up). Read the
+state line for the board, never for the position.
+
+### 19. Two copies of the harness are two instruments, and a number from one is not a number about the other
+
+**Looks like.** A key one lane measures with does not exist in the tree another lane greps. Nobody is
+lying; the two files simply are not the same file.
+
+**Why it is dangerous.** Every count in this register, and every rate any lane quotes, is a statement
+about one driver at one md5. When the trees differ, a rate measured on one is not a rate about the
+other's pool, and a fix written against one may be a no-op in the other. This is the class the whole
+register exists to prevent, one level up: not a wrong number inside an instrument, but two instruments
+wearing one name.
+
+**Measured, fetching each branch's `duel_harness.gd` today:**
+
+| Branch | Lines | md5 (first 12) | `KNOWN_KEYS` | `record_only` | PF27/PF28 | `guards_absorbed` | `block_screen` |
+|---|---|---|---|---|---|---|---|
+| `record-only-harness` 48eab53 | 11854 | `086eba6e00fb` | 156 | 18 refs | present | present | 0 |
+| build tree e0bbb4f3 | 10858 | `69ff8afd32a0` | 151 | **0 refs** | **absent** | **absent** | 0 |
+| `merged-harness-12-06-r5` | 11582 | `c949c5456375` | - | - | - | - | 0 |
+| `record-only-v2` | 11854 | `3051e4aa03bd` | - | - | - | - | 0 |
+| `harness-lane-1205` | 8251 | `c450f23b1614` | - | - | - | - | 0 |
+| `main` | 1751 | `15f45baeba72` | - | - | - | - | 0 |
+
+48eab53 against e0bbb4f3 is 1080 changed lines, five fewer `KNOWN_KEYS`, and no record-only accounting
+at all: no `record_only` marker, no PF27/PF28, no `guards_absorbed`. A register written against
+48eab53 describes an instrument the build tree does not have, which is why every finding in this
+document names its md5.
+
+`block_screen` appears in **none** of the six drivers. Nine cells measured in that shape therefore
+came from a local working copy that is on no branch of this repository, so no count from it can be
+attributed to any of the trees above. The fix is procedural and cheap: a lane quotes the md5 it
+measured with, and a register entry that cannot name one is not an entry.
+
+**The `KNOWN_KEYS` comparison is one-way, and that is why the swap is safe.** 48eab53 has 156 keys and
+the build tree has 151, with **zero** keys the build tree has that 48eab53 lacks. The five it is
+missing are `record_only`, `record_reason`, `hot_seat`, `expect_noclaim_class` and `seed_deck40`, so
+merging onto the canonical line needs no key work in either direction.
+
+**The carry list, as of this writing.** The canonical line is ahead of the other five in accounting,
+and it is behind the build tree in three capabilities that exist only in that working copy: the
+pick-record fix, the all-zones and hand snapshot probes, and the left-pick-state signal (reported at
+harness md5 `4714a25c`). So the move onto the canonical line is a union, not a takeover: the target
+file is built once, its md5 reported before anything lands, and the swap is one commit to a known
+file rather than a merge. The acceptance test is that the first run on the new line is loud in exactly
+the ways the rest of this register predicts - PF27 refusing claimless cells with no marker, PF28
+refusing a marker on a cell that claims, the unknown-key guard walking every scenario key, five more
+`KNOWN_KEYS` accepted, and the 249 wrong-dialect cells going red until they run with `--game=joey`. A
+quiet first run means the swap did not fully take.
+
+### 20. `record_red` and "no claim" are only as good as the detector, and the detector under-counts
+
+**Looks like.** A cell the queue generator filed as record-only comes out GREEN when it is actually
+run. Four `phoenix_2630` cells did exactly that: the generator's `claim()` detector did not see their
+claims, so a lane's "39 record-only" was 35 record-only plus 4 asserting cells silently demoted - and
+all four passed, which is why nobody noticed.
+
+**Why it is dangerous.** A demoted cell is never judged, so it is invisible in the same way the
+record-only bucket is invisible: it neither passes nor fails, it is simply not read. And the number
+the record-only workstream is sized on - 1,012 no-claim cells - comes from that same detector. If the
+detector under-counts, **1,012 is an upper bound and nobody knows by how much.** A workstream sized on
+a wrong denominator is worse than an unsized one, because it looks finished when it is not.
+
+**Check.** The evidence is already on disk: every cell the detector called record-only that has since
+produced a verdict is a detector miss with a log attached. Count those, and read a sample of the
+remaining no-claim cells by hand against what their title promises. Until that pass is done, quote
+1,012 as "at most 1,012".
+
+**Fix (routed to the build lane).** The detector is the queue generator's, not the driver's, so the
+driver cannot repair it; what the driver can do is refuse to accept the label silently - entry 16 is
+the same fact from the other side.
+
+### 21. A harness feature that exists only in a patch is a feature no lane can cite
+
+**Looks like.** A key or a guard one lane measures with, which no branch contains. `block_screen` is the
+worked example: four occurrences inside the activate path of `_scenario` in the copy the card lane ran
+(harness md5 `a7149f34`, 11602 lines) - `KNOWN_KEYS` gains the key, a dummy dialog is opened before
+`resolve_chain_link` so that no list window can open, and it is cleared on every return path so a
+failing cell cannot leave a blocked screen behind for the next one. It is **absent from both**
+48eab53 and the build tree's e0bbb4f3 (`screen` appears three times in the first and twice in the
+second; neither has the key), and it appears in none of the six drivers on the remote (entry 19). It
+is carried in `card-fix-askqueue-e393845.patch`, which applies clean on a pristine `e393845` checkout.
+
+**It is an ADD to the target, not a carry.** There is no commit to carry it from: the only copies that
+contain it are a working directory and a patch.
+
+**Why it is dangerous.** A measurement made with it is real and not reproducible: no other lane can
+re-run it, and a reader cannot tell the feature from a rumour. The rule is the same one this register
+uses for md5s: **a lane quotes the commit it measured with, and "it is in a patch I have locally" is
+not a commit.** A patch waiting to land is a proposal; a branch is an instrument.
+
+**Check.** `git log -S block_screen --oneline -- duel_harness.gd` on the line you intend to quote. If
+it returns nothing, the feature is not in that line and no count from it can be attributed to that
+line.
+
+**Provenance.** This entry records the patch as its author described it. The patch was not present in
+the tree this register was written against, so the description is a report and not a reading, which is
+exactly the status the entry warns about.
+
+### 22. A guard honoured on one act kind is a silent no-op on the others
+
+**Looks like.** Cells whose `act.kind` is `summon_trigger` or `battle_damage` run with no held window at
+all, so nothing queues and nothing is screened. No line in the log says the guard stood aside; the
+cell's silence reads as a product result.
+
+**Why it is dangerous.** `block_screen` exists to stop a screen the harness itself left behind from
+swallowing the next cell's prompts. Consulted by one handler and not by the other two, it silently does
+nothing where the prompt traffic is heaviest, and a rate quoted from the activate path alone is not a
+rate about the pool: the card lane measured **7 of 9 held, and the two that did not were
+`summon_trigger` and `battle_damage`**.
+
+**Check.** The cell's act kind. If it is not `activate`, the guard does nothing, whatever the fixture
+declares, and a cell that queued nothing has to be read as unguarded rather than as clean.
+
+**Fix.** Belongs to whoever lands the patch on the canonical line; nothing here builds it.
+
+### The schema list has drifted from the code in both directions
+
+- **Read by the driver, refused by the schema.** `jdlg` is read from the scenario dict at line 7406
+  and the special-summon branch prints `DRIVE dlg answer defaulting to 1 (declare jdlg to choose)`,
+  which tells the reader to declare a key the guard at line 1796 refuses. `no_click` is read at line
+  9300 and has no legal position at all. Both belong in `KNOWN_KEYS`.
+- **Accepted by the schema, read by nothing.** `effon` is a **step type**, read only as
+  `elif typ == "effon"` (line 6445) inside `p16_steps`; `KNOWN_KEYS` accepts it as a scenario key and
+  15 cells declare it at scenario level. It should be refused at scenario level by the pre-flight.
+  `note` is the documentation key and is meant to be read by nothing.
+
+The lesson is the same one the table teaches: `KNOWN_KEYS` is a flat list that mixes scenario keys,
+act keys, step keys and the *values* the driver compares, so membership in it says nothing about
+whether anything reads the name as a key.
+
+### Live list for the repair lane
+
+Static, on this corpus: `effon` 15 cells (`banner2807.json` 5, `maiden2601.json` 7, `spellimm.json`
+3); `clear_engine_dialog` 6 cells (`leg_all.json`, `leg_joey.json`, `leg_kc.json`, `leg_kh.json`: 3
+`attack_declare`, 2 `summon_trigger`, 1 `st_native`); `settle` 1 cell (`joey_regression.json`,
+"AD3 standby Joey", kind `standby`). `note` 55 cells stays: it is the documentation key and is
+supposed to be read by nothing.
+
+**"Declared" and "exposed" are different numbers, and only the second one is the work.** Every
+declaration of these three keys sits at scenario level with no second copy inside `act`, inside a
+`steps` entry or inside a `pump`/`declare` block, so a scenario-level fix covers the whole
+population. But the declaring populations are larger than the exposed ones: `clear_engine_dialog` is
+declared by 12 cells and exposed in 6, `settle` by 6 and exposed in 1. `clear_engine_dialog` is read
+in `activate` and `p16_steps`, so the six cells on other kinds are the exposed set; `settle` is read
+in `control`, `p_jst`, `special_summon`, `st_native` and the five net rigs, so five of its six cells
+are read. A repair that assumes it has seen the whole key when it has seen only the dropped half
+leaves declarations behind that still look live in a grep.
+
+The corollary for those two keys: if the fix is to add the key to the missing kinds' reading path
+rather than to remove the declaration, the cells that already work are the ones that will notice.
+
+**The reverse-direction drift is not a nit.** `jdlg` is read at 7406 but is absent from `KNOWN_KEYS`,
+so 64 cells in this corpus declare it and each one hits the unknown-key guard at 1790-1798. Adding
+it to the list is what clears those 64 cells; `no_click` is read at 9300 and declared by no cell, so
+it is the latent half of the same fix.
+
+## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
+
+`KNOWN_KEYS` (line 163) is the schema. The runtime guard at line 1796 refuses any **scenario** key
+that is not in it; `_check_dict_keys` (line 381, called at 2715 for the act dict and 2722 for each
+step dict) refuses any **act** or **step** key that no code in the file reads, using a registry
+derived from the file's own `.get`/`.has`/`[]` calls (line 353). Neither guard asks the question this
+table asks: **is the key read on the path this cell takes?**
+
+Method. A key is READ only where the file does `.get("k")`, `.has("k")` or `["k"]`; a comparison
+against a kind or step-type name (`act_kind == "k"`) is not a read of a key called `k`, and is called
+out where it matters. Reachability comes from the 97 act-kind branches in `_scenario` (one tab,
+lines 3212-7618): for each of the 104 `ACT_KINDS` the control path is walked, a branch that ends in
+`return` ends the path for that kind, and a read counts as reached only by the kinds whose walk
+passes through it. The network kinds are selected by the **scenario-level** `kind` in `_run`
+(lines 1802-1862), not by `act.kind`. Corpus counts are over the 409 fixtures / 2,249 cells.
+
+Verdicts: **ALL** read on the path every cell takes; **KIND** read only inside the named act-kind
+branches; **RIG** read only by the named network kinds; **STATIC** read only by the pre-flight, so it
+changes the census and never the measurement; **DOC** accepted and read by nothing, by design;
+**NEVER** accepted, read by nothing. "top / in act" is how many cells declare the key at scenario
+level and inside `act`. The last column counts cells that declare the key on a path where it is not
+read.
+
+| key | verdict | read at | reached by | top / in act | cells where dropped |
+|---|---|---|---|---|---|
+| `abs_before` | RIG | _joey_net:11570 | rig kinds: joey_net | 0 / 0 |  |
+| `act` | ALL | _run:1898 | every cell | 2208 / 0 |  |
+| `act_dlg` | RIG | _joey_net:11270 | rig kinds: joey_net | 0 / 0 |  |
+| `act_frames` | RIG | _joey_net:11256 | rig kinds: joey_net | 0 / 0 |  |
+| `act_noclose` | RIG | _joey_net:11269 | rig kinds: joey_net | 0 / 0 |  |
+| `act_tgt` | RIG | _joey_net:11271 | rig kinds: joey_net | 0 / 0 |  |
+| `allow_open_prompt` | ALL | _run:1928 | every cell | 0 / 0 |  |
+| `allow_unknown_ids` | STATIC | none | pre-flight only | 0 / 0 |  |
+| `answer` | ALL | _scenario:2833 | every cell | 0 / 0 |  |
+| `answers` | ALL | _scenario:2310 | every cell | 43 / 30 |  |
+| `art` | RIG | _core_net:10817 | rig kinds: core_net | 0 / 0 |  |
+| `atk_tgt` | RIG | _core_net:10717 | rig kinds: core_net | 0 / 0 |  |
+| `b_busy` | RIG | _core_net:10668 | rig kinds: core_net | 0 / 0 |  |
+| `banish` | ALL | _scenario:2440 | every cell | 17 / 0 |  |
+| `bat` | RIG | _joey_net:11404 | rig kinds: joey_net | 0 / 0 |  |
+| `bd_gy` | ALL | _scenario:2550 | every cell | 0 / 0 |  |
+| `boost` | RIG | _joey_net:11510 | rig kinds: joey_net | 0 / 0 |  |
+| `boot` | RIG | _dna_net:9775 | rig kinds: core_net, ct_net, dna_net, joey_net +2 | 0 / 0 |  |
+| `bp` | KIND | _scenario:5857 | kinds: ai_battle | 0 / 92 |  |
+| `cancel_confirms` | ALL | _scenario:3049 | every cell | 16 / 0 |  |
+| `card` | ALL | _run:1757 | every cell | 2 / 1964 |  |
+| `carddb` | ALL | _scenario:2326 | every cell | 3 / 0 |  |
+| `caster` | RIG | _ct_net:11055 | rig kinds: ct_net | 0 / 0 |  |
+| `cc` | RIG | _ct_net:11084 | rig kinds: ct_net | 0 / 0 |  |
+| `characterization` | ALL | _run:1952 | every cell | 5 / 0 |  |
+| `choice_steps` | ALL | _pump_choices:9252 | every cell | 9 / 0 |  |
+| `clear_engine_dialog` | KIND | _scenario:6142 | kinds: activate, p16_steps | 12 / 0 | 6 |
+| `clear_hand` | ALL | _scenario:3196 | every cell | 2 / 0 |  |
+| `click_gap` | RIG | _core_net:10712 | rig kinds: core_net | 0 / 0 |  |
+| `click_mask` | RIG | _core_net:10664 | rig kinds: core_net, joey_net | 0 / 0 |  |
+| `click_val` | RIG | _core_net:10713 | rig kinds: core_net | 0 / 0 |  |
+| `clicks` | RIG | _core_net:10663 | rig kinds: core_net, joey_net | 0 / 0 |  |
+| `close_at` | RIG | _core_net:10688 | rig kinds: core_net | 0 / 0 |  |
+| `confirm_answers` | ALL | _scenario:2315 | every cell | 1 / 0 |  |
+| `confirm_decline` | ALL | _scenario:3045 | every cell | 5 / 0 |  |
+| `dbg_eng` | ALL | _scenario:2875 | every cell | 1 / 0 |  |
+| `deck_extra` | RIG | _core_net:10569 | rig kinds: core_net, joey_net | 0 / 0 |  |
+| `deck_only` | ALL | _scenario:2420 | every cell | 38 / 0 |  |
+| `deck_top` | ALL | _scenario:2439 | every cell | 139 / 0 |  |
+| `declare` | RIG | _core_net:10874 | rig kinds: core_net | 0 / 0 |  |
+| `declare_picks` | ALL | _scenario:2949 | every cell | 0 / 3 |  |
+| `dlg_ans` | ALL | _scenario:2310 | every cell | 0 / 113 |  |
+| `dragon` | RIG | _core_link:10036 | rig kinds: core_link | 2 / 0 |  |
+| `drive` | KIND | _scenario:7403 | kinds: activate, special_summon | 4 / 7 |  |
+| `drv` | RIG | _joey_net:11460 | rig kinds: joey_net | 0 / 0 |  |
+| `dump_cmds` | KIND | _scenario:3747 | kinds: card_action | 0 / 2 |  |
+| `dump_packets` | RIG | _core_net:10929 | rig kinds: core_net | 0 / 0 |  |
+| `effon` | NEVER | none | nothing | 15 / 0 | 15 |
+| `ends` | RIG | _core_net:10700 | rig kinds: core_net | 0 / 0 |  |
+| `engine_game` | RIG | _core_net:10543 | rig kinds: core_net | 0 / 0 |  |
+| `every` | KIND | _scenario:5967 | kinds: ai_battle | 0 / 69 |  |
+| `expect` | ALL | _run:1899 | every cell | 1843 / 0 |  |
+| `expect_a` | RIG | _tc_end:11845 | rig kinds: ct_net | 0 / 0 |  |
+| `expect_b` | RIG | _tc_end:11846 | rig kinds: ct_net | 0 / 0 |  |
+| `expect_baseline_atk` | ALL | _scenario:4434 | every cell | 0 / 0 |  |
+| `expect_can` | ALL | _run:1899 | every cell | 325 / 15 |  |
+| `expect_cancel_offered` | ALL | _run:1899 | every cell | 25 / 0 |  |
+| `expect_declare` | RIG | _core_net:10874 | rig kinds: core_net | 0 / 0 |  |
+| `expect_fail` | ALL | _run:1884 | every cell | 158 / 0 |  |
+| `expect_guards` | ALL | _run:2002 | every cell | 12 / 0 |  |
+| `expect_ids_dead` | ALL | _scenario:4383 | every cell | 0 / 0 |  |
+| `expect_noclaim_class` | STATIC | none | pre-flight only | 0 / 0 |  |
+| `expect_pass` | ALL | _net_negate:10005 | every cell | 4 / 0 |  |
+| `expect_prompt_options` | ALL | _run:1899 | every cell | 16 / 0 |  |
+| `expect_pump` | RIG | _core_net:10855 | rig kinds: core_net | 0 / 0 |  |
+| `expect_text` | ALL | _scenario:2310 | every cell | 1 / 0 |  |
+| `extra` | KIND | _scenario:5953 | kinds: ai_battle, card_table_census | 0 / 6 |  |
+| `field` | ALL | _scenario:2435 | every cell | 1789 / 0 |  |
+| `first` | ALL | _scenario:2503 | every cell | 82 / 0 |  |
+| `fix_target_flip` | RIG | _core_link:10065 | rig kinds: core_link | 2 / 0 |  |
+| `flip` | KIND | _scenario:3781 | kinds: native_flip | 0 / 100 |  |
+| `flow` | ALL | _scenario:2689 | every cell | 11 / 0 |  |
+| `forbid_prompt_options` | ALL | _scenario:2315 | every cell | 10 / 0 |  |
+| `frames` | ALL | _scenario:3667 | every cell | 0 / 213 |  |
+| `fusion` | ALL | _scenario:2491 | every cell | 74 / 0 |  |
+| `game` | ALL | _run:1647 | every cell | 0 / 0 |  |
+| `gap` | RIG | _dna_net:9789 | rig kinds: ct_net, dna_net | 4 / 0 |  |
+| `grave` | ALL | _scenario:2438 | every cell | 1073 / 0 |  |
+| `gy_post` | ALL | _scenario:2405 | every cell | 0 / 0 |  |
+| `hand` | ALL | _scenario:2401 | every cell | 1896 / 0 |  |
+| `hand_act` | RIG | _joey_net:11518 | rig kinds: joey_net | 0 / 0 |  |
+| `hook` | KIND | _scenario:3630 | kinds: net_destroyed | 0 / 6 |  |
+| `hook_only` | ALL | _run:1880 | every cell | 0 / 0 |  |
+| `hot_seat` | ALL | _scenario:2931 | every cell | 2 / 0 |  |
+| `jfield` | ALL | _scenario:2513 | every cell | 153 / 0 |  |
+| `jgy` | ALL | _scenario:2764 | every cell | 57 / 0 |  |
+| `joey_standby` | ALL | _joey_standby_probe:9334 | every cell | 1 / 0 |  |
+| `jplace` | ALL | _scenario:2513 | every cell | 52 / 0 |  |
+| `jst` | ALL | _scenario:2513 | every cell | 92 / 0 |  |
+| `jst_up` | ALL | _scenario:2513 | every cell | 28 / 0 |  |
+| `kind` | ALL | _run:1772 | every cell | 15 / 2007 |  |
+| `list_picks` | ALL | _scenario:2315 | every cell | 18 / 6 |  |
+| `log_confirm` | ALL | _scenario:3067 | every cell | 2 / 0 |  |
+| `lp` | ALL | _scenario:2539 | every cell | 14 / 0 |  |
+| `mill` | RIG | _joey_net:11545 | rig kinds: joey_net | 0 / 0 |  |
+| `mirror_break` | RIG | _core_net:10908 | rig kinds: core_net | 0 / 0 |  |
+| `mute_b` | RIG | _core_net:10670 | rig kinds: core_net | 0 / 0 |  |
+| `name` | ALL | _run:1757 | every cell | 2249 / 0 |  |
+| `needs_prompt` | ALL | _scenario:2310 | every cell | 25 / 0 |  |
+| `note` | DOC | none | nothing | 55 / 0 | 55 |
+| `obe` | RIG | _joey_net:11492 | rig kinds: joey_net | 0 / 0 |  |
+| `order` | RIG | _dna_net:9786 | rig kinds: dna_net | 5 / 0 |  |
+| `owner` | KIND | _scenario:6239 | kinds: p16_steps | 2 / 0 |  |
+| `pend_ans` | RIG | _core_net:10752 | rig kinds: core_net | 0 / 0 |  |
+| `phase` | ALL | _scenario:2663 | every cell | 78 / 126 |  |
+| `phase2` | RIG | _core_net:10729 | rig kinds: core_net | 0 / 0 |  |
+| `picks` | KIND | <top>:172 | kinds: ai_battle, core_hand_action, core_menu, st_native | 0 / 9 |  |
+| `pile_picks` | ALL | _scenario:2942 | every cell | 0 / 0 |  |
+| `poll_stats` | RIG | _joey_net:11604 | rig kinds: joey_net | 0 / 0 |  |
+| `pool` | RIG | _ct_net:10986 | rig kinds: ct_net | 0 / 0 |  |
+| `pre` | RIG | _joey_net:11551 | rig kinds: joey_net | 0 / 0 |  |
+| `preequip` | ALL | _scenario:2849 | every cell | 15 / 0 |  |
+| `pretm` | ALL | _scenario:2888 | every cell | 16 / 0 |  |
+| `print_effect` | ALL | _scenario:2687 | every cell | 0 / 0 |  |
+| `probe_piles` | KIND | _scenario:7388 | kinds: special_summon | 6 / 0 |  |
+| `prompt_cancel` | ALL | _scenario:2958 | every cell | 54 / 0 |  |
+| `prompt_pick` | ALL | _scenario:2315 | every cell | 128 / 0 |  |
+| `prompt_pick_any` | ALL | _scenario:2315 | every cell | 67 / 0 |  |
+| `prompt_picks` | ALL | _scenario:2315 | every cell | 16 / 0 |  |
+| `pump` | RIG | _core_net:10836 | rig kinds: core_net | 0 / 0 |  |
+| `record_only` | ALL | _record_reason_of:8240 | every cell | 147 / 0 |  |
+| `record_reason` | ALL | _record_reason_of:8241 | every cell | 147 / 0 |  |
+| `reopen_at` | RIG | _core_net:10683 | rig kinds: core_net | 0 / 0 |  |
+| `resolve` | KIND | _scenario:5553 | kinds: field_stats, p16_steps, seq | 0 / 5 |  |
+| `rng_seed` | ALL | _scenario:3203 | every cell | 16 / 0 |  |
+| `scan_names` | RIG | _joey_net:11335 | rig kinds: joey_net | 0 / 0 |  |
+| `scan_race` | RIG | _joey_net:11342 | rig kinds: joey_net | 0 / 0 |  |
+| `seed` | ALL | _scenario:2503 | every cell | 2 / 0 |  |
+| `seed_deck40` | ALL | _scenario:2419 | every cell | 3 / 0 |  |
+| `set_pflags` | ALL | _scenario:3183 | every cell | 9 / 0 |  |
+| `settle` | KIND | _scenario:5181 | kinds: control, p_jst, special_summon, st_native | 6 / 0 | 1 |
+| `skip_resolve` | KIND | _scenario:7537 | kinds: activate | 46 / 0 |  |
+| `spell` | RIG | _ct_net:11052 | rig kinds: ct_net | 0 / 0 |  |
+| `src_zone` | RIG | _core_net:10656 | rig kinds: core_net | 0 / 0 |  |
+| `ss` | RIG | _joey_net:11198 | rig kinds: joey_net | 0 / 0 |  |
+| `ss_loc` | RIG | _core_net:10658 | rig kinds: core_net | 0 / 0 |  |
+| `standby` | RIG | _joey_net:11582 | rig kinds: joey_net | 0 / 0 |  |
+| `steps` | ALL | _scenario:2716 | every cell | 3 / 1118 |  |
+| `stolen_id` | RIG | _ct_net:11011 | rig kinds: ct_net | 0 / 0 |  |
+| `summon_post` | ALL | _scenario:2404 | every cell | 2 / 0 |  |
+| `synth` | RIG | _core_net:10667 | rig kinds: core_net, joey_net | 0 / 0 |  |
+| `targets` | KIND | _scenario:3327 | kinds: can_attack_target, card_action | 0 / 4 |  |
+| `tc_same_side` | RIG | _tc_precheck:11802 | rig kinds: ct_net | 0 / 0 |  |
+| `tc_window` | RIG | _core_net:10915 | rig kinds: core_net, ct_net, joey_net | 0 / 0 |  |
+| `thief_id` | RIG | _ct_net:11012 | rig kinds: ct_net | 0 / 0 |  |
+| `trace` | KIND | _scenario:3889 | kinds: ai_battle, jigen_standby | 0 / 0 |  |
+| `transport` | RIG | _ct_net:10976 | rig kinds: ct_net | 0 / 0 |  |
+| `trap` | RIG | _core_link:10037 | rig kinds: core_link | 0 / 0 |  |
+| `turn_no` | RIG | _core_net:10615 | rig kinds: core_net | 0 / 0 |  |
+| `two_step` | RIG | _joey_net:11238 | rig kinds: joey_net | 0 / 0 |  |
+| `uiclick` | RIG | _joey_net:11294 | rig kinds: joey_net | 0 / 0 |  |
+| `unmute_at` | RIG | _core_net:10686 | rig kinds: core_net | 0 / 0 |  |
+| `url` | RIG | _ct_net:10983 | rig kinds: ct_net | 0 / 0 |  |
+| `victim` | RIG | _ct_net:11025 | rig kinds: ct_net | 0 / 0 |  |
+| `wall_ms` | RIG | _core_net:10691 | rig kinds: core_net | 0 / 0 |  |
+| `who` | RIG | _net_negate:9976 | rig kinds: core_net, net_negate | 2 / 0 |  |
+
+### What the sweep found
+
+**Counts.** 70 keys are read on every path (ALL), 66 only by a network rig, 16 only inside named act
+kinds, 2 only by the pre-flight (STATIC), 1 is documentation (DOC), 1 is a step-type value promoted
+to a key (NEVER).
+
+**Live exposure, measured on this corpus: 77 cells over 4 keys.**
+
+- `note` (55 cells): documentation, read by nothing on purpose. Not a defect, and the reason the
+  guard at 1796 must keep accepting it.
+- `effon` (15 cells, `banner2807.json`, `maiden2601.json`, `spellimm.json`): `effon` is a **step
+  type**, not a key. The only site is `elif typ == "effon":` (line 6445) inside `p16_steps`, where
+  `typ` is a step's `type`. `KNOWN_KEYS` accepts `"effon"` as a scenario key, so 15 cells declare it
+  at scenario level and nothing reads it. This is the cleanest instance of the class: the schema list
+  mixes keys with the *values* the driver compares.
+- `clear_engine_dialog` (6 cells, the `leg_*` files): read at line 7529 on the generic activate path
+  and in `p16_steps`. Three `attack_declare` cells are the already-known `ATTACK_DECLARE_UNREAD`
+  case (line 170); the other three are two `summon_trigger` cells and one `st_native` cell.
+- `settle` (1 cell, `joey_regression.json`, kind `standby`): `settle` is read in `control`, `p_jst`,
+  `special_summon`, `st_native` and the rigs. Not in `standby`.
+
+**The two live specimens are caught, not green.** `act.check_in_handler` (4 cells,
+`god_nonegate_a.json`, `god_nonegate_ctl.json`) is not in `KNOWN_KEYS` and is read by nothing, and
+the act-key guard catches it: `_check_dict_keys` (line 2715) prints `!! UNKNOWN ACT KEY
+'check_in_handler'` and moves `guard_failures`, and `failures` under the default `--strict`. `ui_rows`
+(7 cells, `c16_2902atk.json`, `c16j_2902atk.json`, `c16j_noatk.json`) is a **top-level** key, so the
+scenario guard at 1796 refuses it the same way. Two more top-level keys in `spspec2506.json` are in
+the same state (`hook_log`, 2 cells; `print_counters`, 2 cells). All four are red today. The
+invented-key class is being policed; the class that is not policed is the key that **is** read
+somewhere in the file and is not read on this path, which is the 16 KIND and 66 RIG rows above.
+
+**The reverse gap: two keys the driver reads and the schema refuses.** `jdlg` is read from the
+scenario dict at line 7406 and `no_click` at line 9300, and neither is in `KNOWN_KEYS`. A cell that
+declares either at scenario level is refused by the guard at 1796 as an unknown key, and the
+special-summon branch prints `DRIVE dlg answer defaulting to 1 (declare jdlg to choose)`, which tells
+the reader to declare a key the pre-flight will not accept. `jdlg` is legal inside `act`; `no_click`
+has no legal position at all.
+
+**How to use the table for a new trap.** For a KIND row, the smallest exposing cell is one cell of a
+kind outside the listed branches that declares the key and relies on it. For example: `bp` in an
+`activate` cell (92 cells already declare `bp` inside `act`, all of them `ai_battle`, so the key has
+never been exercised anywhere else); `hook` in any kind other than `net_destroyed`; `every` in
+anything but `ai_battle`; `targets` in anything but `can_attack_target` and `card_action`. For a RIG
+row, it is one offline cell that declares the key: it will be read only if the scenario-level `kind`
+is that rig, and otherwise it is dropped with no line in the log.
+
+This pass changes no driver and no fixture. The register and the table are the deliverable; the fixes
+are one commit each, with a cell that is red before and green after.
+## The expect sweep: every key a cell can make a claim with, and what credits it
+
+The table above audits the keys a cell **declares**. This one audits the keys a cell **claims with**.
+They are two different schemas in the same driver, and only the first had ever been swept: a
+declaration that nothing reads is a cell that cannot go red, but a *claim* that is credited without
+being compared is worse, because the cell does go green and the green is quoted as proof.
+
+Method, static, on driver md5 `086eba6e00fb76f4702ea1aa92b6037a`: every `.get("k")`, `.has("k")` and
+`["k"]` for each expect key, the function that consumes it, whether that consumer increments
+`_asserted`, and what happens when the key is absent. Nothing here was executed; the counts are
+declarations found in the corpus (409 fixtures, 2249 cells).
+
+Class column: **CREDITED** registers an assertion and can red the cell; **ALLOWANCE** changes the
+verdict without being a claim; **FLAG** inverts the cell's verdict; **PRE-FLIGHT** refuses the fixture
+before anything runs.
+
+`KNOWN_KEYS` carries 15 distinct scenario-level expect names (it lists `expect_can` twice), plus five
+more that are read only from inside `act`, which is a second schema and is not covered by the
+scenario-level validator at all.
+
+| Key | Read at | What credits it | If the key is absent | Smallest cell that would expose it | Class |
+|---|---|---|---|---|---|
+| `expect` | 9362 `_check_expect`, 861, 1047, 1061, 1292, 3330 | `_eval_expect` then `_asserted += ex.size() - blocked` (9394); each value compared with `_same` (7806, exact for numbers) | `_joey_standby_probe` and return: no claim at all, and the no-expect guard at 1899 fires only if the cell also names one of its four keys | one cell whose only claim is `p0.atk` on a board one point off | CREDITED (1843 cells) |
+| `expect_a`, `expect_b` | 11845-11846, through `_tc_expect` (11781) | one assertion per key, `_same` compare | `_tc_expect(null)` returns at 11782 | a `two_client` cell whose `expect_a` names the side it is not asserting on | CREDITED (0 cells) |
+| `expect_baseline_atk` | 4434, 6659, through `_check_num` (9473) | one assertion, but `int(want)` truncates the declared value (9478) | returns at 9474 | a `standby_tick` cell declaring `2899.6` against an observed 2899 | CREDITED, truncating (0 cells) |
+| `expect_can` | scenario 4174, 4455, 7398, 7535; act 5660 (`joey_chain_ctx`), 6841 (`can_attack`) | `_check_bool` (9446), which compares `bool(want) != got` | returns at 9447 | `act: {kind: "joey_chain_ctx", expect_can: "false"}`: the string is credited as TRUE | CREDITED, act-level untyped (325 + 15 cells) |
+| `expect_cancel_offered` | 3011-3016, 3095-3100, 3162-3165 | `_count_prompt_option_assert` plus a bool compare | nothing: the claim is simply not made | a cell where Cancel is offered and the claim says false | CREDITED (25 cells) |
+| `expect_declare` | 10891-10899, only inside the `declare` block | one assertion per key, `_same` | the F17 guard fails a cell that declares it with no `declare` block | a `net_attack` cell claiming the peer's LP after the declaration | CREDITED, block-scoped (0 cells) |
+| `expect_fail` | 976, 1129, 1884, 1917, 1967 | not a claim: sets `_in_control`; the cell passes only if one of its own checks failed, and a control that cannot fail is its own RED (1976) | the cell is a normal cell | any of the cells using it | FLAG (158 cells) |
+| `expect_guards` | 1198 (warning), 2002 (allowance), 2022 (absorb) | not a claim: absorbs up to N guard failures, with no cap, so 99 buys any green | 0, no allowance | a cell declaring `99` and producing one guard | ALLOWANCE (12 cells) |
+| `expect_ids_dead` | 4383, through `_check_bool` | one assertion, `ids_census.dead` | returns | an `ids_census` cell naming a dead id | CREDITED (0 cells) |
+| `expect_noclaim_class` | 8436, pre-flight only | refuses the fixture (PF26) when the classifier disagrees with the cell about the cell | nothing | a cell declaring the class it is not in | PRE-FLIGHT (0 cells) |
+| `expect_pass` | 8191, 8367 (census), 10005 | `_check_bool` at 10005, which runs **after** the rig printed its own verdict at 10002 | returns | an own-check rig where `expect_pass` contradicts `ok`: the log prints `=> PASS` and then reds | CREDITED, after the verdict (4 cells) |
+| `expect_prompt_options` | 2993-3006, 3085, 3162 | `_count_prompt_option_assert`; each wanted string is matched with `find`, a substring match | nothing | a cell wanting `"Drag"` against the option `"Dragonic Knight"` | CREDITED, substring (16 cells) |
+| `expect_pump` | 10855-10863, only inside the `pump` block | one assertion per key, `_same` | the F17 guard fails a cell that declares it with no `pump` block | a `core_net` cell claiming a mirrored field | CREDITED, block-scoped (0 cells) |
+| `expect_text` | 5505-5520 (`battle_damage`), 8194 (census), 2310 (prompt-shaped) | one assertion per declared string | nothing | a `battle_damage` cell whose title claims text that never prints | CREDITED (1 cell) |
+
+### The second schema: five expect keys read only from `act`
+
+| Key | Read at | Class | Cells |
+|---|---|---|---|
+| `expect_can` | 5660, 6841 | CREDITED through `_check_bool` | 15 |
+| `expect_activate` | 4641, 4710, 5826 | FAILURES-ONLY: it can red a cell but registers no pass (8184, 8275) | 0 |
+| `expect_list` | 5979-5990 | CREDITED, substring match against the list body (`_sc_list_text.find`) | 0 |
+| `expect_state` | 6622-6628 | CREDITED (`_asserted` and `_sc_checks`, but not `_asserted_claim`) | 0 |
+| `expect_turn` | 6629-6635 | CREDITED (`_asserted` and `_sc_checks`, but not `_asserted_claim`) | 0 |
+| `expect_phases` | 6798-6805 | CREDITED | 0 |
+
+Not one corpus cell declares any of the last five, so five readers in this driver are exercised by
+nothing, while the no-claim census (8286-8291) names `ai_battle`, `turn_run`, `auto_turn`,
+`joey_st_menu`, `joey_battle` and `menu_sweep` against them. That is a coverage gap the repair lane
+owns, not a driver defect.
+
+### Six traps the sweep found
+
+**1. The act-level expect keys are never type-checked, and `bool()` coerces.** The validator at 446
+walks `for k in sc`: scenario-level keys only. The five act-level readers above take their value
+straight into `_check_bool`, which compares `bool(want) != got` (9453). `bool("false")` is `true` in
+GDScript, so `"expect_can": "false"` inside `act` is credited as a claim that the card CAN activate.
+The scenario-level validator refuses a string for `expect_can` ("must be true/false or an object"),
+which is exactly why the gap one level down is invisible. Latent today: all 15 act-level
+`expect_can` values in the corpus are real booleans.
+
+**2. `expect_guards` is an unbounded allowance.** 2002 reads it with no cap and 2022 absorbs
+`mini(_absorbable, allowed_guards)`. A cell that declares 99 absorbs every guard it produces and its
+own verdict is green; the only trace is an inline `.. N guard(s) ABSORBED` line. Corpus today: 12
+cells, values 0 and 1. An allowance is not a claim, and an allowance with no cap is a green anyone
+can buy.
+
+**3. `expect_pass` is checked after the verdict is printed.** The own-check rig prints
+`=> PASS`/`=> FAIL` at 10002 from its own comparison and consults the cell's claim at 10005. A cell
+whose claim disagrees prints `=> PASS` and then reds: the trailer is right and the greppable line is
+wrong, which is the worse failure of the two.
+
+**4. A claim that can only fire one way is not a claim.** `act.expect_activate` charges a failure
+when it does not hold but registers no pass when it does (8184, 8275), so a cell whose only claim is
+that key has nothing that can be credited. The same shape shows up in the guard: 19 cells declare an
+expect key and none of the four names the no-expectation guard watches (1899): 14 of them declare
+only `expect_fail`, 4 only `expect_pass`, 1 only `expect_text`. Those cells cannot be caught by the
+guard that exists to catch exactly them.
+
+**5. The truncation defect was fixed in one comparator and left in the other.** `_same` (7806)
+carries the comment "int() truncation made 0.9 == 0 and 2636.99 == 2636 green" and now compares
+floats exactly. `_check_num` (9478) still does `int(want)` first, and the validator accepts a float
+for `expect_baseline_atk` and `expect_guards`. `2899.6` is credited as 2899.
+
+**6. Two mechanisms compose.** PARTLY BLOCKED (9407) charges a guard when some of a cell's expect
+keys could not be read on the tree; `expect_guards` (2002) absorbs guards. A cell can therefore
+declare an allowance that covers a partial block and stay green, and its green then covers only the
+keys that were compared. The log says so on two separate lines and the verdict says nothing.
+
+### The procedure for any expect key: the removal test
+
+Static reading cannot separate "credited" from "credited because a default would have produced the
+same value". The test that can, and that needs no understanding of the driver:
+
+1. Run the cell and record `asserted=` from the trailer.
+2. Delete the expect key from the fixture.
+3. Run it again. `asserted=` must fall by exactly one.
+4. If it did not fall, the key was never read on that path.
+5. If the cell was green both times, the key is not a claim on that cell, whatever the key is called.
+
+Three instances to run as the proof, in the order they were found: `expect_guards` to 0 on a cell
+that is green with an absorbed guard; any expect key deleted with `_asserted` watched; and one
+fractional `expect_baseline_atk`.
+
+### Fixes routed to the build lane
+
+Out of scope for this pass, recorded so the register and the table agree with the driver as it
+changes. In the order the build lane is taking them:
+
+1. PARTLY BLOCKED (9407) must not be absorbable by `expect_guards`, and the two lines should be one.
+2. `_check_num` (9478) should compare floats the way `_same` (7806) does, rather than by refusing them.
+3. The type validator (446) should cover the five act-level expect keys and refuse a non-boolean
+   instead of letting `bool()` coerce it.
+4. `expect_guards` (2002) should be capped, with the absorbed count in the trailer as its own number.
+5. `expect_pass` should be checked before the own-check rig prints its verdict (10002 against 10005).
+6. `expect_state` (6622) and `expect_turn` (6629) increment `_asserted` and `_sc_checks` but not
+   `_asserted_claim`, so a lane reading `asserted_claim` sees fewer claims than were checked. Two
+   counters that disagree about whether a claim was made is the same disease as the rest.
+7. The end-of-cell guard (1927) should pump and answer the phase-window and response-window prompts
+   rather than charge them, with a trailer counter for what it answered (register entry 12).
+8. The exit code (2235) should be nonzero when `not_judgeable > 0` and the judged count is zero, with
+   its own line in the EXIT NONZERO breakdown (register entry 13).
+9. A cell that declares a claim and returns without asserting must be `failed`, not folded into
+   `record_red` (2038-2046, register entry 16), and the driver must not rely on PF28 to catch it.
