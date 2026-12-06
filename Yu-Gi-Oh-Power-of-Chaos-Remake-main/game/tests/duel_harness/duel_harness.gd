@@ -156,7 +156,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2325,18 +2325,69 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for id in post_summon[pp] + post_gy[pp]:
 			hands[pp].append(id)
 	var decks: Array[Dictionary] = []
+	# SEED_DECK40: THE PLAYER PATH FOR A CARD THAT HAS TO BE IN THE HAND.
+	#
+	# Measured on the old path (2026-12-06, filler deck, yugi, --data): hand [[2530]] gives P0 hand=6 and
+	# deck=35, so the pool is 41; two declared cards give 42, six give 46. The declared cards are APPENDED to
+	# the 40 fillers, so every cell that needs a card in hand hands its player a deck no player can build.
+	# Under this flag the declared cards come OUT of the 40 instead of being added on top: the declared cards
+	# go in first and filler fills the deck back up to 40, so the pool is 40 and the hand is the 6 the deal
+	# already produces (5 opening plus the turn-1 draw), measured as hand=6 deck=34 on the same filler deck.
+	# Off by default: no existing cell changes. Cells migrate one at a time.
+	var _deck40: bool = bool(sc.get("seed_deck40", false))
+	if _deck40 and sc.has("deck_only"):
+		print("  !! SEED_DECK40 WITH deck_only: seed_deck40 builds the 40-card pool and deck_only names it, so the two cannot both say what the deck is. Ignoring deck_only for player %s." % str(sc.get("name", "")))
+		guard_failures += 1
+		failures += 1
 	for p in 2:
 		var main := _filler()
-		if sc.has("deck_only"):
+		if _deck40:
+			# A player's deck is 40 cards. Everything the cell needs must fit inside those 40.
+			# A `field` entry is not a card the pool already holds. The 0xf4 placement (duel_port_a.gd:334
+			# f403760) MANUFACTURES the handle from the id - "403760 crea la carta con 413f50 antes de escribir
+			# la ranura logica" - instead of taking an entry out of a pile, so every field entry adds one card
+			# to the pool. Measured 2026-12-06, applied copy: seed_deck40 + hand [[2530]] + field [{2531,z0}]
+			# gives hand 6 field 1 deck 34 = pool 41, while the same cell with no field entry gives 40. So the
+			# field cards stay out of the deck list and the deck is built one card smaller per entry, which is
+			# what makes the pool 40 again (measured after the change: hand 6 field 1 deck 33).
+			var field_p: Array = sc.get("field", [[], []])[p]
+			var declared_p: Array = []
+			declared_p.append_array(hands[p])
+			declared_p.append_array(_ids(sc.get("grave", [[], []])[p]))
+			declared_p.append_array(_ids(sc.get("deck_top", [[], []])[p]))
+			declared_p.append_array(_ids(sc.get("banish", [[], []])[p]))
+			if field_p.size() >= 40:
+				printerr("!! SEED_DECK40: player %d declares %d field entr(ies); a 40-card pool cannot carry that many placed cards. Nothing was dropped; fix the cell or keep it on the old path." % [p, field_p.size()])
+				guard_failures += 1
+				failures += 1
+			if declared_p.size() > 40:
+				# Refuse, do not truncate: a 41st declared card cannot be in a 40-card deck, and dropping it
+				# silently would leave the cell measuring a board it did not declare.
+				printerr("!! SEED_DECK40: player %d declares %d card(s) and a player's deck is 40, so this cell cannot be seeded on the player path. Nothing was dropped; fix the cell or keep it on the old path." % [p, declared_p.size()])
+				guard_failures += 1
+				failures += 1
+			main = PackedInt32Array()
+			main.append_array(PackedInt32Array(declared_p))
+			var fill_p := _filler()
+			for fi in maxi(0, 40 - main.size() - field_p.size()):
+				main.append(int(fill_p[fi]))
+		elif sc.has("deck_only"):
 			main = PackedInt32Array()
 			for id in _ids(sc["deck_only"][p]):
 				main.append(id)
-		for id in hands[p] + _ids(sc.get("grave", [[], []])[p]) + _ids(sc.get("deck_top", [[], []])[p]):
-			main.append(id)
-		for e in sc.get("field", [[], []])[p]:
-			main.append(_id(e["card"]))
-		for id in _ids(sc.get("banish", [[], []])[p]):
-			main.append(id)
+			for id in hands[p] + _ids(sc.get("grave", [[], []])[p]) + _ids(sc.get("deck_top", [[], []])[p]):
+				main.append(id)
+			for e in sc.get("field", [[], []])[p]:
+				main.append(_id(e["card"]))
+			for id in _ids(sc.get("banish", [[], []])[p]):
+				main.append(id)
+		else:
+			for id in hands[p] + _ids(sc.get("grave", [[], []])[p]) + _ids(sc.get("deck_top", [[], []])[p]):
+				main.append(id)
+			for e in sc.get("field", [[], []])[p]:
+				main.append(_id(e["card"]))
+			for id in _ids(sc.get("banish", [[], []])[p]):
+				main.append(id)
 		if main.size() > 80:
 			var dropped_ids: Array = []
 			while main.size() > 80:
