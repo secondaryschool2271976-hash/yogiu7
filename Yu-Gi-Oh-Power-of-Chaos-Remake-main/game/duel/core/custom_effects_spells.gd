@@ -600,7 +600,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		3117: # D.D. Designator
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
 		3118: # Gryphon's Feather Duster
-			return CustomDuelOps.count_st(duel, p, true) > 1
+			# Printed text: "Destroy all Spell and Trap Cards on your side of the field." No activation
+			# condition is printed and the effect targets nothing, so the card is legal with any number of
+			# own Spell/Trap Cards, including none (it then destroys nothing and gains 0 LP). The old
+			# count_st(p, true) > 1 refused it whenever the player had exactly one own Spell/Trap: the
+			# activated card is not in a zone yet when this check runs, which is the reported board.
+			return true
 	return false
 
 
