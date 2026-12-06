@@ -1014,6 +1014,11 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			if p3.begins_with("has:") and p3.substr(4).is_valid_int():
 				want_id = p3.substr(4).to_int()
 		if want_id > 0 and not dec.has(want_id):
+			# PF20 EXEMPTION (b): a cell marked expect_fail exists to assert something FALSE - "is this id real" is not a
+			# meaningful question about a deliberate red, and rejecting it makes a control indistinguishable from a typo.
+			if bool(sc.get("expect_fail", false)):
+				_pf_notes.append("%s :: %s :: PF20 not applied: expect_fail cell, so its id is not required to be real" % [fname, sname])
+				continue
 			# PF20 EXEMPTION (a): an id the ENGINE CAN SPAWN AS A TOKEN, in a FIELD read. A token starts in no pile, so
 			# no declaration can ever name it and the reject would be permanent for a correct cell. The set comes from
 			# spawn_token's own expression (_pf_load_token_ids), and the field-read condition keeps the exemption from
