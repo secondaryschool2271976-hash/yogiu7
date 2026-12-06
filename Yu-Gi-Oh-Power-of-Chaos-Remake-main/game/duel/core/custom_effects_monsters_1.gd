@@ -1737,12 +1737,16 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 						CustomDuelOps.pay_lp(duel, p, 2000)
 						CustomDuelOps.damage(duel, opp, 1000, false)
 					CustomDuelOps.optional_effect(duel, p, 489, nb_run)
-		1048: # The Stern Mystic FLIP: every face-down card on the field turns face-up; no flip effect is activated
+		1048: # The Stern Mystic FLIP: reveal every face-down card on the field (no flip effect is activated), then
+			# return them to their original positions. Printed text: "Reveal all face-down cards on the field
+			# (Flip Effects are not activated), then return them to their original positions."
 			if kind == "flip_summon" or kind == "flipped":
+				var revealed_1048: Array = []
 				for fp in 2:
 					for fz in 11:
 						if CustomDuelOps.zone_idx(duel, fp, fz) == 0 or CustomDuelOps.is_face_up(duel, fp, fz):
 							continue
+						revealed_1048.append([fp, fz])
 						if fz < 5:
 							# A face-down monster stays in Defense Position, it only turns face-up.
 							CustomDuelOps.change_position(duel, fp, fz, 1, 1)
@@ -1750,6 +1754,16 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							# Spell/Trap zones: change_position only handles monsters, so set the face-up flag here.
 							var faddr: int = CustomDuelOps.zone_addr(duel, fp, fz)
 							duel.m.set_u8(faddr + 6, duel.m.u8(faddr + 6) | 2)
+				CustomDuelOps.sync_visuals(duel)
+				# Second half of the printed text: every card this effect revealed goes back where it was, face-down.
+				for rv in revealed_1048:
+					var rp: int = int(rv[0])
+					var rz: int = int(rv[1])
+					if rz < 5:
+						CustomDuelOps.change_position(duel, rp, rz, 1, 0)
+					else:
+						var raddr: int = CustomDuelOps.zone_addr(duel, rp, rz)
+						duel.m.set_u8(raddr + 6, duel.m.u8(raddr + 6) & ~2)
 				CustomDuelOps.sync_visuals(duel)
 		1521: # Tornado Bird FLIP: 2 Spell/Trap Cards on the field return to their owner's hand
 			if kind == "flip_summon" or kind == "flipped":
