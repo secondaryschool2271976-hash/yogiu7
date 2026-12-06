@@ -1247,14 +1247,21 @@ a dead key, not a measured fallback.
 
 **Looks like.** A cell whose effect opened a prompt nobody answered ends with the prompt still open. The harness
 charges it (`guard_failures += 1; failures += 1`, 1949-1951) and the cell reports RED with the board exactly as the
-setup left it. The only marker is the `!! PROMPT LEFT OPEN at scenario end` line in the log. The card lane hit this
-on the Blazeman cell (card 3174, Elemental HERO Blazeman, passcode 63060238, index 1789 on this tree; the cell lives
-on the card lane's branch, not in this corpus), where it read as "the card does nothing" until someone found the log
-line.
+setup left it. The only marker is the `!! PROMPT LEFT OPEN at scenario end` line in the log.
+
+**The case.** The card lane's Blazeman cell, 3174 (Elemental HERO Blazeman, passcode 63060238, index 1789 on this
+tree), cell `EH-3174A`. Blazeman has a handler (`custom_effects_monsters_2.gd:891`) that fires on Normal Summon and
+asks "add Polymerization?"; the cell declared no answer, the prompt stayed open, nothing was added, and the expect
+failed. The lane read that RED as "the card does nothing" and recorded 3174 as a measured dead card. The correction
+the next day is in `rig-notes/2026-12-06-card-lane-yubel.md` on `origin/reference` (commit `5f4dcad`), which also
+records that a diagnostic cell with 1003 buried second in the deck prints the same PROMPT LEFT OPEN line. The
+fixtures (`probe_3174_fixed.json`) live on the lane's branch, not in this corpus.
 
 **Why it is dangerous.** Two different facts print the same word and leave the same board: the card did nothing, or
-the harness stopped and answered nothing. A lane reading the verdict cannot tell them apart, and the cheap reading is
-the wrong one. This is the third silent path tonight read as a pass, and this one is the instrument's, not the lane's.
+the harness stopped and answered nothing. The cheap reading is the wrong one, and here it was published as a product
+defect against a card that works. The card's real defect (the search took only id 1003) was found only after the
+harness question was separated from the card question. This is the third silent path tonight read as a pass, and this
+one is the instrument's, not the lane's.
 
 **What it should say.** `p_prompt_open.patch` (against `086eba6e`, md5 `d5737eadcde8f40604c75f48e4a2ce6c`, 105 lines)
 makes it its own loud failure. The charge stays, so the run still fails and the cell is still not a pass; what changes
