@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "alt_two_joey",
+   "record_only": true, "record_reason": "drives a special summon for 3133 and prints the board; no expect declared, so it is recorded and never asserted", "name": "alt_two_joey",
    "hand": [
     [
      3133,
@@ -38,7 +38,7 @@
    "settle": 300
   },
   {
-   "name": "alt_two_hand_core",
+   "record_only": true, "record_reason": "drives a special summon for 3133 and prints the board; no expect declared, so it is recorded and never asserted", "name": "alt_two_hand_core",
    "hand": [
     [
      3133,
@@ -56,7 +56,7 @@
    "settle": 300
   },
   {
-   "name": "AD3 standby Joey",
+   "record_only": true, "record_reason": "runs the standby handler and prints the state; no expect declared, so it is recorded and never asserted", "name": "AD3 standby Joey",
    "hand": [
     [
      2510

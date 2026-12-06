@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "god ctl Obelisk 2500 3 tributes, local BTH",
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2500 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god ctl Obelisk 2500 3 tributes, local BTH",
    "hand": [
     [],
     [
@@ -46,7 +46,7 @@
    ]
   },
   {
-   "name": "god ctl Slifer 2502 3 tributes",
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2502 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god ctl Slifer 2502 3 tributes",
    "hand": [
     [],
     [

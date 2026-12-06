@@ -189,7 +189,7 @@
    }
   },
   {
-   "name": "st_native 1026 CONTROL false-expect: set but never activated, expects Monster Reborn blocked",
+   "name": "RECORD st_native 1026 CONTROL false-expect: set but never activated, records that Monster Reborn stays blocked",
    "expect_fail": true,
    "hand": [
     [
@@ -314,7 +314,7 @@
    }
   },
   {
-   "name": "st_native same-turn 1026: set turn menu mask has no activation bit (0x8), next turn it does",
+   "name": "RECORD st_native same-turn 1026: records the set-turn menu mask (no activation bit 0x8) and the next turn's",
    "hand": [
     [
      1026
@@ -348,7 +348,7 @@
    }
   },
   {
-   "name": "st_native same-turn CONTROL false-expect 1306: expects activation offered on the set turn",
+   "name": "RECORD st_native same-turn CONTROL false-expect 1306: records whether activation is offered on the set turn",
    "expect_fail": true,
    "hand": [
     [
@@ -374,7 +374,7 @@
    }
   },
   {
-   "name": "st_native same-turn CONTROL false-expect 1026: expects activation offered on the set turn",
+   "name": "RECORD st_native same-turn CONTROL false-expect 1026: records whether activation is offered on the set turn",
    "expect_fail": true,
    "hand": [
     [

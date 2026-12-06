@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
+   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2500 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
    "hand": [
     [],
     [

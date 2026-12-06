@@ -833,7 +833,7 @@
    }
   },
   {
-   "name": "cyberjar_flip",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "cyberjar_flip",
    "first": 1,
    "deck_only": [
     [
@@ -1259,7 +1259,7 @@
    "expect_can": false
   },
   {
-   "name": "axe_feralimp",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "axe_feralimp",
    "first": 0,
    "hand": [
     [],
@@ -1284,7 +1284,7 @@
    }
   },
   {
-   "name": "axe_elf",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "axe_elf",
    "first": 0,
    "hand": [
     [],
@@ -1309,7 +1309,7 @@
    }
   },
   {
-   "name": "axe_redeyes",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "axe_redeyes",
    "first": 0,
    "hand": [
     [],
@@ -1334,7 +1334,7 @@
    }
   },
   {
-   "name": "axe_gsos",
+   "record_only": true, "record_reason": "runs the flow for ? and prints phase, LP and every prompt; no expect declared, so the run is recorded and never asserted", "name": "axe_gsos",
    "first": 0,
    "hand": [
     [],

@@ -110,7 +110,7 @@
 }
 },
 {
-"name": "core 2648 menu",
+"record_only": true, "record_reason": "prints the Core hand-menu mask for 2648; the instrument has no query for a menu mask, so the 'Normal yes / Set no' shape its name states is recorded and never asserted", "name": "core 2648 menu",
 "hand": [
 [
 2648
