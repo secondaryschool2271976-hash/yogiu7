@@ -144,8 +144,10 @@ func _build_panel() -> void:
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = -PANEL_W - 8.0
-	panel.offset_right = -8.0
+	# The panel must not sit under the chat button it opens: the button is anchored at the right edge
+	# (x 752..796 at 800 wide), so the panel keeps a 56 px rail on the right and ends at x 744.
+	panel.offset_left = -PANEL_W - 56.0
+	panel.offset_right = -56.0
 	panel.offset_top = 8.0
 	panel.offset_bottom = -8.0
 	var panel_style := StyleBoxFlat.new()
