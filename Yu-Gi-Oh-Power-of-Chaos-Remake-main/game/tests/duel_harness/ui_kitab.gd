@@ -258,6 +258,9 @@ func _run() -> void:
 		print("JOEY fixture placed (test-only injection): ", _board())
 	await _frames(int(_arg("settle", "20")))
 	await _shot("0_board")
+	if _arg("mark_open") != "":
+		await _mark_run()
+		return
 	if opts["game"] == "joey": _jdiag("before_tap")
 	var hi_arg := _arg("hand_i")
 	var pos: Vector2
@@ -394,6 +397,100 @@ func _list_tap(w, slot: int, label: String) -> bool:
 	print("LIST TAP ", label, " closed=", closed, " marks=", marks, " answer=", answer, " list_open=", not scene._duel.list_open.is_empty())
 	return closed
 
+func _marks_arr() -> Array:
+	# The engine's own mark for every entry: the high byte of the entry's type word (duel_port_a.gd f407570,
+	# FUN_00407570). 0 = unmarked, n = marked in the window's order n. This is what the window wrote.
+	var d = scene._duel
+	var out := []
+	for k in d.f4073e0():
+		out.append(int(d.f407570(k)))
+	return out
+
+
+func _list_marks(w, slots: Array, wheel: int, label: String) -> bool:
+	# A marking list answered with taps: motion to the slot centre, press, release, once per slot. The window's
+	# own _pick records the mark (duel_list_window.gd _pick -> duel.f407540) and counts it in marks. Nothing
+	# here calls f407540, f4073a0 or list_close.
+	if w == null or not is_instance_valid(w):
+		print("MARK ", label, ": no list window node")
+		return false
+	var opened := -1
+	for wi in 240:
+		if not is_instance_valid(w):
+			break
+		if int(w.t) == 0:
+			opened = wi
+			break
+		await get_tree().process_frame
+	var d = scene._duel
+	if opened < 0:
+		print("MARK ", label, ": the window never finished opening")
+		return false
+	print("MARK ", label, " window open after ", opened, " frame(s) mode=", w.mode, " native_selection=", w.native_selection, " limit=", w.selection_limit, " entries=", d.f4073e0(), " has_scroll=", w.has_scroll, " row=", w.row, " row_max=", w.row_max)
+	if wheel > 0:
+		var at: Vector2 = Vector2(w._slot_pos(2))
+		_mouse(at)
+		await _frames(6)
+		for i in wheel:
+			var ev := InputEventMouseButton.new()
+			ev.position = at
+			ev.global_position = at
+			ev.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			await _frames(2)
+		print("MARK ", label, " wheel ", wheel, " -> row=", w.row, " row_max=", w.row_max)
+	for s: int in slots:
+		if not is_instance_valid(w):
+			print("MARK ", label, " window already closed before slot ", s)
+			return true
+		if int(w.t) != 0:
+			for wi in 240:
+				if not is_instance_valid(w) or int(w.t) == 0:
+					break
+				await get_tree().process_frame
+		if not is_instance_valid(w):
+			print("MARK ", label, " window already closed before slot ", s)
+			return true
+		var lp: Vector2 = Vector2(w._slot_pos(s))
+		_mouse(lp)
+		await _frames(10)
+		# Read the row AFTER the hover frames: the wheel is applied one event per frame, so the row the print
+		# shows here is the row the window will use for this tap.
+		var entry: int = int(w.row) + s
+		var id_at: int = CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + entry * 4) & 0xfff)
+		print("MARK tap slot=", s, " row=", w.row, " entry=", entry, " card=", id_at, " at ", lp, " marks_before=", w.marks, " marks_arr=", _marks_arr())
+		_mouse(lp, true)
+		await _frames(4)
+		_mouse(lp, false)
+		await _frames(10)
+		print("MARK after slot ", s, " marks=", (int(w.marks) if is_instance_valid(w) else "closed"), " marks_arr=", _marks_arr(), " closing=", (w.closing if is_instance_valid(w) else "freed"), " answer=", (w.answer if is_instance_valid(w) else -1), " list_open=", not d.list_open.is_empty())
+	if is_instance_valid(w) and not bool(w.closing):
+		await _shot(label + "_marks")
+	return true
+
+
+func _mark_run() -> void:
+	var d = scene._duel
+	var sel := int(_arg("mark_open"))
+	# The list is opened by the engine's own list function (duel_port_a.gd f407580 / FUN_00407580), which is what
+	# a card's effect calls. a3 is the selector the effect passes: 0x439 fills the list with the whole deck and
+	# the window opens in mode 2 (marks). No installed card reaches that selector (measured: the card DB here has
+	# no card 0x439), so the list is opened here rather than by a card in hand; the taps are the player's.
+	d.f407580(0, -1, sel, 0)
+	var ids := []
+	for k in d.f4073e0():
+		ids.append(CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + k * 4) & 0xfff))
+	print("MARK open sel=0x", "%x" % sel, " list_open=", d.list_open, " entries=", d.f4073e0())
+	print("MARK deck ", ids)
+	await _frames(8)
+	await _shot("M0_list")
+	await _flow("A")
+	print("MARK end marks_arr=", _marks_arr(), " list_open=", not d.list_open.is_empty(), " ", _state())
+	await _shot("M9_after")
+	get_tree().quit(0)
+
+
 func _flow(stage: String) -> void:
 	var answers := _list(_arg("answers", ""), 0)
 	var tgt := _arg("target", "1:0")   # p:zone of the monster/zone to tap when the engine asks for a target
@@ -401,6 +498,7 @@ func _flow(stage: String) -> void:
 	var last := ""
 	var shots := 0
 	var tapped_target := 0
+	var marks_done := false   # the marking sequence runs once; the loop keeps watching after it
 	for f in 360:
 		await get_tree().process_frame
 		var d = scene._duel
@@ -448,6 +546,22 @@ func _flow(stage: String) -> void:
 			for k in keep.size():
 				names.append(CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + k * 4) & 0xfff))
 			print("LIST entries ", names)
+			if _arg("list_marks") != "" and not marks_done:
+				marks_done = true
+				# A marking list (mode 2/3): one tap per slot, in the order given, printing the window's marks
+				# and the engine's own mark word after each one.
+				var wm = scene.get("_list_window")
+				for wi in 120:
+					if wm != null and is_instance_valid(wm):
+						break
+					await get_tree().process_frame
+					wm = scene.get("_list_window")
+				var marked: bool = await _list_marks(wm, _list(_arg("list_marks"), 0), int(_arg("list_wheel", "0")), stage)
+				if not marked:
+					print("RESULT the marking taps did not run on the window; nothing was marked")
+					get_tree().quit(9); return
+				await _frames(40)
+				continue
 			if _arg("list_tap") == "1":
 				# Beside the engine-call path, not instead of it: --list_tap=1 sends the tap a player sends.
 				var wnode = scene.get("_list_window")
