@@ -468,9 +468,13 @@ var _pf21_warn_keys: int = 0
 # whose value is not an id). They are never compared, so the guard is silent on them - and its silence was being read as
 # agreement. Counted and dumped, never refused: a count claim is legitimate, it just cannot be checked this way.
 var _pf21_unattr_keys: int = 0
-var _pf21_unattr_cells: Array = []
+# KEYED ON file::cell, NOT ON THE CELL NAME. 218 cell names in this corpus are carried by two or more files, so a
+# name-keyed container silently merges them: measured 2026-12-06, 920 claims resolve to 561 file::cell pairs but only
+# 532 distinct name strings - 29 real cells invisible in the only number the counter publishes. Both numbers print now,
+# each labelled with what it counts.
+var _pf21_unattr_pairs: Array = []   # "file::cell"
 var _pf21_unattr_rows: Array = []   # "file :: cell :: key :: reader"
-var _pf21_warn_cells: Array = []
+var _pf21_warn_pairs: Array = []    # "file::cell", same rule as the unattributable container
 # PF24 TURN STEP WITHOUT "tp" (parent ruling 2026-12-06): a turn step writes the turn COUNTER only. Without "tp" the
 # engine's turn-player byte keeps its old value, so the step changes half of what its name says and reports nothing -
 # the same shape as the unknown step op. It produced one RED that blamed a card (phoenix_2630 scenario 1: "the
@@ -1200,6 +1204,19 @@ func _pf_reader_of(rest: String) -> String:
 
 ## Where the unattributable dump goes. A side file, not log noise: hundreds of lines in a census log bury the lines
 ## a reader is looking for. --pf-dump=<path> overrides, --pf-dump= (empty) turns it off.
+## Distinct cell NAMES behind a list of "file::cell" pairs. Two numbers, never one: a pair count and a name count
+## answer different questions and the corpus makes them differ.
+func _pf_names_in(pairs: Array) -> int:
+	var seen: Array = []
+	for _p in pairs:
+		var _s := str(_p)
+		var _i := _s.find("::")
+		var _n := _s.substr(_i + 2) if _i >= 0 else _s
+		if not seen.has(_n):
+			seen.append(_n)
+	return seen.size()
+
+
 func _pf_dump_path() -> String:
 	return _arg("pf-dump", "/tmp/pf21_unattributable.txt").strip_edges()
 
@@ -1231,8 +1248,9 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 			# here rather than skipped in silence, because a guard that reports only what it can attribute must also
 			# report what it could not, or its silence is a claim.
 			_pf21_unattr_keys += 1
-			if not _pf21_unattr_cells.has(sname):
-				_pf21_unattr_cells.append(sname)
+			var _pair_u := "%s::%s" % [fname, sname]
+			if not _pf21_unattr_pairs.has(_pair_u):
+				_pf21_unattr_pairs.append(_pair_u)
 			_pf21_unattr_rows.append("%s :: %s :: %s :: %s" % [fname, sname, ks, _pf_reader_of(rest)])
 			continue
 		asserts.append([ks, (exp as Dictionary)[k], id, p])
@@ -1262,8 +1280,9 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		if drove.has(int(a[3])):
 			continue
 		_pf21_warn_keys += 1
-		if not _pf21_warn_cells.has(sname):
-			_pf21_warn_cells.append(sname)
+		var _pair_w := "%s::%s" % [fname, sname]
+		if not _pf21_warn_pairs.has(_pair_w):
+			_pf21_warn_pairs.append(_pair_w)
 		print("  !! WRONG PLAYER (warning, not a refusal): '%s' asserts %s but this cell's own declarations gave card %d to player(s) %s - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it" % [sname, str(a[0]), id2, str(drove)])
 
 
@@ -1391,10 +1410,15 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	# PF21 HEADER: the count and EVERY warned cell, here rather than only in the body, so a sweep record reading the
 	# header cannot miss a wrong-player assert (parent ruling 2026-12-06). The count is warnings ACROSS cells; the
 	# second number is the cells, because "16 warnings" and "16 cells" are not the same statement.
-	print("== PF21 UNATTRIBUTABLE claims=%d across %d cell(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: %s)" % [_pf21_unattr_keys, _pf21_unattr_cells.size(), _pf_dump_path()])
-	print("== PF21 WRONG-PLAYER warnings=%d across %d cell(s) (a warning, not a refusal: a card that legitimately moves to the other player makes it correct)" % [_pf21_warn_keys, _pf21_warn_cells.size()])
-	for _wc in _pf21_warn_cells:
-		print("== PF21 warned cell: %s" % str(_wc))
+	print("== PF21 UNATTRIBUTABLE claims=%d across %d file::cell pair(s) / %d cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: %s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _pf_dump_path()])
+	# WHAT THE NUMBER BESIDE IT MEANS, in the header, because 166 warnings read as 166 broken cells and they are not.
+	# Three facts a reader needs on the same line: these are only the claims the guard could ATTRIBUTE (the ones it
+	# could not are pf21_unattributable, printed just above, and are NOT in this number); a warning is not a refusal;
+	# and most of these are correct by construction, because a Joey cell writes its expect in ENGINE player space and
+	# its declarations in ADAPTER space, so the same card legitimately reads as one player and is declared as the other.
+	print("== PF21 WRONG-PLAYER warnings=%d across %d file::cell pair(s) / %d cell name(s): only claims this guard could ATTRIBUTE to a card id (the %d it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other." % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_keys])
+	for _wc in _pf21_warn_pairs:
+		print("== PF21 warned pair (file::cell): %s" % str(_wc))
 	# PF24 HEADER, same rule as PF21: the count AND every cell, in the header, because a sweep record that reads the
 	# header must not be able to miss a turn step that never said whose turn it is. Steps and cells are two numbers.
 	print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
@@ -1410,7 +1434,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 			printerr("!! PF21 UNATTRIBUTABLE DUMP: cannot write '%s' (err %s); the count above still stands" % [_dump, str(FileAccess.get_open_error())])
 		else:
 			df.store_line("# player-keyed claims the wrong-player guard could not attribute: file :: cell :: key :: reader")
-			df.store_line("# duel_harness.gd pre-flight: %d claim(s) across %d cell(s)" % [_pf21_unattr_keys, _pf21_unattr_cells.size()])
+			df.store_line("# duel_harness.gd pre-flight: %d claim(s) across %d file::cell pair(s) / %d cell name(s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs)])
 			for _r in _pf21_unattr_rows:
 				df.store_line(str(_r))
 			df.close()
@@ -1526,9 +1550,11 @@ func _run() -> void:
 	# rejects) and pairs can outnumber names (two files, one cell name).
 	# THE VERDICT NAMES ITS INSTRUMENT (parent ruling 2026-12-06). _self_identity() has already run at this point, so the
 	# md5 is in hand; before this it appeared only in the trailer, which a capped census never prints - so the one
-	# artifact that carries rejected=0 could not be tied to the driver that produced it. pf21_cells= rides here for the
-	# same reason: the 92 wrong-player warnings lived only in a header, and a capped run lost the number.
-	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d pf21_cells=%d pf21_unattributable=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf21_warn_cells.size(), _pf21_unattr_keys, _self_md5, _self_lines])
+	# artifact that carries rejected=0 could not be tied to the driver that produced it. The PF21 numbers ride here for
+	# the same reason: the wrong-player warnings lived only in a header, and a capped run lost them. They print as PAIRS
+	# and NAMES separately - the containers are keyed file::cell because 218 cell names in this corpus are carried by
+	# two or more files, so a name-keyed number undercounts the cells it claims to count.
+	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _self_md5, _self_lines])
 	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
 	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
 	# every file is a `cases` list. Both used to print a clean verdict and carry on. Both refuse now.
@@ -1987,7 +2013,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_cells.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix)
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix)
 	print("== BLOCKED-BY-ENGINE capabilities=%s keys=%d" % [str(_blocked_caps) if not _blocked_caps.is_empty() else "none", _blocked_keys.size()])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
