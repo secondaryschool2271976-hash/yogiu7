@@ -1585,3 +1585,9 @@ changes. In the order the build lane is taking them:
    its own line in the EXIT NONZERO breakdown (register entry 13).
 9. A cell that declares a claim and returns without asserting must be `failed`, not folded into
    `record_red` (2038-2046, register entry 16), and the driver must not rely on PF28 to catch it.
+10. `jdlg` and `no_click` belong in `KNOWN_KEYS`; `effon` should be refused at scenario level (15 cells,
+   all scenario-level, no second copy at any depth).
+11. The harness needs a legal way to declare a hook proof (register entry 29). Today the only counter is
+   a local `hook_log` array (10592), and the one cell that tried to declare `hook_log` and
+   `print_counters` (`spspec2506.json`) is refused as an unknown key at 1796. A key the schema accepts
+   and the trailer prints, so a green that depends on a hook can name the hook it fired.
