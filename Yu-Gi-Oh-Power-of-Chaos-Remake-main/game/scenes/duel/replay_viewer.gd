@@ -745,7 +745,11 @@ func _input(event: InputEvent) -> void:
 			if event.pressed and _cursor_visual != null: _cursor_visual.click(_pointer_pos, true)
 			if game == "kaiba" and int(_hover_card.get("loc", -1)) == 15 and _duel != null:
 				_redraw()
-	if event is InputEventMouseMotion and _duel != null:
+	# Un toque llega como pulsacion sin movimiento previo del puntero (el primer evento de un dedo
+	# es el toque), y el motor lee el objeto bajo el clic de _hover_card: si la pulsacion no lo
+	# refresca, el primer toque se entrega como clic sobre nada y hace falta un segundo toque, que
+	# el jugador lee como "el boton necesita varios toques".
+	if (event is InputEventMouseMotion or (event is InputEventMouseButton and event.pressed)) and _duel != null:
 		var hover := _hit_card(event.position)
 		if hover != _hover_card:
 			var board_dirty := _hover_changes_board(hover) or _hover_changes_board(_hover_card)

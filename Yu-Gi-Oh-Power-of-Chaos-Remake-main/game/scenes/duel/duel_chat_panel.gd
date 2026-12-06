@@ -10,6 +10,11 @@ const GOLD := Color(0.85, 0.70, 0.28, 0.96)
 const DARK := Color(0.04, 0.06, 0.12, 0.94)
 const TOAST_W := 300
 const TOAST_SECS := 4.0
+## Un mensaje retenido se reintenta solo hasta este plazo. El intervalo de envio (2000 ms) siempre
+## se resuelve dentro de el, asi que agotarlo significa que el transporte rechaza el paquete con la
+## sesion aun abierta (rele sin abrir, rival ido): se deja de intentar y se devuelve al cuadro con el
+## mismo aviso que la rama sin sesion, en vez de dejarlo pendiente sin ninguna señal.
+const PENDING_GIVE_UP_MS := 7000
 ## Mensajes rapidos predefinidos [ar, es, en]: se mandan por el camino de chat
 ## normal (paquete CHAT con su limite de ritmo), sin cambios de protocolo.
 const QUICK_MESSAGES := [
@@ -55,6 +60,8 @@ var _panel: PanelContainer
 var _list: RichTextLabel
 ## Mensajes aceptados pero retenidos por el intervalo de envio: se envian en orden en cuanto la ventana abre.
 var _pending: Array[String] = []
+## Momento en que el primer mensaje retenido empezo a esperar; 0 con la cola vacia.
+var _pending_since_msec := 0
 var _scroll: ScrollContainer
 var _edit: LineEdit
 var _toast: PanelContainer
@@ -363,17 +370,33 @@ func _append(mine: bool, sender: String, text: String) -> void:
 ## Envia lo retenido, en orden y sin juntar mensajes, en cuanto el intervalo lo permite.
 func _flush_pending() -> void:
 	if _pending.is_empty():
+		_pending_since_msec = 0
 		return
+	if _pending_since_msec == 0:
+		_pending_since_msec = Time.get_ticks_msec()
 	if Lan.state != Lan.State.CONNECTED:
 		# La conexion se fue con mensajes en cola: vuelven al cuadro de texto para poder reenviarlos, y se avisa.
 		var unsent := "\n".join(PackedStringArray(_pending))
 		_pending.clear()
+		_pending_since_msec = 0
 		_edit.text = unsent if _edit.text == "" else _edit.text + "\n" + unsent
 		_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("انقطع الاتصال", "Conexion perdida", "Connection lost"))
 		return
 	if Lan.send_chat(_pending[0]):
 		var t: String = _pending.pop_front()
 		_append(true, Lan.local_name, t)
+		_pending_since_msec = 0
+		return
+	if Time.get_ticks_msec() - _pending_since_msec < PENDING_GIVE_UP_MS:
+		return
+	# Se agoto el plazo sin que el transporte aceptara nada: se deja de intentar y las palabras
+	# vuelven al cuadro con el aviso de siempre, para que el jugador sepa que no salieron.
+	var unsent := "\n".join(PackedStringArray(_pending))
+	_pending.clear()
+	_pending_since_msec = 0
+	_edit.text = unsent if _edit.text == "" else _edit.text + "\n" + unsent
+	_edit.placeholder_text = lang_text("انتظر لحظة...", "Espera un momento...", "Wait a moment...")
+	_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("اضغط إرسال مرة أخرى", "Pulsa enviar otra vez", "Tap send again"))
 
 
 func _process(_delta: float) -> void:
