@@ -327,10 +327,9 @@ func _dismiss_splash() -> void:
 	var splash := _splash
 	_splash = null
 	Game.reset_native_tick()     # Constructor del menu tras la portada.
-	# El dueño del proyecto quiere la eleccion individual/completa en cuanto se elige al
-	# duelista; el menu principal sigue a un Escape de distancia (_back -> _open_menu("main")).
-	_open_menu("duel")
-	_selected = 0
+	# Entrar al duelista desde el launcher abre el MENU PRINCIPAL, como antes del 40243de:
+	# la eleccion individual/completa (menu "duel") cuelga de la fila "duel" del principal.
+	_open_menu("main")
 	var tween := create_tween()
 	tween.tween_property(splash, "modulate:a", 0.0, SPLASH_FADE)
 	tween.tween_callback(splash.queue_free)
@@ -495,8 +494,8 @@ func _process(delta: float) -> void:
 			background.advance(_c, maxi(0, background_tick - 1) if game == "kaiba" else background_tick)
 			if _c == 192: _c = 252 if game == "kaiba" else 256
 			if render_counter >= 256:
-				_open_menu("duel" if _focus == "" else "main")
-				if _focus == "": _selected = 0
+				# La entrada de Kaiba/Joey termina en el menu principal, no en el de duelo.
+				_open_menu("main")
 				_panel.modulate.a = minf(1.0, (_c - 256) * 4 / 256.0)
 				_glow.visible = false
 			if _c == 316:
