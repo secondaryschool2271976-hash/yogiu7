@@ -150,3 +150,32 @@ True: the pack field is a bitfield and all nine are 7 (yugi|kaiba|joey), USABLE_
 and SaveData._grant_extra_cards gives 3 copies of every playable extra card once per save, so they sit in the
 trunk and the deck editor without a drop, a shop entry or a starter deck.
 Evidence: extra_cards.json rows 3400-3408, card_db.gd:39-41, save_data.gd:137-196.
+
+## 2026-12-06 (fifth run)
+
+**1520's door was already built; the search for it was looking at two other functions.**
+Believed: nothing on the hand special-summon route enters the card's script, so a control had to be added.
+True: f56e6e0 (duel_port_l.gd:1335) places the card and then posts its effect record through f53baa0 -> f53b960 for
+exactly 0x5f0, gated on the action id being 10/11 and three opponent-side conditions. The "nothing queues it" finding
+was about f53bae0 (the net copy, duel_port_f.gd:1036) and the Joey path f57edd0 - two similar names and one different
+engine. Lesson: before adding a door, grep the card id and the effect poster, not the function someone named.
+Evidence: duel_port_l.gd:1394-1404, duel_port_b.gd:140-164.
+
+**f56e660 is three conditions behind one boolean, and one of them looks at both players.**
+Believed: gate 3 was a player flag bit (0x10) or f542f30(p, 0x592).
+True: it also fails when f542f30(0, 0x5e6) / f542f30(1, 0x5e6) or the same pair for 0x5f6 is non-zero - a card on
+the summoner's own side closes it too. A print of the derived boolean would have hidden that.
+Evidence: duel_port_l.gd:1238-1249; diagnostic branch card-1520-diagnostic cb7d016.
+
+**No fixture in the corpus mentions 1520.**
+Believed: the 1520 route had been measured in the harness.
+True: grep over all 411 fixtures returns zero hits for 1520, so the offline cell the harness lane is writing is the
+first one, and no existing cell can produce the gate numbers.
+Evidence: grep -rl 1520 tests/duel_harness/*.json (empty).
+
+**A commit that carries two changes under one message gets re-cut, not rewritten.**
+Believed: my first driver commit held only the validator change.
+True: git add -A swept the README edit into it, so the message described half the diff. Force-pushing is off the
+table, so the pair was re-cut cleanly on a new branch (driver-post-sweep-2 c839870) and the mislabeled one was left
+in place as superseded.
+Evidence: d1114c6 (both files, validator message) vs 791ad88 + c839870 (one file each).
