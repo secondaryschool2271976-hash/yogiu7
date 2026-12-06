@@ -1,0 +1,120 @@
+{
+ "scenarios": [
+  {
+   "name": "3017 Falling Down with an Archfiend: activated from the hand it takes the monster and stays in S/T zone 5 with a real link; destroying the Equip returns the monster to p1",
+   "field": [
+    [
+     {
+      "card": 2990,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3017
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3017,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3017,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.field.0": 2000,
+       "p0.field.5": 3017,
+       "p1.field.0": 0,
+       "p0.equip_link.5": 3017,
+       "p0.equip_link_tgt.5": 0
+      }
+     },
+     {
+      "op": "destroy",
+      "p": 0,
+      "z": 5,
+      "frames": 60,
+      "expect": {
+       "p1.field.0": 2000,
+       "p0.field.0": 0,
+       "p0.field.5": 0,
+       "p0.equip_link.5": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "3017 control: same activation, no destroy, but the cell claims the monster is already back with p1, so it must fail",
+   "field": [
+    [
+     {
+      "card": 2990,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3017
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3017,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3017,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 60,
+      "expect": {
+       "p0.field.0": 2000,
+       "p0.field.5": 3017,
+       "p1.field.0": 0,
+       "p0.equip_link.5": 3017,
+       "p0.equip_link_tgt.5": 0
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2000
+   },
+   "expect_fail": true
+  }
+ ]
+}
