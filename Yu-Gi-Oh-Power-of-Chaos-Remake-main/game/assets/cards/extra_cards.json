@@ -1,6 +1,10 @@
 {
  "format": 1,
  "source": "arab-duelists.com",
+ "original_rows": {
+  "363": {"pack": 7, "image": "ad_5405694.webp"},
+  "669": {"pack": 7, "image": "ad_55761792.webp"}
+ },
  "original_art": {
   "1745": "ad_25290459.webp",
   "0": "ad_89631139.webp",
