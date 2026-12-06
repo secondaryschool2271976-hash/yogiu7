@@ -888,10 +888,19 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	if cid == 3179 or cid == 3180: # Ojama King / Ojama Knight: lock Monster Zones of the opponent
 		CustomOjama.on_summon(duel, p, z, cid, kind)
 	CustomOjama.on_summon_blue_red(duel, p, cid, kind)  # Ojama Red (3253): Normal Summon only
-	if cid == 3174 and (kind == "normal" or kind == "tribute" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) and int(CustomDuelOps.pflags(duel, p).get("blazeman_turn", -1)) != t: # Elemental HERO Blazeman: add Polymerization
-		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 1003) >= 0:
+	# Elemental HERO Blazeman: add Polymerization. Two ids print as "Polymerization" (1003 and 1034) and the code
+	# treats them as a pair elsewhere (Wroughtweiler's Polymerization filter accepts either). Searching 1003 only
+	# made the card do nothing when the deck held the 1034 print (measured 2026-12-07: no prompt asked at all).
+	var bz_poly := func() -> int:
+		for bz_id in [1003, 1034]:
+			var bz_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, bz_id)
+			if bz_i >= 0:
+				return bz_i
+		return -1
+	if cid == 3174 and (kind == "normal" or kind == "tribute" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) and int(CustomDuelOps.pflags(duel, p).get("blazeman_turn", -1)) != t:
+		if (bz_poly.call() as int) >= 0:
 			CustomDuelOps.optional_effect(duel, p, cid, func() -> void:
-				var bp_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 1003)
+				var bp_i: int = bz_poly.call()
 				if bp_i >= 0 and int(CustomDuelOps.pflags(duel, p).get("blazeman_turn", -1)) != t:
 					CustomDuelOps.set_pflag_net(duel, p, "blazeman_turn", t)
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bp_i)
