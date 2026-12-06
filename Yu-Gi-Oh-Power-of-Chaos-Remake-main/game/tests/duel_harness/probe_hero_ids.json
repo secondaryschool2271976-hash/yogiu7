@@ -1,0 +1,128 @@
+{
+ "scenarios": [
+  {
+   "name": "HI-A NEGATIVE 3315 Wroughtweiler destroyed by battle with 2646 Skyscraper 2 - Hero City (a SPELL whose name contains 'Hero City', not an Elemental HERO card) in the GY. Its text adds an 'Elemental HERO' card; a Spell must not be added. Correct = 2646 stays in the GY.",
+   "field": [
+    [
+     {
+      "card": 3315,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2646
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3315,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.grave.has:2646": true,
+    "p0.hand.has:2646": false,
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "HI-B POSITIVE 3315 Wroughtweiler destroyed by battle with 3187 Elemental HERO Shadow Mist in the GY. Shadow Mist is an Elemental HERO monster missing from HERO_IDS. Correct = 3187 is added to hand.",
+   "field": [
+    [
+     {
+      "card": 3315,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3315,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3187": true,
+    "p0.grave.has:3187": false
+   }
+  },
+  {
+   "name": "HI-C NEGATIVE 3315 Wroughtweiler destroyed by battle with 3108 A Hero Emerges (a TRAP) in the GY. Correct = 3108 stays in the GY.",
+   "field": [
+    [
+     {
+      "card": 3315,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3108
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3315,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.grave.has:3108": true,
+    "p0.hand.has:3108": false
+   }
+  }
+ ]
+}
