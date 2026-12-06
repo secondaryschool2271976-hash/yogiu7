@@ -351,6 +351,49 @@ func _run() -> void:
 	print("DIALOG ", scene._duel.dialog_open)
 	get_tree().quit(0)
 
+func _list_tap(w, slot: int, label: String) -> bool:
+	# A real tap on the list window: motion to the slot centre, press, release. The window's own input
+	# (duel_list_window.gd _input -> _list_input -> _press_input -> _pick) decides the pick; nothing here
+	# calls f407540/f4073a0/list_close.
+	if w == null or not is_instance_valid(w):
+		print("LIST TAP ", label, ": no list window node, nothing to tap")
+		return false
+	if slot < 0 or slot >= w.slot_exists.size() or not w.slot_exists[slot]:
+		print("LIST TAP ", label, ": slot ", slot, " does not exist (slot_exists=", w.slot_exists, ")")
+		return false
+	# The window only takes input once its open animation has finished: _input_frame() is skipped while t != 0
+	# (duel_list_window.gd:262), and t falls 0x20 per tick from 0x100. Tapping before that is a tap on nothing.
+	var opened := -1
+	for wi in 240:
+		if not is_instance_valid(w):
+			break
+		if int(w.t) == 0:
+			opened = wi
+			break
+		await get_tree().process_frame
+	print("LIST TAP ", label, " window open after ", opened, " frame(s), t=", (w.t if is_instance_valid(w) else "freed"))
+	if opened < 0:
+		print("LIST TAP ", label, ": the window never finished opening")
+		return false
+	var lp: Vector2 = Vector2(w._slot_pos(slot))
+	print("LIST TAP ", label, " slot=", slot, " at ", lp, " mode=", w.mode, " row=", w.row, " limit=", w.selection_limit, " slot_exists=", w.slot_exists)
+	_mouse(lp)
+	await _frames(12)
+	print("LIST TAP ", label, " pointer=", w._mouse(), " hovered=", w.hovered, " t=", w.t, " img=", (w._window_img != null), " over=", w._over_window(w._mouse()), " top_left=", w._top_left(), " size=", w.size, " processing=", w.is_processing())
+	_mouse(lp, true)
+	await _frames(5)
+	_mouse(lp, false)
+	var closed := false
+	for i in 200:
+		await get_tree().process_frame
+		if scene._duel.list_open.is_empty() or not is_instance_valid(w):
+			closed = true
+			break
+	var marks: int = int(w.marks) if is_instance_valid(w) else -1
+	var answer: int = int(w.answer) if is_instance_valid(w) else -1
+	print("LIST TAP ", label, " closed=", closed, " marks=", marks, " answer=", answer, " list_open=", not scene._duel.list_open.is_empty())
+	return closed
+
 func _flow(stage: String) -> void:
 	var answers := _list(_arg("answers", ""), 0)
 	var tgt := _arg("target", "1:0")   # p:zone of the monster/zone to tap when the engine asks for a target
@@ -404,11 +447,31 @@ func _flow(stage: String) -> void:
 			var names := []
 			for k in keep.size():
 				names.append(CustomDuelOps.raw_id(d, d.m.u16(0xa11624 + k * 4) & 0xfff))
-			print("LIST entries ", names, " (list answered through engine calls f407540/list_close, NOT a mouse tap)")
+			print("LIST entries ", names)
+			if _arg("list_tap") == "1":
+				# Beside the engine-call path, not instead of it: --list_tap=1 sends the tap a player sends.
+				var wnode = scene.get("_list_window")
+				for wi in 90:
+					if wnode != null and is_instance_valid(wnode):
+						break
+					await get_tree().process_frame
+					wnode = scene.get("_list_window")
+				var slot := clampi(int(_arg("list_slot", "0")), 0, 4)
+				var done: bool = await _list_tap(wnode, slot, stage)
+				if done:
+					print("LIST PATH tap (slot ", slot, ", the window's own _pick)")
+					await _frames(40)
+					continue
+				print("LIST PATH tap FAILED: the window did not complete the pick")
+				if _arg("list_fallback", "0") != "1":
+					print("RESULT the list tap did not choose anything and list_fallback is off; the cell stops here rather than answering by engine call")
+					get_tree().quit(8); return
+				print("LIST PATH engine-call (fallback, because list_fallback=1)")
 			for k in mini(keep.size(), int(_arg("picks", "2"))):
 				d.f407540(k, 1)
 			d.list_close(1)
 			d.list_gone()
+			print("LIST PATH engine-call (f407540/list_close)")
 			await _frames(60)
 			continue
 		var sel: bool = d.ui_target_selection_mask != 0 or d.m.u8(0xa15fe5) != 0
