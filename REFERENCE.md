@@ -1312,3 +1312,5 @@ P4. **A reader of a file that may be absent reads an empty string as an empty re
 2. State the route a cell takes. A forced call measures the handler, not the game.
 3. A hook must prove it fired before a green that depends on it counts, and the harness needs a legal way to declare that proof (entry 29; the key exists in no schema today).
 4. An absent file is not an empty file. A reader asserts existence; a cell asserts content.
+
+The register's fix list is now eleven items: N-G's ten, plus item 11, a legal hook-proof declaration (P3).
