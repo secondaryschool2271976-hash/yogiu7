@@ -22,7 +22,12 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3507": true,
+    "p0.hand.has:2654": true,
+    "p0.hand.has:15": true
+   }
   },
   {
    "name": "leg7_fang_destruction",
@@ -46,7 +51,12 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:3511": true,
+    "p0.hand.has:2656": true,
+    "p0.hand.has:939": true
+   }
   },
   {
    "name": "leg7_fang_tyrant_burst",
@@ -70,7 +80,46 @@
     "kind": "activate",
     "ctx": {}
    },
-   "expect_can": true
+   "expect_can": true,
+   "expect": {
+    "p0.fusion.has:2676": true,
+    "p0.hand.has:2656": true,
+    "p0.hand.has:3513": true
+   }
+  },
+  {
+   "name": "leg7_ctl_2676_without_wing",
+   "hand": [
+    [
+     2656
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2676
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2656,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.fusion.has:2676": true,
+    "p0.hand.has:2656": true,
+    "p0.hand.has:3513": false
+   },
+   "deck_top": [
+    [
+     3513
+    ],
+    []
+   ]
   }
  ]
 }
