@@ -75,6 +75,7 @@ const ACT_KINDS := [
 	"jigen_standby",
 	"joey_ai",
 	"joey_battle",
+	"joey_pbattle",
 	"joey_chain_ctx",
 	"joey_endphase_link",
 	"joey_evolve",
@@ -5234,6 +5235,53 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  JCTX n=%d ev=%s chain_p=%s is_trap=%s is_spell=%s target_p=%s target_z=%s t1m=%s t1st=%s destroys_st=%s -> can_activate(%d)=%s" % [eng.m.u16(centry + 4) >> 13, str(cjc.get("event")), str(cjc.get("chain_p")), str(cjc.get("is_trap")), str(cjc.get("is_spell")), str(cjc.get("target_p")), str(cjc.get("target_z")), str(cjc.get("targets_1_monster")), str(cjc.get("targets_1_st")), str(cjc.get("destroys_st")), cid, str(cca)])
 		_check_bool("can_activate(joey ctx)", act.get("expect_can", null), cca)
 		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "joey_pbattle":
+		# Joey, PLAYER ROUTE: the same battle as joey_battle, declared by the input instead of by the pair
+		# register. joey_battle writes 0xa57840 (attacker player/zone and defender zone) and then calls the
+		# battle table f5a4090; a cell that goes green through it has proved the table and nothing about how a
+		# player reaches it. This branch writes none of 0xa57840 / 0xa57810 / 0xa577fc / 0xa5799e: it turns on
+		# the joey engine's own human-input layer (JoeyPortZJ.ui_enabled, read by the gates f5bf180 on
+		# 0xa54e54 & 0x201 and f5bf1a0 on 0x502), puts the cursor on the attacker's zone with the click held,
+		# and lets f5a4090 walk its own declaration table. The declaration is then READ back: the engine writes
+		# the pair itself when it accepts the attacker, so 0xa57840 turning non-zero is the engine's own word.
+		# joey_battle stays beside it as the negative control.
+		var paz: int = int(act.get("az", 0))
+		var pdz: int = int(act.get("dz", 0))
+		var pop: int = 1 - p
+		eng.ui_enabled = true
+		var pdecl := false
+		var ptgt := false
+		var plast := ""
+		print("  JPB entry turn=0x%x step=%d pair=0x%x ans=%d" % [eng.m.u16(JoeyMem.TURN), eng.m.u16(JoeyMem.TURN) >> 8, eng.m.u32(0xa57840), eng.m.u16(0xa558b4)])
+		for fr in int(act.get("frames", 200)):
+			if not pdecl:
+				eng.ui_set_cursor(p, 0, paz)
+			else:
+				eng.ui_set_cursor(pop, 0, pdz)
+			eng.ui_press(0x201)
+			var prr: int = eng.f5a4090(p)
+			# The engine's own confirm slot. Answering it is the player's answer, not a forced value: the
+			# branch only writes it on a frame where the engine has opened it (0xa53774 != 0) and left it at 0.
+			if eng.m.u16(0xa558b4) == 0 and eng.m.u8(0xa53774) != 0:
+				eng.ui_answer(int(act.get("ans", 1)))
+				print("  JPB f%d answered the engine's confirm with %d" % [fr, int(act.get("ans", 1))])
+			_idle(duel, 200)
+			duel.frame()
+			if not pdecl and eng.m.u32(0xa57840) != 0:
+				pdecl = true
+				print("  JPB f%d DECLARED BY INPUT pair=0x%x step=%d rr=%d" % [fr, eng.m.u32(0xa57840), eng.m.u16(JoeyMem.TURN) >> 8, prr])
+			var pl2 := "turn=0x%x step=%d pair=0x%x ans=%d" % [eng.m.u16(JoeyMem.TURN), eng.m.u16(JoeyMem.TURN) >> 8, eng.m.u32(0xa57840), eng.m.u16(0xa558b4)]
+			if pl2 != plast:
+				plast = pl2
+				print("  JPB f%d %s | %s" % [fr, pl2, _state(eng).substr(0, 140)])
+		print("  JPB result lp0=%d lp1=%d pair=0x%x | %s" % [CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa57840), _state(eng).substr(0, 200)])
+		if not pdecl:
+			print("  !! joey_pbattle: the engine never accepted an attacker from the input (pair stayed 0)")
+			guard_failures += 1
+			failures += 1
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
