@@ -160,6 +160,135 @@ func _dlg_click(answer: int, label: String) -> bool:
 			return true
 	return false
 
+## Hover probe (test only, --hover_probe=1). For each card the scene hit-tests, move the real mouse onto it
+## (warp + InputEventMouseMotion, the path ui_kitab already uses for taps), wait for the scene to process it,
+## then in ONE frame (no await between) record: the scene's own _hover_input(), the engine fields after the
+## scene's set_frame_input(), and the same fields after the hand-written writes duel_harness.gd makes for the
+## same target. Every difference is printed as HOVERDIFF. Also probes a transparent pixel inside a card rect
+## and a point off every card.
+func _hv_snap(eng) -> Dictionary:
+	return {"obj": eng.ui_hover_object, "card": eng.ui_hover_card, "p": eng.m.u32(0xa161a4), "loc": eng.m.u32(0xa161a8), "i": eng.m.u32(0xa161ac), "pressed": eng.m.u32(0xa114a8)}
+
+func _hv_hand_written(eng, p: int, loc: int, i: int) -> void:
+	# the writes duel_harness.gd makes for a zone pick (lines ~4568-4572): raw p/loc/idx, card = zone_idx
+	eng.m.set_u32(0xa161a4, p)
+	eng.m.set_u32(0xa161a8, loc)
+	eng.m.set_u32(0xa161ac, i)
+	eng.ui_hover_object = true
+	if loc == 0:
+		eng.ui_hover_card = CustomDuelOps.zone_idx(eng, p, i)
+	elif loc == 5:
+		eng.ui_hover_card = CustomDuelOps.zone_idx(eng, p, 5 + i)
+	elif loc == 11:
+		# flute_probe formula (line 3042): address of the hand entry, not the card index
+		eng.ui_hover_card = 0xa11fb8 + (p & 1) * 0xd54 + i * 4
+	eng.m.set_u32(0xa114a8, 0)
+
+func _hv_cmp(label: String, a: Dictionary, b: Dictionary) -> int:
+	var n := 0
+	for k in a.keys():
+		if a[k] != b[k]:
+			print("HOVERDIFF ", label, " field=", k, " real=", a[k], " hand_written=", b[k])
+			n += 1
+	if n == 0:
+		print("HOVERSAME ", label, " ", a)
+	return n
+
+func _hover_probe() -> void:
+	var eng = scene._duel
+	var diffs := 0
+	var tested := 0
+	print("HOVERPROBE hit_cards=", scene._hit_cards.size(), " game=", Game.current_game, " pointer_glide_active=", PointerGlide.active)
+	var targets: Array = []
+	for h: Dictionary in scene._hit_cards:
+		var loc := int(h.get("loc", -1))
+		if loc == 0 or loc == 5 or loc == 11 or loc == 13:
+			targets.append(h)
+	for h: Dictionary in targets:
+		var r: Rect2 = h["rect"]
+		var mask: Image = h.get("mask")
+		var pos := Vector2(-1, -1)
+		# a pixel the scene's own mask calls opaque, nearest the rect centre
+		var best := 1e9
+		for yy in range(0, int(r.size.y), 2):
+			for xx in range(0, int(r.size.x), 2):
+				if mask == null or mask.get_pixelv(Vector2i(xx, yy)).a > 0:
+					var d := Vector2(xx, yy).distance_to(r.size * 0.5)
+					if d < best:
+						best = d
+						pos = r.position + Vector2(xx, yy)
+		if pos.x < 0:
+			print("HOVERSKIP no opaque pixel ", h.get("loc"), " ", h.get("i"))
+			continue
+		_mouse(pos)
+		await _frames(3)
+		var label := "p%d loc%d i%d id%d" % [int(h["p"]), int(h["loc"]), int(h["i"]), int(h["id"])]
+		var hi: Dictionary = scene._hover_input()
+		var scene_hover: Dictionary = scene._hover_card
+		eng.set_frame_input(0, 0, hi, -1)
+		var real := _hv_snap(eng)
+		var want_card: int = eng.m.u16(eng.f5419b0(int(h["p"]), int(h["loc"]), int(h["i"]))) & 0xfff
+		_hv_hand_written(eng, int(h["p"]), int(h["loc"]), int(h["i"]))
+		if int(h["loc"]) == 13:
+			print("HOVERPILE ", label, " real=", real, " hand_written=NONE (duel_harness.gd writes no loc 13 hover); engine card field would be 0 by _hover_input")
+			tested += 1
+			eng.set_frame_input(0, 0, hi, -1)
+			continue
+		var hw := _hv_snap(eng)
+		print("HOVERREAL ", label, " pos=", pos, " scene_hover_card=", scene_hover.get("p", "-"), "/", scene_hover.get("loc", "-"), "/", scene_hover.get("i", "-"), " hover_input=", hi, " engine_card_via_f5419b0=", want_card)
+		diffs += _hv_cmp(label, real, hw)
+		tested += 1
+		# put the engine back as the scene would have it
+		eng.set_frame_input(0, 0, hi, -1)
+	# empty-zone selection branch: needs a selection mask (as a target prompt sets it), then a cursor over an empty zone
+	eng.ui_target_selection_mask = 1
+	var ez := 0
+	for pp in 2:
+		for zz in 5:
+			if CustomDuelOps.zone_idx(eng, pp, zz) != 0: continue
+			_mouse(DuelGeometry.zone(pp, zz, Game.current_game))
+			await _frames(3)
+			eng.ui_target_selection_mask = 1
+			print("HOVERZONEDBG mask_before_call=", eng.ui_target_selection_mask, " pointer=", scene._pointer_pos, " glide_hover=", PointerGlide.hover(scene._pointer_pos), " hit_zone=", scene._hit_zone(PointerGlide.hover(scene._pointer_pos)), " hover_card=", scene._hover_card)
+			var hz: Dictionary = scene._hover_input()
+			var rz := {"obj": not hz.is_empty(), "card": int(hz.get("card", -1)), "p": int(hz.get("p", -1)), "loc": int(hz.get("loc", -1)), "i": int(hz.get("i", -1))}
+			eng.set_frame_input(0, 0, hz, -1)
+			var rs := _hv_snap(eng)
+			if hz.is_empty():
+				rs["i"] = -1; rs["p"] = -1; rs["loc"] = -1  # engine fields are not written when there is no object: mark, do not report stale values
+			_hv_hand_written(eng, pp, 0, zz)
+			var hs := _hv_snap(eng)
+			diffs += _hv_cmp("EMPTY-ZONE p%d z%d hover_input=%s" % [pp, zz, str(hz)], rs, hs)
+			ez += 1
+			eng.set_frame_input(0, 0, hz, -1)
+	eng.ui_target_selection_mask = 0
+	print("HOVEREMPTY empty_zones_probed=", ez)
+	# transparent corner inside a rect, and off-card
+	var masked := 0
+	var corner_done := false
+	for h: Dictionary in targets:
+		var r2: Rect2 = h["rect"]
+		var mask2: Image = h.get("mask")
+		if mask2 == null: continue
+		masked += 1
+		if corner_done: continue
+		for corner in [Vector2i(0, 0), Vector2i(int(r2.size.x) - 1, 0), Vector2i(0, int(r2.size.y) - 1), Vector2i(int(r2.size.x) - 1, int(r2.size.y) - 1)]:
+			if mask2.get_pixelv(corner).a <= 0:
+				var cp := r2.position + Vector2(corner)
+				_mouse(cp)
+				await _frames(3)
+				var hi2: Dictionary = scene._hover_input()
+				var lbl := "transparent-corner p%d loc%d i%d at %s" % [int(h["p"]), int(h["loc"]), int(h["i"]), str(cp)]
+				print("HOVERCORNER ", lbl, " scene_hover_input=", hi2, " (a hand-written pick on this card would still say hovered)")
+				corner_done = true
+				break
+	print("HOVERMASK targets_with_mask=", masked, " of ", targets.size(), " transparent_corner_probed=", corner_done)
+	_mouse(Vector2(2, 2))
+	await _frames(3)
+	print("HOVEROFF scene_hover_input=", scene._hover_input(), " scene._hover_card=", scene._hover_card)
+	print("HOVERPROBE tested=", tested, " fields_differing=", diffs)
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -260,6 +389,10 @@ func _run() -> void:
 	await _shot("0_board")
 	if _arg("mark_open") != "":
 		await _mark_run()
+		return
+	if _arg("hover_probe") == "1":
+		await _hover_probe()
+		get_tree().quit(0)
 		return
 	if opts["game"] == "joey": _jdiag("before_tap")
 	var hi_arg := _arg("hand_i")
