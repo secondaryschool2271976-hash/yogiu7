@@ -1,7 +1,10 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "claim decided ({\"p1.field.0\": 2500}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "god Obelisk 2500 3 tributes vs BTH (set=0)",
+   "expect": {
+    "p1.field.0": 2500
+   },
+   "name": "god Obelisk 2500 3 tributes vs BTH (set=0)",
    "hand": [
     [],
     [
@@ -39,7 +42,6 @@
     "face": 1,
     "zflags": true
    },
-   "expect": {},
    "jst": [
     {
      "p": 0,
@@ -49,7 +51,10 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "claim decided ({\"p1.field.0\": 2502}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "god Slifer 2502 3 tributes vs BTH (set=0)",
+   "expect": {
+    "p1.field.0": 2502
+   },
+   "name": "god Slifer 2502 3 tributes vs BTH (set=0)",
    "hand": [
     [],
     [
@@ -87,7 +92,6 @@
     "face": 1,
     "zflags": true
    },
-   "expect": {},
    "jst": [
     {
      "p": 0,
@@ -97,7 +101,8 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "claim decided ({\"p1.field.0\": 2501}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "god Ra 2501 3 tributes vs BTH (set=0)",
+   "expect": {},
+   "name": "god Ra 2501 3 tributes vs BTH (set=0)",
    "hand": [
     [],
     [
@@ -135,17 +140,19 @@
     "face": 1,
     "zflags": true
    },
-   "expect": {},
    "jst": [
     {
      "p": 0,
      "card": 2521,
      "ready": true
     }
-   ]
+   ],
+   "record_only": true,
+   "record_reason": "claim decided ({\"p1.field.0\": 2501}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it"
   },
   {
-   "record_only": true, "record_reason": "claim decided ({\"p1.field.0\": 0, \"p1.hand.has:2500\": true}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it", "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
+   "expect": {},
+   "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
    "hand": [
     [],
     [
@@ -183,14 +190,15 @@
     "face": 0,
     "zflags": true
    },
-   "expect": {},
    "jst": [
     {
      "p": 0,
      "card": 2521,
      "ready": true
     }
-   ]
+   ],
+   "record_only": true,
+   "record_reason": "claim decided ({\"p1.field.0\": 0, \"p1.hand.has:2500\": true}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it"
   }
  ]
 }

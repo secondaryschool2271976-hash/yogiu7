@@ -3,7 +3,7 @@
 Tree: record-only-harness 48eab53 (driver md5 086eba6e00fb76f4702ea1aa92b6037a), branch record-only-review-154. 
 Population: 147 marked record-only cells = the 154 of the older tree minus 5 that are st_native by act kind and 6 that already carried an uncounted claim.
 
-Counts: 15 claim verified GREEN, 1 claim measured RED as a product finding, 26 claim decided and not applied (no verdict yet), 39 record-only unreadable, 54 record-only name-states-no-outcome, 12 named unsure. Renames: 0.
+Counts: 17 claim verified GREEN, 1 claim measured RED as a product finding, 24 claim decided and not applied (no verdict yet), 39 record-only unreadable, 54 record-only name-states-no-outcome, 12 named unsure. Renames: 0.
 
 The one product finding: 2626 Reactor Slime "Normal Summon -> 2 Slime Tokens". Claimed properly by id and zone (2626 in zone 0, Slime Token 1923 in zones 1 and 2), it measures field {0: "2626@500"} with zones 1 and 2 empty - the summon lands and no tokens appear. The cell stays in the corpus red on purpose as the evidence.
 
@@ -50,8 +50,8 @@ Two cells whose names promise an outcome and whose boards first refused them wer
 | 37 | god_bth_core.json | core ctl Axe Raider vs BTH | CLAIM (decided, not applied) | `{"p0.field.0": 0}` |
 | 38 | god_bth_joey.json | god ctl Obelisk 2500 3 tributes, local BTH | CLAIM (decided, not applied) | `{"p1.field.0": 2500}` |
 | 39 | god_bth_joey.json | god ctl Slifer 2502 3 tributes | CLAIM (decided, not applied) | `{"p1.field.0": 2502}` |
-| 40 | god_fix_joey.json | god Obelisk 2500 3 tributes vs BTH (set=0) | CLAIM (decided, not applied) | `{"p1.field.0": 2500}` |
-| 41 | god_fix_joey.json | god Slifer 2502 3 tributes vs BTH (set=0) | CLAIM (decided, not applied) | `{"p1.field.0": 2502}` |
+| 40 | god_fix_joey.json | god Obelisk 2500 3 tributes vs BTH (set=0) | CLAIM (verified GREEN) | `{"p1.field.0": 2500}` |
+| 41 | god_fix_joey.json | god Slifer 2502 3 tributes vs BTH (set=0) | CLAIM (verified GREEN) | `{"p1.field.0": 2502}` |
 | 42 | god_fix_joey.json | god Ra 2501 3 tributes vs BTH (set=0) | CLAIM (decided, not applied) | `{"p1.field.0": 2501}` |
 | 43 | god_fix_joey.json | god Obelisk 2500 face-down Set attempt (must not Set) | CLAIM (decided, not applied) | `{"p1.field.0": 0, "p1.hand.has:2500": true}` |
 | 44 | god_menu_core.json | core CMENU Obelisk 2500 with 3 tributes: Normal yes, Set must be no | RECORD (unreadable) | the cell drives the Core summon menu; the harness has no reader for a menu mask (p0.validated reads the Fusion deck pile), so which options the menu offered cannot be read from the board |
