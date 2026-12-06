@@ -90,6 +90,44 @@ func _hand_pos(p: int, card: int) -> Vector2:
 			return r.position + r.size * 0.5 + Vector2(0, -r.size.y * 0.2)
 	return Vector2(-1, -1)
 
+func _hand_pos_index(p: int, card: int, hi: int) -> Vector2:
+	# The hand entry is selected by PILE POSITION, not by card id: that is what a player's finger picks.
+	# The id is checked against the entry so a fixture that disagrees with the deal fails by name.
+	for h: Dictionary in scene._hit_cards:
+		if int(h.get("p", -1)) == p and int(h.get("loc", -1)) == 11 and int(h.get("i", -1)) == hi:
+			if int(h.get("id", -1)) != card:
+				print("!! HAND INDEX %d holds %d, not %d: the fixture and the deal disagree" % [hi, int(h.get("id", -1)), card])
+				return Vector2(-1, -1)
+			var r: Rect2 = h["rect"]
+			return r.position + r.size * 0.5 + Vector2(0, -r.size.y * 0.2)
+	return Vector2(-1, -1)
+
+func _rclick(pos: Vector2) -> void:
+	# Right button = 0x100 in normal_duel._input, which f53a1a0 step 1 reads as "next available action".
+	_mouse(pos)
+	await _frames(6)
+	var b := InputEventMouseButton.new()
+	b.position = pos
+	b.global_position = pos
+	b.button_index = MOUSE_BUTTON_RIGHT
+	b.pressed = true
+	b.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	Input.parse_input_event(b)
+	await _frames(4)
+	var b2 := InputEventMouseButton.new()
+	b2.position = pos
+	b2.global_position = pos
+	b2.button_index = MOUSE_BUTTON_RIGHT
+	b2.pressed = false
+	Input.parse_input_event(b2)
+	await _frames(6)
+
+func _cur_action() -> int:
+	# Bits 2-5 of 0xa13408 hold the action the cursor is showing (f53a1a0 step 0); 3 = activate, 4 = set.
+	if scene._duel == null:
+		return -1
+	return int((scene._duel.m.u32(0xa13408) >> 2) & 0xf)
+
 func _dlg_text() -> String:
 	var b = scene._dialog_box
 	if b == null or not is_instance_valid(b): return ""
@@ -132,10 +170,16 @@ func _run() -> void:
 	Paths.data_dir = _arg("data")
 	if _arg("lang") != "":
 		Assets.lang = _arg("lang")
+	SaveData.load_or_create()   # a fresh box has no save; choose_rival_deck reads data["collection"] (save_data.gd:104)
 	var card := int(_arg("card"))
+	var deck_p_ids := _list(_arg("deck_p"), 0)
 	var opts := {"game": _arg("game", "yugi"), "hand_p": _list(_arg("hand_p", str(card)), 0), "hand_o": _list(_arg("hand_o"), 0),
 		"field_p": _list(_arg("field_p"), 1), "field_o": _list(_arg("field_o"), 1),
 		"grave_p": _list(_arg("grave_p"), 0), "grave_o": _list(_arg("grave_o"), 0)}
+	if not deck_p_ids.is_empty():
+		# A fixture deck for P0: some cards need specific contents (3237 Hero Mask needs an "Elemental HERO" in the
+		# Deck to be activatable at all). Without this the starter deck decides and the cell measures the deck.
+		opts["deck_p"] = {"main": PackedInt32Array(deck_p_ids), "side": PackedInt32Array([]), "fusion": PackedInt32Array([])}
 	var joey_inj := []   # Joey ignores field/grave in the scenario: put those cards in hand, then place them after the deal (test-only fixture, as the harness does)
 	if opts["game"] == "joey":
 		for p in 2:
@@ -215,14 +259,35 @@ func _run() -> void:
 	await _frames(int(_arg("settle", "20")))
 	await _shot("0_board")
 	if opts["game"] == "joey": _jdiag("before_tap")
-	var pos := _hand_pos(0, card)
-	print("hand pos for ", card, " = ", pos, " hit_cards=", scene._hit_cards.size())
+	var hi_arg := _arg("hand_i")
+	var pos: Vector2
+	if hi_arg != "":
+		pos = _hand_pos_index(0, card, int(hi_arg))
+	else:
+		pos = _hand_pos(0, card)
+	print("hand pos for ", card, " (hand_i=", (hi_arg if hi_arg != "" else "by id"), ") = ", pos, " hit_cards=", scene._hit_cards.size())
 	if pos.x < 0:
 		print("RESULT no hand card"); get_tree().quit(2); return
 	_mouse(pos)
 	await _frames(15)
 	await _shot("1_hover")
 	print("BOARD before: ", _board())
+	if _arg("activate") == "1":
+		# A hand Spell in Main Phase 1 offers Set first (the 0x59df1c order); a player right-clicks to cycle to
+		# Activate and then left-clicks to commit. Both are real InputEventMouseButton presses on the same rect.
+		var act_now := _cur_action()
+		print("ACT cursor action on hover = ", act_now, " mask a1340a=0x", "%x" % scene._duel.m.u16(0xa1340a))
+		var cycles := 0
+		while act_now != 3 and cycles < 4:
+			await _rclick(pos)
+			cycles += 1
+			var nxt := _cur_action()
+			print("ACT right-click ", cycles, " -> cursor action ", nxt, " mask a1340a=0x", "%x" % scene._duel.m.u16(0xa1340a))
+			act_now = nxt
+		print("ACT cycled=", cycles, " cursor action=", act_now)
+		if act_now != 3:
+			print("RESULT the cursor never reached Activate (action 3) on ", card, " at hand index ", hi_arg, "; nothing was activated")
+			get_tree().quit(7); return
 	await _click(pos)
 	if opts["game"] == "joey":
 		_jdiag("after_tap_immediate")
