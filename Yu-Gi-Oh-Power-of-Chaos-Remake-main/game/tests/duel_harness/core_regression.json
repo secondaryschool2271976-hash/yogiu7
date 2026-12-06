@@ -705,6 +705,67 @@
    ]
   },
   {
+   "name": "CONTROL for the Brain Controller cell: same deck_only, same deck_top [[2522]], an inert summon - 2522 is still in the deck and not in either hand",
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2000,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "how": "normal"
+   },
+   "deck_only": [
+    [
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47
+    ],
+    [
+     34,
+     47,
+     81,
+     5,
+     1,
+     73,
+     552,
+     500,
+     34,
+     47
+    ]
+   ],
+   "deck_top": [
+    [
+     2522
+    ],
+    []
+   ],
+   "expect": {
+    "p0.hand.has:2522": false,
+    "p0.deck.has:2522": true
+   },
+   "note": "This cell exists to make the Brain Controller cell's green mean something. With deck_only the PF24 filler rule is skipped (duel_harness.gd:952), so nothing else checks that 2522 was out of the hand before the act. The act summons card 2000, which this corpus already uses as a plain body (leg_all and leg_kh put it on the opponent's field and expect it to stay), and asserts where 2522 IS: in the deck, not in the hand. Green here means the deal did not reach 2522, so the main cell's p0.hand.has:2522 can only be true if the effect searched the deck. Red here means the ordering claim is wrong and the main cell is vacuous - the printed board says which card moved and therefore which of the two failed."
+  },
+  {
    "name": "Vampiric Orchis SS Des Dendle",
    "hand": [
     [
