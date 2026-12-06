@@ -160,7 +160,8 @@ var _picks_cur := -1          # which entry of act["picks"] is armed right now (
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
 var _asserted := 0           # individual expect keys evaluated (live)
 var _excluded := 0            # failed checks absorbed by an expect_fail control (expected failures)
-var _controls_fail := 0       # expect_fail scenarios that ran
+var _expect_fail_ran := 0     # expect_fail scenarios that RAN (renamed from _controls_fail: the trailer printed
+                              # it as controls_fail=, which reads as "controls that failed" and counts executions)
 var _broken := 0              # expect_fail controls that unexpectedly passed: a RED of their own
 var _in_control := false      # inside an expect_fail scenario, so a printed failure is the expected one
 var _controls := 0           # flipped keys evaluated
@@ -481,7 +482,14 @@ const _pf_skip_consumers := {
 	"choice_cases.json": "choice_run.gd and heal_pending_events.gd (their default --cases=)",
 	"kitab_cases.json": "none in this tree (checked 2026-12-06): kept, its runner may live outside this tree"
 }
-var _pf_skip: Dictionary = {}    # scenario names the pre-flight rejected: never executed
+# KEYED BY "file :: scenario", NOT BY SCENARIO NAME (parent ruling 2026-12-06). Two files can carry the same cell
+# name - field_2619.json and field_2619_c4sub.json both have "2619 C4 mutation: same destroy with no BOSS monster in
+# the deck - nothing to add" - and a name key made the second one invisible: the verdict printed 29 cells while the
+# 38 events named 31 distinct file-cell pairs. `_pf_skip_pairs` is the count that matches the events; `_pf_skip_names`
+# is kept because a MERGED run (several --scenarios files, one engine start) loses per-file identity and falls back
+# to the name there. Both numbers print, so the difference is visible instead of silent.
+var _pf_skip_pairs: Dictionary = {}   # "file :: scenario" the pre-flight rejected: never executed
+var _pf_skip_names: Dictionary = {}   # distinct scenario names among those, for the merged-run fallback
 var _pf_notes: Array = []
 var _pf_files_done: Dictionary = {}  # a file is validated once, even if the dir and --scenarios name it twice
 var _pf_cat: Dictionary = {}     # id -> category ("monster"/"spell"/"trap"), from both catalogs
@@ -672,7 +680,8 @@ func _pf_load_vocabulary() -> void:
 
 func _pf_rej(fname: String, sname: String, decl: String, why: String, rule: String) -> void:
 	_pf_rejects.append("%s :: %s :: %s :: %s [%s]" % [fname, sname, decl, why, rule])
-	_pf_skip[sname] = true
+	_pf_skip_pairs["%s :: %s" % [fname, sname]] = true
+	_pf_skip_names[sname] = true
 
 
 func _pf_id(v: Variant) -> int:
@@ -1369,7 +1378,10 @@ func _run() -> void:
 	if _pf_n > 0:
 		for _pfr in _pf_rejects:
 			printerr("!! FIXTURE REJECTED (nothing measured): ", _pfr)
-		print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d cell(s) skipped (a declaration that cannot load)" % [_pf_n, _pf_skip.size()])
+		# TWO NUMBERS, because they are not the same statement: events can outnumber pairs (one cell with several
+		# rejects) and pairs can outnumber names (two files, one cell name). The pair count is the one that matches
+		# the events; the name count is what the old key silently collapsed to.
+		print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s) skipped, %d distinct cell name(s) (a declaration that cannot load)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size()])
 		if _pf_dir != "":
 			print("== PRE-FLIGHT REFUSED: the census found %d reject(s); nothing ran, no number produced" % _pf_n)
 			CustomDuelOps.net_test_hook = Callable()
@@ -1404,7 +1416,11 @@ func _run() -> void:
 		_cov_forms_by_cell[_sc_name] = _cov_forms.duplicate()
 		_cov_a0_by_cell[_sc_name] = _asserted_claim
 		_seen.append(_sc_name)
-		if _pf_skip.has(_sc_name):
+		# Precise when one file was named (the common case: the pair is "file :: scenario"). A MERGED run has no
+		# per-scenario file identity, so it falls back to the name set - conservative, and now the only place that
+		# can over-skip, which the two numbers in the verdict make visible.
+		var _pf_pair_key: String = "%s :: %s" % [path.get_file(), _sc_name]
+		if _pf_skip_pairs.has(_pf_pair_key) or (_paths.size() > 1 and _pf_skip_names.has(_sc_name)):
 			print("== SKIP (fixture rejected by the pre-flight: its declaration cannot load, so this cell "
 				+ "would print a red that blames nothing)")
 			continue
@@ -1595,7 +1611,7 @@ func _run() -> void:
 			# unanswered dialog, unknown key, nothing asserted) are kept and fail the run: otherwise a
 			# broken harness could satisfy the control and the cell would read green.
 			failures = fail_before + got_guard
-			_controls_fail += 1
+			_expect_fail_ran += 1
 			if got_check <= 0:
 				# A control that passes cannot detect anything: the behaviour it characterizes has changed and the
 				# cell's premise is gone. It is its own RED (broken=), never folded into guards or assertion failures -
@@ -1800,10 +1816,13 @@ func _run() -> void:
 	# A lane that can see the list does not spend a run discovering an absence. "activate" is the DEFAULT kind and is
 	# itself a kind: two cells were caught by the unknown-act-kind rule before it was added here.
 	print("== ACT_KINDS n=%d default=activate :: %s" % [ACT_KINDS.size(), ", ".join(ACT_KINDS)])
+	var _pf_suffix := ""
+	if _pf_n > 0 or not _pf_skip_pairs.is_empty():
+		_pf_suffix = " | pf_rejects=%d pf_reject_pairs=%d pf_reject_names=%d" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size()]
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_cells.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _turn_suffix)
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_cells.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix)
 	print("== BLOCKED-BY-ENGINE capabilities=%s keys=%d" % [str(_blocked_caps) if not _blocked_caps.is_empty() else "none", _blocked_keys.size()])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:

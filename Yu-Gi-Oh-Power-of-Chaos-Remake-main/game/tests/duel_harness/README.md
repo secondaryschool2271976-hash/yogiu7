@@ -73,6 +73,10 @@ returns early without asserting gets a LATE check on the end state. Scenarios wi
 UNASSERTED and are never a PASS (`--strict` makes them failures). `--control` flips every passing expect to a
 deliberately false value and requires the same check to reject it; an accepted flip is a CONTROL HOLE (failure).
 The run ends with `== TRAILER executed=N asserted=N unasserted=N late=N | control=on controls=N caught=N holes=N | failed=N`.
+`expect_fail_ran=` counts the `expect_fail` scenarios that RAN - not the ones that failed. (`excluded=` is the
+failed checks a control absorbed, `broken=` is a control that unexpectedly passed, which is a red of its own.)
+**Logs dated before 2026-12-06 print `controls_fail=` for the same number**; it was renamed because a field
+whose name reads as failures while it counts executions nearly cost a green its citation.
 Self-test: `unify_selftest.json` (scenarios named `false_control` must fail; `good` ones must pass, also with `--control`).
 
 ## Native Spell/Trap Set and activation (act.kind = "st_native", Core engine only)
