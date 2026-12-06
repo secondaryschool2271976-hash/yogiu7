@@ -419,6 +419,14 @@ func _on_picker_item_chosen(index: int) -> void:
 	if is_instance_valid(Audio):
 		Audio.play_sfx("%s/voice/internal/decide.wav" % _game)
 	_refresh_selector_texts()
+	# Picking a row IS the choice: write it now. Waiting for "Save & Close" is how a picked
+	# new-ladder level could be lost and the duel then played the default deck.
+	if is_instance_valid(LauncherSettings):
+		var ridx := clampi(_rival_selected, 0, maxi(0, _rival_items.size() - 1))
+		var rpath := str(_rival_items[ridx].get("path", "")) if ridx < _rival_items.size() else ""
+		var didx := clampi(_diff_selected, 0, maxi(0, _diff_items.size() - 1))
+		var did := str(_diff_items[didx].get("id", "auto")) if didx < _diff_items.size() else "auto"
+		LauncherSettings.set_offline_setup(_game, did, rpath, "")
 	_close_picker()
 
 

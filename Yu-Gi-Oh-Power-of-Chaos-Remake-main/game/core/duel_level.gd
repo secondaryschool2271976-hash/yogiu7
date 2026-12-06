@@ -22,25 +22,31 @@ extends RefCounted
 ## este archivo solo lo lee.
 
 const MAX_LEVEL := 8
+const REGISTRY := "res://assets/decks/new_ladder.json"
 
-## Dificultad de cada grupo, en orden dentro del nivel. Datos: aqui se cambia el tamano del nivel.
-const LEVEL_TIERS := [
-	["easy", "easy", "normal", "normal"],
-	["easy", "normal", "normal", "hard", "hard"],
-	["normal", "normal", "hard", "hard", "expert"],
-	["easy", "normal", "normal", "hard", "hard", "expert"],
-]
-## Del nivel 5 en adelante se repite el ultimo nivel declarado.
-const LEVEL_TAIL := 3
+## Un grupo por nivel: cada nivel tiene SU mazo, autentico, del pack original. La tabla vive en
+## assets/decks/new_ladder.json ("original"), para que el orden y los mazos se lean en un sitio.
+static var _decks := {}
 
 
-static func tiers_for(level: int) -> Array:
-	var index := clampi(level, 1, LEVEL_TIERS.size()) - 1
-	return LEVEL_TIERS[LEVEL_TAIL] if level > LEVEL_TIERS.size() else LEVEL_TIERS[index]
+static func deck_table() -> Dictionary:
+	if _decks.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
+		if parsed is Dictionary:
+			_decks = parsed.get("original", {})
+	return _decks
 
 
-static func group_count(level: int) -> int:
-	return tiers_for(level).size()
+static func group_count(_level: int) -> int:
+	return 1
+
+
+static func deck_for(game: String, level: int) -> String:
+	var list: Array = deck_table().get(game, [])
+	for entry: Dictionary in list:
+		if int(entry.get("level", 0)) == level:
+			return str(entry.get("deck", ""))
+	return ""
 
 
 static func current(game: String) -> int:
@@ -51,28 +57,15 @@ static func current(game: String) -> int:
 
 
 ## Grupos del nivel: [{key, index, tier, deck}]. El mazo sale del pool de esa dificultad.
+## El grupo del nivel: uno solo, con el mazo autentico que le toca en la tabla.
 static func groups_for(game: String, level: int) -> Array:
 	var out: Array = []
-	if game == "" or game == "joey":
+	if game == "":
 		return out
-	var tiers := tiers_for(level)
-	var seen := {}
-	var pools := {}
-	for i in tiers.size():
-		var tier := str(tiers[i])
-		if not pools.has(tier):
-			var pool: Array[String] = []
-			for entry: Dictionary in RivalDeckChoice.available_presets(game, true):
-				if str(entry.get("tier", "")) == tier:
-					pool.append(str(entry["path"]))
-			pools[tier] = pool
-		var pool: Array = pools[tier]
-		if pool.is_empty():
-			continue
-		var n := int(seen.get(tier, 0))
-		seen[tier] = n + 1
-		out.append({"key": "L%dG%d" % [level, i], "index": i, "tier": tier,
-				"deck": str(pool[n % pool.size()])})
+	var deck := deck_for(game, level)
+	if deck == "":
+		return out
+	out.append({"key": "L%dG0" % level, "index": 0, "tier": "ladder", "deck": deck})
 	return out
 
 

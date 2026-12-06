@@ -5,12 +5,15 @@ extends Node
 ## al ganar el ultimo grupo (ADVANCE), y los mazos que se repiten dentro de cada nivel (REPEAT).
 ## Sale con 1 si alguna comprobacion falla.
 
-const EXPECTED := {1: 4, 2: 5, 3: 5, 4: 6, 5: 6, 6: 6, 7: 6, 8: 6}
+const EXPECTED := {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}
 
 var _fails := 0
 
 
 func _ready() -> void:
+	# The strip reads the ACTIVE ladder: force the original one so the levels printed are its own.
+	for game: String in ["yugi", "kaiba", "joey"]:
+		LauncherSettings.offline_difficulty[game] = "auto"
 	for level in range(1, 9):
 		var count := DuelLevel.group_count(level)
 		var want: int = int(EXPECTED[level])

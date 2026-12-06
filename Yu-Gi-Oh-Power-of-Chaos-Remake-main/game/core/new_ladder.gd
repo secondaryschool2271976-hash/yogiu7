@@ -14,7 +14,8 @@ extends RefCounted
 
 const REGISTRY := "res://assets/decks/new_ladder.json"
 const MAX_LEVEL := 8
-const LEVEL_COUNTS := [4, 5, 5, 6, 6, 7, 8, 9]
+## One group per level, eight levels: the new ladder is eight decks, not fifty.
+const LEVEL_COUNTS := [1, 1, 1, 1, 1, 1, 1, 1]
 const PATH_PREFIX := "newladder:"
 
 static var _registry := {}
@@ -34,17 +35,31 @@ static func is_new_path(path: String) -> bool:
 
 ## True when the player picked a "-جديد" difficulty in the setup overlay: the new ladder owns the
 ## strip and the rival deck, the original one keeps its own level untouched.
+## The new ladder is a mode, not a per-duelist setting: once the player has picked a new-ladder
+## level, the duel he fights uses it, whichever of the three he faces. (The picker stores the
+## choice under the character whose setup screen was open; reading only that character's key is
+## how a picked level silently turned into the default original deck.)
 static func is_active(game: String) -> bool:
-	if game == "" or not is_instance_valid(LauncherSettings):
-		return false
-	return str(LauncherSettings.get_offline_difficulty(game)).begins_with("nl")
+	return active_level(game) > 0
+
+
+## The new-ladder level in effect: the fought duelist's own pick first, then any other pick.
+static func active_level(game: String) -> int:
+	if not is_instance_valid(LauncherSettings):
+		return 0
+	var own := str(LauncherSettings.get_offline_difficulty(game))
+	if own.begins_with("nl"):
+		return clampi(int(own.substr(2)), 1, MAX_LEVEL)
+	for g: String in ["yugi", "kaiba", "joey"]:
+		var d := str(LauncherSettings.get_offline_difficulty(g))
+		if d.begins_with("nl"):
+			return clampi(int(d.substr(2)), 1, MAX_LEVEL)
+	return 0
 
 
 ## Level the player picked in the setup overlay ("nlN"), or 0 when the new ladder is not active.
 static func level_from_difficulty(game: String) -> int:
-	if not is_active(game):
-		return 0
-	return clampi(int(str(LauncherSettings.get_offline_difficulty(game)).substr(2)), 1, MAX_LEVEL)
+	return active_level(game)
 
 
 static func beaten_count(game: String) -> int:
@@ -71,15 +86,15 @@ static func current(game: String) -> int:
 
 ## [{key, index, path}] for the level, straight from the registry (no pool juggling: the ladder
 ## owns its decks, so a level never repeats one).
+## Eight decks per duelist, one per level, same shape as the original ladder.
 static func groups_for(game: String, level: int) -> Array:
 	var out: Array = []
 	var chars: Dictionary = registry().get("characters", {})
-	var data: Dictionary = chars.get(game, {})
-	var entries: Array = data.get("groups", {}).get(str(level), [])
+	var entries: Array = chars.get(game, {}).get("groups", {}).get(str(level), [])
 	for i in entries.size():
 		var entry: Dictionary = entries[i]
 		out.append({"key": str(entry.get("key", "NL%dG%d" % [level, i])), "index": i,
-				"path": str(entry.get("path", "")), "new_cards": int(entry.get("new_cards", 0))})
+				"path": str(entry.get("path", "")), "engine": str(entry.get("engine", ""))})
 	return out
 
 
@@ -127,7 +142,7 @@ static func deck_dict(path: String) -> Dictionary:
 		for level: Variant in groups:
 			for entry: Dictionary in groups[level]:
 				if str(entry.get("path", "")) == path:
-					return {"main": entry.get("cards", []), "side": [], "fusion": []}
+					return {"main": entry.get("cards", []), "fusion": entry.get("fusion", []), "side": []}
 	return {}
 
 
