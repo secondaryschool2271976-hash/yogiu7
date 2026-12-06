@@ -120,6 +120,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, _ctx: Diction
 			return CustomDuelOps.can_hopt(duel, p, CTD, 1) and not CustomDuelOps.is_necrovalley_active(duel) \
 					and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, Callable(CustomLegendary, "_is_normal_trap_pred")) >= 0
 		return false
+	if cid == DESTRUCTION_DRAGON:
+		return loc == CustomDuelOps.LOC_FIELD_MONSTER and _main_phase(duel, p) and CustomDuelOps.is_face_up(duel, p, z) \
+				and not _suppressed(duel, p, z) and CustomDuelOps.can_opt(duel, p, DESTRUCTION_DRAGON, z) and not _opp_cards(duel, p).is_empty()
 	if cid == HSD:
 		if not _main_phase(duel, p):
 			return false
