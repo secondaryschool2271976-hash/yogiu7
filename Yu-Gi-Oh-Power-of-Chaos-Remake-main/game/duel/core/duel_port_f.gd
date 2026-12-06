@@ -1868,6 +1868,16 @@ func f53ea90() -> int:
 			m.set_u32(0xa15a44, m.u32(0xa15a44) | 0x400)
 		8:
 			a = 1 - a
+		0x33:
+			# 0x33 dirige el ataque a una carta (a = zona del atacante, b = zona del objetivo,
+			# c = jugador defensor + 1) en la perspectiva del emisor. El bit 15 del op ya se
+			# invierte arriba; sin invertir tambien este byte, la maquina que recibe el ataque
+			# dibuja el golpe sobre el campo del propio atacante (el defensor sale c - 1 = 1,
+			# el atacante) en vez de sobre el suyo. c = 0 significa "el rival" y se deja: la
+			# presentacion lo resuelve con su propio 1 - p, que ya es el receptor.
+			if c == 1 or c == 2:
+				c = 3 - c
+				m.set_u16(0xa15bc8, c)
 		0x30, 0x31:
 			m.set_u16(0xa15bc6, a)
 			a = b
