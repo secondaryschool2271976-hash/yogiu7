@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3276, 3186, 3237, 3277, 3298, 3309, 3314, 3506, 3610,
+	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610,
 ]
 
 
@@ -608,6 +608,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3294: # Neos Force (47274077): "Equip only to \"Elemental HERO Neos\". It gains 800 ATK."
+		# Measured: the engine places the card in the S/T zone and issues its own equip command before this resolve
+		# runs (the hand mask and the zone both change with no arm at all), so link_equip is called with
+		# native_cmd=true: it writes the custom link and the peer message, and does NOT call f54e730 a second time.
+		# The +800 is written here: with the link alone the equipped monster stayed at its base 2500.
+		# NOT IMPLEMENTED and named as gaps: the burn equal to the destroyed monster's original ATK, and the End
+		# Phase shuffle back into the Deck.
+		CustomDuelOps.choose_zone_then(duel, p, _equip_target_pred(p, cid), true, false, func(tgt: Dictionary) -> void:
+			CustomDuelOps.link_equip(duel, p, z, tgt["p"], tgt["z"], true)
+			CustomDuelOps.add_stat_mod(duel, int(tgt["p"]), int(tgt["z"]), 800, 0, false))
+		return true
 	if cid == 3274: # Rose Bud: Tribute 1 Elemental HERO Knospe; Special Summon 1 Elemental HERO Poison Rose from the hand or Deck
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) == 3157, true, false, func(rb_pick) -> void:
 			CustomDuelOps.tribute_zone(duel, p, int(rb_pick["z"]))
@@ -2563,13 +2574,14 @@ static func _equip_target_pred(p: int, cid: int) -> Callable:
 		if zz >= 5 or not CustomDuelOps.is_face_up(d, pl, zz):
 			return false
 		# Official text: these equips take ANY face-up monster on either side; only the typed ones are limited to the controller.
-		if pl != p and cid in [2729, 2879, 3011, 3096]:
+		if pl != p and cid in [2729, 2879, 3011, 3096, 3294]:
 			return false
 		match cid:
 			2729: return CustomDuelOps.monster_race(d, idx) == 15
 			2879: return CustomDuelOps.eff_atk(d, pl, zz) <= 1000
 			3011: return CustomDuelOps.monster_race(d, idx) == 17
 			3096: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NINJA_IDS
+			3294: return CustomDuelOps.raw_id(d, idx) == 2561  # Neos Force: only Elemental HERO Neos
 		return true
 
 
