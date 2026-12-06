@@ -63,8 +63,6 @@
    ]
   },
   {
-   "record_only": true,
-   "record_reason": "claim decided ({\"p1.field.0\": 77}) and NOT yet applied: no run has proved it, so the cell stays record-only in this commit; the claim lands with the run that proves it",
    "name": "bth ctl no trap: opponent summons Axe Raider, no prompt",
    "hand": [
     [],
@@ -82,7 +80,9 @@
     "kind_code": 10,
     "turn_ep": 0
    },
-   "expect": {}
+   "expect": {
+    "p1.field.0": 77
+   }
   }
  ]
 }
