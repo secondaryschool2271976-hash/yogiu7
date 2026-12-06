@@ -171,6 +171,7 @@ behind Dragon's Bead) therefore never reaches its window in the scene rig. Use t
 - *`--attack_turn=1` stalls the engine-only attack driver at phase 2*: the tab is clicked every 10 frames and the
   phase never advances. The default `--attack_turn=2` walks phase 5 -> 0 -> 1 -> 2 -> 3 and attacks, on Abdo.71 and on
   69700cf alike. Check that argument first when Battle Phase entry looks broken.
+- *Boot a build tree (any lane, one command):* `GODOT=/path/to/godot DATA=/path/to/data game/tests/duel_harness/boot_build.sh <repo> <commit> <dest> --smoke`. It clones detached, runs `--import`, verifies `.godot/global_script_class_cache.cfg` carries CustomDuelOps and project.godot has `[autoload]`, prints `== BOOT commit=<sha> harness_md5=<md5> godot=<version>`, and with `--smoke` requires a `== TRAILER` (exit 2 if none: no trailer means VOID, not booted).
 - *`--stall=1` answers "is the engine stopped for a packet".* While a traced action is open it prints every 10 frames:
   `net_waiting()`, the last opcode sent, the command queue, the phase and the turn byte. In the slow phase actions
   measured so far `net_waiting` was false at every sample, so the engine was not stopped waiting for a packet.
