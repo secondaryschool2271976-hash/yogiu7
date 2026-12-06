@@ -511,6 +511,15 @@ func _list_tap(w, slot: int, label: String) -> bool:
 	if opened < 0:
 		print("LIST TAP ", label, ": the window never finished opening")
 		return false
+	# What the window DRAWS in each slot (the entry at row + i), so a tap's result can be compared with
+	# the card the player saw there rather than with the slot number alone.
+	var drawn := []
+	var dn = scene._duel
+	for di in w.slot_exists.size():
+		# The list's own entry, decoded the way the custom-pick reader decodes it (0xa11624 + k*4, & 0xfff):
+		# f4073f0 returns a slot word, not a card id, so comparing against it named nothing.
+		drawn.append(CustomDuelOps.raw_id(dn, dn.m.u16(0xa11624 + (int(w.row) + di) * 4) & 0xfff))
+	print("LIST DRAWN ", label, " row=", w.row, " row_max=", w.row_max, " slots=", drawn, " hand_before=", _pile_ids(0, 11))
 	var lp: Vector2 = Vector2(w._slot_pos(slot))
 	print("LIST TAP ", label, " slot=", slot, " at ", lp, " mode=", w.mode, " row=", w.row, " limit=", w.selection_limit, " slot_exists=", w.slot_exists)
 	_mouse(lp)
@@ -527,7 +536,7 @@ func _list_tap(w, slot: int, label: String) -> bool:
 			break
 	var marks: int = int(w.marks) if is_instance_valid(w) else -1
 	var answer: int = int(w.answer) if is_instance_valid(w) else -1
-	print("LIST TAP ", label, " closed=", closed, " marks=", marks, " answer=", answer, " list_open=", not scene._duel.list_open.is_empty())
+	print("LIST TAP ", label, " closed=", closed, " marks=", marks, " answer=", answer, " list_open=", not scene._duel.list_open.is_empty(), " hand_after=", _pile_ids(0, 11))
 	return closed
 
 func _marks_arr() -> Array:
