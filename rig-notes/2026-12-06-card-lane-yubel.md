@@ -171,3 +171,13 @@ Open candidate, not yet measured: 3174 Blazeman says "If this card is Normal or 
 'Polymerization' from your Deck to your hand" and asked nothing. The probe deck had no Polymerization, so it is
 either missing or had no legal target. Give it a Polymerization and re-drive before calling it anything.
 Next: one cell per card on its own trigger, then the 48 Fusions through the fusion path.
+
+## 3174 Blazeman: on-summon search does not fire (2026-12-07, base 605eff2e)
+
+Cell EH-3174B, probe_3174_blazeman.json: 3174 on the field, Normal-Summon trigger driven, Polymerization on top of
+the deck. RED both ways - with 1034 and with 1003 the deck still holds the card, the hand is unchanged, and no prompt
+is asked. Control EH-CTRL in the same run: 3273 Solid Soldier fires on the same probe shape and Stratos 3159 reaches
+the field (field {0: 3273@1300, 1: 3159@1800}), GREEN. So the instrument works and the card does nothing.
+
+Text: "If this card is Normal or Special Summoned: You can add 1 'Polymerization' from your Deck to your hand."
+Status: measured defect, not fixed. Fix belongs with the HERO effect work, not this lane's HERO_IDS patch.
