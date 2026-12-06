@@ -179,7 +179,7 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2507": true
+    "p0.hand.has:2507": true
    },
    "expect_fail": true
   },
@@ -352,7 +352,7 @@
     "p": 0
    },
    "expect": {
-    "p1.field.0": 3139
+    "p0.field.0": 3139
    },
    "expect_fail": true
   },
@@ -613,7 +613,7 @@
     ]
    },
    "expect": {
-    "p1.hand.has:2500": true
+    "p0.hand.has:2500": true
    },
    "expect_fail": true
   },
@@ -795,7 +795,7 @@
     ]
    },
    "expect": {
-    "p1.field.5": 2621
+    "p0.field.5": 2621
    },
    "expect_fail": true
   }

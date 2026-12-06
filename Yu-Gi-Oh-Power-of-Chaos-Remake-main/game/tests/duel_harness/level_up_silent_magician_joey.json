@@ -25,8 +25,8 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.field.0": 2637,
-    "p1.grave.has:2636": true
+    "p0.field.0": 2637,
+    "p0.grave.has:2636": true
    }
   },
   {

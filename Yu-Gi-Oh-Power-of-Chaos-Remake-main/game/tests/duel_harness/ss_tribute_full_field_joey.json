@@ -44,9 +44,9 @@
     "kind_code": 10
    },
    "expect": {
-    "p1.hand.has:2648": false,
-    "p1.field.0": 2648,
-    "p1.grave.has:34": true
+    "p0.hand.has:2648": false,
+    "p0.field.0": 2648,
+    "p0.grave.has:34": true
    }
   },
   {
@@ -83,8 +83,8 @@
     "kind_code": 10
    },
    "expect": {
-    "p1.hand.has:2648": false,
-    "p1.grave.has:34": true
+    "p0.hand.has:2648": false,
+    "p0.grave.has:34": true
    }
   },
   {
@@ -131,8 +131,8 @@
     "kind_code": 10
    },
    "expect": {
-    "p1.hand.has:2635": false,
-    "p1.grave.has:34": true
+    "p0.hand.has:2635": false,
+    "p0.grave.has:34": true
    }
   },
   {
@@ -180,8 +180,8 @@
     "dlg_answer": 0
    },
    "expect": {
-    "p1.hand.has:2505": false,
-    "p1.grave.has:2500": true
+    "p0.hand.has:2505": false,
+    "p0.grave.has:2500": true
    }
   },
   {
