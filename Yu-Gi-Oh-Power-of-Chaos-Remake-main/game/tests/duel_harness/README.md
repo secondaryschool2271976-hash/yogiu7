@@ -219,6 +219,35 @@ DP, SP, M1, BP, M2 and EP.
      is a red: before this, a cell that declared one was green for a gate nobody set. The cells that prove it are in
      `ad_unread_keys.proof.txt` - a `.txt` on purpose, because the pre-flight walks every `*.json` in this directory and
      those cells red by design on a guarding driver. One key per commit, one cell per key.
+   - Do not mirror an answer fix from one act kind to another without a control. The activate path's `auto_answer`
+     trap does not exist on `attack_declare`: a 2509 cell that declares nothing still opens its ask with
+     `auto_answer` at 0 (`PROMPT LEFT OPEN ... literal "Choose the target"`), so setting it to -1 changes nothing,
+     and a pump added there grabs the ask mid-act and answers a target dialog as if it were a declare picker.
+     Measured on 2509: it consumed `list_picks` where the cell had declared `answers`, and the state assertion still
+     failed. A wrong answer delivered earlier is not progress.
+   - Where the `auto_answer` flag actually reaches, counted 2026-12-06 over every `*.json` in this directory:
+     73 declaration sites sit on act kinds with no own branch, so they fall through to the generic block and are
+     honoured there (duel_harness.gd:7040-7044 sets `auto_answer = -1` when the act declares `answers` or
+     `list_picks`); 4 sit on `p16_steps`, which has its own step loop (:5685-5690); 2 sit on `card_action`, which
+     consumes a declared `answers` array itself (:3410-3421). Unhandled: 0. An act kind that returns before the
+     generic block inherits nothing from this count and needs its own answer path, or a cell showing it needs none.
+   - NAMED GAP, not fixed: `attack_declare` does not drive every card's attack-declaration effect to its choice.
+     `kt_attack_declare_targeted_set_spell` and `kc_attack_declare_targeted_set_trap` (leg_all.json) and
+     `kh_attack_declare_copy_chick_ignition_then_summon_red_eyes` (leg_kh.json) call
+     `CustomEffectsMonsters1.on_attack_declare(eng, p, z, 1-p, dz)` and expect `p0.field.5 == 2655` / `2521` and
+     `p0.field.0 == 81`. Neither log shows a prompt, a list window or a choice line before or after the act, so the
+     effect never reaches its choice and their declared `answers`/`list_picks` can never be consumed: the two PUMP
+     GAP guards per cell are a symptom, not the fault. Two candidate causes are eliminated by measurement:
+     `auto_answer` is not the gate on this act (the 2509 control above), and there was no engine dialog to clear
+     (honouring scenario `clear_engine_dialog` inside the branch changed nothing and its clearing line never
+     printed). What is left is a card-effect question: does that direct hook call with those arguments reach the
+     card's target selection at all. It belongs to whoever owns `on_attack_declare`, not to the harness.
+   - A rig that taps a hand card by id and then clicks without reading the cursor action sets the card face-down
+     instead of activating it: a hand Spell in Main Phase 1 offers Set (action 4) FIRST. The run returns rc=0 and
+     measures the wrong action. Read the offered mask (`0xa1340a`) and the cursor action (bits 2-5 of `0xa13408`)
+     and cycle to Activate before clicking. (Measured on the activate lane.)
+   - The Yugi starter deck contains no Elemental HERO, so a HERO card that needs a HERO in the Deck legitimately
+     reports `can_activate` false, and the fixture needs `deck_p`. (Measured on the activate lane.)
 4. The thing a cell writer gets wrong without reading the source.
    - The phase panel cannot open the Battle Phase while the turn counter `0xa133f0` is 0, because `f571d30`
      (duel_port_m.gd:191) returns 0 there. A scenario's setup leaves the duel on turn 0, so a cell that wants a
