@@ -47,6 +47,9 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		3169: # Clay Charge
 			var cc_dz: int = int(ctx.get("def_z", -1))
 			return ev == "attack_declare" and int(ctx.get("atk_p", -1)) == opp and int(ctx.get("def_p", -1)) == p and cc_dz >= 0 and cc_dz < 5 and CustomDuelOps.zone_idx(duel, p, cc_dz) != 0 and CustomDuelOps.zone_id(duel, p, cc_dz) == 2558
+		3289: # Magistery Alchemist: 4 HERO monsters in the GY and/or face-up field, and 1 HERO left in the GY to Summon
+			return CustomDuelOps.can_opt(duel, p, 3289) and CustomDuelOps.free_monster_zone(duel, p) >= 0 \
+					and _magistery_ok(duel, p)
 		3283: # Feather Wind: negate the activation of a Spell/Trap while a face-up Elemental HERO Avian is controlled
 			return ev == "chain_negate" and (bool(ctx.get("is_spell", false)) or bool(ctx.get("is_trap", false))) \
 					and CustomDuelOps.has_faceup_id(duel, p, 2555)
@@ -345,6 +348,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if cc_dz >= 0 and cc_dz < 5 and CustomDuelOps.zone_idx(duel, p, cc_dz) != 0 and CustomDuelOps.zone_id(duel, p, cc_dz) == 2558:
 				CustomDuelOps.destroy_zone(duel, p, cc_dz)
 			CustomDuelOps.damage(duel, opp, 800)
+			return true
+		3289: # Magistery Alchemist: banish 4 HERO from the GY and/or face-up field, then Special Summon 1 HERO from the GY
+			CustomDuelOps.mark_opt(duel, p, 3289)
+			var ma_attrs: Array = []
+			_magistery_banish_pick(duel, p, 4, ma_attrs, func() -> void:
+				_magistery_summon_target(duel, p, ma_attrs))
 			return true
 		3283: # Feather Wind
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
@@ -1556,6 +1565,8 @@ static func _mirror_gate_zone(duel, p: int, z: int) -> int:
 
 
 ## NEXT (3297): one entry per distinct name among the "Neo-Spacian" monsters and "Elemental HERO Neos" in the hand or GY.
+## The "effects negated" half of NEXT writes the zone flag effects_negated, which no effect path reads yet: the summon
+## is enforced, the negation is not (this file is the only writer of that flag).
 static func _next_cids(duel, p: int) -> Array:
 	var out: Array = []
 	for loc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_GRAVE]:
@@ -1571,3 +1582,120 @@ static func _next_cids(duel, p: int) -> Array:
 				continue
 			out.append(cid)
 	return out
+
+
+## Magistery Alchemist (3289). Attribute numbers are the engine's own (prop bits 29-31): 1 EARTH, 2 WATER, 3 FIRE,
+## 4 WIND, 5 LIGHT, 6 DARK, 7 DIVINE. The text names the first four.
+const MAGISTERY_ATTRS: Array[int] = [1, 2, 3, 4]
+
+
+## 3289 is legal when 4 HERO monsters can be banished from the GY and/or the face-up field AND at least one HERO is
+## left in the GY to Special Summon: five HERO monsters in total, at least one of them in the GY.
+static func _magistery_ok(duel, p: int) -> bool:
+	var gy_h: int = 0
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx >= 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.name_matches(duel, idx, "hero"):
+			gy_h += 1
+	var f_h: int = 0
+	for z in 5:
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, z)
+		if fidx != 0 and CustomDuelOps.is_face_up(duel, p, z) and CustomDuelOps.name_matches(duel, fidx, "hero"):
+			f_h += 1
+	return gy_h >= 1 and gy_h + f_h >= 5
+
+
+## Every HERO monster the cost may banish: GY cards and face-up monsters. Each entry is {loc, i, z, cid}.
+static func _magistery_candidates(duel, p: int) -> Array:
+	var out: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx < 0 or not CustomDuelOps.is_monster(duel, idx) or not CustomDuelOps.name_matches(duel, idx, "hero"):
+			continue
+		out.append({"loc": CustomDuelOps.LOC_GRAVE, "i": i, "z": -1, "cid": CustomDuelOps.raw_id(duel, idx)})
+	for z in 5:
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, z)
+		if fidx == 0 or not CustomDuelOps.is_face_up(duel, p, z):
+			continue
+		if not CustomDuelOps.name_matches(duel, fidx, "hero"):
+			continue
+		out.append({"loc": CustomDuelOps.LOC_FIELD_MONSTER, "i": -1, "z": z, "cid": CustomDuelOps.zone_id(duel, p, z)})
+	return out
+
+
+## The four-card cost: one list window per card, re-collected after every banish so the GY indices stay valid.
+## A single remaining candidate is taken without a window (the same automatic choice ask_pick makes everywhere).
+static func _magistery_banish_pick(duel, p: int, left: int, attrs: Array, done: Callable) -> void:
+	var cands: Array = _magistery_candidates(duel, p)
+	if left <= 0 or cands.is_empty():
+		done.call()
+		return
+	var labels: Array = []
+	var tokens: Array = []
+	for c in cands:
+		var cd: Dictionary = c
+		var where: String = "GY: " if int(cd.loc) == CustomDuelOps.LOC_GRAVE else "Field: "
+		labels.append(where + CustomDuelOps.display_name(duel, int(cd.cid)))
+		tokens.append(cd)
+	var take := func(c: Variant) -> void:
+		var pick: Dictionary = c
+		var cidx: int = -1
+		if int(pick.loc) == CustomDuelOps.LOC_GRAVE:
+			cidx = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, int(pick.i))
+		else:
+			cidx = CustomDuelOps.zone_idx(duel, p, int(pick.z))
+		if cidx >= 0:
+			attrs.append(CustomDuelOps.monster_attr(duel, cidx))
+		if int(pick.loc) == CustomDuelOps.LOC_GRAVE:
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(pick.i))
+		else:
+			CustomDuelOps.banish_zone(duel, p, int(pick.z))
+		# The next window opens only after this one has closed: a prompt opened from inside a pick callback is not
+		# answered by the same pump pass, so the remaining picks fell through to the automatic first candidate.
+		CustomDuelOps.after_queue(duel, func() -> void:
+			_magistery_banish_pick(duel, p, left - 1, attrs, done))
+	var title: String = CustomDuelOps.lang_text("ساحر الماجستري: اختر بطلاً لثقبه", "Alquimista Magistery: elige un HERO para desterrar", "Magistery Alchemist: choose a HERO to banish")
+	if not CustomDuelOps.ask_pick(duel, p, title, labels, tokens, take, 0, false):
+		take.call(cands[0])
+
+
+static func _magistery_four_attrs(attrs: Array) -> bool:
+	for a in MAGISTERY_ATTRS:
+		if not attrs.has(a):
+			return false
+	return true
+
+
+## Target 1 HERO in the GY and Special Summon it ignoring its Summoning conditions. If the four banished monsters
+## covered EARTH, WATER, FIRE and WIND its original ATK is doubled. The "negate the effects of every face-up card your
+## opponent controls" half has no hook in this engine: nothing reads a per-card effect-negation flag, so that clause is
+## NOT applied (see the note on _next_cids for the same gap).
+static func _magistery_summon_target(duel, p: int, attrs: Array) -> void:
+	var cands: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx < 0 or not CustomDuelOps.is_monster(duel, idx) or not CustomDuelOps.name_matches(duel, idx, "hero"):
+			continue
+		cands.append({"loc": CustomDuelOps.LOC_GRAVE, "i": i, "z": -1, "cid": CustomDuelOps.raw_id(duel, idx)})
+	if cands.is_empty():
+		return
+	var labels: Array = []
+	var tokens: Array = []
+	for c in cands:
+		labels.append(CustomDuelOps.display_name(duel, int((c as Dictionary).cid)))
+		tokens.append(c)
+	var take := func(c: Variant) -> void:
+		var pick: Dictionary = c
+		var gi: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, int(pick.i))
+		if gi < 0:
+			return
+		var base_atk: int = CustomDuelOps.base_atk(duel, gi)
+		var base_def: int = CustomDuelOps.base_def(duel, gi)
+		var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(pick.i), p, true, false, -1, true)
+		if nz < 0:
+			return
+		if _magistery_four_attrs(attrs):
+			CustomDuelOps.set_stat_val(duel, p, nz, base_atk * 2, base_def, true)
+	var title: String = CustomDuelOps.lang_text("ساحر الماجستري: اختر بطلاً لاستدعائه", "Alquimista Magistery: elige el HERO a Invocar", "Magistery Alchemist: choose the HERO to Special Summon")
+	if not CustomDuelOps.ask_pick(duel, p, title, labels, tokens, take, 0, false):
+		take.call(cands[0])
