@@ -213,6 +213,12 @@ DP, SP, M1, BP, M2 and EP.
      scenario-level audit whitelists exact names and prefixes only.
    - Any other `expect*` key you invent will be flagged the same way until it is added to the whitelist at
      duel_harness.gd:100 (scenario) and :372 (act).
+   - An ACT key an act kind does not read is named and RED now, for the six keys measured on `attack_declare`
+     (`ATTACK_DECLARE_UNREAD` in the driver): `expect_can`, `turn`, `turn_p`, `counters`, `zflag`, and the SCENARIO key
+     `clear_engine_dialog`. The act prints `!! HARNESS: act kind attack_declare does not honour ... key 'X'` and the cell
+     is a red: before this, a cell that declared one was green for a gate nobody set. The cells that prove it are in
+     `ad_unread_keys.proof.txt` - a `.txt` on purpose, because the pre-flight walks every `*.json` in this directory and
+     those cells red by design on a guarding driver. One key per commit, one cell per key.
 4. The thing a cell writer gets wrong without reading the source.
    - The phase panel cannot open the Battle Phase while the turn counter `0xa133f0` is 0, because `f571d30`
      (duel_port_m.gd:191) returns 0 there. A scenario's setup leaves the duel on turn 0, so a cell that wants a

@@ -163,6 +163,36 @@
     "p0.atk.0": 1800
    },
    "note": "zflag is applied at :6992, after this act returns. MEASURED 2026-12-06: GREEN on c2d416d, RED on the guarded driver."
+  },
+  {
+   "name": "AD KEY clear_engine_dialog: scenario.clear_engine_dialog on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "SCENARIO-level key, applied at :6994 (and :5655 for p16_steps), both after this act returns - so the same hole reaches every act kind that returns before :6976. Three corpus cells already declare it on this act (leg_all.json x2, leg_kh.json) and are green today for that reason. MEASURED 2026-12-06: GREEN on c2d416d, RED on the guarded driver.",
+   "clear_engine_dialog": true
   }
  ]
 }
