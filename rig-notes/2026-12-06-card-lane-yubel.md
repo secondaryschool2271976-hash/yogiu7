@@ -122,3 +122,11 @@ Log /downloads/ritual_605eff2e_rerun.log, fixture /downloads/probe_ritual_605.js
 - Withdrawn from this lane's earlier report: "no tribute is paid" as a separate product defect. It is the answer-gate
   hole - these cells answer the type-9 dialog (auto_answer -1 / dlg_ans 1) instead of clicking the tribute cards, and
   answering the dialog resolves the ritual with zero tributes. Fix item 2, not a ritual-lane item.
+
+## Player-path refusal check (2026-12-07, build-100 tip 605eff2e)
+
+Two cells, generic act kind "activate" (the player route) instead of st_native hand_activate, named monster absent:
+- 2904 with [2904, 3084, 2556, 2566], 2966 absent: act REFUSED (can_activate=false), Spell stays in hand, GY empty, field empty. GREEN.
+- 669 with [669, 364, 2556, 2566], 363 absent: same refusal, same GREEN.
+So the grave entry seen in the hand_activate cells was the harness forcing an activation the game's own gate refuses.
+The spell-to-grave item is CLOSED: not a defect. Log /downloads/ritual_playerpath.log, fixture probe_ritual_playerpath.json.
