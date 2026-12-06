@@ -1264,11 +1264,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			if cid == 2581:
 				CustomDuelOps.add_stat_mod(duel, p, z, cnt * 300, 0, false)
 			elif cid == 2582 and cnt > 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				var si = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.SHINING_SARC_IDS and CustomDuelOps.monster_level(d, idx) <= 7, true)
-				if si >= 0:
+				# "Special Summon 1 monster from your Deck whose name is mentioned on a 'Shining Sarcophagus' card
+				# you control" - the player picks WHICH one. With two legal candidates in the Deck the scoring pick
+				# (highest ATK) was summoning one he did not choose; the automatic pick stays for the case with
+				# nobody to ask.
+				var sarc_pred := func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.SHINING_SARC_IDS and CustomDuelOps.monster_level(d, idx) <= 7
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sarc_pred, true, func(si: int) -> void:
+					if si < 0:
+						return
 					var sz = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si, p, true, false)
 					if sz >= 0:
-						CustomDuelOps.zone_flag_int(duel, p, sz, "lv_bonus", cnt, true)
+						CustomDuelOps.zone_flag_int(duel, p, sz, "lv_bonus", cnt, true))
 		2585: # Gigarays Gandora
 			var g_count = _count_distinct_ids_in_gy(duel, p, CustomDuelOps.GANDORA_IDS)
 			if g_count < 1:
@@ -2803,15 +2809,6 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 	# Global aura modifiers from Wicked Dreadroot, Cyber Dragon Vier, Hunter, etc.
 	if cid != 2662 and (CustomDuelOps.has_faceup_id(duel, 0, 2662) or CustomDuelOps.has_faceup_id(duel, 1, 2662)):
 		out["half"] = true
-	# Elemental HERO Sunrise (3182): an aura on every monster its controller has, so it cannot live in the
-	# per-card match of another module: this function runs for every card, that match only for its own ids.
-	if CustomDuelOps.has_faceup_id(duel, p, 3182):
-		var sr_attrs: Dictionary = {}
-		for sa in 5:
-			var sa_idx: int = CustomDuelOps.zone_idx(duel, p, sa)
-			if sa_idx != 0 and CustomDuelOps.is_face_up(duel, p, sa):
-				sr_attrs[CustomDuelOps.monster_attr(duel, sa_idx)] = true
-		out["atk_delta"] = int(out.get("atk_delta", 0)) + sr_attrs.size() * 200
 	if cid in CustomDuelOps.CYBER_DRAGON_IDS or int(zf.get("name_cyber_dragon_turn", -1)) == t:
 		var vier_n = CustomDuelOps.count_faceup_id(duel, p, 2536)
 		out["atk_delta"] = int(out.get("atk_delta", 0)) + vier_n * 500

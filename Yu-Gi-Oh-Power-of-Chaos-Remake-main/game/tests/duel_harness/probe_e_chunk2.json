@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "E2 Gandora-G (2582): after banishing the field it Special Summons one 'Shining Sarcophagus' monster from the Deck. Deck holds 2618 (lv3, 300 ATK) on top and 2638 (lv4, 1000 ATK) next, both legal, so the player has a real choice; the scoring pick is 2638 (higher ATK). Screen blocked at resolution: the player names a row and THAT card must be the one Summoned.",
+   "note": "Deck list rows run in reverse deck order, so row 1 is the top card 2618. Candidate count: 2 legal (2618 Moremarshmallon lv3 300 ATK, 2638 Silent Magician Zero lv4 1000 ATK). Gandora-G's own text: 'You can pay half your LP; destroy as many other cards on the field as possible, and if you do, Special Summon 1 monster from your Deck whose name is mentioned on a Shining Sarcophagus card you control' - which is why the opponent's two monsters leave the field and the summoned card lands in zone 1.",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2582,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2566,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2618,
+     2638
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2582,
+    "loc": "field",
+    "kind": "activate",
+    "list_picks": [
+     1
+    ],
+    "block_screen": true
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.1": 2618,
+    "p0.deck.has:2638": true,
+    "p1.field.0": 0,
+    "p1.field.1": 0,
+    "p1.grave.count": 2
+   }
+  }
+ ]
+}

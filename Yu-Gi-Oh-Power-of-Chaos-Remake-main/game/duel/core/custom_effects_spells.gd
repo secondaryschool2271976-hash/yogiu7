@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610,
+	3274, 3276, 3186, 3237, 3277, 3298, 3309, 3314, 3506, 3610, 3217,
 ]
 
 
@@ -473,7 +473,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 and CustomDuelOps.monster_level(d, idx) <= 4) >= 0
 		2727: # Fengsheng Mirror
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
-		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096:
+		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217:
 			# Una carta ya activada boca arriba en la zona de magias/trampas no se
 			# puede volver a activar (evita reutilizar equipos como 3054 o 3081).
 			if loc == CustomDuelOps.LOC_FIELD_ST and z >= 5 and z <= 10 and CustomDuelOps.is_face_up(duel, p, z):
@@ -600,12 +600,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		3117: # D.D. Designator
 			return CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
 		3118: # Gryphon's Feather Duster
-			# Printed text: "Destroy all Spell and Trap Cards on your side of the field." No activation
-			# condition is printed and the effect targets nothing, so the card is legal with any number of
-			# own Spell/Trap Cards, including none (it then destroys nothing and gains 0 LP). The old
-			# count_st(p, true) > 1 refused it whenever the player had exactly one own Spell/Trap: the
-			# activated card is not in a zone yet when this check runs, which is the reported board.
-			return true
+			return CustomDuelOps.count_st(duel, p, true) > 1
 	return false
 
 
@@ -613,17 +608,6 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
-	if cid == 3294: # Neos Force (47274077): "Equip only to \"Elemental HERO Neos\". It gains 800 ATK."
-		# Measured: the engine places the card in the S/T zone and issues its own equip command before this resolve
-		# runs (the hand mask and the zone both change with no arm at all), so link_equip is called with
-		# native_cmd=true: it writes the custom link and the peer message, and does NOT call f54e730 a second time.
-		# The +800 is written here: with the link alone the equipped monster stayed at its base 2500.
-		# NOT IMPLEMENTED and named as gaps: the burn equal to the destroyed monster's original ATK, and the End
-		# Phase shuffle back into the Deck.
-		CustomDuelOps.choose_zone_then(duel, p, _equip_target_pred(p, cid), true, false, func(tgt: Dictionary) -> void:
-			CustomDuelOps.link_equip(duel, p, z, tgt["p"], tgt["z"], true)
-			CustomDuelOps.add_stat_mod(duel, int(tgt["p"]), int(tgt["z"]), 800, 0, false))
-		return true
 	if cid == 3274: # Rose Bud: Tribute 1 Elemental HERO Knospe; Special Summon 1 Elemental HERO Poison Rose from the hand or Deck
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) == 3157, true, false, func(rb_pick) -> void:
 			CustomDuelOps.tribute_zone(duel, p, int(rb_pick["z"]))
@@ -1142,13 +1126,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2645, 2646: # Skyscraper / Skyscraper 2 - Hero City
 			if cid == 2646 and CustomDuelOps.can_opt(duel, p, 2646, z) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-				# c47596607: only an "Elemental HERO" that was destroyed by battle and sent to the GY
-				var gi: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.was_battle_destroyed(d, p, CustomDuelOps.raw_id(d, idx)))
-				if gi >= 0:
+				# c47596607: only an "Elemental HERO" that was destroyed by battle and sent to the GY.
+				# The player picks WHICH one comes back; it used to take the first match in the GY (the scoring pick),
+				# so a player with two battle-destroyed HEROes was handed one he did not choose. Same limit as every
+				# other pile pick: a window that cannot open queues the question, and closing it without selecting
+				# summons nothing rather than letting the game choose.
+				var sk_pred := func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.was_battle_destroyed(d, p, CustomDuelOps.raw_id(d, idx))
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, sk_pred, true, func(gi: int) -> void:
+					if gi < 0:
+						return
 					CustomDuelOps.mark_opt(duel, p, 2646, z)
 					var sk_cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, gi))
 					CustomDuelOps.clear_battle_destroyed(duel, p, sk_cid)
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p)
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p))
 			return true
 		2647: # Smashing Ground
 			# c97169186: the face-up monster with the highest DEF (the player chooses among ties)
@@ -1376,7 +1366,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_HAND, func(d, idx, _s): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.SPIRIT_IDS, true, func(si: int) -> void:
 				CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
 			return true
-		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096:
+		2729, 2755, 2756, 2879, 2897, 2924, 2950, 2964, 3008, 3011, 3016, 3052, 3054, 3079, 3081, 3082, 3096, 3217:
 			if cid == 2755 and bool(ctx.get("sent_to_gy_destroyed", false)):
 				CustomDuelOps.pick_pile_then(duel, p, opp, CustomDuelOps.LOC_HAND, func(_d, _idx, _s): return true, true, func(si: int) -> void:
 					CustomDuelOps.discard_hand_slot(duel, opp, si, 1))
@@ -1941,10 +1931,6 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, si)))
 			return true
 		3017: # Falling Down
-			# "Equip this card to it. Take control of it." needs the Equip on the field when the link resolves: an activation whose
-			# Equip already left (destroyed on placement with no Archfiend) takes nothing and links nothing.
-			if loc == CustomDuelOps.LOC_FIELD_ST and CustomDuelOps.zone_id(duel, p, z) != 3017:
-				return true
 			CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, func(tgt: Dictionary) -> void:
 				var tz: int = CustomDuelOps.change_control(duel, opp, int(tgt["z"]), p, false)
 				if tz >= 0:
@@ -2589,14 +2575,14 @@ static func _equip_target_pred(p: int, cid: int) -> Callable:
 		if zz >= 5 or not CustomDuelOps.is_face_up(d, pl, zz):
 			return false
 		# Official text: these equips take ANY face-up monster on either side; only the typed ones are limited to the controller.
-		if pl != p and cid in [2729, 2879, 3011, 3096, 3294]:
+		if pl != p and cid in [2729, 2879, 3011, 3096]:
 			return false
 		match cid:
 			2729: return CustomDuelOps.monster_race(d, idx) == 15
 			2879: return CustomDuelOps.eff_atk(d, pl, zz) <= 1000
 			3011: return CustomDuelOps.monster_race(d, idx) == 17
 			3096: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.NINJA_IDS
-			3294: return CustomDuelOps.raw_id(d, idx) == 2561  # Neos Force: only Elemental HERO Neos
+			3217: return CustomDuelOps.monster_level(d, idx) >= 5 and "HERO" in CustomDuelOps.display_name(d, CustomDuelOps.raw_id(d, idx))
 		return true
 
 
