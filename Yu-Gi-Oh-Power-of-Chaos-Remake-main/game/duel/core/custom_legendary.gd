@@ -582,6 +582,20 @@ static func _finish_banish(duel, p: int, picked_idx: Array) -> void:
 	CustomDuelOps.after_queue(duel, func() -> void: _choose_knights(duel, p, n, []))
 
 
+## Timaeus the Knight of Destiny (3512): "When this card is destroyed by battle: You can Special Summon 3 Legendary Knight
+## monsters from your hand, Deck, and/or Graveyard". The player says yes or no, then picks each Knight (same picker as
+## Legend of Heart). Names are distinct because each Knight is a different card.
+static func on_knight_of_destiny_destroyed(duel, p: int, by_battle: bool) -> void:
+	p &= 1
+	if not by_battle or CustomDuelOps.is_skill_drain_active(duel):
+		return
+	if _knight_cands(duel, p, []).is_empty() or CustomDuelOps.free_monster_zone(duel, p) < 0:
+		return
+	var run := func() -> void:
+		CustomDuelOps.after_queue(duel, func() -> void: _choose_knights(duel, p, 3, []))
+	CustomDuelOps.optional_text(duel, p, _txt("%s: استدعاء 3 فرسان أسطوريين؟" % _name(duel, KNIGHT_OF_DESTINY), "%s: Special Summon 3 Legendary Knights?" % _name(duel, KNIGHT_OF_DESTINY)), run)
+
+
 static func _choose_knights(duel, p: int, left: int, used_cids: Array) -> void:
 	if left <= 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
 		return

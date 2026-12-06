@@ -10,3 +10,9 @@
   are not driven; max_attacks is asserted through the zone flag the engine reads.
 - kaiba, joey and online arms are not run.
 - 2551 and 2616 (Fang arm): cells leg7_green_f.json are green on 0ecf7d3 and on the branch, so they measure existing behavior (nothing in the Fang route was changed for them) and are not discriminators of any change. Only the offline yugi Fang arm is covered.
+- 3512 (Timaeus): reachable WITHOUT an IDS entry, because monsters_2 handles() also returns true for ids in CONTACT_FUSION_RECIPES and 3512 is there.
+  No IDS patch was made for it. The unaffected clause, the ATK/DEF copy and the destroyed-by-battle summon were measured on that dispatch.
+- 3512 unaffected: only destruction by effect is blocked (destroy_zone). Banish, bounce, control change, stat changes and other effects on it are not covered and not measured.
+- 3512 destroyed-by-battle cells drive the destroyed hook directly (steps op ondestroyed), not a played battle. First-list options of the three-Knight pick are not asserted (the harness checks only the last prompt); the second list is. The third Knight is auto-picked (single candidate).
+- 3512 ATK/DEF copy is driven by the damagecalc step, not a played battle. "Your choice if tied" cannot change the value (ATK is the same), so no choice is asked.
+- 3512 and 3513 once-per-battle cell uses the 3513 activation step; the same msg 204 dialog is declared open there.

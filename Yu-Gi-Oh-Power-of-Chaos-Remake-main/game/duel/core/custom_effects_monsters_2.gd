@@ -1667,6 +1667,8 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
 						CustomDuelOps.shuffle_deck(duel, p))
 	match cid:
+		3512: # Timaeus the Knight of Destiny: destroyed by battle -> may Special Summon 3 Legendary Knights
+			CustomLegendary.on_knight_of_destiny_destroyed(duel, p, by_battle)
 		3187: # Elemental HERO Shadow Mist: sent to the GY -> the player may add 1 "HERO" monster from the Deck to the hand
 			# (except another copy of this card). The player picks: choose_pile_then, never the scored pick, because the
 			# text gives the choice to the player.
