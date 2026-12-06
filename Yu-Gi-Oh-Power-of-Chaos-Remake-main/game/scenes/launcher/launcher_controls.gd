@@ -988,7 +988,7 @@ func _tooltip_text() -> String:
 		return ""
 	match _tip_key:
 		"sound": return Tips.text("unmute" if muted else "mute", Assets.lang)
-		"update": return Tips.text("update", Assets.lang) % Updates.available if update_available else ""
+		"update": return Tips.text("update", Assets.lang) % UpdateFeed.available_version() if update_available else ""
 	return Tips.text(_tip_key, Assets.lang)
 
 
