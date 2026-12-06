@@ -10,6 +10,11 @@ const CardBackModal := preload("res://scenes/launcher/card_back_modal.gd")
 const DESIGN := Vector2(800, 600)
 const SLOT := Vector2(204, 132)          # caja en la que se encaja cada logo
 const SLOT_GAP := 26.0
+## Botones del dock: la caja sale del texto medido, nunca de un ancho fijo.
+const DOCK_PAD := 11.0
+const DOCK_PAD_MIN := 4.0
+const DOCK_MIN_W := 92.0
+const DOCK_FONT_SIZES := [12, 11, 10, 9]
 const LOGO_Y := 262.0                    # centro vertical de la fila de logos (en DESIGN)
 const TITLE_Y := 118.0
 const TITLE_SIZE := 44
@@ -416,7 +421,9 @@ func _refresh_online_button() -> void:
 				_online_button.text = "Iniciar sesión"
 			else:
 				_online_button.text = "Sign In"
-		_online_button.reset_size()
+		# reset_size() encogia el boton a su minimo (24 px) y lo dejaba vacio: se recoloca.
+		if is_inside_tree() and _screen != Vector2.ZERO:
+			_layout()
 	if is_instance_valid(_online_mode_button):
 		if Assets.lang == "a":
 			_online_mode_button.text = "أونلاين"
@@ -651,8 +658,11 @@ func _layout() -> void:
 		_setup_button.position = Vector2(left_x, 12)
 		left_x += setup_w + 10.0
 	var max_online_w: float = maxf(120.0, right_limit - left_x)
-	var online_w: float = clampf(_online_button.get_combined_minimum_size().x + 6.0, 120.0, minf(224.0, max_online_w))
-	_online_button.clip_text = true
+	# El ancho del boton sale del texto medido: con clip_text la caja se encogia a 24 px
+	# y quedaba como un hueco vacio al lado de "ISO / ...".
+	var online_text_w := _text_width(_online_button.text, _online_button.get_theme_font_size("font_size"))
+	var online_w: float = clampf(online_text_w + 22.0, 120.0, minf(224.0, max_online_w))
+	_online_button.clip_text = false
 	_online_button.size = Vector2(online_w, 32)
 	_online_button.position = Vector2(left_x, 12)
 
@@ -711,32 +721,58 @@ func _layout_feature_dock(dock_y: float) -> void:
 		rows.append(dock_buttons.slice(split, dock_buttons.size()))
 	else:
 		rows.append(dock_buttons)
+	var dock_font := _dock_font_size(rows, max_total, gap)
 	var y_cursor := dock_y
 	for row_btns: Array in rows:
 		var widths: Array[float] = []
 		var sum_w := 0.0
 		for btn: Button in row_btns:
-			var bw := clampf(btn.get_combined_minimum_size().x + 8.0, 122.0, 184.0)
+			var text_w := _text_width(btn.text, dock_font)
+			var bw := maxf(text_w + DOCK_PAD * 2.0, DOCK_MIN_W)
 			widths.append(bw)
 			sum_w += bw
 		var avail_buttons := max_total - gap * float(row_btns.size() - 1)
 		if sum_w > avail_buttons and sum_w > 0.0:
-			var ratio := avail_buttons / sum_w
+			# Se aprieta el relleno, nunca el texto: cada caja conserva su etiqueta entera.
+			var text_total := 0.0
+			for btn: Button in row_btns:
+				text_total += _text_width(btn.text, dock_font)
+			var pad := clampf((avail_buttons - text_total) / float(row_btns.size() * 2), DOCK_PAD_MIN, DOCK_PAD)
 			sum_w = 0.0
 			for i in widths.size():
-				widths[i] = floorf(widths[i] * ratio)
+				widths[i] = _text_width(row_btns[i].text, dock_font) + pad * 2.0
 				sum_w += widths[i]
 		var total_w := sum_w + gap * float(row_btns.size() - 1)
 		var bx := (_screen.x - total_w) * 0.5
 		var row_h := 34.0 if use_two_rows else 38.0
 		for i in row_btns.size():
 			var btn: Button = row_btns[i]
-			btn.clip_text = true
+			btn.clip_text = false
+			btn.add_theme_font_size_override("font_size", dock_font)
 			btn.size = Vector2(widths[i], row_h)
 			btn.position = Vector2(bx, y_cursor)
 			bx += widths[i] + gap
 		y_cursor += row_h + 10.0
 	_layout_online_hero(y_cursor)
+
+
+## Ancho real de una etiqueta con la fuente de los botones del dock.
+func _text_width(text: String, font_size: int) -> float:
+	return _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+## El tamano de letra mas grande con el que las filas del dock caben sin recortar nada.
+func _dock_font_size(rows: Array[Array], max_total: float, gap: float) -> int:
+	for size: int in DOCK_FONT_SIZES:
+		var widest := 0.0
+		for row_btns: Array in rows:
+			var row_w := gap * float(row_btns.size() - 1)
+			for btn: Button in row_btns:
+				row_w += _text_width(btn.text, size) + DOCK_PAD * 2.0
+			widest = maxf(widest, row_w)
+		if widest <= max_total:
+			return size
+	return DOCK_FONT_SIZES[DOCK_FONT_SIZES.size() - 1]
 
 
 func _start_music() -> void:
