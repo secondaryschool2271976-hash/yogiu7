@@ -862,8 +862,13 @@ func open_card_effect_test(opts := {}) -> void:
 	if opp_game not in GAMES or not Paths.has_game(opp_game):
 		opp_game = "yugi"
 	card_test_scenario["hot_seat"] = bool(opts.get("hot_seat", false)) and opp_game in ["yugi", "kaiba"]
+	if opp_game != str(opts.get("game", "yugi")):
+		printerr("!! MODE MISMATCH: card effect test requested game=%s but loaded %s (unknown id or game not installed)" % [str(opts.get("game", "yugi")), opp_game])
+	if bool(opts.get("hot_seat", false)) and not card_test_scenario["hot_seat"]:
+		printerr("!! MODE MISMATCH: hot_seat requested but silently off for %s" % opp_game)
 	rival_deck = choose_rival_deck(opp_game)
 	current_game = opp_game
+	print("== MODE_LOADED game=%s rival_deck=%s hot_seat=%s" % [opp_game, rival_deck, str(card_test_scenario["hot_seat"])])
 	# El escenario de prueba solo lo entiende normal_duel (tambien para Joey).
 	goto(load("res://scenes/duel/normal_duel.gd").new(opp_game, 0))
 

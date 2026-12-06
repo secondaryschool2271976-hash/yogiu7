@@ -13,6 +13,10 @@ const IMAGE_FILE := "common/duel/yugi_image.bin"
 var options := 0
 var seed := 0
 
+## Test visibility: the image file this duel ACTUALLY loaded. create() falls back to IMAGE_FILE
+## when the per-game image is missing, so rules_game alone cannot prove which engine is running.
+var loaded_image_path := ""
+
 
 func hand_face_up(p: int) -> bool:
 	return f5450e0(p) != 0
@@ -41,6 +45,7 @@ static func create(data_dir: String, game_id: String = "yugi") -> Duel:
 	duel.native_version = 100
 	if not duel.m.load_image(image):
 		return null
+	duel.loaded_image_path = image_path
 	return duel
 
 

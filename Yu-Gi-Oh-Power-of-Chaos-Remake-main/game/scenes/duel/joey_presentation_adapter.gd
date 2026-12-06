@@ -107,6 +107,7 @@ static func create_native(data_dir: String) -> JoeyPresentationAdapter:
 	var legacy_image := data_dir.path_join(Duel.IMAGE_FILE)
 	if FileAccess.file_exists(legacy_image):
 		view.m.load_image(FileAccess.get_file_as_bytes(legacy_image))
+	view.loaded_image_path = legacy_image if FileAccess.file_exists(legacy_image) else "joey-native"
 	view.joey_zone_counters.resize(24)
 	view.joey_zone_status.resize(24)
 	return view
