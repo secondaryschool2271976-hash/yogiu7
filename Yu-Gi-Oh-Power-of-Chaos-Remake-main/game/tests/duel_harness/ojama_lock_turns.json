@@ -41,6 +41,7 @@
      {
       "op": "turn",
       "n": 6,
+      "tp": 1,
       "expect": {
        "p1.zlock.0": true,
        "p1.zlock.2": true,
@@ -51,6 +52,7 @@
      {
       "op": "turn",
       "n": 9,
+      "tp": 0,
       "expect": {
        "p1.zlock.0": true,
        "p1.usable.0": false
@@ -116,6 +118,7 @@
      {
       "op": "turn",
       "n": 6,
+      "tp": 1,
       "expect": {
        "p1.zlock.0": true,
        "p1.zlock.2": true,
@@ -126,6 +129,7 @@
      {
       "op": "turn",
       "n": 9,
+      "tp": 0,
       "expect": {
        "p1.zlock.0": true,
        "p1.usable.0": false
@@ -151,5 +155,6 @@
     "p0.field.0": 0
    }
   }
- ]
+ ],
+ "_note": "TURN STEPS CARRY tp (2026-12-06): the corpus convention is the one phoenix_2630_timing.json already uses - counter 1 = p0's turn, 2 = p1's, 3 = p0's - so every turn step here states whose turn it is instead of advancing the counter alone (a step without tp leaves the engine's turn-player byte 0xa133f2 at its old value and the engine's own tick, duel.gd:361/365, then reports the OLD player). Counters 6 and 9 are p1's and p0's turns respectively, which is what \"across turns\" means here. "
 }
