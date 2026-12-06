@@ -343,3 +343,22 @@ So a RED carrying PROMPT LEFT OPEN is a statement about the CELL, and today a re
 that did not work. Recommendation (not implemented): the census should count cells that ended with a prompt open
 as their own bucket, the way it counts `no_declared_claim`, so "the harness was not told what to press" stops
 arriving as a card verdict.
+
+## A red is a question about the CELL before it is a verdict about the card
+
+Three separate ways a cell has been red tonight for a reason that was not the game, all measured, all in this file's
+own history:
+1. A MISSING ANSWER. An act that opens an activation prompt needs `answers: [1]` in the cell, or the dialog stays open
+   and the effect never resolves. The Brain Controller cell came back RED with `!! PROMPT LEFT OPEN ... "Activate the
+   effect of Brain Controller?"` and an empty hand while the card was fine; with the answer it went GREEN and the card
+   moved.
+2. A DECLARED ANSWER FOR A DIALOG THAT NEVER COMES. The opposite fault: `auto_dlg: true` / `ui_ans` / `jdlg` on an act
+   that meets no dialog prints `!! NO AUTO DIALOG`, which charges a failure event and a guard and reddens the cell
+   BEFORE its expect is read. The Tornado Bird flip looked like a card red; the board showed 2631 already back in P0's
+   hand and the claim was never evaluated. Removing the three keys made it GREEN with the same board.
+3. A CHECK THAT COULD NOT EXPRESS THE THING. PF20 rejected three token cells for expecting 1924/1920 in a field slot,
+   because a token is CREATED by the act and starts in no pile, so no declaration could ever name it. The fixtures were
+   right and the check was wrong; the fix is the token exemption, not an invented declaration.
+So when a cell goes red, read the log for these three before concluding anything about a card: a prompt left open, an
+answer declared for a dialog that never came, and a reject that says an id is declared nowhere. Each of them has
+already cost a night's worth of "the card is broken" that was not true.
