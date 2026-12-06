@@ -2019,10 +2019,16 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 				var pick = CustomDuelOps.choose_zone(duel, turn_p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true)
 				if not pick.is_empty():
 					CustomDuelOps.add_stat_mod(duel, opp, int(pick["z"]), -500, 0, true)
-			2990: # Infernalqueen Archfiend: +1000 ATK to 1 Archfiend until EP
-				var pick = CustomDuelOps.choose_zone(duel, turn_p, func(d, _pl, zz, idx): return zz < 5 and CustomDuelOps.is_face_up(d, turn_p, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ARCHFIEND_IDS, true, false)
-				if not pick.is_empty():
-					CustomDuelOps.add_stat_mod(duel, int(pick["p"]), int(pick["z"]), 1000, 0, true)
+			2990: # Infernalqueen Archfiend: once per turn, you can pay 500 LP to have THIS card gain 1000 ATK until the end of the turn
+				# Optional and paid: the player is asked, declining does nothing, and the 500 is charged once on accept.
+				# The upkeep at ARCHFIEND_UPKEEP (:1997) is a separate, mandatory cost and is not touched by this branch.
+				if CustomDuelOps.can_opt(duel, turn_p, 2990, z) and CustomDuelOps.can_pay_lp(duel, turn_p, 500):
+					CustomDuelOps.optional_effect(duel, turn_p, 2990, func() -> void:
+						if not CustomDuelOps.can_opt(duel, turn_p, 2990, z):
+							return
+						CustomDuelOps.mark_opt(duel, turn_p, 2990, z)
+						CustomDuelOps.pay_lp(duel, turn_p, 500)
+						CustomDuelOps.add_stat_mod(duel, turn_p, z, 1000, 0, true))
 			3126: # Balloon Lizard: +1 counter
 				CustomDuelOps.add_counter(duel, turn_p, z, "balloon", 1)
 
