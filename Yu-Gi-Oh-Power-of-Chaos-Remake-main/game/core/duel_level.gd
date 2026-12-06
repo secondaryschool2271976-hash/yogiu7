@@ -3,8 +3,8 @@ extends RefCounted
 ## Nivel del duelista: cada nivel son varios grupos, cada grupo con su dificultad, y el nivel
 ## solo sube cuando estan ganados TODOS los grupos del nivel actual.
 ##
-## Los numeros son datos (LEVEL_TIERS): el nivel 1 tiene 4 grupos, el 2 cinco, el 3 cinco y el 4
-## seis, y dentro de cada nivel los grupos van de facil a dificil. Cambiar cuantos grupos tiene
+## Los numeros son datos (LEVEL_TIERS): 4, 5, 5, 6, 6, 7, 8 y 9 grupos en los niveles 1 a 8, y
+## dentro de cada nivel los grupos van de facil a dificil. Cambiar cuantos grupos tiene
 ## un nivel o que dificultad lleva cada uno es editar esa lista; el panel nunca escribe 4, 5, 6
 ## ni 9, cuenta los grupos del nivel en curso.
 ##
@@ -24,19 +24,22 @@ extends RefCounted
 const MAX_LEVEL := 8
 
 ## Dificultad de cada grupo, en orden dentro del nivel. Datos: aqui se cambia el tamano del nivel.
+## Un nivel por fila, sin atajo de cola: 4, 5, 5, 6, 6, 7, 8 y 9 grupos (50 en total).
 const LEVEL_TIERS := [
 	["easy", "easy", "normal", "normal"],
 	["easy", "normal", "normal", "hard", "hard"],
 	["normal", "normal", "hard", "hard", "expert"],
 	["easy", "normal", "normal", "hard", "hard", "expert"],
+	["normal", "normal", "hard", "hard", "hard", "expert"],
+	["normal", "normal", "hard", "hard", "hard", "expert", "expert"],
+	["hard", "hard", "hard", "hard", "expert", "expert", "expert", "expert"],
+	["hard", "hard", "hard", "hard", "expert", "expert", "expert", "expert", "expert"],
 ]
-## Del nivel 5 en adelante se repite el ultimo nivel declarado.
-const LEVEL_TAIL := 3
 
 
 static func tiers_for(level: int) -> Array:
 	var index := clampi(level, 1, LEVEL_TIERS.size()) - 1
-	return LEVEL_TIERS[LEVEL_TAIL] if level > LEVEL_TIERS.size() else LEVEL_TIERS[index]
+	return LEVEL_TIERS[index]
 
 
 static func group_count(level: int) -> int:
@@ -89,9 +92,13 @@ static func next_group(game: String) -> Dictionary:
 
 
 ## Casilla ganada para ese mazo, o {} si ese mazo no es de ningun grupo del nivel.
+## Un nivel puede repetir mazo (hay menos mazos por dificultad que grupos), asi que se devuelve
+## la primera casilla de ese mazo que siga sin ganarse: si no, una casilla repetida no se podria
+## ganar nunca y el nivel no subiria.
 static func cell_for(game: String, level: int, deck_path: String) -> Dictionary:
+	var done := beaten(game)
 	for group: Dictionary in groups_for(game, level):
-		if str(group["deck"]) == deck_path:
+		if str(group["deck"]) == deck_path and not done.has(str(group["key"])):
 			return group
 	return {}
 

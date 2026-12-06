@@ -144,9 +144,9 @@ func _ready() -> void:
 	var duel_base := "menu_?_d_ani0.bmp" if game == "joey" else "menu_?_duel.bmp"
 	_menus["duel"] = _read_menu(duel_base, "menu_?_d_ani%d.bmp", DUEL_ITEMS[game])
 	if game == "joey":
-		# El nivel del duelista ya no se dibuja con estrellas en este menu: el panel del
-		# nivel vive en la pantalla del duelo (duel_level_panel.gd). Se quita la fila del
-		# panel original para que no quede una barra "DUELIST LV." vacia.
+		# El nivel del duelista ya no se dibuja con estrellas en este menu: lo muestra
+		# duel_level_strip.gd sobre el panel del menu de duelo. Se quita la fila del panel
+		# original para que no quede una barra "DUELIST LV." vacia.
 		_menus["duel"] = _drop_row(_menus["duel"], 2, 5)
 	_ar_overlay.draw.connect(_draw_ar_menu_overlay)
 	_menu_root.add_child(_ar_overlay)
