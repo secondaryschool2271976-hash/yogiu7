@@ -1341,6 +1341,14 @@ func f56e6e0(mode: int, alternate: int) -> int:
 	var cur_loc := m.u32(0xa161a8)
 	var cur_i := m.u32(0xa161ac)
 	var state := m.u8(0xa1340d)
+	# GILA1520 DIAGNOSTIC 2 (build lane, 2026-12-06): this routine is entered from ONE place only, the action-0
+	# case of f53a400 (duel_port_f.gd:116), so an action id of 10/11 cannot reach it at all. This print fires on
+	# EVERY entry - any state, any mode - and names the action id and the action word the tap actually arrived
+	# with, so a later tap that lands as something else is visible instead of silent. No behaviour change.
+	if effect_card_id(index) == 0x5f0:
+		print("  GILA1520 enter; state=", state, " mode=", mode, " alt=", alternate,
+			" action_id=", int((m.u32(0xa13408) >> 2) & 15), " word=0x%08x" % m.u32(0xa13408),
+			" p=", p, " hand=", hand)
 	match state:
 		0:
 			var id := effect_card_id(index)
