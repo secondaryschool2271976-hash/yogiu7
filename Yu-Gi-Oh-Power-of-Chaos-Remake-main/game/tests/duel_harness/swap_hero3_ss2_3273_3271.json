@@ -40,7 +40,8 @@
     "p0.hand.has:2556": false,
     "p0.hand.has:2555": true
    },
-   "expect_guards": 0
+   "expect_guards": 0,
+   "expect_fail": true
   },
   {
    "name": "Liquid Soldier 3271: Normal Summon -> Special Summon 1 L4-or-lower HERO from the GY (TWO candidates, player picks the second) [SWAP: card and both candidates on p1, act p1, expects still on p0 - must fail]",
@@ -81,7 +82,8 @@
     "p0.grave.has:2556": false,
     "p0.grave.has:2555": true
    },
-   "expect_guards": 0
+   "expect_guards": 0,
+   "expect_fail": true
   }
  ]
 }
