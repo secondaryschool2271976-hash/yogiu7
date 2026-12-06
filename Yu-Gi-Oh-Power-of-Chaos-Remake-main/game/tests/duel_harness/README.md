@@ -1243,6 +1243,34 @@ cannot happen quietly: the shape would be a loud error, not a silent green. The 
 `st_native` cell that declares a dialog answer anyway is not counter-evidence: an answer that is never consumed is
 a dead key, not a measured fallback.
 
+### 33. An unanswered prompt reports RED, and RED is what a dead card reports
+
+**Looks like.** A cell whose effect opened a prompt nobody answered ends with the prompt still open. The harness
+charges it (`guard_failures += 1; failures += 1`, 1949-1951) and the cell reports RED with the board exactly as the
+setup left it. The only marker is the `!! PROMPT LEFT OPEN at scenario end` line in the log. The card lane hit this
+on the Blazeman cell (card 3174, Elemental HERO Blazeman, passcode 63060238, index 1789 on this tree; the cell lives
+on the card lane's branch, not in this corpus), where it read as "the card does nothing" until someone found the log
+line.
+
+**Why it is dangerous.** Two different facts print the same word and leave the same board: the card did nothing, or
+the harness stopped and answered nothing. A lane reading the verdict cannot tell them apart, and the cheap reading is
+the wrong one. This is the third silent path tonight read as a pass, and this one is the instrument's, not the lane's.
+
+**What it should say.** `p_prompt_open.patch` (against `086eba6e`, md5 `d5737eadcde8f40604c75f48e4a2ce6c`, 105 lines)
+makes it its own loud failure. The charge stays, so the run still fails and the cell is still not a pass; what changes
+is that the cell gets the bucket `prompt_open` and the verdict word `PROMPT LEFT OPEN, NOT A DEAD CARD (<what is open>;
+N failure event(s) in the cell)`, a `prompt_open=` count on CENSUS inside the census sum, and `open_prompt_charged=` on
+the trailer beside `open_prompt_exempt=`. It outranks `no_declared_claim` and `rejected` in both chains and is exempt
+from the coverage override, because both of those read as findings about the card while this is a finding about the
+harness. Result md5 `f682184550a21606acc3633053803957`, 11,872 lines. On top of the dialog-answer guard of entry 31
+instead: md5 `437e5070f256d2bc0f04289905270145`, 11,902 lines (`p_prompt_open_on_guard.patch`, md5
+`352b93d377299999c12da1883653bfc5`).
+
+**Check.** No fixture in this corpus declares `allow_open_prompt` (0 of 411), so every open prompt in this corpus is
+charged and the new count will show how many cells are in the class. The branch is not proven to fire here: that needs
+one fixture with an unanswered prompt and an engine, and this box has neither, so the patch is UNMEASURED, never green.
+The Blazeman cell is the case that proves the class is real.
+
 ### The schema list has drifted from the code in both directions
 
 - **Read by the driver, refused by the schema.** `jdlg` is read from the scenario dict at line 7406
@@ -1675,3 +1703,8 @@ changes. In the order the build lane is taking them:
    `res://assets/decks/new_ladder.json` returns rc 1 and names that file and the line, and the same
    with the file deleted also returns rc 1. Run it as a pre-build step and let its exit code fail the
    build.
+13. **An unanswered prompt must be its own loud failure, not a generic RED** (register entry 33): bucket
+   `prompt_open`, a verdict word that says the harness stopped rather than the card doing nothing, `prompt_open=`
+   on CENSUS inside the sum, and `open_prompt_charged=` on the trailer. `p_prompt_open.patch`, md5 `d5737ead`
+   against `086eba6e`, result `f6821845`. This does not replace item 7: answering those prompts is the cure,
+   naming them is what lets a lane see whether the cure worked.
