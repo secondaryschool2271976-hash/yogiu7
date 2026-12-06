@@ -186,6 +186,12 @@ var _late_checks := 0
 var _cell_late := 0
 var _sc_cur: String = ""  # the scenario being run, for guards raised outside _run's scope
 var _stalled_cells: Array[String] = []  # VOID cells: a prompt opened during resolution and nothing answered it (own trailer bucket)
+## The stall verdict is armed right after resolution and judged after the answer pass (_check_expect ->
+## _pump_choices). A prompt still waiting at the arm point may be one the declared picks answer a moment
+## later; a detector that fires before the answer pass measures its own impatience, not the product.
+var _stall_kind: String = ""      # "" (not armed) | "dialog" | "list" | "ui"
+var _stall_lit: String = ""       # for "dialog": the literal the newly opened prompt carried
+var _stall_note: String = ""      # the state snapshot, printed with the verdict
 var _partial_blocked: Dictionary = {}  # cells that had SOME expect keys blocked and some compared: green on the rest
 var _headless_prompt_cells: Array[String] = []  # cells that depend on a player choice, seen in a headless run
 var _ran_keys: Dictionary = {}  # expect-family keys a reader actually consumed this cell (for the declared-vs-evaluated audit)
@@ -7594,12 +7600,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Identity by literal, not by "msg": a custom prompt ("Choose the card to discard") carries msg -1.
 		var dlg1_open: bool = not duel.dialog_open.is_empty()
 		var dlg1_lit: String = str(duel.dialog_open.get("literal", "")) if dlg1_open else ""
+		# ARM the stall, do not charge it yet: the answer pass (_pump_choices) has not run. A list the declared
+		# picks answer is not a stall, and charging it here made H3400's second effect read red with its board
+		# already correct (gy=[81, 3402]) - the guard was measuring its own impatience.
 		var stalled: bool = (dlg1_open and (not dlg0_open or dlg1_lit != dlg0_lit)) or (not duel.list_open.is_empty() and not lst0) or (duel.ui_pending.size() > 0 and ui0 == 0)
 		if stalled:
-			printerr("!! EFFECT STALLED: a prompt opened during resolution and nothing answered it (resolved=%s is the return value, not completion) - declare act.drive + act.dlg_ans. dlg=%s list=%s ui=%s" % [str(handled), str(duel.dialog_open).substr(0, 120), str(duel.list_open).substr(0, 80), str(duel.ui_pending).substr(0, 80)])
-			guard_failures += 1
-			if not (_sc_cur in _stalled_cells):
-				_stalled_cells.append(_sc_cur)
+			_stall_kind = "dialog" if (dlg1_open and (not dlg0_open or dlg1_lit != dlg0_lit)) else ("list" if (not duel.list_open.is_empty() and not lst0) else "ui")
+			_stall_lit = dlg1_lit
+			_stall_note = "resolved=%s dlg=%s list=%s ui=%s" % [str(handled), str(duel.dialog_open).substr(0, 120), str(duel.list_open).substr(0, 80), str(duel.ui_pending).substr(0, 80)]
 		_activate_spell_to_gy(eng, p, cid, res_loc)
 		print("resolved: ", handled)
 		print("after:  ", _state(eng))
@@ -9411,6 +9419,30 @@ func _joey_standby_probe(duel, sc: Dictionary) -> void:
 				failures += 1
 
 
+## Judge an armed stall AFTER the answer pass. The prompt is a stall only if the kind that opened during
+## resolution is STILL waiting once the declared answers and the pump have had their turn. Cleared stalls are
+## printed so a reader can see the guard looked and found an answer, not that it never looked.
+func _judge_stall(duel) -> void:
+	if _stall_kind == "":
+		return
+	var kind: String = _stall_kind
+	var still: bool = false
+	if kind == "dialog":
+		still = not duel.dialog_open.is_empty() and str(duel.dialog_open.get("literal", "")) == _stall_lit
+	elif kind == "list":
+		still = not duel.list_open.is_empty()
+	else:
+		still = duel.ui_pending.size() > 0
+	_stall_kind = ""
+	if not still:
+		print("  stall cleared by the answer pass (was a ", kind, " prompt): nothing charged")
+		return
+	printerr("!! EFFECT STALLED: a prompt opened during resolution and the answer pass left it open (resolved=true is the return value, not completion) - declare act.drive + act.dlg_ans or act.answers/list_picks. %s" % _stall_note)
+	guard_failures += 1
+	if not (_sc_cur in _stalled_cells):
+		_stalled_cells.append(_sc_cur)
+
+
 func _check_expect(duel, sc: Dictionary) -> void:
 	if _cell_over:
 		# A cell that blew its budget has no board to assert on. One named timeout beats a cascade of
@@ -9432,6 +9464,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	if not _live_seen.is_empty():
 		print("  PUMP ANSWERS ", " | ".join(_live_seen))
 		_live_seen = []
+	_judge_stall(duel)
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
 	for hck in ex.keys():
 		if str(hck).find(".hand.count") >= 0:
