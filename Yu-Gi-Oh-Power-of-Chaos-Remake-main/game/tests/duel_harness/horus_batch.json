@@ -90,7 +90,10 @@
    "expect": {
     "p0.grave.has:81": true,
     "p0.grave.has:3402": true
-   }
+   },
+   "list_picks": [
+    0
+   ]
   },
   {
    "name": "H3401 Imsety in hand: send 2, add King's Sarcophagus",

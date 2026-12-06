@@ -35,9 +35,17 @@ func _ready() -> void:
 	tag.position = Vector2(24, 860)
 	tag.add_theme_font_size_override("font_size", 22)
 	add_child(tag)
-	var labels: Array = ["Blue-Eyes White Dragon (opponent's)  ATK 3000", "Gaia The Fierce Knight (opponent's)  ATK 2300"]
+	# The labels the product itself builds in choose_zone_then: display name, the side word through
+	# lang_text (ملعبك / الخصم), then ATK. Built here through the same lang_text so the Arabic render is
+	# the product's string, not a fixture written by this probe.
+	var side_mine: String = CustomDuelOps.lang_text("ملعبك", "tuyo", "yours")
+	var side_theirs: String = CustomDuelOps.lang_text("الخصم", "del rival", "opponent's")
+	var labels: Array = [
+		"Blue-Eyes White Dragon (%s)  ATK 3000" % side_theirs,
+		"Gaia The Fierce Knight (%s)  ATK 2300" % side_theirs,
+	]
 	var pk: CanvasLayer = preload("res://scenes/duel/card_name_picker.gd").new()
-	pk.call("setup", "list", "Choose the target", func(v: int) -> void:
+	pk.call("setup", "list", CustomDuelOps.lang_text("اختر الهدف", "Elige el objetivo", "Choose the target"), func(v: int) -> void:
 		_got = int(v)
 		_closed_at = _frame
 		print("PICKER_RETURNED ", _got, " at frame ", _frame), labels, false)
