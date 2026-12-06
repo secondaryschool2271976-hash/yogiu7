@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "record_only": true,
-   "record_reason": "claim {\"p0.field.0\": 2500} not reached; CANDIDATE INSTRUMENT, HELD 2026-12-06 on harness md5 1a30576981d6dd1ac4ae5da8cb87742e. On the injected core_hand_action path the act stops at an open tribute dialog ({ \"type\": 1, \"msg\": 2, \"subs\": [], \"buttons\": 2, \"default\": -1, \"tribs\": 3 }); answered with answers=[1], and separately with [0], the dialog closes and the board does not move (2500 in hand, the three 81s untouched). The tap route drives the same dialog to completion elsewhere (three sequential tribute windows, each answered, three tributes paid), so the injected path cannot drive the selection. This is not a driver gap in the product and must not be reported as one: the tap route settles it.",
+   "record_reason": "SETTLED 2026-12-06, INSTRUMENT, do not reopen: this cell stopped on the injected core_hand_action path (open tribute dialog msg 2, tribs 3; answers=[1] and [0] both close it with no board change), but on the tap route with three zone taps it goes GREEN - 2500 on the field at 4000, three 81s in the GY, the god out of the hand (harness lane run). A native tribute selection is not a dialog and not a list: it is ui_target_selection_mask=0xf0 waiting for the player to point at each zone, which the injected path cannot drive. No product gap. The cell stays record-only on this route because its own act cannot reach the board; the BTH half is a separate new claim, specified separately (this fixture also holds the trap face-up in P1 z5, so it asserts nothing about BTH).",
    "name": "core god Obelisk 3 tributes vs BTH",
    "hand": [
     [

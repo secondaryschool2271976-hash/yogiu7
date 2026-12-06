@@ -536,3 +536,9 @@ holds 81 before the act runs, so that claim could only fail. It is a table defec
 
 **Ra's cost, measured.** `god_ra_joey.json` "god Ra 2501 3 tributes vs BTH (set=0)": Ra lands at 15100 ATK and P1 pays
 7900 LP for it (8000 -> 100). Both are numbers from the run, not from the card text.
+
+**joey_battle prints no AFTER line.** The `joey_battle` branch of duel_harness.gd runs `f5a4090` for `frames` frames, prints `JB f<n>` lines, calls `_check_expect` and returns; it never prints the `AFTER` board that `joey_hand_action` prints. Read mid-battle `JB` lines as a board and the cell looks unchanged. Settle a battle cell by its claim, or read the last `JB` line, not by hunting for AFTER (row 88, ojama_plain_joey_ctrl).
+
+**Arming a Set trap on Core: a `field` entry with `"c": 1`.** PF06 defines c=1 as face-down for Spell/Trap. Measured on god_bth_core.json: `"c": 0` leaves the trap face-up (`field={ 5: "2521" }`, no "(fd)") and it can never fire; `c: 1` loads face-down (`FIELD CHECK p1 z5 declared=2521 got=2521 up=false (c=1)`, `field={ 5: "2521(fd)" }`). `jst` + `ready` is the Joey dialect and Core refuses the cell outright: `NOT JUDGEABLE IN THIS SWEEP: ... declares a j-placement key (jfield/jplace/jgy/jst/jst_up) and no `field`, and a Core run never executes those placement blocks, so the board cannot load and nothing below measures a card.`
+
+**Native tribute selection is not a dialog.** It is `ui_target_selection_mask=0xf0` waiting for a tap on each zone. The injected `core_hand_action` route cannot drive it: the dialog closes on any answer and the board does not move. Use the tap route with zone targets.
