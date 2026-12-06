@@ -47,3 +47,44 @@ Applied clean on a pristine e393845. Branch card-fix-askqueue-base, commit 5a108
 - Red-before (same fixture, pristine e393845): 4 of 4 cells RED, 15 failure events.
 - Green-after on the cut: 4 of 4 cells GREEN, 13 asserts, queued_asks=4 queued_piles=0.
 Logs: askq_base_red_before.log, askq_base_green_after.log.
+
+## Ritual Spells: the reported defect, reproduced and counted (2026-12-07, base e393845, harness md5 69ff8afd32a0d0e1c20fea077b5e349f)
+
+Worktree wt2 = e393845 + branch card-fix-yubel (Yubel touches no ritual code). Fixtures and logs in /downloads:
+probe_ritual_missing.json + ritual_missing_named.log, probe_ritual_named.json + ritual_wrong_available_first.log,
+probe_ritual_tribute.json + ritual_tribute_and_3053.log. All three fixtures are attached, not pushed.
+
+### 1. Wrong monster (the defect he described): 4 of 4 extra-card ritual Spells
+Shape: the monster the Spell's own text names is NOT in hand; one different legal ritual monster is. Correct = no summon.
+
+| Spell | names | in hand instead | measured |
+|---|---|---|---|
+| 2904 White Dragon Ritual | 2966 | 3084 | summoned 3084 (2700) |
+| 3018 Incandescent Ordeal | 3046 | 2966 | summoned 2966 (1900) |
+| 3047 Shinato's Ark | 3071 | 3046 | summoned 3046 (2400) |
+| 3083 Contract with the Dark Master | 3084 | 3071 | summoned 3071 (3300) |
+| 669 Black Luster Ritual | 363 | 364 | NO summon (correct); 669 to grave, 364 stays in hand |
+
+5 of 5 RED. 669's cell reads RED only because it asserted the Spell stays in hand; the no-wrong-monster half held.
+Cause (read, not patched here): sync_ritual_table_core / _joey in extra_card_effects.gd scan the hand for ANY
+ritual monster when the preferred id is missing, and the tail invents id 3129 when the list is empty.
+
+### 2. Named monster present: 5 of 5 GREEN
+Decoy ritual monster FIRST in hand, named monster behind it: 2904->2966, 3018->3046, 3047->3071, 3083->3084,
+669->363 (3000 ATK). The decoy stayed in hand every time. The preference is right; only the fallback is wrong.
+
+### 3. No tribute is paid: 5 of 5
+Hand [spell, named, 2556 lv4, 2566 lv4] -> after: [2556, 2566, 2521, 2522] in all five (2904, 3018, 3047, 3083, 669).
+Monster on field, Spell in grave, both tribute materials still in hand. 669 needs level 8+, had 8 levels available, paid 0.
+5 of 5 RED, 2 failure events each.
+
+### 4. 3053 Contract with the Abyss ("any DARK Ritual Monster") is measurably wrong, not merely untestable
+A second DARK ritual monster exists: 364 Fiend's Mirror, base table (common/db/cards.json), kind=ritual, dark, lv6.
+- hand [3053, 2966 LIGHT, 364 DARK], no 3084 -> NOTHING summoned, 3053 to grave, both monsters still in hand. RED.
+- hand [3053, 364 first, 3084 second] -> summoned 3084, 364 stayed in hand, no prompt under auto-answer.
+So the hardcoded single-id mapping refuses a legal DARK ritual monster and never offers the choice.
+
+### Ownership
+The ritual fix belongs to the ritual lane (it is patching the same function). This lane measured and handed over the
+table, the two code locations, and the 3129 invented-id fallback; it did not patch. Standing check: re-run these cells
+against that lane's patch, from a lane that did not write it.
