@@ -10,6 +10,8 @@ signal browse_external
 signal save_current_requested
 ## Recuperar un dike por codigo y anadirlo a los dikes importados.
 signal recover_by_code_requested
+## Poner un codigo a un dike importado que todavia no tiene.
+signal add_code_requested(deck_name: String)
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 ## Names returned for built-in ready decks start with this prefix followed by the resource path.
@@ -41,14 +43,17 @@ var _list_photo: VBoxContainer = null
 var _notice: Label = null
 var _notice_text := ""
 var _notice_code := ""
+## Codigos ya publicados, por nombre de dike: {nombre: codigo}.
+var _codes := {}
 
 
-func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = [], notice := "", code := "") -> void:
+func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = [], notice := "", code := "", codes := {}) -> void:
 	_decks_dir = decks_dir
 	_files = files
 	_presets = presets
 	_notice_text = notice
 	_notice_code = code
+	_codes = codes
 
 
 func _total() -> int:
@@ -165,7 +170,7 @@ func _build_ui() -> void:
 	tabs.add_theme_constant_override("separation", 10)
 	root.add_child(tabs)
 	# Left tab: photo decks. Right tab: ready decks (as asked by the user, in every language).
-	_tab_photo = _make_button(_tr("المجموعات المصورة", "Mazos con foto", "Photo decks"), false)
+	_tab_photo = _make_button(_tr("المجموعات المستوردة", "Mazos importados", "Imported decks"), false)
 	_tab_photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_photo.pressed.connect(_show_tab.bind(false))
 	tabs.add_child(_tab_photo)
@@ -319,6 +324,20 @@ func _make_row(i: int) -> Control:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		box.move_child(circle, 0)
 	box.add_child(lbl)
+	# Un dike importado sin codigo ofrece ponerselo aqui; con codigo ya se ve en la fila.
+	if i >= _presets.size():
+		var deck_file: String = _files[i - _presets.size()]
+		if str(_codes.get(deck_file, "")) == "":
+			var add := _make_button(_tr("إضافة كود", "Añadir código", "Add code"), false)
+			add.custom_minimum_size = Vector2(150, 48)
+			add.add_theme_font_size_override("font_size", 15)
+			add.pressed.connect(func() -> void:
+				if _done:
+					return
+				_done = true
+				add_code_requested.emit(deck_file))
+			box.add_child(add)
+			_btns.append(add)
 	_circles.append(circle)
 	return panel
 
@@ -367,13 +386,16 @@ func _row_text(i: int) -> String:
 		return str(_presets[i].get("label", ""))
 	var n := _files[i - _presets.size()]
 	# With hundreds of decks, reading every file just for its card count makes the dialog slow to open.
+	var code := str(_codes.get(n, ""))
 	if _files.size() > BIG_LIST:
-		return n
+		return n if code == "" else "%s    %s" % [n, code]
 	var deck := Ydc.load(_decks_dir.path_join(n + ".ydc"))
 	if deck.is_empty():
-		return n
+		return n if code == "" else "%s    %s" % [n, code]
 	var total: int = (deck.get("main", []) as Array).size() + (deck.get("fusion", []) as Array).size() + (deck.get("side", []) as Array).size()
-	return "%s    (%d)" % [n, total]
+	if code == "":
+		return "%s    (%d)" % [n, total]
+	return "%s    (%d)    %s" % [n, total, code]
 
 
 func _selected() -> PackedStringArray:

@@ -10,6 +10,8 @@ signal cancelled
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 
 var mode := "save"
+## Motivo por el que el codigo escrito no se puede publicar ("" si es valido).
+var code_error := ""
 
 var _name_edit: LineEdit = null
 var _code_edit: LineEdit = null
@@ -72,8 +74,12 @@ func _build_ui() -> void:
 	panel.add_child(root)
 
 	var title := Label.new()
-	title.text = _tr("حفظ الديك الحالي", "Guardar el mazo actual", "Save current deck") if mode == "save" \
-			else _tr("استرداد بالكود", "Recuperar con código", "Recover by code")
+	if mode == "save":
+		title.text = _tr("حفظ الديك الحالي", "Guardar el mazo actual", "Save current deck")
+	elif mode == "add":
+		title.text = _tr("إضافة كود", "Añadir código", "Add code")
+	else:
+		title.text = _tr("استرداد بالكود", "Recuperar con código", "Recover by code")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", Assets.ui_font(700))
 	title.add_theme_font_size_override("font_size", 24)
@@ -81,12 +87,18 @@ func _build_ui() -> void:
 	root.add_child(title)
 
 	var hint := Label.new()
-	hint.text = _tr("اكتب اسماً للديك، وأضف كوداً لمشاركته مع لاعب آخر.",
-			"Ponle un nombre y añade un código para compartirlo con otro jugador.",
-			"Name the deck, and add a code to share it with another player.") if mode == "save" \
-			else _tr("اكتب الكود الذي وصلك من اللاعب الآخر.",
-					"Escribe el código que te pasó el otro jugador.",
-					"Type the code the other player gave you.")
+	if mode == "save":
+		hint.text = _tr("اكتب اسماً للديك. الكود اختياري: بدونه يُحفظ الديك على جهازك فقط.",
+				"Ponle un nombre. El código es opcional: sin él el mazo se guarda solo en tu dispositivo.",
+				"Name the deck. The code is optional: without one the deck is saved on your device only.")
+	elif mode == "add":
+		hint.text = _tr("اكتب كوداً لهذا الديك لمشاركته مع لاعب آخر.",
+				"Escribe un código para este mazo y compártelo con otro jugador.",
+				"Give this deck a code to share it with another player.")
+	else:
+		hint.text = _tr("اكتب الكود الذي وصلك من اللاعب الآخر.",
+				"Escribe el código que te pasó el otro jugador.",
+				"Type the code the other player gave you.")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_override("font", Assets.ui_font())
@@ -118,7 +130,12 @@ func _build_ui() -> void:
 	_cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cancel.pressed.connect(_cancel_pressed)
 	bar.add_child(_cancel)
-	_confirm = _make_button(_tr("حفظ", "Guardar", "Save") if mode == "save" else _tr("استرداد", "Recuperar", "Recover"), true)
+	var confirm_text := _tr("حفظ", "Guardar", "Save")
+	if mode == "add":
+		confirm_text = _tr("إضافة", "Añadir", "Add")
+	elif mode == "recover":
+		confirm_text = _tr("استرداد", "Recuperar", "Recover")
+	_confirm = _make_button(confirm_text, true)
 	_confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_confirm.pressed.connect(_confirm_pressed)
 	bar.add_child(_confirm)
@@ -206,31 +223,39 @@ func set_busy(busy: bool) -> void:
 func _confirm_pressed() -> void:
 	if _done or _busy:
 		return
-	var code: String = DeckCode.normalize_code(_code_edit.text) if _code_edit != null else ""
+	code_error = ""
 	var typed_code: String = _code_edit.text.strip_edges() if _code_edit != null else ""
-	if typed_code != "" and code == "":
-		set_status(_tr("الكود غير صالح: استخدم 4 إلى 12 حرفاً أو رقماً",
-				"Código no válido: usa de 4 a 12 letras o números",
-				"Invalid code: use 4 to 12 letters or digits"), true)
-		return
-	# Separadores y mayusculas se aceptan; perder un caracter no. "ABDO2026" no puede
-	# publicarse como "ABD226": el jugador enviaria un codigo que no es el que escribio.
-	var stripped := ""
-	for ch: String in typed_code.to_upper():
-		if ch == " " or ch == "-" or ch == "_":
-			continue
-		stripped += ch
-	if code != "" and stripped != code:
-		set_status(_tr("الكود يحتوي حرفاً غير مسموح", "El código tiene un carácter no permitido",
-				"The code has a character that is not allowed"), true)
-		return
+	var code: String = DeckCode.normalize_code(typed_code)
 	var deck_name := ""
 	if _name_edit != null:
 		deck_name = _name_edit.text.strip_edges()
 		if deck_name == "":
 			set_status(_tr("اكتب اسماً للديك", "Escribe un nombre para el mazo", "Type a deck name"), true)
 			return
-	if mode == "recover" and code == "":
+	# Separadores y mayusculas se aceptan; perder un caracter no. "ABDO2026" no puede
+	# publicarse como "ABD226": el jugador enviaria un codigo que no es el que escribio.
+	if typed_code != "":
+		if code == "":
+			code_error = _tr("الكود غير صالح: استخدم 4 إلى 12 حرفاً أو رقماً",
+					"Código no válido: usa de 4 a 12 letras o números",
+					"Invalid code: use 4 to 12 letters or digits")
+		else:
+			var stripped := ""
+			for ch: String in typed_code.to_upper():
+				if ch == " " or ch == "-" or ch == "_":
+					continue
+				stripped += ch
+			if stripped != code:
+				code_error = _tr("الكود يحتوي حرفاً غير مسموح", "El código tiene un carácter no permitido",
+						"The code has a character that is not allowed")
+	if code_error != "":
+		# El codigo mal escrito no se publica nunca. Al guardar tampoco bloquea: el dike se
+		# guarda sin codigo y el motivo se dice en la linea de estado (mode "save").
+		if mode != "save":
+			set_status(code_error, true)
+			return
+		code = ""
+	if mode != "save" and code == "":
 		set_status(_tr("اكتب الكود", "Escribe el código", "Type the code"), true)
 		return
 	_done = true
