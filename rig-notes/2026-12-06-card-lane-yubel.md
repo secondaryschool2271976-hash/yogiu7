@@ -153,3 +153,21 @@ Regression traps_hero_ids.json HI1/HI2/HI3 3 of 3 GREEN, 0 failure events.
 
 Cell gotcha for the next lane: on an ai_battle cell the effect's list window needs "list_picks", and declaring
 "answers" for a yes/no the effect never asks makes the cell RED on an unused-answer pump gap, not on the claim.
+
+## Elemental HERO effect monsters: what responds to Normal Summon (2026-12-07, base 605eff2e)
+
+Census of the 77 Elemental HERO monsters: 5 normal (2555, 2557, 2558, 2561, 2566), 24 effect, 48 Fusion.
+A `match cid:` arm scan gives 24 of 77 with an arm of their own, but that measures the wiring style, not the card:
+3273 Solid Soldier works with no arm (traps_hero_ids.json HI2, green). Do not quote the arm count as "does something".
+
+Measured, probe_eh_stock.json, 24 cells, card on the field + second HERO at zone 1 + HEROs in hand + Stratos in GY
++ Shadow Mist on deck top, Normal-Summon trigger driven, control assert = the card is still in zone 0:
+- 4 of 24 asked a question: 3158 Ocean, 3159 Stratos, 3271 Liquid Soldier, 3273 Solid Soldier.
+- 20 asked nothing and changed nothing. Most have no Normal-Summon trigger in their own text (battle damage,
+  hand effect, attack declaration, piercing, immunity), so this is NOT a fires/does-nothing count.
+- probe_eh_summon.json is the same 24 with an empty board and empty hand: 2 asked (3158, 3159), 0 changed.
+
+Open candidate, not yet measured: 3174 Blazeman says "If this card is Normal or Special Summoned: You can add 1
+'Polymerization' from your Deck to your hand" and asked nothing. The probe deck had no Polymerization, so it is
+either missing or had no legal target. Give it a Polymerization and re-drive before calling it anything.
+Next: one cell per card on its own trigger, then the 48 Fusions through the fusion path.
