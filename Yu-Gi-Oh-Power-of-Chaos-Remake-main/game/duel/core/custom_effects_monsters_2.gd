@@ -1030,9 +1030,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		2805: # Jowls of Dark Demise FLIP
 			if kind == "flip_summon" or kind == "flipped":
 				var pick_run633 := func(pick) -> void:
-					var nz = CustomDuelOps.change_control(duel, opp, int(pick["z"]), p, true)
-					if nz >= 0:
-						CustomDuelOps.set_zflag_net(duel, p, nz, "direct_atk_turn", t)
+					# La concesion va en la zona de ORIGEN antes del cambio de control: el movimiento del motor
+					# (duel_port_c.gd:1175 -> move_zone_state) se lleva el estado de la zona al destino y antes
+					# BORRA la clave del destino, asi que escribirlo en el destino aqui se pierde (medido: la
+					# escritura en el destino nunca llego a can_direct_attack).
+					var sz633: int = int(pick["z"])
+					CustomDuelOps.set_zflag_net(duel, opp, sz633, "direct_atk_turn", t)
+					var nz = CustomDuelOps.change_control(duel, opp, sz633, p, true)
+					if nz < 0:
+						CustomDuelOps.set_zflag_net(duel, opp, sz633, "direct_atk_turn", -1)
 				CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == opp and zz < 5, true, true, pick_run633)
 		2812: # Swarm of Scarabs: Flip Summon destroy 1 monster
 			if kind == "flip_summon":
@@ -1148,6 +1154,9 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							CustomDuelOps.add_counter(duel, pl, zz, "spell", 1)
 		2900: # Dark Cat with White Tail FLIP: bounce 2 opp + 1 yours
 			if kind == "flip_summon" or kind == "flipped":
+				# The mandatory flip still occurs; an incomplete target set applies no return.
+				if CustomDuelOps.count_monsters(duel, opp) < 2 or CustomDuelOps.count_monsters(duel, p) < 1:
+					return
 				var dc_mine := func() -> void:
 					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, _idx): return pl == p and zz < 5, false, false, func(mine: Dictionary) -> void:
 						CustomDuelOps.bounce_zone(duel, int(mine["p"]), int(mine["z"])))

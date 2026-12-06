@@ -85,8 +85,40 @@
     "flip": 1
    },
    "expect": {
-    "p0.field.0": 0
+    "p0.field.0": 0,
+    "p0.grave.has:37": true,
+    "p0.hand.has:37": false
    }
+  },
+  {
+   "name": "CONTROL 2933: the destroyed monster must not turn up in the hand (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2933,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.hand.has:37": true
+   },
+   "expect_fail": true
   },
   {
    "name": "custom 2826 Gravekeeper's Guard -> return 37",
@@ -114,11 +146,77 @@
     "flip": 1
    },
    "expect": {
-    "p0.field.0": 0
+    "p0.field.0": 0,
+    "p0.hand.has:37": true,
+    "p0.grave.has:37": false
    }
   },
   {
-   "name": "custom 2900 Dark Cat with White Tail -> return 37",
+   "name": "CONTROL 2826: the returned monster must not turn up in the GY (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2826,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.grave.has:37": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2900 UNDERFILLED mandatory flip but no partial return",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 2900,
+    "p1.up.0": true,
+    "p1.cmds.32895": 1,
+    "p0.hand.has:37": false,
+    "p1.hand.has:2900": false
+   }
+  },
+  {
+   "name": "CONTROL 2900 underfilled partial return must fail",
    "field": [
     [
      {
@@ -144,7 +242,79 @@
    },
    "expect": {
     "p0.field.0": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2900 FULL targets reach owners hands",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 33,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.hand.has:37": true,
+    "p0.hand.has:33": true,
+    "p1.hand.has:2900": true
    }
+  },
+  {
+   "name": "CONTROL 2900 full target stays",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 33,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.field.0": 37
+   },
+   "expect_fail": true
   },
   {
    "name": "custom 3098 Crimson Ninja -> destroy the opp trap",
@@ -177,8 +347,45 @@
     "flip": 1
    },
    "expect": {
-    "p0.field.5": 0
+    "p0.field.5": 0,
+    "p0.grave.has:2971": true,
+    "p0.hand.has:2971": false
    }
+  },
+  {
+   "name": "CONTROL 3098: the destroyed trap must not turn up in the hand (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p0.hand.has:2971": true
+   },
+   "expect_fail": true
   },
   {
    "name": "custom 2960 Des Koala -> 400 per card in opp hand",
@@ -210,7 +417,7 @@
    }
   },
   {
-   "name": "custom 3065 Des Feral Imp -> GY card shuffled back",
+   "name": "custom 3065 Des Feral Imp: opponent GY negative, card stays there",
    "field": [
     [],
     [
@@ -229,7 +436,7 @@
     "flip": 1
    },
    "expect": {
-    "p0.grave.count": 0
+    "p0.grave.has:2901": true
    },
    "grave": [
     [
@@ -237,6 +444,66 @@
     ],
     []
    ]
+  },
+  {
+   "name": "custom 3065 Des Feral Imp: own GY card shuffled into own deck",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.grave.has:2901": false,
+    "p1.deck.has:2901": true
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 3065: expects own GY card not to move (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1
+   },
+   "expect": {
+    "p1.grave.has:2901": true
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "expect_fail": true
   }
  ]
 }
