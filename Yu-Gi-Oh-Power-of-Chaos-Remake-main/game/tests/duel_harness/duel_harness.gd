@@ -160,7 +160,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "picks", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -1889,6 +1889,8 @@ func _run() -> void:
 		# cannot go red, so it must be reported - but only after the act and every pump have had their chance, or a
 		# window that opens later (Legend of Heart's once-per-turn) is named unused before it exists. The pump used to
 		# take this verdict per call, which made a correct cell read red (measured 5 Dec, lane report).
+		if not _pick_ids.is_empty():
+			_pump_gap(sc, "%d declared pick_ids were never used (no list picker took one)" % _pick_ids.size())
 		if not _declare_picks.is_empty():
 			_pump_gap(sc, "%d declared declare_picks were never used (no declare dialog took one)" % _declare_picks.size())
 		# NO-EXPECTATION GUARD: an act that declares an expect and returns without registering one cannot go red, so
@@ -2947,6 +2949,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# unused pick cannot answer this one's dialog.
 	var _dp_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
 	_declare_picks = (sc.get("declare_picks", _dp_act.get("declare_picks", [])) as Array).duplicate()
+	_pick_ids = (sc.get("pick_ids", _dp_act.get("pick_ids", [])) as Array).duplicate()
 	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
 		# Core: answer ask_pick prompts through the two-machine test hook (network role "solo" for player 0, no second machine).
 		var cp_label: String = str(sc["prompt_pick"])
@@ -7651,6 +7654,30 @@ func _answer(target, v: int) -> void:
 	# card). `declare_picks: [1]` writes the index here, before the Yes, and is consumed one per declare dialog.
 	var _dlg_v: Variant = target.get("dialog_open") if target != null else null
 	var _dlg: Dictionary = _dlg_v if typeof(_dlg_v) == TYPE_DICTIONARY else {}
+	if not _dlg.is_empty() and _dlg.has("declare_holder") and _declare_picks.is_empty() and not _pick_ids.is_empty():
+		var hp_id: Array = _dlg["declare_holder"]
+		var opts_id: Array = _dlg.get("declare_options", [])
+		var want_id: int = int(_pick_ids[0])
+		var want_name: String = CustomDuelOps.display_name(target, want_id)
+		if want_name == "":
+			want_name = _name_of(want_id)
+		var row := -1
+		for oi2 in opts_id.size():
+			var lab: String = str(opts_id[oi2])
+			if lab == want_name or lab.begins_with(want_name + " ") or lab.begins_with(want_name + "(") \
+					or lab.begins_with(want_name + " (") or lab.begins_with(want_name + "\t"):
+				row = oi2
+				break
+		if row < 0:
+			# The named card is not on the list: a guard, never a silent row 0.
+			print("  !! PICK_ID %d (%s) is not among the %d option(s) %s; nothing written, dialog answered %d" % [want_id, want_name, opts_id.size(), str(opts_id).substr(0, 160), v])
+			guard_failures += 1
+			if _strict:
+				failures += 1
+		elif not hp_id.is_empty():
+			hp_id[0] = row
+			print("   PICK_ID tap row %d for card %d (%s) of %d option(s) %s" % [row, want_id, want_name, opts_id.size(), str(opts_id).substr(0, 160)])
+			_pick_ids.pop_front()
 	if not _dlg.is_empty() and _dlg.has("declare_holder") and not _declare_picks.is_empty():
 		var hp: Array = _dlg["declare_holder"]
 		var nopts: int = (_dlg.get("declare_options", []) as Array).size()
@@ -9162,6 +9189,16 @@ var _pick_used := 0
 ## answers sequence picks row 0 - measured by the census lane on a hand-pile pick. A cell that means "the second
 ## candidate" declares `declare_picks: [1]` and `_answer` writes it before the Yes.
 var _declare_picks: Array = []
+
+## Card ids the scenario names for a list picker (act/scenario key `pick_ids`). A list picker
+## (ask_pick in custom_duel_ops.gd) does not take its row from the dialog answer: the picker writes
+## the tapped row into dialog_open["declare_holder"] and the Yes answer then uses that row. A Yes
+## with no row is deliberately a close that REOPENS the question, which is why a driver that only
+## answers Yes loops forever on every multi-candidate effect. `pick_ids` taps the row whose label
+## names the card the scenario asked for, and refuses to fall back to row 0 when the named card is
+## not among the options: a wrong pick that quietly took the first row is the false green this
+## exists to kill.
+var _pick_ids: Array = []
 ## How many expect keys assert a HAND COUNT. The hand is 5 fillers off the front of the 40-card filler deck
 ## (2521/2522) plus the declared cards, so `p0.hand.count` is 5 + declared + the act's delta: it counts filler as
 ## well as the card, is not a fixed number, and can pass or fail for reasons that have nothing to do with the card
