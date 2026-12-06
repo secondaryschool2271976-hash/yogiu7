@@ -1,4 +1,4 @@
 {"scenarios": [
-{"name":"sw attacks stronger monster","hand":[[2981],[2511]],"jfield":[{"p":0,"card":2981,"zone":0},{"p":1,"card":2511,"zone":0}],"act":{"p":0,"card":2981,"loc":"field","kind":"joey_battle","az":0,"dz":0,"frames":40,"dlg":true,"dlg_ans":1,"resp":false}},
-{"name":"control no sw","hand":[[5],[2511]],"jfield":[{"p":0,"card":5,"zone":0},{"p":1,"card":2511,"zone":0}],"act":{"p":0,"card":5,"loc":"field","kind":"joey_battle","az":0,"dz":0,"frames":40,"dlg":true,"dlg_ans":1,"resp":false}}
+{"record_only": true, "record_reason": "Joey battle drive (attacker 2981) that prints LP and GY; no expect declared, so the outcome its name states is recorded and never asserted", "name":"sw attacks stronger monster","hand":[[2981],[2511]],"jfield":[{"p":0,"card":2981,"zone":0},{"p":1,"card":2511,"zone":0}],"act":{"p":0,"card":2981,"loc":"field","kind":"joey_battle","az":0,"dz":0,"frames":40,"dlg":true,"dlg_ans":1,"resp":false}},
+{"record_only": true, "record_reason": "Joey battle drive (attacker 5) that prints LP and GY; no expect declared, so the outcome its name states is recorded and never asserted", "name":"control no sw","hand":[[5],[2511]],"jfield":[{"p":0,"card":5,"zone":0},{"p":1,"card":2511,"zone":0}],"act":{"p":0,"card":5,"loc":"field","kind":"joey_battle","az":0,"dz":0,"frames":40,"dlg":true,"dlg_ans":1,"resp":false}}
 ]}

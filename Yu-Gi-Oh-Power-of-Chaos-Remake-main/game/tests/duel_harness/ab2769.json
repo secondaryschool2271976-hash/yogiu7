@@ -54,7 +54,7 @@
    }
   },
   {
-   "name": "AB3 Abacus battle: 1411 kills 81, log LP",
+   "record_only": true, "record_reason": "battle drive (attacker 1411) that prints LP, both GYs and the attack log; the fixture declares no expect, so the outcome its name states is recorded from the log and never asserted", "name": "AB3 Abacus battle: 1411 kills 81, log LP",
    "field": [
     [
      {
@@ -109,7 +109,7 @@
    }
   },
   {
-   "name": "AB4 control Abacus battle: 1411 kills 81 without Abacus, log LP",
+   "record_only": true, "record_reason": "battle drive (attacker 1411) that prints LP, both GYs and the attack log; the fixture declares no expect, so the outcome its name states is recorded from the log and never asserted", "name": "AB4 control Abacus battle: 1411 kills 81 without Abacus, log LP",
    "field": [
     [
      {
@@ -159,7 +159,7 @@
    }
   },
   {
-   "name": "AB5 Abacus battle the other way: 81 kills nothing (defender survives)",
+   "record_only": true, "record_reason": "battle drive (attacker 81) that prints LP, both GYs and the attack log; the fixture declares no expect, so the outcome its name states is recorded from the log and never asserted", "name": "AB5 Abacus battle the other way: 81 kills nothing (defender survives)",
    "field": [
     [
      {
