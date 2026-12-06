@@ -58,6 +58,9 @@ func _load_spanish_catalog_and_cache() -> void:
 	if catalog is Dictionary and catalog.get("format") == 1 and catalog.get("locale") == "spa" and catalog.get("cards") is Dictionary:
 		_catalog = catalog.cards
 		_bulk_source = str(catalog.get("bulk_source", ""))
+	elif catalog != null:
+		# Present but the wrong shape: say which part failed, because a list-shaped "cards" drops the whole file.
+		push_warning("card_translations: %s ignored - expected format=1 locale=spa cards=<Dictionary>, got format=%s locale=%s cards=%s" % [CATALOG_PATH, str(catalog.get("format", "<missing>")), str(catalog.get("locale", "<missing>")), type_string(typeof(catalog.get("cards", null)))])
 	total = _catalog.size()
 	if FileAccess.file_exists(cache_path()):
 		var pack: Variant = _read_json(cache_path())
@@ -66,6 +69,8 @@ func _load_spanish_catalog_and_cache() -> void:
 				var entry: Variant = pack.cards[id]
 				if entry is Dictionary and _valid_entry(id, entry):
 					_cards[id] = entry.duplicate(true)
+		elif pack != null:
+			push_warning("card_translations: Spanish cache %s ignored - expected format=1 locale=spa cards=<Dictionary>" % cache_path())
 
 
 func _exit_tree() -> void:
@@ -78,6 +83,9 @@ func _read_json(path: String) -> Variant:
 		return null
 	var parser := JSON.new()
 	if parser.parse(FileAccess.get_file_as_string(path)) != OK:
+		# A catalog that exists but does not parse used to be dropped in silence: the game then showed the
+		# card's own wording and nothing said why. Name the file and the parser's line.
+		push_warning("card_translations: %s exists but is not valid JSON (line %d: %s) - ignored" % [path, parser.get_error_line(), parser.get_error_message()])
 		return null
 	return parser.data
 
@@ -154,13 +162,12 @@ func _arabic_cache_path() -> String:
 
 
 func _arabic_cache_key() -> String:
-	var size := 0
+	# Keyed on the pack's CONTENT, not its size: a size key let any edit that happened to keep the byte count
+	# invisible, and the cached copy kept answering with the old text after a restart.
+	var digest := ""
 	if FileAccess.file_exists(ARABIC_PACK_PATH):
-		var f := FileAccess.open(ARABIC_PACK_PATH, FileAccess.READ)
-		if f != null:
-			size = f.get_length()
-			f.close()
-	return "%s|%d" % [str(ProjectSettings.get_setting("application/config/version", "")), size]
+		digest = FileAccess.get_md5(ARABIC_PACK_PATH)
+	return "%s|%s" % [str(ProjectSettings.get_setting("application/config/version", "")), digest]
 
 
 func _load_arabic_pack() -> void:
@@ -182,9 +189,13 @@ func _load_arabic_pack() -> void:
 					return
 	var arabic_pack: Variant = _read_json(ARABIC_PACK_PATH)
 	if not (arabic_pack is Dictionary):
+		if arabic_pack != null:
+			push_warning("card_translations: %s ignored - top level is %s, expected a Dictionary" % [ARABIC_PACK_PATH, type_string(typeof(arabic_pack))])
 		return
 	var raw_cards: Variant = arabic_pack.get("cards", null)
 	if not (raw_cards is Dictionary):
+		# A list-shaped "cards" drops every Arabic row at once. Say so instead of falling back in silence.
+		push_warning("card_translations: %s ignored - cards is %s, expected a Dictionary keyed by internal id" % [ARABIC_PACK_PATH, type_string(typeof(raw_cards))])
 		return
 	_arabic_cards = raw_cards
 	for key_item: Variant in _arabic_cards.keys():
