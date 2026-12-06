@@ -47,10 +47,24 @@ repository and is deliberately **not** published as a public release asset.
 
 ## What this pack is not
 
-This branch is a **yugi-only** pack: the five files above and nothing else. A box that fetches
-only these can still run cells that go green while measuring something nobody asked for. Three
-failure modes, each observed in a real run on 2026-12-06, each of which reads like a product
-defect and is a missing file:
+This branch carries the five files above and nothing else, and the reason is not that someone
+stopped early: **a kaiba engine image cannot be produced from the Yugi data at all.**
+
+`common/duel/kaiba_image.bin` is not extracted from `PowerOfChaos.pck`. It is built from the
+user's own *Kaiba the Revenge* executable: `tools/pocx/executable.py::duel_image(raw, game)`
+dispatches to `kaiba_image.build(pe)` for kaiba - a module whose own header reads "Adapt Kaiba
+data addresses to the shared port memory model; no game bytes", re-addressing that
+executable's tables (`FUNCTIONS` maps 0x53de80 -> 0x53b790 and hundreds more). For yugi the
+same function slices `PROFILES` spans; for joey it appends `canonical_resources`. So unpacking
+the yugi pck harder will never yield a kaiba image. You need the other edition's executable
+and the importer.
+
+The project's own doc already says the harness needs all three: `docs/online-duel-testing.md:20`
+- "and `common/duel/yugi_image.bin|kaiba_image.bin|joey_image.bin`. That is everything the
+harness needs." This branch ships one of the three.
+
+Three failure modes follow, each observed in a real run on 2026-12-06, each of which reads like
+a product defect and is a missing file:
 
 1. **No `common/db/cards.json`.** The engine card table cannot load, so the pre-flight falls
    back to the JSON catalogs and prints
@@ -62,13 +76,18 @@ defect and is a missing file:
    `UNKNOWN/UNAVAILABLE GAME ID 'yugi' ... falling back to yugi - this run is NOT yugi` and
    duels something nobody asked for. That line means "missing file", not "broken game".
 
-3. **No `common/duel/kaiba_image.bin`.** Only the yugi image ships. A kaiba run gets
+3. **No `common/duel/kaiba_image.bin`.** A kaiba run gets
    `== ENGINE IMAGE common/duel/kaiba_image.bin md5=MISSING` and
    `== ENGINE loaded_md5=d41d8cd98f00b204e9800998ecf8427e` (the md5 of an empty file), and the
-   harness then reports `!! MODE MISMATCH: requested kaiba but the engine loaded
+   harness then prints `!! MODE MISMATCH: requested kaiba but the engine loaded
    yugi_image.bin ... this run is NOT kaiba`. **A kaiba cell run from this pack alone is not a
-   kaiba run.** Until the pack carries the kaiba image, treat every kaiba result as unmeasured
-   and say so in the report rather than quoting the cell.
+   kaiba run** - and it is not a palette difference either: `duel/core/duel.gd:35-40` falls
+   back to the yugi image when the kaiba one is absent, then `:44` sets `rules_game = game_id`
+   anyway, so the yugi engine runs under a kaiba label. The check that catches this is commit
+   `6c64681` (2026-12-04 15:45). It is on `c2d416d` and on the census and pf21 branches; it is
+   **not on `main` 7b590da**, whose tip is dated seven hours later - so a harness built from
+   main cannot tell a yugi run from a kaiba run at all, and every kaiba result produced on a
+   main-based harness predates the check.
 
 One more that is not about the data, but bites the same fresh box: the **scene rig**.
 `SaveData.data` is `{}` at `save_data.gd:14` until `load_or_create()` runs, and
@@ -79,3 +98,11 @@ throws `Invalid access to property or key 'collection'`. The harness path
 deal a hand. The fix belongs in the rig - call `SaveData.load_or_create()` before any deck
 choice - not in `save_data.gd`, which is correct as written: `_new_game()` always includes
 `"collection"`.
+
+## Known hole in the shipped product, recorded here and not fixed here
+
+`core/android_content_pack.gd:72` validates a yugi-or-kaiba pack with
+`engine_files.any(...)` over `["yugi_image.bin", "kaiba_image.bin"]`. So the installer accepts
+a kaiba pack that contains no kaiba image, and the duel then runs the yugi engine under a
+kaiba label. That is the same fault the harness now catches, one layer up, in the shipped
+product. It is named here so it is not rediscovered; the code is deliberately untouched.
