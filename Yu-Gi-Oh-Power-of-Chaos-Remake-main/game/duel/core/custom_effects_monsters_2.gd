@@ -1354,8 +1354,10 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 	# whichever side it is on. WATER is 3 in the attribute field (see the A Legendary Ocean note in custom_duel_ops).
 	if acid == 3202 and def_z >= 0 and CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)) == 3:
 		CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 1000, 0, true)
+		CustomDuelOps.state(duel)["inferno_ds"] = "%d:%d" % [atk_p, atk_z]
 	if dcid == 3202 and CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)) == 3:
 		CustomDuelOps.add_stat_mod(duel, def_p, def_z, 1000, 0, true)
+		CustomDuelOps.state(duel)["inferno_ds"] = "%d:%d" % [def_p, def_z]
 	if dcid == 2983 and CustomDuelOps.turn_player(duel) == atk_p: # Cat's Ear Tribe
 		CustomDuelOps.set_stat_val(duel, atk_p, atk_z, 200, -1, true)
 	if dcid == 2987 and CustomDuelOps.is_atk_pos(duel, def_p, def_z): # Reflect Bounder
@@ -1508,6 +1510,17 @@ static func _jackal_offer(duel, atk_p: int, def_p: int, dcid: int) -> void:
 
 
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
+	# Elemental HERO Inferno (3202): its 1000 is Damage Step only, so the entry add_stat_mod pushed is taken back
+	# here rather than living to the End Phase. temp_atk/temp_def hold [delta, turn] pairs, newest last.
+	var ids_st: Dictionary = CustomDuelOps.state(duel)
+	var ids_k: String = str(ids_st.get("inferno_ds", ""))
+	if ids_k != "":
+		ids_st.erase("inferno_ds")
+		for ids_pile in ["temp_atk", "temp_def"]:
+			var ids_all: Dictionary = ids_st.get(ids_pile, {})
+			var ids_arr: Array = ids_all.get(ids_k, [])
+			if not ids_arr.is_empty():
+				ids_arr.pop_back()
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
 	# Kelbek (3039) / Hyper Hammerhead (3087): the bounce does not depend on the defender surviving, but
