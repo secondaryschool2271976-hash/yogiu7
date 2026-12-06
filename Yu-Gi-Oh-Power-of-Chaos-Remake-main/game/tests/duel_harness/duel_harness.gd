@@ -18,6 +18,10 @@ var guard_failures := 0
 ## Guards a fixture's expect_guards allowance ABSORBED, and guards CHARGED past it. guard_failures counts both and
 ## is increment-only, so without these two a run cannot tell a declared-and-covered guard from a declared-and-failed one.
 var guards_absorbed := 0
+var _partial_blocked_guards := 0   # PARTLY BLOCKED events: a cell that compared only part of its claim
+var _phase_window_answered := 0     # engine phase-window prompts (258/204/197) answered at end of cell
+var _phase_window_unanswered := 0   # ...and could not be answered: those reds are the driver, not the card
+const PHASE_WINDOW_MSGS: Array[int] = [258, 204, 197]
 var guards_charged := 0
 ## Cells whose act kind exists but is not implemented on THIS engine (Core-only kinds on joey and the reverse). They
 ## are failures - a cell that cannot run is not a green - but they are reported in their own bucket so a report can
@@ -448,6 +452,12 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 		# The pump reads answers/list_picks as ARRAYS. A non-array (the FLIP lane's `{"*": 1}`) was silently ignored,
 		# so the cell's declared choice was never made and the run still looked like it had declared one.
 		var _act_d: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+		# ACT-LEVEL EXPECT TYPES. These six are read from act and compared by _check_bool, which does bool(want) != got:
+		# the string "false" is a non-empty String, bool("false") is true, so a cell declaring "false" was credited as TRUE
+		# and could never go red on the thing it declared. Refused rather than coerced (auditor's expect sweep).
+		for _bk in ["expect_can", "expect_activate", "expect_list", "expect_state", "expect_turn", "expect_phases"]:
+			if _act_d.has(_bk) and typeof(_act_d[_bk]) != TYPE_BOOL:
+				bad.append("%s: act key '%s' is %s, must be true/false (a string is coerced to TRUE by _check_bool, so the declared value is never tested)" % [nm, _bk, type_string(typeof(_act_d[_bk]))])
 		for _pk in ["answers", "list_picks"]:
 			for _src in [sc, _act_d]:
 				if _src.has(_pk) and typeof(_src[_pk]) != TYPE_ARRAY:
@@ -471,6 +481,8 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 				bad.append("%s: key '%s' is %s, must be an array" % [nm, ks, type_string(t)])
 			elif num_keys.has(ks) and t != TYPE_INT and t != TYPE_FLOAT:
 				bad.append("%s: key '%s' is %s, must be a number" % [nm, ks, type_string(t)])
+			elif ks == "expect_guards" and int(v) > 2:
+				bad.append("%s: key 'expect_guards' is %d, above the cap of 2 (a guard allowance covers a known, named guard; more than two is a cell with an unproven claim, not a declared guard)" % [nm, int(v)])
 			elif bool_keys.has(ks) and t != TYPE_BOOL:
 				bad.append("%s: key '%s' is %s, must be true/false (a null here used to kill the prompt hook and let the effect run)" % [nm, ks, type_string(t)])
 			elif str_keys.has(ks) and t != TYPE_STRING:
@@ -1882,6 +1894,7 @@ func _run() -> void:
 		var fail_before := failures
 		var guard_before := guard_failures
 		var _ga_before := guards_absorbed
+		var _pb_before := _partial_blocked_guards
 		var _pg_before: int = _pump_gap_guards
 		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
@@ -1936,6 +1949,23 @@ func _run() -> void:
 		# A prompt still open when the scenario ends means the resolution stopped waiting for an answer, so whatever
 		# came after it in the card's resolution never ran. Only the resolve path had this check (EFFECT STALLED);
 		# every other act path could end with a dialog or a list left hanging and still read green.
+		# CHANGE 5 (parent ruling 2026-12-06): the driver closes nothing at end of cell - its only end-of-cell rule
+		# exempts msg 22. msg 204/258/197 are the same family: the engine's phase-window prompt (ui_kitab.gd:769 and
+		# ui_ritual.gd:402 group them as one class), open on the draw-phase turn and nothing pumps after the cell's last
+		# pump. ANSWERED here rather than exempted: an exemption list buys a green by excusing a line, answering resolves
+		# the prompt. Card prompts are untouched - they still reach the guard below and still charge.
+		if _cur != null and not bool(sc.get("allow_open_prompt", false)) and _cur.get("dialog_open") != null and not _cur.dialog_open.is_empty():
+			var _pw_msg: int = int(_cur.dialog_open.get("msg", -1))
+			if PHASE_WINDOW_MSGS.has(_pw_msg) and _cur.has_method("answer_dialog"):
+				# answer_dialog is duel_base's own entry (f540d80), NOT _pump_choices: that one returns before touching any
+				# dialog in headless and would leave this open exactly as before. So the answer does not depend on display.
+				_cur.answer_dialog(1)
+				if _cur.get("dialog_open") != null and not _cur.dialog_open.is_empty():
+					_phase_window_unanswered += 1
+					print("  PHASE-WINDOW NOT ANSWERED at end of cell: msg %d is still open after answer_dialog(1) - this red is the driver, not the card" % _pw_msg)
+				else:
+					_phase_window_answered += 1
+					print("  PHASE-WINDOW answered at end of cell: msg %d (engine phase window, 258/204/197 class) - not a card prompt, and not an exemption" % _pw_msg)
 		if _cur != null and not bool(sc.get("allow_open_prompt", false)):
 			var oc := ""
 			var oc_d = _cur.get("dialog_open")
@@ -2022,7 +2052,13 @@ func _run() -> void:
 			# UNASSERTED list; adding it to failures charged one fact twice and made a no-claim cell read as a rejected
 			# claim, which is the number a lane uses to decide a card is broken. The run's non-zero exit carries it.
 			pass  # counted by _cell_bucket(_sc_name, "no_declared_claim") at the verdict
-		var _absorbable: int = maxi(0, guards_here - _ua_here)
+		# ROUND 8: a PARTLY BLOCKED cell compared only part of its claim. An allowance must never cover it - the
+		# auditor's point: expect_guards=1 used to buy a green whose claim was half unread. Charged outside the allowance.
+		var _pb_here: int = _partial_blocked_guards - _pb_before
+		if _pb_here > 0:
+			print("  !! PARTLY BLOCKED IS NOT ABSORBABLE: %d cell(s) compared only part of their claim; expect_guards=%d cannot cover it" % [_pb_here, int(sc.get("expect_guards", 0))])
+			failures += _pb_here
+		var _absorbable: int = maxi(0, guards_here - _ua_here - _pb_here)
 		# A declared allowance never reduces guard_failures (that counter is increment-only), so the guards it covers are
 		# counted here and printed: a cell that stays green under an allowance must still say how many guards it covered.
 		var _absorbed_here: int = mini(_absorbable, allowed_guards)
@@ -2221,7 +2257,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d phase_win_answered=%d phase_win_unanswered=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _phase_window_answered, _phase_window_unanswered, _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -6632,6 +6668,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# nobody checks, which is the asserted=0 failure this harness already paid for once.
 		if act.has("expect_state"):
 			_asserted += 1
+			_asserted_claim += 1   # item 6: it was an assertion but never a CLAIM, so coverage read it as no claim at all
 			_sc_checks += 1
 			var got_st: int = eng.m.u8(0xa16180)
 			if got_st != int(act["expect_state"]):
@@ -6639,6 +6676,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  !! expected state %d, got %d" % [int(act["expect_state"]), got_st])
 		if act.has("expect_turn"):
 			_asserted += 1
+			_asserted_claim += 1   # item 6, same as expect_state
 			_sc_checks += 1
 			var got_tn: int = eng.m.u16(0xa133f0)
 			if got_tn != int(act["expect_turn"]):
@@ -9415,16 +9453,19 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	var _blk_n: int = blocked_by_engine - _blk0
 	_asserted += ex.size() - _blk_n
 	_asserted_claim += ex.size() - _blk_n
-	if _blk_n > 0:
+	if _blk_n > 0 and _blk_n == ex.size():
 		print("  .. %d of %d expect key(s) BLOCKED-BY-ENGINE on this tree: not counted as assertions" % [_blk_n, ex.size()])
 	if _blk_n > 0 and _blk_n < ex.size():
 		# A PARTIAL block: some keys were compared and some were never read. The cell can read GREEN on the keys it did
 		# compare while the blocked ones were never looked at, and the old code only failed the ALL-blocked case. Counted
 		# as a guard, so it has to be declared with expect_guards and shows up as guards_absorbed in the trailer.
 		guard_failures += 1
+		_partial_blocked_guards += 1
 		if not _partial_blocked.has(name):
 			_partial_blocked[name] = true
-		print("  !! PARTLY BLOCKED: %d of %d expect key(s) were never compared on this tree; this cell's green covers only the other %d" % [_blk_n, ex.size(), ex.size() - _blk_n])
+		# ONE line, not two: the BLOCKED-BY-ENGINE note and the PARTLY BLOCKED charge are the same event seen twice, and
+		# printed apart the first read as a note and the second as the charge. Joined here so a log reader sees one fact.
+		print("  !! PARTLY BLOCKED (%d of %d expect key(s) BLOCKED-BY-ENGINE and never compared on this tree): this cell's green would cover only the other %d, so it is NOT absorbable by expect_guards" % [_blk_n, ex.size(), ex.size() - _blk_n])
 	if _blk_n > 0 and _blk_n == ex.size():
 		# Every declared claim was unreadable: nothing was tested, so this cell has no verdict. Charged here, and the
 		# NO-EXPECTATION guard is told (via _all_blocked_cell) that the cause is already named: one defect, one event.
@@ -9487,14 +9528,16 @@ func _check_num(label: String, want: Variant, got: int) -> void:
 	_sc_checks += 1
 	_asserted += 1
 	_asserted_claim += 1
-	var w: int = int(want)
-	if w != got:
-		print("  !! expected %s == %d, got %d" % [label, w, got])
+	# EXACT, like _same at 7806: int() truncation made a fractional declaration green against a truncated observation
+	# (0.9 == 0, 2636.99 == 2636). Latent today only because no cell declares a fractional baseline.
+	var w := float(want)
+	if absf(w - float(got)) >= 0.000001:
+		print("  !! expected %s == %s, got %d" % [label, str(want), got])
 		failures += 1
 		return
 	if _control:
 		_controls += 1
-		if w + 1 != got:
+		if absf((w + 1.0) - float(got)) >= 0.000001:
 			_control_caught += 1
 			print("  CONTROL ok: flipped %s rejected" % label)
 		else:
