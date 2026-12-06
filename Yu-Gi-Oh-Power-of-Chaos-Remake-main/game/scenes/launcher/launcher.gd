@@ -632,8 +632,12 @@ func _layout() -> void:
 	if not _logos.is_empty() and _halo != null:
 		_halo.position = _logos[_selected_index].position
 	# Top Command Bar (y = 0..56) with guaranteed non-overlapping spacing
-	_language.size = Vector2(128, 32)
-	_language.position = Vector2(_screen.x - 142.0, 12)
+	# El selector se coloca desde su ancho real: medía 153 px en una caja de 128, se salía
+	# 11 px del borde derecho y la etiqueta en ingles quedaba fuera de pantalla (caja vacia).
+	var lang_w: float = clampf(_language.get_combined_minimum_size().x, 128.0, 210.0)
+	_language.clip_text = false
+	_language.size = Vector2(lang_w, 32)
+	_language.position = Vector2(_screen.x - lang_w - 12.0, 12)
 	var right_limit := _language.position.x - 10.0
 	if _resume_button.visible:
 		var resume_w := clampf(_resume_button.get_combined_minimum_size().x + 8.0, 150.0, 204.0)
@@ -868,7 +872,8 @@ func _draw() -> void:
 		var voices_prefix := "الأصوات: " if Assets.lang == "a" else ("Voices: " if Assets.lang == "e" else "Voces: ")
 		var vtext = voices_prefix + str(Assets.LANGUAGES.get(voice_language, voice_language))
 		var vw := _font.get_string_size(vtext, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		draw_string(_font, Vector2((_screen.x - vw) * 0.5, _origin.y + 478),
+		# Encima del dock: en 478 caia sobre el boton ONLINE.
+		draw_string(_font, Vector2((_screen.x - vw) * 0.5, _origin.y + logo_y + 96.0),
 				vtext, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(GOLD_LIGHT, 0.88))
 
 
