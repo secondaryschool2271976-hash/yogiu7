@@ -379,7 +379,18 @@ func _open_picker(kind: String) -> void:
 
 	var radio_on := DialogTheme.radio_icon(true)
 	var radio_off := DialogTheme.radio_icon(false)
+	var last_group := ""
 	for i in items.size():
+		var item_group := str(items[i].get("group", ""))
+		if item_group != "" and item_group != last_group:
+			var head := Label.new()
+			head.text = item_group
+			head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			head.add_theme_font_override("font", Assets.ui_font(700))
+			head.add_theme_font_size_override("font_size", 14)
+			head.add_theme_color_override("font_color", DialogTheme.CYAN)
+			_picker_list.add_child(head)
+		last_group = item_group
 		var is_sel: bool = i == selected
 		var row := Button.new()
 		row.focus_mode = Control.FOCUS_NONE
@@ -586,18 +597,44 @@ func _populate() -> void:
 
 	var preset_key := "ar" if l == "a" else ("es" if l == "s" else "en")
 
-	# 2. Rival preset decks
+	# 2. Rival preset decks, grouped by the ladder each one belongs to: the eight original-ladder
+	# decks of this duelist under "original", the eight new-ladder decks under "new", in the
+	# ladder's own level order. The group the current choice belongs to is listed first.
 	_rival_items.clear()
-	_rival_items.append({"path": "", "label": _tr("عشوائي حسب مستوى الصعوبة", "Aleatorio según dificultad", "Random by difficulty")})
-	_rival_items.append({"path": RivalDeckChoice.NEW_DECK_RANDOM, "label": _tr("🎲 عشوائي من المجموعات الجديدة (سهل ← صعب)", "🎲 Aleatorio de los mazos nuevos (fácil → difícil)", "🎲 Random from the new decks (easy → hard)")})
+	_rival_items.append({"path": "", "label": _tr("عشوائي حسب مستوى الصعوبة", "Aleatorio según dificultad", "Random by difficulty"), "group": ""})
+	_rival_items.append({"path": RivalDeckChoice.NEW_DECK_RANDOM, "label": _tr("🎲 عشوائي من المجموعات الجديدة (سهل ← صعب)", "🎲 Aleatorio de los mazos nuevos (fácil → difícil)", "🎲 Random from the new decks (easy → hard)"), "group": ""})
 	_rival_selected = 0
+	var original_group := _tr("التدرج الأصلي · 8 مستويات", "Escala original · 8 niveles", "Original ladder · 8 levels")
+	var new_group := _tr("التدرج الجديد · 8 مستويات", "Escala nueva · 8 niveles", "New ladder · 8 levels")
+	var order: Array = ["new", "original"] if saved_diff.begins_with("nl") else ["original", "new"]
+	for which: String in order:
+		if which == "original":
+			for level in range(1, DuelLevel.MAX_LEVEL + 1):
+				var dpath := DuelLevel.deck_for(_game, level)
+				if dpath == "":
+					continue
+				var idx := _rival_items.size()
+				_rival_items.append({"path": dpath, "label": "L%d · %s" % [level, dpath.get_file().get_basename()], "group": original_group})
+				if dpath == saved_rival:
+					_rival_selected = idx
+		else:
+			for level in range(1, NewLadder.MAX_LEVEL + 1):
+				var groups := NewLadder.groups_for(_game, level)
+				if groups.is_empty():
+					continue
+				var npath := str(groups[0].get("path", ""))
+				var idx2 := _rival_items.size()
+				_rival_items.append({"path": npath, "label": "L%d · %s" % [level, str(groups[0].get("engine", ""))], "group": new_group})
+				if npath == saved_rival:
+					_rival_selected = idx2
+	# The older preset decks stay, below the ladders, as they were.
 	for entry: Dictionary in RivalDeckChoice.available_presets(_game, true):
 		var p := str(entry.get("path", ""))
 		var label := str(entry.get(preset_key, entry.get("en", p.get_file())))
-		var idx := _rival_items.size()
-		_rival_items.append({"path": p, "label": label})
+		var idx3 := _rival_items.size()
+		_rival_items.append({"path": p, "label": label, "group": _tr("مجموعات أخرى", "Otros mazos", "Other decks")})
 		if p == saved_rival:
-			_rival_selected = idx
+			_rival_selected = idx3
 	# The user's own decks (active deck + decks saved in the deck editor) can also be the rival.
 	for entry: Dictionary in RivalDeckChoice.my_decks():
 		var p := str(entry.get("path", ""))
@@ -606,10 +643,10 @@ func _populate() -> void:
 			label = "📁 " + _tr("مجموعتي النشطة", "Mi mazo activo", "My active deck")
 		else:
 			label = "📁 " + str(entry.get("label", ""))
-		var idx := _rival_items.size()
-		_rival_items.append({"path": p, "label": label})
+		var idx4 := _rival_items.size()
+		_rival_items.append({"path": p, "label": label, "group": _tr("مجموعاتي", "Mis mazos", "My decks")})
 		if p == saved_rival:
-			_rival_selected = idx
+			_rival_selected = idx4
 
 	# 3. Player deck: no longer a choice; the duel always uses the deck editor deck.
 	_player_items.clear()
