@@ -292,6 +292,15 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
+		if chosen_id == 0 and raw_spell == 3053:
+			# Contract with the Abyss no nombra un monstruo: pide uno de OSCURIDAD. Se busca en la
+			# mano uno ritual y oscuro, en vez del 3084 fijo que rechazaba a los demas (364).
+			for i in hand_n:
+				var h_dark: int = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
+				if _is_ritual_monster_core(duel, h_dark) and CustomDuelOps.monster_attr(duel, h_dark) == 2:
+					chosen_id = duel.cards.id_of(h_dark)
+					chosen_lv = maxi(1, (duel.f401a20(h_dark) >> 25) & 0xf)
+					break
 		if chosen_id != 0:
 			break
 	# La pareja ritual es la que nombra la carta, y solo esa. Si el monstruo nombrado no
@@ -350,6 +359,14 @@ static func sync_ritual_table_joey(duel, spell_index: int, player := -1) -> void
 					break
 			if chosen_id != 0:
 				break
+		if chosen_id == 0 and raw_spell == 3053:
+			# Igual que en core: Contract with the Abyss pide un ritual de OSCURIDAD cualquiera.
+			for i in hand_n:
+				var h_dark: int = m.u16(a + JoeyMem.P_HAND + i * 4) & 0xfff
+				if _is_ritual_monster_joey(duel, h_dark) and CustomDuelOps.monster_attr(duel, h_dark) == 2:
+					chosen_id = duel.cards.id_of(h_dark)
+					chosen_lv = maxi(1, duel.f4026c0(h_dark) & 0xffff)
+					break
 		if chosen_id != 0:
 			break
 	# Igual que en core: solo el monstruo que nombra la carta; si no esta en la mano la
