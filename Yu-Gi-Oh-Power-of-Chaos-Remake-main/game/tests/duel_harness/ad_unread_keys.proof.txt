@@ -30,6 +30,36 @@
     "p0.atk.0": 1800
    },
    "note": "The expect is a real claim about the card (2537's hook adds 300 until the End Phase, 1500 -> 1800), so the cell also proves the act ran. It is NOT sensitive to act.turn, and that is the finding: turn is applied at duel_harness.gd:6976, after this act returns, so nothing here could ever have observed it. The verdict on a guarding driver comes from the guard, not from this expect. MEASURED 2026-12-06: GREEN on c2d416d (asserted=1, failed=0, guards=0, AFTER line shows turn=1, not 3), RED on the guarded driver (failed=2 guards=1, log names 'turn')."
+  },
+  {
+   "name": "AD KEY expect_can: act.expect_can on attack_declare (must be RED on a driver that guards it)",
+   "field": [
+    [
+     {
+      "card": 2537,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "expect_can": true
+   },
+   "expect": {
+    "p0.atk.0": 1800
+   },
+   "note": "act-level expect_can is read only at :5235, :6350 and the step reader :6945; the scenario-level reader is :7000, also after this act returns. MEASURED 2026-12-06: GREEN on c2d416d (asserted=1, the declared can_activate claim never checked), RED on the guarded driver."
   }
  ]
 }
