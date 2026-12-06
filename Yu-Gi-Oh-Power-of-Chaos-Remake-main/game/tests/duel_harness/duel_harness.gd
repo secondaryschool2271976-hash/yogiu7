@@ -6565,7 +6565,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  !! ST_NATIVE st_menu has forbidden bits 0x%x (mask 0x%x)" % [fm & int(stp["mask_not"]), fm])
 					failures += 1
 				continue
-			elif sop == "attack":
+			elif sop == "attack" or sop == "p_attack":
 				# Native attack declaration. Enters the Battle Phase through the engine's outer state machine
 				# (main-phase handler f576e40 -> "to Battle Phase?" dialog 0xe5 answered 0 = Battle; 1 = next
 				# phase, 2 = back to main), picks the attacker with the field-menu attack action (mask bit 2 ->
@@ -6598,6 +6598,18 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var dframe := 0
 				var alast := ""
 				var adbg: bool = stp.get("dbg", false)
+				# p_attack: THE SAME BOARD, WITH THE DECLARATION COMING FROM THE INPUT INSTEAD OF A WRITE.
+				# "attack" writes 0xa13408/0f/10/04 and calls f53a400 itself, so a cell that goes green through it
+				# has proved the board and the resolution but nothing about the route a player takes to declare.
+				# p_attack writes none of those: the cursor sits on the attacker with the click+confirm press
+				# held, f53a1a0 picks the action out of the mask and f571530 calls f53a400 action 2. The
+				# declaration is then READ back from the engine, never assumed. "attack" stays beside it as the
+				# negative control: it must reach the same board without any input on the attacker, so a red on
+				# p_attack is a statement about the route and not about the card.
+				var input_declare: bool = sop == "p_attack"
+				var adecl_frames: int = 0
+				var alp_entry: int = eng.m.u8(0xa133f2)
+				print("  ST_NATIVE %s entry lp0=%d lp1=%d turn_p=%d phase=%d turn=%d sb=%d" % [sop, CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), alp_entry & 1, (alp_entry >> 1) & 7, eng.m.u16(0xa133f0), eng.m.u8(0xa133f4)])
 				var aframes: int = int(stp.get("frames", 200))
 				# jump the main-phase handler to its "to Battle Phase?" question (0xe5, or 0xe6 on turn 0).
 				# cpu mode keeps auto_answer interactive (-1) so every dialog really opens: the phase dialog
@@ -6614,7 +6626,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var curph: int = (eng.m.u8(0xa133f2) >> 1) & 7
 					var hov := {}
 					var pressed := 0
-					if not cpu_atk and curph == 3 and declared and dz2 >= 0:
+					if input_declare and not declared and curph == 3 and (eng.m.u8(0xa133f2) & 1) == ap and adecl_frames < 4:
+						# The attacker touch. Three held frames is the measured minimum: frame 1 the hover arms
+						# 0xa1340a, frame 2 f53a1a0 step 0 picks the first action of 0x59df1c into bits 2-5 of
+						# 0xa13408, frame 3 step 1 sets bit 1 because f579890 is 0xa114a8 & 0x201 - the click bit
+						# itself. Released earlier the action is picked and never executed.
+						hov = {"p": ap, "loc": 0, "i": az2, "card": CustomDuelOps.zone_idx(eng, ap, az2)}
+						pressed = 0x201
+						adecl_frames += 1
+					elif not cpu_atk and curph == 3 and declared and dz2 >= 0:
 						hov = {"p": 1 - ap, "loc": 0, "i": dz2, "card": eng.f5419b0(1 - ap, 0, dz2)}
 						pressed = 0x200
 					# 0xc0, not 0x40: the engine sets 0x80 and CLEARS 0x40 when the response window is an attack
@@ -6659,7 +6679,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						declared = true
 						dframe = af
 						print("  ST_NATIVE cpu attack declared at af%d: a114c0=%x" % [af, eng.m.u32(0xa114c0)])
-					if not cpu_atk and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap:
+					if input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap and (eng.m.u8(0xa133f4) >= 2 or eng.m.u32(0xa114c0) != 0):
+						# The engine declared it: f53a400 action 2 set the battle object going (state >= 2) or wrote
+						# the attacker into 0xa114c0. Nothing here writes either register.
+						declared = true
+						dframe = af
+						print("  ST_NATIVE p_attack DECLARED BY INPUT af%d sb=%d a114c0=%x a13408=0x%x a1340a=0x%x" % [af, eng.m.u8(0xa133f4), eng.m.u32(0xa114c0), eng.m.u32(0xa13408), eng.m.u16(0xa1340a)])
+					if not cpu_atk and not input_declare and curph == 3 and not declared and (eng.m.u8(0xa133f2) & 1) == ap:
 						declared = true
 						var aidx2: int = CustomDuelOps.zone_idx(eng, ap, az2)
 						eng.m.set_u32(0xa161a4, ap)
@@ -6699,6 +6725,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					guard_failures += 1
 					failures += 1
 				print("  ST_NATIVE after attack: ", _state(eng), " os=", eng.m.u8(0xa16180), " st=", eng.m.u8(0xa133fc), " sb=", eng.m.u8(0xa133f4))
+				print("  ST_NATIVE %s result lp0=%d lp1=%d a114c0=0x%x p0field0=%d p1field0=%d" % [sop, CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1), eng.m.u32(0xa114c0), CustomDuelOps.zone_id(eng, 0, 0), CustomDuelOps.zone_id(eng, 1, 0)])
 				print("  ST_DIAG eq0=", eng.m.u16(DuelMem.zone(0,0)+0x88), " link0=%x" % eng.m.u16(DuelMem.zone(0,0)+8), " atk0=", CustomDuelOps.eff_atk(eng,0,0), " s90=", eng.m.u8(0xa16090), " pend=", eng.m.u16(0xa15fc2), " s5cf=", eng.m.u8(0xa15fcf), " s5fce=", eng.m.u16(0xa15fce), " s91=", eng.m.u8(0xa16091), " s92=%x" % eng.m.u16(0xa16092), " s8a=%x" % eng.m.u16(0xa1608a), " s8c=%x" % eng.m.u32(0xa1608c), " chain_n=", eng.m.u16(0xa15fc0), " s178=", eng.m.u16(0xa16178), " unported_duel=", duel.unported_calls, " unported_eng=", eng.unported_calls)
 				_check_expect(eng, stp)
 				continue
