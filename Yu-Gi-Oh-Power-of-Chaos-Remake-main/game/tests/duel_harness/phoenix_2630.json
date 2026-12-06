@@ -1,5 +1,5 @@
 {
- "_note": "Sacred Phoenix of Nephthys 2630. Printed: 'Once per turn, during your next Standby Phase after this card was destroyed by card effect and sent to the GY: Special Summon this card from the GY. If you do: Destroy all Spells and Traps on the field.' HANDLER-LEVEL: destroy step (effect path through destroy_zone and the native hook, which always reports by_battle=false; a destroy step with battle:true does NOT reach the handler as battle, so the battle cells use the new test-only ondestroyed step instead: it calls the same on_destroyed hook the battle path uses, duel_port_m.gd:1416), turn step sets the counter, phase step calls on_phase_tick. Counter semantics: counter 1 = owner p0's turn, so counter 2 is the opponent's turn, counter 3 is p0's next turn (assumed, same as the harness' next_turn flipping the turn player). Not measured: destroyed in the opponent's turn, Joey, Kaiba, online, real End Phase path.",
+ "_note": "Sacred Phoenix of Nephthys 2630. Printed: 'Once per turn, during your next Standby Phase after this card was destroyed by card effect and sent to the GY: Special Summon this card from the GY. If you do: Destroy all Spells and Traps on the field.' HANDLER-LEVEL: destroy step (effect path through destroy_zone and the native hook, which always reports by_battle=false; a destroy step with battle:true does NOT reach the handler as battle, so the battle cells use the new test-only ondestroyed step instead: it calls the same on_destroyed hook the battle path uses, duel_port_m.gd:1416), turn step sets the counter, phase step calls on_phase_tick. Counter semantics: counter 1 = owner p0's turn, so counter 2 is the opponent's turn, counter 3 is p0's next turn (assumed, same as the harness' next_turn flipping the turn player). Not measured: destroyed in the opponent's turn, Joey, Kaiba, online, real End Phase path. TURN STEPS CARRY tp (2026-12-06): a turn step writes the turn COUNTER only; without \"tp\" the engine's turn-player byte keeps its old value, and the engine's own phase tick (duel.gd:361/365 on_phase_tick reads u8(0xa133f2)&1) then reports the OLD player. Scenario 1 was RED on exactly that: its turn step said counter 2 (\"the opponent's Standby\") without saying the opponent was the turn player, so the delayed revive_phoenix (armed for turn_of=owner) passed its gate and fired there. The card is correct; the cell was wrong. Scenario 1 now says tp=1 and the other four say tp=0 (turn 3 is p0's own turn), so every cell states whose turn it is instead of letting the counter alone carry it.",
  "scenarios": [
   {
    "name": "2630 destroyed by effect on its owner's turn 1, tick at turn 2 (the opponent's Standby): printed text says it is NOT back yet",
@@ -45,7 +45,8 @@
      },
      {
       "op": "turn",
-      "n": 2
+      "n": 2,
+      "tp": 1
      },
      {
       "op": "phase",
@@ -104,7 +105,8 @@
      },
      {
       "op": "turn",
-      "n": 3
+      "n": 3,
+      "tp": 0
      },
      {
       "op": "phase",
@@ -161,7 +163,8 @@
      },
      {
       "op": "turn",
-      "n": 3
+      "n": 3,
+      "tp": 0
      },
      {
       "op": "phase",
@@ -219,7 +222,8 @@
      },
      {
       "op": "turn",
-      "n": 3
+      "n": 3,
+      "tp": 0
      },
      {
       "op": "phase",
@@ -276,7 +280,8 @@
      },
      {
       "op": "turn",
-      "n": 3
+      "n": 3,
+      "tp": 0
      },
      {
       "op": "phase",
