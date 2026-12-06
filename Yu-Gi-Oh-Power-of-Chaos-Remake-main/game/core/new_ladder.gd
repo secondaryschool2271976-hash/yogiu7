@@ -14,7 +14,8 @@ extends RefCounted
 
 const REGISTRY := "res://assets/decks/new_ladder.json"
 const MAX_LEVEL := 8
-const LEVEL_COUNTS := [4, 5, 5, 6, 6, 7, 8, 9]
+## One group per level, eight levels: the new ladder is eight decks, not fifty.
+const LEVEL_COUNTS := [1, 1, 1, 1, 1, 1, 1, 1]
 const PATH_PREFIX := "newladder:"
 
 static var _registry := {}
@@ -71,15 +72,15 @@ static func current(game: String) -> int:
 
 ## [{key, index, path}] for the level, straight from the registry (no pool juggling: the ladder
 ## owns its decks, so a level never repeats one).
-static func groups_for(game: String, level: int) -> Array:
+## The eight new-ladder decks are one shared set: the same eight levels whichever duelist the
+## player faces. (The original ladder is per character; this one is not.)
+static func groups_for(_game: String, level: int) -> Array:
 	var out: Array = []
-	var chars: Dictionary = registry().get("characters", {})
-	var data: Dictionary = chars.get(game, {})
-	var entries: Array = data.get("groups", {}).get(str(level), [])
+	var entries: Array = registry().get("shared", {}).get(str(level), [])
 	for i in entries.size():
 		var entry: Dictionary = entries[i]
 		out.append({"key": str(entry.get("key", "NL%dG%d" % [level, i])), "index": i,
-				"path": str(entry.get("path", "")), "new_cards": int(entry.get("new_cards", 0))})
+				"path": str(entry.get("path", "")), "engine": str(entry.get("engine", ""))})
 	return out
 
 
@@ -121,13 +122,11 @@ static func cell_for(game: String, level: int, deck_path: String) -> Dictionary:
 
 ## {"main": [...], "side": [], "fusion": []} for a "newladder:" path, {} if unknown.
 static func deck_dict(path: String) -> Dictionary:
-	var chars: Dictionary = registry().get("characters", {})
-	for game: Variant in chars:
-		var groups: Dictionary = chars[game].get("groups", {})
-		for level: Variant in groups:
-			for entry: Dictionary in groups[level]:
-				if str(entry.get("path", "")) == path:
-					return {"main": entry.get("cards", []), "side": [], "fusion": []}
+	var groups: Dictionary = registry().get("shared", {})
+	for level: Variant in groups:
+		for entry: Dictionary in groups[level]:
+			if str(entry.get("path", "")) == path:
+				return {"main": entry.get("cards", []), "fusion": entry.get("fusion", []), "side": []}
 	return {}
 
 
