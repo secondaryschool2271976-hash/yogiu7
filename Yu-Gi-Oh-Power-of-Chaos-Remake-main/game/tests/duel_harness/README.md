@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: sixteen ways this instrument has returned a false result
+## Trap register: eighteen ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All sixteen are one defect wearing sixteen coats: **the instrument accepts a declaration it does not
+All eighteen are one defect wearing eighteen coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -799,6 +799,10 @@ pre-flight refuses this combination when it runs (PF28, 885: a `record_only` mar
 declares a claim), which is why the hole only shows up on runs without the pre-flight: 17 cells in
 this corpus carry both.
 
+**The smallest instance: a cell with an expect and no act.** `act kind '?'` in that same print is a
+cell that declares a claim and has nothing to run, so nothing can ever be compared. It is the whole
+trap in one line, and it needs no fixture marker to land in `record_red`.
+
 **Check.** Grep the cell's block for `NO EXPECTATION REGISTERED` above its `== CELL` line. If that
 line is there, the claim was never compared and the cell is a finding whatever its board says - do not
 read `record_red` as benign for that cell.
@@ -806,6 +810,45 @@ read `record_red` as benign for that cell.
 **Fix (routed to the build lane, item 9).** A cell that declares a claim and returns without
 asserting must be `failed`, not folded into `record_red`, and the marker must not cover it: the driver
 should not depend on the pre-flight to catch what its own guard already detected.
+
+### 17. A field entry is rebuilt from three keys, so a fourth is dropped and a missing `c` is a face-up attack
+
+**Looks like.** Nothing. The board loads, the card is in the zone the cell named, and the position or
+the property the fourth key described is not there.
+
+**Why it is dangerous.** The loader rebuilds every entry from exactly three keys - `card`, `zone`, `c`
+(2501, and again at 10588 and 11182) - so any other key in the entry is dropped with no line in the
+log. The pre-flight does check the three it knows (PF04 requires `card`; PF05 keeps `zone` in 0..10;
+PF06 refuses a `c` outside 0/1/11; PF07 refuses two entries in one zone; PF08 compares the card's
+category with the zone), so this is not an unvalidated schema - it is a validated schema with **no
+check for keys it does not know**, which is the same hole as the act-level expect keys one layer
+down. The unknown-key guard at 1790 walks the scenario dict only and never looks inside a field
+entry. A missing `c` is worse than a wrong one: a wrong `c` is refused (PF06), while a missing `c`
+defaults to 0, face-up attack, with no warning at all (only a missing `zone` warns, W09).
+
+**Check.** Read the entry back from the log or from `_state` rather than trusting the fixture: a card
+printed as `2558@800` with no `(fd)` is face-up, whatever the cell meant. Before a run, load the
+fixture and assert every entry's key set is exactly `{card, zone, c}`.
+
+**Swept at this tree.** 5710 field entries across the corpus: **0** carry a key outside
+`{card, zone, c}`, so the trap is latent for apply scripts. **305** entries declare no `c`, so 305
+cards are placed face-up attack by default, which is the silent half and the one that could be
+hiding a wrong board today.
+
+### 18. The state line prints ATK, not position
+
+**Looks like.** `field={0: "2558@800"}` in a `_state` line, read as "2558 in attack position with 800
+ATK".
+
+**Why it is dangerous.** `_state` (9010-9026) prints, per occupied zone, the card id, `(fd)` when the
+card is face down, and `@<effective ATK>` for the five monster zones (9020). The number after `@` is
+ATK, not a position code. Position is a separate reader, `p0.atkpos.<zone>` (8641, 8676, through
+`CustomDuelOps.is_atk_pos`). A cell that asserts position from the state line is asserting nothing,
+and a lane that edits a cell to "fix" the position it read there reverts a cell that was right: that
+is what happened to the traps lane.
+
+**Check.** A position claim must name `pN.atkpos.<zone>` (or `pN.up.<zone>` for face-up). Read the
+state line for the board, never for the position.
 
 ### The schema list has drifted from the code in both directions
 
@@ -1183,6 +1226,7 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 12, response window | cells declaring no `answers` and no `list_picks` | **2162 of 2249 cells** (96%). The pump returns before touching any dialog when both are empty (9239), so those cells cannot decline the window by declaration and no fixture edit can close it for them. |
 | 16, `record_red` | cells carrying `record_only` and a claim | **17 cells.** PF28 refuses the combination when the pre-flight runs, which is why the hole shows on runs without it. |
 | 3, reverse drift | cells declaring `jdlg` / `no_click` | `jdlg` **64 cells** (read at 7406, absent from `KNOWN_KEYS`, so each hits the guard at 1790); `no_click` 0 cells (read at 9300). |
+| 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
 
 ### The procedure for any expect key: the removal test
 
