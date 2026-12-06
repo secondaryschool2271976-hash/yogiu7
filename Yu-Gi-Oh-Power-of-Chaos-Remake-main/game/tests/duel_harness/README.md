@@ -554,7 +554,7 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 14, duplicate JSON key | all 411 files parsed with a duplicate-key hook | **0 duplicates, 0 parse failures.** An apply-script hazard, not a live defect. |
 | 12, response window | cells declaring no `answers` and no `list_picks` | **2162 of 2249 cells** (96%). The pump returns before touching any dialog when both are empty (9239), so those cells cannot decline the window by declaration and no fixture edit can close it for them. |
 | 16, `record_red` | cells carrying `record_only` and a claim | **17 cells.** PF28 refuses the combination when the pre-flight runs, which is why the hole shows on runs without it. |
-| 3, reverse drift | cells declaring `jdlg` / `no_click` | `jdlg` **64 cells** (read at 7406, absent from `KNOWN_KEYS`, so each hits the guard at 1790); `no_click` 0 cells (read at 9300). |
+| 3, reverse drift | cells declaring `jdlg` / `no_click`, at any depth | `jdlg` **64 cells in 18 files, all act-level**, so the scenario guard at 1796 never sees them and none is refused; it is also mandatory on the auto-dialog kinds (`_dlg_answer_for`, 7619), 35 of the 64 declaring `jdlg: 0`. `no_click` 0 cells (read at 9300 from the scenario dict, so the first one declared is refused). |
 | 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
 
 
@@ -1055,10 +1055,20 @@ leaves declarations behind that still look live in a grep.
 The corollary for those two keys: if the fix is to add the key to the missing kinds' reading path
 rather than to remove the declaration, the cells that already work are the ones that will notice.
 
-**The reverse-direction drift is not a nit.** `jdlg` is read at 7406 but is absent from `KNOWN_KEYS`,
-so 64 cells in this corpus declare it and each one hits the unknown-key guard at 1790-1798. Adding
-it to the list is what clears those 64 cells; `no_click` is read at 9300 and declared by no cell, so
-it is the latent half of the same fix.
+**The reverse-direction drift is not a nit, and it runs the other way from what a first read suggests.**
+`jdlg` is absent from `KNOWN_KEYS` and is read in seven places inside `act` (3887, 4665, 4734, 4799,
+5616, 7575, and through `_dlg_answer_for`, 7619-7631). 64 cells in this corpus declare it, and
+**every one of them declares it inside `act`, never at scenario level** - a full-depth walk finds 64
+declarations, all act-level, zero scenario-level. So the unknown-key guard at 1796, which walks
+`for _k in sc`, never sees them and not one of the 64 is refused. The drift is worse than a refusal
+would have been: `_dlg_answer_for` makes `jdlg` **mandatory** on the kinds that drive auto dialogs,
+and a cell of those kinds with no `jdlg` is a hard failure, guard plus failure, with the message
+"drives auto dialogs with no 'jdlg' declared". The schema therefore refuses at scenario level a key
+the driver requires at act level. The values are not incidental either: 35 of the 64 declare
+`jdlg: 0`, so they assert a dialog answer of No, and a key dropped silently would have answered Yes
+and measured the opposite board.
+`no_click` is the latent half: read at 9300 from the scenario dict, absent from `KNOWN_KEYS`,
+declared by no cell, so the first cell to declare it is refused by that same guard.
 
 ## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
 
