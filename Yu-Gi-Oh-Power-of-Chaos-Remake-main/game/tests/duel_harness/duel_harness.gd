@@ -464,6 +464,15 @@ var _pf_rejects: Array = []     # "file :: scenario :: declaration :: why [PFnn]
 # the header cannot miss it (parent ruling 2026-12-06).
 var _pf21_warn_keys: int = 0
 var _pf21_warn_cells: Array = []
+# PF24 TURN STEP WITHOUT "tp" (parent ruling 2026-12-06): a turn step writes the turn COUNTER only. Without "tp" the
+# engine's turn-player byte keeps its old value, so the step changes half of what its name says and reports nothing -
+# the same shape as the unknown step op. It produced one RED that blamed a card (phoenix_2630 scenario 1: "the
+# opponent's Standby" declared with no turn player, so the owner's own delayed revive passed its gate) and one GREEN
+# that passed for a reason its name does not describe (scenario 2, carried by the counter alone). COUNTED and printed,
+# never silent and never fatal: a cell that means to change whose turn it is has to say so with "tp".
+var _pf24_turn_no_tp_steps: int = 0
+var _pf24_turn_no_tp_cells: Array = []
+var _turn_no_tp_executed: int = 0
 # FILES THE PRE-FLIGHT SKIPS, NAMED (parent ruling 2026-12-06): a `cases` list is not a harness fixture and this
 # instrument runs nothing from it, but a file moved out of the scan is a file a census stops seeing - so the skip is
 # printed per file, counted in the header and carried in the trailer. Never silent, never a silent pass either.
@@ -1047,6 +1056,7 @@ func _pf_file(path: String, fname: String) -> void:
 			continue
 		_pf_scenario(fname, sc)
 		_pf_player_namespace(fname, str((sc as Dictionary).get("name", (sc as Dictionary).get("card", "?"))), sc as Dictionary)
+		_pf_turn_steps(fname, str((sc as Dictionary).get("name", (sc as Dictionary).get("card", "?"))), sc as Dictionary)
 
 
 ## PF21: claims that cannot fail, and claims written for the wrong player.
@@ -1121,6 +1131,35 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		if not _pf21_warn_cells.has(sname):
 			_pf21_warn_cells.append(sname)
 		print("  !! WRONG PLAYER (warning, not a refusal): '%s' asserts %s but this cell's own declarations gave card %d to player(s) %s - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it" % [sname, str(a[0]), id2, str(drove)])
+
+
+## PF24: every `turn` step in this cell that does NOT carry "tp". A turn step without "tp" writes the turn counter and
+## leaves the turn-player byte alone, so a cell that reads "the opponent's Standby" has not made it the opponent's turn.
+## Counted per step and per cell, named in the header, printed here; not a refusal, because a cell that only advances
+## the counter on purpose (a delayed task gated by the counter alone) is a legitimate shape - it just has to be visible.
+func _pf_turn_steps(fname: String, sname: String, sc: Dictionary) -> void:
+	var act: Variant = sc.get("act")
+	if typeof(act) != TYPE_DICTIONARY:
+		return
+	var steps: Variant = (act as Dictionary).get("steps")
+	if typeof(steps) != TYPE_ARRAY:
+		return
+	var n := 0
+	for st in (steps as Array):
+		if typeof(st) != TYPE_DICTIONARY:
+			continue
+		var sd: Dictionary = st
+		if str(sd.get("op", "")) != "turn":
+			continue
+		if sd.has("tp"):
+			continue
+		n += 1
+	if n == 0:
+		return
+	_pf24_turn_no_tp_steps += n
+	if not _pf24_turn_no_tp_cells.has(sname):
+		_pf24_turn_no_tp_cells.append(sname)
+	print("  !! TURN STEP WITHOUT tp (warning, not a refusal): '%s' :: %s :: %d turn step(s) with no \"tp\" - the step writes the turn COUNTER only, so the engine's turn-player byte keeps its old value and anything that reads whose turn it is (duel.gd:361/365 on_phase_tick, turn_player()) sees the OLD player. A cell that means to change whose turn it is must say so." % [fname, sname, n])
 
 
 ## card id -> the players this cell's OWN declarations give it, from every placement key the loader reads.
@@ -1219,6 +1258,12 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 		print("== PF21 WRONG-PLAYER warnings=%d across %d cell(s) (a warning, not a refusal: a card that legitimately moves to the other player makes it correct)" % [_pf21_warn_keys, _pf21_warn_cells.size()])
 		for _wc in _pf21_warn_cells:
 			print("== PF21 warned cell: %s" % str(_wc))
+	# PF24 HEADER, same rule as PF21: the count AND every cell, in the header, because a sweep record that reads the
+	# header must not be able to miss a turn step that never said whose turn it is. Steps and cells are two numbers.
+	if _pf24_turn_no_tp_steps > 0:
+		print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
+		for _tc in _pf24_turn_no_tp_cells:
+			print("== PF24 turn step without tp: %s" % str(_tc))
 	return _pf_rejects.size()
 
 ## Identity of the instrument that produced a verdict. Three lanes ran three different copies tonight and the only
@@ -1755,7 +1800,10 @@ func _run() -> void:
 	# A lane that can see the list does not spend a run discovering an absence. "activate" is the DEFAULT kind and is
 	# itself a kind: two cells were caught by the unknown-act-kind rule before it was added here.
 	print("== ACT_KINDS n=%d default=activate :: %s" % [ACT_KINDS.size(), ", ".join(ACT_KINDS)])
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_cells.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()))
+	var _turn_suffix := ""
+	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
+		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d controls_fail=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _controls_fail, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_cells.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _turn_suffix)
 	print("== BLOCKED-BY-ENGINE capabilities=%s keys=%d" % [str(_blocked_caps) if not _blocked_caps.is_empty() else "none", _blocked_keys.size()])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
@@ -5582,6 +5630,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					var _tw_old: int = eng.m.u8(_tw_addr)
 					eng.m.set_u8(_tw_addr, (_tw_old & ~1) | (int(step["tp"]) & 1))
 					print("  TURN step: turn_player raw engine %d -> %d (byte 0x%x -> 0x%x, phase bits kept)" % [_tw_old & 1, int(step["tp"]) & 1, _tw_old, eng.m.u8(_tw_addr)])
+				else:
+					# PF24 at run time: the step changed the counter and nothing else, so say so here as well as in the
+					# header. The engine's own tick (duel.gd:361/365) will report the player this byte still holds.
+					_turn_no_tp_executed += 1
+					var _tw_addr2: int = JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2
+					print("  !! TURN STEP WITHOUT tp: '%s' set the turn counter to %d and LEFT THE TURN PLAYER AT %d - the step did not say whose turn this is (counted in the trailer as turn_no_tp)" % [name, int(step["n"]), eng.m.u8(_tw_addr2) & 1])
 			elif typ == "trim":
 				# trigger is discard_hand_slot's 4th argument (custom_duel_ops.gd:1686): 0 suppresses the engine's
 				# discard activation for the trigger-sensitive effect ids (0x215, 0x1ce); default keeps that.
