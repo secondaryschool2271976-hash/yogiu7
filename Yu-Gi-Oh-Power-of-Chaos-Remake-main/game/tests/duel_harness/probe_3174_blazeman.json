@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "EH-3174B Blazeman 3174 on the field, Normal-Summon trigger driven, Polymerization 1003 on top of the deck (the other Polymerization id). Correct = 1003 reaches the hand.",
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  },
+  {
+   "name": "EH-CTRL 3273 Solid Soldier on the field, Normal-Summon trigger driven with a HERO in hand - the probe shape itself must fire for a card already measured working (traps_hero_ids HI2). Control: a prompt is asked and answered.",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3273,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.1": 3159,
+    "p0.hand.has:3159": false
+   }
+  }
+ ]
+}
