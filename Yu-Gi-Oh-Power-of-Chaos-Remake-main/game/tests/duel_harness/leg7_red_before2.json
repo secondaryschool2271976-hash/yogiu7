@@ -32,7 +32,7 @@
    "hand": [
     [
      2654,
-     2506
+     2000
     ],
     []
    ],
@@ -51,7 +51,8 @@
    },
    "expect_can": true,
    "expect": {
-    "p0.fusion.has:3509": true
+    "p0.fusion.has:3509": true,
+    "p0.hand.has:2000": true
    }
   },
   {
