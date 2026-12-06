@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Plataforma Online completa basada en la edicion elegida (Yugi / Kaiba / Joey):
 ## 1) Pantalla inicial de inicio de sesion (Google / Invitado / Cuenta / Offline)
-## 2) Selector de edicion para Modo Online (Yugi the Destiny / Kaiba the Revenge / Joey the Passion)
+## 2) Selector de edicion para Modo Online (Yugi the Destiny / Kaiba the Revenge). Joey no se ofrece online.
 ## 3) Hub online completo para la edicion activa:
 ##    - Duelo Online (Crear sala con codigo, Unirse por codigo, Wi-Fi/IP directo, Editor de mazo)
 ##    - Jugadores (busqueda por ID, perfil, amigos, desafio directo en la edicion activa)
@@ -17,6 +17,11 @@ const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const RankedTab := preload("res://scenes/launcher/ranked_tab.gd")
 const CARDS_PER_PAGE := 36
 
+## Online offers Yugi and Kaiba only. Joey is not selectable in online mode (owner's order, .102): not in the
+## edition picker, not in the hub switcher, not a default or a fallback, and an invite that names it is refused
+## instead of opened.
+const ONLINE_GAMES := ["yugi", "kaiba"]
+
 var _backdrop := ColorRect.new()
 var _login_panel := PanelContainer.new()
 var _picker_panel := PanelContainer.new()
@@ -26,8 +31,8 @@ var _dm_panel := PanelContainer.new()
 
 var _mode := "" # "", "login", "pick_game", "hub"
 var _after_login_mode := "" # "", "pick_game", "profile", "friends"
-var _selected_game := "joey"
-var _joining_game := "joey"
+var _selected_game := "yugi"
+var _joining_game := "yugi"
 var _hub_tab := "duel" # "duel", "players", "friends", "chat", "profile"
 var _login_register_mode := false
 var _busy := false
@@ -73,7 +78,7 @@ var _hub_content: VBoxContainer
 # Matchmaking state
 var _matchmaking := false
 var _matchmaking_elapsed := 0.0
-var _matchmaking_game := "joey"
+var _matchmaking_game := "yugi"
 var _matchmaking_timer_lbl: Label
 var _matchmaking_btn: Button
 var _matchmaking_cancel_btn: Button
@@ -134,7 +139,7 @@ var _profile_container: VBoxContainer
 # Live challenge & invite state
 var _waiting_challenge := false
 var _challenge_target_name := ""
-var _challenge_game := "joey"
+var _challenge_game := "yugi"
 var _challenge_banner: PanelContainer
 var _challenge_label: Label
 var _incoming_invite: Dictionary = {}
@@ -166,10 +171,10 @@ func _game_short(game_id: String) -> String:
 
 
 func _default_installed_game() -> String:
-	for g: String in ["joey", "kaiba", "yugi"]:
+	for g: String in ONLINE_GAMES:
 		if Paths.has_game(g):
 			return g
-	return "joey"
+	return "yugi"
 
 
 func _deck_card_count(game_id: String) -> int:
@@ -213,7 +218,7 @@ func _t(key: String) -> String:
 			"err_pass": return "كلمة المرور يجب أن تكون 6 أحرف على الأقل."
 			"err_taken": return "اسم المستخدم محجوز بالفعل، اختر اسماً آخر."
 			"picker_title": return "الوضع الأونلاين — اختر الإصدار"
-			"picker_sub": return "اختر الجزء الذي تريد اللعب به أونلاين (يوغي، كايبا، أو جوي) للدخول إلى المنصة الكاملة"
+			"picker_sub": return "اختر الجزء الذي تريد اللعب به أونلاين (يوغي أو كايبا) للدخول إلى المنصة الكاملة"
 			"installed_ready": return "جاهز للعب أونلاين"
 			"not_installed": return "غير مثبّت على جهازك"
 			"deck_info": return "مجموعتك: %d ورقة"
@@ -359,7 +364,7 @@ func _t(key: String) -> String:
 			"err_pass": return "Contraseña mínima de 6 caracteres."
 			"err_taken": return "Ese usuario ya existe."
 			"picker_title": return "Modo Online — Elige tu edición"
-			"picker_sub": return "Selecciona Yugi, Kaiba o Joey para abrir la sala online completa"
+			"picker_sub": return "Selecciona Yugi o Kaiba para abrir la sala online completa"
 			"installed_ready": return "Listo para jugar online"
 			"not_installed": return "No instalado"
 			"deck_info": return "Tu mazo: %d cartas"
@@ -504,7 +509,7 @@ func _t(key: String) -> String:
 		"err_pass": return "Password must be at least 6 characters."
 		"err_taken": return "That username is already taken."
 		"picker_title": return "Online Mode — Choose Your Edition"
-		"picker_sub": return "Pick Yugi, Kaiba, or Joey to enter the full online dueling platform"
+		"picker_sub": return "Pick Yugi or Kaiba to enter the full online dueling platform"
 		"installed_ready": return "Ready for Online"
 		"not_installed": return "Not installed"
 		"deck_info": return "Your Deck: %d cards"
@@ -778,7 +783,7 @@ func open_hub(initial_tab := "duel", game_id := "") -> void:
 	if not Online.is_logged_in():
 		open_login("pick_game" if initial_tab == "duel" else initial_tab)
 		return
-	if game_id != "" and game_id in Game.GAMES:
+	if game_id != "" and game_id in ONLINE_GAMES:
 		_selected_game = game_id
 	elif not Paths.has_game(_selected_game):
 		_selected_game = _default_installed_game()
@@ -1126,7 +1131,7 @@ func _on_google_pressed() -> void:
 		_set_login_busy(false)
 
 
-# --- 2. Edition Picker Screen (Yugi / Kaiba / Joey) ---
+# --- 2. Edition Picker Screen (Yugi / Kaiba) ---
 
 func _build_picker_panel(parent: Control) -> void:
 	_picker_panel.theme = DialogTheme.theme()
@@ -1211,7 +1216,7 @@ func _refresh_picker_cards() -> void:
 		"kaiba": Color(0.24, 0.60, 0.88),
 		"joey": Color(0.86, 0.54, 0.22)
 	}
-	for game_id: String in Game.GAMES:
+	for game_id: String in ONLINE_GAMES:
 		var installed: bool = Paths.has_game(game_id)
 		var accent: Color = accents.get(game_id, DialogTheme.GOLD)
 		var card := PanelContainer.new()
@@ -1291,8 +1296,8 @@ func _build_hub_panel(parent: Control) -> void:
 	_hub_me_label.add_theme_color_override("font_color", DialogTheme.GOLD)
 	top.add_child(_hub_me_label)
 
-	# Edition switcher pills (Yugi | Kaiba | Joey)
-	for g: String in Game.GAMES:
+	# Edition switcher pills (Yugi | Kaiba): Joey is not offered online.
+	for g: String in ONLINE_GAMES:
 		var gbtn := Button.new()
 		gbtn.text = _game_short(g)
 		gbtn.custom_minimum_size = Vector2(64, 32)
@@ -1414,7 +1419,7 @@ func _refresh_hub_header() -> void:
 	if fr_badge > 0:
 		f_txt += " (%d)" % fr_badge
 	_tab_friends_btn.text = f_txt
-	for g: String in Game.GAMES:
+	for g: String in ONLINE_GAMES:
 		var btn: Button = _game_switch_btns.get(g)
 		if btn == null:
 			continue
@@ -1787,14 +1792,6 @@ func _build_duel_view() -> void:
 	_duel_ip_btn.text = _t("ip_btn")
 	_duel_ip_btn.pressed.connect(_on_duel_ip_pressed)
 	wrow.add_child(_duel_ip_btn)
-
-	if _selected_game == "joey":
-		var lan_btn := Button.new()
-		lan_btn.text = _t("classic_lan_btn")
-		lan_btn.pressed.connect(func() -> void:
-			close_all()
-			open_classic_lan_requested.emit("joey"))
-		wrow.add_child(lan_btn)
 
 	_build_trace_row(body)
 	_refresh_pool_selector_ui()
@@ -2870,7 +2867,7 @@ func _on_matchmaking_found(game_id: String, room_code: String, is_host: bool, op
 		_matchmaking_btn.disabled = false
 	if is_instance_valid(_matchmaking_cancel_btn):
 		_matchmaking_cancel_btn.hide()
-	var mg: String = game_id if game_id in Game.GAMES else _selected_game
+	var mg: String = game_id if game_id in ONLINE_GAMES else _selected_game
 	var found_msg: String = _t("mm_found") % [opp_name, opp_id]
 	if is_instance_valid(_matchmaking_status):
 		_matchmaking_status.text = found_msg
@@ -3356,7 +3353,11 @@ func _center_invite_panel() -> void:
 
 func _on_duel_invite_received(from_id: String, from_name: String, room_code: String, game_id: String, pool := "competitive") -> void:
 	Online.hide_global_invite_toast()
-	var g: String = game_id if game_id in Game.GAMES else "joey"
+	var g: String = game_id if game_id in ONLINE_GAMES else ""
+	if g == "":
+		# Joey (or any other non-online edition) is not offered online: refuse the invite rather than open it.
+		Online.decline_duel_invite(from_id, room_code)
+		return
 	var inv_pool: String = "sandbox" if pool == "sandbox" else "competitive"
 	var clean_name: String = from_name.strip_edges() if from_name.strip_edges() != "" else "Duelist"
 	_incoming_invite = {"from_id": from_id, "from_name": clean_name, "room_code": room_code, "game_id": g, "pool": inv_pool}
@@ -3371,8 +3372,11 @@ func _on_accept_invite() -> void:
 	var inv: Dictionary = _incoming_invite
 	_incoming_invite = {}
 	_invite_panel.hide()
-	var game_id: String = str(inv.get("game_id", "joey"))
+	var game_id: String = str(inv.get("game_id", "yugi"))
 	var inv_pool: String = str(inv.get("pool", "competitive"))
+	if game_id not in ONLINE_GAMES:
+		_set_hub_status(_t("need_game") % _game_name(game_id), Color(1.0, 0.52, 0.45))
+		return
 	if not Paths.has_game(game_id):
 		if _mode == "hub":
 			_set_hub_status(_t("need_game") % _game_name(game_id), Color(1.0, 0.52, 0.45))

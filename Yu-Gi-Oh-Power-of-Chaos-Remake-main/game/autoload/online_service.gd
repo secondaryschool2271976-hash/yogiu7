@@ -12,6 +12,9 @@ signal invite_status_received(target_id: String, room_code: String, delivered: b
 signal invite_error_received(code: String, target_id: String)
 signal matchmaking_queued(game_id: String, queue_size: int)
 signal matchmaking_found(game_id: String, room_code: String, is_host: bool, opponent_id: String, opponent_name: String)
+
+## Online offers Yugi and Kaiba only: Joey is never selected, defaulted to, or accepted from a peer (owner's order, .102).
+const ONLINE_GAMES := ["yugi", "kaiba"]
 signal matchmaking_left
 signal matchmaking_error_received(code: String)
 signal global_chat_received(message: Dictionary)
@@ -63,7 +66,7 @@ var _cloud_merged := false
 var _cloud_hash := ""
 var _retry_timer: Timer = null
 var _pending_challenge_target := ""
-var _pending_challenge_game := "joey"
+var _pending_challenge_game := "yugi"
 var _pending_challenge_pool := "competitive"
 var _pending_invite_room_code := ""
 var _global_invite_layer: CanvasLayer = null
@@ -350,7 +353,7 @@ func _decks_snapshot(with_stamps: bool) -> Dictionary:
 			items[name] = d
 	if is_instance_valid(SaveData) and SaveData.data.get("decks") is Dictionary:
 		var marks: Dictionary = SaveData.data.get_or_add("deck_cloud", {})
-		for g: String in ["yugi", "kaiba", "joey"]:
+		for g: String in ONLINE_GAMES:
 			var d: Dictionary = _deck_ids((SaveData.data["decks"] as Dictionary).get(g, {}))
 			if _deck_empty(d):
 				continue
@@ -390,7 +393,7 @@ func merge_cloud_decks(cloud: Variant) -> int:
 				changed += 1
 	var active: Variant = (cloud as Dictionary).get("active", {})
 	if active is Dictionary:
-		for g: String in ["yugi", "kaiba", "joey"]:
+		for g: String in ONLINE_GAMES:
 			var d2: Dictionary = _deck_ids((active as Dictionary).get(g, {}))
 			if _deck_empty(d2):
 				continue
@@ -582,7 +585,7 @@ func _build_collection_payload() -> Dictionary:
 			"monsters": monsters,
 			"spells": spells,
 			"traps": traps,
-			"last_game": Game.current_game if is_instance_valid(Game) and Game.current_game in ["yugi", "kaiba", "joey"] else "joey",
+			"last_game": Game.current_game if is_instance_valid(Game) and Game.current_game in ONLINE_GAMES else "yugi",
 			# Ranked (التصنيف): points and the ranked record, the fields the leaderboard lists.
 			# An older relay just drops the keys it does not know.
 			"points": ranked["points"],
@@ -851,7 +854,7 @@ func is_friend(target_id: String) -> bool:
 	return friend_ids.has(target_id.strip_edges().trim_prefix("#"))
 
 
-func send_duel_invite(target_id: String, room_code: String, game_id := "joey", pool := "") -> void:
+func send_duel_invite(target_id: String, room_code: String, game_id := "yugi", pool := "") -> void:
 	if is_instance_valid(Game) and Game.is_in_match():
 		cancel_challenge()
 		return
@@ -887,7 +890,7 @@ func decline_duel_invite(from_id: String, room_code: String) -> void:
 	}))
 
 
-func challenge_player(target_id: String, game_id := "joey", pool := "") -> int:
+func challenge_player(target_id: String, game_id := "yugi", pool := "") -> int:
 	if is_instance_valid(Game) and Game.is_in_match():
 		return ERR_BUSY
 	if not is_logged_in():
@@ -910,7 +913,7 @@ func cancel_challenge() -> void:
 		Lan.close()
 
 
-func accept_duel_invite(room_code: String, game_id := "joey", pool := "", from_id := "") -> int:
+func accept_duel_invite(room_code: String, game_id := "yugi", pool := "", from_id := "") -> int:
 	hide_global_invite_toast()
 	var eff_pool: String = "sandbox" if (all_cards_unlocked or pool == "sandbox") else ("competitive" if pool == "competitive" else effective_pool())
 	var pname: String = display_name if display_name != "" else "Duelist"
@@ -1069,8 +1072,12 @@ func _on_ws_message(text: String) -> void:
 			if f_name == "":
 				f_name = "Duelist"
 			var r_code: String = str(msg.get("roomCode", ""))
-			var g_id: String = str(msg.get("game", "joey"))
+			var g_id: String = str(msg.get("game", "yugi"))
 			var inv_pool: String = str(msg.get("pool", "competitive"))
+			# Joey is not offered online: an invite naming it is declined, never shown.
+			if g_id not in ONLINE_GAMES:
+				decline_duel_invite(f_id, r_code)
+				return
 			if inv_pool not in ["competitive", "sandbox"]:
 				inv_pool = "competitive"
 			# En un duelo no se aceptan desafios: se rechaza solo, sin aviso en pantalla.
@@ -1102,8 +1109,11 @@ func _on_ws_message(text: String) -> void:
 			matchmaking_queued.emit(matchmaking_game, int(msg.get("queueSize", 1)))
 		"match_found":
 			matchmaking_active = false
-			var mg: String = str(msg.get("game", "joey"))
+			var mg: String = str(msg.get("game", "yugi"))
 			var mp: String = str(msg.get("pool", ""))
+			# A match naming an edition online does not offer is dropped: no session is started for it.
+			if mg not in ONLINE_GAMES:
+				return
 			if mp in ["competitive", "sandbox"] and not all_cards_unlocked:
 				online_pool = mp
 			matchmaking_found.emit(
@@ -1296,7 +1306,7 @@ func _edition_label(g: String) -> String:
 func _show_global_invite_toast(from_id: String, from_name: String, room_code: String, game_id: String, pool := "competitive") -> void:
 	if not is_instance_valid(_global_invite_panel):
 		return
-	var g: String = game_id if game_id in ["yugi", "kaiba", "joey"] else "joey"
+	var g: String = game_id if game_id in ONLINE_GAMES else ""
 	var p: String = "sandbox" if pool == "sandbox" else "competitive"
 	_global_invite_data = {"from_id": from_id, "from_name": from_name, "room_code": room_code, "game_id": g, "pool": p}
 	var lang: String = Assets.lang if is_instance_valid(Assets) else "e"
@@ -1371,7 +1381,10 @@ func _on_global_invite_accept() -> void:
 		return
 	var inv: Dictionary = _global_invite_data
 	hide_global_invite_toast()
-	var g: String = str(inv.get("game_id", "joey"))
+	var g: String = str(inv.get("game_id", "yugi"))
+	if g not in ONLINE_GAMES:
+		decline_duel_invite(str(inv.get("from_id", "")), str(inv.get("room_code", "")))
+		return
 	var code: String = str(inv.get("room_code", ""))
 	var inv_pool: String = str(inv.get("pool", "competitive"))
 	if not is_instance_valid(Paths) or not Paths.has_game(g):
