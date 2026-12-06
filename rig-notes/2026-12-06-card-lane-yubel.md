@@ -199,3 +199,14 @@ What survives as a real finding: the Blazeman handler searches id 1003 only, har
 "Polymerization" in the card data and the code treats them as a pair elsewhere (Wroughtweiler's filter accepts
 either). With only 1034 in the deck Blazeman asked nothing - the cell declared an answer and the harness reported it
 unused. Fix: search both ids. Not patched yet.
+
+## Blazeman 3174: both Polymerization ids (2026-12-07, fixed, green)
+
+Fix: the on-summon search now takes 1003 or 1034, the same pair Wroughtweiler's Polymerization filter accepts.
+custom_effects_monsters_2.gd, in on_summon_or_flip.
+
+Red-before: with 1034 in the deck the card asked nothing and the cell's declared answer went unused (EH-3174A).
+Green-after, probe_3174_fixed.json, 3 of 3 GREEN:
+- EH-3174E 1034 in the deck -> 1034 reaches the hand (deck loses it).
+- EH-3174F 1003 in the deck -> 1003 reaches the hand.
+- EH-CTRL2 3273 Solid Soldier, same probe shape -> Stratos 3159 still lands in zone 1. Control green.
