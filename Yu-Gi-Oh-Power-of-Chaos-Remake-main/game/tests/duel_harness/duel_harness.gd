@@ -2155,7 +2155,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# Audit guard (no vacuous green): a typo'd expect* key the harness never reads is a silently dead assertion,
 	# and a Core-shaped "field" on the Joey engine is dropped by its scenario loader, so every expect on it is vacuous.
 	for ek in sc.keys():
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_text"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		# FOUR IMPLEMENTED KEYS WERE MISSING FROM THIS LIST and each has a live reader: expect_declare (read in the
+		# tc branch), expect_pump (read there too), expect_a and expect_b (read by _tc_expect). _validate_expect_fields
+		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
+		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
+		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
