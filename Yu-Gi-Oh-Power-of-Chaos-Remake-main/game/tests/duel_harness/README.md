@@ -179,6 +179,27 @@ more pass (2800). So a standby cell's number is `base + the setup pass + one pas
 cell should say which of the two it is asserting. `engine_standby` is the act that measures the setup pass
 alone; it takes an optional `from_phase` to start from an earlier phase.
 
+### The setup pass can also cost LP, so assert deltas and not absolutes
+
+That same setup pass runs card effects that pay costs, not only the ones that change ATK. With Infernalqueen
+Archfiend (2990) on the board, the `before:` line already reads `P0 lp=7500`: the setup pass charged the Archfiend
+upkeep (custom_effects_monsters_2.gd:1997-2002, table `ARCHFIEND_UPKEEP` at :41-49 - 500 for 2990, 900 for 2992,
+the Pandemonium (3078) exemption, Battle-Scarred (3077) charging the opponent the same amount). A cell that then
+forces `from_phase` and lets the engine enter the Standby Phase charges it a second time, because that is a second
+entry into a phase the setup already ran. The upkeep code is correct; the second charge is the cell's.
+
+Two rules for a cell writer:
+
+- Assert LP as a DELTA against the value read immediately before the choice, not as a number against 8000. A
+  constant offset cancels out of a difference and poisons every absolute. Absolute LP claims are only meaningful
+  once the cell has set LP itself.
+- A cell that forces a phase says in its own comment that the setup already ran that phase, so the second pass
+  reads as the cell's doing rather than as a double charge in card code.
+
+Measured 2026-12-06 on next-build-94-chatpanel, one `engine_standby` with `from_phase=1` and three boards: empty
+reads 8000 -> 8000, a 2000-only board reads 8000 -> 8000, a 2990-only board reads 7500 -> 7000. The charge follows
+the card, and only that card's own upkeep explains it.
+
 ## act kind "auto_turn": the engine's own turn, driven by the phase panel
 
 This replaces the old "nothing runs a turn under the engine's own state machine" gap. `auto_turn` runs a real
