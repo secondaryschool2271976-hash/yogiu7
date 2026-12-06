@@ -23,7 +23,14 @@ static var _registry := {}
 
 static func registry() -> Dictionary:
 	if _registry.is_empty():
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY))
+		# A registry that is not in this build is a state, not an error: JSON.parse_string("") logs
+		# "Parse JSON failed" every call, and the Android bundle test counts any error line as a failure.
+		if not FileAccess.file_exists(REGISTRY):
+			return _registry
+		var text := FileAccess.get_file_as_string(REGISTRY)
+		if text.strip_edges() == "":
+			return _registry
+		var parsed: Variant = JSON.parse_string(text)
 		if parsed is Dictionary:
 			_registry = parsed
 	return _registry
