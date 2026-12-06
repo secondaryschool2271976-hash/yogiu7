@@ -1201,6 +1201,17 @@ func f571080(mask: int, index: int) -> int:
 	if m.u32(0xa161a8) == 5 and f551990(index) > 1 and (m.u32(0xa161a4) == 0 or hot_seat): return mask | f570e50(m.u32(0xa161a4), m.u32(0xa161ac), index)
 	return mask
 
+## Contact fusion from the Extra Deck pile: returns the hovered pile card's index when the card's
+## own can_special_summon says its recipe is feasible from LOC_FUSION, else 0. The card decides;
+## this only answers whether the action may be offered.
+func _m_pile_contact_fusion(p: int) -> int:
+	var cidx := _m_hover_index()
+	if cidx == 0: return 0
+	var raw_id := cards.id_of(cidx) & 0xffff
+	if not CustomCardEffects.handles(raw_id): return 0
+	if not CustomCardEffects.can_special_summon(self, p & 1, raw_id, CustomDuelOps.LOC_FUSION, 0): return 0
+	return cidx
+
 func f5710d0(opponent: int, mask: int, index: int) -> int:
 	var loc := m.u32(0xa161a8)
 	var owner := m.u32(0xa161a4)
@@ -1214,6 +1225,10 @@ func f5710d0(opponent: int, mask: int, index: int) -> int:
 			return mask | f570e50(owner, 5 if loc == 10 else m.u32(0xa161ac), index)
 	elif loc == 12:
 		var phase := (m.u8(0xa133f2) >> 1) & 7
+		# Contact fusion: the pile card offers its own Special Summon when the card's recipe is feasible.
+		# The card decides (can_special_summon with LOC_FUSION); this branch only offers the action.
+		if (phase == 2 or phase == 4) and _m_pile_contact_fusion(0) != 0:
+			return mask | 0x400
 		if f543fc0() == 0x60b and (phase == 2 or phase == 4):
 			var e := m.local(20)
 			m.clear(e, 20)
