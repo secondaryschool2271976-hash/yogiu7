@@ -107,3 +107,18 @@ Their reported end state (hand [465,301], GY [82,82,669]) cannot be reached from
 Red Bird and 301 Sword of Dark Destruction are neither in that hand nor the declared deck top - so their board differed
 from mine in a way the summary does not show. Open item: get their exact fixture cell JSON before anyone calls the
 free-summon result a base difference.
+
+## Independent check of the ritual lane's patch, build-100 tip 605eff2e (2026-12-07)
+
+Fresh worktree /tmp/wt6 at 605eff2e, harness md5 2fa5003418c48bd485ffd5a53c43c38e. Same 10 cells, no edits.
+Log /downloads/ritual_605eff2e_rerun.log, fixture /downloads/probe_ritual_605.json.
+
+- Named-present 5 of 5 GREEN, unchanged: 2904->2966, 3018->3046, 3047->3071, 3083->3084, 3053->3084, decoy stays in hand.
+- Missing-named 5 of 5: the FIELD IS EMPTY in every one. 3084, 2966, 3046, 3071 and 364 all stay in hand. The
+  substitution hole is closed; the 4-of-4 wrong-monster result no longer reproduces on 605eff2e.
+- Those five still print RED, and the red is now only this: the Spell is consumed into the graveyard with nothing
+  summoned (my cells assert the Spell stays in hand). Residual behaviour, not the reported defect. Needs its own cell
+  and its own ruling before anyone calls it fixed or broken.
+- Withdrawn from this lane's earlier report: "no tribute is paid" as a separate product defect. It is the answer-gate
+  hole - these cells answer the type-9 dialog (auto_answer -1 / dlg_ans 1) instead of clicking the tribute cards, and
+  answering the dialog resolves the ritual with zero tributes. Fix item 2, not a ritual-lane item.
