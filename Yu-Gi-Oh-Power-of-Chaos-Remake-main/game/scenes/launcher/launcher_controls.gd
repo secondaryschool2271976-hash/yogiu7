@@ -13,7 +13,6 @@ var update_available := false
 ## Boton de texto "التحقق من وجود تحديثات" junto al icono de sincronizacion. Sustituye al
 ## medallon de flecha: mismo chequeo, mismo aviso, pero se lee. Se dibuja como el resto del
 ## menu (mismo tipo y tamano de letra, mismo borde de 1 px) para no recortar el arabe.
-const CHECK_LABEL := "التحقق من وجود تحديثات"
 const CHECK_FONT_SIZE := 16
 const CHECK_PAD_X := 16.0
 const CHECK_HEIGHT := 34.0
@@ -161,11 +160,16 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Etiqueta del boton en el idioma del menu, como el resto de textos del selector.
+func _check_label() -> String:
+	return _tr("التحقق من وجود تحديثات", "Buscar actualizaciones", "Check for updates")
+
+
 ## Caja del boton: pegada al icono de sincronizacion, centrada en su fila. El ancho sale del
 ## texto mas el margen interno, asi que la etiqueta nunca se recorta; si la ventana fuese mas
 ## estrecha que la fila entera, el boton se pega al limite izquierdo y conserva su ancho.
 func _check_rect() -> Rect2:
-	var label_w := _font.get_string_size(CHECK_LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_FONT_SIZE).x
+	var label_w := _font.get_string_size(_check_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_FONT_SIZE).x
 	var width := label_w + CHECK_PAD_X * 2.0
 	var cloud := _cloud_center()
 	var left := cloud.x - RADIUS - CHECK_GAP - width
@@ -185,7 +189,7 @@ func _draw_check_updates() -> void:
 	var fill := DialogTheme.SURFACE_HOVER if hot else DialogTheme.SURFACE
 	var border := GOLD if (hot or update_available) else Color(CYAN, 0.52)
 	_round_rect(box, fill, 8, border)
-	var label := CHECK_LABEL
+	var label := _check_label()
 	var baseline := Vector2(box.position.x, box.get_center().y + _baseline(CHECK_FONT_SIZE))
 	draw_string_outline(_font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x,
 			CHECK_FONT_SIZE, 4, Color(0, 0, 0, 0.7))
