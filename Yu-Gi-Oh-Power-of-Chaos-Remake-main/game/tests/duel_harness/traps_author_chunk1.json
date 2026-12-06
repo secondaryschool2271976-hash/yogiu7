@@ -186,6 +186,69 @@
     "p0.field.0": 3136
    },
    "expect_guards": 0
+  },
+  {
+   "name": "AHE1 3108 A Hero Emerges: opponent attacks, the random pick is the only monster in hand and it is Special Summoned",
+   "note": "3108 set face down, hand holds Neos 2561 (ATK 2500) plus harness fillers, 3136 holds the field. Neos is picked (r=0 of 5, measured) and Special Summoned to zone 1. The declared attack keeps its target, so 81 still runs into 3136: 3136 is destroyed and P0 takes 1600. Neos standing at the end is the proof of the Summon, and the trap itself ends in the GY.",
+   "hand": [
+    [
+     3108,
+     2561
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 3108,
+    "steps": [
+     {
+      "op": "set",
+      "card": 3108
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 3108
+     },
+     {
+      "op": "attack",
+      "p": 1,
+      "cpu": true,
+      "frames": 600,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.1": 2561,
+    "p0.lp": 6400,
+    "p0.grave.has:3136": true,
+    "p0.grave.has:3108": true
+   },
+   "expect_guards": 0
   }
  ]
 }
