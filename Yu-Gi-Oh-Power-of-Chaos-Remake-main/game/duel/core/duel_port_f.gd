@@ -253,6 +253,14 @@ func f53a400() -> int:
 					# to the generic Tribute Summon flow.
 					_f_card_action_finish()
 					return 0
+			if loc == 12:
+				# Contact fusion from the Extra Deck pile: the card's own effect performs the summon, and the
+				# action never falls through to the Tribute/Normal Summon state machine with a pile card.
+				var raw_cf := cards.id_of(index) & 0xffff
+				if CustomCardEffects.handles(raw_cf) and CustomCardEffects.can_special_summon(self, p, raw_cf, CustomDuelOps.LOC_FUSION, z):
+					CustomCardEffects.special_summon(self, p, raw_cf, CustomDuelOps.LOC_FUSION, z)
+				_f_card_action_finish()
+				return 0
 			return invoke_original(0x56e6e0, [1 if action == 10 else 0, 1])
 	_f_card_action_finish()
 	return action
