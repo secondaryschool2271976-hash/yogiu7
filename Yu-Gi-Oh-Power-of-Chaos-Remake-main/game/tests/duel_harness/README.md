@@ -554,3 +554,9 @@ So `turn_hi` is necessary and not sufficient, and the missing key is `ui_target`
 **A battle cell costs about 2 minutes at `frames: 200`.** One frame is 200 engine idle calls, roughly 0.6s of wall clock here, so a 200-frame cell runs ~2 min and a six-cell file runs ~12 min. Budget for it, or lower `frames` on a temp copy while probing; do not read a slow cell as a hang.
 
 **A judged claim can carry a key that cannot fail.** `ojama_plain_joey.json`'s two Normal Summon cells asserted `pN.atk.0 == 0` on Ojama Yellow and Ojama Black, whose ATK is 0: the key passed with the card in the zone and passed with the zone empty (measured, pre-flip, `got 0`). Replaced with `pN.up.0`, which cannot pass on an empty zone. Read a judged claim for keys that a wrong board also satisfies.
+
+**Six-cell battle result (measured on temp copies, read at JB f29).** `ojama_plain_joey.json` [1], [2], [4], [5] and `ojama_plain_joey_dlg.json` [0], [1], each with `turn_hi: 2`, `ui_target: true`, `frames` 40 and the claim flipped to the declared owner, all judged GREEN with 4 asserted, 0 failures, 0 guards. Asserts: both lp, `grave.has` of the Ojama id on the loser's side, `field.0 == 81` on the winner's side. None is vacuous. The `_dlg` pair (`dlg: true`, `dlg_ans: 1`) gives the same boards as the plain cells: no open prompt, no difference.
+
+**Frame cap.** The board stops changing by JB f26-f29, so 40 frames measure the same board as 200. A probe takes about 40s at 40 frames and about 2 minutes at 200. Cap battle probes at 40.
+
+**Review-table effect.** The four `ojama_joey_battle` claim repairs are a judged-file repair. They change no review-table count (the table read stays 29 GREEN / 2 RED / 8 held / 3 closed).
