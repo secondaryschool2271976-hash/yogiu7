@@ -903,6 +903,11 @@ came from a local working copy that is on no branch of this repository, so no co
 attributed to any of the trees above. The fix is procedural and cheap: a lane quotes the md5 it
 measured with, and a register entry that cannot name one is not an entry.
 
+**The `KNOWN_KEYS` comparison is one-way, and that is why the swap is safe.** 48eab53 has 156 keys and
+the build tree has 151, with **zero** keys the build tree has that 48eab53 lacks. The five it is
+missing are `record_only`, `record_reason`, `hot_seat`, `expect_noclaim_class` and `seed_deck40`, so
+merging onto the canonical line needs no key work in either direction.
+
 **The carry list, as of this writing.** The canonical line is ahead of the other five in accounting,
 and it is behind the build tree in three capabilities that exist only in that working copy: the
 pick-record fix, the all-zones and hand snapshot probes, and the left-pick-state signal (reported at
@@ -939,12 +944,16 @@ the same fact from the other side.
 ### 21. A harness feature that exists only in a patch is a feature no lane can cite
 
 **Looks like.** A key or a guard one lane measures with, which no branch contains. `block_screen` is the
-worked example: four occurrences in the card lane's local edit to `duel_harness.gd`, inside the
-activate path of `_scenario` - `KNOWN_KEYS` gains the key, a dummy dialog is opened before
+worked example: four occurrences inside the activate path of `_scenario` in the copy the card lane ran
+(harness md5 `a7149f34`, 11602 lines) - `KNOWN_KEYS` gains the key, a dummy dialog is opened before
 `resolve_chain_link` so that no list window can open, and it is cleared on every return path so a
-failing cell cannot leave a blocked screen behind for the next one. It is carried in
-`card-fix-askqueue-e393845.patch`, which applies clean on a pristine `e393845` checkout, and it appears
-in **none** of the six drivers on the remote (entry 19).
+failing cell cannot leave a blocked screen behind for the next one. It is **absent from both**
+48eab53 and the build tree's e0bbb4f3 (`screen` appears three times in the first and twice in the
+second; neither has the key), and it appears in none of the six drivers on the remote (entry 19). It
+is carried in `card-fix-askqueue-e393845.patch`, which applies clean on a pristine `e393845` checkout.
+
+**It is an ADD to the target, not a carry.** There is no commit to carry it from: the only copies that
+contain it are a working directory and a patch.
 
 **Why it is dangerous.** A measurement made with it is real and not reproducible: no other lane can
 re-run it, and a reader cannot tell the feature from a rumour. The rule is the same one this register
