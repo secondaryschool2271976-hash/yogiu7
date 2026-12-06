@@ -5867,6 +5867,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	if str(act.get("kind", "activate")) == "cc":
 		var nz: int = CustomDuelOps.change_control(eng, int(act.get("from_p", 1)), int(act.get("from_z", 0)), p, bool(act.get("temp", true)))
+		# BYPASS, named. change_control is product code (twelve card effects call it), so a fixture that calls it here
+		# has moved a monster between sides with no card, no chain and no player path. The line is printed so a reader
+		# of the log can tell an injected control switch from one a resolved card produced; it is not a failure event,
+		# because a fixture may legitimately set a board this way before it measures something else.
+		print("  BYPASS change_control: act kind cc moved the monster p%d z%d -> p%d (temp=%s) with no card effect and no player path - a cell that claims 'the player took control' from this board is claiming the injection" % [int(act.get("from_p", 1)), int(act.get("from_z", 0)), p, str(bool(act.get("temp", true)))])
 		print("cc nz=", nz, " pending=", duel.ui_pending.size())
 		print("after0: ", _state(eng))
 		for c in eng.recorded.slice(0, 10): print("  rec op=0x%x a=0x%x b=0x%x c=0x%x" % [c[0], c[1], c[2], c[3]])
@@ -6208,6 +6213,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var cc_tmp: bool = bool(step.get("temp", false))
 				var cc_fz: int = int(step.get("forced_z", -1))
 				print("  STEP change_control p=%d z=%d to=%d temp=%s forced_z=%d" % [sp, sz, int(step.get("to", 0)), str(cc_tmp), cc_fz])
+				# BYPASS, named (same reason as the cc act): the step moves a monster between sides with no card and no
+				# player path, so the log has to say so where the move happens.
+				print("  BYPASS change_control: the change_control STEP moved the monster p%d z%d -> p%d (temp=%s) with no card effect and no player path - a cell that claims 'the player took control' from this board is claiming the injection" % [sp, sz, int(step.get("to", 0)), str(cc_tmp)])
 				CustomDuelOps.change_control(eng, sp, sz, int(step.get("to", 0)), cc_tmp, cc_fz)
 				_idle(duel, 4000)
 			elif typ == "ss":
