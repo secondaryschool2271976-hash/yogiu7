@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: eighteen ways this instrument has returned a false result
+## Trap register: twenty ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -520,7 +520,7 @@ md5. A line number from another lineage is not this document's evidence.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All eighteen are one defect wearing eighteen coats: **the instrument accepts a declaration it does not
+All twenty are one defect wearing twenty coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -870,6 +870,60 @@ is what happened to the traps lane.
 
 **Check.** A position claim must name `pN.atkpos.<zone>` (or `pN.up.<zone>` for face-up). Read the
 state line for the board, never for the position.
+
+### 19. Two copies of the harness are two instruments, and a number from one is not a number about the other
+
+**Looks like.** A key one lane measures with does not exist in the tree another lane greps. Nobody is
+lying; the two files simply are not the same file.
+
+**Why it is dangerous.** Every count in this register, and every rate any lane quotes, is a statement
+about one driver at one md5. When the trees differ, a rate measured on one is not a rate about the
+other's pool, and a fix written against one may be a no-op in the other. This is the class the whole
+register exists to prevent, one level up: not a wrong number inside an instrument, but two instruments
+wearing one name.
+
+**Measured, fetching each branch's `duel_harness.gd` today:**
+
+| Branch | Lines | md5 (first 12) | `KNOWN_KEYS` | `record_only` | PF27/PF28 | `guards_absorbed` | `block_screen` |
+|---|---|---|---|---|---|---|---|
+| `record-only-harness` 48eab53 | 11854 | `086eba6e00fb` | 156 | 18 refs | present | present | 0 |
+| build tree e0bbb4f3 | 10858 | `69ff8afd32a0` | 151 | **0 refs** | **absent** | **absent** | 0 |
+| `merged-harness-12-06-r5` | 11582 | `c949c5456375` | - | - | - | - | 0 |
+| `record-only-v2` | 11854 | `3051e4aa03bd` | - | - | - | - | 0 |
+| `harness-lane-1205` | 8251 | `c450f23b1614` | - | - | - | - | 0 |
+| `main` | 1751 | `15f45baeba72` | - | - | - | - | 0 |
+
+48eab53 against e0bbb4f3 is 1080 changed lines, five fewer `KNOWN_KEYS`, and no record-only accounting
+at all: no `record_only` marker, no PF27/PF28, no `guards_absorbed`. A register written against
+48eab53 describes an instrument the build tree does not have, which is why every finding in this
+document names its md5.
+
+`block_screen` appears in **none** of the six drivers. Nine cells measured in that shape therefore
+came from a local working copy that is on no branch of this repository, so no count from it can be
+attributed to any of the trees above. The fix is procedural and cheap: a lane quotes the md5 it
+measured with, and a register entry that cannot name one is not an entry.
+
+### 20. `record_red` and "no claim" are only as good as the detector, and the detector under-counts
+
+**Looks like.** A cell the queue generator filed as record-only comes out GREEN when it is actually
+run. Four `phoenix_2630` cells did exactly that: the generator's `claim()` detector did not see their
+claims, so a lane's "39 record-only" was 35 record-only plus 4 asserting cells silently demoted - and
+all four passed, which is why nobody noticed.
+
+**Why it is dangerous.** A demoted cell is never judged, so it is invisible in the same way the
+record-only bucket is invisible: it neither passes nor fails, it is simply not read. And the number
+the record-only workstream is sized on - 1,012 no-claim cells - comes from that same detector. If the
+detector under-counts, **1,012 is an upper bound and nobody knows by how much.** A workstream sized on
+a wrong denominator is worse than an unsized one, because it looks finished when it is not.
+
+**Check.** The evidence is already on disk: every cell the detector called record-only that has since
+produced a verdict is a detector miss with a log attached. Count those, and read a sample of the
+remaining no-claim cells by hand against what their title promises. Until that pass is done, quote
+1,012 as "at most 1,012".
+
+**Fix (routed to the build lane).** The detector is the queue generator's, not the driver's, so the
+driver cannot repair it; what the driver can do is refuse to accept the label silently - entry 16 is
+the same fact from the other side.
 
 ### The schema list has drifted from the code in both directions
 
