@@ -196,6 +196,9 @@ DP, SP, M1, BP, M2 and EP.
 1. Keys a cell declares.
    - scenario level: `field`, `hand`, `grave`, `deck` as usual, plus `expect_baseline_atk` (the watched card's
      ATK on entry, before any act input).
+   - Where a Spell/Trap goes: in the scenario `field` array, at zone 5. A top-level `trap` key is in `KNOWN_KEYS`
+     but is consumed only inside one specific act, so anywhere else it silently places nothing. Same shape as the
+     field spell rule: a Field Spell goes at zone 10 (`fspell`), not in a monster zone.
    - act: `{"kind":"auto_turn","p":0,"frames":N,"dlg_ans":1,"list_ans":0,"watch_p":P,"watch_z":Z}` and,
      optionally, `stop_atk`, `stop_when_phases`, `expect_phases`, `attack`.
    - `watch_z` turns on the per-change ATK print and the `stop_atk` stop; without it the act reports phases and
