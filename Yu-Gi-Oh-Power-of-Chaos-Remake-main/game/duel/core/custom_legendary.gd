@@ -541,3 +541,93 @@ static func _choose_knights(duel, p: int, left: int, used_cids: Array) -> void:
 		if sz >= 0:
 			CustomCardEffects.on_summon_or_flip(duel, p, sz, int(c["cid"]), "special")
 		CustomDuelOps.after_queue(duel, func() -> void: _choose_knights(duel, p, left - 1, nu)))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The Claw of Hermos / The Fang of Critias fusions (3507-3511, 2676)
+# ---------------------------------------------------------------------------------------------------------------
+
+## Hermos fusion -> printed material Type (monster Type ids read off pack rows: 18 Spellcaster, 15 Warrior, 1 Dragon).
+const HERMOS_FUSIONS := {3507: 18, 3508: 15, 3509: 1, 3510: 15}
+const RING_OF_DESTRUCTION := 939
+const TYRANT_WING := 3513
+
+
+## The Trap (internal id) The Fang of Critias sends for each Fusion Monster.
+static func fang_trap_for(fid: int) -> int:
+	match fid:
+		2551: return CustomDuelOps.NATIVE_CRUSH_CARD
+		3511: return RING_OF_DESTRUCTION
+		2676: return TYRANT_WING
+	return CustomDuelOps.NATIVE_MIRROR_FORCE
+
+
+## Hand monsters (pile index) and field monsters (zone) of the given Type.
+static func _claw_materials(duel, p: int, race: int) -> Dictionary:
+	var hands: Array = []
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, i)
+		if CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.monster_race(duel, idx) == race:
+			hands.append(i)
+	var zones: Array = []
+	for zz in 5:
+		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+		if fidx != 0 and CustomDuelOps.is_face_up(duel, p, zz) and CustomDuelOps.monster_race(duel, fidx) == race:
+			zones.append(zz)
+	return {"hand": hands, "field": zones}
+
+
+static func _claw_fusion_ok(duel, p: int, fid: int) -> bool:
+	if not HERMOS_FUSIONS.has(fid):
+		return false
+	var m: Dictionary = _claw_materials(duel, p, int(HERMOS_FUSIONS[fid]))
+	return not (m["hand"] as Array).is_empty() or not (m["field"] as Array).is_empty()
+
+
+static func claw_can_activate(duel, p: int) -> bool:
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		if _claw_fusion_ok(duel, p, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))):
+			return true
+	return false
+
+
+## The player picks the fusion, then the material (hand or field) of its printed Type; nothing is taken automatically.
+static func claw_resolve(duel, p: int) -> void:
+	p &= 1
+	var fflt := func(d, idx, _i) -> bool: return _claw_fusion_ok(d, p, CustomDuelOps.raw_id(d, idx))
+	CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_FUSION, fflt, true, func(fi: int) -> void:
+		if fi < 0:
+			return
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		var race: int = int(HERMOS_FUSIONS.get(fid, -1))
+		if race < 0:
+			return
+		var go := func() -> void:
+			CustomDuelOps.after_queue(duel, func() -> void:
+				var f2: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
+				if f2 >= 0:
+					var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, f2, p)
+					if sz >= 0:
+						CustomCardEffects.on_summon_or_flip(duel, p, sz, fid, "special"))
+		var hflt := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == race
+		var zflt := func(d, pl, zz, idx) -> bool:
+			return pl == p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == race
+		var from_hand := func() -> void:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, hflt, true, func(hi: int) -> void:
+				if hi >= 0 and CustomDuelOps.discard_hand_slot(duel, p, hi, 1) > 0:
+					go.call())
+		var from_field := func() -> void:
+			CustomDuelOps.choose_zone_then(duel, p, zflt, false, false, func(pick: Dictionary) -> void:
+				if CustomDuelOps.send_zone_to_gy(duel, p, int(pick["z"])):
+					go.call())
+		var m: Dictionary = _claw_materials(duel, p, race)
+		var has_h: bool = not (m["hand"] as Array).is_empty()
+		var has_f: bool = not (m["field"] as Array).is_empty()
+		if has_h and has_f:
+			CustomDuelOps.optional_one_of(duel, p, [
+				_txt("إرسال وحش من اليد إلى المقبرة؟", "Send a monster from your hand to the GY?"),
+				_txt("إرسال وحش من الملعب إلى المقبرة؟", "Send a monster from your field to the GY?")], [from_hand, from_field], 0)
+		elif has_h:
+			from_hand.call()
+		elif has_f:
+			from_field.call())
