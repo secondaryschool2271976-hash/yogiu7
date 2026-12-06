@@ -1406,7 +1406,10 @@ func f56e6e0(mode: int, alternate: int) -> int:
 						var _g_scan := f56ba50(other, 0x447, 0)
 						var _g_zones := f543330(other) if _g_scan != 0 else 0
 						var _g_gate := f56e660(other) if _g_zones > 0 else 0
-						print("  GILA1520 gates: scan=", _g_scan, " opp_zones=", _g_zones, " gate3=", _g_gate)
+						var _plf := m.u8(DuelMem.pl(other & 1) + 7)
+						var _g592 := f542f30(other, 0x592)
+						print("  GILA1520 gates: scan=", _g_scan, " opp_zones=", _g_zones, " gate3=", _g_gate,
+							" | plflag7=0x%02x" % _plf, " bit0x10=", (_plf & 0x10) != 0, " f542f30(0x592)=", _g592)
 						if _g_scan != 0 and _g_zones > 0 and _g_gate != 0:
 							f53baa0(((((m.u32(0xa1340e) & 0xffffff1c) << 7) | ((m.u32(0xa13410) >> 8) & 0x1f) | 0xe40) << 16) | index, 0)
 							_l_action_end()
