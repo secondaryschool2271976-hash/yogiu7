@@ -7839,6 +7839,7 @@ func _query(duel, q: String) -> Variant:
 		"netop14": return _net_op15(14)
 		"netreq": return _net_req()
 		"validated": return _validated
+		"validated_fgate": return (_validated & 0x200) != 0  # true when the last fmenu mask offered the Fusion Gate bit (0x200); the contact-fusion route cells assert false, never a zero mask
 		"dlgseen": return _dlg_seen  # dialogs answered during the scenario act (0 = no prompt was ever shown)
 		"nsummon": return _nsummon
 		"equip_link":
