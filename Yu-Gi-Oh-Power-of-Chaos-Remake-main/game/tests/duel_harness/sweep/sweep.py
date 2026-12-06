@@ -15,6 +15,8 @@ for f in sorted(glob.glob(D+'/*.json')):
     for i,sc in enumerate(d.get('scenarios',[]) or []):
         if (sc.get('act') or {}).get('kind')=='joey_battle':
             cells.append((os.path.basename(f),i,sc))
+# PLAIN CELLS FIRST: those whose act carries no ui_target/probe are the ones that decide the stall question.
+cells.sort(key=lambda t: (bool((t[2].get('act') or {}).get('ui_target') or (t[2].get('act') or {}).get('probe')), t[0], t[1]))
 t0=time.time(); ran=0
 for fn,i,sc in cells:
     key='%s#%d'%(fn,i)
