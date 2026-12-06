@@ -7,8 +7,8 @@
 # must come back red. That is the red-before for the case above.
 # usage: ctl_hand_native_list.sh <tree>
 T=${1:-/tmp/y7}
-G=/tmp/dl/Godot_v4.7.2-stable_linux.x86_64
-D=/tmp/pocdata/data/data
+G=${G:-/downloads/Godot_v4.7.2-stable_linux.x86_64}
+D=${D:-/tmp/fulldata/data}
 cd $T/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game || exit 9
 ps -eo pid,etimes,comm | grep -i godot | grep -v grep && echo "!! another Godot is alive: this run's timing is about the machine"
 fail=0
