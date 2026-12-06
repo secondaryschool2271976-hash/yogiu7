@@ -195,23 +195,19 @@ func _ready() -> void:
 	_style_control(_data_download)
 	_data_download.pressed.connect(func() -> void: OS.shell_open(DATA_PACK_URL))
 	_first_run_dock.add_child(_data_download)
-	var links := HBoxContainer.new()
-	links.alignment = BoxContainer.ALIGNMENT_CENTER
-	links.add_theme_constant_override("separation", 10)
-	_first_run_dock.add_child(links)
-	_style_control(_telegram)
-	_telegram.pressed.connect(func() -> void: OS.shell_open(TELEGRAM_URL))
-	links.add_child(_telegram)
-	_style_control(_how_to_run)
-	_how_to_run.visible = HOW_TO_RUN_URL != ""
-	_how_to_run.pressed.connect(func() -> void: OS.shell_open(HOW_TO_RUN_URL))
-	links.add_child(_how_to_run)
 	var pack_row := HBoxContainer.new()
 	pack_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	pack_row.add_theme_constant_override("separation", 10)
 	_first_run_dock.add_child(pack_row)
-	_import_pck.reparent(pack_row)
-	_convert.reparent(pack_row)
+	_style_control(_telegram)
+	_telegram.pressed.connect(func() -> void: OS.shell_open(TELEGRAM_URL))
+	pack_row.add_child(_telegram)
+	_style_control(_how_to_run)
+	_how_to_run.visible = HOW_TO_RUN_URL != ""
+	_how_to_run.pressed.connect(func() -> void: OS.shell_open(HOW_TO_RUN_URL))
+	pack_row.add_child(_how_to_run)
+	pack_row.add_child(_import_pck)
+	pack_row.add_child(_convert)
 	_pck_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_pck_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_pck_dialog.use_native_dialog = true
@@ -366,10 +362,12 @@ func _layout() -> void:
 	_how_to_run.size = Vector2(maxf(120.0, _how_to_run.get_combined_minimum_size().x), 32)
 	_import_pck.size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34)
 	_convert.size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34)
+	# The footer row (version, channel, Licenses, buttons) owns the bottom ~55px and the ONLINE hero ends
+	# around y=467, so the dock lives in the band between them: data file, then channel + pack selector.
 	var dock_size := _first_run_dock.get_combined_minimum_size()
 	_first_run_dock.size = Vector2(maxf(dock_size.x, 360.0), dock_size.y)
-	_first_run_dock.position = _origin + Vector2((800.0 - _first_run_dock.size.x) * 0.5, actions_y)
-	_status.position = _origin + Vector2(100, actions_y - 26)
+	_first_run_dock.position = _origin + Vector2((800.0 - _first_run_dock.size.x) * 0.5, 468.0)
+	_status.position = _origin + Vector2(100, 400)
 	_status.size = Vector2(600, 22)
 	if _error_link.visible:
 		_status.size.x = 500
