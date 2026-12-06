@@ -17,6 +17,8 @@ func _ready() -> void:
 			UpdateFeed.current_code = int(arg.trim_prefix("--current-code="))
 		elif arg.begins_with("--feed-url="):
 			feed = arg.trim_prefix("--feed-url=")
+		elif arg.begins_with("--lang="):
+			Assets.lang = arg.trim_prefix("--lang=")
 	if feed != "":
 		UpdateFeed.feed_url = feed
 	UpdateFeed.check_once()
