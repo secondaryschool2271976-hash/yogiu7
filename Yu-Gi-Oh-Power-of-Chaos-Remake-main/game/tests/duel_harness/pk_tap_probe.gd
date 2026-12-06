@@ -19,7 +19,22 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--aim="): aim = int(a.substr(6))
 		if a.begins_with("--out="): out = a.substr(6)
-	Assets.lang = "e"
+	var lang := "a"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lang="): lang = a.substr(7)
+	Assets.lang = lang
+	# A stand-in for the screen underneath, so the before/after pair differs in the thing being
+	# claimed (picker present vs gone) instead of in nothing-vs-black. This is NOT the duel screen;
+	# the picker is driven standalone here.
+	var bg := ColorRect.new()
+	bg.color = Color(0.10, 0.13, 0.24)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var tag := Label.new()
+	tag.text = "probe background (not the duel screen) lang=" + lang
+	tag.position = Vector2(24, 860)
+	tag.add_theme_font_size_override("font_size", 22)
+	add_child(tag)
 	var labels: Array = ["Blue-Eyes White Dragon (opponent's)  ATK 3000", "Gaia The Fierce Knight (opponent's)  ATK 2300"]
 	var pk: CanvasLayer = preload("res://scenes/duel/card_name_picker.gd").new()
 	pk.call("setup", "list", "Choose the target", func(v: int) -> void:
