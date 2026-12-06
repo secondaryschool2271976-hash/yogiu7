@@ -17,6 +17,12 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
 `card_pack.bin` and `common/duel/yugi_image.bin` (in the bundled pack these live under `res://data/`).
 Exit code is 1 if any `expect` check fails.
 
+Exit code 3 means the run refused to start: another Godot process was alive when it launched. The log then
+holds the process table and no `SPEED`/`elapsed`/`TRAILER` line, so there is nothing in it to quote as a pass,
+a failure or a cost. Kill the other Godot and run again. A run that ends with a Godot it did not start still
+prints its verdict, but its timing numbers are stamped `CONTENDED` (`== TIMING CONTENDED`, `SPEED TOTAL ...
+| timing=CONTENDED`, `elapsed=... CONTENDED`, `TRAILER ... | timing=CONTENDED`) and may not be quoted as cost.
+
 ## Scenario JSON
 
 `hand`, `grave`, `deck_top`, `banish`, `fusion`: `[[player0 cards], [player1 cards]]`.

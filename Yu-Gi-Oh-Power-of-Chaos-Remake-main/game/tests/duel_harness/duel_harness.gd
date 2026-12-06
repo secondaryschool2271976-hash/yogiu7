@@ -1505,6 +1505,99 @@ func _self_identity() -> void:
 	_self_lines = src.count("\n") + (0 if src.ends_with("\n") else 1)
 
 
+## ---------------------------------------------------------------- Godot-process guard
+## A timing number taken while another Godot process is alive is a number about the machine, not about the
+## harness: on the morning of 2026-12-06 timing conclusions were drawn while fourteen orphaned Godot processes
+## were alive. So this instrument refuses to start beside another Godot, and a run that ends with a Godot it
+## did not start stamps its timing numbers CONTENDED in the log and in the verdict line.
+const GODOT_GUARD_REFUSE_RC: int = 3
+
+var _gg_before: Array = []       # [pid, ppid, age_s, args] alive before the run; empty on every run that starts
+var _gg_after: Array = []
+var _gg_ps_unreadable: bool = false
+var _timing_contended: bool = false
+var _timing_contended_note: String = ""
+
+
+func _godot_procs() -> Array:
+	# Every live process whose command line names Godot, except this harness itself. ps is the source of truth:
+	# /proc/<pid>/cmdline is not reachable through FileAccess on every platform, and a guard that cannot read the
+	# table has to say so rather than report clean.
+	var rows: Array = []
+	var out: Array = []
+	var rc: int = OS.execute("ps", ["-eo", "pid=,ppid=,etimes=,stat=,comm=,args="], out, false)
+	if rc != 0 or out.is_empty():
+		_gg_ps_unreadable = true
+		return rows
+	var self_pid: int = OS.get_process_id()
+	for raw: String in str(out[0]).split("\n", false):
+		var parts: PackedStringArray = raw.strip_edges().split(" ", false)
+		if parts.size() < 6:
+			continue
+		if not parts[0].is_valid_int():
+			continue
+		var pid: int = int(parts[0])
+		if pid == self_pid:
+			continue
+		# A defunct process is a corpse: it holds no CPU, so it cannot skew a timing, and it cannot be killed either,
+		# so counting it blocks a clean box forever (measured: four zombies refused a run on the merged tree).
+		var stat: String = parts[3]
+		var comm: String = parts[4]
+		if stat.begins_with("Z") or comm.findn("defunct") >= 0:
+			continue
+		# comm, not args: a shell whose command line merely mentions the binary path is not a Godot process, and
+		# matching args made every wrapper and every lane's own command line look like one. comm is the executable.
+		if comm.findn("godot") < 0:
+			continue
+		rows.append([pid, int(parts[1]), int(parts[2]), " ".join(parts.slice(5))])
+	return rows
+
+
+func _godot_guard_dump(label: String, rows: Array) -> void:
+	if rows.is_empty():
+		print("== GODOT-GUARD %s: no other Godot process alive" % label)
+		return
+	print("== GODOT-GUARD %s: %d other Godot process(es) alive" % [label, rows.size()])
+	for r: Array in rows:
+		print("   pid=%d ppid=%d age=%ss args=%s" % [int(r[0]), int(r[1]), int(r[2]), str(r[3])])
+
+
+## True when the run may start. False means the caller quits with GODOT_GUARD_REFUSE_RC and produces no number.
+func _godot_guard_preflight() -> bool:
+	_gg_before = _godot_procs()
+	_godot_guard_dump("before run", _gg_before)
+	if _gg_ps_unreadable:
+		printerr("!! HARNESS REFUSED: the process table could not be read, so this run cannot say whether another Godot was alive. Nothing ran, no number produced.")
+		return false
+	if not _gg_before.is_empty():
+		printerr("!! HARNESS REFUSED: %d other Godot process(es) alive before the run (table above). Nothing ran, no number produced. A timing number taken beside a live Godot is a number about the machine, not about the harness: kill them and start again." % _gg_before.size())
+		return false
+	return true
+
+
+## Marks this run's timing numbers contended when a Godot it did not start is alive at the end.
+func _godot_guard_postflight() -> void:
+	_gg_after = _godot_procs()
+	_godot_guard_dump("after run", _gg_after)
+	var before_pids: Array = []
+	for b: Array in _gg_before:
+		before_pids.append(int(b[0]))
+	var new_rows: Array = []
+	var survivors: Array = []
+	for r: Array in _gg_after:
+		if before_pids.has(int(r[0])):
+			survivors.append(r)
+		else:
+			new_rows.append(r)
+	if not _gg_ps_unreadable and new_rows.is_empty() and survivors.is_empty():
+		print("== TIMING CLEAN: no other Godot appeared or survived during this run")
+		return
+	_timing_contended = true
+	_timing_contended_note = "appeared=%d survived=%d ps_unreadable=%s" % [new_rows.size(), survivors.size(), str(_gg_ps_unreadable)]
+	printerr("!! TIMING CONTENDED: %s. A Godot this run did not start was alive during it, so every timing number below (SPEED TOTAL, elapsed, the per-cell SPEED lines) is a number about the machine, not about the harness. The verdict stands; the timings do not." % _timing_contended_note)
+	print("== TIMING CONTENDED %s :: this run's timing numbers are not usable" % _timing_contended_note)
+
+
 func _run() -> void:
 	await get_tree().process_frame
 	_t_proc = Time.get_ticks_msec()
@@ -1516,6 +1609,12 @@ func _run() -> void:
 			printerr("!! HARNESS ARGUMENT REFUSED (nothing ran, no number produced): ", _ap)
 		CustomDuelOps.net_test_hook = Callable()
 		get_tree().quit(2)
+		return
+	# BEFORE ANY CELL: refuse to measure beside another Godot. The process table is printed either way, so a log
+	# says what the machine looked like before the run as well as after it.
+	if not _godot_guard_preflight():
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(GODOT_GUARD_REFUSE_RC)
 		return
 	_cell_budget_ms = int(_arg("cell-budget", "0")) * 1000
 	if _cell_budget_ms > 0:
@@ -2003,9 +2102,10 @@ func _run() -> void:
 		print("  !! CENSUS MISMATCH: buckets sum to %d but executed=%d - %d cell(s) landed in no bucket. Cells that never reached the CELL verdict block: %s" % [_census_sum, ran, ran - _census_sum, (", ".join(_missing) if not _missing.is_empty() else "none named - a failure was charged outside these counters")])
 	if not _wrong_dialect.is_empty():
 		print("== NOT JUDGEABLE IN THIS SWEEP (wrong dialect: neither a pass nor a card finding - run these with --game=joey): %d cells :: %s" % [_wrong_dialect.size(), ", ".join(_wrong_dialect)])
-	print("== SPEED TOTAL cells=%d proc_boot=%dms create=%dms start=%dms apply=%dms setup_idle=%dms act=%dms total=%dms" % [int(_sp_tot["cells"]), _t_proc, int(_sp_tot["create"]), int(_sp_tot["start"]), int(_sp_tot["apply"]), int(_sp_tot["setup"]), int(_sp_tot["act"]), int(_sp_tot["total"])])
+	_godot_guard_postflight()
+	print("== SPEED TOTAL cells=%d proc_boot=%dms create=%dms start=%dms apply=%dms setup_idle=%dms act=%dms total=%dms%s" % [int(_sp_tot["cells"]), _t_proc, int(_sp_tot["create"]), int(_sp_tot["start"]), int(_sp_tot["apply"]), int(_sp_tot["setup"]), int(_sp_tot["act"]), int(_sp_tot["total"]), (" | timing=CONTENDED" if _timing_contended else "")])
 	print("== CELL BUDGET over_budget=%d idle_calls=%d idle_frames=%d" % [_cells_over, _idle_calls, _idle_frames])
-	print("== HARNESS md5=%s lines=%d elapsed=%.1fs (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0])
+	print("== HARNESS md5=%s lines=%d elapsed=%.1fs%s (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)" % [_self_md5, _self_lines, Time.get_ticks_msec() / 1000.0, (" CONTENDED" if _timing_contended else "")])
 	# A file whose cell certifies a HOOK rather than a card prints its scope at the TOP of the trailer. A limitation
 	# that lives only in a comment or a fixture note gets cited as the real proof by the next person in a hurry.
 	if _hook_only_cells > 0:
@@ -2059,7 +2159,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix)
+	print("== TRAILER executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | stalled=%d | failed=%d guards=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _stalled_cells.size(), failures, guard_failures, _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	print("== BLOCKED-BY-ENGINE capabilities=%s keys=%d" % [str(_blocked_caps) if not _blocked_caps.is_empty() else "none", _blocked_keys.size()])
 	print("== MODE %s | unknown_keys=%d own_checks=%d" % ["strict" if _strict else "lenient (--lenient)", _bad_keys.size(), _own_checks.size()])
 	for oc in _own_checks:
