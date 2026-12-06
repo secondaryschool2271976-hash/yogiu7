@@ -72,7 +72,7 @@
    }
   },
   {
-   "name": "3234 Yubel - The Ultimate Nightmare ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage, 800 reflected and the attacker destroyed",
+   "name": "3234 Yubel - The Ultimate Nightmare ATK, attacked by 2556 Bubbleman (800): not destroyed, no battle damage, 800 reflected and the attacker destroyed [no control assert: the removed p0.atk.0==0 could not fail for the reason it claimed]",
    "field": [
     [
      {
@@ -104,8 +104,7 @@
     "p0.field.0": 3234,
     "p0.lp": 8000,
     "p1.lp": 7200,
-    "p1.field.0": 0,
-    "p0.atk.0": 0
+    "p1.field.0": 0
    }
   }
  ]
