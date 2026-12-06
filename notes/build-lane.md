@@ -75,3 +75,45 @@ optional_effect(cid, body), and inside the body re-check can_opt, mark_opt, pay_
 Declining runs nothing. The upkeep at :1997-2002 is separate and untouched.
 Evidence: /tmp/sl48_2990.log, accept ATK 900 -> 1900 and LP 7500 -> 6500, decline ATK 900 and LP 7500 -> 7000;
 commit e0bbb4f.
+
+## 2026-12-06 (third run)
+
+**The pack was public the whole time.**
+Believed: the game data lived only in the sandboxes of the lanes that had been running engines, so five fresh
+lanes could not be provisioned.
+True: the repo's own README links it (MediaFire, YU_GI_OH_DATA.pck) and docs/online-duel-testing.md writes the
+whole setup out, extractor included. Fetched twice from the page's direct link, 307,552,788 bytes both times,
+md5 25c970ccefa30bb49e661e3e05916ecd - the same pack every number today came from. The repo's
+game/tests/duel_harness/extract_data_pack.gd reproduces the tree byte for byte (card_id.bin and cards.json md5s
+match mine), so --data is rebuildable from public.
+Evidence: /tmp/mf.html, the second download's md5, /tmp/extract_repo.log, /home/sandbox/data2.
+
+**A validator that refuses null is right; the fixtures were wrong.**
+Believed: `expect_cancel_offered: null` might mean "not declared", making the load-time check too strict.
+True: the null rule is generic (any expect* key set to null refuses the file) and the consumer gates on
+sc.has() then coerces bool(null) to false, so a null that got through would assert "Cancel NOT offered" and be
+counted as an assertion. The repair belongs in the fixture: delete the key, or write the literal false if that
+was the claim - which the author has to say, because the two are not the same thing.
+Evidence: duel_harness.gd _validate_expect_fields (the `if v == null` branch), consumers at 3011 / 3095 /
+3160-3164, prompt-shaped detection at 2315.
+
+**3217 was missing a zone in the harness, not a special case in the card.**
+Believed: an activated Spell resolved from the hand needed a product-side "put myself in a free S/T zone" branch.
+True: the engine moves the card before the effect resolves, so the harness now does too (_activate_place_staying,
+Field Zone 10 for a Field Spell, a free S/T zone otherwise, loc = FIELD_ST at that zone). With that in place the
+two cells read 4500 with Fallen Paradise up and 2500 without, executed=2 asserted=4 failed=0 guards=0 - and no
+declared guard is needed to reach the claim any more.
+Evidence: /tmp/v66_3217.log, branch card-fix-3217-harness-placement 32053c6, patch md5 56210e1ef1024559fa41cb747b9c6a42.
+
+**Declaring No in rev_hand narrows the cell instead of falsifying it.**
+Believed: adding act.answers [0] would just stop the prompt from stalling the cell.
+True: it exercises the decline branch, and the cell's two claims (Ra not in GY, card not on the field) are decline
+claims. The accept branch has no working cell at all: rev_faceup is its only claimant and it is RED with a PUMP
+GAP on e393845 as well as on the patched tree, so nothing measured the accept path before or after.
+Evidence: /tmp/v55_polyrev.log (unpatched) and /tmp/v66_polyrev.log, identical trailers.
+
+**An unexported token looks exactly like a dead one.**
+Believed: the vault-delivered GitHub token had expired when the first push failed with "Invalid username or token".
+True: the credential helper is a shell function run by git's child process, so the token has to be exported;
+without `export` it expanded to nothing and GitHub rejected an empty password.
+Evidence: the failed push, then the same command with `export TOKEN=$(cat ~/.vault/github-token-yogiu7-87748d/password)`.
