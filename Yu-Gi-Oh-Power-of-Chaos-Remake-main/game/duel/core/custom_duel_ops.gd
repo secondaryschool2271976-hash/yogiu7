@@ -2064,6 +2064,18 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
 
 
+## Yubel (3230), Spirit of Yubel (3232) and Yubel - The Ultimate Nightmare (3234): "cannot be destroyed by battle".
+## Read by battle_indestructible and by the by_battle branch of destroy_zone. The clauses that stay unimplemented are the
+## hand Special Summons (3232, 3234), 3230's End Phase tribute-or-destroy and 3231/3233 entirely.
+const YUBEL_BATTLE_IDS := [3230, 3232, 3234]
+
+static func yubel_battle_protected(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return false
+	return zone_id(duel, p, z) in YUBEL_BATTLE_IDS and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+
+
 ## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
 static func battle_indestructible(duel, p: int, z: int) -> bool:
 	p &= 1
@@ -2073,6 +2085,8 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 	if v is bool and v:
 		return true
 	if (v is int or v is float) and int(v) == turn_number(duel):
+		return true
+	if yubel_battle_protected(duel, p, z):
 		return true
 	return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
 
@@ -2118,6 +2132,8 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 		return false
 	var zf = zflags(duel, p, z)
 	if by_battle and bool(zf.get("indest_battle", false)):
+		return false
+	if by_battle and yubel_battle_protected(duel, p, z):
 		return false
 	if by_battle and z < 5 and tempest_protects(duel, p, idx):
 		return false
