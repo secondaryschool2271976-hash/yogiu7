@@ -53,6 +53,8 @@ var _button: Button
 var _badge: Label
 var _panel: PanelContainer
 var _list: RichTextLabel
+## Mensajes aceptados pero retenidos por el intervalo de envio: se envian en orden en cuanto la ventana abre.
+var _pending: Array[String] = []
 var _scroll: ScrollContainer
 var _edit: LineEdit
 var _toast: PanelContainer
@@ -296,8 +298,12 @@ func _send_quick(preset: Array) -> void:
 	var text: String = lang_text(preset[0], preset[1], preset[2])
 	if Lan.send_chat(text):
 		_append(true, Lan.local_name, Lan.sanitize_chat(text))
+	elif Lan.state == Lan.State.CONNECTED:
+		_pending.append(Lan.sanitize_chat(text))
+		_show_toast(lang_text("قيد الإرسال", "En cola", "Queued"), text)
 	else:
 		_edit.placeholder_text = lang_text("انتظر لحظة...", "Espera un momento...", "Wait a moment...")
+		_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("اضغط إرسال مرة أخرى", "Pulsa enviar otra vez", "Tap send again"))
 
 
 func _toggle() -> void:
@@ -311,13 +317,26 @@ func _toggle() -> void:
 
 
 func _send() -> void:
-	if Lan.send_chat(_edit.text):
-		_append(true, Lan.local_name, Lan.sanitize_chat(_edit.text))
+	var clean := Lan.sanitize_chat(_edit.text)
+	if clean == "":
+		return
+	if Lan.send_chat(clean):
+		_append(true, Lan.local_name, clean)
 		_edit.text = ""
 		_edit.placeholder_text = lang_text("اكتب رسالة...", "Escribe un mensaje...", "Type a message...")
+	elif Lan.state == Lan.State.CONNECTED:
+		# Rechazado por el intervalo de 2000 ms, no por la conexion: se retiene y se envia en orden cuando
+		# la ventana abre. Antes se perdia en silencio (solo cambiaba el marcador de posicion).
+		_pending.append(clean)
+		_edit.text = ""
+		_edit.placeholder_text = lang_text("اكتب رسالة...", "Escribe un mensaje...", "Type a message...")
+		_show_toast(lang_text("قيد الإرسال", "En cola", "Queued"), clean)
 	else:
-		# Ritmo limitado o sin sesion: se conserva el texto para reintentar.
+		# Ritmo limitado o sin sesion: se conserva el texto para reintentar Y se avisa. Antes solo cambiaba
+		# el marcador de posicion, asi que un mensaje rechazado por el limite de 2000 ms desaparecia sin
+		# que el jugador pudiera saber que no se habia enviado.
 		_edit.placeholder_text = lang_text("انتظر لحظة...", "Espera un momento...", "Wait a moment...")
+		_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("اضغط إرسال مرة أخرى", "Pulsa enviar otra vez", "Tap send again"))
 
 
 func _on_chat(sender: String, text: String) -> void:
@@ -339,7 +358,24 @@ func _append(mine: bool, sender: String, text: String) -> void:
 	_list.append_text("[color=%s]%s:[/color] %s\n" % [color, _escape(who), _escape(text)])
 
 
+## Envia lo retenido, en orden y sin juntar mensajes, en cuanto el intervalo lo permite.
+func _flush_pending() -> void:
+	if _pending.is_empty():
+		return
+	if Lan.state != Lan.State.CONNECTED:
+		# La conexion se fue con mensajes en cola: vuelven al cuadro de texto para poder reenviarlos, y se avisa.
+		var unsent := "\n".join(PackedStringArray(_pending))
+		_pending.clear()
+		_edit.text = unsent if _edit.text == "" else _edit.text + "\n" + unsent
+		_show_toast(lang_text("لم تُرسل", "No enviado", "Not sent"), lang_text("انقطع الاتصال", "Conexion perdida", "Connection lost"))
+		return
+	if Lan.send_chat(_pending[0]):
+		var t: String = _pending.pop_front()
+		_append(true, Lan.local_name, t)
+
+
 func _process(_delta: float) -> void:
+	_flush_pending()
 	if _toast != null and _toast.visible:
 		_toast_clock += _delta
 		var left := TOAST_SECS - _toast_clock
