@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 	var status: Button = footer._status
 	print("PROBE state=%s detail=%s" % [UpdateFeed.state, UpdateFeed.detail])
 	print("PROBE line=%s visible=%s pos=%s size=%s disabled=%s" % [status.text, str(status.visible), str(status.position), str(status.size), str(status.disabled)])
-	print("PROBE dialog_visible=%s title=%s ok=%s text=%s" % [str(dialog.visible), dialog.title, dialog.get_ok_button().text, footer._update_message.text])
+	print("PROBE dialog_visible=%s size=%s title=%s ok=%s text=%s" % [str(dialog.visible), str(dialog.size), dialog.title, dialog.get_ok_button().text, footer._update_message.text])
 	print("PROBE download_url=%s available_version=%s current_code=%d" % [UpdateFeed.download_url(), UpdateFeed.available_version(), UpdateFeed.current_code])
 	if _shot != "" and DisplayServer.get_name() != "headless":
 		await get_tree().process_frame

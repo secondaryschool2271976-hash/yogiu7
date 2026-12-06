@@ -10,7 +10,6 @@ var _licenses := LinkButton.new()
 var _row := HBoxContainer.new()
 var _dialog := ConfirmationDialog.new()
 var _review := VBoxContainer.new()
-var _notes := RichTextLabel.new()
 var _update_message := Label.new()
 var _noticed_version := ""
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
@@ -172,19 +171,14 @@ func open_update() -> void:
 
 
 func _setup_review() -> void:
+	_dialog.wrap_controls = false
 	_dialog.dialog_autowrap = true
 	_dialog.dialog_hide_on_ok = true
 	_dialog.add_child(_review)
-	_review.add_theme_constant_override("separation", 14)
-	_review.add_child(_notes)
-	_notes.fit_content = true
-	_notes.scroll_active = false
-	_notes.custom_minimum_size = Vector2(520, 0)
-	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_notes.add_theme_color_override("default_color", DialogTheme.GOLD_LIGHT)
-	_notes.add_theme_constant_override("line_separation", 5)
+	_review.add_theme_constant_override("separation", 10)
 	_review.add_child(_update_message)
 	_update_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_message.custom_minimum_size = Vector2(500, 0)
 
 
 func _show_notice() -> void:
@@ -196,40 +190,17 @@ func _show_notice() -> void:
 	_dialog.get_ok_button().text = _tr("تحديث الآن", "Actualizar ahora", "Update now")
 	_dialog.get_cancel_button().text = _tr("لاحقاً", "Más tarde", "Later")
 	_update_message.text = _tr("سيُفتح رابط تنزيل الإصدار %s في المتصفح.", "Se abrirá el enlace de descarga de la versión %s en el navegador.", "The download link for version %s will open in your browser.") % version
-	var notes := UpdateFeed.notes()
+	var notes := UpdateFeed.notes().replace("# ", "").replace("- ", "• ")
 	if notes.is_empty():
 		notes = _tr("الإصدار %s جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version
-	_fill_notes(notes)
-	_dialog.popup_centered_clamped(Vector2i(660, 240), 0.80)
+	_update_message.text = "%s\n\n%s" % [_tr("الإصدار %s جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version, notes]
+	_dialog.popup_centered(Vector2i(560, 220))
+	_dialog.size = Vector2i(560, 220)
 
 
 func _open_download() -> void:
 	UpdateFeed.open_download()
 	refresh()
-
-
-func _fill_notes(notes: String) -> void:
-	_notes.clear()
-	var bold := RegEx.create_from_string("\\*\\*([^*]+)\\*\\*")
-	for line: String in notes.replace("\r\n", "\n").split("\n"):
-		var heading := line.begins_with("#") and line.lstrip("#").begins_with(" ")
-		if heading:
-			line = line.lstrip("#").strip_edges()
-			_notes.push_color(DialogTheme.GOLD)
-			_notes.push_bold()
-		elif line.begins_with("- ") or line.begins_with("* "):
-			line = "• " + line.substr(2)
-		var end := 0
-		for span in bold.search_all(line):
-			_notes.add_text(line.substr(end, span.get_start() - end))
-			_notes.push_bold()
-			_notes.add_text(span.get_string(1))
-			_notes.pop()
-			end = span.get_end()
-		_notes.add_text(line.substr(end) + "\n")
-		if heading:
-			_notes.pop()
-			_notes.pop()
 
 
 func _open_licenses() -> void:
