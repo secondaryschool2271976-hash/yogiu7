@@ -17,15 +17,24 @@ from prepare_public import ROOT, allowed, prepare
 GODOT_VERSION = "4.7.2"
 
 
+# Files that are deliberately not published: the test harness and its fixtures, and the
+# generator scripts that live next to the game. They stay in the private repository and
+# never enter the snapshot, so the audit reports them as expected-private instead of
+# failing on them. Anything else outside the allowlist is still an error.
+PRIVATE_PREFIXES = ("game/tests/", "game/tools/", "tools/tests/")
+
+
 def audit() -> None:
     raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
-    unexpected = [name for name in raw.decode().split("\0") if name and
-                  name not in {".gitignore", "PUBLICATION_MANIFEST.json"} and
-                  not name.endswith(".import") and not name.endswith(".uid") and
-                  not allowed(Path(name))]
+    names = [name for name in raw.decode().split("\0") if name and
+             name not in {".gitignore", "PUBLICATION_MANIFEST.json"} and
+             not name.endswith(".import") and not name.endswith(".uid")]
+    private = [name for name in names if name.startswith(PRIVATE_PREFIXES)]
+    unexpected = [name for name in names if name not in private and not allowed(Path(name))]
     if unexpected:
         raise ValueError("El repositorio contiene archivos fuera de la política pública: " + ", ".join(unexpected[:20]))
-    print("Índice Git: solo fuentes y recursos propios permitidos.")
+    print(f"Índice Git: {len(names) - len(private)} fuentes y recursos propios permitidos; "
+          f"{len(private)} archivos privados (pruebas y generadores) fuera de la publicación.")
 
 
 def fetch(url: str, destination: Path) -> None:
