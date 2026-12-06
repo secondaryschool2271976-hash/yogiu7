@@ -4,6 +4,14 @@ Runs card effect code against a real duel state without a phone or UI. Lives in 
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
 is never committed.
 
+
+## Rule: never trust a cell result without the loaded-file hash
+
+Every run prints `== FIXTURE path=<absolute path> md5=<md5>` for each fixture file it loads, before parsing it,
+unconditionally. A result is only about the file whose hash is in the same log: two lanes have reported greens
+that were green on a stale copy of a fixture they had already edited, and no log could tell them apart. Before
+quoting any cell, check that the printed md5 is the md5 of the file you meant to run.
+
 ## Run
 
 ```

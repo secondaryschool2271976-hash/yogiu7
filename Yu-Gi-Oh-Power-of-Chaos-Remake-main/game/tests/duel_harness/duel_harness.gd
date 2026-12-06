@@ -1660,6 +1660,12 @@ func _run() -> void:
 	# start is paid once for the batch instead of once per file. Cell names are merged as they are; a
 	# duplicate name across files collides in the report, so keep names unique per batch.
 	var _paths: PackedStringArray = path.split(",", false)
+	# FIXTURE IDENTITY (parent order 2026-12-06): the absolute path and md5 of EVERY fixture file this process
+	# loads, printed before it is parsed, unconditionally. Two lanes today reported results that were green on a
+	# stale copy of a file they had already edited, and neither log could answer "did the edit take". With this
+	# line it is answerable from the log alone, by anyone, without remembering to pass a flag.
+	for _fp in _paths:
+		print("== FIXTURE path=%s md5=%s" % [ProjectSettings.globalize_path(_fp) if _fp.begins_with("res://") else _fp, _file_md5(_fp)])
 	var parsed: Variant = null
 	if _paths.size() <= 1:
 		parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
