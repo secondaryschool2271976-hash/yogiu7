@@ -34,6 +34,11 @@ var sfx_percent := 100
 var dub_language := ""
 var fullscreen_mode := Window.MODE_WINDOWED
 var windowed_mode := Window.MODE_MAXIMIZED
+## Difficulty tier for the coming offline duel, independent of the progression: "auto" walks the
+## ladder; easy/normal/hard/expert is a sidestep that plays that tier preset and leaves the level
+## where it is. Kept in its own key so it can never be confused with the progression id.
+const TIERS := ["auto", "easy", "normal", "hard", "expert"]
+var offline_tier := {"yugi": "auto", "kaiba": "auto", "joey": "auto"}
 var offline_difficulty := {"yugi": "auto", "kaiba": "auto", "joey": "auto"}
 var offline_rival_deck := {"yugi": "", "kaiba": "", "joey": ""}
 var offline_player_deck := {"yugi": "", "kaiba": "", "joey": ""}
@@ -86,6 +91,8 @@ func reload_preferences() -> void:
 	for g: String in ["yugi", "kaiba", "joey"]:
 		var d := str(config.get_value("offline", g + "_difficulty", "orig"))
 		offline_difficulty[g] = normalize_progression(d)
+		var t := str(config.get_value("offline", g + "_tier", "auto"))
+		offline_tier[g] = t if t in TIERS else "auto"
 		offline_rival_deck[g] = str(config.get_value("offline", g + "_rival_deck", ""))
 		# Player deck is always the deck editor deck now: drop any preset saved by older builds.
 		offline_player_deck[g] = ""
@@ -108,6 +115,7 @@ func save_preferences() -> void:
 	config.set_value("launcher", "dub_language", dub_language)
 	for g: String in ["yugi", "kaiba", "joey"]:
 		config.set_value("offline", g + "_difficulty", str(offline_difficulty.get(g, "auto")))
+		config.set_value("offline", g + "_tier", str(offline_tier.get(g, "auto")))
 		config.set_value("offline", g + "_rival_deck", str(offline_rival_deck.get(g, "")))
 		config.set_value("offline", g + "_player_deck", str(offline_player_deck.get(g, "")))
 	var error := config.save(Paths.settings_path())
@@ -371,6 +379,19 @@ func get_offline_progression(game: String) -> String:
 ## Kept for callers that still ask for the old name: the value is the progression id.
 func get_offline_difficulty(game: String) -> String:
 	return get_offline_progression(game)
+
+## "auto" or one of the four tiers. Never a level: a tier is a sidestep, not a shortcut.
+func get_offline_tier(game: String) -> String:
+	var t := str(offline_tier.get(game, "auto"))
+	return t if t in TIERS else "auto"
+
+
+func set_offline_tier(game: String, tier: String) -> void:
+	if game not in ["yugi", "kaiba", "joey"]:
+		return
+	offline_tier[game] = tier if tier in TIERS else "auto"
+	save_preferences()
+
 
 func get_offline_rival_deck(game: String) -> String:
 	return str(offline_rival_deck.get(game, ""))

@@ -13,7 +13,19 @@ extends Node2D
 
 signal chosen(action: String)
 
-const PANEL := Rect2(136, 150, 528, 316)
+## Tall enough for the difficulty row on top of the four entries: the panel grows, the row is
+## never buried inside another menu.
+const PANEL := Rect2(136, 128, 528, 372)
+## The five entries the removed selector had (0e1f0c7^), with the auto one reworded because there
+## are two progressions now. The eight nl1..nl8 shortcuts are deliberately not here: they were
+## level taps, not difficulty.
+const TIER_OPTIONS := [
+	{"id": "auto", "a": "تلقائي (يمشي على التدرج)", "s": "Automático (sigue la escala)", "e": "Auto (walks the ladder)"},
+	{"id": "easy", "a": "سهل (مبتدئ)", "s": "Fácil (Principiante)", "e": "Easy (Beginner)"},
+	{"id": "normal", "a": "متوسط (عادي)", "s": "Normal", "e": "Normal"},
+	{"id": "hard", "a": "صعب (محترف)", "s": "Difícil (Pro)", "e": "Hard (Pro)"},
+	{"id": "expert", "a": "أسطوري (أقصى صعوبة)", "s": "Experto (Máximo)", "e": "Expert (Master)"},
+]
 const ROW_W := 472.0
 const BIG_H := 64.0
 const SMALL_H := 38.0
@@ -22,6 +34,9 @@ const BACK_H := 34.0
 var game := "yugi"
 var _sel := 0
 var _rows: Array[Dictionary] = []
+## The difficulty picker: a list over the panel, opened from row 1.
+var _picking := false
+var _pick_sel := 0
 ## The level line comes from the strip's own short form, so this screen and the board badge cannot
 ## disagree. It is the only place here that reads the counter.
 var _level_strip: Node = null
@@ -32,6 +47,12 @@ func setup(game_id: String) -> void:
 	var ar := Assets.lang == "a"
 	var es := Assets.lang == "s"
 	_rows = [
+		{
+			"action": "difficulty",
+			"title": "مستوى صعوبة الخصم" if ar else ("Dificultad del rival" if es else "Opponent difficulty"),
+			"sub": _tier_label(),
+			"h": 50.0,
+		},
 		{
 			"action": "single",
 			"title": "مبارزة فردية" if ar else ("Duelo único" if es else "Single duel"),
@@ -80,15 +101,65 @@ func _row_at(pos: Vector2) -> int:
 	return -1
 
 
+## The label of the tier currently set for this duelist, in the current UI language.
+func _tier_label() -> String:
+	var cur := "auto"
+	if is_instance_valid(LauncherSettings):
+		cur = str(LauncherSettings.get_offline_tier(game))
+	var key := "e"
+	if Assets.lang == "a":
+		key = "a"
+	elif Assets.lang == "s":
+		key = "s"
+	for opt: Dictionary in TIER_OPTIONS:
+		if str(opt["id"]) == cur:
+			return str(opt[key])
+	return str(TIER_OPTIONS[0][key])
+
+
+func _pick_rect(i: int) -> Rect2:
+	var h := 38.0
+	var top := PANEL.position.y + 96.0
+	return Rect2(PANEL.position.x + 60.0, top + i * (h + 6.0), PANEL.size.x - 120.0, h)
+
+
+func _open_difficulty() -> void:
+	_picking = true
+	_pick_sel = 0
+	var cur := "auto"
+	if is_instance_valid(LauncherSettings):
+		cur = str(LauncherSettings.get_offline_tier(game))
+	for i in TIER_OPTIONS.size():
+		if str(TIER_OPTIONS[i]["id"]) == cur:
+			_pick_sel = i
+	queue_redraw()
+
+
+func _choose_tier(i: int) -> void:
+	if i < 0 or i >= TIER_OPTIONS.size():
+		return
+	if is_instance_valid(LauncherSettings):
+		LauncherSettings.set_offline_tier(game, str(TIER_OPTIONS[i]["id"]))
+	_rows[0]["sub"] = _tier_label()
+	_picking = false
+	queue_redraw()
+
+
 func _activate() -> void:
 	if _sel >= _rows.size():
 		chosen.emit("back")
+		return
+	if str(_rows[_sel]["action"]) == "difficulty":
+		_open_difficulty()
 		return
 	chosen.emit(str(_rows[_sel]["action"]))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if _picking:
+		_picker_input(event)
 		return
 	if event is InputEventMouseMotion:
 		var i := _row_at(get_local_mouse_position())
@@ -118,6 +189,42 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		chosen.emit("back")
+		get_viewport().set_input_as_handled()
+
+
+## While the picker is open it owns the input: the rows underneath do not react.
+func _picker_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		for i in TIER_OPTIONS.size():
+			if _pick_rect(i).has_point(get_local_mouse_position()) and i != _pick_sel:
+				_pick_sel = i
+				queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		for i in TIER_OPTIONS.size():
+			if _pick_rect(i).has_point(get_local_mouse_position()):
+				_choose_tier(i)
+				get_viewport().set_input_as_handled()
+				return
+		_picking = false
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_up"):
+		_pick_sel = maxi(0, _pick_sel - 1)
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_down"):
+		_pick_sel = mini(TIER_OPTIONS.size() - 1, _pick_sel + 1)
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		_choose_tier(_pick_sel)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		_picking = false
+		queue_redraw()
 		get_viewport().set_input_as_handled()
 
 
@@ -167,6 +274,38 @@ func _draw() -> void:
 		_draw_row(_row_rect(i), str(_rows[i]["title"]), str(_rows[i]["sub"]), i == _sel, float(_rows[i]["h"]) >= BIG_H)
 	var back_label := "رجوع" if ar else ("Volver" if Assets.lang == "s" else "Back")
 	_draw_row(_back_rect(), back_label, "", _sel == _rows.size(), false)
+	if _picking:
+		_draw_picker()
+
+
+func _draw_picker() -> void:
+	var ar := Assets.lang == "a"
+	var es := Assets.lang == "s"
+	var font := Assets.ui_font(700)
+	var box := Rect2(PANEL.position.x + 44.0, PANEL.position.y + 64.0, PANEL.size.x - 88.0,
+			TIER_OPTIONS.size() * 44.0 + 44.0)
+	draw_rect(box, Color(0.02, 0.03, 0.07, 0.98), true)
+	draw_rect(box, Color(0.95, 0.80, 0.42, 0.95), false, 2.0)
+	var head := "مستوى صعوبة الخصم" if ar else ("Dificultad del rival" if es else "Opponent difficulty")
+	var hw := font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	draw_string(font, Vector2(box.position.x + (box.size.x - hw) * 0.5, box.position.y + 26.0),
+			head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.98, 0.92, 0.72))
+	var key := "e"
+	if ar:
+		key = "a"
+	elif es:
+		key = "s"
+	for i in TIER_OPTIONS.size():
+		var r := _pick_rect(i)
+		var sel := i == _pick_sel
+		draw_rect(r, Color(0.16, 0.22, 0.36, 0.95) if sel else Color(0.07, 0.10, 0.17, 0.92), true)
+		draw_rect(r, Color(0.95, 0.80, 0.42, 1.0) if sel else Color(0.45, 0.38, 0.20, 0.75), false, 1.0)
+		var label := str(TIER_OPTIONS[i][key])
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var base := r.position.y + (r.size.y + font.get_ascent(16) - font.get_descent(16)) * 0.5
+		draw_string(font, Vector2(r.position.x + (r.size.x - w) * 0.5, base), label,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+				Color(1.0, 0.96, 0.80) if sel else Color(0.90, 0.87, 0.74))
 
 
 func _draw_row(r: Rect2, title: String, sub: String, selected: bool, big: bool) -> void:

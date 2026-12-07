@@ -26,6 +26,10 @@ func setup(game_id: String, panel_pos: Vector2, panel_size: Vector2) -> void:
 func _chosen_deck() -> bool:
 	if not is_instance_valid(LauncherSettings):
 		return false
+	# A difficulty tier replaces the ladder for the coming duel the same way a picked deck does, so
+	# it carries the same marker: no progress is credited, and the screen says so.
+	if str(LauncherSettings.get_offline_tier(game)) in ["easy", "normal", "hard", "expert"]:
+		return true
 	var p := str(LauncherSettings.get_offline_rival_deck(game)).strip_edges()
 	if p == "" or RivalDeckChoice.is_new_deck_random(p):
 		return false

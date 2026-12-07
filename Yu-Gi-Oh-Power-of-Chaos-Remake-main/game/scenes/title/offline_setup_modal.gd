@@ -748,7 +748,7 @@ func _populate() -> void:
 	var char_name := str(char_map.get(l, char_map.get("e", _game)))
 
 	_title_lbl.text = _tr(
-		"⚔ الصعوبة والمجموعات الجاهزة · %s" % char_name,
+		"⚔ التدرج والمجموعات الجاهزة · %s" % char_name,
 		"⚔ Dificultad y Mazos · %s" % char_name,
 		"⚔ Offline Difficulty & Decks · %s" % char_name
 	)

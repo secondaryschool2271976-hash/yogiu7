@@ -1075,6 +1075,16 @@ func choose_rival_deck(game: String) -> String:
 	# both ladders, and a ladder group is always unbeaten, so the control could never do anything:
 	# a picker that silently ignores you is worse than no picker. Such a duel does not credit the
 	# ladder, because apply_result only credits the deck of the current group.
+	# A difficulty tier is a sidestep, not a shortcut: it plays that tier preset and leaves the
+	# ladder exactly where it is (apply_result only credits the deck of the current group, so a
+	# tier duel credits nothing). It is asked first because it is an override: picked on the match
+	# screen for this duel, it outranks a deck chosen earlier in the setup screen.
+	if not joey_demo and duel_mode in [0, 1] and is_instance_valid(LauncherSettings):
+		var tier := LauncherSettings.get_offline_tier(game)
+		if tier in ["easy", "normal", "hard", "expert"]:
+			var tiered := RivalDeckChoice.pick_by_difficulty(game, tier, func(): return UiRandom.draw())
+			if tiered != "":
+				return tiered
 	var manual_deck := ""
 	if not joey_demo and is_instance_valid(LauncherSettings):
 		var chosen := str(LauncherSettings.get_offline_rival_deck(game)).strip_edges()
