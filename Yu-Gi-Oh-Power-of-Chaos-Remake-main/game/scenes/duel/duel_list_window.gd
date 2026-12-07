@@ -841,10 +841,21 @@ func _trace_pick(i: int, from_row: int, index: int) -> void:
 	_trace_show(line)
 
 
+## El overlay en pantalla es instrumentacion de desarrollo: apagado por defecto para que no
+## aparezca en una build. El print de PICKTRACE sigue saliendo siempre, que es de donde leen los
+## arneses. Se enciende con YGO_PICK_TRACE=1 o con --pick-trace en la linea de comandos.
+func _pick_trace_on_screen() -> bool:
+	if OS.get_environment("YGO_PICK_TRACE") == "1":
+		return true
+	return "--pick-trace" in OS.get_cmdline_args() or "--pick-trace" in OS.get_cmdline_user_args()
+
+
 ## Log y etiqueta en pantalla. La etiqueta vive en una capa propia para que se lea aunque la
 ## ventana este desplazada o el tablero la tape.
 func _trace_show(line: String) -> void:
 	print("PICKTRACE ", line)
+	if not _pick_trace_on_screen():
+		return
 	if _trace_layer == null or not is_instance_valid(_trace_layer):
 		_trace_layer = CanvasLayer.new()
 		_trace_layer.layer = 128
