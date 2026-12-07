@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: thirty-three ways this instrument has returned a false result
+## Trap register: thirty-four ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -532,7 +532,7 @@ change is never called green because it applies or because its branches read cor
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All thirty-three are one defect wearing thirty-three coats: **the instrument accepts a declaration it does not
+All thirty-four are one defect wearing thirty-four coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -1343,6 +1343,30 @@ neither `answers` nor `list_picks` (2,162 of 2,249) and whose act kind can open 
 Which of the rest actually open a prompt is a fact about the effect, so it comes from the run and not from any scan
 of the fixtures. A lane that quotes `prompt_open` as a count of broken cards has made the same mistake this entry
 is about, one level up.
+
+### 34. A fixture control is only a control on a tree that implements its card
+
+**Looks like.** A cell whose name says control, or whose position in the file says control, sitting next to the cell
+under test and failing like any other cell. EH-CTRL (3273) is the case: a plain positive control with no
+`expect_fail`, RED with `failure_events+3 guards+1 asserted+2`, its two expects failing on an unchanged board and a
+`PUMP GAP ... 1 of 1 declared answers were never used`. Nothing in the verdict says the control measured nothing.
+
+**Why it is dangerous.** A control exists to prove that the route can see the defect. One whose card has no handler
+proves nothing, and it fails in the same word as a card finding, so a lane reads it either as "the control is red, so
+the run is suspect" or, worse, as a second defect. On this tree card 3273 appears in no engine file at all
+(`grep -rn 3273 game/duel/` returns nothing, `extra_card_effects.gd` has no entry), so the cell could never have been
+green here. The same cell green on another tree says only that the other tree implements the card; it is not a
+control for this run, and pasting it next to this run's verdict is the mistake entry 33 forbids.
+
+**Rule.** A fixture control is only a control on a tree that implements its card. Before a control's colour is
+quoted, name the tree and show the handler: `grep -rn <card id> game/duel/`. A control whose card has no handler on
+the tree in use must be marked as such in the fixture rather than left to fail as an ordinary rejection, and it must
+not be counted as a control for that run.
+
+**Check.** The control's card id is in the engine (the grep returns its handler) and the control's own log line shows
+its check failing as intended. Until both hold the control is UNMEASURED, in the same sense as a run without a
+trailer. The harness-side fix, a declared `control: true` with its own bucket so that a census can report "the
+control is green", is a separate change and is not in this pass.
 
 ### The schema list has drifted from the code in both directions
 
