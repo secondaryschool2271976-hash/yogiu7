@@ -1,0 +1,356 @@
+{
+ "scenarios": [
+  {
+   "name": "3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the GY",
+   "note": "The reveal moves nothing (a look, not a zone change); the material is the board change the cell asserts.",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.grave.has:2555": true,
+    "p0.field.0": 3214
+   }
+  },
+  {
+   "name": "3214 Prisma CONTROL: no Fusion Monster in the Extra Deck -> the effect is not offered",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:2555": false
+   }
+  },
+  {
+   "name": "3227 Honest Neos: discard it, target Avian 2555 on my field, it gains 2500 ATK",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.grave.has:3227": true
+   }
+  },
+  {
+   "name": "3227 Honest Neos CONTROL: no HERO monster on the field -> the effect is not offered",
+   "hand": [
+    [
+     3227
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.grave.has:3227": false
+   }
+  },
+  {
+   "name": "3212 Spirit of Neos: Main Phase, shuffle it into the Deck and Special Summon Avian 2555 from the Deck",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3212,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.field.1": 2555,
+    "p0.deck.has:3212": true,
+    "p0.deck.has:2555": false
+   },
+   "note": "The shuffle returns 3212 to the Deck and the summoned monster lands in zone 1, the first zone the summon picks after the shuffle frees zone 0."
+  },
+  {
+   "name": "3212 Spirit of Neos CONTROL: no Elemental HERO Normal Monster in the Deck -> the effect is not offered",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2620
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3212,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3212
+   }
+  },
+  {
+   "name": "3149 Bladedge: piercing battle damage through a Defense Position monster (ATK 2600 vs DEF 1000)",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 6400
+   }
+  },
+  {
+   "name": "3149 Bladedge CONTROL: Neos 2561 with the same ATK gap but no piercing -> no battle damage",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 2555,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 1,
+    "bp": true,
+    "frames": 16,
+    "every": 1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "3296 Neos Wiseman: at the end of the Damage Step, battles Avian 2555 (ATK 1000 / DEF 1000) -> 1000 to the opponent, 1000 LP gained",
+   "note": "Hook-level: the battle_end act calls on_battle_end with the attacker at p0 z0 and the defender at p1 z0. It proves the clause fires on that hook; it does not drive a full attack through the engine.",
+   "field": [
+    [
+     {
+      "card": 3296,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p0.lp": 9000,
+    "p1.field.0": 2555
+   }
+  },
+  {
+   "name": "3296 Neos Wiseman CONTROL: Neos 2561 on the same hook with the same battled monster -> no burn, no LP gain",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "2570 Wildheart: a Trap effect that destroys it leaves it on the field",
+   "note": "prot sets effect_source='trap' and calls the custom destroy primitive - the path every custom Trap effect resolves through.",
+   "field": [
+    [
+     {
+      "card": 2570,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "trap"
+   },
+   "expect": {
+    "p0.field.0": 2570
+   }
+  },
+  {
+   "name": "2570 Wildheart CONTROL: the same Trap destroy removes a monster with no Trap immunity",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "prot",
+    "p": 0,
+    "tp": 0,
+    "tz": 0,
+    "src": "trap"
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  }
+ ]
+}

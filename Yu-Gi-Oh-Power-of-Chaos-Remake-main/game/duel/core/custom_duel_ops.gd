@@ -1140,6 +1140,11 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 	var cid = raw_id(duel, idx)
 	if cid <= 0:
 		return false
+	# "This card's name becomes ..." (3214 Prisma records the sent monster here): a per-card-index override replaces the
+	# printed id for every name lookup, for the turn it was set. Written once, read by every name_matches caller.
+	var nov: Dictionary = state(duel).get("name_ov", {})
+	if nov.has(idx) and int(nov[idx][1]) == turn_number(duel):
+		cid = int(nov[idx][0])
 	var low = substr.to_lower()
 	# Exxod Fires of Rage (3405) is always treated as an "Exodd" and "Obliterate!!!" card.
 	if cid == 3405 and (low == "obliterate" or low == "exodd"):

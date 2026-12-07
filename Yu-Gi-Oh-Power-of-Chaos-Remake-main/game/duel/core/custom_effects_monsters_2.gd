@@ -29,6 +29,10 @@ const IDS: Array[int] = [
 	# handles() returns false and the router skips the card before can_activate/resolve is ever asked (3249 was lost
 	# that way). Their clauses are in can_activate/resolve below, one branch per card.
 	3205, 3210, 3222, 3223, 3224, 3225, 3228, 3265,
+	# 2026-12-07 (inert-HERO lane): 3212 Spirit of Neos, 3214 Prisma and 3227 Honest Neos printed an effect and had no
+	# IDS entry, so CustomCardEffects.handles() said false and the router skipped them before can_activate/resolve was
+	# ever asked. Their clauses are below, one branch per card.
+	3212, 3214, 3227,
 	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
 	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
 	# 3266 Electrum has none, which is why its first cell read the printed 2900).
@@ -524,6 +528,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.can_opt(duel, p, cid, z) and _neos_pile_index(duel, p, CustomDuelOps.LOC_GRAVE) >= 0
 	if cid == 3203 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Terra Firma: Tribute 1 face-up "Elemental HERO" -> gains its ATK until the End Phase
 		return _collect_monster_zones(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and zz != z and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_face_up(d, pl, zz)).size() >= 1
+	if cid == 3214 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Prisma: once per turn, reveal a Fusion Monster and send one of its named materials from the Deck to the GY
+		return CustomDuelOps.can_opt(duel, p, cid, z) and _prisma_material_index(duel, p) >= 0
+	if cid == 3227 and loc == CustomDuelOps.LOC_HAND: # Elemental HERO Honest Neos, first effect: discard this card, then target 1 "HERO" monster on the field
+		return CustomDuelOps.can_opt(duel, p, cid, 0) and _hero_zone_count(duel) > 0
+	if cid == 3227 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # second effect: discard 1 "HERO" monster, gain its ATK
+		return CustomDuelOps.can_opt(duel, p, cid, 1) and _hero_pile_index(duel, p, CustomDuelOps.LOC_HAND, cid) >= 0
+	if cid == 3212 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Spirit of Neos: Main Phase, shuffle this card into the Deck and Special Summon an Elemental HERO Normal Monster
+		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.phase(duel) == 2 and _spirit_normal_hero_index(duel, p) >= 0
 	if cid == 2974 and loc == CustomDuelOps.LOC_FIELD_ST: # Kiryu: only while it is equipped to a monster
 		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.union_host_zone(duel, p, z) >= 0
 	if cid in FLIP_DOWN_CYCLE_IDS and loc == CustomDuelOps.LOC_FIELD_MONSTER:
@@ -696,6 +708,43 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	if cid == 3228 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Marine Neos
 		CustomDuelOps.mark_opt(duel, p, cid, z)
 		_destroy_random_from_hand(duel, opp)
+		return
+	if cid == 3214 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Prisma
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		var pr_i: int = _prisma_material_index(duel, p)
+		if pr_i >= 0:
+			var pr_mat: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, pr_i))
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_DECK, pr_i, p, CustomDuelOps.LOC_GRAVE)
+			CustomDuelOps.shuffle_deck(duel, p)
+			# "this card's name becomes the sent monster's until the End Phase": recorded per card index and read by
+			# CustomDuelOps.name_matches, so every name-based lookup sees the new name for the rest of the turn.
+			CustomDuelOps.state(duel).get_or_add("name_ov", {})[CustomDuelOps.zone_idx(duel, p, z)] = [pr_mat, CustomDuelOps.turn_number(duel)]
+		return
+	if cid == 3227 and loc == CustomDuelOps.LOC_HAND: # Elemental HERO Honest Neos, first effect
+		CustomDuelOps.mark_opt(duel, p, cid, 0)
+		var hn_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3227)
+		if hn_i >= 0:
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hn_i, p, CustomDuelOps.LOC_GRAVE)
+		var hn_pred := func(d, pl, zz, idx) -> bool:
+			return zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS
+		CustomDuelOps.choose_zone_then(duel, p, hn_pred, false, true, func(pick: Dictionary) -> void:
+			CustomDuelOps.add_stat_mod(duel, int(pick["p"]), int(pick["z"]), 2500, 0, true), "", true)
+		return
+	if cid == 3227 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Honest Neos, second effect
+		CustomDuelOps.mark_opt(duel, p, cid, 1)
+		var hn2_i: int = _hero_pile_index(duel, p, CustomDuelOps.LOC_HAND, cid)
+		if hn2_i >= 0:
+			var hn2_atk: int = CustomDuelOps.base_atk(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hn2_i))
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hn2_i, p, CustomDuelOps.LOC_GRAVE)
+			CustomDuelOps.add_stat_mod(duel, p, z, hn2_atk, 0, true)
+		return
+	if cid == 3212 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Spirit of Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		CustomDuelOps.spin_zone(duel, p, z, false)
+		var sn_i: int = _spirit_normal_hero_index(duel, p)
+		if sn_i >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, sn_i, p, true, false)
+			CustomDuelOps.shuffle_deck(duel, p)
 		return
 	if cid == 3265 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Divine Neos
 		CustomDuelOps.mark_opt(duel, p, cid, z)
@@ -1087,6 +1136,17 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
 	if CustomLegendary.handles(cid):
 		CustomLegendary.on_summon(duel, p, z, cid, kind)
+	if cid == 3212 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p):
+		# Elemental HERO Spirit of Neos: "If this card is Special Summoned: You can add from your Deck to your hand 1
+		# 'Polymerization' or 1 Spell/Trap that mentions an 'Elemental HERO' monster's card name." The Polymerization
+		# half is implemented (1003 and 1034 are the pair the tree treats as Polymerization). The second half is NOT:
+		# the tree has no card-text lookup, so nothing can decide "mentions an Elemental HERO's card name" (named gap).
+		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_POLYMERIZATION) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3212, func() -> void:
+				var po: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, CustomDuelOps.NATIVE_POLYMERIZATION)
+				if po >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, po)
+					CustomDuelOps.shuffle_deck(duel, p))
 	if cid == 3251 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p):
 		# Elemental HERO Clay Guardian: "If this card is Special Summoned: You can Special Summon 1 'Elemental HERO'
 		# monster from your Deck, then if your opponent controls a card, you can inflict 400 damage to your opponent
@@ -1893,6 +1953,29 @@ static func _loving_ds_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
 	_loving_ds_end(duel, atk_p, atk_z, def_p, def_z)
+	# Neos Wiseman (3296): "At the end of the Damage Step, if this card battled an opponent's monster: Inflict damage
+	# to your opponent equal to the ATK of the monster it battled, and you gain Life Points equal to that monster's
+	# DEF." The battled monster may already be in the GY by the time this runs, so both stats come from the battle
+	# record the engine filled at damage calculation, not from the zone.
+	# The side that was destroyed is already out of its zone, so its card index comes from battle_rec; a side still on
+	# the field is read from its zone, which is what lets the hook be driven directly (battle_end) as well as by a real
+	# battle.
+	var nw_rec: Dictionary = CustomDuelOps.state(duel).get("battle_rec", {})
+	var nw_a: int = 0
+	var nw_d: int = 0
+	if atk_z >= 0 and atk_z < 5:
+		nw_a = CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z)
+	if def_z >= 0 and def_z < 5:
+		nw_d = CustomDuelOps.zone_idx(duel, def_p & 1, def_z)
+	if nw_a == 0:
+		nw_a = int(nw_rec.get("atk_idx", 0))
+	if nw_d == 0:
+		nw_d = int(nw_rec.get("def_idx", 0))
+	if nw_a != 0 and nw_d != 0:
+		if CustomDuelOps.raw_id(duel, nw_a) == 3296:
+			_wiseman_burn(duel, atk_p & 1, nw_d)
+		elif CustomDuelOps.raw_id(duel, nw_d) == 3296:
+			_wiseman_burn(duel, def_p & 1, nw_a)
 	# Elemental HERO Inferno (3202): its 1000 is Damage Step only, so the entry add_stat_mod pushed is taken back
 	# here rather than living to the End Phase. temp_atk/temp_def hold [delta, turn] pairs, newest last.
 	var ids_st: Dictionary = CustomDuelOps.state(duel)
@@ -3283,6 +3366,61 @@ static func _destroy_random_from_hand(duel, p: int) -> int:
 static func _is_neos_name(duel, idx: int) -> bool:
 	return CustomDuelOps.name_matches(duel, idx, "neos") or CustomDuelOps.name_matches(duel, idx, "neo space") \
 			or CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS
+
+
+## Elemental HERO Prisma (3214): the Deck index of a material that a Fusion Monster in the Extra Deck names
+## specifically, or -1. The reveal itself moves nothing - it is a look, not a zone change - so only the material
+## that the effect sends to the GY is a board change.
+static func _prisma_material_index(duel, p: int) -> int:
+	for fi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var fid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, fi))
+		for mat in ExtraCardEffects.fusion_materials(fid):
+			if int(mat) == 0:
+				continue
+			var mi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, int(mat))
+			if mi >= 0:
+				return mi
+	return -1
+
+
+## "HERO" monsters face-up on either side of the field (Honest Neos 3227 targets one).
+static func _hero_zone_count(duel) -> int:
+	var n := 0
+	for pl in 2:
+		for zz in 5:
+			var idx: int = CustomDuelOps.zone_idx(duel, pl, zz)
+			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS:
+				n += 1
+	return n
+
+
+## Index in a pile of a "HERO" monster, skipping the id given in `not_cid` (Honest Neos discards a DIFFERENT HERO).
+static func _hero_pile_index(duel, p: int, loc: int, not_cid: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, loc):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+		var cid: int = CustomDuelOps.raw_id(duel, idx)
+		if cid != 0 and cid != not_cid and CustomDuelOps.is_monster(duel, idx) and cid in CustomDuelOps.HERO_IDS:
+			return i
+	return -1
+
+
+## Elemental HERO Spirit of Neos (3212): Deck index of an "Elemental HERO" NORMAL Monster, or -1.
+static func _spirit_normal_hero_index(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, i)
+		var cid: int = CustomDuelOps.raw_id(duel, idx)
+		if cid != 0 and cid in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.is_normal_monster(duel, idx):
+			return i
+	return -1
+
+
+## Neos Wiseman (3296): the Damage Step burn. "Inflict damage to your opponent equal to the ATK of the monster it
+## battled, and you gain Life Points equal to that monster's DEF."
+static func _wiseman_burn(duel, owner_p: int, battled_idx: int) -> void:
+	if battled_idx == 0:
+		return
+	CustomDuelOps.damage(duel, 1 - (owner_p & 1), CustomDuelOps.base_atk(duel, battled_idx), false)
+	CustomDuelOps.heal(duel, owner_p, CustomDuelOps.base_def(duel, battled_idx))
 
 
 static func _neos_pile_index(duel, p: int, loc: int) -> int:
