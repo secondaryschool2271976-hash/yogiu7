@@ -13,7 +13,28 @@ extends RefCounted
 ## (21 = trampa, 22 = magia, < 21 monstruo), 25-28 nivel, 29-31 atributo.
 
 const MAX_INDEX := 0x7fe
+## prop() reads the index with eleven bits (`index &= 0x7ff`), so a row at 0x800 or above would read
+## ANOTHER card's stats with no error at all - a wrong ATK that looks like a real ATK. MAX_INDEX is one
+## below this today; the merge refuses anything at or above the mask by name, so raising MAX_INDEX later
+## cannot reintroduce the silent read.
+const PROP_INDEX_MASK := 0x7ff
 const EXTRA_CARDS_PATH := "res://assets/cards/extra_cards.json"
+
+
+## Accept or refuse ONE extra_cards.json row's index. Empty string = accepted; anything else is the
+## reason, printed by the merge. Static and table-free on purpose: a row with index 0x800 cannot be
+## shipped to test the refusal, so the decision has to be callable on its own (tests/prop_index_guard_test.gd).
+static func row_index_refusal(iid: int, index: int) -> String:
+	if index <= 0:
+		return "internal_id %d con index %d no se carga: el index debe ser 1 o mas (0 es la ranura vacia). La carta no se puede jugar." % [iid, index]
+	if index > PROP_INDEX_MASK:
+		# prop() masks with 0x7ff, so this row would read the stats of the card 0x800 slots below it, silently.
+		return "internal_id %d con index %d no se carga: prop() lee el indice con 11 bits (0x%x), asi que ese index leeria las estadisticas de OTRA carta sin ningun error. El index mas alto que la tabla puede servir es %d. La carta no se puede jugar." % [iid, index, PROP_INDEX_MASK, PROP_INDEX_MASK]
+	if index > MAX_INDEX:
+		return "internal_id %d con index %d no se carga: el index maximo de esta tabla es %d. La carta no se puede jugar." % [iid, index, MAX_INDEX]
+	if iid <= 0:
+		return "internal_id %d con index %d no se carga: el internal_id debe ser mayor que 0. La carta no se puede jugar." % [iid, index]
+	return ""
 
 var ids := PackedInt32Array()
 var int_ids := PackedInt32Array()
@@ -83,10 +104,11 @@ func _merge_extra_cards() -> void:
 			continue
 		var idx := int(raw.get("index", 0))
 		var iid := int(raw.get("internal_id", 0))
-		if idx <= 0 or idx > MAX_INDEX or iid <= 0:
-			# Una fila rechazada aqui no se puede quedar en silencio: index_of() caeria en el
-			# indice de una carta nativa y la carta se jugaria como esa, sin ningun error.
-			push_error("extra_cards.json: internal_id %d con index %d no se carga: el index debe estar entre 1 y %d e internal_id ser mayor que 0. La carta no se puede jugar." % [iid, idx, MAX_INDEX])
+		# One decision, one function: row_index_refusal() says yes or says why, and a test can call it
+		# with an index the pool does not contain (see tests/prop_index_guard_test.gd).
+		var why := row_index_refusal(iid, idx)
+		if why != "":
+			push_error("extra_cards.json: %s" % why)
 			if iid > 0:
 				refused.append(iid)
 			continue
