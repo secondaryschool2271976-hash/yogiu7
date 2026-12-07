@@ -932,3 +932,37 @@ Two fixture mistakes on the way, both worth keeping:
 2. The first expectation was 6600, computed from the p20_battle_dmg.json cell name "33 (DEF 600)". That
    name is wrong: 600 is card 33's ATK, its DEF is 1500. The red run read 8000, so the red was right for the
    right reason, but the number in the cell was not; field_stats settled it before the green run.
+
+## 3184 Darkbright, clause 3 of 3: destroyed by battle, then destroy 1 monster the opponent controls (md5 2fa50034)
+
+Printed clause: "If this card is destroyed by battle and sent to the Graveyard: Target 1 monster your opponent
+controls; destroy that target."
+
+Route: a real battle. `ai_battle` with turn_p 1, the AI's card 37 (2300 ATK) attacking 3184 (2000 ATK) on p0.
+That path runs duel_port_m's post-battle routine, which is where on_destroyed(by_battle=true) is fired for a
+battle destruction. Two routes that look right and are not: `battle_destroy` calls _m_battle_destroy, which
+only writes the destination pointers and never calls on_destroyed, and CustomDuelOps.destroy_zone (what the
+`prot` act uses, and what the handler itself calls on its target) does not call on_destroyed either - it just
+removes the card. A clause gated on on_destroyed cannot be measured through either one.
+
+Red-before, handler absent: 3184 destroyed by battle, the opponent's monster still there. Green-after, arm in
+CustomEffectsMonsters2.on_destroyed: the destroyed card goes to the GY and the opponent's only monster is
+destroyed by the clause. Both cells GREEN in the green run, failure_events 0.
+
+Controls: the no-clause control (2559 destroyed by the same battle) leaves both opponent monsters in place,
+GREEN in the red run and in the green run - it is the direction that catches the clause firing for a card that
+does not have it. The single-legal-target control (one opponent monster, nothing to protect) fails in the red
+run and passes in the green run, so it catches "did nothing because it needed two candidates".
+
+NOT measured, and this is the open piece: the two-opponent-monster cell, where the clause opens its target
+dialog and the player picks. With the handler present the dialog opens ("اختر الهدف") and nothing is destroyed
+until it is answered, which is correct behaviour; the harness could not answer it inside the ai_battle frame
+loop. Three attempts, all leaving the dialog open at scenario end: top-level "answers": [1], act "dlg_ans": 1,
+and act "list_ans": 1 with "dlg": true. So "destroyed the wrong monster" has no verdict on this build - the
+bystander assert exists in the fixture design but no run has evaluated it. It needs either an act that can
+answer a choose_zone target dialog inside the battle drive, or a driver change, which is the parent's call.
+The blocked cell is not in the shipped fixture (probe_clause_3184_destroy.json holds the two controls only);
+its evidence is the two_target_dialog_unanswered log.
+
+One more route note: the predicate reads raw_id rather than is_monster(), which is false for Fusion Monsters,
+and a Fusion Monster is a legal target for this clause.
