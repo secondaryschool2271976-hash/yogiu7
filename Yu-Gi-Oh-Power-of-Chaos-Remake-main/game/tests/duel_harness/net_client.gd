@@ -588,6 +588,7 @@ func _run() -> void:
 	if scen == "attack" and _last_lp == "":
 		_fail += 1
 		_log("!! FAIL attack scenario produced no LP line: nothing was driven or asserted (asserted=0 is not a pass)")
+	_log("XSTATE role=%s %s" % [role, _xstate()])
 	_log("RESULT fail=%d" % _fail)
 	var _failed := 0
 	for _c in _checks:
@@ -896,8 +897,32 @@ func _field() -> String:
 	for pl in 2:
 		for z in 10:
 			if CustomDuelOps.zone_idx(duel, pl, z) != 0:
-				out.append("p%dz%d=%d%s%s" % [pl, z, CustomDuelOps.zone_id(duel, pl, z), "" if CustomDuelOps.is_face_up(duel, pl, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(duel, pl, z)) if z < 5 else ""])
+				var tf := "[TRIB]" if z < 5 and bool(CustomDuelOps.zflags(duel, pl, z).get("tribute_summoned", false)) else ""
+				out.append("p%dz%d=%d%s%s%s" % [pl, z, CustomDuelOps.zone_id(duel, pl, z), "" if CustomDuelOps.is_face_up(duel, pl, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(duel, pl, z)) if z < 5 else "", tf])
 	return " ".join(out)
+
+
+## Role-neutral end state for tools/compare_pair: A = guest, B = host. Each client is p0 in its own sim, so the host's p0 is B and the
+## guest's p0 is A. Field cells (zone, id, face, ATK, flags), LP, graveyard and banish per side, sorted. No hands (the rig fills them).
+func _xstate() -> String:
+	var side := {}
+	for pl in 2:
+		var who := ("B" if role == "host" else "A") if pl == 0 else ("A" if role == "host" else "B")
+		var cells := PackedStringArray()
+		for z in 10:
+			if CustomDuelOps.zone_idx(duel, pl, z) != 0:
+				var tf := "[TRIB]" if z < 5 and bool(CustomDuelOps.zflags(duel, pl, z).get("tribute_summoned", false)) else ""
+				cells.append("z%d=%d%s%s%s" % [z, CustomDuelOps.zone_id(duel, pl, z), "" if CustomDuelOps.is_face_up(duel, pl, z) else "(fd)", ("@%d" % CustomDuelOps.eff_atk(duel, pl, z)) if z < 5 else "", tf])
+		var gy := []
+		for i in CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_GRAVE):
+			gy.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl, CustomDuelOps.LOC_GRAVE, i)))
+		gy.sort()
+		var bn := []
+		for i in CustomDuelOps.pile_count(duel, pl, CustomDuelOps.LOC_BANISH):
+			bn.append(CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, pl, CustomDuelOps.LOC_BANISH, i)))
+		bn.sort()
+		side[who] = "lp=%d field=[%s] gy=%s ban=%s" % [CustomDuelOps.get_lp(duel, pl), " ".join(cells), str(gy).replace(" ", ""), str(bn).replace(" ", "")]
+	return "A{%s} B{%s}" % [side["A"], side["B"]]
 
 
 func _hex(at: int) -> String:

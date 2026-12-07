@@ -16,7 +16,10 @@ expect() { if [ "$3" == "$4" ]; then echo "    ok   $2: $3"; else echo "    FAIL
 has() { if [[ "$3" == *"$4"* ]]; then echo "    ok   $2 contains $4"; else echo "    FAIL $2: '$3' lacks '$4'"; CASE_FAIL=1; fi; }
 hasnt() { if [[ "$3" != *"$4"* ]]; then echo "    ok   $2 has no $4"; else echo "    FAIL $2: '$3' has '$4'"; CASE_FAIL=1; fi; }
 run() { local c=$1; shift; echo "== $c"; CASE_FAIL=0
-  bash $HERE/run_online_pair.sh $G $D reg-$c ${FRAMES:-750} --scenario=attack --attack_turn=2 --ha_turn=2 --ha_frames=120 "$@" > /tmp/online-reg-$c-run.log 2>&1; }
+  bash $HERE/run_online_pair.sh $G $D reg-$c ${FRAMES:-750} --scenario=attack --attack_turn=2 --ha_turn=2 --ha_frames=120 "$@" > /tmp/online-reg-$c-run.log 2>&1
+  # Harness verdict: both clients' own XSTATE (host == guest) plus trailers. A missing line fails. Extra key=value args = shared-state expectations.
+  python3 $HERE/compare_pair.py /tmp/online-reg-$c-host.log /tmp/online-reg-$c-guest.log $PAIR_EXPECT > /tmp/online-reg-$c-pair.log 2>&1 || { CASE_FAIL=1; sed "s/^/    /" /tmp/online-reg-$c-pair.log | grep -v "^    PAIR" ; }
+  grep "^PAIR" /tmp/online-reg-$c-pair.log | cut -c1-400 | sed "s/^/    /"; }
 done_case() { if [ $CASE_FAIL == 0 ]; then echo "  PASS $1"; else echo "  FAIL $1"; FAILS=$((FAILS+1)); fi; }
 sel() { [ ${#SELECT[@]} == 0 ] && return 0; for s in "${SELECT[@]}"; do [ "$s" == "$1" ] && return 0; done; return 1; }
 SELECT=("$@")
