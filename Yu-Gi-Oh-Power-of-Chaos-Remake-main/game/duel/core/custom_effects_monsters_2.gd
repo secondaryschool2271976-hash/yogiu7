@@ -1761,6 +1761,14 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
 						CustomDuelOps.shuffle_deck(duel, p))
 	match cid:
+		3184: # Elemental HERO Darkbright: "If this card is destroyed by battle and sent to the Graveyard: Target 1
+			# monster your opponent controls; destroy that target." The predicate reads a raw id rather than
+			# is_monster(), which is false for Fusion Monsters (a legal target here).
+			if by_battle and not CustomDuelOps.is_skill_drain_active(duel):
+				var db_pred := func(d, pl, zz, idx) -> bool: return pl == opp and zz < 5 and CustomDuelOps.raw_id(d, idx) != 0
+				CustomDuelOps.choose_zone_then(duel, p, db_pred, true, true, func(pick) -> void:
+					if not pick.is_empty():
+						CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"])))
 		3512: # Timaeus the Knight of Destiny: destroyed by battle -> may Special Summon 3 Legendary Knights
 			CustomLegendary.on_knight_of_destiny_destroyed(duel, p, by_battle)
 		3187: # Elemental HERO Shadow Mist: sent to the GY -> the player may add 1 "HERO" monster from the Deck to the hand
