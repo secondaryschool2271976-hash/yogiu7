@@ -1437,6 +1437,24 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 		CustomDuelOps.destroy_zone(duel, def_p, def_z)
 	if cid == 2811 and def_z >= 0 and not CustomDuelOps.is_face_up(duel, def_p, def_z):
 		CustomDuelOps.set_stat_val(duel, atk_p, atk_z, 2400, -1, true)
+	# Spirit of Yubel (3232): "When an opponent's monster declares an attack: You can Special Summon this card from
+	# your hand." Once per turn (slot 1; the add-or-Set clause is slot 2). The card waits in the attacked player's
+	# hand, so its owner is 1 - atk_p.
+	var sy_p: int = 1 - atk_p
+	if CustomDuelOps.can_hopt(duel, sy_p, 3232, 1) and not CustomDuelOps.is_skill_drain_active(duel) \
+			and CustomDuelOps.find_pile_index_by_id(duel, sy_p, CustomDuelOps.LOC_HAND, 3232) >= 0 \
+			and CustomDuelOps.free_monster_zone(duel, sy_p) >= 0:
+		CustomDuelOps.ask_optional(duel, sy_p, CustomDuelOps.lang_text(
+			"روح يوبيل: هل تريد استدعاءها استدعاء خاصا من يدك؟",
+			"Espíritu de Yubel: ¿Invocarla por Procedimiento Especial desde tu mano?",
+			"Spirit of Yubel: Special Summon this card from your hand?"),
+			func() -> void:
+				if not CustomDuelOps.can_hopt(duel, sy_p, 3232, 1):
+					return
+				CustomDuelOps.mark_hopt(duel, sy_p, 3232, 1)
+				var sy_i: int = CustomDuelOps.find_pile_index_by_id(duel, sy_p, CustomDuelOps.LOC_HAND, 3232)
+				if sy_i >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, sy_p, CustomDuelOps.LOC_HAND, sy_i, sy_p, true, false))
 	return true
 
 
