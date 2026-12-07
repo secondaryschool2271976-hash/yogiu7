@@ -44,6 +44,7 @@ const ACT_KINDS := [
 	"attr_list",
 	"auto_turn",
 	"battle_damage",
+	"damage_calc",
 	"battle_destroy",
 	"battle_end",
 	"bom",
@@ -5667,6 +5668,25 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				CustomEffectsMonsters2.on_summon_or_flip(eng, p, ez, cid, ev)
 		_idle(duel, 4000)
 		print("  EVENT ", ev, " -> ", _state(eng))
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "damage_calc":
+		# Core damage-calculation window for one battle. Both monsters are already on the field from the fixture,
+		# so this runs the same hook the engine runs at that point (CustomCardEffects.on_damage_calc) with the
+		# attacker's and defender's zones, then checks the board and the LP. It adds an act kind and changes
+		# nothing else.
+		#   {"p":0,"kind":"damage_calc","ap":0,"az":0,"dp":1,"dz":0}
+		var dc_ap: int = int(act.get("ap", p))
+		var dc_az: int = int(act.get("az", 0))
+		var dc_dp: int = int(act.get("dp", 1 - (dc_ap & 1)))
+		var dc_dz: int = int(act.get("dz", 0))
+		print("  DC before ", _state(eng))
+		CustomCardEffects.on_damage_calc(eng, dc_ap, dc_az, dc_dp, dc_dz)
+		_pump_choices(duel, sc)
+		_idle(duel, 4000)
+		for _kf in 30: duel.frame()
+		print("  DC after ", _state(eng))
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
