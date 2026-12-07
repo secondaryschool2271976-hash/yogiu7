@@ -3722,6 +3722,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_idle(duel, 2000)
 		else:
 			eng.m.set_u8(0xa1340d, 0)
+		if bool(act.get("enter_action1", false)):
+			# The PLAYER'S OWN activation of Fusion Gate itself: mask 0x8 at loc 10, dispatched through f53a400 action 1,
+			# the same entry the field-card menu uses. Answers whether the card's activation routes 0x60b to f5703c0.
+			if int(eng.m.u8(0xa1340d)) != 0:
+				eng.m.set_u8(0xa1340d, 0)
+			var gz: int = int(act.get("gate_zone", 10))
+			var gidx: int = eng.m.u16(DuelMem.zone(p, gz)) & 0xfff
+			eng.m.set_u32(0xa161a4, p)
+			eng.m.set_u32(0xa161a8, 10)
+			eng.m.set_u32(0xa161ac, 0)
+			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (1 << 2))
+			eng.m.set_u8(0xa1340f, (10 << 1) | (p & 1))
+			eng.m.set_u8(0xa13410, 0)
+			eng.m.set_u16(0xa13404, gidx)
+			print("  FG2 ENTER gate mask=0x%x action 1 ret=%d step=%d | %s" % [eng.f5710d0(0, 0, gidx), eng.f53a400(), int(eng.m.u8(0xa1340d)), _state(eng).substr(0, 200)])
+			_idle(duel, 2000)
 		var fidxs: int = CustomDuelOps.pile_idx(eng, p, 12, 0)
 		for st4 in 3:
 			var r4: int = eng.f5703c0()

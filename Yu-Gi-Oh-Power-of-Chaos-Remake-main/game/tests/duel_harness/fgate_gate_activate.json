@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "fgate_activate_gate_offers_8_with_a_recipe Gate face up, 2555+2557 in hand, 2559 in the fusion deck",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fmenu",
+    "phase": 2
+   },
+   "expect": {
+    "p0.nsummon": 8,
+    "p0.validated": 512
+   }
+  },
+  {
+   "name": "fgate_activate_gate_offers_nothing_without_a_recipe Gate face up, no matching recipe",
+   "hand": [
+    [
+     2555,
+     3
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fmenu",
+    "phase": 2
+   },
+   "expect": {
+    "p0.nsummon": 0,
+    "p0.validated": 0
+   }
+  },
+  {
+   "name": "fgate_activate_route Gate face up, Activate on the card itself, 2555+2557 tapped, 2559 on the field and the materials banished",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1547,
+      "zone": 10
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "fgate2",
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "enter_action1": true,
+    "gate_zone": 10,
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2559,
+    "p0.banish.has:2555": true,
+    "p0.banish.has:2557": true,
+    "p0.grave.has:2555": false
+   },
+   "allow_open_prompt": true,
+   "expect_guards": 1
+  }
+ ]
+}

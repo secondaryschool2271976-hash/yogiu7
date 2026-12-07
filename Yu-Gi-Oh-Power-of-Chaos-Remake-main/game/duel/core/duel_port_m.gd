@@ -1211,7 +1211,18 @@ func f5710d0(opponent: int, mask: int, index: int) -> int:
 		if owner == 0 or opponent != 0:
 			if loc == 0: return mask | f570cb0(index, owner)
 			if loc == 11: return mask | int(invoke_original(0x570450, [owner, m.u32(0xa161ac), index]))
-			return mask | f570e50(owner, 5 if loc == 10 else m.u32(0xa161ac), index)
+			var fmask: int = mask | f570e50(owner, 5 if loc == 10 else m.u32(0xa161ac), index)
+			if loc == 10 and (fmask & 8) == 0 and (effect_card_id(index) & 0xffff) == 0x60b:
+				# Fusion Gate face up: the card itself offers Activate when a fusion is available. Same recipe test the
+				# Fusion deck pile runs below (f401ad0(0x60b) + f552e00), so the Activate never opens onto nothing.
+				var fphase := (m.u8(0xa133f2) >> 1) & 7
+				if fphase == 2 or fphase == 4:
+					var fgate_e := m.local(20)
+					m.clear(fgate_e, 20)
+					m.set_u16(fgate_e, f401ad0(0x60b))
+					if f552e00(fgate_e) != 0:
+						fmask |= 8
+			return fmask
 	elif loc == 12:
 		var phase := (m.u8(0xa133f2) >> 1) & 7
 		if f543fc0() == 0x60b and (phase == 2 or phase == 4):
