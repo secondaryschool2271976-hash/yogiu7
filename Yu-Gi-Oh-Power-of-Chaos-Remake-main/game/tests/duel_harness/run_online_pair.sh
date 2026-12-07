@@ -10,10 +10,10 @@ if ! (echo > /dev/tcp/127.0.0.1/$PORT) 2>/dev/null; then
   (cd ../relay-server && PORT=$PORT setsid nohup node server.js > /tmp/online-relay.log 2>&1 &)
   sleep 2
 fi
-pkill -f net_client.tscn; rm -f /tmp/online-room.txt
+pkill -f net_client.tscn; rm -f /tmp/online-room.txt /tmp/online-$T-host /tmp/online-$T-guest
 A="--path game res://tests/duel_harness/net_client.tscn --"
-C="--data=$D --codefile=/tmp/online-room.txt --relay=ws://127.0.0.1:$PORT --frames=$F"
-timeout 110 xvfb-run -a "$G" $A --role=host $C "$@" > /tmp/online-$T-host.log 2>&1 &
+C="--data=$D --codefile=/tmp/online-room.txt --relay=ws://127.0.0.1:$PORT --frames=$F --peerdone=/tmp/online-$T"
+timeout 110 xvfb-run -a "$G" ${PAIR_GODOT_FLAGS:-} $A --role=host $C "$@" > /tmp/online-$T-host.log 2>&1 &
 sleep 3
-timeout 110 xvfb-run -a "$G" $A --role=guest $C "$@" > /tmp/online-$T-guest.log 2>&1 &
+timeout 110 xvfb-run -a "$G" ${PAIR_GODOT_FLAGS:-} $A --role=guest $C "$@" > /tmp/online-$T-guest.log 2>&1 &
 wait

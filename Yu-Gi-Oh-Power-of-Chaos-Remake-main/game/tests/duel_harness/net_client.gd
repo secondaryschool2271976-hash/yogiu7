@@ -50,7 +50,7 @@ func _run() -> void:
 		"filler", "frames", "fusion_ids", "game", "grave", "gy", "gyadd", "gyzombie", "ha_frames", "ha_turn",
 		"hand_action", "hand_card", "hand_ids", "handmon", "hc", "hc_action", "hc_reenter", "hold_frames",
 		"hov_i", "hov_id", "hov_zone", "jk_card", "jk_role", "jk_turn", "list_ans", "list_tap_at", "lp0", "mats",
-		"mats_at", "mixdeck", "mode", "mon_card", "nogy", "noset", "old_client", "oppgy", "opts", "pickhook",
+		"mats_at", "mixdeck", "mode", "mon_card", "nogy", "noset", "old_client", "oppgy", "opts", "peerdone", "pickhook",
 		"pilepick", "probe", "probe_at", "prompt_picks", "reenter", "relay", "reqtest", "resolve", "resolve_at",
 		"resolve_loc", "resolve_z", "rig", "rival_st", "role", "rp_at", "rwatch", "scenario", "scenarios",
 		"set_card", "shot_frames", "sn_at", "sn_destroy", "sn_zone", "ss", "ss_loc", "surrender_at", "tag",
@@ -349,7 +349,34 @@ func _run() -> void:
 			return {"yes": true, "val": clampi(pick_i, 0, maxi(opts.size() - 1, 0))}
 	_log("duel started")
 	var reqtest := _arg("reqtest", "")  # driver only: "cancel" or "plain" -> one 0xf0c4 list request to the remote player
-	while frames < max_frames:
+	# A frame budget is a frame count, not wall time: a client that reaches it first would close the connection while a slower peer is
+	# still simulating. With --peerdone=<prefix> each client writes <prefix>-<role> when its own budget is reached and keeps stepping
+	# frames until the peer's file exists (then PEER_GRACE more frames, so the last packets land) or the wall cap passes.
+	var peerdone := _arg("peerdone", "")
+	var peer_file := peerdone + "-" + ("guest" if role == "host" else "host")
+	var my_file := peerdone + "-" + role
+	var peer_seen_f := -1
+	var wall0 := Time.get_ticks_msec()
+	var peer_wait_failed := false
+	while true:
+		if frames >= max_frames:
+			if peerdone == "":
+				break
+			if not FileAccess.file_exists(my_file):
+				var mf := FileAccess.open(my_file, FileAccess.WRITE)
+				if mf != null:
+					mf.store_string(str(frames))
+					mf.close()
+				_log("PEERWAIT my budget reached at frame %d" % frames)
+			if peer_seen_f < 0 and FileAccess.file_exists(peer_file):
+				peer_seen_f = frames
+				_log("PEERWAIT peer budget file seen at frame %d" % frames)
+			if peer_seen_f >= 0 and frames - peer_seen_f >= 30:
+				break
+			if Time.get_ticks_msec() - wall0 > 90000:
+				peer_wait_failed = true
+				_log("!! FAIL peer never reached its frame budget within the wall cap (rx=%d)" % Lan.received_packets)
+				break
 		Lan._poll()
 		if reqtest != "" and _is_driver() and frames == 250:
 			var holder2: Array = [-1]
@@ -588,7 +615,10 @@ func _run() -> void:
 	if scen == "attack" and _last_lp == "":
 		_fail += 1
 		_log("!! FAIL attack scenario produced no LP line: nothing was driven or asserted (asserted=0 is not a pass)")
+	_log("RX role=%s received_packets=%d last_rx_frame=%d final_frame=%d" % [role, Lan.received_packets, _rx_f, frames])
 	_log("XSTATE role=%s %s" % [role, _xstate()])
+	if peer_wait_failed:
+		_fail += 1
 	_log("RESULT fail=%d" % _fail)
 	var _failed := 0
 	for _c in _checks:
@@ -1673,7 +1703,10 @@ func _script_attack(f: int) -> void:
 		return
 	var ph: int = (duel.m.u16(0xa133f2) >> 1) & 7
 	if _is_driver() and _atk_turns >= int(_arg("attack_turn", "2")):
-		if f % 10 != 0:
+		# A one-frame main phase (phase 2) must still get its hand action: the 10-frame sampling gate below missed it in 2 of 20 host-driver runs.
+		var _want_ha: bool = int(_arg("hand_card", "0")) != 0 and ph == 2 and not _ha_done and _atk_turns >= int(_arg("ha_turn", "1"))
+		var _want_dres: bool = int(_arg("direct_resolve", "0")) != 0 and ph == 2 and not _dres_done
+		if f % 10 != 0 and not _want_ha and not _want_dres:
 			return
 		var hover := {}
 		var press := 0
@@ -1790,7 +1823,12 @@ func _watch_end() -> void:
 ## --lp0=1 forces the surrendering client's LP to 0 first. --old_client=1 on the receiver drops 0xfe06 (a build without the patch
 ## ignores unknown control packets): simulated by pinning Lan.peer_surrendered back to false each frame.
 
+var _rx_n := -1
+var _rx_f := 0
 func _watch_lp() -> void:
+	if Lan.received_packets != _rx_n:
+		_rx_n = Lan.received_packets
+		_rx_f = frames
 	var st := "lp_me=%d lp_rival=%d phase=%d turnbyte=%02x field=[%s]" % [CustomDuelOps.get_lp(duel, 0), CustomDuelOps.get_lp(duel, 1), (duel.m.u16(0xa133f2) >> 1) & 7, duel.m.u8(0xa133f2), _field()]
 	if st != _last_lp:
 		_last_lp = st

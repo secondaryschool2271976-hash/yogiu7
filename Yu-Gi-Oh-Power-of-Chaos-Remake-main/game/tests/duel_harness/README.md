@@ -3581,3 +3581,14 @@ strip directly.
 **One count, one name.** `net_client.gd`'s TRAILER now prints `client_checks=N failed=M`, and says in the line that the online verdict is `PAIR asserted=N`, not this count, so the two counts cannot be read as each other. `compare_pair.py` reads the renamed field.
 
 **One history for one file.** The replacement patch ships `compare_pair.py` as a new file while this branch already carried one from the earlier online rig, so it arrived as a conflict. The two versions were identical except the TRAILER field name (`asserted=` to `client_checks=`); the patch side was taken and there is one `compare_pair.py` on the branch, reading the renamed field. Do not re-add the earlier version: the only difference between them is the field name.
+
+### 75. A frame budget is a frame count, not wall time: `--peerdone` waits for the peer's budget, not its trailer
+
+**What happened.** Under `--fixed-fps 60` on a 1 CPU / 2 GB box the idle guest burns its 750 frames at full speed while the host's sim runs well below 60 fps, so the guest finishes and closes the connection before the host can attack: guest 39 packets, last at frame 203; host 36, last at frame 198; host `ok=false` from frame 292. 0 of 3 runs passed. That is why "always --fixed-fps" fits the rig lane's box and not this one.
+
+**The fix.** `--peerdone=<prefix>`, passed by `run_online_pair.sh` as `--peerdone=/tmp/online-$T`: each client writes `<prefix>-<role>` when its own budget is reached and keeps stepping frames until the peer's file exists plus 30 frames, or a 90 s wall cap (then `!! FAIL`). With it, fixed-fps passed 3 of 3 and the normal run 2 of 2. Set the flag with `PAIR_GODOT_FLAGS="--fixed-fps 60"`; the default is no flag. This waits for the peer's budget file, not the peer's trailer: the XSTATE is still captured by each client after its own loop.
+
+**Packet receipt.** Each client prints `RX role=.. received_packets=N last_rx_frame=F final_frame=F` before XSTATE.
+
+**Activation, for the record.** The engine's own action path on the guest (menu-action bytes + f53a400, no tap), packets over the local relay, no side answering for the other, Joey not covered.
+
