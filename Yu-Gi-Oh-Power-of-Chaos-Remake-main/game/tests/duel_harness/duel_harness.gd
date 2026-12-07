@@ -2082,10 +2082,11 @@ func _run() -> void:
 			_sc_failed += 1
 		if _cell_red and _cell_record_reason != "":
 			_record_fail_events += failures - fail_before
-		# ENTRY 60: an unexercised declaration is not a verdict. A cell that is red for its own reasons keeps its red, and a
-		# cell whose prompt is still open keeps the prompt_open verdict (that is a different finding); everything else with a
-		# declared-but-unused answer is RECORD.
-		if _dlg_unexercised > 0 and _cell_record_reason == "" and not _cell_red and _open_prompt_here == "":
+		# ENTRY 60: an unexercised declaration is not a verdict. A cell that is red for its own reasons keeps its red, a cell
+		# whose prompt is still open keeps the prompt_open verdict (that is a different finding), and a CONTROL keeps the
+		# verdict its expect_fail machinery gives it - the control did its job, and the contract written before the first run
+		# says the six controls read GREEN with only the guard gone. Everything else with a declared-but-unused answer is RECORD.
+		if _dlg_unexercised > 0 and _cell_record_reason == "" and not _cell_red and _open_prompt_here == "" and not _in_control:
 			_cell_record_reason = "declared dialog answer never used: the act opened no dialog (%d declaration(s))" % _dlg_unexercised
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
 		if _sc_wrong_dialect:
