@@ -51,11 +51,14 @@ func _ready() -> void:
 	# estar en la lista lleva su razon, y la cuenta sale del pool menos esa lista. Asi el dia que una
 	# carta se caiga de la lista fuera de ella, o una de la lista vuelva a entrar, el gate lo dice en
 	# vez de callarse con un numero que coincide. 1917 era aritmetica de antes del arte: pool menos los
-	# 5 tokens, sin contar las 3 cartas que no tienen fuente de arte.
+	# 5 tokens, sin contar las cartas que no tienen fuente de arte. 267 y 693 salieron de esta lista el
+	# 2026-12-07 en 221e0a6d (art lane), el dia que sus caras entraron al pack: siguen sin fuente en
+	# arab-duelists y sus caras vinieron de YGOPRODeck por passcode. 1903 sigue aqui y se queda: su
+	# passcode en el pool es el centinela ffffffff, asi que no hay passcode que buscar y el oraculo no
+	# tiene carta con ese nombre. Un id que vuelve a estar reachable sin salir de esta lista pone el
+	# verdict en FAIL, que es como se noto que 267 y 693 ya tenian cara.
 	var excluded := {
-		267: "no art source",
-		693: "no art source",
-		1903: "no art source",
+		1903: "no art source anywhere: ffffffff sentinel passcode, no oracle record",
 		1920: "token",
 		1921: "token",
 		1922: "token",
