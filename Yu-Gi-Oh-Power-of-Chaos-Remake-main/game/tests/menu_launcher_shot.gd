@@ -26,6 +26,8 @@ func _ready() -> void:
 			_click = true
 		elif arg == "--skip-signin":
 			_skip_signin = true
+		elif arg.begins_with("--lang="):
+			Assets.lang = arg.trim_prefix("--lang=")
 		elif arg.begins_with("--current-code="):
 			_current_code = int(arg.trim_prefix("--current-code="))
 	if _size != Vector2i.ZERO:
