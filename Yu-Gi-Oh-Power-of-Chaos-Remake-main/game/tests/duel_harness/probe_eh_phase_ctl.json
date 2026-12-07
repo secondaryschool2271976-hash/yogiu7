@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "STANDBY-3154 STANDBY phase=1: Woodsman on the board with 1003 on top of the deck. Only a Standby tick should add it; if the Main Phase cell adds it too, the add is not coming from the phase.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3154,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  },
+  {
+   "name": "STANDBY-3154 CONTROL phase=2 Main Phase, same cell: Woodsman on the board with 1003 on top of the deck. Only a Standby tick should add it; if the Main Phase cell adds it too, the add is not coming from the phase.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3154,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 200,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  }
+ ]
+}

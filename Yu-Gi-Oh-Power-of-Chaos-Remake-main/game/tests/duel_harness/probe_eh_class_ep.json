@@ -1,0 +1,134 @@
+{
+ "scenarios": [
+  {
+   "name": "CLASS-STANDBY 3154 Woodsman via the standby act: turn_p 0, Standby phase, 1003 on top of the deck. The tick must add 1003 to the hand.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby",
+    "p": 0,
+    "turn_p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  },
+  {
+   "name": "CLASS-STANDBY CONTROL: same standby act, Woodsman not on the field (2557 there instead). 1003 must stay in the deck.",
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "standby",
+    "p": 0,
+    "turn_p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": false,
+    "p0.deck.has:1003": true
+   }
+  },
+  {
+   "name": "CLASS-END 3153 Lady Heat via the m2_phase act with which=ep: two face-up Elemental HEROes means 400 damage, so the opponent goes to 7600.",
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "m2_phase",
+    "which": "ep",
+    "p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.lp": 7600
+   }
+  },
+  {
+   "name": "CLASS-END CONTROL: same End Phase act with no Lady Heat on the board. The opponent must stay at 8000.",
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "m2_phase",
+    "which": "ep",
+    "p": 0,
+    "answers": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
