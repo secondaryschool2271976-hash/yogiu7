@@ -3466,3 +3466,20 @@ run. One of the eleven is measured both ways, cell 6 on the pre-patch helper f33
 board `field=["z0:2561D@2500/2000"] gy=[1008]`; unpinned, rc=124 VOID with `win=(1280, 1024) cs=(800, 600)`, the engine
 dialog left open at `hover=-1 pressed=-1` until the timeout. The other ten are the population to re-run, not a set known to
 fail.
+
+## The level pick is per-character, measured on .112 (`4de09a38`)
+
+`new_ladder_validate.tscn -- --data=... --storage=...` on the shipped tree: rc 0, 575 OK, 0 FAIL, `VALIDATE done fails=0`.
+The scope case gives kaiba `nl8` while yugi stays `auto`:
+
+    OK   SCOPE kaiba nl8 leaves yugi on the original ladder
+    OK   SCOPE yugi plays his own original level-1 deck=yugi/file/cpujj.json
+    OK   SCOPE kaiba plays his own level-8 new deck=newladder:kaiba:8:0
+    OK   SCOPE yugi strip reads his own level 1: Level 1 · 0/1
+    OK   SCOPE kaiba strip reads his own level 8: Level 8 · 0/1
+
+So a level picked for one duelist does not move another duelist's level, deck or strip in the build players have. The keys are
+`SaveData.data["stats"][game]["new_level"]` and `LauncherSettings.offline_difficulty[game]`, both scoped to the duelist, and
+`new_ladder.gd` and `launcher_settings.gd` are identical between `4de09a38` and build-100, so this is not something that changed
+after the cut. Still unmeasured: the same pick made through the setup overlay on a device. This run drives the setup API and the
+strip directly.
