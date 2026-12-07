@@ -139,3 +139,41 @@ path is not ours to change from here.
 Commits made from the measuring worktree are local to that worktree. They are not build-100's
 tip and no other tree can see them; say "my tree is at <sha>" and hand over format-patch files,
 and fetch before saying anything about a branch that someone else ships.
+
+## Correction: the tribute summon did not eat the monster
+
+An earlier version of this note said a tribute summon ate the card it summoned, because a run
+showed `mon` [21] at one dump and `mon` empty with `grave_ids` [1, 21] one dump later with no
+input from the step file in between. That reading was wrong.
+
+What actually happened: the opponent answered the summon with Torrential Tribute (internal id
+1425, a Normal Trap: destroy all monsters on the field when a monster is Summoned). The visual
+layer said so and the board could not: at the dump before the monster vanished, `_visual.active`
+read `{p 1, card 1425, kind "reaction_activation", cmd 62, mode "portrait_native", frames 125,
+wait_voice true, voice_duration_ms 4161, sound joey/voice/internal/joey_15.wav}`. Deck 38,
+banish 0 and hand unchanged throughout, so nothing was reshuffled and nothing was consumed by
+the summon path.
+
+The lesson is the same one as the busy gate, one step further: when a card disappears with no
+input from the step file, read `_visual.active` first, not last. The board state cannot see an
+opponent's activation, and a dump that reads only the board will keep producing "the engine ate
+it" findings.
+
+## The fusion pile is gated on Fusion Gate being on the field
+
+Measured with the headless duel harness (`act kind "fmenu"`, `expect p0.validated`, mask
+0x200 = the Gate's fusion, 0x400 = a contact fusion the card offers itself), Yugi rules,
+Red-Eyes 81 + Summoned Skull 21 with Black Skull Dragon 2694 in the fusion deck:
+
+| board | pile mask |
+| --- | --- |
+| Red-Eyes in hand, Summoned Skull on field, no Gate, no Polymerization | 0 |
+| both materials in hand, no Gate, no Polymerization | 0 |
+| Fusion Gate 1547 in HAND only, materials split | 0 |
+| Fusion Gate 1547 in HAND only, both materials in hand | 0 |
+| Fusion Gate 1547 in the field zone (zone 10), materials split | 0x200 |
+
+So the fusion menu does not fuse with the field empty, and a Gate in hand does not open it. If
+a player reports that the fusion button works while the card "does not activate", the pile
+offering 0x200 means the Gate was already in the field zone at that moment, which is worth
+checking before calling the fusion menu defective.
