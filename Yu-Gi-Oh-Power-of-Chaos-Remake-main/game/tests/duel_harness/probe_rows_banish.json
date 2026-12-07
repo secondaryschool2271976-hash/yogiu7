@@ -1,0 +1,14 @@
+{
+ "scenarios": [
+  {
+   "name": "ROWS which rows dispatch to the routines that remove a card from play",
+   "first": 0,
+   "hand": [[], []],
+   "field": [[], []],
+   "print_rows": ["0x555730", "0x555a80", "0x54f140", "0x55d1b0", "0x567c8c"],
+   "record_only": true,
+   "record_reason": "print-only row census for the remove-from-play callers; asserts nothing",
+   "act": {"kind": "engine_standby", "p": 0}
+  }
+ ]
+}
