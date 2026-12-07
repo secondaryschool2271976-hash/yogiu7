@@ -552,6 +552,13 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
+**Standing rule on every check this register adds: the entry says which run proves the check fires.** A check with no
+proof that it can fail is the disease itself, in the one place that is supposed to cure it. Three entries now share
+this shape - 92 a control that never failed, 93 a count that nothing charged, 95 a commit that nothing loaded - and
+each carries the run that makes it fail: 92 the re-aimed control that does fail on the buggy side (corpus lane), 93
+the injected break recorded in that entry, 95 the parse error that stopped the file. A rule stated without its failing
+run is a rule this register has not tested on itself.
+
 All forty-eight are one defect wearing forty-eight coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
@@ -3987,8 +3994,30 @@ explicitly when they differ. That is a count assertion on the runner, not on any
 worktree, missing import, a driver that dies before the first cell, a scene that never loads. A log with no TRAILER line is
 UNMEASURED whatever its exit code.
 
-**Check.** `grep -c '^== CELL' log` against the fixture's declared cell count, and `grep -c '^== TRAILER' log` (1 expected). Any run
-where either disagrees with the declaration is UNMEASURED - never green, and not red either, because nothing was tested.
+**Fix, and the runs that prove it.** Branch `fix-not-run-charged`, commit `3ffe568`, driver md5
+`3995edea347081acd18ceefb660695c9`, tree `805d3ebb17b61a67d2f9eaada91b08159ce9fae7`. The charge is
+`declared - executed - filter_skipped`: the `--only` skip site records the names it skipped, `missing` is `not_run` minus
+those, `== CELLS NOT EXECUTED declared= executed= filter_skipped= missing=` prints on every run with the zeros included,
+and `missing` is charged after every other exit rule so no override can zero it back out. Three runs certify it, on a
+two-cell fixture built for this (one record-only `hold` cell, one cell declaring card 999999 so the pre-flight rejects it):
+the full run gives `declared=2 executed=1 filter_skipped=0 missing=0` and the same exit 1 as before, so the pre-flight
+reject is not charged twice; `--only="ntr hold A"` gives `filter_skipped=1 missing=0` and exit 0, so a filtered run stays
+green; and the pair that proves the charge fires is the injected break below.
+
+**The pair.** With a `break` injected after the first cell - a scratch copy of the fixed file, restored afterwards, md5
+back to `3995edea` - the fixed driver prints `missing=1 ["ntr bogus field B"]`, `== EXIT NONZERO FROM CELLS NOT EXECUTED:
+missing=1 of declared=2`, exit 1. The same run on the unfixed driver exits 0, because the exit code at 2530 never read
+`_not_run`. One run green on the old driver and red on the new one, for the same fixture, is what makes this a check
+rather than a print.
+
+**Entry 38 is the workaround, this is the guard.** 38 says an unimported worktree boots a dead autoload and every
+`class_name` reference fails, and it gives the bootstrap (`bootstrap_class_cache.sh`, or `run_scenarios.sh`) that fixes
+it. 93 is the guard for the run where nobody used it, and for every other way a run can lose cells: the workaround is
+advice, the count is a check.
+
+**Check.** `grep -c '^== CELL' log` against the fixture's declared cell count, `grep -c '^== TRAILER' log` (1 expected),
+and `== CELLS NOT EXECUTED` for `missing=` - which must be 0 on the fixed driver. Any run where those disagree with the
+declaration is UNMEASURED - never green, and not red either, because nothing was tested.
 
 ### 94. A driver step file is evidence about the build it was written for and nothing else
 
