@@ -1,0 +1,20 @@
+{
+ "scenarios": [
+  {
+   "name": "3206 Neo Bubbleman RECORD-ONLY: is it offered as a Normal Summon? Its text forbids Normal Summon and Set",
+   "hand": [
+    [
+     3206
+    ],
+    []
+   ],
+   "act": {
+    "kind": "ns_check",
+    "p": 0,
+    "card": 3206
+   },
+   "record_only": true,
+   "record_reason": "ns_check prints the engine's own f57a490 answer and has no expect reader; the verdict is the printed NS line, not a claim"
+  }
+ ]
+}
