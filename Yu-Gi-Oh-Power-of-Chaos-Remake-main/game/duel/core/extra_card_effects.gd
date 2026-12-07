@@ -173,6 +173,19 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 static var _in_avatar_calc := false
 
 
+## Neo Space (3292): Neos itself, Neos Alius (treated as Neos while face up) and every Fusion Monster that lists Neos.
+static func _neos_or_neos_fusion(raw_id: int) -> bool:
+	if raw_id == 2561 or raw_id == 2562:
+		return true
+	if 2561 in fusion_materials(raw_id):
+		return true
+	if CustomEffectsMonsters2.CONTACT_FUSION_RECIPES.has(raw_id):
+		for grp in CustomEffectsMonsters2.CONTACT_FUSION_RECIPES[raw_id]:
+			if grp is Array and 2561 in grp:
+				return true
+	return false
+
+
 static func fusion_materials(raw_id: int) -> Array[int]:
 	var out: Array[int] = []
 	if EXTRA_FUSION_N.has(raw_id):
@@ -906,6 +919,9 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 	var y_shield = _core_count_active_st_raw_id(duel, owner, 3091)
 	if y_shield > 0:
 		def_delta += y_shield * 300
+	if (_core_count_active_st_raw_id(duel, 0, 3292) > 0 or _core_count_active_st_raw_id(duel, 1, 3292) > 0) and _neos_or_neos_fusion(raw_id):
+		# Neo Space (3292): "Elemental HERO Neos" and every Fusion Monster that specifically lists it gain 500 ATK.
+		atk_delta += 500
 	if (_core_count_active_st_raw_id(duel, 0, 2846) > 0 or _core_count_active_st_raw_id(duel, 1, 2846) > 0) and raw_id in GRAVEKEEPER_IDS:
 		# Necrovalley (2846): direct +500 ATK/DEF to Gravekeeper's monsters.
 		atk_delta += 500
@@ -942,6 +958,10 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 				# 3082 Shooting Star Bow - Ceal: -1000 ATK comes from the union branch above (_union_equipped_to); counting it here too applied it twice
 				3096: # Fuhma Shuriken (+700 ATK)
 					atk_delta += 700
+				3294: # Neos Force (+800 ATK)
+					atk_delta += 800
+				3279: # Cyclone Boomerang (+500 ATK)
+					atk_delta += 500
 				3217: # Favorite Hero: the equipped monster gains ATK equal to its ORIGINAL DEF, and only while
 					# its controller has a card in the Field Zone. A gain, not a set, so it adds here.
 					# The Field Zone check is the EQUIP's controller, not the equipped monster's controller: link&1.
