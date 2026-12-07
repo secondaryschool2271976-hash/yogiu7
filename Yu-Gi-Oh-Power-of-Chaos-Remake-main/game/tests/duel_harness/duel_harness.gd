@@ -3319,6 +3319,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_check_act_kind_known(act_kind)
 	_dlg_seen = 0
 	_prompt_log = []
+	_list_edge_logged = false
 	_confirm_i = 0
 	if act_kind == "wait_for":
 		# WAIT ON A PREDICATE, NOT A FRAME COUNT (patch 12c). Replaces "run_until_idle(4000) and hope"
@@ -8028,8 +8029,29 @@ func _log_prompt(target, kind: String) -> void:
 	else:
 		var lv: Variant = target.get("list_open")
 		if typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty():
+			if _list_edge_logged:
+				return   # _process already logged this open window on its rising edge; never log one window twice
 			var l: Dictionary = lv
 			_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1))})
+
+
+## Route-independent list logging: a list window is logged when it OPENS (rising edge seen on a frame), whichever code
+## later closes it. _log_prompt("list") at the pump/auto sites stays as the fallback for a window that opens and is
+## closed inside one frame (never seen here) and skips a window this watcher already logged.
+var _list_edge_logged := false
+func _process(_dt: float) -> void:
+	var c = _cur
+	if c == null or (typeof(c) == TYPE_OBJECT and not is_instance_valid(c)):
+		_list_edge_logged = false
+		return
+	var lv: Variant = c.get("list_open")
+	var open_now: bool = typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty()
+	if open_now and not _list_edge_logged:
+		_list_edge_logged = true
+		var l: Dictionary = lv
+		_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1))})
+	elif not open_now:
+		_list_edge_logged = false
 
 
 ## n-th logged prompt of `kind` ("dlg" or "list"), field `f`; -1 when there is no such prompt, so an asserted index
