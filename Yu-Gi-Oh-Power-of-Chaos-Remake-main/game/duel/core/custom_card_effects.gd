@@ -884,12 +884,17 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 		var dc_a: int = CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z)
 		var dc_d: int = CustomDuelOps.eff_atk(duel, def_p & 1, def_z)
 		# Skyscraper: an Elemental HERO attacks a monster with higher ATK, the attacker gains 1000 ATK.
-		if dc_atk_id in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2645) and dc_d > dc_a:
+		# Skyscraper is the attacker's own Field Spell, and a Field Spell is a Spell: a monster unaffected by Spell
+		# effects does not get the 1000. No E-HERO carries the flag today, so this guard has no red cell yet.
+		if dc_atk_id in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2645) and dc_d > dc_a \
+				and not CustomDuelOps.spell_stat_blocked(duel, atk_p & 1, atk_z, atk_p & 1):
 			CustomDuelOps.add_battle_atk(duel, atk_p & 1, atk_z, 1000)
 		# Buster Rancher: the equipped monster gains 2500 ATK if the monster it battles is in Attack Position with 2500+ ATK,
 		# or in Defense Position with 2500+ DEF.
 		for br_side in [[atk_p & 1, atk_z, def_p & 1, def_z], [def_p & 1, def_z, atk_p & 1, atk_z]]:
-			if CustomDuelOps.equipped_with(duel, br_side[0], br_side[1], 2879):
+			# Buster Rancher is an Equip Spell whose +2500 lives here, not in the equip loop: the loop's guard never saw it.
+			if CustomDuelOps.equipped_with(duel, br_side[0], br_side[1], 2879) \
+					and not CustomDuelOps.equip_spell_blocked_id(duel, br_side[0], br_side[1], 2879):
 				var br_atkpos: bool = CustomDuelOps.is_atk_pos(duel, br_side[2], br_side[3])
 				var br_stat: int = CustomDuelOps.eff_atk(duel, br_side[2], br_side[3]) if br_atkpos else CustomDuelOps.eff_def(duel, br_side[2], br_side[3])
 				if br_stat >= 2500:

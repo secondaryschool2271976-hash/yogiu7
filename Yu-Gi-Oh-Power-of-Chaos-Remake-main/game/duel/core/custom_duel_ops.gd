@@ -2981,12 +2981,37 @@ static func zone_flag_int(duel, p: int, z: int, key: String, value: int, add := 
 static func equip_spell_blocked(duel, p: int, z: int, card_idx: int, card_owner: int) -> bool:
 	if card_idx == 0 or not is_spell(duel, card_idx):
 		return false
+	return spell_stat_blocked(duel, p, z, card_owner)
+
+
+## La misma prueba cuando solo se conoce el id de la carta equipada y no su indice (bonos de calculo de dano en
+## custom_card_effects.on_damage_calc, el bonus de custom_legendary.atk_bonus): busca el vinculo, y usa el dueno REAL
+## de la Magia de Equipo, que puede ser el rival si equipo sobre un monstruo que no es suyo.
+static func equip_spell_blocked_id(duel, p: int, z: int, cid: int) -> bool:
+	for ek in state(duel).get("equip_links", {}).keys():
+		var link: Dictionary = state(duel)["equip_links"][ek]
+		if int(link.get("card_id", 0)) != cid \
+				or int(link.get("target_p", -1)) != (p & 1) or int(link.get("target_z", -1)) != z:
+			continue
+		if not bool(link.get("equip_spell", true)):
+			return false
+		var parts: PackedStringArray = str(ek).split(":")
+		var eq_p: int = int(parts[0]) if parts.size() > 0 else (p & 1)
+		return spell_stat_blocked(duel, p, z, eq_p)
+	return false
+
+
+## Inmunidad por BANDERA para una Magia que no se esta resolviendo: continuas, de campo, de equipo y sus bonos de
+## calculo de dano. spell_immune bloquea cualquier Magia (tambien la de su propio controlador); spell_immune_opp
+## solo la del rival. No usa spell_immune_at porque esa exige state.effect_source == "spell", que en esos
+## recorridos no existe.
+static func spell_stat_blocked(duel, p: int, z: int, spell_owner: int) -> bool:
 	if z < 0 or z >= 5:
 		return false
 	var zf: Dictionary = zflags(duel, p & 1, z)
 	if bool(zf.get("spell_immune", false)):
 		return true
-	return bool(zf.get("spell_immune_opp", false)) and (card_owner & 1) != (p & 1)
+	return bool(zf.get("spell_immune_opp", false)) and (spell_owner & 1) != (p & 1)
 
 
 static func spell_unaffected(duel, p: int, z: int) -> bool:
@@ -2996,16 +3021,21 @@ static func spell_unaffected(duel, p: int, z: int) -> bool:
 	if sanct_card_immune(duel, p, z):
 		return true
 	var st: Dictionary = state(duel)
-	var src: int = int(st.get("effect_source_p", -1))
-	if src < 0 or src == p:
-		return false
 	if str(st.get("effect_source", "")) != "spell":
+		return false
+	var src: int = int(st.get("effect_source_p", -1))
+	if src < 0:
 		return false
 	# La inmunidad a Magias del rival se marca con una de dos claves y cual de las dos depende del bucle que
 	# la escribio (el muro de Wiseman o la del propio monstruo). Significan lo mismo, asi que valen las dos.
 	# No se acepta effect_immune: esa es otra cosa (todos los efectos, no solo las Magias del rival).
 	var zf_imm: Dictionary = zflags(duel, p, z)
-	return bool(zf_imm.get("spell_immune", false)) or bool(zf_imm.get("spell_immune_opp", false))
+	# "No es afectada por los efectos de Cartas Magicas" no distingue dueno: la Magia de su propio controlador
+	# tambien es una Magia. Antes `src == p` devolvia false y dejaba pasar la Magia propia (2868 Pyramid Energy
+	# sobre 2592), que es exactamente lo que el texto de la carta prohibe. La bandera _opp si depende del dueno.
+	if bool(zf_imm.get("spell_immune", false)):
+		return true
+	return bool(zf_imm.get("spell_immune_opp", false)) and src == 1 - p
 
 
 ## True when a lock stops this monster from changing battle position (Gravity Axe 3016, Nightmare Wheel 2852 via cannot_pos,

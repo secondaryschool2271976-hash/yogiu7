@@ -334,7 +334,8 @@ static func atk_bonus(duel, p: int, z: int) -> int:
 				bonus += 500
 				break
 	# Red-Eyes Black Dragon Sword: the equipped monster gains 1000 ATK and 500 more for each Dragon on the field and in the GYs.
-	if CustomDuelOps.equipped_with(duel, p, z, DRAGON_SWORD):
+	# Red-Eyes Black Dragon Sword is an Equip Spell: a monster unaffected by Spell effects does not get it.
+	if CustomDuelOps.equipped_with(duel, p, z, DRAGON_SWORD) and not CustomDuelOps.equip_spell_blocked_id(duel, p, z, DRAGON_SWORD):
 		bonus += 1000 + 500 * _dragon_count(duel)
 	return bonus
 

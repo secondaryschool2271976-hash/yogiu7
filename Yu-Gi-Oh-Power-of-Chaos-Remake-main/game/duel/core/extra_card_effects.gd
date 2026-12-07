@@ -883,7 +883,9 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 		if _union_equipped_to(duel, owner, z, 2974): # Kiryu: +900 ATK/DEF
 			atk_delta += 900
 			def_delta += 900
-		if _union_equipped_to(duel, owner, z, 3082): # Shooting Star Bow - Ceal: -1000 ATK, ataca directo
+		# 3082 Shooting Star Bow - Ceal is an Equip SPELL that rides the union/equip_links branch, so the loop guard
+		# below never saw it. Same immunity test, resolved from the link's own owner.
+		if _union_equipped_to(duel, owner, z, 3082) and not CustomDuelOps.equip_spell_blocked_id(duel, owner, z, 3082): # Shooting Star Bow - Ceal: -1000 ATK, ataca directo
 			atk_delta -= 1000
 		if _union_equipped_to(duel, owner, z, 3140): # Black Metal Dragon: +600 ATK
 			atk_delta += 600
@@ -900,32 +902,54 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 			elif m_type in [4, 7]:
 				atk_delta -= 200
 				def_delta -= 200
-	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF.
-	if not skill_drain and (_core_count_active_st_raw_id(duel, 0, 2697) > 0 or _core_count_active_st_raw_id(duel, 1, 2697) > 0) \
-			and int(duel.f545e70(p, z)) == 3: # WATER = 3 in the engine attribute encoding (prop >> 29)
-		atk_delta += 200
-		def_delta += 200
+	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF. A Field Spell is still a Spell, so a
+	# monster unaffected by Spell effects does not get it. Each player's copy is counted apart: spell_immune_opp
+	# only blocks the other player's Spell, so the owner of the copy matters.
+	if not skill_drain and int(duel.f545e70(p, z)) == 3: # WATER = 3 in the engine attribute encoding (prop >> 29)
+		var alo_n: int = 0
+		if _core_count_active_st_raw_id(duel, owner, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			alo_n += 1
+		if _core_count_active_st_raw_id(duel, opp, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			alo_n += 1
+		if alo_n > 0:
+			atk_delta += 200
+			def_delta += 200
 	# Continuous Spells / Traps & Field Spells
 	var a_forces = _core_count_active_st_raw_id(duel, owner, 2698)
-	if a_forces > 0 and m_type == 15:
+	# The A. Forces (2698) is a Continuous Spell of the monster's OWN controller, so only the plain flag blocks it.
+	if a_forces > 0 and m_type == 15 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		var ws_count = (
 			_core_other_type_on_field(duel, owner, -1, 15)
 			+ _core_other_type_on_field(duel, owner, -1, 18)
 		)
 		atk_delta += a_forces * ws_count * 200
 	var banner = _core_count_active_st_raw_id(duel, owner, 2807)
-	if banner > 0 and (m.u8(0xa133f2) & 1) == owner and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP: # Battle Phase only
+	if banner > 0 and (m.u8(0xa133f2) & 1) == owner and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP \
+			and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner): # Battle Phase only
 		atk_delta += banner * 200
 	var y_shield = _core_count_active_st_raw_id(duel, owner, 3091)
-	if y_shield > 0:
+	if y_shield > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		def_delta += y_shield * 300
-	if (_core_count_active_st_raw_id(duel, 0, 3292) > 0 or _core_count_active_st_raw_id(duel, 1, 3292) > 0) and _neos_or_neos_fusion(raw_id):
+	if _neos_or_neos_fusion(raw_id):
 		# Neo Space (3292): "Elemental HERO Neos" and every Fusion Monster that specifically lists it gain 500 ATK.
-		atk_delta += 500
-	if (_core_count_active_st_raw_id(duel, 0, 2846) > 0 or _core_count_active_st_raw_id(duel, 1, 2846) > 0) and raw_id in GRAVEKEEPER_IDS:
-		# Necrovalley (2846): direct +500 ATK/DEF to Gravekeeper's monsters.
-		atk_delta += 500
-		def_delta += 500
+		# A Field Spell and either player's: counted per owner, same reason as A Legendary Ocean above.
+		var ns_n: int = 0
+		if _core_count_active_st_raw_id(duel, owner, 3292) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			ns_n += 1
+		if _core_count_active_st_raw_id(duel, opp, 3292) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			ns_n += 1
+		if ns_n > 0:
+			atk_delta += 500
+	if raw_id in GRAVEKEEPER_IDS:
+		# Necrovalley (2846): direct +500 ATK/DEF to Gravekeeper's monsters. Field Spell, either player's.
+		var nv_n: int = 0
+		if _core_count_active_st_raw_id(duel, owner, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			nv_n += 1
+		if _core_count_active_st_raw_id(duel, opp, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			nv_n += 1
+		if nv_n > 0:
+			atk_delta += 500
+			def_delta += 500
 	# 2646 Skyscraper 2 - Hero City has no stat bonus in its text (only the GY effect); 2645 is handled in custom_card_effects.on_damage_calc
 	# Extra Equip Spells & Equip Traps (direct stat modifiers without native alias subtraction).
 	if (m.u32(0xa133ec) & 0x100) == 0:
@@ -1256,7 +1280,9 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 		if _union_equipped_to(duel, owner, z, 2974): # Kiryu: +900 ATK/DEF
 			atk_delta += 900
 			def_delta += 900
-		if _union_equipped_to(duel, owner, z, 3082): # Shooting Star Bow - Ceal: -1000 ATK, ataca directo
+		# 3082 Shooting Star Bow - Ceal is an Equip SPELL that rides the union/equip_links branch, so the loop guard
+		# below never saw it. Same immunity test, resolved from the link's own owner.
+		if _union_equipped_to(duel, owner, z, 3082) and not CustomDuelOps.equip_spell_blocked_id(duel, owner, z, 3082): # Shooting Star Bow - Ceal: -1000 ATK, ataca directo
 			atk_delta -= 1000
 		if _union_equipped_to(duel, owner, z, 3140): # Black Metal Dragon: +600 ATK
 			atk_delta += 600
@@ -1273,27 +1299,40 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 				atk_delta -= 200
 				def_delta -= 200
 	# A Legendary Ocean (2697): WATER monsters on the field gain 200 ATK/DEF.
-	if not skill_drain and (_joey_count_active_st_raw_id(duel, 0, 2697) > 0 or _joey_count_active_st_raw_id(duel, 1, 2697) > 0) \
-			and (int(duel.f56f9e0(p, z)) & 0xffff) == 3: # WATER = 3
-		atk_delta += 200
-		def_delta += 200
+	if not skill_drain and (int(duel.f56f9e0(p, z)) & 0xffff) == 3: # WATER = 3
+		# A Legendary Ocean (2697): a Field Spell is still a Spell; per owner, see the Core function.
+		var alo_n: int = 0
+		if _joey_count_active_st_raw_id(duel, owner, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			alo_n += 1
+		if _joey_count_active_st_raw_id(duel, opp, 2697) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			alo_n += 1
+		if alo_n > 0:
+			atk_delta += 200
+			def_delta += 200
 	# Continuous Spells / Traps & Field Spells
 	var a_forces = _joey_count_active_st_raw_id(duel, owner, 2698)
-	if a_forces > 0 and m_type == 15:
+	if a_forces > 0 and m_type == 15 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		var ws_count = (
 			_joey_other_type_on_field(duel, owner, -1, 15)
 			+ _joey_other_type_on_field(duel, owner, -1, 18)
 		)
 		atk_delta += a_forces * ws_count * 200
 	var banner = _joey_count_active_st_raw_id(duel, owner, 2807)
-	if banner > 0 and (m.u8(JoeyMem.TURN) & 1) == owner and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP: # Battle Phase only
+	if banner > 0 and (m.u8(JoeyMem.TURN) & 1) == owner and CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP \
+			and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner): # Battle Phase only
 		atk_delta += banner * 200
 	var y_shield = _joey_count_active_st_raw_id(duel, owner, 3091)
-	if y_shield > 0:
+	if y_shield > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		def_delta += y_shield * 300
-	if (_joey_count_active_st_raw_id(duel, 0, 2846) > 0 or _joey_count_active_st_raw_id(duel, 1, 2846) > 0) and raw_id in GRAVEKEEPER_IDS:
-		atk_delta += 500
-		def_delta += 500
+	if raw_id in GRAVEKEEPER_IDS:
+		var nv_n: int = 0
+		if _joey_count_active_st_raw_id(duel, owner, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+			nv_n += 1
+		if _joey_count_active_st_raw_id(duel, opp, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, opp):
+			nv_n += 1
+		if nv_n > 0:
+			atk_delta += 500
+			def_delta += 500
 	# 2646 Skyscraper 2 - Hero City has no stat bonus in its text (only the GY effect); 2645 is handled in custom_card_effects.on_damage_calc
 	# Extra Equip Spells & Equip Traps (direct stat modifiers without native alias subtraction).
 	if (m.u32(0xa577ec) & 0x10000) == 0:
