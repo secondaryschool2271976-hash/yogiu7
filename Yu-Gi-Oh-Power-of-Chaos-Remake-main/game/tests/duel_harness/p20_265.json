@@ -1,15 +1,9 @@
 {
  "scenarios": [
   {
-   "name": "265 flip with 2 face-UP S/T (c:0) on controller side",
+   "name": "265 flip with 2 face-UP S/T (c:0) on the opponent side",
    "field": [
-    [],
     [
-     {
-      "card": 265,
-      "zone": 0,
-      "c": 11
-     },
      {
       "card": 2521,
       "zone": 5,
@@ -19,6 +13,13 @@
       "card": 2521,
       "zone": 6,
       "c": 0
+     }
+    ],
+    [
+     {
+      "card": 265,
+      "zone": 0,
+      "c": 11
      }
     ]
    ],

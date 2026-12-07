@@ -31,7 +31,7 @@
     "jdlg": 1
    },
    "expect": {
-    "p1.up.0": true
+    "p0.up.0": true
    }
   },
   {
@@ -65,7 +65,7 @@
     "jdlg": 1
    },
    "expect": {
-    "p1.up.0": false
+    "p0.up.0": false
    },
    "expect_fail": true
   }
