@@ -1072,3 +1072,28 @@ Gaps in this unit: a face-down 3231 (only reachable through a flip-down effect, 
 also fires the leave-the-field clause, because the zone is already empty when the hook is told. 3231's and 3234's
 summon procedures ("must be Special Summoned by ...") are still untouched, so both can still be Special Summoned by
 any route.
+
+## Yubel unit 4: 3231's and 3234's summon procedures (2026-12-07)
+
+Base 00787f51. "Cannot be Normal Summoned or Set. Must be Special Summoned by <X>, and cannot be Special Summoned by
+other ways." 3231 by Yubel (3230), 3234 by Yubel - Terror Incarnate (3231).
+
+Code. CustomDuelOps gains NAMED_SS_BY = {3231: 3230, 3234: 3231} and ss_route_ok(duel, cid): true for every card not
+in the table, and for these two only while state yubel_ss_src holds the named card's id. The guard sits at the top of
+special_summon_by_id and right after the card id is read in special_summon_from_pile, so a revive, a Deck summon or a
+direct id summon is refused whatever ignore_conditions says. CustomEffectsMonsters2._yubel_ss_take sets yubel_ss_src
+around the one call the named card's effect makes, so the clause from unit 3 still lands. can_special_summon returns
+false for both cards unless that mark is up, and can_normal_summon returns false for both (Normal Summon and Set).
+
+Fixture tests/duel_harness/yubel_proc.json, 3 cells, act ss_prims with one {"do":"pile","card":N,"loc":"grave"} case -
+the plain primitive a Monster Reborn-style revive goes through.
+- Red-before on the tree at 00787f51: A1 (3231) and A2 (3234) RED, SSPRIM ret=0 and the card in zone 0 - the exact
+  defect. A3 control (Avian 2555) GREEN.
+- Green-after: 3 of 3 GREEN, SSPRIM ret=-1 for both Yubel cards, ret=0 for the control.
+- Regression: yubel_summon.json 4 of 4 GREEN, so the named card's own route still summons 3231 and 3234.
+
+Measured gap, named: the Normal Summon / Set half is implemented but NOT measured. A level-11 monster with no Tributes
+already reads normal=false, set=false in the hand menu (CMENU mask=0x0, measured), so a cell for this rule needs two
+Tribue monsters on the field plus the Tribute prompt answered; that cell was not written in this lane. A first attempt
+(core_hand_action action 0 on an empty field) was discarded: it opened the Tribute prompt and read PROMPT LEFT OPEN,
+which measures the prompt and not the rule. 3233 remains untouched.
