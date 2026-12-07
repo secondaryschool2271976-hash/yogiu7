@@ -1,20 +1,62 @@
 extends Node
-## Dev tool: mide la caja del nivel del tablero contra la franja libre (x=180 a x=288).
-## Imprime el ancho de las dos formas del texto y donde queda la caja con el texto mas largo,
-## para no decidir a ojo si cabe.
+## Dev tool: does every string the level badge can print fit the free band on the duel board?
+##
+## Instantiates the real badge (duel_level_badge.gd), asks it for its own width and position, and
+## fails loudly with the string and the two numbers when it does not fit. It reads the badge, not a
+## copy of the badge's constants: a probe that rebuilds the thing is always one commit behind.
+
+const BAND_LEFT := 180.0
+const BAND_RIGHT := 286.0
+
+var _fails := 0
+
 
 func _ready() -> void:
 	Assets.lang = "a"
-	var font := Assets.ui_font(700)
-	var cases := ["المستوى 1", "المستوى 9", "المستوى 10", "المستوى 12", "المستوى 99", "المستوى 1 · 0/4", "المستوى 9 · 9/9"]
-	var band := 288.0 - 180.0
-	for c in cases:
-		var tw := font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var box: float = maxf(66.0, tw + 6.0)
-		var x: float = 196.0
-		if x + box > 286.0:
-			x = maxf(180.0, 286.0 - box)
-		print("FIT text=[%s] text_w=%.1f box=%.1f x=%.1f right=%.1f band=%.1f fits=%s" % [
-			c, tw, box, x, x + box, band, str(x >= 180.0 and x + box <= 286.0)])
-	print("FIT RESULT done")
-	get_tree().quit(0)
+	for lang in ["a", "e"]:
+		Assets.lang = lang
+		for case in _cases():
+			_measure(str(case["tag"]), str(case["game"]), str(case["prog"]), str(case["rival"]),
+					int(case["level"]), int(case["beaten"]))
+	print("BADGE_FIT fails=%d" % _fails)
+	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _cases() -> Array:
+	return [
+		{"tag": "orig level alone", "game": "yugi", "prog": "orig", "rival": "", "level": 3, "beaten": 0},
+		{"tag": "new 0 of 4", "game": "yugi", "prog": "new", "rival": "", "level": 1, "beaten": 0},
+		{"tag": "new 3 of 5", "game": "kaiba", "prog": "new", "rival": "", "level": 2, "beaten": 3},
+		{"tag": "new 6 of 6 at the cap", "game": "joey", "prog": "new", "rival": "", "level": 8, "beaten": 6},
+		{"tag": "chosen deck", "game": "yugi", "prog": "orig", "rival": "yugi/file/cpu04.json", "level": 3, "beaten": 0},
+	]
+
+
+func _measure(tag: String, game: String, prog: String, rival: String, level: int, beaten: int) -> void:
+	LauncherSettings.set_offline_setup(game, prog, rival, "")
+	if not SaveData.data.has("stats"):
+		SaveData.data["stats"] = {}
+	var st: Dictionary = SaveData.data["stats"].get(game, {})
+	st["level"] = level
+	st["progress"] = {"level": level, "beaten": []}
+	st[NewLadder.SAVE_KEY] = {"level": level, "beaten": []}
+	SaveData.data["stats"][game] = st
+	for i in beaten:
+		var groups: Array = NewLadder.groups_for(game, level)
+		if i < groups.size():
+			NewLadder.apply_result(game, 1, str(groups[i]["path"]))
+	var badge: Node2D = load("res://scenes/duel/duel_level_badge.gd").new()
+	badge.set("game", game)
+	badge.call("setup_on_duel", game, Vector2(196, 540))
+	add_child(badge)
+	var label := str(badge.call("text"))
+	var box := float(badge.call("badge_width"))
+	var x := badge.position.x
+	var right := x + box
+	var ok := x >= BAND_LEFT and right <= BAND_RIGHT
+	if not ok:
+		_fails += 1
+	print("%s [%s] lang=%s text=[%s] box=%.1f x=%.1f right=%.1f band=%.0f..%.0f"
+			% ["OK  " if ok else "FAIL", tag, Assets.lang, label, box, x, right, BAND_LEFT, BAND_RIGHT])
+	badge.queue_free()
+	LauncherSettings.set_offline_setup(game, "orig", "", "")

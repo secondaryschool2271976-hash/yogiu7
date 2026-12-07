@@ -39,6 +39,12 @@ func text() -> String:
 		if Assets.lang == "s":
 			return "Mazo elegido · sin avance"
 		return "Chosen deck · no progress"
+	return ladder_text()
+
+
+## The level and its progress, with no chosen-deck branch. The board badge prints only this: its
+## free band is 106 px wide and the chosen-deck line measures 166, so that line stays on the strip.
+func ladder_text() -> String:
 	var fresh := NewLadder.is_active(game)
 	var level := NewLadder.current(game) if fresh else DuelLevel.current(game)
 	var done := NewLadder.beaten_count(game) if fresh else DuelLevel.beaten_count(game)
