@@ -2518,6 +2518,19 @@ static func battle_damage_final(duel, atk_p: int, atk_z: int, def_p: int, def_z:
 static var _core_ss_deferred := false
 
 
+## "Must be Special Summoned by <X>, and cannot be Special Summoned by other ways." 3231 by Yubel (3230) and 3234 by
+## Yubel - Terror Incarnate (3231). The named card's own effect sets yubel_ss_src to its id around the summon; every
+## other route through the Special Summon primitives is refused, ignore_conditions or not.
+const NAMED_SS_BY := {3231: 3230, 3234: 3231}
+
+
+static func ss_route_ok(duel, cid: int) -> bool:
+	var src: int = int(NAMED_SS_BY.get(cid, 0))
+	if src == 0:
+		return true
+	return int(state(duel).get("yubel_ss_src", 0)) == src
+
+
 static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1, ignore_conditions := false) -> int:
 	src_p &= 1
 	target_p &= 1
@@ -2561,6 +2574,8 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	if idx == 0:
 		return -1
 	var cid: int = raw_id(duel, idx)
+	if not ss_route_ok(duel, cid):
+		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
 	if loc == LOC_FUSION and not bool(state(duel).get("mf_keep", false)):
 		take_fusion_check(duel, target_p, cid)  # invocacion que no es de fusion: no deja materiales
@@ -2605,6 +2620,8 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 
 static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -1, face_up := true, def_pos := false, forced_z := -1) -> int:
 	p &= 1
+	if not ss_route_ok(duel, cid):
+		return -1
 	# forced_z: the zone the resolving machine chose (op 4 carries it); if it is not free here, the first free zone.
 	var z: int = forced_z if (forced_z >= 0 and forced_z < 5 and monster_zone_usable(duel, p, forced_z)) else free_monster_zone(duel, p)
 	if z < 0:

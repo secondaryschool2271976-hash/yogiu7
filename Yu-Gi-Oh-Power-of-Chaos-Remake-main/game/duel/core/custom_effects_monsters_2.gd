@@ -336,6 +336,8 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 		return CustomLegendary.can_normal_summon(duel, p, cid, is_set)
 	if cid in [2833, 3034, 3070, 3085, 3133]:
 		return false
+	if cid in [3231, 3234]: # "Cannot be Normal Summoned or Set."
+		return false
 	if cid == 2885 and not is_set: # Dark Dust Spirit cannot be SS, can NS
 		return true
 	if cid == 3023 and not is_set: # Terrorking Archfiend requires Archfiend on field
@@ -348,6 +350,8 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
+	if not CustomDuelOps.ss_route_ok(duel, cid): # 3231 by Yubel, 3234 by Yubel - Terror Incarnate
+		return false
 	if CustomLegendary.handles(cid):
 		return CustomLegendary.can_special_summon(duel, p, cid, loc, _slot)
 	if CONTACT_FUSION_RECIPES.has(cid):
@@ -1771,7 +1775,10 @@ static func _yubel_ss_take(duel, p: int, loc: int, ss_cid: int) -> void:
 	var i: int = CustomDuelOps.choose_pile_card(duel, p, loc, _yubel_ss_pred(ss_cid), false)
 	if i < 0:
 		return
+	# The named card's own effect is the one route the summon procedure allows (CustomDuelOps.ss_route_ok).
+	CustomDuelOps.state(duel)["yubel_ss_src"] = int(CustomDuelOps.NAMED_SS_BY.get(ss_cid, 0))
 	CustomDuelOps.special_summon_from_pile(duel, p, loc, i, p, true, false)
+	CustomDuelOps.state(duel).erase("yubel_ss_src")
 	if loc == CustomDuelOps.LOC_DECK:
 		CustomDuelOps.shuffle_deck(duel, p)
 
