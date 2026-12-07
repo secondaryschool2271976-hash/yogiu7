@@ -626,3 +626,35 @@ Not clean, and not claimed:
 
 Fixtures: probe_fu_hook.json (3267, 2559 control, 2560), probe_fu_diag.json (recipe probes).
 Logs: fu_hook_3267_red_before_build100.log, fu_hook_3267_green_build100.log.
+
+## Recipe census: 16 of the 48 Fusions cannot reach the field by any route
+
+Shipping tree build-100 342fbed0, harness md5 2fa5003418c48bd485ffd5a53c43c38e.
+
+Method, three sources, one verdict per card:
+1. The engine's own validation, probed per card with that card's printed materials (`fusion_list`, which calls
+   f563e50 and prints result=1 when the engine can fuse it).
+2. EXTRA_FUSION_RECIPES and EXTRA_FUSION_N in extra_card_effects.gd (18 and 2 cards).
+3. CONTACT_FUSION_RECIPES in custom_effects_monsters_2.gd (12 cards).
+
+Summonable: 32 (18 custom recipe, 2 four-plus custom recipe, 12 contact fusion). Note that none of the 48 rests on
+the engine's native table alone: every card the engine accepts is also in a custom recipe, which is why the native
+probe and the custom tables agree.
+
+**NO ROUTE, 16 cards**: 2563 Neos Kluger, 3182 Sunrise, 3183 Wake Up Your Elemental HERO, 3184 Darkbright,
+3188 Rampart Blaster, 3200 Escuridao, 3202 Inferno, 3203 Terra Firma, 3204 The Shining, 3205 Wild Wingman,
+3213 Nova Master, 3215 Grandmerge, 3216 Shining Phoenix Enforcer, 3235 Necroid Shaman, 3250 Great Tornado,
+3251 Clay Guardian.
+
+Five of those sixteen have a working handler and can never be summoned to use it: 2563 (Neos Kluger pre-damage
+burn), 3200 (Escuridao +100 per E-Hero in GY), 3202 (Inferno +1000 vs WATER), 3203 (Terra Firma tribute),
+3204 (The Shining +300 per banished). Their code is dead until they have a recipe.
+
+Two caveats, stated rather than smoothed over:
+- 2563's probe used Neos + Yubel and the Yubel name did not resolve to an id, so its materials were incomplete. It
+  is in the no-route list because no custom recipe exists for it, not because the probe proved the engine lacks one.
+- 3216 and 3183 have no probe line: 3216 needs 2559 already on the field as a material (a two-step board), and 3183
+  takes a Fusion Monster as material. Both need a staged cell before the census is complete; until then they are
+  listed as no-route only on the absence of a custom recipe.
+
+Fixtures: probe_rc_0..3.json (12 cells each), probe_fu_recipe_census.json. Logs: rc0..rc3.log, census1.log.
