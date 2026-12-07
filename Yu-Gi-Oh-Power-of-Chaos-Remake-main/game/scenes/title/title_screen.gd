@@ -407,10 +407,18 @@ func _open_menu(menu: String) -> void:
 	_panel.modulate.a = 1.0
 	_menu_root.visible = true
 	if _level_strip != null:
-		# El nivel ya no se dibuja en el menu de duelo: vive en el tablero
-		# (scenes/duel/duel_level_badge.gd, que reusa text() de este mismo script), asi que
-		# aqui se queda apagado para no repetir el mismo dato en dos pantallas.
-		_level_strip.visible = false
+		# El nivel del duelista va en la cabecera del panel del menu de duelo, no flotando sobre el
+		# arte: la banda entre el borde superior del panel y la primera fila. Lee board_line(), el
+		# mismo numero que el badge del tablero (scenes/duel/duel_level_badge.gd), asi que el
+		# submenu, la pantalla de modo y el tablero no pueden desviarse. Sin estrellas.
+		_level_strip.visible = menu == "duel"
+		if menu == "duel":
+			var base_size: Vector2 = (m["base"] as Texture2D).get_size()
+			var first: Rect2 = _row_rect(0)
+			var top: float = m["base_pos"].y + 2.0
+			var h: float = maxf(14.0, first.position.y - top - 3.0)
+			_level_strip.call("place_in_band", game,
+					Rect2(m["base_pos"].x + 6.0, top, base_size.x - 12.0, h))
 	if _back_row != null:
 		# La fila de vuelta va debajo del panel, fuera del arte: no es una quinta opcion.
 		_back_row.visible = menu == "duel"

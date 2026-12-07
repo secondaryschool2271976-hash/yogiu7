@@ -11,6 +11,22 @@ const GAP := 6.0
 const FONT_SIZE := 12
 
 var game := "yugi"
+## The band this strip paints into. Defaults to the menu strip's own 242x14 box; the duel submenu
+## widens it to the panel header so the level reads as part of the panel.
+var box := Vector2(WIDTH, HEIGHT)
+## true prints board_line() instead of text(): the duel submenu has to agree with the in-duel
+## badge, which reads board_line(), so a picked deck or a tier says the same thing in both places.
+var use_board_line := false
+
+
+## Places the strip inside a band that belongs to a panel (the duel submenu header).
+func place_in_band(game_id: String, band: Rect2) -> void:
+	game = game_id
+	position = band.position
+	box = band.size
+	use_board_line = true
+	z_index = 95
+	queue_redraw()
 
 
 ## `panel_pos` y `panel_size` son el rect real del panel del menu de duelo.
@@ -105,11 +121,11 @@ func ladder_text() -> String:
 
 
 func _draw() -> void:
-	var size := Vector2(WIDTH, HEIGHT)
+	var size := box
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.06, 0.11, 0.86), true)
 	draw_rect(Rect2(0.5, 0.5, size.x - 1.0, size.y - 1.0), Color(0.80, 0.66, 0.30, 0.90), false, 1.0)
 	var font := Assets.ui_font(700)
-	var label := text()
+	var label := board_line() if use_board_line else text()
 	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 	var baseline := (size.y + font.get_ascent(FONT_SIZE) - font.get_descent(FONT_SIZE)) * 0.5
 	draw_string(font, Vector2((size.x - width) * 0.5, baseline), label,
