@@ -523,9 +523,9 @@ is restated on a later md5:
   control fixture `ctl_dlg_pair.json`, landed as `aecbcd9`.
 - `19e318e4c95906b83c7c3500824cac7d` (12,198 lines): the prompt-open change of entry 33, hand-applied on top of
   `f4e39128` and landed on top of `aecbcd9`.
-- `38c6c79524d84bc905ee75888cda588b` (12,203 lines): the pump provenance-label fix of entry 35, landed as `75d2d44`
-  on top of `19e318e4` and **reverted in `53f20e3`** after it was measured wrong. The branch is back on `19e318e4`
-  (12,198 lines), and every line number below is on `19e318e4` again.
+- `38c6c79524d84bc905ee75888cda588b` (12,203 lines): the pump provenance-label fix of entry 35 - landed as `75d2d44`,
+  withdrawn as `53f20e3` on a bad comparison, re-landed as `350e7ef`. Entry 35's own line numbers are on this md5, and
+  they are +5 against `19e318e4` below the edit.
 Every finding from entry 31 on is attributed to the md5 it names, and a census taken on one of these drivers is
 not a census on another. The prompt-open change is labelled **UNMEASURED** and stays that way until a run prints
 the new verdict word `PROMPT LEFT OPEN, NOT A DEAD CARD` on the Blazeman cell with `19e318e4` in the same log. A
@@ -1455,32 +1455,40 @@ fires on an undeclared answer and does not fire on a declared one - both cells, 
 of `answers` must pass a non-empty source for that answer and an empty one for a default it made up. On
 `38c6c795` the pump does (`from_ans` carries where the value came from, and a dialog answered with nothing
 declared still passes `""`); `_pump_live` already did (`"declared" if had_a else ""`, 10484/10521 on `19e318e4`).
-That fix is withdrawn - see Check.
-
-**Check.** Withdrawn. The fix was landed as `75d2d44` (`38c6c795`, 12,203 lines) and measured wrong within the hour:
-on `38c6c795` the cell that declares nothing printed no `!! DLG GUARD` fallback line, and that run's trailer read
-`DLG FALLBACKS cells=0 answers=0 :: none`, where the same cell charged on `19e318e4`. It is reverted in `53f20e3`,
-and the driver is back to `19e318e4c95906b83c7c3500824cac7d` (12,198 lines). A guard that stops charging an
-undeclared answer is worse than the false charge it was written to remove, so the revert stands until the mechanism
-is established.
+That fix has its own history in Check - it was withdrawn once, on a comparison that used the wrong cell.
 
 **What that diff could and could not do.** `git show 75d2d44` changes three things: a `from_ans` boolean equal to
 `ai < ans.size()`, the same `a` and the same increment keyed on it, and the source string handed to `_answer`. For a
 cell whose `answers` is empty and whose dialog is not a `declare_holder` one, all three are identical to the old
 code: `a` is 0, the `PUMP GAP ... dialog #N opened with no declared answer` line prints, and the source is `""`. The
-only behaviour that diff can change is the label on an answer actually taken out of a non-empty `answers` array. So
-the change in the undeclared cell's log means one of two things, and both are settled from the cell and the log
-rather than from reasoning:
+only behaviour that diff can change is the label on an answer actually taken out of a non-empty `answers` array. That
+is why the withdrawal's evidence had to be one of two things, and both were checked against the cell rather than
+against reasoning:
 1. the cell used as the test declares an answer after all - `answers` at scenario level, or inside `act`, which the
-   pump reads as `sc.get("answers", sc_act_c.get("answers", []))` - and the fix did exactly what it says; or
-2. the two runs are not comparable: a different fixture, a different corpus, or a different display. Display is the
-   one to rule out first, because `_pump_choices` returns at its headless check (9548) before it answers anything, so
-   a headless run prints no `CHOICE` line, no guard, and `DLG FALLBACKS cells=0` for reasons that have nothing to do
-   with this change.
-The two facts that settle it: the cell's own declaration, and the `CHOICE dialog` line with its answer value plus any
-`PUMP GAP` in both logs, from runs made under the same display. No second fix goes in until those are on the table.
-The prompt-open change of entry 33 keeps its UNMEASURED label meanwhile, and the Stratos control's colour is evidence
-about the instrument and about nothing else.
+   pump reads as `sc.get("answers", sc_act_c.get("answers", []))`; or
+2. the two runs are not comparable: a different cell, a different fixture, a different corpus, or a different display.
+   Display was ruled out first, because `_pump_choices` returns at its headless check (9548) before it answers
+   anything, and both runs were X11.
+It was (2), and specifically the cell: the withdrawal compared RO-B against the Stratos control's guard line.
+
+**Check.** Landed, withdrawn, re-landed - and the sequence is the finding. This register's own trap, applied to this
+register: a conclusion drawn from a cell that was not the cell.
+- Landed `75d2d44`: driver `38c6c79524d84bc905ee75888cda588b`, 12,203 lines, on top of `19e318e4`.
+- Withdrawn `53f20e3`: driver back to `19e318e4c95906b83c7c3500824cac7d`, 12,198 lines, on the reading that the
+  undeclared cell no longer charged - no `!! DLG GUARD`, trailer `DLG FALLBACKS cells=0 answers=0 :: none`, where it
+  had charged on `19e318e4`. That reading compared two different cells. RO-B carries no `answers` at any level,
+  scenario or `act`, and it prints no `CHOICE` line, no `PUMP GAP` and no `DLG GUARD` on either driver: it never had a
+  charge to keep. The guard line quoted at 02:06 came from the Stratos control. Both runs were X11, so the headless
+  early return explains nothing.
+- Re-landed `350e7ef`: driver `38c6c795`, 12,203 lines, after the comparison was corrected. On `38c6c795` the Stratos
+  cell prints `CHOICE dialog 1` with answer 1 and no `DLG GUARD`, which is the fix doing exactly what it claims.
+
+**What the pair still owes.** The half that proves the guard is not weakened - a cell that declares nothing and still
+charges - needs a cell that declares nothing AND opens a prompt. RO-B opens none, so it cannot serve as that cell. The
+control's green also waits on a product fix now rather than a harness one, because its expect depends on the search.
+Until a run shows both, the prompt-open change of entry 33 keeps its UNMEASURED label and the Stratos control's colour
+is evidence about the instrument and about nothing else.
+
 
 ## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
 
