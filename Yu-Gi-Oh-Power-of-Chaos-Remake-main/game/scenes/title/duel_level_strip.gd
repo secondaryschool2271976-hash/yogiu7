@@ -21,19 +21,27 @@ func setup(game_id: String, panel_pos: Vector2, panel_size: Vector2) -> void:
 	queue_redraw()
 
 
-## A deck picked in the setup is the deck the duel plays, so the ladder level no longer describes
-## the duel and the strip must not print it. Same rule the duel follows (Game.choose_rival_deck).
-func _chosen_deck() -> bool:
+## A difficulty tier replaces the ladder for the coming duel: no progress is credited.
+func _tier_chosen() -> bool:
 	if not is_instance_valid(LauncherSettings):
 		return false
-	# A difficulty tier replaces the ladder for the coming duel the same way a picked deck does, so
-	# it carries the same marker: no progress is credited, and the screen says so.
-	if str(LauncherSettings.get_offline_tier(game)) in ["easy", "normal", "hard", "expert"]:
-		return true
+	return str(LauncherSettings.get_offline_tier(game)) in ["easy", "normal", "hard", "expert"]
+
+
+## A deck picked in the setup is the deck the duel plays, so the ladder level no longer describes
+## the duel and the strip must not print it. Same rule the duel follows (Game.choose_rival_deck).
+func _deck_chosen() -> bool:
+	if not is_instance_valid(LauncherSettings):
+		return false
 	var p := str(LauncherSettings.get_offline_rival_deck(game)).strip_edges()
 	if p == "" or RivalDeckChoice.is_new_deck_random(p):
 		return false
 	return RivalDeckChoice.is_my_deck(p) or Assets.exists(p)
+
+
+## Either one takes the ladder away, so the strip and the board badge say so.
+func _chosen_deck() -> bool:
+	return _tier_chosen() or _deck_chosen()
 
 
 func text() -> String:
@@ -51,12 +59,26 @@ func text() -> String:
 ## screens cannot drift apart.
 func board_line() -> String:
 	if _chosen_deck():
-		if Assets.lang == "a":
-			return "مجموعة مختارة"
-		if Assets.lang == "s":
-			return "Mazo elegido"
-		return "Chosen deck"
+		return _marker()
 	return ladder_text()
+
+
+## The match-mode screen keeps the level counter when only a tier is set. The tier already has its
+## own band there (الصعوبة · <tier>), so the counter is not competing with it: the strip used to
+## replace the counter with the marker, and the level vanished from the screen. A deck actually
+## picked in the setup still replaces the ladder, so that case still prints the marker.
+func mode_screen_line() -> String:
+	if _deck_chosen():
+		return _marker()
+	return ladder_text()
+
+
+func _marker() -> String:
+	if Assets.lang == "a":
+		return "مجموعة مختارة"
+	if Assets.lang == "s":
+		return "Mazo elegido"
+	return "Chosen deck"
 
 
 ## The level and its progress, with no chosen-deck branch. The board badge prints only this: its

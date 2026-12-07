@@ -324,7 +324,10 @@ func level_line() -> String:
 	if _level_strip == null:
 		_level_strip = load("res://scenes/title/duel_level_strip.gd").new()
 	_level_strip.set("game", game)
-	return str(_level_strip.call("board_line"))
+	# The tier has its own band on this screen (الصعوبة · <tier>), so the level counter stays. The
+	# strip's board_line replaces the counter with the chosen-deck marker, which is right on the
+	# board badge and wrong here: it took the level off the screen whenever a tier was set.
+	return str(_level_strip.call("mode_screen_line"))
 
 
 func _draw() -> void:
