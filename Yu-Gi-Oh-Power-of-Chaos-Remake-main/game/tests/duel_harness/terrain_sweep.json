@@ -87,7 +87,8 @@
    },
    "expect": {
     "p0.terrain": 3
-   }
+   },
+   "note": "claims the terrain ENUM the card selects, which is what picks the field's background art; it does not claim the render itself"
   },
   {
    "name": "2646 Skyscraper 2 - Hero City sets terrain 3 (yama)",
@@ -153,7 +154,8 @@
    },
    "expect": {
     "p0.terrain": 5
-   }
+   },
+   "note": "claims the terrain ENUM the card selects, which is what picks the field's background art; it does not claim the render itself"
   },
   {
    "name": "2760 Array of Revealing Light sets terrain 12 (shine)",

@@ -145,7 +145,8 @@
    },
    "expect": {
     "p0.terrain": 5
-   }
+   },
+   "note": "claims the terrain ENUM the card selects, which is what picks the field's background art; it does not claim the render itself"
   },
   {
    "name": "reactivate Necrovalley face-up field spell is not offered",
