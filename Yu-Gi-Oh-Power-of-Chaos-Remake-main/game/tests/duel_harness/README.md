@@ -510,17 +510,29 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: thirty ways this instrument has returned a false result
+## Trap register: thirty-three ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
 md5. A line number from another lineage is not this document's evidence.
 
+**Driver identity, as of entry 33.** Entries 1-32 and every table above were measured on
+`086eba6e00fb76f4702ea1aa92b6037a` (11,854 lines). The branch then moved twice, and none of the earlier numbers
+is restated on a later md5:
+- `f4e39128d8035257d1c54af1e6a2230b` (12,180 lines): the widened undeclared-answer guard of entry 31 and the
+  control fixture `ctl_dlg_pair.json`, landed as `aecbcd9`.
+- `19e318e4c95906b83c7c3500824cac7d` (12,198 lines): the prompt-open change of entry 33, hand-applied on top of
+  `f4e39128` and landed on top of `aecbcd9`.
+Every finding from entry 31 on is attributed to the md5 it names, and a census taken on one of these drivers is
+not a census on another. The prompt-open change is labelled **UNMEASURED** and stays that way until a run prints
+the new verdict word `PROMPT LEFT OPEN, NOT A DEAD CARD` on the Blazeman cell with `19e318e4` in the same log. A
+change is never called green because it applies or because its branches read correctly.
+
 **Standing rule, because most of these produce the same shape: a run with no guard and no trailer is
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All thirty are one defect wearing thirty coats: **the instrument accepts a declaration it does not
+All thirty-three are one defect wearing thirty-three coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -1187,7 +1199,7 @@ counting ERROR lines rather than reading a value.
 **Check.** Any reader of a `res://` path in a test path asserts `FileAccess.file_exists` first, and a
 cell that depends on such a reader asserts the table is non-empty, not merely that the call returned.
 
-### 31. A prompt answered by a fallback is a guard, not a pass, and the guard covers seven of the thirty-one answer sites
+### 31. An undeclared prompt answer is a fallback, and a guard nobody has seen fire is not a guard
 
 **Looks like.** A cell GREEN because a prompt nobody declared was answered by the runner's own default
 (`act.get("dlg_ans", 1)`, `int(stp.get("end_ans", 1))`, a bare `_answer(duel, 1)`). The cell then reads a board
@@ -1195,37 +1207,46 @@ reached by an answer the fixture never chose, so the trap it was written to exer
 instrument. The measured shape: "Chain another card?" answered No by the driver's own rule.
 
 **Why it is dangerous.** The claim is about the card, and the board it was checked against was produced by a
-default. Nothing in the log said so, and a green is the one number a lane does not re-derive.
+default. Nothing in the log said so, and a green is the one number a lane does not re-derive. The first guard for
+this, patched at `086eba6e`, scored an undeclared tribute prompt **GREEN with `guards+0`**; the widened instrument
+scores the same cell `RED (GUARD: 1 prompt answer(s) nobody declared: msg -1->1)`. One fixture, two cells, one key
+different: `ctl_dlg_pair.json`, cell one declares `dlg_answer: 1` and is green with 0 fallbacks, cell two omits it
+and is red. Both cells green would be the failure, not the clean case.
 
-**What the guard does.** Patch `p_dlg_guard-a3a24d77.patch` (md5 `b7e10a10f2cf5a6bab0bf91e6b37d743`, 160 lines,
-14 hunks) gives `_answer` a third argument naming where the value came from, and seven call sites pass one
-(`"dlg_ans"`, `"jdlg"`, `"win_kind"`, `"end_ans"`, `"bp_ans"`, or `""`). An answer with no declared source prints
-`!! DLG GUARD: prompt msg=... type=... answered N with NO declared answer`, increments `guard_failures`, and the
-cell gets its own `guarded` bucket and verdict word, with `guarded=` on the CENSUS line and inside its sum.
+**What landed, read on `f4e39128` (12,180 lines).** `_answer` takes a third argument naming where the value came
+from, and its default is `src = ""`, which means fallback: a site nobody instrumented is charged as a fallback
+rather than trusted as declared. An answer with no declared source increments `guard_failures`, prints
+`!! DLG GUARD`, and the cell gets the `guarded` bucket and verdict word, `guarded=` on CENSUS inside its sum, and
+a count that is independent of the verdict: `== DLG FALLBACKS cells=N answers=N :: <dict>`, plus the trailer's
+`dlg_fallback_cells=` and `dlg_fallbacks=`. Independent matters: an `expect_guards` allowance cannot hide it.
 
-**What it cannot do, read on the canonical driver.** (a) A fallback answer increments `guard_failures`, and the
-per-cell guard accounting charges an undeclared guard as `failures` when `expect_guards` is 0 (2024-2032), so such
-a cell is already RED before the new branch is reached: the `guarded` bucket is reachable only for a cell whose
-declared allowance absorbs the fallback. The patch moves absorbed-guard cells out of GREEN; it does not create a new
-red, and a run with `guarded=0` is not a run with no fallback answers. (b) It instruments 7 of the 31 `_answer` call
-sites in this file. The other 24 keep the default `src = "declared"` whatever they pass, including the bare literals
-at 10193, 10207 and 10214 and the pump's defaulted value at 10225, which answers 0 and raises a pump gap when nothing
-was declared. So `guarded=0` means "no fallback at the seven instrumented sites", not "no fallback in this run".
-(c) `_dlg_fallback_cells` (158) is written at 7666 and printed nowhere, so the per-cell detail exists only in the DLG
-GUARD line. (d) The reset at 3238 is once per cell, not per act (a cell has one `act`, read at 2726), so it does not
-leak between acts; it is skipped on the early returns (headless refusal, `Duel.create` failure), which are already
-failures, so no false GUARD follows, but the reset belongs at cell entry in `_run`.
+**What the measurement says about the corpus.** Every answer site on this driver except one is gated on
+`act.has(...)`, so an undeclared cell never reaches it: a prompt a cell never answers cannot be answered wrongly,
+and the corpus was not at risk. The one ungated shape is the `st_native` `end_ans` / `bp_ans` / `win_kind` branch,
+and no fixture opens a dialog there (575 corpus logs, 30 print a dialog, none of them an `st_native` file;
+`fd_optional_batch1.json`, 12 cells, 0 dialogs). The guard is insurance against the next route, not a cleanup of
+this one. Three bare-literal sites remain (10489, 10503, 10510): they pass no source, so the `""` default charges
+them as fallbacks, which is the conservative direction and not a silent one.
 
-**Where it applies.** To the canonical driver `086eba6e00fb76f4702ea1aa92b6037a` (11,854 lines): clean, 14 of 14
-hunks, offsets -1 to -270, result md5 `63b4b3f242f5a556bf47d38d9d4cbe06`, 11,884 lines. To
-`b89abfaed710a0947741495741ffe529` (12,014 lines, the driver of branch `harness-canonical-b89abfae`): also clean,
-offsets -1 to -135. The report that it would not apply there is wrong, and the file it named is `b89abfae`, not
-`b89bfaed`. `65e268fd` is the driver of none of the 233 remote heads and none of the 252 distinct versions of this
-file in their history; its offsets put it larger than the canonical driver.
+**The route that makes it falsifiable.** `act.kind = "p_core_ask"` taps a hand card through `set_frame_input` and
+answers any dialog the tap opens. It is a driver route, not a probe, and it is in the instrument because a guard
+with no route that can fire cannot be shown to work. It keeps `arm`, which forces `0xa1340c = 1` (the engine's own
+input-armed counter) because a cell that builds its board by hand cannot get the engine to set it; a cell either
+declares `arm` or does not. `_route_tap` and `_route_inject` count which seam drove each cell and print on
+`== ROUTE`; they are counters, not verdicts.
 
-**Check.** Not run: this box has no engine, and the tree carries no `project.godot` and no `game/data`, so the CENSUS
-`guarded=0` line is UNMEASURED here, never green. One command on a box with Godot and the data pack settles it, and
-the line to read is the CENSUS one.
+**Provenance.** Measured 2026-12-07 on `086eba6e00fb76f4702ea1aa92b6037a` plus
+`p_dlg_guard_widened.patch` (md5 `f917e94a41cd6f3c0cbaa4a51e46b638`, 52 hunks), producing `f4e39128` and landing
+as `aecbcd9` on `record-only-harness`. The earlier, narrower patch (`p_dlg_guard-a3a24d77.patch`, md5
+`b7e10a10f2cf5a6bab0bf91e6b37d743`, 14 hunks) applied cleanly to `086eba6e` with offsets -1 to -270 and gave
+`63b4b3f242f5a556bf47d38d9d4cbe06`; it also applied to `b89abfaed710a0947741495741ffe529` (12,014 lines, the
+driver of branch `harness-canonical-b89abfae`), and `65e268fd` is the driver of none of the 233 remote heads and
+none of the 252 distinct versions of this file in their history.
+
+**Check.** `== DLG FALLBACKS cells=N answers=N :: <dict>` and the trailer's `dlg_fallback_cells=` /
+`dlg_fallbacks=`, read with the verdict word. A cell green with `dlg_fallbacks>=1` is a cell proving the runner's
+default. `ctl_dlg_pair.json` is in the corpus, so a full sweep shows one file with a guard and `dlg_fallbacks>=1`
+by design: that is the control working, not a corpus failure.
 
 ### 32. No `st_native` cell has ever opened a dialog, so its fallback answers were never reached
 
@@ -1269,14 +1290,33 @@ is that the cell gets the bucket `prompt_open` and the verdict word `PROMPT LEFT
 N failure event(s) in the cell)`, a `prompt_open=` count on CENSUS inside the census sum, and `open_prompt_charged=` on
 the trailer beside `open_prompt_exempt=`. It outranks `no_declared_claim` and `rejected` in both chains and is exempt
 from the coverage override, because both of those read as findings about the card while this is a finding about the
-harness. Result md5 `f682184550a21606acc3633053803957`, 11,872 lines. On top of the dialog-answer guard of entry 31
-instead: md5 `437e5070f256d2bc0f04289905270145`, 11,902 lines (`p_prompt_open_on_guard.patch`, md5
-`352b93d377299999c12da1883653bfc5`).
+harness. **Landed** on `record-only-harness` on top of `aecbcd9`: md5 `19e318e4c95906b83c7c3500824cac7d`, 12,198
+lines, labelled UNMEASURED by the rule in the scope block above.
+
+**Red before, measured.** The card lane ran the same cell on `f4e39128` (12,180 lines) before the change: EH-3174B
+is RED with `failure_events+3 guards+1 asserted+1`, and the only note above it is the log line,
+`!! PROMPT LEFT OPEN at scenario end ... a dialog is still open: {"type": 1, "msg": -1, "literal": "Activate the
+effect of Elemental HERO Blazeman ..."}`. No `prompt_open` bucket, no NOT A DEAD CARD wording. That is the before
+picture, on the same cell that had already been published as a dead card.
+
+**Green after, and what it has to print.** The same cell on `19e318e4` must print the new verdict word with
+`19e318e4` in the same log. Until that run exists this change is UNMEASURED and no census on it is quotable.
+The same change on the older canonical line is md5 `437e5070f256d2bc0f04289905270145`, 11,902 lines.
 
 **Check.** No fixture in this corpus declares `allow_open_prompt` (0 of 411), so every open prompt in this corpus is
 charged and the new count will show how many cells are in the class. The branch is not proven to fire here: that needs
 one fixture with an unanswered prompt and an engine, and this box has neither, so the patch is UNMEASURED, never green.
 The Blazeman cell is the case that proves the class is real.
+
+**The census number is not a defect count.** `prompt_open` counts cells that ended with a prompt still open. A
+genuinely dead card leaves nothing open and never enters the bucket, so the first census separates the two by
+construction rather than by judgement: the class is `prompt_open=N`, and the dead cards stay where they were, in
+`rejected`, with the per-cell log line naming what was open. The population at risk is the cells that declare
+neither `answers` nor `list_picks` (2,162 of 2,249) and whose act kind can open a prompt at all; entry 32 takes
+`st_native` out of that set by construction, since that path answers nothing and a prompt there is a stall error.
+Which of the rest actually open a prompt is a fact about the effect, so it comes from the run and not from any scan
+of the fixtures. A lane that quotes `prompt_open` as a count of broken cards has made the same mistake this entry
+is about, one level up.
 
 ### The schema list has drifted from the code in both directions
 
@@ -1712,6 +1752,8 @@ changes. In the order the build lane is taking them:
    build.
 13. **An unanswered prompt must be its own loud failure, not a generic RED** (register entry 33): bucket
    `prompt_open`, a verdict word that says the harness stopped rather than the card doing nothing, `prompt_open=`
-   on CENSUS inside the sum, and `open_prompt_charged=` on the trailer. `p_prompt_open.patch`, md5 `d5737ead`
-   against `086eba6e`, result `f6821845`. This does not replace item 7: answering those prompts is the cure,
+   on CENSUS inside the sum, and `open_prompt_charged=` on the trailer. **Landed** on `record-only-harness` on top
+   of `aecbcd9`: md5 `19e318e4`, 12,198 lines, UNMEASURED until a run prints the new word on the Blazeman cell with
+   `19e318e4` in the log. It was hand-applied to `f4e39128`; `p_prompt_open.patch`, md5 `d5737ead`, is the same edit
+   against `086eba6e`. This does not replace item 7: answering those prompts is the cure,
    naming them is what lets a lane see whether the cure worked.

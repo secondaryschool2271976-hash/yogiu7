@@ -205,6 +205,13 @@ var _partial_blocked: Dictionary = {}  # cells that had SOME expect keys blocked
 var _headless_prompt_cells: Array[String] = []  # cells that depend on a player choice, seen in a headless run
 var _ran_keys: Dictionary = {}  # expect-family keys a reader actually consumed this cell (for the declared-vs-evaluated audit)
 var _open_exempt: Array[String] = []  # scenarios that ended with a prompt open and were exempted by msg id (trailer reports the count and the id)        # scenarios whose expect only ran at end-of-scenario (handler returned early)
+## AN UNANSWERED PROMPT IS NOT "THE CARD DID NOTHING". A cell that ends with a prompt still open used to
+## land in the same RED bucket as a cell whose card did nothing, and the only marker was one log line. The
+## charge stays a failure (guard_failures and failures both move); what changed is that the cell now has its
+## own verdict word, its own bucket and a count on CENSUS and on the trailer, so a reader cannot read the
+## harness failing to answer as a card finding. Recorded so every such cell is named, not only counted.
+var _open_charged: Array[String] = []
+var _open_prompt_here: String = ""  # non-empty = this cell ended with a prompt still open (the description)
 var _sc_ok := false        # set by every normal return of _scenario: a GDScript runtime error aborts the handler and leaves it false
 ## META_SELFTEST_PATCH_0006: set when a scenario never reached its act (board guard, refused act kind). The guard that
 ## stopped it already failed the cell and named the cause; _finish_expect must not fail it again for "asserting nothing".
@@ -1897,6 +1904,7 @@ func _run() -> void:
 		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
 		_ctl_broken_this_cell = false
+		_open_prompt_here = ""
 		if _is_synthetic_question(sc):
 			_synthetic_cells.append(_sc_name)
 		if bool(sc.get("hook_only", false)):
@@ -1988,6 +1996,8 @@ func _run() -> void:
 				print("  !! PROMPT LEFT OPEN at scenario end in '%s' (%s): the resolution stopped waiting for an answer, so anything after it never ran. Declare allow_open_prompt if the open prompt is the thing under test." % [_sc_name, oc])
 				guard_failures += 1
 				failures += 1
+				_open_prompt_here = oc
+				_open_charged.append(_sc_name)
 		if bool(sc.get("characterization", false)):
 			# Characterization: records observed behavior only. Never counted as a pass or a failure, and the trailer says so.
 			var cfail := failures - fail_before
@@ -2083,6 +2093,8 @@ func _run() -> void:
 				_sc_record_red += 1
 				# THE EVIDENCE FOR THE COUNT: a record_red number with no names behind it is a red a reader cannot check.
 				_record_red_cells.append(_sc_name)
+		elif _open_prompt_here != "":
+			_cell_bucket(_sc_name, "prompt_open")
 		elif _ua_here > 0:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
@@ -2098,6 +2110,8 @@ func _run() -> void:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
 			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
+		elif _open_prompt_here != "":
+			_cell_verdict = "PROMPT LEFT OPEN, NOT A DEAD CARD (%s; %d failure event(s) in the cell): the resolution stopped waiting for an answer, so anything after that prompt never ran - this is the harness not answering, not the card doing nothing" % [_open_prompt_here, failures - fail_before]
 		elif _ua_here > 0:
 			_cell_verdict = "NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)"
 		elif _cell_red and _dlg_fallback_here > 0:
@@ -2152,7 +2166,7 @@ func _run() -> void:
 	# false red. Until there is a per-cell signal that distinguishes "finished green without a CELL line" from "never
 	# reached a verdict", a cell that lands nowhere is caught by the mismatch line below, which names the count.
 	var _census_rejected: int = _sc_rejected
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_guarded
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_guarded + _sc_prompt_open
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -2198,7 +2212,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d guarded=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_guarded])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d guarded=%d prompt_open=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_guarded, _sc_prompt_open])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -2269,7 +2283,7 @@ func _run() -> void:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== ROUTE tap=%d inject=%d (tap = cursor + press through set_frame_input; inject = harness wrote the choice registers and called f53a400)" % [_route_tap, _route_inject])
 	print("== DLG FALLBACKS cells=%d answers=%d :: %s" % [_dlg_fallback_cells.size(), _dlg_fallback_total, ("none" if _dlg_fallback_cells.is_empty() else str(_dlg_fallback_cells))])
-	print("== TRAILER dlg_fallback_cells=%d dlg_fallbacks=%d display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [_dlg_fallback_cells.size(), _dlg_fallback_total, DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER dlg_fallback_cells=%d dlg_fallbacks=%d display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d open_prompt_charged=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [_dlg_fallback_cells.size(), _dlg_fallback_total, DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), _open_charged.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -8341,6 +8355,8 @@ var _sc_unasserted_red := 0
 # files printed judged_passed=1 while their only cell was RED (ctl_0024_guard_in_control) or printed no verdict line at
 # all (core_resp) - the subtraction made a cell that did not pass look like a pass.
 var _sc_passed := 0
+## Cells charged for a prompt left open at scenario end: the harness stopped, the card is unmeasured.
+var _sc_prompt_open := 0
 ## GUARDED cells: the board was reached through a prompt answer nobody declared (see _dlg_fallback_here). Counted
 ## separately so the census still sums to executed= and a reader can see how many cells were not really proven.
 var _sc_guarded := 0
@@ -8412,7 +8428,7 @@ func _cell_bucket(name: String, bucket: String) -> void:
 			_cd_n = int(_cd0[0])
 		elif typeof(_cd0) == TYPE_INT:
 			_cd_n = int(_cd0)
-		if _cd_n == 0 and bucket != "record":
+		if _cd_n == 0 and bucket != "record" and bucket != "prompt_open":
 			if bucket != "no_declared_claim":
 				print("  !! COVERAGE OVERRIDES BUCKET: '%s' concluded '%s' but declares no claim - bucketed no_declared_claim" % [name, bucket])
 			bucket = "no_declared_claim"
@@ -8427,6 +8443,8 @@ func _cell_bucket(name: String, bucket: String) -> void:
 		_sc_ctl_broken += 1
 	elif bucket == "record":
 		_sc_record += 1
+	elif bucket == "prompt_open":
+		_sc_prompt_open += 1
 	elif bucket == "guarded":
 		_sc_guarded += 1
 
