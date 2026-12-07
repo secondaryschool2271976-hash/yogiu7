@@ -34,6 +34,7 @@ func _init() -> void:
 	print("gate: tables loaded, ids=%d props=%d packs=%d extra=%d" % [
 		_cards.ids.size(), _cards.props.size(), _cards.packs.size(), _cards.extra_id_to_index.size()])
 	_check_extra_card_rows()
+	_check_one_index_per_id()
 	_check_ready_decks()
 	_check_data_decks(data_dir)
 	print("gate: %d deck parts, %d ids checked, %d failures" % [_checked_parts, _checked_ids, _failures])
@@ -60,6 +61,38 @@ func _check_extra_card_rows() -> void:
 		if _cards.id_of(index) != iid:
 			_fail("extra_cards.json", "internal %d: index %d resuelve a %d" % [iid, index, _cards.id_of(index)])
 	print("gate: extra_cards rows checked=%d" % (parsed as Dictionary)["cards"].size())
+
+
+## One internal id, one index. Two rows for the same id is how 3400-3408 came to sit at both
+## 1897-1905 and 1950-1958: the merge wrote both, the last write won, and index 1897 was a second home
+## nothing resolved to while the engine re-expressed the card at 1950 mid-command. This gate asserts the
+## file cannot do that again: every id names exactly one index, and that index resolves back to the id.
+func _check_one_index_per_id() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/cards/extra_cards.json"))
+	if not (parsed is Dictionary) or not (parsed as Dictionary).get("cards") is Array:
+		return
+	var by_id := {}
+	for raw: Variant in (parsed as Dictionary)["cards"]:
+		if not raw is Dictionary:
+			continue
+		var row: Dictionary = raw
+		var iid := int(row.get("internal_id", 0))
+		var index := int(row.get("index", 0))
+		if not by_id.has(iid):
+			by_id[iid] = []
+		(by_id[iid] as Array).append(index)
+	var duplicated := 0
+	for iid: int in by_id.keys():
+		var indices: Array = by_id[iid]
+		if indices.size() > 1:
+			duplicated += 1
+			indices.sort()
+			_fail("one index per id", "internal %d carries %d indices %s" % [iid, indices.size(), str(indices)])
+			continue
+		var only := int(indices[0])
+		if _cards.id_of(only) != iid:
+			_fail("one index per id", "internal %d: index %d resolves to %d" % [iid, only, _cards.id_of(only)])
+	print("gate: one index per id checked=%d ids duplicated=%d" % [by_id.size(), duplicated])
 
 
 ## The ready decks shipped in the game (scenes/deck_editor/ready_decks.gd).
