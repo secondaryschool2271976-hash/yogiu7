@@ -4121,13 +4121,20 @@ board claim after it inherits that.
 
 Written so this register carries its own state rather than a message someone has to remember.
 
+**Which branch is which, said plainly, because the two are diverged and they are easy to confuse.** `record-only-harness` is this
+register. Its driver is `96f7877d713ad696f544bbff26188d8f` and that driver **does not carry the entry-93 charge**: a harness run from
+this branch prints `not_run` and charges nothing. `fix-not-run-charged` is the fix: one commit, `3ffe568`, driver md5
+`3995edea347081acd18ceefb660695c9`, tree `805d3ebb17b61a67d2f9eaada91b08159ce9fae7`. It is **not merged into this register**, so the
+instrument described by these entries and the instrument that would guard the count are not the same file. A patch cut against
+`96f7877d` expects `96f7877d`: the ship lane hit exactly that when it tried to apply the fix to a tree that had moved, which is why
+the patch is forwarded with its base named rather than as a diff in prose.
+
 **Where the register stands.** 96 entries, driver `96f7877d713ad696f544bbff26188d8f`, branch `record-only-harness`. Every entry
 names the population behind its count and the driver md5 it was measured on; entries measured on another build say so.
 
 **Fix branches, separate from this register and not merged into it.**
 - `fix-not-run-charged`, commit `3ffe568`, driver md5 `3995edea347081acd18ceefb660695c9`, tree `805d3ebb17b61a67d2f9eaada91b08159ce9fae7`:
-  the charge for entry 93. **Nothing on this register branch carries it**, so a run on this branch still prints `not_run` and does
-  not charge it. Its three certified runs are in entry 93.
+  the charge for entry 93. Its three certified runs are in entry 93.
 
 **Entries whose evidence comes from another lane and was not re-measured here.** 92 (the corpus lane's flute control and its
 re-aimed replacement), 94 (the corpus lane's step file across two builds), 95's ship-lane strip commit `753b713d`..`54d010bb`, and
