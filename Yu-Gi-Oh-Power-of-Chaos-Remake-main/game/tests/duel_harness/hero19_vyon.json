@@ -1,0 +1,119 @@
+{
+ "scenarios": [
+  {
+   "name": "3612 Vision HERO Vyon ignition: banish Elemental HERO Avian 2555 from the GY -> add Polymerization 1003 from the Deck (route: field ignition, can_activate + resolve)",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3612,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "phase": 2
+   },
+   "list_picks": [
+    0
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:1003": true,
+    "p0.banish.has:2555": true,
+    "p0.grave.has:2555": false
+   }
+  },
+  {
+   "name": "3612 Vision HERO Vyon RED-BEFORE (expect_fail): same board but the GY holds Marshmallon 2603, not a HERO, so the ignition must not be offered and Polymerization must stay in the Deck",
+   "field": [
+    [
+     {
+      "card": 3612,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2603
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3612,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "phase": 2
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:1003": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3612 Vision HERO Vyon summon trigger: Normal Summon Vyon from hand with a HERO monster 2555 in the Deck -> 2555 is sent to the GY (route: on_summon_or_flip)",
+   "hand": [
+    [
+     3612
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555,
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3612,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1
+   },
+   "list_picks": [
+    0
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3612,
+    "p0.grave.has:2555": true
+   }
+  }
+ ]
+}

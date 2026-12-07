@@ -44,6 +44,9 @@ const IDS: Array[int] = [
 	# for them: a Fusion that cannot be Normal Summoned could be offered as a normal summon. 3513 is a Trap
 	# (CustomEffectsTraps) and 3506 a Spell (CustomEffectsSpells), so neither belongs in this list.
 	3507, 3508, 3509, 3510, 3511, 3512,
+	# 2026-12-07: HERO build lane. 3612 Vision HERO Vyon has an activated effect, so it must be in IDS or
+	# handles() says false and the router never asks can_activate/resolve (the way 3249 was lost).
+	3612,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -631,11 +634,25 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_opt(duel, p, 3100, z) and _collect_attr_indices_in_gy(duel, p, 1).size() >= 2 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) > my_atk, true, true).is_empty()
 		3122: # Levia-Dragon - Daedalus: send face-up Umi -> destroy all other cards
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and (CustomDuelOps.has_faceup_id(duel, p, CustomDuelOps.NATIVE_UMI) or CustomDuelOps.has_faceup_id(duel, p, 2697))
+	if cid == 3612 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Vision HERO Vyon: banish 1 HERO from the GY -> add 1 Polymerization from the Deck
+		return CustomDuelOps.can_opt(duel, p, 3612) and _vyon_gy_hero_index(duel, p) >= 0 and _vyon_poly_deck_index(duel, p) >= 0
 	return false
 
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3612 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Vision HERO Vyon
+		# "Once per turn: You can banish 1 "HERO" monster from your GY; add 1 "Polymerization" from your Deck to
+		# your hand." Two prints of Polymerization exist (1003 and 1034) and Blazeman already treats them as a pair;
+		# searching one only made the card do nothing when the Deck held the other print.
+		CustomDuelOps.mark_opt(duel, p, 3612)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS, true, func(vyg_i: int) -> void:
+			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, vyg_i)
+			var vyp_i: int = _vyon_poly_deck_index(duel, p)
+			if vyp_i >= 0:
+				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, vyp_i)
+				CustomDuelOps.shuffle_deck(duel, p))
+		return
 	if CustomLegendary.handles(cid):
 		CustomLegendary.resolve(duel, p, cid, loc, z, ctx)
 		return
@@ -1149,6 +1166,17 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3612 and (kind == "normal" or kind == "tribute" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3612):
+		# Vision HERO Vyon: "If this card is Normal or Special Summoned: You can send 1 "HERO" monster from your
+		# Deck to the GY." The pick is the player's; choose_pile_then opens the list window and the first entry is
+		# only the no-local-player fallback. A Deck with no HERO monster does nothing, which is the clause.
+		var vyon_deck_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS and not CustomDuelOps.is_extra_deck_monster(d, idx)
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, vyon_deck_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3612, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3612)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, vyon_deck_pred, true, func(vy_i: int) -> void:
+					CustomDuelOps.send_from_deck_to_gy(duel, p, vy_i)
+					CustomDuelOps.shuffle_deck(duel, p)))
 	if CustomLegendary.handles(cid):
 		CustomLegendary.on_summon(duel, p, z, cid, kind)
 	if cid == 3212 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p):
@@ -3436,6 +3464,22 @@ static func _wiseman_burn(duel, owner_p: int, battled_idx: int) -> void:
 		return
 	CustomDuelOps.damage(duel, 1 - (owner_p & 1), CustomDuelOps.base_atk(duel, battled_idx), false)
 	CustomDuelOps.heal(duel, owner_p, CustomDuelOps.base_def(duel, battled_idx))
+
+
+static func _vyon_poly_deck_index(duel, p: int) -> int:
+	for pid in [1003, 1034]:
+		var pi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, pid)
+		if pi >= 0:
+			return pi
+	return -1
+
+
+static func _vyon_gy_hero_index(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS:
+			return i
+	return -1
 
 
 static func _neos_pile_index(duel, p: int, loc: int) -> int:
