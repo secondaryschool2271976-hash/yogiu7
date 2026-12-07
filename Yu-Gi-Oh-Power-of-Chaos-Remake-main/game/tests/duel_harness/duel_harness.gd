@@ -9778,7 +9778,9 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 				_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
 			li += 1
 			var _row_card: int = _list_row_card(ui, row)
-			print("  CHOICE list row %d (loc=%s) card=%d" % [row, str(ui.list_open.get("loc", -1)), _row_card])
+			# The KIND on the line, because two different list kinds print through this same format and nothing said
+			# which produced the value. A native claim measured on a custom board reads identically without it.
+			print("  CHOICE list row %d (loc=%s) kind=%s card=%d" % [row, str(ui.list_open.get("loc", -1)), ("custom" if ui.list_open.has("custom_pick") else "native"), _row_card])
 			_log_list_pick(ui, row, _row_card)
 			_choices_seen.append("list:%d" % row)
 			for _c in ui.f4073e0():
@@ -10731,7 +10733,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		cnt["li"] = li + 1
 		var n_rows: int = int(duel.f4073e0())
 		var _lrow_card: int = _list_row_card(duel, row)
-		print("  LIVE_CHOICE list row %d of %d (custom_pick=%s) card=%d" % [row, n_rows, str(duel.list_open.get("custom_pick", {}).keys()), _lrow_card])
+		print("  LIVE_CHOICE list row %d of %d kind=%s (custom_pick=%s) card=%d" % [row, n_rows, ("custom" if duel.list_open.has("custom_pick") else "native"), str(duel.list_open.get("custom_pick", {}).keys()), _lrow_card])
 		_log_list_pick(duel, row, _lrow_card)
 		_live_seen.append("list#%d=row%d/%d" % [li + 1, row, n_rows])
 		if row < 0 or row >= maxi(n_rows, 1):
