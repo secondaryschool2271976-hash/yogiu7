@@ -42,6 +42,19 @@ func text() -> String:
 	return ladder_text()
 
 
+## The short form a small panel can hold: the level and its progress, or a marker when a picked
+## deck replaces the ladder. The board badge and the match-mode screen both print this, so the two
+## screens cannot drift apart.
+func board_line() -> String:
+	if _chosen_deck():
+		if Assets.lang == "a":
+			return "مجموعة مختارة"
+		if Assets.lang == "s":
+			return "Mazo elegido"
+		return "Chosen deck"
+	return ladder_text()
+
+
 ## The level and its progress, with no chosen-deck branch. The board badge prints only this: its
 ## free band is 106 px wide and the chosen-deck line measures 166, so that line stays on the strip.
 func ladder_text() -> String:

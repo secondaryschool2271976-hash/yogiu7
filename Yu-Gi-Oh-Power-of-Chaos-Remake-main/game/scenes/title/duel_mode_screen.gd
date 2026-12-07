@@ -22,6 +22,9 @@ const BACK_H := 34.0
 var game := "yugi"
 var _sel := 0
 var _rows: Array[Dictionary] = []
+## The level line comes from the strip's own short form, so this screen and the board badge cannot
+## disagree. It is the only place here that reads the counter.
+var _level_strip: Node = null
 
 
 func setup(game_id: String) -> void:
@@ -129,6 +132,17 @@ func _character_name() -> String:
 			return "يوغي" if ar else "Yugi"
 
 
+## The level and its progress for this duelist, in the short form the board badge prints.
+## Open question with him: in a full match of three, does this line show the rank once per match or
+## once per duel. When he answers it is a change inside this one function - nothing else on the
+## screen reads the counter.
+func level_line() -> String:
+	if _level_strip == null:
+		_level_strip = load("res://scenes/title/duel_level_strip.gd").new()
+	_level_strip.set("game", game)
+	return str(_level_strip.call("board_line"))
+
+
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 800, 600), Color(0, 0, 0, 0.58), true)
 	draw_rect(PANEL, Color(0.04, 0.06, 0.11, 0.97), true)
@@ -141,6 +155,9 @@ func _draw() -> void:
 	draw_string(font, Vector2(PANEL.position.x + (PANEL.size.x - tw) * 0.5, PANEL.position.y + 36.0),
 			title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.98, 0.92, 0.72))
 	var who := _character_name()
+	var lvl := level_line()
+	if lvl != "":
+		who = "%s · %s" % [who, lvl]
 	# 17 px, no 13: a 13 px el nombre pierde los puntos de ب y ج y "كايبا" se lee "كايسا".
 	var who_size := 17
 	var ww := font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, who_size).x

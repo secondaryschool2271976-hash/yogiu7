@@ -28,19 +28,11 @@ func badge_width() -> float:
 	return maxf(BADGE_WIDTH, w + PAD)
 
 
-## The board prints the level and its progress. A deck picked in the setup replaces the ladder, so
-## there the badge says so instead - but in the short form: the strip's "مجموعة مختارة · بدون تقدم"
-## measures 166 px against a 106 px band and would run over the LP box and the first hand card,
-## while "مجموعة مختارة" fits. The badge is the only place a duel says a deck was picked, so the
-## fact stays and only the words get shorter.
+## The board prints the short form: the level and its progress, or the chosen-deck marker. The
+## strip's long chosen-deck line ("مجموعة مختارة · بدون تقدم") is 166 px against this band's 106,
+## so the badge says the same thing in fewer words.
 func text() -> String:
-	if _chosen_deck():
-		if Assets.lang == "a":
-			return "مجموعة مختارة"
-		if Assets.lang == "s":
-			return "Mazo elegido"
-		return "Chosen deck"
-	return ladder_text()
+	return board_line()
 
 
 func setup_on_duel(game_id: String, pos: Vector2) -> void:
