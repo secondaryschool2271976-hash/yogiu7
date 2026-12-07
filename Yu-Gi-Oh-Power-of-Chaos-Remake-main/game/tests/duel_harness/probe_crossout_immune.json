@@ -1,0 +1,15 @@
+{
+ "_note": "Nobleman of Crossout (1157, effect id 0x485) against a face-down Horus LV6 (2592, printed 'This card is unaffected by Spell effects.'). Record-only: it prints the board before and after so the flip can be read, and asserts nothing, because the question here is what the primitive does, not what the cell expects. The code path under test is duel_port_j.gd:257 f55df90, state 0x80: it takes the target, calls f54e640(target, z, 0) - which is f54d2d0, the flip - and only then f54ef30/f54e340. f54d2d0 reads no immunity flag. 1157 is below 2500 and not in NATIVE_OVERRIDES, so the whole card is native.",
+ "scenarios": [
+  {
+   "name": "CROSSOUT 1157 vs face-down 2592 (immune): read the board, is it flipped face-up",
+   "record_only": true,
+   "record_reason": "print-only: records the board after a real Nobleman of Crossout activation against a face-down immune monster; the flip is read from the state line, not asserted, because face-up-ness is not a query this harness has",
+   "first": 0,
+   "hand": [[1157], []],
+   "field": [[], [{"card": 2592, "zone": 0, "c": 11}]],
+   "print_row": [1157, 2592],
+   "act": {"kind": "st_native", "p": 0, "card": 1157, "steps": [{"op": "hand_activate", "card": 1157, "frames": 300, "pick_p": 1, "pick_loc": 0, "pick_i": 0, "dbg": true}]}
+  }
+ ]
+}

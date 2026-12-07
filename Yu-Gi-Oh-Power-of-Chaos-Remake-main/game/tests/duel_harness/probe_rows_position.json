@@ -1,0 +1,14 @@
+{
+ "scenarios": [
+  {
+   "name": "ROWS which effect-table rows dispatch to the three routines that change position",
+   "first": 0,
+   "hand": [[], []],
+   "field": [[], []],
+   "print_rows": ["0x55df90", "0x561420", "0x55deb0"],
+   "record_only": true,
+   "record_reason": "print-only row census: names the cards whose effect routine reaches a position-change call site; asserts nothing",
+   "act": {"kind": "engine_standby", "p": 0}
+  }
+ ]
+}
