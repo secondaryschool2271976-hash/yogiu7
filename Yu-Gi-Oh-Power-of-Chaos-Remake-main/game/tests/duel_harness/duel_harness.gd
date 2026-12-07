@@ -4099,7 +4099,56 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Core: drive Fusion Gate (f5703c0) through the pick: taps = list of hand card ids to tap in order.
 		var dumpf := func(tag: String) -> void:
 			print("  FG2 %s: a15fe0=0x%x a1340d=%d a16104=0x%x a16106=0x%x mats(a16108)=%04x,%04x,%04x loc=%d/%d hand=%s fusion=%s gy=%s | %s" % [tag, eng.m.u8(0xa15fe0), eng.m.u8(0xa1340d), eng.m.u32(0xa16104), eng.m.u8(0xa16106), eng.m.u16(0xa16108), eng.m.u16(0xa1610a), eng.m.u16(0xa1610c), eng.m.u32(0xa161a8), eng.m.u32(0xa161ac), str(_pile(eng, p, 11)), str(_pile(eng, p, 12)), str(_pile(eng, p, 14)), _state(eng).substr(0, 0)])
-		eng.m.set_u8(0xa1340d, 0)
+		if act.has("play_card"):
+			# The PLAYER'S OWN route: activate that card from the hand through the card action handler (f53a400 action 3),
+			# the same entry the hand menu pick uses, then let the engine frames run and answer whatever dialog opens. A
+			# fixture-placed card is not an activated card, so a cell that only places the Gate cannot claim the route.
+			var pcp: int = int(act.get("p", p))
+			var pcid: int = _id(act["play_card"])
+			var pchi: int = CustomDuelOps.find_pile_index_by_id(eng, pcp, 11, pcid)
+			if pchi < 0:
+				print("  !! FG2 play_card %d is not in the hand; nothing played" % pcid)
+				guard_failures += 1
+				_check_expect(eng, sc)
+				_sc_ok = true
+				return
+			var pcxi: int = CustomDuelOps.pile_idx(eng, pcp, 11, pchi)
+			eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+			print("  FG2 PLAY hand mask=0x%x (0x8 = Activate) | %s" % [eng.f570450(pcp, pchi, pcxi), _state(eng).substr(0, 200)])
+			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
+			eng.m.set_u8(0xa1340f, (11 << 1) | (pcp & 1))
+			eng.m.set_u8(0xa13410, pchi)
+			eng.m.set_u16(0xa13404, pcxi)
+			eng.m.set_u8(0xa1340d, 0)
+			print("  FG2 PLAY f53a400 action 3 ret=%d | %s" % [eng.f53a400(), _state(eng).substr(0, 200)])
+			_idle(duel, 3000)
+			for _pf in int(act.get("play_frames", 120)):
+				duel.frame()
+				if not duel.dialog_open.is_empty():
+					print("  FG2 PLAY dialog f%d %s -> answer %d" % [_pf, str(duel.dialog_open).substr(0, 160), int(act.get("play_dlg", 1))])
+					_answer(duel, int(act.get("play_dlg", 1)))
+					_idle(duel, 2000)
+			print("  FG2 PLAY after: %s" % _state(eng))
+		if bool(act.get("enter_action9", false)):
+			# The PLAYER'S OWN fusion entry: the Fusion action (mask 0x200, action 9) on the Fusion deck pile, dispatched
+			# through the card action handler f53a400 exactly as the UI does once the mask offers it (duel_port_f.gd:243 ->
+			# f5703c0). Calling f5703c0 directly skips that mask gate: a cell that does so fuses with NO Gate on the field
+			# at all (measured 2026-12-07, probe_fgate_player_route cell 2), so it cannot speak for the card.
+			if int(eng.m.u8(0xa1340d)) != 0:
+				print("  FG2 ENTER resetting the card-action step %d -> 0 (the hand action's own finish is not driven here)" % int(eng.m.u8(0xa1340d)))
+				eng.m.set_u8(0xa1340d, 0)
+			var fzi: int = CustomDuelOps.pile_idx(eng, p, 12, 0)
+			eng.m.set_u32(0xa161a4, p)
+			eng.m.set_u32(0xa161a8, 12)
+			eng.m.set_u32(0xa161ac, 0)
+			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (9 << 2))
+			eng.m.set_u8(0xa1340f, (12 << 1) | (p & 1))
+			eng.m.set_u8(0xa13410, 0)
+			eng.m.set_u16(0xa13404, fzi)
+			print("  FG2 ENTER fusion-pile mask=0x%x action 9 ret=%d step=%d | %s" % [eng.f5710d0(0, 0, fzi), eng.f53a400(), int(eng.m.u8(0xa1340d)), _state(eng).substr(0, 200)])
+			_idle(duel, 2000)
+		else:
+			eng.m.set_u8(0xa1340d, 0)
 		var fidxs: int = CustomDuelOps.pile_idx(eng, p, 12, 0)
 		for st4 in 3:
 			var r4: int = eng.f5703c0()
