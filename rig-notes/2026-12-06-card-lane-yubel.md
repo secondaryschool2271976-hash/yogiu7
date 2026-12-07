@@ -386,3 +386,30 @@ What each cell actually puts on the board, checked before reading the verdict:
    cannot be produced here. Recorded as PROMPT LEFT OPEN, NOT A DEAD CARD, not as a red.
 
 None of the four read differently from what the auditor predicted, and all four are first-time measurements on this driver.
+
+### The four end-phase cells, as a measured statement (not three greens)
+
+Driver d9391ad6, md5 211189c2. The pair is what carries the result: without tp the gate still fires when the board belongs to
+the step's player (cell 2, P1 lp 7800), so the driver fix changed nothing for that case, and cell 3 is the only one that shows
+the byte moving (0x4 -> 0x5) while the hook's turn_p stays the step's p, so the card on the other player still does not burn.
+Cell 1 is the same fact from the other side: card on the other player, no tp, nothing moves.
+
+Cell 4 was not clean the first time and that was a declaration error, not a card result. With allow_open_prompt and
+expect_guards 1 on the same cell it is GREEN: 3074 Little-Winguard on p0 zone 0, the end-phase prompt stays open, both LPs 8000,
+3 asserts. The card is Little-Winguard and the cell name now says so.
+
+### Standby class PROVEN on d9391ad6
+
+Route: act kind m2_phase with which=sp (any value other than ep), which calls Monsters2's on_standby_tick - the module 3154's
+handler is in. The standby act cannot reach it because that act calls Monsters1's tick.
+
+- SP-3154 GREEN, probe_sp_proof.json: 3154 on p0 zone 0, 1003 on top of the deck, answers [1,1]. The expects name both ends -
+  hand HAS 1003 and deck does NOT - so a stale board print cannot satisfy them. That matters here: the M2PHASE state line prints
+  BEFORE the pump answers, so it still shows the old hand; the add lands when the dialog is answered.
+- SP-3154 answers [1,0] also GREEN (probe_sp_pair.json): the second dialog is not the add's gate.
+- Clean control GREEN, probe_sp_ctl3.json: 2557 on the board instead of Woodsman, nothing declared, no prompt opens, 1003 stays
+  in the deck and never reaches the hand.
+
+Why the first standby attempts read RED: the pump consumes the answers array in order, one entry per dialog the effect opens.
+One entry was used by the activation dialog and the second dialog was then charged as a fallback (DLG GUARD, answered 0), so the
+card declined. A cell on this route declares one answer per dialog, not one answer.
