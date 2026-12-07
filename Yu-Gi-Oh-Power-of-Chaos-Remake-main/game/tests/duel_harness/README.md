@@ -3,9 +3,9 @@
 > **Read before quoting any `auto_dlg` flip result (2026-12-07, driver `211189c2`).** Of the 58 manifest cells: **EXERCISED 8,
 > VACUOUS 35, NOT JUDGEABLE 15.** All 35 VACUOUS cells carry `AUTO_TIMEOUT`, and so do the cells where a dialog did open, so
 > `AUTO_TIMEOUT` is a clock, not a verdict: those 35 are **unjudged**, not "the card has no prompt". Only a re-run at 600
-> frames can tell them apart. Thirteen of the 35 have since been re-run at 600 frames with no dialog at all, so for those the
-> budget is ruled out and the other 22 stay unjudged (entry 55). The 15 are a move to `--game=joey`, which both files already
-> carry the keys for (entry 53). See entries 49, 52, 53, 54 and 55.
+> frames can tell them apart. The 600-frame run is complete: 29 of its 41 cells opened no dialog at either budget, so the budget
+> is ruled out for them, and one cell gained a dialog with no verdict moving (entry 55). The 15 are a move to `--game=joey`,
+> which both files already carry the keys for (entry 53). See entries 49, 52, 53, 54 and 55.
 
 Runs card effect code against a real duel state without a phone or UI. Lives in `tests/`, which
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
@@ -2795,8 +2795,8 @@ and only then, it is a re-author job.
 
 **Three kinds of unjudged, kept apart.**
 1. *Looked and saw nothing:* `NO AUTO DIALOG` with no clock expiry. None in this sweep, since every one of them timed out.
-2. *Drive ran out of frames:* the 35 VACUOUS cells, `AUTO_TIMEOUT` present. 13 of the 35 have since been re-run at 600 frames
-   with no dialog at all (entry 55), which leaves 22 still withheld.
+2. *Drive ran out of frames:* the 35 VACUOUS cells, `AUTO_TIMEOUT` present. The 600-frame run covered 41 cells and 29 of them
+   opened no dialog at either budget (entry 55); reconciling that against the 35 needs the run's cell list.
 3. *Never ran the drive:* these 15. No evidence line of any kind.
 
 **Check.** For any unjudged cell, grep its log for the drive's own lines first. Absence of all of them means the act never
@@ -2860,20 +2860,28 @@ CARD`. Before the fix the same cell printed census `controls_broken=0` against t
 **Looks like.** A cell that timed out at 200 frames with a prompt open, indistinguishable in the VACUOUS class from the 34 beside
 it, and a budget that turns out not to be the cause.
 
-**Measured by the lane at 600 frames (driver `211189c2`).** `flip_489` 4 of 4, `flip_piper` 3 of 3, `flip_sweep_a` 6 of 6 -
-13 cells - ran the larger budget with **no `AUTO_DLG` line at all**. Raising the budget produced no dialog in any of them. My
-own count on the 200-frame logs agrees with the lane's per-file numbers: 4, 3 and 6 `AUTO_TIMEOUT` lines in those three files.
+**Measured, run complete (driver `211189c2`).** 41 cells across the lane's 11 scratch fixtures, every log with a trailer and
+`unasserted=0`. Of the 41: **29 opened no dialog at 200 frames or at 600**, 11 opened one at 200 and the same at 600, and **one
+gained a dialog** - flip 468 *Trap returned face-down*, a third dialog at frame 107 - and it was GREEN at 200 and GREEN at 600,
+so no verdict moved. Three times the budget changed one cell's dialog count and no cell's result. My own 200-frame logs agree on
+the shape: `AUTO_DLG` lines appear in one file only, `flip_y1`, 14 of them over its 12 cells, and 468 is in that file.
 
-**Why it is a class of its own.** Kind 2 in entry 53 says "the drive ran out of frames", which leaves the question open: with
-more frames, would a dialog have appeared? For these 13 the answer is no, and that is a finding about the act rather than about
-the instrument. It still does not license the sentence this register has been refusing all day: "no dialog in 600 frames" is
-what was measured, on one build at one budget; "this card has no prompt" is a claim about the card that no cell here has
-established, because a prompt that opens on a later turn, or only after another card's effect, is still absent at 600 frames.
+**What the 29 establish, and what they do not.** The budget is ruled out for all 29: three times the frames, no dialog. That
+is the measured basis this entry did not have when it was first written. It is still not "this card has no prompt". It is "this
+act opened no dialog at 200 or 600 frames on this build", and a prompt that opens on a later turn, or only after another card's
+effect, would still be missing at both budgets. What decides the stronger sentence is a per-cell read of whether the card needs a
+choice at all, and that read is running now.
 
-**Kept apart until the rest lands.** 13 of the 35 have their budget question answered; the other 22 are still unjudged, and the
-class stays split - kind 2 for the 22, this entry for the 13. No cell moves out of unjudged on the strength of this entry alone:
-what each of the 13 can now support depends on what its claim asserts, and that is a per-cell read of the 600-frame log, which I
-have not seen.
+**Three outcomes, named before the read lands so the read cannot be turned backwards.** The lane is sorting the 29 into
+*needs no choice*, which is a cell-authoring defect (the cell claims a prompt the card does not have); *needs a choice that goes
+somewhere other than `dialog_open`*, which is a real defect or a wrong expectation; and *needs a choice and nothing happens*,
+which is the defect the flip family was supposed to catch. It starts with the five cards that certainly need a choice. **Entry
+open:** no cell of the 29 leaves unjudged on this entry alone, and the answer decides whether the flip family's dialog claims are
+measuring the wrong window entirely.
+
+**Kept apart, and not yet reconciled to the 35.** Kind 2 in entry 53 is the timeout class; this entry is the cells the larger
+budget cleared of it. The run covered 41 cells and the VACUOUS class is 35, so the two sets are not the same and I have not
+reconciled them: that needs the run's cell list, which I do not hold. The 15 that never ran the drive are untouched by this.
 
 **Check.** On a 600-frame log, no `AUTO_DLG` is the marker the lane reported. Read the same log for `AUTO_TIMEOUT` before calling
 it this shape: a cell that still times out at the larger budget is kind 2 whatever the budget, and a `NO AUTO DIALOG` line is a
