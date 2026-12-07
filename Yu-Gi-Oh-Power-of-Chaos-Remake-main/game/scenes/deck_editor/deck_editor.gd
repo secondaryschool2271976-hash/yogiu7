@@ -3031,6 +3031,7 @@ func _open_import_picker(notice := "", notice_code := "", start_imported := fals
 ## Los mazos marcados se guardan todos (y sus cartas pasan a la coleccion); el primero de la
 ## lista queda abierto en el editor. Se importa en orden inverso para que el primero sea el activo.
 func _import_many(raw_names: PackedStringArray) -> void:
+	var refused: Dictionary = {}
 	# Built-in ready decks come as "preset:<resource path>": write each to a temp .ydc and import it
 	# like any other deck; imported ones are plain file names from the decks folder.
 	var names := PackedStringArray()
@@ -3062,7 +3063,11 @@ func _import_many(raw_names: PackedStringArray) -> void:
 			var res := SaveData.import_ydc_to_all_games(tmp, label, true, true)
 			if bool(res.get("ok", false)):
 				names.append(str(res.get("name", label)))
+			elif str(res.get("error", "")) == "deck_refused":
+				refused = res
 		DirAccess.remove_absolute(tmp)
+	if not refused.is_empty():
+		_message("warning", "dlg_ok_ok_derr", Vector2(-1, -1), PackedStringArray([_import_refusal_text(refused)]))
 	if names.is_empty():
 		return
 	for i in range(names.size() - 1, 0, -1):
@@ -3407,7 +3412,10 @@ func _import_external_many(paths: PackedStringArray) -> void:
 	for path: String in paths:
 		var res := SaveData.import_ydc_to_all_games(path)
 		if not bool(res.get("ok", false)):
-			_import_error(0x1029, "dlg_ok_ok_derr")
+			if str(res.get("error", "")) == "deck_refused":
+				_message("warning", "dlg_ok_ok_derr", Vector2(-1, -1), PackedStringArray([_import_refusal_text(res)]))
+			else:
+				_import_error(0x1029, "dlg_ok_ok_derr")
 			return
 		decks.append(res["deck"])
 		# Se comprueba el archivo en disco: la lista de mazos importados oculta las copias de mazos
@@ -3512,6 +3520,26 @@ func _import(name: String) -> void:
 			return
 	SaveData.import_ydc_to_all_games(path, name)
 	_accept_import(cleaned.deck)
+
+## Texto de un import rechazado porque el dike trae cartas que esta version no tiene o no puede
+## jugar. Se dicen los ids: el dike no entra a medias, y el jugador sabe que le sobra.
+func _import_refusal_text(res: Dictionary) -> String:
+	var lines := PackedStringArray(["لم يتم الاستيراد:"])
+	var unknown: Array = res.get("unknown", [])
+	if not unknown.is_empty():
+		lines.append("بطاقات غير موجودة في نسختك (كود تالف): %s" % DeckCodeLib.describe(unknown))
+	var unplayable: Array = res.get("unplayable", [])
+	if not unplayable.is_empty():
+		lines.append("بطاقات موجودة لكن نسختك لا تستطيع لعبها: %s" % DeckCodeLib.describe(unplayable))
+	var overflow: Dictionary = res.get("overflow", {})
+	for zone: String in ["main", "fusion", "side"]:
+		if not overflow.has(zone):
+			continue
+		var part: Dictionary = overflow[zone]
+		var zone_name: String = {"main": "الديك الرئيسي", "fusion": "ديك الدمج", "side": "الديك الجانبي"}[zone]
+		lines.append("%s فيه %d بطاقة والحد %d" % [zone_name, int(part.get("cards", 0)), int(part.get("cap", 0))])
+	return "\n".join(lines)
+
 
 func _import_error(message_id: int, ok_script: String) -> void:
 	var labels: Variant = Assets.dialog_texts()

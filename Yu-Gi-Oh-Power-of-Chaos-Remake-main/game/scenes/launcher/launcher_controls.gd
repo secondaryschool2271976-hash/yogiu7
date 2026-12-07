@@ -713,11 +713,40 @@ func _on_import_ydc(path: String) -> void:
 	var res := SaveData.import_ydc_to_all_games(path)
 	if not bool(res.get("ok", false)):
 		_reset_result.title = "Import .YDC"
-		_reset_result.dialog_text = _tr(
-			"الملف المحدد ليس ملف مجموعة (.ydc) صالحاً.",
-			"El archivo seleccionado no es un mazo (.ydc) válido.",
-			"The selected file is not a valid .ydc deck file."
-		)
+		if str(res.get("error", "")) == "deck_refused":
+			var parts := PackedStringArray()
+			var unknown: Array = res.get("unknown", [])
+			if not unknown.is_empty():
+				var unk := PackedStringArray()
+				for id: Variant in unknown:
+					unk.append(str(int(id)))
+				parts.append(_tr("بطاقات غير موجودة في نسختك (كود تالف): %s",
+					"Cartas que esta versión no tiene (código dañado): %s",
+					"Cards this version does not have (damaged code): %s") % ", ".join(unk))
+			var unplayable: Array = res.get("unplayable", [])
+			if not unplayable.is_empty():
+				var unp := PackedStringArray()
+				for id: Variant in unplayable:
+					unp.append(str(int(id)))
+				parts.append(_tr("بطاقات موجودة لكن نسختك لا تستطيع لعبها: %s",
+					"Cartas que esta versión no puede jugar: %s",
+					"Cards this version cannot play: %s") % ", ".join(unp))
+			var overflow: Dictionary = res.get("overflow", {})
+			for zone: String in ["main", "fusion", "side"]:
+				if not overflow.has(zone):
+					continue
+				var part: Dictionary = overflow[zone]
+				var zone_name: String = {"main": _tr("الديك الرئيسي", "el mazo principal", "the main deck"), "fusion": _tr("ديك الدمج", "el mazo de fusión", "the fusion deck"), "side": _tr("الديك الجانبي", "el mazo lateral", "the side deck")}[zone]
+				parts.append(_tr("%s فيه %d بطاقة والحد %d",
+					"%s tiene %d cartas y el límite es %d",
+					"%s holds %d cards and the limit is %d") % [zone_name, int(part.get("cards", 0)), int(part.get("cap", 0))])
+			_reset_result.dialog_text = _tr("لم يتم الاستيراد:", "Importación cancelada:", "Import cancelled:") + "\n" + "\n".join(parts)
+		else:
+			_reset_result.dialog_text = _tr(
+				"الملف المحدد ليس ملف مجموعة (.ydc) صالحاً.",
+				"El archivo seleccionado no es un mazo (.ydc) válido.",
+				"The selected file is not a valid .ydc deck file."
+			)
 		_reset_result.popup_centered()
 		return
 	SaveData.saved.emit()

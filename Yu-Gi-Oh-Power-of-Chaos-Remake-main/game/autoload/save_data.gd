@@ -868,20 +868,50 @@ func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save 
 		return {"ok": false, "error": "invalid_ydc"}
 	var clean_deck := {"main": [], "fusion": [], "side": []}
 	var needed_counts := {}
+	# Una carta que no resuelve o que no se puede jugar no se tira en silencio: se rechaza el dike
+	# entero y se dicen los ids, porque un dike al que le faltan cartas no se nota al jugarlo.
+	var unknown_ids: Array[int] = []
+	var unplayable_ids: Array[int] = []
+	var overflow := {}
 	for zone: String in ["main", "fusion", "side"]:
 		var raw_list: Array = loaded.get(zone, [])
 		for raw_id in raw_list:
 			var cid := int(raw_id)
-			if not is_playable_card(cid):
+			if cid <= 0:
 				continue
 			var card := CardDB.by_id(cid)
+			if card.is_empty():
+				if not unknown_ids.has(cid):
+					unknown_ids.append(cid)
+				continue
+			if not is_playable_card(cid):
+				if not unplayable_ids.has(cid):
+					unplayable_ids.append(cid)
+				continue
 			var is_fusion: bool = str(card.get("monster_kind", "")) == "fusion" or str(card.get("kind", "")) == "fusion" or "Fusion" in card.get("types", [])
 			var target_zone := "fusion" if is_fusion else ("side" if zone == "side" else "main")
 			var max_len := 15 if target_zone in ["fusion", "side"] else 80
 			if clean_deck[target_zone].size() >= max_len:
+				# Tampoco se tira en silencio: el dike no cabe en su zona y el jugador lo sabra.
+				overflow[target_zone] = int(overflow.get(target_zone, 0)) + 1
 				continue
 			clean_deck[target_zone].append(cid)
 			needed_counts[cid] = int(needed_counts.get(cid, 0)) + 1
+	if not unknown_ids.is_empty() or not unplayable_ids.is_empty() or not overflow.is_empty():
+		var refused: Array[int] = []
+		refused.append_array(unknown_ids)
+		refused.append_array(unplayable_ids)
+		var over := {}
+		for zone: String in overflow.keys():
+			over[zone] = {"cards": int(clean_deck[zone].size()) + int(overflow[zone]), "cap": 15 if zone in ["fusion", "side"] else 80}
+		return {
+			"ok": false,
+			"error": "deck_refused",
+			"unknown": unknown_ids,
+			"unplayable": unplayable_ids,
+			"overflow": over,
+			"ids": refused,
+		}
 	var total_cards: int = clean_deck["main"].size() + clean_deck["fusion"].size() + clean_deck["side"].size()
 	if total_cards == 0:
 		return {"ok": false, "error": "empty_ydc"}
