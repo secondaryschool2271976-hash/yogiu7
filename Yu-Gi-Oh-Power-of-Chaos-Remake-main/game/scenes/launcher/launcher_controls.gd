@@ -1014,7 +1014,7 @@ func _track_tooltip(point: Vector2) -> void:
 		key = ""
 		for row in OPTION_KEYS.size() + SLIDERS:
 			if _row_rect(row).has_point(point):
-				key = ["slider", "voice_slider"][row] if row < SLIDERS else OPTION_KEYS[row - SLIDERS]
+				key = SLIDER_KEYS[row] if row < SLIDERS else OPTION_KEYS[row - SLIDERS]
 				break
 		if key == "" and _row_rect(_code_row()).has_point(point):
 			key = "card_code"
