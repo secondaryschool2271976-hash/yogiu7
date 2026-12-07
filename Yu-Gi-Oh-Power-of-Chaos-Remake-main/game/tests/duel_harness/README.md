@@ -33,6 +33,18 @@ Cards are numeric internal ids or the English name of an extra card (ids 2500+).
 `expect`: queries such as `p1.lp`, `p0.field.0` (card id in zone), `p0.grave.has:81`, `p0.hand.count`.
 Duels start in Main Phase 1, turn 1; override with `"phase"`.
 
+### The phase field, by name
+
+`0xa133f2` bits 1-3 hold the phase. `custom_duel_ops.gd:6-11` names them: DP 0, SP 1, **M1 2**, BP 3, **M2 4**, EP 5.
+The harness prints the name through `PHASE_FIELD_NAMES`, never the bare number. Two consequences worth knowing before
+reading a cell:
+
+- A Main Phase ignition effect is offered in M1 and in M2, so a cell that finds it absent in BP is showing correct
+  behaviour, not a hole.
+- The `next_turn` step writes phase 2 (M1) unless the step declares `"phase"`. It prints
+  `phase M1 (default, fixture declares none)` so a cell that never chose a phase is visible as one. Measured: 843 of
+  the 905 `next_turn` occurrences in the corpus sit in five sweep files and none of them declares a phase.
+
 ## What it covers
 
 - `CustomCardEffects.can_activate`, `resolve_chain_link`, `can_special_summon`, `special_summon` on the Core engine,

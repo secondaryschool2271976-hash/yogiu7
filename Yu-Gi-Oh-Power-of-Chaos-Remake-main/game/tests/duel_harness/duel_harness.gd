@@ -33,6 +33,10 @@ var not_measurable := 0
 ##            (capability "spirit"), never a red and never a pass. A tree with the helper needs no change.
 const BLOCKED_READERS := []
 
+## The phase field (0xa133f2 bits 1-3) as the game names it: custom_duel_ops.gd:6-11 has DP 0, SP 1, BP 3, EP 5,
+## so 2 is Main Phase 1 and 4 is Main Phase 2. A harness line prints the name, never the bare number.
+const PHASE_FIELD_NAMES := {0: "DP", 1: "SP", 2: "M1", 3: "BP", 4: "M2", 5: "EP"}
+
 ## Every act kind this harness implements. Keep in step with the dispatcher: a kind missing here fails its cell.
 const ACT_KINDS := [
 	"activate",
@@ -7386,13 +7390,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			elif sop == "next_turn":
 				# Real turn start: bump the turn counter, flip the turn player and run the engine's own turn-start
 				# command (0x01, f54bab0), which is what arms face-down S/T activation (zone+0x8f bit 1).
+				# The phase this step writes is a DEFAULT, not a declaration: 2 is Main Phase 1, and a step that does not
+				# say which phase it wants still gets one. The line below names the phase it wrote and says out loud
+				# when the fixture declared none, so it is true read on its own - a sweep that never states a phase is
+				# a sweep plus an assumption, not a sweep.
+				var tnph: int = int(stp.get("phase", 2))
+				var tnph_declared: bool = stp.has("phase")
 				for _tn in int(stp.get("n", 2)):
 					var tnp: int = 1 - (eng.m.u8(0xa133f2) & 1)
 					eng.m.set_u16(0xa133f0, eng.m.u16(0xa133f0) + 1)
-					eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | tnp | (int(stp.get("phase", 2)) << 1))
+					eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | tnp | (tnph << 1))
 					eng.issue((tnp << 15) | 0x01, 0, 0, 0)
 					_idle(duel, 500)
-				print("  ST_NATIVE turn -> %d turn_player=%d | LANDS AFTER phase %d: the phase byte was written and the turn-start command issued, so this did NOT pass through any phase (use engine_standby when a per-phase effect must actually run)" % [CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, int(stp.get("phase", 2))])
+				print("  ST_NATIVE turn -> %d turn_player=%d | LANDS AFTER phase %s%s: the phase byte was written and the turn-start command issued, so this did NOT pass through any phase transition (use engine_standby when a per-phase effect must actually run)" % [CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, PHASE_FIELD_NAMES.get(tnph, "field %d" % tnph), "" if tnph_declared else " (default, fixture declares none)"])
 				_check_expect(eng, stp)
 				continue
 			elif sop == "battle_rec":
