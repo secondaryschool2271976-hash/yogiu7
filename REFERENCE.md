@@ -1393,17 +1393,25 @@ R6. **A guard that charges a declared answer as a fallback, and the commit that 
    control's green now waits on a product fix rather than a harness one, because its expect depends on the search.
    Until a run shows both, the prompt-open change of entry 33 keeps its UNMEASURED label.
 
-   **Measured 2026-12-07, the undeclared half.** Cell `guard_undeclared_prompt.json` (md5
-   `408276095817de54c18a68b0008389c2`) on `38c6c795`, X11: `PUMP GAP ... custom prompt 'Banish this card from your
-   GY?' opened with no declared answer; answered 0 by default`, `LIVE_CHOICE dialog 0`, `!! DLG GUARD: prompt msg=-1
-   type=1 answered 0 with NO declared answer for it (fallback)`, `CELL RED (GUARD: 1 prompt answer(s) nobody
-   declared) failure_events+2 guards+2 asserted+3`, trailer `DLG FALLBACKS cells=1 answers=1`, exit 1. The guard still
-   charges an undeclared answer, on the custom-prompt path (`_pump_live`, 10540-10544). The other half - a declared
-   answer honoured - runs on a different pump, `_pump_choices`, which returns at 9566 when nothing is declared; that
-   early return is why the Blazeman cell never showed this guard. The two halves are claims about two pumps and
-   neither substitutes for the other, so the entry-35 label stays on until both are in one place. One correction to
-   what this section first published: that early return is 9566 on `38c6c795` (9561 on `19e318e4`), not the 9555
-   quoted in the handoff note.
+   **Measured 2026-12-07, both halves, on `38c6c795`, X11.** Half one, the undeclared cell, log
+   `guard_undeclared_prompt_38c6c795.log`: `PUMP GAP ... custom prompt 'Banish this card from your GY?' opened with
+   no declared answer; answered 0 by default`, `LIVE_CHOICE dialog 0`, `!! DLG GUARD: prompt msg=-1 type=1 answered 0
+   with NO declared answer for it (fallback)`, `CELL RED (GUARD: 1 prompt answer(s) nobody declared) failure_events+2
+   guards+2 asserted+3`, trailer `DLG FALLBACKS cells=1 answers=1`, exit 1. Half two, log
+   `stratos_deckpath_38c6c795.log`, same driver: the Stratos deckpath cells 3 of 3 GREEN, `executed=3 asserted=7
+   failed=0 guards=0 dlg_fallbacks=0`. Both halves in one place on one md5, so the fix of entry 35 is measured rather
+   than argued, and entry 35 no longer carries an unmeasured label.
+
+   The two halves are claims about two different pumps, which is what the 02:09 reading missed and why one log could
+   never settle it: the charge lives on the custom-prompt path (`_pump_live`, 10540-10544, no early return for an
+   empty declaration) and the declaration lives on the choice pump (`_pump_choices`, which returns at 9566 when
+   nothing is declared - the reason the Blazeman cell never showed this guard). One correction to what this section
+   first published: that early return is 9566 on `38c6c795` (9561 on `19e318e4`), not the 9555 quoted in the handoff
+   note.
+
+   Entry 33's own label is a separate call and stays on until it is made: its two conditions are now both met but on
+   two md5s - the new verdict word printed on the Blazeman cell with `19e318e4`, and the green control in
+   `stratos_deckpath_38c6c795.log` on `38c6c795`.
 
    Register state after the re-landing: `record-only-harness` tip `4b74fb3` (`53f20e3` the withdrawal, `350e7ef` the
    re-landing, `bfebe5e`/`8f8b827` the entry-35 rewrites, `4b74fb3` the guard cell), harness README md5
