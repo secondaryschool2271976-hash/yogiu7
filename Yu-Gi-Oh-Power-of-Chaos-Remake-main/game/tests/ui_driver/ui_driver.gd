@@ -15,9 +15,10 @@ var _log_events := true
 var _fails := 0   # any FAIL line below makes the exit code 1
 var _unjudged := 0  # steps that let a dialog answer itself: NOT a pass (exit 1), and named in the log
 var _dlg_prev := false  # dialog state at the previous frame, for the answered-itself detector
-const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect", "unjudged", "wait_visual"]
+const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect", "unjudged", "wait_visual", "attack_hook", "press", "listbuttons", "phase"]
 var Ops = CustomDuelOps
 var Fx = CustomCardEffects
+var PortFx = preload("res://scenes/duel/duel_portrait_effects.gd")
 
 
 func _arg(name: String, fallback := "") -> String:
