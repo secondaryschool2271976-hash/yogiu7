@@ -1,0 +1,37 @@
+{
+ "scenarios": [
+  {
+   "name": "ctl1002 Trap Hole 1002 vs opponent Normal Summon Axe Raider 77: activation banishes nothing, destroys 77, trap to GY",
+   "hand": [
+    [
+     1002
+    ],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p0.grave.count": 1
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 1002,
+     "ready": true
+    }
+   ]
+  }
+ ]
+}

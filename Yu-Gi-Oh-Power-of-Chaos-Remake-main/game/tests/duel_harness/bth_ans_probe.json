@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "probe BTH: answer yes then pick 0",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1
+   },
+   "expect": {
+    "p0.grave.count": 1,
+    "p1.banish.count": 1
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ],
+   "answers": [
+    1,
+    0
+   ]
+  }
+ ]
+}

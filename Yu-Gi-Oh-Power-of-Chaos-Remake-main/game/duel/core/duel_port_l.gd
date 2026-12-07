@@ -1131,7 +1131,16 @@ func f569c30() -> int:
 			if index != 0:
 				var speed := f551990(index)
 				var valid := f5691b0(0xa160aa, p, z)
-				if speed > 1 and valid != 0 and f57f090(0xa160aa) != 0:
+				var _ai := 0
+				if speed > 1 and valid != 0:
+					_ai = f57f090(0xa160aa)
+					# Custom traps have no native effect row, so f57f090 (the CPU's activation decision) has no
+					# answer for them and returns 0 - which this scan read as "do not activate", so a legal custom
+					# trap owned by the CPU was never activated in a response window. valid != 0 is already the
+					# custom layer's own can_activate answer with the window's ctx, so it carries the decision.
+					if _ai == 0 and CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+						_ai = 1
+				if speed > 1 and valid != 0 and _ai != 0:
 					m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (z & 0xf))
 					m.set_u8(0xa16091, 201)
 					return 0
