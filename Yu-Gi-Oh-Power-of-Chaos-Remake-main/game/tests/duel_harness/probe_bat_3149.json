@@ -1,0 +1,95 @@
+{
+ "scenarios": [
+  {
+   "name": "BAT-3149 Bladedge (2600 ATK) attacks Burstinatrix (1200/800) in defense position: piercing must deal 2600-800 = 1800, so the opponent goes to 6200 and the defender leaves the field.",
+   "field": [
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6200,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "BAT CONTROL: Avian (1000 ATK) attacks the same defender in defense. It destroys it and deals NO piercing, so the opponent stays at 8000 and Avian survives.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p0.field.0": 2555,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}

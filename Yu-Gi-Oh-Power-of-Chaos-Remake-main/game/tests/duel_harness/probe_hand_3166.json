@@ -1,0 +1,73 @@
+{
+ "scenarios": [
+  {
+   "name": "HAND-3166 Captain Gold in the hand, Skyscraper 2645 on top of the deck: the hand ignition discards it and adds Skyscraper, so the hand loses 3166, gains 2645 and the GY gains 3166.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     3166
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2645
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 3166,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3166": false,
+    "p0.hand.has:2645": true,
+    "p0.grave.has:3166": true
+   }
+  },
+  {
+   "name": "HAND-3166 CONTROL: same step with Burstinatrix 2557 in the hand instead, which has no hand ignition. Nothing moves: 2557 stays in hand, 2645 stays in the deck.",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [
+     2557
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2645
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2557,
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2557": true,
+    "p0.hand.has:2645": false
+   }
+  }
+ ]
+}
