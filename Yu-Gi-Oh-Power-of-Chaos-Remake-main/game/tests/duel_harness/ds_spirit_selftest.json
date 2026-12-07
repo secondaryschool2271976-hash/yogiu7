@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "SPIRIT-READER selftest A: Spirit Message I (1541) placed as a trap monster with the sanct mark armed - the pN.spirit.Z reader must answer true, which is the reading every Dark Sanctuary protection cell needs",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": true
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.spirit.0": true
+   }
+  },
+  {
+   "name": "SPIRIT-READER selftest B: the same card in the same zone with NO sanct mark - the reader must answer false, so a true reading above is the mark and not the zone",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1541,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "pretm": [
+    {
+     "p": 0,
+     "st": 5,
+     "atk": 0,
+     "def": 0,
+     "type": 3,
+     "attr": 2,
+     "lv": 1,
+     "sanct": false
+    }
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p0.field.0": 1541,
+    "p0.spirit.0": false
+   }
+  }
+ ]
+}
