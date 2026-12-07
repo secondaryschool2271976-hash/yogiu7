@@ -204,14 +204,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _picker_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		for i in TIER_OPTIONS.size():
-			if _pick_rect(i).has_point(get_local_mouse_position()) and i != _pick_sel:
+			if _pick_rect(i).has_point(_pointer(event)) and i != _pick_sel:
 				_pick_sel = i
 				queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		for i in TIER_OPTIONS.size():
-			if _pick_rect(i).has_point(get_local_mouse_position()):
+			if _pick_rect(i).has_point(_pointer(event)):
 				_choose_tier(i)
 				get_viewport().set_input_as_handled()
 				return
