@@ -3075,6 +3075,15 @@ guard, entry 57), and the six `AUTO_DLG` cells in flip_y1 are untouched.
 
 Re-measured at 3x budget on e548a4c3: all twelve flip_y1 cells unchanged at 600 and 1800, the six AUTO_DLG cells GREEN with CONTROL OK at both, and 468 meets a third declared dialog at f107 (msg 251) that the declared budget never reaches.
 
+**Measured, 2026-12-07 (branch tip `44e6e52`, driver `f5550ad363849d1d66b01b7abd5298ae`, headless, `--strict`, `--data` on the
+extracted pack).** The branch needed three fixes before it would run, all found by running it: `f921c89` would not compile
+(`_sc_name` out of scope at 8129, fixed with `_sc_cur`), and the controls kept reading RECORD because `_in_control` is reset at 1959,
+before the verdict (now the scenario's own `expect_fail` key is read). Across the 10 files the trailer printed `DLG UNEXERCISED
+cells=` 13, 6, 9 and 6: **34 declarations**, which is this entry's count. Of those 34: **25 RECORD, 6 controls GREEN, 3 RED**. The six
+are `CONTROL 489`, `CONTROL 39` twice, `CONTROL 83/468/540 Spell` and they read GREEN with only the guard gone. The 3 RED are red for
+their own reasons and keep it (`p20_1048`: `p0.up.0` expected false got true, `p0.events.flip.0` expected 2 got 1; two in the
+`p20_265` pair). Census and trailer agree in every run (13=3+10, 12=9+3, 9=0+1+8, 7=0+2+4+1), `not_judgeable=0` throughout.
+
 **The no-drive half was already guarded, and this entry was wrong to count it.** A flip cell with no `auto_dlg` that leaves a
 dialog, list or `ui_pending` open is caught at scenario end (1996) and reads "PROMPT LEFT OPEN, NOT A DEAD CARD", never green. So
 the 94 cells carrying no `auto_dlg` are not 94 false greens: they are green only where the effect needed no answer at all, and the
