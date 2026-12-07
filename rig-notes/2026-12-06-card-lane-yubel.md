@@ -1522,3 +1522,28 @@ All three literals are correct for their cards; none is a wrong name for a card 
 real cards absent from the pool (Final Geas, Shining Sarcophagus, Hero Kid), each disabling a specific effect of a
 card that is in the pool, and one of them (Hero Kid) disabling a card outright because it is a cost. Adding content
 is the user's call, not a lane's.
+
+
+## Which population each measured pick covers: new cards against original cards (2026-12-07)
+
+The user reports that a pick from a list of NEW cards returns a different card while a pick from ORIGINAL cards
+works, and the same for choosing a monster from his own Deck. So every pick cell now has to say which population
+its candidates came from. On the .113 tree, ORIGINAL means present in common/db/cards.json (1,114 rows), NEW means
+only in assets/cards/extra_cards.json (817 rows).
+
+Measured with a NEW card in the list, pick honoured:
+- 2917 Hidden Spellbook: 3143 Dark Factory of Mass Production (new), 1003 Polymerization (original), 2873 Dark
+  Designator (new). Rows 2 then 0, both new, both went to the Deck as picked.
+- 2577 Fallen Paradise: 3143 (new), 1003 (original), 2873 (new) picked and honoured.
+
+Measured only over ORIGINAL cards, so the green does not cover the new population:
+- 2870 Pyramid Turtle: 29 Zombie Warrior, 555 The Wandering Doomed.
+- 2903 Apprentice Magician: 103 Curtain of the Dark Ones, 178 Phantom Dewan.
+- 3067 Ray of Hope: 228 Hourglass of Life, 263 Wing Egg Elf, 129 Weather Control.
+
+Measured with NEW cards and the pick NOT honoured: 3315 Wroughtweiler, list 2555 Avian and 2557 Burstinatrix
+(both new) plus 1003 (original).
+
+So on the new-card population this lane has two honoured picks, both of them GY moves (GY to Deck, GY to GY), and
+no honoured DECK SEARCH over new cards - which is the exact shape the user describes. Three of the five "asks and
+honours" results are original-only and must be labelled that way wherever they are quoted.
