@@ -1444,6 +1444,6 @@ the filler path may be carrying a red from this. Before any of them is called a 
 lesson, stated plainly because it is the most expensive one in this exercise: a cell that measures itself produces a
 result indistinguishable from a product defect, in the one place a lane is most ready to believe it. Three fixtures
 tonight read as product defects and were the probe - the Blazeman cell that was an unanswered prompt, the EH-CTRL
-control that was a mislabelled guard, and the 3159 search that was the deck. Register state: entry 36 in the harness
-README at commit `7c33899`, md5 `ed919066f6baace13f391a2369869b74`, 1,927 lines, 36 entries, driver unchanged at
-`38c6c79524d84bc905ee75888cda588b`.
+control that was a mislabelled guard, and the 3159 search that was the deck. Register state at the end of the night:
+harness README at commit `42a49e1`, md5 `f87cf8f716da1a41393a721da7b11727`, 1,944 lines, 36 entries, driver unchanged
+at `38c6c79524d84bc905ee75888cda588b` (12,203 lines), record-only-harness tip `42a49e1`, reference tip `6035666`.
