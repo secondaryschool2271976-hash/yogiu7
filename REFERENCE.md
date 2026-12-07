@@ -1393,7 +1393,45 @@ R6. **A guard that charges a declared answer as a fallback, and the commit that 
    control's green now waits on a product fix rather than a harness one, because its expect depends on the search.
    Until a run shows both, the prompt-open change of entry 33 keeps its UNMEASURED label.
 
+   **Measured 2026-12-07, the undeclared half.** Cell `guard_undeclared_prompt.json` (md5
+   `408276095817de54c18a68b0008389c2`) on `38c6c795`, X11: `PUMP GAP ... custom prompt 'Banish this card from your
+   GY?' opened with no declared answer; answered 0 by default`, `LIVE_CHOICE dialog 0`, `!! DLG GUARD: prompt msg=-1
+   type=1 answered 0 with NO declared answer for it (fallback)`, `CELL RED (GUARD: 1 prompt answer(s) nobody
+   declared) failure_events+2 guards+2 asserted+3`, trailer `DLG FALLBACKS cells=1 answers=1`, exit 1. The guard still
+   charges an undeclared answer, on the custom-prompt path (`_pump_live`, 10540-10544). The other half - a declared
+   answer honoured - runs on a different pump, `_pump_choices`, which returns at 9566 when nothing is declared; that
+   early return is why the Blazeman cell never showed this guard. The two halves are claims about two pumps and
+   neither substitutes for the other, so the entry-35 label stays on until both are in one place. One correction to
+   what this section first published: that early return is 9566 on `38c6c795` (9561 on `19e318e4`), not the 9555
+   quoted in the handoff note.
+
    Register state after the re-landing: `record-only-harness` tip `4b74fb3` (`53f20e3` the withdrawal, `350e7ef` the
    re-landing, `bfebe5e`/`8f8b827` the entry-35 rewrites, `4b74fb3` the guard cell), harness README md5
    `7300cd2ba7519bafaee4eb03cf0d91ca`, 1,889 lines, 35 entries, driver md5 verified from the remote blob as
    `38c6c79524d84bc905ee75888cda588b`, 12,203 lines. The consolidation revision stays held.
+
+## S. Engineering record, 2026-12-07 (a cell that measures itself: the deck is built from the fixture's board)
+
+S1. **The trap, and where it lives.** Both paths that build a player's deck out of the filler append every declared
+field entry to the deck list as well: `for e in sc.get("field", [[], []])[p]: main.append(_id(e["card"]))` at 2567-2568
+and the same two lines at 2560-2561 in the `deck_only` branch, on driver `38c6c79524d84bc905ee75888cda588b` (12,203
+lines; the block sits above the entry-35 edit, so it reads the same on `19e318e4`). A card the cell placed on the board
+is therefore also a card in its deck, and a deck search that scores candidates can return the probe. The case is the
+3159 Stratos reading: its search is a scored pick by ATK + level*50, an 1800-ATK field card won against the 1000-ATK
+card the cell expected, and the cell read as "the search adds the wrong card" - a product defect that was the fixture.
+The rule: a cell that searches the deck by effect declares `seed_deck40: true` (2517-2553), which builds the pool from
+the declared cards and fills to `40 - declared - field entries`, so field cards stay out of the deck. Proof cells from
+the card lane: RO-E1 and RO-E2 green under `seed_deck40`, and RO-E3, where the deck holds a real second copy of Stratos
+and the scored pick correctly takes it. The net rig has the same append in its own `mkdeck` lambda (10914-10926, append
+at 10920-10921), so a two-client search cell carries the same trap; the scenario deck build is the inline block at
+2513-2572 and there is no function named `mkdeck` on that path, which is why a search for the name misses it.
+
+S2. **Consequence, named as a class and left uncounted.** Every existing corpus cell that searches the deck by effect on
+the filler path may be carrying a red from this. Before any of them is called a product defect it is re-read against
+`seed_deck40`. The population is deliberately not counted: a count tonight would be a number nobody has run. And the
+lesson, stated plainly because it is the most expensive one in this exercise: a cell that measures itself produces a
+result indistinguishable from a product defect, in the one place a lane is most ready to believe it. Three fixtures
+tonight read as product defects and were the probe - the Blazeman cell that was an unanswered prompt, the EH-CTRL
+control that was a mislabelled guard, and the 3159 search that was the deck. Register state: entry 36 in the harness
+README at commit `7c33899`, md5 `ed919066f6baace13f391a2369869b74`, 1,927 lines, 36 entries, driver unchanged at
+`38c6c79524d84bc905ee75888cda588b`.
