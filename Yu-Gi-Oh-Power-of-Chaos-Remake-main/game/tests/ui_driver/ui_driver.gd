@@ -674,3 +674,16 @@ func detail_probe(s: Node) -> String:
 	var c2: Dictionary = CardDB.by_index(pid) if CardDB.has_method("by_index") else {}
 	var t2 := CardDB.text(c2, "descriptions") if not c2.is_empty() else ""
 	return "DETAIL preview_id=%d by_id internal=%s db_len=%d | by_index internal=%s db_len=%d | label_len=%d" % [pid, str(c1.get("internal_id")), t1.length(), str(c2.get("internal_id")), t2.length(), s._description.text.length()]
+func detail_geom(s: Node) -> String:
+	var d: RichTextLabel = s._description
+	var sc: ScrollContainer = d.get_parent()
+	var bar := sc.get_v_scroll_bar()
+	var st: Label = s._detail_stats
+	var sg: Rect2 = sc.get_global_rect()
+	var dg: Rect2 = d.get_global_rect()
+	var tg: Rect2 = st.get_global_rect()
+	var vr: Vector2 = s.get_viewport().get_visible_rect().size
+	var maximum := int(bar.max_value - bar.page)
+	return "DETAIL_GEOM lang=%s view=%s scroll=%s label=%s lines=%d bar_max=%.1f page=%.1f value=%.1f range=%d stats=%s stats_text='%s' column_active=%s scroll_visible=%s clip=%s stats_bg=%s" % [
+		str(Assets.lang), str(vr), str(sg), str(dg), d.get_line_count(), bar.max_value, bar.page, bar.value,
+		maximum, str(tg), st.text, str(maximum > 0), str(sc.visible), str(sc.clip_contents), str(st.get_theme_stylebox("normal"))]
