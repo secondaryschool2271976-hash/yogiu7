@@ -53,6 +53,9 @@ const IDS: Array[int] = [
 	# 2026-12-07: HERO build lane. 3257 Vision HERO Gravito is a summon trigger (clause 1), so it must be in IDS or
 	# handles() says false and the router never reaches on_summon_or_flip for it.
 	3257,
+	# 2026-12-07: HERO build lane. 3256 Masked HERO Furnace has a hand ignition (reveal, search, discard), so it must
+	# be in IDS or handles() says false and the router never asks can_activate/resolve for it.
+	3256,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -640,6 +643,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_opt(duel, p, 3100, z) and _collect_attr_indices_in_gy(duel, p, 1).size() >= 2 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) > my_atk, true, true).is_empty()
 		3122: # Levia-Dragon - Daedalus: send face-up Umi -> destroy all other cards
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and (CustomDuelOps.has_faceup_id(duel, p, CustomDuelOps.NATIVE_UMI) or CustomDuelOps.has_faceup_id(duel, p, 2697))
+	if cid == 3256 and loc == CustomDuelOps.LOC_HAND: # Masked HERO Furnace: reveal in hand, add 1 "Mask Change" or "Polymerization" from the Deck, then discard 1
+		return CustomDuelOps.can_opt(duel, p, 3256, 0) and _furnace_deck_index(duel, p) >= 0 and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0
 	if cid == 3209 and loc == CustomDuelOps.LOC_HAND: # Destiny HERO - Dreadnought Servant: Special Summon from hand while you control a Destiny HERO or a face-up Field Spell
 		return CustomDuelOps.can_opt(duel, p, 3209, 0) and _dhs_ready(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0
 	if cid == 3612 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Vision HERO Vyon: banish 1 HERO from the GY -> add 1 Polymerization from the Deck
@@ -649,6 +654,27 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3256 and loc == CustomDuelOps.LOC_HAND: # Masked HERO Furnace, clause 1
+		# "You can reveal this card in your hand; add 1 "Mask Change" or "Polymerization" from your Deck to your hand,
+		# then discard 1 card." The reveal does not move the card, so it stays in the hand and is a legal discard.
+		# "You cannot Special Summon from the Extra Deck the turn you activate this effect, except "HERO" monsters"
+		# is NOT implemented: the tree has no Extra-Deck-only summon lock (same named gap as 3251's restriction).
+		# Clause 2 (Special Summon this card from the GY or hand when a non-FIRE "HERO" Fusion is Special Summoned) is
+		# NOT implemented either: it needs a hook on every HERO Fusion Special Summon, which no card here provides yet.
+		CustomDuelOps.mark_opt(duel, p, 3256, 0)
+		var fur_i: int = _furnace_deck_index(duel, p)
+		if fur_i < 0:
+			return
+		var fur_pred := func(d, idx, _s) -> bool: return _is_furnace_search(d, idx)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, fur_pred, true, func(fi: int) -> void:
+			if fi < 0:
+				return
+			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, fi)
+			CustomDuelOps.shuffle_deck(duel, p)
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, func(_d, _i, _s) -> bool: return true, true, func(hi: int) -> void:
+				if hi >= 0:
+					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, hi, p, CustomDuelOps.LOC_GRAVE)))
+		return
 	if cid == 3209 and loc == CustomDuelOps.LOC_HAND: # Destiny HERO - Dreadnought Servant
 		# "If you control a "Destiny HERO" monster or a face-up Field Spell: You can Special Summon this card from
 		# your hand, then you can destroy 1 card you control, and if you do, add 1 "Polymerization" from your Deck to
@@ -3526,6 +3552,21 @@ static func _dhs_ready(duel, p: int) -> bool:
 static func _dhs_hand_index(duel, p: int) -> int:
 	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
 		if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, i)) == 3209:
+			return i
+	return -1
+
+
+static func _is_furnace_search(duel, idx: int) -> bool:
+	# "1 "Mask Change" or "Polymerization"": both prints of Polymerization (1003, 1034) plus Mask Change by name, so the
+	# day the fusion lane lands Mask Change 3697 this search picks it up with no change here.
+	if CustomDuelOps.raw_id(duel, idx) in [1003, 1034]:
+		return true
+	return CustomDuelOps.name_matches(duel, idx, "mask change")
+
+
+static func _furnace_deck_index(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_DECK):
+		if _is_furnace_search(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_DECK, i)):
 			return i
 	return -1
 

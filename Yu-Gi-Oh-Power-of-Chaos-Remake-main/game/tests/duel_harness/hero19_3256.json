@@ -1,0 +1,67 @@
+{
+ "scenarios": [
+  {
+   "name": "3256 Masked HERO Furnace clause 1: reveal in hand, add Polymerization 1003 from the Deck, then discard the picked card (route: hand ignition, can_activate + resolve)",
+   "hand": [
+    [
+     3256,
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "list_picks": [
+    0,
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:1003": true,
+    "p0.hand.has:3256": true,
+    "p0.grave.count": 1,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3256 RED-BEFORE (expect_fail): same reveal but the Deck holds no Mask Change and no Polymerization, so the ignition must not be offered and 1003 must never reach the hand",
+   "hand": [
+    [
+     3256,
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:1003": true
+   },
+   "expect_fail": true
+  }
+ ]
+}
