@@ -967,9 +967,13 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				if z == 10 and cat != "" and cat != "spell":
 					_pf_rej(fname, sname, decl, "card %d is a %s and zone 10 is the Field Spell zone (the terrain nibble and destroy_zone(p,10) both read it as one)" % [cid, cat], "PF08")
 				elif cat != "" and z >= 5 and z <= 9 and cat != "spell" and cat != "trap":
-					print("   fixture warning %s :: %s :: %s :: card %d is a %s placed in an S/T zone %d [PF08]" % [fname, sname, decl, cid, cat, z])
+					# A WARNING IS A LINE NOBODY READS. This branch printed and nothing else, so a card in a zone its
+					# category forbids was visible in every preflight log and never failed a run (measured
+					# 2026-12-07: 14 entries across nine files). PF08 fails on zone 10 for this same class of
+					# mistake; it now fails here too. The red is the FIXTURE's, not the card's.
+					_pf_rej(fname, sname, decl, "card %d is a %s placed in an S/T zone %d - the board this fixture builds is one the game cannot produce, so every cell built on it measures nothing" % [cid, cat, z], "PF08")
 				elif cat != "" and z <= 4 and (cat == "spell" or cat == "trap"):
-					print("   fixture warning %s :: %s :: %s :: card %d is a %s placed in a monster zone %d [PF08]" % [fname, sname, decl, cid, cat, z])
+					_pf_rej(fname, sname, decl, "card %d is a %s placed in a monster zone %d - the board this fixture builds is one the game cannot produce, so every cell built on it measures nothing" % [cid, cat, z], "PF08")
 				if _arg("game", "") == "joey" and z >= 5 and z <= 9:
 					print("   fixture warning %s :: %s :: %s :: a Core-shaped field entry in an S/T zone is NOT translated on joey (a named guard); use jst/jst_up [W03]" % [fname, sname, decl])
 	# ---- PF11/PF12: every declared id resolves and exists.
