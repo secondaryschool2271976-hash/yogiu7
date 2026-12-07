@@ -61,6 +61,15 @@ const EXTRA_FUSION_RECIPES := {
 	3263: [9001, 9001, 9001], # Elemental HERO Core: 3 "Elemental HERO" monsters
 	3267: [9001, 9044], # Elemental HERO Gaia: 1 "Elemental HERO" monster + 1 EARTH monster
 	3250: [9001, 9047], # Elemental HERO Great Tornado: 1 "Elemental HERO" monster + 1 WIND monster
+	# Specific-pair Elemental HERO Fusions that had no recipe at all (census: 16 with no route).
+	2563: [2561, 3230], # Elemental HERO Neos Kluger: "Elemental HERO Neos" + "Yubel"
+	3184: [2566, 3175], # Elemental HERO Darkbright: Sparkman + Necroshade
+	3188: [2558, 2557], # Elemental HERO Rampart Blaster: Clayman + Burstinatrix
+	3202: [3152, 3153], # Elemental HERO Inferno: Heat + Lady Heat
+	3203: [3158, 3154], # Elemental HERO Terra Firma: Ocean + Woodsman
+	3205: [2570, 2555], # Elemental HERO Wild Wingman: Wildheart + Avian
+	3216: [3148, 2566], # Elemental HERO Shining Phoenix Enforcer: Phoenix Enforcer + Sparkman
+	3235: [2570, 3175], # Elemental HERO Necroid Shaman: Wildheart + Necroshade
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
