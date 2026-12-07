@@ -113,3 +113,12 @@ Every cell here is a single-resolution read of the state after one act. None of 
 engine's own activation flow, chain building or trigger windows (the harness does not cover those), so
 "measured" means the clause fires and moves the state the way its text says when the card is asked to
 resolve, not that the real UI offers it at the right timing.
+
+## A "cannot" cell is trivially green on a build where the card has no code
+
+Measured twice in this lane on 2026-12-07.
+
+- 3223 Dark Neos, "set face-down cannot activate": GREEN on pristine tag build-115 (1d6c5b71), where the card has no IDS entry and nothing on it can activate at all. It went RED only on 8723d211, the commit that carries the effect code without the face-up clause, and GREEN again on b24fb7a3 with the clause.
+- 3213 Nova Master control, "the attack destroyed nothing, so no draw": GREEN on 1d6c5b71 for the same reason.
+
+The rule: a cell whose claim is that something does NOT happen (cannot activate, does not fire, not offered, no draw) must name the build where the thing DOES happen and show its red there. Green against a tree where the card is inert is not evidence of a guard, it is evidence that the tree has no code. For an effect added in this lane the red-first tree is the commit that carries the code minus the clause under test, not pristine build-115.
