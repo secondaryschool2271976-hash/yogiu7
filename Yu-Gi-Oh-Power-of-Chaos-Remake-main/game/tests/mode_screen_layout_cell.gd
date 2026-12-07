@@ -12,6 +12,11 @@ extends Node
 ## Two canvases: the design box (800x600, stretch aspect keep) and his phone (2340x1080, stretch
 ## aspect expand, so the canvas is 1300x600).
 ##
+## The header band carries both of his lines - the duelist's level and the difficulty - inside the
+## panel, so nothing floats over the art above it. The assertions here are that both lines and both
+## baselines are inside the panel rect and inside the band, that the band is tall enough for the two
+## of them, and that the rows start under it.
+##
 ##   xvfb-run -a godot --path game res://tests/mode_screen_layout_cell.tscn -- --storage=/tmp/poc15
 ## Sale con 1 si alguna comprobacion falla.
 
@@ -104,13 +109,37 @@ func _run() -> void:
 			if g == "joey":
 				_check(spill >= -1.5,
 						"%s joey's rows fill the cut panel to its bottom edge (spill=%.2f)" % [tag, spill])
-			# The difficulty band sits above the panel, clear of it.
-			_check(band.position.y + band.size.y <= panel.position.y - 1.0,
-					"%s the difficulty band clears the panel's top edge (band.bottom=%.2f panel.y=%.2f)" % [tag, band.position.y + band.size.y, panel.position.y])
-			# The level line is drawn 6 px above the band, and the band is where that line is measured from.
-			var level_y: float = band.position.y - 6.0
-			_check(level_y < band.position.y - 2.0 and level_y >= 0.0,
-					"%s the level line sits above the band and on canvas (y=%.2f)" % [tag, level_y])
+			# The header band lives inside the panel, not over the art above it.
+			_check(band.position.y >= panel.position.y - 0.5
+					and band.position.y + band.size.y <= panel.position.y + panel.size.y + 0.5,
+					"%s the header band is inside the panel (band=%.2f..%.2f panel=%.2f..%.2f)" % [tag, band.position.y, band.position.y + band.size.y, panel.position.y, panel.position.y + panel.size.y])
+			# The rows start under it.
+			_check(row0.position.y >= band.position.y + band.size.y - 0.5,
+					"%s the rows start under the header band (row0.y=%.2f band.bottom=%.2f)" % [tag, row0.position.y, band.position.y + band.size.y])
+			# Both of his lines are drawn in it, and both fit: the band is tall enough for the two of
+			# them and wide enough for the longer one.
+			var fnt: Font = Assets.ui_font(700)
+			var lines: Array = screen.call("header_lines")
+			var bases: Array = screen.call("header_baselines")
+			_check(lines.size() == 2 and str(lines[0]) != "" and str(lines[1]) != "",
+					"%s control: the header has two lines (%s | %s)" % [tag, str(lines[0]), str(lines[1])])
+			_check(str(lines[0]).find("المستوى") != -1 and str(lines[1]).find("الصعوبة") != -1,
+					"%s the header carries the level line and the difficulty line" % tag)
+			_check(band.size.y >= fnt.get_height(14) + fnt.get_height(12),
+					"%s the band is tall enough for both lines (band.h=%.2f needs %.2f)" % [tag, band.size.y, fnt.get_height(14) + fnt.get_height(12)])
+			var fits := true
+			for k in 2:
+				var sz := 14 if k == 0 else 12
+				var w := fnt.get_string_size(str(lines[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+				if w > band.size.x:
+					fits = false
+			_check(fits, "%s both lines fit the band's width (band.w=%.2f)" % [tag, band.size.x])
+			var inside := bases.size() == 2
+			for k in bases.size():
+				var by := float(bases[k])
+				if by < band.position.y or by > band.position.y + band.size.y:
+					inside = false
+			_check(inside, "%s both baselines are inside the band (%s)" % [tag, str(bases)])
 			# رجوع is below the panel, clear of it, and not clipped by the bottom of the canvas.
 			_check(back.position.y >= panel.position.y + panel.size.y + 2.0,
 					"%s رجوع starts below the panel (back.y=%.2f panel.bottom=%.2f)" % [tag, back.position.y, panel.position.y + panel.size.y])

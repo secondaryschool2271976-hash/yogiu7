@@ -50,12 +50,12 @@ const BACK_W := 242.0
 const BACK_H := 16.0
 const BAND_W := 242.0
 const BAND_H := 14.0
-const BAND_GAP := 6.0
-## Joey's panel art carries the baked "DUELIST LV." bar between two of its rows. Cutting that band
-## leaves the four rows filling the panel edge to edge, so the first plaque would sit on the wood
-## frame itself. The title screen's duel submenu gives it the same 19 px header
-## (scenes/title/title_screen.gd, _read_menu), so both screens read the same.
-const JOEY_HEAD := 19.0
+## The header band inside the panel, top edge to first row. It carries the duelist's level line and
+## the difficulty line together, so neither floats over the art above the panel (his note, 8:21 PM:
+## two lines in the band, nothing above the panel). Both his lines fit: 14 px over 12 px.
+const HEAD_H := 40.0
+const HEAD_LINE1 := 14
+const HEAD_LINE2 := 12
 
 var game := "yugi"
 var _rows: Array[Dictionary] = []
@@ -149,19 +149,22 @@ func _cut_row(tex: Texture2D, row_index: int, rows: int) -> Texture2D:
 	return ImageTexture.create_from_image(out)
 
 
+## Where the first row starts: under the header band.
+func _rows_top() -> float:
+	return _base_rect().position.y + HEAD_H
+
+
+## Where the last row ends. Joey's cut panel has no footer and the rows reach its bottom edge; Yugi's
+## and Kaiba's art carries a footer band under the last row (33 px and 22 px) and it stays visible.
+func _rows_bottom() -> float:
+	if _frames.is_empty():
+		return _base_rect().position.y + _base_rect().size.y
+	return _glow_pos.y + _frames[0].get_height()
+
+
 func _row_height() -> float:
 	var rows := float(maxi(1, _rows.size()))
-	if game == "joey":
-		# The rows fill the panel under its header, so the last one ends on the bottom edge.
-		return maxf(1.0, (_base_rect().size.y - JOEY_HEAD) / rows)
-	if _frames.is_empty():
-		return 37.0
-	return _frames[0].get_height() / rows
-
-
-## Where the first row starts: the glow strip's own origin, plus the header Joey's panel needs.
-func _rows_top() -> float:
-	return _glow_pos.y + (JOEY_HEAD if game == "joey" else 0.0)
+	return maxf(1.0, (_rows_bottom() - _rows_top()) / rows)
 
 
 func _row_rect(i: int) -> Rect2:
@@ -180,10 +183,16 @@ func _back_rect() -> Rect2:
 	return Rect2(b.position.x + (b.size.x - BACK_W) * 0.5, b.position.y + b.size.y + 4.0, BACK_W, BACK_H)
 
 
-## The difficulty band sits just above the panel, in the art's own palette.
+## Joey's art has a 14 px wood frame inside the panel edge; the plate stops at it so the frame stays
+## visible. Yugi's and Kaiba's art reaches the panel edge.
+func _inset() -> float:
+	return 14.0 if game == "joey" else 0.0
+
+
+## The header band: inside the panel, from its top edge down to the first row.
 func _band_rect() -> Rect2:
 	var b := _base_rect()
-	return Rect2(b.position.x + (b.size.x - BAND_W) * 0.5, b.position.y - BAND_GAP - BAND_H, BAND_W, BAND_H)
+	return Rect2(b.position.x + _inset(), b.position.y, b.size.x - _inset() * 2.0, HEAD_H)
 
 
 func _row_at(pos: Vector2) -> int:
@@ -344,6 +353,26 @@ func _character_name() -> String:
 	return str((names.get(game, names["yugi"]) as Dictionary).get(key, "Yugi"))
 
 
+## The two lines the header band draws, top line first.
+func header_lines() -> Array:
+	return ["%s · %s" % [_character_name(), level_line()],
+			("الصعوبة · %s" if Assets.lang == "a" else "Difficulty · %s") % _tier_label()]
+
+
+## The baselines the header band draws its two lines at, top line first.
+func header_baselines() -> Array:
+	return _header_baselines(Assets.ui_font(700))
+
+
+func _header_baselines(font: Font) -> Array:
+	var b := _band_rect()
+	var h1: float = font.get_height(HEAD_LINE1)
+	var h2: float = font.get_height(HEAD_LINE2)
+	var pad: float = maxf(1.0, (b.size.y - (h1 + h2)) * 0.5)
+	return [b.position.y + pad + font.get_ascent(HEAD_LINE1),
+			b.position.y + pad + h1 + font.get_ascent(HEAD_LINE2)]
+
+
 func level_line() -> String:
 	if _level_strip == null:
 		_level_strip = load("res://scenes/title/duel_level_strip.gd").new()
@@ -384,15 +413,6 @@ func _draw() -> void:
 				first_row.size.x - inset * 2.0,
 				last_row.position.y + last_row.size.y - first_row.position.y - 2.0)
 		draw_rect(block, Color(0.06, 0.09, 0.16), true)
-		if game == "joey":
-			# Cutting the LV bar leaves the top of the baked "SINGLE DUEL" band in the 19 px header
-			# above the first row, and the plaques cover the rest of it. Same plate colour, so the
-			# header reads as one band instead of half-letters showing through the wood.
-			var head_top: float = _base_rect().position.y
-			var head_h: float = _rows_top() - head_top
-			if head_h > 0.0:
-				draw_rect(Rect2(block.position.x, head_top, block.size.x, head_h),
-						Color(0.06, 0.09, 0.16), true)
 		for i in _rows.size():
 			var r := _row_rect(i)
 			var is_sel := i == _sel
@@ -410,20 +430,20 @@ func _draw() -> void:
 					HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15,
 					Color(1, 0.96, 0.80) if is_sel else Color(0.90, 0.92, 0.96))
 
-	# 4. The level and progress line, then the difficulty band, above the panel.
-	var lvl := "%s · %s" % [_character_name(), level_line()]
-	var lw := font.get_string_size(lvl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	# 4. The header band inside the panel: the level line over the difficulty line. Both live here so
+	# nothing floats over the art above the panel, and the band covers the top of the baked label the
+	# cut leaves behind.
 	var band := _band_rect()
-	var ly := band.position.y - 6.0
-	draw_string(font, Vector2(band.position.x + (band.size.x - lw) * 0.5, ly), lvl,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.90, 0.86, 0.66))
-	var diff_label := ("الصعوبة · %s" if ar else "Difficulty · %s") % _tier_label()
+	var lines := header_lines()
+	var bases := _header_baselines(font)
 	draw_rect(band, Color(0.06, 0.09, 0.16, 0.96), true)
 	draw_rect(band, Color(0.58, 0.48, 0.24, 0.72), false, 1.0)
-	var dw := font.get_string_size(diff_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	draw_string(font, Vector2(band.position.x + (band.size.x - dw) * 0.5,
-			band.position.y + (band.size.y + font.get_ascent(12) - font.get_descent(12)) * 0.5),
-			diff_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.90, 0.92, 0.96))
+	var lw := font.get_string_size(str(lines[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_LINE1).x
+	draw_string(font, Vector2(band.position.x + (band.size.x - lw) * 0.5, float(bases[0])),
+			str(lines[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_LINE1, Color(0.90, 0.86, 0.66))
+	var dw := font.get_string_size(str(lines[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_LINE2).x
+	draw_string(font, Vector2(band.position.x + (band.size.x - dw) * 0.5, float(bases[1])),
+			str(lines[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, HEAD_LINE2, Color(0.90, 0.92, 0.96))
 
 	# 5. رجوع, the band the title menu hangs under its panel.
 	var br := _back_rect()
