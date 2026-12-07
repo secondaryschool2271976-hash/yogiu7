@@ -235,7 +235,11 @@ func _find_arabic_entry(card: Dictionary, id: String) -> Dictionary:
 	if _arabic_cards.has(id) and _arabic_cards[id] is Dictionary:
 		return _arabic_cards[id]
 	var pwd: String = str(card.get("password", "")).strip_edges()
-	if pwd != "":
+	# ffffffff is the card table's "no password" sentinel, shared by 67 cards, so the password map holds only
+	# one entry for that key and every card that missed its own entry read that one card's text (the God cards
+	# showed Ojama Token's description). The sentinel is the absence of a password, so it never resolves by
+	# password; those cards fall through to the English-name map and stay English when nothing names them.
+	if pwd != "" and pwd != "ffffffff":
 		if _arabic_by_password.has(pwd):
 			return _arabic_by_password[pwd]
 		var padded: String = pwd.lpad(8, "0")
