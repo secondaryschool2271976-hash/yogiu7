@@ -3844,3 +3844,49 @@ real finding - a card in the game with no data behind it - and belongs on its ow
 **Check.** Before the run, list the ids the effect's filter admits, from `cards.json` or `extra_cards.json` and say which, and require at least two that the filter
 distinguishes - two Fiends at different ATK, not a Fiend and a Spellcaster. Print that list in the cell's log. A cell whose log does
 not carry the candidate list has not shown that a choice existed, whatever the picker did.
+### 88 A cell that declares no answers runs with the player's choices disabled, so it must not claim a prompt
+
+**The mechanism.** A step that does not declare `answers` or `list_picks` gets `auto_answer = 0` (7841: `-1 if sa_declared else 0`,
+applied at 7846). At anything other than -1 the custom pile pick takes the scoring card silently and never opens a prompt: the gate at
+`custom_duel_ops.gd:4944` inside `ask_pile_card` (declared at 4916) bails when `duel.auto_answer != -1`, and the two other
+`auto_answer != -1` gates at `custom_duel_ops.gd:3571` and `:3624` close the same way. The product never runs at 0: `duel_base.gd:102`
+declares `var auto_answer := -1`, `replay_viewer.gd:840` sets `Duel.AUTO_SCRIPT` for replays only, and `tutorial_lesson.gd:27` sets it
+back to -1. Zero is a harness state, not a game state.
+
+**The rule.** A cell that cares about a pick must declare `answers` (or `list_picks`), and a cell that does not declare them must not
+claim anything about a prompt or about which card the player chose. Such a cell is measuring the harness's auto-answer, not the game.
+
+**What that invalidates.** Any cell whose name or `expect` says the player was asked, was offered a choice, or picked a particular
+card, and whose act declares no `answers`/`list_picks`. The card's effect may be entirely correct; the claim about the prompt belongs
+to `auto_answer = 0`.
+
+**Half of this is guarded and the missing half is the other half.** 6635-6646 and 7836-7846 flip `auto_answer` to -1 when a step
+declares `answers`/`list_picks`, and 7843 charges a `PUMP` warning when a declaring step sets something else. That protects a cell
+that declares a prompt and does not get one. Nothing protects the cell that never declares and still claims one.
+
+**Line numbers are build-specific.** The lines above are `96f7877d`. The report that produced this entry quoted 7334/7339 for the
+apply, `custom_duel_ops.gd:5096` for the pile pick and `:5008` for a `_local_human_awaiting_pick` helper; on `96f7877d` the apply is
+7841/7846, the pile gate is 4944, and no symbol of that name exists in `custom_duel_ops.gd`. Same mechanism, different numbers, and a
+reader checking this has to use the build they hold.
+
+**Check.** For every cell whose name or `expect` mentions a prompt, a choice or a chosen card, require `answers` or `list_picks` in
+its act or step and require the log line `PUMP: step declares answers/list_picks -> auto_answer=-1` for it. A cell that claims a
+prompt without that line is a measurement of `auto_answer = 0`.
+
+### 89 A god cell that fails is failing on `set_card`, and `steps` is the one key that cannot change the outcome
+
+**The mechanism.** The Joey engine's summon/announce handler `f59df40` (`joey_port_zh.gd:47`) takes `set_card` as an argument, and
+before it reaches the tribute or level flow it returns done for an Egyptian God being Set - "Egyptian Gods can never be Set (stale
+menu / replay / AI): no Tributes are paid", then `if set_card != 0 and kind in [10, 11] and (...) in
+CustomDuelOps.EGYPTIAN_GOD_IDS: return _jh_done()` at 82-83, with `EGYPTIAN_GOD_IDS = [2500, 2501, 2502]` at `custom_duel_ops.gd:36`.
+The same `set_card != 0` test gates the custom special-summon path at 86 and the tribute path at 103.
+
+**Why it matters.** The intuitive move when a god cell fails is to add `steps`, and `steps` is the one key that cannot change the
+outcome, because the handler has already returned. `god1.json` and `god1s.json` differ in exactly one line - `"steps": false` against
+`"steps": true` inside the act - and behave identically.
+
+**The rule.** A god cell that fails is a `set_card` failure until proven otherwise. Establish which side of the `set_card != 0` test
+the act takes before touching `steps`, and treat a cell that varies `steps` alone as a test of nothing.
+
+**Check.** For a failing god cell, print `set_card` and the branch it took - `_jh_done` against the tribute flow - in the cell's own
+log. A cell whose log does not name the branch has not shown that `steps` was ever consulted.
