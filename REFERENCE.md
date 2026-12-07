@@ -1551,3 +1551,21 @@ another mask: `mask_has`/`mask_not` (7359-7365) read `f5710d0`. Queued behind en
 reads `f571c30` or drives a real declaration, with a Defense Position control that must read 0.
 `record-only-harness` at `b4da9ea`, README md5 `082c11b0e4f5dbb8328a05c4cafff754`, 2,125 lines, 40 entries, driver
 unchanged at `211189c2`.
+
+S9. **Two harness-side items from the traps lane, registered as entries 42 and 43.** 42, the Joey S/T placement
+blocker: a `field` cell that puts a card in a Joey S/T zone prints the refusal at duel_harness 2634-2636, charges one
+guard and one failure, and keeps going - the entry is dropped and the cell is judged on a board it did not declare
+(the lane measured `declared=2 evaluated=0 NEVER RAN`, with the 1002 control RED for the same reason). No Joey trap
+verdict from a `field`-shaped cell is admissible; `jst`/`jst_up` is the declaration the driver does read. The choice
+left open: translate the Joey S/T loc, or refuse the cell outright like `EXPECT FIELD MALFORMED` refuses a file.
+43, the fixture-error class: a declared answer never consumed, or an expect demoted to a guard, still renders RED and
+enters the census. Detection exists - `NO AUTO DIALOG` (8115), the absorbed/charged accounting (2065-2074), the
+verdict strings (2110-2126) - and no `FIXTURE ERROR` verdict exists in the driver at all. The Hane-Hane 540 case is
+the measured instance: four cells, AUTO_TIMEOUT, NO AUTO DIALOG, UNDECLARED GUARD twice, expects demoted, and the
+same board GREEN 4/4 once the unused declaration was dropped. The lane's line numbers for the same sites (2064,
+2019-2024, 7794) are `086eba6e`'s, not `211189c2`'s. Recorded with the three things the verdict must do - name the
+declaration and the demoted keys, stay out of `failed=` and the buckets at 2084-2100, print the rig note line - and
+with the AI-policy item as unowned: the lane's engine fix substitutes "legal" for "wants to" at the state-200 scan, so
+every CPU-owned custom trap now activates, and nobody owns writing the policy that would choose among them.
+`record-only-harness` at `7b8c559`, README md5 `57264a16286efb99983eaca9f90c5fe5`, 2,221 lines, 43 entries, driver
+unchanged at `211189c2`.
