@@ -674,3 +674,29 @@ func detail_probe(s: Node) -> String:
 	var c2: Dictionary = CardDB.by_index(pid) if CardDB.has_method("by_index") else {}
 	var t2 := CardDB.text(c2, "descriptions") if not c2.is_empty() else ""
 	return "DETAIL preview_id=%d by_id internal=%s db_len=%d | by_index internal=%s db_len=%d | label_len=%d" % [pid, str(c1.get("internal_id")), t1.length(), str(c2.get("internal_id")), t2.length(), s._description.text.length()]
+func detail_geom(s: Node) -> String:
+	var d: RichTextLabel = s._description
+	var sc: ScrollContainer = d.get_parent()
+	var bar := sc.get_v_scroll_bar()
+	var st: Label = s._detail_stats
+	var sg: Rect2 = sc.get_global_rect()
+	var dg: Rect2 = d.get_global_rect()
+	var tg: Rect2 = st.get_global_rect()
+	var col := Rect2()
+	for ch in s.get_children():
+		var ia = ch.get("_input_area")
+		if ia is Control:
+			col = Rect2(ia.get_global_position(), ia.size)
+	var maximum := int(bar.max_value - bar.page)
+	return "DETAIL_GEOM lang=%s view=%s scroll=%s label=%s lines=%d bar_max=%.1f page=%.1f value=%.1f range=%d stats=%s stats_text='%s' column=%s column_bottom=%.1f gap_label_to_stats=%.1f text_bottom=%.1f stats_min=%s column_active=%s clip=%s" % [
+		str(Assets.lang), str(s.get_viewport().get_visible_rect().size), str(sg), str(dg), d.get_line_count(),
+		bar.max_value, bar.page, bar.value, maximum, str(tg), st.text, str(col), col.position.y + col.size.y,
+		tg.position.y - (sg.position.y + sg.size.y), dg.position.y + dg.size.y, str(st.get_combined_minimum_size()), str(maximum > 0), str(sc.clip_contents)]
+
+
+func detail_scroll_to(s: Node, v: int) -> String:
+	var d: RichTextLabel = s._description
+	var sc: ScrollContainer = d.get_parent()
+	sc.get_v_scroll_bar().value = v
+	sc.scroll_vertical = v
+	return detail_geom(s)

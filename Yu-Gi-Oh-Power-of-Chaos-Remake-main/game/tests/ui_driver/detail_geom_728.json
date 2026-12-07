@@ -1,0 +1,78 @@
+{
+ "game": "yugi",
+ "lang": "a",
+ "opts": {
+  "hand_p": [
+   728
+  ],
+  "field_p": [],
+  "field_o": [
+   {
+    "card": 77,
+    "zone": 0,
+    "c": 0
+   }
+  ],
+  "deck_p": {
+   "main": [
+    77,
+    77,
+    77,
+    77,
+    77
+   ]
+  },
+  "deck_o": {
+   "main": [
+    81,
+    81,
+    81,
+    81,
+    81
+   ]
+  }
+ },
+ "steps": [
+  {
+   "wait": 200
+  },
+  {
+   "wait_visual": 900
+  },
+  {
+   "waitfor": "probe_tick(s)",
+   "max": 900,
+   "unjudged": true
+  },
+  {
+   "eval": "hover_hand(s,0)"
+  },
+  {
+   "wait": 30
+  },
+  {
+   "eval": "detail_geom(s)"
+  },
+  {
+   "shot": "geom_rest"
+  },
+  {
+   "eval": "detail_scroll_to(s, 9999)"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "eval": "detail_geom(s)"
+  },
+  {
+   "wait": 30
+  },
+  {
+   "eval": "detail_geom(s)"
+  },
+  {
+   "shot": "geom_bottom"
+  }
+ ]
+}
