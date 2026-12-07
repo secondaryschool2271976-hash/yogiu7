@@ -1,0 +1,126 @@
+{
+ "scenarios": [
+  {
+   "name": "RO-E1 seed_deck40: field Stratos 3159, deck_top Avian 2555, answer [1] -> add. The field card is not in the deck on this path, so the only Elemental HERO in the deck is 2555. Expect hand 2555 and the field card still at zone 0.",
+   "seed_deck40": true,
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.field.0": 3159
+   }
+  },
+  {
+   "name": "RO-E2 seed_deck40: same with Bubbleman 2556 on top -> hand 2556, field 3159 unchanged.",
+   "seed_deck40": true,
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2556": true,
+    "p0.field.0": 3159
+   }
+  },
+  {
+   "name": "RO-E3 seed_deck40: deck holds Avian 2555 AND a second Stratos 3159, field Stratos 3159. The scored pick should take the higher-ATK 3159 and not 2555; the hand 3159 can only be the declared deck copy because the field card is out of the deck here.",
+   "seed_deck40": true,
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2555,
+     3159
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3159": true,
+    "p0.hand.has:2555": false,
+    "p0.field.0": 3159
+   }
+  }
+ ]
+}

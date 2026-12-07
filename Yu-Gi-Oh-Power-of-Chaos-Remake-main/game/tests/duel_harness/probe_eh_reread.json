@@ -1,0 +1,1348 @@
+{
+ "scenarios": [
+  {
+   "name": "EH-REREAD 2556 Elemental HERO Bubbleman: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2556,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2556
+   }
+  },
+  {
+   "name": "EH-REREAD 2562 Elemental HERO Neos Alius: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 2562,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2562,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2562
+   }
+  },
+  {
+   "name": "EH-REREAD 2570 Elemental HERO Wildheart: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 2570,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2570,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2570
+   }
+  },
+  {
+   "name": "EH-REREAD 3149 Elemental HERO Bladedge: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3149,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3149
+   }
+  },
+  {
+   "name": "EH-REREAD 3152 Elemental HERO Heat: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3152,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3152,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3152
+   }
+  },
+  {
+   "name": "EH-REREAD 3153 Elemental HERO Lady Heat: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3153,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3153
+   }
+  },
+  {
+   "name": "EH-REREAD 3154 Elemental HERO Woodsman: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3154,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3154
+   }
+  },
+  {
+   "name": "EH-REREAD 3157 Elemental HERO Knospe: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3157,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3157,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3157
+   }
+  },
+  {
+   "name": "EH-REREAD 3158 Elemental HERO Ocean: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3158,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3158
+   }
+  },
+  {
+   "name": "EH-REREAD 3159 Elemental HERO Stratos: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3159
+   }
+  },
+  {
+   "name": "EH-REREAD 3166 Elemental HERO Captain Gold: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3166,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3166,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3166
+   }
+  },
+  {
+   "name": "EH-REREAD 3174 Elemental HERO Blazeman: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3174
+   }
+  },
+  {
+   "name": "EH-REREAD 3175 Elemental HERO Necroshade: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3175,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3175,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3175
+   }
+  },
+  {
+   "name": "EH-REREAD 3269 Elemental HERO Flash: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3269,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3269,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3269
+   }
+  },
+  {
+   "name": "EH-REREAD 3270 Elemental HERO Ice Edge: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3270,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3270,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3270
+   }
+  },
+  {
+   "name": "EH-REREAD 3271 Elemental HERO Liquid Soldier: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3271,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3271
+   }
+  },
+  {
+   "name": "EH-REREAD 3272 Elemental HERO Poison Rose: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3272,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3272,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3272
+   }
+  },
+  {
+   "name": "EH-REREAD 3273 Elemental HERO Solid Soldier: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3273,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3273
+   }
+  },
+  {
+   "name": "EH-REREAD 3187 Elemental HERO Shadow Mist: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3187,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3187,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3187
+   }
+  },
+  {
+   "name": "EH-REREAD 3201 Elemental HERO Voltic: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3201,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3201,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3201
+   }
+  },
+  {
+   "name": "EH-REREAD 3206 Elemental HERO Neo Bubbleman: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3206,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3206
+   }
+  },
+  {
+   "name": "EH-REREAD 3212 Elemental HERO Spirit of Neos: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3212,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3212,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3212
+   }
+  },
+  {
+   "name": "EH-REREAD 3214 Elemental HERO Prisma: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3214,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3214
+   }
+  },
+  {
+   "name": "EH-REREAD 3227 Elemental HERO Honest Neos: stocked board, Normal-Summon trigger driven, optional question answered yes and first list row taken. Control: the card is still in zone 0. Classified by board delta and PROMPT LEFT OPEN, not by the verdict word.",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3227,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3227
+   }
+  }
+ ]
+}

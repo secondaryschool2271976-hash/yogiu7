@@ -1,0 +1,228 @@
+{
+ "scenarios": [
+  {
+   "name": "EH-ANSWER 3158 Ocean: stocked board (second HERO at zone 1, HEROs in hand, Stratos in GY), Normal-Summon trigger driven, the optional question answered yes and the first list row taken. Records whether the effect resolves. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3158,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3158,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3158
+   }
+  },
+  {
+   "name": "EH-ANSWER 3159 Stratos: stocked board (second HERO at zone 1, HEROs in hand, Stratos in GY), Normal-Summon trigger driven, the optional question answered yes and the first list row taken. Records whether the effect resolves. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3159
+   }
+  },
+  {
+   "name": "EH-ANSWER 3271 Liquid Soldier: stocked board (second HERO at zone 1, HEROs in hand, Stratos in GY), Normal-Summon trigger driven, the optional question answered yes and the first list row taken. Records whether the effect resolves. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3271,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3271
+   }
+  },
+  {
+   "name": "EH-ANSWER 3273 Solid Soldier: stocked board (second HERO at zone 1, HEROs in hand, Stratos in GY), Normal-Summon trigger driven, the optional question answered yes and the first list row taken. Records whether the effect resolves. Control: the card is still in zone 0.",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555,
+     2556,
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3159
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3187
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3273,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3273
+   }
+  }
+ ]
+}

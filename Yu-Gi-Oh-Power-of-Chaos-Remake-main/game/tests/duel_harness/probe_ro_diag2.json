@@ -1,0 +1,81 @@
+{
+ "scenarios": [
+  {
+   "name": "RO-D1 Stratos 3159 on field, 2555 on top of the deck, answer [1] declared. Reads the hand as the expect reads it: does the state hold 3159 (the field card), and what is the hand count?",
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3159": true,
+    "p0.hand.count": 7
+   }
+  },
+  {
+   "name": "RO-D2 same but 2556 on top of the deck: if the hand still shows the field card 3159, the print reads the wrong slot; if it shows 2556, the add was correct.",
+   "field": [
+    [
+     {
+      "card": 3159,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3159,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2556": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+{
+ "scenarios": [
+  {
+   "name": "NS-3174 Blazeman Normal Summon with Polymerization 1003 on top of the deck: the add branch must put 1003 in the hand. Control that can fail: 1003 is not in the hand before.",
+   "field": [
+    [
+     {
+      "card": 3174,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3174,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  },
+  {
+   "name": "NS-3271 Liquid Soldier Normal Summon with Bubbleman 2556 (a Level 4 HERO) in the GY: the effect must Special Summon it into a free zone.",
+   "field": [
+    [
+     {
+      "card": 3271,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3271,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.2": 2556
+   }
+  },
+  {
+   "name": "NS-3273 Solid Soldier Normal Summon with Bubbleman 2556 (Level 4 HERO) in the hand: the effect must Special Summon it from the hand.",
+   "field": [
+    [
+     {
+      "card": 3273,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2556
+    ],
+    []
+   ],
+   "deck_top": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3273,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.2": 2556
+   }
+  },
+  {
+   "name": "NS-2556 Bubbleman Normal Summon alone on the board, empty hand, Avian 2555 and Bladedge 3149 under it: draw 2 must bring exactly those two to the hand.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     2555,
+     3149
+    ],
+    []
+   ],
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2556,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "normal",
+    "frames": 160,
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.hand.has:3149": true
+   }
+  }
+ ]
+}
