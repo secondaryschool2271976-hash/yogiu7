@@ -151,6 +151,16 @@ func _ready() -> void:
 		# duel_level_strip.gd sobre el panel del menu de duelo. Se quita la fila del panel
 		# original para que no quede una barra "DUELIST LV." vacia.
 		_menus["duel"] = _drop_row(_menus["duel"], 2, 5)
+		# El arte de Joey no tiene cabecera: sus cuatro filas llenan el panel, asi que la banda del
+		# nivel quedaria encima de la primera fila. Se le da la misma cabecera que tienen los otros
+		# dos: las filas empiezan 17 px mas abajo (14 de banda + 3 de aire) y esa altura se reparte
+		# entre las cuatro, de modo que la ultima sigue terminando en el borde inferior del panel.
+		var dm: Dictionary = _menus["duel"]
+		var dpos: Vector2 = dm["base_pos"]
+		var dsize: Vector2 = (dm["base"] as Texture2D).get_size()
+		var head := 19.0
+		dm["rows_top"] = dpos.y + head
+		dm["row_h"] = (dsize.y - head) / float((dm["items"] as Array).size())
 	_ar_overlay.draw.connect(_draw_ar_menu_overlay)
 	_menu_root.add_child(_ar_overlay)
 	_level_strip = preload("res://scenes/title/duel_level_strip.gd").new()
@@ -429,6 +439,8 @@ func _open_menu(menu: String) -> void:
 
 
 func _row_height(m: Dictionary) -> float:
+	if m.has("row_h"):
+		return float(m["row_h"])
 	return m["frames"][0].get_height() / float(m["items"].size())
 
 
@@ -436,7 +448,8 @@ func _row_rect(index: int) -> Rect2:
 	var m: Dictionary = _menus[_menu]
 	var w: float = m["frames"][0].get_width()
 	var h := _row_height(m)
-	return Rect2(m["glow_pos"] + Vector2(0, h * index), Vector2(w, h))
+	var top: float = float(m.get("rows_top", m["glow_pos"].y))
+	return Rect2(Vector2(m["glow_pos"].x, top + h * index), Vector2(w, h))
 
 
 func _update_glow() -> void:
