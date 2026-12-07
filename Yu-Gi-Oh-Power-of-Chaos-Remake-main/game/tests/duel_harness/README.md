@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: thirty-nine ways this instrument has returned a false result
+## Trap register: forty ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,10 +545,11 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All thirty-nine are one defect wearing thirty-nine coats: **the instrument accepts a declaration it does not
+All forty are one defect wearing forty coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
-rejected, so both are silent. Entries 38 and 39 are the two that are not that defect: 38 is the tree (it measures
-nothing and the wrapper reads that as a red), and 39 is a key no fixture can use at all.
+rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
+tree (it measures nothing and the wrapper reads that as a red), 39 is a key no fixture can use at all, and 40 is an
+instrument that answers YES to a question the engine answers NO.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -2069,3 +2070,56 @@ driver - not the diff applying. It did not land tonight because a sweep was coun
 `211189c221fe1199c4395b90b06c346b` while the decision was made, and a driver that changes under a running sweep breaks
 the chain between the counts and the instrument that produced them. Until that sweep lands, every count belongs to
 `211189c2` and nothing in this entry may be read as measured on a later driver.
+
+### 40. An instrument that answers YES to an attack-legality question the engine answers NO
+
+**Looks like.** Three things answer "may this monster attack", and all three answer out of the custom layer:
+- `can_attack_probe` (7115-7125): `CustomCardEffects.can_attack(eng, p, z, cid)`, asserted against `act.expect_can`.
+- `can_attack_target` (3422-3432): `CustomCardEffects.can_attack_target(eng, ap, az, dp, dz)` for each `act.targets[]` entry.
+- the `canatk` / `cantgt` expect queries (8981, 8987): the same two calls, reached from an `expect` key.
+
+The custom layer permits any face-up monster to attack. Measured by the card lane while working 3188: 3188 Rampart
+Blaster in Defense Position with the opponent's field empty reads `can_attack=true atk=2000`, and Mudballman 3146 on
+the same board reads `true` at atk=1900, neither carrying a clause. The real gate is in the port, not the custom layer:
+`duel_port_e.gd:772-777` on the tree the lane read calls `CustomCardEffects.can_attack` and then requires
+`((effect_card_id(ix) & 0xffff) == 0x31c or (flags & 1) == 0)` and two zone-byte terms, where `(flags & 1)` is the
+position bit, so a Defense Position monster falls through to 0 unless its effect id is 0x31c. That tree is not this
+clone's: here `duel_port_e.gd` is 905 lines and `f571c30` sits at 765-783 with no `can_attack` call in it, so the gate
+and its line numbers are the lane's read and are attributed as such.
+
+**Why it is dangerous.** Worse than entry 39, which refuses to run. Here the instrument runs, answers, and answers
+yes: a cell that says "this monster can attack" is GREEN on a board where the player cannot legally attack, and a cell
+that says "this target is shielded" is GREEN whatever the engine's target mask says. The green is the claim.
+
+**Every attack-legality claim in the corpus tonight, and whether it survives the engine disagreeing.** Nine cells in
+four files; none of them reads the engine.
+- `can_attack_probe`: **no fixture uses the act at all.** The hole the lane found has no cell asserting it, which is
+  why nothing caught it.
+- `vilepawn.json` - `3058: Vilepawn shields the other Archfiend, itself attackable` and its control, through
+  `can_attack_target`: target claims only, attacker is p1 zone 0 (card 5). Both would stay green if the engine's
+  target mask disagreed, so both are statements about the custom layer's filter. Void as player-facing claims.
+- `ss_mrs.json` - `MRS native destroy then summon no leak` (`p0.canatk.0` true, 2555) and `ss_mrs_joey.json` - the
+  same cell (`p1.canatk.0` true): a true from the yes-machine, satisfied by any face-up monster. Void, and vacuous.
+- `ss_mrs.json` - `MRS t1 set->activate full stats` and `MRS t3 ...` (`p0.canatk.0` false, 2606), `ss_mrs_joey.json` -
+  `MRS joey set+activate full stats` (`p1.canatk.0` false): the false comes from the card's own `cannot_attack` flag in
+  the custom layer, so it names a reason - but if the engine said the opposite the cell would still be green. Void as
+  a player-facing claim.
+- `dark_sanctuary.json` - `ds_cannot_be_targeted_for_attacks` (`p1.cantgt.0.0.0` false) and
+  `ds_normal_monster_can_be_targeted_control` (true): same shape, same verdict.
+
+**Check.** `grep -l can_attack_probe *.json` (zero) and `grep -l can_attack_target *.json` (`vilepawn.json`); then grep
+the expect keys for `.canatk` and `.cantgt` (the seven above). A new cell that wants to say a monster can attack must
+read the engine's own mask (`f571c30`) or drive a real declaration through the port, and it must carry a Defense
+Position control that reads 0 - otherwise the cell is measuring the custom layer's opinion of itself.
+
+**What the harness can already do, and what is missing.** The pattern for reading an engine mask exists: `mask_has` /
+`mask_not` (7359-7365) read the engine's S/T menu mask through `f5710d0`. Nothing reads an attack mask, and nothing
+declares a real attack: `attack_declare` (3613) and `sanct_attack` (3381) call `on_attack_declare` directly, the
+latter's own comment says "no real attack driven", and `direct_check` (6273) queries `can_direct_attack` on the custom
+layer. `ai_battle` and `turn_run` do drive real engine frames, so an attack inside them is gated by the port - but
+neither is a legality instrument and no cell reads attack legality out of them.
+
+**Queued, not built.** The instrument a Rampart Blaster cell needs: an act that reads `f571c30` (or drives a real
+declaration through the port) and asserts it, with a Defense Position control that must read 0 and an Attack Position
+control that must read 1. It goes on the next pass behind entry 39's validator change, and it does not land while a
+sweep is counting on the current driver.
