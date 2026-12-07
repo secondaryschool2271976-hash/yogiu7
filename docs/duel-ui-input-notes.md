@@ -177,3 +177,30 @@ So the fusion menu does not fuse with the field empty, and a Gate in hand does n
 a player reports that the fusion button works while the card "does not activate", the pile
 offering 0x200 means the Gate was already in the field zone at that moment, which is worth
 checking before calling the fusion menu defective.
+
+## A Field Spell replaces, it does not stack
+
+Measured on the Yugi route with the ui_driver, board() reading zone 10:
+
+- Fusion Gate 1547 at hand index 0, hover x=319: `cursor_action` 4 (Activate). A single left click
+  (a tap, not Enter) puts 1547 in the field zone, face-up. Hand 6 -> 5, no dialog, grave empty.
+- Umi 333 then at hand index 0, same x: `cursor_action` 4 again, tap puts 333 in the field zone
+  and sends **1547 to the graveyard**. Field reads 333, `grave_ids` [1547], st all zero,
+  `_visual.active` {kind "cmd11", cmd 19, mode "field_change", a 5, terrain 5, sound scene_change}.
+
+So a second Field Spell replaces the first and the replaced card goes to the grave, which is the
+correct rule and not a defect. Both cards carry type_id 22 with kind_bits 1 in cards.json, which
+is the field-spell signature in that table; a cell that needs "is this a Field Spell" should use
+both fields, because type_id 22 on its own also covers equips and other spells.
+
+Scenario for it: `scenarios/route_fgate_two.json`.
+
+## Dumps that catch an intermediate state
+
+The dumps here are step-driven reads at chosen frames, so they see states the final board cannot:
+`{"eval": ...}` steps between `{"wait": n}` steps, with `_visual.busy()` and `_visual.active`
+read at every one. That is how the opponent's Torrential Tribute activation was caught (busy true,
+active carrying p 1, card 1425, reaction_activation) at a point where the board still looked
+intact, and how the field_change animation was caught with the replaced card already in the grave.
+A cell that reads only the end state cannot distinguish "the effect did nothing" from "the effect
+ran and the board ended where it started".
