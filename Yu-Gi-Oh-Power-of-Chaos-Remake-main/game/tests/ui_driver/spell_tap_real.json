@@ -1,0 +1,14 @@
+{
+ "game": "yugi",
+ "boot": "duel:yugi",
+ "opts": {"game": "yugi"},
+ "steps": [
+  {"wait": 300},
+  {"waitfor": "probe_tick(s)", "max": 1200, "unjudged": true},
+  {"eval": "hover_hand(s,0)"},
+  {"wait": 30},
+  {"eval": "hand_scan(s)"},
+  {"eval": "mask_report()"},
+  {"shot": "real_duel_hover"}
+ ]
+}

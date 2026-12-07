@@ -54,7 +54,11 @@ func _start() -> void:
 	_steps = parsed.get("steps", [])
 	if parsed.has("lang"):
 		Assets.set_language(str(parsed["lang"]))
-	Game.open_card_effect_test(opts)
+	var boot := str(parsed.get("boot", ""))
+	if boot.begins_with("duel:"):
+		Game.open_normal_duel(boot.substr(5))
+	else:
+		Game.open_card_effect_test(opts)
 	_started = true
 
 
@@ -440,3 +444,73 @@ func tap_release() -> String:
 	up.position = _tap_at
 	get_viewport().push_input(up)
 	return "TAP_RELEASE at " + str(_tap_at)
+
+func hand_scan(s: Node) -> String:
+	if _ptr_cache == null or not is_instance_valid(_ptr_cache):
+		_ptr_cache = _ptr_node(s.get_tree().root)
+	var out: Array = []
+	var mask := -1
+	var cur := -1
+	if s.get("_duel") != null:
+		mask = int(s._duel.m.u16(0xa1340a))
+		cur = int(s._duel.cursor_action)
+	out.append("mask=0x%x" % mask)
+	out.append("cursor_action=%d" % cur)
+	out.append("wp=%s" % str(s._waiting_for_player()))
+	if _ptr_cache != null:
+		out.append("rs=%s" % str(_ptr_cache._response_selection(s)))
+		out.append("ptr=%s" % str(_ptr_cache.get_script().resource_path))
+	else:
+		out.append("ptr=<none>")
+	var acts := -1
+	if _ptr_cache != null and s.get("_duel") != null:
+		acts = (_ptr_cache._extract_actions(s._duel) as Array).size()
+	out.append("actions=%d" % acts)
+	var keys: Array = []
+	for k in s._visual.hand_positions.keys():
+		if int(k) / 256 == 0:
+			keys.append(int(k))
+	keys.sort()
+	for k in keys:
+		var p: Vector2 = s._visual.hand_positions[k]
+		var hit: Dictionary = s._hit_card(p)
+		var ra = null
+		if _ptr_cache != null:
+			ra = bool(_ptr_cache._has_right_action(p))
+		out.append("h%d=%s ra=%s" % [int(k) % 256, (("id%d" % int(hit.get("id", 0))) if not hit.is_empty() else "no-hit"), str(ra)])
+	return "SCAN " + " ".join(out)
+
+var _mask_max := 0
+var _mask_frames := 0
+var _mask_hits := 0
+
+func mask_tick(s: Node) -> bool:
+	var mask := 0
+	if s.get("_duel") != null:
+		mask = int(s._duel.m.u16(0xa1340a))
+	_mask_frames += 1
+	if mask > _mask_max:
+		_mask_max = mask
+	if mask != 0:
+		_mask_hits += 1
+		return true
+	return false
+
+func mask_report() -> String:
+	return "MASKWATCH frames=%d hits=%d max=0x%x" % [_mask_frames, _mask_hits, _mask_max]
+
+func hover_hand(s: Node, i: int) -> String:
+	var keys: Array = []
+	for k in s._visual.hand_positions.keys():
+		if int(k) / 256 == 0:
+			keys.append(int(k))
+	keys.sort()
+	if i >= keys.size():
+		return "HOVER no hand slot %d" % i
+	var p: Vector2 = s._visual.hand_positions[keys[i]]
+	var at := _to_window(p)
+	var mm := InputEventMouseMotion.new()
+	mm.position = at
+	mm.global_position = at
+	get_viewport().push_input(mm)
+	return "HOVER slot=%d canvas=%s hit=%s" % [i, str(p), JSON.stringify(s._hit_card(p))]
