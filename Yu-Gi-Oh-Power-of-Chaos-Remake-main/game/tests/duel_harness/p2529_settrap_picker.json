@@ -55,7 +55,8 @@
     "p1.field.0": 0,
     "p1.field.1": 37
    },
-   "note": "dlgmsg.1 is -1 because the picker is a custom_yes/custom_no overlay, so it has no msg id: dlgtext.has is the only way to name it. listcount 0 and listloc -1 are asserted so a cell can never be built on the list keys here."
+   "note": "dlgmsg.1 is -1 because the picker is a custom_yes/custom_no overlay, so it has no msg id: dlgtext.has is the only way to name it. listcount 0 and listloc -1 are asserted so a cell can never be built on the list keys here.",
+   "lang": "e"
   },
   {
    "hand": [
@@ -110,7 +111,8 @@
     "p0.listcount": 1,
     "p0.listloc.0": -1
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "lang": "e"
   },
   {
    "hand": [
@@ -162,7 +164,8 @@
     "p0.dlgseen": 2
    },
    "note": "the scalar answer to the custom picker is consumed (no PUMP GAP) but does not choose a row: both [0,0] and [0,1] end with z0 destroyed and z1 kept, and ui_target_selection_mask never rises so act.targets never clicks.",
-   "expect_fail": true
+   "expect_fail": true,
+   "lang": "e"
   }
  ]
 }

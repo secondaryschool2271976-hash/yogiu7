@@ -38,7 +38,8 @@
     "p0.dlgtype.0": 1,
     "p0.dlghas.258": 1,
     "p0.dlghas.251": 0
-   }
+   },
+   "lang": "e"
   },
   {
    "field": [
@@ -74,7 +75,8 @@
     "p0.field.5": 0,
     "p0.dlgmsg.0": 251
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "lang": "e"
   }
  ]
 }

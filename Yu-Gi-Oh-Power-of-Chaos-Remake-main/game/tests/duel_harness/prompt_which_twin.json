@@ -46,7 +46,8 @@
     "p0.listloc.0": 13,
     "p0.grave.count": 1,
     "p0.hand.has:3049": false
-   }
+   },
+   "lang": "e"
   },
   {
    "name": "which-prompt twin B: answer No then Yes -> the second question names the Graveyard and the list is the GY (loc 14), the GY copy is added",
@@ -94,7 +95,8 @@
     "p0.listloc.0": 14,
     "p0.grave.count": 0,
     "p0.hand.has:3049": true
-   }
+   },
+   "lang": "e"
   },
   {
    "name": "CONTROL twin A claims the GY list (listloc.0 14): must fail",
@@ -135,7 +137,8 @@
    "expect": {
     "p0.listloc.0": 14
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "lang": "e"
   },
   {
    "name": "CONTROL twin B claims the Deck list (listloc.0 13): must fail",
@@ -177,7 +180,8 @@
    "expect": {
     "p0.listloc.0": 13
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "lang": "e"
   },
   {
    "name": "CONTROL twin A claims a Graveyard question was asked: must fail",
@@ -218,7 +222,8 @@
    "expect": {
     "p0.dlgtext.has:from your Graveyard": 1
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "lang": "e"
   }
  ]
 }
