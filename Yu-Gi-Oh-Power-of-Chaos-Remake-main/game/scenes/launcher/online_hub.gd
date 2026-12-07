@@ -259,6 +259,8 @@ func _t(key: String) -> String:
 			"lan_host_stop": return "إيقاف الاستضافة"
 			"lan_hosting": return "أنت تستضيف على \u200e%s\u200e — اكتب هذا العنوان عند الخصم"
 			"lan_host_failed": return "تعذر بدء الاستضافة (خطأ \u200e%d\u200e)"
+			"joined_port": return "متصل على المنفذ \u200e%d\u200e"
+			"err_net_ports": return "جربت المنافذ \u200e%d\u200e-\u200e%d\u200e ومفيش رد"
 			"bad_code": return "اكتب كود الغرفة أولاً."
 			"bad_ip": return "اكتب عنوان IP المضيف أولاً."
 			"room_not_found": return "كود الغرفة غير موجود أو انتهت صلاحيته."
@@ -409,6 +411,8 @@ func _t(key: String) -> String:
 			"lan_host_stop": return "Detener el hospedaje"
 			"lan_hosting": return "Estás hospedando en %s — pásale esta dirección al rival"
 			"lan_host_failed": return "No se pudo hospedar (error %d)"
+			"joined_port": return "Conectado en el puerto %d"
+			"err_net_ports": return "Probé los puertos %d-%d y no hubo respuesta"
 			"bad_code": return "Introduce el código de sala primero."
 			"bad_ip": return "Introduce la IP del anfitrión."
 			"room_not_found": return "Sala no encontrada o expirada."
@@ -558,6 +562,8 @@ func _t(key: String) -> String:
 		"lan_host_stop": return "Stop hosting"
 		"lan_hosting": return "Hosting on %s — give this address to your opponent"
 		"lan_host_failed": return "Could not start hosting (error %d)"
+		"joined_port": return "Connected on port %d"
+		"err_net_ports": return "Tried ports %d-%d, nothing answered"
 		"bad_code": return "Enter a room code first."
 		"bad_ip": return "Enter the host IP address first."
 		"room_not_found": return "Room code not found or expired."
@@ -2001,6 +2007,38 @@ func _do_duel_join(code: String) -> void:
 	_set_hub_status(_t("connecting"))
 
 
+## lan.gd's host walks GAME_PORT..GAME_PORT+PORT_TRIES-1 (:23, :30, :235-241), so a guest who types
+## only the IP must walk the same range or a host that shifted is invisible. Each port gets a short
+## window; the first one that answers wins and its number goes in the status line, so a failure to
+## connect is a fact ("tried 47624-47631") rather than a shrug.
+const JOIN_PROBE_SECONDS := 0.25
+
+var _probe_answered := false
+
+
+func _probe_join(host_addr: String, first_port: int) -> void:
+	var last_port: int = first_port + Lan.PORT_TRIES - 1
+	for i in Lan.PORT_TRIES:
+		var port: int = first_port + i
+		_probe_answered = false
+		var on_connected := func() -> void: _probe_answered = true
+		Lan.connected.connect(on_connected, CONNECT_ONE_SHOT)
+		if Lan.join(host_addr, port) != OK:
+			continue
+		var waited := 0.0
+		while waited < JOIN_PROBE_SECONDS and not _probe_answered and Lan.players() < 2:
+			await get_tree().create_timer(0.05).timeout
+			waited += 0.05
+		if _probe_answered or Lan.players() >= 2:
+			_duel_joining = true
+			_joining_game = _selected_game
+			_duel_room_status.text = _t("connecting")
+			_set_hub_status(_t("joined_port") % port)
+			return
+		Lan.close()
+	_set_hub_status(_t("err_net_ports") % [first_port, last_port], Color(1.0, 0.52, 0.45))
+
+
 func _lan_local_ipv4() -> String:
 	for address in IP.get_local_addresses():
 		if address.count(".") == 3 and not address.begins_with("127.") and not address.begins_with("169.254."):
@@ -2063,13 +2101,7 @@ func _do_duel_ip_join(raw: String) -> void:
 	_stop_active_room_wait()
 	Lan.local_name = Online.display_name if Online.display_name != "" else "Duelist"
 	Lan.game = _selected_game
-	if Lan.join(host_addr, port) != OK:
-		_set_hub_status(_t("err_net"), Color(1.0, 0.52, 0.45))
-		return
-	_duel_joining = true
-	_joining_game = _selected_game
-	_duel_room_status.text = _t("connecting")
-	_set_hub_status(_t("connecting"))
+	_probe_join(host_addr, port)
 
 
 # --- Tab 2: Players Directory ---
