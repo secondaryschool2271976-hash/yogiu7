@@ -120,9 +120,19 @@ func index_of(card_id: int) -> int:
 	# es el mismo centinela que id_of() y ya lo comprueban deck_code.unresolved_ids y el gate.
 	if refused_extra_ids.has(card_id):
 		return 0xffff
+	# Un id que no tiene fila no se resuelve con la formula nativa a ciegas: int_ids[id % 2000]
+	# devuelve el indice de OTRA carta y la carta se juega como esa, sin ningun error (un id
+	# 2050 daba el indice 4). Solo se acepta el indice si la tabla devuelve ESE MISMO id; si no,
+	# 0xffff, que es lo que ya devuelve id_of() cuando el indice se sale de la tabla.
 	if card_id > 3999:
-		return 0
-	return int_ids[card_id % 2000] + (1 if card_id > 1999 else 0)
+		return 0xffff
+	var base := card_id % 2000
+	if base >= int_ids.size():
+		return 0xffff
+	var index := int_ids[base] + (1 if card_id > 1999 else 0)
+	if index >= 0 and index < ids.size() and ids[index] == card_id:
+		return index
+	return 0xffff
 
 
 func effect_id_of(card_id: int) -> int:
