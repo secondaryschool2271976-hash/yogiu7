@@ -250,19 +250,16 @@ func _bad_chars_text(bad_chars: Array) -> String:
 		parts.append(str(c))
 	var one := bad_chars.size() == 1
 	if Assets.lang == "a":
-		var joined := " و ".join(parts)
-		if one:
-			return "الحرف %s غير مسموح.\nالأكواد تستخدم الحروف A-Z بدون I و L و O، والأرقام 2-9" % joined
-		return "الحروف %s غير مسموحة.\nالأكواد تستخدم الحروف A-Z بدون I و L و O، والأرقام 2-9" % joined
+		var joined := "، ".join(parts)
+		var head := "الحرف %s غير مسموح." if one else "الحروف %s غير مسموحة."
+		return (head % joined) + "\n" + "المسموح: الحروف الإنجليزية من A إلى Z، والأرقام من 2 إلى 9"
 	if Assets.lang == "s":
 		var joined_s := " y ".join(parts)
-		if one:
-			return "El carácter %s no está permitido.\nLos códigos usan A-Z sin I, L ni O, y los dígitos 2-9" % joined_s
-		return "Los caracteres %s no están permitidos.\nLos códigos usan A-Z sin I, L ni O, y los dígitos 2-9" % joined_s
+		var head_s := "El carácter %s no está permitido." if one else "Los caracteres %s no están permitidos."
+		return (head_s % joined_s) + "\n" + "Permitido: las letras de A a Z y los dígitos del 2 al 9"
 	var joined_e := " and ".join(parts)
-	if one:
-		return "The character %s is not allowed.\nCodes use A-Z without I, L or O, and the digits 2-9" % joined_e
-	return "The characters %s are not allowed.\nCodes use A-Z without I, L or O, and the digits 2-9" % joined_e
+	var head_e := "The character %s is not allowed." if one else "The characters %s are not allowed."
+	return (head_e % joined_e) + "\n" + "Allowed: the letters A to Z and the digits 2 to 9"
 
 
 ## El campo no rechaza lo que se puede arreglar: pegar en minusculas o con espacios o guiones
