@@ -4074,3 +4074,67 @@ cannot start.
 **Check.** For any commit that touches a `.gd` file, show the run that loaded it: a run that reached a CELL line with no `Parse
 Error` and no `Could not resolve class` in its log. A commit with only a diff and a tree hash has shown that it landed, and nothing
 about whether it loads.
+
+### 96. `--storage` does not reliably isolate the duel, so a board assertion can be a green about the wrong board
+
+**The reproduction.** Seven `--storage` paths, one lane. `--storage=/tmp/st_X`, a directory left over from earlier runs and not
+deleted: opened at LP 6300 with a face-down card in its S/T zone. `--storage=/tmp/st_S`, deleted immediately before the run: opened
+at LP 6100 with Mystical Elf already on the field. Five further paths - `/tmp/st_R`, `st_Z`, `st_T`, `st_W`, `st_Q`, each deleted
+immediately before its run - all opened fresh at 8000/8000 with empty monster zones. A leftover directory explains the first case
+and does not explain the second, and the lane did not isolate it. Its own wording: **`--storage` does not reliably isolate the duel;
+most runs are fresh; at least one freshly created path resumed a previous board; cause unknown.** Population: two anomalous paths
+of seven, in the fusion lane, reported to this register and not re-measured here. Cause unknown.
+
+**What the flag does, checked on `96f7877d`.** `--storage` is read by the engine autoload, not by any harness: `autoload/paths.gd:20`
+sets `storage_dir = cmdline_value("storage")`, and when it is empty it falls back to `user://` on Android or `_base_dir()` +
+`PoC Data` (21-23), then makes the `temp` directory inside it (26-27). So the flag redirects the save directory, and a resumed board
+means the engine found a save there. Two consequences worth knowing: the duel harness does not read `--storage` at all - it is not in
+`ARG_VALUE_NAMES` (268), so `--storage=` passed to the harness is refused as an unknown flag at 310 and the value dropped, and the
+harness then uses the default directory; and the UI driver documents the flag in its usage line but the autoload is what consumes it,
+so "the step file was given a fresh storage" says nothing about which directory the engine actually wrote.
+
+**Why it matters.** A board assertion is only meaningful against the board it thinks it started from. Against a resumed duel a green
+is a pass about a previous board, and the run reports success - the same class as 93 (cells that never ran) and 95 (a commit that
+never loaded): the run reports success about something it did not set up. The difference is that here the thing not set up is the
+board the claim is made against, which is the one input every board-dependent cell depends on.
+
+**The rule.** Every step file opens with the freshness assertion - both players at 8000/8000 with empty monster zones - before any
+board-dependent claim. A cell whose first read is anything else is UNMEASURED for every claim it makes about the board, whatever its
+verdict says, because the board it read is not the board it declared.
+
+**Check.** The first eval in the step file asserts `lp=8000` on both sides and empty monster zones, and that eval's result is in the
+log before the first card claim. A step file whose first read is a card, a zone or an LP total is not asserting freshness, and every
+board claim after it inherits that.
+
+
+## Open work, and what is unverified here (handoff, 2026-12-07)
+
+Written so this register carries its own state rather than a message someone has to remember.
+
+**Where the register stands.** 96 entries, driver `96f7877d713ad696f544bbff26188d8f`, branch `record-only-harness`. Every entry
+names the population behind its count and the driver md5 it was measured on; entries measured on another build say so.
+
+**Fix branches, separate from this register and not merged into it.**
+- `fix-not-run-charged`, commit `3ffe568`, driver md5 `3995edea347081acd18ceefb660695c9`, tree `805d3ebb17b61a67d2f9eaada91b08159ce9fae7`:
+  the charge for entry 93. **Nothing on this register branch carries it**, so a run on this branch still prints `not_run` and does
+  not charge it. Its three certified runs are in entry 93.
+
+**Entries whose evidence comes from another lane and was not re-measured here.** 92 (the corpus lane's flute control and its
+re-aimed replacement), 94 (the corpus lane's step file across two builds), 95's ship-lane strip commit `753b713d`..`54d010bb`, and
+96's seven `--storage` paths. Each says so in its own text. 95's measured half - the parse error on this register's own fix branch -
+was measured here.
+
+**Unverified, and stated as such.** The claim that an empty-execution run exits 0 came from another lane. Measured here on a fresh
+worktree without `game/.godot` the same shape ended rc=124 with 60,301 lines of parse errors, zero CELL lines and zero TRAILER
+lines. The exit code is environment-dependent; the absence of CELL and TRAILER lines is not, which is why entry 93's rule is the
+count rather than the exit code.
+
+**Open questions this register does not answer.**
+- Entry 96's cause: a freshly created `--storage` path resumed a board once and not in five other runs. Not isolated.
+- Entry 93's charge and the pre-flight reject: a rejected cell is already charged as failure events (measured: `failure_events=2`,
+  `not_run=0`, exit 1), so the fix does not double-charge it. Whether a pre-flight reject should stay a failure event or become its
+  own named exit reason is a decision, not a measurement.
+
+**Not open.** The ten-file serial certification exists for both `f5550ad3` and `96f7877d`, with the six controls that moved
+GREEN->RECORD named in entry 60; `des_cov_a` is certified on the tip as three click cells plus three controls, never six green
+cells; `flip_y1` is identical across three runs at 600 frames. Entries 79-96 each carry their population and their md5.
