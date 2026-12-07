@@ -442,6 +442,15 @@ func _card_pack_build_stamp() -> String:
 
 func _find_existing_mirrored_pack(source: String, targets: Array[String]) -> String:
 	var build_stamp := _card_pack_build_stamp()
+	# Tamano del pack empaquetado: un espejo con el sello correcto pero truncado tiene el mismo
+	# sello y menos bytes, y hasta ahora eso pasaba la comprobacion (se comparaba contra el tamano
+	# cacheado, no contra el del zip). Se paga abrir el asset una vez por arranque para que un
+	# espejo a medias se rehaga solo en vez de servir caras que no estan.
+	var source_size := 0
+	var source_probe := FileAccess.open(source, FileAccess.READ)
+	if source_probe != null:
+		source_size = source_probe.get_length()
+		source_probe.close()
 	# Fast path: check cached metadata first so Android never reopens the 16 MB APK asset on repeat launches.
 	for target: String in targets:
 		if not FileAccess.file_exists(target):
@@ -451,10 +460,12 @@ func _find_existing_mirrored_pack(source: String, targets: Array[String]) -> Str
 			var cached_size := int(meta.get_value("pack", "size", 0))
 			var existing := FileAccess.open(target, FileAccess.READ)
 			if existing != null:
-				var ok := cached_size > 0 and existing.get_length() == cached_size
+				var length := existing.get_length()
 				existing.close()
+				var ok := cached_size > 0 and length == cached_size and (source_size <= 0 or length == source_size)
 				if ok:
 					return target
+				print("CARD PACK mirror %s is %d bytes and the bundled pack is %d: re-mirroring" % [target, length, source_size])
 	var input := FileAccess.open(source, FileAccess.READ)
 	if input == null:
 		return ""
