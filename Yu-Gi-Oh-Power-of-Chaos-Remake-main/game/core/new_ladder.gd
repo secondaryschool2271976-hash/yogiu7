@@ -17,6 +17,8 @@ const MAX_LEVEL := 8
 ## One group per level, eight levels: the new ladder is eight decks, not fifty.
 const LEVEL_COUNTS := [1, 1, 1, 1, 1, 1, 1, 1]
 const PATH_PREFIX := "newladder:"
+## Same spelling as LauncherSettings.NEW_LADDER_PREFIX ("nl" + level).
+const NEW_LADDER_PREFIX := "nl"
 
 static var _registry := {}
 
@@ -40,27 +42,24 @@ static func is_new_path(path: String) -> bool:
 	return path.begins_with(PATH_PREFIX)
 
 
-## True when the player picked a "-جديد" difficulty in the setup overlay: the new ladder owns the
-## strip and the rival deck, the original one keeps its own level untouched.
-## The new ladder is a mode, not a per-duelist setting: once the player has picked a new-ladder
-## level, the duel he fights uses it, whichever of the three he faces. (The picker stores the
-## choice under the character whose setup screen was open; reading only that character's key is
-## how a picked level silently turned into the default original deck.)
+## True when THIS duelist was given a "-جديد" difficulty in his own setup overlay: the new ladder
+## owns his strip and his rival deck, and the original ladder keeps its own level untouched.
+##
+## The new ladder is a per-duelist mode. A pick made on another duelist's setup screen belongs to
+## that duelist and must never change what this one plays: reading every character's key is how a
+## level picked for Kaiba silently became Yugi's level-8 deck while the player believed he was at
+## the start of the ladder.
 static func is_active(game: String) -> bool:
 	return active_level(game) > 0
 
 
-## The new-ladder level in effect: the fought duelist's own pick first, then any other pick.
+## The new-ladder level this duelist was given, or 0 when the new ladder is off for him.
 static func active_level(game: String) -> int:
 	if not is_instance_valid(LauncherSettings):
 		return 0
 	var own := str(LauncherSettings.get_offline_difficulty(game))
-	if own.begins_with("nl"):
-		return clampi(int(own.substr(2)), 1, MAX_LEVEL)
-	for g: String in ["yugi", "kaiba", "joey"]:
-		var d := str(LauncherSettings.get_offline_difficulty(g))
-		if d.begins_with("nl"):
-			return clampi(int(d.substr(2)), 1, MAX_LEVEL)
+	if own.begins_with(NEW_LADDER_PREFIX):
+		return clampi(int(own.substr(NEW_LADDER_PREFIX.length())), 1, MAX_LEVEL)
 	return 0
 
 
@@ -81,10 +80,11 @@ static func group_count(level: int) -> int:
 	return int(LEVEL_COUNTS[clampi(level, 1, MAX_LEVEL) - 1])
 
 
+## The level PLAYED, which is the save's level and not merely the entry that was picked:
+## set_offline_setup writes the picked level into the save, and apply_result raises it, so a win
+## advances the ladder instead of being pinned to the entry the player chose. The strip reads this,
+## so the number under the title is the level the duel is actually fought at.
 static func current(game: String) -> int:
-	var picked := level_from_difficulty(game)
-	if picked > 0:
-		return picked
 	if game == "" or not SaveData.data.has("stats"):
 		return 1
 	var stats: Dictionary = SaveData.data.get("stats", {}).get(game, {})
@@ -169,8 +169,19 @@ static func apply_result(game: String, result: int, deck_path: String) -> void:
 	if done.size() >= group_count(level):
 		stats["new_level"] = mini(level + 1, MAX_LEVEL)
 		stats["new_progress"] = {"level": int(stats["new_level"]), "beaten": []}
+		# The setup screen shows the difficulty entry the player picked; keep it on the level now
+		# being played, or the label would keep naming a level the ladder has already left.
+		_sync_difficulty(game, int(stats["new_level"]))
 	else:
 		stats["new_progress"] = {"level": level, "beaten": done}
 	var all: Dictionary = SaveData.data.get("stats", {})
 	all[game] = stats
 	SaveData.data["stats"] = all
+
+
+## Keeps the saved difficulty entry naming the level the ladder is actually on.
+static func _sync_difficulty(game: String, level: int) -> void:
+	if not is_instance_valid(LauncherSettings):
+		return
+	LauncherSettings.offline_difficulty[game] = NEW_LADDER_PREFIX + str(level)
+	LauncherSettings.save_preferences()

@@ -697,7 +697,10 @@ func _populate() -> void:
 	# ladder's own level order. The group the current choice belongs to is listed first.
 	_rival_items.clear()
 	_rival_items.append({"path": "", "label": _tr("عشوائي حسب مستوى الصعوبة", "Aleatorio según dificultad", "Random by difficulty"), "group": ""})
-	_rival_items.append({"path": RivalDeckChoice.NEW_DECK_RANDOM, "label": _tr("🎲 عشوائي من المجموعات الجديدة (سهل ← صعب)", "🎲 Aleatorio de los mazos nuevos (fácil → difícil)", "🎲 Random from the new decks (easy → hard)"), "group": ""})
+	# The "random from the new decks" entry is gone: it pointed at ten new_*.json files that no
+	# build carries (the data pack never had them and res:// only holds new_ladder.json), so the
+	# option played the pack's default rival deck while claiming a new one. The new ladder is the
+	# supported way to meet the new decks.
 	_rival_selected = 0
 	var original_group := _tr("التدرج الأصلي · 8 مستويات", "Escala original · 8 niveles", "Original ladder · 8 levels")
 	var new_group := _tr("التدرج الجديد · 8 مستويات", "Escala nueva · 8 niveles", "New ladder · 8 levels")

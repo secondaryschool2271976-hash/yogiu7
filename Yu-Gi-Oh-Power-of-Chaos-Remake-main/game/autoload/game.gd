@@ -1069,6 +1069,18 @@ func after_swap(game: String) -> void:
 ## (DAT_00a11215: 1 gana el jugador, 2 la CPU; DAT_00a11216: duelos seguidos). Sin sufijo
 ## especial, uno de 01..04 al azar. Los azares son el MT de interfaz (0x531140 / 0x401ba0).
 func choose_rival_deck(game: String) -> String:
+	# A deck the player picked in his own setup is played as picked. That pick used to sit below
+	# both ladders, and a ladder group is always unbeaten, so the control could never do anything:
+	# a picker that silently ignores you is worse than no picker. Such a duel does not credit the
+	# ladder, because apply_result only credits the deck of the current group.
+	var manual_deck := ""
+	if not joey_demo and is_instance_valid(LauncherSettings):
+		var chosen := str(LauncherSettings.get_offline_rival_deck(game)).strip_edges()
+		if chosen != "" and not RivalDeckChoice.is_new_deck_random(chosen) \
+				and (RivalDeckChoice.is_my_deck(chosen) or Assets.exists(chosen)):
+			manual_deck = chosen
+	if manual_deck != "":
+		return manual_deck
 	# Nivel por grupos: en Yugi y Kaiba el rival de un duelo offline es el mazo del primer
 	# grupo sin ganar del nivel actual. La estructura del nivel manda sobre la eleccion manual
 	# del lanzador: si no, el jugador gana y el contador no se mueve.
@@ -1084,11 +1096,6 @@ func choose_rival_deck(game: String) -> String:
 		if not group.is_empty():
 			return str(group["deck"])
 	if not joey_demo and is_instance_valid(LauncherSettings):
-		var chosen_deck := LauncherSettings.get_offline_rival_deck(game)
-		if RivalDeckChoice.is_new_deck_random(chosen_deck):
-			return NewDeckRanking.random_deck(func(): return UiRandom.draw(), "", game)
-		if chosen_deck != "" and (RivalDeckChoice.is_my_deck(chosen_deck) or Assets.exists(chosen_deck)):
-			return chosen_deck
 		var diff := LauncherSettings.get_offline_difficulty(game)
 		if diff != "auto":
 			var picked := RivalDeckChoice.pick_by_difficulty(game, diff, func(): return UiRandom.draw())

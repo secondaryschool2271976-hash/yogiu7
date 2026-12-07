@@ -21,7 +21,24 @@ func setup(game_id: String, panel_pos: Vector2, panel_size: Vector2) -> void:
 	queue_redraw()
 
 
+## A deck picked in the setup is the deck the duel plays, so the ladder level no longer describes
+## the duel and the strip must not print it. Same rule the duel follows (Game.choose_rival_deck).
+func _chosen_deck() -> bool:
+	if not is_instance_valid(LauncherSettings):
+		return false
+	var p := str(LauncherSettings.get_offline_rival_deck(game)).strip_edges()
+	if p == "" or RivalDeckChoice.is_new_deck_random(p):
+		return false
+	return RivalDeckChoice.is_my_deck(p) or Assets.exists(p)
+
+
 func text() -> String:
+	if _chosen_deck():
+		if Assets.lang == "a":
+			return "مجموعة مختارة · بدون تقدم"
+		if Assets.lang == "s":
+			return "Mazo elegido · sin avance"
+		return "Chosen deck · no progress"
 	var fresh := NewLadder.is_active(game)
 	var level := NewLadder.current(game) if fresh else DuelLevel.current(game)
 	var done := NewLadder.beaten_count(game) if fresh else DuelLevel.beaten_count(game)

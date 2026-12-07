@@ -9,6 +9,15 @@ extends Node
 
 const REGISTRY := "res://assets/decks/new_ladder.json"
 
+## The rule that places the effect decks: a deck whose engine resets the board or locks the opponent sits in
+## the last two levels. These are the cards that identify each such deck, and where each one must sit.
+const ENGINE_DECK_CARDS := {
+	"yugi": [2581, 2583],   # Gandora: pay life, wipe the board
+	"kaiba": [2593, 2527],  # Horus LV8 (spell lock) and Chaos Emperor Dragon (sends both hands and both fields to the GY)
+	"joey": [],
+}
+const WANT_ENGINE_LEVELS := {"yugi": [7], "kaiba": [7, 8], "joey": []}
+
 var _fails := 0
 
 
@@ -125,6 +134,36 @@ func _ready() -> void:
 				_check(str(groups[0]["deck"]) == want, "PICKER orig %s level %d deck=%s" % [game, level, str(groups[0]["deck"])])
 		print("ORIG %s decks=%s" % [game, ", ".join(list.map(func(e): return str(e.get("deck", "")).get_file()))])
 
+	# ---- level order: easiest to hardest, measured, with the effect decks placed by the stated rule
+	for game: String in ["yugi", "kaiba", "joey"]:
+		var nscores: Array = []
+		var nengine: Array = []
+		for li in 8:
+			var level := li + 1
+			var ent: Dictionary = chars.get(game, {}).get("groups", {}).get(str(level), [{}])[0]
+			var s: Array = _score(ent.get("cards", []))
+			nscores.append(float(s[0]))
+			for raw: Variant in ent.get("cards", []):
+				if int(raw) in ENGINE_DECK_CARDS[game] and not nengine.has(level):
+					nengine.append(level)
+			print("ORDER new %s level %d score=%.1f bodies2500=%d deck=%s"
+					% [game, level, float(s[0]), int(s[1]), str(ent.get("key", ""))])
+		_check(nengine == WANT_ENGINE_LEVELS[game], "ORDER new %s engine decks sit at levels %s want %s" % [game, str(nengine), str(WANT_ENGINE_LEVELS[game])])
+		_order_check("new " + game, nscores, nengine)
+		var oscores: Array = []
+		for li in 8:
+			var level := li + 1
+			var path := ""
+			for entry: Dictionary in original.get(game, []):
+				if int(entry.get("level", 0)) == level:
+					path = str(entry.get("deck", ""))
+			var deck: Variant = Assets.read_json(path)
+			var s: Array = _score(deck.get("main", []) if deck is Dictionary else [])
+			oscores.append(float(s[0]))
+			print("ORDER orig %s level %d score=%.1f bodies2500=%d deck=%s"
+					% [game, level, float(s[0]), int(s[1]), path.get_file()])
+		_order_check("orig " + game, oscores, [])
+
 	# ---- picker: eight levels per ladder
 	for game: String in ["yugi", "kaiba", "joey"]:
 		for li in 8:
@@ -170,10 +209,93 @@ func _ready() -> void:
 		print("STRIP difficulty=%s -> %s" % [diff, line])
 		_check(line.contains(want), "STRIP %s shows level %s in %s" % [diff, want, line])
 	LauncherSettings.offline_difficulty["yugi"] = "auto"
+
+	# ---- a pick made for one duelist must not move another duelist's level or deck
+	for g: String in ["yugi", "kaiba", "joey"]:
+		LauncherSettings.offline_difficulty[g] = "auto"
+		LauncherSettings.offline_rival_deck[g] = ""
+	_reset("yugi", 1, 1)
+	_reset("kaiba", 1, 1)
+	LauncherSettings.set_offline_setup("kaiba", "nl8", "", "")
+	_check(not NewLadder.is_active("yugi"), "SCOPE kaiba nl8 leaves yugi on the original ladder")
+	var ydeck := Game.choose_rival_deck("yugi")
+	var ylevel := DuelLevel.current("yugi")
+	var ywant := str(DuelLevel.groups_for("yugi", ylevel)[0]["deck"]) if not DuelLevel.groups_for("yugi", ylevel).is_empty() else ""
+	_check(ydeck == ywant, "SCOPE yugi plays his own original level-%d deck=%s" % [ylevel, ydeck])
+	var kdeck := Game.choose_rival_deck("kaiba")
+	_check(kdeck == str(NewLadder.groups_for("kaiba", 8)[0]["path"]), "SCOPE kaiba plays his own level-8 new deck=%s" % kdeck)
+	var sy: Node = load("res://scenes/title/duel_level_strip.gd").new()
+	sy.set("game", "yugi")
+	var syt := str(sy.call("text"))
+	sy.free()
+	_check(syt.contains("1"), "SCOPE yugi strip reads his own level 1: %s" % syt)
+	var sk: Node = load("res://scenes/title/duel_level_strip.gd").new()
+	sk.set("game", "kaiba")
+	var skt := str(sk.call("text"))
+	sk.free()
+	_check(skt.contains("8"), "SCOPE kaiba strip reads his own level 8: %s" % skt)
+
+	# ---- a deck picked in the setup is the deck the duel plays, and the strip stops naming a level
+	LauncherSettings.set_offline_setup("yugi", "auto", "yugi/file/cpu04.json", "")
+	var picked_deck := Game.choose_rival_deck("yugi")
+	_check(picked_deck == "yugi/file/cpu04.json", "PICK manual rival deck is played=%s" % picked_deck)
+	var sp: Node = load("res://scenes/title/duel_level_strip.gd").new()
+	sp.set("game", "yugi")
+	var spt := str(sp.call("text"))
+	sp.free()
+	_check(not spt.contains("1") and spt != "", "PICK strip stops naming a ladder level: %s" % spt)
+	LauncherSettings.set_offline_setup("yugi", "auto", "", "")
+	var back := Game.choose_rival_deck("yugi")
+	_check(NewLadder.is_new_path(back) or back == str(DuelLevel.groups_for("yugi", DuelLevel.current("yugi"))[0]["deck"]),
+			"PICK clearing the pick hands the duel back to the ladder=%s" % back)
+
+	LauncherSettings.offline_difficulty["yugi"] = "auto"
 	_reset("yugi", 1, 1)
 	print("TOTAL new decks=8 original decks=24")
 	print("VALIDATE done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+## The metric the ladder is ordered by: the average ATK of the deck's three strongest monsters,
+## ignoring Fusion monsters (a Fusion in a main deck is not a body you can summon at its ATK).
+## Returns [score, bodies at 2500+ ATK].
+func _score(cards: Array) -> Array:
+	var atks: Array[int] = []
+	for raw: Variant in cards:
+		var card: Dictionary = CardDB.by_id(int(raw))
+		if card.is_empty() or str(card.get("category", "")) != "monster":
+			continue
+		if str(card.get("monster_kind", "")) == "fusion":
+			continue
+		atks.append(int(card.get("atk", 0)))
+	atks.sort()
+	atks.reverse()
+	var top: Array = atks.slice(0, 3)
+	var total := 0
+	for a: Variant in top:
+		total += int(a)
+	var b25 := 0
+	for a: Variant in atks:
+		if int(a) >= 2500:
+			b25 += 1
+	return [float(total) / float(max(1, top.size())), b25]
+
+
+## Ascending, except at the levels the rule hands to the effect decks, which are checked separately by
+## ENGINE_DECK_CARDS and WANT_ENGINE_LEVELS. Anything else out of order is a failure.
+func _order_check(where: String, scores: Array, skip_levels: Array) -> void:
+	var bad := 0
+	var detail := ""
+	var prev := -1.0
+	for i in scores.size():
+		var level := i + 1
+		if skip_levels.has(level):
+			continue
+		if prev >= 0.0 and float(scores[i]) < prev:
+			bad += 1
+			detail += " %d<%.1f" % [level, prev]
+		prev = float(scores[i])
+	_check(bad == 0, "ORDER %s ascends by score (out of order=%d)%s" % [where, bad, detail])
 
 
 func _reset(game: String, original_level: int, new_level: int) -> void:
