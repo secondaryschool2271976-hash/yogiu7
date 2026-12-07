@@ -77,7 +77,10 @@
     "list_picks": [
      1
     ],
-    "block_screen": true
+    "block_screen": true,
+    "answers": [
+     0
+    ]
    },
    "expect_can": true,
    "expect": {

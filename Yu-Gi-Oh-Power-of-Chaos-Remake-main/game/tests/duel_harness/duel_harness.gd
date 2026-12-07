@@ -9604,6 +9604,17 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			# therefore not be answered 0 by default here - that is No, the dialog is never accepted, and the entry is
 			# then reported unused on a card that was never asked. No answer is consumed in that case.
 			var dd: Dictionary = ui.dialog_open
+			# A DECLARE dialog takes its candidate from a ROW, and `list_picks` is a legitimate way to declare that row (the
+			# picker's own slot is declare_holder, and _answer_open_picker already accepts list_picks for this shape). This
+			# branch answered 0 by default instead, so a cell declaring list_picks [1] on a declare dialog had its row
+			# NEITHER taken NOR refused: answered 0, the picker reopened, and the cell ran out of choice_steps - measured on
+			# ask_queue choose_zone_then (Book of Moon 2520) on 2026-12-07, the same "declared row, wrong card" family the
+			# user reported from his phone. One answering path for a row, whether the row arrives here or in an act kind.
+			if dd.has("declare_holder") and (not picks.is_empty() or not _pick_ids.is_empty() or not _declare_picks.is_empty()):
+				var eng_c = ui.get("engine") if (ui != null and ui.get("engine") != null) else ui
+				if _answer_open_picker(ui, eng_c, sc, sc_act_c, "CHOICE"):
+					_idle(ui, 600)
+					continue
 			var implicit_decl: bool = dd.has("declare_holder") and not _declare_picks.is_empty() and ai >= ans.size()
 			# pick_ids: the cell names the card, _answer taps that row and says Yes. Without this the pump answers 0
 			# (No), the picker closes with no row, and the question reopens forever - the same gap the native route had.
