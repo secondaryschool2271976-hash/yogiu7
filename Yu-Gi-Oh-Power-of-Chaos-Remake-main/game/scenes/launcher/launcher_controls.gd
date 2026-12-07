@@ -10,6 +10,9 @@ signal update_requested
 signal card_code_requested
 signal github_repo_requested
 var update_available := false
+## Lo que el pie reserva abajo (release_footer.bottom_offset). El boton de actualizaciones se
+## queda por encima de la fila de enlaces en vez de taparla.
+var footer_reserve := 0.0
 
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 const _CardBackArt = preload("res://core/card_back_art.gd")
@@ -190,6 +193,11 @@ func _check_rect() -> Rect2:
 	var width := label_w + CHECK_PAD_X * 2.0
 	var right := _exit_center().x + RADIUS
 	var bottom := _cloud_center().y - RADIUS - 8.0
+	# El pie sube bottom_offset y su fila de enlaces ocupa 50 px sobre eso: a 800x600 la fila
+	# llega hasta la derecha y el boton la tapaba ("حقوق النشر" quedaba medio detras). El boton
+	# no baja nunca del borde superior de esa fila.
+	if footer_reserve > 0.0:
+		bottom = minf(bottom, _screen().y - footer_reserve - 50.0 - 6.0)
 	return Rect2(Vector2(right - width, bottom - CHECK_HEIGHT), Vector2(width, CHECK_HEIGHT))
 
 
