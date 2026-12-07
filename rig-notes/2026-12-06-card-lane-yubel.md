@@ -1498,3 +1498,27 @@ activation gates rather than picks: 2582 and 2638 cannot be activated at all on 
 Not covered by this scan, stated so the count is not read as complete: name comparisons that do not go through
 name_matches (none found in duel/core on a grep for name_of comparisons, but the scan is literal-based), and name
 lookups in code outside duel/.
+
+
+## Correction and classification: the three dead name lookups are all absent cards, and one attribution was wrong (2026-12-07)
+
+Read the printed text of each card in the .113 card data before deciding anything.
+
+- 2583 Gandora-X: its text does contain "If this card is destroyed: You can add 1 'Final Geas' from your Deck to
+  your hand." So the literal is faithful and the card it names is genuinely absent from both card files. That one
+  effect of 2583 is dead; the rest of the card works.
+- 2582 Gandora-G: its text requires controlling "Shining Sarcophagus" for the hand Special Summon, and again for
+  the Deck summon in its second effect. The literal is faithful, the card is absent, so those two parts are dead -
+  but the card can still be Normal Summoned and its destroy-and-banish effect still runs. "Cannot be activated at
+  all" was too strong and is withdrawn.
+- 2638 Silent Magician Zero: needs "Shining Sarcophagus" only for its Quick Effect negation. Faithful literal,
+  absent card, one effect dead, the Level and ATK effects unaffected.
+- "hero kid" is NOT 3108's. The lookup sits in _hero_kid_zone (traps:1573), the cost helper for Kid Guard (3288),
+  whose text reads "Tribute 1 'Hero Kid'". The arm attribution in the scan (nearest preceding card label) pointed at
+  3108 because the helper sits after that arm; the helper's own comment already records that no card in the pool
+  carries the name. So Kid Guard is never legal, and 3108 is not involved at all.
+
+All three literals are correct for their cards; none is a wrong name for a card that exists. The class is: three
+real cards absent from the pool (Final Geas, Shining Sarcophagus, Hero Kid), each disabling a specific effect of a
+card that is in the pool, and one of them (Hero Kid) disabling a card outright because it is a cost. Adding content
+is the user's call, not a lane's.
