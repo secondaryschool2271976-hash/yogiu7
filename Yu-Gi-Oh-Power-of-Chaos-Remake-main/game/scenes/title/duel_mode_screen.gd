@@ -141,9 +141,11 @@ func _draw() -> void:
 	draw_string(font, Vector2(PANEL.position.x + (PANEL.size.x - tw) * 0.5, PANEL.position.y + 36.0),
 			title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.98, 0.92, 0.72))
 	var who := _character_name()
-	var ww := font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	draw_string(font, Vector2(PANEL.position.x + (PANEL.size.x - ww) * 0.5, PANEL.position.y + 56.0),
-			who, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.72, 0.70, 0.60))
+	# 17 px, no 13: a 13 px el nombre pierde los puntos de ب y ج y "كايبا" se lee "كايسا".
+	var who_size := 17
+	var ww := font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, who_size).x
+	draw_string(font, Vector2(PANEL.position.x + (PANEL.size.x - ww) * 0.5, PANEL.position.y + 58.0),
+			who, HORIZONTAL_ALIGNMENT_LEFT, -1, who_size, Color(0.78, 0.76, 0.66))
 	for i in _rows.size():
 		_draw_row(_row_rect(i), str(_rows[i]["title"]), str(_rows[i]["sub"]), i == _sel, float(_rows[i]["h"]) >= BIG_H)
 	var back_label := "رجوع" if ar else ("Volver" if Assets.lang == "s" else "Back")
