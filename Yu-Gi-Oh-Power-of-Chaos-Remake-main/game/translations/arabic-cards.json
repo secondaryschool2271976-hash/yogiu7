@@ -9003,6 +9003,1944 @@
       "english_name": "Rebirth of Nephthys",
       "name": "إحياء نِفتيس",
       "description": "تُستخدم هذه البطاقة لاستدعاء أي وحش طقوس من \"نِفتيس\" بالطقوس. يجب عليك أيضاً التضحية بوحوش من يدك أو ملعبك مجموع مستوياتها مساوٍ أو يفوق مستوى وحش الطقوس الذي تستدعيه."
+    },
+    "123": {
+      "password": "49587396",
+      "english_name": "Ancient Tool",
+      "name": "المعدات القديمة",
+      "description": "آلة مُدمِّرة اُكتُشِفت في حطام القدامى."
+    },
+    "150": {
+      "password": "62403074",
+      "english_name": "Rhaimundos of the Red Sword",
+      "name": "رايموندوس السيف الاحمر",
+      "description": "مسلحًا بسيف اللهب القرمزي، يمكن لهذا المحارب أن يربط وحشًا بقيود نارية."
+    },
+    "445": {
+      "password": "12436646",
+      "english_name": "Aqua Snake",
+      "name": "ثعبان مائي",
+      "description": "ينوم هذا الوحش خصمه بالكرة على ذيله ويجذبهم إلى هلاك مائي."
+    },
+    "441": {
+      "password": "86164529",
+      "english_name": "Aqua Dragon",
+      "name": "التنين البحري",
+      "description": "\"التنين الجني\" + \"أمازونة البحار\" + \"آكل النطاق\""
+    },
+    "266": {
+      "password": "97360116",
+      "english_name": "Unknown Warrior of Fiend",
+      "name": "محارب الشياطين المجهول",
+      "description": "سرعة هذا المحارب تخلق فراغًا شديدًا قادرًا على اختراق مخبأ الوحوش."
+    },
+    "673": {
+      "password": "81933259",
+      "english_name": "Beastly Mirror Ritual",
+      "name": "مرآة الطقوس الوحشية",
+      "description": "تستخدم هذه البطاقة لاستدعاء \"مِرآة الشرير\" بالطقوس. عليك التضحية أيضًا بوحوش من ملعبك أو يدك مجموع مستوياتهم أكبر من أو يساوي 6."
+    },
+    "639": {
+      "password": "77568553",
+      "english_name": "Acid Crawler",
+      "name": "الزاحف الحمضي",
+      "description": "دودة عملاقة تفرز رذاذًا حمضيًا يذيب أي شيء."
+    },
+    "594": {
+      "password": "68870276",
+      "english_name": "Fiend Reflection #1",
+      "name": "انعكاس الشيطان #1",
+      "description": "هذا الوحش يمكنه سحب خصومه إلى عالم المرايا الذي يجعلهم عاجزين."
+    },
+    "179": {
+      "password": "14708569",
+      "english_name": "Arlownay",
+      "name": "يبروحة",
+      "description": "هذا الوحش هو سيدة تسكُن في زهرة، هيَ تملأ الهواء بحبوب اللقاح السامة."
+    },
+    "232": {
+      "password": "89494469",
+      "english_name": "Dark Titan of Terror",
+      "name": "عملاق الظلام المخيف",
+      "description": "شيطان قيل أنه يعيش في عالم الأحلام، يهاجم الأعداء خلال نومهم."
+    },
+    "29": {
+      "password": "31339260",
+      "english_name": "Zombie Warrior",
+      "name": "محارب الزومبي",
+      "description": "\"خادم الجمجمة\" + \"محارب المعركة\""
+    },
+    "195": {
+      "password": "36151751",
+      "english_name": "Arma Knight",
+      "name": "فارس أرما",
+      "description": "محارب عموني قام بحماية البحار عبر التاريخ."
+    },
+    "398": {
+      "password": "85255550",
+      "english_name": "Swordsman from a Foreign Land",
+      "name": "سياف من أرض بعيدة",
+      "description": "إذا هاجمت هذه البطاقة وحشا للخصم، بعد حساب الضرر: دمر ذلك الوحش خلال مرحلة النهاية الخامسة بعد الهجوم."
+    },
+    "559": {
+      "password": "28450915",
+      "english_name": "Invader from Another Dimension",
+      "name": "غازي من بعد آخر",
+      "description": "وحش خارج كوكب الأرض جاء من مجرة ​​بعيدة."
+    },
+    "624": {
+      "password": "81563416",
+      "english_name": "Fairy of the Fountain",
+      "name": "جنية الينبوع",
+      "description": "تحمي هذه الجنية الينبوع من أي شخص يسعى لتعكير مياهه."
+    },
+    "587": {
+      "password": "34320307",
+      "english_name": "Living Vase",
+      "name": "إناء حي",
+      "description": "إناء حي يلدغ الخصوم ويُغمى عليهم بنفخة من حبوب اللقاح من زهرته."
+    },
+    "228": {
+      "password": "08783685",
+      "english_name": "Hourglass of Life",
+      "name": "ساعة الحياة الرملية",
+      "description": "يمنح هذا المخلوق القوة بدلاً من تقصير العمر."
+    },
+    "111": {
+      "password": "52367652",
+      "english_name": "That Which Feeds on Life",
+      "name": "يتغذى ذلك على الحياة",
+      "description": "وحش يتغذى على طاقة الكائنات الأخرى."
+    },
+    "603": {
+      "password": "56713552",
+      "english_name": "Obese Marmot of Nefariousness",
+      "name": "السنجاب السمين الشنيع",
+      "description": "سنجاب برّي سيئ الأدب يغرق أسنانه في أي شيء."
+    },
+    "455": {
+      "password": "46864967",
+      "english_name": "Minomushi Warrior",
+      "name": "محارب مينوموشي",
+      "description": "محارب صخري يمتلك نصل ثقيل منحوت من الحجر."
+    },
+    "476": {
+      "password": "70924884",
+      "english_name": "Alinsection",
+      "name": "الحشرة",
+      "description": "خنفساء الأيل برأس وذراعين تشبه المنشار"
+    },
+    "24": {
+      "password": "69669405",
+      "english_name": "Horn Imp",
+      "name": "وحش القرن",
+      "description": "وحش صغير يسكن في الظلام، قرنه الوحيد يجعله خصمًا مهيبًا."
+    },
+    "495": {
+      "password": "92391084",
+      "english_name": "Wilmee",
+      "name": "ويلمي",
+      "description": "أرنب مسعور يمزق أعدائه بأسياخه الحادة."
+    },
+    "463": {
+      "password": "47319141",
+      "english_name": "Wing Eagle",
+      "name": "نسر الأجنحة",
+      "description": "لا يفوت هذا المخلوق الطائر هدفه المقصود أبدًا."
+    },
+    "263": {
+      "password": "98582704",
+      "english_name": "Wing Egg Elf",
+      "name": "جنية البيضة المجنحة",
+      "description": "تستخدم هذه الجنية في قشرة البيضة اجنحة هائلة لترد هجمات أي قذيفة."
+    },
+    "269": {
+      "password": "96643568",
+      "english_name": "Wetha",
+      "name": "مُناخا",
+      "description": "روح تسيطر على المطر وقادرة على استدعاء الأعاصير لنفخ العدو بعيدا."
+    },
+    "129": {
+      "password": "37243151",
+      "english_name": "Weather Control",
+      "name": "مراقب المناخ",
+      "description": "هذه المخلوق يراقب الطقس وهو غالباً سبب حدوث العواصف الجبلية."
+    },
+    "262": {
+      "password": "62193699",
+      "english_name": "Rock Ogre Grotto #2",
+      "name": "غول الكهف الحجري #2",
+      "description": "غولم تشكل بواسطة صخور، يحول هذا الوحش خصومه إلى صخر ويسحقهم لغبار."
+    },
+    "242": {
+      "password": "03732747",
+      "english_name": "Water Element",
+      "name": "عنصر الماء",
+      "description": "روح تسْكُن البحر تسلب البصر بتغطية المنطقة بالضباب."
+    },
+    "434": {
+      "password": "55014050",
+      "english_name": "Water Girl",
+      "name": "فتاة الماء",
+      "description": "سيدة فاتنة يمكنها إطلاق قذائف مائية تتحول لأشواك جليدية قاتلة قبل أن تصل إلى العدو."
+    },
+    "433": {
+      "password": "29616941",
+      "english_name": "Beautiful Beast Trainer",
+      "name": "مروضة الوحوش الجميلة",
+      "description": "مدربة وحوش نادرة بسوط خطير."
+    },
+    "230": {
+      "password": "17511156",
+      "english_name": "Wood Clown",
+      "name": "مهرج الخشب",
+      "description": "مخلوق مع ابتسامة شريرة و منجل مميت"
+    },
+    "625": {
+      "password": "17968114",
+      "english_name": "Amazon of the Seas",
+      "name": "أمازونة البحار",
+      "description": "حورية البحر التي يرسلها زعيم المحيط. وهيَ تحمي النطاق العظيم لأطلانطس."
+    },
+    "444": {
+      "password": "85448931",
+      "english_name": "Guardian of the Sea",
+      "name": "حارس البحار",
+      "description": "محارب حوري يهاجم الذين يلوثون البحار بوجودهم بوحشية."
+    },
+    "431": {
+      "password": "66836598",
+      "english_name": "Waterdragon Fairy",
+      "name": "جنية تنين الماء",
+      "description": "جنية ماء يقال أنها قادرة على استدعاء ثعبان بحر كبير."
+    },
+    "241": {
+      "password": "47695416",
+      "english_name": "Candle of Fate",
+      "name": "شمعة القدر",
+      "description": "يقرر مصير الخصم عندما تحترق الشمعة الموجودة على طرف إصبعه."
+    },
+    "471": {
+      "password": "08353769",
+      "english_name": "Air Eater",
+      "name": "آكل الهواء",
+      "description": "وحش يتغذى على الأكسجين، يخنق كل من يقف بالقرب منه."
+    },
+    "663": {
+      "password": "56606928",
+      "english_name": "Eternal Draught",
+      "name": "القحط الأبدي",
+      "description": "دمّر كل الوحوش المكشوفة من نوع سمكة في الملعب."
+    },
+    "529": {
+      "password": "06367785",
+      "english_name": "Eldeen",
+      "name": "إلدين",
+      "description": "عصا هذا الوحش هي مصدر العديد من التعاويذ القوية."
+    },
+    "252": {
+      "password": "37160778",
+      "english_name": "Fairywitch",
+      "name": "الجنية الساحرة",
+      "description": "على الرغم من أنها جنية، إلا أنها اختارت أن تكون ساحرة."
+    },
+    "60": {
+      "password": "49417509",
+      "english_name": "Wolf",
+      "name": "ذئب",
+      "description": "الديب الجامد دا عنده حاسة شم رهيبة بيعرف بيها أماكن الأعداء. إيه ده، بطل تشم شراباتي!"
+    },
+    "595": {
+      "password": "95265975",
+      "english_name": "Ghoul with an Appetite",
+      "name": "الغول الشره",
+      "description": "وحش بشراهة شديدة لا يمكن إشباعها."
+    },
+    "351": {
+      "password": "12829151",
+      "english_name": "Kanan the Swordmistress",
+      "name": "كانان سيدة السيف",
+      "description": "سيدة محاربة مسلحة بسيف ودرع، تحلق بخفة وتلدغ بحدة."
+    },
+    "283": {
+      "password": "46247516",
+      "english_name": "Tao the Chanter",
+      "name": "تاو المرتل",
+      "description": "سيد يين ويانغ ، هذا المعالج يتعامل بتوازن دقيق بين التعاويذ والتعويذات المضادة."
+    },
+    "4": {
+      "password": "15303296",
+      "english_name": "Ryu-Kishin",
+      "name": "ريو كايشين",
+      "description": "مخلوق مرواغ جدا يبدو كتمثال عادي حتى يهاجم."
+    },
+    "426": {
+      "password": "94566432",
+      "english_name": "Kaiser Dragon",
+      "name": "التنين القيصر",
+      "description": "\"التنين المجنح، وصي الحصن #1\" + \"التنين الجني\""
+    },
+    "114": {
+      "password": "41544074",
+      "english_name": "Kamionwizard",
+      "name": "الساحر كاميون",
+      "description": "\"الجنية الغامضة\" + \"حجاب الظلاميين\""
+    },
+    "669": {
+      "password": "55761792",
+      "english_name": "Black Luster Ritual",
+      "name": "طقوس البريق الأسود",
+      "description": "تستخدم هذه البطاقة لاستدعاء \"جندي البريق الأسود\" بالطقوس. يجب عليك أيضًا التضحية بوحوش من يدك أو ملعبك بمجموع مستويات يساوي 8 أو أكثر."
+    },
+    "305": {
+      "password": "03492538",
+      "english_name": "Insect Armor with Laser Cannon",
+      "name": "درع حشرة بمدفع ليزر",
+      "description": "جهّزها لوحش حشرة. يكسب 700 نقطة هجوم."
+    },
+    "323": {
+      "password": "98374133",
+      "english_name": "Invigoration",
+      "name": "الحيوية",
+      "description": "ارفع نقاط هجوم وحش الأرض المجهز بهذه البطاقة بـ400 نقطة واخفض نقاط دفاعه بـ200 نقطة."
+    },
+    "149": {
+      "password": "36904469",
+      "english_name": "Akihiron",
+      "name": "أكيهيرون",
+      "description": "يختبئ هذا المخلوق الغريب في الزوايا العميقة والمظلمة للبحار السبعة."
+    },
+    "1039": {
+      "password": "99518961",
+      "english_name": "Restructer Revolution",
+      "name": "إعادة هيكلة الثورة",
+      "description": "ألحق 200 نقطة ضرر بخصمك لكل بطاقة في يده."
+    },
+    "105": {
+      "password": "54615781",
+      "english_name": "Spirit of the Winds",
+      "name": "روح الرياح",
+      "description": "روح حية لعنصر الرياح تطير كما تشاء. تجلب العواصف عندما تضطرب."
+    },
+    "143": {
+      "password": "97843505",
+      "english_name": "Djinn the Watcher of the Wind",
+      "name": "الجني، مراقب الرياح",
+      "description": "يوَلد هذا المخلوق رياحا وأعاصير شديدة لتفجير أعدائه بعيدا."
+    },
+    "405": {
+      "password": "10315429",
+      "english_name": "Yaiba Robo",
+      "name": "روبوت يايبا",
+      "description": "آلة مكعبة مزودة بشفرات لتقطيع الخصم إلى لحم مفروم."
+    },
+    "450": {
+      "password": "84103702",
+      "english_name": "Kanikabuto",
+      "name": "كانيكابوتو",
+      "description": "سلطعون وحش بمخالب ضخمة لتقطيع الخصوم إلى قطع صغيرة."
+    },
+    "475": {
+      "password": "34536276",
+      "english_name": "Ganigumo",
+      "name": "غانيغومو",
+      "description": "سلطعون يربط أعداؤه بشبكة لزجة ويهاجمهم بمخالبه الحادة."
+    },
+    "534": {
+      "password": "68928540",
+      "english_name": "Kamakiriman",
+      "name": "الرجل السرعوف",
+      "description": "رجل بهيئة سرعوف بمنجليْن حادّين."
+    },
+    "662": {
+      "password": "20101223",
+      "english_name": "Breath of Light",
+      "name": "نفَس من الضوء",
+      "description": "دمِّر كل الوحوش التي من نوع صخري في الملعب."
+    },
+    "181": {
+      "password": "77581312",
+      "english_name": "Masked Clown",
+      "name": "المهرج المقنع",
+      "description": "رقصة هذا المحارب القاتلة تؤدى بمنجل مميت."
+    },
+    "409": {
+      "password": "45688586",
+      "english_name": "Mechanical Spider",
+      "name": "عنكبوت كاراكوري",
+      "description": "إذا هاجمت هذه البطاقة وحش ظلام، دمر هدف الهجوم بعد حساب الضرر."
+    },
+    "576": {
+      "password": "77998771",
+      "english_name": "Crow Goblin",
+      "name": "العفريت الغراب",
+      "description": "عفريت ذكي طويل الأنف، فهو قوة لا يستهان بها."
+    },
+    "482": {
+      "password": "69780745",
+      "english_name": "Garvas",
+      "name": "جارفاس",
+      "description": "وحش شرير يُشبِه أسد مُجنح."
+    },
+    "715": {
+      "password": "90844184",
+      "english_name": "Garma Sword",
+      "name": "سيف جارما",
+      "description": "يمكن فقط استدعاء هذه البطاقة بالطقوس ببطاقة سحر الطقوس، \"عَهد سيف جارما\"."
+    },
+    "696": {
+      "password": "78577570",
+      "english_name": "Garma Sword Oath",
+      "name": "عَهد سيف جارما",
+      "description": "تستخدم هذه البطاقة لستدعاء \"سيف جارما\" بالطقوس. يجب عليك أيضًا التضحية بوحوش يكون مجموع مستوياتها 7 أو أكثر من ملعبك أو من يدك."
+    },
+    "517": {
+      "password": "09540040",
+      "english_name": "Boulder Tortoise",
+      "name": "غيلم الجلمود",
+      "description": "سلحفاة حجرية غير قابلة للتدمير تقريبًا."
+    },
+    "618": {
+      "password": "82818645",
+      "english_name": "Rock Spirit",
+      "name": "روح الصخر",
+      "description": "جني من الصخر يبدو كالتمثال. لكنه قوي من ناحية الهجوم والدفاع."
+    },
+    "454": {
+      "password": "10476868",
+      "english_name": "Barrel Rock",
+      "name": "صخرة البندقية",
+      "description": "لا يمكن إيقاف هذا الوحش، الذي يحمل زوجاً من الرشاشات."
+    },
+    "191": {
+      "password": "01929294",
+      "english_name": "Key Mace",
+      "name": "صولجان المفتاح",
+      "description": "ستذوب قلوب الأعداء عند رؤية لطف هذه الجنية الصغيرة."
+    },
+    "407": {
+      "password": "72299832",
+      "english_name": "Giant Mech-Soldier",
+      "name": "الجندي الميكانيكي العملاق",
+      "description": "يلوح هذا الوحش بسيف يهز الأرض ولا يمكن صده بسيف عادي."
+    },
+    "412": {
+      "password": "44865098",
+      "english_name": "Cyber Soldier",
+      "name": "الجندي الآلي",
+      "description": "حارس ملك الآلات، يسحق خصومه بالدحرجة عليهم."
+    },
+    "418": {
+      "password": "33621868",
+      "english_name": "Giganto",
+      "name": "العملاق",
+      "description": "كرة معدنية ضخمة تسحق أي شيء في طريقها."
+    },
+    "7": {
+      "password": "14181608",
+      "english_name": "Mushroom Man",
+      "name": "رجل الفطر",
+      "description": "يوجد هذا المخلوق في المناطق الرطبة، ويهاجم الأعداء بأمطار مميتة من الجراثيم السامّة."
+    },
+    "89": {
+      "password": "31122090",
+      "english_name": "Gyakutenno Megami",
+      "name": "سيدة التبديل",
+      "description": "تستخدم هذه الجنية قوتها الصوفية لحماية الضعفاء وتقديم الدعم الروحي."
+    },
+    "498": {
+      "password": "81179446",
+      "english_name": "Kattapillar",
+      "name": "كاتاپيلار",
+      "description": "يهاجم الخصوم ببصق شبك رقيق لزق."
+    },
+    "251": {
+      "password": "01761063",
+      "english_name": "Nekogal #1",
+      "name": "الفتاة القطة #1",
+      "description": "جنية قطة. على عكس جمالها الفاتن، فهي تمزق أعداءها."
+    },
+    "626": {
+      "password": "43352213",
+      "english_name": "Nekogal #2",
+      "name": "الفتاة القطة #2",
+      "description": "كائن سريع وقاتل بمخالب خطيرة جدا."
+    },
+    "567": {
+      "password": "89904598",
+      "english_name": "Anthrosaurus",
+      "name": "الرجل السحلية",
+      "description": "الديناصور اللي شبه الإنسان دا ذكاؤه عالي جدا برغم قوته التعبانة (عامل زيك كدا لو معدل ذكاءك عالي! نيااه!)"
+    },
+    "521": {
+      "password": "35712107",
+      "english_name": "Monstrous Bird",
+      "name": "الطائر الوحشي",
+      "description": "قليلون من وضعوا أعينهم على هذا الطائر المنقَض وعاشوا ليحكوا الحكاية."
+    },
+    "645": {
+      "password": "65623423",
+      "english_name": "Gruesome Goo",
+      "name": "غوو الشنيع",
+      "description": "رئيس الهلام الذي هو بالتأكيد أكثر صرامة مما يبدو."
+    },
+    "404": {
+      "password": "73911410",
+      "english_name": "Saber Slasher",
+      "name": "قاطع السيف",
+      "description": "محرك دمار مميت يحمل سيفين مشحوذين جيداً."
+    },
+    "563": {
+      "password": "54622031",
+      "english_name": "Great Mammoth of Goldfine",
+      "name": "الماموث الذهبي الكبير",
+      "description": "\"شبح ميدوسا\" + \"التنين الزومبي\""
+    },
+    "589": {
+      "password": "06103114",
+      "english_name": "Beaked Snake",
+      "name": "ثعبان بمنقار",
+      "description": "يلتف هذا الوحش حول الخصم وينقره بمنقاره الضخم."
+    },
+    "527": {
+      "password": "33878931",
+      "english_name": "Togex",
+      "name": "توجكس",
+      "description": "وحش رشيق يتدحرج ليضرب خصومه."
+    },
+    "76": {
+      "password": "02906250",
+      "english_name": "Grappler",
+      "name": "القابِض",
+      "description": "ثعبان مراوغ بجسد سميك يلتف حول الخصم ويعصر حياته منه."
+    },
+    "45": {
+      "password": "53829412",
+      "english_name": "Griffore",
+      "name": "جريفور",
+      "description": "يتصدى هذا الوحش القوي لأي هجوم تقريبًا."
+    },
+    "506": {
+      "password": "53713014",
+      "english_name": "Crazy Fish",
+      "name": "السمكة المجنونة",
+      "description": "سمكة طائرة تهاجم برأسها المدبب"
+    },
+    "606": {
+      "password": "55691901",
+      "english_name": "Great Bill",
+      "name": "المنقار الكبير",
+      "description": "لا شيء يهرب من فم هذا الوحش الهائِل."
+    },
+    "286": {
+      "password": "45121025",
+      "english_name": "Ogre of the Black Shadow",
+      "name": "غول الظل الأسود",
+      "description": "غول تملكه قوى الظلام. قليلون هم الذين تمكنوا من تحمل شحنه السريع."
+    },
+    "564": {
+      "password": "80727036",
+      "english_name": "Man-eating Black Shark",
+      "name": "القرش الأسود آكل البشر",
+      "description": "\"كامين البحر\" + \"غوو الشنيع\" + \"أمازونة البحار\""
+    },
+    "75": {
+      "password": "76512652",
+      "english_name": "Krokodilus",
+      "name": "كروكوديلوس",
+      "description": "تمساح شرير بذكاء عظيم."
+    },
+    "205": {
+      "password": "60589682",
+      "english_name": "Twin Long Rods #1",
+      "name": "ثنائي المجسات #1",
+      "description": "مع أذرع تشبه السوط، يستطيع هذا المخلوق مهاجمة الخصوم من مسافة بعيدة."
+    },
+    "103": {
+      "password": "22026707",
+      "english_name": "Curtain of the Dark Ones",
+      "name": "حجاب الظلاميين",
+      "description": "ستارة صنعها مشعوذ، يُقال أنها ترفع قوة الظلام."
+    },
+    "285": {
+      "password": "19737320",
+      "english_name": "Gatekeeper",
+      "name": "حامي البوابة",
+      "description": "كائن ميكانيكي غير قابل للتدمير تم إنشاؤه لغرض وحيد هو حماية البوابات."
+    },
+    "505": {
+      "password": "16229315",
+      "english_name": "Gale Dogra",
+      "name": "دوغرا العاصفة",
+      "description": "يمكنك دفع 3000 نقطة حياة لإرسال وحش 1 من مجموعتك الإضافية إلى المقبرة."
+    },
+    "466": {
+      "password": "46696593",
+      "english_name": "Crimson Sunbird",
+      "name": "التمير القرمزي",
+      "description": "\"طائر الجمجمة الأحمر\" + \"الطائر المخلص\""
+    },
+    "276": {
+      "password": "11793047",
+      "english_name": "Gorgon Egg",
+      "name": "بيضة جورجون",
+      "description": "يَقال إن عيون بيضة جورجون الهائلة تعكس مصير أعدائها."
+    },
+    "202": {
+      "password": "61201220",
+      "english_name": "Phantom Ghost",
+      "name": "الشبح الشبح",
+      "description": "روح انتقامية مؤلفة من أرواح كثيرة قلقة."
+    },
+    "430": {
+      "password": "20848593",
+      "english_name": "Ice Water",
+      "name": "ماء مثلج",
+      "description": "حورية بحر عدوانية جداً تُهاجم الأعداء بالمسامير التي تنمو من جسمها."
+    },
+    "53": {
+      "password": "15367030",
+      "english_name": "Gokibore",
+      "name": "كرة الصرصور",
+      "description": "صرصور كروي كبير يهاجم أعدائه بالدحرجة فوقهم."
+    },
+    "1202": {
+      "password": "92377303",
+      "english_name": "Dark Sage",
+      "name": "حكيم الظلام",
+      "description": "لا يمكن استدعاؤه بشكل عادي/مقلوب. يجب استدعاؤه أولا (من يدك أو مجموعتك) عن طريق التضحية بـ 1 \"ساحر الظلام\" فورا بعد تطبيق تأثير \"عراف الوقت\" الذي كان تخمينك فيه صحيحًا. عند استدعائه بشكل خاص بهذه الطريقة: أضف بطاقة سحر 1 من مجموعتك إلى يدك."
+    },
+    "1018": {
+      "password": "17092736",
+      "english_name": "Ancient Telescope",
+      "name": "المنظار القديم",
+      "description": "انظر لأعلى 5 بطاقات في مجموعة خصمك. أعد تلك البطاقات إلى المجموعة بنفس الترتيب."
+    },
+    "258": {
+      "password": "36821538",
+      "english_name": "Ancient Sorcerer",
+      "name": "الساحر العتيق",
+      "description": "مسلح بمجموعة من العصى السحرية، هذا المخلوق قادر على شن هجمات متعددة."
+    },
+    "184": {
+      "password": "64511793",
+      "english_name": "Eyearmor",
+      "name": "درع العين",
+      "description": "يتحول هذا المحارب إلى مخلوقات مختلفة لإرباك الأعداء في المعركة."
+    },
+    "420": {
+      "password": "06400512",
+      "english_name": "Cyber Commander",
+      "name": "القائد الإلكتروني",
+      "description": "قائد بقوة ضاربة مُجهزة بقاذفات صواريخ وبازوكا."
+    },
+    "417": {
+      "password": "07526150",
+      "english_name": "Golgoil",
+      "name": "غولغويل",
+      "description": "عملاق حديدي يظهر من صدع الأبعاد."
+    },
+    "484": {
+      "password": "32569498",
+      "english_name": "Korogashi",
+      "name": "كوروغاشي",
+      "description": "خنفساء روث قوية يمكنها دحرجة روث أكبر من نفسها. تسحق خصومها بكرة الروث الضخمة."
+    },
+    "46": {
+      "password": "80813021",
+      "english_name": "Torike",
+      "name": "توريكي",
+      "description": "على الرغم من كونه مدافعاً ضعيفاً ، إلا أن قرن هذا الوحش الحاد يمنحه ميزة عند الهجوم."
+    },
+    "316": {
+      "password": "63224564",
+      "english_name": "Cyber Shield",
+      "name": "الدرع الإلكتروني",
+      "description": "جهِّزه فقط لـ \"ذات المخالب\" أو \"أخوات ذات المخالب\". تكسب 500 نقطة هجوم."
+    },
+    "440": {
+      "password": "50176820",
+      "english_name": "Mech Bass",
+      "name": "القاروص الآلي",
+      "description": "يحمل هذا الوحش مدفع بلازما مدمر على ظهره القوي."
+    },
+    "178": {
+      "password": "77603950",
+      "english_name": "Phantom Dewan",
+      "name": "الديوان الشبح",
+      "description": "ساحر يمكنه أن يشل خصماً بلعنة واحدة."
+    },
+    "272": {
+      "password": "86421986",
+      "english_name": "Ancient Tree of Enlightenment",
+      "name": "شجرة التنوير العتيقة",
+      "description": "تستخدم هذه الشجرة العتيقة معرفتها الواسعة لتجنب أضرار هجمات الخصم."
+    },
+    "162": {
+      "password": "55210709",
+      "english_name": "Lisark",
+      "name": "ليزارك",
+      "description": "مخلوق بعيون ياقوتية يسحر ويربك الأعداء."
+    },
+    "555": {
+      "password": "93788854",
+      "english_name": "The Wandering Doomed",
+      "name": "الهالك المتجول",
+      "description": "وحش يتجول في أطراف العالم السفلي."
+    },
+    "451": {
+      "password": "10598400",
+      "english_name": "Zarigun",
+      "name": "زاريجون",
+      "description": "جراد قاتل بمخالب خطيرة للغاية."
+    },
+    "210": {
+      "password": "15510988",
+      "english_name": "Kaminarikozou",
+      "name": "فتى الرعد",
+      "description": "يخزن هذا الوحش الكهرباء في جسده، ويمكنه تحريرها بقوة كارثية."
+    },
+    "530": {
+      "password": "32751480",
+      "english_name": "Mystical Sand",
+      "name": "ساحرة الرمال الغامضة",
+      "description": "\"جندي الصخر العملاق\" + \"الجنية العتيقة\""
+    },
+    "659": {
+      "password": "21323861",
+      "english_name": "Stain Storm",
+      "name": "أمطار حمضية",
+      "description": "دمر كل الوحوش المكشوفة من نوع آلي في الملعب."
+    },
+    "448": {
+      "password": "11714098",
+      "english_name": "30,000-Year White Turtle",
+      "name": "سلحفاة ال30،000 سنة البيضاء",
+      "description": "سلحفاة ضخمة عاشت لما يزيد عن 30،000 سنة."
+    },
+    "473": {
+      "password": "71746462",
+      "english_name": "Sea Kamen",
+      "name": "وحش البحر",
+      "description": "وحش بلا رحمة يمزق خصومه إربا بمخالب تشبه الشَفْرة."
+    },
+    "442": {
+      "password": "23659124",
+      "english_name": "Sea King Dragon",
+      "name": "تنين ملك البحر",
+      "description": "محمي بصدفة قوية، سيد البحر هذا يهاجم أعدائه بفقاعات سامة."
+    },
+    "403": {
+      "password": "47922711",
+      "english_name": "Tatsunootoshigo",
+      "name": "تاتسونووتشيجو",
+      "description": "وحش غريب بنصف جسد حصان وذيل سمكة. يركض عبر البحر كما لو كان رياح."
+    },
+    "1032": {
+      "password": "24068492",
+      "english_name": "Just Desserts",
+      "name": "مجرد حلويات",
+      "description": "ألحق 500 نقطة ضرر بخصمك لكل وحش يتحكم به."
+    },
+    "134": {
+      "password": "52800428",
+      "english_name": "Fiend's Hand",
+      "name": "أيادي الشياطين",
+      "description": "أذرع تمتد من مستنقع الفوضى لسحب الملعونين."
+    },
+    "152": {
+      "password": "25882881",
+      "english_name": "Dokuroizo the Grim Reaper",
+      "name": "دوكورويزو حاصد الأرواح الشرير",
+      "description": "رسول الهلاك الذي يسرق الروح بضربة واحدة."
+    },
+    "667": {
+      "password": "82878489",
+      "english_name": "Bright Castle",
+      "name": "القصر اللامع",
+      "description": "جهزها فقط لوحش ضوء. يكسب 700 نقطة هجوم."
+    },
+    "100": {
+      "password": "92944626",
+      "english_name": "Wings of Wicked Flame",
+      "name": "أجنحة النيران الخبيثة",
+      "description": "أجنحة النار القرمزية تجعل هذا مخلوقًا فتاكًا."
+    },
+    "183": {
+      "password": "49370026",
+      "english_name": "Genin",
+      "name": "جينين",
+      "description": "مخلوق يهزم خصومه بأستخدام خفة اليد."
+    },
+    "106": {
+      "password": "80600490",
+      "english_name": "Kageningen",
+      "name": "كاجينينجين",
+      "description": "يوزع على كل من الشكل الجسدي والظلي لهجوم تا. لذلك فهو وحش من الصعب هزيمته"
+    },
+    "716": {
+      "password": "26932788",
+      "english_name": "Javelin Beetle",
+      "name": "خنفساء جافلن",
+      "description": "يمكن فقط استدعاء هذه البطاقة بالطقوس بسحر طقوس، \"ميثاق حشرة جافلن\"."
+    },
+    "695": {
+      "password": "41182875",
+      "english_name": "Javelin Beetle Pact",
+      "name": "ميثاق خنفساء جافلن",
+      "description": "تستخدم هذه البطاقة لاستدعاء \"خنفساء جافلن\" بالطقوس. يجب عليك أيضاً التضحية بوحوش من يدك أو ملعبك التي يكون مجموع مستوياتها مساوي لـ8 أو أكثر."
+    },
+    "413": {
+      "password": "71950093",
+      "english_name": "Shovel Crusher",
+      "name": "الجاروف المحطِّم",
+      "description": "مسلح بجاروفين، سيدمر هذا الوحش أي شيء يقف في طريقه."
+    },
+    "578": {
+      "password": "40387124",
+      "english_name": "Abyss Flower",
+      "name": "زهرة الهاوية",
+      "description": "زهرة نادرًا ما تُرى وتزهر بهدوء على حافة الظلام."
+    },
+    "399": {
+      "password": "11250655",
+      "english_name": "Emperor of the Land and Sea",
+      "name": "إمبراطور الأرض والبحر",
+      "description": "وحش زاحف يرش النار في كل اتجاه."
+    },
+    "638": {
+      "password": "40173854",
+      "english_name": "Amphibious Bugroth",
+      "name": "بوغروث الطموح",
+      "description": "\"مهاجم الأرض بوغروث\" + \"حارس البحار\""
+    },
+    "355": {
+      "password": "33951077",
+      "english_name": "Super War-Lion",
+      "name": "أسد الحرب الخارق",
+      "description": "يمكنك استدعاء هذه البطاقة بالطقوس بـ\"طقوس أسد الحرب\"."
+    },
+    "544": {
+      "password": "32355828",
+      "english_name": "Skelgon",
+      "name": "الهيكلي",
+      "description": "\"أفعويّة الشعر\" + \"تنين نيران الأرض السوداء\""
+    },
+    "598": {
+      "password": "94042337",
+      "english_name": "Violent Rain",
+      "name": "مطر غزير",
+      "description": "يُمكن لهذا الوحش استدعاء سيول مفاجئة من الأمطار الغزيرة."
+    },
+    "472": {
+      "password": "35752363",
+      "english_name": "Vermillion Sparrow",
+      "name": "السبارو القرمزي",
+      "description": "\"رايموندوس السيف الاحمر\" + \"فتى النار\""
+    },
+    "256": {
+      "password": "63432835",
+      "english_name": "Stone Armadiller",
+      "name": "حفار الصخر المدرع",
+      "description": "الكائن دا جلده حديد وزي الصخر، دا بيخلي دفاعه جامد جدًا!"
+    },
+    "456": {
+      "password": "72269672",
+      "english_name": "Stone Ghost",
+      "name": "شبح الصخر",
+      "description": "مع رأسه التي تنفجر عندما يغضب، يطلق هذا الوحش عددا كبيرا من الصخور الخطيرة."
+    },
+    "425": {
+      "password": "68171737",
+      "english_name": "Stone D.",
+      "name": "تنين الصخر",
+      "description": "تنين تكون بتجمع صخور ضخمة التي تُستعمل أيضا في الهجوم على العدو."
+    },
+    "619": {
+      "password": "29802344",
+      "english_name": "Snakeyashi",
+      "name": "ياشيثعبان",
+      "description": "يتكون هذا الوحش من عدة ثعابين تنفصل لتهاجم بشكل فردي الخصوم القريبين."
+    },
+    "206": {
+      "password": "97973387",
+      "english_name": "Droll Bird",
+      "name": "الطائر الطريف",
+      "description": "هذا الوحش يذهل أعداءه بمنقاره الضخم وصيحاته الثاقبة للآذان."
+    },
+    "133": {
+      "password": "63515678",
+      "english_name": "Mystical Capture Chain",
+      "name": "سلسلة الألتقاط الغامضة",
+      "description": "سلسلة غامضة تربط الأعداء وتجعلهم غير قادرين على الحركة."
+    },
+    "1247": {
+      "password": "35563539",
+      "english_name": "Mystical Refpanel",
+      "name": "اللوحة العجيبة",
+      "description": "فعلها عندما تفعل بطاقة سحر تستهدف لاعب 1. يطبق تأثير بطاقة السحر تلك للاعب الآخر بدلا من ذلك."
+    },
+    "621": {
+      "password": "81686058",
+      "english_name": "Ill Witch",
+      "name": "الساحرة المشؤومة",
+      "description": "يقذف هذا الوحش الأعداء بموجات غير متوقعة من الرياح."
+    },
+    "163": {
+      "password": "81618817",
+      "english_name": "Lord of Zemia",
+      "name": "سيد زيميا",
+      "description": "كيان شرير يتلاعب بالخصوم إلى طريق الدمار."
+    },
+    "359": {
+      "password": "69123138",
+      "english_name": "Zera The Mant",
+      "name": "المانت زيرا",
+      "description": "يمكنك استدعاء هذه البطاقة بالطقوس ببطاقة سحر الطقوس، \"طقوس زيرا\"."
+    },
+    "670": {
+      "password": "81756897",
+      "english_name": "Zera Ritual",
+      "name": "طقوس زيرا",
+      "description": "تستخدم هذه البطاقة لإستدعاء طقوس \"المانت زيرا\". يجب عليك أيضاً التضحية بوحوش من يدك أو ملعبك التي مجموع مستوياتها مساوي لـ 8 أو أكثر."
+    },
+    "652": {
+      "password": "90873992",
+      "english_name": "Warrior Elimination",
+      "name": "إقصاء المحارب",
+      "description": "دمّر كل الوحوش من نوع محارب في الملعب."
+    },
+    "470": {
+      "password": "72869010",
+      "english_name": "Soul Hunter",
+      "name": "صياد الأرواح",
+      "description": "\"سيد المصباح\" + \"غازي من بعد آخر\""
+    },
+    "10": {
+      "password": "13069066",
+      "english_name": "Sword Arm of Dragon",
+      "name": "تنين سيف الذراع",
+      "description": "هذا الطاغوت الجوراسي لديه عمود فقري مغطى بصفائح مثل السيف، وذيل قاطع لفتح الجماجم."
+    },
+    "392": {
+      "password": "86100785",
+      "english_name": "Zone Eater",
+      "name": "آكل النطاق",
+      "description": "يتم تدمير الوحش الذي هاجمته هذه البطاقة خلال مرحلة النهاية للدور الخامس بعد الهجوم."
+    },
+    "218": {
+      "password": "84794011",
+      "english_name": "Solitude",
+      "name": "سوليتود",
+      "description": "هذا الحيوان المحارب يتأرجح بمنجل ضخم يتغذى على أرواح القتلى."
+    },
+    "196": {
+      "password": "63545455",
+      "english_name": "Mech Mole Zombie",
+      "name": "الخلد الميكانيكي الزومبي",
+      "description": "هذا المخلوق يهاجم بأطلاق أذرع تشبه الصواريخ."
+    },
+    "287": {
+      "password": "72520073",
+      "english_name": "Dark Artist",
+      "name": "فنان الظلام",
+      "description": "إذا هوجمت هذه البطاقة بوحش ضوء، تُنصّف نقاط دفاعها خلال حساب الضرر فقط."
+    },
+    "86": {
+      "password": "32344688",
+      "english_name": "Dark Chimera",
+      "name": "كيميرا الظلام",
+      "description": "وحش ينفث النيران ويسكن العالم السفلي."
+    },
+    "208": {
+      "password": "39175982",
+      "english_name": "Winged Cleaver",
+      "name": "الساطور المجنح",
+      "description": "القليل من يستطيع الصمود أمام أذرع هذا المخلوق الخطير التي تشبه المنجل."
+    },
+    "180": {
+      "password": "40196604",
+      "english_name": "Dark Shade",
+      "name": "الظل المظلم",
+      "description": "وحش بلوري يطلق العنان لضوء ساطع ليعمي الأعداء."
+    },
+    "122": {
+      "password": "13193642",
+      "english_name": "Dark Plant",
+      "name": "نبتة الظلام",
+      "description": "هذه الزهرة المتحولة تسحب قوتها من الملوثات وقوى الظلام."
+    },
+    "172": {
+      "password": "89558090",
+      "english_name": "Dark Prisoner",
+      "name": "سجين الظلام",
+      "description": "يكسر هذا الوحش الضوء لإخفاء خياله من أعين الأعداء."
+    },
+    "383": {
+      "password": "99261403",
+      "english_name": "Dark Rabbit",
+      "name": "الأرنب المظلم",
+      "description": "إنه يقفز صعودًا ونزولًا، وفي كل مكان! لا أحد يستطيع أن يضع يدبه على هذا الأرنب المضحك."
+    },
+    "502": {
+      "password": "17441953",
+      "english_name": "Turtle Raccoon",
+      "name": "الراكون السلحفاة",
+      "description": "راكون ماكر محمي بصدفة سلحفاة صلبة، يُهاجِم بالخداع."
+    },
+    "166": {
+      "password": "81492226",
+      "english_name": "Ancient Jar",
+      "name": "الجرة العتيقة",
+      "description": "جرة هشة للغاية تحتوي على شيء ما عتيق وخطير."
+    },
+    "422": {
+      "password": "69893315",
+      "english_name": "Dice Armadillo",
+      "name": "مدرع النرد",
+      "description": "وحش مدرع يتدحرج مكونًا شكل نرد."
+    },
+    "125": {
+      "password": "02971090",
+      "english_name": "Orion the Battle King",
+      "name": "أوريون ملك المعركة",
+      "description": "لم يعش أحد لرواية حكايات هذا الجني المقاتل القوي."
+    },
+    "245": {
+      "password": "03606209",
+      "english_name": "One Who Hunts Souls",
+      "name": "الذي يصيد الأرواح",
+      "description": "هذا المخلوق الخطير يلوح بسيف ماص للروح."
+    },
+    "632": {
+      "password": "42418084",
+      "english_name": "Winged Egg of New Life",
+      "name": "بيضة الحياة الجديدة المجنحة",
+      "description": "تقول الأسطورة أن هذا المخلوق يمكن أن يتنبأ بولادة الأطفال."
+    },
+    "374": {
+      "password": "51228280",
+      "english_name": "Dungeon Worm",
+      "name": "دودة الزنزانة",
+      "description": "مخفية تحت أراضي المتاهة، تبتلع أيّ من يمر فوقها."
+    },
+    "288": {
+      "password": "18914778",
+      "english_name": "Change Slime",
+      "name": "هلامي التغير",
+      "description": "هلام يمكنه التحول والتشكل على شكل أي وحش يختاره."
+    },
+    "708": {
+      "password": "65393205",
+      "english_name": "Chakra",
+      "name": "تشاكرا",
+      "description": "يمكنك استدعاء هذه البطاقة بالطقوس بـ\"إحياء تشاكرا\"."
+    },
+    "289": {
+      "password": "45909477",
+      "english_name": "Moon Envoy",
+      "name": "مبعوث القمر",
+      "description": "سقط العديد منهم ضحية للخليج الهلالي لهذا المحارب القمري."
+    },
+    "259": {
+      "password": "62210247",
+      "english_name": "Lunar Queen Elzaim",
+      "name": "إلزايم، الملكة القمرية",
+      "description": "مخلوق جميل يحرسه القمر. يمكن لستارتها القمرية أن تمنع أي هجوم تقريباً."
+    },
+    "575": {
+      "password": "41403766",
+      "english_name": "Giant Scorpion of the Tundra",
+      "name": "عقرب تاندرا العملاق",
+      "description": "عُثر على هذا العقرب الأزرق الغير عادي في تندرا وليس في الصحراء."
+    },
+    "158": {
+      "password": "29948642",
+      "english_name": "Dig Beak",
+      "name": "المنقار الحافر",
+      "description": "يتلوّى هذا الوحش مثل الثعبان، ويضرب بسرعة بمنقاره الكاسر."
+    },
+    "260": {
+      "password": "15150371",
+      "english_name": "Wicked Mirror",
+      "name": "مرآة سيد الشياطين",
+      "description": "مرآة شريرة تنوم الأعداء وتبعد الهجمات عن أهدافهم المقصودة."
+    },
+    "201": {
+      "password": "75889523",
+      "english_name": "Air Marmot of Nefariousness",
+      "name": "سنجاب آرشفند الشنيع",
+      "description": "سنجاب طائر له قرن وأجنحة شائنة. يهاجم عن طريق رمي الجوز."
+    },
+    "225": {
+      "password": "54844990",
+      "english_name": "Skull Stalker",
+      "name": "مطارد الجماجم",
+      "description": "أول حاجة هيمسك وحشك بمخالبه، وبعد كده هيهجم مرة تانية بلدغته المسمومة."
+    },
+    "520": {
+      "password": "08327462",
+      "english_name": "Skullbird",
+      "name": "طائر الجمجمة",
+      "description": "\"تاكوهي\" + \"معبد الجماجم\""
+    },
+    "239": {
+      "password": "08944575",
+      "english_name": "The Drdek",
+      "name": "الدرديك",
+      "description": "مقلة عين ذات قدمين نادراً ما تفوت خصم بمخالبها الفتاكة."
+    },
+    "69": {
+      "password": "77456781",
+      "english_name": "Fiend Kraken",
+      "name": "الكراكين الشيطاني",
+      "description": "حبار عملاق يجر أعدائه إلى قبر مائي."
+    },
+    "284": {
+      "password": "82742611",
+      "english_name": "Serpent Marauder",
+      "name": "الثعبان القاتل",
+      "description": "ثعبان بعين واحدة ينفخ انفاساً جليدية ليجمد خصومه."
+    },
+    "364": {
+      "password": "31890399",
+      "english_name": "Fiend's Mirror",
+      "name": "مِرآة الشرير",
+      "description": "يمكنك استدعاء هذه البطاقة بالطقوس بـ\"مرآة الطقوس الوحشية\"."
+    },
+    "140": {
+      "password": "98075147",
+      "english_name": "Spiked Snail",
+      "name": "الحلزون المسنن",
+      "description": "حلزون سريع جدًا ذو قدمين بزوج من الأذرع المميتة."
+    },
+    "30": {
+      "password": "67724379",
+      "english_name": "Koumori Dragon",
+      "name": "تنين كوموري",
+      "description": "تنين شرير نافث للنيران لهيبه الخبيث يفسد أرواح ضحاياه."
+    },
+    "107": {
+      "password": "27094595",
+      "english_name": "Graveyard and the Hand of Invitation",
+      "name": "المقبرة ويد الدعوة",
+      "description": "مقبرة تعمل كمصدر طاقة للزومبي."
+    },
+    "102": {
+      "password": "55337339",
+      "english_name": "Job-Change Mirror",
+      "name": "مرآة تغيير الوظيفة",
+      "description": "مرآة شريرة تمنع الآثار الضارة للهجمات."
+    },
+    "588": {
+      "password": "60715406",
+      "english_name": "Tentacle Plant",
+      "name": "نبتة المجسات",
+      "description": "نبتة لاحمة لها مخالب. تهاجم أب شخص قريب من خلال توسيع مجساتها."
+    },
+    "600": {
+      "password": "57935140",
+      "english_name": "Tenderness",
+      "name": "الحنان",
+      "description": "جنية رائعة تحتفل بهدية الحب."
+    },
+    "380": {
+      "password": "59383041",
+      "english_name": "Toon Alligator",
+      "name": "القاطور الكرتوني",
+      "description": "وحش تمساح قادم من الكرتون مباشرة."
+    },
+    "109": {
+      "password": "89987208",
+      "english_name": "Hero of the East",
+      "name": "محارب الشرق",
+      "description": "حسو بقوة الساموراي لما يمرجح سيفه اللي جايلنا من الشرق الأقصى."
+    },
+    "139": {
+      "password": "62671448",
+      "english_name": "Toad Master",
+      "name": "سيد العلجوم",
+      "description": "ضفدع ناسك موجود منذ آلاف السنين، يهاجم بضفادع صغيرة."
+    },
+    "142": {
+      "password": "61454890",
+      "english_name": "Necrolancer the Timelord",
+      "name": "رمَّاح الموت سيد-الوقت",
+      "description": "يُطلِق رمَّاح الموت ذو العين الواحدة هجومه من حلقة الأبعاد التي يُمكن أن تظهر من العدَم."
+    },
+    "145": {
+      "password": "00732302",
+      "english_name": "Temple of Skulls",
+      "name": "معبد الجماجم",
+      "description": "معبد غامض من الجماجم و العظام التي تسحب بداخلها أي عدو غير موثوق."
+    },
+    "661": {
+      "password": "94716515",
+      "english_name": "Eradicating Aerosol",
+      "name": "البخاخ الماحي",
+      "description": "دمّر كل وحوش الحشرة المكشوفة في الملعب."
+    },
+    "104": {
+      "password": "46457856",
+      "english_name": "Tomozaurus",
+      "name": "توموزاروس",
+      "description": "صغير لكنه شرس، يهاجم هذا الوحش فصيلته."
+    },
+    "569": {
+      "password": "42348802",
+      "english_name": "Trakadon",
+      "name": "تراكودون",
+      "description": "تنين مخطط كالنمر غالبًا ما يُرى وهو يتسابق عبر الأراضي القاحلة بسرعات هائلة."
+    },
+    "501": {
+      "password": "81057959",
+      "english_name": "D. Human",
+      "name": "الإنسان التنين",
+      "description": "هذا المحارب الذي أُنعم بقوة التنانين، مُسخِّر لسيف مصنوع من ناب تنين."
+    },
+    "137": {
+      "password": "09197735",
+      "english_name": "Dragon Statue",
+      "name": "تمثال التنين",
+      "description": "محارب حجري بقلب تنين."
+    },
+    "215": {
+      "password": "84916669",
+      "english_name": "Dryad",
+      "name": "دوريادو",
+      "description": "روح غابة مدعّمة بالأشجار المحيطة والحياة البرية."
+    },
+    "204": {
+      "password": "24194033",
+      "english_name": "Dorover",
+      "name": "دوروڤير",
+      "description": "هذا الوحش القبيح ينبعث منه غاز سام للغاية."
+    },
+    "194": {
+      "password": "00756652",
+      "english_name": "Doron",
+      "name": "دورون",
+      "description": "ينقسم هذا الوحش إلى قسمين ويهاجم من جانبين متقابلين."
+    },
+    "151": {
+      "password": "98898173",
+      "english_name": "The Melting Red Shadow",
+      "name": "الظل الأحمر الذائب",
+      "description": "يذوب هذا الوحش ليتجسد تحت خصومه، ويفاجئهم."
+    },
+    "622": {
+      "password": "18180762",
+      "english_name": "The Thing That Hides in the Mud",
+      "name": "الشيء الذي يختبئ في الطين",
+      "description": "هذا الوحش يذوّب طريقه تحت الأرض لمهاجمة الخصوم من الأسفل."
+    },
+    "115": {
+      "password": "88643173",
+      "english_name": "Nightmare Scorpion",
+      "name": "عقرب الكوابيس",
+      "description": "مخلوق يولد كوابيس لمطاردة الخصم، يهاجم بأربعة ذيول سامة."
+    },
+    "633": {
+      "password": "78402798",
+      "english_name": "Night Lizard",
+      "name": "سحلية الليل",
+      "description": "محارب سحلية محمي بغطاء من حراشف الزمرد الصلبة للغاية."
+    },
+    "136": {
+      "password": "62793020",
+      "english_name": "Mystery Hand",
+      "name": "اليد الغامضة",
+      "description": "يلف هذا الوحش الواقع ويمتد بين الأبعاد ليهاجم أعدائه."
+    },
+    "525": {
+      "password": "70084224",
+      "english_name": "Neck Hunter",
+      "name": "صائد الرقاب",
+      "description": "شيطان يحمل منجلاً مروعاً ويطلق أشعة مدمرة من عينيه."
+    },
+    "120": {
+      "password": "40200834",
+      "english_name": "Sleeping Lion",
+      "name": "الأسد النائم",
+      "description": "حيوان مفترس ينام اليوم كله. في بعض الأحيان من الافضل ترك الأسود النائمة تكذب."
+    },
+    "224": {
+      "password": "22855882",
+      "english_name": "Fiend Sword",
+      "name": "سيف الوحش",
+      "description": "من يقوى على حمل هذا النصل سيكسب قوة لا توصف."
+    },
+    "480": {
+      "password": "06297941",
+      "english_name": "Burglar",
+      "name": "السارق",
+      "description": "فأر خبيث. سوف يأتي إليك بمخلبه الأيسر الضخم"
+    },
+    "1249": {
+      "password": "80316585",
+      "english_name": "Cyber Harpie",
+      "name": "ذات المخالب الآلية",
+      "description": "(يُعامل اسم هذه البطاقة دائمًا كـ \"ذات المخالب\")."
+    },
+    "294": {
+      "password": "07670542",
+      "english_name": "Bio Plant",
+      "name": "نبتة حيوية",
+      "description": "وحش صُنِع من حادث كبير في مختبر تحت الأرض."
+    },
+    "410": {
+      "password": "72076281",
+      "english_name": "Bat",
+      "name": "خفاش",
+      "description": "خفاش ميكانيكي يُسقِط إنفجارات من أجنحته."
+    },
+    "197": {
+      "password": "99030164",
+      "english_name": "Happy Lover",
+      "name": "المحب السعيد",
+      "description": "الأعداء تغمرهم السعادة عندما يصيبهم شعاع القلب المنبعث من جبين هذا الكروب الصغير."
+    },
+    "236": {
+      "password": "84285623",
+      "english_name": "Haniwa",
+      "name": "هانيوا",
+      "description": "مخلوق ترابي يحمي قبر حاكم قديم."
+    },
+    "211": {
+      "password": "53832650",
+      "english_name": "Meotoko",
+      "name": "ميتوكو",
+      "description": "الرجل الكبير بعين واحدة كبيرة ده بيطلع ليزر فتاك يمسحك!"
+    },
+    "593": {
+      "password": "32485271",
+      "english_name": "Rose Spectre of Dunn",
+      "name": "شبح وردة دنن",
+      "description": "\"العفريت المتوحش\" + \"ياشيثعبان\""
+    },
+    "173": {
+      "password": "15042735",
+      "english_name": "Hurricail",
+      "name": "هوريكيل",
+      "description": "إعصار يخرب الصحاري مع رياح حادة يمكن أن تقطع العظام."
+    },
+    "85": {
+      "password": "06840573",
+      "english_name": "Barox",
+      "name": "باروكس",
+      "description": "\"ريو كايشين\" + \"دب مجنون\""
+    },
+    "685": {
+      "password": "77754944",
+      "english_name": "Widespread Ruin",
+      "name": "الحطام واسع الانتشار",
+      "description": "عندما يعلن وحش الخصم عن هجوم: دمر الوحش الذي يتحكم به خصمك في وضعية الهجوم وبأعلى نقاط هجوم (اختيارك، في حالة التساوي)."
+    },
+    "48": {
+      "password": "53606874",
+      "english_name": "Big Insect",
+      "name": "الحشرة الكبيرة",
+      "description": "نملة ضخمة تعيش في الأدغال، قوية إذا هاجمت أو دافعت."
+    },
+    "74": {
+      "password": "49127943",
+      "english_name": "Man-Eating Plant",
+      "name": "النبتة آكلة لحوم البشر",
+      "description": "نبتة لاحمة تبدو جذابة للعين ولكنها خطيرة عند الاقتراب منها."
+    },
+    "226": {
+      "password": "46718686",
+      "english_name": "Hitodenchak",
+      "name": "هيتودينشاك",
+      "description": "نجم البحر المصاب بداء الكلب يبصق حمضاً قاتلًا يمكنه إذابة أي شيء تقريباً."
+    },
+    "249": {
+      "password": "38982356",
+      "english_name": "Hyo",
+      "name": "هيو",
+      "description": "لا أحد يستطيع النجاة من اللمسة الباردة لهذا المحارب تحت الصفر."
+    },
+    "175": {
+      "password": "88435542",
+      "english_name": "Fire Eye",
+      "name": "عين النار",
+      "description": "عين تبتلعها النيران ترفرف بجناحيها لتخلق انفجارات من الهواء الساخن."
+    },
+    "713": {
+      "password": "27054370",
+      "english_name": "Firewing Pegasus",
+      "name": "حصان الجناح الناري",
+      "description": "حصان سماوي يحلق في السماء بأجنحة قرمزية."
+    },
+    "153": {
+      "password": "53581214",
+      "english_name": "Fire Reaper",
+      "name": "حاصد النار",
+      "description": "حاصد بسهم ملتهب يحرق العدو إلى هشّة."
+    },
+    "187": {
+      "password": "75646173",
+      "english_name": "Synchar",
+      "name": "سينكار",
+      "description": "هذا المخلوق ذو الرأسين يبصق انفجارات ليزر على خصومه."
+    },
+    "238": {
+      "password": "78556320",
+      "english_name": "Vishwar Randi",
+      "name": "فِيشوار رَاندي",
+      "description": "تخدُم هذه السيدة المحارِبة بتعطٌُشها الذي لا يقاوم للدم قوى الظلام."
+    },
+    "583": {
+      "password": "08058240",
+      "english_name": "Binding Chain",
+      "name": "السلسلة الآسرة",
+      "description": "يمكن للروابط الغامضة لهذه السلسلة أن تسلب الخصوم قوتهم."
+    },
+    "485": {
+      "password": "68963107",
+      "english_name": "Boo Koo",
+      "name": "كِتاا بون",
+      "description": "عرّاف يشبه الكتاب مع ثروة سحرية مكتوبة داخله."
+    },
+    "602": {
+      "password": "20315854",
+      "english_name": "Fairy Dragon",
+      "name": "التنين الجني",
+      "description": "روح هذا التنين الجميل تملك قوة مخفية."
+    },
+    "449": {
+      "password": "48109103",
+      "english_name": "Kappa Avenger",
+      "name": "منتقم كاپا",
+      "description": "برمائي باع روحه بقوة غير محدودة للانتقام من صديقه الراحل."
+    },
+    "508": {
+      "password": "16507828",
+      "english_name": "Bracchio-raidus",
+      "name": "براكيو-رايدوس",
+      "description": "\"الملك ريكس ثنائي الرأس\" + \"التنين الزاحف #2\""
+    },
+    "481": {
+      "password": "33691040",
+      "english_name": "Pragtical",
+      "name": "براغتيكال",
+      "description": "\"تراكودون\" + \"أفعى النار\""
+    },
+    "387": {
+      "password": "24433920",
+      "english_name": "Pendulum Machine",
+      "name": "آلة البندول",
+      "description": "آلة تعذيب مروعة ذات شفرة بندول كبيرة."
+    },
+    "2387": {
+      "password": "24433920",
+      "english_name": "Pendulum Machine",
+      "name": "آلة البندول",
+      "description": "آلة تعذيب مروعة ذات شفرة بندول كبيرة."
+    },
+    "504": {
+      "password": "80234301",
+      "english_name": "Prisman",
+      "name": "رجل الموشور",
+      "description": "يركز هذا المحارب الكرستالي على الضوء لصنع ليزر مدمر."
+    },
+    "138": {
+      "password": "35282433",
+      "english_name": "Blue-Eyed Silver Zombie",
+      "name": "الزومبي الفضي أزرق العين",
+      "description": "يقال أنَّ الأشعة الخارجة من عين هذا المخلوق تحول العدو إلى زومبي."
+    },
+    "513": {
+      "password": "74277583",
+      "english_name": "Brave Scizzar",
+      "name": "المقاص الشجاع",
+      "description": "مسلحًا بكتلة من المقصات، يمكن لهذا الوحش قص أي عدو بأي شكل وحجم يريده."
+    },
+    "643": {
+      "password": "02830619",
+      "english_name": "Flame Viper",
+      "name": "أفعى النار",
+      "description": "ثعبان ينفث النيران بسرعة تجعله هدفًا صعبًا."
+    },
+    "415": {
+      "password": "34743446",
+      "english_name": "Blocker",
+      "name": "المتكعب",
+      "description": "يتكون هذا الوحش من عدة مكونات، ويمكنه إطلاقها في هجوم الكماشة."
+    },
+    "572": {
+      "password": "42625254",
+      "english_name": "Little D",
+      "name": "الديناصور الصغير",
+      "description": "يو، هذا التيرانوصور لديه مزاج رهيب."
+    },
+    "549": {
+      "password": "94022093",
+      "english_name": "Behegon",
+      "name": "بيهيغون",
+      "description": "مع فم هائل وأسنان ضخمة، هذا الوحش هو ثعبان خطير وغريب من الأعماق."
+    },
+    "186": {
+      "password": "49258578",
+      "english_name": "Gate Deeg",
+      "name": "ديج البوابة",
+      "description": "هذا الوحش الغريب لديه بوابة في بطنه تجلب التعزيزات من أبعد مناطق العالم السفلي."
+    },
+    "8": {
+      "password": "40575313",
+      "english_name": "Shadow Specter",
+      "name": "طيف الظل",
+      "description": "قوي في المجموعات، يمكن إيجاد هذه الروح الحيوانية في الصحراء."
+    },
+    "43": {
+      "password": "91939608",
+      "english_name": "Rogue Doll",
+      "name": "الدمية الشريرة",
+      "description": "دمية مميتة لديها قوة غامضة، فهي تكون قوية بشكل خاص عندما تهاجم قوات الظلام."
+    },
+    "182": {
+      "password": "03985011",
+      "english_name": "Lucky Trinket",
+      "name": "حُلى الحظ",
+      "description": "قد يبدو هذا المخلوق نحيفًا وضعيفًا، ولكنه محمي بقوة غامضة."
+    },
+    "557": {
+      "password": "55567161",
+      "english_name": "Pot the Trick",
+      "name": "وعاء الخداع",
+      "description": "خادم غير قوي كثيراً، هو خادم الساحر الرئيسي."
+    },
+    "547": {
+      "password": "21239280",
+      "english_name": "Bone Mouse",
+      "name": "الفأر العظمي",
+      "description": "فأر رجع كـزومبي لينتقم من القطط."
+    },
+    "459": {
+      "password": "12146024",
+      "english_name": "Bolt Escargot",
+      "name": "حلزون الصواعق",
+      "description": "بعد تثبيت الخصم عن طريق بصق مادة لزجة، يقترب هذا الوحش للهجوم الهجوم."
+    },
+    "460": {
+      "password": "48531733",
+      "english_name": "Bolt Penguin",
+      "name": "بطريق الصاعقة",
+      "description": "مع أذرع تُشَكِّل سوط كهربائي، هذا الوحش يصعق خصومه بصواعق كهربائية."
+    },
+    "282": {
+      "password": "10859908",
+      "english_name": "Holograh",
+      "name": "هولوغراه",
+      "description": "تولد هذه الآلة أوهامًا تترك الخصم مفتوحًا على مصراعيه للهجمات."
+    },
+    "435": {
+      "password": "92409659",
+      "english_name": "White Dolphin",
+      "name": "الدولفين الأبيض",
+      "description": "دولفين أبيض مع قرن يستدعي موجات مديّة ضخمة."
+    },
+    "97": {
+      "password": "92667214",
+      "english_name": "Clown Zombie",
+      "name": "الزومبي المُهَرَّج",
+      "description": "مهرج تم إحياؤه بقوة الظلام. أرسلت رقصته المميتة العديد من الوحوش إلى قبورهم."
+    },
+    "28": {
+      "password": "04931562",
+      "english_name": "Mountain Warrior",
+      "name": "محارب الجبل",
+      "description": "محارب قوي يمكنه التحرك بسلاسة حتى على أقسى التضاريس."
+    },
+    "503": {
+      "password": "53830602",
+      "english_name": "Fungi of the Musk",
+      "name": "فطريات القناع",
+      "description": "يُصهّر أي شيء يجرؤ على الوقوف امامه."
+    },
+    "203": {
+      "password": "98795934",
+      "english_name": "Mabarrel",
+      "name": "مابَريل",
+      "description": "يطلق هذا المخلوق الشبيه بالمدفع مقل عيون سريعة جدا لا تُرى."
+    },
+    "488": {
+      "password": "67841515",
+      "english_name": "Barrel Lily",
+      "name": "زنبق البندقية",
+      "description": "هذه الزهرة الشريرة تهاجم الأعداء بقذائف حبوب اللقاح."
+    },
+    "1036": {
+      "password": "90330453",
+      "english_name": "Last Day of Witch",
+      "name": "آخِر يوم للساحرة",
+      "description": "دمّر كل الوحوش المكشوفة من نوع ساحر في الملعب."
+    },
+    "647": {
+      "password": "38116136",
+      "english_name": "Machine Attacker",
+      "name": "المهاجِم الآلي",
+      "description": "هذه الآلة، تم إنشاؤها لقيادة الهجومات إلى أراضي العدو، يقضي على أعداءه بالاندفاع."
+    },
+    "231": {
+      "password": "43905751",
+      "english_name": "Madjinn Gunn",
+      "name": "جني الرشاش",
+      "description": "سلاح حي يبصق المقذوفات."
+    },
+    "247": {
+      "password": "75499502",
+      "english_name": "Master & Expert",
+      "name": "السيد والخبير",
+      "description": "ثنائي مميت يتألف من السيد الوحش وخادمه المُخلِص."
+    },
+    "297": {
+      "password": "02957055",
+      "english_name": "Wicked Dragon with the Ersatz Head",
+      "name": "التنين الشرير برأس إيرساتز",
+      "description": "تنين برأسين مع زوج من الفكين يمكن أن يمزق الخصم إلى أشلاء."
+    },
+    "271": {
+      "password": "59036972",
+      "english_name": "Mavelus",
+      "name": "المزهل",
+      "description": "\"تايهون\" + \"أجنحة النيران الخبيثة\""
+    },
+    "616": {
+      "password": "29929832",
+      "english_name": "Marine Beast",
+      "name": "الوحش البحري",
+      "description": "\"ساحرة الماء\" + \"بيهيغون\""
+    },
+    "253": {
+      "password": "64154377",
+      "english_name": "Embryonic Beast",
+      "name": "حيوان جنيني",
+      "description": "وحش غير كامل بدوامة بطنية تمتص خصوم من أي حجم."
+    },
+    "1014": {
+      "password": "81820689",
+      "english_name": "The Inexperienced Spy",
+      "name": "المتجسس المبتدئ",
+      "description": "استهدف بطاقة 1 في يد خصمك وانظر إليها."
+    },
+    "221": {
+      "password": "83678433",
+      "english_name": "Midnight Fiend",
+      "name": "شيطان منتصف الليل",
+      "description": "يظهر هذا الوحش فقط عندما تُقام تضحية منتصف الليل."
+    },
+    "570": {
+      "password": "89832901",
+      "english_name": "B. Dragon Jungle King",
+      "name": "التنين الأسود ملك الغابة",
+      "description": "تنين أسود نفاث موجود في أعماق الغابات يلتهم الأشجار."
+    },
+    "591": {
+      "password": "69992868",
+      "english_name": "Muse-A",
+      "name": "موس-أ",
+      "description": "جنية من الفنون لا تُقهر في العزف على القيثارة."
+    },
+    "144": {
+      "password": "24348204",
+      "english_name": "The Bewitching Phantom Thief",
+      "name": "اللص الشبح السحري",
+      "description": "لص أنيق بعباءة سوداء تسحر خصومه."
+    },
+    "78": {
+      "password": "75390004",
+      "english_name": "Megazowler",
+      "name": "الزاحف الهائل",
+      "description": "لا شيء يقف في طريق هذا الديناصور المغطى بالأشواك!"
+    },
+    "535": {
+      "password": "94412545",
+      "english_name": "Mechaleon",
+      "name": "ميكاليون",
+      "description": "حرباء كبيرة لها القدرة على تغيير لون جسمها. باستخدام هذه القدرة، يمكنها إخفاء نفسها في أي مكان."
+    },
+    "270": {
+      "password": "23032273",
+      "english_name": "Megirus Light",
+      "name": "ضوء ميغيروس",
+      "description": "ينتج عن الأشعة المميتة من عيون هذا الوحش دمار شامل."
+    },
+    "87": {
+      "password": "68339286",
+      "english_name": "Metal Guardian",
+      "name": "الحارس المعدني",
+      "description": "شرير يحمي كنوز العالم السفلي، منزله هو الظلام."
+    },
+    "711": {
+      "password": "64271667",
+      "english_name": "Meteor Dragon",
+      "name": "التنين النيزك",
+      "description": "ظهر هذا التنين في السماء واصطدم بالأرض."
+    },
+    "35": {
+      "password": "29491031",
+      "english_name": "The Snake Hair",
+      "name": "شبح ميدوسا",
+      "description": "وحش برأس ثعابين سامة. نظرة واحدة منها يمكن أن تحول الخصم إلى حجر."
+    },
+    "337": {
+      "password": "58074572",
+      "english_name": "Mooyan Curry",
+      "name": "كاري مويان",
+      "description": "اختر لاعب 1؛ يكسب ذلك اللاعب 200 نقطة حياة."
+    },
+    "117": {
+      "password": "41422426",
+      "english_name": "Supporter in the Shadows",
+      "name": "مؤيد في الظلال",
+      "description": "قزم صغير لطيف يختبئ في الظل ويوفر الدعم الروحي."
+    },
+    "227": {
+      "password": "17733394",
+      "english_name": "Wood Remains",
+      "name": "بقايا الخشب",
+      "description": "جثة من الخشب أُعيد تنشيطها بقوة الظلام."
+    },
+    "401": {
+      "password": "84133008",
+      "english_name": "Monster Eye",
+      "name": "عيون الوحوش",
+      "description": "يمكنك دفع 1000 نقطة حياة؛ أضف 1 \"الانصهار\" من مقبرتك إلى يدك."
+    },
+    "375": {
+      "password": "97612389",
+      "english_name": "Monster Tamer",
+      "name": "مروض الوحوش",
+      "description": "سيد الوحوش الذي يقوم بالسيطرة على عديد من المخلوقات."
+    },
+    "176": {
+      "password": "15820147",
+      "english_name": "Monsturtle",
+      "name": "سلفوحش",
+      "description": "تتمتع هذه السلحفاة، المحمية بقوقعة مسننة، بتصرف سيء للغاية."
+    },
+    "586": {
+      "password": "07225792",
+      "english_name": "Mon Larvas",
+      "name": "اليرقة الصغيرة",
+      "description": "خطوة أخرى في سلسلة التطور، إنها أقوى بكثير من \"يرقة\"."
+    },
+    "237": {
+      "password": "41061625",
+      "english_name": "Yashinoki",
+      "name": "ياشينوكي",
+      "description": "نخلة ذكية ترمي وابلًا من جوز الهند الصخري على أعدائها."
+    },
+    "562": {
+      "password": "17238333",
+      "english_name": "Wretched Ghost of the Attic",
+      "name": "شبح العلّية البائس",
+      "description": "وحش غير مؤذي وجد مُختبئ في أي علّية."
+    },
+    "121": {
+      "password": "76704943",
+      "english_name": "Yamatano Dragon Scroll",
+      "name": "لفافة التنين ياماتانو",
+      "description": "تنين مستحضر من نفس اللفافة الذي صوّر فيها."
+    },
+    "524": {
+      "password": "34690519",
+      "english_name": "Spirit of the Mountain",
+      "name": "روح الجبل",
+      "description": "ساحر عجوز يرفع الجبال بالناي."
+    },
+    "1026": {
+      "password": "78637313",
+      "english_name": "Call of the Dark",
+      "name": "نداء الظلام",
+      "description": "ترسل جميع الوحوش المستدعاة بـ\"ولادة الوحوش\" إلى المقبرة. لا يمكن ايضا لعب \"ولادة الوحوش\" ما دامت هذه البطاقة في الملعب."
+    },
+    "240": {
+      "password": "41949033",
+      "english_name": "Dark Assailant",
+      "name": "مُعْتَدِ الظلام",
+      "description": "مسلحاً بسيف ذهني، يحكم هذا القاتل الشرير الأرض السيئة."
+    },
+    "1244": {
+      "password": "29267084",
+      "english_name": "Shadow Spell",
+      "name": "سحر الظل",
+      "description": "تفعل هذه البطاقة باستهداف وحش 1 مكشوف يتحكم به خصمك؛ يخسر 700 نقطة هجوم ولا يمكنه الهجوم أو تغيير وضعيته. عندما يغادر الملعب، دمر هذه البطاقة."
+    },
+    "147": {
+      "password": "63125616",
+      "english_name": "The Shadow Who Controls the Dark",
+      "name": "الظل المتحكم بالظلام",
+      "description": "ظل يسكن في الظلام، يشل خصومه ويجعلهم غير مؤذيين."
+    },
+    "615": {
+      "password": "43530283",
+      "english_name": "Hourglass of Courage",
+      "name": "ساعة الشجاعة الرملية",
+      "description": "إذا استُدعِيت هذه البطاقة بشكل عادي او مقلوب، تنخفض نقاط هجومها ودفاعها الأصليين للنصف حتى مرحلة نهاية دورك القادم. بعد ذلك، تُضاعَف نقاط الهجوم والدفاع."
+    },
+    "717": {
+      "password": "62337487",
+      "english_name": "Fortress Whale",
+      "name": "حوت الحصن",
+      "description": "يمكنك استدعاء هذه البطاقة بالطقوس ببطاقة سحر الطقوس، \"يمين حوت الحصن\"."
+    },
+    "699": {
+      "password": "77454922",
+      "english_name": "Fortress Whale's Oath",
+      "name": "يمين حوت الحصن",
+      "description": "تستخدم هذه البطاقة لإستدعاء طقوس \"حوت الحصن\". يجب عليك كذلك التضحية بوحوش من يدك أو ملعبك التي مجموع مستوياتها مساوِ لـ7 او أكثر."
+    },
+    "1252": {
+      "password": "45425051",
+      "english_name": "Fairy King Truesdale",
+      "name": "ملك الجنيات تروسدال",
+      "description": "بينما هذه البطاقة في وضعية الدفاع، تكسب جميع الوحوش من نوع جني التي تتحكم بها 500 نقطة هجوم ودفاع."
+    },
+    "565": {
+      "password": "17115745",
+      "english_name": "Yormungarde",
+      "name": "يورمونغارد",
+      "description": "ثعبان طويل للغاية يسكن في عالم الأسطورة."
+    },
+    "628": {
+      "password": "16246527",
+      "english_name": "Armored Rat",
+      "name": "فأر مدرع",
+      "description": "الفراء على هذا الجرذ الوحش قوي بما يكفي لصد السيوف."
+    },
+    "92": {
+      "password": "30090452",
+      "english_name": "Zanki",
+      "name": "زانكي",
+      "description": "نصله السريع يسبب ضررًا قاتلًا."
+    },
+    "672": {
+      "password": "54539105",
+      "english_name": "War-Lion Ritual",
+      "name": "طقوس أسد الحرب",
+      "description": "تُستخدم هذه البطاقة لاستدعاء \"أسد الحرب الخارق\" بالطقوس. يجب عليك أيضا التضحية بوحوش من يدك أو ملعبك مجموع مستوياتهم يساوي7 أو أكثر."
+    },
+    "127": {
+      "password": "75850803",
+      "english_name": "LaMoon",
+      "name": "القمر",
+      "description": "ساحرة تستمد قوتها من منظر القمر."
+    },
+    "190": {
+      "password": "09430387",
+      "english_name": "LaLa Li-oon",
+      "name": "لالا لي-أون",
+      "description": "مخلوق سحابي كهربائي، مطره الحمضي يجعله خطير جداً."
+    },
+    "148": {
+      "password": "99510761",
+      "english_name": "Lord of the Lamp",
+      "name": "سيد المصباح",
+      "description": "ينبثق هذا الجني من المصباح الغامض ويُطيع رغبات مُستَدعِه."
+    },
+    "72": {
+      "password": "76634149",
+      "english_name": "Kairyu-Shin",
+      "name": "كايريو-شين",
+      "description": "تنين البحر الملقب بملك المحيط، يهاجم أعداءه بموجات هائلة من المد والجزر."
+    },
+    "381": {
+      "password": "26378150",
+      "english_name": "Rude Kaiser",
+      "name": "القيصر الوقح",
+      "description": "بفأس في كل يد، يُلحق هذا الوحش ضرر ثقيل."
+    },
+    "229": {
+      "password": "80516007",
+      "english_name": "Rare Fish",
+      "name": "السمكة النادرة",
+      "description": "\"المنصهر\" + \"حورية البحر الفاتنة\""
+    },
+    "493": {
+      "password": "29402771",
+      "english_name": "Rainbow Marine Mermaid",
+      "name": "حورية قوس القزح البحرية",
+      "description": "حورية متحفظة لا تظهر إلا في أحداث نادرة جدًا. إنها تظهر فقط عندما يتكون قوس قزح كبير عبر السماء."
+    },
+    "577": {
+      "password": "04392470",
+      "english_name": "Leo Wizard",
+      "name": "الأسد الساحر",
+      "description": "ساحر بعباءة سوداء، هو في الواقع أسد متحدث متنكر."
+    },
+    "189": {
+      "password": "38035986",
+      "english_name": "Akakieisu",
+      "name": "أكاكيزو",
+      "description": "ساحر يلفظ تعويذات تجعل الوحوش تفقد الوعي."
+    },
+    "644": {
+      "password": "39239728",
+      "english_name": "Royal Guard",
+      "name": "الحارس الملكي",
+      "description": "جندي آلي صُنِعَ لحماية الملوك."
+    },
+    "599": {
+      "password": "20541432",
+      "english_name": "Key Mace #2",
+      "name": "صولجان المفتاح #2",
+      "description": "يخرج هذا الشيطان الأسوءَ من الجميع."
+    },
+    "509": {
+      "password": "42591472",
+      "english_name": "Laughing Flower",
+      "name": "الزهرة الضاحكة",
+      "description": "زهرة يمكن لضحكتها ان تربك عقول الخصوم."
+    },
+    "3507": {
+      "password": "10960419",
+      "english_name": "Time Magic Hammer",
+      "name": "مطرقة الوقت السحرية",
+      "description": "يجب استدعاؤه بشكل خاص بواسطة \"مخلب هيرموس\"، باستخدام وحش من نوع ساحر. إذا استُدعيَت هذه البطاقة بشكل خاص: استهدف وحش 1 آخر مكشوف على الملعب؛ جهز هذه البطاقة له. في بداية خطوة الضرر، إذا عارك وحشا للخصم: يمكنك رمي حجر نرد، واستبعد وحش الخصم حتى مرحلة الاستعداد من الدور رقم N بعد تفعيل هذا التأثير (N = النتيجة)."
+    },
+    "3508": {
+      "password": "46354113",
+      "english_name": "Rocket Hermos Cannon",
+      "name": "مدفع صاروخ هيرموس",
+      "description": "يجب استدعاؤه بشكل خاص بواسطة \"مخلب هيرموس\"، باستخدام وحش من نوع محارب. إذا استُدعيَت هذه البطاقة بشكل خاص: استهدف وحش 1 آخر مكشوف على الملعب؛ جهز هذه البطاقة له. يمكنه القيام بهجوم ثانٍ خلال كل مرحلة معركة، أيضًا، إذا هاجم وحشًا في وضعية الدفاع، ألحق ضرر معركة نافذا بخصمك."
+    },
+    "3509": {
+      "password": "19747827",
+      "english_name": "Red-Eyes Black Dragon Sword",
+      "name": "سيف التنين الأسود أحمر العنين",
+      "description": "يجب استدعاؤه بشكل خاص باستخدام \"مخلب هيرموس\"، باستخدام وحش تنين. إذا تم استدعاء هذه البطاقة بشكل خاص: استهدف وحشًا 1 آخر مكشوفًا في الملعب؛ جهز هذه البطاقة له. يكسب 1000 نقطة هجوم، و 500 نقطة هجوم/دفاع لكل وحش من نوع التنين في الملعب والمقبرة."
+    },
+    "3510": {
+      "password": "83743222",
+      "english_name": "Goddess Bow",
+      "name": "القوس السماوي",
+      "description": "يجب استدعاؤه بشكل خاص بواسطة \"مخلب هيرموس\"، باستخدام وحش من نوع محارب. إذا استُدعيَت هذه البطاقة بشكل خاص: استهدف وحشاً 1 آخر مكشوف على الملعب؛ جهز هذه البطاقة له. بينما هذه البطاقة مجهزة لوحش بهذا التأثير، ألغِ أول تأثير يُفعله خصمك خلال كل مرحلة معركة، أيضًا، بعد ذلك، يمكن للوحش المجهّز القيام بهجوم ثانٍ خلال مرحلة المعركة هذه."
+    },
+    "3511": {
+      "password": "44373896",
+      "english_name": "Destruction Dragon",
+      "name": "تنين الدمار",
+      "description": "يجب استدعاؤه بشكل خاص بواسطة \"ناب كريتياس\"، باستخدام \"حلقة الدمار\". مرة واحدة كل دور: يمكنك استهداف بطاقة 1 يتحكم بها خصمك؛ دمّرها. ثم، إذا كانت البطاقة وحشًا، ألحق ضررًا بخصمك مساويا لنقاطه الهجومية الأصلية."
+    },
+    "3512": {
+      "password": "53315891",
+      "english_name": "Timaeus the Knight of Destiny",
+      "name": "تيمايوس فارس المصير",
+      "description": "\"الفارس الأسطوري تيمايوس\" + \"الفارس الأسطوري كريتياس\" + \"الفارس الأسطوري هيرموس\"\nيجب إستدعائه بشكل خاص (من مجموعتك الإضافية) بإرسال البطاقات أعلاه من ملعبك إلى المقبرة (لا تستخدم \"الانصهار\".) لا يتأثر بتأثيرات البطاقات الأخرى. مرة واحدة كل معركة، إذا عاركت هذه البطاقة، خلال حساب الضرر (في دور كلا اللاعبين:) يمكنك جعل نقاط هجوم ودفاع هذه البطاقة يصبح مساويًا لنقاط هجوم الوحش الذي لديه أعلى نقاط هجوم على الملعب (أنت تختار، في حالة التساوي). عندما تُدَمَّر هذه البطاقة بالمعركة: يمكنك استدعاء 3 وحوش \"الفارس الأسطوري\" من يدك، مجموعتك و/أو مقبرتك، متجاهلًا شروط استدعائهم."
+    },
+    "3513": {
+      "password": "57470761",
+      "english_name": "Tyrant Wing",
+      "name": "الجناح الطاغي",
+      "description": "استهدف وحش تنين 1 في الملعب؛ جهزه بهذه البطاقة. يكسب 400 هجوم/دفاع، أيضًا يمكنه القيام بما يصل إلى هجمتين 2 على الوحوش خلال كل مرحلة معركة. مرة كل دور، خلال مرحلة النهاية، إذا هاجم الوحش المجهز بهذه البطاقة بهذا التأثير وحشًا للخصم: فدمر هذه البطاقة."
+    },
+    "712": {
+      "password": "90660762",
+      "english_name": "Meteor B. Dragon",
+      "name": "تنين النيزك الأسود",
+      "description": "\"التنين الأسود أحمر العينين\"+\"التنين النيزك\""
     }
   }
 }
