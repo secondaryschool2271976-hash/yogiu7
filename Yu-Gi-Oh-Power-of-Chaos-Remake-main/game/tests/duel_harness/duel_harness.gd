@@ -1417,14 +1417,13 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		var rest: String = ks.substr(3)
 		var id: int = -1
 		var hi: int = rest.find(".has:")
+		# A claim names its card the way a declaration does, and _pf_id is the one resolver for both: an id, an id
+		# string, or an English name the pack carries. int() here turned "has:Obelisk the Tormentor" into 0 and the
+		# claim fell into PF21E as unattributable even though the cell had declared that card by the same name.
 		if hi > 0:
-			id = int(rest.substr(hi + 5))
+			id = _pf_id(rest.substr(hi + 5))
 		elif rest.begins_with("field."):
-			var vv: Variant = (exp as Dictionary)[k]
-			if typeof(vv) == TYPE_INT or typeof(vv) == TYPE_FLOAT:
-				id = int(vv)
-			elif typeof(vv) == TYPE_STRING and str(vv).is_valid_int():
-				id = int(vv)
+			id = _pf_id((exp as Dictionary)[k])
 		if id <= 0:
 			# ATTRIBUTABLE OR NOT: this claim names a player and the extractor found no card id in it. It is counted
 			# here rather than skipped in silence, because a guard that reports only what it can attribute must also
@@ -1499,6 +1498,9 @@ func _pf_turn_steps(fname: String, sname: String, sc: Dictionary) -> void:
 
 
 ## card id -> the players this cell's OWN declarations give it, from every placement key the loader reads.
+## Every card value goes through _pf_id, the same resolver _pf_declared uses. int(e) turned a card declared by English
+## name into id 0, so the id _pf_declared indexed was never in this map and PF21C/PF21D skipped the cell in silence
+## (probe: the same card declared on p1 and claimed on p0 printed no warning at all).
 func _pf_driven_players(sc: Dictionary) -> Dictionary:
 	var drv: Dictionary = {}
 	for key in ["hand", "field", "grave", "banish", "deck_top", "deck_only", "deck_extra", "fusion", "summon_post", "gy_post", "bd_gy"]:
@@ -1511,12 +1513,10 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 				for e in (arr[p] as Array):
 					var cid: int = -1
 					if typeof(e) == TYPE_DICTIONARY and (e as Dictionary).has("card"):
-						cid = int((e as Dictionary)["card"])
-					elif typeof(e) == TYPE_INT or typeof(e) == TYPE_FLOAT:
-						cid = int(e)
-					elif typeof(e) == TYPE_STRING and str(e).is_valid_int():
-						cid = int(e)
-					if cid < 0:
+						cid = _pf_id((e as Dictionary)["card"])
+					else:
+						cid = _pf_id(e)
+					if cid <= 0:
 						continue
 					if not drv.has(cid):
 						drv[cid] = []
@@ -1529,7 +1529,9 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 		for e2 in (v2 as Array):
 			if typeof(e2) != TYPE_DICTIONARY or not (e2 as Dictionary).has("card"):
 				continue
-			var cid2: int = int((e2 as Dictionary)["card"])
+			var cid2: int = _pf_id((e2 as Dictionary)["card"])
+			if cid2 <= 0:
+				continue
 			var p2: int = int((e2 as Dictionary).get("p", 0))
 			if not drv.has(cid2):
 				drv[cid2] = []
@@ -1537,8 +1539,10 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 				(drv[cid2] as Array).append(p2)
 	var act: Variant = sc.get("act")
 	if typeof(act) == TYPE_DICTIONARY and (act as Dictionary).has("card"):
-		var ac: int = int((act as Dictionary)["card"])
+		var ac: int = _pf_id((act as Dictionary)["card"])
 		var ap: int = int((act as Dictionary).get("p", 0))
+		if ac <= 0:
+			return drv
 		if not drv.has(ac):
 			drv[ac] = []
 		if not (drv[ac] as Array).has(ap):

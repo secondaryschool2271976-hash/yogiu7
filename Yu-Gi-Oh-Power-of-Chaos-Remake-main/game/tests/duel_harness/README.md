@@ -3176,6 +3176,34 @@ namespaces: `PF08B/C`, `PF21D`, `PF24B` carry PF ids, `W01/W03/W04/W05/W06/W09/W
 warnings, and `== PRE-FLIGHT RULES split families ...`; every id prints its zero, so "ran, found none" and "never ran" are
 different lines.
 
+### 63. PF21C/PF21D skipped every card declared by English name, because the two sides of the comparison resolved names differently
+
+**The defect.** `_pf_declared` indexes a declaration through `_pf_id`, which resolves an id, an id string, or an English
+name the pack carries. `_pf_driven_players` indexed the same declarations through `int(e)`, which turns
+"Obelisk the Tormentor" into 0. So a card declared by NAME was never in the driven-players map, `all_absent` stayed true,
+and PF21C/PF21D skipped the cell without a word. The claim side had the same hole: `p0.hand.has:<name>` became id 0 and
+fell into PF21E as unattributable, where it is counted but never compared. Probe (`ctl_probe_name.json`: card 2500 declared
+by name on p1, claimed on p0) printed nothing at all on `14e14194`.
+
+**The fix.** Both sides now resolve through `_pf_id`, and an id that resolves to nothing (<= 0) is skipped instead of
+being attached to card 0. Nothing else about the rules changed.
+
+**The measurement, same corpora, driver `14e14194` before and `1b27d32d` after.**
+- Probe: `PF21D` 0 -> 1, naming card 2500 as declared to player 1 and claimed on player 0. The hole is closed.
+- Corpus (412 files / 2,255 cells, data pack): rejects 1 -> 1 (the red `ctl_0024_ok` control), `PF21D` 180/103 ->
+  180/103, `PF21E` 990/604 -> 990/604, `PF21C` 0 -> 0. No cell in the corpus moves, which is itself the finding: no
+  corpus cell declares a card by name and claims it, so this rule could not have been measured on the corpus at all.
+- Control corpus: 39 -> 38 rejects, and the one cell that left is named: `CTL PF21C2` (a negative on a card declared by
+  name) was charged by PF21C on the old driver BECAUSE of the bug. It is a legitimate claim about a declared card, so the
+  fixed rule does not charge it. That cell is kept as a must-not-fire control and a separate cell that is a true PF21C
+  (a negative on a card the cell declares nowhere) carries the rule instead, so PF21C still has a cell that proves it fires.
+  A charge set that changes because a false charge stopped is the fix working; it is written down here so nobody reads the
+  39 -> 38 as a rule being silenced.
+
+**Not covered.** A card declared by name that the custom pack does not carry still resolves to -1: `_pf_names` is built from
+`extra_cards.json` alone, so a BASE card named in English is a PF11 fault, not a silent skip. That is deliberate (a base
+card is not in the pack at all), but it means "declared by name" only works for pack cards.
+
 ## Greens that cannot fail: the open list (2026-12-07, driver `14e14194`)
 
 A green that cannot fail is a cell whose verdict is the same whether or not the card works. Four were found today (entries 58, 59,
