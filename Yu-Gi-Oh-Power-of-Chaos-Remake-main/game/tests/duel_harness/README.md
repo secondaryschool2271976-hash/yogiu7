@@ -530,3 +530,24 @@ cells, rc=0, executed=3 asserted=6 failed=0 guards=0, `expect_fail_ran=1` `exclu
 Limits: Joey only (there is no Core arm; the act refuses on Core by name). It drives the hand menu, so it measures
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
+
+## The four shapes of a false result
+
+Every wrong answer this harness has produced on 2026-12-07 is one of these four. Three of them print a line you can
+grep; one prints nothing at all.
+
+1. **An act declares an expect and never checks it.** Caught, and it is the only one that is: the run prints
+   `NO EXPECTATION REGISTERED: act kind '<x>' declared an expect and returned without checking one, so this cell
+   cannot go red` and charges a failure. The cell is red and can never go green, which is the safe direction. A cell
+   in that state measures nothing until the act is fixed.
+2. **An act checks the wrong thing.** Not caught, and it looks exactly like a pass. The only defence is that the
+   assertion names the card id and the number, not a count and not a shape.
+3. **A cell answers nothing and lets a default decide.** A prompt opens, no answer is declared, and the harness
+   takes the default - which for an optional question is usually "no". The run prints `PUMP GAP` and, before that,
+   `ASK QUEUED`. A card that did nothing because it was declined reads identically to a card whose effect is broken.
+4. **A fixture places a card the engine reads as a different class.** The board looks right and the number is real,
+   but it is the wrong card's number. The run prints a `PF08` fixture warning naming the card and the zone. A monster
+   placed in an S/T zone, or a card that is a monster in this tree and an Equipment in the real game, both land here.
+
+If a red looks like an engine defect, read the warnings before the assertion. On 2026-12-07 two "engine defects"
+were shape 3 and shape 4, and both warnings were printed in the log the whole time.
