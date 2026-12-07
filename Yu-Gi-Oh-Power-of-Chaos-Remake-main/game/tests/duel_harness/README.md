@@ -2711,7 +2711,9 @@ ordering by asserting the list without declaring from it. A declared cell proves
 as coverage.
 
 **Measured, from the fixture and the lane's log `ctl_0024_guard_in_control` (driver `211189c2`).** The fixture reached
-me on 2026-12-07 (`ctl_0024_guard_in_control.json`, 546 bytes) and it declares the key itself: `"act": {"p": 1, "z": 0,
+me on 2026-12-07 (`ctl_0024_guard_in_control.json`, 546 bytes; committed on this branch as `046b71dd`, byte-identical to
+the lane's copy, so the earlier note that this cell was in no JSON here was my miss and not the lane's) and it declares the key
+itself: `"act": {"p": 1, "z": 0,
 "kind": "native_flip", "position": 1, "flip": 1, "auto_dlg": true, "frames": 0, "jdlg": 0, "ui_ans": 0}`, under
 `"expect_fail": true`. `"frames": 0` is the cell's own declaration, and the driver takes it literally: `native_flip` (3886)
 drives only inside `if act.get("auto_dlg", false)` and calls `_drive_auto(duel, int(act.get("frames", 400)), ...)` at 3887,
@@ -2735,7 +2737,8 @@ reads `1 scenarios, 0 failed`; the census reads `controls_broken=0`; and only th
 `expect_fail_ran=1 broken=1`. That is the source, not a guess: `_broken` (191, bumped at 2032) is the trailer's counter,
 while the census bucket is set in an elif chain (2100) that `elif _open_prompt_here != "":` (2096) has already taken -
 buckets are exclusive per cell, so `prompt_open=1` is this cell's one bucket and the broken control is counted nowhere else. A
-lane that reads the DONE lines, the chunk summary or the census gets a green off a control the same log calls broken.
+lane that reads the DONE lines, the chunk summary or the census gets a green off a control the same log calls broken. That is
+a defect in the counting code, not in this fixture, and it is registered and fixed as entry 54.
 
 **The inline controls next door, for contrast.** The p20 files carry their controls inside the scenario list rather than as
 separate files: `p20_native_drive.json` scenario 2 is `CONTROL no answers: 37 survives (must fail)` and `p20_265.json` scenario
@@ -2787,3 +2790,40 @@ copy.
 reached the drive, and the fix is the sweep's composition, not the cell. Then grep the same log for `PF21 warned pair` before
 calling any of the 15 mis-authored: the warning names the cell and the card, and the act decides whether it is a defect or the
 control-switch case.
+
+### 54. A counter that lives inside an exclusive bucket cannot count a second thing
+
+**Looks like.** One cell that is two things at once - a control that cannot detect anything, and a cell whose prompt was left
+open - and a log that says so and says the opposite within ten lines.
+
+**Measured, in `ctl_0024_guard_in_control` (driver `211189c2`).** The same cell prints `DONE 1/1 ... control-ok`, then `!!
+CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a guard)`, then `1 scenarios, 0 failed`, then `== CENSUS
+executed=1 ... controls_broken=0 ... prompt_open=1`, and only the trailer carries `expect_fail_ran=1 broken=1`. Four summary
+lines, one event, and three of the four are wrong.
+
+**The cause, from the source.** The verdict chain is exclusive by design - its own comment says `buckets are exclusive per
+cell` - and it tests `elif _open_prompt_here != "":` (2096) before `elif _ctl_broken_this_cell:` (2100). `_cell_bucket` (8446)
+is the only place the per-bucket counters increment, so this cell adds 1 to `prompt_open` and 0 to `controls_broken`.
+`_census_sum` (2169) is built from those same counters, which is why they have to stay exclusive: it is checked against
+`executed` and prints `CENSUS MISMATCH` when they disagree. The broken control is counted at 2032, in the expect_fail branch,
+which runs before any bucket exists, and that number reaches the trailer only.
+
+**Why it is dangerous.** The census is the line a lane quotes to say what a sweep found, and this register has been quoting it
+all day. A cell can be red, named broken in one line, and missing from the count that summarises the run. The exit code does not
+save it either: it stays 1 because the same branch does `failures += 1` (2033), so the damage is confined to the numbers -
+which is the kind of damage a reader cannot see. Entry 45's shape, a result that reads green because the thing it names was
+never the thing measured, here in the counting code rather than in a cell.
+
+**Check.** In any log, grep `CONTROL BROKEN` and then read the census on the same file: `controls_broken=0` beside a broken
+control is this defect. One line each, same file, no cross-referencing.
+
+**Fix, built unrun, on `entry-54-broken-control-census`.** The names become the counter: `_ctl_broken_cells` is appended where
+the control breaks, the census and the trailer both print its size, and `_sc_ctl_broken` keeps counting only the cells whose
+bucket chain reached `controls_broken`, so `_census_sum` still equals `executed`. The census prints the overlay first and
+`ctl_broken_bucketed=` after it, so both numbers are visible and the sum still adds up. The exit condition reads the array. No
+cell changes bucket, verdict or exit code.
+
+**The control is the cell this entry was measured on**, `ctl_0024_guard_in_control.json`: `prompt_open` and control-broken at
+once, which is the only shape that can show the two numbers agreeing. Before the fix: census `controls_broken=0`, trailer
+`broken=1`, so the control fails. After: census `controls_broken=1 ctl_broken_bucketed=0`, trailer `broken=1`, so it passes.
+Unrun - the two numbers are owed by the lane that has the engine.
