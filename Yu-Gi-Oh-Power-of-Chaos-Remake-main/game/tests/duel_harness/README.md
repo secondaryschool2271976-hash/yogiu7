@@ -3073,6 +3073,8 @@ cell that is red for its own reasons keeps its red, and a cell whose prompt is s
 run must show: the 34 cells read RECORD, the six controls among them lose only the guard and read GREEN (a working control with no
 guard, entry 57), and the six `AUTO_DLG` cells in flip_y1 are untouched.
 
+Re-measured at 3x budget on e548a4c3: all twelve flip_y1 cells unchanged at 600 and 1800, the six AUTO_DLG cells GREEN with CONTROL OK at both, and 468 meets a third declared dialog at f107 (msg 251) that the declared budget never reaches.
+
 **The no-drive half was already guarded, and this entry was wrong to count it.** A flip cell with no `auto_dlg` that leaves a
 dialog, list or `ui_pending` open is caught at scenario end (1996) and reads "PROMPT LEFT OPEN, NOT A DEAD CARD", never green. So
 the 94 cells carrying no `auto_dlg` are not 94 false greens: they are green only where the effect needed no answer at all, and the
