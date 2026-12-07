@@ -1671,3 +1671,16 @@ grep any quoted sweep for the three markers and puts the cell count beside the r
 quoted as proof that choice cards work. `record-only-harness` at `db1ab51` (README md5
 `5185d5b06f09c52891e065208d923c62`, 2,456 lines, 48 entries), driver unchanged at `211189c2`; `corpus-driver-port` at
 `905147a` with the ported driver `c9bd248c1d763902fc90360578b457b7`.
+
+S18. **Entry 12 gains the `prompt_open` counter blindness; entry 48 corrected to 226/5.** `prompt_open` reads 0 in all
+77 CENSUS lines while five slice logs (18, 90, 102, 141, 201) carry `PROMPT LEFT OPEN`, each a response window (msg
+204) and each also carrying `UNDECLARED GUARD`; the `DIALOG` print exists only on the answer paths (4972, 5211, 5225,
+5237 on `211189c2`), which the `st_native` sweep route never takes. So the sweep's true shape is 226 of 231 scenarios
+with no prompt ever up, and 5 that had one and left it open, unanswered and charged, with nothing green in those five.
+Placed in entry 12 rather than entry 7 as main's message said, because entry 7 is placeholder rows and the level-0 mask
+and nothing in it concerns the guard pump; entry 12 is the end-of-cell prompt entry. `record-only-harness` at
+`c36d4f8` (README md5 `7890f05ab0f384bc81348bfa1699e1d8`, 2,475 lines, 48 entries). Also resolved the port residual:
+the four unported lines sit in `p_core_ask` (an act kind the shipping driver does not have), `list_cards` does not exist
+on the shipping line, and its row idiom already charges for both failure shapes (9427, 9430, 10375) - so nothing is
+re-placed and the port is complete as built. `corpus-driver-port` at `39cf517`, ported driver
+`c9bd248c1d763902fc90360578b457b7`.
