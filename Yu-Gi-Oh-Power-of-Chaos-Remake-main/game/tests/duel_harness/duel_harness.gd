@@ -9252,7 +9252,7 @@ func _query(duel, q: String) -> Variant:
 		"netreq": return _net_req()
 		"validated": return _validated
 		# pN.dlgmsg.I / pN.dlgtype.I = msg id / type of the I-th (0-based) dialog the harness answered, -1 when there was none.
-		# pN.dlghas.<msg> = bool, some answered dialog had that msg id. pN.dlgtext.has:<text> = bool, some answered dialog's
+		# pN.dlghas.<msg> = 1|0, some answered dialog had that msg id. pN.dlgtext.has:<text> = bool, some answered dialog's
 		# question contains <text> (custom prompts have msg -1, so this is how a cell names one). pN.listloc.I = engine loc
 		# of the I-th list window closed through the pump or the auto drive (13 Deck, 14 GY, 15 Banish, 12 Fusion), -1 when
 		# none; pN.listcount = how many. The player in the prefix is ignored, like pN.phase. Dialogs answered by a hook or
@@ -9262,16 +9262,16 @@ func _query(duel, q: String) -> Variant:
 		"dlghas":
 			for e in _prompt_log:
 				if str((e as Dictionary).get("k", "")) == "dlg" and int((e as Dictionary).get("msg", -2)) == int(parts[2]):
-					return true
-			return false
+					return 1
+			return 0
 		"dlgtext":
 			var want_t: String = q.substr(q.find("has:") + 4) if q.find("has:") >= 0 else ""
 			if want_t == "":
 				return null
 			for e2 in _prompt_log:
 				if str((e2 as Dictionary).get("k", "")) == "dlg" and str((e2 as Dictionary).get("text", "")).find(want_t) >= 0:
-					return true
-			return false
+					return 1
+			return 0
 		"listloc": return _prompt_nth("list", "loc", int(parts[2]))
 		"listcount":
 			var lc := 0
