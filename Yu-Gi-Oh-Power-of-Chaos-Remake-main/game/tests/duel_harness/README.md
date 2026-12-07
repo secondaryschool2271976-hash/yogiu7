@@ -2957,10 +2957,14 @@ control itself.
 **What the six are, then.** Controls that worked, reddened by the same `NO AUTO DIALOG` guard that reddens their subjects (entry
 55). They are evidence for that entry's bucket 1 from the control side, and they are not evidence that any control failed.
 
+**The failure mode is the other direction.** A GREEN control cell quoted as if it said something about its subject. Two healthy
+controls were read that way today and it cost a round. The colour answers one question - did a failure event survive - and it never
+answers whether the card worked.
+
 **Check.** Grep `CONTROL OK` and `CONTROL BROKEN`, never the colour. A RED control cell with `CONTROL OK` beside it is a guard, not
 a control failure, and the trailer's `broken=` is the count to quote.
 
-## A cell that says "the game chose for the player" must first have the player as the chooser
+### 58. A cell that says "the game chose for the player" must first have the player as the chooser
 
 Entry 58. The chooser helpers all gate on one line, `custom_duel_ops.gd:4942`:
 
@@ -3003,3 +3007,113 @@ reported to the register; the entry exists so it cannot happen a fourth time.
 Still open: `msg 109` opens with `{ "type": 0, "msg": 109, "subs": [], "buttons": 0, "default": -1 }`
 and the flip then completes (`+7=0x10 -> 0x12`) with no target taken. Whether 109 carries the target
 question or is a notice nothing dismisses is not measured here.
+
+### 59. A designation effect needs a click route, and only `card_action` has one
+
+**Looks like.** A cell drives a card that asks for a target, the log shows the dialog answered, the board is unchanged, and the cell
+is GREEN because every expect it carries was satisfied by a board nothing touched.
+
+**Measured in the driver (`14e14194`, the build that carries entry 58b).** `ui_target_selection_mask` is clicked in exactly two
+places: the `card_action` branch at 3827, gated on `int(duel.ui_target_selection_mask) != 0 and act.has("targets")`, and the step
+route at 5318-5322 inside `_scenario`. `_drive_auto` (8052-8110) answers `dialog_open`, `list_open` and `ui_pending` and does
+nothing else: it has no hover, no zone click, no read of the mask. So a designation effect driven by `native_flip`, `joey_flip` or
+`native_flip_summon` answers its dialog and then has nothing to click.
+
+**It is a false negative, not a card defect.** The card is fine; the act cannot say "pick target 2". A sweep cell that reports
+"nothing happened" on a designation card through a flip kind has measured the missing route, and the sweep's green says the route
+was never there.
+
+**The rule.** A cell for a designation effect must name its target, through `card_action` with `targets` or the 5318 route. Those
+two routes are the only places the effect is gradable at all.
+
+**Check.** For each designation card, at least one cell must click a target, and that cell needs a control that suppresses the click
+and must go RED. A designation sweep whose every cell uses a flip kind is measuring the route.
+
+### 60. A cell may only declare an answer for a dialog its act can open
+
+**Looks like.** 34 cells in the flip family print `NO AUTO DIALOG` at both budgets (entry 55), RED on that guard alone with every
+expect passing. All 34 declare `act.jdlg`, so the harness reads a declared answer the act could never use: a flip that opens no
+dialog cannot consume it.
+
+**The inversion that turns it into a green machine.** `_dlg_answer_for` (7922-7937) charges a guard when `auto_dlg` is set and
+`jdlg` is missing; `_note_dlg_use` (8094-8105) charges `NO AUTO DIALOG` when `jdlg` is declared and no dialog is met. Together they
+make an honest no-dialog flip cell RED whichever way it declares. Delete the declaration and both guards go quiet: the cell is GREEN
+and has proved nothing. On this act family the cheapest route to a green is to remove the key that would have said what the cell
+expected.
+
+**What the guard should say.** Not "a failure" - the declaration is unexercised, not wrong, and a reader who sees a red cell
+concludes the card did not work. A cell whose act cannot open a dialog belongs in RECORD (never a pass), or the act should refuse the
+declaration at setup: `native_flip` plus `jdlg` on a card with no dialog is a fixture error the harness can name before the run.
+
+**Check.** Count `DLG key=jdlg value=` lines against `AUTO_DLG` lines per cell. Declaration with no dialog is unexercised;
+no declaration on a dialog-opening act is the default the 7931 guard already rejects.
+
+### 61. The label-space swap is a new way to manufacture a green, and its control is not in the tree
+
+**What landed.** `5a0551c` adds `expect_space` ("flipper_p0") and a second trigger: any cell whose `name` contains
+`[Joey expect labels:` gets `p0.` and `p1.` swapped before the comparison, with an `EXPECT SPACE:` line printed so a reader can see
+the swap happened. For the flip_j cells, whose expects are written from the flipper's point of view, that is right.
+
+**Why it is a trap.** The swap is a second place where the comparison can be made against the wrong side. Three cells in `flip_j1`
+carry the name fragment today and none of them carries the `expect_space` key, so all three are armed by their display name. A cell
+that copies that name but keeps plain-space expects now compares one side's value against the other side's expectation and can go
+GREEN on a board that is wrong. A name is a string that travels with copy-paste; it should not arm a comparison.
+
+**The control the driver names and the tree does not have.** The comment on the change says `ctl_expect_space_swap.json` holds a
+deliberately wrong expectation under the same declaration and must stay RED, so a masking swap is caught. No file matching
+`expect_space` exists anywhere in the repository: `git ls-files` finds none. The check has never been shown to fire, so the swap is
+unmeasured and a green under it is not evidence.
+
+**The rule.** A swap is a manufactured green until a cell under the same declaration holds a wrong expectation and stays RED. Arm it
+with the explicit key only.
+
+**Check.** Commit the control, run it, require RED. Then grep the corpus for cells whose name carries the fragment, and require each
+of them to declare `expect_space` so the arming is visible in the fixture and not only in the driver.
+
+## Greens that cannot fail: the open list (2026-12-07, driver `14e14194`)
+
+A green that cannot fail is a cell whose verdict is the same whether or not the card works. Four were found today (entries 58, 59,
+60 and 61). The rest of this list is what the same shape looks like elsewhere in the corpus: each item names the mechanism, the
+cell or the count, and the check that would catch it. None of it is fixed.
+
+1. **A flip-family act with no `auto_dlg` drives nothing.** `_drive_auto` runs only under `act.get("auto_dlg", false)`
+   (3766, 3887, 4010); without it the act calls `_idle(duel, 4000)` (3772, 3894, 4012), which runs frames until the duel is idle and
+   answers nothing. 94 of the 152 cells in `native_flip`, `joey_flip` and `native_flip_summon` carry no `auto_dlg`. A card that
+   opens a dialog stops the idle at once and the board never moves, so every absence-expect passes. Named cell:
+   `flip_3065_own_gy.json` "3065 Des Feral Imp (p1) FLIP via battle flip -> p1's own GY card shuffles" asserts `p1.grave.count: 0`
+   with no `auto_dlg`. **Detect:** re-run with `auto_dlg: true` and `jdlg`; if the verdict moves, the green was silence. That is the
+   same experiment that turned 34 cells RED when the lane added the declaration.
+
+2. **The declaration penalty (entry 60).** Removing the declaration is the cheapest route to a green on the flip kinds.
+   **Detect:** a cell's verdict must never improve when a declaration is removed; record a missing declaration as RECORD or
+   UNMEASURED, never GREEN.
+
+3. **The `expect_space` swap (entry 61).** Armed by a name fragment, with its named control absent. **Detect:** the control must
+   exist and be RED; every armed cell must declare the key.
+
+4. **No click route under the flip kinds (entry 59).** `_drive_auto` never clicks a board target. **Detect:** a `card_action` twin
+   with `targets` for every designation card, plus a control with the click suppressed that must go RED.
+
+5. **`ui_ans` has no declaration guard.** `_drive_auto` answers every `ui_pending` with `ui_ans` (8052, 8099), default 0, and no
+   guard requires the key, where the dialog answer has one at 7931. A cell that asserts the effect of a particular UI choice without
+   declaring `ui_ans` proves option 0. **Detect:** charge a guard when a `ui_pending` is met and `ui_ans` is absent, the shape of
+   7931; today only the `AUTO_UI ... -> 0` line records it.
+
+6. **A key read only on another act's branch.** The strict validator rejects keys no code reads anywhere, and the per-act unread-key
+   guard exists for `attack_declare` (425) and for the dialog keys (7922). A key this act never reads but another act does is a gate
+   nobody sets, and the cell passes on the default. **Detect:** the key-by-key table in this register, applied per act kind rather
+   than per corpus.
+
+7. **Cells whose every expect the untouched board already satisfies.** 149 of the 2251 corpus cells assert nothing but zero, false
+   or empty. That is legitimate when the board starts non-empty (the card left the zone, the LP moved); it is a no-op when the zone
+   was empty and stays empty. **Detect:** require one positive assertion about the effect, or a twin cell that asserts it, and treat
+   a cell whose every expect holds before the act as RECORD.
+
+8. **A clock stop on a GREEN cell.** `AUTO_TIMEOUT` and `AUTO_STOP` return without a verdict (8056-8059, 8106), so a drive that
+   never reached the effect leaves the absence-expects satisfied and the cell GREEN. Entry 55 made the timeout a clock rather than a
+   verdict in the report; at the cell it is still a pass. **Detect:** a cell that prints either line is UNMEASURED, and the check is
+   a grep of every run's log for a GREEN cell carrying one.
+
+9. **`record_only` is the shape to copy.** The driver gives such a cell the verdict RECORD, "never a pass, never a card finding"
+   (2112), and PF27/PF28 reject a cell that asserts nothing without the marker, or carries both a marker and a claim (902, 907).
+   Items 1, 2 and 7 need the same treatment, not a new mechanism.
