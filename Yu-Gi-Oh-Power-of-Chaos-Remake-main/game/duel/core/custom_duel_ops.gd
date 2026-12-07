@@ -2021,6 +2021,18 @@ static func record_fusion_check(duel, p: int, fid: int, mat_idxs: Array) -> void
 	state(duel)["fusion_gate"] = false
 
 
+## 1 if the monster now in p/z was FUSION summoned. Two marks, because the two paths leave different ones:
+## the engine sets bit 14 of the zone entry (the same bit f56b9e0 reads for "Must be Fusion Summoned"), and the
+## custom summon from the Fusion pile records a fusion check that it consumes before the summon lands.
+static func is_fusion_summon(duel, p: int, z: int, cid: int) -> bool:
+	if z >= 0 and z < 5:
+		var fz: int = DuelMem.zone(p & 1, z)
+		if (duel.m.u32(fz) & 0x4000) != 0:
+			return true
+	var fc: Dictionary = state(duel).get("fusion_check", {})
+	return fc.has("%d:%d" % [p & 1, cid])
+
+
 static func take_fusion_check(duel, p: int, fid: int) -> Array:
 	var fc: Dictionary = state(duel).get("fusion_check", {})
 	var k: String = "%d:%d" % [p & 1, fid]

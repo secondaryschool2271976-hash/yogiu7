@@ -880,6 +880,34 @@ static func _garzett_fix_from_tributes(duel, p: int, z: int, cid: int) -> bool:
 	return true
 
 
+## Cards that print "When/If this card is Fusion Summoned". Dispatched from the fusion_summoned signal that
+## CustomCardEffects.on_summon_or_flip raises beside the summon kind, so a native fusion and a custom summon from the
+## Fusion pile both reach it. Only the printed clause goes here: a card's riders are separate work.
+const FUSION_SUMMON_IDS: Array[int] = [3250, 3267]
+
+
+static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
+	p &= 1
+	if not (cid in FUSION_SUMMON_IDS) or CustomDuelOps.is_skill_drain_active(duel):
+		return
+	var opp: int = 1 - p
+	match cid:
+		3267: # Elemental HERO Gaia: target 1 face-up monster the opponent controls; until the End Phase its ATK is
+			# halved and this card gains that amount. The pick is the first face-up monster, left to right, so the
+			# cell is deterministic.
+			for zz in 5:
+				if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz):
+					var ga: int = CustomDuelOps.eff_atk(duel, opp, zz)
+					var ghalf: int = ga / 2
+					CustomDuelOps.set_stat_val(duel, opp, zz, ghalf, -1, true)
+					CustomDuelOps.add_stat_mod(duel, p, z, ga - ghalf, 0, true)
+					break
+		3250: # Elemental HERO Great Tornado: halve the ATK and DEF of every face-up monster the opponent controls.
+			for zz in 5:
+				if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz):
+					CustomDuelOps.set_stat_val(duel, opp, zz, CustomDuelOps.eff_atk(duel, opp, zz) / 2, CustomDuelOps.eff_def(duel, opp, zz) / 2, false)
+
+
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:
 	p &= 1
 	var opp = 1 - p

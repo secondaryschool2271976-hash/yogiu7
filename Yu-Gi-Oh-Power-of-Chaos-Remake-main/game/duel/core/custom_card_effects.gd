@@ -647,9 +647,17 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	# azar de la mano del controlador (la eleccion del rival es del CPU).
 	if cid == 1256 and norm_kind in ["flip_summon", "flipped"] and not CustomDuelOps.net_remote_owner(duel, p):
 		CustomDuelOps.discard_random(duel, p & 1, 1)
+	# Fusion summon signal: a flag BESIDE kind, never instead of it. 2560 Infernal Rage gates on kind == "special"
+	# and a native fusion raises the hook with exactly that kind, so changing the kind here would silence a card
+	# that works today. Cards that print "When/If this card is Fusion Summoned" are dispatched from this flag.
+	var fusion_summoned: bool = z >= 0 and z < 5 and CustomDuelOps.is_fusion_summon(duel, p & 1, z, cid)
+	if fusion_summoned:
+		CustomDuelOps.set_zflag_net(duel, p & 1, z, "fusion_summoned", true)
 	if not flip_remote_skip:
 		CustomEffectsMonsters1.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsMonsters2.on_summon_or_flip(duel, p, z, cid, norm_kind)
+		if fusion_summoned:
+			CustomEffectsMonsters2.on_fusion_summon(duel, p, z, cid)
 		CustomEffectsHorus.on_summon_or_flip(duel, p, z, cid, norm_kind)
 		CustomEffectsHorus.on_opponent_summon(duel, p, z, cid, norm_kind)
 	st_sof.erase("ss_src_loc")  # only valid for the hook of the summon that set it
