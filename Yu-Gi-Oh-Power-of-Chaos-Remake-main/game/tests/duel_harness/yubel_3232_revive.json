@@ -1,0 +1,100 @@
+{
+ "scenarios": [
+  {
+   "name": "E1 3232 Spirit of Yubel destroyed with 3230 Yubel in the GY: 'If this card is destroyed: You can Special Summon 1 of your Yubel' - 3230 arrives in the freed zone.",
+   "field": [
+    [
+     {
+      "card": 3232,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3230
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3232,
+    "loc": "field"
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.field.0": 3230,
+    "p0.grave.has:3232": true
+   }
+  },
+  {
+   "name": "E2 CONTROL a plain monster (Avian 2555) destroyed with 3230 in the GY: nothing is summoned, 3230 stays in the GY.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3230
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 2555,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3230": true
+   }
+  },
+  {
+   "name": "E3 CONTROL 3232 destroyed with only 3234 in the GY: 3234's summon procedure allows only Yubel - Terror Incarnate, so the clause must NOT reach it.",
+   "field": [
+    [
+     {
+      "card": 3232,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "gy_post": [
+    [
+     3234
+    ],
+    []
+   ],
+   "act": {
+    "kind": "native_destroy",
+    "p": 0,
+    "z": 0,
+    "card": 3232,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:3234": true
+   },
+   "answers": [
+    1
+   ]
+  }
+ ]
+}

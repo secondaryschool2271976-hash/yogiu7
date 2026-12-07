@@ -955,6 +955,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				# destruction freed is still held by the engine's queue, and a guard here turned that deferral
 				# into a silent skip (measured: the target was destroyed and nothing revived).
 				CustomDuelOps.special_summon_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, nc_rev, opp, true, false)
+	if cid == 3232 and kind == "special": # Spirit of Yubel: add-or-Set a "Yubel"-mentioning Spell/Trap
+		_sy_add_or_set(duel, p)
 	if cid == 3179 or cid == 3180: # Ojama King / Ojama Knight: lock Monster Zones of the opponent
 		CustomOjama.on_summon(duel, p, z, cid, kind)
 	CustomOjama.on_summon_blue_red(duel, p, cid, kind)  # Ojama Red (3253): Normal Summon only
@@ -1763,6 +1765,73 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 500, 0, false)
 
 
+## Spell/Trap cards in the pool whose printed text mentions "Yubel". MEASURED 2026-12-07: all 816 rows of
+## assets/cards/extra_cards.json were searched and NO Spell or Trap prints it (the only hits are the five Yubel
+## monsters plus Elemental HERO Neos Kluger and Neos Wiseman). 3232's add-or-Set clause is written against this table
+## and is therefore implemented-and-unmeasurable: when a Yubel-mentioning Spell/Trap ships, its id goes here and the
+## clause starts working with no other change.
+const YUBEL_MENTIONING_ST: Array[int] = []
+
+## Cards whose name IS "Yubel": 3230 Yubel, 3231 Yubel - Terror Incarnate and 3234 Yubel - The Ultimate Nightmare
+## (both of the latter print "This card's name becomes 'Yubel'"). 3232 Spirit of Yubel is NOT one of them, so a
+## substring match on "yubel" wrongly let 3232 revive itself (measured 2026-12-07: E3 went green with 3232 back on
+## the field).
+const YUBEL_NAME_IDS: Array[int] = [3230, 3231, 3234]
+
+
+## 3232: "If this card is Special Summoned: You can add 1 'Yubel'-mentioning Spell/Trap from your Deck to your hand,
+## or Set it." Once per turn, hopt slot 2 (slot 1 is the attack-declaration summon).
+static func _sy_add_or_set(duel, p: int) -> void:
+	p &= 1
+	if CustomDuelOps.is_skill_drain_active(duel) or not CustomDuelOps.can_hopt(duel, p, 3232, 2):
+		return
+	var pred := func(d, idx, _s) -> bool:
+		var rid: int = CustomDuelOps.raw_id(d, idx)
+		return rid in YUBEL_MENTIONING_ST and (CustomDuelOps.is_spell(d, idx) or CustomDuelOps.is_trap(d, idx))
+	if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, pred, false) < 0:
+		return
+	var take := func(mode: int) -> void:
+		if not CustomDuelOps.can_hopt(duel, p, 3232, 2):
+			return
+		var di: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, pred, false)
+		if di < 0:
+			return
+		CustomDuelOps.mark_hopt(duel, p, 3232, 2)
+		if mode == 1 and CustomDuelOps.free_st_zone(duel, p) >= 0:
+			CustomDuelOps.set_st_from_pile(duel, p, CustomDuelOps.LOC_DECK, di, p, false)
+		else:
+			CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, di)
+	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
+		"روح يوبيل: هل تريد إضافة بطاقة سحر/فخ تذكر يوبل من المجموعة؟",
+		"Espíritu de Yubel: ¿añadir 1 Mágica/Trampa que mencione a Yubel del Deck?",
+		"Spirit of Yubel: add 1 Yubel-mentioning Spell/Trap from your Deck?"),
+		func() -> void:
+			CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("إلى اليد أم تُوضع؟", "¿A la mano o Colocada?", "Add to hand, or Set it?"),
+				[CustomDuelOps.lang_text("إلى اليد", "A la mano", "Add to hand"), CustomDuelOps.lang_text("توضع", "Colocada", "Set it")],
+				[0, 1], func(tok) -> void: take.call(int(tok))))
+
+
+## 3232: "If this card is destroyed: You can Special Summon 1 of your 'Yubel' that is banished or in your hand, Deck,
+## or GY." The predicate is the NAME, not a fixed id, and ss_route_ok still applies, so 3231 and 3234 are refused
+## unless their own named card is the one summoning: today this clause can legally reach 3230 and another 3232.
+static func _yubel_ss_any(duel, p: int, locs: Array) -> void:
+	p &= 1
+	if CustomDuelOps.free_monster_zone(duel, p) < 0:
+		return
+	var pred := func(d, idx, _s) -> bool:
+		var rid: int = CustomDuelOps.raw_id(d, idx)
+		return rid in YUBEL_NAME_IDS and CustomDuelOps.ss_route_ok(d, rid)
+	# Card-text order, first legal copy: the clause is a single optional pick out of four public piles, and the
+	# deterministic first match keeps one prompt per clause. MEASURED 2026-12-07: 3231/3234 in the GY are skipped by
+	# ss_route_ok (their own procedures only allow being summoned by 3230/3231), so the reachable targets today are
+	# 3230 and another 3232.
+	for l in locs:
+		var i: int = CustomDuelOps.choose_pile_card(duel, p, int(l), pred, false)
+		if i >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, int(l), i, p, true, false)
+			return
+
+
 ## Yubel (3230) and Yubel - Terror Incarnate (3231) both print "Special Summon 1 ... from your hand, Deck, or GY":
 ## the location is the player's choice when more than one holds a copy, and the only candidate otherwise.
 static func _yubel_loc_label(loc: int) -> String:
@@ -1881,6 +1950,15 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						"Yubel: Special Summon 1 Yubel - Terror Incarnate from your hand, Deck, or GY?"),
 						func() -> void:
 							_yubel_ss_from_hand_deck_gy(duel, p, 3231))
+		3232: # Spirit of Yubel: "If this card is destroyed: You can Special Summon 1 of your 'Yubel' that is banished
+			# or in your hand, Deck, or GY."
+			if not CustomDuelOps.is_skill_drain_active(duel):
+				CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
+					"روح يوبيل: هل تريد استدعاء يوبل من البطاقات المستبعدة أو اليد أو المجموعة أو المقبرة؟",
+					"Espíritu de Yubel: ¿Invocar por Procedimiento Especial a un Yubel desterrado o en la mano, Deck o Cementerio?",
+					"Spirit of Yubel: Special Summon 1 of your Yubel that is banished or in your hand, Deck, or GY?"),
+					func() -> void:
+						_yubel_ss_any(duel, p, [CustomDuelOps.LOC_BANISH, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]))
 		3184: # Elemental HERO Darkbright: "If this card is destroyed by battle and sent to the Graveyard: Target 1
 			# monster your opponent controls; destroy that target." The predicate reads a raw id rather than
 			# is_monster(), which is false for Fusion Monsters (a legal target here).
