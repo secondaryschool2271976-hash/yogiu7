@@ -3536,3 +3536,23 @@ strip directly.
 
 **Population after the twin.** The tree as it stands after `ctl_0024b_ok.json` was added with the 9999 pair walks
 412 files and 2,255 cells; the numbers above are true of the 411-file, 2,254-cell census this entry names.
+
+### 72. The guard table says which of its own rows are unmeasured, and that is worth more than one that reads complete
+
+**Population (2026-12-07).** `guard_audit_logs/GUARD_AUDIT.md` audits 40 guards in the driver: A load-time and pre-flight 9, B setup/board 7, C act-path/route 3, D dialog 6, E expect/verdict 15. Each row carries a per-side mark: `M` measured in a log in that folder, `S` static read only, `-` not established. A row with one side only is marked UNPROVEN and is not evidence, so the table distinguishes what is proven on both sides, what on one, and what on neither.
+
+**Nine rows are unproven on both sides**: registry-unavailable, `attack_declare` unread, unknown key, the `--control` holes, CELL BUDGET, BAD ZONE QUERY, the SPELL to GY row, and the board-not-loaded family. A guard table that names its own unmeasured rows is the honest artifact; a complete-looking one is not, because the unmeasured rows are exactly where a false red or a green machine hides.
+
+**Re-measured on the landing tip** (`b8f7c7a1`, then `dea12774`), not taken from the audit's own logs: `flip_427_own` 2 scenarios 0 failed exit 0; `p20_flip` 7 scenarios 0 failed exit 0, census `executed=7 judged_passed=7 judged_rejected=0 controls_broken=0`; `flip_j1` under `--game=joey` reads its cells RECORD with `DLG UNEXERCISED` printed, which matches the entry-60 correction that the four `flip_j1` controls read RECORD and then `CONTROL OK`, not GREEN.
+
+**The invocation is part of the number.** A bare `flip_j1` run without `--game=joey` marks every cell `NOT JUDGEABLE (wrong dialect for this sweep)`, and a bare `p20_flip` run needs longer than 55 s to reach a verdict. Quoting a census from either of those runs would produce a number nobody can reproduce; the fixture and its flags travel together.
+
+### 73. A control run passed while the plain run was red, so a control run alone cannot catch a key changing its return type
+
+**What happened.** A harness change made `pN.dlghas.<msg>` and `pN.dlgtext.has:<text>` return `1|0` instead of `true|false`, to let a cell assert the msg id. `prompt_which_twin.json` still asserted booleans. The plain run read 2 cells RED, exit 1, with `expected p0.dlgtext.has:from your Deck == true, got 1`. The `--control` run of the same fixture stayed exit 0 with `8/8 flipped expects rejected` on both twins, because a flipped boolean expectation fails for the same reason the unflipped one did: the reader's type, not the board.
+
+**Bisected, not assumed.** The same fixture on the same tree with the reader change stashed reads 5 scenarios 0 failed exit 0, so the change caused the reds and the branch did not.
+
+**Blast radius, counted.** Across the 412 fixture files the only boolean expectations on `dlghas.` or `dlgtext.has:` are the five lines in `prompt_which_twin.json`. The fixture side was the side to move and the change closes completely; had other fixtures carried booleans, the reader would have been the wrong side to move and the fixtures the right one.
+
+**The rule.** Run the plain pass as well as the control pass. `--control` proves that the checks can reject a wrong expectation; it cannot prove that a reader still returns the type the expectations were written against.
