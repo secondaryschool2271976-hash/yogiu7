@@ -1618,3 +1618,18 @@ declares a pick, and this class declares none - and why the key looks inert: the
 written, not built: a choice-subject cell must show the prompt opened on the player's side or the green is a fixture
 error. Register now 45 entries; `record-only-harness` at `37bfdcb` (README md5
 `5710421e363c572b589221b5d17aad70`, 2,320 lines), driver unchanged at `211189c2`.
+
+S14. **Register entry 46: a control written on the build tree cannot run on the corpus instrument.** Found while
+pre-flighting entry 45's control: the lane's `traps_native_flip_sep.json` (md5
+`b1b15228a5431f66d6ce906a7590d42f`, 6 cells) names its pick with `act.pick_ids` in four cells, and `pick_ids` appears
+nowhere on `211189c2` - grep returns 0 - while both `native_flip` kinds do exist here (100 `ACT_KINDS`). The lane
+measured 6/6 green on build-100 `82c0b8f2`, where the key exists. The divergence now runs both ways: entry 19 recorded
+the record-only driver carrying accounting the build tree lacks, and this is the build tree carrying a key the corpus
+instrument does not, so neither tree is a superset and a control that cannot run returns a guard or a pass, neither of
+which is a measurement. The entry records the measured site (`native_flip` at 3871 reads z, position, flip, `dlg_map`,
+`dlg_seq`, `rclick_pick`, `answer_now`, `auto_dlg`, frames, `ui_ans`, `pick`, `bytes` - not `pick_ids`, not `answers`),
+the two guards that would fire (`_check_dict_keys` 403-414 via 2813, `_dlg_answer_for` 7925-7935), and a runnable
+check: list every scenario and act key a foreign control declares and grep each against the driver; any zero is dead
+here. Entry 45 now carries the control's status and what it must do once re-emitted through `prompt_picks`. Register
+now 46 entries; `record-only-harness` at `054ba3b` (README md5 `85455f18e422eb9a6eb55d198f150379`, 2,362 lines),
+driver unchanged at `211189c2`.
