@@ -1684,3 +1684,17 @@ the four unported lines sit in `p_core_ask` (an act kind the shipping driver doe
 on the shipping line, and its row idiom already charges for both failure shapes (9427, 9430, 10375) - so nothing is
 re-placed and the port is complete as built. `corpus-driver-port` at `39cf517`, ported driver
 `c9bd248c1d763902fc90360578b457b7`.
+## T. Engineering record, 2026-12-07 (a timeout kill is void for the caller's patience, and a fixed-frame loop cannot be waiting)
+
+T1. **Rule one: a run killed by the caller's timeout is void for the caller's patience, not evidence about the code.**
+Quote the owner of the timeout with the number: `rc=124 (caller timeout 100s)` and `rc=124 (runner gave up)` are
+different findings, and only the second is about the program.
+
+T2. **Rule two: a loop that runs a fixed frame budget cannot be "waiting" on a state.** Where a flow runs
+`for f in 360:` with no break, a run that never prints its post-loop marker has run out of wall clock, not out of
+condition, so a missing marker is not by itself a hang.
+
+T3. **Both earned this morning.** The patched helper passes unpinned at 1280x1024 with all five markers and the same
+board as the pinned baseline, so the earlier failure was the caller's 100s timeout and the cell was void, not red. One
+cell now says the patch works unpinned; the other ten are being re-run the same way and are not yet anything.
+
