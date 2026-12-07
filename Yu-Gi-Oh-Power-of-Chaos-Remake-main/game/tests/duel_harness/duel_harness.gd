@@ -188,7 +188,10 @@ var _asserted := 0           # individual expect keys evaluated (live)
 var _excluded := 0            # failed checks absorbed by an expect_fail control (expected failures)
 var _expect_fail_ran := 0     # expect_fail scenarios that RAN (renamed from _controls_fail: the trailer printed
                               # it as controls_fail=, which reads as "controls that failed" and counts executions)
-var _broken := 0              # expect_fail controls that unexpectedly passed: a RED of their own
+var _ctl_broken_cells: Array[String] = []   # expect_fail controls that unexpectedly passed: a RED of their own, kept BY
+                                            # NAME so the census and the trailer print one array size and cannot
+                                            # disagree (2026-12-07, entry 54: the bucket chain is exclusive, so a cell
+                                            # that is also prompt_open used to vanish from every summary but the trailer)
 var _in_control := false      # inside an expect_fail scenario, so a printed failure is the expected one
 var _controls := 0           # flipped keys evaluated
 var _route_tap := 0            # cells driven by a real tap (cursor + press through set_frame_input)
@@ -2029,7 +2032,7 @@ func _run() -> void:
 				# but it IS a failure event. META_SELFTEST_PATCH_0003: this branch used to bump only `broken`, so a file
 				# whose control had silently broken printed broken=1 and still exited 0. A red that never reaches the
 				# exit code is a green to every lane that reads rc.
-				_broken += 1
+				_ctl_broken_cells.append(_sc_name)
 				failures += 1
 				_ctl_broken_this_cell = true
 				print("  !! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a guard): no check of its own failed, so this control cannot detect a wrong result (guard failures kept: %d)" % got_guard)
@@ -2125,7 +2128,7 @@ func _run() -> void:
 			# line on this same verdict carries the count; this word says why the cell is not green.
 			_cell_verdict = "GUARD (prompt answered with no declared answer for it: %d - proves the runner's default, not the claim)" % _dlg_fallback_here
 		_verdict_names[_sc_name] = true
-		# controls_broken is counted by _cell_bucket at the verdict below
+		# controls_broken as a BUCKET is set by _cell_bucket at the verdict below; the count to quote is _ctl_broken_cells.size()
 		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before])
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
@@ -2212,7 +2215,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d guarded=%d prompt_open=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_guarded, _sc_prompt_open])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d guarded=%d prompt_open=%d ctl_broken_bucketed=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _ctl_broken_cells.size(), _sc_guarded, _sc_prompt_open, _sc_ctl_broken])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -2283,7 +2286,7 @@ func _run() -> void:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== ROUTE tap=%d inject=%d (tap = cursor + press through set_frame_input; inject = harness wrote the choice registers and called f53a400)" % [_route_tap, _route_inject])
 	print("== DLG FALLBACKS cells=%d answers=%d :: %s" % [_dlg_fallback_cells.size(), _dlg_fallback_total, ("none" if _dlg_fallback_cells.is_empty() else str(_dlg_fallback_cells))])
-	print("== TRAILER dlg_fallback_cells=%d dlg_fallbacks=%d display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d open_prompt_charged=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [_dlg_fallback_cells.size(), _dlg_fallback_total, DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), _open_charged.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER dlg_fallback_cells=%d dlg_fallbacks=%d display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d open_prompt_charged=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [_dlg_fallback_cells.size(), _dlg_fallback_total, DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), _open_charged.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _ctl_broken_cells.size(), _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -2316,7 +2319,7 @@ func _run() -> void:
 	# never ran, so the exit line below prints judged=, record_only=, failed= and cells_read= on EVERY run.
 	var _judged_cells: int = _sc_passed + _sc_rejected
 	var _all_record_only: bool = ran > 0 and _cells_read == ran and _sc_record == ran
-	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or not _ctl_broken_cells.is_empty() or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	if _all_record_only and _judged_cells == 0:
 		_exit_code = 0
 	elif _judged_cells == 0:
@@ -2341,12 +2344,12 @@ func _run() -> void:
 		# sweep must not have to dig for: it is printed as its own line rather than folded into the zero.
 		print("== EXIT 0 ON RECORD-ONLY CELLS WITH EVENTS: record_red=%d of record_only=%d - nothing was judged, the events are unclaimed" % [_sc_record_red, _sc_record])
 	if _exit_code != 0:
-		if _judged_fail_cells == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
+		if _judged_fail_cells == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _ctl_broken_cells.is_empty() and _prompt_nonrecord == 0:
 			print("== EXIT NONZERO FROM RECORD-ONLY CELLS ONLY: record_red=%d, judged claims failed=0" % _sc_record_red)
 		elif _judged_fail_cells > 0:
 			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d cell(s) (%d failure event(s)), record_red=%d" % [_judged_fail_cells, _judged_fail_events, _sc_record_red])
 		else:
-			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d failure_events_outside_cells=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord, _judged_fail_events])
+			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d failure_events_outside_cells=%d" % [_sc_record_red, _sc_unasserted_cells, _ctl_broken_cells.size(), _prompt_nonrecord, _judged_fail_events])
 	for ab in _aborted:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
@@ -8373,8 +8376,11 @@ var _sc_prompt_open := 0
 ## GUARDED cells: the board was reached through a prompt answer nobody declared (see _dlg_fallback_here). Counted
 ## separately so the census still sums to executed= and a reader can see how many cells were not really proven.
 var _sc_guarded := 0
-# Its own bucket: a cell that went RED because its own CONTROL broke. That is an instrument failure, not a card claim, so
-# it must never sit in judged_rejected - a lane reading that number has to be able to tell a card from a harness.
+# A cell that went RED because its own CONTROL broke. That is an instrument failure, not a card claim, so it must never sit
+# in judged_rejected - a lane reading that number has to be able to tell a card from a harness.
+# This counts the BUCKETED ones only. The verdict chain is exclusive and _census_sum is built from these same counters, so a
+# cell that is both prompt_open and control-broken lands in prompt_open; counting it here as well would break "buckets sum to
+# executed" and print a CENSUS MISMATCH. The number to quote as controls_broken is _ctl_broken_cells.size() (entry 54).
 var _sc_ctl_broken := 0
 var _ctl_broken_this_cell := false
 # RECORD-ONLY cells (2026-12-06). A cell that RECORDS what the engine did and declares no claim any counter can judge:
