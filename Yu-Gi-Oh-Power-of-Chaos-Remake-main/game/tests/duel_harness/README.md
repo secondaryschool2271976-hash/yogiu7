@@ -3962,3 +3962,55 @@ demonstrated failure on the build without the fix.
 
 **Check.** Run the control against the build without the fix - or with the key it depends on removed - and show its claim false. A
 control never seen to fail is unverified, whatever its colour.
+
+### 93. A run that executes nothing reports success, because the exit code never counts the cells that did not run
+
+**Looks like.** A worktree from `git worktree add` has no `game/.godot` - it is not tracked, `git ls-files` finds nothing under
+it - and without that directory there is no global class cache, so the autoloads do not compile: measured in a fresh worktree at
+HEAD, `assets.gd:1100 Could not find type "Layout"`, `audio.gd:282 NativeClock`, `launcher_settings.gd:116 NetLatencyTrace`. The
+harness scene never reaches a cell and the log carries no CELL line at all: not a red, not a skipped cell, nothing. The corpus lane
+saw exit code 0 on this shape; measured here the same shape ended in rc=124 after 100 s with 60,301 lines of parse errors and zero
+CELL and zero TRAILER lines. The exit code varies with the environment - the absence does not.
+
+**What the runner does today.** `_not_run` is built at 2357-2360 and printed in the CHUNK line at 2364 with the names, and nothing
+charges it: the exit code at 2530 is assembled from failures, unasserted cells, broken controls and strict prompt cells only. A
+trailer reached with zero executed cells is already fail-closed (2532-2535: `_all_record_only` requires `ran > 0`, so nothing
+judged and not all-record exits 1). The two holes are the partial case - 3 of 40 cells executed, 37 named in `not_run`, and the
+exit decided by the 3 - and the case where no trailer prints at all.
+
+**Why it matters.** "No cells ran" is indistinguishable from "nothing failed" in a log a lane reads by its tail, and this green is
+silent by construction: there is no line to be suspicious of. A lane that trusts rc=0 here files "no regressions" over a run that
+measured nothing, and the corpus, the driver and the register all move on a number that was never taken.
+
+**The rule.** A run reports a result only when the number of CELL lines equals the number of declared cells, and it says so
+explicitly when they differ. That is a count assertion on the runner, not on any card, and it catches every variant of this: wrong
+worktree, missing import, a driver that dies before the first cell, a scene that never loads. A log with no TRAILER line is
+UNMEASURED whatever its exit code.
+
+**Check.** `grep -c '^== CELL' log` against the fixture's declared cell count, and `grep -c '^== TRAILER' log` (1 expected). Any run
+where either disagrees with the declaration is UNMEASURED - never green, and not red either, because nothing was tested.
+
+### 94. A driver step file is evidence about the build it was written for and nothing else
+
+**Looks like.** A step file written against `.113`'s screens does not reach a duel on build-100: the same click coordinates do not
+land the same way, the route never gets a live duel, every eval read hits a nil screen - `Invalid access to property or key
+'_screen_host' on a base object of type 'Nil'` - and the run times out. Nothing about the card under test is in that result.
+Measured twice in the corpus lane; not re-measured here.
+
+**The symbol is real on this build, which is why the failure is a nil read and not a parse error.** `Game._screen_host` is read
+behind `is_instance_valid` at `core/mobile_pointer.gd:120`, `scenes/duel/normal_duel.gd:954` and `autoload/debug.gd:383`. The read
+fails because the screen host was never created on that route, not because the name is wrong - so the error says "the route did not
+arrive", and it says nothing about the card.
+
+**The rule.** A step file is evidence about the build it was written for and nothing else. Before a cell written on one build is
+used to judge another, the route has to be re-proven on the target build and the step file re-anchored, and the report has to name
+the build the route was proven on. "The cell ran" without that is the same class as entry 93: it looks like a result and it is not
+one.
+
+**The guard, paired with 93.** Refuse to report when the CELL lines do not match the declared cells, and refuse to report when the
+route did not reach a live duel. Both are assertions on the runner - one about a count, one about a route - and neither is a claim
+about a card.
+
+**Check.** Name the driver md5 the step file was written against and the one it ran on. When they differ, show the route line that
+reached the duel - the `mode: game=... class=...` line with the object the cell runs on, and the `before:` board - before any
+verdict from that cell is read. A cell with no route line and no board has not reached a duel, whatever the step file did.
