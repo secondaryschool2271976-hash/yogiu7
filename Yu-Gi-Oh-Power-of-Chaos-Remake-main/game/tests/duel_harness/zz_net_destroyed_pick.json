@@ -1,0 +1,65 @@
+{
+ "scenarios": [
+  {
+   "name": "NET 2870, Turtle is the REMOTE player's and the destroy resolves here: this machine asks the owner (one request packet) and does not summon on its own",
+   "field": [
+    [],
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2870,
+    "zone": 0,
+    "sink": true,
+    "pick_ids": [
+     2870
+    ]
+   },
+   "expect": {
+    "p0.netreq": 1,
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "CONTROL: expecting no request packet (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2678
+    ]
+   ],
+   "act": {
+    "kind": "net_destroyed",
+    "p": 1,
+    "card": 2870,
+    "zone": 0,
+    "sink": true
+   },
+   "expect": {
+    "p0.netreq": 0
+   },
+   "expect_fail": true
+  }
+ ]
+}

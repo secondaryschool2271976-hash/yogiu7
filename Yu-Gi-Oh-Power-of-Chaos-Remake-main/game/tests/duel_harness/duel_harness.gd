@@ -3741,8 +3741,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			rsink.reload()
 			_net_sink = rsink.new()
 			duel.net = _net_sink
+		# This hook used to answer row 0 unconditionally, which is the engine's FIRST candidate and not the fixture's
+		# pick - the same silent-pick shape as the p1 declare finding, in a third place (parent ruling 2026-12-07).
+		# A declared numeric answer is honoured. A declared card-id pick cannot be resolved here (the hook gets no
+		# candidate list), so it is a loud failure instead of a silent row 0.
+		var _nd_ans: int = int(act.get("answer", -1))
+		var _nd_arr: Variant = act.get("answers", null)
+		if _nd_ans < 0 and typeof(_nd_arr) == TYPE_ARRAY and not (_nd_arr as Array).is_empty():
+			_nd_ans = int((_nd_arr as Array)[0])
+		var _nd_ids: Array = act.get("pick_ids", sc.get("pick_ids", []))
+		if _nd_ans < 0 and not _nd_ids.is_empty():
+			print("  !! NET_DESTROYED pick unresolvable: the cell declares pick_ids %s and this hook has no candidate list to resolve them; it will NOT answer row 0" % str(_nd_ids))
+			failures += 1
+		var _nd_row: int = maxi(_nd_ans, 0)
 		CustomDuelOps.net_test_hook = func(_kind: String, _text: String, _extra: Dictionary) -> Dictionary:
-			return {"yes": true, "val": 0}
+			return {"yes": true, "val": _nd_row}
 		if str(act.get("hook", "")) == "gy":
 			CustomCardEffects.on_sent_to_gy(eng, p, int(act.get("card", 0)), int(act.get("from_loc", 0)), true)
 		elif str(act.get("hook", "")) == "destroyed":
