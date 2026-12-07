@@ -15,9 +15,14 @@ happy path is worth less than one that records where it ran out.
 - The launcher takes per-role arguments, one client per role.
 - The probe patch is required, and it is identifiable: driver md5 `ad5424b6` at 2350 lines.
 
-The exact command line as the lane ran it is not recorded here yet. That is a gap in this page and it should be
-filled from that lane's own text rather than reconstructed from memory, because a command line rebuilt from memory is
-how a rig appears to work and does not.
+The command line, verbatim from the lane that ran it:
+
+    cd /tmp/g && A="--atkplay=1 --atkid=531 --filler=531 --dlgans=1 --dlg_holds=6 --surrender_at=99999 --flagcell=1 --fc_at=940 --fc_seed=0 --fc_summon=0 --fc_every=1" && HOSTARGS="$A" HOSTFR=1150 SECS=95 bash ./spair_ra.sh b100 <tag> 1060 yugi none $A
+
+Logs land at `/tmp/g/<tag>-guest.log` and `/tmp/g/<tag>-host.log`, and `FLAGCELL` is the line to grep. The launcher is
+`/tmp/g/spair_ra.sh`, per-role args with the host taking `HOSTARGS`, clients under
+`xvfb-run -a -s "-screen 0 1280x720x24"` with `--rendering-driver opengl3 --resolution 640x360 --fixed-fps 60
+--rig=scene`, guest frames `F` and host `HOSTFR`.
 
 ## What it measured on a 1 CPU box
 
