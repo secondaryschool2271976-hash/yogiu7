@@ -268,6 +268,29 @@ func _process(_dt: float) -> void:
 			var b_up: InputEventMouseButton = b.duplicate()
 			b_up.pressed = false
 			get_tree().create_timer(0.12).timeout.connect(func() -> void: Input.parse_input_event(b_up))
+	elif st.has("press_at") or st.has("release_at") or st.has("move_to"):
+		# {"press_at":[x,y]} / {"release_at":[x,y]} / {"move_to":[x,y]}: the press and the release as SEPARATE steps, so
+		# the pointer can move between them. The click step below cannot express that - it sends a motion, a press, and then
+		# schedules the release 0.12s later AT THE SAME POINT - so a row read at press and a row read at release produce the
+		# same run, and a clean run from it would only show that a same-point click works. Whether the picker takes the row
+		# at press or at release is the live theory about the reported wrong-card bug (press row N, move to row M, release:
+		# M's card arriving means release-read, N's means press-read), and a driver that cannot move between the two cannot
+		# test it. No timer and no restructuring: each step is one event, the step file decides the order and the gap.
+		var pkey := "press_at" if st.has("press_at") else ("release_at" if st.has("release_at") else "move_to")
+		var ppos := Vector2(float(st[pkey][0]), float(st[pkey][1]))
+		var pat := _to_window(ppos)
+		print("WALK ", pkey, " canvas=", ppos, " window=", pat)
+		var pmm := InputEventMouseMotion.new()
+		pmm.position = pat
+		pmm.global_position = pat
+		Input.parse_input_event(pmm)
+		if pkey != "move_to":
+			var pb := InputEventMouseButton.new()
+			pb.position = pat
+			pb.global_position = pat
+			pb.button_index = MOUSE_BUTTON_LEFT
+			pb.pressed = (pkey == "press_at")
+			Input.parse_input_event(pb)
 	elif st.has("key"):
 		var k := InputEventKey.new()
 		k.keycode = OS.find_keycode_from_string(str(st["key"]))
