@@ -1,24 +1,20 @@
 extends Node2D
-## Pantalla de modo de duelo: se abre al elegir "وضع المبارزة" en el menu principal y ofrece las
-## dos formas de jugar que ya existen detras de las filas del menu de duelo: una sola mbaraza
-## (Game.start_normal_duel(game)) y la partida completa de tres (start_normal_duel(game, 1)).
+## وضع المبارزة: the original duel menu, drawn with the original panel art.
 ##
-## No rehace nada del juego: emite la accion y title_screen la enruta a lo que ya corria desde
-## las filas "single" y "tournament" de DUEL_ITEMS. La tercera fila lleva al menu de duelo
-## original, que conserva repeticiones, tutorial y LAN.
+## The panel, its four rows, the selection glow and the Arabic labels are the same pieces the title
+## screen draws for its duel menu (scenes/title/title_screen.gd). They are copied here rather than
+## shared on purpose: the title screen is the screen the player opens every time and must not move.
 ##
-## Va como hijo del title_screen y se guarda en su _modal mientras esta visible: asi el menu de
-## detras no recibe teclado ni raton (title_screen._unhandled_input y _retail_input salen cuando
-## _modal no es null), y esta pantalla consume su propia entrada en _unhandled_input.
+## What this screen adds to the original menu, top to bottom:
+##   - the level and progress line for the chosen duelist,
+##   - the difficulty band, which opens the five-entry tier picker,
+##   - the original panel with its four rows,
+##   - the رجوع band under the panel (scenes/title/duel_back_row.gd).
 
 signal chosen(action: String)
 
-## Tall enough for the difficulty row on top of the four entries: the panel grows, the row is
-## never buried inside another menu.
-const PANEL := Rect2(136, 128, 528, 372)
-## The five entries the removed selector had (0e1f0c7^), with the auto one reworded because there
-## are two progressions now. The eight nl1..nl8 shortcuts are deliberately not here: they were
-## level taps, not difficulty.
+## The five entries the removed selector had, with the auto one reworded because there are two
+## progressions now.
 const TIER_OPTIONS := [
 	{"id": "auto", "a": "تلقائي (يمشي على التدرج)", "s": "Automático (sigue la escala)", "e": "Auto (walks the ladder)"},
 	{"id": "easy", "a": "سهل (مبتدئ)", "s": "Fácil (Principiante)", "e": "Easy (Beginner)"},
@@ -26,73 +22,149 @@ const TIER_OPTIONS := [
 	{"id": "hard", "a": "صعب (محترف)", "s": "Difícil (Pro)", "e": "Hard (Pro)"},
 	{"id": "expert", "a": "أسطوري (أقصى صعوبة)", "s": "Experto (Máximo)", "e": "Expert (Master)"},
 ]
-const ROW_W := 472.0
-const BIG_H := 64.0
-const SMALL_H := 38.0
-const BACK_H := 34.0
+
+## The original four rows per duelist, as the game itself lists them.
+const DUEL_ITEMS := {
+	"yugi": ["single", "tournament", "replay", "tutorial"],
+	"kaiba": ["single", "tournament", "replay", "tutorial"],
+	"joey": ["single", "tournament", "replay", "lan"],
+}
+
+const AR_LABELS := {
+	"single": "مبارزة فردية",
+	"tournament": "مباراة كاملة",
+	"replay": "إعادة المبارزات",
+	"tutorial": "الشرح التعليمي",
+	"lan": "مبارزة شبكة (LAN)",
+}
+
+## Panel base art per duelist, and the six-frame selection glow strip.
+const BASE_ART := {
+	"yugi": "menu_?_duel.bmp",
+	"kaiba": "menu_?_duel.bmp",
+	"joey": "menu_?_d_ani0.bmp",
+}
+const GLOW_PATTERN := "menu_?_d_ani%d.bmp"
+
+const BACK_W := 242.0
+const BACK_H := 16.0
+const BAND_W := 242.0
+const BAND_H := 14.0
+const BAND_GAP := 6.0
 
 var game := "yugi"
-var _sel := 0
 var _rows: Array[Dictionary] = []
-## The difficulty picker: a list over the panel, opened from row 1.
+var _sel := 0
 var _picking := false
 var _pick_sel := 0
-## The level line comes from the strip's own short form, so this screen and the board badge cannot
-## disagree. It is the only place here that reads the counter.
 var _level_strip: Node = null
+
+var _layout: Variant = null
+var _base_tex: Texture2D = null
+var _base_pos := Vector2.ZERO
+var _frames: Array[Texture2D] = []
+var _glow_pos := Vector2.ZERO
 
 
 func setup(game_id: String) -> void:
 	game = game_id
 	var ar := Assets.lang == "a"
 	var es := Assets.lang == "s"
-	_rows = [
-		{
-			"action": "difficulty",
-			"title": "مستوى صعوبة الخصم" if ar else ("Dificultad del rival" if es else "Opponent difficulty"),
-			"sub": _tier_label(),
-			"h": 50.0,
-		},
-		{
-			"action": "single",
-			"title": "مبارزة فردية" if ar else ("Duelo único" if es else "Single duel"),
-			"sub": "مبارزة واحدة ضد الخصم" if ar else ("Un duelo contra el rival" if es else "One duel against the rival"),
-			"h": BIG_H,
-		},
-		{
-			"action": "tournament",
-			"title": "مباراة كاملة" if ar else ("Partida completa" if es else "Full match"),
-			"sub": "ثلاث مباريات متتالية" if ar else ("Tres duelos seguidos" if es else "Three duels in a row"),
-			"h": BIG_H,
-		},
-		{
-			"action": "options",
-			"title": "خيارات المبارزة" if ar else ("Opciones de duelo" if es else "Duel options"),
-			"sub": "إعادة المبارزات والشرح التعليمي" if ar else ("Repeticiones y tutorial" if es else "Replays and tutorial"),
-			"h": SMALL_H,
-		},
-	]
+	_rows = []
+	for key in DUEL_ITEMS.get(game, DUEL_ITEMS["yugi"]):
+		var label := str(AR_LABELS.get(String(key), String(key)))
+		if not ar:
+			label = String(key).capitalize()
+			if es:
+				label = String(key).capitalize()
+		_rows.append({"action": String(key), "title": label})
+	_read_art()
 	_sel = 0
 	visible = true
 	z_index = 200
 	queue_redraw()
 
 
+## Base texture, its position, the glow frames and their position, out of the duelist's own layout.
+func _read_art() -> void:
+	_base_tex = null
+	_frames = []
+	_layout = Assets.layout(TitleArt.SCRIPT % game)
+	if _layout == null:
+		return
+	var base_name := str(BASE_ART.get(game, "menu_?_duel.bmp"))
+	var base_index: int = _layout.index_of(base_name)
+	if base_index == -1:
+		return
+	_base_tex = Assets.texture("%s/title/%s" % [game, _layout.resource(base_index)])
+	_base_pos = Vector2(_layout.position(base_index))
+	for n in range(1, 7):
+		var i: int = _layout.index_of(GLOW_PATTERN % n)
+		if i == -1:
+			continue
+		if _frames.is_empty():
+			_glow_pos = Vector2(_layout.position(i))
+		_frames.append(Assets.texture("%s/title/%s" % [game, _layout.resource(i)]))
+	if game == "joey" and _base_tex != null:
+		# Joey's art carries the baked "DUELIST LV." bar between MATCH DUEL and REPLAY MODE.
+		var rows: int = _rows.size()
+		if rows > 0:
+			var cut := _cut_row(_base_tex, 1, 5)
+			if cut != null:
+				_base_tex = cut
+
+
+## Removes one row band from a texture (the baked level bar in Joey's art).
+func _cut_row(tex: Texture2D, row_index: int, rows: int) -> Texture2D:
+	var img: Image = tex.get_image()
+	if img == null:
+		return tex
+	img.convert(Image.FORMAT_RGBA8)
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var row_h: int = h / rows
+	if row_h <= 0 or row_index < 0 or row_index >= rows:
+		return tex
+	var top: int = row_index * row_h
+	var out := Image.create(w, h - row_h, false, Image.FORMAT_RGBA8)
+	if top > 0:
+		out.blit_rect(img, Rect2i(0, 0, w, top), Vector2i(0, 0))
+	if top + row_h < h:
+		out.blit_rect(img, Rect2i(0, top + row_h, w, h - top - row_h), Vector2i(0, top))
+	return ImageTexture.create_from_image(out)
+
+
+func _row_height() -> float:
+	if _frames.is_empty():
+		return 37.0
+	return _frames[0].get_height() / float(maxi(1, _rows.size()))
+
+
 func _row_rect(i: int) -> Rect2:
-	var y := PANEL.position.y + 72.0
-	for j in i:
-		y += float(_rows[j]["h"]) + 8.0
-	return Rect2(PANEL.position.x + 28.0, y, ROW_W, float(_rows[i]["h"]))
+	var w: float = _frames[0].get_width() if not _frames.is_empty() else 347.0
+	return Rect2(_glow_pos + Vector2(0, _row_height() * i), Vector2(w, _row_height()))
+
+
+func _base_rect() -> Rect2:
+	if _base_tex == null:
+		return Rect2(227, 343, 347, 216)
+	return Rect2(_base_pos, _base_tex.get_size())
 
 
 func _back_rect() -> Rect2:
-	var y := PANEL.position.y + 72.0
-	for r in _rows:
-		y += float(r["h"]) + 8.0
-	return Rect2(PANEL.position.x + 28.0, y + 6.0, ROW_W, BACK_H)
+	var b := _base_rect()
+	return Rect2(b.position.x + (b.size.x - BACK_W) * 0.5, b.position.y + b.size.y + 4.0, BACK_W, BACK_H)
+
+
+## The difficulty band sits just above the panel, in the art's own palette.
+func _band_rect() -> Rect2:
+	var b := _base_rect()
+	return Rect2(b.position.x + (b.size.x - BAND_W) * 0.5, b.position.y - BAND_GAP - BAND_H, BAND_W, BAND_H)
 
 
 func _row_at(pos: Vector2) -> int:
+	if _band_rect().has_point(pos):
+		return -2
 	for i in _rows.size():
 		if _row_rect(i).has_point(pos):
 			return i
@@ -101,7 +173,6 @@ func _row_at(pos: Vector2) -> int:
 	return -1
 
 
-## The label of the tier currently set for this duelist, in the current UI language.
 func _tier_label() -> String:
 	var cur := "auto"
 	if is_instance_valid(LauncherSettings):
@@ -117,10 +188,13 @@ func _tier_label() -> String:
 	return str(TIER_OPTIONS[0][key])
 
 
+func _picker_box() -> Rect2:
+	return Rect2(240.0, 150.0, 320.0, 40.0 + TIER_OPTIONS.size() * 34.0)
+
+
 func _pick_rect(i: int) -> Rect2:
-	var h := 38.0
-	var top := PANEL.position.y + 96.0
-	return Rect2(PANEL.position.x + 60.0, top + i * (h + 6.0), PANEL.size.x - 120.0, h)
+	var box := _picker_box()
+	return Rect2(box.position.x + 10.0, box.position.y + 36.0 + i * 34.0, box.size.x - 20.0, 30.0)
 
 
 func _open_difficulty() -> void:
@@ -140,19 +214,8 @@ func _choose_tier(i: int) -> void:
 		return
 	if is_instance_valid(LauncherSettings):
 		LauncherSettings.set_offline_tier(game, str(TIER_OPTIONS[i]["id"]))
-	_rows[0]["sub"] = _tier_label()
 	_picking = false
 	queue_redraw()
-
-
-func _activate() -> void:
-	if _sel >= _rows.size():
-		chosen.emit("back")
-		return
-	if str(_rows[_sel]["action"]) == "difficulty":
-		_open_difficulty()
-		return
-	chosen.emit(str(_rows[_sel]["action"]))
 
 
 ## Punto del evento en coordenadas de esta pantalla. NO se usa get_local_mouse_position(): ese
@@ -163,6 +226,13 @@ func _pointer(event: InputEvent) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * event.position
 
 
+func _activate() -> void:
+	if _sel >= _rows.size():
+		chosen.emit("back")
+		return
+	chosen.emit(str(_rows[_sel]["action"]))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -171,18 +241,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var i := _row_at(_pointer(event))
-		if i != -1 and i != _sel:
+		var want: int = _rows.size() if i == -1 else i
+		if i == -2:
+			want = _sel
+		if i != -1 and i != -2 and i != _sel:
 			_sel = i
 			queue_redraw()
-		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var i := _row_at(_pointer(event))
+		if i == -2:
+			_open_difficulty()
+			get_viewport().set_input_as_handled()
+			return
 		if i != -1:
 			_sel = i
 			queue_redraw()
 			_activate()
-		get_viewport().set_input_as_handled()
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_up"):
 		_sel = maxi(0, _sel - 1)
@@ -230,27 +306,20 @@ func _picker_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		_choose_tier(_pick_sel)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel"):
-		_picking = false
-		queue_redraw()
-		get_viewport().set_input_as_handled()
 
 
 func _character_name() -> String:
-	var ar := Assets.lang == "a"
-	match game:
-		"kaiba":
-			return "كايبا" if ar else "Kaiba"
-		"joey":
-			return "جوي" if ar else "Joey"
-		_:
-			return "يوغي" if ar else "Yugi"
+	var key := "e"
+	if Assets.lang == "a":
+		key = "a"
+	elif Assets.lang == "s":
+		key = "s"
+	var names := {"yugi": {"a": "يوغي", "s": "Yugi", "e": "Yugi"},
+			"kaiba": {"a": "كايبا", "s": "Kaiba", "e": "Kaiba"},
+			"joey": {"a": "جوي", "s": "Joey", "e": "Joey"}}
+	return str((names.get(game, names["yugi"]) as Dictionary).get(key, "Yugi"))
 
 
-## The level and its progress for this duelist, in the short form the board badge prints.
-## Open question with him: in a full match of three, does this line show the rank once per match or
-## once per duel. When he answers it is a change inside this one function - nothing else on the
-## screen reads the counter.
 func level_line() -> String:
 	if _level_strip == null:
 		_level_strip = load("res://scenes/title/duel_level_strip.gd").new()
@@ -260,28 +329,76 @@ func level_line() -> String:
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 800, 600), Color(0, 0, 0, 0.58), true)
-	draw_rect(PANEL, Color(0.04, 0.06, 0.11, 0.97), true)
-	draw_rect(PANEL, Color(0.80, 0.66, 0.30, 0.95), false, 2.0)
-	draw_rect(Rect2(PANEL.position + Vector2(4, 4), PANEL.size - Vector2(8, 8)), Color(0.55, 0.45, 0.20, 0.55), false, 1.0)
 	var font := Assets.ui_font(700)
 	var ar := Assets.lang == "a"
-	var title := "وضع المبارزة" if ar else ("Modo de duelo" if Assets.lang == "s" else "Duel mode")
-	var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	draw_string(font, Vector2(PANEL.position.x + (PANEL.size.x - tw) * 0.5, PANEL.position.y + 36.0),
-			title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.98, 0.92, 0.72))
-	var who := _character_name()
-	var lvl := level_line()
-	if lvl != "":
-		who = "%s · %s" % [who, lvl]
-	# 17 px, no 13: a 13 px el nombre pierde los puntos de ب y ج y "كايبا" se lee "كايسا".
-	var who_size := 17
-	var ww := font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, who_size).x
-	draw_string(font, Vector2(PANEL.position.x + (PANEL.size.x - ww) * 0.5, PANEL.position.y + 58.0),
-			who, HORIZONTAL_ALIGNMENT_LEFT, -1, who_size, Color(0.78, 0.76, 0.66))
-	for i in _rows.size():
-		_draw_row(_row_rect(i), str(_rows[i]["title"]), str(_rows[i]["sub"]), i == _sel, float(_rows[i]["h"]) >= BIG_H)
+	var inset := 14.0 if game == "joey" else 0.0
+
+	# 1. The original panel, exactly as the title screen draws it.
+	if _base_tex != null:
+		draw_texture_rect(_base_tex, Rect2(_base_pos, _base_tex.get_size()), false)
+
+	# 2. The selection glow strip, cut to the selected row, UNDER the plaques: its own row carries
+	# the baked English label, which the Arabic plaque has to cover.
+	if not _frames.is_empty() and _sel < _rows.size():
+		var frame: Texture2D = _frames[0]
+		var glow_h: float = _row_height()
+		var gtop: float = glow_h * _sel
+		var grow := Rect2(_glow_pos + Vector2(0, gtop), Vector2(frame.get_width(), glow_h))
+		draw_texture_rect_region(frame, grow, Rect2(0, grow.position.y - _glow_pos.y, grow.size.x, grow.size.y), Color(1, 1, 1, 1))
+
+	# 3. The Arabic plaques over the baked English, one per row.
+	if not _frames.is_empty() and not _rows.is_empty():
+		var first_row := _row_rect(0)
+		var last_row := _row_rect(_rows.size() - 1)
+		var block := Rect2(first_row.position.x + inset, first_row.position.y,
+				first_row.size.x - inset * 2.0,
+				last_row.position.y + last_row.size.y - first_row.position.y - 2.0)
+		draw_rect(block, Color(0.06, 0.09, 0.16), true)
+		for i in _rows.size():
+			var r := _row_rect(i)
+			var is_sel := i == _sel
+			var last := i == _rows.size() - 1
+			var pill := Rect2(r.position.x + inset, r.position.y,
+					r.size.x - inset * 2.0, r.size.y - (2.0 if last else 0.0))
+			var bg_col: Color = Color(0.14, 0.25, 0.44) if is_sel else Color(0.06, 0.09, 0.16)
+			var border_col: Color = Color(0.98, 0.84, 0.36, 0.96) if is_sel else Color(0.58, 0.48, 0.24, 0.72)
+			draw_rect(pill, bg_col, true)
+			draw_rect(pill, Color(border_col.r, border_col.g, border_col.b, 1.0) if last else border_col, false, 1.5)
+			var ty: float = pill.position.y + (pill.size.y + font.get_ascent(15) - font.get_descent(15)) / 2.0
+			draw_string(font, Vector2(pill.position.x + 1, ty + 1), str(_rows[i]["title"]),
+					HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15, Color(0, 0, 0, 0.9))
+			draw_string(font, Vector2(pill.position.x, ty), str(_rows[i]["title"]),
+					HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15,
+					Color(1, 0.96, 0.80) if is_sel else Color(0.90, 0.92, 0.96))
+
+	# 4. The level and progress line, then the difficulty band, above the panel.
+	var lvl := "%s · %s" % [_character_name(), level_line()]
+	var lw := font.get_string_size(lvl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var band := _band_rect()
+	var ly := band.position.y - 6.0
+	draw_string(font, Vector2(band.position.x + (band.size.x - lw) * 0.5, ly), lvl,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.90, 0.86, 0.66))
+	var diff_label := ("الصعوبة · %s" if ar else "Difficulty · %s") % _tier_label()
+	draw_rect(band, Color(0.06, 0.09, 0.16, 0.96), true)
+	draw_rect(band, Color(0.58, 0.48, 0.24, 0.72), false, 1.0)
+	var dw := font.get_string_size(diff_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	draw_string(font, Vector2(band.position.x + (band.size.x - dw) * 0.5,
+			band.position.y + (band.size.y + font.get_ascent(12) - font.get_descent(12)) * 0.5),
+			diff_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.90, 0.92, 0.96))
+
+	# 5. رجوع, the band the title menu hangs under its panel.
+	var br := _back_rect()
+	var bsel := _sel == _rows.size()
+	draw_rect(br, Color(0.14, 0.25, 0.44) if bsel else Color(0.06, 0.09, 0.16), true)
+	draw_rect(br, Color(0.98, 0.84, 0.36, 0.96) if bsel else Color(0.58, 0.48, 0.24, 0.72), false, 1.0)
 	var back_label := "رجوع" if ar else ("Volver" if Assets.lang == "s" else "Back")
-	_draw_row(_back_rect(), back_label, "", _sel == _rows.size(), false)
+	var bs := 12
+	var bw := font.get_string_size(back_label, HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x
+	draw_string(font, Vector2(br.position.x + (br.size.x - bw) * 0.5,
+			br.position.y + (br.size.y + font.get_ascent(bs) - font.get_descent(bs)) * 0.5),
+			back_label, HORIZONTAL_ALIGNMENT_LEFT, -1, bs,
+			Color(1, 0.96, 0.80) if bsel else Color(0.90, 0.92, 0.96))
+
 	if _picking:
 		_draw_picker()
 
@@ -290,10 +407,9 @@ func _draw_picker() -> void:
 	var ar := Assets.lang == "a"
 	var es := Assets.lang == "s"
 	var font := Assets.ui_font(700)
-	var box := Rect2(PANEL.position.x + 44.0, PANEL.position.y + 64.0, PANEL.size.x - 88.0,
-			TIER_OPTIONS.size() * 44.0 + 44.0)
+	var box := _picker_box()
 	draw_rect(box, Color(0.02, 0.03, 0.07, 0.98), true)
-	draw_rect(box, Color(0.95, 0.80, 0.42, 0.95), false, 2.0)
+	draw_rect(box, Color(0.98, 0.84, 0.36, 0.96), false, 1.0)
 	var head := "مستوى صعوبة الخصم" if ar else ("Dificultad del rival" if es else "Opponent difficulty")
 	var hw := font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	draw_string(font, Vector2(box.position.x + (box.size.x - hw) * 0.5, box.position.y + 26.0),
@@ -306,35 +422,11 @@ func _draw_picker() -> void:
 	for i in TIER_OPTIONS.size():
 		var r := _pick_rect(i)
 		var sel := i == _pick_sel
-		draw_rect(r, Color(0.16, 0.22, 0.36, 0.95) if sel else Color(0.07, 0.10, 0.17, 0.92), true)
-		draw_rect(r, Color(0.95, 0.80, 0.42, 1.0) if sel else Color(0.45, 0.38, 0.20, 0.75), false, 1.0)
+		draw_rect(r, Color(0.14, 0.25, 0.44) if sel else Color(0.07, 0.10, 0.17, 0.92), true)
+		draw_rect(r, Color(0.98, 0.84, 0.36, 0.96) if sel else Color(0.58, 0.48, 0.24, 0.72), false, 1.0)
 		var label := str(TIER_OPTIONS[i][key])
-		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		var base := r.position.y + (r.size.y + font.get_ascent(16) - font.get_descent(16)) * 0.5
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var base := r.position.y + (r.size.y + font.get_ascent(15) - font.get_descent(15)) * 0.5
 		draw_string(font, Vector2(r.position.x + (r.size.x - w) * 0.5, base), label,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15,
 				Color(1.0, 0.96, 0.80) if sel else Color(0.90, 0.87, 0.74))
-
-
-func _draw_row(r: Rect2, title: String, sub: String, selected: bool, big: bool) -> void:
-	var bg := Color(0.16, 0.22, 0.36, 0.95) if selected else Color(0.07, 0.10, 0.17, 0.92)
-	var border := Color(0.95, 0.80, 0.42, 1.0) if selected else Color(0.45, 0.38, 0.20, 0.75)
-	draw_rect(r, bg, true)
-	draw_rect(r, border, false, 1.0)
-	var font := Assets.ui_font(700)
-	var size := 19 if big else 15
-	var color := Color(1.0, 0.96, 0.80) if selected else Color(0.90, 0.87, 0.74)
-	if sub == "":
-		var w := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var base := r.position.y + (r.size.y + font.get_ascent(size) - font.get_descent(size)) * 0.5
-		draw_string(font, Vector2(r.position.x + (r.size.x - w) * 0.5, base), title,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
-		return
-	var title_y := r.position.y + r.size.y * 0.42
-	var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	draw_string(font, Vector2(r.position.x + (r.size.x - tw) * 0.5, title_y), title,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
-	var sub_size := 12
-	var sw := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size).x
-	draw_string(font, Vector2(r.position.x + (r.size.x - sw) * 0.5, r.position.y + r.size.y * 0.42 + 17.0), sub,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, Color(0.68, 0.66, 0.56))

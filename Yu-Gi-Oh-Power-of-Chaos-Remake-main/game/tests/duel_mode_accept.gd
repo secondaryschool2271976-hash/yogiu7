@@ -12,7 +12,7 @@ var _size := Vector2i(800, 600)
 var _chosen: Array[String] = []
 var _saved: Array[String] = []
 
-const ROWS := {"difficulty": 0, "single": 1, "tournament": 2, "options": 3, "back": 4}
+const ROWS := {"difficulty": -1, "single": 0, "tournament": 1, "replay": 2, "tutorial": 3, "back": 4}
 
 
 func _arg(name: String, fallback := "") -> String:
@@ -62,13 +62,13 @@ func _ready() -> void:
 	# A finger moving over the row: the highlight has to follow it, not stay where it was. This is
 	# the same synthetic motion the touch pump sends when the finger slides.
 	var row_count: int = (screen.get("_rows") as Array).size()
-	var rect: Rect2 = screen.call("_row_rect", index) if index < row_count else screen.call("_back_rect")
+	var rect: Rect2 = screen.call("_band_rect") if index < 0 else (screen.call("_row_rect", index) if index < row_count else screen.call("_back_rect"))
 	await _motion(_win(rect.get_center()))
 	for i in 6:
 		await get_tree().process_frame
 	print("ACC after_drag sel=%d want=%d" % [int(screen.get("_sel")), index])
 	await _shot("hover")
-	var moved := int(screen.get("_sel")) == index
+	var moved := index < 0 or int(screen.get("_sel")) == index
 	# The tap itself.
 	await _tap(_win(rect.get_center()))
 	for i in 8:
@@ -95,6 +95,12 @@ func _ready() -> void:
 		print("ACC landed menu=%s want=%s modal=%s root_visible=%s" % [
 			menu, want_menu, str(modal), str(root_visible)])
 		ok = ok and _chosen == [_route] and menu == want_menu and modal == null and root_visible
+		await _shot("landed")
+	elif _route == "replay" or _route == "tutorial":
+		# These two open the replay list and the tutorial, which are their own screens; the contract
+		# here is only that the row emitted the action it owns.
+		print("ACC landed action=%s" % str(_chosen))
+		ok = ok and _chosen == [_route]
 		await _shot("landed")
 	else:
 		var entered: Node = null

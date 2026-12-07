@@ -772,6 +772,13 @@ func _on_mode_chosen(action: String) -> void:
 		"options":
 			_menu_root.visible = true
 			_retail_switch("duel")
+		"replay":
+			_open_replay_list()
+		"tutorial":
+			Audio.stop_music()
+			Game.open_tutorial(game)
+		"lan" when game == "joey":
+			Game.open_lan(game)
 		_:
 			_menu_root.visible = true
 			_retail_switch("main")
