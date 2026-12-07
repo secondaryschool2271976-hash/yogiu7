@@ -1325,3 +1325,30 @@ handler reveals and returns; the board reads 37(fd) afterwards). p20_265.json pu
 controller's side and expects 7000; the text counts the OPPONENT's side, and the measured damage follows the
 text (7000 with the S/T on p0, 8000 with them on p1). p20_265b.json has the correct board and the inverted
 expectation, and its name states the opposite of the card. Log: probe_1048_265_2fa50034.
+
+
+## 3315 Wroughtweiler: fixed, and the control now carries the second half (2026-12-07)
+
+Fix on card-fix-fusion-hook, commit d9117ec7, rebased over 981ba412. In monsters_2's 3315 arm the
+choose_pile_then callback at :1820 re-called choose_pile_card for the card it added, so the player's answer was
+discarded; the same shape sat at :1824-:1827 for the Polymerization half. Both callbacks now use the index they
+are handed.
+
+Measured on driver 2fa50034, engine e7c4a512, display X11:
+- Cell: 3315 face-up on p0 z0 destroyed by 37 Gaia from p1, GY 2555 Avian / 2557 Burstinatrix / 1003
+  Polymerization, list row 0 chosen. Before: 2557 came to hand (RED on the picked card). After: 2555 and 1003
+  come to hand and 2557 stays in the GY. GREEN, 3 asserts, 0 guards.
+- Control: one Elemental HERO in the GY, so the HERO pick has a single candidate. After the fix the card adds
+  that HERO and the Polymerization and the GY is left with only 3315. GREEN, 2 asserts, 0 guards. This is the
+  half that was missing earlier in the day, when the control left a prompt open: "adds both cards" is now
+  measured, not asserted.
+
+Fixture: probe_3315_ask.json (untracked). Two bookkeeping traps on the way, both the same family: a cell that
+declares `answers` for prompts that are list windows reports "declared answers never used" and reads RED with a
+correct board, and the list windows consume `list_picks` rows, two of them here, so a single row entry leaves
+the second window answered by default and raises a pump gap. Declare list_picks for every window and leave
+`answers` out when the prompts are lists.
+
+Status of the class: 3315 is the first and only MEASURED defect. It is a different shape from "the game never
+asks" - it asks and throws the answer away - and the strict grep for that shape (a choose_pile_then callback that
+calls choose_pile_card) found only this card, 2 sites.
