@@ -4158,6 +4158,15 @@ harder to read. Build it as a second patch with its own runs, after the first la
   `not_run=0`, exit 1), so the fix does not double-charge it. Whether a pre-flight reject should stay a failure event or become its
   own named exit reason is a decision, not a measurement.
 
+**Lane discipline on remote branches, because three lanes read three different tips.** Three lanes checked the same remote branch
+within eight seconds and got three different tips (`d3a2781c`, `6a3debc7`, `a6a2a07`). For at least one of them the cause is proven:
+`git fetch origin <branch>` updates `FETCH_HEAD` and leaves `refs/remotes/origin/<branch>` untouched, so every later inspection of
+`origin/<branch>` reads an old tree - and that lane concluded a shipped input fix was on no branch at all. Rule: a claim about a
+remote branch is settled by `git ls-remote origin refs/heads/<branch>`, never by a remote-tracking ref you have not just fetched with
+an explicit refspec (`git fetch origin <branch>:refs/remotes/origin/<branch>`). Not reproduced here - in this clone the tracking ref
+already equalled its tip, so there was no staleness to observe - which is why the rule is written as the deterministic check rather
+than as a measured one.
+
 **Numbering, recorded rather than tidied.** The entries run 1-96 with **66 missing**: the register jumps from 65 to 67, checked
 by listing every `### N.` heading on this file. Nothing was renumbered to close it, on the same reasoning that kept 79-81 where
 they were: renumbering a register to satisfy a preference costs more than the gap does. The gap is here so nobody reads the count
@@ -4166,3 +4175,24 @@ as a promise that every number in range is an entry.
 **Not open.** The ten-file serial certification exists for both `f5550ad3` and `96f7877d`, with the six controls that moved
 GREEN->RECORD named in entry 60; `des_cov_a` is certified on the tip as three click cells plus three controls, never six green
 cells; `flip_y1` is identical across three runs at 600 frames. Entries 79-96 each carry their population and their md5.
+
+### 97. A path that never resolved reads exactly like an absence, so a file-existence check that does not prove the path is green forever
+
+**Looks like.** A lane checked whether a shipped input fix was on a remote branch with `git show origin/build-100:game/tests/...`. It
+printed `fatal: path 'game/tests/...' does not exist in 'origin/build-100'`, the summary read that as "the change is not there", and
+the lane concluded the fix was on no branch at all - one step from reporting it to the user as stranded work. The change was fine;
+the path was wrong. This repository's root carries the game tree under a `Yu-Gi-Oh-Power-of-Chaos-Remake-main/` prefix, alongside
+`app/`, `docs/`, `src/` and the rest. Measured here on `origin/record-only-harness`: `git ls-tree --name-only` lists
+`Yu-Gi-Oh-Power-of-Chaos-Remake-main` at the root, `git show origin/record-only-harness:game/tests/duel_harness/duel_harness.gd`
+gives exactly that fatal at rc=128, and the prefixed path prints the file.
+
+**Why it matters.** One message, `path ... does not exist`, stands for two different facts: the change is absent, or the path never
+resolved. Read the second as the first and the check is green - or in this case red - for a reason that has nothing to do with what
+it was asked. This is the disease of entry 92 in a different coat: a control that cannot fail, because it never reached the thing it
+was controlling for. A grep that returns nothing is not evidence of absence until the path is proven to resolve.
+
+**The rule.** Prove the path resolves before reading an empty result as absence. For a ref: `git ls-tree --name-only <ref> | head`
+shows the root, then `git cat-file -e <ref>:<path>` proves the path. Only after that does "no output" mean "not there".
+
+**Check.** The check carries its own resolution proof in the log: the root listing, then a `cat-file -e` on the exact path, then the
+grep. An empty grep with no resolution proof above it is UNMEASURED, exactly as a run with no TRAILER is.
