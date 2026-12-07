@@ -3142,8 +3142,8 @@ distinct rules hide under it, what they are, and whether the failure names the c
 26 ids, 44 rules, and eight ids hid more than one (PF01 five, PF21 five, PF03 four, PF08 three, PF22 three, PF04 two,
 PF13 two, PF24 two). PF09, PF10 and PF25 do not exist, so the rule set was never derivable by counting the ids.
 
-**The measurement that decides the work.** On this corpus the walk refuses NOTHING: with the data pack every rule charges
-0 cells, and every charge is a warning (PF08 5, PF21D 180 across 103 file::cell pairs, PF21E 990 across 604, W04 70, W05
+**The measurement that decides the work.** On this corpus the walk refused NOTHING before this work (and now refuses
+exactly the one control named above, on purpose): with the data pack every rule charges 0 cells, and every charge is a warning (PF08 5, PF21D 180 across 103 file::cell pairs, PF21E 990 across 604, W04 70, W05
 250, W06 12, W11 6). A split therefore cannot be checked by counting refusals here, so it was checked on a 39-cell
 control corpus that fires every rule once, before and after: 37 reject events both times, identical file+declaration sets
 per family, identical warning totals. Without the data pack PF12's fallback refuses 53 cells / 79 events on base ids the
@@ -3158,9 +3158,11 @@ key `[PF21D]`; the unattributable rows print into the artifact instead of only i
 `expect_fail` now waives the DECLARATION and not the id (`PF20B`, and the two exemptions stop `continue`-ing past `PF24A`),
 the token exemption is act-bound (`PF20C` when the act names no card), and `ATTACK_DECLARE_UNREAD` is charged by the walk
 (`PF30`, 3/3 cells: `leg_all` twice and `leg_kh`, all `clear_engine_dialog`), which a census could not see while that
-check lived only in the runtime guard. One fixture changed to keep the corpus at 0 rejects: `ctl_0024_ok` asserted id
-9999, which no table carries; it now asserts 2500, still a claim it does not declare, and the cell still reads CONTROL OK
-and rc=0.
+check lived only in the runtime guard. One control is now legitimately RED and is left that way: `ctl_0024_ok` asserts id 9999, which no table carries, so under
+the fixed `PF20B` the census refuses it by name and the corpus reads rejected=1 over 412 files / 2,255 cells, rc=2, with the
+reason printed on the reject line. Its twin `ctl_0024b_ok` makes the same claim on 2500, an id the tables carry, and prints
+an exempt note instead of a reject. One cell proves the rule fires and one proves it does not; editing the red cell green
+would have left `PF20B` with no cell that proves it fires at all.
 
 **What the census found and did NOT fix.** `PF21C` is reachable only through a card declared by ENGLISH NAME, and `PF21D`
 silently skips exactly those cards: `_pf_declared` resolves a name with `_pf_id` while `_pf_driven_players` uses `int(e)`,
