@@ -5320,6 +5320,12 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 			m.set_u16(0xa11824 + w * 2, m.u16(0xa11824 + i * 2))
 		keep.append(i)
 		w += 1
+	# The entries behind the new count still hold the pre-filter cards: f407580 clears this buffer before it
+	# fills it, so every reader of a list (this file, the window, the harness) may assume entries >= count are
+	# empty. Clearing the tail keeps that invariant true after a compaction that only copies entries down.
+	for k in range(w, n):
+		m.set_u16(0xa11624 + k * 4, 0)
+		m.set_u16(0xa11824 + k * 2, 0)
 	m.set_u16(0xa11924, w)
 	if w == 0:
 		on_pick.call(-1)

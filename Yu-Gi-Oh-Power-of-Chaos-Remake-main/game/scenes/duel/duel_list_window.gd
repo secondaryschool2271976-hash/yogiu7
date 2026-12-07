@@ -179,8 +179,13 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String) -> void:
 	if _window_tex != null:
 		size = Vector2i(_window_tex.get_size())
 		_window_img = _window_tex.get_image()
+	# A slot exists only if the list HAS that row. A custom pick compacts the engine buffer and leaves the
+	# pre-filter entries behind its count (custom_duel_ops.gd ask_pile_card), so an unbounded read here draws
+	# cards the list does not contain and makes them tappable. Measured 2026-12-08 on build 128, GY
+	# [1504, 2555, 1003, 2557] with a 2-row filtered list: slots drew [2555, 2557, 1003, 2557] and a real tap
+	# on the 1003 slot consumed 2557 - the player taps the card he sees and a different card comes back.
 	for i in SLOTS:
-		slot_exists.append(duel.f4073f0(i) != 0)
+		slot_exists.append(i < n and duel.f4073f0(i) != 0)
 		slot_blink.append(0)
 	z_index = 50
 	var add := CanvasItemMaterial.new()
