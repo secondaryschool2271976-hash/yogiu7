@@ -84,3 +84,19 @@ any language, and before the sentinel fix they were showing Ojama Token's text i
   harness end-of-cell guard does not pump that window, and the general fix is register entry 12.
   A per-cell patch would fix SD1 and leave the next fifty cells doing the same thing.
 - The picker's Android keyboard half is still unproven on device.
+
+## Known and measured, not fixed (do not re-investigate)
+
+Both found while checking the .112 screenshots, both pre-existing, neither touched by this batch.
+
+Card faces with no art. 337 of the 1922 cards carry no `image` entry at all. The card-list detail
+panel then draws the generated fallback face (card_db.gd `_fallback_face_texture`), whose art area is
+filled with a near-black navy (0.08, 0.09, 0.14) inside a frame, so the card looks blank/black rather
+than broken. It is not a loading race: the same card captured twice in one process seven seconds
+apart is identical, and 123 Ancient Tool behaves the same as the three God cards. This explains the
+class of "the card is blank" reports; about one card in six is in the group.
+
+ATK/DEF on the panel comes straight from the card table. card_list.gd:1382 prints
+`int(card.get("atk", 0))` and `int(card.get("defense", 0))`, so the three God cards (1910, 1911, 1912)
+show ATK/0 DEF/0 in the collection because the table carries atk 0, def 0, level 0 for them and the
+engine supplies their real numbers in code.
