@@ -2997,6 +2997,14 @@ static func has_pierce(duel, p: int, z: int, cid: int) -> bool:
 
 static func max_attacks(duel, p: int, z: int, cid: int) -> int:
 	var t = CustomDuelOps.turn_number(duel)
+	# multi_atk_n: a turn-scoped attack count chosen when the granting card resolves, held as [turn, count].
+	# Read BEFORE the card-id arms below on purpose: a card that also has a hardcoded arm (2540 Cyber Twin
+	# Dragon, 2546, 2700...) must obey the flag, or the flag is inert for exactly the cards most likely to
+	# need it. The net flag serializer (custom_duel_ops.gd _net_flag_send) carries an Array as exactly two
+	# integers, which is this pair's shape; a third field would need a wire format change.
+	var n_att = CustomDuelOps.zflags(duel, p, z)
+	if int(n_att.get("multi_atk_n_turn", -1)) == t:
+		return maxi(1, int(n_att.get("multi_atk_n", 1)))
 	if cid == 2519:
 		return 3
 	if cid == 2539 and CustomDuelOps.eff_atk(duel, p, z) > CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, z)):
