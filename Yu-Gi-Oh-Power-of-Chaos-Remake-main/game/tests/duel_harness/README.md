@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: thirty-six ways this instrument has returned a false result
+## Trap register: thirty-seven ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -539,7 +539,7 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All thirty-six are one defect wearing thirty-six coats: **the instrument accepts a declaration it does not
+All thirty-seven are one defect wearing thirty-seven coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -1553,6 +1553,40 @@ this register has already been burned by exactly that.
 **Check.** `grep seed_deck40` in the cell. Absent, plus a card whose effect searches the deck: the cell is not evidence
 about the card. Line numbers above are on `38c6c79524d84bc905ee75888cda588b` (12,203 lines); this block sits above the
 entry-35 edit, so it reads the same on `19e318e4`.
+
+### 37. An act kind that runs a phase tick the cell did not ask for
+
+**Looks like.** A cell declares a phase, drives an act that runs a phase hook of its own, and reads the result as if the
+declared phase produced it. Three shapes on this driver:
+- `standby` (6399-6408): when the act carries `turn_p` it writes the turn-player bit and forces the phase bits to
+  Standby (1) before calling `CustomEffectsMonsters1.on_standby_tick`, printing `STANDBY act: turn_player set to raw
+  engine N, phase bits 1`. A cell that also declared `"phase": 2` still runs a Standby tick. Without `turn_p` the act
+  prints `turn player/phase NOT set by this act` and the tick runs on whatever the engine already holds.
+- `m2_phase` (5715-5726): runs `CustomEffectsMonsters2.on_end_phase` when `which == "ep"` and `on_standby_tick`
+  otherwise, and consults no phase declaration at all.
+- `summon_trigger` (6367-6381): runs the card's own `on_summon_or_flip` handler, then `_pump_choices`, and
+  `CustomCardEffects.on_phase_tick(..., 5)` only if `then_ep` is set. It does not run a Standby tick, and the two
+  `on_standby_tick` call sites on this driver are 5723 and 6408. Line 6141, cited in the handoff this entry came from,
+  is a print inside the AIB branch and calls nothing - the same class of mistake as entry 34, on the same night.
+
+**Why it is dangerous.** A green that means something else. The card lane's 3154 cell added Polymerization at phase 1
+and again at phase 2, and the reading that follows is "the add is not phase-gated" - true of that cell, and silent
+about the handler. A control that repeats the cell at another declared phase cannot catch it, because the act sets the
+phase itself: the two runs are the same run, twice.
+
+**Rule.** A cell that claims to measure a phase must drive the tick for that phase and must not let the act set the
+phase for it. `standby` and `m2_phase` are not phase instruments, and a `summon_trigger` cell that means to test a
+Standby-triggered effect has not tested it - it fired the on-summon hook, whatever the cell declared. A control for a
+phase cell varies the phase and shows the result CHANGES; if both runs agree, the cell has shown that the handler runs
+and nothing about the phase. The card lane's own sentence is the one to quote: that cell proved the handler runs, not
+that the phase drives it.
+
+**Check.** Read the act kind first: `standby` and `m2_phase` own the phase. Then read the control: the same cell at a
+second phase, with the phase written by the cell rather than by the act. On this driver the one place a step writes the
+turn player and prints the before and after is the `turn` step's `tp` (6610-6620), which keeps the phase bits; a phase
+cell that needs a specific turn player uses that and not `standby`. Which kind the 3154 cell used is not established
+here, and it decides between two mechanisms - the act set the phase, or the act ran a different hook - so the first
+thing to read is that cell's `act.kind`.
 
 ## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
 
