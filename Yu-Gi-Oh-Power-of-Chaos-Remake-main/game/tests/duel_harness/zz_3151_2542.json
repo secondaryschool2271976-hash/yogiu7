@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "name": "3151 Plasma Vice: discard Cerulean (hand row 1 of 6), then destroy Gaia (2300, row 1 of 2 by ATK); Blue-Eyes stays",
+   "field": [
+    [{"card": 3151, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "act": {"p": 0, "card": 3151, "loc": "field", "kind": "activate", "frames": 220},
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Cerulean Sacred Phoenix of Nephthys", "Gaia The Fierce Knight"],
+   "expect": {"p0.grave.has:2526": true, "p0.hand.has:2630": true, "p1.field.0": 0, "p1.field.1": 2000, "p0.field.0": 3151}
+  },
+  {
+   "name": "CONTROL 3151: same two picks, a cell claiming the row-0 target (Blue-Eyes) died must fail",
+   "field": [
+    [{"card": 3151, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 3151, "loc": "field", "kind": "activate", "frames": 220},
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Cerulean Sacred Phoenix of Nephthys", "Gaia The Fierce Knight"],
+   "expect": {"p1.field.1": 0}
+  },
+  {
+   "name": "2542 DMG Dragon Knight: discard Cerulean (hand row 1 of 6), then destroy Gaia (row 1 of 2); Blue-Eyes stays",
+   "field": [
+    [{"card": 2542, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "act": {"p": 0, "card": 2542, "loc": "field", "kind": "activate", "frames": 220},
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Cerulean Sacred Phoenix of Nephthys", "Gaia The Fierce Knight"],
+   "expect": {"p0.grave.has:2526": true, "p1.field.0": 0, "p1.field.1": 2000, "p0.field.0": 2542}
+  },
+  {
+   "name": "CONTROL 2542: same two picks, a cell claiming the row-0 target (Blue-Eyes) died must fail",
+   "field": [
+    [{"card": 2542, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "hand": [[2630, 2526], []],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2542, "loc": "field", "kind": "activate", "frames": 220},
+   "prompt_pick": "Cerulean Sacred Phoenix of Nephthys",
+   "prompt_picks": ["Cerulean Sacred Phoenix of Nephthys", "Gaia The Fierce Knight"],
+   "expect": {"p1.field.1": 0}
+  }
+ ]
+}

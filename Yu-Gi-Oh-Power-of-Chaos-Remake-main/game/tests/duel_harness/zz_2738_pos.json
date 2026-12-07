@@ -1,0 +1,27 @@
+{
+ "scenarios": [
+  {
+   "name": "2738 Ryu-Kishin Clown flipped: toggle Gaia (row 1 of 3) to Defence; Blue-Eyes stays in Attack",
+   "field": [
+    [{"card": 2738, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 2738, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "flipped", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.atkpos.0": false, "p1.atkpos.1": true}
+  },
+  {
+   "name": "CONTROL 2738: same pick, a cell claiming the row-0 monster (Blue-Eyes) was toggled must fail",
+   "field": [
+    [{"card": 2738, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2738, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "flipped", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.atkpos.1": false}
+  }
+ ]
+}

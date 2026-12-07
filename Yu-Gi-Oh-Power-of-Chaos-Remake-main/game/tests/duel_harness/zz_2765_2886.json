@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "2765 Throwstone Unit: tribute Exiled Force (own Warrior row 1 of 2), then destroy Ryu-Kishin Clown (DEF 500, row 1 of 2); Blackland DEF 800 stays",
+   "field": [
+    [{"card": 2765, "zone": 0, "c": 0}, {"card": 2572, "zone": 1, "c": 0}],
+    [{"card": 9, "zone": 0, "c": 0}, {"card": 2738, "zone": 1, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 2765, "loc": "field", "kind": "activate", "frames": 220},
+   "prompt_pick": "Exiled Force",
+   "prompt_picks": ["Exiled Force", "Ryu-Kishin Clown"],
+   "expect": {"p0.field.1": 0, "p0.field.0": 2765, "p1.field.1": 0, "p1.field.0": 9}
+  },
+  {
+   "name": "CONTROL 2765: same two picks, a cell claiming the row-0 target (Blackland DEF 800) died must fail",
+   "field": [
+    [{"card": 2765, "zone": 0, "c": 0}, {"card": 2572, "zone": 1, "c": 0}],
+    [{"card": 9, "zone": 0, "c": 0}, {"card": 2738, "zone": 1, "c": 0}]
+   ],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2765, "loc": "field", "kind": "activate", "frames": 220},
+   "prompt_pick": "Exiled Force",
+   "prompt_picks": ["Exiled Force", "Ryu-Kishin Clown"],
+   "expect": {"p1.field.0": 0}
+  },
+  {
+   "name": "2886 Dark Jeroid summon trigger: -800 to Gaia (row 1 of 2); Blue-Eyes ATK 3000 unchanged",
+   "field": [
+    [{"card": 2886, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 2886, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "normal", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.atk.0": 1500, "p1.atk.1": 3000}
+  },
+  {
+   "name": "CONTROL 2886: same pick, a cell claiming the row-0 monster (Blue-Eyes) took the -800 must fail",
+   "field": [
+    [{"card": 2886, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2886, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "normal", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.atk.1": 2200}
+  }
+ ]
+}

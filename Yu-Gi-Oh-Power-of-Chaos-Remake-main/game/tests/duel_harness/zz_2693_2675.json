@@ -1,0 +1,50 @@
+{
+ "scenarios": [
+  {
+   "name": "2693 Zaborg Tribute Summon: destroy Gaia (row 1 of 2); Blue-Eyes stays",
+   "field": [
+    [{"card": 2693, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 2693, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "tribute", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.field.0": 0, "p1.field.1": 2000, "p0.field.0": 2693}
+  },
+  {
+   "name": "CONTROL 2693: same pick, a cell claiming the row-0 monster (Blue-Eyes) died must fail",
+   "field": [
+    [{"card": 2693, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2693, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "tribute", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.field.1": 0}
+  },
+  {
+   "name": "2675 Tsukuyomi Normal Summon: turn Gaia (row 1 of 2) face-down; Blue-Eyes stays face-up",
+   "field": [
+    [{"card": 2675, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "act": {"p": 0, "card": 2675, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "normal", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.up.0": false, "p1.up.1": true}
+  },
+  {
+   "name": "CONTROL 2675: same pick, a cell claiming the row-0 monster (Blue-Eyes) was turned face-down must fail",
+   "field": [
+    [{"card": 2675, "zone": 0, "c": 0}],
+    [{"card": 37, "zone": 0, "c": 0}, {"card": 2000, "zone": 1, "c": 0}]
+   ],
+   "expect_fail": true,
+   "act": {"p": 0, "card": 2675, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "normal", "frames": 200},
+   "prompt_pick": "Gaia The Fierce Knight",
+   "prompt_picks": ["Gaia The Fierce Knight"],
+   "expect": {"p1.up.1": false}
+  }
+ ]
+}
