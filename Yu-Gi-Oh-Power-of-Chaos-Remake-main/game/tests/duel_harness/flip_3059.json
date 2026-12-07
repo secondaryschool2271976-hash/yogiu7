@@ -38,14 +38,22 @@
      }
     ]
    ],
+   "grave": [
+    [],
+    [
+     2729
+    ]
+   ],
    "act": {
     "p": 1,
     "z": 0,
     "kind": "native_flip_summon"
    },
-   "name": "3059 Kotetsu flip: no Equip Spell in Deck -> nothing added (hand stays 5)",
+   "name": "3059 Kotetsu flip: no Equip Spell in Deck (2729 sits in the graveyard) -> nothing added",
    "expect": {
-    "p1.hand.count": 5
+    "p1.hand.has:2729": false,
+    "p1.grave.has:2729": true,
+    "p1.up.0": true
    }
   },
   {
