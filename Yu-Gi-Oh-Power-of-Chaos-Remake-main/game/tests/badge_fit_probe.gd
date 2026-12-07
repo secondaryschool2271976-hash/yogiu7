@@ -6,7 +6,7 @@ extends Node
 func _ready() -> void:
 	Assets.lang = "a"
 	var font := Assets.ui_font(700)
-	var cases := ["المستوى 1", "المستوى 3", "المستوى 1 · 0/4", "المستوى 2 · 3/5", "المستوى 12 · 24/24"]
+	var cases := ["المستوى 1", "المستوى 9", "المستوى 10", "المستوى 12", "المستوى 99", "المستوى 1 · 0/4", "المستوى 9 · 9/9"]
 	var band := 288.0 - 180.0
 	for c in cases:
 		var tw := font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
