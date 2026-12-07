@@ -1565,9 +1565,16 @@ declared phase produced it. Three shapes on this driver:
 - `m2_phase` (5715-5726): runs `CustomEffectsMonsters2.on_end_phase` when `which == "ep"` and `on_standby_tick`
   otherwise, and consults no phase declaration at all.
 - `summon_trigger` (6367-6381): runs the card's own `on_summon_or_flip` handler, then `_pump_choices`, and
-  `CustomCardEffects.on_phase_tick(..., 5)` only if `then_ep` is set. It does not run a Standby tick, and the two
-  `on_standby_tick` call sites on this driver are 5723 and 6408. Line 6141, cited in the handoff this entry came from,
-  is a print inside the AIB branch and calls nothing - the same class of mistake as entry 34, on the same night.
+  `CustomCardEffects.on_phase_tick(..., 5)` only if `then_ep` is set. It does not run a Standby tick: the driver's two
+  `on_standby_tick` call sites are 5723 (`m2_phase`, `CustomEffectsMonsters2`) and 6408 (`standby`,
+  `CustomEffectsMonsters1`). Line 6141, which the card lane's note and the handoff both cite as a standby call inside
+  this branch, is a print inside the AIB branch and calls nothing - entry 34's mistake again, an hour later.
+- `standby` calls **one module only**: `CustomEffectsMonsters1.on_standby_tick` (6408). A card whose standby handler
+  lives in Monsters2 is unreachable through that act. On the reference tree this clone carries (not the tree the lane
+  ran), 3154 Woodsman's handler is `custom_effects_monsters_2.gd:1775`, inside `on_standby_tick` at 1761, and this act
+  never calls that module - so the lane's dedicated standby route could not have fired it, and its "no board delta" is
+  the harness calling one module, not a cell that failed to reach a handler. The route that does call Monsters2's
+  standby tick is `m2_phase` with `which` other than `ep` (5723).
 
 **Why it is dangerous.** A green that means something else. The card lane's 3154 cell added Polymerization at phase 1
 and again at phase 2, and the reading that follows is "the add is not phase-gated" - true of that cell, and silent
@@ -1586,7 +1593,10 @@ second phase, with the phase written by the cell rather than by the act. On this
 turn player and prints the before and after is the `turn` step's `tp` (6610-6620), which keeps the phase bits; a phase
 cell that needs a specific turn player uses that and not `standby`. Which kind the 3154 cell used is not established
 here, and it decides between two mechanisms - the act set the phase, or the act ran a different hook - so the first
-thing to read is that cell's `act.kind`.
+thing to read is that cell's `act.kind`. What is established: the summon branch runs no standby tick at all, so the
+phase-1/phase-2 equality the lane measured has no cause this entry can name from the driver; that one is their cell and
+their log. And a standby cell has to pick the act whose module holds the handler: `standby` for Monsters1, `m2_phase`
+with `which` not `ep` for Monsters2.
 
 ## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
 
