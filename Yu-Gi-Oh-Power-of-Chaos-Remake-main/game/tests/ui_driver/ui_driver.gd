@@ -56,7 +56,16 @@ func _start() -> void:
 		Assets.set_language(str(parsed["lang"]))
 	var boot := str(parsed.get("boot", ""))
 	if boot.begins_with("duel:"):
-		Game.open_normal_duel(boot.substr(5))
+		var dg := boot.substr(5)
+		var dl: Array = parsed.get("deck_cards", [])
+		if not dl.is_empty():
+			var ids: Array = []
+			for c in dl:
+				ids.append(int(c))
+			var res: Dictionary = SaveData.apply_ready_made_deck({"main": ids, "fusion": [], "side": []}, "rig", true)
+			var after: Dictionary = SaveData.deck(dg)
+			print("UI: deck for %s applied %d card(s), stored main=%d, result=%s" % [dg, ids.size(), int((after.get("main", []) as Array).size()), JSON.stringify(res)])
+		Game.open_normal_duel(dg)
 	else:
 		Game.open_card_effect_test(opts)
 	_started = true
@@ -446,6 +455,8 @@ func tap_release() -> String:
 	return "TAP_RELEASE at " + str(_tap_at)
 
 func hand_scan(s: Node) -> String:
+	if not _visual_ready(s):
+		return "SCAN no visual layer yet"
 	if _ptr_cache == null or not is_instance_valid(_ptr_cache):
 		_ptr_cache = _ptr_node(s.get_tree().root)
 	var out: Array = []
@@ -499,7 +510,12 @@ func mask_tick(s: Node) -> bool:
 func mask_report() -> String:
 	return "MASKWATCH frames=%d hits=%d max=0x%x" % [_mask_frames, _mask_hits, _mask_max]
 
+func _visual_ready(s: Node) -> bool:
+	return s != null and s.get("_visual") != null
+
 func hover_hand(s: Node, i: int) -> String:
+	if not _visual_ready(s):
+		return "HOVER no visual layer yet"
 	var keys: Array = []
 	for k in s._visual.hand_positions.keys():
 		if int(k) / 256 == 0:
@@ -525,6 +541,8 @@ func hover_once(s: Node) -> bool:
 	return true
 
 func press_hand(s: Node, i: int) -> String:
+	if not _visual_ready(s):
+		return "PRESS no visual layer yet"
 	var keys: Array = []
 	for k in s._visual.hand_positions.keys():
 		if int(k) / 256 == 0:
