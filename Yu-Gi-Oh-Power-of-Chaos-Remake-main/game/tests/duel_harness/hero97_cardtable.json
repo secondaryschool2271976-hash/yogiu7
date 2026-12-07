@@ -1,0 +1,6 @@
+{"scenarios": [
+ {"name": "card table census: how many ids in extra_cards.json the engine's card table actually carries",
+  "record_only": true,
+  "record_reason": "instrument probe: prints the pool number and any row the card table does not carry. It declares no expect because the number is the record; the gate is the count moving by the rows I add, read across two runs.",
+  "act": {"kind": "card_table_census"}}
+]}

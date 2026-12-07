@@ -41251,6 +41251,47 @@
  "frame_type": "trap",
  "card_shape": "trap_normal",
  "custom_effect": true
-}],
+},
+{
+   "index": 1907,
+   "internal_id": 3622,
+   "password": "9411399",
+   "names": {
+      "eng": "Destiny HERO - Malicious",
+      "ara": "بطل القدر - خبيث"
+   },
+   "descriptions": {
+      "eng": "You can banish this card from your GY; Special Summon 1 \"Destiny HERO - Malicious\" from your Deck.",
+      "ara": "يمكنك نفي هذه البطاقة من مقبرتك؛ استدعِ بشكل خاص 1 \"بطل القدر - خبيث\" من مجموعتك."
+   },
+   "atk": 800,
+   "defense": 800,
+   "level": 6,
+   "attribute": "dark",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+      "yugi",
+      "kaiba",
+      "joey"
+   ],
+   "image": "ad_9411399.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+      "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "monster_kind": "effect",
+   "prop": 1291100240,
+   "frame_type": "effect",
+   "card_shape": "effect"
+}
+],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }
