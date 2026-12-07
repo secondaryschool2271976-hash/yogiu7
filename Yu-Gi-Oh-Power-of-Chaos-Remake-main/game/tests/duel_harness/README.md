@@ -1313,21 +1313,22 @@ fails its own check as intended but carries a kept guard (2026-2028) stays RED b
 census cannot count it. Reading `controls_broken=0` as "no control was red" is wrong in both cases, and the fix is a
 declared control (`control: true`) with its own red bucket, not a wider `controls_broken`.
 
-**The control that cannot be green here.** EH-CTRL, the control the card lane ran, is a plain positive control with
-no `expect_fail`: `field p0 [3273 zone 0]`, `hand p0 [3159]`, act `summon_trigger` with `answers: [1]`, expecting
-Stratos in zone 1 and out of the hand. It is RED on this tree for a reason that has nothing to do with the harness:
-card 3273 has **no effect handler anywhere in the engine**. On the reference tree `custom_effects_monsters_2.gd`
-carries Blazeman at 852 and Stratos at 859, `extra_card_effects.gd` has no 3273 entry, and `grep -rn 3273 game/duel/`
-returns nothing at all. So nothing registers an effect, no prompt opens, the declared answer is never consumed
-(`PUMP GAP ... 1 of 1 declared answers were never used`), and both expects fail against an unchanged board. A control
-whose card has no handler measures nothing, and no driver change can make it green.
+**The control, and the tree.** EH-CTRL, the control the card lane ran, is a plain positive control with no
+`expect_fail`: `field p0 [3273 zone 0]`, `hand p0 [3159]`, act `summon_trigger` with `answers: [1]`, expecting
+Stratos in zone 1 and out of the hand. It is RED, with `failure_events+3 guards+1 asserted+2` and a
+`PUMP GAP ... 1 of 1 declared answers were never used`. **Why is unmeasured.** The first version of this entry said
+card 3273 had no handler on that tree; that came from reading the reference tree's engine and it is wrong for the tree
+that ran. On the working tree the lane used (`record-only-harness` 1a5d94a) 3273 is present in `custom_duel_ops.gd`,
+in `custom_effects_monsters_2.gd` (three sites, the Solid Soldier handler at 887 with its `optional_effect` at 890)
+and in `extra_card_effects.gd`, and Stratos 3159 is at 949 in the same function. So the card is implemented there,
+the declared answer was still never consumed, and the cause has to be measured on that tree rather than inferred
+from another.
 
-That also answers the asymmetry question: Blazeman's prompt opened because Blazeman has a handler on the same act
-kind, so the after-run's new word came from a real prompt and not from a fixture artifact; the control's silence is
-the card, not the route. The green control therefore has to come from a tree that implements 3273, and that tree has
-to be named in the same log, because a control run on a different engine is not a control for this run. The one-line
-test, on the tree the lane ran: `grep -rn 3273 game/duel/`; if it returns anything, this paragraph is wrong about
-that tree and the difference is elsewhere.
+The asymmetry is unmeasured for the same reason: Blazeman asked and Solid Soldier did not, and both cards have
+handlers on that tree, so the difference is a per-card behaviour to be found in that tree's log and code, not
+something this entry can name. What does stand: the after-run's verdict word came from a real open dialog (the log
+names the literal, `msg -1`, `type 1`), and this change adds no charge anywhere, so it cannot turn a green cell red.
+The green control has to come from the tree that produced the log, named in the same log.
 
 **Check.** No fixture in this corpus declares `allow_open_prompt` (0 of 411), so every open prompt in this corpus is
 charged and the new count will show how many cells are in the class. The branch is not proven to fire here: that needs
@@ -1351,17 +1352,26 @@ under test and failing like any other cell. EH-CTRL (3273) is the case: a plain 
 `expect_fail`, RED with `failure_events+3 guards+1 asserted+2`, its two expects failing on an unchanged board and a
 `PUMP GAP ... 1 of 1 declared answers were never used`. Nothing in the verdict says the control measured nothing.
 
-**Why it is dangerous.** A control exists to prove that the route can see the defect. One whose card has no handler
-proves nothing, and it fails in the same word as a card finding, so a lane reads it either as "the control is red, so
-the run is suspect" or, worse, as a second defect. On this tree card 3273 appears in no engine file at all
-(`grep -rn 3273 game/duel/` returns nothing, `extra_card_effects.gd` has no entry), so the cell could never have been
-green here. The same cell green on another tree says only that the other tree implements the card; it is not a
-control for this run, and pasting it next to this run's verdict is the mistake entry 33 forbids.
+**Why it is dangerous.** A control exists to prove that the route can see the defect, and its colour is only
+meaningful against the tree that produced the log. The same card can be present on one tree and absent from another:
+on the reference tree card 3273 appears in no engine file at all (`grep -rn 3273 game/duel/` returns nothing), while
+on the working tree the lane actually ran (`record-only-harness` 1a5d94a) it appears in `custom_duel_ops.gd`, in
+`custom_effects_monsters_2.gd` (three sites, the Solid Soldier handler at 887 with its `optional_effect` at 890) and
+in `extra_card_effects.gd` (two sites), with Stratos 3159 at 949. Both statements are true, and the first version of
+this entry wrote the second tree's run off with the first tree's grep. That is the same class as every trap here: a
+statement correct about the file in hand and wrong about the run.
 
-**Rule.** A fixture control is only a control on a tree that implements its card. Before a control's colour is
-quoted, name the tree and show the handler: `grep -rn <card id> game/duel/`. A control whose card has no handler on
-the tree in use must be marked as such in the fixture rather than left to fail as an ordinary rejection, and it must
-not be counted as a control for that run.
+**Rule.** A fixture control is only a control on a tree that implements its card, and only on the tree that produced
+the log. Before a control's colour is quoted, name the tree and show the handler from that tree:
+`grep -c <card id> game/duel/core/*.gd` on the working tree the run used. A control whose card has no handler on the
+tree in use must be marked as such in the fixture rather than left to fail as an ordinary rejection, and it must not
+be counted as a control for that run.
+
+**Name the tree, and check that the tree you read is the tree the log came from.** This register's own checkout of
+`record-only-harness` carries `game/tests` only, so that tree's engine can only be read from a full working tree. A
+handler line number is evidence about one tree and nothing else, and a conclusion drawn from a second tree is not
+evidence about the first. Twice tonight that mistake was made in this register, and both times it produced a
+confident sentence that had to be withdrawn.
 
 **Check.** The control's card id is in the engine (the grep returns its handler) and the control's own log line shows
 its check failing as intended. Until both hold the control is UNMEASURED, in the same sense as a run without a
