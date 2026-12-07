@@ -3913,3 +3913,52 @@ build it was checked on.
 
 **Check.** For a cell that expects a prompt, print the object's class and the route that answered - the Core queue, or
 `custom_prompt` on Joey - in the cell's own log. A cell with no route line has not shown that a prompt was possible on that engine.
+
+### 91. The `IMMEDIATE` line is printed before the answers are applied, so a verdict read from it is a reading of the board before the thing under test happened
+
+**The mechanism.** In the `joey_hand_action` branch, `duel_harness.gd:5415` prints `IMMEDIATE` the moment the card-action handler
+loop returns, and everything that could move the board runs after it: the `steps` loop at 5417, the probe at 5421, `menu_before` at
+5423, the 4000-frame idle at 5425, the `dlg_answer` loop at 5441 and the `answer_all` loop at 5452-5458. `ANSWERED` at 5459 prints
+after that loop, `AFTER` at 5460 prints after it unconditionally, and the harness takes its own verdict from the board at 5460:
+`_check_expect(eng, sc)` is at 5469. So `IMMEDIATE` is a snapshot of the board at the instant the handler returned, not an outcome.
+`ANSWERED` exists only when the cell sets `answer_all`; a cell without it has `AFTER` as its outcome line and no `ANSWERED` line at all.
+
+**Looks like.** The corpus lane read `IMMEDIATE`, saw the card still in hand with nothing on the field, and nearly filed three working
+cells as broken. Measured here on `96f7877d`, `god1.json` under `--game=joey`: `IMMEDIATE` prints `P1 ... hand=[2500, 2522, 2521,
+2521, 2521]`, and `AFTER` prints `P0 ... hand=[2522, 2522, 2521, 2521, 2522, 2521] ... deck=33 decktop=2522` with `P1 field={ 0:
+"81@2400", 1: "81@2400", 2: "81@2400", 5: "2521(fd)" }` - the hand, the deck and a zone all moved between the two lines, and that
+cell carries no `answer_all`, so `AFTER` is the line its verdict came from.
+
+**Why it matters.** This is the false red, and it is the mirror of the false green. A cell marked broken for a reading taken too early
+gets "fixed" in the fixture or in the driver, and either way a working cell leaves the corpus and the register gains a finding that is
+not there. A red is a claim about the driver; it has to be read from the same board the instrument judged.
+
+**The rule.** The verdict is the line after the answers are applied - `ANSWERED` where the cell answers, `AFTER` always, and the board
+`_check_expect` sees is 5460's. A cell that reports an outcome from `IMMEDIATE` is reporting the state before the thing under test
+happened, and its red does not count until it is re-read from the later line.
+
+**Check.** For any cell whose verdict you read, quote the line you read and the line `_check_expect` saw. If they differ, the reading
+was early and the cell is UNMEASURED, not red.
+
+### 92. A control that does not fail is a control on the wrong axis, not a verdict on the fix
+
+**Looks like.** The corpus lane built a control by removing `answer_all` from a flute cell and expecting the summon to stop. It stayed
+GREEN: with a single dragon in hand the engine resolves the effect without opening a dialog, so there was no prompt to lose. The
+control was false whether or not the thing it was testing happened - decoration, with the axis this time being "did the prompt appear"
+rather than "did the effect fire". Swapping in Lord of D. off the field produced a control that does fail, and the cell became
+meaningful. Population: one control, in the corpus lane, reported to this register and not re-measured here; `joey_flute4.json` and
+`joey_flute6.json` are the flute cells in this tree that carry `answer_all`.
+
+**Why it matters.** A green control reads as "the guard is in place". A control that cannot fail removes the only evidence that the
+cell measures anything, and the question it seems to answer - "is the fix wrong?" - is the wrong question, because the fix was never
+tested. Fixing the driver to satisfy a control that cannot fail would damage the driver to satisfy a decoration.
+
+**The rule.** A control must be shown to fail on the buggy side before its green means anything. When a control does not fail, the
+question is not "is the fix wrong" but "is the control on the right axis".
+
+**Entry 85 is the sibling.** 85 says a control's claim must be false only in the world where the effect did not happen; this says the
+axis the control is aimed along has to be one the buggy build can actually cross. A control needs both: aimed at the act, and a
+demonstrated failure on the build without the fix.
+
+**Check.** Run the control against the build without the fix - or with the key it depends on removed - and show its claim false. A
+control never seen to fail is unverified, whatever its colour.
