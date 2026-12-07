@@ -2301,6 +2301,10 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	# Frontier Wiseman (2731): a Warrior protected from Spell effects is not destroyed by them.
 	if not by_battle and spell_immune_at(duel, p, z):
 		return false
+	# Horus LV6 (2592) / Guardian Kay'est (2993): "unaffected by Spell effects" read from the card in the zone, so a Spell
+	# destroys nothing before the enforce pass has written the flag. A Trap or a monster effect never reaches it.
+	if not by_battle and str(state(duel).get("effect_source", "")) == "spell" and spell_immune_from_card(duel, p, z):
+		return false
 	# Timidity (2834): mientras esta activa nadie puede destruir Magias/Trampas boca abajo.
 	if z >= 5 and z <= 9 and not is_face_up(duel, p, z) \
 			and (int(pflags(duel, 0).get("timidity_until_turn", -1)) >= turn_number(duel) \
@@ -5652,6 +5656,9 @@ static func native_spell_immune(duel, p: int, z: int) -> bool:
 	var zf := zflags(duel, p, z)
 	if bool(zf.get("spell_immune", false)):
 		return true
+	# The flag above is written by on_continuous_enforce, which the engine's own resolution does not run: read the card too.
+	if spell_immune_from_card(duel, p, z):
+		return true
 	var sp := native_spell_source_p(duel)
 	return sp >= 0 and bool(zf.get("spell_immune_opp", false)) and sp == 1 - (p & 1)
 
@@ -5669,6 +5676,24 @@ static func spell_immune_at(duel, p: int, z: int) -> bool:
 	if bool(zf.get("spell_immune", false)):
 		return true
 	return bool(zf.get("spell_immune_opp", false)) and int(state(duel).get("effect_source_p", -1)) == 1 - (p & 1)
+
+
+## Spell immunity read from the card standing in the zone instead of from the flag on_continuous_enforce writes. The
+## engine's own gates run from its resolution, where the enforce pass may not have visited this zone yet: measured
+## 2026-12-07, Horus LV6 2592 face-up and Dark Hole destroyed it with spell_immune absent from zflags at the gate.
+## Same two cards and the same condition as the writer in CustomEffectsMonsters1.on_continuous_enforce, read off the id
+## the way destroy_zone already reads Timaeus (3512), so the card carries its own protection whatever route placed it.
+## Callers must have established that the resolving card is a Spell: this function does not look at the source, and a
+## Trap or a monster effect must never be blocked by a Spell flag.
+static func spell_immune_from_card(duel, p: int, z: int) -> bool:
+	if z < 0 or z >= 5:
+		return false
+	var cid: int = zone_id(duel, p & 1, z)
+	if cid == 0 or not is_face_up(duel, p & 1, z):
+		return false
+	if cid == 2592: # Horus the Black Flame Dragon LV6: unaffected by Spell Cards, until Skill Drain
+		return not is_skill_drain_active(duel)
+	return cid == 2993 # Guardian Kay'est: unaffected by Spell effects
 
 
 ## "Unaffected by your opponent's activated Trap effects": the Trap-side sibling of spell_immune_at (flag trap_immune for
