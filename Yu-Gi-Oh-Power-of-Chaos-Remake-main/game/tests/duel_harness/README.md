@@ -4135,6 +4135,11 @@ count rather than the exit code.
   `not_run=0`, exit 1), so the fix does not double-charge it. Whether a pre-flight reject should stay a failure event or become its
   own named exit reason is a decision, not a measurement.
 
+**Numbering, recorded rather than tidied.** The entries run 1-96 with **66 missing**: the register jumps from 65 to 67, checked
+by listing every `### N.` heading on this file. Nothing was renumbered to close it, on the same reasoning that kept 79-81 where
+they were: renumbering a register to satisfy a preference costs more than the gap does. The gap is here so nobody reads the count
+as a promise that every number in range is an entry.
+
 **Not open.** The ten-file serial certification exists for both `f5550ad3` and `96f7877d`, with the six controls that moved
 GREEN->RECORD named in entry 60; `des_cov_a` is certified on the tip as three click cells plus three controls, never six green
 cells; `flip_y1` is identical across three runs at 600 frames. Entries 79-96 each carry their population and their md5.
