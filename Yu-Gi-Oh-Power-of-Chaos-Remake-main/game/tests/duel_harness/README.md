@@ -3816,3 +3816,28 @@ delivery report in all three cases, never a result.
 
 **Check.** The last step of a route asserts the destination by name and the log prints that assertion with its verdict, so the log
 carries a line a reader can fail. A log that shows only per-step ok and `rc=0` has no result in it, however many steps it lists.
+### 87. A designation cell must prove that more than one legal candidate exists, from the card database
+
+**What went wrong.** Shadow Tamer (2728) was reported to the build lane twice as a product defect: the engine was said to auto-pick
+the strongest legal target instead of asking. Both reports were withdrawn. The board had two monsters that were not two candidates -
+the second was Saggi the Dark Clown (33, `type_id` 18, a Spellcaster, ATK 600) - so the effect had exactly one legal target, and
+taking it was the correct behaviour. With two real Fiends at unequal ATK the picker opens and lists both.
+
+**The rule.** A designation cell proves that more than one legal candidate exists, and it proves it from the card database rather than
+from the board the harness built. "Two monsters on the opponent's field" is not two candidates: the effect's own filter decides, and a
+cell that skips that check will read an engine doing the right thing as an engine taking a choice.
+
+**Entry 83 is the neighbouring rule, not this one.** 83 asks whether the precondition fired - did the act run at all. This asks what
+the precondition was supposed to contain. A cell can satisfy 83 completely, open its picker and still be measuring a choice between
+one option; and the failure it produces is not a red, it is a false accusation against a correct card, filed by whoever reads the
+green.
+
+**The source, and its limit.** `data/common/db/cards.json` carries 1,114 cards with `internal_id`, `names`, `descriptions`, `atk`,
+`defense`, `level`, `attribute`, `type_id`, `kind_bits` and `category`, and Saggi is there as 33 / `type_id` 18 / ATK 600 / level 3, so
+the candidate list for a filter is a lookup and not a judgement call. It is also incomplete: its highest `internal_id` is 2389 and no
+id between 2720 and 2735 is in it, so the card this entry is about, 2728, cannot be certified from the database at all. For a card
+outside it a cell must name its filter and where that filter came from, and the gap is recorded here rather than papered over.
+
+**Check.** Before the run, list the ids the effect's filter admits, from the database, and require at least two that the filter
+distinguishes - two Fiends at different ATK, not a Fiend and a Spellcaster. Print that list in the cell's log. A cell whose log does
+not carry the candidate list has not shown that a choice existed, whatever the picker did.
