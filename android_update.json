@@ -1,7 +1,7 @@
 {
-  "version": "0.1.0-Abdo.123",
-  "version_code": 96659225,
+  "version": "0.1.0-Abdo.124",
+  "version_code": 96659479,
   "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-Android.apk",
-  "notes": "تحديثات داخلية لاختبارات البطاقات، مفيش تغيير في اللعب\nالإصدار 0.1.0-Abdo.123",
+  "notes": "زر جديد في لوحة أونلاين يفتح شاشة LAN الكلاسيكية من غير ما تسيب اللوحة\nالإصدار 0.1.0-Abdo.124",
   "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
