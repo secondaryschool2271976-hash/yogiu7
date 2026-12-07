@@ -2285,11 +2285,15 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	# Elemental HERO Core: "At the end of the Battle Phase, if this card battled: You can target 1 monster on the
 	# field; destroy it." The flag is left here and consumed by apply_bp_end_positions, which the scene calls when
 	# the Battle Phase ends.
+	# battled_turn is resolution-set, not derived: it is written once per battle, by the machine that ran the
+	# battle, so it has to travel. set_zflag_net writes it here and sends it by name (op 23); the peer applies it
+	# unless it already holds the key, which is the echo rule. Its reader (apply_bp_end_positions) compares it
+	# against its own turn_number(), and the op-23 turn normalisation is what keeps that comparison true on both.
 	if not CustomDuelOps.is_skill_drain_active(duel):
 		if acid == 3263:
-			CustomDuelOps.zflags(duel, atk_p, atk_z)["battled_turn"] = CustomDuelOps.turn_number(duel)
+			CustomDuelOps.set_zflag_net(duel, atk_p, atk_z, "battled_turn", CustomDuelOps.turn_number(duel))
 		if def_z >= 0 and dcid == 3263:
-			CustomDuelOps.zflags(duel, def_p, def_z)["battled_turn"] = CustomDuelOps.turn_number(duel)
+			CustomDuelOps.set_zflag_net(duel, def_p, def_z, "battled_turn", CustomDuelOps.turn_number(duel))
 	# Elemental HERO Nova Master (3213): "If this card destroys an opponent's monster by battle: Draw 1 card."
 	if acid == 3213 and def_destroyed and not CustomDuelOps.is_skill_drain_active(duel):
 		CustomDuelOps.draw(duel, atk_p, 1)
@@ -3166,6 +3170,12 @@ static func on_end_phase(duel, turn_p: int) -> void:
 
 
 static func on_continuous_enforce(duel) -> void:
+	# DERIVED FLAGS, WRITTEN LOCALLY ON PURPOSE. Every flag this function sets is recomputed here, from the
+	# replicated board state, on both clients, every frame: there is nothing to replicate, and a set_*_net call
+	# would put a packet per zone per frame on the wire. So the direct writes below are the design, not a missed
+	# send, and tests/flag_write_check.gd (with tests/tools/check_flags.py) exempts this function by name.
+	# A flag set from a RESOLUTION - once, by the machine that ran it - does not belong here: that one goes
+	# through set_pflag_net / set_zflag_net so the other client learns it.
 	# Mystical Knight of Jackal (2889): offer the return once the battle-destroyed card has reached the GY
 	var jk_pend: Dictionary = CustomDuelOps.state(duel).get("jk_pending", {})
 	for jk_pk in jk_pend.keys():

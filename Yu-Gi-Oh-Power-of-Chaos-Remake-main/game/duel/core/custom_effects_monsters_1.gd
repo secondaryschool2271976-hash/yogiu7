@@ -2786,6 +2786,12 @@ static func on_end_phase(duel, turn_p: int) -> void:
 							if CustomDuelOps.free_st_zone(duel, pl) >= 0:
 								CustomDuelOps.set_st_from_pile(duel, pl, CustomDuelOps.LOC_DECK, si, pl, false), true)
 static func on_continuous_enforce(duel) -> void:
+	# DERIVED FLAGS, WRITTEN LOCALLY ON PURPOSE. Every flag this function sets is recomputed here, from the
+	# replicated board state, on both clients, every frame: there is nothing to replicate, and a set_*_net call
+	# would put a packet per zone per frame on the wire. So the direct writes below are the design, not a missed
+	# send, and tests/flag_write_check.gd (with tests/tools/check_flags.py) exempts this function by name.
+	# A flag set from a RESOLUTION - once, by the machine that ran it - does not belong here: that one goes
+	# through set_pflag_net / set_zflag_net so the other client learns it.
 	var has_toon_w = CustomDuelOps.has_toon_world(duel, -1)
 	# Mound of the Bound Creator (2619): los monstruos de Nivel 10 o mas no pueden ser objetivo
 	# ni destruidos por efectos de carta.
