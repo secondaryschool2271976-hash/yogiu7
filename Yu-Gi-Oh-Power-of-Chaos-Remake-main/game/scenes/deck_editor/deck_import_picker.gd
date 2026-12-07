@@ -124,17 +124,6 @@ func _build_ui() -> void:
 	title.add_theme_color_override("font_color", DialogTheme.GOLD)
 	root.add_child(title)
 
-	var hint := Label.new()
-	hint.text = _tr("اضغط على الدائرة لتحديد المجموعات ثم اضغط استيراد.",
-			"Toca el círculo para elegir mazos y pulsa Importar.",
-			"Tap the circle to select decks, then press Import.")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_override("font", Assets.ui_font())
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
-	root.add_child(hint)
-
 	# Guardar el dike actual y recuperar por codigo: van arriba, antes de las listas.
 	var codes := HBoxContainer.new()
 	codes.add_theme_constant_override("separation", 10)
@@ -182,12 +171,23 @@ func _build_ui() -> void:
 	_tab_ready.pressed.connect(_show_tab.bind(true))
 	tabs.add_child(_tab_ready)
 	_btns.append(_tab_ready)
+	# Archivos del dispositivo: otro verbo, y arriba no le quita alto a la lista.
+	var ext := _make_button(_tr("ملفات", "Archivos", "Files"), false)
+	ext.custom_minimum_size = Vector2(130, 0)
+	ext.add_theme_font_size_override("font_size", 15)
+	ext.pressed.connect(func() -> void:
+		if _done:
+			return
+		_done = true
+		browse_external.emit())
+	tabs.add_child(ext)
+	_btns.append(ext)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# 300 dejaba el panel mas alto que la ventana y el boton de importar caia fuera de la
-	# pantalla: el jugador seleccionaba una fila y no habia nada que pulsar.
-	_scroll.custom_minimum_size = Vector2(0, 160)
+	# Cuatro filas enteras: el corte de la lista cae entre dos filas y no a media fila, que se
+	# lee como un fallo de dibujo. La barra lateral y el contador dicen que hay mas abajo.
+	_scroll.custom_minimum_size = Vector2(0, ROW_H * 4.0 + ROW_GAP * 3.0)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.get_v_scroll_bar().custom_minimum_size.x = 26
 	root.add_child(_scroll)
@@ -218,15 +218,6 @@ func _build_ui() -> void:
 	_count_lbl.add_theme_font_size_override("font_size", 15)
 	_count_lbl.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
 	root.add_child(_count_lbl)
-
-	var ext := _make_button(_tr("استيراد ملفات YDC/YDK من الجهاز", "Archivos YDC/YDK del dispositivo", "Import .YDC/.YDK files from device"), false)
-	ext.pressed.connect(func() -> void:
-		if _done:
-			return
-		_done = true
-		browse_external.emit())
-	root.add_child(ext)
-	_btns.append(ext)
 
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
