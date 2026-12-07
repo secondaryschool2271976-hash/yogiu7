@@ -2824,6 +2824,18 @@ bucket chain reached `controls_broken`, so `_census_sum` still equals `executed`
 `ctl_broken_bucketed=` after it, so both numbers are visible and the sum still adds up. The exit condition reads the array. No
 cell changes bucket, verdict or exit code.
 
+**The family, counted, and not fixed.** Two more census fields name an event that can co-occur with a later verdict, and
+neither is repaired here because neither has a cell that produces the pair, and an untested repair is the thing this register
+keeps warning about. `guarded` (2104) is tested after `prompt_open` (2096): a cell that answered one undeclared prompt and then
+ended with another one still open prints census `guarded=0` beside `== DLG FALLBACKS cells=1` and trailer
+`dlg_fallback_cells=1`. And `prompt_open` is tested after `record` (2087): `_open_charged.append` (2000) runs in the detection
+block that sets `_open_prompt_here`, before the bucket chain, so a record-only cell that ends with a prompt open is in the
+trailer's `open_prompt_charged=` and prints `prompt_open=0` in the census. Both are milder than 0024, because in each case the
+cell is already not green and its verdict says why; what is lost is a count, not a verdict. The shape is the same, and a full
+repair would make every census field that names an event rather than a verdict an overlay printed beside the exclusive
+partition, which needs a cell for each pair. Check: on one log, compare `DLG FALLBACKS cells=` with census `guarded=`, and
+trailer `open_prompt_charged=` with census `prompt_open=`.
+
 **The control is the cell this entry was measured on**, `ctl_0024_guard_in_control.json`: `prompt_open` and control-broken at
 once, which is the only shape that can show the two numbers agreeing. Before the fix: census `controls_broken=0`, trailer
 `broken=1`, so the control fails. After: census `controls_broken=1 ctl_broken_bucketed=0`, trailer `broken=1`, so it passes.
