@@ -29,14 +29,12 @@
     "kind": "native_flip",
     "position": 1,
     "flip": 1,
-    "auto_dlg": true,
-    "frames": 200,
-    "ui_ans": 0,
-    "jdlg": 1
+    "frames": 200
    },
    "expect": {
     "p0.lp": 7000
-   }
+   },
+   "note": "Card text: Princess of Tsurugi 265, FLIP: inflict 500 damage to your opponent for each Spell and Trap card on your opponent's side of the field. The flip is mandatory and offers no choice, so the route asks no dialog and the act declares no answer; the earlier 'jdlg: 1' was an answer nothing consumed (measured 2026-12-07: 'NO AUTO DIALOG: the act declared answer 1 but the auto_dlg driver never met a dialog', which stopped the cell before its LP claim was ever evaluated)."
   }
  ]
 }
