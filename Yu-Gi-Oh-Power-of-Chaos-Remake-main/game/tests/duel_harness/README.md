@@ -3204,6 +3204,36 @@ being attached to card 0. Nothing else about the rules changed.
 `extra_cards.json` alone, so a BASE card named in English is a PF11 fault, not a silent skip. That is deliberate (a base
 card is not in the pack at all), but it means "declared by name" only works for pack cards.
 
+### 64. PF08's category check was blind on all 1,113 base ids, because a translation table filled `_pf_cat` with placeholder keys
+
+**The defect.** PF08A/B/C compare a card's category against the zone it is placed in. `_pf_cat` was built from two
+catalogs: the 800-row custom pack, which carries a category, and `translations/arabic-cards.json`, which is keyed by ROW
+INDEX ("0".."1462") and carries no category field at all. So the base ids had no category and every base card passed the
+check (card 1 in zone 10 passed, card 2500 in zone 10 was refused), and the translation table's 1,463 placeholder keys
+made `_pf_cat.has(id)` true for every id up to 1462, which is why a plain `has()` fill left 771 of the 1,113 base ids
+still unfilled when it was first tried.
+
+**The fix.** The engine's own base table (`<data>/common/db/cards.json`, the file PF12 already reads) carries
+`category` on every row (measured: 1,114 rows, monster 812 / spell 197 / trap 105). `_pf_read_cat_file` reads it and
+fills `_pf_cat` where the map holds nothing or holds an empty string, so the pack keeps the ids it owns. The
+`== PRE-FLIGHT CARD SOURCE` line now prints `category on N of M ids`, which is how the next reader sees the coverage
+instead of assuming it.
+
+**The measurement, same corpora, driver `1b27d32d` before and `4e061b9e` after.** Category coverage 800 / 1,913 (the pack
+only, since the translation table contributes none) -> 1,913 / 1,913.
+- Corpus (412 files / 2,255 cells): rejects 1 -> 1 (the red `ctl_0024_ok` control), `PF08B` 5 -> 6, `PF08A` 0 -> 0,
+  `PF08C` 0 -> 0. The new warning is named: `horus_batch.json :: H3405 Exxod Fires of Rage with Level 10 Exodia ->
+  destroy the opponent's field` places card 81, a BASE monster, in S/T zone 5. It was invisible before this commit.
+- Control corpus: rejects 38 -> 39, because
+  `CTL PF08A` (card 1, a BASE id, in the field-spell zone) now refuses and `CTL PF08B` (card 1 in an S/T zone) now warns.
+  Those two cells existed all along and could not fire: they are the proof this commit works. `CTL PF08A2`/`PF08B2`
+  (pack id 2500) fire before and after, `CTL PF08C` (pack id 2521) fires before and after.
+
+**Found and not fixed.** Because `arabic-cards.json` is keyed by row index, `_pf_cat` also carries ids 0..1462 that are not
+card ids. PF12 only consults `_pf_cat` when the engine tables are unreachable, so on the no-`--data` path an id that does
+not exist can read as "exists". That fallback is already a false-reject machine for other reasons (see entry 62); it needs
+its own pass, not a silent patch here.
+
 ## Greens that cannot fail: the open list (2026-12-07, driver `14e14194`)
 
 A green that cannot fail is a cell whose verdict is the same whether or not the card works. Four were found today (entries 58, 59,

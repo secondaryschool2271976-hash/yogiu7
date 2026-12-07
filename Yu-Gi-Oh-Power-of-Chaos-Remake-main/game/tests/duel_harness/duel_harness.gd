@@ -724,12 +724,64 @@ func _pf_read_id_file(p: String, id_keys: Array) -> Dictionary:
 	return out
 
 
+## One card row into an id -> category map. Same shape tolerance as _pf_read_id_file, plus the category the base
+## table carries on every row (measured: 1,114 rows, "category" on all of them). An empty category is not recorded, so
+## "the table does not say" stays distinguishable from "the table says monster".
+func _pf_cat_take(out: Dictionary, rv: Variant, rid: int, id_keys: Array) -> void:
+	if typeof(rv) != TYPE_DICTIONARY:
+		return
+	var d: Dictionary = rv
+	var cid: int = rid
+	if cid <= 0:
+		for kk in id_keys:
+			if d.has(kk):
+				cid = int(d[kk])
+				break
+	if cid <= 0:
+		return
+	var cat: String = str(d.get("category", d.get("type", "")))
+	if cat != "" and not out.has(cid):
+		out[cid] = cat
+
+
+## id -> category from one card-table file. The base table the engine loads carries the category on every row, so
+## PF08 can check a BASE card the same way it checks a pack card; without this the check was blind on all 1,113 base ids
+## (measured: card 1 in zone 10 passed, card 2500 in zone 10 was refused).
+func _pf_read_cat_file(p: String, id_keys: Array) -> Dictionary:
+	var out: Dictionary = {}
+	if p == "" or not FileAccess.file_exists(p):
+		return out
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if doc == null:
+		return out
+	var rows: Variant = doc
+	if typeof(doc) == TYPE_DICTIONARY and (doc as Dictionary).has("cards"):
+		rows = (doc as Dictionary)["cards"]
+	if typeof(rows) == TYPE_DICTIONARY:
+		for rk in (rows as Dictionary).keys():
+			_pf_cat_take(out, (rows as Dictionary)[rk], int(rk) if str(rk).is_valid_int() else -1, id_keys)
+	elif typeof(rows) == TYPE_ARRAY:
+		for r in rows:
+			_pf_cat_take(out, r, -1, id_keys)
+	return out
+
+
 func _pf_load_engine_table() -> void:
 	var data_dir := _arg("data")
 	var base_path: String = data_dir.path_join("common/db/cards.json") if data_dir != "" else ""
 	var pack_path := "res://assets/cards/extra_cards.json"
 	var base_ids: Dictionary = _pf_read_id_file(base_path, ["id", "internal_id", "password"])
 	var pack_ids: Dictionary = _pf_read_id_file(pack_path, ["internal_id", "id"])
+	# PF08 needs a CATEGORY per id and the pack only carries the custom ones. Fill from the same base table PF12 already
+	# reads, without overwriting a pack row (the pack is the authority for the ids it carries).
+	var base_cat: Dictionary = _pf_read_cat_file(base_path, ["id", "internal_id", "password"])
+	# An EMPTY category is not a category: translations/arabic-cards.json is keyed by ROW INDEX ("0".."1462") and carries
+	# no category at all, so it had already put 1,463 placeholder keys with "" into _pf_cat and a plain `has()` test
+	# skipped every base id up to 1462 (measured: 342 of 1,113 base ids filled). Fill on empty, and the pack keeps the
+	# values it owns because it loads first and never stores an empty one.
+	for kc in base_cat:
+		if str(_pf_cat.get(kc, "")) == "":
+			_pf_cat[kc] = base_cat[kc]
 	var missing: Array = []
 	if data_dir == "":
 		missing.append("base (no --data given)")
@@ -744,7 +796,11 @@ func _pf_load_engine_table() -> void:
 		_pf_engine_ids[k] = true
 	for k2 in pack_ids:
 		_pf_engine_ids[k2] = true
-	_pf_engine_why = "base: %s %d ids + custom: %s %d ids" % [base_path, base_ids.size(), pack_path, pack_ids.size()]
+	var cat_n := 0
+	for k3 in _pf_cat:
+		if str(_pf_cat[k3]) != "":
+			cat_n += 1
+	_pf_engine_why = "base: %s %d ids + custom: %s %d ids, category on %d of %d ids" % [base_path, base_ids.size(), pack_path, pack_ids.size(), cat_n, _pf_engine_ids.size()]
 
 
 func _pf_load_vocabulary() -> void:
