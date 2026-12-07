@@ -591,6 +591,42 @@ func press_hand(s: Node, i: int) -> String:
 	get_viewport().push_input(up)
 	return "PRESS slot=%d hit=%s | at_press %s" % [i, JSON.stringify(s._hit_card(p)), st]
 
+## Pulsa una zona del campo como lo haria un dedo: movimiento, toque, y el estado del motor en ese instante.
+## Existe para la secuencia de sacrificios, que es una pulsacion sobre monstruos y no un boton.
+func press_zone(s: Node, p: int, z: int) -> String:
+	if not _visual_ready(s):
+		return "PRESSZONE no visual layer yet"
+	var pos: Vector2 = DuelGeometry.zone(p, z)
+	var at := _to_window(pos)
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	get_viewport().push_input(mv)
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.pressed = true
+	t.position = at
+	get_viewport().push_input(t)
+	var st := "state=%d a13408=0x%x dlg=%d" % [s._duel.m.u8(0xa1340d), s._duel.m.u32(0xa13408), s._duel.dialog_open.size()]
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.pressed = false
+	up.position = at
+	get_viewport().push_input(up)
+	return "PRESSZONE p%d z%d at=%s hit=%s | %s" % [p, z, str(at), JSON.stringify(s._hit_card(pos)), st]
+
+## Solo movimiento sobre una zona: para leer el panel de detalle de lo que hay en el campo.
+func hover_zone(s: Node, p: int, z: int) -> String:
+	if not _visual_ready(s):
+		return "HOVERZONE no visual layer yet"
+	var pos: Vector2 = DuelGeometry.zone(p, z)
+	var at := _to_window(pos)
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	get_viewport().push_input(mv)
+	return "HOVERZONE p%d z%d at=%s hit=%s" % [p, z, str(at), JSON.stringify(s._hit_card(pos))]
+
 var _scan_slot := -1
 var _scan_state := 0
 var _scan_wait := 0
