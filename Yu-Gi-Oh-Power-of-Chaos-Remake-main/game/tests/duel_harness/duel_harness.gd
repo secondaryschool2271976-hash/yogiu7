@@ -4021,8 +4021,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			eng.m.set_u16(0xa13404, eng.m.u16(szb) & 0xfff)
 			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (1 << 2))
 			eng.f53a400()
+			if act.get("auto_dlg", false):
+				# The same auto drive the descriptor route uses, so a cell written for auto answers keeps its meaning.
+				_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), null, true)
 			var _nfs_tgt := false
-			for _ck in int(act.get("frames", 40)):
+			# The pump gets its own budget. Reusing the act's "frames" made every auto_dlg cell (frames 400) run 400
+			# pump passes of 400 frames each: p20_native_drive went from a 60s file to a timeout. `pump_frames` names
+			# the budget, and an auto_dlg cell pumps nothing here because the auto drive already ran.
+			for _ck in int(act.get("pump_frames", 0 if act.get("auto_dlg", false) else 40)):
 				_idle(duel, 400)
 				duel.frame()
 				if not duel.dialog_open.is_empty():

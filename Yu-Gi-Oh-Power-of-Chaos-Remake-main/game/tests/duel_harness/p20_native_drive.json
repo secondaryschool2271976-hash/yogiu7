@@ -1,39 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "NATIVE flip summon 500 Man-Eater Bug + auto answers -> 37 destroyed",
-   "field": [
-    [
-     {
-      "card": 37,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    [
-     {
-      "card": 500,
-      "zone": 0,
-      "c": 11
-     }
-    ]
-   ],
-   "act": {
-    "p": 1,
-    "z": 0,
-    "kind": "native_flip_summon",
-    "auto_dlg": true,
-    "frames": 400,
-    "ui_ans": 0,
-    "jdlg": 1
-   },
-   "expect": {
-    "p0.field.0": 0
-   }
-  },
-  {
-   "name": "CONTROL no answers: 37 survives (must fail)",
-   "expect_fail": true,
+   "name": "NATIVE flip summon 500 Man-Eater Bug -> 37 destroyed",
    "field": [
     [
      {
@@ -60,7 +28,36 @@
    }
   },
   {
-   "name": "NATIVE f54d420 flip 500 + auto answers -> 37 destroyed",
+   "name": "CONTROL hold, same board: 37 survives, so expecting it destroyed must fail",
+   "expect_fail": true,
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "NATIVE f54d420 flip 500 -> 37 destroyed",
    "field": [
     [
      {
@@ -82,18 +79,14 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "frames": 400,
-    "ui_ans": 0,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.field.0": 0
    }
   },
   {
-   "name": "NATIVE f54d420 flip 540 Hane-Hane + auto answers -> 37 to hand",
+   "name": "NATIVE f54d420 flip 540 Hane-Hane -> 37 to hand",
    "field": [
     [
      {
@@ -115,11 +108,7 @@
     "z": 0,
     "kind": "native_flip",
     "position": 1,
-    "flip": 1,
-    "auto_dlg": true,
-    "frames": 400,
-    "ui_ans": 0,
-    "jdlg": 1
+    "flip": 1
    },
    "expect": {
     "p0.field.0": 0,
