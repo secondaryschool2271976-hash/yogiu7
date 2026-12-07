@@ -1137,3 +1137,36 @@ Fixture `tests/duel_harness/yubel_3232_revive.json` 3/3 GREEN after; red-before 
 ("answer unused" - the optional was never raised), E2/E3 GREEN. E3 gained `"answers": [1]` with this unit so the
 prompt is consumed rather than left open; on the pristine tree that answer is unused, so E3 is red-before too
 and its green can only come from the new code.
+
+## 3233 Yubel - The Ultimate Nightmare: plan before building (2026-12-07)
+
+### Indestructibility + no battle damage (first)
+`YUBEL_BATTLE_IDS = [3230, 3231, 3232, 3234]` in custom_duel_ops.gd - 3233 is not in it, so both the "cannot be
+destroyed by battle" and the "you take no battle damage" halves are missing today. Adding 3233 to that list
+covers both, since `yubel_battle_protected` is what `battle_indestructible` and the `by_battle` branch of
+`destroy_zone` consult. Card-effect indestructibility is a separate check: 3233 needs the effect-side guard the
+same way `native_effect_destroy_blocked` / the `effect_immune` zflag are consulted, so a native Dark Hole/Raigeki
+and `destroy_zone` both see it. Note 3233's own text does NOT reflect damage (unlike 3230), so the battle cell
+must assert p0.lp unchanged and the opponent's lp unchanged, not a reflection.
+
+### End-of-Damage-Step banish + burn equal to the battled monster's ATK
+There is an existing end-of-battle-phase destroy hook (`destroy_battled_ep` flag) but the card says end of the
+DAMAGE STEP, so it needs the battle-result hook that still has the battled zone, not the EP sweep. Track the
+opponent's zone + its ATK at battle time, then damage the opponent by that ATK and banish that monster.
+
+### Burn: 500 per material used, at the minimum count AND one more
+`CustomDuelOps.take_fusion_check` returns the materials actually used, so the burn reads that array's size; the
+cell must be measured with 2 materials and with 3, or a hardcoded 500 passes.
+
+### Recipe "1 'Yubel' monster + 1+ Effect Monsters": the flow cannot say "and now stop"
+Measured in duel_port_k.gd `_k_fusion_swap_material`: the engine fixes the material count before selection
+(`n = m.u8(0xa16106) & 3`) and `ExtraCardEffects.fusion_materials(fid)` must return a spec list whose size
+equals n, otherwise the swap is refused. So a fixed 2-spec entry cannot express "1+": the count is decided by
+the engine, not by the player, and confirming resolves the Fusion immediately with no "finish selecting" step.
+Smallest change that is not a second fusion path: keep the recipe in `EXTRA_FUSION_RECIPES` with the minimum
+specs (1 Yubel-named + 1 Effect Monster) and add a pre-fusion gate that, after the native confirm, offers the
+player one optional "add another Effect Monster" pick over their own field/hand, looping until they decline,
+then feeds the chosen extras into `_note_fusion_materials` so the burn counts them. That reuses the existing
+contact-fusion material collection in custom_effects_monsters_2.gd instead of adding a parallel fusion route.
+Open question for the parent if the gate cannot be made to run before the Fusion resolves: whether the card
+should be built with the fixed 2-material recipe (correct except for 3+ material counts) rather than not built.
