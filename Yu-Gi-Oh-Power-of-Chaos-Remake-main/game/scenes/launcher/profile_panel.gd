@@ -80,6 +80,7 @@ func _t(key: String) -> String:
 		"google": {"a": "جوجل", "s": "Google", "e": "Google"},
 		"account_name": {"a": "حساب باسم مستخدم", "s": "Cuenta con usuario", "e": "Username account"},
 		"signed_out": {"a": "غير مسجل الدخول", "s": "Sin sesión", "e": "Not signed in"},
+		"no_accounts": {"a": "لا توجد حسابات محفوظة", "s": "No hay cuentas guardadas", "e": "No saved accounts"},
 		"device": {"a": "هذا الجهاز (بدون حساب)", "s": "Este dispositivo (sin cuenta)", "e": "This device (no account)"},
 		"image_failed": {"a": "تعذر تحميل الصورة", "s": "No se pudo cargar la imagen", "e": "Could not load that image"},
 		"image_saved": {"a": "تم تغيير الأيقونة", "s": "Icono cambiado", "e": "Avatar changed"},
@@ -349,7 +350,7 @@ func _rebuild_accounts(signed_in: bool) -> void:
 	rows.append_array(AccountSwitcher.records())
 	if rows.is_empty():
 		var empty := Label.new()
-		empty.text = _t("signed_out") if not signed_in else ""
+		empty.text = _t("no_accounts")
 		empty.add_theme_font_override("font", Assets.ui_font())
 		empty.add_theme_font_size_override("font_size", 12)
 		empty.add_theme_color_override("font_color", Color(GOLD_LIGHT, 0.7))
