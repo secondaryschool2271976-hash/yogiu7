@@ -2062,7 +2062,10 @@ reach.
 **Check.** Take every fixture that carries `"expect_text"` and compare its value's type against `str_keys` at 467. The
 only fixture that uses the key is `chick.json`, and it is an Array. Zero usable text-asserting cells.
 
-**Not fixed tonight, and the reason.** Which side is wrong is a corpus decision, not a driver one: accepting an Array of
-strings matches the reader, this README and the one fixture that uses the key, and changing the fixture to a String
-leaves the reader iterating something that is not a list of entries. It goes to the corpus repair batch with this
-evidence, not into a late-night edit.
+**Decided, queued, not landed.** The validator is the outlier: the key accepts an **Array of strings**, because the
+reader iterates it, this key table describes it that way and the one fixture that uses the key writes it that way.
+The change is queued as the FIRST item of the next harness pass, and its proof is `chick.json` re-run GREEN on the new
+driver - not the diff applying. It did not land tonight because a sweep was counting cells against
+`211189c221fe1199c4395b90b06c346b` while the decision was made, and a driver that changes under a running sweep breaks
+the chain between the counts and the instrument that produced them. Until that sweep lands, every count belongs to
+`211189c2` and nothing in this entry may be read as measured on a later driver.
