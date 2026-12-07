@@ -2743,10 +2743,9 @@ a defect in the counting code, not in this fixture, and it is registered and fix
 
 **The inline controls next door, for contrast.** The p20 files carry their controls inside the scenario list rather than as
 separate files: `p20_native_drive.json` scenario 2 is `CONTROL no answers: 37 survives (must fail)` and `p20_265.json` scenario
-2 is `265 flip with no S/T (control: expect no damage)`. The native_drive one declares `"act": {"p": 1, "z": 0, "kind":
-"native_flip_summon"}` and nothing else, so it never enters the drive; it earns its red from its own declaration (card 37
-present against `"p0.field.0": 0`) rather than from a measured non-event. That is a weaker control than its 400-frame sibling,
-and a different thing from 0024: it does not starve a drive, it never starts one.
+2 is `265 flip with no S/T (control: expect no damage)`. The native_drive one is a different defect from 0024 and entry 56 has it
+in full: it asserts `"p0.field.0": 0`, the same expect as the cell it controls, so it cannot fail, and the 600-frame log shows it
+reading `CONTROL BROKEN` rather than confirming anything.
 
 **Check.** Run the control's act with a normal frame budget. If the guard disappears, the control was making the defect, and
 it has to get its guard from something other than its own budget.
@@ -2907,3 +2906,26 @@ what the larger budget turned that class into: the same 34 cells with the same a
 **Check.** `AUTO_TIMEOUT` is the clock and appears in every one of these cells at both budgets, so its presence distinguishes
 nothing. The markers are `AUTO_DLG` (the driver met a dialog) and `NO AUTO DIALOG` (the act declared an answer the driver never
 used). Count them, do not test for presence, and compare the two budgets cell by cell by name.
+
+### 56. A control that asserts what its subject asserts cannot fail
+
+**Looks like.** A `CONTROL ... (must fail)` cell sitting beside the cell it is meant to guard, carrying the same expect as that
+cell.
+
+**Measured, `p20_native_drive` scenario 2 at 600 frames (driver `211189c2`).** The cell is `CONTROL no answers: 37 survives (must
+fail)`, its act is `{"p": 1, "z": 0, "kind": "native_flip_summon"}` with no `auto_dlg`, and its expect is `"p0.field.0": 0` - the
+same key the cell it controls carries. The log runs the summon, card 37 goes to the graveyard (`field={} gy=[37]`), the expect
+passes, no check of its own fails, and the harness says `!! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a
+guard): no check of its own failed` with `asserted+1`. The name says "37 survives" and the key says the field is empty. It cannot
+detect anything.
+
+**Two findings in one cell.** The control is mis-authored, and the same run is the cleanest evidence in the family that the effect
+needs no answer at all on a one-candidate board: 37 was destroyed with no `auto_dlg` and no dialog, which is entry 55's bucket 1
+seen from the control side.
+
+**Scale.** 10 `expect_fail` controls ran across the 11 files and this is the only one the trailer counts as `broken=1`. The other
+9 failed a check of their own as intended.
+
+**Check.** Compare a control's expect with its subject's expect; identical keys are a control that cannot fail. The markers are
+the printed `CONTROL BROKEN` line and the trailer's `broken=`. At `211189c2` the census `controls_broken=` can miss it when
+another bucket takes the cell first, which is entry 54.
