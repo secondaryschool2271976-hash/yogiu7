@@ -14,14 +14,11 @@ var _back: Button
 
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 
-## Los destinos que el usuario dio, copiados tal cual (msg 72310126).
+## Los cuatro destinos que el usuario dio para esta pantalla (msg 72310126), copiados tal cual.
+const URL_TG_DL := "https://t.me/games2creator/2"
+const URL_MF := "https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file"
 const URL_CHANNEL := "https://t.me/games2creator"
 const URL_HOW := "https://t.me/howinstalyugi/96"
-## El boton ancho "تنزيل ملف الداتا" del diseno nuevo (msg 72321813). El usuario aun no ha dicho a
-## donde lleva: antes eran dos botones, uno a Telegram y otro a MediaFire, y ahora es uno solo. Se
-## queda como UNA constante vacia hasta que lo diga; no se elige un destino por el ni se reusa el
-## enlace de otro boton. Con la constante vacia el boton no navega.
-const URL_DATA := ""
 
 
 func _text(key: String) -> String:
@@ -43,7 +40,10 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(620, 0)
+	# El ancho sigue al de la ventana, como en el diseno: una columna fija de 620 dejaba la
+	# pantalla estrecha en medio de un movil ancho.
+	var box_w: float = clampf(get_viewport_rect().size.x * 0.9, 620.0, 1500.0)
+	box.custom_minimum_size = Vector2(box_w, 0)
 	box.add_theme_constant_override("separation", 10)
 	box.layout_direction = Control.LAYOUT_DIRECTION_RTL if rtl else Control.LAYOUT_DIRECTION_LTR
 	center.add_child(box)
@@ -52,22 +52,16 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	# La linea del archivo: el nombre va en latin, tal como lo escribio el diseno, con la flecha de
-	# descarga justo antes.
-	var drag := Label.new()
-	drag.text = _text("pack_drag")
-	drag.add_theme_font_size_override("font_size", 18)
-	drag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(drag)
-	# Una sola descarga, a todo el ancho. Antes eran dos botones, uno por fuente.
-	var data_btn := Button.new()
-	data_btn.text = _text("pack_btn_data")
-	data_btn.custom_minimum_size.y = 56
-	data_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	data_btn.tooltip_text = URL_DATA if URL_DATA != "" else _text("pack_btn_data")
-	data_btn.pressed.connect(_open_data_link)
-	box.add_child(data_btn)
-	# Los dos enlaces de informacion, uno al lado del otro: la canal a la derecha y el como se usa
+	# La linea del archivo: el nombre va en latin, tal como lo escribio el diseno.
+	var subtitle := Label.new()
+	subtitle.text = _text("pack_drag")
+	subtitle.add_theme_font_size_override("font_size", 18)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(subtitle)
+	# Las dos descargas, una debajo de la otra a todo el ancho.
+	box.add_child(_link_button("pack_btn_tg", URL_TG_DL))
+	box.add_child(_link_button("pack_btn_mf", URL_MF))
+	# Los dos enlaces de informacion, uno al lado del otro: el canal a la derecha y el como se usa
 	# a la izquierda, como en el diseno.
 	var info_row := HBoxContainer.new()
 	info_row.add_theme_constant_override("separation", 10)
@@ -79,7 +73,7 @@ func _ready() -> void:
 	var steps := Label.new()
 	steps.text = _text("pack_how_steps")
 	steps.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	steps.custom_minimum_size = Vector2(620, 0)
+	steps.custom_minimum_size = Vector2(box_w, 0)
 	steps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if rtl else HORIZONTAL_ALIGNMENT_LEFT
 	steps.add_theme_font_size_override("font_size", 15)
 	box.add_child(steps)
@@ -99,7 +93,7 @@ func _ready() -> void:
 		box.add_child(_back)
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size = Vector2(620, 36)
+	_status.custom_minimum_size = Vector2(box_w, 36)
 	box.add_child(_status)
 	_picker = FileDialog.new()
 	_picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
@@ -111,24 +105,17 @@ func _ready() -> void:
 	add_child(_picker)
 
 
-## El boton ancho de descarga: sin destino todavia no navega a ningun sitio.
-func _open_data_link() -> void:
-	if URL_DATA == "":
-		return
-	var err := OS.shell_open(URL_DATA)
-	if err != OK:
-		_status.text = _text("pack_copy_failed")
-
-
 ## Boton que abre un destino externo. La ruta es OS.shell_open, la misma que usa la pantalla de
 ## primer arranque para su enlace de instrucciones: abre el navegador o la app del sistema, no un
-## navegador interno que no sepa manejar un enlace t.me.
+## navegador interno que no sepa manejar un enlace t.me. El destino queda ademas en la meta "url"
+## del boton, para que una prueba pueda leer a donde navega y no solo lo que dice la etiqueta.
 func _link_button(key: String, url: String) -> Button:
 	var b := Button.new()
 	b.text = _text(key)
 	b.custom_minimum_size.y = 52
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.tooltip_text = url
+	b.set_meta("url", url)
 	b.pressed.connect(func() -> void:
 		var err := OS.shell_open(url)
 		if err != OK:
