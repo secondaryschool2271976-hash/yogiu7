@@ -15,7 +15,7 @@ var _log_events := true
 var _fails := 0   # any FAIL line below makes the exit code 1
 var _unjudged := 0  # steps that let a dialog answer itself: NOT a pass (exit 1), and named in the log
 var _dlg_prev := false  # dialog state at the previous frame, for the answered-itself detector
-const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect", "unjudged"]
+const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect", "unjudged", "wait_visual"]
 var Ops = CustomDuelOps
 var Fx = CustomCardEffects
 
@@ -66,6 +66,28 @@ func _duel() -> Object:
 
 func _screen() -> Node:
 	return Game._screen
+
+
+## The duel screen's visual layer is the only thing that knows a cutscene is playing. busy() is true while it is,
+## and active names what: {"kind":"summon","mode":"summon","card":21,"zone":0,"cmd":60,"frames":33,...}.
+func _visual_busy() -> bool:
+	var scr = _screen()
+	if scr == null or not ("_visual" in scr):
+		return false
+	var v = scr.get("_visual")
+	if v == null or not v.has_method("busy"):
+		return false
+	return bool(v.call("busy"))
+
+
+func _visual_active() -> String:
+	var scr = _screen()
+	if scr == null or not ("_visual" in scr):
+		return "(no visual layer)"
+	var v = scr.get("_visual")
+	if v == null:
+		return "(no visual layer)"
+	return str(v.get("active"))
 
 
 ## Punto del lienzo (800x600) -> pixeles de la ventana. El proyecto estira el lienzo al tamaño de la
@@ -151,6 +173,22 @@ func _process(_dt: float) -> void:
 				else:
 					_fails += 1
 					print("UI FAIL waitfor timed out: ", str(st["waitfor"]))
+	elif st.has("wait_visual"):
+		# {"wait_visual": maxframes} waits until the duel screen's visual layer is not busy. A summon or attack
+		# cutscene refuses input while it plays, and a hover during it reads cursor_action 0 - which is exactly what
+		# a card that cannot activate reads, so the board cannot tell "the engine was busy" from "the card refused".
+		# A timeout is UNJUDGED and names what is still playing, because a cell that acted during a cutscene has no
+		# result rather than a red.
+		var vmax: int = int(st.get("max", st["wait_visual"]))
+		var vleft: int = int(st.get("_vleft", vmax))
+		if _visual_busy() and vleft > 0:
+			st["_vleft"] = vleft - 1
+			_i -= 1
+		elif _visual_busy():
+			_unjudged += 1
+			print("UI UNJUDGED step %d: waited %d frames for the visual layer to clear and it is still busy with %s" % [_i - 1, vmax, _visual_active()])
+		else:
+			print("UI: visual clear after %d frame(s)" % (vmax - vleft))
 	elif st.has("log"):
 		print("UI: ", st["log"])
 	elif st.has("click") or st.has("rclick") or st.has("move"):
