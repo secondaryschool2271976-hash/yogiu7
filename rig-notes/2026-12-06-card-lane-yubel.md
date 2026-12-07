@@ -773,3 +773,20 @@ same way. 3203's Tribute clause is a different shape and has not been attempted.
 
 Fixture mistakes on the way there, recorded so they are not repeated: ds_seq steps reject sp/sz as
 unknown keys (they come from the act's p/z), and a has: expect must be a boolean, not 1/0.
+
+## The Damage Step route is NOT broken - my fixture used the wrong act (md5 2fa50034)
+
+Correction to the entry above. ds_seq is a Joey-only act that reads each step's "do" and "card"; my
+step had neither, so the handler died on a missing key and reported ABORTED. The Damage Step lives in
+p16_steps with a step of {"op": "damagecalc", "p": <player>, "z": <zone>, "dz": <def zone>}, and it
+works. A route named broken on the strength of a fixture that never addressed it is exactly the kind of
+claim this lane is supposed to catch.
+
+Measured on that route, two cells each, one process:
+- 3202 Inferno: battles Clayman 2558 (EARTH) -> 2300, its printed ATK, clause silent. Battles Bubbleman
+  2556 (WATER) -> 3300, the Damage Step +1000 applied. Both GREEN.
+- 2563 Neos Kluger: control 3235 Necroid Shaman, a Fusion Monster with no battle clause, attacks the
+  same Flame Wingman 2559 and the opponent's LP stays 8000. 2563 attacks it and the pre-damage burn
+  takes that monster's 2100 ATK off the opponent: LP 5900. Both GREEN.
+Three of the four clauses now have a legal-board measurement with a control that can fail: 3216, 3202,
+2563. 3203's Tribute clause is the one left.
