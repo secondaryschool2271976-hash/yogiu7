@@ -3,8 +3,9 @@
 > **Read before quoting any `auto_dlg` flip result (2026-12-07, driver `211189c2`).** Of the 58 manifest cells: **EXERCISED 8,
 > VACUOUS 35, NOT JUDGEABLE 15.** All 35 VACUOUS cells carry `AUTO_TIMEOUT`, and so do the cells where a dialog did open, so
 > `AUTO_TIMEOUT` is a clock, not a verdict: those 35 are **unjudged**, not "the card has no prompt". Only a re-run at 600
-> frames can tell them apart. The 15 need re-authoring, not a move to a joey sweep: the dialect is not what drives the dialog,
-> and two of them already carry a player mismatch a move would not touch. See entries 49, 52 and 53.
+> frames can tell them apart. Thirteen of the 35 have since been re-run at 600 frames with no dialog at all, so for those the
+> budget is ruled out and the other 22 stay unjudged (entry 55). The 15 are a move to `--game=joey`, which both files already
+> carry the keys for (entry 53). See entries 49, 52, 53, 54 and 55.
 
 Runs card effect code against a real duel state without a phone or UI. Lives in `tests/`, which
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
@@ -2760,13 +2761,14 @@ it has to get its guard from something other than its own budget.
 a yugi run, so **15 of the manifest's 58 cells can never produce a verdict here**. The denominator was wrong, not the cells.
 The lane confirmed the split on 2026-12-07: 58 minus 15 is 43, and 43 is a remainder, not a count of anything that held.
 
-**A re-author job, not a move.** Read from the source: `joey_flip` (3756) drives only inside `if act.get("auto_dlg", false)`
-(3765) and then with `int(act.get("frames", 400))` (3766); without that key it falls to `_idle(duel, 4000)` and answers
-nothing. So a cell moved to a joey sweep without `auto_dlg` and a frame budget still never drives the dialog, and its open
-prompt becomes its verdict. The dialect, the drive and the budget are three separate declarations, and "wrong dialect" names
-only the first.
+**A move first, and both files carry the keys for it.** Read from the source: `joey_flip` (3756) drives only inside
+`if act.get("auto_dlg", false)` (3765) and then with `int(act.get("frames", 400))` (3766); without that key it falls to
+`_idle(duel, 4000)` and answers nothing. Both files satisfy that gate on every act - `"auto_dlg": true` and `"frames": 300`, 15
+acts, no exceptions - so the drive is not what stands between these 15 and a verdict. The driver's own guard names the fix:
+`Run it with --game=joey, or port it to field/grave/deck_top`. Running the same file with `--game=joey` is a move, not a
+re-author, and it is the step to take first.
 
-**Two of the 15 also carry a player mismatch the move does not touch.** The pre-flight walk in the same log is static - its own
+**Two of the 15 carry a player mismatch that the files explain.** The pre-flight walk in the same log is static - its own
 verdict line says `counted before any execution` - so it is a property of the fixture, not of the dialect the run asked for:
 `PF21 WRONG-PLAYER warnings=2 across 2 file::cell pair(s) / 2 cell name(s)`, naming *JOEY flip 1338 4-Starred Ladybug*
 (`asserts p1.field.1 but this cell's own declarations gave card 395 to player(s) [0]`) and *CONTROL 1338: expects the Level 4 to
@@ -2774,22 +2776,32 @@ survive* (`p1.field.0` against card 1504 declared to player 0). The third cell o
 destroyed*, carries the same shape (`expect.p1.field.1`) and is one of the `8` claims across 6 cells the guard could not
 attribute, so it was never compared. Three cells carry the mismatch; two are counted.
 
-**That warning is not a verdict, and the same log argues both ways.** The fixture warnings say a pre-migration file has the p
-values one player over [W05]. The PF21 summary says most of these are CORRECT BY CONSTRUCTION, because a Joey cell writes its
-expect in engine player space and its declarations in adapter space. `flip_sweep_b` is the worked case for the second reading:
-`warnings=2 across 1 file::cell pair(s) / 1 cell name(s)`, *flip 640 Invader of the Throne: switches control with 37*, which is
-the control-switch exception the warning text names itself. So the 1338 pair is a cell to read the act for, not a verdict to
-copy.
+**The 1338 pair, settled from the files.** Both cells declare `jfield` with the flipper's card 1338 at `p: 1` and the
+opponent's cards 1504 and 395 at `p: 0`, and both write their expects in the other space: the cell names say so - `[Joey expect
+labels: the flipper's side reads as p0]` - and the expects read the opponent as `p1`. So *JOEY flip 1338* asserting
+`p1.field.0: 0` and `p1.field.1: 395` is the opponent's Level 4 gone and the opponent's Level 5 kept, which is what its own name
+says the card does, and the two controls are the same swap (`p1.field.0: 1504` for the Level 4 surviving, `p1.field.1: 0` for
+the Level 5 destroyed). The whole file is consistent under that one swap: 461's controller gains 3000 LP on `p0.lp` because the
+flipper is expect-p0, and 1435's 800 damage lands on `p1.lp` because the opponent is expect-p1. So PF21's two warnings are false
+positives of a label space the cells declare, and the third cell of the group is the same shape, unattributable only because the
+guard could not turn `p1.field.1` into a card id. Nothing here is mis-authored, and `flip_j2` shows the same swap with
+`warnings=0`: its expects are hand counts, LP, ATK and DEF, which PF21 never turns into a card id.
+
+**And PF21 cannot check them either way.** The guard attributes a player-keyed claim by comparing the expect's player with the
+declaration's player, which assumes both are written in one space. These cells use two, so a warning is not evidence of a defect
+and its absence is not evidence of correctness. What the joey run decides is whether the declared label space is the one the
+current reader uses: if it destroys the flipper's own card and leaves the opponent's, the labels are one player over, and then,
+and only then, it is a re-author job.
 
 **Three kinds of unjudged, kept apart.**
 1. *Looked and saw nothing:* `NO AUTO DIALOG` with no clock expiry. None in this sweep, since every one of them timed out.
-2. *Drive ran out of frames:* the 35 VACUOUS cells, `AUTO_TIMEOUT` present, verdict withheld until the 600-frame re-run.
+2. *Drive ran out of frames:* the 35 VACUOUS cells, `AUTO_TIMEOUT` present. 13 of the 35 have since been re-run at 600 frames
+   with no dialog at all (entry 55), which leaves 22 still withheld.
 3. *Never ran the drive:* these 15. No evidence line of any kind.
 
 **Check.** For any unjudged cell, grep its log for the drive's own lines first. Absence of all of them means the act never
 reached the drive, and the fix is the sweep's composition, not the cell. Then grep the same log for `PF21 warned pair` before
-calling any of the 15 mis-authored: the warning names the cell and the card, and the act decides whether it is a defect or the
-control-switch case.
+calling any of the 15 mis-authored: the warning compares two player spaces, and these cells declare that they use two.
 
 ### 54. A counter that lives inside an exclusive bucket cannot count a second thing
 
@@ -2817,7 +2829,7 @@ never the thing measured, here in the counting code rather than in a cell.
 **Check.** In any log, grep `CONTROL BROKEN` and then read the census on the same file: `controls_broken=0` beside a broken
 control is this defect. One line each, same file, no cross-referencing.
 
-**Fix, built unrun, on `entry-54-broken-control-census`** (commit `5bad55f`, driver `6a6e8b096b0e746d0bf599b5d0a0dff3`, 12222 lines, tree `95c9c6b43dd7f195009387235d4d28886c27a45c`, cut from
+**Fix, measured, on `entry-54-broken-control-census`** (commit `5bad55f`, driver `6a6e8b096b0e746d0bf599b5d0a0dff3`, 12222 lines, tree `95c9c6b43dd7f195009387235d4d28886c27a45c`, cut from
 `211189c2` plus this register so the before/after is one defect). The names become the counter: `_ctl_broken_cells` is appended where
 the control breaks, the census and the trailer both print its size, and `_sc_ctl_broken` keeps counting only the cells whose
 bucket chain reached `controls_broken`, so `_census_sum` still equals `executed`. The census prints the overlay first and
@@ -2837,6 +2849,33 @@ partition, which needs a cell for each pair. Check: on one log, compare `DLG FAL
 trailer `open_prompt_charged=` with census `prompt_open=`.
 
 **The control is the cell this entry was measured on**, `ctl_0024_guard_in_control.json`: `prompt_open` and control-broken at
-once, which is the only shape that can show the two numbers agreeing. Before the fix: census `controls_broken=0`, trailer
-`broken=1`, so the control fails. After: census `controls_broken=1 ctl_broken_bucketed=0`, trailer `broken=1`, so it passes.
-Unrun - the two numbers are owed by the lane that has the engine.
+once, which is the only shape that can show the two numbers agreeing. **Measured by the lane on the fix, display X11, PASS:**
+`== CENSUS executed=1 ... controls_broken=1 guarded=0 prompt_open=1 ctl_broken_bucketed=0` and
+`== TRAILER ... expect_fail_ran=1 broken=1 ... guards=2 guards_charged=2`. No `CENSUS MISMATCH` in the log, exit 1 with
+`EXIT NONZERO FROM OTHER BUCKETS` naming `controls_broken=1`, and the cell verdict unchanged at `PROMPT LEFT OPEN, NOT A DEAD
+CARD`. Before the fix the same cell printed census `controls_broken=0` against trailer `broken=1`.
+
+### 55. No dialog in 600 frames is a different finding from a timeout
+
+**Looks like.** A cell that timed out at 200 frames with a prompt open, indistinguishable in the VACUOUS class from the 34 beside
+it, and a budget that turns out not to be the cause.
+
+**Measured by the lane at 600 frames (driver `211189c2`).** `flip_489` 4 of 4, `flip_piper` 3 of 3, `flip_sweep_a` 6 of 6 -
+13 cells - ran the larger budget with **no `AUTO_DLG` line at all**. Raising the budget produced no dialog in any of them. My
+own count on the 200-frame logs agrees with the lane's per-file numbers: 4, 3 and 6 `AUTO_TIMEOUT` lines in those three files.
+
+**Why it is a class of its own.** Kind 2 in entry 53 says "the drive ran out of frames", which leaves the question open: with
+more frames, would a dialog have appeared? For these 13 the answer is no, and that is a finding about the act rather than about
+the instrument. It still does not license the sentence this register has been refusing all day: "no dialog in 600 frames" is
+what was measured, on one build at one budget; "this card has no prompt" is a claim about the card that no cell here has
+established, because a prompt that opens on a later turn, or only after another card's effect, is still absent at 600 frames.
+
+**Kept apart until the rest lands.** 13 of the 35 have their budget question answered; the other 22 are still unjudged, and the
+class stays split - kind 2 for the 22, this entry for the 13. No cell moves out of unjudged on the strength of this entry alone:
+what each of the 13 can now support depends on what its claim asserts, and that is a per-cell read of the 600-frame log, which I
+have not seen.
+
+**Check.** On a 600-frame log, no `AUTO_DLG` is the marker the lane reported. Read the same log for `AUTO_TIMEOUT` before calling
+it this shape: a cell that still times out at the larger budget is kind 2 whatever the budget, and a `NO AUTO DIALOG` line is a
+third marker again - the act declared an answer that was never used, which is what `ctl_0024_guard_in_control` prints.
+
