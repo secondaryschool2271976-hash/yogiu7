@@ -162,7 +162,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -460,6 +460,20 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 			for _src in [sc, _act_d]:
 				if _src.has(_pk) and typeof(_src[_pk]) != TYPE_ARRAY:
 					bad.append("%s: key '%s' is %s, must be an array (the pump reads arrays; a non-array is ignored and the declared choice is never made)" % [nm, _pk, type_string(typeof(_src[_pk]))])
+		# block_screen: true | frame count | {"frames": N}. A shape nothing reads is a hold nobody configured, so it is
+		# refused here rather than run as a declaration that cannot hold anything.
+		for _src_bs in [sc, _act_d]:
+			if not _src_bs.has("block_screen"):
+				continue
+			var _bs_v: Variant = _src_bs["block_screen"]
+			if typeof(_bs_v) == TYPE_DICTIONARY:
+				for _bs_k in (_bs_v as Dictionary).keys():
+					if not str(_bs_k) in ["frames", "note", "why", "claim"]:
+						bad.append("%s: block_screen key '%s' is read by nothing (frames, plus a note) - the hold is not configured" % [nm, str(_bs_k)])
+				if (_bs_v as Dictionary).has("frames") and not (typeof(_bs_v["frames"]) == TYPE_INT or typeof(_bs_v["frames"]) == TYPE_FLOAT):
+					bad.append("%s: block_screen.frames is %s, must be a number of frames" % [nm, type_string(typeof(_bs_v["frames"]))])
+			elif not (typeof(_bs_v) == TYPE_BOOL or typeof(_bs_v) == TYPE_INT or typeof(_bs_v) == TYPE_FLOAT):
+				bad.append("%s: block_screen is %s, must be true/false, a frame count, or {\"frames\": N}" % [nm, type_string(typeof(_bs_v))])
 		for k in sc:
 			var ks := str(k)
 			if not ks.begins_with("expect"):
@@ -1905,6 +1919,11 @@ func _run() -> void:
 		# take this verdict per call, which made a correct cell read red (measured 5 Dec, lane report).
 		if not _pick_ids.is_empty():
 			_pump_gap(sc, "%d declared pick_ids were never used (no list picker took one)" % _pick_ids.size())
+		# BLOCK_SCREEN VERDICT, once per scenario, for the same reason: the pump runs several times and only the end of
+		# the act knows whether a prompt ever opened. A declaration that found no window is UNJUDGED - the cell claims
+		# the screen was blocked and the instrument never saw it blocked - so it is a PUMP GAP, never a pass.
+		if _block_decl and not _block_held:
+			_pump_gap(sc, "block_screen declared and no dialog or list window was ever open in front of the answer pass, so nothing was held: the cell's 'screen blocked' claim was not observed")
 		if not _declare_picks.is_empty():
 			_pump_gap(sc, "%d declared declare_picks were never used (no declare dialog took one)" % _declare_picks.size())
 		# NO-EXPECTATION GUARD: an act that declares an expect and returns without registering one cannot go red, so
@@ -2995,8 +3014,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	var _sup_dp: Array = sc.get("declare_picks", _sup_act.get("declare_picks", []))
 	var _sup_dlg: String = str(sc.get("dlg_ans", _sup_act.get("dlg_ans", "-")))
 	var _sup_la: String = str(sc.get("list_ans", _sup_act.get("list_ans", "-")))
-	if (not _sup_a.is_empty()) or (not _sup_lp.is_empty()) or (not _sup_dp.is_empty()) or _sup_dlg != "-" or _sup_la != "-":
-		print("  SUPPLIED answers=%s list_picks=%s declare_picks=%s dlg_ans=%s list_ans=%s :: this cell ANSWERS a prompt; an empty window in the log below does not mean the card never asked" % [str(_sup_a), str(_sup_lp), str(_sup_dp), _sup_dlg, _sup_la])
+	# block_screen: true | N | {"frames": N} - the answer pass must HOLD the open window for N frames before answering.
+	# Read from the scenario and from its act, the same two places answers/list_picks come from.
+	var _bs_raw: Variant = sc.get("block_screen", _sup_act.get("block_screen", false))
+	_block_decl = false
+	_block_held = false
+	_block_frames_held = 0
+	_block_shape = ""
+	_block_frames = 30
+	if typeof(_bs_raw) == TYPE_BOOL:
+		_block_decl = bool(_bs_raw)
+	elif typeof(_bs_raw) == TYPE_DICTIONARY:
+		_block_decl = true
+		_block_frames = int((_bs_raw as Dictionary).get("frames", 30))
+	elif typeof(_bs_raw) == TYPE_INT or typeof(_bs_raw) == TYPE_FLOAT:
+		_block_decl = int(_bs_raw) > 0
+		_block_frames = int(_bs_raw)
+	if (not _sup_a.is_empty()) or (not _sup_lp.is_empty()) or (not _sup_dp.is_empty()) or _sup_dlg != "-" or _sup_la != "-" or _block_decl:
+		print("== SUPPLIED answers=%s list_picks=%s declare_picks=%s dlg_ans=%s list_ans=%s block_screen=%s :: this cell ANSWERS a prompt; an empty window in the log below does not mean the card never asked" % [str(_sup_a), str(_sup_lp), str(_sup_dp), _sup_dlg, _sup_la, ("%d frames" % _block_frames) if _block_decl else "-"])
 	_declare_picks = (sc.get("declare_picks", _dp_act.get("declare_picks", [])) as Array).duplicate()
 	_pick_ids = (sc.get("pick_ids", _dp_act.get("pick_ids", [])) as Array).duplicate()
 	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
@@ -8299,6 +8334,14 @@ func _cell_bucket(name: String, bucket: String) -> void:
 func _count_declared(sc: Dictionary) -> void:
 	_cov_declared = 0
 	_cov_forms = []
+	# block_screen is a CLAIM ("a prompt blocks the screen and the answer arrives after it has been held"), evaluated
+	# by the hold in _hold_screen. Counted as declared so the coverage counters compare like with like: without this a
+	# cell whose hold asserted read COVERAGE NEGATIVE (declares 3, evaluated 4) - measured on zzprobe_block_screen A.
+	for _bs_src in [sc, sc.get("act", {})]:
+		if typeof(_bs_src) == TYPE_DICTIONARY and (_bs_src as Dictionary).get("block_screen", false):
+			_cov_declared += 1
+			_cov_forms.append("block_screen")
+			break
 	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
@@ -9309,6 +9352,18 @@ var _live_seen: Array = []
 ## expects had already passed. Cumulative per scenario keeps the guard (a declaration nothing ever asked for
 ## still reads as unused) without punishing the act that already asked.
 var _ans_used := 0
+## BLOCK_SCREEN: a cell that declares the SCREEN IS BLOCKED at resolution - a prompt is open, and the answer arrives
+## after the player has had the prompt in front of him rather than on the frame it opened. Four fixtures declared it
+## (`act.block_screen: true`, probe_ask_queue, probe_3155_ecall, probe_e_chunk1/2) and NOTHING read it: the key
+## registry caught it as "UNKNOWN ACT KEY 'block_screen' ... this cell would be credited for a drive that did not
+## happen", so the claim in those titles was never observed. This makes it observable: the answer pass finds the open
+## window, HOLDS it for `frames` frames re-reading it every frame, and only then answers it through the normal path.
+## A declaration that never finds a prompt is a PUMP GAP (UNJUDGED), never a pass: the hold did not happen.
+var _block_decl := false      # this scenario declares block_screen
+var _block_frames := 30       # frames the window must stay open before it is answered
+var _block_held := false      # a window was actually held this scenario (the claim was observed, held or refuted)
+var _block_frames_held := 0
+var _block_shape := ""
 var _list_row_used := 0   # picker rows consumed by _answer_open_picker
 var _pick_used := 0
 ## Declared candidates for a DECLARE dialog (`dialog_open["declare_holder"]`), one option index per dialog, in order.
@@ -9402,6 +9457,10 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 	var is_list: bool = (not duel.list_open.is_empty()) and not bool(duel.list_open.get("closing", false))
 	if not is_declare and not is_list:
 		return false
+	# BLOCK_SCREEN: third answering route (an act kind answering its own window through this helper).
+	if _block_decl and not _block_held:
+		if not _hold_screen(duel, sc, is_declare):
+			return true
 	var n: int = decl_opts.size() if is_declare else int(eng.m.u16(0xa11924))
 	var row := -1
 	var declared := false
@@ -9432,6 +9491,40 @@ func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: Stri
 		_sc_list_text = str(duel.list_open)
 		duel.list_close(row)
 		duel.list_gone()
+	return true
+
+
+## HOLD A PROMPT OPEN, then hand it back to the answer path. The only thing in this instrument that observes "the screen
+## is blocked": a prompt answered on the frame it opens leaves no window in the log, so "the card never asked" and "the
+## cell answered before anyone looked" read the same (the SUPPLIED line says a cell answers; it cannot say the prompt was
+## ever on screen). Reads the window every frame instead of sleeping for N frames, so a window that closes on its own is
+## caught and named rather than assumed held. Returns true when the window is still open and can be answered.
+func _hold_screen(ui, sc: Dictionary, was_dialog: bool) -> bool:
+	var shape: String
+	if was_dialog:
+		shape = "dialog literal='%s' msg='%s'" % [str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.get("msg", "")).substr(0, 80)]
+	else:
+		shape = "list window loc=%s" % str(ui.list_open.get("loc", -1))
+	var n := 0
+	for _f in maxi(1, _block_frames):
+		ui.frame()
+		n += 1
+		var still: bool = (not ui.dialog_open.is_empty()) if was_dialog else (not ui.list_open.is_empty())
+		if not still:
+			break
+	_block_held = true
+	_block_frames_held = n
+	_block_shape = shape
+	var open_now: bool = (not ui.dialog_open.is_empty()) if was_dialog else (not ui.list_open.is_empty())
+	if not open_now:
+		# The window went away while nothing was answering it. Something else answered the prompt (an engine default, a
+		# scene callback), so the hold the cell declares did not happen - and a hold that did not happen is not a pass.
+		_pump_gap(sc, "block_screen held a %s for %d frame(s) and the window CLOSED on its own without this pump answering it: something else answered the prompt, so the hold the cell declares did not happen" % [shape, n])
+		return false
+	_sc_checks += 1
+	_asserted += 1
+	_asserted_claim += 1
+	print("  BLOCK_SCREEN held %d frame(s), %s still open, answering it now" % [n, shape])
 	return true
 
 
@@ -9497,6 +9590,14 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			if not has_d and not has_l:
 				pump_done = true
 				break
+		# BLOCK_SCREEN: the cell declares the screen is blocked at resolution. Hold the window this pass is about to
+		# answer, then answer it below through the same path as every other cell - one answering path, one hold. A dialog
+		# and a list window are both a blocked screen, so the hold sits before the branch that tells them apart.
+		if _block_decl and not _block_held:
+			if not _hold_screen(ui, sc, has_d):
+				break
+			has_d = not ui.dialog_open.is_empty()
+			has_l = not ui.list_open.is_empty()
 		if has_d:
 			# A DECLARE dialog (declare_holder) is answered YES once the holder carries the pick: the real picker
 			# writes holder[0] and answers 1 (normal_duel.gd:986-999). A cell that declares only `declare_picks` must
@@ -10401,6 +10502,12 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		if not _opq.is_empty():
 			print("  PUMP drain optional_prompts (%d queued)" % _opq.size())
 			duel._drain_optional_prompts()
+	# BLOCK_SCREEN: the same hold as the answer pass, at the route that answers a prompt raised INSIDE a native
+	# resolution. A hold only in _pump_choices missed every cell whose window is answered here: measured on 3155,
+	# the answer pass reported "no window was ever open" while this route had already answered the list.
+	if _block_decl and not _block_held and (not duel.dialog_open.is_empty() or not duel.list_open.is_empty()):
+		if not _hold_screen(duel, sc, not duel.dialog_open.is_empty()):
+			return
 	var ans: Array = stp.get("answers", sc.get("answers", []))
 	var picks: Array = stp.get("list_picks", sc.get("list_picks", []))
 	if not duel.dialog_open.is_empty() and duel.dialog_open.has("declare_holder"):
