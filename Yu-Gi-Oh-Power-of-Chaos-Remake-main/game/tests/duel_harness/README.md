@@ -3029,6 +3029,23 @@ two routes are the only places the effect is gradable at all.
 **Check.** For each designation card, at least one cell must click a target, and that cell needs a control that suppresses the click
 and must go RED. A designation sweep whose every cell uses a flip kind is measuring the route.
 
+**The corpus count (2026-12-07).** `targets` is read at `_scenario:3327` and only for `can_attack_target` and `card_action`; strict
+mode rejects it on every other kind. Across 2,251 cells in 410 files there are exactly 2 `card_action` cells (`oc_1414_mon`,
+`oc_1414_nm`) and 2 `can_attack_target` cells (`vilepawn`), and both `card_action` cells measure a random pick (Chosen One), not a
+player's designation. None of the 62 cells whose own name names a target or a control effect sits in a file that has a `card_action`
+cell, and none of them can declare `targets`: the key would be rejected on the kind it uses.
+
+**What that does and does not break.** The three cells that drive a designation effect through `native_flip_summon`
+(`flip_2728_shadow_tamer`, and `2728` and `2805` in `p20_flip_d`) each put exactly one monster on the board, so the engine's
+automatic pick is the only legal answer and the cell measures the effect correctly: single-candidate, no click needed, not a false
+negative. The risk is a cell with more than one legal candidate. 16 of the 62 put two or more monsters on a side, and the `trap_six`
+family (8 of those) narrows the legal candidate by race, so the true number needs the card data; those are the cells that measure the
+automatic pick and report it as the card's result.
+
+**So the fix is coverage, not a guard.** One `card_action` with `targets` per designation card that has two legal candidates, plus a
+control with the click suppressed that must go RED. A guard can refuse a flip-kind designation cell; it cannot create the route, and
+on the single-candidate cards it would refuse a cell that is measuring the card correctly.
+
 ### 60. A cell may only declare an answer for a dialog its act can open
 
 **Looks like.** 34 cells in the flip family print `NO AUTO DIALOG` at both budgets (entry 55), RED on that guard alone with every
