@@ -7265,6 +7265,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			failures += 1
 			_sc_ok = true
 			return
+		if bool(sc.get("clear_engine_dialog", false)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.has("custom_yes"):
+			# Same clear the activate act and p16_steps do: the engine's own opening-phase message is still open and a
+			# custom prompt cannot queue behind it, so a cell that measures the SET would measure the leftover message
+			# instead. A dialog carrying custom_yes is a card's own prompt and is never cleared - only the engine's.
+			print("  HARNESS cleared a pre-existing engine dialog: ", str(duel.dialog_open).substr(0, 120))
+			duel.dialog_open = {}
 		for stp in act.get("steps", []):
 			var sop: String = str(stp["op"])
 			var spp: int = int(stp.get("p", p))
