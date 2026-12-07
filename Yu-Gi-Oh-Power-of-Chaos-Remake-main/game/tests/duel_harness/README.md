@@ -850,6 +850,24 @@ branch answers. On `211189c2` the call site is absent and no shape is pumped; on
 into the custom branch, the plain-literal shape into the new one, and the msg 22 and declare-picker shapes are not
 pumped. It was shown failing on the old driver first, which is the only reason to believe it on the new one.
 
+
+**Amendment: why pumping every non-22 dialog is not a blanket exemption.** A later reader will see "pumps any
+`dialog_open` except msg 22 and the declare picker" and read it as the guard being relaxed. It is not, and the counters
+are the evidence: every pumped shape still charges. A plain literal dialog with nothing declared goes through
+`_answer(duel, 0, "")`, and `_answer` at 7945 charges a DLG GUARD for an answer no scenario declared; a custom dialog
+with nothing declared charges a PUMP GAP and the same DLG GUARD. The pump decides *whether a question is answered*, not
+*whether the answer counts as the cell's own*. So a pumped cell measures the card - the resolution runs on instead of
+stopping - and still reports that the answer was the runner's default. `open_prompt_answered_declared` and
+`open_prompt_answered_default` are the two numbers that make that visible, and a run where the second is non-zero is a
+run whose greens are not certified by their own declarations.
+
+**The control covers the call site, not only the branches.** `tools/entry12_gap_control.py` reads the call-site guard
+line out of the driver and evaluates it per shape, so the two negative cases are asserted rather than asserted-about:
+the engine turn/phase dialog (msg 22) reports `pumped=False`, and the declare picker reports `pumped=False`. On
+`211189c2` the same control reports `end-of-cell pump call: ABSENT` and `pumped=False` for every shape, including the
+SD1 shape - that is the failing line, and it is the whole reason the entry exists. A control that could not fail on the
+old driver would prove nothing about the new one.
+
 ### 13. A joey-dialect fixture in the default sweep judges nothing and exits 0
 
 **Looks like.** `== NOT JUDGEABLE IN THIS SWEEP (wrong dialect ...): N cells :: <names>`, then
@@ -2551,3 +2569,43 @@ the two numbers stay separate - the red count, and how many greens are choice ca
 **Check.** For any per-cell classifier, feed it a fixture whose only evidence is the declaration echo and confirm it
 does not return the positive class; then feed it a real positive line and confirm it does. A classifier that has never
 been shown to return its positive class on a real positive line has not been shown to be a classifier at all.
+
+### 50. A declared row still charges a fallback guard, so a declared choice cannot go green
+
+**Looks like.** A cell that declares which button to press reads RED with `!! DLG GUARD: prompt msg=-1 type=1 answered 1
+with NO declared answer for it (fallback)` - the same line a cell that declared nothing gets. The declaration was
+consumed and the row was right, and the cell is still charged for an answer it never left to the runner.
+
+**The chain, read from the source.** `ask_pick` (`custom_duel_ops.gd:4765`) answers through `ask_optional` with
+`{"declare_mode": "list", "declare_holder": holder, "declare_options": labels, "declare_cancel": ...}`. `_ask_optional_ui`
+(3562) refuses outright when the display server is headless, and otherwise opens `_open_optional_prompt`, which sets
+`dialog_open = {"type", "msg", "literal", "subs", "buttons", "default", "custom_yes", "custom_no"}` and then merges the
+extra dict into it. So a pick prompt carries `declare_holder`, and the pump routes it to the declare branch at 10504
+rather than to the `custom_yes` branch. That branch writes the row into the holder and then calls `_answer(duel, 1)`
+with **no source**, and `_answer` at 7945 charges a DLG GUARD whenever the source is empty and a dialog is open. The row
+may have come from `declare_picks` or from `answers`; it is charged either way, because the branch never tells the guard
+where the row came from.
+
+**How it lands on SD1.** The cell's own PROMPT LEFT OPEN line is truncated at 120 characters by
+`str(oc_d).substr(0, 120)` and stops at `"custom_yes": ...`, so the declare keys are cut off and invisible in every log -
+but `.merge(extra)` appends them after `custom_no`, which is why the dict looks like a plain custom dialog and is not
+one. SD1's route is the declare branch, the declared row is taken correctly, and the fallback guard is charged anyway.
+
+**Second half: headless never opens the prompt at all.** `_ask_optional_ui` returns false on `headless`, so the run
+takes the automatic option (`hooked_pick.call(cands[0])`) and no dialog exists to answer. The harness says so at 2413
+and marks the cell a HEADLESS PROMPT CELL, and at 2319 a strict run containing any such cell exits 1. A declared answer
+is therefore only exercised under a display server, and a headless sweep can neither consume it nor certify the cell.
+
+**Scale.** Of 2,251 cells in the corpus, **77 declare `answers`** (73 before SD1's four bundle copies) and **3 declare
+`declare_picks`**, across 35 files. Every one whose prompt is a declare picker carries this guard, so the 77 are the
+population to count before anything changes: the fix is a single argument - pass `"declared"` when the row came from
+`picks` or `ans`, leave it empty when it fell back to row 0 - but it moves the accounting for every one of them.
+
+**What it costs SD1's green.** The corpus declaration on branch `corpus-sd1-declaration` (`aa7f61e`) supplies the row
+and names the target in the cell title, and it is necessary but not sufficient: until the declare branch names the
+declaration as its source, the cell reds on a guard the fixture did not incur.
+
+**Check.** grep a run for `DLG GUARD` beside a cell that declares `declare_picks` or `answers`; if the guard is there
+and the row is right, this entry is the cause. And for any cell anyone intends to certify, quote the display server
+from the trailer first: a headless run of a prompt cell never opened the prompt, so it cannot have consumed the
+declaration.
