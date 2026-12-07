@@ -112,3 +112,30 @@ misread as a phase problem.
 
 Clicking anywhere other than yes or no on the confirm answers it as No, silently, and the
 summon is dropped.
+
+## The gate for "the engine is busy", and the position click
+
+`duel_screen().get('_visual').busy()` is the state predicate for an animation playing over the
+field. While a summon animates it is `true` and `_visual.active` carries the animation:
+`{kind "summon", mode "summon", card <id>, zone <z>, cmd 60, frames <n>, center <pos>}`. When
+the animation clears it is `false` and `active` is `{}`. In both states `cursor_action` reads 0,
+`dlg().get('msg')` is null, `dlg_list()` is empty and the phase byte is 0, so a hover alone
+cannot tell "the engine is busy" from "this card cannot activate". Gate on `busy()`.
+
+Do not write the dump as one compound expression. `_visual.active` and friends error on a null
+node, and an eval that errors prints nothing at all, which reads as a dump that never ran.
+One plain eval per field.
+
+The position click is not needed. After the tribute click the summon resolves into attack
+position by itself: `atk` already reads 2500 at that point. A click at (472,312) in the window
+around the summon animation is the one input in the window where a measured board lost its
+monster: mon [21] at the dump with `busy()` false and `active` empty, then mon empty and
+`grave_ids` [1, 21] one dump later with no further input, deck 38 and banish 0 unchanged and
+hand unchanged. A tribute summon ate the card it summoned. Recorded as measured; the summon
+path is not ours to change from here.
+
+## Where the numbers live
+
+Commits made from the measuring worktree are local to that worktree. They are not build-100's
+tip and no other tree can see them; say "my tree is at <sha>" and hand over format-patch files,
+and fetch before saying anything about a branch that someone else ships.
