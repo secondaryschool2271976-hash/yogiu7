@@ -7,7 +7,7 @@ entry, optionally adds the matching extra_cards.json original_rows, and writes a
 that records every file with its size and md5 plus the zip blob md5 and size before and
 after, so a ship lane can tell whether another lane got in between.
 
-  python3 tools/card_art/pack_art.py --batch DIR [--zip PATH] [--rows-out PATH] [--dry-run]
+  python3 game/tests/pack_art.py --batch DIR [--zip PATH] [--rows-out PATH] [--dry-run]
 
 Rules enforced here, because the loader depends on them:
   - every entry is ZIP_STORED (the game's direct-offset path reads stored entries only)

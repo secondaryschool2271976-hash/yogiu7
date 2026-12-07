@@ -10,7 +10,7 @@ mean absolute difference against the file being added. A file passes only when t
 name matches the name the batch claims, the art page name matches the oracle, the file is
 a 200x290 WEBP, and its pixels match that passcode's own art.
 
-  python3 tools/card_art/verify_art.py --batch DIR [--dump ygoprodeck_all.json] [--out verify.json]
+  python3 game/tests/verify_art.py --batch DIR [--dump ygoprodeck_all.json] [--out verify.json]
 
 The batch.json names are what gets checked against, so a lane that mislabels a file is
 caught here rather than by eye later. Art page names can carry HTML entities (an
