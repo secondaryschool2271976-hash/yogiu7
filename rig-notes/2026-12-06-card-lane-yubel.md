@@ -817,3 +817,29 @@ the measurements above are sound.
 Base: this worktree was created from 342fbed0 and the branch commits sit on top. origin/build-100 has
 since moved ahead and now contains dcffd80e (3250) and 6c7935af (the eight recipes); HEAD does not
 contain the current build-100, and the hook plus the fixtures are what is not in build-100 yet.
+
+## 3203 Terra Firma: the Tribute clause, written and measured (md5 2fa50034)
+
+The clause did not exist, so this one is red-before against the unmodified tree, then the handler,
+then the same cell green, then two controls that would fail if the clause fired when it should not.
+
+Red-before: 3203 face-up with Avian 2555 beside it, the effect invoked on 3203. ATK reads its printed
+2500 and Avian is still on the field - the clause does nothing, which is the right reason for a red.
+At this point the act was refused outright (can_activate: false) because 3203 was not registered in
+CustomEffectsMonsters2.IDS at all, so CustomCardEffects.can_activate never consulted the monster table
+for it.
+
+Handler, in custom_effects_monsters_2.gd:
+- can_activate: legal only on the field and only when another face-up monster you control is in
+  CustomDuelOps.ELEMENTAL_HERO_IDS.
+- resolve: pick that monster (choose_zone_then), take its effective ATK BEFORE the Tribute, tribute it,
+  then add_stat_mod(duel, p, z, atk, 0, true) - until the End Phase.
+- and 3203 added to IDS. Without that line the arms are dead code: a handler can exist and still never
+  be consulted, which is the same failure the census found on the recipe side.
+
+Green-after: 3203 reads 3500 (2500 + Avian's 1000), Avian 2555 is in the GY, the dialog answered.
+Controls, both GREEN: Wretched Ghost of the Attic 562 beside it (a monster, not a HERO) leaves the
+clause illegal and the board untouched; and 3203 alone has nothing to Tribute, so it is illegal too.
+
+Fixture note: this clause opens a target dialog, so the cell must declare answers: [1]. With no
+declared answer the pump picks 0 and the Tribute never happens - a red that says nothing about the card.
