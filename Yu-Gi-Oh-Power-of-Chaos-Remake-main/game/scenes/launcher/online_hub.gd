@@ -2011,6 +2011,8 @@ func _do_duel_join(code: String) -> void:
 ## only the IP must walk the same range or a host that shifted is invisible. Each port gets a short
 ## window; the first one that answers wins and its number goes in the status line, so a failure to
 ## connect is a fact ("tried 47624-47631") rather than a shrug.
+## Note for whoever reads this next: on the guest side Lan.game_port stays at the default, because
+## join() does not record the port it used. The status line is the record of which port answered.
 const JOIN_PROBE_SECONDS := 0.25
 
 var _probe_answered := false
