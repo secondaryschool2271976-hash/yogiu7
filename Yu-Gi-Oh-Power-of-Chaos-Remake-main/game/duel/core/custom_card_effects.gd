@@ -1057,14 +1057,16 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			if CustomDuelOps.union_equipped_to(duel, up, atk_z, 2947):
 				var face_up_st = func(d, pl, zz, idx): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and CustomDuelOps.is_face_up(d, pl, zz)
 				var pick_st = CustomDuelOps.choose_zone(duel, up, func(d, pl, zz, idx): return pl == (1 - up) and face_up_st.call(d, pl, zz, idx))
-				if pick_st.is_empty():
+				# La segunda busqueda no nombra lado: para la CPU se cierra, porque caeria sobre su propia carta. El
+				# humano conserva la caida (su carta propia) tal como estaba.
+				if pick_st.is_empty() and CustomDuelOps.seat_is_human(duel, up):
 					pick_st = CustomDuelOps.choose_zone(duel, up, face_up_st)
 				if not pick_st.is_empty():
 					CustomDuelOps.destroy_zone(duel, int(pick_st["p"]), int(pick_st["z"]))
 			if CustomDuelOps.union_equipped_to(duel, up, atk_z, 2975):
 				var down_st = func(d, pl, zz, idx): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and not CustomDuelOps.is_face_up(d, pl, zz)
 				var pick_dn = CustomDuelOps.choose_zone(duel, up, func(d, pl, zz, idx): return pl == (1 - up) and down_st.call(d, pl, zz, idx))
-				if pick_dn.is_empty():
+				if pick_dn.is_empty() and CustomDuelOps.seat_is_human(duel, up):
 					pick_dn = CustomDuelOps.choose_zone(duel, up, down_st)
 				if not pick_dn.is_empty():
 					CustomDuelOps.destroy_zone(duel, int(pick_dn["p"]), int(pick_dn["z"]))
