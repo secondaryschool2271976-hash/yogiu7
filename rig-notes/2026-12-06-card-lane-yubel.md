@@ -311,3 +311,20 @@ Status of the class routes, end of night:
 - Standby, End Phase, battle damage, hand-or-GY: NOT proven. Each needs its own driver work before it can measure a card.
 - Battle damage and hand-or-GY: no cell of mine has driven bat or core_hand_action at all.
 The Fusions pass has not started.
+
+### Second correction: the 6141 attribution is wrong, and the standby route is m2_phase
+
+The correction above says the summon_trigger act runs a Standby tick at duel_harness.gd:6141. That is wrong: 6141 sits inside the
+standby act branch, not the summon branch. Line numbers in this tree: 5456 is the m2_phase branch (it calls Monsters2's
+on_standby_tick, or Monsters2's on_end_phase when which is ep) and 6141 is the standby act branch (it calls Monsters1's
+on_standby_tick). The auditor's read of the file puts the same two call sites at 5723 and 6408 in the tree they read.
+
+That also explains the dedicated standby cell with no mystery: the standby act calls Monsters1's tick, and 3154's handler lives in
+Monsters2's on_standby_tick (custom_effects_monsters_2.gd:2002), so that act can never reach it. The route that does call it is
+m2_phase with which other than ep. Tomorrow's standby cell uses m2_phase, not the standby act.
+
+Still open, and deliberately not attributed: why the summon_trigger cell added Polymerization in both phase 1 and phase 2. The
+summon_trigger branch runs on_summon_or_flip and the choice pump, so the cause is not a Standby tick in that branch. Recorded as an
+open question, not as a finding.
+
+End phase: the turn-player fix goes into the driver tonight, so the end-phase class should unblock by morning.
