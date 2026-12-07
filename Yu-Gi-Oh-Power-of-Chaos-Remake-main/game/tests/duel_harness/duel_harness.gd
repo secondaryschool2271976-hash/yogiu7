@@ -2983,6 +2983,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# declare_picks: option indices for DECLARE dialogs, in order (see _answer). Reset here so a previous scenario's
 	# unused pick cannot answer this one's dialog.
 	var _dp_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	# A SUPPLIED ANSWER IS INVISIBLE IN THE OUTPUT. A prompt answered on the frame it opens leaves no window in the
+	# log, so a reader cannot tell "the card never asked" from "the cell answered before anyone looked" - E - Emergency
+	# Call 3155 was read as never asking for exactly that reason. One line per scenario that supplies answers, so the
+	# question "did this cell answer a prompt, or was there none" is answerable without opening the fixture.
+	# The same keys are read from the scenario AND from its act (act.answers is the commonest form), so both are checked.
+	var _sup_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+	var _sup_a: Array = sc.get("answers", _sup_act.get("answers", []))
+	var _sup_lp: Array = sc.get("list_picks", _sup_act.get("list_picks", []))
+	var _sup_dp: Array = sc.get("declare_picks", _sup_act.get("declare_picks", []))
+	var _sup_dlg: String = str(sc.get("dlg_ans", _sup_act.get("dlg_ans", "-")))
+	var _sup_la: String = str(sc.get("list_ans", _sup_act.get("list_ans", "-")))
+	if (not _sup_a.is_empty()) or (not _sup_lp.is_empty()) or (not _sup_dp.is_empty()) or _sup_dlg != "-" or _sup_la != "-":
+		print("  SUPPLIED answers=%s list_picks=%s declare_picks=%s dlg_ans=%s list_ans=%s :: this cell ANSWERS a prompt; an empty window in the log below does not mean the card never asked" % [str(_sup_a), str(_sup_lp), str(_sup_dp), _sup_dlg, _sup_la])
 	_declare_picks = (sc.get("declare_picks", _dp_act.get("declare_picks", [])) as Array).duplicate()
 	_pick_ids = (sc.get("pick_ids", _dp_act.get("pick_ids", [])) as Array).duplicate()
 	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
@@ -7156,7 +7169,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xf) | tnp | (int(stp.get("phase", 2)) << 1))
 					eng.issue((tnp << 15) | 0x01, 0, 0, 0)
 					_idle(duel, 500)
-				print("  ST_NATIVE turn -> ", CustomDuelOps.turn_number(eng), " turn_player=", eng.m.u8(0xa133f2) & 1)
+				print("  ST_NATIVE turn -> %d turn_player=%d | LANDS AFTER phase %d: the phase byte was written and the turn-start command issued, so this did NOT pass through any phase (use engine_standby when a per-phase effect must actually run)" % [CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, int(stp.get("phase", 2))])
 				_check_expect(eng, stp)
 				continue
 			elif sop == "st_menu":
