@@ -41149,6 +41149,95 @@
    "frame_type": "spell",
    "card_shape": "spell_ritual",
    "custom_effect": true
-  }],
+  },
+{
+ "index": 2046,
+ "internal_id": 3666,
+ "password": "21947653",
+ "names": {
+  "eng": "Evil HERO Lightning Golem",
+  "ara": "غولم البرق، بطل الشر",
+  "spa": "Evil HERO Lightning Golem",
+  "fra": "Evil HERO Lightning Golem",
+  "ger": "Evil HERO Lightning Golem",
+  "ita": "Evil HERO Lightning Golem",
+  "jpn": "Evil HERO Lightning Golem"
+ },
+ "descriptions": {
+  "eng": "Must be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. Once per turn: You can target 1 monster on the field; destroy that target.",
+  "ara": "\"رجل الشرارة، بطل العناصر\" + \"رجل الطين، بطل العناصر\"\nيجب استدعاؤه بشكل خاص عبر \"الدمج المظلم\". مرة كل دور: يمكنك استهداف وحش 1 في الملعب؛ دمر ذلك الهدف.",
+  "spa": "Must be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. Once per turn: You can target 1 monster on the field; destroy that target.",
+  "fra": "Must be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. Once per turn: You can target 1 monster on the field; destroy that target.",
+  "ger": "Must be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. Once per turn: You can target 1 monster on the field; destroy that target.",
+  "ita": "Must be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. Once per turn: You can target 1 monster on the field; destroy that target.",
+  "jpn": "Must be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. Once per turn: You can target 1 monster on the field; destroy that target."
+ },
+ "atk": 2400,
+ "defense": 1500,
+ "level": 6,
+ "attribute": "light",
+ "type_id": 3,
+ "kind_bits": 2,
+ "category": "monster",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_21947653.webp",
+ "prop": 754573462,
+ "monster_kind": "fusion",
+ "effect_alias": 0,
+ "subcategory": "normal",
+ "divine": false,
+ "frame_type": "fusion",
+ "card_shape": "fusion",
+ "custom_effect": true
+},
+{
+ "index": 1906,
+ "internal_id": 3675,
+ "password": "99590524",
+ "names": {
+  "eng": "Treacherous Trap Hole",
+  "ara": "حفرة الفخ الغادرة",
+  "spa": "Treacherous Trap Hole",
+  "fra": "Treacherous Trap Hole",
+  "ger": "Treacherous Trap Hole",
+  "ita": "Treacherous Trap Hole",
+  "jpn": "Treacherous Trap Hole"
+ },
+ "descriptions": {
+  "eng": "If you have no Trap Cards in your Graveyard: Target 2 monsters on the field; destroy those targets.",
+  "ara": "إذا لم يكن لديك بطاقات فخ في مقبرتك: استهدف وحشين 2 على الملعب؛ دمر هذين الهدفين.",
+  "spa": "If you have no Trap Cards in your Graveyard: Target 2 monsters on the field; destroy those targets.",
+  "fra": "If you have no Trap Cards in your Graveyard: Target 2 monsters on the field; destroy those targets.",
+  "ger": "If you have no Trap Cards in your Graveyard: Target 2 monsters on the field; destroy those targets.",
+  "ita": "If you have no Trap Cards in your Graveyard: Target 2 monsters on the field; destroy those targets.",
+  "jpn": "If you have no Trap Cards in your Graveyard: Target 2 monsters on the field; destroy those targets."
+ },
+ "atk": 0,
+ "defense": 0,
+ "level": 0,
+ "attribute": "trap",
+ "type_id": 21,
+ "kind_bits": 0,
+ "category": "trap",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_99590524.webp",
+ "prop": 22020096,
+ "effect_alias": 0,
+ "subcategory": "normal",
+ "divine": false,
+ "frame_type": "trap",
+ "card_shape": "trap_normal",
+ "custom_effect": true
+}],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

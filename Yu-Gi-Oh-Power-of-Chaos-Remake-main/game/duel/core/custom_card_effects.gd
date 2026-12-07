@@ -40,6 +40,7 @@ static func handles(cid: int) -> bool:
 		or CustomEffectsMonsters1.handles(cid)
 		or CustomEffectsMonsters2.handles(cid)
 		or CustomEffectsHorus.handles(cid)
+		or CustomEffectsHeroRemoval.handles(cid)
 	)
 
 
@@ -345,6 +346,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx := {}) ->
 		return false
 	if CustomEffectsHorus.handles(cid):
 		return CustomEffectsHorus.can_activate(duel, p, cid, loc, z, ctx)
+	if CustomEffectsHeroRemoval.handles(cid):
+		return CustomEffectsHeroRemoval.can_activate(duel, p, cid, loc, z, ctx)
 	if CustomEffectsTraps.handles(cid):
 		return CustomEffectsTraps.can_activate(duel, p, cid, loc, z, ctx)
 	if CustomEffectsSpells.handles(cid):
@@ -426,6 +429,15 @@ static func _resolve_chain_link_inner(duel, p: int, cid: int, loc: int, z: int, 
 	var prev_ds: bool = bool(st_src.get("in_damage_step", false))
 	if ds_ev:
 		st_src["in_damage_step"] = true
+	if CustomEffectsHeroRemoval.handles(cid):
+		if cid == 3675:
+			st_src["effect_source"] = "trap"
+			st_src["effect_targeted"] = false
+			st_src["effect_src_trap"] = [p, z, cid]
+		CustomEffectsHeroRemoval.resolve(duel, p, cid, loc, z, ctx)
+		st_src["effect_source"] = ""
+		st_src["effect_src_trap"] = []
+		handled = true
 	if CustomEffectsTraps.handles(cid):
 		st_src["effect_source"] = "trap"
 		st_src["effect_targeted"] = false
