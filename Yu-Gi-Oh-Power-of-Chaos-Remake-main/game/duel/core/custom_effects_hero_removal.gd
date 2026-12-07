@@ -71,4 +71,11 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 		return
 	if CustomDuelOps.is_atk_pos(duel, def_p, def_z):
 		return
-	CustomDuelOps.destroy_zone(duel, def_p, def_z)
+	# "You can destroy that monster": an optional effect, so the player is asked and Cancel is a real decline.
+	var dz: int = def_z
+	var dp: int = def_p
+	CustomDuelOps.ask_optional(duel, atk_p, CustomDuelOps.lang_text(
+			"الحارس الليلي: دمّر الوحش المدافع؟",
+			"Guardián Nocturno: ¿destruir el monstruo en Defensa?",
+			"Night Watchman: destroy the Defense Position monster?"),
+			func() -> void: CustomDuelOps.destroy_zone(duel, dp, dz), Callable(), {})
