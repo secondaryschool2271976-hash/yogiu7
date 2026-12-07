@@ -1,0 +1,180 @@
+{
+ "scenarios": [
+  {
+   "name": "CTL 50A declare guard: a declared row is the cell's own, so no fallback guard is charged (run under xvfb; PF29 refuses it headless)",
+   "note": "Control for register entry 50. Same board and act as SD1's cell: Staunch Defender (3075) set in S/T zone 5, two turns pass, the opponent attacks, and the card opens its declare picker ('Choose the target', two buttons). The only variable between the two cells is whether the row is declared.",
+   "hand": [
+    [
+     3075
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3075,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 3075
+     },
+     {
+      "op": "set",
+      "card": 3075
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 3075
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {},
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "CTL 50B declare guard: the same picker with nothing declared still charges the fallback guard",
+   "note": "Control for register entry 50. Same board and act as SD1's cell: Staunch Defender (3075) set in S/T zone 5, two turns pass, the opponent attacks, and the card opens its declare picker ('Choose the target', two buttons). The only variable between the two cells is whether the row is declared.",
+   "hand": [
+    [
+     3075
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3075,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 3075
+     },
+     {
+      "op": "set",
+      "card": 3075
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 3075
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {},
+   "expect_fail": true
+  }
+ ]
+}

@@ -873,6 +873,19 @@ func _pf_truthy(v: Variant) -> bool:
 func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	var sname := str(sc.get("name", sc.get("card", "?")))
 	_pf_cells_seen += 1
+	# PF29 - A DECLARED ANSWER CANNOT BE CONSUMED HEADLESS, SO THE CELL IS REFUSED BY NAME, NOT LEFT TO FAIL.
+	# custom_duel_ops._ask_optional_ui returns false when the display server is headless, so the prompt is never opened,
+	# the effect takes its automatic option, and the declared answer is never consumed: the cell would certify a board
+	# nobody chose. Left to run it also marked itself a HEADLESS PROMPT CELL, and under --strict any such cell exits 1 -
+	# a cell exiting 1 for being in the wrong slice teaches the next reader that strict runs are flaky, which is how a
+	# real red gets waved through later. Refused here, before the slice starts, with the reason in the message.
+	if DisplayServer.get_name() == "headless":
+		var _pf29_act: Dictionary = sc.get("act", {}) if typeof(sc.get("act")) == TYPE_DICTIONARY else {}
+		for _pf29_k in ["answers", "declare_picks"]:
+			if sc.has(_pf29_k) or _pf29_act.has(_pf29_k):
+				_pf_rej(fname, sname, "declares %s and the display server is headless" % _pf29_k,
+					"a headless run never opens this prompt (custom_duel_ops._ask_optional_ui returns false on headless), so the declared answer cannot be consumed and the cell would certify a board no player chose. Run it under xvfb-run, or drop it from the headless slices", "PF29")
+				break
 	# The same counter the runtime bucket uses (_count_declared), so the census number and the trailer number are the
 	# same question asked at the same place. Static: it needs no execution, which is why a capped run can still print it.
 	_count_declared(sc)
@@ -10524,6 +10537,11 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# player's real choice, not the default one.
 		var opts: Array = duel.dialog_open.get("declare_options", [])
 		var drow: int = 0
+		# ENTRY 50: whether the ROW CAME FROM THE FIXTURE. The branch used to answer with no source, and _answer charges a
+		# DLG GUARD for an answer no scenario declared - so a cell that declared declare_picks or answers was charged for
+		# the runner's default on a row the runner never chose. The row is the cell's own when it declared one; when it
+		# did not, drow stays 0 and the guard is charged, which is the honest reading of an undeclared pick.
+		var _ddeclared: bool = not picks.is_empty() or not ans.is_empty()
 		if not picks.is_empty():
 			drow = int(picks.pop_front())
 		elif not ans.is_empty():
@@ -10536,9 +10554,9 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		var dval: int = drow
 		var holder: Array = duel.dialog_open["declare_holder"]
 		holder[0] = dval
-		print("  LIVE_CHOICE declare picker: row %d -> value %d (options %s)" % [drow, dval, str(opts).substr(0, 60)])
-		_live_seen.append("declare=row%d->%d" % [drow, dval])
-		_answer(duel, 1)
+		print("  LIVE_CHOICE declare picker: row %d -> value %d (options %s) [%s]" % [drow, dval, str(opts).substr(0, 60), "declared" if _ddeclared else "no declaration, charged as a fallback"])
+		_live_seen.append("declare=row%d->%d(%s)" % [drow, dval, "declared" if _ddeclared else "default"])
+		_answer(duel, 1, "declared" if _ddeclared else "")
 		return
 	if not duel.dialog_open.is_empty() and (duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done")):
 		var ai: int = int(cnt.get("ai", 0))
