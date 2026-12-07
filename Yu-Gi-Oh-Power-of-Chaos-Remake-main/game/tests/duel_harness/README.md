@@ -3147,6 +3147,33 @@ cell or the count, and the check that would catch it. None of it is fixed.
    verdict in the report; at the cell it is still a pass. **Detect:** a cell that prints either line is UNMEASURED, and the check is
    a grep of every run's log for a GREEN cell carrying one.
 
+## What the list measured (2026-12-07, driver `14e14194`, corpus 2,254 cells in 411 files)
+
+Every item below was counted against the corpus and the driver, not estimated. Four of the nine had a larger number in the first
+draft and lost it to a check that already existed; those corrections are part of the result.
+
+1. **94 no-drive cells, 0 false greens.** A flip cell with no `auto_dlg` that leaves a dialog, list or `ui_pending` open is caught by
+   the PROMPT LEFT OPEN guard at scenario end (1996) and reads "PROMPT LEFT OPEN, NOT A DEAD CARD". Verified firing on `ctl_0024` in
+   the 200-frame log. The live damage on this act family is the 34 declarations, not the 94 drives.
+2. **34 false REDs, fixed on a branch.** `entry-60-dlg-unexercised` (`f921c89`, driver `5f2dbcdf`), unrun, with the four
+   expectations written down before the run.
+3. **3 cells armed by a name fragment, none declaring the key.** All in `flip_j1`. The control the change names landed at `0e7f5f4`
+   and is unrun: A green, B and C red is what has to be seen.
+4. **62 target-naming cells, 0 broken today.** `targets` is read only for `can_attack_target` and `card_action`, and the whole corpus
+   has 2 of each. The 3 designation cells driven through `native_flip_summon` are single-candidate, so the forced auto-pick measures
+   the card correctly. Coverage gap: 16 cells with two or more monsters on a side, 8 of those narrowed by race. Entry 59.
+5. **0 cells.** All 58 `auto_dlg` cells declare `ui_ans`. The missing declaration guard is latent in the driver only.
+6. **0 cells.** Every one of the 16 KIND-scoped keys and 66 RIG-scoped keys in the table above has zero off-kind declarations across
+   the corpus. Method: the table's own `kinds:` restriction compared against every cell's `act.kind` and scenario `kind`.
+7. **0 cells provably unfalsifiable.** The 149 all-absence cells are 3 must-fail controls and cells that each have a sibling in their
+   own file asserting the opposite on the same board - a Cancel cell against a "same setup, no Cancel, the effect happens" control.
+   The first pass reported 11; that was an artifact of a filter that did not parse hand and grave card ids, so it counted cards the
+   scenario does place as absent.
+8. **12 GREEN cells carry `AUTO_TIMEOUT`, and every one carries a positive expect** (`p0.field.5` 0 where a card was, or the card id
+   where it must stay). A cell that asserts the card left the zone and reads GREEN has shown the effect happened. Predicted to stay
+   where they are; a 3x-frame run is requested as confirmation, not as a hunt.
+9. **`record_only` unchanged**: RECORD, never a pass, PF27/PF28.
+
 9. **`record_only` is the shape to copy.** The driver gives such a cell the verdict RECORD, "never a pass, never a card finding"
    (2112), and PF27/PF28 reject a cell that asserts nothing without the marker, or carries both a marker and a claim (902, 907).
    Items 1, 2 and 7 need the same treatment, not a new mechanism.
