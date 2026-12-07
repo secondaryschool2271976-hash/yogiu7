@@ -514,3 +514,35 @@ func hover_hand(s: Node, i: int) -> String:
 	mm.global_position = at
 	get_viewport().push_input(mm)
 	return "HOVER slot=%d canvas=%s hit=%s" % [i, str(p), JSON.stringify(s._hit_card(p))]
+
+var _hovered := false
+
+func hover_once(s: Node) -> bool:
+	if _hovered:
+		return true
+	_hovered = true
+	print("UI: ", hover_hand(s, 0))
+	return true
+
+func press_hand(s: Node, i: int) -> String:
+	var keys: Array = []
+	for k in s._visual.hand_positions.keys():
+		if int(k) / 256 == 0:
+			keys.append(int(k))
+	keys.sort()
+	if i >= keys.size():
+		return "PRESS no hand slot %d" % i
+	var p: Vector2 = s._visual.hand_positions[keys[i]]
+	var at := _to_window(p)
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.pressed = true
+	t.position = at
+	get_viewport().push_input(t)
+	var st := hand_scan(s)
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.pressed = false
+	up.position = at
+	get_viewport().push_input(up)
+	return "PRESS slot=%d hit=%s | at_press %s" % [i, JSON.stringify(s._hit_card(p)), st]
