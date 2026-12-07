@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: forty-seven ways this instrument has returned a false result
+## Trap register: forty-eight ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,7 +545,7 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All forty-seven are one defect wearing forty-seven coats: **the instrument accepts a declaration it does not
+All forty-eight are one defect wearing forty-eight coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
 tree (it measures nothing and the wrapper reads that as a red), 39 is a key no fixture can use at all, and 40 is an
@@ -557,7 +557,8 @@ honest, and it is here because a completeness claim that reads clean is the most
 document. Entry 45 is the green side of entry 43: there a declared answer was dropped, here the answer the cell wanted
 never had to be given, because a CPU gave it. Entry 46 is entry 19 with a direction: the build tree carries a key the
 corpus instrument does not, so a control written there cannot run here. Entry 47 is entry 45 at the size of the corpus:
-fifty-eight committed cells declare a dialog answer, and every one of them flips p1's card with p1 a CPU.
+fifty-eight committed cells declare a dialog answer, and every one of them flips p1's card with p1 a CPU. Entry 48 is
+the same fact measured from the other end: the sweep that produced the corpus's green never opened a dialog at all.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -592,6 +593,7 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 3, reverse drift | cells declaring `jdlg` / `no_click`, at any depth | `jdlg` **64 cells in 18 files, all act-level**, so the scenario guard at 1796 never sees them and none is refused; it is also mandatory on the auto-dialog kinds (`_dlg_answer_for`, 7619), 35 of the 64 declaring `jdlg: 0`. `no_click` 0 cells (read at 9300 from the scenario dict, so the first one declared is refused). |
 | 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
 | 44, a completeness claim against a moved schema | `KNOWN_KEYS` name list on `211189c2` diffed against the rows of the key sweep below | **157 names, 156 rows**: `block_screen` was accepted and unaudited, added in `aecbcd9` and first present on `f4e39128`, with nothing else added or removed across the lineage. Row added. Scanned on `211189c2`, not at `48eab53` like the rest of this table. |
+| 48, a green that never asked a question | every slice log of the sweep: `DIALOG`, `DLG GUARD` and `dlg_fallbacks=` | **231 scenarios, 308 cells, 77 slices, all rc=0 with a trailer: zero `DIALOG` lines, zero `DLG GUARD` lines, `dlg_fallbacks=0` in every trailer.** The sweep's green is a green over the non-choice half of the game. Denominator for the rest: 1,010 `st_native` cells, three bundles still to run. |
 | 47, a committed `auto_dlg` declaration nothing exercises | every cell declaring `act.auto_dlg`, its `act.p`, and whether it sets `hot_seat` | **58 cells in 15 files, all `act.p: 1`, none with `hot_seat`**. The lane measured 4 of them RED on build-100 (`p20_native_drive.json`) plus `flip_y1` 6 red of 12; the neighbouring green files declare no `auto_dlg` at all, so their greens are the same class unasked. Sixteen are measured (4 in `p20_native_drive`, 12 in `flip_y1`); the other 42 are unmeasured as of this entry. |
 | 46, a control written on the build tree cannot run on the corpus instrument | every act and scenario key the lane's `traps_native_flip_sep.json` declares, grepped against the corpus driver | `pick_ids` **0 occurrences on `211189c2`**, 4 of 6 cells declare it, so the file lands guarded on four cells with its named pick never applied. The lane measured it 6/6 green on build-100 `82c0b8f2`, where the key exists. |
 | 45, a choice-subject cell green without the choice | cells declaring `hot_seat`, and cells whose expects are board-only where the fixture's own note says the difference is a window | `hot_seat` in **1 file, 2 cells** (`oc_1520_hotseat.json`), and its two cells carry identical board expects with `hot_seat` true and false: the expect block cannot tell the two states apart. The lane's `traps_native_flip_sep.json`, GREEN 4/4 on four trees, **exists in no commit on any branch** and is not in this corpus. |
@@ -2424,3 +2426,31 @@ CPU p1 is the answerer.
 
 **Not built.** The driver is under the sweep, and the honest first move is not a fix but a measurement: re-drive the 58
 cells and record, per cell, whether a dialog opened. That number is the flip coverage this corpus actually has.
+
+### 48. A green that never asked a question: what the sweep's pass actually covers
+
+**Looks like.** A sweep finishes, every slice exits 0 with a trailer, the cell count reconciles, and the run is quoted as
+evidence that the corpus is covered. Nothing in it says the run never asked the player anything.
+
+**Measured by the sweep lane on `211189c2`, this morning.** `sweep_resume`: **231 scenarios, 308 cells, 77 slice logs**,
+every slice rc=0 and every slice with a trailer. In all 77 logs: **zero `DIALOG` lines, zero `DLG GUARD` lines, and
+`dlg_fallbacks=0` in every trailer**. So 308 cells resolved the whole sweep without one dialog ever opening.
+
+**What that means beside 47.** Entry 47 found 58 committed cells that declare a dialog answer nothing exercises, and the
+files that do ask a question are the ones where red means declared-and-nothing-opened and green means never-declared.
+This entry says the same thing from the other end: the sweep that produced the green never reached a choice at all. Put
+together, the corpus's green is a green over the **non-choice half of the game** - the half where the card's effect
+resolves without anyone being asked. That is a real result about that half, and it is not evidence about the other one.
+
+**Why it is in the register.** Not because anything failed - nothing did - but because "the sweep is green" is the
+sentence most likely to be quoted as proof that choice cards work, and it cannot be that proof. A run whose
+`dlg_fallbacks=0` and whose logs carry no `DIALOG` line is a run in which no cell depended on a prompt. The register's
+job is to keep a true number from being read as a bigger claim than it is, which is the same failure as a green that
+cannot fail, one level up.
+
+**The denominator, so nobody has to guess it later.** 1,010 `st_native` cells, with three bundles still to run. Until
+those run, the coverage statement is 308 cells of the non-choice half and nothing about the rest.
+
+**Check.** For any sweep someone quotes, grep its logs for `DIALOG`, `DLG GUARD` and `dlg_fallbacks=`, and quote the
+cell count beside the result. A sweep with zero of all three has measured the half of the corpus that never asks a
+question, and the number that belongs next to its green is the cell count, not the word pass.
