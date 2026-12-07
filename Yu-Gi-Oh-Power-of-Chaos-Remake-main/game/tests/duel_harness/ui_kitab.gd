@@ -726,6 +726,15 @@ func _flow(stage: String) -> void:
 				await _frames(40)
 				continue
 			if _arg("list_tap") == "1":
+				# The engine list as it stands: the declared row count, the five entries a slot can draw, and the
+				# 0xa11624 id buffer behind them. A slot that exists with no entry is stale by construction.
+				var _dn2: int = int(scene._duel.f4073e0())
+				var _e5 := []
+				var _b5 := []
+				for _k in 5:
+					_e5.append(int(scene._duel.f4073f0(_k)))
+					_b5.append(int(scene._duel.m.u16(0xa11624 + _k * 4)))
+				print("LISTBUF n=", _dn2, " entries5=", _e5, " ids5=", _b5, " open=", str(scene._duel.list_open))
 				# Beside the engine-call path, not instead of it: --list_tap=1 sends the tap a player sends.
 				var wnode = scene.get("_list_window")
 				for wi in 90:
