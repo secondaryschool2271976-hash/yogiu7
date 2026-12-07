@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2500 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Obelisk 2500 3 tributes vs BTH (set=0)",
+   "name": "god Obelisk 2500 3 tributes vs BTH (control: set key omitted)",
    "hand": [
     [],
     [
@@ -34,12 +34,12 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false,
-    "set": 0,
-    "face": 1,
+    "steps": true,
     "zflags": true
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 2500
+   },
    "jst": [
     {
      "p": 0,
@@ -49,7 +49,59 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2502 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Slifer 2502 3 tributes vs BTH (set=0)",
+   "name": "god Obelisk 2500 3 tributes vs BTH (set=0)",
+   "hand": [
+    [],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": true,
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2500,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Slifer 2502 3 tributes vs BTH (control: set key omitted)",
    "hand": [
     [],
     [
@@ -82,12 +134,12 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false,
-    "set": 0,
-    "face": 1,
+    "steps": true,
     "zflags": true
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 2502
+   },
    "jst": [
     {
      "p": 0,
@@ -97,7 +149,59 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2501 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Ra 2501 3 tributes vs BTH (set=0)",
+   "name": "god Slifer 2502 3 tributes vs BTH (set=0)",
+   "hand": [
+    [],
+    [
+     2502
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2502,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": true,
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2502,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Ra 2501 3 tributes vs BTH (control: set key omitted)",
    "hand": [
     [],
     [
@@ -130,12 +234,12 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false,
-    "set": 0,
-    "face": 1,
+    "steps": true,
     "zflags": true
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 2501
+   },
    "jst": [
     {
      "p": 0,
@@ -145,7 +249,59 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2500 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
+   "name": "god Ra 2501 3 tributes vs BTH (set=0)",
+   "hand": [
+    [],
+    [
+     2501
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2501,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": true,
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 2501,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Obelisk 2500 Set-attempt control: set=0 summons instead",
    "hand": [
     [],
     [
@@ -178,12 +334,66 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false,
+    "steps": true,
+    "set": 0,
+    "face": 1,
+    "zflags": true
+   },
+   "expect": {
+    "p1.field.0": 81
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
+  },
+  {
+   "name": "god Obelisk 2500 face-down Set attempt (must not Set)",
+   "hand": [
+    [],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": true,
     "set": 1,
     "face": 0,
     "zflags": true
    },
-   "expect": {},
+   "expect": {
+    "p1.hand.has:2500": true,
+    "p1.field.0": 81,
+    "p1.grave.count": 0
+   },
    "jst": [
     {
      "p": 0,
