@@ -86,8 +86,11 @@ const CONTACT_FUSION_RECIPES := {
 	3264: [[2561, 2562], [3240, 3241, 3242, 3243, 3244, 3245, 3246], [3240, 3241, 3242, 3243, 3244, 3245, 3246], [3240, 3241, 3242, 3243, 3244, 3245, 3246]],
 }
 ## Printed "During the End Phase: shuffle this card into the Extra Deck". Marine Neos (3228) and Shining Neos Wingman (3220)
-## print no such line, so they are not here.
-const CONTACT_FUSION_EP_RETURN := [3210, 3211, 3221, 3222, 3223, 3224, 3225, 3226]
+## print no such line, so they are not here. Air Neos (3261), Cosmo Neos (3264) and Nebula Neos (3268) DO print it: they
+## were left out of this list, and hero14_recipes_test.gd used to assert their absence, which held the gap shut.
+## Their own riders ("destroy all cards your opponent controls", "banish all cards face-down") are still unimplemented:
+## this list entry is the return only.
+const CONTACT_FUSION_EP_RETURN := [3210, 3211, 3221, 3222, 3223, 3224, 3225, 3226, 3261, 3264, 3268]
 
 
 static func _cf_zone_ok(duel, p: int, z: int, ids: Array, used: Array) -> bool:
