@@ -3832,12 +3832,14 @@ the precondition was supposed to contain. A cell can satisfy 83 completely, open
 one option; and the failure it produces is not a red, it is a false accusation against a correct card, filed by whoever reads the
 green.
 
-**The source, and its limit.** `data/common/db/cards.json` carries 1,114 cards with `internal_id`, `names`, `descriptions`, `atk`,
-`defense`, `level`, `attribute`, `type_id`, `kind_bits` and `category`, and Saggi is there as 33 / `type_id` 18 / ATK 600 / level 3, so
-the candidate list for a filter is a lookup and not a judgement call. It is also incomplete: its highest `internal_id` is 2389 and no
-id between 2720 and 2735 is in it, so the card this entry is about, 2728, cannot be certified from the database at all. For a card
-outside it a cell must name its filter and where that filter came from, and the gap is recorded here rather than papered over.
+**Two sources, one rule.** The original pool is `data/common/db/cards.json` - 1,114 cards, highest `internal_id` 2389, with
+`internal_id`, `names`, `descriptions`, `atk`, `defense`, `level`, `attribute`, `type_id`, `kind_bits` and `category`, and Saggi in it as
+33 / `type_id` 18 / ATK 600 / level 3. Everything the game added is in `game/assets/cards/extra_cards.json` - 800 cards, ids 1924 to
+3610, with 2728 Shadow Tamer, 2805, 2870 and 2903 all present - and that is where the card lanes read subcategory, ATK and the rest
+from. The two ranges overlap on 0 ids, so the cell names which file it read and prints the ids the filter admits from that file: a
+lookup that does not say which file it used can answer from the wrong record for every id in the band. A card in neither file is the
+real finding - a card in the game with no data behind it - and belongs on its own line, not in this paragraph.
 
-**Check.** Before the run, list the ids the effect's filter admits, from the database, and require at least two that the filter
+**Check.** Before the run, list the ids the effect's filter admits, from `cards.json` or `extra_cards.json` and say which, and require at least two that the filter
 distinguishes - two Fiends at different ATK, not a Fiend and a Spellcaster. Print that list in the cell's log. A cell whose log does
 not carry the candidate list has not shown that a choice existed, whatever the picker did.
