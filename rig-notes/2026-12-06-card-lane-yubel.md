@@ -367,3 +367,22 @@ A run refuses to start if any other Godot process is alive: "HARNESS REFUSED: N 
 Nothing ran, no number produced." No cells and no CENSUS line, so it reads like a crash. Always pkill -f duel_harness.tscn before a
 cell, and never record a refusal as a cell or as a red. The CENSUS line also carries a new prompt_open field on this driver, so a
 count taken here is not directly comparable with one taken on f4e39128.
+
+### The auditor's four end-phase cells, measured
+
+Driver record-only-harness d9391ad6, md5 211189c2, engine md5 e7c4a512, X11, pkill before the run, no refusal.
+CENSUS executed=4 judged_passed=3 judged_rejected=0 prompt_open=1. Fixture probe_ep_no_tp.json.
+
+What each cell actually puts on the board, checked before reading the verdict:
+1. NO tp: 3153 on P1 zone 0, P0 empty. Step op end_phase with p 0 and no tp. Prints "END_PHASE step WITHOUT tp: turn player
+   left at raw engine 0", the gate reads false for the P1 card, and both LPs stay at 8000. GREEN, 3 asserts.
+2. NO tp CONTROL: 3153 on P0 zone 0, which is the player the step names. Same WITHOUT tp line, the gate fires and P1 lp goes
+   to 7800. GREEN. So without tp the gate still fires when the board belongs to the step's player: the fix changed nothing here.
+3. WITH tp: 3153 on P1 zone 0, step p 0, tp 1. Prints "END_PHASE step: turn_player raw engine 0 -> 1 (byte 0x4 -> 0x5,
+   phase bits kept)". The byte moves, the hook still receives turn_p = the step's p, so the P1 card's gate stays false and both
+   LPs stay at 8000. GREEN. This is the cell that shows tp and p are different things.
+4. Prompt cell: the card on the board is 3074, not Lady Heat, on P0 zone 0, nothing declared. It prints PROMPT LEFT OPEN at
+   scenario end and is counted open_prompt_charged=1 in the trailer; there is no live pump on this path, so the charge half
+   cannot be produced here. Recorded as PROMPT LEFT OPEN, NOT A DEAD CARD, not as a red.
+
+None of the four read differently from what the auditor predicted, and all four are first-time measurements on this driver.
