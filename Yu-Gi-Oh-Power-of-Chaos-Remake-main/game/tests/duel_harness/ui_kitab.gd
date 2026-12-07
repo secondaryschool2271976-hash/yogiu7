@@ -334,7 +334,10 @@ func _run() -> void:
 		# same body as Game.open_card_effect_test but with a chosen first player (0 = human, 1 = CPU)
 		var g: String = opts["game"]
 		Game.card_test_scenario = {"description": "ui_kitab", "first": int(_arg("first", "0")), "hands": [opts["hand_p"], opts["hand_o"]],
-			"field": [opts["field_p"], opts["field_o"]], "grave": [opts["grave_p"], opts["grave_o"]], "lp": [], "fusion": [[], []], "decks": [null, null], "hot_seat": false}
+			"field": [opts["field_p"], opts["field_o"]], "grave": [opts["grave_p"], opts["grave_o"]], "lp": [], "fusion": [[], []],
+			# --deck_p was reaching the HAND through open_card_effect_test (measured: hand grew by exactly the deck list),
+			# so a deck-search cell measured a starter deck it never chose. In this branch it is the real P0 deck.
+			"decks": [deck_p_ids if not deck_p_ids.is_empty() else null, null], "hot_seat": false}
 		DuelResume.clear()
 		Game.duel_mode = 0; Game.match_duel = 1; Game.match_results = [0, 0, 0]; Game.match_outcome = 0; Game.joey_demo = false
 		Game.rival_deck = Game.choose_rival_deck(g); Game.current_game = g
@@ -433,9 +436,13 @@ func _run() -> void:
 			print("ACT right-click ", cycles, " -> cursor action ", nxt, " mask a1340a=0x", "%x" % scene._duel.m.u16(0xa1340a))
 			act_now = nxt
 		print("ACT cycled=", cycles, " cursor action=", act_now)
-		if act_now != 3:
+		if act_now != 3 and _arg("summon") != "1":
 			print("RESULT the cursor never reached Activate (action 3) on ", card, " at hand index ", hi_arg, "; nothing was activated")
 			get_tree().quit(7); return
+		if act_now != 3:
+			# --summon=1: a monster in hand never offers the Activate cursor (measured 0->4->0 on 1122), so commit the
+			# click with whatever the cursor shows. The click is still a real InputEventMouseButton on the card's rect.
+			print("ACT summon mode: committing the click with cursor action ", act_now)
 	await _click(pos)
 	if opts["game"] == "joey":
 		_jdiag("after_tap_immediate")
