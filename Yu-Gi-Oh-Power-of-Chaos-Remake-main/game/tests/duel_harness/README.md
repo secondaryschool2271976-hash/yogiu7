@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: thirty-five ways this instrument has returned a false result
+## Trap register: thirty-six ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -535,7 +535,7 @@ change is never called green because it applies or because its branches read cor
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All thirty-five are one defect wearing thirty-five coats: **the instrument accepts a declaration it does not
+All thirty-six are one defect wearing thirty-six coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -1498,6 +1498,44 @@ engine on the box that authored it.
 Until a run shows both, the prompt-open change of entry 33 keeps its UNMEASURED label and the Stratos control's colour
 is evidence about the instrument and about nothing else.
 
+
+### 36. A deck built out of the fixture's own field cards, so a deck search finds the probe
+
+**Looks like.** A cell puts card X on the field, card Y on top of the deck, drives a deck search, and the search returns
+X. Both paths that build a deck out of the filler append every declared field entry to the deck list as well: `for e in
+sc.get("field", [[], []])[p]: main.append(_id(e["card"]))` at 2567-2568, and the same two lines at 2560-2561 in the
+`deck_only` branch. So a card the cell placed on the board is also a card in its deck, and any search that scores
+candidates - Stratos 3159's search is a scored pick by ATK + level*50 - can take the field card's copy over the card the
+cell asked for. The case: the 3159 reading. An 1800-ATK field card won the scored pick against the 1000-ATK card the
+cell expected, the cell read as "the search adds the wrong card", and the card lane traced it back here. The game was
+right; the fixture searched itself.
+
+**Why it is dangerous.** The most expensive mistake in this whole exercise is a cell that measures itself. This one
+produces a wrong-card result that looks exactly like a product defect, in the one place a lane is most ready to believe
+it: a search that returns something plausible. Three fixtures tonight read as product defects and were the probe - the
+Blazeman cell that was an unanswered prompt, the EH-CTRL control that was a mislabelled guard, and this one that was the
+deck. Each cost a lane an hour, and one of them was published as a measured defect against a card that works.
+
+**Rule.** A cell that searches the deck by effect must declare `seed_deck40: true` (2517-2553). That path builds the
+pool out of the declared cards and fills up to `40 - declared - field entries`, so the field cards are not appended and
+the deck is one card smaller per field entry; the filler path has no such subtraction and appends them. A cell on the
+filler path that searches the deck is measuring its own board, whatever its expects say. Proof cells, from the card
+lane: RO-E1 and RO-E2 green with `seed_deck40`, and RO-E3, where the deck holds a real second copy of Stratos and the
+scored pick correctly takes it - a control that shows the same route can still find a legitimate copy.
+
+**The net rig carries the same append.** Its own `mkdeck` (10914-10926, the two-client builder, not the scenario deck
+build) does `for e in ff[own]: main.append(_id(e["card"]))` at 10920-10921, so a two-client search cell has the same
+trap. The scenario deck build is the inline block at 2513-2572; there is no function named `mkdeck` on the single-client
+path, and a search for one lands on the rig's lambda and misses the trap.
+
+**Consequence, and it is a class, not a count.** Every existing corpus cell that searches the deck by effect on the
+filler path may be carrying a red from this. Before any of them is called a product defect it is re-read against
+`seed_deck40`. The population is deliberately not counted here: a count tonight would be a number nobody has run, and
+this register has already been burned by exactly that.
+
+**Check.** `grep seed_deck40` in the cell. Absent, plus a card whose effect searches the deck: the cell is not evidence
+about the card. Line numbers above are on `38c6c79524d84bc905ee75888cda588b` (12,203 lines); this block sits above the
+entry-35 edit, so it reads the same on `19e318e4`.
 
 ## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
 
