@@ -231,6 +231,20 @@ func _run() -> void:
 	await _frames(15)
 	await _shot("1_hover")
 	print("BOARD before: ", _board())
+	# Un Hechizo en la mano ofrece Colocar primero (orden 0x59df1c): clic derecho hasta Activar
+	# (accion 3) y clic izquierdo para confirmar, los mismos eventos que un jugador.
+	var act_now: int = _cur_action()
+	print("ACT cursor action on hover = ", act_now)
+	var cycles := 0
+	while act_now != 3 and cycles < 4:
+		await _rclick(pos)
+		cycles += 1
+		act_now = _cur_action()
+		print("ACT right-click ", cycles, " -> cursor action ", act_now)
+	if act_now != 3:
+		print("RESULT the cursor never reached Activate (action 3) on ", card)
+		get_tree().quit(7)
+		return
 	await _click(pos)
 	if opts["game"] == "joey":
 		_jdiag("after_tap_immediate")
@@ -452,12 +466,70 @@ func _field_pos(p: int, z: int) -> Vector2:
 
 ## Ritual drive: activate already tapped; click each material (hand ids via --mats, field zones via --mats_f) in the
 ## material-selection window, then log the board until the engine settles.
+func _cur_action() -> int:
+	# Bits 2-5 de 0xa13408: la accion que muestra el cursor (3 = activar, 4 = colocar).
+	if scene._duel == null:
+		return -1
+	return int((scene._duel.m.u32(0xa13408) >> 2) & 0xf)
+
+
+func _rclick(pos: Vector2) -> void:
+	_mouse(pos)
+	await _frames(6)
+	var b := InputEventMouseButton.new()
+	b.position = pos
+	b.global_position = pos
+	b.button_index = MOUSE_BUTTON_RIGHT
+	b.pressed = true
+	b.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	Input.parse_input_event(b)
+	await _frames(4)
+	var b2: InputEventMouseButton = b.duplicate()
+	b2.pressed = false
+	b2.button_mask = 0
+	Input.parse_input_event(b2)
+	await _frames(8)
+
+
+func _list_ids(d) -> Array:
+	var r: Array = []
+	for i in d.f4073e0():
+		r.append(d.cards.id_of(d.f4073f0(i)))
+	return r
+
+
 func _ritual_flow() -> void:
 	var mats := _list(_arg("mats", ""), 0)
 	var matsf := _list(_arg("mats_f", ""), 0)
 	var d = scene._duel
 	for w in 400:
 		await get_tree().process_frame
+		# La ventana de lista del motor puede abrirse antes del cuadro de niveles: es la pregunta
+		# "cual de las copias del monstruo nombrado" (669 -> 363/3129). Se fotografia tal cual la ve
+		# el jugador y se toca la fila de --pick=<id>.
+		if not d.list_open.is_empty():
+			var lw = scene._list_window
+			if lw != null and is_instance_valid(lw) and not bool(lw.closing):
+				var want := int(_arg("pick", "0"))
+				var row := -1
+				for ri in d.f4073e0():
+					if d.cards.id_of(d.f4073f0(ri)) == want: row = ri
+				# La ventana se abre con la animacion del original: mientras t != 0 se dibuja
+				# escalada desde su origen y las cartas aun no se ven. Se espera a que acabe.
+				var wt := 0
+				while int(lw.t) != 0 and wt < 180:
+					await get_tree().process_frame
+					wt += 1
+				await _frames(8)
+				await _shot("r0_namepick")
+				print("RIT NAMEPICK rows=", d.f4073e0(), " ids=", _list_ids(d), " want=", want, " row=", row, " mode=", lw.mode, " native=", lw.native_selection, " custom=", str(d.list_open.get("custom_pick", {}).keys()), " slots=", lw.slot_exists)
+				if row >= 0:
+					var npos: Vector2 = Vector2(lw._slot_pos(row))
+					print("RIT click name row ", row, " at ", npos, " window_size=", lw.size, " top_left=", lw._top_left())
+					await _click(npos)
+					await _frames(60)
+					print("RIT after name pick: ", _state(), " | ", _board())
+			continue
 		if d.m.u8(0xa15fe1) != 0 and d.m.u8(0xa15fe0) == 0x64 and not d.dialog_open.is_empty() and int(d.dialog_open.get("type", d.dialog_open.get("literal", 0))) == 9: break
 	await _frames(40)
 	print("RIT after tap: ", _state(), " | ", _board(), " a15fe0=%x a15fe1=%d" % [d.m.u8(0xa15fe0), d.m.u8(0xa15fe1)])
