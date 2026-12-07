@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: forty-three ways this instrument has returned a false result
+## Trap register: forty-four ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,13 +545,16 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All forty-three are one defect wearing forty-three coats: **the instrument accepts a declaration it does not
+All forty-four are one defect wearing forty-four coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
 tree (it measures nothing and the wrapper reads that as a red), 39 is a key no fixture can use at all, and 40 is an
 instrument that answers YES to a question the engine answers NO. Entry 41 is the first one that is a missing route
 rather than a wrong answer: a prompt the harness cannot answer at all. Entry 42 is a route that does not exist for
 one engine's board, and entry 43 is the counting side of entry 7: a cell whose own declaration was never consumed.
+Entry 44 is not a trap in the instrument at all: it is the rule that keeps this register's own completeness claims
+honest, and it is here because a completeness claim that reads clean is the most quotable false result in the
+document.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -585,6 +588,7 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 16, `record_red` | cells carrying `record_only` and a claim | **17 cells.** PF28 refuses the combination when the pre-flight runs, which is why the hole shows on runs without it. |
 | 3, reverse drift | cells declaring `jdlg` / `no_click`, at any depth | `jdlg` **64 cells in 18 files, all act-level**, so the scenario guard at 1796 never sees them and none is refused; it is also mandatory on the auto-dialog kinds (`_dlg_answer_for`, 7619), 35 of the 64 declaring `jdlg: 0`. `no_click` 0 cells (read at 9300 from the scenario dict, so the first one declared is refused). |
 | 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
+| 44, a completeness claim against a moved schema | `KNOWN_KEYS` name list on `211189c2` diffed against the rows of the key sweep below | **157 names, 156 rows**: `block_screen` was accepted and unaudited, added in `aecbcd9` and first present on `f4e39128`, with nothing else added or removed across the lineage. Row added. Scanned on `211189c2`, not at `48eab53` like the rest of this table. |
 
 
 ### 1. `drive` and `post_frames` inside `act` are silently ignored
@@ -2241,3 +2245,35 @@ scan). That is a product policy, not a measurement: there is no AI policy for ch
 traps, and nobody owns writing one. Every CPU-owned custom trap now activates when it can. It is not to be closed
 by widening "legal": substituting a looser word for "legal" moves the question, it does not answer it, and a policy
 that admits every legal trap is the same as no policy at all. An owner has to be named before this is built.
+
+### 44. A completeness claim is only true of the schema it was measured against
+
+**Looks like.** A table titled "every key `KNOWN_KEYS` accepts" that holds 156 rows while `KNOWN_KEYS` holds 157
+names. Nothing in it looks wrong: every row is a true statement about the key it names, the counts are right, the
+verdicts are right, and the table reads clean. The false claim is in the title, and the title is the part a lane
+quotes.
+
+**Measured on this lineage.** The key sweep was read at `086eba6e` (11,854 lines), where `KNOWN_KEYS` carried 156
+names. `aecbcd9`, landing `f4e39128`, added `block_screen`, and the constant has carried 157 names on every driver
+since, `211189c2` included. Diffing the two name lists: one added, none removed. So across four landings the table's
+title claimed the schema and did not cover it, and the key it missed is live - `_scenario` reads it at 7853 and 7857
+on `211189c2`, inside the `st_native` branch, holding a dummy dialog open across a resolution so a pile pick cannot
+open its list window, and clearing it on every path afterwards. Verdict KIND, 0 of 2,249 cells. The row has been
+added.
+
+**The worked example, and why this is not pedantry.** Entry 19's table carries a `block_screen` column reading 0 for
+all six drivers. Every one of those zeros was true when it was taken, and the driver this register is written against
+now has the key. That is how a stale completeness claim gets quoted later: not by anyone lying, but by a reader
+taking a clean column at face value three landings after it was read. A missing row is cheap. A table that says "all
+156" and is believed is the same shape as a green that cannot fail, only in prose.
+
+**Rule.** Every completeness claim carries the schema it was measured against and the driver md5 beside it, and the
+claim is scoped to that schema: "all 156 names `KNOWN_KEYS` carried on `086eba6e`", never "every key the schema
+accepts". When the schema moves the claim does not follow it, it expires.
+
+**Check, and it runs clean today.** Take the names from the constant, the rows from the sweep's own table, and diff
+them. Names: ``sed -n '/^const KNOWN_KEYS/p' duel_harness.gd | grep -o '"[a-z_0-9]*"' | tr -d '"' | sort -u``. Rows:
+``awk '/^## Key sweep/,/^## The expect sweep/' README.md | grep '^| `' | sed 's/^| `\([a-z_0-9]*\)`.*/\1/' | sort -u``.
+Then `comm -23` and `comm -13` the two lists: a name with no row is unaudited, a row with no name is stale. On
+`211189c2` with the row above added, both lists are 157 and both diffs are empty. Run it on the driver you are
+standing on, not on the one the table names.
