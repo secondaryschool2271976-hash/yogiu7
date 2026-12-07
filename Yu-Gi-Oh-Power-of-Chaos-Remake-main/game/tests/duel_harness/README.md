@@ -72,6 +72,23 @@ Special 0xc00); `ss_menu_sweep_*` lists the custom/base Special-Summon-only card
 is 1 - scenario player). `core_menu` / `core_hand_action` drive the Core hand mask and card-action handler,
 `zone_probe` prints protection flags, `native_destroy` runs the native destroy primitive (Core). Needs `--data` as above.
 
+## The sweep files (sweep_st_all / sweep_resume / sweep_2754 / sweep_2977 / sweep_t)
+
+These cells are named "set-then-activate" and NONE of them activates anything: the script is
+`require_st`, `set`, `expect_fd`, `sweep_probe` (label `set`), `next_turn`, `sweep_probe` (label `after`).
+It Sets the card, reads the native on-field menu mask and the custom `can_activate` verdict, advances the turn,
+and reads both again. The claim each cell carries is the board predicate on its own card's zone, on the
+`next_turn` step: `p0.field.5 == <card>` for a Spell/Trap, `p0.field.10 == <card>` for a Field Spell (the engine
+Sets those into the Field Zone, so their `expect_fd` names z=10). One CONTROL cell per file carries the same
+board with the claim naming a different card id, and it must go RED.
+
+**An `expect` on a `sweep_probe` step is counted and never evaluated.** The `sweep_probe` branch ends with
+`continue` (~:7350), so it skips the step-loop `_check_expect` at ~:7745: `_count_declared` counts the key,
+COVERAGE reports `declared=1 evaluated=0 NEVER RAN`, and the cell still prints GREEN. Measured 2026-12-07 with a
+true probe cell and a false one, both green; the same claim moved one step earlier went RED. Put a step claim on
+`set`, `next_turn`, `end_phase`, `send_gy`/`destroy` or `discard` - each of those calls `_check_expect` - never
+on `sweep_probe`.
+
 ## Unified live expects (--control, --strict)
 
 Every scenario kind goes through one `_check_expect` (state queries) and `_check_bool` (`expect_can`). A handler that
