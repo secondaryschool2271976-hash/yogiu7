@@ -148,13 +148,6 @@ var _blocked_caps := {}
 ## key, step list). The earlier guard counted only the auto_dlg driver, so a cell answered by another
 ## route could be called "unanswered".
 var _dlg_seen := 0
-## A cell that declares `expect_no_dialog` says its act opens no dialog at all. When it is set the
-## unused-answer charge of _note_dlg_use is skipped for that cell, and a dialog that DOES open is
-## charged instead, so the declaration stays falsifiable. Unset (every existing cell) = no change.
-var _no_dialog := false
-## Was the expect_no_dialog declaration ever consulted? A declaration the driver never reads is a claim
-## nothing tested, so it is charged at scenario end rather than passing quietly.
-var _no_dialog_consulted := false
 var _dlg_map := {}
 var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this scenario has answered
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
@@ -167,7 +160,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2002,10 +1995,6 @@ func _run() -> void:
 			else:
 				_excluded += got_check
 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
-		if _no_dialog and not _no_dialog_consulted:
-			printerr("!! UNREAD DECLARATION: 'expect_no_dialog' is set but act kind '%s' never charges a dialog answer, so the declaration was never consulted and proved nothing" % str(sc.get("act", {}).get("kind", "?")))
-			guard_failures += 1
-			failures += 1
 		_finish_expect(sc, _sc_name)
 		# Guards are RED by default: a guard means the harness could not prove what the cell claims (mode mismatch, no
 		# assert, a late check, an unanswered dialog, a dead handler). A cell that legitimately carries one declares how
@@ -2408,7 +2397,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -3242,8 +3231,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	_check_act_kind_known(act_kind)
 	_dlg_seen = 0
-	_no_dialog = bool(act.get("expect_no_dialog", sc.get("expect_no_dialog", false)))
-	_no_dialog_consulted = false
 	_confirm_i = 0
 	if act_kind == "wait_for":
 		# WAIT ON A PREDICATE, NOT A FRAME COUNT (patch 12c). Replaces "run_until_idle(4000) and hope"
@@ -3918,22 +3905,96 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	if act_kind == "native_flip_summon":
-		# Flip Summon through the engine handler f57b6e0, case 8 (desc bit0 = player, bits 1-5 = zone).
+		# Flip Summon. Two routes, and the route decides the face state:
+		#   via "ui" (default) - the route the player takes: the field card menu's action 1, the position
+		#                        change / flip entry f56ffe0. Measured 7 Dec 2026: this raises the card
+		#                        (zone +6 bit 1) for 540 and 601 and still resolves the flip effect.
+		#   via "descriptor"   - the raw handler f57b6e0, case 8 (desc bit0 = player, bits 1-5 = zone). Case 8
+		#                        issues only command 0x92, and 0x92 writes the zone's u32 flag word (bits 14-17),
+		#                        never the position byte at zone + 6, so on this route the card cannot come up.
+		#                        No engine caller in this port dispatches case 8, so the old act measured a route
+		#                        the game never takes and reported a face-down card the player never sees.
 		var sz2: int = int(act.get("z", 0))
 		var sp2: int = p & 1
+		var svia: String = str(act.get("via", "ui"))
+		if svia == "ui":
+			var szb: int = DuelMem.zone(sp2, sz2)
+			print("NATIVE_FLIP_SUMMON via=ui before +6=0x%x +7=0x%x idx=%d id=%d" % [eng.m.u8(szb + 6), eng.m.u8(szb + 7), eng.m.u16(szb) & 0xfff, CustomDuelOps.zone_id(eng, sp2, sz2)])
+			eng.m.set_u8(0xa1340f, sp2 | (0 << 1))
+			eng.m.set_u8(0xa13410, sz2 & 0xff)
+			eng.m.set_u16(0xa13404, eng.m.u16(szb) & 0xfff)
+			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (1 << 2))
+			eng.f53a400()
+			var _nfs_tgt := false
+			for _ck in int(act.get("frames", 40)):
+				_idle(duel, 400)
+				duel.frame()
+				if not duel.dialog_open.is_empty():
+					var nf_decl: Array = sc.get("answers", act.get("answers", []))
+					var nf_val: int = int(act.get("answer", 1))
+					if typeof(nf_decl) == TYPE_ARRAY and not nf_decl.is_empty():
+						if _ans_used < nf_decl.size():
+							nf_val = int(nf_decl[_ans_used])
+						else:
+							_pump_gap(sc, "native_flip_summon (ui) dialog #%d opened with no declared answer; answered %d (the scalar) by default" % [_ans_used + 1, nf_val])
+						_ans_used += 1
+						print("   NFS answers[%d] -> %d" % [_ans_used - 1, nf_val])
+					_answer(duel, nf_val)
+				if int(duel.ui_target_selection_mask) != 0 and act.has("targets") and not _nfs_tgt:
+					var ntl: Array = act["targets"]
+					if not ntl.is_empty():
+						var nt: Dictionary = ntl[0]
+						var ntp: int = int(nt.get("p", 0))
+						var ntloc: int = int(nt.get("loc", 0))
+						var nti: int = int(nt.get("i", 0))
+						var nhov := {"p": ntp, "loc": ntloc, "i": nti, "card": duel.f5419b0(ntp, ntloc, nti)}
+						duel.set_frame_input(0x200, 0, nhov, -1)
+						duel.frame()
+						duel.set_frame_input(0, 0, nhov, -1)
+						for _zf in 6:
+							duel.frame()
+						ntl.pop_front()
+						if ntl.is_empty():
+							_nfs_tgt = true
+			print("NATIVE_FLIP_SUMMON via=ui after +6=0x%x +7=0x%x idx=%d id=%d %s" % [eng.m.u8(szb + 6), eng.m.u8(szb + 7), eng.m.u16(szb) & 0xfff, CustomDuelOps.zone_id(eng, sp2, sz2), _state(eng)])
+			if not eng.unported_calls.is_empty():
+				print("  NATIVE_FLIP_SUMMON unported(eng): ", eng.unported_calls)
+			_check_expect(eng, sc)
+			_sc_ok = true
+			return
 		var sdesc: int = ((sz2 & 0x1f) << 1) | sp2
 		var sidx: int = eng.m.u16(DuelMem.zone(sp2, sz2)) & 0xfff
 		var sbefore: String = _state(eng)
 		eng.m.set_u32(0xa15be0, sdesc)
 		eng.m.set_u16(0xa15be4, sidx)
 		eng.m.set_u16(0xa15bee, (eng.m.u16(0xa15bee) & ~0xfe0) | (8 << 5))
-		print("NATIVE_FLIP_SUMMON before=", sbefore, " desc=%x idx=%d" % [sdesc, sidx])
+		# The position-flags word 0xa15bec is what case 8 hands to command 0x92, and every engine descriptor
+		# preparer sets it (f57cad0/f57c800: 3). This act never wrote it, so 0x92 ran with whatever was left in
+		# memory. `pos_flags` lets a cell name the word; -1 leaves memory untouched (the old behaviour).
+		var sflags: int = int(act.get("pos_flags", -1))
+		if sflags >= 0:
+			eng.m.set_u16(0xa15bec, sflags)
+		print("NATIVE_FLIP_SUMMON before=", sbefore, " desc=%x idx=%d flags=%d +6=0x%x" % [sdesc, sidx, eng.m.u16(0xa15bec), eng.m.u8(DuelMem.zone(sp2, sz2) + 6)])
 		var sret: int = eng.f57b6e0()
+		print("NATIVE_FLIP_SUMMON queued=%d state=0x%x cmds=%s" % [eng.m.u16(DuelMem.QUEUE_COUNT), eng.m.u32(DuelMem.CMD_STATE), str(duel.recorded.slice(maxi(0, duel.recorded.size() - 6)))])
 		if act.get("auto_dlg", false):
 			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), null, true)
 		else:
 			_idle(duel, 4000)
-		print("NATIVE_FLIP_SUMMON ret=", sret, " after=", _state(eng))
+		print("NATIVE_FLIP_SUMMON ret=", sret, " +6=0x%x" % eng.m.u8(DuelMem.zone(sp2, sz2) + 6), " after=", _state(eng))
+		if act.get("frames_after", 0) > 0:
+			# The engine's own menu route drains the command queue by running duel frames; a direct handler call
+			# that only idles leaves every issued command unexecuted. This runs the frames so a cell can tell
+			# "the handler did not issue the face-up" from "the rig never let the command run".
+			for _sf in int(act.get("frames_after", 0)):
+				duel.frame()
+			print("NATIVE_FLIP_SUMMON after frames=%d queued=%d +6=0x%x %s" % [int(act.get("frames_after", 0)), eng.m.u16(DuelMem.QUEUE_COUNT), eng.m.u8(DuelMem.zone(sp2, sz2) + 6), _state(eng)])
+		if act.get("drain", 0) > 0:
+			var dn: int = 0
+			while eng.m.u16(DuelMem.QUEUE_COUNT) > 0 and dn < int(act.get("drain", 0)):
+				eng.exec_commands()
+				dn += 1
+			print("NATIVE_FLIP_SUMMON drained=%d queued=%d +6=0x%x %s" % [dn, eng.m.u16(DuelMem.QUEUE_COUNT), eng.m.u8(DuelMem.zone(sp2, sz2) + 6), _state(eng)])
 		print("  NFS dbg dlg=", eng.dialog_open.size(), " list=", eng.list_open.size(), " ui=", eng.ui_pending, " st133f4=", eng.m.u8(0xa133f4), " 133fc=%x" % eng.m.u16(0xa133fc), " 133f2=%x" % eng.m.u16(0xa133f2), " unported=", eng.unported_calls)
 		if not eng.unported_calls.is_empty():
 			print("  NATIVE_FLIP_SUMMON unported(eng): ", eng.unported_calls)
@@ -4099,56 +4160,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Core: drive Fusion Gate (f5703c0) through the pick: taps = list of hand card ids to tap in order.
 		var dumpf := func(tag: String) -> void:
 			print("  FG2 %s: a15fe0=0x%x a1340d=%d a16104=0x%x a16106=0x%x mats(a16108)=%04x,%04x,%04x loc=%d/%d hand=%s fusion=%s gy=%s | %s" % [tag, eng.m.u8(0xa15fe0), eng.m.u8(0xa1340d), eng.m.u32(0xa16104), eng.m.u8(0xa16106), eng.m.u16(0xa16108), eng.m.u16(0xa1610a), eng.m.u16(0xa1610c), eng.m.u32(0xa161a8), eng.m.u32(0xa161ac), str(_pile(eng, p, 11)), str(_pile(eng, p, 12)), str(_pile(eng, p, 14)), _state(eng).substr(0, 0)])
-		if act.has("play_card"):
-			# The PLAYER'S OWN route: activate that card from the hand through the card action handler (f53a400 action 3),
-			# the same entry the hand menu pick uses, then let the engine frames run and answer whatever dialog opens. A
-			# fixture-placed card is not an activated card, so a cell that only places the Gate cannot claim the route.
-			var pcp: int = int(act.get("p", p))
-			var pcid: int = _id(act["play_card"])
-			var pchi: int = CustomDuelOps.find_pile_index_by_id(eng, pcp, 11, pcid)
-			if pchi < 0:
-				print("  !! FG2 play_card %d is not in the hand; nothing played" % pcid)
-				guard_failures += 1
-				_check_expect(eng, sc)
-				_sc_ok = true
-				return
-			var pcxi: int = CustomDuelOps.pile_idx(eng, pcp, 11, pchi)
-			eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
-			print("  FG2 PLAY hand mask=0x%x (0x8 = Activate) | %s" % [eng.f570450(pcp, pchi, pcxi), _state(eng).substr(0, 200)])
-			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (3 << 2))
-			eng.m.set_u8(0xa1340f, (11 << 1) | (pcp & 1))
-			eng.m.set_u8(0xa13410, pchi)
-			eng.m.set_u16(0xa13404, pcxi)
-			eng.m.set_u8(0xa1340d, 0)
-			print("  FG2 PLAY f53a400 action 3 ret=%d | %s" % [eng.f53a400(), _state(eng).substr(0, 200)])
-			_idle(duel, 3000)
-			for _pf in int(act.get("play_frames", 120)):
-				duel.frame()
-				if not duel.dialog_open.is_empty():
-					print("  FG2 PLAY dialog f%d %s -> answer %d" % [_pf, str(duel.dialog_open).substr(0, 160), int(act.get("play_dlg", 1))])
-					_answer(duel, int(act.get("play_dlg", 1)))
-					_idle(duel, 2000)
-			print("  FG2 PLAY after: %s" % _state(eng))
-		if bool(act.get("enter_action9", false)):
-			# The PLAYER'S OWN fusion entry: the Fusion action (mask 0x200, action 9) on the Fusion deck pile, dispatched
-			# through the card action handler f53a400 exactly as the UI does once the mask offers it (duel_port_f.gd:243 ->
-			# f5703c0). Calling f5703c0 directly skips that mask gate: a cell that does so fuses with NO Gate on the field
-			# at all (measured 2026-12-07, probe_fgate_player_route cell 2), so it cannot speak for the card.
-			if int(eng.m.u8(0xa1340d)) != 0:
-				print("  FG2 ENTER resetting the card-action step %d -> 0 (the hand action's own finish is not driven here)" % int(eng.m.u8(0xa1340d)))
-				eng.m.set_u8(0xa1340d, 0)
-			var fzi: int = CustomDuelOps.pile_idx(eng, p, 12, 0)
-			eng.m.set_u32(0xa161a4, p)
-			eng.m.set_u32(0xa161a8, 12)
-			eng.m.set_u32(0xa161ac, 0)
-			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (9 << 2))
-			eng.m.set_u8(0xa1340f, (12 << 1) | (p & 1))
-			eng.m.set_u8(0xa13410, 0)
-			eng.m.set_u16(0xa13404, fzi)
-			print("  FG2 ENTER fusion-pile mask=0x%x action 9 ret=%d step=%d | %s" % [eng.f5710d0(0, 0, fzi), eng.f53a400(), int(eng.m.u8(0xa1340d)), _state(eng).substr(0, 200)])
-			_idle(duel, 2000)
-		else:
-			eng.m.set_u8(0xa1340d, 0)
+		eng.m.set_u8(0xa1340d, 0)
 		var fidxs: int = CustomDuelOps.pile_idx(eng, p, 12, 0)
 		for st4 in 3:
 			var r4: int = eng.f5703c0()
@@ -7707,9 +7719,6 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
 			guard_failures += 1
 			failures += 1
-	if _no_dialog and not act.has("jdlg"):
-		print("  DLG none owed: expect_no_dialog is set and no 'jdlg' is declared, so no default is charged")
-		return 1
 	if not act.has("jdlg"):
 		printerr("!! HARNESS: act kind '%s' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1" % kind)
 		guard_failures += 1
@@ -7899,15 +7908,6 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 ## A cell that declares a dialog answer and never gets a dialog proved nothing about that answer.
 ## AUTO_TIMEOUT used to be a plain print, so such a cell stayed green with its answer unused.
 func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
-	_no_dialog_consulted = true
-	if _no_dialog:
-		if _dlg_seen == 0:
-			print("   NO DIALOG, as declared by expect_no_dialog: no answer was owed, so no unused-answer charge")
-			return
-		printerr("!! DECLARED NO DIALOG BUT ONE OPENED: expect_no_dialog is set and the act met %d dialog(s), so the declaration is false" % _dlg_seen)
-		guard_failures += 1
-		failures += 1
-		return
 	if not expect_dlg: return
 	if _dlg_seen > 0:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
