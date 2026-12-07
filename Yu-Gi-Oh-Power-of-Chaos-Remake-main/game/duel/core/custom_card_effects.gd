@@ -895,6 +895,7 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 		CustomDuelOps.damage(duel, atk_p & 1, CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z), false)
 	CustomEffectsMonsters1.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	CustomEffectsMonsters2.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
+	CustomEffectsHeroRemoval.on_damage_calc(duel, atk_p, atk_z, def_p, def_z)
 	# Kishido Spirit (2949): a monster you control is not destroyed in battle against a monster with the
 	# same ATK. Both stats are only in scope here, so the protection is decided now.
 	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5 \

@@ -40921,7 +40921,51 @@
    "prop": 1291100240,
    "frame_type": "effect",
    "card_shape": "effect"
-}
-],
+},
+{
+ "index": 1976,
+ "internal_id": 3670,
+ "password": "61132951",
+ "names": {
+  "eng": "Heroic Challenger - Night Watchman",
+  "ara": "المتحدي البطولي - الحارس الليلي",
+  "spa": "Heroic Challenger - Night Watchman",
+  "fra": "Heroic Challenger - Night Watchman",
+  "ger": "Heroic Challenger - Night Watchman",
+  "ita": "Heroic Challenger - Night Watchman",
+  "jpn": "Heroic Challenger - Night Watchman"
+ },
+ "descriptions": {
+  "eng": "If this card attacks a Defense Position monster your opponent controls, before damage calculation: You can destroy that monster.",
+  "ara": "إذا هاجمت هذه البطاقة وحشاً يتحكم به خصمك في وضعية الدفاع، قبل حساب الضرر، يمكنك تدمير ذلك الوحش.",
+  "spa": "If this card attacks a Defense Position monster your opponent controls, before damage calculation: You can destroy that monster.",
+  "fra": "If this card attacks a Defense Position monster your opponent controls, before damage calculation: You can destroy that monster.",
+  "ger": "If this card attacks a Defense Position monster your opponent controls, before damage calculation: You can destroy that monster.",
+  "ita": "If this card attacks a Defense Position monster your opponent controls, before damage calculation: You can destroy that monster.",
+  "jpn": "If this card attacks a Defense Position monster your opponent controls, before damage calculation: You can destroy that monster."
+ },
+ "atk": 1200,
+ "defense": 300,
+ "level": 4,
+ "attribute": "earth",
+ "type_id": 15,
+ "kind_bits": 1,
+ "category": "monster",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_61132951.webp",
+ "prop": 2834624542,
+ "monster_kind": "effect",
+ "effect_alias": 0,
+ "subcategory": "normal",
+ "divine": false,
+ "frame_type": "effect",
+ "card_shape": "effect",
+ "custom_effect": true
+}],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

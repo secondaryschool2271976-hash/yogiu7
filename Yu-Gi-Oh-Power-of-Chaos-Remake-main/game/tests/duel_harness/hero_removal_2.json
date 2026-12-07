@@ -1,0 +1,35 @@
+{
+ "_note": "HERO batch (hero97 plan), removal slice, batch 2: 3670 Heroic Challenger - Night Watchman, 'If this card attacks a Defense Position monster your opponent controls, before damage calculation: You can destroy that monster.' The act stops the duel at the damage-calculation window, which is where the printed text acts, so the defender's fate is decided with the attack already committed. Cell 1: 3670 (1200 ATK) attacks Giant Soldier of Stone (2000 DEF) in Defense Position - the defender must be destroyed and no LP may move on either side. Cell 2 is the position control: the same attack against the same monster in Attack Position must leave it standing. Cell 3 is the identity control: a different attacker against the same Defense Position monster must leave it standing, so the cell cannot pass on a hook that destroys any defender.",
+ "scenarios": [
+  {
+   "name": "3670 Night Watchman: the Defense Position defender is destroyed before damage calculation and no LP moves",
+   "hand": [[], []],
+   "field": [
+    [{"card": 3670, "zone": 0, "c": 0}],
+    [{"card": 73, "zone": 0, "c": 1}]
+   ],
+   "act": {"p": 0, "kind": "damage_calc", "ap": 0, "az": 0, "dp": 1, "dz": 0},
+   "expect": {"p1.field.0": 0, "p1.grave.count": 1, "p0.field.0": 3670, "p0.lp": 8000, "p1.lp": 8000}
+  },
+  {
+   "name": "3670 Night Watchman control: against an Attack Position monster the defender is not destroyed",
+   "hand": [[], []],
+   "field": [
+    [{"card": 3670, "zone": 0, "c": 0}],
+    [{"card": 73, "zone": 0, "c": 0}]
+   ],
+   "act": {"p": 0, "kind": "damage_calc", "ap": 0, "az": 0, "dp": 1, "dz": 0},
+   "expect": {"p1.field.0": 73, "p1.grave.count": 0, "p0.lp": 8000, "p1.lp": 8000}
+  },
+  {
+   "name": "3670 Night Watchman control: another attacker against the same Defense Position monster leaves it standing",
+   "hand": [[], []],
+   "field": [
+    [{"card": 3100, "zone": 0, "c": 0}],
+    [{"card": 73, "zone": 0, "c": 1}]
+   ],
+   "act": {"p": 0, "kind": "damage_calc", "ap": 0, "az": 0, "dp": 1, "dz": 0},
+   "expect": {"p1.field.0": 73, "p1.grave.count": 0}
+  }
+ ]
+}
