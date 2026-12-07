@@ -1,0 +1,196 @@
+{
+ "scenarios": [
+  {
+   "name": "3098 Crimson Ninja owned by the LOCAL side (p0), two set Traps on p1: the FLIP raises the 'Choose the target' picker and the default answer takes the first candidate",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.dlgseen": 1,
+    "p0.dlgmsg.0": -1,
+    "p0.dlgtext.has:Choose the target": 1,
+    "p0.listcount": 0,
+    "p1.field.5": 0,
+    "p1.field.6": 2971
+   },
+   "note": "The picker is a custom_yes/custom_no dialog (msg -1), so dlgtext.has names it and dlgmsg.0 reads -1. listcount 0: it is not a list window. Answer 1 (yes) = first candidate = z5 destroyed, z6 kept."
+  },
+  {
+   "name": "3098 Crimson Ninja owned by the CPU side (p1), hot_seat off: NO picker is raised and the engine auto-takes the first candidate",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.dlgseen": 0,
+    "p0.dlgtext.has:Choose the target": 0,
+    "p0.field.5": 0,
+    "p0.field.6": 2971
+   },
+   "note": "duel/core/custom_duel_ops.gd _ask_optional_ui: local_side_ok = (p&1)==0 or hot_seat. An effect owned by p1 with hot_seat off returns false, choose_zone_then falls through to hooked_pick(cands[0]). Engine design for a CPU player, not a harness route skipping the picker. No auto_dlg here on purpose: declaring one would raise the NO AUTO DIALOG guard because no dialog is expected."
+  },
+  {
+   "name": "CONTROL: the CPU-side cell claims a picker was raised (dlgseen 1) - must fail",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "frames": 200
+   },
+   "expect": {
+    "p0.dlgseen": 1
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3098 Crimson Ninja owned by p1 with hot_seat on: the picker IS raised for the second player",
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2971,
+      "zone": 6,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "frames": 200,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.dlgseen": 1,
+    "p0.dlgtext.has:Choose the target": 1,
+    "p0.field.5": 0,
+    "p0.field.6": 2971
+   },
+   "hot_seat": true,
+   "note": "Same board and act as the CPU-side cell, one key different: hot_seat true. That is the proof the discriminator is the chooser's side, not the act kind."
+  }
+ ]
+}
