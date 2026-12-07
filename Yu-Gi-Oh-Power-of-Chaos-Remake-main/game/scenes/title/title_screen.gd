@@ -476,9 +476,11 @@ func _draw_ar_menu_overlay() -> void:
 	# tocar el arte: el marco del panel queda a la vista.
 	var first_row := _row_rect(0)
 	var last_row := _row_rect(items.size() - 1)
+	# La ultima fila acaba justo en el borde del panel: su linea inferior caia sobre la madera y se
+	# veia cortada. Se recorta 1 px para que el borde se dibuje entero sobre el fondo de la placa.
 	var block := Rect2(first_row.position.x + _ar_plaque_inset(), first_row.position.y,
 			first_row.size.x - _ar_plaque_inset() * 2.0,
-			last_row.position.y + last_row.size.y - first_row.position.y)
+			last_row.position.y + last_row.size.y - first_row.position.y - 2.0)
 	_ar_overlay.draw_rect(block, Color(0.06, 0.09, 0.16), true)
 	for i in items.size():
 		var item_key := String(items[i])
@@ -489,12 +491,14 @@ func _draw_ar_menu_overlay() -> void:
 			continue
 		var r := _row_rect(i)
 		var is_sel: bool = (i == _selected)
+		var last := i == items.size() - 1
 		var pill := Rect2(r.position.x + _ar_plaque_inset(), r.position.y,
-				r.size.x - _ar_plaque_inset() * 2.0, r.size.y)
+				r.size.x - _ar_plaque_inset() * 2.0, r.size.y - (2.0 if last else 0.0))
 		var bg_col: Color = Color(0.14, 0.25, 0.44) if is_sel else Color(0.06, 0.09, 0.16)
 		var border_col: Color = Color(0.98, 0.84, 0.36, 0.96) if is_sel else Color(0.58, 0.48, 0.24, 0.72)
 		_ar_overlay.draw_rect(pill, bg_col, true)
-		_ar_overlay.draw_rect(pill, border_col, false, 1.5)
+		# La fila de abajo tiene la madera debajo, no la placa: con el borde translucido se perdia.
+		_ar_overlay.draw_rect(pill, Color(border_col.r, border_col.g, border_col.b, 1.0) if last else border_col, false, 1.5)
 		var ty: float = pill.position.y + (pill.size.y + font.get_ascent(15) - font.get_descent(15)) / 2.0
 		_ar_overlay.draw_string(font, Vector2(pill.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15, Color(0, 0, 0, 0.9))
 		_ar_overlay.draw_string(font, Vector2(pill.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15, Color(1, 0.96, 0.80) if is_sel else Color(0.90, 0.92, 0.96))
