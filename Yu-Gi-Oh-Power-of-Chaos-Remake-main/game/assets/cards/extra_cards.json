@@ -337,7 +337,20 @@
   "2063": {"pack": 7, "image": "ad_49791927.webp"},
   "2068": {"pack": 7, "image": "ad_41462083.webp"},
   "2387": {"pack": 7, "image": "ad_24433920.webp"},
-  "2389": {"pack": 7, "image": "ad_87322377.webp"}
+  "2389": {"pack": 7, "image": "ad_87322377.webp"},
+  "3622": {"pack": 7, "image": "ad_9411399.webp"},
+  "27780618": {"pack": 7, "image": "ad_27780618.webp"},
+  "3683": {"pack": 7, "image": "ad_83965310.webp"},
+  "3684": {"pack": 7, "image": "ad_85854214.webp"},
+  "3685": {"pack": 7, "image": "ad_22093873.webp"},
+  "3686": {"pack": 7, "image": "ad_10920352.webp"},
+  "3687": {"pack": 7, "image": "ad_54641720.webp"},
+  "3688": {"pack": 7, "image": "ad_93657021.webp"},
+  "3694": {"pack": 7, "image": "ad_36625827.webp"},
+  "3695": {"pack": 7, "image": "ad_12071500.webp"},
+  "3696": {"pack": 7, "image": "ad_94820406.webp"},
+  "3697": {"pack": 7, "image": "ad_21143940.webp"},
+  "3698": {"pack": 7, "image": "ad_93600443.webp"}
  },
  "original_art": {
   "1745": "ad_25290459.webp",
