@@ -120,3 +120,41 @@ Fix: run the same assertions from a tiny **scene** instead. A `Node` whose `_rea
 
 Measured 2026-12-07 building `tests/net_turn_norm_gate` against `custom_duel_ops.gd`, where the same seven asserts
 went from a load failure under `--script` to six passes and one real finding under the scene.
+
+## 6. A fresh worktree with no `.godot` does not hang quietly, it fills the log
+
+Same cause as the missing-`.godot` face above, different shape, and this is the one that reads as an engine defect
+rather than as a cache problem.
+
+Symptom, measured 2026-12-07 on a `git worktree add` of `build-100`: not a quiet hang. A 50,548-line log, no cell
+ever starting, and the first thirty lines are a cascade:
+
+    SCRIPT ERROR: Parse Error: Could not find type "Layout" in the current scope.
+    SCRIPT ERROR: Parse Error: Identifier "ArabicDialogs" not declared in the current scope.
+    ERROR: Failed to load script "res://autoload/assets.gd" with error "Parse error".
+    ERROR: Failed to instantiate an autoload, script 'res://autoload/assets.gd' does not inherit from 'Node'.
+    ... SystemDat, Ydc, NativeClock, NetLatencyTrace, the same for card_db and audio ...
+
+and then, for the rest of the timeout, one line per frame:
+
+    SCRIPT ERROR: Invalid access to property or key '_screen_host' on a base object of type 'Nil'.
+              [0] _process (res://autoload/platform_input.gd:155)
+
+rc=124. Zero `== RUN` lines. Every one of those parse errors names a real class in a real file, so the log looks like
+a tree that cannot compile - and the tree is fine, it is a worktree that has never been imported.
+
+Fix: import in the worktree that will run (`--import`, or `--editor --quit` for a cold tree). Copying `.godot` from a
+worktree that has already imported also got this run moving in one step, and both declared cards resolved
+(`FIELD CHECK p0 z0 declared=37 got=37`, `declared=2592 got=2592`) and were destroyed, which is placement doing real
+work - but section 4's warning stands: the import cache carries absolute paths from the tree it was built in, so a
+copy is a shortcut that can go quiet instead of loud. Import when the run matters.
+
+Telling it apart from a real break: `ls .godot`. Absent means nothing has been measured yet. The tell is that the
+first errors are about TYPES in files that exist, and that `_screen_host` repeats once per frame - an engine defect
+does not usually repeat on a fixed period.
+
+Extend the table in "One cause, four symptoms" with this row:
+
+| symptom | shape |
+| --- | --- |
+| `.godot` absent in a fresh worktree | autoload parse errors for real types, then `_screen_host` Nil every frame, rc=124, no CELL lines |
