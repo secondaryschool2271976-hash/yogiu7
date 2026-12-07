@@ -137,3 +137,12 @@ A card effect that lets the player choose one card used to be untestable offline
 deck summon, then drives a presenter (yugi, `net_fast = true`) idle for 8 ticks with engine memory ahead of the table. With
 `uncollected_events` true (events not yet collected by the scene) zone 1 must stay empty; with it false the heal must fire
 (the control). Before the fix the heal painted the summoned monster after 4 idle ticks online (ghost before the summon).
+
+### 1. A timeout kill is void for the caller's patience, and a fixed-frame loop cannot be "waiting"
+
+**Rule one: a run killed by the caller's timeout is void for the caller's patience, not evidence about the code.** Quote the owner of the timeout with the number: `rc=124 (caller timeout 100s)` and `rc=124 (runner gave up)` are different findings, and only the second is about the program.
+
+**Rule two: a loop that runs a fixed frame budget cannot be "waiting" on a state.** Where a flow runs `for f in 360:` with no break, a run that never prints its post-loop marker has run out of wall clock, not out of condition, so a missing marker is not by itself a hang.
+
+**Both earned this morning.** The patched helper passes unpinned at 1280x1024 with all five markers and the same board as the pinned baseline, so the earlier failure was the caller's 100s timeout and the cell was void, not red. One cell now says the patch works unpinned; the other ten are being re-run the same way and are not yet anything.
+
