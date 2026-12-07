@@ -182,7 +182,28 @@
    },
    "expect_can": true,
    "expect": {
-    "p1.deck.count": 35
+    "p1.deck.count": 35,
+    "p0.grave.has:2984": true
+   }
+  },
+  {
+   "name": "JOEY 2984 Spellbook Organization (control: claims the Spell does NOT reach the grave, which must fail)",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "loc": "hand",
+    "kind": "activate"
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.deck.count": 35,
+    "p0.grave.has:2984": false
    }
   }
  ]
