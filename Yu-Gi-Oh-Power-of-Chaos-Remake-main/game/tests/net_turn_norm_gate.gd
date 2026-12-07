@@ -45,16 +45,11 @@ func _ready() -> void:
 	_expect_array("turn+zone array", CustomDuelOps._net_flag_turn_norm(duel, "attacked_turn", [5, 3], 1), [6, 3])
 	_expect("already local", CustomDuelOps._net_flag_turn_norm(duel, "summoned_turn", LOCAL_TURN, LOCAL_TURN), LOCAL_TURN)
 
-	var earlier: Variant = CustomDuelOps._net_flag_turn_norm(duel, "summoned_turn", 1, 3)
-	_cases += 1
-	if not (earlier is int or earlier is float):
-		_failures += 1
-		printerr("NET TURN NORM: earlier-than-local returned a non-number: %s" % str(earlier))
-	elif int(earlier) < 1:
-		_failures += 1
-		printerr("NET TURN NORM: earlier-than-local: got %d, which is below 1 - the normalisation walked the turn backwards" % int(earlier))
-	else:
-		print("gate: earlier-than-local -> %d (>= 1)" % int(earlier))
+	# The raw arithmetic here is 2 + (1 - 3) = 0. 0 is not a legal turn - turn_number() clamps its own answer to >= 1 -
+	# so the normalisation must not produce it. The clamp turns an expired flag into 1, which every >= 1 comparison
+	# reads as already expired. This case stays in the gate permanently: the boundary is where the defect was.
+	_expect("earlier-than-local clamps to 1", CustomDuelOps._net_flag_turn_norm(duel, "summoned_turn", 1, 3), 1)
+	_expect_array("earlier-than-local array clamps", CustomDuelOps._net_flag_turn_norm(duel, "attacked_turn", [1, 4], 3), [1, 4])
 
 	_expect("non _turn key", CustomDuelOps._net_flag_turn_norm(duel, "attacked", 5, 1), 5)
 	_expect("sender turn 0", CustomDuelOps._net_flag_turn_norm(duel, "summoned_turn", 5, 0), 5)

@@ -3946,12 +3946,18 @@ static func _net_flag_turn_norm(duel, key: String, value: Variant, sender_turn: 
 	if sender_turn <= 0 or not key.ends_with("_turn"):
 		return value
 	var local_turn: int = turn_number(duel)
+	# Clamped at 1, because a sender AHEAD of the receiver makes the arithmetic go below it: local 2 with a received
+	# 1 from a sender on turn 3 is 2 + (1 - 3) = 0, and turn_number() clamps its own answer to >= 1, so 0 is a value
+	# the rest of the code treats as impossible. A result at or below 1 means the flag was set far enough in the past
+	# that it has already expired, and every comparison against a turn number is >= 1, so 1 carries that meaning.
+	# Dropping the packet instead would leave the receiver holding whatever it had - a stale positive value that never
+	# expires, which for an expiry flag is worse. Measured by tests/net_turn_norm_gate.
 	if value is int or value is float:
-		return local_turn + (int(value) - sender_turn)
+		return maxi(1, local_turn + (int(value) - sender_turn))
 	if value is Array:
 		var arr: Array = (value as Array).duplicate()
 		if arr.size() > 0 and (arr[0] is int or arr[0] is float):
-			arr[0] = local_turn + (int(arr[0]) - sender_turn)
+			arr[0] = maxi(1, local_turn + (int(arr[0]) - sender_turn))
 			return arr
 	return value
 
