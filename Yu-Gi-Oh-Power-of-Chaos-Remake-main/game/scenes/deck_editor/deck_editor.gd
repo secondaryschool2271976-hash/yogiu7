@@ -2643,9 +2643,16 @@ func _rule_ok(id: int, src: int, dest: int) -> bool:
 		if _copy_limit_used(id) >= _copy_limit(id):
 			return false
 	# 541950 == 2: las fusiones solo van a Fusion o a la bolsa; el resto a cualquiera salvo Fusion.
-	if CardDB.group_of(CardDB.by_id(id)) == CardDB.Group.FUSION:
-		return dest == 2 or dest == BAG
-	return dest != 2
+	# Las zonas que admite cada clase salen de CardDB.deck_zones_of: la misma tabla con la que la
+	# carga de un codigo de dike rechaza una carta fuera de sitio.
+	var zones: Array = CardDB.deck_zones_of(CardDB.by_id(id))
+	if dest == BAG:
+		return true
+	if dest < 0 or dest >= ZONES.size():
+		# Sin zona de destino no se mueve nada (_capacity_ok ya la rechaza); se responde lo mismo
+		# que antes para no cambiar el conteo que ve _drop.
+		return not zones.has("fusion")
+	return ZONES[dest] in zones
 
 
 ## 448090: caben `count` cartas mas en dest.
@@ -3288,9 +3295,11 @@ func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 		else:
 			_code_status(_recover_failure_text("لم يأتِ رد من الخادم.\nهذه مشكلة في الخادم وليست خطأ في الكود. حاول مرة أخرى بعد قليل."), true)
 		return
-	var deck: Dictionary = DeckCodeLib.deck_from_json(res.get("deck", null))
+	var report: Dictionary = DeckCodeLib.deck_from_json_report(res.get("deck", null))
+	var deck: Dictionary = report.get("deck", {})
 	if deck.is_empty():
-		_code_status(_recover_failure_text("هذا الكود لا يحتوي ديكاً صالحاً."), true)
+		var why := str(report.get("error", ""))
+		_code_status(_recover_failure_text(why if why != "" else "هذا الكود لا يحتوي ديكاً صالحاً."), true)
 		return
 	var tables = _deck_tables()
 	if tables == null:

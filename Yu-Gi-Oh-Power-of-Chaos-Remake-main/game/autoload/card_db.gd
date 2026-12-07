@@ -35,6 +35,20 @@ const RACE_FILTER_IDS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 ## oro = normal, rojo = efecto, verde = magia, rosa = trampa, azul = ritual.
 enum Group { NORMAL, EFFECT, SPELL, TRAP, RITUAL, FUSION }
 
+## Zonas del dike en las que cabe cada grupo: la regla del editor de mazos (_rule_ok, 541950:
+## una fusion solo va a la zona de fusion, el resto a cualquier zona menos esa), escrita una sola
+## vez para que el editor y la carga de un codigo de dike no puedan discrepar. Las zonas se
+## nombran como en DeckCode: "main", "side", "fusion".
+const DECK_ZONES_BY_GROUP := {
+	Group.NORMAL: ["main", "side"],
+	Group.EFFECT: ["main", "side"],
+	Group.RITUAL: ["main", "side"],
+	Group.SPELL: ["main", "side"],
+	Group.TRAP: ["main", "side"],
+	Group.FUSION: ["fusion"],
+}
+const DECK_ZONES_MAIN := ["main", "side"]
+
 const ALL_PACK_BITS := 1 | 2 | 4
 const ORIGINAL_PACK_BITS := {"yugi": 1, "kaiba": 2, "joey": 4}
 const PACK_BITS := {"yugi": ALL_PACK_BITS, "kaiba": ALL_PACK_BITS, "joey": ALL_PACK_BITS}
@@ -607,6 +621,12 @@ func group_of(card: Dictionary) -> Group:
 		"ritual":
 			return Group.RITUAL
 	return Group.NORMAL
+
+
+## Zonas del dike ("main", "side", "fusion") donde el editor acepta esta carta. La usan el
+## propio editor al mover una carta y la carga de un codigo de dike al rechazarlo.
+func deck_zones_of(card: Dictionary) -> Array:
+	return DECK_ZONES_BY_GROUP.get(group_of(card), DECK_ZONES_MAIN)
 
 
 ## Rotulos nativos dlg_text: tipos501..524 y sufijos550..554, en los seis idiomas.

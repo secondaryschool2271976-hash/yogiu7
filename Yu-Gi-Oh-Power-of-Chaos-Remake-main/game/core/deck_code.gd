@@ -12,6 +12,8 @@ const CODE_MIN := 4
 const CODE_MAX := 12
 const CODE_LEN := 8
 const ZONE_LIMITS := {"main": 80, "fusion": 15, "side": 15}
+## Nombre de cada zona como lo lee el jugador. El dike se llama "ديك" en toda la app.
+const ZONE_NAMES_AR := {"main": "الديك الأساسي", "side": "الديك الجانبي", "fusion": "ديك الدمج"}
 
 
 ## Mayusculas, sin espacios ni guiones. "" si no es un codigo aceptable.
@@ -102,25 +104,84 @@ static func describe(ids: Array) -> String:
 ## {"main": [...], "fusion": [...], "side": [...]} desde la respuesta del relay, o {} si el
 ## cuerpo no es un dike valido.
 static func deck_from_json(value: Variant) -> Dictionary:
+	var report: Dictionary = deck_from_json_report(value)
+	var deck: Variant = report.get("deck", {})
+	return deck if deck is Dictionary else {}
+
+
+## Igual que deck_from_json, pero diciendo POR QUE se rechaza: {"ok", "deck", "error"}.
+##
+## Un rechazo sin motivo deja al jugador sin saber que arreglar, asi que "error" nombra la regla
+## que se rompe: que zona, que carta y de que clase es en realidad.
+##
+## Cada zona solo admite las clases de carta que el editor deja poner en ella
+## (CardDB.deck_zones_of, la misma tabla que usa _rule_ok al mover una carta): una fusion solo
+## cabe en la zona de fusion. No se repara nada al cargar: mover la carta a la zona de fusion
+## cambiaria el dike del jugador y tirarla le perderia una carta, y las dos cosas son peores que
+## un rechazo que se explica.
+static func deck_from_json_report(value: Variant) -> Dictionary:
 	if not value is Dictionary:
-		return {}
+		return _refusal("هذا الكود لا يحتوي ديكاً صالحاً.")
 	var src: Dictionary = value
 	var out := {"main": [], "fusion": [], "side": []}
 	for zone: String in ["main", "fusion", "side"]:
 		var list: Variant = src.get(zone, [])
 		if not list is Array:
-			return {}
+			return _refusal("%s في الكود ليس قائمة بطاقات." % _zone_ar(zone))
 		var ids: Array = []
 		for raw: Variant in list:
 			var cid := int(raw)
 			if cid <= 0 or cid > 0xffff:
-				return {}
+				return _refusal("رقم البطاقة %d في %s خارج المدى (1 إلى %d)." % [cid, _zone_ar(zone), 0xffff])
 			if ids.size() >= int(ZONE_LIMITS[zone]):
-				return {}
+				return _refusal("%s فيه أكثر من %d بطاقة." % [_zone_ar(zone), int(ZONE_LIMITS[zone])])
+			var why: String = misplaced_reason(zone, cid)
+			if why != "":
+				return _refusal(why)
 			ids.append(cid)
 		out[zone] = ids
 	var total: int = (out["main"] as Array).size() + (out["fusion"] as Array).size() + (out["side"] as Array).size()
-	return out if total > 0 else {}
+	if total <= 0:
+		return _refusal("هذا الكود لا يحتوي ديكاً صالحاً.")
+	return {"ok": true, "deck": out, "error": ""}
+
+
+## "" si la carta cid cabe en la zona; si no, el motivo con nombre: la zona, la carta y la clase
+## que de verdad tiene. Un id que el paquete instalado no trae devuelve "": de ese ya se ocupa
+## unresolved_ids().
+static func misplaced_reason(zone: String, cid: int) -> String:
+	if not is_instance_valid(CardDB):
+		return ""
+	var card: Dictionary = CardDB.by_id(cid)
+	if card.is_empty():
+		return ""
+	var zones: Array = CardDB.deck_zones_of(card)
+	if zone in zones:
+		return ""
+	var named := str(cid)
+	var card_name: String = CardDB.name_of(cid)
+	if card_name != "" and card_name != "?":
+		named = "%d (%s)" % [cid, card_name]
+	var kind: String = CardDB.type_text(card)
+	if kind == "":
+		return "البطاقة %s لا يمكن وضعها في %s، ومكانها %s." % [named, _zone_ar(zone), _zones_ar(zones)]
+	return "البطاقة %s من نوع %s لا يمكن وضعها في %s، ومكانها %s." % [named, kind, _zone_ar(zone), _zones_ar(zones)]
+
+
+static func _refusal(reason: String) -> Dictionary:
+	return {"ok": false, "deck": {}, "error": reason}
+
+
+static func _zone_ar(zone: String) -> String:
+	return str(ZONE_NAMES_AR.get(zone, zone))
+
+
+## "ديك الدمج" o "الديك الأساسي أو الديك الجانبي", en el orden de la tabla compartida.
+static func _zones_ar(zones: Array) -> String:
+	var parts := PackedStringArray()
+	for zone: Variant in zones:
+		parts.append(_zone_ar(str(zone)))
+	return " أو ".join(parts)
 
 
 ## Payload que viaja al relay: solo las tres listas de ids.

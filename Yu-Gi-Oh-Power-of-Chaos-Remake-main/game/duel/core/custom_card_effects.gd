@@ -1319,6 +1319,14 @@ static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 		return false
 	if int(zf.get("cannot_attack_turn", -1)) == CustomDuelOps.turn_number(duel):
 		return false
+	# Dark-Eyes Illusionist (729): while it stays face-up, the monster it designated cannot attack. Read from
+	# 729's own zone, so the restriction ends by itself when 729 leaves the field.
+	for de_pl in 2:
+		for de_z in 5:
+			if CustomDuelOps.zone_id(duel, de_pl, de_z) == 729 and CustomDuelOps.is_face_up(duel, de_pl, de_z):
+				var dez: Dictionary = CustomDuelOps.zflags(duel, de_pl, de_z)
+				if int(dez.get("designated_p", -1)) == (p & 1) and int(dez.get("designated_z", -1)) == z:
+					return false
 	# Array of Revealing Light (2760): a monster of the declared Type cannot attack the turn it is Summoned.
 	if int(zf.get("summoned_turn", -1)) == CustomDuelOps.turn_number(duel) and CustomDuelOps.zone_idx(duel, p & 1, z) != 0:
 		var arl_race: int = CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p & 1, z))

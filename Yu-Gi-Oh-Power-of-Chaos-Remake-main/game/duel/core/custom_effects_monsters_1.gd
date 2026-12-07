@@ -1791,6 +1791,36 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_zone_then(duel, p, tb_pred, true, true, func(first: Dictionary) -> void:
 					CustomDuelOps.bounce_zone(duel, int(first["p"]), int(first["z"]))
 					tb_second.call(int(first["p"]), int(first["z"])))
+		729: # Dark-Eyes Illusionist FLIP: designate 1 monster; while this card stays face-up that monster cannot
+			# attack. Added 2026-12-07: the card had no case anywhere in the custom layer and its flip moved nothing
+			# (measured on c3ee6246, f_729.json: p1.canatk.0 stayed true). The designation is stored on 729's own
+			# zone and read back by CustomCardEffects.can_attack, so it stops applying the moment 729 leaves the
+			# field without needing a cleanup hook.
+			if kind == "flip_summon" or kind == "flipped":
+				var de_flt := func(_d, pl, zz, idx): return zz < 5 and idx != 0 and not (pl == (p & 1) and zz == z)
+				CustomDuelOps.choose_zone_then(duel, p, de_flt, true, true, func(pick: Dictionary) -> void:
+					CustomDuelOps.set_zflag_net(duel, p & 1, z, "designated_p", int(pick["p"]))
+					CustomDuelOps.set_zflag_net(duel, p & 1, z, "designated_z", int(pick["z"])))
+		1337: # Bombardment Beetle FLIP: flip 1 face-down Defense Position monster on the opponent's side of the
+			# field face-up; if it is an Effect Monster, destroy it, and a Normal Monster goes back to its original
+			# position face-down. Added 2026-12-07: the card had no case anywhere in the custom layer and the ported
+			# engine's effect table has no row for it, so its flip moved nothing (measured on c3ee6246 with
+			# flip_nofixture.json: the Effect arm left 427 face-down and on the field).
+			if kind == "flip_summon" or kind == "flipped":
+				var bb_flt := func(_d, _pl, zz, idx): return zz < 5 and idx != 0 and not CustomDuelOps.is_face_up(duel, _pl, zz)
+				CustomDuelOps.choose_zone_then(duel, p, bb_flt, true, true, func(pick: Dictionary) -> void:
+					var bp: int = int(pick["p"])
+					var bz: int = int(pick["z"])
+					# The Beetle itself is already face-up when its own FLIP resolves; skip it if the picker offers it.
+					if bp == (p & 1) and bz == z:
+						return
+					CustomDuelOps.change_position(duel, bp, bz, 1, 1)
+					var bidx: int = CustomDuelOps.zone_idx(duel, bp, bz)
+					if CustomDuelOps.is_effect_monster(duel, bidx):
+						CustomDuelOps.destroy_zone(duel, bp, bz)
+					else:
+						CustomDuelOps.change_position(duel, bp, bz, 1, 0)
+					CustomDuelOps.sync_visuals(duel))
 		540: # Hane-Hane FLIP: "You can return 1 monster on the field to its owner's hand." The player picks
 			# which one, so this goes through choose_zone_then and never a scored pick. Added as a native
 			# override because the ported engine's own flip for 540 returned nothing (measured on .97 and
