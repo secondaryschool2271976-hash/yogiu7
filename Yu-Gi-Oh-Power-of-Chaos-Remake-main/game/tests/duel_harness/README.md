@@ -3,7 +3,8 @@
 > **Read before quoting any `auto_dlg` flip result (2026-12-07, driver `211189c2`).** Of the 58 manifest cells: **EXERCISED 8,
 > VACUOUS 35, NOT JUDGEABLE 15.** All 35 VACUOUS cells carry `AUTO_TIMEOUT`, and so do the cells where a dialog did open, so
 > `AUTO_TIMEOUT` is a clock, not a verdict: those 35 are **unjudged**, not "the card has no prompt". Only a re-run at 600
-> frames can tell them apart. See entries 49, 52 and 53.
+> frames can tell them apart. The 15 need re-authoring, not a move to a joey sweep: the dialect is not what drives the dialog,
+> and two of them already carry a player mismatch a move would not touch. See entries 49, 52 and 53.
 
 Runs card effect code against a real duel state without a phone or UI. Lives in `tests/`, which
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
@@ -2709,16 +2710,39 @@ ordering by asserting the list without declaring from it. A declared cell proves
 **Looks like.** A control cell meant to show the harness catches a guard goes red with the expected guard, and the pair reads
 as coverage.
 
-**Measured, from the lane's log `ctl_0024_guard_in_control` (driver `211189c2`).** The cell logs `AUTO_TIMEOUT after 0
-frames`, then `PROMPT LEFT OPEN` on a dialog with msg 258 (subs append 204, two buttons), then `UNDECLARED GUARD: 2 guard(s)
-past the declared expect_guards=0`, and the cell verdict `PROMPT LEFT OPEN, NOT A DEAD CARD`. The sweep lane reports the cause
-is the cell's own `"frames": 0`, which hands the drive a zero-frame budget so msg 258 can never be answered. **I have not seen
-the fixture**: the cell is in no JSON on `record-only-harness`, so the key is the lane's report, not my read. The log lines
-above are mine.
+**Measured, from the fixture and the lane's log `ctl_0024_guard_in_control` (driver `211189c2`).** The fixture reached
+me on 2026-12-07 (`ctl_0024_guard_in_control.json`, 546 bytes) and it declares the key itself: `"act": {"p": 1, "z": 0,
+"kind": "native_flip", "position": 1, "flip": 1, "auto_dlg": true, "frames": 0, "jdlg": 0, "ui_ans": 0}`, under
+`"expect_fail": true`. `"frames": 0` is the cell's own declaration, and the driver takes it literally: `native_flip` (3886)
+drives only inside `if act.get("auto_dlg", false)` and calls `_drive_auto(duel, int(act.get("frames", 400)), ...)` at 3887,
+where `.get` returns a present 0 rather than the 400 default. The log then runs `AUTO_TIMEOUT after 0 frames`, `PROMPT LEFT
+OPEN` on a dialog with msg 258 (subs append 204, two buttons), `UNDECLARED GUARD: 2 guard(s) past the declared expect_guards=0`,
+and the verdict `PROMPT LEFT OPEN, NOT A DEAD CARD`.
+
+**The expect is the declaration read back.** The fixture places `{"card": 328, "zone": 5}` on p0 and asserts `"expect":
+{"p0.field.5": 328}`. The log confirms the identity: `FIELD CHECK p0 z5 declared=328 got=328 up=false`, and the cell line
+carries `asserted+1`. So with a zero-frame budget nothing has to happen for the claim to hold, and the only thing left that can
+go red is the guard.
 
 **Why it is dangerous.** The guard fires because the cell starves the drive, not because any card or answer path misbehaved.
 A control that manufactures the defect it demonstrates reads as coverage and proves only that a budget of zero ends a cell
 with a prompt open. That is worse than no control, because the next reader stops looking.
+
+**And the log carries four lines that disagree about whether the control held.** The per-cell line reads `DONE 1/1 ...
+control-ok`; the expect_fail accounting then prints `!! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a
+guard): no check of its own failed, so this control cannot detect a wrong result (guard failures kept: 2)`; the chunk summary
+reads `1 scenarios, 0 failed`; the census reads `controls_broken=0`; and only the trailer carries it, as
+`expect_fail_ran=1 broken=1`. That is the source, not a guess: `_broken` (191, bumped at 2032) is the trailer's counter,
+while the census bucket is set in an elif chain (2100) that `elif _open_prompt_here != "":` (2096) has already taken -
+buckets are exclusive per cell, so `prompt_open=1` is this cell's one bucket and the broken control is counted nowhere else. A
+lane that reads the DONE lines, the chunk summary or the census gets a green off a control the same log calls broken.
+
+**The inline controls next door, for contrast.** The p20 files carry their controls inside the scenario list rather than as
+separate files: `p20_native_drive.json` scenario 2 is `CONTROL no answers: 37 survives (must fail)` and `p20_265.json` scenario
+2 is `265 flip with no S/T (control: expect no damage)`. The native_drive one declares `"act": {"p": 1, "z": 0, "kind":
+"native_flip_summon"}` and nothing else, so it never enters the drive; it earns its red from its own declaration (card 37
+present against `"p0.field.0": 0`) rather than from a measured non-event. That is a weaker control than its 400-frame sibling,
+and a different thing from 0024: it does not starve a drive, it never starts one.
 
 **Check.** Run the control's act with a normal frame budget. If the guard disappears, the control was making the defect, and
 it has to get its guard from something other than its own budget.
@@ -2731,7 +2755,28 @@ it has to get its guard from something other than its own budget.
 **Measured on the logs (driver `211189c2`).** Both files carry a trailer, and no `AUTO_DLG`, no `AUTO_TIMEOUT` and no
 `NO AUTO DIALOG` line. So the act never reached `_drive_auto`. This is a composition defect: Joey-dialect fixtures were put in
 a yugi run, so **15 of the manifest's 58 cells can never produce a verdict here**. The denominator was wrong, not the cells.
-The 43/15 split is the lane's to confirm; 58 minus 15 is 43 by arithmetic, and the lane has not yet reported it.
+The lane confirmed the split on 2026-12-07: 58 minus 15 is 43, and 43 is a remainder, not a count of anything that held.
+
+**A re-author job, not a move.** Read from the source: `joey_flip` (3756) drives only inside `if act.get("auto_dlg", false)`
+(3765) and then with `int(act.get("frames", 400))` (3766); without that key it falls to `_idle(duel, 4000)` and answers
+nothing. So a cell moved to a joey sweep without `auto_dlg` and a frame budget still never drives the dialog, and its open
+prompt becomes its verdict. The dialect, the drive and the budget are three separate declarations, and "wrong dialect" names
+only the first.
+
+**Two of the 15 also carry a player mismatch the move does not touch.** The pre-flight walk in the same log is static - its own
+verdict line says `counted before any execution` - so it is a property of the fixture, not of the dialect the run asked for:
+`PF21 WRONG-PLAYER warnings=2 across 2 file::cell pair(s) / 2 cell name(s)`, naming *JOEY flip 1338 4-Starred Ladybug*
+(`asserts p1.field.1 but this cell's own declarations gave card 395 to player(s) [0]`) and *CONTROL 1338: expects the Level 4 to
+survive* (`p1.field.0` against card 1504 declared to player 0). The third cell of that group, *CONTROL 1338: expects the Level 5
+destroyed*, carries the same shape (`expect.p1.field.1`) and is one of the `8` claims across 6 cells the guard could not
+attribute, so it was never compared. Three cells carry the mismatch; two are counted.
+
+**That warning is not a verdict, and the same log argues both ways.** The fixture warnings say a pre-migration file has the p
+values one player over [W05]. The PF21 summary says most of these are CORRECT BY CONSTRUCTION, because a Joey cell writes its
+expect in engine player space and its declarations in adapter space. `flip_sweep_b` is the worked case for the second reading:
+`warnings=2 across 1 file::cell pair(s) / 1 cell name(s)`, *flip 640 Invader of the Throne: switches control with 37*, which is
+the control-switch exception the warning text names itself. So the 1338 pair is a cell to read the act for, not a verdict to
+copy.
 
 **Three kinds of unjudged, kept apart.**
 1. *Looked and saw nothing:* `NO AUTO DIALOG` with no clock expiry. None in this sweep, since every one of them timed out.
@@ -2739,4 +2784,6 @@ The 43/15 split is the lane's to confirm; 58 minus 15 is 43 by arithmetic, and t
 3. *Never ran the drive:* these 15. No evidence line of any kind.
 
 **Check.** For any unjudged cell, grep its log for the drive's own lines first. Absence of all of them means the act never
-reached the drive, and the fix is the sweep's composition, not the cell.
+reached the drive, and the fix is the sweep's composition, not the cell. Then grep the same log for `PF21 warned pair` before
+calling any of the 15 mis-authored: the warning names the cell and the card, and the act decides whether it is a defect or the
+control-switch case.
