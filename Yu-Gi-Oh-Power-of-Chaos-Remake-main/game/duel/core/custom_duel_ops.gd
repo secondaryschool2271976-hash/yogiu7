@@ -2915,6 +2915,22 @@ static func zone_flag_int(duel, p: int, z: int, key: String, value: int, add := 
 ## "Unaffected by your opponent's Spell effects" (2641 Silent Swordsman LV5 y el muro de Wiseman): mientras
 ## resuelve una Magia del rival, el monstruo no se ve afectado. destroy_zone ya miraba spell_immune para no
 ## destruirlo; esto cubre lo demas que una Magia puede hacerle (posicion y ATK/DEF).
+## True when a continuous/equipped Spell must not modify this monster: it carries spell_immune ("unaffected by
+## Spell effects" - Horus LV6 2592, Kay'est 2993) or spell_immune_opp when the card belongs to the other player.
+## The FLAG, not spell_immune_at: that one gates on state.effect_source == "spell", and the stat recompute
+## (extra_card_effects.apply_post_modifiers_core / _joey) runs with no resolving effect at all, so it can never
+## fire there. Measured before this existed: 2592 with Baou (3052) equipped read 2800 instead of 2300.
+static func equip_spell_blocked(duel, p: int, z: int, card_idx: int, card_owner: int) -> bool:
+	if card_idx == 0 or not is_spell(duel, card_idx):
+		return false
+	if z < 0 or z >= 5:
+		return false
+	var zf: Dictionary = zflags(duel, p & 1, z)
+	if bool(zf.get("spell_immune", false)):
+		return true
+	return bool(zf.get("spell_immune_opp", false)) and (card_owner & 1) != (p & 1)
+
+
 static func spell_unaffected(duel, p: int, z: int) -> bool:
 	p &= 1
 	if z < 0 or z >= 5:

@@ -921,6 +921,10 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 			var lix = m.u16(lzone) & 0xfff
 			if lix == 0 or (m.u8(lzone + 0x8f) & 4) != 0:
 				continue
+			# A continuous Spell does not touch a monster that is unaffected by Spell effects (see
+			# CustomDuelOps.equip_spell_blocked: the flag, not spell_immune_at, which needs a resolving Spell).
+			if CustomDuelOps.equip_spell_blocked(duel, p, z, lix, link & 1):
+				continue
 			match duel.cards.id_of(lix):
 				2729: # Fusion Sword Murasame Blade (+800 ATK)
 					atk_delta += 800
@@ -1280,6 +1284,9 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 			var tz = JoeyMem.zone(ref & 1, ref >> 8)
 			var lix = m.u16(tz) & 0xfff
 			if lix == 0 or (m.u8(tz + JoeyMem.Z_STATUS) & 0x20) != 0 or (m.u8(tz + JoeyMem.Z_FLAGS) & 2) == 0:
+				continue
+			# Same guard on the Joey side (ref is the link reference there).
+			if CustomDuelOps.equip_spell_blocked(duel, p, z, lix, ref & 1):
 				continue
 			match duel.cards.id_of(lix):
 				2729:

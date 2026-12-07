@@ -34,9 +34,9 @@
    },
    "expect": {
     "p0.field.0": 2592,
-    "p0.atk.0": 2800
+    "p0.atk.0": 2300
    },
-   "note": "Red before the fix: the equip loop in extra_card_effects.apply_post_modifiers_core adds +500 by card id with no immunity consult, so this reads 2800. The control cell beside it is what proves the fix did not simply disable the equip."
+   "note": "GREEN expectation: 2300. Red before the fix, where the same board read 2800 because the equip loop added +500 with no immunity consult."
   },
   {
    "name": "CONTROL (not immune): same board, same equip, a monster with no spell immunity. The +500 must apply: 1000 -> 1500.",
