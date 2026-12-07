@@ -14,7 +14,8 @@
    "act": {
     "p": 0,
     "kind": "ritual_census",
-    "max": 2046
+    "max": 2046,
+    "probe_spell": 3611
    },
    "expect": {},
    "record_only": true,

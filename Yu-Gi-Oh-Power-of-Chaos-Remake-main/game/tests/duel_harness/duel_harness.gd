@@ -5823,6 +5823,40 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if row_effects.has(rj_eff):
 				spells_with_row += 1
 				print("  RITUAL_SPELL_JOIN id=%d effect=0x%x row=yes monster=%d" % [rj_raw, rj_eff, int(row_effects[rj_eff])])
+		# PROBE: one known ritual Spell, asked the way the engine asks it. f56ac20 syncs the table for that index
+		# first (ExtraCardEffects.sync_ritual_table_core), so a row it returns that was NOT in the 16 read above
+		# proves the table is built on demand and the walk needs a sync pass. -1 means the Spell has no row.
+		if act.has("probe_spell"):
+			var pb_card: int = int(act["probe_spell"])
+			var pb_idx: int = -1
+			if eng.cards.extra_id_to_index.has(pb_card):
+				pb_idx = int(eng.cards.extra_id_to_index[pb_card])
+			elif pb_card <= 3999:
+				pb_idx = eng.cards.index_of(pb_card)
+			if pb_idx < 0:
+				print("  RITUAL_PROBE card=%d NOT IN THE CARD TABLE" % pb_card)
+			else:
+				var pb_eff: int = eng.effect_card_id(pb_idx)
+				var pb_row: int = eng.f56ac20(pb_idx)
+				var pb_word: int = eng.m.u32(0x5aa9f0 + pb_row * 4) if pb_row >= 0 else 0
+				print("  RITUAL_PROBE card=%d index=%d effect=0x%x f56ac20_row=%d row_word=0x%x row_effect=0x%x row_monster=%d was_in_16=%s" % [pb_card, pb_idx, pb_eff, pb_row, pb_word, (pb_word >> 13) & 0x1fff, pb_word & 0x1fff, str(row_effects.has(pb_eff))])
+		# SECOND PASS, after the probe. If effect_card_id is lazily populated (the same on-demand shape as the
+		# ritual table), the first walk read zeros and matched nothing; this pass says whether one sync is enough.
+		var pass2: int = 0
+		var seen2: int = 0
+		for p2_i in range(1, rc_max + 1):
+			var p2_raw: int = eng.cards.id_of(p2_i) & 0xffff
+			if p2_raw == 0:
+				continue
+			# NO TYPE FILTER: f401a20 answers 0 for the extra cards (all 22 ritual Spells are extra), so the
+			# first walk's "type == 21" skipped exactly the cards it was looking for. Match on the effect id
+			# the engine itself compares, and print the type it reports so a zero type is visible, not hidden.
+			seen2 += 1
+			var p2_eff: int = eng.effect_card_id(p2_i)
+			if row_effects.has(p2_eff):
+				pass2 += 1
+				print("  RITUAL_SPELL_JOIN2 id=%d index=%d effect=0x%x type=%d monster=%d" % [p2_raw, p2_i, p2_eff, (eng.f401a20(p2_i) >> 20) & 31, int(row_effects[p2_eff])])
+		print("  RITUAL_JOIN2 spells_seen=%d spells_with_row=%d" % [seen2, pass2])
 		print("  RITUAL_JOIN spells_seen=%d spells_with_row=%d rows=%d monsters_with_row=%d ritual_monsters=%d" % [spells_seen, spells_with_row, row_effects.size(), row_monsters.size(), ritual_mons.size()])
 		for rc_m2 in ritual_mons:
 			if not row_monsters.has(int(rc_m2[0])):
