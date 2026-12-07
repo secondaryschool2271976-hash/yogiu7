@@ -1,0 +1,49 @@
+{
+ "scenarios": [
+  {
+   "name": "2633 Sengenjin deck search: a Fusion in the deck (2614) must not be the Millennium monster added, the legal 2609 must be",
+   "hand": [
+    [
+     2633,
+     2608
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2609,
+     2614
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 2633,
+      "loc": "hand"
+     },
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 2633,
+      "loc": "st",
+      "z": 5
+     }
+    ]
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2609": true,
+    "p0.hand.has:2614": false
+   }
+  }
+ ]
+}

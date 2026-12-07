@@ -3363,7 +3363,7 @@ static func _millennium_st_summon(duel, p: int, cid: int, z: int) -> void:
 			CustomDuelOps.optional_effect(duel, p, 2586, wj_run)
 	elif cid == 2633:
 		# "then you can add 1 \"Millennium\" monster": optional, the player picks the card.
-		var sg_flt := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS and CustomDuelOps.is_monster(d, idx)
+		var sg_flt := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS and CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx)
 		var sg_run := func() -> void:
 			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, sg_flt, true, func(mi: int) -> void:
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, mi))

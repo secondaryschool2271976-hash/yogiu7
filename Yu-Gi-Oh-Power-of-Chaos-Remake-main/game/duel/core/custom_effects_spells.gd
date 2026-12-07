@@ -2256,7 +2256,7 @@ static func _has_race_on_field(duel, p: int, race: int, face_up_only := true) ->
 ## that entitles you to a monster. Mirrors 2633 Sengenjin's deck search in custom_effects_monsters_1.gd, which
 ## already requires is_monster.
 static func _find_millennium_monster_in_deck(duel, p: int) -> int:
-	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS and CustomDuelOps.is_monster(d, idx))
+	return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MILLENNIUM_IDS and CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx))
 static func _find_in_pile(duel, p: int, loc: int, ids: Array) -> int:
 	return CustomDuelOps.choose_pile_card(duel, p, loc, func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in ids)
 
