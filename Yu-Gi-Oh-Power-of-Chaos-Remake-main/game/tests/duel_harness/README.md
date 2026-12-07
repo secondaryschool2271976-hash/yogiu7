@@ -2925,8 +2925,37 @@ seen from the control side.
 
 **Scale.** 10 `expect_fail` controls ran across the 11 files and this is the only one the trailer counts as `broken=1`. The other
 9 failed a check of their own as intended. The 200-frame run carried the same `broken=1` in that file's trailer, so the marker
-was in the earlier logs too and nobody read it; that is the same failure as entry 54, one field over.
+was in the earlier logs too and nobody read it; that is the same failure as entry 54, one field over. A count of six RED control
+cells is a different measure and entry 57 separates the three.
 
 **Check.** Compare a control's expect with its subject's expect; identical keys are a control that cannot fail. The markers are
 the printed `CONTROL BROKEN` line and the trailer's `broken=`. At `211189c2` the census `controls_broken=` can miss it when
 another bucket takes the cell first, which is entry 54.
+
+### 57. A control cell's colour is not its control result
+
+**Looks like.** Six control cells RED in the flip family, counted as "controls that did not fail", while the trailer says `broken=0`
+in every file they sit in.
+
+**Measured, the same six cells at 600 frames (driver `211189c2`).** `CONTROL 489` (flip_489), `CONTROL 39` twice (flip_piper),
+`CONTROL 83: expects the Spell destroyed`, `CONTROL 468: expects the Spell to survive` and `CONTROL 540` (flip_y1). Every one
+prints `CONTROL OK: false expectation failed as intended (N failed check(s) not counted, 1 guard failure(s) kept)` and then a RED
+cell line carrying `guards+1`. So all six did what a control is for: the false expectation fired, the checks were excluded, and the
+cell is red because the guard is kept. None of them is a control that failed to fail. The three GREEN controls in the same files
+print the same `CONTROL OK` with `0 guard failure(s) kept`, which is the only difference between the green ones and the red ones.
+
+**The source.** The expect_fail block (2016-2038) takes the control's own failures as `got_fail - got_guard`, excludes them when
+`got_check > 0`, and then sets `failures = fail_before + got_guard` on purpose: a control passes only on a failure of its own
+checks, and harness guards are kept so that a broken harness cannot satisfy a control. The consequence is that a control which
+works is still RED whenever a guard fired.
+
+**Three meanings, kept apart.** (1) The cell's colour: RED if any failure event survives, and guards always survive. (2) `CONTROL
+OK` / `CONTROL BROKEN` in the cell block: whether the control's own false expectation fired. (3) `broken=` in the trailer: the count
+of CONTROL BROKEN cells. A count of "controls that did not fail" taken from (1) is inverted; (2) and (3) are the measures of the
+control itself.
+
+**What the six are, then.** Controls that worked, reddened by the same `NO AUTO DIALOG` guard that reddens their subjects (entry
+55). They are evidence for that entry's bucket 1 from the control side, and they are not evidence that any control failed.
+
+**Check.** Grep `CONTROL OK` and `CONTROL BROKEN`, never the colour. A RED control cell with `CONTROL OK` beside it is a guard, not
+a control failure, and the trailer's `broken=` is the count to quote.
