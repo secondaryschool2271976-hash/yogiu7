@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2501 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god Ra 2501 3 tributes vs BTH (set=0)",
+   "name": "god Ra 2501 3 tributes vs BTH (set=0)",
    "hand": [
     [],
     [
@@ -34,12 +34,16 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false,
+    "steps": true,
     "set": 0,
     "face": 1,
     "zflags": true
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 2501,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
    "jst": [
     {
      "p": 0,
