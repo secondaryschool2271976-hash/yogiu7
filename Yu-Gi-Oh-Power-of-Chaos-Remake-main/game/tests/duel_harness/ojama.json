@@ -1,12 +1,406 @@
-{"scenarios":[
-{"name":"3095 Delta Hurricane: Green+Yellow+Black face-up -> destroys the opponent's cards","field":[[{"card":2999,"zone":0,"c":0},{"card":3177,"zone":1,"c":0},{"card":3178,"zone":2,"c":0},{"card":3095,"zone":5,"c":1}],[{"card":2000,"zone":0,"c":0}]],"act":{"p":0,"card":3095,"loc":"st","z":5,"kind":"activate","ctx":{}},"expect_can":true,"expect":{"p1.field.0":0}},
-{"name":"3095 Delta Hurricane control: only Green and Yellow -> cannot activate","field":[[{"card":2999,"zone":0,"c":0},{"card":3177,"zone":1,"c":0},{"card":3095,"zone":5,"c":1}],[{"card":2000,"zone":0,"c":0}]],"act":{"p":0,"card":3095,"loc":"st","z":5,"kind":"activate","ctx":{}},"expect_can":false},
-{"name":"3179 Ojama King: the player picks 2 of the 3 zones, two zones are locked","field":[[{"card":3179,"zone":0,"c":0}],[{"card":2000,"zone":0,"c":0}]],"prompt_pick":"Zone 2","prompt_picks":["Zone 2","Zone 4","Done"],"expect_prompt_options":["Zone 1","Zone 5","Done"],"act":{"p":0,"z":0,"id":3179,"how":"special","kind":"direct_flip_body"},"expect":{"p1.zlock.1":true,"p1.zlock.3":true,"p1.zlock.0":false,"p1.zlock.2":false,"p1.usable.1":false,"p1.usable.3":false,"p1.usable.2":true,"p1.usable.4":true,"p0.zlock.1":false}},
-{"name":"3179 Ojama King control: a zone that was not picked stays usable (must fail)","field":[[{"card":3179,"zone":0,"c":0}],[{"card":2000,"zone":0,"c":0}]],"prompt_pick":"Zone 2","prompt_picks":["Zone 2","Zone 4","Done"],"act":{"p":0,"z":0,"id":3179,"how":"special","kind":"direct_flip_body"},"expect":{"p1.usable.2":false},"expect_fail":true},
-{"name":"3180 Ojama Knight: up to 2 zones (third pick not offered)","field":[[{"card":3180,"zone":0,"c":0}],[]],"prompt_pick":"Zone 1","prompt_picks":["Zone 1","Zone 3"],"act":{"p":0,"z":0,"id":3180,"how":"special","kind":"direct_flip_body"},"expect":{"p1.zlock.0":true,"p1.zlock.2":true,"p1.zlock.1":false,"p1.zlock.3":false,"p1.zlock.4":false}},
-{"name":"3095 Delta Hurricane control: only Green -> cannot activate","field":[[{"card":2999,"zone":0,"c":0},{"card":3095,"zone":5,"c":1}],[{"card":2000,"zone":0,"c":0}]],"act":{"p":0,"card":3095,"loc":"st","z":5,"kind":"activate","ctx":{}},"expect_can":false},
-{"name":"3095 Delta Hurricane control: only Yellow+Black -> cannot activate","field":[[{"card":3177,"zone":0,"c":0},{"card":3178,"zone":1,"c":0},{"card":3095,"zone":5,"c":1}],[{"card":2000,"zone":0,"c":0}]],"act":{"p":0,"card":3095,"loc":"st","z":5,"kind":"activate","ctx":{}},"expect_can":false},
-{"name":"3095 Delta Hurricane control: only Green+Black -> cannot activate","field":[[{"card":2999,"zone":0,"c":0},{"card":3178,"zone":1,"c":0},{"card":3095,"zone":5,"c":1}],[{"card":2000,"zone":0,"c":0}]],"act":{"p":0,"card":3095,"loc":"st","z":5,"kind":"activate","ctx":{}},"expect_can":false},
-{"name":"3095 Delta Hurricane control: only Yellow -> cannot activate","field":[[{"card":3177,"zone":0,"c":0},{"card":3095,"zone":5,"c":1}],[{"card":2000,"zone":0,"c":0}]],"act":{"p":0,"card":3095,"loc":"st","z":5,"kind":"activate","ctx":{}},"expect_can":false},
-{"name":"3095 Delta Hurricane control: only Black -> cannot activate","field":[[{"card":3178,"zone":0,"c":0},{"card":3095,"zone":5,"c":1}],[{"card":2000,"zone":0,"c":0}]],"act":{"p":0,"card":3095,"loc":"st","z":5,"kind":"activate","ctx":{}},"expect_can":false}
-]}
+{
+ "scenarios": [
+  {
+   "name": "3095 Delta Hurricane: Green+Yellow+Black face-up -> destroys the opponent's cards",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3177,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3178,
+      "zone": 2,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "3095 Delta Hurricane control: only Green and Yellow -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3177,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2999,
+    "p0.field.1": 3177,
+    "p0.field.5": 3095
+   }
+  },
+  {
+   "name": "3179 Ojama King: the player picks 2 of the 3 zones, two zones are locked",
+   "field": [
+    [
+     {
+      "card": 3179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "prompt_pick": "Zone 2",
+   "prompt_picks": [
+    "Zone 2",
+    "Zone 4",
+    "Done"
+   ],
+   "expect_prompt_options": [
+    "Zone 1",
+    "Zone 5",
+    "Done"
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 3179,
+    "how": "special",
+    "kind": "direct_flip_body"
+   },
+   "expect": {
+    "p1.zlock.1": true,
+    "p1.zlock.3": true,
+    "p1.zlock.0": false,
+    "p1.zlock.2": false,
+    "p1.usable.1": false,
+    "p1.usable.3": false,
+    "p1.usable.2": true,
+    "p1.usable.4": true,
+    "p0.zlock.1": false
+   }
+  },
+  {
+   "name": "3179 Ojama King control: a zone that was not picked stays usable (must fail)",
+   "field": [
+    [
+     {
+      "card": 3179,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "prompt_pick": "Zone 2",
+   "prompt_picks": [
+    "Zone 2",
+    "Zone 4",
+    "Done"
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 3179,
+    "how": "special",
+    "kind": "direct_flip_body"
+   },
+   "expect": {
+    "p1.usable.2": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3180 Ojama Knight: up to 2 zones (third pick not offered)",
+   "field": [
+    [
+     {
+      "card": 3180,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "prompt_pick": "Zone 1",
+   "prompt_picks": [
+    "Zone 1",
+    "Zone 3"
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "id": 3180,
+    "how": "special",
+    "kind": "direct_flip_body"
+   },
+   "expect": {
+    "p1.zlock.0": true,
+    "p1.zlock.2": true,
+    "p1.zlock.1": false,
+    "p1.zlock.3": false,
+    "p1.zlock.4": false
+   }
+  },
+  {
+   "name": "3095 Delta Hurricane control: only Green -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2999,
+    "p0.field.5": 3095
+   }
+  },
+  {
+   "name": "3095 Delta Hurricane control: only Yellow+Black -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3178,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3177,
+    "p0.field.1": 3178,
+    "p0.field.5": 3095
+   }
+  },
+  {
+   "name": "3095 Delta Hurricane control: only Green+Black -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "field": [
+    [
+     {
+      "card": 2999,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3178,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 2999,
+    "p0.field.1": 3178,
+    "p0.field.5": 3095
+   }
+  },
+  {
+   "name": "3095 Delta Hurricane control: only Yellow -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "field": [
+    [
+     {
+      "card": 3177,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3177,
+    "p0.field.5": 3095
+   }
+  },
+  {
+   "name": "3095 Delta Hurricane control: only Black -> cannot activate (board asserted: a board that did not load cannot pass this)",
+   "field": [
+    [
+     {
+      "card": 3178,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 3095,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3095,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3178,
+    "p0.field.5": 3095
+   }
+  }
+ ]
+}
