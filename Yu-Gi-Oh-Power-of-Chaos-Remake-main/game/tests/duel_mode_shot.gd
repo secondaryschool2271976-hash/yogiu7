@@ -60,6 +60,22 @@ func _ready() -> void:
 		printerr("!! MODE_SHOT expected 2 files, got %d" % _saved.size())
 		get_tree().quit(1)
 		return
+	if _route == "back":
+		# Volver tiene que dejar el menu principal usable, no la pantalla colgada encima.
+		title.call("_on_mode_chosen", "back")
+		for i in 60:
+			await get_tree().process_frame
+		var still_modal: Variant = title.get("_modal")
+		var menu := str(title.get("_menu"))
+		var root_visible := bool((title.get("_menu_root") as Node2D).visible)
+		if still_modal != null or menu != "main" or not root_visible:
+			printerr("!! MODE_SHOT back left modal=%s menu=%s root_visible=%s" % [str(still_modal), menu, str(root_visible)])
+			get_tree().quit(1)
+			return
+		print("MODE_SHOT route back -> menu=%s modal=null root_visible=true" % menu)
+		print("MODE_SHOT ok %d files" % _saved.size())
+		get_tree().quit()
+		return
 	if _route == "none":
 		print("MODE_SHOT ok %d files (no route check)" % _saved.size())
 		get_tree().quit()
