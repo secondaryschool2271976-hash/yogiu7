@@ -13,6 +13,10 @@ godot --headless --path game res://tests/duel_harness/duel_harness.tscn -- \
     [--only=<text in scenario name>] [--game=yugi|joey]
 ```
 
+**Before you believe a red, import the tree once:** an unimported worktree boots a dead autoload and every
+`class_name` reference fails, so run `bash tests/duel_harness/bootstrap_class_cache.sh <godot> game` (or just use
+`run_scenarios.sh`, which now does it for you) before you read any verdict from that tree - entry 38.
+
 `--data` is the folder that holds `common/bin/card_id.bin`, `card_intid.bin`, `card_prop.bin`,
 `card_pack.bin` and `common/duel/yugi_image.bin` (in the bundled pack these live under `res://data/`).
 Exit code is 1 if any `expect` check fails.
@@ -510,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: thirty-seven ways this instrument has returned a false result
+## Trap register: thirty-eight ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -541,9 +545,10 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All thirty-seven are one defect wearing thirty-seven coats: **the instrument accepts a declaration it does not
+All thirty-eight are one defect wearing thirty-eight coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
-rejected, so both are silent.
+rejected, so both are silent. Entry 38 is the one that is not that defect: it is the tree, not the instrument, and it
+is here because a red read from it is indistinguishable from a card that does nothing.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -1996,3 +2001,37 @@ changes. In the order the build lane is taking them:
    log, and a green control in `stratos_deckpath_38c6c795.log` on `38c6c795` (entry 33). It was hand-applied to `f4e39128`; `p_prompt_open.patch`, md5 `d5737ead`, is the same edit
    against `086eba6e`. This does not replace item 7: answering those prompts is the cure,
    naming them is what lets a lane see whether the cure worked.
+
+### 38. A worktree that was never imported measures nothing, and reads as a card bug
+
+**Looks like.** A fresh git worktree, or any clone never opened by the editor, has no
+`game/.godot/global_script_class_cache.cfg`, so before a single cell runs the log carries:
+- `Parse Error: Identifier "NewLadder" not declared at autoload/game.gd:1075` (and 1076)
+- `ERROR: Failed to load script res://autoload/assets.gd with error "Compilation failed"`
+- `ERROR: Failed to instantiate an autoload, script res://autoload/game.gd does not inherit from Node`
+
+and, in logs older than the trailer, `Parse Error: Identifier CustomDuelOps not declared in the current scope`. The
+cause is not code: `class_name` globals are registered by an import into `.godot/`, and a worktree that has never been
+imported registers none of them, so the autoload scripts that use them fail to compile. It reproduces on the pristine
+base in a clean worktree with none of this night's changes.
+
+**Why it is dangerous.** The red gets attributed to the card. A lane reading "the effect does nothing" from that tree
+chases a card bug that does not exist, and a green from it is void, because the engine under it was never the game.
+
+**Check.** `bash tests/duel_harness/bootstrap_class_cache.sh <godot> game` - it imports once when `CustomDuelOps` is
+not in the cache and exits 4 if the import does not fix it. `run_scenarios.sh` and `run_checked.sh` now call it before
+the first cell, and both mark a run VOID whose log carries `not declared in the current scope`, `Failed to instantiate
+an autoload` or `Failed to load script res://autoload`, so this tree cannot produce a green again.
+
+**What this entry does not claim.** The five logs carrying the `CustomDuelOps not declared` line - `b94_horus1.log`,
+`kb_core.log`, `ro48_dp_kaiba_trib.log`, `ro48_h3406g2.log`, `yg_core.log`, 3,056 lines between them - hold no `CELL`
+line, no `CENSUS` line, no `== TRAILER` and no `HARNESS md5`. By the standing rule above they are UNMEASURED, neither
+green nor red, and no entry in this register rests on them: the only `.log` files this README cites are
+`stratos_deckpath_38c6c795.log` and `guard_undeclared_prompt_38c6c795.log`. A dead autoload is also not an engine-path
+change: the six `Assets` reads under the ops layer are all `Assets.lang` inside prompt-string helpers - `effect_prompt`
+(3272-3278) and `lang_text` (4626-4631) in `custom_duel_ops.gd`, `_evolve_optional` (2489-2491) in
+`custom_effects_monsters_1.gd`, on the reference tree this clone carries - so what it costs is prompt TEXT, which can
+move a cell that asserts text and cannot move one that asserts board state. UNMEASURED, and owed: whether any green
+moves when the autoload comes back. There is no engine and no card data on the box that wrote this entry, so the
+comparison still has to be run - one known-green and one known-red cell on a tree with the cache regenerated, then the
+same two cells on the cacheless tree, verdicts side by side.
