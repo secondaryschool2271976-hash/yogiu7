@@ -408,6 +408,11 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
+	if cid == 3625:
+		# Masked HERO Dian: "Must be Special Summoned with 'Mask Change'." Mask Change is not in this tree (plan section 4,
+		# another lane's gate), so no route to the field exists and the refusal is stated here with its reason instead of
+		# resting on the incidental "no route" fallthrough below.
+		return false
 	if not CustomDuelOps.ss_route_ok(duel, cid): # 3231 by Yubel, 3234 by Yubel - Terror Incarnate
 		return false
 	if CustomLegendary.handles(cid):
@@ -2348,6 +2353,19 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.set_pflag_net(duel, def_p, "skip_dp_turn", t + 1)
 		if acid == 3123 and CustomDuelOps.monster_race(duel, def_idx) == 10: # Insect Princess +500 ATK
 			CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 500, 0, false)
+
+
+	# Masked HERO Dian (3625): "When this card destroys an opponent's monster by battle and sends it to the GY: You can
+	# Special Summon 1 Level 4 or lower 'HERO' monster from your Deck." The destroyed defender's zone is already empty by
+	# the time this hook runs, so the hook keys on the destruction flag and the attacker's id, not on the defender's zone.
+	if def_destroyed and acid == 3625 and (def_p & 1) != (atk_p & 1) and not CustomDuelOps.is_skill_drain_active(duel) \
+			and not bool(CustomDuelOps.zflags(duel, atk_p, atk_z).get("negated", false)) and CustomDuelOps.free_monster_zone(duel, atk_p) >= 0:
+		var dn_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4
+		if CustomDuelOps.choose_pile_card(duel, atk_p, CustomDuelOps.LOC_DECK, dn_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, atk_p, 3625, func() -> void:
+				# Which HERO is the player's choice, so it is asked; the scored pick is the no-local-player fallback.
+				CustomDuelOps.choose_pile_then(duel, atk_p, CustomDuelOps.LOC_DECK, dn_pred, true, func(dn_i: int) -> void:
+					CustomDuelOps.special_summon_from_pile(duel, atk_p, CustomDuelOps.LOC_DECK, dn_i, atk_p, true, false)))
 
 
 ## Spell/Trap cards in the pool whose printed text mentions "Yubel". MEASURED 2026-12-07: all 816 rows of

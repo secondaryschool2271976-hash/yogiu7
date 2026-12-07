@@ -41642,7 +41642,50 @@
    "prop": 23068672,
    "frame_type": "spell",
    "card_shape": "spell_normal"
-  }
+  },
+  {
+   "index": 1919,
+   "internal_id": 3625,
+   "password": "62624486",
+   "names": {
+    "eng": "Masked HERO Dian",
+    "ara": "البطل المقنع ديان"
+   },
+   "descriptions": {
+    "eng": "Must be Special Summoned with \"Mask Change\". When this card destroys an opponent's monster by battle and sends it to the GY: You can Special Summon 1 Level 4 or lower \"HERO\" monster from your Deck.",
+    "ara": "يجب استدعاء هذه البطاقة بشكل خاص بواسطة \"تغيير القناع\". عندما تدمر هذه البطاقة وحشًا يملكه خصمك بالمعركة وتُرسله إلى المقبرة: يمكنك استدعاء 1 وحش \"بطل\" من المستوى 4 أو أقل من مجموعتك بشكل خاص."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 7,
+   "image": "ad_62624486.webp",
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 2800,
+   "defense": 3000,
+   "level": 8,
+   "attribute": "earth",
+   "type_id": 15,
+   "kind_bits": 2,
+   "category": "monster",
+   "prop": 2968924460,
+   "monster_kind": "fusion",
+   "subcategory": "normal",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [
+    "fusion"
+   ],
+   "frame_type": "fusion",
+   "card_shape": "fusion",
+   "custom_effect": false
+}
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }
