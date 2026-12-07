@@ -4,7 +4,8 @@ extends RefCounted
 ##
 ## El motor guarda en memoria el INDICE de la carta (12 bits) y lo traduce cuando hace falta:
 ##   id_of(indice)     = CARD_ID.bin[indice]   (FUN_00401a70; 0xffff si se sale de la tabla)
-##   index_of(id)      = CARD_IntID.bin[id % 2000] + (id >= 2000)   (FUN_00401ad0)
+##   index_of(id)      = CARD_IntID.bin[id % 2000] + (id >= 2000)   (FUN_00401ad0;
+##                       0xffff si el id es de una fila de extra_cards.json que no se cargo)
 ##   prop(indice)      = CARD_Prop.bin[indice]  (FUN_00401a20)
 ## Los .ydc, los .ydr y los argumentos de los comandos usan el id ("internal_id" en cards.json).
 ##
@@ -20,6 +21,9 @@ var props := PackedInt64Array()
 var packs := PackedInt32Array()
 var extra_id_to_index := {}
 var effect_aliases := {}
+## Ids que extra_cards.json declara y el merge rechazo (index fuera de la tabla).
+## index_of() los rechaza con 0xffff en vez de caer en el indice de otra carta.
+var refused_extra_ids := {}
 
 
 func load_from(data_dir: String) -> bool:
@@ -49,6 +53,7 @@ func load_from(data_dir: String) -> bool:
 func _merge_extra_cards() -> void:
 	extra_id_to_index.clear()
 	effect_aliases.clear()
+	refused_extra_ids.clear()
 	if not FileAccess.file_exists(EXTRA_CARDS_PATH):
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(EXTRA_CARDS_PATH))
@@ -57,6 +62,7 @@ func _merge_extra_cards() -> void:
 	var list: Variant = parsed.get("cards", [])
 	if not list is Array:
 		return
+	var refused: Array[int] = []
 	var max_idx := ids.size()
 	for raw: Variant in list:
 		if raw is Dictionary:
@@ -78,6 +84,11 @@ func _merge_extra_cards() -> void:
 		var idx := int(raw.get("index", 0))
 		var iid := int(raw.get("internal_id", 0))
 		if idx <= 0 or idx > MAX_INDEX or iid <= 0:
+			# Una fila rechazada aqui no se puede quedar en silencio: index_of() caeria en el
+			# indice de una carta nativa y la carta se jugaria como esa, sin ningun error.
+			push_error("extra_cards.json: internal_id %d con index %d no se carga: el index debe estar entre 1 y %d e internal_id ser mayor que 0. La carta no se puede jugar." % [iid, idx, MAX_INDEX])
+			if iid > 0:
+				refused.append(iid)
 			continue
 		ids[idx] = iid
 		props[idx] = int(raw.get("prop", 0))
@@ -86,6 +97,9 @@ func _merge_extra_cards() -> void:
 		var alias_id := int(raw.get("effect_alias", 0))
 		if alias_id > 0:
 			effect_aliases[iid] = alias_id
+	for refused_id in refused:
+		if not extra_id_to_index.has(refused_id):
+			refused_extra_ids[refused_id] = true
 
 
 ## FUN_00401a70
@@ -101,6 +115,11 @@ func index_of(card_id: int) -> int:
 	card_id &= 0xffff
 	if extra_id_to_index.has(card_id):
 		return int(extra_id_to_index[card_id])
+	# Fila declarada por extra_cards.json que el merge rechazo: no se cae al id nativo, porque
+	# int_ids[id % 2000] devuelve el indice de OTRA carta y la carta se juega como esa. 0xffff
+	# es el mismo centinela que id_of() y ya lo comprueban deck_code.unresolved_ids y el gate.
+	if refused_extra_ids.has(card_id):
+		return 0xffff
 	if card_id > 3999:
 		return 0
 	return int_ids[card_id % 2000] + (1 if card_id > 1999 else 0)
