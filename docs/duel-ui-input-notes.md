@@ -204,3 +204,26 @@ active carrying p 1, card 1425, reaction_activation) at a point where the board 
 intact, and how the field_change animation was caught with the replaced card already in the grave.
 A cell that reads only the end state cannot distinguish "the effect did nothing" from "the effect
 ran and the board ended where it started".
+
+## Where the ui_driver cannot reach a phase (measured limit, not a finding)
+
+Trying to drive a duel out of Main Phase 1 on the Yugi screen, a6a2a070, with Fusion Gate in hand
+as the probe card. What was tried and what each did:
+
+| input | result |
+| --- | --- |
+| click the BP phase cell at (235,382) | no phase change. The card still read `cursor_action` 4 afterwards and Enter placed it in the field zone. |
+| move to empty board space (600,300), press Enter, six times in a row | nothing advanced. All six reads: `cursor_action` 4, field 0, hand 6, `_visual.active` empty. Enter on empty space does nothing on this screen. |
+| click the M1 cell at (235,260) twice with an Enter between | this one does work, but only in the Joey runs (it is what let the tribute summon be offered). It was not exercised on Yugi. |
+
+The phase cell geometry from an earlier measurement: `_ph_pos` = [[221,82],[221,157],[221,232],
+[221,307],[221,382],[221,457]], clickable x 221-249 and y cell_y+3 to cell_y+57, so (235,382) is
+inside the BP cell by that geometry and still did nothing.
+
+`duel.m.u8(0xa13412)` reads 0 in every state measured so far, including Main Phase 1 and after a
+completed summon, so it is not a usable phase flag. `duel().get('phase')` was never successfully
+read: the one run that tried it used a malformed eval tag and returned null, so that is untested
+rather than absent.
+
+Consequence: a phase that refuses a spell cannot be produced from the ui_driver at these
+coordinates. That case needs the engine side, where the phase is an argument to the action.
