@@ -1,7 +1,7 @@
 {
-  "version": "0.1.0-Abdo.118",
-  "version_code": 96656164,
+  "version": "0.1.0-Abdo.119",
+  "version_code": 96657345,
   "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-Android.apk",
-  "notes": "بطاقات جديدة في الحزمة الإضافية: Evil HERO Dead-End Prison وEvil HERO Infernal Prodigy\nوجه عربي لبطاقة Dead-End Prison\nسطر المجموعة المختارة في شريط المستوى بقى جوه حدوده",
+  "notes": "محرر المجموعة بقى يرفض بطاقات الدمج في مكانها الغلط ويقولك السبب\nتأثيرات قلب البطاقات: Bombardment Beetle و Dice Jar و Hiro's Shadow Scout و Dark-Eyes Illusionist\nالإصدار 0.1.0-Abdo.119",
   "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
