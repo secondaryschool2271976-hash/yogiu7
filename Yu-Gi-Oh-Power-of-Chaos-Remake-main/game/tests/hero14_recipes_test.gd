@@ -51,7 +51,11 @@ func _run() -> void:
 	_check("contact 3261 Air Neos", CF.has(3261) and CF[3261] == [[2561, 2562], [3242]], "")
 	_check("contact 3268 Nebula Neos", CF.has(3268) and CF[3268] == [[2561, 2562], [3244], [3243]], "")
 	_check("contact 3264 Cosmo Neos 4 slots", CF.has(3264) and CF[3264].size() == 4, "")
-	_check("no EP return for the three", not (3261 in CustomEffectsMonsters2.CONTACT_FUSION_EP_RETURN) and not (3264 in CustomEffectsMonsters2.CONTACT_FUSION_EP_RETURN) and not (3268 in CustomEffectsMonsters2.CONTACT_FUSION_EP_RETURN), "")
+	# Air Neos (3261), Cosmo Neos (3264) and Nebula Neos (3268) print "During the End Phase: shuffle this card into the
+	# Extra Deck" (their own stored text, checked card by card), so they belong in the list. The two the comment above the
+	# list is about are Marine Neos (3228) and Shining Neos Wingman (3220), which print no such line: those two stay out.
+	_check("EP return for the three contact fusions that print it", (3261 in CustomEffectsMonsters2.CONTACT_FUSION_EP_RETURN) and (3264 in CustomEffectsMonsters2.CONTACT_FUSION_EP_RETURN) and (3268 in CustomEffectsMonsters2.CONTACT_FUSION_EP_RETURN), "")
+	_check("no EP return for the two that print none", not (3220 in CustomEffectsMonsters2.CONTACT_FUSION_EP_RETURN) and not (3228 in CustomEffectsMonsters2.CONTACT_FUSION_EP_RETURN), "")
 	var cases := [
 		["SPEC_WATER 2556 Bubbleman", 2556, EE.SPEC_WATER, 1],
 		["SPEC_WATER 2566 Sparkman", 2566, EE.SPEC_WATER, 0],
