@@ -1988,6 +1988,7 @@ func _run() -> void:
 		# A reader that skips a cell is the failure the exit rule exists to catch, so every cell whose marker we
 		# actually look at is counted here and printed as cells_read= next to the executed count.
 		_cells_read += 1
+		_dlg_unexercised = 0
 		_cell_record_reason = _record_reason_of(sc)
 		_cov_by_cell[_sc_name] = _cov_declared
 		_cov_forms_by_cell[_sc_name] = _cov_forms.duplicate()
@@ -2273,6 +2274,11 @@ func _run() -> void:
 			_sc_failed += 1
 		if _cell_red and _cell_record_reason != "":
 			_record_fail_events += failures - fail_before
+		# ENTRY 60: an unexercised declaration is not a verdict. A cell that is red for its own reasons keeps its red, and a
+		# cell whose prompt is still open keeps the prompt_open verdict (that is a different finding); everything else with a
+		# declared-but-unused answer is RECORD.
+		if _dlg_unexercised > 0 and _cell_record_reason == "" and not _cell_red and _open_prompt_here == "":
+			_cell_record_reason = "declared dialog answer never used: the act opened no dialog (%d declaration(s))" % _dlg_unexercised
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
@@ -2475,6 +2481,8 @@ func _run() -> void:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== ROUTE tap=%d inject=%d (tap = cursor + press through set_frame_input; inject = harness wrote the choice registers and called f53a400)" % [_route_tap, _route_inject])
 	print("== DLG FALLBACKS cells=%d answers=%d :: %s" % [_dlg_fallback_cells.size(), _dlg_fallback_total, ("none" if _dlg_fallback_cells.is_empty() else str(_dlg_fallback_cells))])
+	if not _dlg_unexercised_cells.is_empty():
+		print("== DLG UNEXERCISED cells=%d (declared an answer the act could never use: recorded, never a pass) :: %s" % [_dlg_unexercised_cells.size(), str(_dlg_unexercised_cells)])
 	print("== TRAILER dlg_fallback_cells=%d dlg_fallbacks=%d display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d open_prompt_charged=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [_dlg_fallback_cells.size(), _dlg_fallback_total, DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), _open_charged.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
@@ -8316,9 +8324,15 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 	if _dlg_seen > 0:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
 		return
-	printerr("!! NO AUTO DIALOG: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here)" % dlg_ans)
-	guard_failures += 1
-	failures += 1
+	# ENTRY 60: the declaration is unexercised, not wrong. Charging a failure here made an honest no-dialog cell read as
+	# "the card did not work", and made deleting the declaration the cheapest route to a green - the cell then drives
+	# nothing, and only a prompt it actually leaves open is caught (PROMPT LEFT OPEN, scenario end). Recorded instead:
+	# never a pass, never a red, and the declaration stays visible in the fixture.
+	printerr("!! DLG UNEXERCISED: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass" % dlg_ans)
+	_dlg_unexercised += 1
+	# LINEAGE: f921c89 appends _sc_name, which is a local inside _run() on this tree; the member here is _sc_cur
+	# (set from the same value at 1793). Same cell name, and without this the whole driver fails to parse.
+	_dlg_unexercised_cells.append(_sc_cur)
 
 
 func _name_of(id: int) -> String:
@@ -8623,6 +8637,11 @@ var _sc_record_red := 0
 # whether a non-zero exit is a card finding or an unclaimed observation; it does not move the exit code.
 var _record_fail_events := 0
 var _cell_record_reason := ""
+## ENTRY 60: a cell that declares a dialog answer (jdlg) on an act that opens no dialog. The declaration is unexercised,
+## not wrong: the cell is recorded (never a pass, never a red) and named in the trailer, so the declaration stays in the
+## fixture instead of being deleted to buy a green.
+var _dlg_unexercised := 0
+var _dlg_unexercised_cells: Array = []
 var _cells_read := 0
 var _record_red_cells: Array[String] = []
 var _record_cells: Dictionary = {}
