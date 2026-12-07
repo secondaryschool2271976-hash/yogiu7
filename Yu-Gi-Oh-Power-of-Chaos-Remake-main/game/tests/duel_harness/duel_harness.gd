@@ -1822,6 +1822,9 @@ func _run() -> void:
 		_count_declared(sc)
 		_cell_record_reason = _record_reason_of(sc)
 		_cov_by_cell[_sc_name] = _cov_declared
+		_cov_control_by_cell[_sc_name] = bool(sc.get("expect_fail", false))
+		_cov_seen_keys = {}
+		_cov_seen_by_cell[_sc_name] = _cov_seen_keys
 		_cov_forms_by_cell[_sc_name] = _cov_forms.duplicate()
 		_cov_a0_by_cell[_sc_name] = _asserted_claim
 		# NOT counted as executed here: a cell the pre-flight refuses never runs, and counting it in _seen
@@ -2170,13 +2173,47 @@ func _run() -> void:
 			continue
 		var _cd: int = int(_cv[0])
 		var _ce: int = int(_cv[1])
+		# NAME THE CLAIM, NOT JUST THE COUNT. The declared side knows its keys; the asserted side now records the
+		# keys it compared. Normalised to the key after the last "expect." so a top-level key and the same key
+		# inside a step list compare equal.
+		var _never: Array[String] = []
+		var _extra: Array[String] = []
+		if _cd != _ce:
+			var _declared_keys: Dictionary = {}
+			for _f in (_cov_forms_by_cell.get(_cn, []) as Array):
+				var _fs: String = str(_f)
+				var _i1: int = _fs.rfind("expect.")
+				var _i2: int = _fs.rfind("expect_can")
+				var _cut: int = maxi(_i1 + 7 if _i1 >= 0 else -1, _i2 + 10 if _i2 >= 0 else -1)
+				_declared_keys[_fs.substr(_cut) if _cut > 0 else _fs] = int(_declared_keys.get(_fs.substr(_cut) if _cut > 0 else _fs, 0)) + 1
+			var _seen_keys: Dictionary = _cov_seen_by_cell.get(_cn, {})
+			for _k in _declared_keys.keys():
+				var _dn: int = int(_declared_keys[_k]) - int(_seen_keys.get(_k, 0))
+				for _r in maxi(_dn, 0):
+					_never.append(str(_k))
+			for _k2 in _seen_keys.keys():
+				var _ex: int = int(_seen_keys[_k2]) - int(_declared_keys.get(_k2, 0))
+				for _r2 in maxi(_ex, 0):
+					_extra.append(str(_k2))
+		var _never_s: String = (", ".join(_never) if not _never.is_empty() else "-")
+		var _extra_s: String = (", ".join(_extra) if not _extra.is_empty() else "-")
+		if _cd != _ce and _cd > _ce and bool(_cov_control_by_cell.get(_cn, false)):
+			# A CONTROL THAT STOPPED EARLY IS NOT A COVERAGE HOLE. Counted on its own line so the total still means
+			# what it says: a mismatched cell is one whose coverage cannot be read.
+			_cov_ctl_early += 1
+			print("== COVERAGE CONTROL STOPPED EARLY: '%s' reached %d of its %d declared claim(s); a must-fail control stops at its first failure, which is what it is for" % [_cn, _ce, _cd])
+			continue
 		if _cd != _ce:
 			_cov_bad += 1
 			if _cd - _ce < 0:
-				print("  !! COVERAGE NEGATIVE: '%s' declares %d claim key(s) but %d claim assertion(s) were evaluated - a negative is never a measurement, the counters are mixed" % [_cn, _cd, _ce])
+				# NOT A MEASUREMENT. More claim assertions ran than the declared counter knows about, which means
+				# _count_declared is missing a key this cell uses. Naming it as a count disagreement keeps it from
+				# reading as a verdict on the card.
+				print("  !! COVERAGE DECLARED UNDERCOUNTED: '%s' asserts %d more claim(s) than its %d declared key(s) count - asserted but never declared: %s; the declared counter is missing a key, so this cell's coverage cannot be read" % [_cn, _ce - _cd, _cd, _extra_s])
+
 			else:
-				print("== COVERAGE '%s' declared=%d evaluated=%d NEVER RAN %d of %d claim(s); DECLARED KEYS (the counter knows how many did not run, not which one): %s" % [_cn, _cd, _ce, _cd - _ce, _cd, ", ".join(_cov_forms_by_cell.get(_cn, []))])
-	print("== COVERAGE TOTAL cells=%d mismatched=%d (print-only: a claim the instrument never evaluated)" % [_seen.size(), _cov_bad])
+				print("== COVERAGE '%s' declared=%d evaluated=%d NEVER RAN %d of %d claim(s); CLAIMS THAT NEVER RAN: %s" % [_cn, _cd, _ce, _cd - _ce, _cd, _never_s])
+	print("== COVERAGE TOTAL cells=%d mismatched=%d controls_stopped_early=%d (print-only: a claim the instrument never evaluated; a control that stopped early is not one)" % [_seen.size(), _cov_bad, _cov_ctl_early])
 	# THE THREE STATES, counted, so a wave of new unasserted cells is attributed rather than read as a regression:
 	# 1 declared-and-evaluated, 2 own-check recorded, 3 neither. A cell is in exactly one.
 	var _st1 := 0
@@ -8616,6 +8653,13 @@ var _cov_declared := 0
 # trailer says so itself ("own-check assertions count in the trailer's asserted="), and mixing them made coverage print
 # NEVER RAN -1 on a core_net cell. Coverage reads this counter only.
 var _asserted_claim := 0
+## Per cell: is it an expect_fail control? A control stops at its first failure, so it never reaches its later
+## claims. Counting those as "never ran" reported a control doing its job as a coverage hole.
+var _cov_control_by_cell := {}
+var _cov_ctl_early := 0
+## Per cell: the claim KEYS this cell actually asserted, as a multiset. A count cannot name a claim; this can.
+var _cov_seen_keys := {}
+var _cov_seen_by_cell := {}
 var _cov_forms: Array[String] = []
 var _cov_by_cell: Dictionary = {}
 var _cov_a0_by_cell: Dictionary = {}
@@ -8654,6 +8698,12 @@ func _cell_bucket(name: String, bucket: String) -> void:
 	elif bucket == "record":
 		_sc_record += 1
 
+## Record that this cell asserted claim `key`, so the coverage block can NAME the claim that never ran instead of
+## reporting how many did not. Called from the sites that actually compare, never from the declared side.
+func _cov_note_asserted(key: String) -> void:
+	_cov_seen_keys[key] = int(_cov_seen_keys.get(key, 0)) + 1
+
+
 ## Count every form a cell can declare a claim in, and keep the dotted names so the print can say what never ran.
 func _count_declared(sc: Dictionary) -> void:
 	_cov_declared = 0
@@ -8666,7 +8716,11 @@ func _count_declared(sc: Dictionary) -> void:
 			_cov_declared += 1
 			_cov_forms.append("block_screen")
 			break
-	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered"]:
+	# expect_fail IS A CLAIM the instrument asserts: a control that unexpectedly passes registers a claim assertion
+	# (_asserted_claim) and charges a failure. Not counting it here made every expect_fail cell report a COVERAGE
+	# NEGATIVE - declared N, evaluated N+1 - measured on armed10_list_cancel.json, 4 of 4 cells. forbid_prompt_options
+	# is the same shape: the pump reads it as a claim on the window.
+	for k in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered", "expect_fail", "forbid_prompt_options"]:
 		if sc.has(k):
 			if typeof(sc[k]) == TYPE_DICTIONARY:
 				for kk in (sc[k] as Dictionary).keys():
@@ -10195,6 +10249,7 @@ func _check_expect(duel, sc: Dictionary) -> void:
 func _check_bool(label: String, want: Variant, got: bool) -> void:
 	if want == null:
 		return
+	_cov_note_asserted(label)
 	_sc_checks += 1
 	_ran_keys[label] = true
 	_asserted += 1
@@ -10252,6 +10307,7 @@ func _eval_expect(duel, ex: Dictionary, loud: bool) -> int:
 			if loud:
 				print("  ?? BLOCKED-BY-ENGINE %s == %s (%s; not a pass, not a card failure)" % [key, ex[key], ("capability %s is absent on this engine tree" % str(key).split(".")[1]) if _blocked_caps.has(str(key).split(".")[1]) else "this instrument has no reader for it"])
 			continue
+		_cov_note_asserted(str(key))
 		var got: Variant = _query(duel, str(key))
 		var want: Variant = ex[key]
 		if got == null or not _same(got, want):
