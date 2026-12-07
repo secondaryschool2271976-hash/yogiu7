@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "CTL 50A declare guard: a declared row is the cell's own, so no fallback guard is charged (run under xvfb; PF29 refuses it headless)",
-   "note": "Control for register entry 50. Same board and act as SD1's cell: Staunch Defender (3075) set in S/T zone 5, two turns pass, the opponent attacks, and the card opens its declare picker ('Choose the target', two buttons). The only variable between the two cells is whether the row is declared.",
+   "note": "Control for register entry 51 (entry 50 when this file was written; the register renumbered on 2026-12-07 when the EXERCISED 0 finding was inserted above it). Same board and act as SD1's cell: Staunch Defender (3075) set in S/T zone 5, two turns pass, the opponent attacks, and the card opens its declare picker ('Choose the target', two buttons). The only variable between the two cells is whether the row is declared.",
    "hand": [
     [
      3075
@@ -91,7 +91,7 @@
   },
   {
    "name": "CTL 50B declare guard: the same picker with nothing declared still charges the fallback guard",
-   "note": "Control for register entry 50. Same board and act as SD1's cell: Staunch Defender (3075) set in S/T zone 5, two turns pass, the opponent attacks, and the card opens its declare picker ('Choose the target', two buttons). The only variable between the two cells is whether the row is declared.",
+   "note": "Control for register entry 51 (entry 50 when this file was written; the register renumbered on 2026-12-07 when the EXERCISED 0 finding was inserted above it). Same board and act as SD1's cell: Staunch Defender (3075) set in S/T zone 5, two turns pass, the opponent attacks, and the card opens its declare picker ('Choose the target', two buttons). The only variable between the two cells is whether the row is declared.",
    "hand": [
     [
      3075
