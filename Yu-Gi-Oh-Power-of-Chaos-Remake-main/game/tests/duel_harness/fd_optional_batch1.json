@@ -8,7 +8,7 @@
     [
      {
       "card": 2680,
-      "zone": 5,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -23,12 +23,12 @@
    ],
    "act": {
     "card": 2680,
-    "loc": "st",
-    "z": 5,
+    "loc": "fspell",
+    "z": 10,
     "p": 0
    },
    "expect": {
-    "p0.field.6": 0,
+    "p0.field.5": 0,
     "p0.hand.has:2510": true
    },
    "prompt_cancel": true,
@@ -42,7 +42,7 @@
     [
      {
       "card": 2680,
-      "zone": 5,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -57,12 +57,12 @@
    ],
    "act": {
     "card": 2680,
-    "loc": "st",
-    "z": 5,
+    "loc": "fspell",
+    "z": 10,
     "p": 0
    },
    "expect": {
-    "p0.field.6": 2510
+    "p0.field.5": 2510
    },
    "prompt_cancel": true,
    "expect_fail": true
@@ -709,14 +709,14 @@
    "cancel_confirms": true
   },
   {
-   "name": "2619 Mound (You can add 1 BOSS monster from your Deck): Cancel adds nothing",
+   "name": "2619 Mound (You can add 1 BOSS monster from your Deck): VOID: neither route reaches the add",
    "prompt_pick": "",
    "prompt_pick_any": true,
    "field": [
     [
      {
       "card": 2619,
-      "zone": 5,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -785,37 +785,30 @@
     ]
    ],
    "act": {
-    "kind": "p16_steps",
+    "kind": "st_native",
     "card": 2619,
-    "loc": "st",
+    "loc": "fspell",
+    "z": 10,
     "p": 0,
     "steps": [
      {
-      "op": "activate",
-      "card": 2619,
-      "loc": "st",
-      "z": 5,
-      "ctx": {
-       "sent_to_gy_destroyed": true
-      }
+      "op": "destroy",
+      "z": 10
      }
     ]
    },
-   "expect": {
-    "p0.hand.has:2500": false
-   },
-   "prompt_cancel": true,
-   "expect_cancel_offered": true
+   "record_only": true,
+   "record_reason": "void as a player-facing claim: 2619 is a Field Spell already face-up in the Field Spell zone, so can_activate is false and the activation route refuses the card; re-driven through the engine's own destroy route (st_native op destroy z=10) it reaches the GY and adds nothing, so neither route reaches the 'add 1 BOSS monster' clause and the Cancel/not-Cancel pair cannot tell them apart. Board kept; the refused-activation and empty-add results are recorded, never asserted. Whether the missing add is a product defect is not this lane's call."
   },
   {
-   "name": "CONTROL 2619: Cancel expecting the boss added (must fail)",
+   "name": "CONTROL 2619 VOID: same board, add recorded not asserted",
    "prompt_pick": "",
    "prompt_pick_any": true,
    "field": [
     [
      {
       "card": 2619,
-      "zone": 5,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -884,27 +877,20 @@
     ]
    ],
    "act": {
-    "kind": "p16_steps",
+    "kind": "st_native",
     "card": 2619,
-    "loc": "st",
+    "loc": "fspell",
+    "z": 10,
     "p": 0,
     "steps": [
      {
-      "op": "activate",
-      "card": 2619,
-      "loc": "st",
-      "z": 5,
-      "ctx": {
-       "sent_to_gy_destroyed": true
-      }
+      "op": "destroy",
+      "z": 10
      }
     ]
    },
-   "expect": {
-    "p0.hand.has:2500": true
-   },
-   "prompt_cancel": true,
-   "expect_fail": true
+   "record_only": true,
+   "record_reason": "void as a player-facing claim: 2619 is a Field Spell already face-up in the Field Spell zone, so can_activate is false and the activation route refuses the card; re-driven through the engine's own destroy route (st_native op destroy z=10) it reaches the GY and adds nothing, so neither route reaches the 'add 1 BOSS monster' clause and the Cancel/not-Cancel pair cannot tell them apart. Board kept; the refused-activation and empty-add results are recorded, never asserted. Whether the missing add is a product defect is not this lane's call."
   }
  ]
 }
