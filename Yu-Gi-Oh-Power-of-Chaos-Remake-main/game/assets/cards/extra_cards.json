@@ -39326,7 +39326,7 @@
    "series": [],
    "frame_type": "spell",
    "card_shape": "spell_field",
-   "custom_effect": false,
+   "custom_effect": true,
    "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
   },
   {
@@ -39375,7 +39375,7 @@
    "series": [],
    "frame_type": "spell",
    "card_shape": "spell_normal",
-   "custom_effect": false,
+   "custom_effect": true,
    "_text_source": "ours: Arabic name and effect text written by Instinct, not an official print"
   },
   {
