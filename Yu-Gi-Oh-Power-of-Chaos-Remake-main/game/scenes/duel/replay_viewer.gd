@@ -24,6 +24,9 @@ const PHASES := ["Robo", "Espera", "Principal 1", "Batalla", "Principal 2", "Fin
 const PHASES_AR := ["السحب", "الاستعداد", "الرئيسية 1", "المعركة", "الرئيسية 2", "النهاية"]
 const PHASES_EN := ["Draw", "Standby", "Main 1", "Battle", "Main 2", "End"]
 const SPEEDS := [0.6, 0.3, 0.12, 0.04]
+## Suelo del tamano de letra del recuadro de descripcion. Por debajo el arabe deja de leerse;
+## 12 px es el escalon mas bajo que se dibuja con la fuente de la interfaz.
+const DESC_FONT_FLOOR := 12
 ## Comandos del guion de los tutoriales que solo mueven el cursor o esperan: pasan rapido.
 const FAST_OPS := [0xeb, 0xec, 0xee, 0xef, 0xf0, 0xf2, 0xf3, 0xf6, 0xf9, 0xfa, 0x12]
 const MUSIC := {
@@ -70,6 +73,9 @@ var _visual_event_pos := 0
 var _preview := Sprite2D.new()
 ## Texto del panel de detalle (FUN_00412410): nombre, [tipo] y descripcion con sus colores.
 var _description := RichTextLabel.new()
+## Tamano de letra con el que se dibuja la descripcion y si aun asi no cabe (recuadro desplazable).
+var _desc_font := 0
+var _desc_overflows := false
 var _detail_reveal := preload("res://core/card_detail_reveal.gd").new()
 ## "ATK/%4d DEF/%4d" de los monstruos, aparte y abajo a la derecha (0x412410, tamano 0xd).
 var _detail_stats := Label.new()
@@ -572,6 +578,37 @@ func _set_preview(id: int, from_rival_hand := false) -> void:
 	_detail_stats.text = ""
 	if has_stats:
 		_detail_stats.text = "ATK/%4d DEF/%4d" % [int(card.get("atk", 0)), int(card.get("defense", 0))]
+	_fit_description()
+
+
+## El recuadro mide 143 px de alto y no puede crecer (es la maqueta de la carta: nombre arriba,
+## ATK/DEF abajo). Si el texto no cabe se baja la letra hasta DESC_FONT_FLOOR y, si aun no cabe,
+## se deja el recuadro desplazable. Medido: 724 de 1938 cartas con texto arabe no caben a 14 px,
+## 570 siguen sin caber al suelo de 12, asi que el desplazamiento es camino real y no raro.
+func _fit_description() -> void:
+	if _description == null:
+		return
+	var scroll := _description.get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var base := 14 if Assets.lang == "a" else 13
+	var size := base
+	while size > DESC_FONT_FLOOR and _desc_height(size) > scroll.size.y:
+		size -= 1
+	_apply_desc_font(size)
+	_desc_overflows = _desc_height(size) > scroll.size.y
+	_desc_font = size
+
+
+func _desc_height(size: int) -> float:
+	_apply_desc_font(size)
+	return _description.get_content_height() if _description.has_method("get_content_height") \
+			else _description.get_combined_minimum_size().y
+
+
+func _apply_desc_font(size: int) -> void:
+	_description.add_theme_font_size_override("normal_font_size", size)
+	_description.add_theme_font_size_override("bold_font_size", size + 1)
 
 
 ## FUN_00412410: nombre, tipo de monstruo y descripcion con los colores del panel nativo.

@@ -30,7 +30,9 @@ func setup(game: String, scroll: ScrollContainer) -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(_scroll):
 		var maximum := _maximum()
-		_input_area.mouse_filter = Control.MOUSE_FILTER_STOP if _native_input and maximum > 0 else Control.MOUSE_FILTER_IGNORE
+		# La columna se dibuja cuando el texto desborda el recuadro, en los tres juegos: si hay
+		# algo que desplazar, tiene que poder pulsarse. _native_input queda como dato del original.
+		_input_area.mouse_filter = Control.MOUSE_FILTER_STOP if maximum > 0 else Control.MOUSE_FILTER_IGNORE
 		if maximum == 0:
 			_press_part = 0
 		elif _press_part != 0 and _press_part != 3 and _part(_pointer, _scroll.scroll_vertical, maximum) == _press_part:
