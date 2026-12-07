@@ -1,4 +1,4 @@
-# False greens: thirteen ways a test result lied, 2026-12-07
+# False greens: the ways a test result lied, 2026-12-07
 
 Each section is one variant: what happened, the evidence that it happened, why the result looked
 trustworthy, and the rule that prevents it. The mechanism is the point. A summary of the rules at
@@ -356,6 +356,73 @@ queued headless: the effect takes its automatic option and the cell measures a b
 chose. A cell built on that path is only worth its green once the trailer reads `display=X11`.
 
 **Rule.** Before believing a green whose effect can ask a question, read `display=` in the trailer.
+
+## 18. The flip monster that lived in a field nothing reads
+
+Added 2026-12-07 afternoon, from the Hane-Hane 540 lane. Line numbers below are from build-100 at
+`d30ead15`, where `assets/cards/extra_cards.json` holds 815 rows.
+
+Two questions arrived together: what makes a card flip-capable, and can a custom `extra_cards.json`
+row be a Flip monster. The first answer given on the lane was that flip-ness is code and that a
+custom row carries nothing flip-specific. That was half right, and the half it got wrong is the
+useful half.
+
+**The row does carry a flip marker.** 21 of the 815 rows carry `abilities: ["flip"]`, and the same
+21 carry `subcategory: "flip"`. Those 21 are exactly the ids in `CustomDuelOps.FLIP_EFFECT_IDS`
+(`duel/core/custom_duel_ops.gd:80`; `FLIP_IDS` at 82 is the same list), 2805 Jowls of Dark Demise
+and 3059 Iron Blacksmith Kotetsu among them. What is not the marker: `monster_kind` never has a flip
+value (effect 363, absent 309, fusion 93, normal 44, ritual 6), and the `prop` bit 0x200000 is set
+on 559 rows including Obelisk the Tormentor (2500, prop 0xf4f72190), so it is not the flip bit.
+
+**And the game has a predicate that reads it.** `CardDB.is_flip_monster` (`autoload/card_db.gd:350-366`)
+returns true when `abilities` has "flip", and otherwise falls back to the printed text's first word,
+FLIP or VOLTEO or the Arabic forms, because most of the archetype only says it in the text; the
+comment above it names Man-Eater Bug, Penguin Soldier and Morphing Jar.
+
+**But the duel never asks.** `is_flip_monster` has exactly one caller, `autoload/card_db.gd:929`, the
+card list's type filter (`"flip": type_matches = is_flip_monster(card)`). The string `abilities`
+appears nowhere under `duel/` or `scenes/` at all. There is no Flip group in `enum Group { NORMAL,
+EFFECT, SPELL, TRAP, RITUAL, FUSION }` (`autoload/card_db.gd:36`). So the row's flip marker decides
+whether the card list shows the card under Flip, and decides nothing about what happens when the
+card is turned face-up.
+
+**What the duel does instead.** A flip resolves as a dispatch kind, not as a card property. The port
+layer raises `CustomCardEffects.on_summon_or_flip(duel, p, z, cid, kind)` with `"flip"` from
+`duel/core/duel_port_n.gd:85`, and with `"flipped"` from `duel/core/duel_port_g.gd:473` and `:491`
+and `duel/core/duel_port_m.gd:1588` and `:1757`; `duel/joey/joey_port_n.gd:86` and
+`duel/joey/joey_port_u.gd:641` are the same shape. `custom_card_effects.gd:644` normalises `"flip"`
+to `"flip_summon"`, and the effect is whatever case that card has inside
+`CustomEffectsMonsters1.on_summon_or_flip` or `CustomEffectsMonsters2.on_summon_or_flip`, each gated
+on `kind == "flip_summon" or kind == "flipped"`.
+
+Two measurements from this lane sit on either side of it:
+
+- 500 Man-Eater Bug is not in `extra_cards.json` at all and has no case in
+  `custom_effects_monsters_1.gd` or `custom_effects_monsters_2.gd`, and its flip still destroys a
+  monster: `p20_flip_summon.json` cell 1, green on `d30ead15`. The ported engine's own flip routine
+  does that one.
+- 540 Hane-Hane is base-pack too, and its flip returned nothing on both routes until the override
+  case was added at `custom_effects_monsters_1.gd:1794` (`traps_native_flip_sep.json`, 4/4 cells red
+  on `.97` and `.98` before it).
+
+**What the two lists are for.** `FLIP_EFFECT_IDS` and `FLIP_IDS` are read in exactly one place,
+`custom_card_effects.gd:648`, the Fiend Skull Dragon (2757) negation: a flip effect is negated while
+2757 is face-up only if the id is in `FLIP_EFFECT_IDS`. Membership does not create an effect, and
+absence means 2757 will not negate it.
+
+**So a new Flip monster needs, in order:** a handler case gated on the two kinds, which is the only
+thing that makes the effect happen; the id in `FLIP_EFFECT_IDS` and `FLIP_IDS` only if 2757 should be
+able to negate it; and `abilities: ["flip"]` plus `subcategory: "flip"` on the row only so the card
+list filter finds it. The row field is the one that reads as the answer, and it is the only one of
+the three that changes nothing in a duel.
+
+**Why it looked trustworthy.** The row has a field named for the question, the game has a predicate
+named for the question, and 21 rows agree with each other and with the code's own list. All of that
+is true, and none of it is connected to the duel.
+
+**Rule.** Flip-ness is a dispatch kind the engine raises, not a property the card carries. Ask what
+the engine calls before asking what the row is called, and check a predicate's callers before
+trusting its name.
 
 ---
 
