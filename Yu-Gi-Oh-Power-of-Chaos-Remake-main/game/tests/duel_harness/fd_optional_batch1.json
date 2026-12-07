@@ -348,7 +348,8 @@
     ]
    },
    "expect": {
-    "p0.field.5": 2621
+    "p0.field.5": 2621,
+    "p0.field.6": 2621
    },
    "prompt_cancel": true,
    "expect_fail": true

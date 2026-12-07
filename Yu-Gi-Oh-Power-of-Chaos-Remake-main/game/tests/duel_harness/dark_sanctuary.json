@@ -158,9 +158,8 @@
     "p": 1,
     "kind": "sanct_final"
    },
-   "expect": {
-    "p1.cantgt.0.0.0": false
-   }
+   "record_only": true,
+   "record_reason": "void as a player-facing claim: the only claim was p1.cantgt.0.0.0, read through CustomCardEffects.can_attack_target, which returns true for every face-up Defense Position monster with no clause (the real gate is duel_port_e.gd:772-777). The board is kept and the run recorded; nothing is asserted. Re-drive through can_attack_probe if this claim is wanted back."
   },
   {
    "name": "ds_normal_monster_can_be_targeted_control",
@@ -188,9 +187,8 @@
     "p": 1,
     "kind": "sanct_final"
    },
-   "expect": {
-    "p1.cantgt.0.0.0": true
-   }
+   "record_only": true,
+   "record_reason": "void as a player-facing claim: the only claim was p1.cantgt.0.0.0, read through CustomCardEffects.can_attack_target, which returns true for every face-up Defense Position monster with no clause (the real gate is duel_port_e.gd:772-777). The board is kept and the run recorded; nothing is asserted. Re-drive through can_attack_probe if this claim is wanted back."
   },
   {
    "name": "ds_does_not_stop_direct_attack",

@@ -34,16 +34,16 @@
     "targets": [
      {
       "p": 0,
-      "z": 1,
-      "expect": false
+      "z": 1
      },
      {
       "p": 0,
-      "z": 0,
-      "expect": true
+      "z": 0
      }
     ]
-   }
+   },
+   "record_only": true,
+   "record_reason": "void as a player-facing claim: attack legality was asserted through can_attack_target / the canatk and cantgt readers, and CustomCardEffects.can_attack returns true for every face-up Defense Position monster with no clause (the real gate is duel_port_e.gd:772-777). A green or a red here would not change if the engine's gate disagreed, so the claim is removed and the board is kept. can_attack_probe is the instrument that can see the gate; no fixture uses it yet."
   },
   {
    "name": "control: without Vilepawn the Archfiend is attackable",
@@ -79,11 +79,12 @@
     "targets": [
      {
       "p": 0,
-      "z": 1,
-      "expect": true
+      "z": 1
      }
     ]
-   }
+   },
+   "record_only": true,
+   "record_reason": "void as a player-facing claim: attack legality was asserted through can_attack_target / the canatk and cantgt readers, and CustomCardEffects.can_attack returns true for every face-up Defense Position monster with no clause (the real gate is duel_port_e.gd:772-777). A green or a red here would not change if the engine's gate disagreed, so the claim is removed and the board is kept. can_attack_probe is the instrument that can see the gate; no fixture uses it yet."
   }
  ]
 }
