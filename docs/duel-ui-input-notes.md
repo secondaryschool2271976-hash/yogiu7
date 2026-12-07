@@ -89,3 +89,26 @@ asks for its materials. If a material click misses the card (see the overlap war
 nothing resolves: `mon` keeps only what was already on the field, `grave` stays empty and the
 Polymerization stays face-up in the S/T zone. Read `st` and `grave` together, not `mon` alone,
 or an unresolved activation looks like a fusion that did nothing.
+
+## The tribute summon, measured end to end
+
+Gated on the hand containing the ids the scenario asks for, this sequence works on
+route_poly_field (a6a2a070):
+
+1. hover x=648, right-click, Enter -> Mystical Elf (id 1, hand index 4 of 6) is set face-down
+   in monster zone 0; hand drops to 5.
+2. click the end-turn cell at (235, 485); wait for the hand to come back at 6 (draw).
+3. click the M1 cell at (235, 260) twice with an Enter between, then hover x=484
+   (hand 6, index 2) -> Summoned Skull, `cursor_action` 1.
+4. Enter raises the tribute confirm: `dlg().get('msg')` reads **1**.
+5. click (404, 314) for yes; the dialog clears and the summon resolves.
+6. click the set monster in zone 0 as the tribute, then (472, 312) for the position.
+   Result: `mon` [21, 0, 0, 0, 0], `grave` [1], `atk` [2500, ...], hand 5.
+
+After the summon resolves, a character splash animation plays over the field and the engine
+takes no card input: a hover during it reads `cursor_action` 0. Wait for the splash to clear
+before hovering the next card. This is the same shape as the draw delay and it is easy to
+misread as a phase problem.
+
+Clicking anywhere other than yes or no on the confirm answers it as No, silently, and the
+summon is dropped.
