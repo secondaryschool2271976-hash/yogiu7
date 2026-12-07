@@ -1,0 +1,174 @@
+extends Node2D
+## Pantalla de modo de duelo: se abre al elegir "وضع المبارزة" en el menu principal y ofrece las
+## dos formas de jugar que ya existen detras de las filas del menu de duelo: una sola mbaraza
+## (Game.start_normal_duel(game)) y la partida completa de tres (start_normal_duel(game, 1)).
+##
+## No rehace nada del juego: emite la accion y title_screen la enruta a lo que ya corria desde
+## las filas "single" y "tournament" de DUEL_ITEMS. La tercera fila lleva al menu de duelo
+## original, que conserva repeticiones, tutorial y LAN.
+##
+## Va como hijo del title_screen y se guarda en su _modal mientras esta visible: asi el menu de
+## detras no recibe teclado ni raton (title_screen._unhandled_input y _retail_input salen cuando
+## _modal no es null), y esta pantalla consume su propia entrada en _unhandled_input.
+
+signal chosen(action: String)
+
+const PANEL := Rect2(136, 150, 528, 316)
+const ROW_W := 472.0
+const BIG_H := 64.0
+const SMALL_H := 38.0
+const BACK_H := 34.0
+
+var game := "yugi"
+var _sel := 0
+var _rows: Array[Dictionary] = []
+
+
+func setup(game_id: String) -> void:
+	game = game_id
+	var ar := Assets.lang == "a"
+	var es := Assets.lang == "s"
+	_rows = [
+		{
+			"action": "single",
+			"title": "مبارزة فردية" if ar else ("Duelo único" if es else "Single duel"),
+			"sub": "مبارزة واحدة ضد الخصم" if ar else ("Un duelo contra el rival" if es else "One duel against the rival"),
+			"h": BIG_H,
+		},
+		{
+			"action": "tournament",
+			"title": "مباراة كاملة" if ar else ("Partida completa" if es else "Full match"),
+			"sub": "ثلاث مباريات متتالية" if ar else ("Tres duelos seguidos" if es else "Three duels in a row"),
+			"h": BIG_H,
+		},
+		{
+			"action": "options",
+			"title": "خيارات المبارزة" if ar else ("Opciones de duelo" if es else "Duel options"),
+			"sub": "إعادة المبارزات والشرح التعليمي" if ar else ("Repeticiones y tutorial" if es else "Replays and tutorial"),
+			"h": SMALL_H,
+		},
+	]
+	_sel = 0
+	visible = true
+	z_index = 200
+	queue_redraw()
+
+
+func _row_rect(i: int) -> Rect2:
+	var y := PANEL.position.y + 72.0
+	for j in i:
+		y += float(_rows[j]["h"]) + 8.0
+	return Rect2(PANEL.position.x + 28.0, y, ROW_W, float(_rows[i]["h"]))
+
+
+func _back_rect() -> Rect2:
+	var y := PANEL.position.y + 72.0
+	for r in _rows:
+		y += float(r["h"]) + 8.0
+	return Rect2(PANEL.position.x + 28.0, y + 6.0, ROW_W, BACK_H)
+
+
+func _row_at(pos: Vector2) -> int:
+	for i in _rows.size():
+		if _row_rect(i).has_point(pos):
+			return i
+	if _back_rect().has_point(pos):
+		return _rows.size()
+	return -1
+
+
+func _activate() -> void:
+	if _sel >= _rows.size():
+		chosen.emit("back")
+		return
+	chosen.emit(str(_rows[_sel]["action"]))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseMotion:
+		var i := _row_at(get_local_mouse_position())
+		if i != -1 and i != _sel:
+			_sel = i
+			queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var i := _row_at(get_local_mouse_position())
+		if i != -1:
+			_sel = i
+			queue_redraw()
+			_activate()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_up"):
+		_sel = maxi(0, _sel - 1)
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_down"):
+		_sel = mini(_rows.size(), _sel + 1)
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		_activate()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		chosen.emit("back")
+		get_viewport().set_input_as_handled()
+
+
+func _character_name() -> String:
+	var ar := Assets.lang == "a"
+	match game:
+		"kaiba":
+			return "كايبا" if ar else "Kaiba"
+		"joey":
+			return "جوي" if ar else "Joey"
+		_:
+			return "يوغي" if ar else "Yugi"
+
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 800, 600), Color(0, 0, 0, 0.58), true)
+	draw_rect(PANEL, Color(0.04, 0.06, 0.11, 0.97), true)
+	draw_rect(PANEL, Color(0.80, 0.66, 0.30, 0.95), false, 2.0)
+	draw_rect(Rect2(PANEL.position + Vector2(4, 4), PANEL.size - Vector2(8, 8)), Color(0.55, 0.45, 0.20, 0.55), false, 1.0)
+	var font := Assets.ui_font(700)
+	var ar := Assets.lang == "a"
+	var title := "وضع المبارزة" if ar else ("Modo de duelo" if Assets.lang == "s" else "Duel mode")
+	var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	draw_string(font, Vector2(PANEL.position.x + (PANEL.size.x - tw) * 0.5, PANEL.position.y + 36.0),
+			title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.98, 0.92, 0.72))
+	var who := _character_name()
+	var ww := font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	draw_string(font, Vector2(PANEL.position.x + (PANEL.size.x - ww) * 0.5, PANEL.position.y + 56.0),
+			who, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.72, 0.70, 0.60))
+	for i in _rows.size():
+		_draw_row(_row_rect(i), str(_rows[i]["title"]), str(_rows[i]["sub"]), i == _sel, float(_rows[i]["h"]) >= BIG_H)
+	var back_label := "رجوع" if ar else ("Volver" if Assets.lang == "s" else "Back")
+	_draw_row(_back_rect(), back_label, "", _sel == _rows.size(), false)
+
+
+func _draw_row(r: Rect2, title: String, sub: String, selected: bool, big: bool) -> void:
+	var bg := Color(0.16, 0.22, 0.36, 0.95) if selected else Color(0.07, 0.10, 0.17, 0.92)
+	var border := Color(0.95, 0.80, 0.42, 1.0) if selected else Color(0.45, 0.38, 0.20, 0.75)
+	draw_rect(r, bg, true)
+	draw_rect(r, border, false, 1.0)
+	var font := Assets.ui_font(700)
+	var size := 19 if big else 15
+	var color := Color(1.0, 0.96, 0.80) if selected else Color(0.90, 0.87, 0.74)
+	if sub == "":
+		var w := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var base := r.position.y + (r.size.y + font.get_ascent(size) - font.get_descent(size)) * 0.5
+		draw_string(font, Vector2(r.position.x + (r.size.x - w) * 0.5, base), title,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+		return
+	var title_y := r.position.y + r.size.y * 0.42
+	var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	draw_string(font, Vector2(r.position.x + (r.size.x - tw) * 0.5, title_y), title,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	var sub_size := 12
+	var sw := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size).x
+	draw_string(font, Vector2(r.position.x + (r.size.x - sw) * 0.5, r.position.y + r.size.y * 0.42 + 17.0), sub,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, Color(0.68, 0.66, 0.56))

@@ -67,6 +67,7 @@ var _splash: Sprite2D
 var _menu_root := Node2D.new()
 var _panel := Sprite2D.new()
 var _level_strip: Node2D = null   # nivel del duelista en el menu de duelo
+var _mode_screen: Node2D = null   # pantalla de modo de duelo (una sola / partida completa)
 var _back_row: Node2D = null      # fila "volver" del menu de duelo, debajo del panel
 var _panel_other := Sprite2D.new()   # Yugi, estado 4: el panel que se va
 var _glow := Sprite2D.new()
@@ -734,6 +735,43 @@ func _draw_intro() -> void:
 			_intro_node.draw_texture_rect_region(_intro_to, rect, rect, Color(1, 1, 1, alpha / 256.0))
 
 
+## Pantalla de modo de duelo: sustituye a la entrada directa al menu de duelo. Sus dos opciones
+## enrutan a lo que ya hacian las filas "single" y "tournament", y la tercera abre el menu de
+## duelo original (repeticiones, tutorial, LAN).
+func _open_mode_screen() -> void:
+	if _mode_screen == null:
+		_mode_screen = preload("res://scenes/title/duel_mode_screen.gd").new()
+		_mode_screen.chosen.connect(_on_mode_chosen)
+		add_child(_mode_screen)
+	_mode_screen.setup(game)
+	_menu_root.visible = false
+	_phase = "menu"
+	_c = 0
+	# Con _modal no nulo el menu de detras no recibe entrada, y la pantalla consume la suya.
+	_modal = _mode_screen
+
+
+func _on_mode_chosen(action: String) -> void:
+	if _mode_screen != null:
+		_mode_screen.visible = false
+	_modal = null
+	match action:
+		"single":
+			if not _duel_deck_ready(): return
+			_acknowledge_joey_level()
+			Game.start_normal_duel(game)
+		"tournament":
+			if not _duel_deck_ready(): return
+			_acknowledge_joey_level()
+			Game.start_normal_duel(game, 1)
+		"options":
+			_menu_root.visible = true
+			_retail_switch("duel")
+		_:
+			_menu_root.visible = true
+			_retail_switch("main")
+
+
 func _retail_switch(menu: String) -> void:
 	_phase = "switch"
 	_switch_to = menu
@@ -881,7 +919,7 @@ func _run_selected() -> void:
 	var item: String = _menus[_menu]["items"][_selected]
 	match item:
 		"duel":
-			_retail_switch("duel")
+			_open_mode_screen()
 		"list":
 			Game.open_card_list(game)
 		"deck":
