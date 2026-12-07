@@ -1569,3 +1569,15 @@ with the AI-policy item as unowned: the lane's engine fix substitutes "legal" fo
 every CPU-owned custom trap now activates, and nobody owns writing the policy that would choose among them.
 `record-only-harness` at `7b8c559`, README md5 `57264a16286efb99983eaca9f90c5fe5`, 2,221 lines, 43 entries, driver
 unchanged at `211189c2`.
+
+S10. **Entry 43 amended, and it now goes first.** Three additions: the verdict must print the driver identity it ran
+on (tree and driver md5) in the same line as the verdict, so a verdict cannot again be quoted against the wrong driver
+- the two sets of line numbers in the entry are exactly that failure, and the `086eba6e` set is now marked as the old
+driver's, superseded and not to be used; a demoted expect prints the reason the guard was charged, not only the fact
+(`DEMOTED expect_text (act never returned)`, not `GUARD: 2`); and the queue position is recorded in the entry - 43
+first, then entry 41's battle-dialog change, entry 39's `expect_text` Array, entry 40's attack-mask act - superseding
+the order recorded in entry 41. Entry 7 remains a cross-reference, not a queue slot. The unowned AI-policy item gains
+its closing condition: it may not be closed by widening "legal", since a policy that admits every legal trap is no
+policy; an owner is named before it is built. `record-only-harness` at `f3a2594` (README md5
+`75bc51ef14c7025c0b3646e25b14f018`, 2,233 lines, 43 entries), with `9c9e7`-class empty correction commit after it;
+driver unchanged at `211189c2`.
