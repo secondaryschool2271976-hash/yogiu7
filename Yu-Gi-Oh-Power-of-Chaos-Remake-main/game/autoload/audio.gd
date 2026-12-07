@@ -45,6 +45,17 @@ var level := 127
 ## Tablas originales de los tres ejecutables, exportadas por re/scripts/export_audio_tables.py.
 ## Clave por juego/canal/nombre: decide.wav de Joey tiene116, Yugi/Kaiba124.
 var _native := {}
+## Ajustes de nivel por archivo, en dB, sumados encima de la tabla nativa. Solo nombran
+## archivos concretos: un nombre que no este aqui conserva su volumen original intacto.
+## card_move.wav: medido en la copia de datos (RMS -24.7 dBFS, mediana de sus hermanos de
+## voice/internal -17.3 dBFS), +6 dB lo lleva a -18.7 dBFS. +6 es el tope acordado (el valor
+## calculado era +7.4). El WAV no se toca: comparten archivo el robo, el movimiento de carta y
+## el mezclado del mazo, asi que los tres suben juntos.
+const ASSET_GAIN_DB := {
+	"yugi/voice/internal/card_move.wav": 6.0,
+	"kaiba/voice/internal/card_move.wav": 6.0,
+	"joey/voice/internal/card_move.wav": 6.0,
+}
 ## Joey5c0460: solo buffers clase2 (tablas stream), incluidos los de canales SFX.
 var _fades := {}
 var _fade_clock := 0.0
@@ -447,9 +458,10 @@ func is_character_voice(rel_path: String) -> bool:
 func _db(rel_path: String) -> float:
 	if level <= 0:
 		return -INF
-	var own: int = _native.get(rel_path.to_lower(), {}).get("volume", 127)
+	var key := rel_path.to_lower()
+	var own: int = _native.get(key, {}).get("volume", 127)
 	var v := own * level / 127
-	return (v * 10000 / 127 - 10000) / 100.0
+	return (v * 10000 / 127 - 10000) / 100.0 + float(ASSET_GAIN_DB.get(key, 0.0))
 
 
 func _load(path: String) -> AudioStream:
