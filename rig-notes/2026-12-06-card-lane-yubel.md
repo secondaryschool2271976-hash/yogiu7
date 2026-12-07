@@ -737,3 +737,21 @@ naming them is the handler bodies and the HERO_IDS lists.
 What this does NOT prove: that their clauses work. 2563's pre-damage burn, 3202's +1000 vs WATER,
 3203's Tribute clause and 3216's +300 per HERO in GY have never run on a legal board. The recipe makes
 them reachable; measuring them is the next step, not something this run claimed.
+
+## The clean two-ended 2560 cell (build-100 342fbed0 + hook, harness md5 2fa50034)
+
+Infernal Rage 2560 Fusion Summoned natively through Fusion Gate 1547 on the field (Avian 2555 +
+Burstinatrix 2557 tapped from hand), with 3217 Favorite Hero on top of the deck. GREEN,
+failure_events=0, no PUMP GAP, both list windows answered by a declared row.
+
+Both ends: deck 38 with decktop=3217 before; after, hand=[2522, 2521, 2522, 2522, 3217] and
+deck=37 with decktop=2522, so 3217 left the deck and arrived in the hand. The fusion end moved too:
+field zone 0 = 2560@2100 and both materials in banish.
+
+The earlier version of this cell was RED for a reason that was not the card: it declared
+`list_picks: [3217]`, a card id where the harness reads a 0-based row, so window #1 rejected the row
+and window #2 defaulted to row 0 - the card arrived by fallback and the cell could not prove it. Two
+other things were learned fixing it: `deck_only` puts the card in the opening hand rather than the
+deck, which is why one attempt never fused at all (no Fusion Gate on the field), and a `has:` expect
+must be written as a boolean (`"p0.hand.has:3217": true`) - written as 1/0 it compares a bool against
+a float, prints "!! expected ... got true" and fails the cell on a read that actually passed.
