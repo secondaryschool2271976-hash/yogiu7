@@ -449,6 +449,18 @@ func _run() -> void:
 		await _frames(60)
 		_jdiag("after_tap_60f")
 	await _flow("A")
+	if _arg("second_card") != "":
+		# Two lists in ONE duel: the first one leaves its entries in the engine buffer, and the second (native) list
+		# is shorter. Whether its slots past the count are live is the question; LISTBUF prints the buffer at each tap.
+		var sc2 := int(_arg("second_card"))
+		var p2 := _hand_pos(0, sc2)
+		print("SECOND card ", sc2, " pos=", p2, " board=", _board())
+		if p2.x >= 0:
+			_mouse(p2)
+			await _frames(15)
+			await _click(p2)
+			await _flow("B")
+		print("BOARD after second: ", _board())
 	if _arg("set_then_activate") == "1":
 		print("BOARD after set/tap: ", _board())
 		await _shot("5_after_first_tap")
