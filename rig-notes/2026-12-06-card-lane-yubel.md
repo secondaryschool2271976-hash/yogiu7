@@ -712,3 +712,28 @@ Red-before for the same pair already existed on this harness (poly4: 3250 red on
 Burstinatrix 2557+3242). Checked for a duplicate route first: 3250 had no recipe in
 EXTRA_FUSION_RECIPES, none in EXTRA_FUSION_N, and no other code path naming it, so this is not a
 second route to a card that already fused.
+
+## The eight specific-pair recipes (build-100 342fbed0 + hook, harness md5 2fa50034)
+
+Red-before on the tree as it stood (no recipes for any of the eight), then green-after with the
+recipes added, same eight cells, same process shape, one run each:
+
+| Fusion | materials | red-before | green-after |
+|---|---|---|---|
+| 2563 Neos Kluger | Neos 2561 + Yubel 3230 | RED, no material list | 2563@3000, materials banished |
+| 3184 Darkbright | Sparkman 2566 + Necroshade 3175 | RED | 3184@2000 |
+| 3188 Rampart Blaster | Clayman 2558 + Burstinatrix 2557 | RED | 3188@2000 |
+| 3202 Inferno | Heat 3152 + Lady Heat 3153 | RED | 3202@2300 |
+| 3203 Terra Firma | Ocean 3158 + Woodsman 3154 | RED | 3203@2500 |
+| 3205 Wild Wingman | Wildheart 2570 + Avian 2555 | RED | 3205@1900 |
+| 3235 Necroid Shaman | Wildheart 2570 + Necroshade 3175 | RED | 3235@1900 |
+| 3216 Shining Phoenix Enforcer | Phoenix Enforcer 3148 face-up + Sparkman 2566 in hand | RED | 3216@2500, 3148 leaves the field |
+
+Every red is the routine bailing at its own lookup (a15fe0=0x0, a1340d=2, no material list, nothing
+consumed); every green shows the material list (a16106=6) and both materials leaving. Duplicate-route
+check before writing: none of the eight had a recipe, none is in EXTRA_FUSION_N, and the only code
+naming them is the handler bodies and the HERO_IDS lists.
+
+What this does NOT prove: that their clauses work. 2563's pre-damage burn, 3202's +1000 vs WATER,
+3203's Tribute clause and 3216's +300 per HERO in GY have never run on a legal board. The recipe makes
+them reachable; measuring them is the next step, not something this run claimed.
