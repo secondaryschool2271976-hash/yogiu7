@@ -8238,6 +8238,15 @@ func _list_row_card(target, row: int) -> int:
 	# A custom list carries its rows as pick data, not as location entries, so the engine address reader does not
 	# describe it: -1, not a number that is not an id.
 	if l.has("custom_pick"):
+		# A custom list holds its rows in the pick data, not in engine memory: custom_pick["keep"] is the list of
+		# pile entries the window drew, in row order (probe_3155_keepmap: keep=[19,37] and row 0 is entry 19,
+		# Avian 2555). Resolve the row through the same raw_id every other id goes through. -1 only when there is
+		# no keep array or the row is past its end, so a -1 means "not applicable", never "unknown card".
+		var cp: Variant = l["custom_pick"]
+		if cp is Dictionary:
+			var keep: Variant = (cp as Dictionary).get("keep", null)
+			if keep is Array and row < (keep as Array).size():
+				return int(CustomDuelOps.raw_id(target, int((keep as Array)[row]) & 0xfff))
 		return -1
 	if not target.has_method("f5419b0"):
 		return -1
