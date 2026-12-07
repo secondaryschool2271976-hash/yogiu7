@@ -36,6 +36,7 @@ const BLOCKED_READERS := []
 ## Every act kind this harness implements. Keep in step with the dispatcher: a kind missing here fails its cell.
 const ACT_KINDS := [
 	"activate",
+	"end_phase_tick",
 	"pile_view",
 	"sanct_place",
 	"sanct_attack",
@@ -3414,6 +3415,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			failures += 1
 		_check_expect(eng, sc)
 		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "end_phase_tick":
+		# A HANDLER TICK, NOT A PHASE TRANSITION, and the name says so. The engine never advances from M2 into the
+		# End Phase under the frame pump (measured: engine_end printed phases_seen=[4], ep_entries=0, left_ep=false),
+		# so no cell in this harness can prove an EP transition. What it can prove is that the product handler does
+		# the right thing when the tick arrives, which is this call: CustomCardEffects.on_phase_tick with PHASE_EP,
+		# the same entry the game calls on its own EP tick (custom_card_effects.gd:734). It writes no phase byte.
+		var ep_p: int = int(act.get("turn_p", p))
+		# The hook counter and the skip verdict are printed on every run: on_phase_tick bumps phase_hook and
+		# _phase_hook_skip suppresses a remote owner's effect, so a cell that silently took the skip branch would
+		# read green for the wrong reason.
+		# phase_hook is a reentrancy DEPTH, not a hit count: custom_card_effects.gd:738 bumps it on entry and :740
+		# drops it on exit, so a run that reads 0 afterwards means the hook closed cleanly, not that it never ran.
+		# Read it as depth_before -> depth_after, and a leak is a failure here.
+		var ep_depth_before: int = int(CustomDuelOps.state(eng).get("phase_hook", 0))
+		print("  EP_TICK turn_p=%d depth_before=%d phase=%d lp=%s net_remote_owner=%s" % [ep_p, ep_depth_before, CustomDuelOps.phase(duel), str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps.net_remote_owner(eng, ep_p))])
+		CustomCardEffects.on_phase_tick(duel, ep_p, CustomDuelOps.PHASE_EP)
+		_idle(duel, 400)
+		var ep_depth_after: int = int(CustomDuelOps.state(eng).get("phase_hook", 0))
+		print("  EP_TICK after: depth_after=%d (depth, not a hit count) lp=%s skip_verdict_now=%s | %s" % [ep_depth_after, str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps._phase_hook_skip(eng, ep_p)), _state(eng).substr(0, 160)])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		if ep_depth_after != ep_depth_before:
+			print("  EP_TICK DEPTH_LEAK before=%d after=%d" % [ep_depth_before, ep_depth_after])
+			_sc_ok = false
 		return
 	if str(act.get("kind", "activate")) == "sanct_place":
 		# Dark Sanctuary / Destiny Board: run the engine's own Spirit Message placement n times for player p, Destiny

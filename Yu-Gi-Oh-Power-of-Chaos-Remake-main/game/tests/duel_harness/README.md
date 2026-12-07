@@ -364,6 +364,13 @@ Measured on the HERO census lane, not here: 3153 Lady Heat burns 8000 -> 7600 wi
 `start_phase`/`start_turn`) sets a STARTING state and is the same trap: it puts the panel and the engine in
 the Battle Phase on turn 2 for a rendered run, and it does not exercise phase entry.
 
+## act kind "end_phase_tick": every EP claim here is a handler-tick claim
+
+The engine never advances from M2 into the End Phase under the frame pump, so no cell in this harness can prove an
+EP transition. `end_phase_tick` calls `CustomCardEffects.on_phase_tick` once with `PHASE_EP`, the same entry the game
+calls on its own EP tick, and writes no phase byte. It is named for the handler it calls, not for a phase the harness
+cannot reach: a cell using it proves what the handler does when ticked, and does not prove the phase happened.
+
 ## act kind "ids_census": what the counts mean and where the method stops
 
 The counts are a CODE READ of the four `custom_effects_<file>.gd` files plus the three shared modules
