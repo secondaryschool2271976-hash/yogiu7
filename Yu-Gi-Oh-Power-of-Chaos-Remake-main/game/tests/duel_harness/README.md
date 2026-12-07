@@ -3089,10 +3089,13 @@ carry the name fragment today and none of them carries the `expect_space` key, s
 that copies that name but keeps plain-space expects now compares one side's value against the other side's expectation and can go
 GREEN on a board that is wrong. A name is a string that travels with copy-paste; it should not arm a comparison.
 
-**The control the driver names and the tree does not have.** The comment on the change says `ctl_expect_space_swap.json` holds a
-deliberately wrong expectation under the same declaration and must stay RED, so a masking swap is caught. No file matching
-`expect_space` exists anywhere in the repository: `git ls-files` finds none. The check has never been shown to fire, so the swap is
-unmeasured and a green under it is not evidence.
+**The control the driver names, which was absent when this entry was written.** The comment on the change says
+`ctl_expect_space_swap.json` holds a deliberately wrong expectation under the same declaration and must stay RED, so a masking swap
+is caught. At the time of writing no file matching `expect_space` existed anywhere in the repository - `git ls-files` found none - so
+the swap was unmeasured. It has since landed, at `0e7f5f4`, with three cells: A declares the space and is right (`p1.lp` 7500, swaps
+onto engine p0 which paid) and must be GREEN; B declares the space and is wrong (`p0.lp` 7500, swaps onto engine p1) and must stay
+RED; C carries the same key as A with no declaration and must be RED. That is the anti-masking shape this entry asked for, and it is
+unrun: until a log shows A green and B and C red, the swap is still unmeasured and a green under it is still not evidence.
 
 **The rule.** A swap is a manufactured green until a cell under the same declaration holds a wrong expectation and stays RED. Arm it
 with the explicit key only.
