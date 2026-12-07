@@ -3484,7 +3484,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# drops it on exit, so a run that reads 0 afterwards means the hook closed cleanly, not that it never ran.
 		# Read it as depth_before -> depth_after, and a leak is a failure here.
 		var ep_depth_before: int = int(CustomDuelOps.state(eng).get("phase_hook", 0))
-		print("  EP_TICK turn_p=%d depth_before=%d phase=%d lp=%s net_remote_owner=%s" % [ep_p, ep_depth_before, CustomDuelOps.phase(duel), str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps.net_remote_owner(eng, ep_p))])
+		print("  EP_TICK turn_p=%d depth_before=%d phase=%s lp=%s net_remote_owner=%s" % [ep_p, ep_depth_before, PHASE_FIELD_NAMES.get(int(CustomDuelOps.phase(duel)), "field %d" % int(CustomDuelOps.phase(duel))), str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps.net_remote_owner(eng, ep_p))])
 		CustomCardEffects.on_phase_tick(duel, ep_p, CustomDuelOps.PHASE_EP)
 		_idle(duel, 400)
 		var ep_depth_after: int = int(CustomDuelOps.state(eng).get("phase_hook", 0))
