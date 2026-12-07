@@ -212,6 +212,12 @@ var _open_exempt: Array[String] = []  # scenarios that ended with a prompt open 
 ## harness failing to answer as a card finding. Recorded so every such cell is named, not only counted.
 var _open_charged: Array[String] = []
 var _open_prompt_here: String = ""  # non-empty = this cell ended with a prompt still open (the description)
+# ENTRY 12: the end-of-cell pump ANSWERS the window it found. Two counters and never one - a window answered from
+# the cell's own declared answer is the cell proving its claim, and a window answered with the runner's default 0 is
+# the cell proving the runner, which _answer charges as a DLG GUARD. Split so a reader cannot take one for the other.
+var _open_answered_declared := 0
+var _open_answered_default := 0
+var _open_answered: Array[String] = []
 var _sc_ok := false        # set by every normal return of _scenario: a GDScript runtime error aborts the handler and leaves it false
 ## META_SELFTEST_PATCH_0006: set when a scenario never reached its act (board guard, refused act kind). The guard that
 ## stopped it already failed the cell and named the cause; _finish_expect must not fail it again for "asserting nothing".
@@ -1973,6 +1979,16 @@ func _run() -> void:
 		# came after it in the card's resolution never ran. Only the resolve path had this check (EFFECT STALLED);
 		# every other act path could end with a dialog or a list left hanging and still read green.
 		if _cur != null and not bool(sc.get("allow_open_prompt", false)):
+			# ENTRY 12: pump ONCE before the rule below reads the state, so a window the cell can answer is answered and
+			# the resolution runs on, instead of the cell reading PROMPT LEFT OPEN for a question nothing ever asked.
+			# Pumped: any dialog_open that is not msg 22 (the engine's turn/phase dialog, the one id exempt at end of
+			# cell) and not a declare picker (that one needs declare_picks semantics, not an answer). NOT pumped: list
+			# windows and ui_pending, which keep ending exactly as they did, because widening this to them would change
+			# boards this entry never measured. Blast radius is bounded by the rule itself: a cell that ends with a
+			# non-22 dialog open was already charged PROMPT LEFT OPEN, so no cell can go from green to red on this.
+			var _ed = _cur.get("dialog_open")
+			if _ed != null and typeof(_ed) == TYPE_DICTIONARY and not (_ed as Dictionary).is_empty() and not _ed.has("declare_holder") and int(_ed.get("msg", -1)) != 22:
+				_pump_live(_cur, {"end_pump": true}, sc, {"ai": 0, "li": 0})
 			var oc := ""
 			var oc_d = _cur.get("dialog_open")
 			# msg 22 is the engine's own turn/phase dialog: it is open at the end of almost every cell and says nothing
@@ -2212,7 +2228,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d guarded=%d prompt_open=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_guarded, _sc_prompt_open])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d guarded=%d prompt_open=%d open_prompt_answered_declared=%d open_prompt_answered_default=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_guarded, _sc_prompt_open, _open_answered_declared, _open_answered_default])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -2283,7 +2299,7 @@ func _run() -> void:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
 	print("== ROUTE tap=%d inject=%d (tap = cursor + press through set_frame_input; inject = harness wrote the choice registers and called f53a400)" % [_route_tap, _route_inject])
 	print("== DLG FALLBACKS cells=%d answers=%d :: %s" % [_dlg_fallback_cells.size(), _dlg_fallback_total, ("none" if _dlg_fallback_cells.is_empty() else str(_dlg_fallback_cells))])
-	print("== TRAILER dlg_fallback_cells=%d dlg_fallbacks=%d display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d open_prompt_charged=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [_dlg_fallback_cells.size(), _dlg_fallback_total, DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), _open_charged.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER dlg_fallback_cells=%d dlg_fallbacks=%d display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d open_prompt_charged=%d open_prompt_answered_declared=%d open_prompt_answered_default=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [_dlg_fallback_cells.size(), _dlg_fallback_total, DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), _open_charged.size(), _open_answered_declared, _open_answered_default, "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -10578,6 +10594,27 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			duel.list_close(1)
 		if not duel.list_open.is_empty() and duel.has_method("list_gone"):
 			duel.list_gone()
+		return
+	if not duel.dialog_open.is_empty() and bool(stp.get("end_pump", false)):
+		# ENTRY 12, the fifth route. A plain literal dialog (type 1, msg -1, a literal and buttons, and no
+		# declare_holder / custom_yes / custom_done) matched none of the four branches above, so an end-of-cell pump
+		# would run and answer nothing while the cell still ended PROMPT LEFT OPEN. Answer it here, and ONLY when the
+		# caller opts in with end_pump, so every existing pump site keeps its exact behaviour.
+		var _em: int = int(duel.dialog_open.get("msg", -1))
+		if _em == 22:
+			# The engine's own turn/phase dialog, the one id exempt at end of cell. Answering it here would change what
+			# almost every cell ends on, which is not this entry's business.
+			return
+		var _ehad: bool = not ans.is_empty()
+		var _ev: int = int(ans.pop_front()) if _ehad else 0
+		if _ehad:
+			_open_answered_declared += 1
+		else:
+			_open_answered_default += 1
+		_open_answered.append("%s msg=%d type=%s ans=%d %s '%s'" % [_sc_name, _em, str(duel.dialog_open.get("type", "?")), _ev, "declared" if _ehad else "DEFAULT", str(duel.dialog_open.get("literal", "")).substr(0, 60)])
+		print("  OPEN-PROMPT ANSWER: msg=%d type=%s ans=%d (%s) literal '%s'" % [_em, str(duel.dialog_open.get("type", "?")), _ev, "declared" if _ehad else "runner default, charged as a DLG GUARD", str(duel.dialog_open.get("literal", "")).substr(0, 80)])
+		_live_seen.append("end-dialog#%d=%d(%s)" % [_open_answered.size(), _ev, "declared" if _ehad else "default"])
+		_answer(duel, _ev, "declared" if _ehad else "")
 		return
 	if not duel.ui_pending.is_empty():
 		print("  LIVE_CHOICE ui_pending -> ", int(stp.get("ui_ans", 0)), " ", str(duel.ui_pending).substr(0, 90))
