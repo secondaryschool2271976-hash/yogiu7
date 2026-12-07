@@ -94,3 +94,29 @@ All four are the import cache, and only two of them look like anything:
 
 The fix for every one of them is the same: a fresh import in the worktree that will run. A lane that reads a hang as
 a slow machine, or a stat of 0 as an engine defect, will spend an hour on the cache.
+
+## 5. "Identifier not found: Assets" when a static function is reached from `--script`
+
+Symptom: `godot --headless --path . --script res://tests/foo.gd` fails to load with
+
+    SCRIPT ERROR: Compile Error: Identifier not found: Assets
+    SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+
+even though `Assets` is an autoload and exists in the project. Every static function on the class it depends on is
+then unreachable - `Invalid call. Nonexistent function '<name>' in base 'GDScript'` - and the script never gets past
+load.
+
+Cause: `--script` mode does not register the project's autoloads, so any script that names one fails to compile. The
+error names a symbol that really does exist, which is what makes it expensive: it reads like a broken tree or a
+missing file.
+
+Fix: run the same assertions from a tiny **scene** instead. A `Node` whose `_ready()` does the work, plus a one-node
+`.tscn` that carries it, runs with autoloads registered:
+
+    godot --headless --path . res://tests/<gate>.tscn
+
+`quit(code)` from `_ready` sets the exit code. Gates that only touch self-contained classes (`CardTables`,
+`prop_gate`) are fine as `--script`; gates that reach `CustomDuelOps` are not.
+
+Measured 2026-12-07 building `tests/net_turn_norm_gate` against `custom_duel_ops.gd`, where the same seven asserts
+went from a load failure under `--script` to six passes and one real finding under the scene.
