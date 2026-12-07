@@ -2232,9 +2232,53 @@ func f53bd50(effect: int, p: int) -> int:
 		101:
 			return (m.u32(0xa15a44) >> 16) & 1
 		200:
+			# Igual que la maquina gemela f569c30 200: recorre las colocadas del respondedor,
+			# valida cada una con f5691b0 y pregunta al heuristico de CADENA sobre la candidata
+			# (antes se preguntaba sobre la entrada rival de la cadena, que es la carta que se
+			# intenta responder, no la que la CPU usaria).
+			# La validacion NO puede usar f5691b0: termina en f551a40(entry, 0, 0), y con other=0
+			# el evento nunca se mapea a chain_negate, asi que las contras de cadena (3102) no
+			# pasan. Se replican sus filtros de colocada y se valida contra el eslabon rival.
+			for z in range(5, 10):
+				var a := DuelMem.zone(p, z)
+				var index := m.u16(a) & 0xfff
+				if index == 0 or ctype(index) < 0x15:
+					continue
+				var zflags := m.u8(a + 6)
+				# Solo cartas propias: las originales las decide f57fb00(effect) sobre la entrada rival
+				# (esa funcion busca y construye el eslabon ella misma, ver el paso final).
+				if not CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+					continue
+				var flags2 := m.u16(a + 0x8e)
+				if (flags2 & 0x200) == 0 or (flags2 & 0x400) != 0:
+					continue
+				m.set_u16(0xa160aa, index)
+				m.set_u16(0xa160aa + 2, ((z & 0x3f) << 4) | (m.u16(0xa160aa + 2) & 0xfc0e) | (p & 1))
+				if f551a40(0xa160aa, effect, 0) == 0:
+					continue
+				if f57fb00(0xa160aa) != 0:
+					m.set_u16(0xa16092, (m.u16(0xa16092) & ~0xf) | (z & 0xf))
+					m.set_u8(0xa16090, 201)
+					return 0
 			if f57fb00(effect) != 0:
 				m.set_u32(0xa16090, m.u32(0xa16090) | 0x800000)
+			return 1
+		201:
+			# Construye el eslabon igual que el camino humano (estado 11) pero con la zona
+			# elegida por la CPU, y con el constructor de cadena f53bac0.
+			var flags := m.u16(0xa16092)
+			var z := flags & 0xf
+			if (m.u8(DuelMem.zone(p, z) + 6) & 2) == 0:
+				issue(((flags & 0xfff0) << 11) | 0x91, z, 0, 0)
+				flags = m.u16(0xa16092)
+			var descriptor := (5 << 9) | ((p & 1) << 8)
+			var code := ((((descriptor & 0xffffff03) << 8) | m.u16(effect + 2)) & 0xfffffc40) | 0x40
+			code = (code << 15) | ((z & 31) << 16) | (m.u32(DuelMem.zone(p & 1, z)) & 0xfff)
+			f53bac0(code & 0xffffffff, m.u32(effect + 6))
+			m.set_u16(0xa16092, (m.u16(0xa16092) & 0xffbf) | 0x80)
+			return 1
 	return 1
+
 
 ## FUN_00404070: reacción de retrato del comando; objetos gráficos pasan a present().
 func f404070() -> int:

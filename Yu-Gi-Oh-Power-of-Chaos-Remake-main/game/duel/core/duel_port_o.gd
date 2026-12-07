@@ -770,6 +770,10 @@ func f57f090(effect: int) -> int:
 			return 1
 		0x591:
 			return int(f5431b0(0) != 0)
+	# Las cartas personalizadas no tienen fila de prioridad de la IA original: la CPU las activa
+	# siempre que la ventana sea legal (convencion CPU-siempre-Si del proyecto para contenido propio).
+	if CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+		return 1
 	return 0
 
 ## FUN_0057fb00: decide qué carta colocada encadenar contra un efecto rival.
@@ -850,6 +854,11 @@ func f57fb00(effect: int) -> int:
 			return 1
 		if m.u8(0xa1269a) != 0 and f57f9c0(effect, 0x405) != 0:
 			return 1
+	# Las cartas personalizadas no tienen fila en la tabla original: la CPU las encadena cuando
+	# la ventana es legal (convencion CPU-siempre-Si del proyecto). Se decide sobre la carta
+	# CANDIDATA (la colocada propia), no sobre la entrada rival de la cadena.
+	if CustomCardEffects.handles(effect_card_id(index) & 0xffff):
+		return 1
 	return int(f57f9c0(effect, 0x5a7) != 0)
 
 ## FUN_00580940: recorre las prioridades de activación de magias de la CPU.
