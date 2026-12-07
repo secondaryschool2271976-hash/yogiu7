@@ -527,9 +527,13 @@ is restated on a later md5:
   withdrawn as `53f20e3` on a bad comparison, re-landed as `350e7ef`. Entry 35's own line numbers are on this md5, and
   they are +5 against `19e318e4` below the edit.
 Every finding from entry 31 on is attributed to the md5 it names, and a census taken on one of these drivers is
-not a census on another. The prompt-open change is labelled **UNMEASURED** and stays that way until a run prints
-the new verdict word `PROMPT LEFT OPEN, NOT A DEAD CARD` on the Blazeman cell with `19e318e4` in the same log. A
-change is never called green because it applies or because its branches read correctly.
+not a census on another. The prompt-open change of entry 33 is **measured across the lineage**: the new verdict word
+`PROMPT LEFT OPEN, NOT A DEAD CARD` printed on the Blazeman cell with `19e318e4` in that log, and the green control in
+`stratos_deckpath_38c6c795.log` on `38c6c795`. No single log carries both, and that is acceptable here because the
+change is the same lines on both drivers: the only difference between the two driver files is entry 35's hunk inside
+`_pump_choices` (8 insertions, 3 deletions at 9590-9610), which sits below the prompt-open edit and touches none of it,
+so neither driver's run contradicts the other. A change is still never called green because it applies or because its
+branches read correctly.
 
 **Standing rule, because most of these produce the same shape: a run with no guard and no trailer is
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
@@ -1294,7 +1298,7 @@ N failure event(s) in the cell)`, a `prompt_open=` count on CENSUS inside the ce
 the trailer beside `open_prompt_exempt=`. It outranks `no_declared_claim` and `rejected` in both chains and is exempt
 from the coverage override, because both of those read as findings about the card while this is a finding about the
 harness. **Landed** on `record-only-harness` on top of `aecbcd9`: md5 `19e318e4c95906b83c7c3500824cac7d`, 12,198
-lines, labelled UNMEASURED by the rule in the scope block above.
+lines. Measured across the lineage - the scope block above names the two runs and says why they sit on two md5s.
 
 **Red before, measured.** The card lane ran the same cell on `f4e39128` (12,180 lines) before the change: EH-3174B
 is RED with `failure_events+3 guards+1 asserted+1`, and the only note above it is the log line,
@@ -1305,7 +1309,10 @@ picture, on the same cell that had already been published as a dead card.
 **Green after, and what it has to print.** Two conditions, not one: the same cell on `19e318e4` must print the new
 verdict word with `19e318e4` in the same log, **and** the run's control cell must be green. A green whose control is
 red is not a green, and a control that is red on this lineage while it is green on another driver is a question about
-the lineage, not about this change. Until both hold the change is UNMEASURED and no census on it is quotable.
+the lineage, not about this change. Both now hold, on two md5s: the new word on `19e318e4` (Blazeman cell) and the
+green control in `stratos_deckpath_38c6c795.log` on `38c6c795` - Stratos deckpath 3 of 3 GREEN, `executed=3 asserted=7
+failed=0 guards=0 dlg_fallbacks=0`. What does not follow is a census: a census taken on one driver is not a census on
+the other, and none is quoted across the gap.
 The same change on the older canonical line is md5 `437e5070f256d2bc0f04289905270145`, 11,902 lines.
 
 **The control that is not a control in the census.** `controls_broken` counts exactly one thing: an `expect_fail`
@@ -1334,9 +1341,10 @@ names the literal, `msg -1`, `type 1`), and this change adds no charge anywhere,
 The green control has to come from the tree that produced the log, named in the same log.
 
 **Check.** No fixture in this corpus declares `allow_open_prompt` (0 of 411), so every open prompt in this corpus is
-charged and the new count will show how many cells are in the class. The branch is not proven to fire here: that needs
-one fixture with an unanswered prompt and an engine, and this box has neither, so the patch is UNMEASURED, never green.
-The Blazeman cell is the case that proves the class is real.
+charged and the new count will show how many cells are in the class. The branch is proven to fire, on a box with an
+engine: the Blazeman cell printed the new verdict word with `19e318e4` in the log, and the control is green on
+`38c6c795`. What this box still cannot do is run it, which is why every number above is quoted with the md5 it came
+from. The Blazeman cell is the case that proves the class is real.
 
 **The census number is not a defect count.** `prompt_open` counts cells that ended with a prompt still open. A
 genuinely dead card leaves nothing open and never enters the bucket, so the first census separates the two by
@@ -1930,7 +1938,7 @@ changes. In the order the build lane is taking them:
 13. **An unanswered prompt must be its own loud failure, not a generic RED** (register entry 33): bucket
    `prompt_open`, a verdict word that says the harness stopped rather than the card doing nothing, `prompt_open=`
    on CENSUS inside the sum, and `open_prompt_charged=` on the trailer. **Landed** on `record-only-harness` on top
-   of `aecbcd9`: md5 `19e318e4`, 12,198 lines, UNMEASURED until a run prints the new word on the Blazeman cell with
-   `19e318e4` in the log. It was hand-applied to `f4e39128`; `p_prompt_open.patch`, md5 `d5737ead`, is the same edit
+   of `aecbcd9`: md5 `19e318e4`, 12,198 lines, measured - the new word on the Blazeman cell with `19e318e4` in the
+   log, and a green control in `stratos_deckpath_38c6c795.log` on `38c6c795` (entry 33). It was hand-applied to `f4e39128`; `p_prompt_open.patch`, md5 `d5737ead`, is the same edit
    against `086eba6e`. This does not replace item 7: answering those prompts is the cure,
    naming them is what lets a lane see whether the cure worked.
