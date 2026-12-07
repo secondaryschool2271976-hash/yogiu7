@@ -871,12 +871,12 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 				var br_stat: int = CustomDuelOps.eff_atk(duel, br_side[2], br_side[3]) if br_atkpos else CustomDuelOps.eff_def(duel, br_side[2], br_side[3])
 				if br_stat >= 2500:
 					CustomDuelOps.add_battle_atk(duel, br_side[0], br_side[1], 2500)
-	# Yubel (3230): "Before damage calculation, when this face-up Attack Position card is attacked by an opponent's
-	# monster: Inflict damage to your opponent equal to that monster's ATK." The defender is the Yubel, so the damage
-	# lands on the attacker's controller.
+	# Yubel (3230) and Yubel - Terror Incarnate (3231): "Before damage calculation, when this face-up Attack Position
+	# card is attacked by an opponent's monster: Inflict damage to your opponent equal to that monster's ATK." The
+	# defender is the Yubel, so the damage lands on the attacker's controller.
 	if atk_z >= 0 and atk_z < 5 and def_z >= 0 and def_z < 5 \
 			and CustomDuelOps.zone_idx(duel, atk_p & 1, atk_z) != 0 \
-			and CustomDuelOps.zone_id(duel, def_p & 1, def_z) == 3230 \
+			and CustomDuelOps.zone_id(duel, def_p & 1, def_z) in [3230, 3231] \
 			and CustomDuelOps.is_face_up(duel, def_p & 1, def_z) \
 			and CustomDuelOps.is_atk_pos(duel, def_p & 1, def_z):
 		CustomDuelOps.damage(duel, atk_p & 1, CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z), false)

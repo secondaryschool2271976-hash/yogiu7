@@ -2093,10 +2093,11 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	return bool(zf.get("indest_opp_effect", false)) and src_p == 1 - p
 
 
-## Yubel (3230), Spirit of Yubel (3232) and Yubel - The Ultimate Nightmare (3234): "cannot be destroyed by battle".
-## Read by battle_indestructible and by the by_battle branch of destroy_zone. The clauses that stay unimplemented are the
-## hand Special Summons (3232, 3234), 3230's End Phase tribute-or-destroy and 3231/3233 entirely.
-const YUBEL_BATTLE_IDS := [3230, 3232, 3234]
+## Yubel (3230), Yubel - Terror Incarnate (3231), Spirit of Yubel (3232) and Yubel - The Ultimate Nightmare (3234):
+## "cannot be destroyed by battle", and all four print "you take no Battle Damage from battles involving this card".
+## Read by battle_indestructible and by the by_battle branch of destroy_zone. Clauses still unimplemented: the hand
+## Special Summons (3232, 3234), 3231's End Phase destroy-all and leave-the-field summon, and 3233 entirely.
+const YUBEL_BATTLE_IDS := [3230, 3231, 3232, 3234]
 
 static func yubel_battle_protected(duel, p: int, z: int) -> bool:
 	p &= 1
