@@ -3756,3 +3756,42 @@ happened - `judged_passed` for the first, a precondition line for the second.
 **Check.** Every cell carries a precondition line naming the act and the frame it happened, and a DONE verdict naming the cell. A log
 that shows the setup board and then a verdict with no precondition line between them is a non-run, and its colour is about the
 instrument.
+### 84. A cell whose board did not load is a non-run, and it must not be counted as a record
+
+**Looks like.** `p17_2577.json` declares Fallen Paradise (2577) at zone 5 on p0 in both of its cells. The loader put the card at
+zone 10 instead. The run printed `FIELD CHECK p0 z5 declared=2577 got=0` and `!! BOARD NOT LOADED`, and neither cell ever ran its
+act - and the file sat in the corpus counted with the record cells, so it read as accounted for.
+
+**Why it matters.** The driver had already said the loudest thing it can say, and the cell was still counted. A non-run that is
+counted is worse than a red: a red gets looked at again, a record does not. Every expect in those cells was read against a board the
+fixture never built, so the file contributes nothing to the corpus while appearing to contribute two cells.
+
+**The rule.** A cell must be able to say "my board did not load", and that must be its verdict: a non-run, excluded from `executed`,
+from `judged_*` and from `record`, with the declared zone and the zone actually found named in the line. Entry 83 is the general
+form - a cell proves its own precondition fired; this is the case where the harness detected that it had not and counted the cell
+anyway.
+
+**Check.** A run whose log prints `BOARD NOT LOADED` or a `FIELD CHECK ... got=0` line must show that cell outside `executed`, and
+the census must carry a `board_not_loaded=N` that names the file and cell. Compare the count of `BOARD NOT LOADED` lines against
+`executed` in the same log: a run where the first is greater than zero and the second includes those cells has counted a board that
+was not there.
+
+### 85. A control that is false whether or not the effect fires is decoration, not a control
+
+**Looks like.** A control in `fd_optional_batch1` claimed its card at a zone the effect never uses. That claim was false on the board
+where the effect ran and false on the board where it did not, so the control's "must fail" contract was satisfied for a reason that
+had nothing to do with the effect: it would have passed with the effect working, with the effect broken, and with no act at all. The
+lane moved the claim to the zone the effect actually sets before the control could distinguish anything.
+
+**Why it matters.** A control is the only thing that separates "the effect happened" from "the board never changed". A control whose
+claim is false at rest makes the same noise in both worlds, so the cell it guards is unguarded while looking guarded.
+
+**The rule.** A control's claim must be true on a board where the effect fires and false on the board where it does not. A claim that
+is false on both boards cannot distinguish, and its pass is decoration.
+
+**Entry 82 is the other half.** 82 says a control for a key that *is* the action has to be the omission of that key; this says the
+claim has to be discriminating once it is aimed at the right act. A control needs both: aimed at the act, and false only in the world
+where the effect did not happen.
+
+**Check.** Evaluate the control's claim on the setup board and on the board where the effect runs. If it is false on both, the
+control is decoration and must be re-aimed, not re-run.
