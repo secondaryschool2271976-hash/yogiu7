@@ -60,6 +60,7 @@ const EXTRA_FUSION_RECIPES := {
 	3262: [2561, 9045], # Elemental HERO Brave Neos: "Elemental HERO Neos" + 1 Level 4 or lower Effect Monster
 	3263: [9001, 9001, 9001], # Elemental HERO Core: 3 "Elemental HERO" monsters
 	3267: [9001, 9044], # Elemental HERO Gaia: 1 "Elemental HERO" monster + 1 EARTH monster
+	3250: [9001, 9047], # Elemental HERO Great Tornado: 1 "Elemental HERO" monster + 1 WIND monster
 }
 
 ## Fusions with 4 or more materials. The native engine handles at most 3 slots, so the native flow is offered the
@@ -93,6 +94,7 @@ const SPEC_HERO_DIFF_ATTR := 9003
 ## Elemental HERO batch specs.
 const SPEC_WATER := 9043
 const SPEC_EARTH := 9044
+const SPEC_WIND := 9047
 const SPEC_LV4_EFFECT := 9045
 const SPEC_NEOS := 9041
 const SPEC_NEOSPACIAN := 9042
@@ -130,6 +132,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if ((prop >> 29) & 7) == 3 else 0
 	if spec == SPEC_EARTH:
 		return 1 if ((prop >> 29) & 7) == 5 else 0
+	if spec == SPEC_WIND:
+		return 1 if ((prop >> 29) & 7) == 6 else 0
 	if spec == SPEC_LV4_EFFECT:
 		return 1 if ((prop >> 18) & 3) == 1 and ((prop >> 25) & 0xf) <= 4 else 0
 	if spec == SPEC_NEOS:
