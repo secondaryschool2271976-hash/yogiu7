@@ -1,0 +1,96 @@
+{
+ "scenarios": [
+  {
+   "name": "FU-2559 Flame Wingman (2100 ATK) destroys Burstinatrix (1200) by battle in attack position: battle damage 900 plus its own burn of the destroyed monster's ATK 1200, so P1 lp 8000 -> 5900. Both ends: defender gone, Wingman alive.",
+   "field": [
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 5900,
+    "p0.field.0": 2559,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "FU-3146 Mudballman CONTROL (1900 ATK, no effect text: materials plus summon condition only) against the same defender: battle damage 700 and nothing else, so P1 lp 8000 -> 7300. This is what inert looks like when it is measured rather than assumed.",
+   "field": [
+    [
+     {
+      "card": 3146,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7300,
+    "p0.field.0": 3146,
+    "p1.field.0": 0
+   }
+  }
+ ]
+}
