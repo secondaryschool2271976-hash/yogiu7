@@ -407,10 +407,10 @@ func _open_menu(menu: String) -> void:
 	_panel.modulate.a = 1.0
 	_menu_root.visible = true
 	if _level_strip != null:
-		# Nivel y casillas del nivel, centrado bajo el titulo y por encima del panel del menu.
-		_level_strip.visible = menu == "duel"
-		if menu == "duel":
-			_level_strip.setup(game, m["base_pos"], m["base"].get_size())
+		# El nivel ya no se dibuja en el menu de duelo: vive en el tablero
+		# (scenes/duel/duel_level_badge.gd, que reusa text() de este mismo script), asi que
+		# aqui se queda apagado para no repetir el mismo dato en dos pantallas.
+		_level_strip.visible = false
 	if _back_row != null:
 		# La fila de vuelta va debajo del panel, fuera del arte: no es una quinta opcion.
 		_back_row.visible = menu == "duel"
