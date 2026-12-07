@@ -3105,6 +3105,75 @@ with the explicit key only.
 **Check.** Commit the control, run it, require RED. Then grep the corpus for cells whose name carries the fragment, and require each
 of them to declare `expect_space` so the arming is visible in the fixture and not only in the driver.
 
+### 62. A rule id is not a rule: 26 ids carried 44 rules, and the census that named them refused nothing
+
+**The census (driver `14e14194`, corpus 411 files / 2,254 cells, engine tables from the data pack).** Every PF id, how many
+distinct rules hide under it, what they are, and whether the failure names the cell:
+
+| id | rules | the rules | names a cell |
+| --- | --- | --- | --- |
+| PF01 | 5 | file unreadable/empty (A); top level not an object (B); no `scenarios` array (C); census dir unopenable (D); census dir has no `*.json` (E) | the file, not a cell, by design; D/E name neither, and on the 0-cell path the reject line is never printed at all |
+| PF02 | 1 | a scenario entry is not an object | `?` - now `scenarios[<index>]` |
+| PF03 | 4 | pair key not an array (A); pair row not a list (B); `field` not an array (C); `field` row not a list (D) | yes |
+| PF04 | 2 | a field entry is not an object (A); a field entry has no `card` (B) | yes |
+| PF05 | 1 | `zone` outside 0..10 | yes |
+| PF06 | 1 | `c` not one of 0/1/11 | yes |
+| PF07 | 1 | two field entries in one zone | yes |
+| PF08 | 3 | zone 10 holds a non-spell (A, refusal); a monster in an S/T zone (B, warning); a spell/trap in a monster zone (C, warning) | yes - and A/B/C cannot fire on any BASE id: only the custom pack carries a category, so `_pf_cat[7]` is "" (measured: card 1 in zone 10 passes, card 2500 in zone 10 is refused) |
+| PF11 | 1 | a declared name resolves to -1 | yes |
+| PF12 | 1 | a declared id is not in the engine's tables (two sources, one rule) | yes |
+| PF13 | 2 | `act` is not an object (A); `act.kind` unknown (B) | yes |
+| PF14 | 1 | `act.loc` unknown | yes |
+| PF15 | 1 | `act.card` is in no declaration (field/st) | yes |
+| PF16 | 1 | `act.card` is not declared in the named pile | yes |
+| PF17 | 1 | activate/special_summon with no `act.card` | yes |
+| PF18 | 1 (4 kinds) | the list a kind loops is empty or missing: `st_native.steps`, `p16_steps.steps`, `ds_seq.steps`, `ids_census.files` | yes |
+| PF19 | 1 | `terrain_check` with a terrain expect and no zone-10 entry | yes |
+| PF20 | 1 | an expect names a card in no declaration | yes |
+| PF21 | 5 | key does not start `p0.`/`p1.` (A); no reader by that name (B); every claim a negative on a card never placed (C); a claim on a player the declarations did not give the card (D); a player-keyed claim with no card id in it (E) | A-C yes; D printed the CELL NAME only, ambiguous in a corpus where 218 cell names are carried by two or more files; E printed a count and wrote its rows to `/tmp` |
+| PF22 | 3 | `has:`/`count` on a reader with no pile (A); a zone reader with a non-numeric zone (B); a zone outside 0..10 (C) | yes |
+| PF23 | 1 | an expect list item without `==` | yes |
+| PF24 | 2 | `hand`/`deck` `has:` naming a filler id (A); a `turn` step without `tp` (B) | yes |
+| PF26 | 1 | `expect_noclaim_class` disagrees with the classifier | yes, but RUNTIME: the walk cannot charge it |
+| PF27 | 1 | no claim in any counted form and no `record_only` | yes |
+| PF28 | 1 | `record_only` on a cell that declares a claim | yes |
+| PF29 | 1 | `record_only` with no `record_reason` | yes, RUNTIME: the walk cannot charge it |
+
+26 ids, 44 rules, and eight ids hid more than one (PF01 five, PF21 five, PF03 four, PF08 three, PF22 three, PF04 two,
+PF13 two, PF24 two). PF09, PF10 and PF25 do not exist, so the rule set was never derivable by counting the ids.
+
+**The measurement that decides the work.** On this corpus the walk refuses NOTHING: with the data pack every rule charges
+0 cells, and every charge is a warning (PF08 5, PF21D 180 across 103 file::cell pairs, PF21E 990 across 604, W04 70, W05
+250, W06 12, W11 6). A split therefore cannot be checked by counting refusals here, so it was checked on a 39-cell
+control corpus that fires every rule once, before and after: 37 reject events both times, identical file+declaration sets
+per family, identical warning totals. Without the data pack PF12's fallback refuses 53 cells / 79 events on base ids the
+engine loads fine, because it checks `translations/arabic-cards.json` (a translation table, which has no row for id 7) as
+if it were the base table: a census run without `--data` is a false-reject machine.
+
+**What changed.** A bare id now means exactly one rule, and a suffixed id names the rule that fired. `_pf_rej` and the new
+`_pf_warn` both record their id in a per-rule table, and the census prints it with every zero in it, plus a family line so
+a number quoted against an old id still resolves to the sum of its rules. The wrong-player warning prints file :: cell ::
+key `[PF21D]`; the unattributable rows print into the artifact instead of only into `/tmp`; `PF02` names
+`scenarios[<index>]`; `W04` split into `W04A`/`W04B` (hand.count, deck.count). Three open items on this lane also landed:
+`expect_fail` now waives the DECLARATION and not the id (`PF20B`, and the two exemptions stop `continue`-ing past `PF24A`),
+the token exemption is act-bound (`PF20C` when the act names no card), and `ATTACK_DECLARE_UNREAD` is charged by the walk
+(`PF30`, 3/3 cells: `leg_all` twice and `leg_kh`, all `clear_engine_dialog`), which a census could not see while that
+check lived only in the runtime guard. One fixture changed to keep the corpus at 0 rejects: `ctl_0024_ok` asserted id
+9999, which no table carries; it now asserts 2500, still a claim it does not declare, and the cell still reads CONTROL OK
+and rc=0.
+
+**What the census found and did NOT fix.** `PF21C` is reachable only through a card declared by ENGLISH NAME, and `PF21D`
+silently skips exactly those cards: `_pf_declared` resolves a name with `_pf_id` while `_pf_driven_players` uses `int(e)`,
+which turns "Obelisk the Tormentor" into 0. A probe with the same card on p1 and the claim on p0 prints no warning at all.
+Fixing it moves cells between PF21C and PF21D, which needs its own before/after. `PF08`'s category check is blind on the
+1,113 base ids. When the census walks 0 cells (`PF01D`/`PF01E`) the refusal prints `rejected=1` and never prints the reject
+line, so the only evidence for it is a number. `PF26` and `PF29` are rule ids the walk cannot charge. Warnings live in two
+namespaces: `PF08B/C`, `PF21D`, `PF24B` carry PF ids, `W01/W03/W04/W05/W06/W09/W10/W11` carry W tags.
+
+**Check.** `--preflight=<dir> --pf-dump=<file>` now prints `== PRE-FLIGHT RULES rejects events/pairs ...`, the same for
+warnings, and `== PRE-FLIGHT RULES split families ...`; every id prints its zero, so "ran, found none" and "never ran" are
+different lines.
+
 ## Greens that cannot fail: the open list (2026-12-07, driver `14e14194`)
 
 A green that cannot fail is a cell whose verdict is the same whether or not the card works. Four were found today (entries 58, 59,
