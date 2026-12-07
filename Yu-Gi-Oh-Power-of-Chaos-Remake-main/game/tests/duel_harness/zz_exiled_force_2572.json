@@ -1,0 +1,75 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "2572 Exiled Force: tribute itself, destroy the opponent's monster",
+   "field": [
+    [
+     {
+      "card": 2572,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2572,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "list_picks": [
+     0
+    ],
+    "frames": 120
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 0,
+    "p0.grave.has:2572": true,
+    "p1.grave.has:37": true
+   }
+  },
+  {
+   "name": "CONTROL 2572: the same board claims the target survives (must fail)",
+   "field": [
+    [
+     {
+      "card": 2572,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2572,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "list_picks": [
+     0
+    ],
+    "frames": 120
+   },
+   "expect": {
+    "p1.field.0": 37
+   },
+   "expect_fail": true
+  }
+ ]
+}
