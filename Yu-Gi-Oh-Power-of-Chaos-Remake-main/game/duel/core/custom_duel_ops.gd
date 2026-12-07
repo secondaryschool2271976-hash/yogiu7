@@ -2111,7 +2111,9 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
 		return false
-	if is_spirit_monster(duel, p, z):
+	# La inmunidad la da Dark Sanctuary mientras esta en el campo: con la marca puesta y el campo
+	# vacio la carta seguia siendo inmune a un efecto nativo (ds_neg b1).
+	if is_spirit_monster(duel, p, z) and sanct_active(duel, p):
 		return true # Dark Sanctuary: a Spirit Message monster is unaffected by native card effects too
 	if yubel_loving_protected(duel, p, z):
 		return true # Yubel - The Loving Defender Forever (3233): cannot be destroyed by card effects
