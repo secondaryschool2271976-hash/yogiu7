@@ -1,0 +1,172 @@
+{
+ "scenarios": [
+  {
+   "name": "3065 Des Feral Imp, card in ITS OWNER's GY (P1) -> shuffled back",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ]
+  },
+  {
+   "name": "CONTROL 3065: expecting the GY card to stay (must fail)",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.grave.count": 1
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "3065 body called directly with the GY on the right side",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "direct_flip_body",
+    "id": 3065
+   },
+   "expect": {
+    "p1.grave.count": 0
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ]
+  },
+  {
+   "name": "427 Magician of Faith, spell in its own GY (P1) -> to hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 427,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.hand.has:2901": true
+   },
+   "grave": [
+    [],
+    [
+     2901
+    ]
+   ]
+  },
+  {
+   "name": "101 Mask of Darkness, trap in its own GY (P1) -> to hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 101,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.hand.has:2971": true
+   },
+   "grave": [
+    [],
+    [
+     2971
+    ]
+   ]
+  },
+  {
+   "name": "3059 Iron Blacksmith Kotetsu, equip spell available -> to hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 3059,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.hand.count": 6
+   }
+  }
+ ]
+}

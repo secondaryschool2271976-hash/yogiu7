@@ -1,0 +1,258 @@
+{
+ "scenarios": [
+  {
+   "name": "custom 2842 Poison Mummy -> 500 damage",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2842,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 7500
+   }
+  },
+  {
+   "name": "CONTROL 2842: expecting no damage (must fail)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2842,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "custom 2933 Old Vindictive Magician -> destroy 37",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2933,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "custom 2826 Gravekeeper's Guard -> return 37",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2826,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "custom 2900 Dark Cat with White Tail -> return 37",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2900,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "custom 3098 Crimson Ninja -> destroy the opp trap",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2971,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3098,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "custom 2960 Des Koala -> 400 per card in opp hand",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2960,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 5600
+   }
+  },
+  {
+   "name": "custom 3065 Des Feral Imp -> GY card shuffled back",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip",
+    "position": 1,
+    "flip": 1,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.grave.count": 0
+   },
+   "grave": [
+    [
+     2901
+    ],
+    []
+   ]
+  }
+ ]
+}

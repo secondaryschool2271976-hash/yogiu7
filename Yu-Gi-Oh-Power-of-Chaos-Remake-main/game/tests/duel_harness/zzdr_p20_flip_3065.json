@@ -1,0 +1,118 @@
+{
+ "scenarios": [
+  {
+   "name": "3065 body called directly (custom hook, no engine) -> GY card shuffled",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2901
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "direct_flip_body",
+    "id": 3065
+   },
+   "expect": {
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "3065 body called directly with how=flip_summon",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2901
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "direct_flip_body",
+    "id": 3065,
+    "how": "flip_summon"
+   },
+   "expect": {
+    "p0.grave.count": 0
+   }
+  },
+  {
+   "name": "2933 body called directly -> 37 destroyed (sanity)",
+   "field": [
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2933,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "direct_flip_body",
+    "id": 2933
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "3065 through the engine flip summon (the anomaly)",
+   "field": [
+    [],
+    [
+     {
+      "card": 3065,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2901
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.grave.count": 0
+   }
+  }
+ ]
+}

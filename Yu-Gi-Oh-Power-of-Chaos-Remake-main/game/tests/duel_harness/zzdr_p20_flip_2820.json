@@ -1,0 +1,121 @@
+{
+ "scenarios": [
+  {
+   "name": "2820 Gravekeeper's Spy FLIP -> special summons a Gravekeeper with ATK<=1500 from the Deck (auto-pick = highest ATK, Spy 1200 over Watcher 1000)",
+   "field": [
+    [],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2823
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.field.1": 2820
+   }
+  },
+  {
+   "name": "CONTROL 2820: expecting no special summon (must fail)",
+   "expect_fail": true,
+   "field": [
+    [],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2823
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "2820 body called directly (hook only)",
+   "field": [
+    [],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2823
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "direct_flip_body",
+    "id": 2820
+   },
+   "expect": {
+    "p1.field.1": 2820
+   }
+  },
+  {
+   "field": [
+    [],
+    [
+     {
+      "card": 2820,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "deck_top": [
+    [],
+    [
+     2823
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p1.field.1": 2823
+   },
+   "name": "CONTROL 2820: expects Watcher 2823 on the field (must fail, headless auto-pick is Spy)",
+   "expect_fail": true
+  }
+ ]
+}
