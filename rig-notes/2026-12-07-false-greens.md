@@ -426,6 +426,171 @@ trusting its name.
 
 ---
 
+## Instruments written on the night of 2026-12-07/08: how each one can pass without testing
+
+**Where the lines are.** `tests/launcher_tooltip_probe.gd` was read at `343020b7` (its add commit),
+`tests/invite_over_panel_probe.gd` at `ea993e39` (its add commit, same change as `52b35d7f` on the
+measure lane), and `tests/duel_harness/ui_kitab.gd` at `0dad3d4a` (the build-100 tip I could fetch
+at 01:05; build-100 has since moved to `131aa8af`, so treat the kitab line numbers as one tip old).
+The harness citations are on my audit tree at `5737d926` (base `d309c49d` plus the funnel and
+core-only-guard patches), not on build-100.
+
+Each section: the way it lies, the evidence, why it looked trustworthy, the rule.
+
+---
+
+## 1. The probe with no verdict
+
+`tests/invite_over_panel_probe.gd` ends at :119 with `get_tree().quit(0)`, unconditionally. The only
+path that exits non-zero is the missing-launcher path at :76-78. Every other line in the file is a
+`print`: `toast_visible`, `invite_data_empty`, `accept_fired`, `panel_open`. A challenge declined
+unseen, an accept press that never reached the button, a toast that never appeared - all of it exits
+0 and reads as a pass to any runner that checks the exit code, which is every runner.
+
+**Why it looked trustworthy.** The prints are excellent: real launcher, real panel, real
+`Input.parse_input_event`, a stated control (`--panel=none`), and the header says plainly that it
+measures the press and not the room join. Every word of that is true. None of it is connected to an
+exit code.
+
+**Rule.** A probe's exit code is computed from the claims it makes, never from reaching the end of
+`_run`. If a probe has no verdict line, its prints are evidence a human must read, and it must not be
+quoted as a pass.
+
+## 2. One flag for two claims
+
+The same probe measures two different things - does the accept press work while a panel is open
+(:97-101), and does it work after the panel closes (:114-117) - with a single `_accept_fired` flag
+(:16, :88). Worse, the second press only runs `if _toast_visible()` (:114), and the probe's own
+accept handler hides the toast (:90), so a success in the first press removes the state the second
+press needs. The two claims cannot both be true in one run, and the flag cannot say which one fired.
+
+**Rule.** One flag per claim. Re-establish the precondition (show the toast again) before the second
+press, and assert both flags separately.
+
+## 3. The press that was never converted
+
+`_press_at` (:43-57) builds `InputEventMouseButton` with `pr.position = pos` from
+`Online._global_invite_accept_btn.get_global_rect().get_center()` (:64-65). The launcher probe next
+door does the conversion the input pipeline expects
+(`_controls.get_global_transform_with_canvas() * pos`, `launcher_tooltip_probe.gd:41`). On this layout
+the point is RIGHT BY ACCIDENT, and the section says so rather than calling it wrong: the toast is
+parented to a plain `CanvasLayer` with no transform set (`autoload/online_service.gd:1236-1237`,
+`layer = 115`; the only thing positioned is the panel inside it, :1094-1095), and a default
+CanvasLayer maps canvas coordinates 1:1 to the viewport, so the unconverted `get_global_rect()`
+centre coincides with the window point the event needs. Nothing in the probe would notice if that
+stopped being true: a layer transform, a stretch mode, or the `--size` flag it already accepts
+(a resize against a project stretch setting is the easy one) all move the canvas-to-window mapping,
+and the file never compares the injected point to the button's rect. This is the shape of the lane's
+misread that injected window coordinates while reading a row rect - right today, unmeasured
+tomorrow.
+
+**Rule.** Before injecting, assert the converted point maps back inside the target's own rect, and
+after injecting assert the target changed state (`is_pressed()`, `is_hovered()`, or the handler's own
+counter). A press whose landing point is unverified is a press that may have hit nothing.
+
+## 4. The measurement that removes the code under test
+
+The probe disconnects every connection on `acc.pressed` (:85-86) and connects its own handler
+(:87-90), and it does not deliver an invite through the service's arrival path - it calls
+`Online._show_global_invite_toast(...)` directly (:92). The fix under review was "a challenge that
+arrives over an open panel is no longer declined unseen", which lives in the real accept handler and
+in the arrival/deferral path. Both are removed before measuring. What is left is the GUI dispatch
+question, which is worth measuring, but it is not the fix. This is worse than a missing assertion: a
+probe that removes the code under test and then reports on the behaviour is the exact failure that
+cost five hours on this project tonight, in the other direction - there a reader described the wrong
+memory; here a probe removes the handler whose behaviour is the claim.
+
+**Rule.** A probe may stub a dependency it cannot reach; it may not stub the code the claim is
+about. When the real handler must be bypassed, say in the verdict line which behaviour was NOT
+measured, and keep a second assertion on the real path.
+
+## 5. The empty text that was not a failure
+
+`tests/launcher_tooltip_probe.gd` collects rows whose tooltip text is empty into `blank` (:101-102),
+prints them in the verdict line (:105), and then exits on `bad` alone (:107). A panel that resolves
+the right key for every row and shows no tooltip text at all passes with `rows_with_wrong_key=0` and
+a non-empty `rows_with_blank_text` printed beside it. The number is there; nothing acts on it.
+
+**Rule.** A collected defect that does not reach the exit code is a comment. Either count it in the
+verdict or do not collect it.
+
+## 6. The panel that did not need to open
+
+Both probes print `panel_open` (`launcher_tooltip_probe.gd:74`, `invite_over_panel_probe.gd:82`) and
+neither asserts it before measuring the thing that depends on it. A panel that failed to open still
+yields a `_row_rect` and a `_tip_key` in pass 2 of the tooltip probe, and still yields a press in the
+invite probe - so both can report their measurement on a state they never established.
+
+**Rule.** Assert the precondition the claim names. "The tooltip tracks its rows while the panel is
+open" is two claims, and the second one is cheap.
+
+## 7. The card computed instead of read
+
+`ui_kitab.gd` `_list_marks` (:564-620) prints the card for a tapped slot as
+`entry = int(w.row) + s` and `raw_id(m.u16(0xa11624 + entry*4) & 0xfff)` (:613-614): the row is
+computed from the slot index and the window's top row, then the card is read from a global list
+buffer at that index. A page scroll, or any slot map that is not `row + s`, prints the id of a card
+the tap did not hit. This is the `f5419b0` bug in a new place: a reader that describes one layout
+applied to another. The harness has already been fixed in the other direction - `_list_row_card`
+reads `f5419b0` as an ADDRESS and then the word at it, with a comment naming the old symptom
+(`0xa120f8` / `0xa12238` printed as cards, harness `:9212-9223` at `5737d926`) - so the tool that
+checks the window is behind the instrument it checks.
+
+**Rule.** Read back what the window used (its own `answer`, or the row it returns on close), never a
+value recomputed from the slot index. A computed id is a convenience print, never the claim.
+
+## 8. The input that was never compared to the state it moves
+
+`ui_kitab --list_wheel` (`_list_marks` :584-598) sends `wheel` wheel events and prints the resulting
+row (`MARK ... wheel N -> row=R`). Nothing compares `R` to `N`, and nothing refuses when
+`not w.has_scroll`, so a wheel on a non-scrolling list, or a wheel whose events were swallowed,
+prints a row and the run continues to tap. The list is the thing being driven; the row is the thing
+that must move.
+
+**What the number actually is.** `scenes/duel/duel_list_window.gd` gives `has_scroll = n > SC_PAGE`
+(:150) and `row_max = n - SC_PAGE` (:153); wheel events only accumulate into `_wheel` (:229-230) and
+the per-frame handler moves the row by at most one per frame, clamped (`row += int(row < row_max)`,
+:338-340). `ui_kitab` sends one event and then waits two frames per event (`:590-594`), so each
+event gets its own frame and N events scroll N rows - the printed row equals N whenever
+`row_max >= N`. The number is right today by that arithmetic, not by any check: on a list whose
+`row_max` is below N the same print shows a smaller row with nothing to say the clamp did it, and on
+a list with `has_scroll == false` it shows 0 and the tap sequence proceeds anyway. The distinction
+this section exists to make: an uncompared number is a defect in the instrument even when the number
+happens to be correct.
+
+**Rule.** An input that exists to move state asserts the state moved (`row_after - row_before ==
+events_sent`) and refuses by name when the state cannot move.
+
+---
+
+## 9. The clone that was not fetching the branch it was judging
+
+My audit clone's `remote.origin.fetch` was a single refspec,
+`+refs/heads/record-only-harness:refs/remotes/origin/record-only-harness`. A plain
+`git fetch origin --prune` therefore brought down tags and nothing else, and `origin/build-100` sat
+at a tip from hours earlier while the real one had moved three times. The conclusion drawn from it
+was "commit `1b1fea8a` does not exist", which was wrong, and the same wrong conclusion had already
+cost another lane five hours in the opposite direction ("the tree does not exist"). The authority is
+`git ls-remote origin refs/heads/<branch>`, not the local `rev-list`: a local clone can only report
+on the refs it was configured to fetch.
+
+**Rule.** Before concluding a commit or a file does not exist, ask the remote (`git ls-remote`) and
+check the refspec that fetch actually uses. A stale clone is indistinguishable from an absent
+commit until you ask the server.
+
+---
+
+## Not reviewed
+
+`tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
+fetch: a path-limited `git log --all` over every fetched ref returns nothing for it, while its
+siblings `--list_wheel`, `--touch_tap` and `LIST ART` are named in the lane's commits. `0a6a6de`, the
+`_list_row_card` fix, is likewise not an object in this clone. Neither was ever pushed: they exist only in the
+pile-pick lane's working copy. That is a gap in our process, not a limit of the review - the lane
+needs to push the branch, and until it does these two are unmeasured rather than clean.
+
+---
+
 ## What this document is not
 
 It is not a list of mistakes by lanes. Every one of these was caught by the lane that made it, most
