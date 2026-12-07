@@ -215,12 +215,26 @@ func _run() -> void:
 		if mp._menu.visible and idx >= 0:
 			var c: Vector2 = _to_window(mp._choices[idx].get_global_rect().get_center())
 			print("UI1520 TOUCH entry canvas=", mp._choices[idx].get_global_rect().get_center(), " window=", c, " vp=", get_viewport().get_visible_rect(), " win=", get_window().size)
+			# GUARD: the hand menu takes its point at the PRESS (mobile_pointer.gd:442, inside the ScreenTouch
+			# press branch), so a finger that moves before release must still hit the entry. These arms
+			# (--drag=3 and --drag=12, plus the no-motion control) are the only thing that proves it; any
+			# change that moves that sampling to release breaks them.
+			var drag := float(_arg("drag", "0"))
 			var p1 := InputEventScreenTouch.new()
 			p1.index = 0; p1.pressed = true; p1.position = c
 			Input.parse_input_event(p1)
 			for i in 6: await get_tree().process_frame
+			if drag > 0.0:
+				for step in 4:
+					var dg := InputEventScreenDrag.new()
+					dg.index = 0
+					dg.position = c + Vector2(drag * float(step + 1) / 4.0, 0)
+					dg.relative = Vector2(drag / 4.0, 0)
+					Input.parse_input_event(dg)
+					await get_tree().process_frame
+				print("UI1520 TOUCH dragged ", drag, " px, release at ", c + Vector2(drag, 0))
 			var p2 := InputEventScreenTouch.new()
-			p2.index = 0; p2.pressed = false; p2.position = c
+			p2.index = 0; p2.pressed = false; p2.position = c + Vector2(drag, 0)
 			Input.parse_input_event(p2)
 			print("UI1520 TOUCH tapped entry ", idx, " text=", mp._choices[idx].text, " at ", c)
 		for f in 160:
