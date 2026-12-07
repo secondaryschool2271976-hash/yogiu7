@@ -1417,11 +1417,20 @@ func _show_global_invite_toast(from_id: String, from_name: String, room_code: St
 
 ## The challenge popup closes itself after INVITE_TOAST_SECONDS and declines for the player, so the
 ## challenger is not left waiting and nothing stays on screen. The Decline button shows the seconds left.
+## The clock does NOT run while a panel or modal holds the screen. Every scene's _input calls
+## set_input_as_handled() while its panel is open and _input runs before GUI dispatch, so the toast is visible but
+## its buttons cannot be clicked then (measured 2026-12-08, settings panel open: a click at the Accept button's own
+## centre did nothing). Letting the clock run there declined the challenge for a player who could not have answered
+## it. The toast stays on top and counts down again as soon as nothing else holds the screen.
 func _run_invite_countdown(token: int, seconds: int, base_text: String) -> void:
 	var left := seconds
 	while left > 0:
 		if token != _global_invite_token or not is_instance_valid(_global_invite_panel) or not _global_invite_panel.visible:
 			return
+		if is_instance_valid(Game) and Game.has_active_root_dialog(true):
+			_global_invite_decline_btn.text = "%s (%d)" % [base_text, left]
+			await get_tree().create_timer(0.5).timeout
+			continue
 		_global_invite_decline_btn.text = "%s (%d)" % [base_text, left]
 		await get_tree().create_timer(1.0).timeout
 		left -= 1

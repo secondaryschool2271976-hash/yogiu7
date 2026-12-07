@@ -290,14 +290,18 @@ func _confirm_leave_duel() -> void:
 	_leave_duel_dialog.popup_centered()
 
 
-func has_active_root_dialog() -> bool:
+## `skip_invite` ignores Online's own challenge toast. The toast lives on its own CanvasLayer above every panel, so
+## once it is visible this function answers true for it as well - and the toast's own countdown needs to ask the
+## opposite question ("is a panel or modal holding the screen besides me?"). Default false keeps every existing
+## caller answering exactly as before.
+func has_active_root_dialog(skip_invite := false) -> bool:
 	if _exit_dialog != null and is_instance_valid(_exit_dialog) and _exit_dialog.visible:
 		return true
 	if _leave_duel_dialog != null and is_instance_valid(_leave_duel_dialog) and _leave_duel_dialog.visible:
 		return true
 	if _surrender_match_dialog != null and is_instance_valid(_surrender_match_dialog) and _surrender_match_dialog.visible:
 		return true
-	if is_instance_valid(Online) and Online._global_invite_panel != null and is_instance_valid(Online._global_invite_panel) and Online._global_invite_panel.visible:
+	if not skip_invite and is_instance_valid(Online) and Online._global_invite_panel != null and is_instance_valid(Online._global_invite_panel) and Online._global_invite_panel.visible:
 		return true
 	if is_instance_valid(_screen):
 		if _screen.has_method("has_online_modal") and bool(_screen.call("has_online_modal")):
