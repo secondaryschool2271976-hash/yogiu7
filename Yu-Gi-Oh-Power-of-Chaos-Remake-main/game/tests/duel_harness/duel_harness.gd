@@ -5795,6 +5795,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("  RITUAL_ROW %d spell_effect=0x%x monster_id=%d" % [r, (w >> 13) & 0x1fff, w & 0x1fff])
 			r += 1
 		print("  RITUAL_CENSUS rows=%d" % rows)
+		# THE JOIN, both directions in one pass. The table's first field is a SPELL EFFECT ID (bits 13-25) and the
+		# pool gives CARD IDS, so the two cannot be joined without asking the engine for each Spell card's effect
+		# id - the files carry no reliable ritual marker (221 Spell rows, kind_bits only 0 or 2, no description
+		# says Ritual). For every Spell card index: does any row point at its effect id? A Spell WITH a row is a
+		# ritual Spell the native table knows; a monster with no row is unreachable by the native table.
+		var row_effects: Dictionary = {}
+		var row_monsters: Dictionary = {}
+		var rj: int = 0
+		while rj < 64:
+			var wj: int = eng.m.u32(0x5aa9f0 + rj * 4)
+			if (wj & 0x3ffe000) == 0:
+				break
+			row_effects[int((wj >> 13) & 0x1fff)] = int(wj & 0x1fff)
+			row_monsters[int(wj & 0x1fff)] = int((wj >> 13) & 0x1fff)
+			rj += 1
+		var spells_with_row: int = 0
+		var spells_seen: int = 0
+		for rj_i in range(1, rc_max + 1):
+			var rj_raw: int = eng.cards.id_of(rj_i) & 0xffff
+			if rj_raw == 0:
+				continue
+			if ((eng.f401a20(rj_i) >> 20) & 31) != 21:
+				continue
+			spells_seen += 1
+			var rj_eff: int = eng.effect_card_id(rj_i)
+			if row_effects.has(rj_eff):
+				spells_with_row += 1
+				print("  RITUAL_SPELL_JOIN id=%d effect=0x%x row=yes monster=%d" % [rj_raw, rj_eff, int(row_effects[rj_eff])])
+		print("  RITUAL_JOIN spells_seen=%d spells_with_row=%d rows=%d monsters_with_row=%d ritual_monsters=%d" % [spells_seen, spells_with_row, row_effects.size(), row_monsters.size(), ritual_mons.size()])
+		for rc_m2 in ritual_mons:
+			if not row_monsters.has(int(rc_m2[0])):
+				print("  RITUAL_MONSTER_NO_ROW id=%d" % int(rc_m2[0]))
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "damage_calc":
