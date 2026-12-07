@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 77 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bth ctl local BTH vs opponent Normal Summon Axe Raider 77 (1700): window opens, answer yes",
+   "name": "bth ctl local BTH vs opponent Normal Summon Axe Raider 77 (1700): window opens, answer yes",
    "hand": [
     [],
     [
@@ -17,19 +17,25 @@
     "kind": "joey_hand_action",
     "kind_code": 10,
     "turn_ep": 0,
-    "dlg_answer": 1
+    "dlg_answer": 1,
+    "steps": true
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:77": true,
+    "p0.field.5": 0
+   },
    "jst": [
     {
      "p": 0,
      "card": 2521,
      "ready": true
     }
-   ]
+   ],
+   "note": "msg 257 (the Bottomless window) is still open at STEP 39: neither act.dlg_answer=1 nor a scenario-level answers:[1] closes it (answers made it worse - guards+1, failure_events+4). The destruction claim cannot be reached by this rig yet; left RED and visible rather than flipped to match a board that never answered the window."
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 77 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bth ctl local BTH vs opponent Axe Raider 77: answer no, summon stays",
+   "name": "bth ctl local BTH vs opponent Axe Raider 77: answer no, summon stays",
    "hand": [
     [],
     [
@@ -45,19 +51,24 @@
     "kind": "joey_hand_action",
     "kind_code": 10,
     "turn_ep": 0,
-    "dlg_answer": 0
+    "dlg_answer": 0,
+    "steps": true
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 77,
+    "p0.field.5": 2521
+   },
    "jst": [
     {
      "p": 0,
      "card": 2521,
      "ready": true
     }
-   ]
+   ],
+   "note": "the claim is a real board state (raider at p1.field.0, trap still set at p0.field.5), but it does NOT prove the answer-no path: the same board comes out with dlg_answer=1, because the msg 257 window is never answered (see the first cell). Kept as a board claim, not as a control on the answer."
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 77 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "bth ctl no trap: opponent summons Axe Raider, no prompt",
+   "name": "bth ctl no trap: opponent summons Axe Raider, no prompt",
    "hand": [
     [],
     [
@@ -72,9 +83,46 @@
     "loc": "hand",
     "kind": "joey_hand_action",
     "kind_code": 10,
-    "turn_ep": 0
+    "turn_ep": 0,
+    "steps": true
    },
-   "expect": {}
+   "expect": {
+    "p1.field.0": 77,
+    "p0.field.5": 0
+   }
+  },
+  {
+   "name": "bth ctl control: the answer-yes claims against a board where the window was never answered",
+   "hand": [
+    [],
+    [
+     77
+    ]
+   ],
+   "jplace": [],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 77,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 0,
+    "steps": true
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:77": true,
+    "p0.field.5": 0
+   },
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ]
   }
  ]
 }
