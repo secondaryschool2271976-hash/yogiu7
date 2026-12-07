@@ -93,14 +93,10 @@ func _run() -> void:
 		var cands := _candidates(card)
 		var hit := ""
 		for c in cands:
-			var rp := Assets.resolve(c)
-			if rp != "" and FileAccess.file_exists(rp):
-				hit = "%s -> %s" % [c, rp]
-				break
-			# El arte tambien vive dentro de arabic_cards.zip, que no es un fichero suelto: se
-			# pregunta a Assets si tiene la entrada, que es como lo resuelve el juego.
-			if Assets.has_method("_has_card_pack_entry") and bool(Assets.call("_has_card_pack_entry", c)):
-				hit = "%s -> card pack (zip)" % c
+			# La misma pregunta que hace card_texture (Assets.exists), para que el instrumento y el
+			# juego no puedan discrepar sobre si una cara existe.
+			if Assets.exists(c):
+				hit = c
 				break
 		# Se pide SIEMPRE la textura, no solo cuando el fichero aparece: card_texture es el
 		# resolutor del juego y su traza de sustituto solo habla si se le pregunta.
