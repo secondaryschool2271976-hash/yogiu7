@@ -1,5 +1,5 @@
 {
- "_note": "669 Black Luster Ritual names 'Black Luster Soldier', and the card table holds two cards with that name: 363 (original) and 3129 (added). Before the fix the ritual table row pointed at 363 only, so with 3129 in hand the hand menu offered Set only and the Spell did nothing. Four cells through the Core engine's own card-action handler: the new card alone, the original alone, and both in hand answered both ways.",
+ "_note": "669 Black Luster Ritual names 'Black Luster Soldier', and the card table holds two cards with that name: 363 (original) and 3129 (added). Before the fix the ritual table row pointed at 363 only, so with 3129 in hand the hand menu offered Set only and the Spell did nothing. Five cells through the Core engine's own card-action handler: the new card alone, the original alone, both in hand answered each way (the player picks in the engine's own list window: list_ans is the ROW of that window, and with hand [669,363,3129,...] row 0 is 363 and row 1 is 3129), and both in hand with the hand order reversed so the chosen row is not the same card as the hand order would give.",
  "scenarios": [
   {
    "name": "669 with only 3129 (the new Black Luster Soldier) in hand and 8 Levels of tribute: the menu offers activate and 3129 is the card that lands",
@@ -18,22 +18,28 @@
    "expect": {"p0.field.0": 363, "p0.grave.has:669": true, "p0.hand.has:363": false}
   },
   {
-   "name": "669 with BOTH Black Luster Soldiers in hand: the player is asked and picking the NEW card summons 3129 and leaves 363 in hand",
+   "name": "669 with BOTH Black Luster Soldiers in hand, player takes row 1 (3129): 3129 is summoned and 363 stays in hand",
    "hand": [[669, 363, 3129, 82, 82], []],
    "phase": 2,
    "act": {"kind": "st_native", "p": 0, "phase": 2, "card": 669, "loc": "hand", "frames": 400,
-           "pick_ids": [3129],
-           "steps": [{"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 200}]},
+           "steps": [{"op": "hand_activate", "card": 669, "list_ans": 1, "dlg_ans": 1, "ui_ans": 0, "frames": 200}]},
    "expect": {"p0.field.0": 3129, "p0.hand.has:363": true, "p0.hand.has:3129": false}
   },
   {
-   "name": "669 with BOTH Black Luster Soldiers in hand: picking the ORIGINAL card summons 363 and leaves 3129 in hand",
+   "name": "669 with BOTH Black Luster Soldiers in hand, player takes row 0 (363): 363 is summoned and 3129 stays in hand",
    "hand": [[669, 363, 3129, 82, 82], []],
    "phase": 2,
    "act": {"kind": "st_native", "p": 0, "phase": 2, "card": 669, "loc": "hand", "frames": 400,
-           "pick_ids": [363],
            "steps": [{"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 200}]},
    "expect": {"p0.field.0": 363, "p0.hand.has:3129": true, "p0.hand.has:363": false}
+  },
+  {
+   "name": "669 with BOTH in hand and the hand order reversed, player takes row 0: row 0 is 3129 there, so 3129 lands. The window row decides, not the hand order",
+   "hand": [[669, 3129, 363, 82, 82], []],
+   "phase": 2,
+   "act": {"kind": "st_native", "p": 0, "phase": 2, "card": 669, "loc": "hand", "frames": 400,
+           "steps": [{"op": "hand_activate", "card": 669, "list_ans": 0, "dlg_ans": 1, "ui_ans": 0, "frames": 200}]},
+   "expect": {"p0.field.0": 3129, "p0.hand.has:363": true}
   }
  ]
 }

@@ -478,6 +478,54 @@ static func _resolve_named_ritual_row(duel, spell_index: int, spell_id: int, pla
 			return
 
 
+## True cuando la eleccion la hace el jugador de este asiento: fuera de eso (CPU, red, repeticion) no hay a
+## quien preguntar y se invoca la primera copia del grupo.
+static func _local_seat(duel, p: int) -> bool:
+	if not (duel is Duel):
+		return false
+	if CustomDuelOps.net_role(duel, p) != "":
+		return false
+	if (p & 1) == 1 and not bool(duel.hot_seat):
+		return false
+	if int(duel.game_mode) != DuelBase.GAME_NORMAL:
+		return false
+	# auto_answer no se mira aqui a proposito: la ventana de lista es la via con la que se pregunta
+	# (igual que ask_pile_card), y en una repeticion o sin interfaz nadie la responde, pero tampoco
+	# habia nadie antes: el asiento ya filtro arriba (CPU, red, hot seat).
+	return true
+
+
+## Abre la ventana de lista del motor con las copias del monstruo que el jugador tiene en la mano, para que
+## elija cual invoca. Es la misma ventana que usan las demas selecciones (duel.list_open + custom_pick): al
+## cerrarse, list_gone -> finish_pile_pick devuelve la fila elegida y aqui se guarda la carta.
+static func _open_name_list(duel, p: int, slots: Array[int]) -> void:
+	var m: DuelMem = duel.m
+	var a := DuelMem.pl(p & 1)
+	m.set_u16(0xa11620, 0xfffe | (p & 1)) # loc -1 (lista de seleccion), jugador p
+	m.set_u16(0xa11622, 0)
+	m.clear(0xa11624, 0x200)
+	m.clear(0xa11824, 0x100)
+	var w := 0
+	for s in slots:
+		m.set_u32(0xa11624 + w * 4, m.u32(a + DuelMem.P_HAND + s * 4))
+		m.set_u16(0xa11824 + w * 2, 1) # icono de origen: mano
+		w += 1
+	m.set_u16(0xa11924, w)
+	var keep: Array = slots.duplicate()
+	var cb := func(sel: int) -> void:
+		duel.ritual_choice_pending = false
+		duel.ritual_choice_id = 0
+		if sel < 0 or sel >= keep.size():
+			return # cerrada sin elegir: no se invoca nada y la activacion sigue su curso
+		var slot: int = int(keep[sel])
+		var idx: int = m.u16(a + DuelMem.P_HAND + slot * 4) & 0xfff
+		if idx != 0:
+			duel.ritual_choice_id = duel.cards.id_of(idx)
+	duel.list_open = {"p": p & 1, "loc": -1, "mode": 1, "native_selection": true,
+		"selection_limit": 1, "custom_pick": {"keep": keep, "cb": cb, "mode": 1}}
+	duel.present("list_open", duel.list_open.duplicate())
+
+
 ## 1 mientras la pregunta esta abierta (el invocador mantiene viva la activacion), 0 si no.
 static func ritual_name_choice_core(duel, spell_index: int, p: int) -> int:
 	var spell_key: int = duel.effect_card_id(spell_index) & 0xffff
@@ -488,34 +536,30 @@ static func ritual_name_choice_core(duel, spell_index: int, p: int) -> int:
 	var group := ritual_name_ids(req_id)
 	if group.size() < 2:
 		return 0
-	var cands: Array[int] = []
-	for hid in _hand_ids_of(duel, p):
-		if hid in group:
-			cands.append(hid)
-	if cands.size() < 2:
+	var a := DuelMem.pl(p & 1)
+	var slots: Array[int] = []
+	for i in duel.m.u8(a + DuelMem.P_HAND_N):
+		var hidx: int = duel.m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
+		if hidx != 0 and group.has(duel.cards.id_of(hidx)):
+			slots.append(i)
+	if slots.size() < 2:
 		return 0
 	if duel.ritual_choice_pending:
 		return 1
 	var picked: int = int(duel.ritual_choice_id)
 	if picked != 0:
 		duel.ritual_choice_id = 0
-		if picked in cands:
+		if group.has(picked):
 			_write_ritual_row(duel, row, spell_key, picked)
 		return 0
-	var db = _card_db_node()
-	var labels: Array = []
-	for cid in cands:
-		var nm := str(cid)
-		if db != null:
-			var cr: Dictionary = db.by_id(cid)
-			if not cr.is_empty():
-				nm = "%s (%d)" % [_eng_name(cr), cid]
-		labels.append(nm)
+	if not _local_seat(duel, p):
+		# Sin jugador local la primera copia, el mismo criterio que _resolve_named_ritual_row.
+		var first: int = duel.cards.id_of(duel.m.u16(a + DuelMem.P_HAND + slots[0] * 4) & 0xfff)
+		if first != 0:
+			_write_ritual_row(duel, row, spell_key, first)
+		return 0
 	duel.ritual_choice_pending = true
-	CustomDuelOps.ask_pick(duel, p, "Ritual Summon", labels, cands, func(v: int) -> void:
-		duel.ritual_choice_id = int(v)
-		duel.ritual_choice_pending = false
-	)
+	_open_name_list(duel, p, slots)
 	return 1
 
 
