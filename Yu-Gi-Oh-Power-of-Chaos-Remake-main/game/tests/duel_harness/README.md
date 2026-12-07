@@ -802,6 +802,19 @@ phase-window and response-window ids there, with a trailer counter for prompts a
 leave msg 22 exempted as it is. An exemption list for 204 was considered and rejected: it buys a
 green by excusing a line, which is the shape of an absorbed guard.
 
+**The counter is blind on the route the sweep takes, and that is the same defect from the other side.** Measured by the
+sweep lane on `211189c2`: `prompt_open` reads **0 in all 77 CENSUS lines**, while **five slice logs - 18, 90, 102, 141
+and 201 - carry `PROMPT LEFT OPEN`**, each of them a response window (msg 204, `response_prompt` true) and each also
+carrying `UNDECLARED GUARD`. The `DIALOG` print exists only on the answer paths (4972, 5211, 5225 and 5237 on
+`211189c2`), and the `st_native` sweep route never takes them, so a window that opens and is never answered is counted
+nowhere but the per-cell verdict line. The true shape of that sweep is therefore **226 of 231 scenarios with no prompt
+ever up, and 5 that had one and left it open, unanswered and charged** - and nothing in those five is green.
+
+A counter that reads zero while five logs say otherwise is this entry's defect wearing a number: the census reports the
+count it can see rather than the count that happened, and a reader quoting `prompt_open=0` is quoting a blind spot. The
+fix above does not touch this; a counter for prompts left open has to be charged where the window is *seen*, not only
+where it is answered.
+
 ### 13. A joey-dialect fixture in the default sweep judges nothing and exits 0
 
 **Looks like.** `== NOT JUDGEABLE IN THIS SWEEP (wrong dialect ...): N cells :: <names>`, then
@@ -2435,6 +2448,12 @@ evidence that the corpus is covered. Nothing in it says the run never asked the 
 **Measured by the sweep lane on `211189c2`, this morning.** `sweep_resume`: **231 scenarios, 308 cells, 77 slice logs**,
 every slice rc=0 and every slice with a trailer. In all 77 logs: **zero `DIALOG` lines, zero `DLG GUARD` lines, and
 `dlg_fallbacks=0` in every trailer**. So 308 cells resolved the whole sweep without one dialog ever opening.
+
+**Corrected by the lane's own census, and sharper for it.** `prompt_open` reads 0 in all 77 CENSUS lines, but five
+slice logs - 18, 90, 102, 141 and 201 - carry `PROMPT LEFT OPEN`, each a response window (msg 204) and each also
+carrying `UNDECLARED GUARD`. So the counter is blind on this route (entry 12), and the true shape is **226 of 231
+scenarios with no prompt up at all, and 5 that had one and left it open, unanswered and charged**. Nothing was resolved
+behind the instrument's back, and nothing in those five is green.
 
 **What that means beside 47.** Entry 47 found 58 committed cells that declare a dialog answer nothing exercises, and the
 files that do ask a question are the ones where red means declared-and-nothing-opened and green means never-declared.
