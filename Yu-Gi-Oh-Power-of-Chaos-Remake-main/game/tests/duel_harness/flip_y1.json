@@ -96,13 +96,13 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "jdlg": 0,
     "ui_ans": 0
    },
    "expect": {
     "p0.field.5": 347,
     "p0.up.5": false
-   }
+   },
+   "expect_no_dialog": true
   },
   {
    "field": [
@@ -131,13 +131,13 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "jdlg": 0,
     "ui_ans": 0
    },
    "expect": {
     "p0.field.5": 0
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "expect_no_dialog": true
   },
   {
    "field": [
@@ -166,12 +166,12 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "jdlg": 0,
     "ui_ans": 0
    },
    "expect": {
     "p0.field.5": 0
-   }
+   },
+   "expect_no_dialog": true
   },
   {
    "field": [
@@ -200,13 +200,13 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "jdlg": 0,
     "ui_ans": 0
    },
    "expect": {
     "p0.field.5": 347
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "expect_no_dialog": true
   },
   {
    "field": [
@@ -374,13 +374,13 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "jdlg": 0,
     "ui_ans": 0
    },
    "expect": {
     "p0.field.0": 0,
     "p0.hand.has:37": true
-   }
+   },
+   "expect_no_dialog": true
   },
   {
    "field": [
@@ -409,13 +409,13 @@
     "flip": 1,
     "auto_dlg": true,
     "frames": 200,
-    "jdlg": 0,
     "ui_ans": 0
    },
    "expect": {
     "p0.field.0": 37
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "expect_no_dialog": true
   }
  ]
 }
