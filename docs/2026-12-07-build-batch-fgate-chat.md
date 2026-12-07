@@ -30,6 +30,17 @@ Unproven: Kaiba, Joey, Online and the Test screen are unmeasured for this change
 
 `core_regression.json` cells `AD5 effect` and `AD7 effect` are RED with a PUMP GAP on the custom prompt "Choose a card". They are RED identically on the pristine `.112` tip `4de09a38`, so this batch did not cause them.
 
-## Not reproducible here
+## The click reds were the cells, and the corrected cells are green here
 
-`chat_quick_cell` reports 13 checks, 6 failed, on the new tip and identically on the pristine `.112` tip with the same cell source. In the same rig `hover_press` fails 5 of 6, at any resolution and with the window focused or not. The chat cell's own screenshot after the click shows the panel with its chips, an empty conversation and no toast, so the synthetic clicks never reached the buttons. Read the cell's green as unconfirmed in this rig; the failures are in the click path, not in the chat code this batch touched.
+The first run of these cells in this rig failed: `chat_quick` 13 checks 6 failed, `hover_press` 6 checks 5 failed. The fault was
+in the cells, not in the product: they placed clicks at canvas coordinates and fired them with `Input.parse_input_event`, while
+`project.godot` stretches an 800x600 canvas into a 1200x900 window, so on any box not forced to 800x600 the click lands outside
+the button. `7462d036` followed by `b6709576` on build-100 convert the click through
+`get_viewport().get_final_transform()` and `push_input`.
+
+Measured on `b6709576`, same rig, no size flags: `hover_press` 6/6, `chat_quick` 13/13, `chat_refusal` 15/15, `chat_flush`
+12/12, `chat_retry` 11/11. The same rig had produced `hover_press` 5/6 and `chat_quick` 6/13 before the fix.
+
+`0dad3d4a` applies the same conversion inside the synthetic-click helpers (`ui_driver.gd`, `ui_walk.gd`, `ui_kitab.gd`,
+`ui_ritual.gd`, `autoshot.gd`) and prints `CLICK canvas=(x,y) window=(x,y)`. No cell has proven it yet: the lanes that own those
+cells have not re-run them, and if any of those re-runs comes back red the patch is reverted, not patched around.
