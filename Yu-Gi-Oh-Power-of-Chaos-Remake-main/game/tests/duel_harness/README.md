@@ -3556,3 +3556,11 @@ strip directly.
 **Blast radius, counted.** Across the 412 fixture files the only boolean expectations on `dlghas.` or `dlgtext.has:` are the five lines in `prompt_which_twin.json`. The fixture side was the side to move and the change closes completely; had other fixtures carried booleans, the reader would have been the wrong side to move and the fixtures the right one.
 
 **The rule.** Run the plain pass as well as the control pass. `--control` proves that the checks can reject a wrong expectation; it cannot prove that a reader still returns the type the expectations were written against.
+
+### 74. PAIR can read asserted=7 failed=0 on a run where nothing happened, so the online verdict is PAIR plus the cell's own expectations
+
+**What PAIR measures.** `compare_pair.py` reads each client's own `XSTATE` line and compares host to guest, plus optional expectations passed on the command line. Host-equals-guest is a consistency check: it says the two clients agree, not that the effect occurred. In the failing run the lane measured, both sides agreed on a board where the attack never happened and `PAIR` still read `asserted=7 failed=0`; the case failed on its own LP and prompt expectations. So an online cell must always carry expectations, and the online verdict is `PAIR` plus those, never `PAIR` alone.
+
+**One count, one name.** `net_client.gd`'s TRAILER now prints `client_checks=N failed=M`, and says in the line that the online verdict is `PAIR asserted=N`, not this count, so the two counts cannot be read as each other. `compare_pair.py` reads the renamed field.
+
+**One history for one file.** The replacement patch ships `compare_pair.py` as a new file while this branch already carried one from the earlier online rig, so it arrived as a conflict. The two versions were identical except the TRAILER field name (`asserted=` to `client_checks=`); the patch side was taken and there is one `compare_pair.py` on the branch, reading the renamed field. Do not re-add the earlier version: the only difference between them is the field name.
