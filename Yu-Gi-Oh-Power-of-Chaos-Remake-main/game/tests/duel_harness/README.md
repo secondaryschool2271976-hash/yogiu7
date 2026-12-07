@@ -1482,12 +1482,15 @@ register: a conclusion drawn from a cell that was not the cell.
   early return explains nothing.
 - Re-landed `350e7ef`: driver `38c6c795`, 12,203 lines, after the comparison was corrected. On `38c6c795` the Stratos
   cell prints `CHOICE dialog 1` with answer 1 and no `DLG GUARD`, which is the fix doing exactly what it claims.
+- Measured `38c6c795`, X11, both halves: `guard_undeclared_prompt_38c6c795.log` (undeclared cell RED, guard
+  charged) and `stratos_deckpath_38c6c795.log` (declared cells 3 of 3 GREEN, guards=0 dlg_fallbacks=0). Details under
+  the pair below.
 
-**The pair, and which pump each half runs on.** The two halves are claims about two different pumps, which is what the
-02:09 reading missed - and neither substitutes for the other.
+**The pair, both halves, measured 2026-12-07 on `38c6c795`, X11.** The two halves are claims about two different
+pumps, which is what the 02:09 reading missed.
 - The UNDECLARED half runs on `_pump_live` (10540-10544), the pump that answers a question raised INSIDE a resolution.
-  It has no early return for an empty declaration, so it answers 0 with an empty source and charges. Measured
-  2026-12-07 on `38c6c795`, X11, cell `guard_undeclared_prompt.json` md5 `408276095817de54c18a68b0008389c2`:
+  It has no early return for an empty declaration, so it answers 0 with an empty source and charges. Cell
+  `guard_undeclared_prompt.json` (md5 `408276095817de54c18a68b0008389c2`), log `guard_undeclared_prompt_38c6c795.log`:
   `PUMP GAP ... custom prompt 'Banish this card from your GY?' opened with no declared answer; answered 0 by default`,
   `LIVE_CHOICE dialog 0`, `!! DLG GUARD: prompt msg=-1 type=1 answered 0 with NO declared answer for it (fallback)`,
   `CELL RED (GUARD: 1 prompt answer(s) nobody declared) failure_events+2 guards+2 asserted+3`, trailer
@@ -1496,13 +1499,14 @@ register: a conclusion drawn from a cell that was not the cell.
   the only added key so the gate opens instead of being auto-answered. It was not added to this corpus; the lane ran it
   as a file.
 - The DECLARED half runs on `_pump_choices`, the end-of-act pump, which returns at 9566 when `answers`, `list_picks`
-  and `declare_picks` are all empty. That early return is why the Blazeman cell never showed this guard, and why a cell
-  that declares nothing cannot be charged there at all. Its re-run - declared answer honoured, cell green, same driver
-  - is not in yet.
+  and `declare_picks` are all empty. That early return is why the Blazeman cell never showed this guard. Log
+  `stratos_deckpath_38c6c795.log`: the Stratos deckpath cells 3 of 3 GREEN, `executed=3 asserted=7 failed=0 guards=0
+  dlg_fallbacks=0`, same driver. A declared answer is honoured, and a cell that declares can be green.
 
-The prompt-open change of entry 33 keeps its UNMEASURED label until both halves sit in one place. And the line number
-this entry first published for that early return (9555, in the handoff note) was wrong: it is 9566 on `38c6c795` and
-9561 on `19e318e4`. The `_answer` call the entry is about is 9605 here and 9600 there.
+Both halves in one place, on one md5: the fix of this entry is measured, not argued. The charge lives on the
+custom-prompt path and the declaration on the choice pump, and neither half would have caught the other's failure. The
+line number this entry first published for that early return (9555, in the handoff note) was wrong: it is 9566 on
+`38c6c795` and 9561 on `19e318e4`. The `_answer` call the entry is about is 9605 here and 9600 there.
 
 ### 36. A deck built out of the fixture's own field cards, so a deck search finds the probe
 
