@@ -605,6 +605,16 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 46, a control written on the build tree cannot run on the corpus instrument | every act and scenario key the lane's `traps_native_flip_sep.json` declares, grepped against the corpus driver | `pick_ids` **0 occurrences on `211189c2`**, 4 of 6 cells declare it, so the file lands guarded on four cells with its named pick never applied. The lane measured it 6/6 green on build-100 `82c0b8f2`, where the key exists. |
 | 45, a choice-subject cell green without the choice | cells declaring `hot_seat`, and cells whose expects are board-only where the fixture's own note says the difference is a window | `hot_seat` in **1 file, 2 cells** (`oc_1520_hotseat.json`), and its two cells carry identical board expects with `hot_seat` true and false: the expect block cannot tell the two states apart. The lane's `traps_native_flip_sep.json`, GREEN 4/4 on four trees, **exists in no commit on any branch** and is not in this corpus. |
 
+**One cell apart on the same files, and the definition is the whole difference.** This row counts 249 cells in 92 files. The corpus
+lane's reproduction on the same tree (`f3c7dad`, driver `14e1419482b8856ee3c63b8e6a9e6c05`) gives 248 in the same 92 files. Recounted
+independently on that tree: 2,254 cells in 411 files, of which **250 declare one of the five j-keys, 249 of those carry no `field` key
+at all, none carries an empty `field`, and one carries a nonempty `field`** - so the register's 249 reproduces exactly under "no
+`field` key", and the lane's 248 is one under on the same 92 files. The obvious candidate, a cell whose `field` is present but empty,
+does not exist in this corpus: there are zero. The row keeps 249 with its rule attached rather than being corrected to a number
+nobody can reproduce, and the one-cell gap is recorded as open. The current tree gives the same 250 / 249 / 0 / 1 over 2,276 cells in
+416 files, so the corpus growth since `f3c7dad` did not touch this population.
+
+
 
 ### 1. `drive` and `post_frames` inside `act` are silently ignored
 
@@ -3625,3 +3635,58 @@ Three cells plus their controls, each driven through `card_action` action 1 with
 **The limit belongs next to the cells.** `card_action` is Core only, so a Joey cell has no click route at all. Do not write a Joey designation cell expecting one: the route does not exist, and that absence is not a missing fixture.
 **Every verdict names its worktree.** A verdict recorded here states which worktree it ran in and whether that worktree was imported fresh. A tree that boots with autoload compile errors and still drives the duel core can hand back a green nobody can defend, so the state of the tree is part of the measurement, not a footnote beside it.
 
+### 79. "Executed" is a label about the driver's path, not about the act
+
+**Looks like.** The census line for a cell says `executed=1` and the log prints `== CELL '<name>' RED (asserted+N)`. Nothing in that
+row says an act ran. The j-placement gate refuses a j-key cell only on the `zones==0` path, so a cell that declares `field` passes
+the gate and runs; its act is then refused (`can_activate=false`) or aborted (an act kind the engine has no handler for), the driver
+reads the expects against the setup board, and the cell still prints a verdict.
+
+**Measured by the corpus lane.** On `f3c7dad` (driver `14e1419482b8856ee3c63b8e6a9e6c05`, 12,235 lines): of 248 j-key cells, 5 printed
+that label and none of the five dispatched an act. My own scan of the same tree counts 250 cells declaring a j-key and 249 of those
+with no `field` key (the row above), so the lane's population of 248 is its own definition and not this entry's count.
+
+**Why it matters.** `executed` is read as "the act was tested". A refused or aborted act measured against the setup board produces a
+verdict about a board nothing touched, and the label makes it look like evidence.
+
+**Check.** Before a cell counts as executed: (a) no `ACT DID NOT ASSERT`, `NO EXPECTATION REGISTERED` or `ABORTED` line for it, (b)
+the setup did not stop (no `is not in that pile` guard), (c) no `PUMP GAP` or `DLG GUARD` for that act, and (d) a `DONE` verdict
+carrying the cell's own name. Without all four the cell is UNMEASURED, not red.
+
+**The four conditions are necessary and not sufficient.** A cell can satisfy all four and still not be judged. `flip_sweep_b` on
+the current tip prints seven `DONE` verdicts, zero `ACT DID NOT ASSERT`, zero `NO EXPECTATION REGISTERED`, zero `ABORTED`, zero
+`PUMP GAP` and zero `DLG GUARD`, and all seven cells read RECORD with `failed=0 guards=0` (entry 60). So `failed=0, guards=0` is the
+signature of a recorded cell as much as of a passing one; only `judged_passed>0` for the cell is a pass, and any figure quoted as a
+green has to carry that number.
+
+### 80. The PF20 token exemption and the catalog check disagree about the same ids
+
+**Looks like.** `jam.json` carries cards 1921-1923, inside the exemption range written as `1920 and 1924`, and the catalog check
+refuses them anyway.
+
+**Why it matters.** The exemption is read as a text expression and fails closed (879-891: if the expression cannot be read, no id is
+exempt), while PF12 checks the union of the engine's own loadable ids and the catalog (704-709). An id the engine can spawn as a token
+is exempt on one half and refused on the other, so the next file that leans on the exemption is refused as a fixture error when the
+disagreement is in the harness.
+
+**Check.** Run the census on `jam.json` and see whether 1921-1923 are refused with PF12 or PF20 named. Reported by the corpus lane;
+the two driver sites above are read, the refusal itself is not re-measured here. One rule for one id set, not two.
+
+### 81. A pick cell proves nothing with one row: the list's order is not `deck_top`'s
+
+**Looks like.** `deck_top [[29,555]]` leaves 555 on top (the board prints `decktop=555`) and the window lists the top card first, so
+row 1 is 29. A cell that reasoned "pick 555 at row 1" came back RED with 29 summoned, on a card doing exactly what it was told.
+
+**Why it matters.** Reasoning about which row a rule would have taken is not a proof of the pick, and it produces both false reds (a
+correct card blamed) and false greens (a wrong card whose expect was written from the same wrong reading).
+
+**The rule.** A pick cell proves a pick by running the same board twice with two different rows and requiring two different cards
+out. Measured on `a6a2a070` (driver `2fa50034`, engine `e7c4a512`): 2870 Pyramid Turtle, deck holding 29 and 555, row 1 gives 29 and
+row 0 gives 555; 2903 Apprentice Magician, deck holding 103 and 178, row 1 gives 103 and row 0 gives 178. Both GREEN both ways, 2
+asserts each, logs `probe_2870_2903_row1_2fa50034` and `probe_2870_2903_row0_2fa50034`.
+
+**Check.** Every pick cell carries two runs over the same board whose rows differ, and the two runs must name different cards. One
+run, or one run plus an argument about the rule, is UNMEASURED.
+
+**Same thing from the other end as entry 79.** 79 says a label is not a verdict; this says a single row is not a proof. Both are
+about a cell that reports a result without the act behind it.
