@@ -375,17 +375,22 @@ func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bo
 
 ## Un clic de raton de verdad en el punto del toque, para que el Control lo trate como en
 ## escritorio (es lo mismo que hace core/mobile_pointer.gd con _press/_release).
+##
+## `point` viene en pixeles del viewport; Input.parse_input_event espera pixeles de ventana, y
+## con el lienzo de 800x600 estirado a una ventana mayor el clic caia corto. La transformacion
+## final es la que usa el resto del arbol (tests/picker_shot.gd:48, autoload/debug.gd:386).
 func _press_mouse(point: Vector2) -> void:
+	var win: Vector2 = get_viewport().get_final_transform() * point
 	var press := InputEventMouseButton.new()
-	press.position = point
-	press.global_position = point
+	press.position = win
+	press.global_position = win
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.button_mask = MOUSE_BUTTON_MASK_LEFT
 	press.pressed = true
 	Input.parse_input_event(press)
 	var release := InputEventMouseButton.new()
-	release.position = point
-	release.global_position = point
+	release.position = win
+	release.global_position = win
 	release.button_index = MOUSE_BUTTON_LEFT
 	release.pressed = false
 	Input.parse_input_event(release)
