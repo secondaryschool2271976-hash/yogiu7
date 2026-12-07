@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "name": "END_PHASE NO tp - 3153 Lady Heat on the player the step does NOT name: the WITHOUT tp line prints, the gate reads false, nothing moves",
+   "note": "Run windowed (X11), like the guard cell: the driver's live pump is what answers an open prompt, and in headless nothing is pumped. Driver this is written against: 211189c221fe1199c4395b90b06c346b (12,216 lines), commit e223cb3, base 38c6c79524d84bc905ee75888cda588b. NONE of these cells has been run on that md5 - there is no engine on the box that wrote them - so each note states what the run must show and what each deviation means. THE ASKED-FOR HALF. No tp on the step, no answers, no list_picks, no prompt_pick, no auto_answer: the cell declares nothing. Board is p1, the step names p=0, so the hooks run with turn_p=0 (the driver passes spp = stp.get('p', p) as the turn_p argument at 7231-7234) and the p1 Lady Heat fails 'pl == turn_p'. MUST PRINT: '  END_PHASE step WITHOUT tp: turn player left at raw engine N - the hooks gate on pl == turn_p, so a cell whose board is the other player will see its declared answer go unused', then '  ST_NATIVE end_phase hooks run: ...'. MUST HOLD: p1 lp 8000 and p0 lp 8000 - no damage, the end-phase effect was not applied, which is exactly the pre-fix outcome. This is the half that proves the change is inert when the cell does not declare tp. DEVIATIONS, each a finding: no WITHOUT line = the step is not on the new md5 (check the md5 before reading anything else); p1 lp 7800 = the gate fired on a board the step did not name, so the hook is not using the step's p; a 'END_PHASE step:' line with an arrow = something declared tp on a cell that has none.",
+   "field": [
+    [],
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3153,
+    "loc": "field",
+    "z": 0,
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 3153,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "END_PHASE NO tp CONTROL - same card, board on the player the step names: the gate fires with no tp at all, so the fix changed nothing here",
+   "note": "Run windowed (X11), like the guard cell: the driver's live pump is what answers an open prompt, and in headless nothing is pumped. Driver this is written against: 211189c221fe1199c4395b90b06c346b (12,216 lines), commit e223cb3, base 38c6c79524d84bc905ee75888cda588b. NONE of these cells has been run on that md5 - there is no engine on the box that wrote them - so each note states what the run must show and what each deviation means. The other side of the no-weakening pair. Same absence of declarations, board on p0, step p=0: the gate passes and the 200 damage lands. MUST PRINT: the WITHOUT tp line, then '  ST_NATIVE end_phase hooks run: ...' with p1 lp=7800. MUST HOLD: p1 lp 7800, p0 lp 8000. This cell is the proof that an end-phase cell that declares nothing still gets the ordinary hook behaviour and that tp is not needed for it: a fix that made the hook depend on tp would show 8000 here and this cell would read RED - and that redness would be the finding. DEVIATIONS: p1 lp 8000 = the end-phase hook did not run at all (board or zone setup, not the tp change); a damage number other than 200 = lh_n counted a different number of Elemental Heroes, so the board is not what this note says.",
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3153,
+    "loc": "field",
+    "z": 0,
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3153,
+    "p0.lp": 8000,
+    "p1.lp": 7800
+   }
+  },
+  {
+   "name": "END_PHASE WITH tp - the byte moves and the hook's turn_p does not: tp is the engine's turn player, the step's p is what the hook receives",
+   "note": "Run windowed (X11), like the guard cell: the driver's live pump is what answers an open prompt, and in headless nothing is pumped. Driver this is written against: 211189c221fe1199c4395b90b06c346b (12,216 lines), commit e223cb3, base 38c6c79524d84bc905ee75888cda588b. NONE of these cells has been run on that md5 - there is no engine on the box that wrote them - so each note states what the run must show and what each deviation means. Shows what tp does and, just as important, what it does not do. Board p1, step p=0, tp=1: MUST PRINT '  END_PHASE step: turn_player raw engine N -> 1 (byte 0x.. -> 0x.., phase bits kept)' - and MUST HOLD p1 lp 8000, because the 3153 gate compares the BOARD against the hook's turn_p argument (spp = the step's p), not against the engine byte. So for a card whose gate is 'pl == turn_p', the key that decides the gate is the step's p, and tp is the engine byte a later frame or a handler reading CustomDuelOps.turn_player(duel) will see. A lane cell that needs its board to be the turn player must say p as well as tp. DEVIATIONS: p1 lp 7800 here = the hook is reading the engine byte instead of its argument, which would make tp a gate key and is a different mechanism from the one this cell asserts; no arrow line = tp was not read on this path.",
+   "field": [
+    [],
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3153,
+    "loc": "field",
+    "z": 0,
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 3153,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "END_PHASE prompt with nothing declared - where the charge half cannot be produced: this path has no live pump, so expect PROMPT LEFT OPEN, not a guard",
+   "note": "Run windowed (X11), like the guard cell: the driver's live pump is what answers an open prompt, and in headless nothing is pumped. Driver this is written against: 211189c221fe1199c4395b90b06c346b (12,216 lines), commit e223cb3, base 38c6c79524d84bc905ee75888cda588b. NONE of these cells has been run on that md5 - there is no engine on the box that wrote them - so each note states what the run must show and what each deviation means. THE HALF I COULD NOT BUILD, and why, stated as a cell so it is testable instead of argued. 3074 Little-Winguard raises an end-phase optional prompt for the turn player (custom_effects_monsters_2.gd on_end_phase, the 'elif cid == 3074' arm, under 'if pl == turn_p'). Nothing is declared here and no tp is set. EXPECTED ON THIS DRIVER: the WITHOUT tp line, the prompt opening, and then '!! PROMPT LEFT OPEN at scenario end' - because the end_phase branch runs the four on_end_phase calls, then _idle(300), then _check_expect, and none of those pumps: _pump_live is called only from the activate/step paths (7651, 7865, 10486) and _pump_choices returns early when nothing is declared (9573). If that is what happens, an end-phase cell CANNOT show the guard charging an undeclared answer, and the no-weakening half of this pair has to be a cell that goes through the activate path - which is what the 2532 guard cell already does. IF INSTEAD the run shows 'PUMP GAP ... opened with no declared answer' and '!! DLG GUARD', my reading of that path is wrong and the charge half does exist on end_phase: report the lines and the md5. EITHER OUTCOME IS A FINDING, and the expects below are only the board, so neither outcome is hidden by them.",
+   "field": [
+    [
+     {
+      "card": 3074,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 3074,
+    "loc": "field",
+    "z": 0,
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3074,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
