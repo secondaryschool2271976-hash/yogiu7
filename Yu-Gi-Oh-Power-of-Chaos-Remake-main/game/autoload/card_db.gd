@@ -506,6 +506,33 @@ static func has_card_art(card: Dictionary) -> bool:
 	return (not is_card_back_image(card.get("image", null), card)) or (not is_card_back_image(card.get("arab_image", null), card))
 
 
+static var _face_trace_flag := -1
+static var _face_trace_seen := {}
+
+
+## Diagnostico del arte: por que una carta acabo dibujando el sustituto. Apagado por defecto,
+## porque una linea por carta y por fotograma inunda el log. Se enciende con YGO_FACE_TRACE=1 o
+## con --face-trace. Existe porque una carta sin arte y una carta que no carga dan el MISMO
+## dibujo: sin esta linea, una foto no distingue las dos.
+static func _face_trace_on() -> bool:
+	if _face_trace_flag < 0:
+		var on := OS.get_environment("YGO_FACE_TRACE") == "1"
+		if not on:
+			on = "--face-trace" in OS.get_cmdline_args() or "--face-trace" in OS.get_cmdline_user_args()
+		_face_trace_flag = 1 if on else 0
+	return _face_trace_flag == 1
+
+
+static func _note_face_fallback(internal_id: int, why: String, detail: String) -> void:
+	if not _face_trace_on():
+		return
+	var key := "%d|%s" % [internal_id, why]
+	if _face_trace_seen.has(key):
+		return
+	_face_trace_seen[key] = true
+	print("FACETRACE id=%d %s %s" % [internal_id, why, detail])
+
+
 func card_texture(internal_id: int, mini := false, allow_defer := false) -> Texture2D:
 	var fallback := "common/mini/card_ura.png" if mini else "common/card/card_ura.png"
 	var card := by_id(internal_id)
@@ -540,11 +567,16 @@ func card_texture(internal_id: int, mini := false, allow_defer := false) -> Text
 			rel = cand
 			break
 	if rel == "":
+		_note_face_fallback(internal_id, "no candidate", str(candidates))
 		return _fallback_face_texture(card, mini)
 	if allow_defer:
 		var deferred := Assets.texture_card_deferred(rel, "")
+		if deferred == null:
+			_note_face_fallback(internal_id, "load failed (deferred):", rel)
 		return deferred if deferred != null else _fallback_face_texture(card, mini)
 	var tex := Assets.texture(rel)
+	if tex == null:
+		_note_face_fallback(internal_id, "load failed:", rel)
 	return tex if tex != null else _fallback_face_texture(card, mini)
 
 

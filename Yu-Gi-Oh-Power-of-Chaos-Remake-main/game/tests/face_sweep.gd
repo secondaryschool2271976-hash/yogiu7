@@ -102,11 +102,13 @@ func _run() -> void:
 			if Assets.has_method("_has_card_pack_entry") and bool(Assets.call("_has_card_pack_entry", c)):
 				hit = "%s -> card pack (zip)" % c
 				break
+		# Se pide SIEMPRE la textura, no solo cuando el fichero aparece: card_texture es el
+		# resolutor del juego y su traza de sustituto solo habla si se le pregunta.
+		var tex: Texture2D = CardDB.card_texture(id, false, false)
 		var reason := ""
 		if hit == "":
 			reason = "MISSING"
 		else:
-			var tex: Texture2D = CardDB.card_texture(id, false, false)
 			if tex == null:
 				reason = "MISSING texture null"
 			else:
