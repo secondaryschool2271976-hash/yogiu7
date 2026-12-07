@@ -1,0 +1,43 @@
+extends Node
+## Photographs the real title screen of one game (main menu and duel menu) in Arabic so the
+## menu labels can be checked pixel by pixel.
+
+var _out := "/tmp/title_shot"
+var _wait := 1.6
+var _game := "joey"
+
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			_out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--wait="):
+			_wait = float(arg.trim_prefix("--wait="))
+		elif arg.begins_with("--game="):
+			_game = arg.trim_prefix("--game=")
+	Assets.lang = "a"
+	DisplayServer.window_set_size(Vector2i(800, 600))
+	get_tree().root.size = Vector2i(800, 600)
+	var title: Node = load("res://scenes/title/title_screen.gd").new(_game, "duel")
+	add_child(title)
+	await get_tree().create_timer(_wait).timeout
+	# Los juegos con intro entran solos; se fuerza el estado de menu para fotografiar ya.
+	title.set("_phase", "menu")
+	var root: Node2D = title.get("_menu_root")
+	root.visible = true
+	title.call("_open_menu", "main")
+	title.call("_set_selected", 0)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("main")
+	title.call("_open_menu", "duel")
+	title.call("_set_selected", 0)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("duel")
+	get_tree().quit()
+
+
+func _shot(tag: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	img.save_png("%s_%s.png" % [_out, tag])
+	print("TITLE_SHOT saved ", tag, " ", img.get_size())

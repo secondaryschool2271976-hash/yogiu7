@@ -452,6 +452,10 @@ func _draw_ar_menu_overlay() -> void:
 	if items.is_empty() or frames.is_empty() or frames[0] == null:
 		return
 	var font := Assets.ui_font(700)
+	# El panel del menu es arte del original con el rotulo ingles grabado y no hay arte en arabe
+	# (Assets cae al ingles), asi que una placa translucida dejaba leer los dos textos a la vez, el
+	# fallo de la 113. La placa de la fila va opaca y tapa el rotulo grabado: del panel solo quedan
+	# a la vista el marco de madera de Joey y los separadores entre filas.
 	for i in items.size():
 		var item_key := String(items[i])
 		if item_key == "level" and game == "joey":
@@ -461,14 +465,22 @@ func _draw_ar_menu_overlay() -> void:
 			continue
 		var r := _row_rect(i)
 		var is_sel: bool = (i == _selected)
-		var pill := Rect2(r.position.x + 14.0, r.position.y + 4.0, r.size.x - 28.0, r.size.y - 8.0)
-		var bg_col: Color = Color(0.14, 0.25, 0.44, 0.90) if is_sel else Color(0.06, 0.09, 0.16, 0.84)
+		var pill := Rect2(r.position.x + _ar_plaque_inset(), r.position.y + 4.0,
+				r.size.x - _ar_plaque_inset() * 2.0, r.size.y - 8.0)
+		var bg_col: Color = Color(0.14, 0.25, 0.44) if is_sel else Color(0.06, 0.09, 0.16)
 		var border_col: Color = Color(0.98, 0.84, 0.36, 0.96) if is_sel else Color(0.58, 0.48, 0.24, 0.72)
 		_ar_overlay.draw_rect(pill, bg_col, true)
 		_ar_overlay.draw_rect(pill, border_col, false, 1.5)
 		var ty: float = pill.position.y + (pill.size.y + font.get_ascent(15) - font.get_descent(15)) / 2.0
 		_ar_overlay.draw_string(font, Vector2(pill.position.x + 1, ty + 1), label, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15, Color(0, 0, 0, 0.9))
 		_ar_overlay.draw_string(font, Vector2(pill.position.x, ty), label, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 15, Color(1, 0.96, 0.80) if is_sel else Color(0.90, 0.92, 0.96))
+
+
+## Joey lleva un marco de madera dentro del panel y su rotulo deja margen: la placa se mete 14 px
+## y deja ver el marco. En Yugi y Kaiba el arte llega al borde y el rotulo tambien ("DECK
+## CONSTRUCTION" toca los dos lados), asi que la placa va de lado a lado.
+func _ar_plaque_inset() -> float:
+	return 14.0 if game == "joey" else 0.0
 
 
 func _process(delta: float) -> void:
