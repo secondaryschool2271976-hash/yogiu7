@@ -14,6 +14,8 @@ signal recover_by_code_requested
 signal add_code_requested(deck_name: String)
 ## Cargar una fila concreta sin pasar por el pie: el pie ya significa "desde el dispositivo".
 signal apply_requested(path: String)
+## Borrar dikes importados que el jugador ya no quiere: solo los de esta lista, nunca los del juego.
+signal delete_requested(names: PackedStringArray)
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 ## Names returned for built-in ready decks start with this prefix followed by the resource path.
@@ -43,13 +45,23 @@ var _tab_photo: Button = null
 var _list_ready: VBoxContainer = null
 var _list_photo: VBoxContainer = null
 var _notice: Label = null
+var _delete_btn: Button = null
+## Que pestana se ve: el borrado solo existe en la de dikes importados.
+var _showing_ready := true
+var _overlay: Control = null
+var _confirm_btns: Array[Button] = []
+var _confirm_names := PackedStringArray()
 var _notice_text := ""
 var _notice_code := ""
 ## Codigos ya publicados, por nombre de dike: {nombre: codigo}.
 var _codes := {}
+## Abrir directamente en la pestana de dikes importados: despues de borrar uno, el jugador sigue
+## donde estaba y ve el aviso, en vez de aterrizar en los conjuntos listos.
+var _start_imported := false
 
 
-func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = [], notice := "", code := "", codes := {}) -> void:
+func setup(decks_dir: String, files: PackedStringArray, presets: Array[Dictionary] = [], notice := "", code := "", codes := {}, start_imported := false) -> void:
+	_start_imported = start_imported
 	_decks_dir = decks_dir
 	_files = files
 	_presets = presets
@@ -227,12 +239,18 @@ func _build_ui() -> void:
 	cancel.pressed.connect(_cancel)
 	bar.add_child(cancel)
 	_btns.append(cancel)
+	_delete_btn = _make_button("", false)
+	_delete_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_delete_btn.visible = false
+	_delete_btn.pressed.connect(_ask_delete)
+	bar.add_child(_delete_btn)
+	_btns.append(_delete_btn)
 	_import_btn = _make_button("", true)
 	_import_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_import_btn.pressed.connect(_confirm)
 	bar.add_child(_import_btn)
 	_btns.append(_import_btn)
-	_show_tab(not _presets.is_empty() or _files.is_empty())
+	_show_tab(false if _start_imported else (not _presets.is_empty() or _files.is_empty()))
 	_refresh()
 
 
@@ -255,12 +273,14 @@ func _empty_label(text: String) -> Label:
 
 
 func _show_tab(ready: bool) -> void:
+	_showing_ready = ready
 	_list_ready.visible = ready
 	_list_photo.visible = not ready
 	if _scroll != null:
 		_scroll.scroll_vertical = 0
 	_style_tab(_tab_ready, ready)
 	_style_tab(_tab_photo, not ready)
+	_refresh()
 
 
 func _style_tab(b: Button, active: bool) -> void:
@@ -417,6 +437,32 @@ func _selected() -> PackedStringArray:
 	return out
 
 
+## Solo los dikes importados marcados: borrar no puede alcanzar un mazo del juego ni una
+## coleccion lista aunque haya filas marcadas en la otra pestana.
+func _selected_imported() -> PackedStringArray:
+	var out := PackedStringArray()
+	for i in _files.size():
+		if bool(_checked.get(_presets.size() + i, false)):
+			out.append(_files[i])
+	return out
+
+
+## "ديك واحد", "ديكين", "3 ديكات", "15 ديكاً": el numero y el sustantivo concuerdan, que es lo que
+## hace que la frase se lea y no se adivine.
+static func count_text(n: int) -> String:
+	if is_instance_valid(Assets) and Assets.lang == "s":
+		return "1 mazo" if n == 1 else "%d mazos" % n
+	if is_instance_valid(Assets) and Assets.lang != "a":
+		return "1 deck" if n == 1 else "%d decks" % n
+	if n == 1:
+		return "ديك واحد"
+	if n == 2:
+		return "ديكين"
+	if n >= 3 and n <= 10:
+		return "%d ديكات" % n
+	return "%d ديكاً" % n
+
+
 func _refresh() -> void:
 	var n := _selected().size()
 	if _import_btn != null:
@@ -424,6 +470,101 @@ func _refresh() -> void:
 		_import_btn.text = _tr("استيراد (%d)", "Importar (%d)", "Import (%d)") % n
 	if _count_lbl != null:
 		_count_lbl.text = _tr("المحدد: %d من %d", "Seleccionados: %d de %d", "Selected: %d of %d") % [n, _total()]
+	if _delete_btn != null:
+		var doomed := _selected_imported().size()
+		_delete_btn.visible = not _showing_ready and doomed > 0
+		_delete_btn.disabled = doomed == 0
+		_delete_btn.text = _tr("حذف (%d)", "Borrar (%d)", "Delete (%d)") % doomed
+
+
+## Antes de borrar se dice cuantos y se pide confirmacion: lo borrado no vuelve, y esta lista se
+## toca con el dedo.
+func _ask_delete() -> void:
+	if _done or _overlay != null:
+		return
+	var names := _selected_imported()
+	if names.is_empty():
+		return
+	_confirm_names = names
+	var overlay := Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	_overlay = overlay
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.015, 0.04, 0.9)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(470, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var pstyle := StyleBoxFlat.new()
+	pstyle.bg_color = DialogTheme.BACKGROUND
+	pstyle.border_color = DialogTheme.GOLD
+	pstyle.set_border_width_all(2)
+	pstyle.set_corner_radius_all(14)
+	pstyle.set_content_margin_all(18)
+	pstyle.shadow_color = Color(0, 0, 0, 0.72)
+	pstyle.shadow_size = 20
+	panel.add_theme_stylebox_override("panel", pstyle)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = _tr("حذف %s؟" % count_text(names.size()),
+			"¿Borrar %s?" % count_text(names.size()),
+			"Delete %s?" % count_text(names.size()))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_font_override("font", Assets.ui_font(700))
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", DialogTheme.GOLD)
+	box.add_child(title)
+	var body := Label.new()
+	body.text = _tr("سيُحذف من قائمة الديكات المستوردة.",
+			"Se borrará de la lista de mazos importados.",
+			"It will be removed from the imported decks list.")
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_override("font", Assets.ui_font())
+	body.add_theme_font_size_override("font_size", 15)
+	body.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
+	box.add_child(body)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var no := _make_button(_tr("إلغاء", "Cancelar", "Cancel"), false)
+	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	no.pressed.connect(_close_delete_confirm)
+	row.add_child(no)
+	var yes := _make_button(_tr("حذف", "Borrar", "Delete"), true)
+	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	yes.pressed.connect(_do_delete)
+	row.add_child(yes)
+	_confirm_btns = [no, yes]
+
+
+func _close_delete_confirm() -> void:
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.queue_free()
+	_overlay = null
+	_confirm_btns = []
+	_confirm_names = PackedStringArray()
+
+
+func _do_delete() -> void:
+	if _done:
+		return
+	var names := _confirm_names
+	_done = true
+	delete_requested.emit(names)
+	queue_free()
 
 
 func _cancel() -> void:
@@ -460,6 +601,12 @@ func _viewport_point(scene_pos: Vector2) -> Vector2:
 
 
 func _button_at(point: Vector2) -> Button:
+	# Con la confirmacion abierta solo existen sus dos botones: el pie de debajo no se toca.
+	if _overlay != null:
+		for btn in _confirm_btns:
+			if is_instance_valid(btn) and btn.visible and not btn.disabled and btn.get_global_rect().grow(4.0).has_point(point):
+				return btn
+		return null
 	# Los botones van primero: estan dibujados encima de la lista.
 	for btn in _btns:
 		if is_instance_valid(btn) and btn.visible and not btn.disabled and btn.get_global_rect().grow(4.0).has_point(point):

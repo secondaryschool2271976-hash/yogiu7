@@ -1044,6 +1044,30 @@ func user_imported_deck_names(all_names: PackedStringArray) -> PackedStringArray
 	return out
 
 
+## Borra un dike importado: su archivo .ydc y sus datos (la lista de importados y el codigo que
+## tuviera). No toca el dike activo de ningun juego, ni las colecciones, ni nada fuera de
+## saves/decks/: el jugador puede borrar un dike que ya no quiere sin perder lo que esta jugando.
+func delete_imported_deck(deck_name: String, defer_save := false) -> bool:
+	var name := deck_name.strip_edges()
+	if name == "" or name.contains("/") or name.contains("\\") or name.contains(".."):
+		return false
+	var removed := false
+	var path := Paths.save_dir.path_join("decks").path_join(name + ".ydc")
+	if FileAccess.file_exists(path):
+		removed = DirAccess.remove_absolute(path) == OK
+	var mine: Dictionary = data.get("user_imported_decks", {})
+	if mine.has(name):
+		mine.erase(name)
+		removed = true
+	var codes: Dictionary = data.get("deck_codes", {})
+	if codes.has(name):
+		codes.erase(name)
+		removed = true
+	if removed and not defer_save:
+		save()
+	return removed
+
+
 func apply_ready_made_deck(deck_dict: Dictionary, deck_name: String, unlock_all_cards := true) -> Dictionary:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()

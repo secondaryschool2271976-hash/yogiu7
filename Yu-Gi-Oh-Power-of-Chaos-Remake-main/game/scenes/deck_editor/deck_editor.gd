@@ -313,6 +313,7 @@ func _init(game_id: String, mode := "edit") -> void:
 
 const LOCALIZED_SCRIPTS := ["dlg_export_ok", "dlg_export_cancel", "dlg_import_ok", "dlg_import_cancel"]
 const DeckCodeLib = preload("res://core/deck_code.gd")
+const ImportPickerLib = preload("res://scenes/deck_editor/deck_import_picker.gd")
 var _code_deck_name := ""
 
 func _script(name: String) -> Layout:
@@ -2959,7 +2960,7 @@ func _deck_files() -> PackedStringArray:
 
 ## Importar: lista grande con seleccion multiple (reemplaza la ventana pequena del original,
 ## donde un toque en la fila equivocada importaba ese mazo al instante).
-func _open_import_picker(notice := "", notice_code := "") -> void:
+func _open_import_picker(notice := "", notice_code := "", start_imported := false) -> void:
 	var picker: CanvasLayer = preload("res://scenes/deck_editor/deck_import_picker.gd").new()
 	var ready_decks: Array[Dictionary] = []
 	for key: String in ReadyDecks.keys():
@@ -2978,7 +2979,7 @@ func _open_import_picker(notice := "", notice_code := "") -> void:
 			for z: String in ["main", "side", "fusion"]:
 				n_cards += (pj.get(z, []) as Array).size()
 		ready_decks.append({"path": entry.get("path", ""), "label": "%s    (%d)" % [lbl, n_cards] if n_cards > 0 else lbl, "name": lbl})
-	picker.setup(_decks_dir(), SaveData.user_imported_deck_names(_deck_files()), ready_decks, notice, notice_code, _deck_codes())
+	picker.setup(_decks_dir(), SaveData.user_imported_deck_names(_deck_files()), ready_decks, notice, notice_code, _deck_codes(), start_imported)
 	_modal = picker
 	_hover = ""
 	_pressed = ""
@@ -3003,6 +3004,9 @@ func _open_import_picker(notice := "", notice_code := "") -> void:
 		_modal = null
 		picker.queue_free()
 		_open_recover_deck_code_dialog())
+	picker.delete_requested.connect(func(names: PackedStringArray) -> void:
+		_modal = null
+		_delete_imported_decks(names))
 	picker.add_code_requested.connect(func(deck_name: String) -> void:
 		_modal = null
 		picker.queue_free()
@@ -3307,6 +3311,25 @@ func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 	SaveData.save()
 	_close_code_dialog()
 	_open_import_picker("تم استرداد الديك بالكود:", code)
+
+
+## Borrar dikes importados: se van el archivo y sus datos, y el aviso dice cuantos se fueron.
+## El dike activo del juego no se toca: borrar de la lista no es perder la partida en curso.
+func _delete_imported_decks(names: PackedStringArray) -> void:
+	var removed := 0
+	for n: String in names:
+		if SaveData.delete_imported_deck(n, true):
+			removed += 1
+	SaveData.save()
+	var total := names.size()
+	var notice := ""
+	if removed == total:
+		notice = "تم حذف الديك" if total == 1 else "تم حذف %s" % ImportPickerLib.count_text(total)
+	elif removed == 0:
+		notice = "تعذر حذف الديك" if total == 1 else "تعذر حذف %s" % ImportPickerLib.count_text(total)
+	else:
+		notice = "تم حذف %s وتعذر حذف الباقي" % ImportPickerLib.count_text(removed)
+	_open_import_picker(notice, "", true)
 
 
 func _open_file_dialog(mode: String) -> void:
