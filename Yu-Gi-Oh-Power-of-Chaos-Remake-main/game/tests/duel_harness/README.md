@@ -608,3 +608,35 @@ grep; one prints nothing at all.
 
 If a red looks like an engine defect, read the warnings before the assertion. On 2026-12-07 two "engine defects"
 were shape 3 and shape 4, and both warnings were printed in the log the whole time.
+
+## The record-only-harness merge: the two conflicts, and what the losing side would have cost
+
+Merged 2026-12-07 onto `build-100` at 9888b3e1 (result commit af0bf4d5, tree
+`590f7ef3598f8204c838c270460dde4a781ab46e`; the single-commit form on origin is 51271064, same tree, one parent). Both
+conflicts were in this file. This section exists because a resolution recorded only in a commit message is invisible to
+the next lane, which reads the README and not the log.
+
+**Conflict 1, `KNOWN_KEYS`.** Measured on the two sides: `build-100` carried 163 keys and the record-only-harness branch
+carried 162, and neither set contained the other. Three keys existed only on `build-100` (`chain_p`, `discard_pick`,
+`moves_to`) and two only on the harness side (`expect_space`, `picks`). The resolution took the **union**: 165 keys,
+nothing dropped. The losing alternative, taking either side's list whole, is not a style choice: the harness *rejects*
+an unknown key, so a dropped key does not fail where the merge happened, it fails later as an unrelated fixture going
+red with a message about a key nobody in that lane ever wrote. Five keys is five lanes' worth of confusing failure, and
+the merge would have looked clean. (Against the record-only-harness tip as delivered, at 96f7877d with 158 keys, the
+union side was also missing `lang`, `pick`, `pick_ids` and `list_ans` - those had been absorbed on the `build-100` side
+by the time of this merge, so the union keeps them there.)
+
+**Conflict 2, `PF08`.** `build-100` refused all three of its cases as `PF08`: a card in the Field Spell zone, a card
+misplaced into an S/T zone, and a card misplaced into a monster zone. The harness side split them into `PF08A` refused
+and `PF08B`/`PF08C` **warned**, with a shorter message. The resolution kept **`build-100`'s refusals** for all three,
+under the harness side's split ids and with `build-100`'s longer message ("the board this fixture builds is one the game
+cannot produce, so every cell built on it measures nothing"). The losing alternative, warnings, is the failure this whole
+instrument exists to prevent: a warning lets a cell run on a board the game cannot produce and still print PASS, so a
+fixture with a card in the wrong zone would have contributed greens that mean nothing. A refusal costs a lane one
+fixture fix; a warning costs every reader the ability to trust the row.
+
+**Open item, not fixed here (documented rather than silently changed).** `PF08B` and `PF08C` are called as refusals in
+the code but both ids are still listed in `PF_WARN_RULE_IDS` and absent from `PF_REJECT_RULE_IDS`, so the pre-flight
+prints their events in the *warnings* table while the calls that produced them are `_pf_rej`. The counts themselves are
+right and the reject total includes them; only the table they print in is wrong. The fix is moving two strings between
+two lists, and it is deliberately not bundled with a merge: it changes the numbers lanes compare across runs.
