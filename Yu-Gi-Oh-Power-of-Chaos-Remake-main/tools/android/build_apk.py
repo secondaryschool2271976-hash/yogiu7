@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,6 +63,24 @@ def run(command, log, cwd=None, bootstrap=False):
         raise RuntimeError(f"{log}: {text[-5000:]}")
     print("PASS", log, flush=True)
     return text
+
+
+def check_pool_indices():
+    """Card rows the duel engine cannot see are worse than a missing card: they ship as a filler
+    Trap while the collection screen still lists them. game/tests/check_pool_indices.py asserts the
+    pool against CardTables.MAX_INDEX and index uniqueness.
+
+    Duplicate internal_ids are fatal too, with no exception passed: build-100's pool has none, so a
+    duplicate is a real defect and has to stop the build rather than print and pass. A check that
+    ships with its own carve-out is how the carve-out becomes permanent.
+    """
+    script = ROOT / "game/tests/check_pool_indices.py"
+    result = subprocess.run([sys.executable, str(script)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    text = result.stdout.decode("utf8", "replace").strip()
+    print(text, flush=True)
+    if result.returncode:
+        raise RuntimeError("card pool indices are invalid, the engine would drop rows:\n" + text)
 
 
 def android_project(text):
@@ -169,6 +188,7 @@ def main():
         assert args.previous_apk.is_file(), "Missing previous APK for certificate comparison"
     if not args.engine_only:
         assert (data / "inventory.json").is_file(), "Missing optimized data"
+        check_pool_indices()
     if STAGE.exists():
         raise RuntimeError(f"Inspect the previous build before replacing {STAGE}")
     OUT.mkdir(parents=True, exist_ok=True)
