@@ -1493,3 +1493,22 @@ other step touched: the diff is 13 insertions, 0 deletions, all inside the `end_
 `tp` (6610-6620) is byte-for-byte unchanged. Line numbers below 7216 are as on `38c6c795`; below that they are +13.
 UNMEASURED until a cell runs it with a board on the other player: the pair that proves it is one end-phase cell that
 declares `tp` and shows the answer used, alongside one that declares nothing and shows the gate still reads false.
+
+S6. **The tree that was never imported (entry 38), and what it does and does not cost.** A fresh worktree has no
+`.godot/global_script_class_cache.cfg`, so no `class_name` registers, the autoload scripts that use them fail to
+compile, and the run prints `Parse Error: Identifier "NewLadder" not declared at autoload/game.gd:1075` and a dead
+`Assets` before a cell executes. Landed on `record-only-harness` as `9826ee2`: `bootstrap_class_cache.sh` (grep the
+cache for `CustomDuelOps`, one `--import` if it is missing, exit 4 if the import does not register it), called by
+`run_scenarios.sh` and `run_checked.sh` before the first cell, and both runners now mark a run VOID when its log
+carries `not declared in the current scope`, `Failed to instantiate an autoload` or `Failed to load script
+res://autoload`. README md5 `fb425d98a93d310156f9214256adae2d`, 2,037 lines, 38 entries; driver unchanged at
+`211189c2`. Controls run on the script itself with a stub binary: missing cache plus an import that registers nothing
+exits 4; missing cache plus an import that registers `CustomDuelOps` exits 0; a good cache takes the fast path and
+never calls the binary; a cache holding only another class imports again. The VOID pattern was shown to fire on the
+three lines and to stay quiet on a `== TRAILER` and a `== GAME` line.
+Two claims corrected here rather than carried: the five logs holding `Identifier CustomDuelOps not declared`
+(`b94_horus1`, `kb_core`, `ro48_dp_kaiba_trib`, `ro48_h3406g2`, `yg_core`) carry no CELL, no CENSUS, no TRAILER and no
+HARNESS md5, so they are UNMEASURED and nothing in the register rests on them; and a dead autoload does not change the
+pile/slot/zone path - the six `Assets` reads under the ops layer are `Assets.lang` inside prompt-string helpers, so the
+cost is prompt TEXT. Whether any green moves when the autoload comes back is UNMEASURED and owed: one known-green and
+one known-red cell on an imported tree, then the same two on a cacheless one.
