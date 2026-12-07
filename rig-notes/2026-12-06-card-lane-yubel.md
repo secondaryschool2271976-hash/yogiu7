@@ -1564,3 +1564,23 @@ and that card's search is a different filter and a different arm. The next cell 
 Ritual Spells in the Deck and the same row pair.
 
 Log probe_2870_newpair_2fa50034.
+
+
+## 2626 Reactor Slime: the missing tokens survive the game's own hand-action route (2026-12-07)
+
+The earlier red came from the injected Core summon route, which has manufactured defects before, so the question was
+whether it survives an honest summon. It does, on the strongest route this driver has short of a screen tap.
+
+Cell probe_2626_hand.json on a6a2a070: 2626 in the hand, act kind core_hand_action, action 0 (Normal Summon), which
+is the game's own hand-action handler f53a400 - the same entry the UI reaches after the menu pick - not the
+injection. The harness printed the menu mask for that card: mask=0x11, normal=true, set=true, ss=false, so the
+summon really was offered and taken. Board after: field { 0: "2626@500" }, hand one card lighter, no tokens. Zones
+1 and 2 hold nothing, so "expected p0.field.1 == 1923, got 0" stands.
+
+Route notes for whoever picks this up: st_native has no normal-summon op (its ops are set/activate/hand_activate/
+attack/destroy/discard/end_phase/next_turn/...), card_action is a FIELD card-menu dispatch only (it reads the zone
+word, so a hand card reads idx=0 and the act does nothing), and core_hand_action is the hand route, with action 0 =
+Normal Summon, 4 = Set, 10/11 = Special Summon.
+
+What is still missing before this is a product finding rather than a strong lead: a true screen tap on the hand
+card in a real duel. Log probe_2626_hand_2fa50034.
