@@ -546,3 +546,35 @@ func press_hand(s: Node, i: int) -> String:
 	up.position = at
 	get_viewport().push_input(up)
 	return "PRESS slot=%d hit=%s | at_press %s" % [i, JSON.stringify(s._hit_card(p)), st]
+
+var _scan_slot := -1
+var _scan_state := 0
+var _scan_wait := 0
+var _scan_result := ""
+
+func act_scan(s: Node) -> bool:
+	if _scan_result != "":
+		return true
+	if _scan_state == 0:
+		_scan_slot += 1
+		if _scan_slot > 5:
+			_scan_result = "ACTSCAN none: no hand slot offers Activate"
+			return true
+		print("UI: ", press_hand(s, _scan_slot))
+		_scan_state = 1
+		_scan_wait = 0
+		return false
+	_scan_wait += 1
+	if _scan_wait < 25:
+		return false
+	if _find_button(get_tree().root, "Activate") != null:
+		_scan_result = "ACTSCAN slot=%d offers Activate (left open)" % _scan_slot
+		return true
+	var c := _find_button(get_tree().root, "✕ Cancel")
+	if c != null:
+		c.emit_signal("pressed")
+	_scan_state = 0
+	return false
+
+func act_report() -> String:
+	return _scan_result

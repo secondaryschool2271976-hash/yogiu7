@@ -5,10 +5,12 @@
  "steps": [
   {"wait": 300},
   {"waitfor": "probe_tick(s) and hover_once(s) and mask_tick(s)", "max": 1500, "unjudged": true},
-  {"eval": "press_hand(s,0)"},
-  {"wait": 30},
-  {"eval": "hand_scan(s)"},
+  {"waitfor": "act_scan(s)", "max": 600, "unjudged": true},
+  {"eval": "act_report()"},
   {"listbuttons": true},
-  {"shot": "real_duel_press"}
+  {"press": "Activate"},
+  {"wait": 120},
+  {"eval": "hand_scan(s)"},
+  {"shot": "real_duel_activate2"}
  ]
 }
