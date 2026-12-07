@@ -1,0 +1,305 @@
+{
+ "scenarios": [
+  {
+   "name": "FU-CLASS continuous-atk: 3200 Escuridao with two Elemental HEROes in its own GY gains 100 each, so effective ATK must read base+200 rather than base.",
+   "field": [
+    [
+     {
+      "card": 3200,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": []
+   },
+   "expect": {
+    "p0.atk.0": 2700
+   },
+   "grave": [
+    [
+     2557,
+     2556
+    ],
+    []
+   ]
+  },
+  {
+   "name": "FU-CLASS continuous-atk CONTROL: same Escuridao with an empty GY reads base ATK, which is what makes the 2700 the effect and not the printed number.",
+   "field": [
+    [
+     {
+      "card": 3200,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": []
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   }
+  },
+  {
+   "name": "FU-CLASS protection: 3148 Phoenix Enforcer 2100 attacks 3149 Bladedge 2600 in attack position; it cannot be destroyed by battle and survives, 500 damage.",
+   "field": [
+    [
+     {
+      "card": 3148,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3148,
+    "p1.field.0": 3149,
+    "p0.lp": 7500
+   }
+  },
+  {
+   "name": "FU-CLASS protection CONTROL: 3146 Mudballman 1900 attacks the same Bladedge 2600 and dies, 700 damage.",
+   "field": [
+    [
+     {
+      "card": 3146,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3149,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p1.field.0": 3149,
+    "p0.lp": 7300
+   }
+  },
+  {
+   "name": "FU-CLASS battle-piercing: 3151 Plasma Vice 2600 attacks 2557 Burstinatrix 800 in defense position, so the 1800 difference lands as piercing damage.",
+   "field": [
+    [
+     {
+      "card": 3151,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 6200,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "FU-CLASS battle-piercing CONTROL: 3146 Mudballman 1900 attacks the same defense-position 2557 and inflicts nothing.",
+   "field": [
+    [
+     {
+      "card": 3146,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 2,
+      "phase": 2
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "bp_ans": 0
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000,
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "FU-CLASS end-phase-shuffle: 3222 Aqua Neos on the field through the End Phase must return to the Extra Deck, leaving the zone empty.",
+   "field": [
+    [
+     {
+      "card": 3222,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "FU-CLASS end-phase-shuffle CONTROL: 3146 Mudballman on the same route stays on the field, so the empty zone above is the clause and not the step clearing the board.",
+   "field": [
+    [
+     {
+      "card": 3146,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3146
+   }
+  }
+ ]
+}

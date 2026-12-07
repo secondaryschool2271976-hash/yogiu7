@@ -1,0 +1,75 @@
+{
+ "scenarios": [
+  {
+   "name": "FU-CLASS continuous-atk: 3200 Escuridao with two Elemental HEROes in its own GY gains 100 each, so effective ATK must read 2700, not the printed 2500.",
+   "field": [
+    [
+     {
+      "card": 3200,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     2557,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 1,
+      "tp": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2700
+   }
+  },
+  {
+   "name": "FU-CLASS continuous-atk CONTROL: same Escuridao with an empty GY reads 2500, so the 200 above is the clause and not the printed number.",
+   "field": [
+    [
+     {
+      "card": 3200,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn",
+      "n": 1,
+      "phase": 1,
+      "tp": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.atk.0": 2500
+   }
+  }
+ ]
+}

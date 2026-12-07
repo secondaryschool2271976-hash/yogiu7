@@ -1,0 +1,82 @@
+{
+ "scenarios": [
+  {
+   "name": "FU-CLASS on-special-summon: 2560 Infernal Rage fires its Special Summon trigger with 3217 Favorite Hero on top of the deck; the hand is cleared after the deal so anything in it came from the effect. Both ends declared.",
+   "field": [
+    [
+     {
+      "card": 2560,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3217
+    ],
+    []
+   ],
+   "clear_hand": true,
+   "act": {
+    "kind": "summon_trigger",
+    "card": 2560,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "special"
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    3217
+   ],
+   "expect": {
+    "p0.hand.has:3217": 1,
+    "p0.deck.has:3217": 0
+   }
+  },
+  {
+   "name": "FU-CLASS on-special-summon CONTROL: 3150 Wildedge takes the same Special Summon trigger, same cleared hand, same deck top, and moves nothing.",
+   "field": [
+    [
+     {
+      "card": 3150,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     3217
+    ],
+    []
+   ],
+   "clear_hand": true,
+   "act": {
+    "kind": "summon_trigger",
+    "card": 3150,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "how": "special"
+   },
+   "expect": {
+    "p0.hand.has:3217": 0,
+    "p0.deck.has:3217": 1
+   }
+  }
+ ]
+}
