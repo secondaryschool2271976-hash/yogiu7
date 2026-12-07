@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "2958 My Body as a Shield: a chain link that destroys a monster -> the Spell resolves and pays 1500 LP (the negate itself needs a real chain entry, see the note)",
+   "name": "2958 My Body as a Shield: a real chain link that destroys a monster -> pays 1500 LP and the negate destroys the monster the link names",
    "hand": [
     [],
     []
@@ -14,7 +14,13 @@
       "c": 1
      }
     ],
-    []
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
    ],
    "act": {
     "p": 0,
@@ -25,13 +31,18 @@
     "ctx": {
      "event": "chain_negate",
      "destroys_monster": true,
-     "target_link": -1,
+     "target_link": 0,
      "chain_p": 1,
      "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
     }
    },
    "expect": {
-    "p0.lp": 6500
+    "p0.lp": 6500,
+    "p1.field.0": 0
    }
   },
   {
@@ -104,7 +115,7 @@
    "skip_resolve": true
   },
   {
-   "name": "2944 Anti-Spell: 2 Spell Counters on our side pay for the negation, and both are gone after it",
+   "name": "2944 Anti-Spell: 2 Spell Counters pay for the negation, both are gone after it, and the negate destroys the monster the link names",
    "hand": [
     [],
     []
@@ -133,7 +144,7 @@
     "ctx": {
      "event": "chain_negate",
      "is_spell": true,
-     "target_link": -1,
+     "target_link": 0,
      "chain_p": 1,
      "other": 1
     },
@@ -144,10 +155,15 @@
       "kind": "spell",
       "n": 2
      }
-    ]
+    ],
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
    },
    "expect": {
-    "p0.counter.0": 0
+    "p0.counter.0": 0,
+    "p1.field.0": 0
    }
   },
   {
@@ -242,7 +258,7 @@
    "skip_resolve": true
   },
   {
-   "name": "3040 Judgment of Anubis: discards the hand card, then the optional destroy takes the opponent's face-up monster",
+   "name": "3040 Judgment of Anubis: discards (335 to GY), and the optional destroy takes the opponent face-up monster",
    "hand": [
     [
      335
@@ -276,7 +292,7 @@
      "event": "chain_negate",
      "is_spell": true,
      "destroys_st": true,
-     "target_link": -1,
+     "target_link": 0,
      "chain_p": 1,
      "other": 1
     },
@@ -286,7 +302,11 @@
     ],
     "list_picks": [
      0
-    ]
+    ],
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
    },
    "expect": {
     "p0.grave.has:335": true,
@@ -333,7 +353,7 @@
    "skip_resolve": true
   },
   {
-   "name": "3102 Trap Jammer: Battle Phase, a Trap on the chain -> the gate accepts it (the negate itself needs a real chain entry, see the note)",
+   "name": "3102 Trap Jammer: Battle Phase, a real chain link -> the negate destroys the monster the link names",
    "hand": [
     [],
     []
@@ -346,7 +366,13 @@
       "c": 1
      }
     ],
-    []
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
    ],
    "act": {
     "p": 0,
@@ -357,14 +383,19 @@
     "ctx": {
      "event": "chain_negate",
      "is_trap": true,
-     "target_link": -1,
+     "target_link": 0,
      "chain_p": 1,
      "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
     }
    },
    "phase": 3,
-   "expect_can": true,
-   "skip_resolve": true
+   "expect": {
+    "p1.field.0": 0
+   }
   },
   {
    "name": "CONTROL 3102: the same Trap outside the Battle Phase -> not activatable",
