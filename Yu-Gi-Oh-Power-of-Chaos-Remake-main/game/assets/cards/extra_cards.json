@@ -41440,6 +41440,134 @@
  "card_shape": "fusion",
  "custom_effect": true
 }
+,
+  {
+   "index": 2021,
+   "internal_id": 3685,
+   "password": "22093873",
+   "names": {
+    "eng": "Masked HERO Divine Wind",
+    "ara": "الرياح السماوية، البطل المقنّع"
+   },
+   "descriptions": {
+    "eng": "Must be Special Summoned with \"Mask Change\" and cannot be Special Summoned by other ways. Cannot be destroyed by battle. Your opponent can attack with only 1 monster during each Battle Phase. When this card destroys an opponent's monster by battle and sends it to the Graveyard: You can draw 1 card.",
+    "ara": "يجب استدعاؤه بشكل خاص بـ\"تغيير القناع\" ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. لا يمكن تدميره في معركة. يمكن لخصمك الهجوم بوحش 1 فقط خلال كل مرحلة معركة. عندما تدمّر هذه البطاقة وحشًا للخصم في معركة ويُرسَل إلى المقبرة: يمكنك سحب بطاقة 1."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 7,
+   "image": "ad_22093873.webp",
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 2700,
+   "defense": 1900,
+   "level": 8,
+   "attribute": "wind",
+   "type_id": 15,
+   "kind_bits": 2,
+   "category": "monster",
+   "prop": 3506052286,
+   "monster_kind": "fusion",
+   "subcategory": "normal",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [
+    "fusion"
+   ],
+   "frame_type": "fusion",
+   "card_shape": "fusion",
+   "custom_effect": true
+  },
+  {
+   "index": 2022,
+   "internal_id": 3686,
+   "password": "10920352",
+   "names": {
+    "eng": "Masked HERO Vapor",
+    "ara": "البخاريّ، البطل المقنّع"
+   },
+   "descriptions": {
+    "eng": "Must be Special Summoned with \"Mask Change\". Cannot be destroyed by card effects.",
+    "ara": "يجب استدعاؤه بشكل خاص عبر \"تغيير القناع\". لا يمكن تدميره بواسطة تأثير البطاقات."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 7,
+   "image": "ad_10920352.webp",
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 2400,
+   "defense": 2000,
+   "level": 6,
+   "attribute": "water",
+   "type_id": 15,
+   "kind_bits": 2,
+   "category": "monster",
+   "prop": 1828315336,
+   "monster_kind": "fusion",
+   "subcategory": "normal",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [
+    "fusion"
+   ],
+   "frame_type": "fusion",
+   "card_shape": "fusion",
+   "custom_effect": true
+  },
+  {
+   "index": 2025,
+   "internal_id": 3694,
+   "password": "36625827",
+   "names": {
+    "eng": "Destiny HERO - Dread Servant",
+    "ara": "بطل المصير - خادم الفزع"
+   },
+   "descriptions": {
+    "eng": "If this card is Normal Summoned: Place 1 Clock Counter on each \"Clock Tower Prison\". When this card is destroyed by battle and sent to the GY: You can target 1 Spell/Trap you control; destroy that target.",
+    "ara": "(1) إذا اُستُدعِيت هذه البطاقة بشكل عادي: فضع عداد ساعة 1 على كل \"سجن برج الساعة\".\n(2) عندما تُدمَّر هذه البطاقة في المعركة وتُرسَل إلى المقبرة: يمكنك استهداف سحر/فخ 1 تتحكم به؛ دمِّر ذلك الهدف."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 7,
+   "image": "ad_36625827.webp",
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 400,
+   "defense": 700,
+   "level": 3,
+   "attribute": "dark",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "prop": 1190416454,
+   "monster_kind": "effect",
+   "subcategory": "normal",
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+  }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

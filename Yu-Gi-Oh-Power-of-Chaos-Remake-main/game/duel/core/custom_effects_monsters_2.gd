@@ -35,6 +35,11 @@ const IDS: Array[int] = [
 	# IDS entry, so CustomCardEffects.handles() said false and the router skipped them before can_activate/resolve was
 	# ever asked. Their clauses are below, one branch per card.
 	3212, 3214, 3227,
+	# 2026-12-07 negate/fusion lane. Same reason again: no IDS entry means handles() is false and the router
+	# never asks the card anything, so its printed clause silently does nothing while the row sits in the pool.
+	3685, 3686,
+	# 3694 Destiny HERO - Dread Servant: its battle-destruction trigger is written below with the others.
+	3694,
 	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
 	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
 	# 3266 Electrum has none, which is why its first cell read the printed 2900).
@@ -2193,6 +2198,24 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 	# Elemental HERO Nova Master (3213): "If this card destroys an opponent's monster by battle: Draw 1 card."
 	if acid == 3213 and def_destroyed and not CustomDuelOps.is_skill_drain_active(duel):
 		CustomDuelOps.draw(duel, atk_p, 1)
+	# Masked HERO Divine Wind (3685): "When this card destroys an opponent's monster by battle: Draw 1 card."
+	if acid == 3685 and def_destroyed and not CustomDuelOps.is_skill_drain_active(duel):
+		CustomDuelOps.draw(duel, atk_p, 1)
+	# Destiny HERO - Dread Servant (3694): "When this card is destroyed by battle and sent to the GY: You can
+	# target 1 Spell/Trap you control; destroy that target." It can be the attacker or the defender, and the
+	# target is its controller's choice, taken through the engine's own zone picker; with no picker available
+	# (headless, CPU) choose_zone takes the first zone, which is the same fallback every other picker here uses.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		var dsv_p: int = -1
+		if atk_destroyed and acid == 3694:
+			dsv_p = atk_p
+		elif def_destroyed and dcid_rec == 3694:
+			dsv_p = def_p
+		if dsv_p >= 0:
+			CustomDuelOps.optional_effect(duel, dsv_p, 3694, func() -> void:
+				var dsv_ch: Dictionary = CustomDuelOps.choose_zone(duel, dsv_p, func(_d, pl, zz, _i): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(_d, pl, zz) != 0, true, false)
+				if not dsv_ch.is_empty():
+					CustomDuelOps.destroy_zone(duel, int(dsv_ch["p"]), int(dsv_ch["z"])))
 	# Wake Up Your Elemental HERO (3183): "After damage calculation, if this card battled a monster: Destroy that
 	# monster, and if you do, inflict damage to your opponent equal to its original ATK." The defender may already
 	# be gone from the battle itself, so its id comes from dcid_rec and the burn is read from the card table.
@@ -3065,6 +3088,17 @@ static func on_continuous_enforce(duel) -> void:
 			if CustomDuelOps.zone_idx(duel, pl, z) == 0 or not CustomDuelOps.is_face_up(duel, pl, z):
 				continue
 			var cid = CustomDuelOps.zone_id(duel, pl, z)
+			# Masked HERO Vapor (3686): "Cannot be destroyed by card effects." indest_effect is read by the effect
+			# destroy path and by native_effect_destroy_blocked, so it covers a custom effect and a native card alike.
+			# Skill Drain turns it off, which is why the flag is only written while sd is false.
+			if cid == 3686 and not sd:
+				CustomDuelOps.zflags(duel, pl, z)["indest_effect"] = true
+			# Masked HERO Divine Wind (3685): "Cannot be destroyed by battle. Your opponent can attack with only 1
+			# monster during each Battle Phase." The cap is the engine's own per-turn flag, stamped with this turn so
+			# it expires by itself, and it is written on the OPPONENT of the card's controller.
+			if cid == 3685 and not sd:
+				CustomDuelOps.zflags(duel, pl, z)["indest_battle"] = true
+				CustomDuelOps.set_pflag_net(duel, 1 - pl, "max_attackers_turn", CustomDuelOps.turn_number(duel))
 			if not sd and not CustomDuelOps.is_atk_pos(duel, pl, z) and CustomDuelOps.has_faceup_id(duel, 1 - pl, 3123) and CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, pl, z)) == 10:
 				CustomDuelOps.change_position(duel, pl, z, 0, -1) # Insect Princess: opposing Insects stay in Attack Position
 			if cid == 3125 and not CustomDuelOps.is_atk_pos(duel, pl, z) and not sd:
