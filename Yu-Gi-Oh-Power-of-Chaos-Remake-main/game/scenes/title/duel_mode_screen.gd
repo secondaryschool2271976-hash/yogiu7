@@ -51,6 +51,11 @@ const BACK_H := 16.0
 const BAND_W := 242.0
 const BAND_H := 14.0
 const BAND_GAP := 6.0
+## Joey's panel art carries the baked "DUELIST LV." bar between two of its rows. Cutting that band
+## leaves the four rows filling the panel edge to edge, so the first plaque would sit on the wood
+## frame itself. The title screen's duel submenu gives it the same 19 px header
+## (scenes/title/title_screen.gd, _read_menu), so both screens read the same.
+const JOEY_HEAD := 19.0
 
 var game := "yugi"
 var _rows: Array[Dictionary] = []
@@ -106,12 +111,22 @@ func _read_art() -> void:
 			_glow_pos = Vector2(_layout.position(i))
 		_frames.append(Assets.texture("%s/title/%s" % [game, _layout.resource(i)]))
 	if game == "joey" and _base_tex != null:
-		# Joey's art carries the baked "DUELIST LV." bar between MATCH DUEL and REPLAY MODE.
+		# Joey's art is five bands: SINGLE DUEL, MATCH DUEL, the baked "DUELIST LV." bar, REPLAY
+		# MODE and 2-PLAYER DUEL. The bar is band 2 (scenes/title/title_screen.gd drops the same
+		# one). This screen used to cut band 1, which took MATCH DUEL out and left the LV bar in the
+		# panel, so the art under the plaques was the wrong four rows.
 		var rows: int = _rows.size()
 		if rows > 0:
-			var cut := _cut_row(_base_tex, 1, 5)
+			var cut := _cut_row(_base_tex, 2, 5)
 			if cut != null:
 				_base_tex = cut
+			# The glow strip is the same five bands. Leaving it uncut made _row_height() divide a
+			# five-band texture by four rows (62.5 px rows on a 200 px panel): the rows spilled 50 px
+			# past the panel's bottom edge, ran over رجوع and hid the panel's frame. His screenshot.
+			for i in _frames.size():
+				var fcut := _cut_row(_frames[i], 2, 5)
+				if fcut != null:
+					_frames[i] = fcut
 
 
 ## Removes one row band from a texture (the baked level bar in Joey's art).
@@ -135,14 +150,23 @@ func _cut_row(tex: Texture2D, row_index: int, rows: int) -> Texture2D:
 
 
 func _row_height() -> float:
+	var rows := float(maxi(1, _rows.size()))
+	if game == "joey":
+		# The rows fill the panel under its header, so the last one ends on the bottom edge.
+		return maxf(1.0, (_base_rect().size.y - JOEY_HEAD) / rows)
 	if _frames.is_empty():
 		return 37.0
-	return _frames[0].get_height() / float(maxi(1, _rows.size()))
+	return _frames[0].get_height() / rows
+
+
+## Where the first row starts: the glow strip's own origin, plus the header Joey's panel needs.
+func _rows_top() -> float:
+	return _glow_pos.y + (JOEY_HEAD if game == "joey" else 0.0)
 
 
 func _row_rect(i: int) -> Rect2:
 	var w: float = _frames[0].get_width() if not _frames.is_empty() else 347.0
-	return Rect2(_glow_pos + Vector2(0, _row_height() * i), Vector2(w, _row_height()))
+	return Rect2(Vector2(_glow_pos.x, _rows_top() + _row_height() * i), Vector2(w, _row_height()))
 
 
 func _base_rect() -> Rect2:
@@ -331,7 +355,9 @@ func level_line() -> String:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 800, 600), Color(0, 0, 0, 0.58), true)
+	# The canvas is wider than 800 on a phone with stretch aspect expand, and the dim has to
+	# cover it or the art outside the design box stays bright behind the menu.
+	draw_rect(get_viewport_rect(), Color(0, 0, 0, 0.58), true)
 	var font := Assets.ui_font(700)
 	var ar := Assets.lang == "a"
 	var inset := 14.0 if game == "joey" else 0.0
@@ -344,10 +370,11 @@ func _draw() -> void:
 	# the baked English label, which the Arabic plaque has to cover.
 	if not _frames.is_empty() and _sel < _rows.size():
 		var frame: Texture2D = _frames[0]
-		var glow_h: float = _row_height()
-		var gtop: float = glow_h * _sel
-		var grow := Rect2(_glow_pos + Vector2(0, gtop), Vector2(frame.get_width(), glow_h))
-		draw_texture_rect_region(frame, grow, Rect2(0, grow.position.y - _glow_pos.y, grow.size.x, grow.size.y), Color(1, 1, 1, 1))
+		# The strip is one band per row, so the band is the frame's own height over the row count;
+		# the row rect says where it goes (Joey's rows are 45.25 px inside a 50 px band).
+		var band: float = frame.get_height() / float(maxi(1, _rows.size()))
+		var src := Rect2(0, band * _sel, frame.get_width(), band)
+		draw_texture_rect_region(frame, _row_rect(_sel), src, Color(1, 1, 1, 1))
 
 	# 3. The Arabic plaques over the baked English, one per row.
 	if not _frames.is_empty() and not _rows.is_empty():
@@ -357,6 +384,15 @@ func _draw() -> void:
 				first_row.size.x - inset * 2.0,
 				last_row.position.y + last_row.size.y - first_row.position.y - 2.0)
 		draw_rect(block, Color(0.06, 0.09, 0.16), true)
+		if game == "joey":
+			# Cutting the LV bar leaves the top of the baked "SINGLE DUEL" band in the 19 px header
+			# above the first row, and the plaques cover the rest of it. Same plate colour, so the
+			# header reads as one band instead of half-letters showing through the wood.
+			var head_top: float = _base_rect().position.y
+			var head_h: float = _rows_top() - head_top
+			if head_h > 0.0:
+				draw_rect(Rect2(block.position.x, head_top, block.size.x, head_h),
+						Color(0.06, 0.09, 0.16), true)
 		for i in _rows.size():
 			var r := _row_rect(i)
 			var is_sel := i == _sel
