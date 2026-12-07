@@ -843,3 +843,16 @@ clause illegal and the board untouched; and 3203 alone has nothing to Tribute, s
 
 Fixture note: this clause opens a target dialog, so the cell must declare answers: [1]. With no
 declared answer the pump picks 0 and the Tribute never happens - a red that says nothing about the card.
+
+### Which 3203 red is which (correcting two file names)
+
+Three runs, in order, and the names in /downloads did not follow them:
+1. clause_3203_red_before_2fa50034.log - the true base-tree red. No arms, no IDS entry:
+   can_activate FALSE, the act REFUSED, board untouched at 3203@2500 with 2555@1000 beside it.
+2. clause_3203_arms_without_IDS_2fa50034.log - the arms added, 3203 still absent from IDS:
+   can_activate FALSE again, act refused, same untouched board. This is the run that proves the
+   registration is what gates the arms; without the IDS line they are dead code.
+3. clause_3203_registration_missing_2fa50034.log - MISNAMED. This is AFTER the IDS fix: can_activate
+   TRUE, the target dialog opens, and the cell fails only because no answer was declared (PUMP GAP,
+   answered 0 by default, nothing Tributed). It shows the dialog needs answers [1]; it says nothing
+   about registration. Read run 2, not this file, for the registration evidence.
