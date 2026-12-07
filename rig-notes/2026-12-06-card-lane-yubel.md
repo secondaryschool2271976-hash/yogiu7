@@ -465,3 +465,104 @@ Yubel is its material.
 
 Fixture: probe_fu_2559.json (2 cells). Log: fu1.log. Branch card-fix-hero-ids, attached, not pushed as a
 separate branch tip; notes commit on origin/reference.
+
+## Fusion register (driver d9391ad6, md5 211189c2)
+
+The register the parent asked for: per Fusion, its trigger class, whether the class route is proven on this
+driver, and whether the card's own clause exists in code at all. Class evidence below; the code read is a
+text-and-handler read, not a duel.
+
+Class routes measured this run, each with a control that can fail:
+
+| class | cell | result | control |
+|---|---|---|---|
+| battle-destroy | 2559 attacks 2557 in attack position | lp1 5900 (900 battle + 1200 burn) | 3146 same board: 7300, battle damage only |
+| continuous-atk | 3200 Escuridao, 2 E-Heroes in GY | effective ATK 2700 | same card, empty GY: 2500 |
+| protection | 3148 Phoenix Enforcer 2100 attacks 3149 Bladedge 2600 | 3148 survives, lp0 7500 | 3146 same attack: destroyed, lp0 7300 |
+| battle-piercing | 3151 Plasma Vice 2600 vs 2557 in defense | lp1 6200 | 3146 same attack: lp1 8000 |
+| end-phase-shuffle | 3222 Aqua Neos through end_phase | zone empty (returned to Extra Deck) | 3146 same route: still on the field |
+| on-special-summon | 2560 SS trigger, deck top 3217 | clause fires and 3217 reaches the hand | NOT CLEAN, see below |
+| on-fusion-summon | none | no card in this class has a handler, so there is nothing to measure | n/a |
+
+on-special-summon is the one class route I am not claiming. Every attempt put 3217 in the hand in BOTH the
+card cell and the Wildedge control, with the deck also holding a copy, so the deck-top declaration delivers a
+copy into the hand independently of the effect. That is a fixture artifact of the same shape as the 3159 filler
+path: the effect's own add is visible in the trace (hand gains, deck loses) but the control cannot separate it.
+The class needs a deck-only declaration before it is claimed. probe_fu_ss.json is committed as the record of
+that, not as a green.
+
+Code read, 48 cards: 24 present, 7 partial, 16 absent, 1 inert-correct.
+
+- present: the card id has its own branch (`cid == N`, `acid == N`, or a match label) in
+  custom_effects_monsters_1.gd, custom_effects_monsters_2.gd or the ops/extra tables.
+- partial: the card is handled only by a shared list (the contact-fusion End Phase return, or the contact-fusion
+  recipe check) and its own printed ignition clause has no branch.
+- absent: the id appears only in the HERO_IDS/ELEMENTAL_HERO_IDS constants, the material maps, the deck lists,
+  or a proof/test file. Nothing implements the clause.
+- inert-correct: 3146 Mudballman, which prints no effect, measured inert above.
+
+| id | name | class | clause in code | evidence |
+|---|---|---|---|---|
+| 2559 | Elemental HERO Flame Wingman | battle-destroy | present | monsters_1:2332 |
+| 2560 | Elemental HERO Flame Wingman - Infernal Rage | on-special-summon | present | monsters_1:1918-1919 |
+| 2563 | Elemental HERO Neos Kluger | battle-destroy | present | monsters_1:2181 |
+| 2564 | Elemental HERO Neos Knight | continuous-atk | present | monsters_1:1645/2872 |
+| 2565 | Elemental HERO Shining Flare Wingman | battle-destroy | present | monsters_1:2332/2875 |
+| 2567 | Elemental HERO Tempest | ignition | present | monsters_1:829/1199 |
+| 2568 | Elemental HERO Thunder Giant | ignition | present | monsters_1:831/1208 |
+| 2569 | Elemental HERO Thunder Giant - Voltic Thunder | on-special-summon | present | monsters_1:1932-1933 |
+| 3145 | Elemental HERO Steam Healer | battle-destroy | present | monsters_2:1635 |
+| 3146 | Elemental HERO Mudballman | inert | inert-correct | monsters_2:3 (comment: no effect besides its Fusion Summon) |
+| 3147 | Elemental HERO Mariner | other (direct attack) | present | monsters_2:2311 |
+| 3148 | Elemental HERO Phoenix Enforcer | protection | present | monsters_2:2177 + ops:2108 |
+| 3150 | Elemental HERO Wildedge | other (multi-attack) | present | monsters_2:2350 + card_effects:969 |
+| 3151 | Elemental HERO Plasma Vice | battle-piercing | present | monsters_2:2344 + ops:79 |
+| 3182 | Elemental HERO Sunrise | continuous-atk + on-special | absent | none (registry line only) |
+| 3183 | Wake Up Your Elemental HERO | continuous-atk + battle | absent | none |
+| 3184 | Elemental HERO Darkbright | battle-piercing | absent | none |
+| 3188 | Elemental HERO Rampart Blaster | battle-piercing | absent | none |
+| 3200 | Elemental HERO Escuridao | continuous-atk | present | monsters_2:2257 |
+| 3202 | Elemental HERO Inferno | other (battle ATK) | present | monsters_2:1383-1388 |
+| 3203 | Elemental HERO Terra Firma | ignition | present | traps:70/425 |
+| 3204 | Elemental HERO The Shining | continuous-atk | present | monsters_2:2264 |
+| 3205 | Elemental HERO Wild Wingman | ignition | absent | none |
+| 3210 | Elemental HERO Glow Neos | end-phase-shuffle + ignition | partial | EP list only (monsters_2:90) |
+| 3211 | Elemental HERO Magma Neos | end-phase-shuffle | present | monsters_2:177 + EP list |
+| 3213 | Elemental HERO Nova Master | battle-destroy | absent | none |
+| 3215 | Elemental HERO Grandmerge | continuous-atk | absent | none |
+| 3216 | Elemental HERO Shining Phoenix Enforcer | protection + continuous | present | monsters_2:2271 |
+| 3220 | Elemental HERO Shining Neos Wingman | continuous-atk + on-special | present | monsters_2:2277 (ATK only) |
+| 3221 | Elemental HERO Storm Neos | end-phase-shuffle | present | monsters_2:182 |
+| 3222 | Elemental HERO Aqua Neos | end-phase-shuffle + ignition | partial | EP list only |
+| 3223 | Elemental HERO Dark Neos | end-phase-shuffle + ignition | partial | EP list only |
+| 3224 | Elemental HERO Grand Neos | end-phase-shuffle + ignition | partial | EP list only |
+| 3225 | Elemental HERO Chaos Neos | end-phase-shuffle + ignition | partial | EP list only |
+| 3226 | Elemental HERO Flare Neos | end-phase-shuffle + continuous | present | monsters_2:2283 + EP list |
+| 3228 | Elemental HERO Marine Neos | ignition | absent | none (comment only at monsters_2:88) |
+| 3235 | Elemental HERO Necroid Shaman | on-special-summon | absent | none |
+| 3250 | Elemental HERO Great Tornado | on-fusion-summon | absent | none |
+| 3251 | Elemental HERO Clay Guardian | on-special + protection | absent | none |
+| 3260 | Elemental HERO Absolute Zero | continuous-atk | present | monsters_2:2238 |
+| 3261 | Elemental HERO Air Neos | continuous-atk + end-phase | absent | none (test asserts it is NOT in the EP list) |
+| 3262 | Elemental HERO Brave Neos | continuous-atk | present | monsters_2:2249 (Neo-Spacian half documented gap) |
+| 3263 | Elemental HERO Core | ignition + battle | absent | none |
+| 3264 | Elemental HERO Cosmo Neos | on-special + end-phase | partial | contact-fusion attr check only (monsters_2:146) |
+| 3265 | Elemental HERO Divine Neos | ignition | absent | none |
+| 3266 | Elemental HERO Electrum | on-fusion-summon + continuous | absent | recipe only (EXTRA_FUSION_N) |
+| 3267 | Elemental HERO Gaia | on-fusion-summon | absent | recipe only (EXTRA_FUSION_N) |
+| 3268 | Elemental HERO Nebula Neos | on-special + end-phase | partial | none |
+
+The 16 absent ones, named as defects rather than shrugs: 3182 Sunrise (continuous ATK + on-SS search, and the
+attack-declare destroy), 3183 Wake Up Your Elemental HERO, 3184 Darkbright (pierce + defense switch + destroy),
+3188 Rampart Blaster, 3205 Wild Wingman, 3213 Nova Master (draw on battle destroy), 3215 Grandmerge,
+3228 Marine Neos (the random discard), 3235 Necroid Shaman, 3250 Great Tornado, 3251 Clay Guardian,
+3261 Air Neos (its printed End Phase return is not in CONTACT_FUSION_EP_RETURN and hero14_recipes_test.gd:54
+asserts it must not be), 3263 Core, 3265 Divine Neos, 3266 Electrum, 3267 Gaia.
+
+on-fusion-summon is a class-level finding, not three separate ones: 3250, 3266 and 3267 all print
+"When/If this card is Fusion Summoned", and no code path anywhere fires a fusion-summon trigger (grep for
+fusion_summon / on_fusion in the effects modules returns nothing). The class cannot fire for any card.
+
+Fixtures: probe_fu_classes.json (6 cells, green), probe_fu_atk.json (2 cells, green), probe_fu_ss.json
+(2 cells, red on a fixture artifact, kept as the record). Logs: fu2.log, fu3.log, fu10.log.
+Branch card-fix-hero-ids, attached, not pushed.
