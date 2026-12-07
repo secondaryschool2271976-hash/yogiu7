@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "CONTROL for ds_cannot_be_targeted_for_attacks: the same attacker (p1 z0) against a plain face-up monster in p0 z0 with no sanct mark - can_attack_target must answer true here, so the SAME expect (false) must go RED; if it stays green the reader refuses every target and the protection cell cannot fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p1.cantgt.0.0.0": false
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "CONTROL for ds_does_not_stop_direct_attack: p0 controls a plain face-up monster with no sanct mark, so a direct attack is NOT allowed and the SAME expect (true) must go RED; if it stays green can_direct_attack answers true whatever is on the other side and the cell cannot fail",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 47,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "kind": "sanct_final"
+   },
+   "expect": {
+    "p1.direct.0": true
+   },
+   "expect_fail": true
+  }
+ ]
+}
