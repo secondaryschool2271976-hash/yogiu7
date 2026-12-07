@@ -3435,9 +3435,12 @@ is how the next false reject gets built.
 
 ## The click-route population: eleven cells, nine pinned runners (2026-12-07, pre-patch helper f332c5f)
 
-Every cell below drives the real duel scene through `_mouse` (tests/duel_harness/ui_kitab.gd:84), `_rclick` (:129) or
-`_list_marks` (:702), which pass canvas points straight to `Input.parse_input_event` before 0dad3d4. Each runner pins the
+Every cell below drives the real duel scene through `_mouse` (tests/duel_harness/ui_kitab.gd:61), `_rclick` (:105) or
+`_list_marks` (:543), which pass canvas points straight to `Input.parse_input_event` before 0dad3d4. Each runner pins the
 window to the canvas, so the transform is identity and the defect cannot show:
+
+The three line numbers above are corrected to this tree. The entry as first written cited 84, 129 and 702, which are the same
+three helpers in the post-`0dad3d4a` helper; on this tree, where `ui_kitab.gd` is the pre-patch one, they are 61, 105 and 543.
 
     tests/cells/kit.sh:7                  xvfb-run -a -s "-screen 0 800x600x24" $GODOT --resolution 800x600   (ui_kitab)
     tests/cells/run.sh:7                  same pin                                                             (ui_driver)
