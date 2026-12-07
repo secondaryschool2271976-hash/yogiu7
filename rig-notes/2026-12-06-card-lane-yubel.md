@@ -1097,3 +1097,22 @@ already reads normal=false, set=false in the hand menu (CMENU mask=0x0, measured
 Tribue monsters on the field plus the Tribute prompt answered; that cell was not written in this lane. A first attempt
 (core_hand_action action 0 on an empty field) was discarded: it opened the Tribute prompt and read PROMPT LEFT OPEN,
 which measures the prompt and not the rule. 3233 remains untouched.
+
+## Yubel unit 5: 3232's attack-declaration hand Special Summon (2026-12-07)
+
+Base 3e8e7170. CustomEffectsMonsters2.on_attack_declare already existed and is called by CustomCardEffects.
+on_attack_declare (which is what the harness's sanct_attack act drives), so this clause needed no new route: the arm
+runs for the player who is being attacked (1 - atk_p), asks, and Special Summons 3232 from that hand. Once per turn on
+hopt slot 1; the add-or-Set clause keeps slot 2.
+
+Fixture tests/duel_harness/yubel_3232_attack.json, 3 cells, act sanct_attack.
+- D1: 3232 in p0's hand, p1's Bubbleman declares -> 3232 arrives in p0's free zone 1. Red-before (no arm): RED, answer
+  unused. Green-after: GREEN.
+- D2 CONTROL p0's own monster declares the attack: nothing may be summoned (the clause is "an opponent's monster").
+  No answers declared, so a wrongly firing arm shows up as PROMPT LEFT OPEN. GREEN both ways.
+- D3 CONTROL the opponent attacks with no 3232 in hand: zone 1 stays empty. GREEN both ways.
+Green-after: 3 of 3 GREEN, 3 asserts.
+
+Still untouched on 3232: "If this card is Special Summoned: You can add 1 'Yubel'-mentioning Spell/Trap from your Deck
+to your hand, or Set it" and "If this card is destroyed: You can Special Summon 1 of your 'Yubel' that is banished or
+in your hand, Deck, or GY." 3233 remains untouched in full.
