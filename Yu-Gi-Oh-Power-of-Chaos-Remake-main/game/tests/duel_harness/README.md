@@ -3098,7 +3098,11 @@ Re-measured at 3x budget on e548a4c3: all twelve flip_y1 cells unchanged at 600 
 extracted pack).** The register tip `b8f7c7a` carries `96f7877d`, which merges this fix with the four guard fixes of `584f9dd`;
 every number below was measured on `f5550ad3` and has not been re-run on the merged build. The branch needed three fixes before it would run, all found by running it: `f921c89` would not compile
 (`_sc_name` out of scope at 8129, fixed with `_sc_cur`), and the controls kept reading RECORD because `_in_control` is reset at 1959,
-before the verdict (now the scenario's own `expect_fail` key is read). Across the 10 files the trailer printed `DLG UNEXERCISED cells=` per file: **34 declarations**, which is this entry's count, and
+before the verdict (now the scenario's own `expect_fail` key is read). **A control's verdict has to be earned by the control's own act, not inherited from its subject's pass.** That rule is why the split
+below is build-specific: six of these controls read GREEN on `f5550ad3` while never exercising the declaration they carried, and the
+merged build labels them RECORD. Their GREEN was never evidence that a guard had gone.
+
+Across the 10 files the trailer printed `DLG UNEXERCISED cells=` per file: **34 declarations**, which is this entry's count, and
 the per-file sums reach it exactly (4+3+6+7+6+1+1+2+1+3). Re-run one invocation per file, the cells split as follows - file,
 executed, `DLG UNEXERCISED`, verdicts:
 
@@ -3140,7 +3144,9 @@ RECORD, so on the merged build a control whose own act met no dialog takes the s
 reading GREEN. The tip's split is **31 RECORD, 3 controls GREEN, 3 GREEN, 3 RED, 1 control RED**; the three controls that stay GREEN
 are the ones whose subject is a genuine pass (the `83`, `468` and `223` Trap cells). Nothing else moved: `p20_1048`, `p20_265` and
 `p20_265b` still RED for their own reasons, `p20_native_drive`'s control still broken on both builds, `flip_y1`'s three GREEN passes
-still GREEN. The per-file table above is `f5550ad3`'s; this paragraph is the tip's, and the two differ only in those six controls.
+still GREEN. The per-file table above is `f5550ad3`'s; this paragraph is the tip's, and the two differ only in those six controls. Nobody may quote the earlier totals as six controls that
+worked: on `f5550ad3` they read GREEN without ever meeting a dialog, so the colour was hiding the unexercised state rather than
+reporting a guard. The moved controls are the finding, not a side effect of the merge.
 
 **The no-drive half was already guarded, and this entry was wrong to count it.** A flip cell with no `auto_dlg` that leaves a
 dialog, list or `ui_pending` open is caught at scenario end (1996) and reads "PROMPT LEFT OPEN, NOT A DEAD CARD", never green. So
