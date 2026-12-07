@@ -2817,7 +2817,8 @@ never the thing measured, here in the counting code rather than in a cell.
 **Check.** In any log, grep `CONTROL BROKEN` and then read the census on the same file: `controls_broken=0` beside a broken
 control is this defect. One line each, same file, no cross-referencing.
 
-**Fix, built unrun, on `entry-54-broken-control-census`.** The names become the counter: `_ctl_broken_cells` is appended where
+**Fix, built unrun, on `entry-54-broken-control-census`** (commit `5bad55f`, driver `6a6e8b096b0e746d0bf599b5d0a0dff3`, 12222 lines, tree `95c9c6b43dd7f195009387235d4d28886c27a45c`, cut from
+`211189c2` plus this register so the before/after is one defect). The names become the counter: `_ctl_broken_cells` is appended where
 the control breaks, the census and the trailer both print its size, and `_sc_ctl_broken` keeps counting only the cells whose
 bucket chain reached `controls_broken`, so `_census_sum` still equals `executed`. The census prints the overlay first and
 `ctl_broken_bucketed=` after it, so both numbers are visible and the sum still adds up. The exit condition reads the array. No
