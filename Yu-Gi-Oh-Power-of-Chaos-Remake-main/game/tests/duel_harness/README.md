@@ -3844,7 +3844,7 @@ real finding - a card in the game with no data behind it - and belongs on its ow
 **Check.** Before the run, list the ids the effect's filter admits, from `cards.json` or `extra_cards.json` and say which, and require at least two that the filter
 distinguishes - two Fiends at different ATK, not a Fiend and a Spellcaster. Print that list in the cell's log. A cell whose log does
 not carry the candidate list has not shown that a choice existed, whatever the picker did.
-### 88 A cell that declares no answers runs with the player's choices disabled, so it must not claim a prompt
+### 88. A cell that declares no answers runs with the player's choices disabled, so it must not claim a prompt
 
 **The mechanism.** A step that does not declare `answers` or `list_picks` gets `auto_answer = 0` (7841: `-1 if sa_declared else 0`,
 applied at 7846). At anything other than -1 the custom pile pick takes the scoring card silently and never opens a prompt: the gate at
@@ -3873,7 +3873,7 @@ reader checking this has to use the build they hold.
 its act or step and require the log line `PUMP: step declares answers/list_picks -> auto_answer=-1` for it. A cell that claims a
 prompt without that line is a measurement of `auto_answer = 0`.
 
-### 89 A god cell that fails is failing on `set_card`, and `steps` is the one key that cannot change the outcome
+### 89. A god cell that fails is failing on `set_card`, and `steps` is the one key that cannot change the outcome
 
 **The mechanism.** The Joey engine's summon/announce handler `f59df40` (`joey_port_zh.gd:47`) takes `set_card` as an argument, and
 before it reaches the tribute or level flow it returns done for an Egyptian God being Set - "Egyptian Gods can never be Set (stale
@@ -3890,7 +3890,7 @@ the act takes before touching `steps`, and treat a cell that varies `steps` alon
 
 **Check.** For a failing god cell, print `set_card` and the branch it took - `_jh_done` against the tribute flow - in the cell's own
 log. A cell whose log does not name the branch has not shown that `steps` was ever consulted.
-### 88 The prompt queue is type-gated on `Duel`, and a Joey-native duel is not a Duel
+### 90. The prompt queue is type-gated on `Duel`, and a Joey-native duel is not a Duel
 
 **The mechanism.** `_ask_optional_ui` (`custom_duel_ops.gd:3561`) refuses anything that is not a `Duel` object: `if not (duel is
 Duel): return false` at 3568, then the local-side, game-mode and `auto_answer != -1` gate at 3571, then headless at 3574. The Joey
