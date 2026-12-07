@@ -57,40 +57,13 @@
    "shot": "geom_rest"
   },
   {
-   "eval": "wheel_at(100,430,-1)"
+   "eval": "detail_scroll_to(s, 9999)"
   },
   {
-   "eval": "wheel_at(100,430,-1)"
+   "wait": 3
   },
   {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
-  },
-  {
-   "eval": "wheel_at(100,430,-1)"
+   "eval": "detail_geom(s)"
   },
   {
    "wait": 30

@@ -682,8 +682,21 @@ func detail_geom(s: Node) -> String:
 	var sg: Rect2 = sc.get_global_rect()
 	var dg: Rect2 = d.get_global_rect()
 	var tg: Rect2 = st.get_global_rect()
-	var vr: Vector2 = s.get_viewport().get_visible_rect().size
+	var col := Rect2()
+	for ch in s.get_children():
+		var ia = ch.get("_input_area")
+		if ia is Control:
+			col = Rect2(ia.get_global_position(), ia.size)
 	var maximum := int(bar.max_value - bar.page)
-	return "DETAIL_GEOM lang=%s view=%s scroll=%s label=%s lines=%d bar_max=%.1f page=%.1f value=%.1f range=%d stats=%s stats_text='%s' column_active=%s scroll_visible=%s clip=%s stats_bg=%s" % [
-		str(Assets.lang), str(vr), str(sg), str(dg), d.get_line_count(), bar.max_value, bar.page, bar.value,
-		maximum, str(tg), st.text, str(maximum > 0), str(sc.visible), str(sc.clip_contents), str(st.get_theme_stylebox("normal"))]
+	return "DETAIL_GEOM lang=%s view=%s scroll=%s label=%s lines=%d bar_max=%.1f page=%.1f value=%.1f range=%d stats=%s stats_text='%s' column=%s column_bottom=%.1f gap_label_to_stats=%.1f text_bottom=%.1f stats_min=%s column_active=%s clip=%s" % [
+		str(Assets.lang), str(s.get_viewport().get_visible_rect().size), str(sg), str(dg), d.get_line_count(),
+		bar.max_value, bar.page, bar.value, maximum, str(tg), st.text, str(col), col.position.y + col.size.y,
+		tg.position.y - (sg.position.y + sg.size.y), dg.position.y + dg.size.y, str(st.get_combined_minimum_size()), str(maximum > 0), str(sc.clip_contents)]
+
+
+func detail_scroll_to(s: Node, v: int) -> String:
+	var d: RichTextLabel = s._description
+	var sc: ScrollContainer = d.get_parent()
+	sc.get_v_scroll_bar().value = v
+	sc.scroll_vertical = v
+	return detail_geom(s)
