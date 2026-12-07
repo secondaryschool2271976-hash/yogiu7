@@ -171,7 +171,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -1936,7 +1936,11 @@ func _run() -> void:
 		# window that opens later (Legend of Heart's once-per-turn) is named unused before it exists. The pump used to
 		# take this verdict per call, which made a correct cell read red (measured 5 Dec, lane report).
 		if not _pick_ids.is_empty():
-			_pump_gap(sc, "%d declared pick_ids were never used (no list picker took one)" % _pick_ids.size())
+			# HARD FAILURE (parent ruling 2026-12-07): a cell that declares a pick and never gets one has measured
+			# something other than what it says - on this path the engine resolves its own choice and no dialog
+			# reaches the harness - so it must not be judged at all. A pump gap is a note; a note is not a verdict.
+			print("  !! PICK_IDS UNUSED: %d declared pick_ids were never taken by any picker; the cell measured the engine's own choice, not the pick it names" % _pick_ids.size())
+			failures += 1
 		# BLOCK_SCREEN VERDICT, once per scenario, for the same reason: the pump runs several times and only the end of
 		# the act knows whether a prompt ever opened. A declaration that found no window is UNJUDGED - the cell claims
 		# the screen was blocked and the instrument never saw it blocked - so it is a PUMP GAP, never a pass.
@@ -10531,6 +10535,9 @@ func _net_negate(data: String, sc: Dictionary) -> void:
 		return {"yes": true, "val": 0}
 	CustomDuelOps.net_test_hook = hook
 	var results := []
+	# Set when a declared chain_p could not be honoured; it must fail the CELL, not only add to failures (measured
+	# 2026-12-07: the net_negate path prints its own PASS from the suppress bits and ignored the failure count).
+	var _cp_bad: bool = false
 	var who: Array = [oe, ne] if str(sc.get("who", "both")) == "both" else ([oe] if str(sc.get("who")) == "owner" else [ne])
 	for eng in who:
 		# Fake chain link 0 of the opponent: ref with zone field 31 (> 10, so nothing is destroyed), same bytes on both machines.
@@ -10541,7 +10548,23 @@ func _net_negate(data: String, sc: Dictionary) -> void:
 		for zz in range(5, 10):
 			if CustomDuelOps.zone_id(oe, on, zz) == 2780:
 				oz = zz
-		var ctx := {"event": "chain_negate", "target_link": 0, "chain_p": 1 - on, "other": 1}
+		# CHAIN_P is a scenario field. Default 1 - on so every existing cell behaves identically; a declared value the
+		# builder cannot honour is a loud failure, because a defaulted chain_p measures the other player's turn and
+		# reads as a green (parent ruling 2026-12-07).
+		var _cp_raw: Variant = sc.get("chain_p", null)
+		var _cp: int = 1 - on
+		if _cp_raw != null:
+			if typeof(_cp_raw) == TYPE_INT or typeof(_cp_raw) == TYPE_FLOAT:
+				_cp = int(_cp_raw)
+				if _cp < 0 or _cp > 1:
+					printerr("!! CHAIN_P: chain_p=%d is not a player index (0 or 1); nothing was defaulted" % _cp)
+					failures += 1
+					_cp_bad = true
+			else:
+				printerr("!! CHAIN_P: chain_p is %s, must be 0 or 1; nothing was defaulted" % type_string(typeof(_cp_raw)))
+				failures += 1
+				_cp_bad = true
+		var ctx := {"event": "chain_negate", "target_link": 0, "chain_p": _cp, "other": 1}
 		var r: bool = CustomCardEffects.resolve_chain_link(eng, on, 2780, 5, oz, ctx)
 		results.append(r)
 	for i in int(sc.get("settle", 800)):
@@ -10556,7 +10579,9 @@ func _net_negate(data: String, sc: Dictionary) -> void:
 	print("  END other: ", _state(ne))
 	print("  CHECK suppress bit owner=%d other=%d resolved=%s" % [bo, bn, str(results)])
 	print("  packets A: ", str(ta.log.size()), " B: ", str(tb.log.size()))
-	var ok: bool = bo != 0 and bn != 0
+	# A declared chain_p the builder could not honour fails the cell here too: the failure count alone did not move
+	# this path's verdict (measured 2026-12-07 - the cell still printed PASS with the refusal in the log).
+	var ok: bool = bo != 0 and bn != 0 and not _cp_bad
 	print("  => ", "PASS" if ok else "FAIL")
 	# ROUND 4, F17: same shape as F16 - a hand-rolled comparison with a default of true, registering no assertion.
 	# An own-check rig's verdict is its PASS/FAIL line, but the declared claim still has to be counted as one.
