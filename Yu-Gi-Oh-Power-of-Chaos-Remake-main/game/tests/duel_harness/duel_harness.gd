@@ -586,19 +586,20 @@ const PF_PAIR_KEYS := ["hand", "grave", "deck_top", "deck_only", "banish", "fusi
 # A SUFFIXED id names WHICH of several rules that used to hide under one id fired: PF21 hid five (two key-shape
 # refusals, the all-negative refusal, the wrong-player warning, the unattributable count), PF24 hid two (the filler
 # hand read, the turn step without "tp"), PF08 hid three (one refusal, two warnings), PF01 five, PF03 four, PF04 two,
-# PF13 two, PF22 three. The list is written out rather than derived, so the table prints a ZERO for a rule that found
+# PF13 two, PF22 three. PF20 splits here into A (the expect names a card the board cannot hold), B (expect_fail waives
+# the declaration but not id existence) and C (a token expect in an act that names no card). The list is written out rather than derived, so the table prints a ZERO for a rule that found
 # nothing: a counter that prints only when nonzero is indistinguishable from a check that did not run.
 const PF_REJECT_RULE_IDS := ["PF01A", "PF01B", "PF01C", "PF01D", "PF01E", "PF02", "PF03A", "PF03B", "PF03C", "PF03D",
 	"PF04A", "PF04B", "PF05", "PF06", "PF07", "PF08A", "PF11", "PF12", "PF13A", "PF13B", "PF14", "PF15", "PF16",
-	"PF17", "PF18", "PF19", "PF20", "PF21A", "PF21B", "PF21C", "PF22A", "PF22B", "PF22C", "PF23", "PF24A", "PF27", "PF28"]
-const PF_WARN_RULE_IDS := ["PF08B", "PF08C", "PF21D", "PF21E", "PF24B", "W01", "W03", "W04A", "W04B", "W05", "W06", "W09", "W10", "W11"]
+	"PF17", "PF18", "PF19", "PF20A", "PF20B", "PF20C", "PF21A", "PF21B", "PF21C", "PF22A", "PF22B", "PF22C", "PF23", "PF24A", "PF27", "PF28"]
+const PF_WARN_RULE_IDS := ["PF08B", "PF08C", "PF21D", "PF21E", "PF24B", "PF30", "W01", "W03", "W04A", "W04B", "W05", "W06", "W09", "W10", "W11"]
 # PF26 and PF29 are rule ids in this file that THIS WALK CANNOT CHARGE: they live in the runtime scenario path
 # (expect_noclaim_class disagreement, record_only with no reason). They print on their own line so the id space is
 # complete and a reader does not conclude the census covers them.
 const PF_RUNTIME_RULE_IDS := ["PF26", "PF29"]
 # The ids that used to hide more than one rule. A register entry written against the OLD id still resolves: the family
 # line prints the sum, and the rule table prints the parts that sum is made of.
-const PF_SPLIT_FAMILIES := ["PF01", "PF03", "PF04", "PF08", "PF13", "PF21", "PF22", "PF24"]
+const PF_SPLIT_FAMILIES := ["PF01", "PF03", "PF04", "PF08", "PF13", "PF20", "PF21", "PF22", "PF24"]
 
 
 ## The per-rule table: one "id=events/pairs" per rule, zeros included.
@@ -1211,20 +1212,33 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			if p3.begins_with("has:") and p3.substr(4).is_valid_int():
 				want_id = p3.substr(4).to_int()
 		if want_id > 0 and not dec.has(want_id):
-			# PF20 EXEMPTION (b): a cell marked expect_fail exists to assert something FALSE - "is this id real" is not a
-			# meaningful question about a deliberate red, and rejecting it makes a control indistinguishable from a typo.
 			if bool(sc.get("expect_fail", false)):
-				_pf_notes.append("%s :: %s :: PF20 not applied: expect_fail cell, so its id is not required to be real" % [fname, sname])
+				# PF20B - THE MARKER EXEMPTS THE DECLARATION, NOT THE ID. An expect_fail cell exists to assert something
+				# FALSE, and "the card is not declared here" is exactly the falsity it was built for, so the declaration
+				# requirement is what the marker waives. It does not waive EXISTENCE: an id the engine does not load makes
+				# the board unable to hold the card at all, so the cell measures nothing whatever verdict it prints - and a
+				# deliberate red is precisely where a typo hides (measured: one corpus control asserts id 9999, which no
+				# table carries; the same claim is false with any real id the cell does not declare).
+				# The old exemption also `continue`d past the rest of this loop body, which swallowed PF24A for the same key.
+				if not _pf_engine_ids.is_empty() and not _pf_engine_ids.has(want_id):
+					_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "expect_fail exempts the DECLARATION requirement, not id existence: card %d is not in the engine's card tables (union %d ids), so no board this cell can build holds it and the cell measures nothing however it is marked. Use a real id the cell does not declare, which makes the same claim false" % [want_id, _pf_engine_ids.size()], "PF20B")
+					continue
+				_pf_notes.append("%s :: %s :: PF20A not applied: expect_fail cell, so card %d is not required to be DECLARED (its existence was still checked)" % [fname, sname, want_id])
+			elif parts.size() >= 2 and parts[1] == "field" and _pf_token_ids.has(want_id) and ad.has("card"):
+				# PF20A EXEMPTION, ACT-BOUND. A token starts in no pile, so no declaration can name it and the reject
+				# would be permanent for a correct cell - but the reason is that the ACT creates it, and spawn_token is
+				# reachable from a card's effect and from nowhere else. So the exemption holds only for an act that names a
+				# card; without one the cell asserts a board it never built. The set comes from spawn_token's own
+				# expression (_pf_load_token_ids), never from a hardcoded list.
+				_pf_notes.append("%s :: %s :: PF20A not applied: card %d is a token the engine spawns (field read) and this cell's act names a card, which is what can create it" % [fname, sname, want_id])
+			elif parts.size() >= 2 and parts[1] == "field" and _pf_token_ids.has(want_id):
+				# PF20C - THE TOKEN EXEMPTION WITHOUT THE THING THAT EARNS IT. Same rule family, different evidence and a
+				# different repair: name the spawning card, or assert the board the act really produces.
+				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is a token, and this cell's act names no card: a token is created by a card's effect, so a cell with no act.card asserts a board it never built. Name the spawning card in act.card, or assert what the act actually produces" % want_id, "PF20C")
 				continue
-			# PF20 EXEMPTION (a): an id the ENGINE CAN SPAWN AS A TOKEN, in a FIELD read. A token starts in no pile, so
-			# no declaration can ever name it and the reject would be permanent for a correct cell. The set comes from
-			# spawn_token's own expression (_pf_load_token_ids), and the field-read condition keeps the exemption from
-			# covering a hand/grave/deck read, where a token can never legitimately be.
-			if parts.size() >= 2 and parts[1] == "field" and _pf_token_ids.has(want_id):
-				_pf_notes.append("%s :: %s :: PF20 not applied: card %d is a token the engine spawns (field read), and a token is created by the act, not declared" % [fname, sname, want_id])
+			else:
+				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is in no declaration of this fixture (hand/grave/deck/field/banish/fusion), so the engine cannot put it there: the expect can only fail, and its red names no cause" % want_id, "PF20A")
 				continue
-			_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is in no declaration of this fixture (hand/grave/deck/field/banish/fusion), so the engine cannot put it there: the expect can only fail, and its red names no cause" % want_id, "PF20")
-			continue
 		# ---- PF24: a hand.has: expect naming a filler id. 2521 and 2522 are the 40 stand-in Traps every deck is
 		# built on (_filler(): 2521/2522 alternating from index 0, at the FRONT of the deck), and both players draw 5,
 		# so an opening hand is 2521,2522,2521,2522,2521 and holds BOTH ids before the act runs. The read is true
@@ -1239,6 +1253,17 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				var fill_pile: String = "hand" if parts[1] == "hand" else "deck"
 				var fill_why: String = "the opening draw puts BOTH of them in every hand" if parts[1] == "hand" else "the deck is 40 fillers minus the 5 drawn, so BOTH ids are still in it"
 				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "%s.%s is one of the harness's 40 filler cards (2521/2522, the front of every deck) and %s, so this read is already true when the cell starts: it cannot be a claim about a card. Assert the pile the card should end in (grave/banish) or a declared id" % [fill_pile, fill_s, fill_why], "PF24A")
+	# ---- PF30: a key the act kind does not honour. attack_declare returns before the generic path, so the keys in
+	# ATTACK_DECLARE_UNREAD are gates nobody sets. The runtime guard (_attack_declare_unread) charges them, but a CENSUS
+	# runs no cells: a cell that is never executed never charges, so the census read clean while the driver knew the key
+	# was dead. This is the same list at the same place the walk can see it. A WARNING, not a refusal - the cells that
+	# carry these keys are already charged at run time, and refusing them here would refuse the whole corpus run.
+	if kind == "attack_declare":
+		for _uk in ATTACK_DECLARE_UNREAD:
+			var _ulvl := "act" if ad.has(_uk) else ("scenario" if sc.has(_uk) else "")
+			if _ulvl == "":
+				continue
+			_pf_warn(fname, sname, "%s key '%s'" % [_ulvl, str(_uk)], "act kind attack_declare does not honour this key: it reads p, z, dz and, before the dispatch, net, and returns before the generic path this key is applied on, so the declaration never ran and the cell would be credited for a gate nobody set - drop the key, or make the act honour it", "PF30")
 	# ---- warnings about meaning (a declaration that loads but will not mean what the cell says).
 	var hands: Dictionary = {}
 	if sc.has("hand") and typeof(sc["hand"]) == TYPE_ARRAY:

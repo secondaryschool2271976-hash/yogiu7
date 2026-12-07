@@ -32,7 +32,7 @@
     "answer_now": 0
    },
    "expect": {
-    "p0.field.5": 9999
+    "p0.field.5": 2500
    },
    "expect_fail": true
   }
