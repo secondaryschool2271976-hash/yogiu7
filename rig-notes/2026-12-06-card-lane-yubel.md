@@ -755,3 +755,21 @@ other things were learned fixing it: `deck_only` puts the card in the opening ha
 deck, which is why one attempt never fused at all (no Fusion Gate on the field), and a `has:` expect
 must be written as a boolean (`"p0.hand.has:3217": true`) - written as 1/0 it compares a bool against
 a float, prints "!! expected ... got true" and fails the cell on a read that actually passed.
+
+## Clause batch: 3216 green, and the Damage Step route is broken (harness md5 2fa50034)
+
+3216 Shining Phoenix Enforcer, summoned by its own new recipe, two cells in one process:
+- empty grave -> reads its printed 2500. GREEN.
+- Avian 2555 in the grave, one Elemental HERO -> reads 2800. GREEN.
+The only difference between the cells is the grave, so the +300-per-HERO clause is the card's and the
+control can fail. This is the first clause in the lane measured on a board the card reached legally.
+
+3202 Inferno's +1000 against WATER has NO verdict, and the cause is the instrument rather than the
+card. The only Damage Step route the harness offers is the ds_seq act's damagecalc step, and on this
+driver that handler aborts before any return: "ABORTED: the handler died before any return (a GDScript
+error aborted it), so the act may not have run at all - NOT a PASS", with no GDScript error printed.
+A refused route is not a red. 2563's pre-damage burn sits behind the same route, so it is blocked the
+same way. 3203's Tribute clause is a different shape and has not been attempted.
+
+Fixture mistakes on the way there, recorded so they are not repeated: ds_seq steps reject sp/sz as
+unknown keys (they come from the act's p/z), and a has: expect must be a boolean, not 1/0.
