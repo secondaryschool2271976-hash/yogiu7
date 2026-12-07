@@ -1616,13 +1616,22 @@ phase-1/phase-2 equality the lane measured has no cause this entry can name from
 their log. And a standby cell has to pick the act whose module holds the handler: `standby` for Monsters1, `m2_phase`
 with `which` not `ep` for Monsters2.
 
-## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
+## Key sweep: every key `KNOWN_KEYS` accepts (156 at the sweep, 157 now), and whether the driver reads them
 
 `KNOWN_KEYS` (line 163) is the schema. The runtime guard at line 1796 refuses any **scenario** key
 that is not in it; `_check_dict_keys` (line 381, called at 2715 for the act dict and 2722 for each
 step dict) refuses any **act** or **step** key that no code in the file reads, using a registry
 derived from the file's own `.get`/`.has`/`[]` calls (line 353). Neither guard asks the question this
 table asks: **is the key read on the path this cell takes?**
+
+**Swept at `086eba6e00fb76f4702ea1aa92b6037a` (11,854 lines), not at the current driver, and the schema has grown
+since.** Every line number in the rows below is that md5's. On `211189c2` (12,216 lines) the same anchors sit at
+`KNOWN_KEYS` 163 -> 176, `_check_dict_keys` 381 -> 403, `_run` 1624 -> 1646, `_scenario` 2303 -> 2401, `_joey_net`
+11134 -> 11496. The drift is not one offset - +13 at the top of the file, +98 at `_scenario`, +362 at `_joey_net` -
+so no number in this table can be shifted into a number for another driver: **grep the symbol, never the number.**
+`KNOWN_KEYS` itself grew by one name after the sweep, `block_screen` (added in `aecbcd9`, first present on
+`f4e39128`), and its row below was read on `211189c2`; nothing else was added or removed between `086eba6e` and
+`211189c2`. A row re-checked on a later driver gets that driver's md5 written into it.
 
 Method. A key is READ only where the file does `.get("k")`, `.has("k")` or `["k"]`; a comparison
 against a kind or step-type name (`act_kind == "k"`) is not a read of a key called `k`, and is called
@@ -1656,6 +1665,7 @@ read.
 | `b_busy` | RIG | _core_net:10668 | rig kinds: core_net | 0 / 0 |  |
 | `banish` | ALL | _scenario:2440 | every cell | 17 / 0 |  |
 | `bat` | RIG | _joey_net:11404 | rig kinds: joey_net | 0 / 0 |  |
+| `block_screen` | KIND | _scenario:7853, 7857 on `211189c2` (inside the `st_native` branch, 7152) | act kinds: st_native (a scenario-level `block_screen` is read too, but only when that branch is reached) | 0 / 0 | 0 cells (added in `aecbcd9`; no fixture uses it) |
 | `bd_gy` | ALL | _scenario:2550 | every cell | 0 / 0 |  |
 | `boost` | RIG | _joey_net:11510 | rig kinds: joey_net | 0 / 0 |  |
 | `boot` | RIG | _dna_net:9775 | rig kinds: core_net, ct_net, dna_net, joey_net +2 | 0 / 0 |  |
