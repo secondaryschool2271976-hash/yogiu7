@@ -10,6 +10,7 @@ extends Node
 ##   godot --path game res://tests/face_sweep.tscn -- --data=... [--json=/tmp/faces.json]
 
 var _json := ""
+var _ids_arg := ""
 
 
 func _arg(name: String, fallback := "") -> String:
@@ -22,6 +23,7 @@ func _arg(name: String, fallback := "") -> String:
 
 func _ready() -> void:
 	_json = _arg("json", "")
+	_ids_arg = _arg("ids", "")
 	_run.call_deferred()
 
 
@@ -59,6 +61,27 @@ func _candidates(card: Dictionary) -> Array:
 	return out
 
 
+## Un id con todo lo que decide si su cara llega: nombres, los campos de arte de la fila, cada
+## candidato preguntado como lo pregunta el juego, y la textura que devuelve el resolutor por las
+## dos vias (directa y diferida), porque son dos caminos distintos.
+func _dump(id: int) -> void:
+	var card := CardDB.by_id(id)
+	print("ID %d name_en=[%s] name_a=[%s] in_pool=%s" % [id, CardDB.name_of(id, "e"), CardDB.name_of(id, "a"), str(not card.is_empty())])
+	print("   fields image=[%s] arab_image=[%s] category=[%s]" % [str(card.get("image", "")), str(card.get("arab_image", "")), str(card.get("category", ""))])
+	var cands := _candidates(card)
+	for c in cands:
+		print("   exists(%s)=%s resolve=[%s]" % [c, str(Assets.exists(c)), Assets.resolve(c)])
+	var direct: Texture2D = CardDB.card_texture(id, false, false)
+	var deferred: Texture2D = CardDB.card_texture(id, false, true)
+	for pair in [["direct", direct], ["deferred", deferred]]:
+		var t: Texture2D = pair[1]
+		if t == null:
+			print("   texture %s NULL" % pair[0])
+		else:
+			var s := _sample(t)
+			print("   texture %s %s mean=%.1f range=%.1f" % [pair[0], str(t.get_size()), float(s.get("mean", 0.0)), float(s.get("range", 0.0))])
+
+
 func _sample(tex: Texture2D) -> Dictionary:
 	var img := tex.get_image()
 	if img == null or img.is_empty():
@@ -83,6 +106,11 @@ func _sample(tex: Texture2D) -> Dictionary:
 func _run() -> void:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()
+	if _ids_arg != "":
+		for part in _ids_arg.split(",", false):
+			_dump(int(part.strip_edges()))
+		get_tree().quit(0)
+		return
 	var ids := _ids()
 	var counts := {"total": ids.size(), "ok": 0, "missing": 0, "blank": 0}
 	var bad: Array = []
