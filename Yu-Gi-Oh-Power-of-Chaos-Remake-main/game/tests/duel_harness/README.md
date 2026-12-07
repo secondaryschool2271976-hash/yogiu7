@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: forty-five ways this instrument has returned a false result
+## Trap register: forty-six ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,7 +545,7 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All forty-five are one defect wearing forty-five coats: **the instrument accepts a declaration it does not
+All forty-six are one defect wearing forty-six coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
 tree (it measures nothing and the wrapper reads that as a red), 39 is a key no fixture can use at all, and 40 is an
@@ -555,7 +555,8 @@ one engine's board, and entry 43 is the counting side of entry 7: a cell whose o
 Entry 44 is not a trap in the instrument at all: it is the rule that keeps this register's own completeness claims
 honest, and it is here because a completeness claim that reads clean is the most quotable false result in the
 document. Entry 45 is the green side of entry 43: there a declared answer was dropped, here the answer the cell wanted
-never had to be given, because a CPU gave it.
+never had to be given, because a CPU gave it. Entry 46 is entry 19 with a direction: the build tree carries a key the
+corpus instrument does not, so a control written there cannot run here.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -590,6 +591,7 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 3, reverse drift | cells declaring `jdlg` / `no_click`, at any depth | `jdlg` **64 cells in 18 files, all act-level**, so the scenario guard at 1796 never sees them and none is refused; it is also mandatory on the auto-dialog kinds (`_dlg_answer_for`, 7619), 35 of the 64 declaring `jdlg: 0`. `no_click` 0 cells (read at 9300 from the scenario dict, so the first one declared is refused). |
 | 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
 | 44, a completeness claim against a moved schema | `KNOWN_KEYS` name list on `211189c2` diffed against the rows of the key sweep below | **157 names, 156 rows**: `block_screen` was accepted and unaudited, added in `aecbcd9` and first present on `f4e39128`, with nothing else added or removed across the lineage. Row added. Scanned on `211189c2`, not at `48eab53` like the rest of this table. |
+| 46, a control written on the build tree cannot run on the corpus instrument | every act and scenario key the lane's `traps_native_flip_sep.json` declares, grepped against the corpus driver | `pick_ids` **0 occurrences on `211189c2`**, 4 of 6 cells declare it, so the file lands guarded on four cells with its named pick never applied. The lane measured it 6/6 green on build-100 `82c0b8f2`, where the key exists. |
 | 45, a choice-subject cell green without the choice | cells declaring `hot_seat`, and cells whose expects are board-only where the fixture's own note says the difference is a window | `hot_seat` in **1 file, 2 cells** (`oc_1520_hotseat.json`), and its two cells carry identical board expects with `hot_seat` true and false: the expect block cannot tell the two states apart. The lane's `traps_native_flip_sep.json`, GREEN 4/4 on four trees, **exists in no commit on any branch** and is not in this corpus. |
 
 
@@ -2318,3 +2320,43 @@ otherwise the green is a fixture error, not a pass.
 **Boundary with 43.** There the expect was dropped or demoted to a guard, and the cell read RED and entered the
 census: a counting defect on top of a detection that exists. Here the expect ran, passed, and was credited to the
 engine's answer: no detection exists at all. Not built; the driver is under the sweep.
+
+**The control, and it is not in yet.** `traps_native_flip_sep.json` is the right control and the wrong schema: four of
+its six cells name the pick with `pick_ids`, which exists on build-100 `82c0b8f2` and appears nowhere on `211189c2`
+(entry 46). Committed as it stands it would be guarded on four cells with the pick never applied, which is this entry's
+defect inside this entry's control. The lane is re-emitting it through `prompt_picks`, the route `_finish_expect`'s
+guard credits (9911-9921), and it will be committed with its own md5. What it must then do: the four converted cells
+fail the new check, or are flagged as fixture errors, before the fix is built, and pass after it - and if they pass
+the check while `hot_seat` was never read, the check is wrong.
+
+### 46. A control written on the build tree cannot run on the corpus instrument
+
+**Looks like.** A lane writes and measures a control on the build tree, it goes 6/6 green, and the file lands in the
+corpus where the instrument it is supposed to hold to account reads none of the key that names the pick. Entry 19
+recorded one direction of this: the record-only driver carries accounting the build tree lacks (`record_only`,
+PF27/PF28, `guards_absorbed`). This is the other direction, and it is the one that produces controls that do not run:
+`pick_ids` exists on build-100 `82c0b8f2` and appears nowhere on `211189c2`.
+
+**Measured today.** The Hane-Hane lane's `traps_native_flip_sep.json` (md5 `b1b15228a5431f66d6ce906a7590d42f`, 6
+cells) declares `pick_ids` in four cells inside a `native_flip` or `native_flip_summon` act. `grep -c pick_ids` on
+`211189c2`: 0. Both act kinds do exist here (100 `ACT_KINDS`), and the branch at 3871 reads z, position, flip,
+`dlg_map`, `dlg_seq`, `rclick_pick`, `answer_now`, `auto_dlg`, frames, `ui_ans`, `pick` and `bytes` - not `pick_ids`,
+not `answers`. `_check_dict_keys` (403-414, called at 2813) charges UNKNOWN ACT KEY for each dead declaration, and
+`_dlg_answer_for` (7925-7935) charges again for `answers`. So the file would run guarded on four cells with its pick
+never applied: it would measure the CPU's default answer, which is entry 45.
+
+**Why it is dangerous.** Neither tree is a superset of the other, so "it was green on my tree" says nothing about
+whether the corpus instrument can read the cell at all. A control that cannot run comes back as a guard or as a pass,
+and neither is a measurement - and a control for a false green that itself produces a false green is the worst place
+to find this class, because it is the thing a lane reaches for when it wants to prove the instrument works.
+
+**Check, before a foreign control is committed.** List every scenario and act key the file declares, then grep each
+one against the corpus driver. Any zero is a dead declaration on this instrument, whatever it does on the other tree:
+``python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('\n'.join(sorted(set().union(*[{*c,*(c.get('act') or {})} for c in d['scenarios']]))))" f.json``
+gives the key list, and `grep -c "\"<key>\"" duel_harness.gd` gives the verdict per key. On the file above the list is
+act, answers, card, declare_picks, expect, field, flip, hand, hot_seat, kind, name, p, pick_ids, position, z - and
+`pick_ids` is the one that returns 0. The same shape as entry 44's check, run across trees instead of across time.
+
+**Not fixed, and not a fix for tonight.** The durable answer is one key census diffed between the two trees, run before
+a lane writes a control rather than after; until then the rule is that a control is written on the corpus instrument it
+is meant to prove, and a control measured elsewhere is a candidate, not a control.
