@@ -153,6 +153,8 @@ var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this s
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
 var _nsummon: int = -1  # mask on the Gate itself (fmenu), asserted as p0.nsummon
 var ran := 0
+## Cells a deliberate --only run filtered out. They are NOT missing: the filter is the operator's choice.
+var _filter_skipped: Array[String] = []
 var characterized := 0
 var _cards_by_name := {}
 # Unified live-expect bookkeeping (see _check_expect). All additive, test-only.
@@ -1766,6 +1768,9 @@ func _run() -> void:
 	var _t_start: int = Time.get_ticks_msec()
 	for sc: Dictionary in parsed.get("scenarios", []):
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
+			# Recorded, not just printed: a deliberate --only run must stay green, so the cells it filtered
+			# out are counted separately from the cells that never ran at all.
+			_filter_skipped.append(str(sc.get("name", sc.get("card", "?"))))
 			print("== SKIP (--only filter) '%s'" % str(sc.get("name", sc.get("card", "?"))))
 			continue
 		_cur = null
@@ -2270,6 +2275,18 @@ func _run() -> void:
 	# that was then killed, and rc=124 after a clean trailer is exactly that shape. With this line a runner compares
 	# two facts it already has - the last line and rc - and a disagreement is VOID by rule, not by judgement. A timeout
 	# never becomes a bucket: a timeout is not a cell state, it is the absence of an ending.
+	# A RUN THAT EXECUTES FEWER CELLS THAN IT DECLARED IS NOT A PASS. Applied after every other exit rule so
+	# nothing downstream can zero it back out. A cell is only "missing" if the run neither executed it nor
+	# filtered it out on purpose (--only) nor had it refused by the pre-flight; those three are counted apart.
+	var _missing_cells: Array[String] = []
+	for _dn in _declared_names:
+		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
+			continue
+		_missing_cells.append(_dn)
+	print("== CELLS declared=%d executed=%d filter_skipped=%d missing=%d" % [_declared, _seen.size(), _filter_skipped.size(), _missing_cells.size()])
+	if not _missing_cells.is_empty():
+		_exit_code = 1
+		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
 	print("== EXIT code=%d" % _exit_code)
 	get_tree().quit(_exit_code)
 
