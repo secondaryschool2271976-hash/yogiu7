@@ -9556,8 +9556,13 @@ func _state(duel) -> String:
 		var hand := _pile(duel, rp, 11)
 		var gy := _pile(duel, rp, 14)
 		var bn := _pile(duel, rp, 15)
+		# THE FUSION DECK IS A PILE THE LINE OMITTED. A card an effect moves into it used to vanish from every printed
+		# pile - not hand, not grave, not banished, not the field - while the deck count dropped, which reads as a
+		# loss and cost another lane a run. Every pile the engine holds is printed here, not the ones that happened
+		# to matter so far: 11 hand, 12 fusion, 13 deck, 14 grave, 15 banished.
+		var fu := _pile(duel, rp, 12)
 		var dt: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, rp, 13, 0)) if CustomDuelOps.pile_count(duel, rp, 13) > 0 else 0
-		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s deck=%d decktop=%d" % [p, CustomDuelOps.get_lp(duel, rp), hand, field, gy, bn, CustomDuelOps.pile_count(duel, rp, 13), dt])
+		s.append("P%d lp=%d hand=%s field=%s gy=%s banish=%s fusion=%s deck=%d decktop=%d" % [p, CustomDuelOps.get_lp(duel, rp), hand, field, gy, bn, fu, CustomDuelOps.pile_count(duel, rp, 13), dt])
 	return " | ".join(s) + " | phase=%d turn=%d" % [CustomDuelOps.phase(duel), CustomDuelOps.turn_number(duel)]
 
 
