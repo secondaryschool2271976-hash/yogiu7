@@ -506,21 +506,21 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if cid == 3151 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Plasma Vice: discard 1 -> destroy 1 Attack Position monster
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_atk_pos(d, pl, zz), true, true).is_empty()
-	if cid == 3205 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Wild Wingman: discard 1 -> destroy 1 Spell/Trap on the field
+	if cid == 3205 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Wild Wingman: discard 1 -> destroy 1 Spell/Trap on the field
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not _field_st_zones(duel).is_empty()
-	if cid == 3210 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Glow Neos: Main Phase 1 only, target 1 face-up card the opponent controls
+	if cid == 3210 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Glow Neos: Main Phase 1 only, target 1 face-up card the opponent controls
 		return CustomDuelOps.phase(duel) == 2 and CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_cards_of(duel, opp).is_empty()
-	if cid == 3222 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Aqua Neos: once per turn, discard 1 -> destroy 1 random card in the opponent's hand
+	if cid == 3222 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Aqua Neos: once per turn, discard 1 -> destroy 1 random card in the opponent's hand
 		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
-	if cid == 3223 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Dark Neos: target 1 face-up Effect Monster; its effects are negated while you control this card
+	if cid == 3223 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Dark Neos: target 1 face-up Effect Monster; its effects are negated while you control this card
 		return CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_effect_monsters(duel).is_empty()
-	if cid == 3224 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Grand Neos: once per turn, target 1 monster the opponent controls and return it to the hand
+	if cid == 3224 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Grand Neos: once per turn, target 1 monster the opponent controls and return it to the hand
 		return CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_monsters_of(duel, opp).is_empty()
-	if cid == 3225 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Chaos Neos: Main Phase 1, toss a coin 3 times
+	if cid == 3225 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Chaos Neos: Main Phase 1, toss a coin 3 times
 		return CustomDuelOps.phase(duel) == 2 and CustomDuelOps.can_opt(duel, p, cid, z)
-	if cid == 3228 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Marine Neos: once per turn, destroy 1 random card in the opponent's hand
+	if cid == 3228 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Marine Neos: once per turn, destroy 1 random card in the opponent's hand
 		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
-	if cid == 3265 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Divine Neos: once per turn, banish 1 Neos/Neo Space/Neo-Spacian/HERO monster from the GY; +500 ATK
+	if cid == 3265 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Divine Neos: once per turn, banish 1 Neos/Neo Space/Neo-Spacian/HERO monster from the GY; +500 ATK
 		return CustomDuelOps.can_opt(duel, p, cid, z) and _neos_pile_index(duel, p, CustomDuelOps.LOC_GRAVE) >= 0
 	if cid == 3203 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Terra Firma: Tribute 1 face-up "Elemental HERO" -> gains its ATK until the End Phase
 		return _collect_monster_zones(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and zz != z and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_face_up(d, pl, zz)).size() >= 1
