@@ -1112,6 +1112,8 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect := 
 		return
 	CustomEffectsMonsters1.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
 	CustomEffectsMonsters2.on_destroyed(duel, p, cid, by_battle, opp_effect, was_tributed_for_p)
+	# Yubel - Terror Incarnate (3231): "When this face-up card leaves the field" - every destroy, battle or effect.
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	CustomOjama.on_destroyed(duel, p, cid, by_battle)  # Ojama Blue (3252): battle destruction only
 	# Horus (3401..3404): the engine calls this hook for its own (native) destructions too, with opp_effect already
 	# worked out by the port, so a native card effect removing a Horus card fires the leave-field trigger.

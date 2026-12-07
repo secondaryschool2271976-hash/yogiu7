@@ -1741,6 +1741,85 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 500, 0, false)
 
 
+## Yubel (3230) and Yubel - Terror Incarnate (3231) both print "Special Summon 1 ... from your hand, Deck, or GY":
+## the location is the player's choice when more than one holds a copy, and the only candidate otherwise.
+static func _yubel_loc_label(loc: int) -> String:
+	match loc:
+		CustomDuelOps.LOC_HAND:
+			return CustomDuelOps.lang_text("اليد", "Mano", "Hand")
+		CustomDuelOps.LOC_DECK:
+			return CustomDuelOps.lang_text("المجموعة", "Deck", "Deck")
+		CustomDuelOps.LOC_GRAVE:
+			return CustomDuelOps.lang_text("المقبرة", "Cementerio", "GY")
+	return str(loc)
+
+
+static func _yubel_ss_pred(ss_cid: int) -> Callable:
+	# A raw id, not is_monster(): 3234 is a Fusion Monster and is_monster() is false for those.
+	return func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) == ss_cid
+
+
+static func _yubel_ss_available(duel, p: int, ss_cid: int) -> bool:
+	var pred: Callable = _yubel_ss_pred(ss_cid)
+	for l in [CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
+		if CustomDuelOps.choose_pile_card(duel, p, l, pred, false) >= 0:
+			return true
+	return false
+
+
+static func _yubel_ss_take(duel, p: int, loc: int, ss_cid: int) -> void:
+	var i: int = CustomDuelOps.choose_pile_card(duel, p, loc, _yubel_ss_pred(ss_cid), false)
+	if i < 0:
+		return
+	CustomDuelOps.special_summon_from_pile(duel, p, loc, i, p, true, false)
+	if loc == CustomDuelOps.LOC_DECK:
+		CustomDuelOps.shuffle_deck(duel, p)
+
+
+## "Special Summon 1 <ss_cid> from your hand, Deck, or GY." With more than one location holding a copy the player picks
+## the location: ask_pick is a mandatory selection, so a closed window reopens instead of taking the scoring pick.
+static func _yubel_ss_from_hand_deck_gy(duel, p: int, ss_cid: int) -> void:
+	p &= 1
+	if CustomDuelOps.free_monster_zone(duel, p) < 0:
+		return
+	var pred: Callable = _yubel_ss_pred(ss_cid)
+	var locs: Array = []
+	for l in [CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]:
+		if CustomDuelOps.choose_pile_card(duel, p, l, pred, false) >= 0:
+			locs.append(l)
+	if locs.is_empty():
+		return
+	if locs.size() == 1:
+		_yubel_ss_take(duel, p, int(locs[0]), ss_cid)
+		return
+	var labels: Array = []
+	for l in locs:
+		labels.append(_yubel_loc_label(int(l)))
+	CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("من أين تستدعي استدعاء خاصا؟", "¿De dónde Invocas por Procedimiento Especial?", "Special Summon from where?"), labels, locs.duplicate(), func(tok) -> void:
+		_yubel_ss_take(duel, p, int(tok), ss_cid))
+
+
+## A card p controlled left the field: destroyed, sent, banished, returned to the hand/Deck or Tributed. Called from
+## CustomCardEffects.on_destroyed (every destroy, battle or effect) and from the exit primitives in CustomDuelOps.
+## Yubel - Terror Incarnate (3231): "When this face-up card leaves the field: You can Special Summon 1 'Yubel - The
+## Ultimate Nightmare' from your hand, Deck, or GY." GAP: a face-down 3231 (only reachable through a flip-down effect,
+## since the card cannot be Normal Set) also fires this, because the zone is already empty when the hook is told.
+static func on_left_field(duel, p: int, left_cid: int) -> void:
+	if left_cid != 3231:
+		return
+	p &= 1
+	if CustomDuelOps.is_skill_drain_active(duel):
+		return
+	if not _yubel_ss_available(duel, p, 3234):
+		return
+	CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
+		"يوبل - التجسيد المرعب: هل تريد استدعاء خاصا لـ يوبل - الكابوس الأقصى من اليد أو المجموعة أو المقبرة؟",
+		"Yubel - Terror Incarnate: ¿Invocar por Procedimiento Especial a Yubel - La Pesadilla Definitiva de la mano, Deck o Cementerio?",
+		"Yubel - Terror Incarnate: Special Summon 1 Yubel - The Ultimate Nightmare from your hand, Deck, or GY?"),
+		func() -> void:
+			_yubel_ss_from_hand_deck_gy(duel, p, 3234))
+
+
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int) -> void:
 	p &= 1
 	var opp = 1 - p
@@ -1761,6 +1840,22 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, pd_di)
 						CustomDuelOps.shuffle_deck(duel, p))
 	match cid:
+		3230: # Yubel: "When this face-up card is destroyed and sent to the GY, except by its own effect: You can
+			# Special Summon 1 'Yubel - Terror Incarnate' from your hand, Deck, or GY." Its own End Phase
+			# tribute-or-destroy clause destroys this card itself and that destruction is excluded: the arm marks the
+			# card in yubel_own_destroy before it calls destroy_zone and the mark is consumed here.
+			if not CustomDuelOps.is_skill_drain_active(duel):
+				var yu_own: Array = CustomDuelOps.state(duel).get("yubel_own_destroy", [])
+				var yu_by_self: bool = yu_own.size() == 2 and int(yu_own[0]) == 3230 and int(yu_own[1]) == CustomDuelOps.turn_number(duel)
+				if yu_by_self:
+					CustomDuelOps.state(duel).erase("yubel_own_destroy")
+				elif _yubel_ss_available(duel, p, 3231):
+					CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text(
+						"يوبل: هل تريد استدعاء خاصا لـ يوبل - التجسيد المرعب من اليد أو المجموعة أو المقبرة؟",
+						"Yubel: ¿Invocar por Procedimiento Especial a Yubel - El Terror Encarnado de la mano, Deck o Cementerio?",
+						"Yubel: Special Summon 1 Yubel - Terror Incarnate from your hand, Deck, or GY?"),
+						func() -> void:
+							_yubel_ss_from_hand_deck_gy(duel, p, 3231))
 		3184: # Elemental HERO Darkbright: "If this card is destroyed by battle and sent to the Graveyard: Target 1
 			# monster your opponent controls; destroy that target." The predicate reads a raw id rather than
 			# is_monster(), which is false for Fusion Monsters (a legal target here).
@@ -2202,6 +2297,7 @@ static func on_end_phase(duel, turn_p: int) -> void:
 						var yu_pred := func(d, _pl, z2, idx) -> bool:
 							return z2 < 5 and z2 != yu_z and CustomDuelOps.is_face_up(d, yu_p, z2) and CustomDuelOps.is_monster(d, idx)
 						if _collect_monster_zones(duel, yu_p, yu_pred).is_empty():
+							CustomDuelOps.state(duel)["yubel_own_destroy"] = [3230, CustomDuelOps.turn_number(duel)]
 							CustomDuelOps.destroy_zone(duel, yu_p, yu_z)
 						else:
 							CustomDuelOps.ask_optional(duel, yu_p, CustomDuelOps.lang_text(
@@ -2212,6 +2308,7 @@ static func on_end_phase(duel, turn_p: int) -> void:
 									CustomDuelOps.choose_zone_then(duel, yu_p, yu_pred, true, false, func(pick: Dictionary) -> void:
 										CustomDuelOps.tribute_zone(duel, int(pick["p"]), int(pick["z"]))),
 								func() -> void:
+									CustomDuelOps.state(duel)["yubel_own_destroy"] = [3230, CustomDuelOps.turn_number(duel)]
 									CustomDuelOps.destroy_zone(duel, yu_p, yu_z))
 		# Red-Eyes Wyvern (3142): in your End Phase, if you did not Normal Summon/Set, banish it from the
 		# GY to Special Summon a "Red-Eyes" monster from the GY, except "Red-Eyes B. Chick".

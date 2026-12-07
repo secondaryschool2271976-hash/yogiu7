@@ -1888,6 +1888,7 @@ static func send_zone_to_gy(duel, p: int, z: int) -> bool:
 	if cid == 2501 and zone_idx(duel, p, z) == 0:
 		CustomEffectsMonsters1.on_sent_to_gy(duel, p, cid, LOC_FIELD_MONSTER, false)
 	CustomEffectsHorus.on_left_field(duel, p, cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	sync_visuals(duel)
 	return true
 
@@ -2318,6 +2319,7 @@ static func banish_zone(duel, p: int, z: int, face_down := false) -> bool:
 		duel.f54e340(p, z, 1 if face_down else 0)
 	clear_zone_state(duel, p, z)
 	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
+	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)
 	return true
 
 
@@ -2339,6 +2341,7 @@ static func bounce_zone(duel, p: int, z: int) -> bool:
 		duel.f54e420(p, z, 0)
 	clear_zone_state(duel, p, z)
 	CustomEffectsHorus.on_left_field(duel, p, left_cid, int(state(duel).get("effect_source_p", -1)) == 1 - p)
+	CustomEffectsMonsters2.on_left_field(duel, p, left_cid)
 	# Spring of Rebirth (2784): su controlador gana 500 cada vez que un monstruo vuelve a la mano.
 	for pl in 2:
 		if has_faceup_id(duel, pl, 2784):
@@ -2387,6 +2390,7 @@ static func spin_zone(duel, p: int, z: int, to_bottom := false) -> bool:
 			})
 		else:
 			duel.f54e510(p, z)
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	clear_zone_state(duel, p, z)
 	sync_visuals(duel)
 	return true
@@ -2410,6 +2414,7 @@ static func tribute_zone(duel, p: int, z: int) -> bool:
 			duel.f577b30(p, z)
 	else:
 		duel.f54ea40(p, z)
+	CustomEffectsMonsters2.on_left_field(duel, p, cid)
 	clear_zone_state(duel, p, z)
 	state(duel)["sent_gy_this_turn"][p].append(cid)
 	state(duel)["sent_gy_field_this_turn"][p].append(cid)
