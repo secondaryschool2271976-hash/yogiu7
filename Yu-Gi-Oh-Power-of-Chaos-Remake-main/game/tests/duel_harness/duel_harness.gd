@@ -7806,6 +7806,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("   q%d op=0x%x a=0x%x b=0x%x c=0x%x" % [qi, eng.m.u16(qa) & 0xfff, eng.m.u16(qa + 2), eng.m.u16(qa + 4), eng.m.u16(qa + 6)])
 			print("  ST_NATIVE after ", sop, ": ", _state(eng))
 			print("  ST_EQ eq0=", eng.m.u16(DuelMem.zone(0,0)+0x88), " link0=%x" % eng.m.u16(DuelMem.zone(0,0)+8), " atk0=", CustomDuelOps.eff_atk(eng,0,0), " base0=", CustomDuelOps.base_atk(eng, CustomDuelOps.zone_idx(eng,0,0)), " gy_n=", CustomDuelOps.pile_count(eng,0,14))
+			# The step's own invoke log, printed AFTER its frames. The loop above only prints it at the START of the
+			# next step, so a one-step act (every control/take cell) lost it entirely and a cell could not say which
+			# effect-table routine actually ran. Print-only, no verdict.
+			if bool(stp.get("log_invoke", false)) and eng.invoke_log != null and not eng.invoke_log.is_empty():
+				print("  INVOKE_LOG(step) ", ",".join(eng.invoke_log.map(func(a): return "%x" % a)))
 			_check_expect(eng, stp)
 		_check_expect(eng, sc)
 		_sc_ok = true

@@ -1,0 +1,143 @@
+{
+ "_note": "Change of Heart (1027) taking a monster that is unaffected by Spell effects, plus the non-immune control that proves the instrument. Ground is the printed text: 2592 (extra_cards.json) reads 'This card is unaffected by Spell effects.' and 1027 is a Normal Spell, so the take must not move it. Why this file exists at all: the immunity patch 0017 covers the destroy gate only, and the take route is a different function (f559c20, FUN_00559c20, duel_port_i.gd:567-574), which reads no immunity flag anywhere. 1027 is not in NATIVE_OVERRIDES ([1532, 489, 540, 1048, 1521]), so Change of Heart runs the NATIVE routine, not a custom one, and the store a take writes is printed from the engine's own command stream (op 0x38 carries it) instead of being inferred from the board. Each cell prints row = f56e540(<id>) for 1027 and 2592 so the layer that answers for each card is on the record.",
+ "scenarios": [
+  {
+   "name": "CoH1027 TAKE vs LV6 2592 (unaffected by Spell effects): control does not change",
+   "first": 0,
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2592,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "print_row": [
+    1027,
+    2592
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "dbg": true,
+      "log_invoke": true
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.0": 2592,
+    "p0.field.0": 0
+   },
+   "note": "p1.field.0 still 2592 and p0.field.0 empty is the printed-text answer. The ST_DBG command list in the log is the take's own store: op 0x38 carries a = the value written at entry+14, ((control count of the taker) << 8) | player, and op 0xa4 carries the target word. If the cell is red, read those two words first: a take that stored nothing and a take that stored the wrong target look identical on the board."
+  },
+  {
+   "name": "CoH1027 CONTROL non-immune 37: the take does move it, so the arm above is a statement about 2592",
+   "first": 0,
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "print_row": [
+    1027,
+    37
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "dbg": true,
+      "log_invoke": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 37,
+    "p1.field.0": 0
+   },
+   "note": "Live control. If this is red the instrument is wrong (target pick or frames), not the card: the two cells differ only in which monster stands in p1 zone 0."
+  },
+  {
+   "name": "CoH1027 CONTROL custom non-immune 2711 (Luster Dragon #2): does a custom card get taken at all?",
+   "first": 0,
+   "hand": [
+    [
+     1027
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2711,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "print_row": [
+    1027,
+    2711
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1027,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1027,
+      "frames": 300,
+      "pick_p": 1,
+      "pick_loc": 0,
+      "pick_i": 0,
+      "dbg": true,
+      "log_invoke": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2711,
+    "p1.field.0": 0
+   },
+   "note": "2711 is an extra card (custom layer territory) with no immunity and no control clause in its printed text, so the take must move it. This cell exists to separate two readings of the 2592 arm: if the take refuses 2592 and also refuses 2711, then the 2592 result is not immunity, it is that the native take never sees a custom card at all - a bigger defect than the one this file was written for."
+  }
+ ]
+}
