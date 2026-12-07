@@ -457,7 +457,16 @@ func _refresh() -> void:
 		_import_btn.disabled = n == 0
 		_import_btn.text = _tr("استيراد (%d)", "Importar (%d)", "Import (%d)") % n
 	if _count_lbl != null:
-		_count_lbl.text = _tr("المحدد: %d من %d", "Seleccionados: %d de %d", "Selected: %d of %d") % [n, _total()]
+		# El pie cuenta la pestana que se ve. Conjuntos listos e importados son dos listas distintas:
+		# sumarlas hacia que, despues de borrar todos los importados, el pie dijera que quedan los
+		# conjuntos listos, como si el borrado no hubiera hecho nada.
+		var shown_total := _presets.size() if _showing_ready else _files.size()
+		var shown := 0
+		for i in shown_total:
+			var idx: int = i if _showing_ready else _presets.size() + i
+			if bool(_checked.get(idx, false)):
+				shown += 1
+		_count_lbl.text = _tr("المحدد: %d من %d", "Seleccionados: %d de %d", "Selected: %d of %d") % [shown, shown_total]
 	if _delete_btn != null:
 		var doomed := _selected_imported().size()
 		_delete_btn.visible = not _showing_ready and doomed > 0

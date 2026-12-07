@@ -387,7 +387,11 @@ func _start_editor_music() -> void:
 func _save_initial_deck_ydc() -> void:
 	if not is_inside_tree() or _swap:
 		return
-	Ydc.save(_decks_dir().path_join("Deck.ydc"), _deck, SaveData.deck_file_header())
+	# El espejo del dike activo es un archivo mas en la carpeta de dikes: si el jugador importo un dike con
+	# ese nombre, este guardado lo pisaria con el dike activo.
+	if (SaveData.data.get("user_imported_decks", {}) as Dictionary).has(SaveData.ACTIVE_DECK_MIRROR):
+		return
+	Ydc.save(_decks_dir().path_join(SaveData.ACTIVE_DECK_MIRROR + ".ydc"), _deck, SaveData.deck_file_header())
 
 
 # --- datos ---------------------------------------------------------------------------------
@@ -3060,7 +3064,7 @@ func _import_many(raw_names: PackedStringArray) -> void:
 			deck[z] = ints
 		if Ydc.save(tmp, deck, SaveData.deck_file_header()):
 			# ready_made: la copia va a la pestana de conjuntos listos, no a la de importados.
-			var res := SaveData.import_ydc_to_all_games(tmp, label, true, true)
+			var res := SaveData.import_ydc_to_all_games(tmp, label, true, true, game)
 			if bool(res.get("ok", false)):
 				names.append(str(res.get("name", label)))
 			elif str(res.get("error", "")) == "deck_refused":
@@ -3072,7 +3076,7 @@ func _import_many(raw_names: PackedStringArray) -> void:
 		return
 	for i in range(names.size() - 1, 0, -1):
 		# No cap on the number of decks. Write the profile once at the end, not once per deck.
-		SaveData.import_ydc_to_all_games(_decks_dir().path_join(names[i] + ".ydc"), names[i], true)
+		SaveData.import_ydc_to_all_games(_decks_dir().path_join(names[i] + ".ydc"), names[i], true, false, game)
 	SaveData.save()
 	_import(names[0])
 
@@ -3200,7 +3204,7 @@ func _finish_deck_save(deck_name: String, code: String, warning := "") -> void:
 	if not Ydc.save(path, _deck, SaveData.deck_file_header(true)):
 		_code_status("تعذر حفظ ملف الديك", true)
 		return
-	var res: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true)
+	var res: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true, false, game)
 	if not bool(res.get("ok", false)):
 		_code_status("تعذر إضافة الديك إلى الديكات المستوردة", true)
 		return
@@ -3325,7 +3329,7 @@ func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 	if not Ydc.save(path, deck, SaveData.deck_file_header(true)):
 		_code_status(_recover_failure_text("تعذر حفظ ملف الديك."), true)
 		return
-	var imported: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true)
+	var imported: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true, false, game)
 	if not bool(imported.get("ok", false)):
 		_code_status(_recover_failure_text("تعذر إضافة الديك إلى الديكات المستوردة."), true)
 		return
@@ -3410,7 +3414,7 @@ func _import_external_many(paths: PackedStringArray) -> void:
 		return
 	var decks: Array = []
 	for path: String in paths:
-		var res := SaveData.import_ydc_to_all_games(path)
+		var res := SaveData.import_ydc_to_all_games(path, "", false, false, game)
 		if not bool(res.get("ok", false)):
 			if str(res.get("error", "")) == "deck_refused":
 				_message("warning", "dlg_ok_ok_derr", Vector2(-1, -1), PackedStringArray([_import_refusal_text(res)]))
@@ -3508,17 +3512,17 @@ func _import(name: String) -> void:
 	var head := Ydc.header(path)
 	var expected := SaveData.deck_file_header()
 	if head.size() != 8 or not Ydc.header_matches(head, expected):
-		var cross := SaveData.import_ydc_to_all_games(path, name)
+		var cross := SaveData.import_ydc_to_all_games(path, name, false, false, game)
 		if bool(cross.get("ok", false)):
 			_accept_import(cross["deck"])
 			return
 	var cleaned: Dictionary = preload("res://core/native_deck_import.gd").filter(deck, game, SaveData.data.collection, _copy_limit, COPY_VARIANTS, CardDB.by_id)
 	if not cleaned.removed.is_empty():
-		var cross := SaveData.import_ydc_to_all_games(path, name)
+		var cross := SaveData.import_ydc_to_all_games(path, name, false, false, game)
 		if bool(cross.get("ok", false)):
 			_accept_import(cross["deck"])
 			return
-	SaveData.import_ydc_to_all_games(path, name)
+	SaveData.import_ydc_to_all_games(path, name, false, false, game)
 	_accept_import(cleaned.deck)
 
 ## Texto de un import rechazado porque el dike trae cartas que esta version no tiene o no puede

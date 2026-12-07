@@ -180,6 +180,49 @@ func _run() -> void:
 	for f in DirAccess.get_files_at(ddir):
 		DirAccess.remove_absolute(ddir.path_join(f))
 
+	# G) a deck the player deletes does not come back, and leaves the account.
+	DirAccess.make_dir_recursive_absolute(ddir)
+	await online.login_account(du, "pw-abdo-2")
+	await _wait_idle(online)
+	for f in DirAccess.get_files_at(ddir):
+		DirAccess.remove_absolute(ddir.path_join(f))
+	Y.save(ddir.path_join("Keep.ydc"), {"main": [21, 81], "fusion": [], "side": []})
+	Y.save(ddir.path_join("Gone.ydc"), {"main": [22, 82], "fusion": [], "side": []})
+	sd.data["user_imported_decks"] = {"Keep": true, "Gone": true}
+	online._cloud_merged = false
+	online._cloud_hash = ""
+	await online.sync_collection_now()
+	var dk4: Dictionary = await _server_decks(online)
+	print("G dir=%s" % str(DirAccess.get_files_at(ddir)))
+	_check("G both decks reached the account", (dk4.get("items", {}) as Dictionary).has("Gone") and (dk4.get("items", {}) as Dictionary).has("Keep"), str(dk4))
+	_check("G delete removes the file", sd.delete_imported_deck("Gone"))
+	online._cloud_merged = false
+	online._cloud_hash = ""
+	await online.sync_collection_now()
+	var dk5: Dictionary = await _server_decks(online)
+	_check("G the account no longer has the deleted deck", not (dk5.get("items", {}) as Dictionary).has("Gone"), str(dk5))
+	# Deleted on this device, account not told yet (the app closed before the sync): the next session
+	# must not write it back from the account's copy.
+	Y.save(ddir.path_join("Gone2.ydc"), {"main": [23, 83], "fusion": [], "side": []})
+	sd.data["user_imported_decks"]["Gone2"] = true
+	online._cloud_merged = false
+	online._cloud_hash = ""
+	await online.sync_collection_now()
+	_check("G the second deck reached the account", ((await _server_decks(online)).get("items", {}) as Dictionary).has("Gone2"))
+	sd.delete_imported_deck("Gone2")
+	print("G tras borrar, dir=%s marcas=%s" % [str(DirAccess.get_files_at(ddir)), str(sd.deleted_deck_marks())])
+	online.logout()
+	online._cloud_merged = false
+	await online.login_account(du, "pw-abdo-2")
+	await _wait_idle(online)
+	print("G tras la sesion nueva, dir=%s" % str(DirAccess.get_files_at(ddir)))
+	_check("G a delete the account had not heard yet still holds", not FileAccess.file_exists(ddir.path_join("Gone2.ydc")))
+	_check("G the deck that was not deleted is still there", FileAccess.file_exists(ddir.path_join("Keep.ydc")))
+	_check("G the account dropped it on the next sync", not ((await _server_decks(online)).get("items", {}) as Dictionary).has("Gone2"))
+	online.logout()
+	for f in DirAccess.get_files_at(ddir):
+		DirAccess.remove_absolute(ddir.path_join(f))
+
 	# D) unlock-all state: cloud cards are not merged into the snapshot state.
 	online.logout()
 	sd.data["all_cards_unlocked"] = true

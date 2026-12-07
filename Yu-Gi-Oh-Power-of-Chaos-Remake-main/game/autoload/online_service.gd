@@ -381,32 +381,72 @@ func _decks_snapshot(with_stamps: bool) -> Dictionary:
 					marks[g] = m
 				d["updated"] = int(m["t"])
 			active[g] = d
-	return {"items": items, "active": active}
+	# Los borrados viajan con la copia: sin ellos la cuenta guarda el dike para siempre y la fusion de la
+	# sesion siguiente lo vuelve a escribir en el telefono.
+	var deleted := {}
+	if is_instance_valid(SaveData):
+		deleted = SaveData.deleted_deck_marks()
+	return {"items": items, "active": active, "deleted": deleted}
 
 
 ## Brings the account's decks to this device. A named deck is written when it is missing here or the
 ## account's copy is newer than the local file; nothing local is deleted. An edition's active deck is
-## taken only while this device still has no deck for it or the untouched starter deck.
+## taken only while this device still has no deck for it or the untouched starter deck. A deck the player
+## deleted stays deleted: a delete stamp newer than the copy wins, here and in the account.
 func merge_cloud_decks(cloud: Variant) -> int:
 	if not (cloud is Dictionary) or not is_instance_valid(SaveData) or SaveData.data.is_empty():
 		return 0
 	var changed := 0
 	var dir: String = _deck_dir()
 	var items: Variant = (cloud as Dictionary).get("items", {})
+	var remote_deleted := {}
+	var cloud_deleted: Variant = (cloud as Dictionary).get("deleted", {})
+	if cloud_deleted is Dictionary:
+		for k: Variant in (cloud_deleted as Dictionary).keys():
+			var t := int((cloud_deleted as Dictionary)[k])
+			if t > 0:
+				remote_deleted[str(k)] = t
+	var mine_marks: Dictionary = SaveData.deleted_deck_marks()
 	if dir != "" and items is Dictionary:
 		for name_v: Variant in (items as Dictionary).keys():
 			var name: String = str(name_v)
+			if name == SaveData.ACTIVE_DECK_MIRROR:
+				continue
 			var d: Dictionary = _deck_ids((items as Dictionary)[name_v])
 			if _deck_empty(d) or name.length() < 1 or name.length() > DECK_NAME_MAX or name.contains("/") or name.contains("\\") or name.contains(".."):
 				continue
 			var path: String = dir.path_join(name + ".ydc")
 			var remote_t: int = int(((items as Dictionary)[name_v] as Dictionary).get("updated", 0))
+			# Borrado despues de esa copia (aqui o en otro telefono): no se devuelve.
+			var gone_at: int = maxi(int(remote_deleted.get(name, 0)), int(mine_marks.get(name, 0)))
+			if gone_at > 0 and gone_at >= remote_t:
+				continue
 			if FileAccess.file_exists(path) and int(FileAccess.get_modified_time(path)) >= remote_t:
 				continue
 			if Ydc.save(path, d, SaveData.deck_file_header()):
 				var mine: Dictionary = SaveData.data.get_or_add("user_imported_decks", {})
 				mine[name] = true
 				changed += 1
+	# Un borrado hecho en otra sesion se aplica aqui tambien: el dike ya no esta en la cuenta.
+	if dir != "":
+		for name_v: Variant in remote_deleted.keys():
+			var gone: String = str(name_v)
+			var when: int = int(remote_deleted[name_v])
+			if gone == "" or gone == SaveData.ACTIVE_DECK_MIRROR or gone.contains("/") or gone.contains("\\") or gone.contains(".."):
+				continue
+			var gone_path: String = dir.path_join(gone + ".ydc")
+			var still_there := FileAccess.file_exists(gone_path)
+			if still_there and int(FileAccess.get_modified_time(gone_path)) <= when:
+				if DirAccess.remove_absolute(gone_path) == OK:
+					still_there = false
+					changed += 1
+			if not still_there:
+				var mine2: Dictionary = SaveData.data.get_or_add("user_imported_decks", {})
+				if mine2.has(gone):
+					mine2.erase(gone)
+					changed += 1
+			if SaveData.deleted_deck_mark(gone) < when:
+				SaveData.mark_deck_deleted(gone, when)
 	var active: Variant = (cloud as Dictionary).get("active", {})
 	if active is Dictionary:
 		for g: String in ONLINE_GAMES:

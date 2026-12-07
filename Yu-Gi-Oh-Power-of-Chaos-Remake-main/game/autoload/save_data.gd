@@ -858,7 +858,7 @@ func base_name_for_unique(name: String) -> String:
 ## unlocks/ensures the required card copies in the player's collection, and saves a normalized
 ## .ydc copy in saves/decks/ with the current installation's header so it works in every Deck Editor.
 ## defer_save: skip the profile write at the end so a bulk import can call save() once.
-func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false, ready_made := false) -> Dictionary:
+func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false, ready_made := false, only_game := "") -> Dictionary:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()
 	if data.is_empty():
@@ -964,9 +964,17 @@ func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save 
 		user_imported[safe_name] = true
 	var active_applied := false
 	if total_cards > 0:
+		# only_game: el dike se importa desde el editor de un duelista concreto y solo ese duelista lo
+		# recibe como dike activo. Sin duelista (importar desde el menu) se aplica a las tres ediciones.
+		var targets: Array[String] = []
+		if only_game != "" and only_game in GAMES:
+			targets.append(only_game)
+		else:
+			for g: String in GAMES:
+				targets.append(g)
 		var decks_dict: Dictionary = data.get_or_add("decks", {})
 		var imported_flags: Dictionary = data.get_or_add("ydc_imported_decks", {})
-		for g: String in GAMES:
+		for g: String in targets:
 			decks_dict[g] = clean_deck.duplicate(true)
 			imported_flags[g] = true
 			_startup_checked[g] = true
@@ -1062,6 +1070,18 @@ func _sanitize_id_list(raw_list: Variant, max_len: int) -> Array[int]:
 const READY_MADE_PREFIXES := ["Ready_", "Set_", "Yugi_", "Kaiba_", "Joey_"]
 
 
+## The deck editor writes the active deck into saves/decks/Deck.ydc every time it opens, so that file is
+## not something the player imported: it cannot be deleted (the next open writes it again) and it does not
+## belong in the imported list. A player who imports a deck with this very name keeps it (it is marked).
+const ACTIVE_DECK_MIRROR := "Deck"
+
+## Imported decks the player deleted, with when: {name: unix time}. The sync sends them to the account so
+## the cloud copy does not put a deleted deck back on the next session, and the merge honours them.
+const DELETED_DECKS_KEY := "deleted_decks"
+const DELETED_DECKS_MAX := 120
+const DELETED_DECKS_TTL := 180 * 24 * 60 * 60
+
+
 ## The decks the player imported himself, out of every .ydc in saves/decks/. The game's own ready-made decks
 ## (written by the Ready decks screen) are left out; a file the player imported under such a name stays.
 func user_imported_deck_names(all_names: PackedStringArray) -> PackedStringArray:
@@ -1069,6 +1089,8 @@ func user_imported_deck_names(all_names: PackedStringArray) -> PackedStringArray
 	var ready_copies: Dictionary = data.get("ready_made_decks", {})
 	var out := PackedStringArray()
 	for n: String in all_names:
+		if n == ACTIVE_DECK_MIRROR and not mine.has(n):
+			continue
 		if ready_copies.has(n) and not mine.has(n):
 			continue
 		var ready_made := false
@@ -1089,7 +1111,12 @@ func delete_imported_deck(deck_name: String, defer_save := false) -> bool:
 		return false
 	var removed := false
 	var path := Paths.save_dir.path_join("decks").path_join(name + ".ydc")
+	# La marca tiene que ser mas nueva que la copia que hay en la cuenta, o la cuenta no la borra
+	# (borra solo lo que es mas nuevo que el dike): un dike importado y borrado en el mismo segundo
+	# quedaria vivo en la cuenta para siempre.
+	var stamp := int(Time.get_unix_time_from_system())
 	if FileAccess.file_exists(path):
+		stamp = maxi(stamp, int(FileAccess.get_modified_time(path)) + 1)
 		removed = DirAccess.remove_absolute(path) == OK
 	var mine: Dictionary = data.get("user_imported_decks", {})
 	if mine.has(name):
@@ -1099,9 +1126,49 @@ func delete_imported_deck(deck_name: String, defer_save := false) -> bool:
 	if codes.has(name):
 		codes.erase(name)
 		removed = true
-	if removed and not defer_save:
-		save()
+	if removed:
+		# La marca es lo que impide que la copia de la cuenta lo devuelva en la sesion siguiente.
+		mark_deck_deleted(name, stamp)
+		if not defer_save:
+			save()
 	return removed
+
+
+## Marcas de borrado vivas: {nombre: unix}. Se podan por edad y por numero para que no crezcan sin fin.
+func deleted_deck_marks() -> Dictionary:
+	var raw: Variant = data.get(DELETED_DECKS_KEY, {})
+	var out := {}
+	if raw is Dictionary:
+		for k: Variant in (raw as Dictionary).keys():
+			var t := int((raw as Dictionary)[k])
+			if t > 0:
+				out[str(k)] = t
+	return out
+
+
+func deleted_deck_mark(deck_name: String) -> int:
+	return int(deleted_deck_marks().get(deck_name.strip_edges(), 0))
+
+
+func mark_deck_deleted(deck_name: String, when := 0) -> void:
+	var name := deck_name.strip_edges()
+	if name == "":
+		return
+	var marks := deleted_deck_marks()
+	marks[name] = when if when > 0 else int(Time.get_unix_time_from_system())
+	var oldest := int(Time.get_unix_time_from_system()) - DELETED_DECKS_TTL
+	var kept := {}
+	for k: String in marks.keys():
+		if int(marks[k]) >= oldest:
+			kept[k] = int(marks[k])
+	if kept.size() > DELETED_DECKS_MAX:
+		var names: Array = kept.keys()
+		names.sort_custom(func(a: Variant, b: Variant) -> bool: return int(kept[a]) > int(kept[b]))
+		var cut := {}
+		for i: int in DELETED_DECKS_MAX:
+			cut[names[i]] = kept[names[i]]
+		kept = cut
+	data[DELETED_DECKS_KEY] = kept
 
 
 func apply_ready_made_deck(deck_dict: Dictionary, deck_name: String, unlock_all_cards := true) -> Dictionary:
