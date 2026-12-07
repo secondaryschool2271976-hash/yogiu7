@@ -36,6 +36,7 @@ const BLOCKED_READERS := []
 ## Every act kind this harness implements. Keep in step with the dispatcher: a kind missing here fails its cell.
 const ACT_KINDS := [
 	"activate",
+	"pile_view",
 	"sanct_place",
 	"sanct_attack",
 	"sanct_final",
@@ -3374,6 +3375,42 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# p0.netop23 == 1.0, got 0`. ai_battle keeps its own arm because it also runs the drive's per-frame bookkeeping.
 	if bool(act.get("net", false)) and act_kind != "ai_battle":
 		_net_arm(duel, act)
+	if str(act.get("kind", "activate")) == "pile_view":
+		# NATIVE LIST WINDOW, opened the way the UI opens it. f571330(p, loc) is the engine's pile-view entry
+		# (duel_port_m.gd:998), the call a player's tap on a pile reaches (port_m.gd:1037: loc in [12,13,14,15]).
+		# It presents "pile_highlight" and opens list_open = {p, loc, mode} with NO custom_pick - the native kind,
+		# which is what row_card's address read exists for and what no fixture could reach before this.
+		# 0xa114a8 IS THE INPUT WORD (duel_base.gd:260-264): 0x200 left click, 0x100 right click, and f579890()
+		# returns m.u32(0xa114a8) & 0x201, so the view opens only while a button is DOWN. A bare call opens nothing
+		# (measured: kind=none, ret=0). The click is set, the call runs, the word is cleared - the UI's own press.
+		# Mode 0 is the engine's view-only list: nothing is picked, so the board cannot move under the read.
+		var pv_loc: int = int(act.get("loc", 14))
+		if not eng.has_method("f571330"):
+			print("  !! PILE_VIEW: the engine has no f571330, so no native list can be opened here")
+			failures += 1
+			_sc_ok = true
+			return
+		var pv_btn: int = int(act.get("btn", 0x200))
+		eng.m.set_u32(0xa114a8, pv_btn)
+		var pv_ret: int = int(eng.f571330(p, pv_loc))
+		eng.m.set_u32(0xa114a8, 0)
+		print("  PILE_VIEW loc=%d p=%d ret=%d btn=0x%x set before the call, cleared after" % [pv_loc, p, pv_ret, pv_btn])
+		_idle(duel, 400)
+		var pv_open: Dictionary = eng.list_open
+		var pv_kind: String = "none" if pv_open.is_empty() else ("custom" if pv_open.has("custom_pick") else "native")
+		print("  PILE_VIEW kind=%s open=%s" % [pv_kind, str(pv_open).substr(0, 160)])
+		var pv_n: int = int(CustomDuelOps.pile_count(eng, p, pv_loc))
+		print("  PILE_VIEW count loc=%d = %d" % [pv_loc, pv_n])
+		for pv_i in pv_n:
+			print("  PILE_VIEW row %d entry=0x%x idx=%d raw_id=%d row_card=%d" % [pv_i, CustomDuelOps.pile_entry(eng, p, pv_loc, pv_i), CustomDuelOps.pile_idx(eng, p, pv_loc, pv_i), CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, p, pv_loc, pv_i)), _list_row_card(eng, pv_i)])
+		# THE KIND IS PART OF THE CLAIM. A native read measured on a custom board is the mistake this lane already
+		# paid an hour for, so the cell fails here instead of passing quietly when the window is not native.
+		if pv_kind != "native":
+			print("  !! PILE_VIEW opened kind=%s, not a native list: this cell cannot claim a native read" % pv_kind)
+			failures += 1
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if str(act.get("kind", "activate")) == "sanct_place":
 		# Dark Sanctuary / Destiny Board: run the engine's own Spirit Message placement n times for player p, Destiny
 		# Board in S/T zone bz. answers (0 = no, 1 = yes) answer Dark Sanctuary's replacement prompt. Written from the
@@ -8181,9 +8218,21 @@ func _list_row_card(target, row: int) -> int:
 	if typeof(lv) != TYPE_DICTIONARY or (lv as Dictionary).is_empty():
 		return -1
 	var l: Dictionary = lv
+	# A custom list carries its rows as pick data, not as location entries, so the engine address reader does not
+	# describe it: -1, not a number that is not an id.
+	if l.has("custom_pick"):
+		return -1
 	if not target.has_method("f5419b0"):
 		return -1
-	return int(target.f5419b0(int(l.get("p", 0)), int(l.get("loc", -1)), row))
+	# f5419b0 is the ADDRESS of the row's entry (duel_prims.gd: loc 0xd -> 0xa120f8 + q + i*4), not a card id. The
+	# old code returned that address as "the card": it printed 0xa120f8 and 0xa12238 on a one-row list, neither of
+	# which is a card in either database. Read the word AT the address, mask 0xfff and resolve it - the same pair of
+	# calls board() uses for hand_ids (pile_entry then raw_id). Read here, inside the pick path, so the field is what
+	# the row holds at the MOMENT OF THE PICK, not what the list held when it opened.
+	var addr: int = int(target.f5419b0(int(l.get("p", 0)), int(l.get("loc", -1)), row))
+	if addr == 0:
+		return -1
+	return int(CustomDuelOps.raw_id(target, int(target.m.u32(addr)) & 0xfff))
 
 
 func _log_list_pick(target, row: int, row_card: int) -> void:
@@ -9924,8 +9973,13 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			# para que el callback de la eleccion corra (pagar el coste y seguir con el efecto).
 			if not ui.list_open.is_empty() and ui.has_method("list_gone"):
 				ui.list_gone()
-			var _closed_v: Variant = ui.get("answer")
-			_log_list_closed(int(_closed_v) if _closed_v != null else -1)
+			# `closed` IS A KNOWN GAP, and this line no longer pretends otherwise. There is no `answer` member on the
+			# duel, so ui.get("answer") was structurally null and this printed -1 on every pick - a value that read
+			# as a measurement that had been taken. The close value cannot be read here either: list_open is already
+			# cleared inside list_close. list_close computes the value for f540d80, so returning it is free, but
+			# that is an engine change and it is parked until there is a quiet hour. Until then closed stays -1 and
+			# the LIST PICK line's other fields (row, row_card, open_ids) are the ones to trust.
+			_log_list_closed(-1)
 		_idle(ui, 600)
 	_ans_used = ai
 	_pick_used = li

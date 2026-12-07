@@ -1,0 +1,40 @@
+{
+ "scenarios": [
+  {
+   "name": "PILE_VIEW loc 14 (grave): the native list the engine opens on a pile tap, mode 0 view-only so nothing is picked",
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2520,
+     2521
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2557
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "kind": "pile_view",
+    "loc": 14
+   },
+   "expect": {
+    "p0.grave.count": 2,
+    "p0.hand.count": 6
+   }
+  }
+ ]
+}
