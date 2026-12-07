@@ -783,11 +783,14 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 	var raw_id: int = duel.cards.id_of(m.u16(out) & 0xfff)
 	if raw_id < 2500:
 		return Vector2i.ZERO
+	# 0x1000 is written by the placement primitive as a constant (duel_prims.gd:582, f5422b0), so it
+	# means "on the field" and not "this card's effect is off". The base is still zeroed for the cards
+	# whose printed stat is a placeholder, but the function no longer returns here: returning skipped the
+	# card's own arm below, so 2501, 2505, 2660 and 2664 read 0/0 on the field with their stat logic dead.
 	if (m.u16(zone + 6) & 0x1000) != 0 or _core_skill_drain_active(duel):
 		if raw_id in [2501, 2502, 2505, 2574, 2583, 2584, 2660, 2661, 2663, 2664, 2677, 2991, 3030, 3121]:
 			m.set_u32(out + 4, 0)
 			m.set_u32(out + 8, 0)
-		return Vector2i.ZERO
 	var pl = DuelMem.pl(p)
 	var opp = 1 - (p & 1)
 	var opp_pl = DuelMem.pl(opp)
