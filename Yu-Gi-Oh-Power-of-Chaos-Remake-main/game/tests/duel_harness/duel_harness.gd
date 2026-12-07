@@ -162,7 +162,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2978,6 +2978,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_pile_i = 0
 	_pile_decl = sc.get("pile_picks", [])
 	_ans_used = 0
+	_list_row_used = 0
 	_pick_used = 0
 	_opt_keys_counted.clear()
 	# declare_picks: option indices for DECLARE dialogs, in order (see _answer). Reset here so a previous scenario's
@@ -3755,7 +3756,9 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for _ck in int(act.get("frames", 40)):
 			_idle(duel, 400)
 			duel.frame()
-			if not duel.dialog_open.is_empty():
+			if _answer_open_picker(duel, eng, sc, act, "CARDACT"):
+				pass
+			elif not duel.dialog_open.is_empty():
 				print("   CARDACT dlg f%d %s" % [_ck, str(duel.dialog_open).substr(0, 140)])
 				# A declared `answers` ARRAY is consumed here in order (cumulative _ans_used, so the pump at the end of
 				# the act does not reuse an entry). Before, this loop answered EVERY dialog with the scalar `answer`
@@ -9306,6 +9309,7 @@ var _live_seen: Array = []
 ## expects had already passed. Cumulative per scenario keeps the guard (a declaration nothing ever asked for
 ## still reads as unused) without punishing the act that already asked.
 var _ans_used := 0
+var _list_row_used := 0   # picker rows consumed by _answer_open_picker
 var _pick_used := 0
 ## Declared candidates for a DECLARE dialog (`dialog_open["declare_holder"]`), one option index per dialog, in order.
 ## An `answers` entry cannot express a candidate: the dialog's answer is always Yes and the candidate is written into
@@ -9373,6 +9377,62 @@ func _count_prompt_option_assert(key: String) -> void:
 	# guard was satisfied (measured on fd_optional_batch1_joey 2680, 2026-12-06).
 	_asserted_claim += 1
 	_sc_checks += 1
+
+
+## Answer an OPEN picker with a declared ROW. A picker reaches the pump in two shapes and the answer is a
+## row in both, so both live here instead of inside one act kind:
+##   - a list_open window: list_close(row), row counted from m.u16(0xa11924), the word the engine fills
+##     when it builds the window;
+##   - a custom dialog that carries declare_holder/declare_options (what ask_pick raises: the literal
+##     "Choose the target" with custom_yes/custom_no). declare_holder IS ask_pick's own row slot, so
+##     setting holder[0] = row and answering Yes is the same value a tap on card_name_picker writes,
+##     without needing the scene node.
+## Rows come from `list_picks` (or `declare_picks`) as ROW indices consumed in order, one per window;
+## `list_ans` is the single-row form the older act kinds use. A window with no declared row, or a row
+## outside the count, raises a PUMP GAP and answers NOTHING: the old default (the scalar, then row 0) is
+## what turned a pump mistake into a card verdict. Returns true when it answered a window.
+func _answer_open_picker(duel, eng, sc: Dictionary, act: Dictionary, route: String) -> bool:
+	var rows: Array = sc.get("list_picks", act.get("list_picks", []))
+	if not (rows is Array):
+		rows = []
+	var dlg: Dictionary = duel.dialog_open
+	var decl_holder = dlg.get("declare_holder", null)
+	var decl_opts: Array = dlg.get("declare_options", []) if dlg.has("declare_options") else []
+	var is_declare: bool = decl_holder != null and not decl_opts.is_empty()
+	var is_list: bool = (not duel.list_open.is_empty()) and not bool(duel.list_open.get("closing", false))
+	if not is_declare and not is_list:
+		return false
+	var n: int = decl_opts.size() if is_declare else int(eng.m.u16(0xa11924))
+	var row := -1
+	var declared := false
+	if rows.size() > _list_row_used:
+		row = int(rows[_list_row_used])
+		declared = true
+	elif act.has("list_ans"):
+		row = int(act["list_ans"])
+		declared = true
+	var shape: String = "declare dialog" if is_declare else "list window"
+	if not declared:
+		_pump_gap(sc, "%s opened a %s with %d row(s) and no declared list_picks; nothing answered" % [route, shape, n])
+		# A ROW DIALOG IS NOT ANSWERED BY A SCALAR. Falling through to the caller's scalar path made a cell that
+		# declared only `answers` look like it had chosen, while the engine picked its own row - a value accepted
+		# and silently ignored. For a declare dialog the frame is consumed here so nothing answers it.
+		return is_declare
+	if row < 0 or row >= n:
+		_pump_gap(sc, "%s declared row %d is outside the %s (%d row(s)); nothing answered" % [route, row, shape, n])
+		return is_declare
+	_list_row_used += 1
+	if is_declare:
+		print("   %s declare row=%d of %d declared=%s" % [route, row, n, str(rows)])
+		var dh: Array = decl_holder
+		dh[0] = row
+		_answer(duel, 1)
+	else:
+		print("   %s list row=%d of %d declared=%s" % [route, row, n, str(rows)])
+		_sc_list_text = str(duel.list_open)
+		duel.list_close(row)
+		duel.list_gone()
+	return true
 
 
 func _pump_gap(sc: Dictionary, why: String) -> void:
@@ -9500,8 +9560,11 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			_pump_gap(sc, "a dialog/list window is still open after choice_steps=%d" % int(sc.get("choice_steps", 10)))
 	if ai < ans.size():
 		_pump_gap(sc, "%d of %d declared answers were never used" % [ans.size() - ai, ans.size()])
-	if li < picks.size():
-		_pump_gap(sc, "%d of %d declared list_picks were never used (no list window opened for them)" % [picks.size() - li, picks.size()])
+	# _list_row_used counts the rows _answer_open_picker consumed (a declare dialog or a list window answered
+	# from inside an act kind, which does not go through this pump's own `li`). Without it a cell that DID
+	# exercise its row was reported as never using it, which is the same false gap in the other direction.
+	if li + _list_row_used < picks.size():
+		_pump_gap(sc, "%d of %d declared list_picks were never used (no list window opened for them)" % [picks.size() - li - _list_row_used, picks.size()])
 	# `declare_picks` is NOT judged here: this pump may run before the declare dialog opens. Its verdict is taken
 	# once per scenario in _run, after _scenario() has returned.
 
