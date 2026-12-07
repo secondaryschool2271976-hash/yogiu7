@@ -34,7 +34,8 @@
    "expect": {
     "p0.grave.count": 2,
     "p0.hand.count": 6
-   }
+   },
+   "allow_open_prompt": true
   }
  ]
 }
