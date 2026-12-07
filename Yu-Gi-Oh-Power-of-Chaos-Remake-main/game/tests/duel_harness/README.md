@@ -1,5 +1,10 @@
 # Headless duel harness (dev tool)
 
+> **Read before quoting any `auto_dlg` flip result (2026-12-07, driver `211189c2`).** Of the 58 manifest cells: **EXERCISED 8,
+> VACUOUS 35, NOT JUDGEABLE 15.** All 35 VACUOUS cells carry `AUTO_TIMEOUT`, and so do the cells where a dialog did open, so
+> `AUTO_TIMEOUT` is a clock, not a verdict: those 35 are **unjudged**, not "the card has no prompt". Only a re-run at 600
+> frames can tell them apart. See entries 49, 52 and 53.
+
 Runs card effect code against a real duel state without a phone or UI. Lives in `tests/`, which
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
 is never committed.
@@ -2554,6 +2559,26 @@ the hand read of the 18**. A count taken through a rule that cannot see the driv
 a count of cells whose driver says it met no dialog is a finding about those cells, not about the family's premise. The
 two must not be quoted as one number.
 
+**Update, from the 15 logs themselves (2026-12-07, driver `211189c2`).** 59 cells in the logs: the 58 manifest cells plus one
+control the manifest does not carry (p20_native_drive, "CONTROL no answers: 37 survives"). On the three-route rule:
+**EXERCISED 8, VACUOUS 35, OTHER 16**, and the 16 are the 15 Joey cells (entry 53) plus that extra control. So over the 58:
+**8 / 35 / 15.** The corrected rule found the exercise in `flip_y1`, a file the first rule had filed as UNMEASURED: 14
+`AUTO_DLG` lines, 6 `DLG answered`, and the six cells where a dialog opened are Reaper (Trap), Armed Ninja (Trap) and Trap
+Master, each with its control. A rule that misses a route does not only lose cells, it loses them in whichever file uses
+that route.
+
+**The zero case is the pattern.** While fixing the rule I found it counted `DLG answered 0 time(s)` as an answer. That line
+is printed when something other than the auto_dlg driver answered (ctl_0022 has it with a count of 0 and an `ANSWER_NOW`
+line). It is now evidence only when N is above 0, and `ANSWER_NOW` is its own route. This is entry 50's defect a third time,
+and it sat inside the fix for the second. The rule to keep: **every rule written to recognise a marker by its name will
+eventually count the marker's zero case as the thing itself.** Test each marker with its zero.
+
+**`AUTO_TIMEOUT` is a clock.** All 35 VACUOUS cells carry it (35 of 35). So do the cells where a dialog opened: `flip_y1`
+has 12 `AUTO_TIMEOUT` lines over 12 cells, including the 6 exercised. It is printed whenever the drive runs its full frame
+count, so it cannot separate a board with no prompt from a prompt that opens after frame 200. Those 35 cells are unjudged.
+Not vacuous. The 600-frame re-run is the only thing that tells them apart; until it lands no VACUOUS verdict in this sweep
+may be quoted as "the card has no prompt".
+
 **The reader's half, because half a register is worse than none.** The pivot to "the hook is never entered" came from
 the coordinator's read of the lane's numbers, not from the sweep lane, and it was the second reading failure in an hour: the
 first was entry 50's rule, which took a declaration echo as proof of exercise; this one took the absence of the
@@ -2678,3 +2703,40 @@ measurement once the engine runs it. A per-cell before/after over those 80 cells
 that is exactly why the cell can no longer be evidence that the code offers the *right* target first: an inverted
 ordering would pass it just as well. The cell's note now says so, and names the separate cell that would prove the
 ordering by asserting the list without declaring from it. A declared cell proves the resolution, not the choice.
+
+### 52. A control that manufactures the defect it proves
+
+**Looks like.** A control cell meant to show the harness catches a guard goes red with the expected guard, and the pair reads
+as coverage.
+
+**Measured, from the lane's log `ctl_0024_guard_in_control` (driver `211189c2`).** The cell logs `AUTO_TIMEOUT after 0
+frames`, then `PROMPT LEFT OPEN` on a dialog with msg 258 (subs append 204, two buttons), then `UNDECLARED GUARD: 2 guard(s)
+past the declared expect_guards=0`, and the cell verdict `PROMPT LEFT OPEN, NOT A DEAD CARD`. The sweep lane reports the cause
+is the cell's own `"frames": 0`, which hands the drive a zero-frame budget so msg 258 can never be answered. **I have not seen
+the fixture**: the cell is in no JSON on `record-only-harness`, so the key is the lane's report, not my read. The log lines
+above are mine.
+
+**Why it is dangerous.** The guard fires because the cell starves the drive, not because any card or answer path misbehaved.
+A control that manufactures the defect it demonstrates reads as coverage and proves only that a budget of zero ends a cell
+with a prompt open. That is worse than no control, because the next reader stops looking.
+
+**Check.** Run the control's act with a normal frame budget. If the guard disappears, the control was making the defect, and
+it has to get its guard from something other than its own budget.
+
+### 53. Cells that never ran the drive are a third kind of unjudged
+
+**Looks like.** Two files, `flip_j1` (7 cells) and `flip_j2` (8 cells), invoked in a yugi sweep. Every cell reads NOT JUDGEABLE
+(wrong dialect for this sweep).
+
+**Measured on the logs (driver `211189c2`).** Both files carry a trailer, and no `AUTO_DLG`, no `AUTO_TIMEOUT` and no
+`NO AUTO DIALOG` line. So the act never reached `_drive_auto`. This is a composition defect: Joey-dialect fixtures were put in
+a yugi run, so **15 of the manifest's 58 cells can never produce a verdict here**. The denominator was wrong, not the cells.
+The 43/15 split is the lane's to confirm; 58 minus 15 is 43 by arithmetic, and the lane has not yet reported it.
+
+**Three kinds of unjudged, kept apart.**
+1. *Looked and saw nothing:* `NO AUTO DIALOG` with no clock expiry. None in this sweep, since every one of them timed out.
+2. *Drive ran out of frames:* the 35 VACUOUS cells, `AUTO_TIMEOUT` present, verdict withheld until the 600-frame re-run.
+3. *Never ran the drive:* these 15. No evidence line of any kind.
+
+**Check.** For any unjudged cell, grep its log for the drive's own lines first. Absence of all of them means the act never
+reached the drive, and the fix is the sweep's composition, not the cell.
