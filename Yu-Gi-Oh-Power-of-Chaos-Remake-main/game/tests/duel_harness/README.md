@@ -3013,7 +3013,10 @@ question or is a notice nothing dismisses is not measured here.
 **Looks like.** A cell drives a card that asks for a target, the log shows the dialog answered, the board is unchanged, and the cell
 is GREEN because every expect it carries was satisfied by a board nothing touched.
 
-**Measured in the driver (`14e14194`, the build that carries entry 58b).** `ui_target_selection_mask` is clicked in exactly two
+**Measured in the driver (`14e14194`, the build that carries entry 58b).** That is not the branch tip's driver: the register
+tip `b8f7c7a` carries `96f7877d` (the entry-60 fix merged with the guard fixes), and `a8a6970` before it carried `889b53f4`.
+The line numbers here are quoted against `14e14194` and were not re-checked on the later builds, so a reader reproducing this
+entry needs `14e14194`. `ui_target_selection_mask` is clicked in exactly two
 places: the `card_action` branch at 3827, gated on `int(duel.ui_target_selection_mask) != 0 and act.has("targets")`, and the step
 route at 5318-5322 inside `_scenario`. `_drive_auto` (8052-8110) answers `dialog_open`, `list_open` and `ui_pending` and does
 nothing else: it has no hover, no zone click, no read of the mask. So a designation effect driven by `native_flip`, `joey_flip` or
@@ -3092,13 +3095,41 @@ guard, entry 57), and the six `AUTO_DLG` cells in flip_y1 are untouched.
 Re-measured at 3x budget on e548a4c3: all twelve flip_y1 cells unchanged at 600 and 1800, the six AUTO_DLG cells GREEN with CONTROL OK at both, and 468 meets a third declared dialog at f107 (msg 251) that the declared budget never reaches.
 
 **Measured, 2026-12-07 (branch tip `44e6e52`, driver `f5550ad363849d1d66b01b7abd5298ae`, headless, `--strict`, `--data` on the
-extracted pack).** The branch needed three fixes before it would run, all found by running it: `f921c89` would not compile
+extracted pack).** The register tip `b8f7c7a` carries `96f7877d`, which merges this fix with the four guard fixes of `584f9dd`;
+every number below was measured on `f5550ad3` and has not been re-run on the merged build. The branch needed three fixes before it would run, all found by running it: `f921c89` would not compile
 (`_sc_name` out of scope at 8129, fixed with `_sc_cur`), and the controls kept reading RECORD because `_in_control` is reset at 1959,
-before the verdict (now the scenario's own `expect_fail` key is read). Across the 10 files the trailer printed `DLG UNEXERCISED
-cells=` 13, 6, 9 and 6: **34 declarations**, which is this entry's count. Of those 34: **25 RECORD, 6 controls GREEN, 3 RED**. The six
-are `CONTROL 489`, `CONTROL 39` twice, `CONTROL 83/468/540 Spell` and they read GREEN with only the guard gone. The 3 RED are red for
-their own reasons and keep it (`p20_1048`: `p0.up.0` expected false got true, `p0.events.flip.0` expected 2 got 1; two in the
-`p20_265` pair). Census and trailer agree in every run (13=3+10, 12=9+3, 9=0+1+8, 7=0+2+4+1), `not_judgeable=0` throughout.
+before the verdict (now the scenario's own `expect_fail` key is read). Across the 10 files the trailer printed `DLG UNEXERCISED cells=` per file: **34 declarations**, which is this entry's count, and
+the per-file sums reach it exactly (4+3+6+7+6+1+1+2+1+3). Re-run one invocation per file, the cells split as follows - file,
+executed, `DLG UNEXERCISED`, verdicts:
+
+- `flip_489_needleball` 4, 4, 3 RECORD + 1 control GREEN
+- `flip_piper` 3, 3, 1 RECORD + 2 controls GREEN
+- `flip_sweep_a` 6, 6, 6 RECORD
+- `flip_sweep_b` 7, 7, 7 RECORD
+- `flip_y1` 12, 6, 3 GREEN + 3 RECORD + 6 controls GREEN
+- `p20_1048` 1, 1, 1 RED
+- `p20_1521` 1, 1, 1 RECORD
+- `p20_265` 2, 2, 1 RED + 1 RECORD
+- `p20_265b` 1, 1, 1 RED
+- `p20_native_drive` 4, 3, 3 RECORD + 1 control RED (`controls_broken=1`)
+
+That is **41 executed cells: 25 RECORD, 9 controls GREEN, 3 GREEN, 3 RED, 1 control RED**, with the census trailer in all ten and
+`not_judgeable=0` in all ten. The earlier line in this entry said "25 RECORD, 6 controls GREEN, 3 RED". That classification sums to
+34, the declaration count, not the 41 cells the runs executed, and it never named `flip_y1`'s three genuine GREEN passes. The 34
+held; the classification of the other seven cells did not, and a split that totals correctly for the wrong reason is the same class
+of error this entry is about.
+
+**Before and after on the same cells.** Four of the ten files (`flip_489`, `flip_piper`, `flip_sweep_a`, `flip_sweep_b`: 20 cells)
+were run with the identical command on the register branch as it stood at `a8a6970` (driver `889b53f4`). There all 20 read
+`judged_rejected` RED with `record=0`, and the `DLG UNEXERCISED` note never fires. On `f5550ad3` the note fires 20 times, 17 of
+those cells become RECORD, and the other three are the controls that now read GREEN. Same cells, same fixtures, one build apart:
+the fix can be watched working instead of inferred.
+
+**The one control that does not pass, and it is not this fix.** `p20_native_drive`'s `CONTROL no answers: 37 survives (must fail)`
+reads RED with `controls_broken=1` on `f5550ad3`, so as a control it did not fail as intended. The same cell reads RED with
+`failure_events+1` on `889b53f4` (census `executed=4 judged_rejected=3 controls_broken=1`). Both builds break it, so it is a
+corpus-side broken control (entry 54's bucket) and not a regression from this fix; the three `NATIVE` cells around it are the ones
+this entry converts to RECORD. It is left as it is, counted where it breaks.
 
 **The no-drive half was already guarded, and this entry was wrong to count it.** A flip cell with no `auto_dlg` that leaves a
 dialog, list or `ui_pending` open is caught at scenario end (1996) and reads "PROMPT LEFT OPEN, NOT A DEAD CARD", never green. So
@@ -3261,6 +3292,9 @@ its own pass, not a silent patch here.
 
 ## Greens that cannot fail: the open list (2026-12-07, driver `14e14194`)
 
+**Driver note.** This list was made on `14e14194`, which is not the branch tip's driver: the tip `b8f7c7a` carries
+`96f7877d` and `a8a6970` carried `889b53f4`. Each entry below cites the build it was measured on, not the tip.
+
 A green that cannot fail is a cell whose verdict is the same whether or not the card works. Five were found today (entries 58, 59,
 60, 61 and 66). The rest of this list is what the same shape looks like elsewhere in the corpus: each item names the mechanism, the
 cell or the count, and the check that would catch it. None of it is fixed.
@@ -3368,6 +3402,12 @@ a timing from a merged batch that was not built that way cannot be attributed to
 **Two invocations, no speedup.** The harness refuses concurrent Godot processes with exit 3 before any cell is read, so two
 simultaneous invocations on one host measure nothing about parallelism: the wall clock of a corpus run is a serial number. The
 collector skips a batch whose log says `TIMING CONTENDED` instead of averaging it in.
+
+**The counts survive, the attributions do not.** A merged batch's totals are still totals: a name collision changes which fixture
+a row is credited to, not how many cells ran or how they were judged. Entry 60's ten-file certification was first taken from four
+merged runs, and when it was rebuilt one invocation per file the counts came back identical - 34 declarations and 41 executed
+cells both ways - while only the per-cell attribution had to be rebuilt. So a merged batch is not a reason to re-run a week of
+batches: re-run when a named cell's file is load-bearing, not for the arithmetic.
 
 **Check.** A batch manifest carries no repeated scenario name; a batch log shows `TIMING CLEAN:` and `== SPEED TOTAL`; and the
 summary prints a SPEED row for every declared cell before any wall clock is quoted.
