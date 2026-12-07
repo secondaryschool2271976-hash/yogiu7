@@ -3048,6 +3048,19 @@ declaration at setup: `native_flip` plus `jdlg` on a card with no dialog is a fi
 **Check.** Count `DLG key=jdlg value=` lines against `AUTO_DLG` lines per cell. Declaration with no dialog is unexercised;
 no declaration on a dialog-opening act is the default the 7931 guard already rejects.
 
+**The fix, on its own branch, unrun.** `entry-60-dlg-unexercised`, commit `f921c89`, driver `5f2dbcdfb6ca74c4902543b701700f90`,
+12,252 lines, cut from `f846fa9`. `_note_dlg_use` no longer charges `guard_failures` and `failures`: it counts the cell in
+`_dlg_unexercised_cells`, prints `!! DLG UNEXERCISED`, and the cell takes the RECORD reason "declared dialog answer never used:
+the act opened no dialog", so it is never a pass and never a red. The trailer prints `== DLG UNEXERCISED cells=N` with the names. A
+cell that is red for its own reasons keeps its red, and a cell whose prompt is still open keeps the prompt_open verdict. What the
+run must show: the 34 cells read RECORD, the six controls among them lose only the guard and read GREEN (a working control with no
+guard, entry 57), and the six `AUTO_DLG` cells in flip_y1 are untouched.
+
+**The no-drive half was already guarded, and this entry was wrong to count it.** A flip cell with no `auto_dlg` that leaves a
+dialog, list or `ui_pending` open is caught at scenario end (1996) and reads "PROMPT LEFT OPEN, NOT A DEAD CARD", never green. So
+the 94 cells carrying no `auto_dlg` are not 94 false greens: they are green only where the effect needed no answer at all, and the
+ones that needed one are already non-green. The damage here is the 34 declarations, not the 94 drives.
+
 ### 61. The label-space swap is a new way to manufacture a green, and its control is not in the tree
 
 **What landed.** `5a0551c` adds `expect_space` ("flipper_p0") and a second trigger: any cell whose `name` contains
