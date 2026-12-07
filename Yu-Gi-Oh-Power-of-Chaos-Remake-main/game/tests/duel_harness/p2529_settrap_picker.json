@@ -1,0 +1,168 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0,
+     0
+    ]
+   },
+   "name": "2529 set Trap action 3: the target picker is a custom dialog (msg 204 response prompt, then the literal 'Choose the target'), not a list",
+   "expect": {
+    "p0.dlgseen": 2,
+    "p0.dlgmsg.0": 204,
+    "p0.dlgtype.0": 1,
+    "p0.dlghas.204": 1,
+    "p0.dlgtext.has:Choose the target": 1,
+    "p0.listcount": 0,
+    "p0.listloc.0": -1,
+    "p1.field.0": 0,
+    "p1.field.1": 37
+   },
+   "note": "dlgmsg.1 is -1 because the picker is a custom_yes/custom_no overlay, so it has no msg id: dlgtext.has is the only way to name it. listcount 0 and listloc -1 are asserted so a cell can never be built on the list keys here."
+  },
+  {
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0,
+     0
+    ]
+   },
+   "name": "CONTROL: same board claims the picker was a list window (listcount 1) - must fail",
+   "expect": {
+    "p0.dlgseen": 2,
+    "p0.dlgmsg.0": 204,
+    "p0.dlgtype.0": 1,
+    "p0.dlghas.204": 1,
+    "p0.dlgtext.has:Choose the target": 1,
+    "p0.listcount": 1,
+    "p0.listloc.0": -1
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0,
+     1
+    ]
+   },
+   "name": "CONTROL: answers [0,1] claims the scalar answer picked the second monster (z1 destroyed, z0 kept) - must fail",
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 37,
+    "p0.dlgseen": 2
+   },
+   "note": "the scalar answer to the custom picker is consumed (no PUMP GAP) but does not choose a row: both [0,0] and [0,1] end with z0 destroyed and z1 kept, and ui_target_selection_mask never rises so act.targets never clicks.",
+   "expect_fail": true
+  }
+ ]
+}
