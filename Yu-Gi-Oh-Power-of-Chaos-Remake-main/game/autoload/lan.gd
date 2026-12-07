@@ -1041,14 +1041,11 @@ func grace_eligible() -> bool:
 	return peer_left_reason in ["disconnected", "error", "timeout"] and not peer_surrendered and not peer_forfeited
 
 
-## Window start. Clean close (relay reason "disconnected": the socket closed properly): from the moment of the disconnect, so
-## an idle rival who then leaves still gets the full window. Any other reason (silent drop "timeout", "error"): 30 s TOTAL from
-## the rival's last game packet; peer_left if none ever came.
+## Window start: the moment the survivor was told the rival is gone (the relay's peer_left). The same clock for every
+## reason, because the countdown a player watches has to start when something happens to them, not at the rival's last
+## packet: for a silent drop the relay's detection delay used to be spent inside the window, which left 2.3 s of a 30 s
+## wait (measured, cell B). peer_left is the only moment both sides can see.
 func grace_start_msec() -> int:
-	if peer_left_reason == "disconnected":
-		return peer_left_msec
-	if last_peer_packet_msec > 0:
-		return mini(last_peer_packet_msec, peer_left_msec)
 	return peer_left_msec
 
 

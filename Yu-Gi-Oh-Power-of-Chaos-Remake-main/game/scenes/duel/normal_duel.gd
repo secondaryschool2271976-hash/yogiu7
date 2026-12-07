@@ -1665,7 +1665,7 @@ func _begin_grace() -> void:
 	# the moment a peer dropped. Reuse the label if it is still alive, otherwise make one.
 	if _grace_label != null and is_instance_valid(_grace_label):
 		_grace_label.queue_free()
-	_grace_label = _label(Vector2(140, 28), Vector2(640, 32), 16)
+	_grace_label = _label(Vector2(80, 64), Vector2(640, 32), 16)
 	_grace_label.z_index = 95
 	_grace_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_grace_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
