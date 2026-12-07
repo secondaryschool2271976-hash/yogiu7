@@ -2185,6 +2185,26 @@ static func on_end_phase(duel, turn_p: int) -> void:
 					var lw_z: int = z
 					CustomDuelOps.optional_effect(duel, lw_p, 3074, func() -> void:
 						CustomDuelOps.change_position(duel, lw_p, lw_z, 0 if not CustomDuelOps.is_atk_pos(duel, lw_p, lw_z) else 1, -1))
+				elif cid == 3230: # Yubel: "During your End Phase: Tribute 1 other monster or destroy this card."
+					# Mandatory. With another monster to offer the player chooses yes (Tribute one) or no (Yubel dies);
+					# with nothing to offer there is no question and the card destroys itself.
+					if CustomDuelOps.is_face_up(duel, pl, z) and not CustomDuelOps.is_skill_drain_active(duel) and not bool(zf.get("negated", false)):
+						var yu_p: int = pl
+						var yu_z: int = z
+						var yu_pred := func(d, _pl, z2, idx) -> bool:
+							return z2 < 5 and z2 != yu_z and CustomDuelOps.is_face_up(d, yu_p, z2) and CustomDuelOps.is_monster(d, idx)
+						if _collect_monster_zones(duel, yu_p, yu_pred).is_empty():
+							CustomDuelOps.destroy_zone(duel, yu_p, yu_z)
+						else:
+							CustomDuelOps.ask_optional(duel, yu_p, CustomDuelOps.lang_text(
+								"يوبل: هل تريد تقديم وحش آخر كقربان؟ (لا = تدمير هذه البطاقة)",
+								"Yubel: ¿Ofrendar otro monstruo? (No = destruir esta carta)",
+								"Yubel: Tribute 1 other monster? (No = destroy this card)"),
+								func() -> void:
+									CustomDuelOps.choose_zone_then(duel, yu_p, yu_pred, true, false, func(pick: Dictionary) -> void:
+										CustomDuelOps.tribute_zone(duel, int(pick["p"]), int(pick["z"]))),
+								func() -> void:
+									CustomDuelOps.destroy_zone(duel, yu_p, yu_z))
 		# Red-Eyes Wyvern (3142): in your End Phase, if you did not Normal Summon/Set, banish it from the
 		# GY to Special Summon a "Red-Eyes" monster from the GY, except "Red-Eyes B. Chick".
 		if pl == turn_p and CustomDuelOps.can_hopt(duel, pl, 3142) and not CustomDuelOps.normal_summon_used(duel, pl) and CustomDuelOps.free_monster_zone(duel, pl) >= 0 and not CustomDuelOps.is_necrovalley_active(duel):
