@@ -40,8 +40,8 @@
    "expect": {
     "p0.dlgseen": 1,
     "p0.dlgmsg.0": -1,
-    "p0.dlgtext.has:from your Deck": true,
-    "p0.dlgtext.has:from your Graveyard": false,
+    "p0.dlgtext.has:from your Deck": 1,
+    "p0.dlgtext.has:from your Graveyard": 0,
     "p0.listcount": 1,
     "p0.listloc.0": 13,
     "p0.grave.count": 1,
@@ -88,8 +88,8 @@
    "expect": {
     "p0.dlgseen": 2,
     "p0.dlgmsg.0": -1,
-    "p0.dlgtext.has:from your Deck": true,
-    "p0.dlgtext.has:from your Graveyard": true,
+    "p0.dlgtext.has:from your Deck": 1,
+    "p0.dlgtext.has:from your Graveyard": 1,
     "p0.listcount": 1,
     "p0.listloc.0": 14,
     "p0.grave.count": 0,
@@ -216,7 +216,7 @@
     "steps": 3
    },
    "expect": {
-    "p0.dlgtext.has:from your Graveyard": true
+    "p0.dlgtext.has:from your Graveyard": 1
    },
    "expect_fail": true
   }
