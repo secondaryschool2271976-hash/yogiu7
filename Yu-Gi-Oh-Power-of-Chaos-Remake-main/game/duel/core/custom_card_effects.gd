@@ -688,6 +688,7 @@ static func on_phase_tick(duel, turn_p: int, ph: int) -> void:
 
 
 static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
+	CustomDuelOps.run_grave_wait(duel)
 	CustomDuelOps.run_after_queue(duel)
 	CustomDuelOps.process_pending_gy_banish(duel)
 	var st = CustomDuelOps.state(duel)

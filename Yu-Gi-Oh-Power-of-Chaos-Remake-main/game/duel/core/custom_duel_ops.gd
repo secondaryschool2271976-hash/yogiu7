@@ -227,6 +227,38 @@ static func after_queue(duel, then: Callable) -> void:
 	duel.set_meta("after_queue", pend)
 
 
+## Aplaza `cb` hasta que `cid` este de verdad en el cementerio de `p`. Un tick no basta: el destroy por
+## batalla ocupa varios ticks del motor (field_detach, lp, cmd7a, zone_move) y el hook cae en el primero.
+static func defer_until_grave(duel, p: int, cid: int, cb: Callable) -> void:
+	var pend: Array = duel.get_meta("grave_wait", [])
+	pend.append([p, cid, cb, 0])
+	duel.set_meta("grave_wait", pend)
+
+
+static func run_grave_wait(duel) -> void:
+	if duel == null or not duel.has_meta("grave_wait"):
+		return
+	var pend: Array = duel.get_meta("grave_wait", [])
+	if pend.is_empty():
+		return
+	var keep: Array = []
+	for e in pend:
+		var p: int = int(e[0])
+		var cid: int = int(e[1])
+		var cb: Callable = e[2]
+		var n: int = int(e[3])
+		if find_pile_index_by_id(duel, p, LOC_GRAVE, cid) >= 0:
+			print("PROMPTDBG grave_wait ready after ", n, " ticks: ", cid)
+			cb.call()
+			continue
+		n += 1
+		if n < 240:
+			keep.append([p, cid, cb, n])
+		else:
+			print("PROMPTDBG grave_wait gave up: ", cid)
+	duel.set_meta("grave_wait", keep)
+
+
 ## Ejecuta lo aplazado por after_queue si la cola de comandos de Joey ya esta vacia.
 static func run_after_queue(duel) -> void:
 	if duel != null and not is_joey(duel):

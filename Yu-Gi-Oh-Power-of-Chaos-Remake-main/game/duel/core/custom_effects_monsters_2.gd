@@ -2123,7 +2123,8 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 							if zi >= 0 and CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, zi, p, true, false) >= 0:
 								# A search from the Deck leaves the rest of the order known: shuffle like the other searches.
 								CustomDuelOps.shuffle_deck(duel, p))
-					CustomDuelOps.optional_effect(duel, p, 2870, turtle_summon)
+					# The destroyed card's own queued zone->GY move would take the summoned Zombie: wait until it is in the GY.
+					CustomDuelOps.defer_until_grave(duel, p, 2870, func() -> void: CustomDuelOps.optional_effect(duel, p, 2870, turtle_summon))
 		2877: # Kryuel: coin toss destroy 1 opp monster
 			if by_battle and CustomDuelOps.coin_toss(duel, p) == 1:
 				var pick_run1098 := func(pick) -> void:
