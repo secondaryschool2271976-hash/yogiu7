@@ -3924,7 +3924,9 @@ static func _net_flag_send_name(duel, p: int, z: int, key: String, value: Varian
 	packet.encode_u8(9, 0)
 	packet.encode_u16(10, 0)
 	packet.encode_u8(12, (z if is_zone else 0) & 0xff)
-	packet.encode_s16(14, 0)
+	# The sender's own turn number: the turn-keyed flags travel in the sender's numbering and the receiver
+	# translates them into its own (a peer that predates this reads 0 and applies the value unchanged).
+	packet.encode_u16(14, turn_number(duel) & 0xffff)
 	packet.encode_s16(16, 0)
 	packet.encode_u8(18, kb.size() & 0xff)
 	packet.encode_u16(19, vb.size())
@@ -3933,6 +3935,25 @@ static func _net_flag_send_name(duel, p: int, z: int, key: String, value: Varian
 	for i in vb.size():
 		packet.encode_u8(22 + kb.size() + i, vb[i])
 	_net_rep_out(duel, packet)
+
+
+## A turn-keyed flag is written as a turn number, and the two engines do not always read the same number at the
+## same instant (fg9: 1 on the guest against 2 on the host). The sender's turn travels with the packet, so the
+## receiver stores local_turn + (received - sender_turn) and its own comparison at the reader stays true.
+## Only *_turn keys carry a turn number (an int, or [turn, zone] for the zone variants); booleans, plain counts
+## and strings pass through untouched.
+static func _net_flag_turn_norm(duel, key: String, value: Variant, sender_turn: int) -> Variant:
+	if sender_turn <= 0 or not key.ends_with("_turn"):
+		return value
+	var local_turn: int = turn_number(duel)
+	if value is int or value is float:
+		return local_turn + (int(value) - sender_turn)
+	if value is Array:
+		var arr: Array = (value as Array).duplicate()
+		if arr.size() > 0 and (arr[0] is int or arr[0] is float):
+			arr[0] = local_turn + (int(arr[0]) - sender_turn)
+			return arr
+	return value
 
 
 static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Variant) -> void:
@@ -4343,8 +4364,13 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 						duel.m.set_u32(0xa114c0, (duel.m.u32(0xa114c0) & 0xffff0000) | bl)
 		elif op == 23:
 			# Flag by name (set_pflag_net / set_zflag_net): any key travels, no whitelist entry needed.
+			# An echo is a value this machine already holds: the writer ran here, sent it, and the peer sends the
+			# same write back in the peer's turn numbering. That copy is dropped, so it cannot overwrite the local
+			# value (fg9: the guest's own monster went 1 -> 2 at f=971). A flag this machine does not hold is real
+			# information - a trap putting cannot_attack on the opponent's monster, for instance - and is applied.
 			var nl23: int = packet.decode_u8(18)
 			var vl23: int = packet.decode_u16(19)
+			var st23: int = packet.decode_u16(14)  # the sender's own turn number
 			if nl23 > 0 and packet.size() >= 22 + nl23 + vl23:
 				var k23: String = packet.slice(22, 22 + nl23).get_string_from_utf8()
 				var parsed23: Variant = JSON.parse_string(packet.slice(22 + nl23, 22 + nl23 + vl23).get_string_from_utf8())
@@ -4357,10 +4383,9 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 						na.append(int(e23) if e23 is float and float(int(e23)) == float(e23) else e23)
 					parsed23 = na
 				if parsed23 != null:
-					if packet.decode_u8(4) == 1:
-						zflags(duel, fp, packet.decode_u8(5))[k23] = parsed23
-					else:
-						pflags(duel, fp)[k23] = parsed23
+					var holder23: Dictionary = zflags(duel, fp, packet.decode_u8(5)) if packet.decode_u8(4) == 1 else pflags(duel, fp)
+					if not holder23.has(k23):
+						holder23[k23] = _net_flag_turn_norm(duel, k23, parsed23, st23)
 		elif op == 6:
 			# Magia/Trampa que se vuelve monstruo: zona de origen en [4], zona del monstruo en [12], stats y tipo en [14..20].
 			var tt: int = packet.decode_u8(18) if packet.size() >= 21 else 15
