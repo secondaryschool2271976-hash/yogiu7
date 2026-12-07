@@ -280,6 +280,83 @@ cells afterwards. The number belongs here when it reports.
 **Rule.** A cell must select by something the engine owns, a row index or a card id, or pin the
 language it is matching against. A label with no pinned language is not a selector, it is a hope.
 
+## 14. The dialog that was never the choice
+
+Added 2026-12-07 afternoon, from the HERO 19 lane. Line numbers below are from build-100 at
+`99144b9f`, harness `md5 010560b6f94b35dc4ba9871c2a210483` (12,445 lines), not from this branch.
+
+Card 3209 (Destiny HERO - Dreadnought Servant) reads "then you can destroy 1 card you control". The
+first cut implemented that with `choose_zone(duel, p, pred, true, false)` and resolved the rest
+inside `optional_effect(duel, p, 3209, fn)`. `choose_zone` picks a zone silently, and
+`optional_effect` queues no question in this engine, so the card destroyed a card the player never
+chose to destroy.
+
+The fixture could not see it. Two cells, one confirming and one declining, run against both code
+shapes:
+
+| code | dialog the harness answered | confirm cell | decline cell |
+| --- | --- | --- | --- |
+| `choose_zone` + `optional_effect` | `Activate the effect of Destiny HERO - Dreadnought Servant?` | GREEN, 5 asserts | GREEN, 3 asserts |
+| `choose_zone_then(..., cancelable = true)` | `Choose the target` | GREEN, 5 asserts | GREEN, 3 asserts |
+
+Both shapes green, same assertion counts, same verdicts. With `choose_zone` the DECLINED cell passes
+by declining the ACTIVATION, so the destroy question was never asked and the cell could not tell.
+
+**Why it looked trustworthy.** The confirm cell measured a real board change, the decline cell
+measured the absence of one, and both matched the card text. The only thing that differed between a
+silent pick and a chosen one was the dialog's title, and a cell that reports a verdict does not
+report which dialog produced it.
+
+**Rule.** Where two different questions can both produce a green, the verdict is not the evidence;
+the dialog text is. A card gets a real player choice only when its code calls
+`choose_zone_then(..., cancelable = true)`, and the proof that it did is the question the harness
+answered, not the board it left behind.
+
+## 15. The answer index on a dialog whose buttons are the cards
+
+The designation lane, same day. On its board Sangan (47) sat at z0 and Arma Knight (195) at z1, and
+the picker listed them as `[Arma Knight, Sangan]`. Row order is not zone order, and it is not
+stable across boards or after a sort.
+
+So an answer index on that dialog lands on a card by accident of ordering. The discriminator is the
+button: buttons ARE the candidate cards -> row picker -> name the card with `pick_ids`. Buttons are
+Yes/No (an activation, a destroy choice) -> the declared answer, `answers [1]` confirm and
+`answers [0]` decline. `targets` is read only under kind `can_attack_target`.
+
+**Rule.** Key a card-button dialog by card id. Key a Yes/No dialog by the declared answer. An index
+into a list of candidates is not a designation.
+
+## 16. The declared pick that no route reads
+
+HERO 19 lane, card 3256 (Masked HERO Furnace). The harness has two declare-shaped routes and they
+read different keys:
+
+- `ask_pick`'s holder dialog consumes `declare_picks` (`tests/duel_harness/duel_harness.gd:7885`).
+- The scene declare picker, `normal_duel._show_declare_picker`, read by the pump at
+  `duel_harness.gd:10699-10717`, reads ONLY `list_picks`, falling back to `answers` when
+  `list_picks` is empty.
+
+The 3256 cell declared `declare_picks [2555]` with `list_picks [0]`. The picker took row 0, which
+was the card under test, and the run reported `PUMP GAP: 1 declared declare_picks were never used
+(no declare dialog took one)`.
+
+That is the system working: the unused declaration was charged instead of ignored, and the cell went
+RED rather than measuring a discard the player did not choose. The first cut of the same cell had
+gone GREEN while discarding the card under test, because it asserted a grave COUNT. It now asserts
+`p0.hand.has:1003`, `p0.hand.has:3256`, `p0.grave.count:1` and `p0.grave.has:2555`.
+
+**Rule.** `declare_picks` is for the `ask_pick` holder dialog; the scene declare picker takes
+`list_picks` rows and nothing else. And when the only handle is a row index, pin the outcome by card
+id: you cannot fix the ordering, but you can make the cell red when the ordering moves under it.
+
+## 17. The prompt that is never queued headless
+
+From the lane that measured the `ask_optional` path, same day. An `ask_optional` prompt is never
+queued headless: the effect takes its automatic option and the cell measures a board no player
+chose. A cell built on that path is only worth its green once the trailer reads `display=X11`.
+
+**Rule.** Before believing a green whose effect can ask a question, read `display=` in the trailer.
+
 ---
 
 ## What this document is not
