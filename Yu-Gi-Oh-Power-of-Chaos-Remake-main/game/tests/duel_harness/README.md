@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: forty-six ways this instrument has returned a false result
+## Trap register: forty-seven ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,7 +545,7 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All forty-six are one defect wearing forty-six coats: **the instrument accepts a declaration it does not
+All forty-seven are one defect wearing forty-seven coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
 tree (it measures nothing and the wrapper reads that as a red), 39 is a key no fixture can use at all, and 40 is an
@@ -556,7 +556,8 @@ Entry 44 is not a trap in the instrument at all: it is the rule that keeps this 
 honest, and it is here because a completeness claim that reads clean is the most quotable false result in the
 document. Entry 45 is the green side of entry 43: there a declared answer was dropped, here the answer the cell wanted
 never had to be given, because a CPU gave it. Entry 46 is entry 19 with a direction: the build tree carries a key the
-corpus instrument does not, so a control written there cannot run here.
+corpus instrument does not, so a control written there cannot run here. Entry 47 is entry 45 at the size of the corpus:
+fifty-eight committed cells declare a dialog answer, and every one of them flips p1's card with p1 a CPU.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -591,6 +592,7 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 3, reverse drift | cells declaring `jdlg` / `no_click`, at any depth | `jdlg` **64 cells in 18 files, all act-level**, so the scenario guard at 1796 never sees them and none is refused; it is also mandatory on the auto-dialog kinds (`_dlg_answer_for`, 7619), 35 of the 64 declaring `jdlg: 0`. `no_click` 0 cells (read at 9300 from the scenario dict, so the first one declared is refused). |
 | 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
 | 44, a completeness claim against a moved schema | `KNOWN_KEYS` name list on `211189c2` diffed against the rows of the key sweep below | **157 names, 156 rows**: `block_screen` was accepted and unaudited, added in `aecbcd9` and first present on `f4e39128`, with nothing else added or removed across the lineage. Row added. Scanned on `211189c2`, not at `48eab53` like the rest of this table. |
+| 47, a committed `auto_dlg` declaration nothing exercises | every cell declaring `act.auto_dlg`, its `act.p`, and whether it sets `hot_seat` | **58 cells in 15 files, all `act.p: 1`, none with `hot_seat`**. The lane measured 4 of them RED on build-100 (`p20_native_drive.json`); the other 54 are unmeasured as of this entry. |
 | 46, a control written on the build tree cannot run on the corpus instrument | every act and scenario key the lane's `traps_native_flip_sep.json` declares, grepped against the corpus driver | `pick_ids` **0 occurrences on `211189c2`**, 4 of 6 cells declare it, so the file lands guarded on four cells with its named pick never applied. The lane measured it 6/6 green on build-100 `82c0b8f2`, where the key exists. |
 | 45, a choice-subject cell green without the choice | cells declaring `hot_seat`, and cells whose expects are board-only where the fixture's own note says the difference is a window | `hot_seat` in **1 file, 2 cells** (`oc_1520_hotseat.json`), and its two cells carry identical board expects with `hot_seat` true and false: the expect block cannot tell the two states apart. The lane's `traps_native_flip_sep.json`, GREEN 4/4 on four trees, **exists in no commit on any branch** and is not in this corpus. |
 
@@ -2325,7 +2327,13 @@ engine's answer: no detection exists at all. Not built; the driver is under the 
 its six cells name the pick with `pick_ids`, which exists on build-100 `82c0b8f2` and appears nowhere on `211189c2`
 (entry 46). Committed as it stands it would be guarded on four cells with the pick never applied, which is this entry's
 defect inside this entry's control. The lane is re-emitting it through `prompt_picks`, the route `_finish_expect`'s
-guard credits (9911-9921), and it will be committed with its own md5. What it must then do: the four converted cells
+guard credits (9911-9921), and it will be committed with its own md5 - except that the lane has since measured that
+route as unreachable for a flip window: `prompt_pick` switches the duel to GAME_NETWORK, which changes p1's role, so
+the picker hook is never called and the window never opens (measured twice, on `086eba6e` and on the build driver). So
+the check has a third outcome, and it is the honest one for this card: a cell whose choice has no nameable route on
+this instrument is **UNMEASURED for the choice** - not green, and not a fixture error either, because the cell is not
+lying about a window it opened. It says the choice could not be made at all, and the cell's board expects stay
+unjudged as evidence about the player. What it must then do: the four converted cells
 fail the new check, or are flagged as fixture errors, before the fix is built, and pass after it - and if they pass
 the check while `hot_seat` was never read, the check is wrong.
 
@@ -2360,3 +2368,37 @@ act, answers, card, declare_picks, expect, field, flip, hand, hot_seat, kind, na
 **Not fixed, and not a fix for tonight.** The durable answer is one key census diffed between the two trees, run before
 a lane writes a control rather than after; until then the rule is that a control is written on the corpus instrument it
 is meant to prove, and a control measured elsewhere is a candidate, not a control.
+
+### 47. A committed `auto_dlg` declaration that nothing exercises, across the whole flip family
+
+**Looks like.** A cell declares `act.auto_dlg: true` and `act.jdlg: 1` so the harness answers the dialog the flip opens.
+The cell flips p1's card, and p1 is a CPU: the engine answers the choice itself, no dialog opens, `NO AUTO DIALOG` fires
+and the guard reds the cell - while the cell's board expects are satisfied by the CPU's choice anyway. The declaration
+that was supposed to drive the player's decision was exercised by nothing.
+
+**Measured by the Hane-Hane lane on the unmodified build-100 tree.** `p20_native_drive.json` (md5
+`db8345a37b830627c92704183a4b5409`, four cells) is RED 4/4: the three cells declaring `auto_dlg` + `jdlg` against a CPU
+p1 open no dialog and take `NO AUTO DIALOG`, the 540 cell's expects pass anyway, and the fourth cell is its control and
+reds by design. The lane's words: a committed fixture, in the corpus, with a declaration nothing exercises.
+
+**The scope is not four cells.** A scan of the corpus at this tree (410 files parsing as scenario documents, 2,251
+cells; the register's headline 411/2,249 is `48eab53`'s, and this is `211189c2`'s): **58 cells in 15 files** declare
+`act.auto_dlg`, and
+every one of them declares `act.p: 1`; **none** sets `hot_seat`. The files are `ctl_0022_answer_now.json`,
+`ctl_0024_guard_in_control.json`, `ctl_0024_ok.json`, `flip_489_needleball.json`, `flip_j1.json`, `flip_j2.json`,
+`flip_piper.json`, `flip_sweep_a.json`, `flip_sweep_b.json`, `flip_y1.json`, `p20_1048.json`, `p20_1521.json`,
+`p20_265.json`, `p20_265b.json` and `p20_native_drive.json`. Four of those cells are the ones the lane measured; the
+other 54 are unmeasured, and the same mechanism predicts them. `act.jdlg` is declared in 64 cells across 18 files, and
+six of those cells do not declare `auto_dlg` at all.
+
+**Why it is worse than 43.** Entry 43 is a cell written wrong in a lane and caught before it counted. This is a family
+that has been in the corpus the whole time, and every sweep that reports it as red is reporting card findings that are
+instrument findings - the flip coverage of this corpus is 58 cells of a dialog nobody had to answer.
+
+**Check.** For every cell declaring `auto_dlg`, the run must show `DLG key=jdlg value=N (declared)` and a dialog that
+was actually open. If `NO AUTO DIALOG` appears, the cell is a fixture error for the choice and must not be counted as a
+card result - and if the cell is meant to prove the player's pick, it is UNMEASURED for the pick (entry 45), because a
+CPU p1 is the answerer.
+
+**Not built.** The driver is under the sweep, and the honest first move is not a fix but a measurement: re-drive the 58
+cells and record, per cell, whether a dialog opened. That number is the flip coverage this corpus actually has.
