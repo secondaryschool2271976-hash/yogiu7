@@ -866,7 +866,9 @@ func open_card_effect_test(opts := {}) -> void:
 					"fusion": PackedInt32Array(d.get("fusion", []))}
 	card_test_scenario = {
 		"description": "Card effect test",
-		"first": 0,
+		# Test hook: a rig needs the CPU side to move first when the cell is about a CPU action (a summon
+		# that speaks, for example). Gameplay always passes 0.
+		"first": int(opts.get("first", 0)),
 		"hands": [Array(opts.get("hand_p", [])), Array(opts.get("hand_o", []))],
 		"field": [Array(opts.get("field_p", [])), Array(opts.get("field_o", []))],
 		"grave": [Array(opts.get("grave_p", [])), Array(opts.get("grave_o", []))],

@@ -15,7 +15,7 @@ var _log_events := true
 var _fails := 0   # any FAIL line below makes the exit code 1
 var _unjudged := 0  # steps that let a dialog answer itself: NOT a pass (exit 1), and named in the log
 var _dlg_prev := false  # dialog state at the previous frame, for the answered-itself detector
-const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect", "unjudged", "wait_visual", "attack_hook", "press", "listbuttons", "phase"]
+const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect", "unjudged", "wait_visual", "attack_hook", "press", "listbuttons", "phase", "core_summon"]
 var Ops = CustomDuelOps
 var Fx = CustomCardEffects
 var PortFx = preload("res://scenes/duel/duel_portrait_effects.gd")
@@ -253,6 +253,24 @@ func _process(_dt: float) -> void:
 		var eng_a = _duel().engine if _duel() != null and "engine" in _duel() else _duel()
 		var a: Array = st["attack_hook"]
 		CustomDuelOps.after_queue(eng_a, func() -> void: CustomEffectsMonsters1.on_attack_declare(eng_a, int(a[0]), int(a[1]), int(a[2]), int(a[3])))
+	elif st.has("core_summon"):
+		# {"core_summon":[p, hand_i, action]}: a real Normal Summon through the port, the same call the UI makes after
+		# the menu pick (harness core_hand_action): mask f570450, card action handler f53a400. action 0 = Normal Summon.
+		var cs: Array = st["core_summon"]
+		var cp := int(cs[0])
+		var chi := int(cs[1])
+		var cact := int(cs[2]) if cs.size() > 2 else 0
+		var eng_s = _duel().engine if _duel() != null and "engine" in _duel() else _duel()
+		var cidx := CustomDuelOps.pile_idx(eng_s, cp, 11, chi)
+		eng_s.m.set_u8(0xa133f2, (eng_s.m.u8(0xa133f2) & ~0xe) | (2 << 1))
+		var cmask: int = eng_s.f570450(cp, chi, cidx)
+		eng_s.m.set_u32(0xa13408, (eng_s.m.u32(0xa13408) & ~0x3c) | (cact << 2))
+		eng_s.m.set_u8(0xa1340f, (11 << 1) | (cp & 1))
+		eng_s.m.set_u8(0xa13410, chi)
+		eng_s.m.set_u16(0xa13404, cidx)
+		eng_s.m.set_u8(0xa1340d, 0)
+		var cret: int = eng_s.f53a400()
+		print("UI core_summon p=%d hand_i=%d id=%d mask=0x%x ret=%d" % [cp, chi, CustomDuelOps.raw_id(eng_s, cidx), cmask, cret])
 	elif st.has("inengine"):
 		# Run a CustomDuelOps function inside the next engine tick (Joey clears engine.events at the start of every tick, so
 		# events appended between ticks are lost; real card effects run inside the tick). args: "$e" = the engine.
