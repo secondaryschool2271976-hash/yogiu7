@@ -2411,7 +2411,7 @@ static func has_pierce(duel, p: int, z: int, cid: int) -> bool:
 	# Pitch-Dark Dragon (2939) and Koitsu (2959): the equipped monster inflicts piercing damage.
 	if CustomDuelOps.union_equipped_to(duel, p, z, 2939) or CustomDuelOps.union_equipped_to(duel, p, z, 2959):
 		return true
-	return cid in [2857, 2994, 3027, 3149, 3151] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
+	return cid in [2857, 2994, 3027, 3149, 3151, 3184] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
 
 
 static func max_attacks(_duel, _p: int, _z: int, cid: int) -> int:

@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "DIAGNOSTIC (print-only, no claim): the printed ATK/DEF of card 33, the Defense Position body the piercing cell attacks.",
+   "field": [
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3184,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 33,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.field.0": 33
+   }
+  },
+  {
+   "name": "DIAGNOSTIC (print-only, no claim): the printed ATK/DEF of 3184 Darkbright as the engine reports them.",
+   "field": [
+    [
+     {
+      "card": 33,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 3184,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 1,
+    "z": 0,
+    "card": 3184,
+    "loc": "field"
+   },
+   "expect": {
+    "p1.field.0": 3184
+   }
+  }
+ ]
+}
