@@ -3795,3 +3795,24 @@ where the effect did not happen.
 
 **Check.** Evaluate the control's claim on the setup board and on the board where the effect runs. If it is false on both, the
 control is decoration and must be re-aimed, not re-run.
+### 86. A route that reports success must end on an assertion about where it arrived
+
+**The rule.** A scripted walk - a step file of clicks, a UI route, a script - that reports success ends on an assertion about the
+destination: a named screen, a named state, a named node. `rc=0` and "done, 0 failed" say the clicks were delivered. They do not say
+the journey happened.
+
+**What it looks like when it goes wrong.** A click route ended on the janken "select your hand" screen instead of a duel and reported
+`rc=0` with "done, 0 failed". No step asserted arrival, so every click "succeeded": each one was delivered to whatever was on screen,
+and the run was green on a screen three steps short of the thing it was named for. Nothing lied - the route was asked whether its
+clicks landed and answered honestly.
+
+**Why it matters.** A route green is read as "the thing works", and it is the cheapest kind of green to produce: no expectation has to
+be true, only deliverable. It is the scripted-walk form of entry 79, where `failed=0 guards=0` is the signature of a recorded cell as
+much as of a passing one.
+
+**Entry 79 and entry 83 are the two ends of the same requirement.** 83 says a cell proves its precondition fired at the start; this
+says a route proves its destination at the end; 79 says a cell has to have judged something in the middle. Absence of errors is a
+delivery report in all three cases, never a result.
+
+**Check.** The last step of a route asserts the destination by name and the log prints that assertion with its verdict, so the log
+carries a line a reader can fail. A log that shows only per-step ok and `rc=0` has no result in it, however many steps it lists.
