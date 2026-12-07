@@ -2,20 +2,18 @@
  "scenarios": [
   {
    "name": "IMMUNITY (Horus LV6, 2592): face-up 2592 with Wicked-Breaking Flamberge - Baou (3052) equipped. 2592 is unaffected by Spell effects, so the +500 must NOT apply: ATK stays 2300.",
-   "field": [
+   "hand": [
     [
-     {
-      "card": 2592,
-      "zone": 0,
-      "c": 1
-     },
-     {
-      "card": 3052,
-      "zone": 5,
-      "c": 1
-     }
+     2592,
+     3052
     ],
     []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 3052
+    }
    ],
    "preequip": [
     {
@@ -36,24 +34,29 @@
     "p0.field.0": 2592,
     "p0.atk.0": 2300
    },
-   "note": "GREEN expectation: 2300. Red before the fix, where the same board read 2800 because the equip loop added +500 with no immunity consult."
+   "note": "GREEN expectation: 2300. Red before the fix, where the same board read 2800 because the equip loop added +500 with no immunity consult.",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2592,
+     "zone": 0
+    }
+   ]
   },
   {
    "name": "CONTROL (not immune): same board, same equip, a monster with no spell immunity. The +500 must apply: 1000 -> 1500.",
-   "field": [
+   "hand": [
     [
-     {
-      "card": 2555,
-      "zone": 0,
-      "c": 1
-     },
-     {
-      "card": 3052,
-      "zone": 5,
-      "c": 1
-     }
+     2555,
+     3052
     ],
     []
+   ],
+   "jst_up": [
+    {
+     "p": 0,
+     "card": 3052
+    }
    ],
    "preequip": [
     {
@@ -74,7 +77,14 @@
     "p0.field.0": 2555,
     "p0.atk.0": 1500
    },
-   "note": "If this cell ever goes red the fix has broken equips in general and the immune cell above proves nothing."
+   "note": "If this cell ever goes red the fix has broken equips in general and the immune cell above proves nothing.",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2555,
+     "zone": 0
+    }
+   ]
   }
  ]
 }
