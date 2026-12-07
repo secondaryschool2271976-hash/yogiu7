@@ -5,9 +5,11 @@ extends "res://scenes/title/duel_level_strip.gd"
 ## pinta aqui sale de la MISMA fuente que decide la dificultad (NewLadder / DuelLevel segun
 ## NewLadder.is_active), no de un segundo contador que pueda desviarse.
 ##
-## El rect lo elige la escena: la banda negra de la izquierda, por debajo del panel de detalle y
-## por encima de la fila de LP del jugador (duel/life/match.txt en y=551).
-const BADGE_WIDTH := 176.0
+## El rect lo elige la escena. NO va dentro del panel de detalle: con una carta bajo el puntero
+## ese panel se llena de nombre, tipo, texto y ATK/DEF y llega hasta y=568 en el lienzo de 800x600,
+## asi que cualquier banda ahi dentro (y=500, y=480) queda tapada. Va en la franja libre entre la
+## caja de LP del jugador (acaba en x=180) y la primera carta de la mano (empieza en x=288).
+const BADGE_WIDTH := 84.0
 
 
 func setup_on_duel(game_id: String, pos: Vector2) -> void:

@@ -327,9 +327,12 @@ func _dismiss_splash() -> void:
 	var splash := _splash
 	_splash = null
 	Game.reset_native_tick()     # Constructor del menu tras la portada.
-	# Entrar al duelista desde el launcher abre el MENU PRINCIPAL, como antes del 40243de:
-	# la eleccion individual/completa (menu "duel") cuelga de la fila "duel" del principal.
-	_open_menu("main")
+	# Tras elegir duelista se entra directo al panel de modo de duelo (individual, completa,
+	# repeticion, tutorial) en vez de al menu principal: es lo que se viene a hacer al entrar.
+	# La vuelta al principal sigue donde estaba: clic fuera del panel, boton derecho o Esc
+	# (_pending_action "main" con _menu "duel", o _back()).
+	_open_menu("duel")
+	_selected = 0
 	var tween := create_tween()
 	tween.tween_property(splash, "modulate:a", 0.0, SPLASH_FADE)
 	tween.tween_callback(splash.queue_free)
@@ -456,6 +459,15 @@ func _draw_ar_menu_overlay() -> void:
 	# (Assets cae al ingles), asi que una placa translucida dejaba leer los dos textos a la vez, el
 	# fallo de la 113. La placa de la fila va opaca y tapa el rotulo grabado: del panel solo quedan
 	# a la vista el marco de madera de Joey y los separadores entre filas.
+	# Yugi graba el rotulo ingles mas alto que la fila, asi que asoma por la separacion entre
+	# placas y por encima de la primera. Un fondo opaco sobre toda la pila de filas lo tapa sin
+	# tocar el arte: el marco del panel queda a la vista.
+	var first_row := _row_rect(0)
+	var last_row := _row_rect(items.size() - 1)
+	var block := Rect2(first_row.position.x + _ar_plaque_inset(), first_row.position.y,
+			first_row.size.x - _ar_plaque_inset() * 2.0,
+			last_row.position.y + last_row.size.y - first_row.position.y)
+	_ar_overlay.draw_rect(block, Color(0.06, 0.09, 0.16), true)
 	for i in items.size():
 		var item_key := String(items[i])
 		if item_key == "level" and game == "joey":
@@ -465,8 +477,8 @@ func _draw_ar_menu_overlay() -> void:
 			continue
 		var r := _row_rect(i)
 		var is_sel: bool = (i == _selected)
-		var pill := Rect2(r.position.x + _ar_plaque_inset(), r.position.y + 4.0,
-				r.size.x - _ar_plaque_inset() * 2.0, r.size.y - 8.0)
+		var pill := Rect2(r.position.x + _ar_plaque_inset(), r.position.y,
+				r.size.x - _ar_plaque_inset() * 2.0, r.size.y)
 		var bg_col: Color = Color(0.14, 0.25, 0.44) if is_sel else Color(0.06, 0.09, 0.16)
 		var border_col: Color = Color(0.98, 0.84, 0.36, 0.96) if is_sel else Color(0.58, 0.48, 0.24, 0.72)
 		_ar_overlay.draw_rect(pill, bg_col, true)
