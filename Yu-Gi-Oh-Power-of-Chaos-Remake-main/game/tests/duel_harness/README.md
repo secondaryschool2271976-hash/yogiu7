@@ -3594,6 +3594,8 @@ strip directly.
 
 **Activation, for the record.** The engine's own action path on the guest (menu-action bytes + f53a400, no tap), packets over the local relay, no side answering for the other, Joey not covered.
 
+**Measured here, not only by the author.** The 3-of-3 and 2-of-2 above are the patch author's numbers on their tree. This lane's own run on the landing tip (`de396d7c`, that branch's game tree and its own harness, local relay): `online_regression.sh blast_yes` PASS, `PAIR asserted=7 failed=0`, host and guest XSTATE identical (`A{lp=7000 field=[] gy=[2511,2557] ban=[]} B{lp=8000 field=[] gy=[3073] ban=[]}`), both `RESULT fail=0`, trailers `client_checks=0 failed=0`. The PEERWAIT path is in that log: the host reached its budget at frame 750, saw the guest's file at frame 1226 and stepped 476 frames past its own budget before finishing at 1256; the guest reached 750, saw the host's file at 750 and finished at 780. Start the local relay before blaming it: `relay-server` needs `npm install` (the `ws` module), and without it node dies with MODULE_NOT_FOUND while both clients report connect_failed and missing_code, which reads like a relay fault and is not one.
+
 ### 76. The range, printed: `4de09a38..340470cf` is 12 files and 492 insertions, and the deck-code work is in .113
 
 **What was wrong.** A report read `4de09a38..340470cf` as one game file changed. Printed as a range it is `12 files changed, 492 insertions(+), 41 deletions(-)`: `duel_port_m.gd`, `chat_cell/chat_quick_cell.gd`, `chat_cell/chat_quick_cell.tscn`, `chat_cell/chat_refusal_cell.gd`, `duel_harness/bench_harness_corpus.sh`, `duel_harness/run_online_pair.sh`, `duel_harness/ui_kitab.gd`, `duel_harness/ui_ritual.gd`, `hover_press/hover_press_test.gd`, `shot/autoshot.gd`, `ui_driver/ui_driver.gd`, `ui_driver/ui_walk.gd`. That is the harness work, not one file.
@@ -3611,4 +3613,10 @@ So the inversion signature is CONTROL BROKEN, not a green, and a control cannot 
 An earlier reading of the same data said "52 controls carry expect_fail with dict expects, therefore the inversion is in the data". That was wrong as stated: the flag is uniform and correct. The question was always whether each control's claim is false about its card, and 46 of 46 judged were. The difference between "the data is inverted" and "one card's text was read wrongly and copied into three fixtures" is the whole finding.
 
 **A timeout kill is void, not evidence.** A run killed by the caller's timeout says nothing about the code under test: it is VOID for the caller's patience, not a fact about the code. This lane lost a diagnosis to that this morning, and the next reader will lose the same one without the line here.
+
+### 78. Designation cells for 500, 540 and 640, and the limit of the click route: `card_action` is Core only
+
+Three cells plus their controls, each driven through `card_action` action 1 with a real click on the target: 500 Man-Eater Bug, 540 Hane-Hane, 640 Invader of the Throne. Measured `executed=6 asserted=18 failed=0 guards=0`, exit 0, and each control RED as intended (`CONTROL OK`). The 640 control prints four WRONG PLAYER warnings, which the control switch makes legitimate.
+
+**The limit belongs next to the cells.** `card_action` is Core only, so a Joey cell has no click route at all. Do not write a Joey designation cell expecting one: the route does not exist, and that absence is not a missing fixture.
 

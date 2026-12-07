@@ -1,0 +1,256 @@
+{
+ "scenarios": [
+  {
+   "name": "DESIG 500 Man-Eater Bug (p0 flips via card_action): player designates p1 z1 (195), p1 z0 (37) stays",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 500,
+    "action": 1,
+    "frames": 60,
+    "targets": [
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 37,
+    "p1.grave.has:195": true
+   }
+  },
+  {
+   "name": "CONTROL DESIG 500 Man-Eater Bug: designation suppressed (no click / no answer), same expects, must go RED",
+   "field": [
+    [
+     {
+      "card": 500,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 500,
+    "action": 1,
+    "frames": 60
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 37,
+    "p1.grave.has:195": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "DESIG 540 Hane-Hane (p0 flips via card_action): player designates p1 z1 (195), p1 z0 (37) stays",
+   "field": [
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 540,
+    "action": 1,
+    "frames": 60,
+    "targets": [
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 37,
+    "p1.hand.has:195": true
+   }
+  },
+  {
+   "name": "CONTROL DESIG 540 Hane-Hane: designation suppressed (no click / no answer), same expects, must go RED",
+   "field": [
+    [
+     {
+      "card": 540,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 540,
+    "action": 1,
+    "frames": 60
+   },
+   "expect": {
+    "p1.field.1": 0,
+    "p1.field.0": 37,
+    "p1.hand.has:195": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "DESIG 640 Invader of the Throne (p0 flips via card_action): player designates p1 z1 (195), p1 z0 (37) stays",
+   "field": [
+    [
+     {
+      "card": 640,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 640,
+    "action": 1,
+    "frames": 60,
+    "targets": [
+     {
+      "p": 1,
+      "loc": 0,
+      "i": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 195,
+    "p1.field.1": 640,
+    "p1.field.0": 37
+   }
+  },
+  {
+   "name": "CONTROL DESIG 640 Invader of the Throne: designation suppressed (no click / no answer), same expects, must go RED",
+   "field": [
+    [
+     {
+      "card": 640,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 195,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "card": 640,
+    "action": 1,
+    "frames": 60
+   },
+   "expect": {
+    "p0.field.0": 195,
+    "p1.field.1": 640,
+    "p1.field.0": 37
+   },
+   "expect_fail": true
+  }
+ ]
+}
