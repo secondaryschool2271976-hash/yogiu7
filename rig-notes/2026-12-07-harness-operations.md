@@ -158,3 +158,43 @@ Extend the table in "One cause, four symptoms" with this row:
 | symptom | shape |
 | --- | --- |
 | `.godot` absent in a fresh worktree | autoload parse errors for real types, then `_screen_host` Nil every frame, rc=124, no CELL lines |
+
+## A zone flag set by the enforce loop can be gone six lines later
+
+Measured 2026-12-07 on `build-100` at 84f27726, Dark Hole 335 against Horus LV6 2592, with the two instrument patches
+applied and removed after the run. `on_continuous_enforce` runs continuously, not once: 73,000 print lines for one
+cell, 10,600 of them with `cid=2592` in the zone and the line-2789 condition true. Six lines before the destroy the
+last of those passes still reads `match2789=true`, and at the destroy `native_spell_immune` reads the SAME zone key
+(`zidx=1207`, `"1:0"`) and finds `spell_immune` **absent** - not `false`, absent - while the neighbouring Warrior
+reads a present `false`.
+
+Absent and false are different findings and the difference is the whole search:
+
+- a present `false` is a value some pass wrote (the Warrior/Wiseman loop writes `= has_wiseman` for every face-up
+  race 15, which is an overwrite, not a set - see the note below);
+- absent means the zone's `zone_flags` entry was erased or never reached the store the resolution reads.
+
+`clear_zone_state` erases `zone_flags["p:z"]` outright, and `state()` is a static dictionary keyed by
+`duel.get_instance_id()`, so a port object and a duel object that are not the same instance read different stores
+while sharing the same memory. Both are in the window. The next probe is a print inside `zflags()` and
+`clear_zone_state` for the one key, not another print in the destroy path - that path has now been printed twice and
+is not where the value is lost.
+
+## Line 2824 overwrites `spell_immune` instead of setting it
+
+`custom_effects_monsters_1.gd`, the Wiseman loop at the end of `on_continuous_enforce`:
+
+    CustomDuelOps.zflags(duel, pl, zz)["spell_immune"] = has_wiseman
+
+It runs for EVERY face-up monster of race 15 (Warrior) and assigns, so a Warrior whose immunity was set earlier in
+the same pass has it cleared again. Nothing in the pool hits that today - Horus LV6 2592 decodes to race 1
+(`(prop >> 20) & 0x1f`), so the loop never touches it - but one Warrior with a Spell immunity would be silently
+un-immune, and the symptom would look exactly like the flag never being written. Any write to `spell_immune` after
+2789 should be an `or`, never an assignment.
+
+## Cells and fixtures are different numbers
+
+Three times in one evening a count differed because one lane counted cells and another counted fixtures: "eight
+cells" was nine (`hero19_3259` carries three), and "the LV6 fixture" is four arms across two cards. When reporting a
+count, say which one it is and give the per-fixture breakdown - the next reader compares the two numbers and cannot
+tell which is wrong.
