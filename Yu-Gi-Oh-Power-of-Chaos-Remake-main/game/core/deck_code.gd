@@ -27,6 +27,23 @@ static func normalize_code(raw: String) -> String:
 	return out
 
 
+## Caracteres que un codigo no admite, ya en mayusculas. Espacios, guiones y guiones bajos no
+## cuentan: esos se quitan. Se informa de lo que sobra; nunca se sustituye por otra letra.
+static func invalid_chars(raw: String) -> Array:
+	var bad: Array = []
+	for ch: String in raw.strip_edges().to_upper():
+		if ch == " " or ch == "-" or ch == "_":
+			continue
+		if not ALPHABET.contains(ch) and not bad.has(ch):
+			bad.append(ch)
+	return bad
+
+
+## El alfabeto tal cual, para que el mensaje de error diga lo que si se admite.
+static func alphabet() -> String:
+	return ALPHABET
+
+
 static func generate_code(rng: RandomNumberGenerator) -> String:
 	var out := ""
 	for i in CODE_LEN:

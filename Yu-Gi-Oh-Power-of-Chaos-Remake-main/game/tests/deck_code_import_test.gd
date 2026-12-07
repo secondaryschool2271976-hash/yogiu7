@@ -53,6 +53,14 @@ func _run() -> void:
 	_check("empty deck refused", code.deck_from_json({"main": [], "fusion": [], "side": []}).is_empty())
 	_check("non-numeric id refused", code.deck_from_json({"main": ["x"], "fusion": [], "side": []}).is_empty())
 
+	# --- E: el campo normaliza lo que se puede arreglar y nombra lo que no ---
+	_check("E: lowercase and separators normalise", code.normalize_code("ab-cd 2345") == "ABCD2345",
+			"got=" + code.normalize_code("ab-cd 2345"))
+	_check("E: the 1 in 11234b is what is named, not the b", code.invalid_chars("11234b") == ["1"],
+			"named=" + code.describe(code.invalid_chars("11234b")))
+	_check("E: a well formed code names nothing", code.invalid_chars("PKY4M2").is_empty(),
+			"named=" + code.describe(code.invalid_chars("PKY4M2")))
+
 	# --- C (defecto): un id que resuelve pero el importador tiraria en silencio ---
 	var sd = root.get_node_or_null("/root/SaveData")
 	if sd == null:

@@ -22,6 +22,8 @@ var _done := false
 var _busy := false
 var _press_point := Vector2.ZERO
 var _moved := false
+var _normalizing := false
+var _busy_token := 0
 
 
 static func _tr(ar: String, es: String, en: String) -> String:
@@ -140,6 +142,8 @@ func _build_ui() -> void:
 	_confirm.pressed.connect(_confirm_pressed)
 	bar.add_child(_confirm)
 
+	if _code_edit != null:
+		_code_edit.text_changed.connect(_normalize_code_field)
 	if _name_edit != null:
 		_name_edit.grab_focus()
 	else:
@@ -214,10 +218,43 @@ func set_status(text: String, is_error: bool) -> void:
 
 func set_busy(busy: bool) -> void:
 	_busy = busy
+	_busy_token += 1
+	var token := _busy_token
 	if _confirm != null:
 		_confirm.disabled = busy
 	if _cancel != null:
 		_cancel.disabled = busy
+	if not busy:
+		return
+	# Si el servidor no contesta, el dialogo no se queda con los botones muertos: a los 20
+	# segundos se suelta y se dice, en vez de dejar al jugador escribiendo sin poder enviar.
+	await get_tree().create_timer(20.0).timeout
+	if token != _busy_token or not _busy:
+		return
+	_busy = false
+	if _confirm != null:
+		_confirm.disabled = false
+	if _cancel != null:
+		_cancel.disabled = false
+	set_status(_tr("لم يأتِ رد من الخادم. حاول مرة أخرى.",
+			"El servidor no respondió. Inténtalo otra vez.",
+			"No answer from the server. Try again."), true)
+
+
+## El campo no rechaza lo que se puede arreglar: pegar en minusculas o con espacios o guiones
+## deja el codigo como lo genera la app. Lo que no tiene traduccion (1, 0, I, L, O) se queda a
+## la vista para que el mensaje lo pueda nombrar.
+func _normalize_code_field() -> void:
+	if _normalizing or _code_edit == null or _busy:
+		return
+	var up := _code_edit.text.to_upper().replace(" ", "").replace("-", "").replace("_", "")
+	if up == _code_edit.text:
+		return
+	_normalizing = true
+	var caret := _code_edit.caret_column
+	_code_edit.text = up
+	_code_edit.caret_column = mini(caret, up.length())
+	_normalizing = false
 
 
 func _confirm_pressed() -> void:
@@ -232,27 +269,29 @@ func _confirm_pressed() -> void:
 		if deck_name == "":
 			set_status(_tr("اكتب اسماً للديك", "Escribe un nombre para el mazo", "Type a deck name"), true)
 			return
-	# Separadores y mayusculas se aceptan; perder un caracter no. "ABDO2026" no puede
-	# publicarse como "ABD226": el jugador enviaria un codigo que no es el que escribio.
+	# Mayusculas y separadores se arreglan solos (el campo los normaliza al teclear). Lo que si
+	# sobra se nombra: "11234b" no falla por la b, falla por los 1, que un codigo no usa.
 	if typed_code != "":
-		if code == "":
-			code_error = _tr("الكود غير صالح: استخدم 4 إلى 12 حرفاً أو رقماً",
-					"Código no válido: usa de 4 a 12 letras o números",
-					"Invalid code: use 4 to 12 letters or digits")
-		else:
-			var stripped := ""
-			for ch: String in typed_code.to_upper():
-				if ch == " " or ch == "-" or ch == "_":
-					continue
-				stripped += ch
-			if stripped != code:
-				code_error = _tr("الكود يحتوي حرفاً غير مسموح", "El código tiene un carácter no permitido",
-						"The code has a character that is not allowed")
+		var bad_chars: Array = DeckCode.invalid_chars(typed_code)
+		if not bad_chars.is_empty():
+			code_error = _tr(
+					"الكود لا يستخدم: %s · الأكواد تستخدم الحروف A-Z بدون I و L و O، والأرقام 2-9" % " ".join(PackedStringArray(bad_chars)),
+					"El código no usa: %s · los códigos usan A-Z sin I, L ni O, y los dígitos 2-9" % " ".join(PackedStringArray(bad_chars)),
+					"The code does not use: %s · codes use A-Z without I, L or O, and the digits 2-9" % " ".join(PackedStringArray(bad_chars)))
+		elif code == "":
+			# Los limites salen de las constantes, para que el mensaje y la comprobacion no se
+			# separen nunca mas.
+			code_error = _tr("الكود غير صالح: استخدم %d إلى %d حرفاً أو رقماً" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX],
+					"Código no válido: usa de %d a %d letras o números" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX],
+					"Invalid code: use %d to %d letters or digits" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX])
 	if code_error != "":
 		# El codigo mal escrito no se publica nunca. Al guardar tampoco bloquea: el dike se
 		# guarda sin codigo y el motivo se dice en la linea de estado (mode "save").
 		if mode != "save":
 			set_status(code_error, true)
+			if _code_edit != null:
+				_code_edit.grab_focus()
+				_code_edit.caret_column = _code_edit.text.length()
 			return
 		code = ""
 	if mode != "save" and code == "":
@@ -306,9 +345,32 @@ func handle_mobile_touch(event: InputEventScreenTouch, scene_pos: Vector2) -> bo
 			(c as Button).pressed.emit()
 	elif c is LineEdit:
 		var e: LineEdit = c
+		# Un LineEdit que ya tiene el foco no reacciona a otro grab_focus, y en Android el teclado
+		# no vuelve a salir: el jugador toca el campo, no pasa nada y no puede corregir el codigo.
+		_press_mouse(point)
 		e.grab_focus()
 		e.caret_column = e.text.length()
+		if DisplayServer.has_method("virtual_keyboard_show"):
+			DisplayServer.virtual_keyboard_show(e.text)
 	return true
+
+
+## Un clic de raton de verdad en el punto del toque, para que el Control lo trate como en
+## escritorio (es lo mismo que hace core/mobile_pointer.gd con _press/_release).
+func _press_mouse(point: Vector2) -> void:
+	var press := InputEventMouseButton.new()
+	press.position = point
+	press.global_position = point
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.button_mask = MOUSE_BUTTON_MASK_LEFT
+	press.pressed = true
+	Input.parse_input_event(press)
+	var release := InputEventMouseButton.new()
+	release.position = point
+	release.global_position = point
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	Input.parse_input_event(release)
 
 
 func handle_mobile_drag(event: InputEventScreenDrag, scene_pos: Vector2) -> bool:
