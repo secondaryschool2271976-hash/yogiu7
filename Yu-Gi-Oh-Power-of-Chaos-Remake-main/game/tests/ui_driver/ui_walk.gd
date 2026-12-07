@@ -242,6 +242,13 @@ func _process(_dt: float) -> void:
 		print("WALK: paused ", get_tree().paused)
 	elif st.has("log"):
 		print("WALK: ", st["log"])
+	elif st.has("setprop"):
+		# {"setprop":["card_test_scenario", {...}]}: set a Game property before entering a screen.
+		# DEV ONLY, same contract as the rest of this driver: it lets a real duel start from a
+		# scenario (DuelScenario.from_dict reads Game.card_test_scenario) instead of a drawn hand.
+		var pair: Array = st["setprop"]
+		Game.set(str(pair[0]), pair[1])
+		print("WALK: setprop ", str(pair[0]))
 	elif st.has("click") or st.has("rclick") or st.has("move"):
 		var which := "click" if st.has("click") else ("rclick" if st.has("rclick") else "move")
 		var pos := Vector2(float(st[which][0]), float(st[which][1]))
