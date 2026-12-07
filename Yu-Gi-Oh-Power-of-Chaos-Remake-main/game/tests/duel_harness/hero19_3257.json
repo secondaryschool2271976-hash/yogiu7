@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "3257 Vision HERO Gravito clause 1: Normal Summon Gravito with Elemental HERO Avian 2555 banished -> 2555 comes back to the hand (route: on_summon_or_flip)",
+   "hand": [
+    [
+     3257
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3257,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1
+   },
+   "list_picks": [
+    0
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3257,
+    "p0.hand.has:2555": true,
+    "p0.banish.count": 0
+   }
+  },
+  {
+   "name": "3257 RED-BEFORE (expect_fail): same summon but the banish pile holds Marshmallon 2603, not a HERO, so clause 1 must add nothing",
+   "hand": [
+    [
+     3257
+    ],
+    []
+   ],
+   "banish": [
+    [
+     2603
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3257,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "phase": 2,
+    "dlg_answer": 1
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3257,
+    "p0.hand.has:2603": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

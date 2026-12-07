@@ -47,6 +47,12 @@ const IDS: Array[int] = [
 	# 2026-12-07: HERO build lane. 3612 Vision HERO Vyon has an activated effect, so it must be in IDS or
 	# handles() says false and the router never asks can_activate/resolve (the way 3249 was lost).
 	3612,
+	# 2026-12-07: HERO build lane. 3209 Destiny HERO - Dreadnought Servant has an ignition from the hand, so it must
+	# be in IDS or handles() says false and the router never asks can_activate/resolve (the way 3249 was lost).
+	3209,
+	# 2026-12-07: HERO build lane. 3257 Vision HERO Gravito is a summon trigger (clause 1), so it must be in IDS or
+	# handles() says false and the router never reaches on_summon_or_flip for it.
+	3257,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -634,6 +640,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_opt(duel, p, 3100, z) and _collect_attr_indices_in_gy(duel, p, 1).size() >= 2 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.eff_atk(d, pl, zz) > my_atk, true, true).is_empty()
 		3122: # Levia-Dragon - Daedalus: send face-up Umi -> destroy all other cards
 			return loc == CustomDuelOps.LOC_FIELD_MONSTER and (CustomDuelOps.has_faceup_id(duel, p, CustomDuelOps.NATIVE_UMI) or CustomDuelOps.has_faceup_id(duel, p, 2697))
+	if cid == 3209 and loc == CustomDuelOps.LOC_HAND: # Destiny HERO - Dreadnought Servant: Special Summon from hand while you control a Destiny HERO or a face-up Field Spell
+		return CustomDuelOps.can_opt(duel, p, 3209, 0) and _dhs_ready(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0
 	if cid == 3612 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Vision HERO Vyon: banish 1 HERO from the GY -> add 1 Polymerization from the Deck
 		return CustomDuelOps.can_opt(duel, p, 3612) and _vyon_gy_hero_index(duel, p) >= 0 and _vyon_poly_deck_index(duel, p) >= 0
 	return false
@@ -641,6 +649,30 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3209 and loc == CustomDuelOps.LOC_HAND: # Destiny HERO - Dreadnought Servant
+		# "If you control a "Destiny HERO" monster or a face-up Field Spell: You can Special Summon this card from
+		# your hand, then you can destroy 1 card you control, and if you do, add 1 "Polymerization" from your Deck to
+		# your hand." Clause 2 (banish this card from the GY when a Level 8 "Destiny HERO" is Special Summoned, then
+		# place 1 card the opponent controls on top of the Deck) is NOT implemented: no Level 8 "Destiny HERO" is in
+		# the pool, so that trigger cannot fire and a branch for it would be dead code dressed as a measurement.
+		CustomDuelOps.mark_opt(duel, p, 3209, 0)
+		var dhs_i: int = _dhs_hand_index(duel, p)
+		if dhs_i < 0 or CustomDuelOps.free_monster_zone(duel, p) < 0:
+			return
+		var dhs_landed: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dhs_i, p, true, false)
+		if dhs_landed < 0:
+			return
+		# "then you can destroy 1 card you control" is a real choice, so it is a cancelable pick window: choose_zone
+		# alone picks silently and optional_effect does not queue a question in this engine, which together made the
+		# card destroy a card the player never chose to destroy. Cancelling the window is the decline, and the add
+		# only happens if a card was actually destroyed ("and if you do").
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool: return pl == p and zz != dhs_landed and CustomDuelOps.zone_idx(d, pl, zz) != 0, true, false, func(pick: Dictionary) -> void:
+			if CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"])):
+				var dhs_poly: int = _vyon_poly_deck_index(duel, p)
+				if dhs_poly >= 0:
+					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, dhs_poly)
+					CustomDuelOps.shuffle_deck(duel, p), "", true)
+		return
 	if cid == 3612 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Vision HERO Vyon
 		# "Once per turn: You can banish 1 "HERO" monster from your GY; add 1 "Polymerization" from your Deck to
 		# your hand." Two prints of Polymerization exist (1003 and 1034) and Blazeman already treats them as a pair;
@@ -1166,6 +1198,19 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3257 and (kind == "normal" or kind == "special" or kind == "tribute") and CustomDuelOps.can_hopt(duel, p, 3257):
+		# Vision HERO Gravito, clause 1 only: "If this card is Normal or Special Summoned: You can target 1 of your
+		# banished "HERO" monsters; add it to your hand."
+		# Clause 2 is NOT implemented: "You can Tribute this card, then target 2 "Vision HERO" Monster Cards in your
+		# Spell & Trap Zone; Special Summon them" needs the trap-zone monster state (a monster placed face-up in a
+		# Spell & Trap Zone), which this tree does not have - named gap, same shape as 3251's Extra Deck restriction.
+		var grv_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.HERO_IDS
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_BANISH, grv_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3257, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3257)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_BANISH, grv_pred, true, func(gi: int) -> void:
+					if gi >= 0:
+						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_BANISH, gi, p, CustomDuelOps.LOC_HAND)))
 	if cid == 3612 and (kind == "normal" or kind == "tribute" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3612):
 		# Vision HERO Vyon: "If this card is Normal or Special Summoned: You can send 1 "HERO" monster from your
 		# Deck to the GY." The pick is the player's; choose_pile_then opens the list window and the first entry is
@@ -3464,6 +3509,25 @@ static func _wiseman_burn(duel, owner_p: int, battled_idx: int) -> void:
 		return
 	CustomDuelOps.damage(duel, 1 - (owner_p & 1), CustomDuelOps.base_atk(duel, battled_idx), false)
 	CustomDuelOps.heal(duel, owner_p, CustomDuelOps.base_def(duel, battled_idx))
+
+
+static func _dhs_ready(duel, p: int) -> bool:
+	# "If you control a "Destiny HERO" monster or a face-up Field Spell" - the Field Spell has to be YOURS and face-up,
+	# so has_faceup_field_spell (either side) is not the clause.
+	for z in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, z)
+		if idx != 0 and CustomDuelOps.is_face_up(duel, p, z) and CustomDuelOps.name_matches(duel, idx, "destiny hero"):
+			return true
+	if CustomDuelOps.zone_idx(duel, p, CustomDuelOps.LOC_FIELD_SPELL) != 0 and CustomDuelOps.is_face_up(duel, p, CustomDuelOps.LOC_FIELD_SPELL):
+		return true
+	return false
+
+
+static func _dhs_hand_index(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+		if CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, i)) == 3209:
+			return i
+	return -1
 
 
 static func _vyon_poly_deck_index(duel, p: int) -> int:
