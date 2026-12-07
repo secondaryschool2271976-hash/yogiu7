@@ -119,7 +119,8 @@
           }
         ]
       },
-      "expect": {}
+      "note": "Card text first: Time Machine 950, when a monster is destroyed by battle and sent to the GY, Special Summons it to the same side of the field in the same position it was in. 81 (2400) destroys 3136 (800), so P0 takes 1600 and drops to 6400, and 3136 comes back to p0 zone 0.",
+      "expect": {"p0.lp": 6400, "p0.field.0": 3136}
     }
   ]
 }

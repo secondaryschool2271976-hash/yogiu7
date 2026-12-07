@@ -10,7 +10,8 @@
      {"op": "expect_fd", "z": 5, "card": 1056},
      {"op": "attack", "p": 1, "cpu": true, "frames": 800, "dbg": true, "dbg_frames": 400, "dlg_ans": 1, "list_ans": 0}
    ]},
-   "expect": {}
+   "note": "Card text first: Mirror Force 1056, when an opponent's monster declares an attack, destroys every Attack Position monster on that opponent's side. 81 declares from p1 zone 0 in attack position, so p1 zone 0 empties, 81 goes to p1's GY, and the attack never happens: P0's LP stays 8000 and 3136 stays in p0 zone 0.",
+   "expect": {"p1.field.0": 0, "p1.grave.has:81": true, "p0.lp": 8000}
   }
  ]
 }
