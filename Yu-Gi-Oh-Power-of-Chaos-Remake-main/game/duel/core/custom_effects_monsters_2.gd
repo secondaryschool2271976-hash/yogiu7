@@ -1382,6 +1382,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.set_pflag_net(duel, p, "blazeman_turn", t)
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bp_i)
 					CustomDuelOps.shuffle_deck(duel, p))
+	if cid == 3613 and (kind == "normal" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_hopt(duel, p, 3613, 0): # Destiny HERO - Drilldark
+		# "If this card is Normal or Special Summoned: You can Special Summon 1 'Destiny HERO' monster from your hand with
+		# ATK less than or equal to this card's ATK on the field." The ATK is read on the field (eff_atk), so a boost or a
+		# shrink changes what it may take; the hand card is compared by its own ATK. Once per turn on its own name.
+		var dd_atk: int = CustomDuelOps.eff_atk(duel, p, z)
+		var dd_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "destiny hero") and CustomDuelOps.base_atk(d, idx) <= dd_atk
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, dd_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3613, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3613, 0)
+				# Which Destiny HERO is the player's choice, so it is asked; the scored pick is the no-local-player fallback.
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, dd_pred, true, func(dd_i: int) -> void:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dd_i, p, true, false)))
 	if cid == 3273 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Solid Soldier
 		var ss_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
@@ -3401,7 +3413,7 @@ static func has_pierce(duel, p: int, z: int, cid: int) -> bool:
 	# Pitch-Dark Dragon (2939) and Koitsu (2959): the equipped monster inflicts piercing damage.
 	if CustomDuelOps.union_equipped_to(duel, p, z, 2939) or CustomDuelOps.union_equipped_to(duel, p, z, 2959):
 		return true
-	return cid in [2857, 2994, 3027, 3149, 3151, 3184, 3653, 3654] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
+	return cid in [2857, 2994, 3027, 3149, 3151, 3184, 3653, 3654, 3613] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
 
 
 static func max_attacks(duel, p: int, z: int, cid: int) -> int:

@@ -41685,6 +41685,46 @@
    "frame_type": "fusion",
    "card_shape": "fusion",
    "custom_effect": false
+},
+  {
+   "index": 1910,
+   "internal_id": 3613,
+   "password": "91691605",
+   "names": {
+    "eng": "Destiny HERO - Drilldark",
+    "ara": "بطل القدر - دريلدارك"
+   },
+   "descriptions": {
+    "eng": "If this card is Normal or Special Summoned: You can Special Summon 1 \"Destiny HERO\" monster from your hand with ATK less than or equal to this card's ATK on the field. You can only use this effect of \"Destiny HERO - Drilldark\" once per turn. If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent.",
+    "ara": "إذا تم استدعاء هذه البطاقة استدعاءً عاديًا أو خاصًا: يمكنك استدعاء 1 وحش \"بطل القدر\" من يدك بشكل خاص، تكون قوته مساوية أو أقل من قوة هذه البطاقة على الأرض. يمكنك استخدام هذا التأثير مرة واحدة فقط في الدور. إذا هاجمت هذه البطاقة وحشًا في وضع الدفاع، فستلحق ضرر معركة نافذًا بخصمك."
+   },
+   "atk": 1600,
+   "defense": 1200,
+   "level": 4,
+   "attribute": "dark",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_91691605.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "monster_kind": "effect",
+   "prop": 1224032376,
+   "frame_type": "effect",
+   "card_shape": "effect"
 }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
