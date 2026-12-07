@@ -1,0 +1,254 @@
+{
+ "_note": "Horus the Black Flame Dragon LV8 (2593) and the chain-negate window: whose Spell does it answer? Ground for every claim below is the printed text, assets/cards/extra_cards.json internal_id 2593: 'During either player's turn, when a Spell Card is activated: You can negate the activation, and if you do, destroy it. You must control this face-up card to activate and to resolve this effect.' There is no 'your opponent's' in it, so negating its OWN controller's Spell is correct, not a bug. The code under test is custom_effects_monsters_1.gd:810, 'if cid in [2593]: return is_sp' - it reads the chain event's Spell flag and never the entry's owner, which matches that text. MEASURED FACT ABOUT THE INSTRUMENT, 2026-12-07: the three ROUTE cells below (a real Pot of Greed activation through the native card-action handler) print 'chain_list=0' and put 1010 in the graveyard with no prompt ever opening, so that route never builds a chain entry and never offers the window. They are record_only for that reason and are NOT a verdict on 2593. The WINDOW cells ask the same question through the function the chain state machine itself calls to decide whether to open a response window (f552090 -> f551e40 -> f551a40, which for a custom card routes into CustomCardEffects.can_activate with build_core_ctx's chain_negate ctx). Every cell also prints row = f56e540(2593), the engine's effect-table row for the card: it reads -1 with effect id 0xa21, so the native table holds no row and the custom layer is the only thing that answers for this card.",
+ "scenarios": [
+  {
+   "name": "LV8 ROUTE C (record): no 2593, p0 activates Pot of Greed natively - the route builds no chain entry",
+   "record_only": true,
+   "record_reason": "records the activation route, not the card: ST_NATIVE prints chain_list=0 and 1010 lands in the graveyard, so the negate window is never offered on this path and any expect here would be measuring the harness",
+   "first": 0,
+   "hand": [
+    [
+     1010
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "print_row": [
+    2593
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1010,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1010,
+      "frames": 300
+     }
+    ]
+   }
+  },
+  {
+   "name": "LV8 ROUTE A (record): 2593 face-up on p0, p0 activates Pot of Greed natively - no chain entry, no window",
+   "record_only": true,
+   "record_reason": "same route as ROUTE C with 2593 on the board: chain_list=0 and 1010 in the graveyard say the window was never asked for, so this cell cannot speak about the arm",
+   "first": 0,
+   "hand": [
+    [
+     1010
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "print_row": [
+    2593
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 1010,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1010,
+      "frames": 300
+     }
+    ]
+   }
+  },
+  {
+   "name": "LV8 ROUTE B (record): 2593 face-up on p0, p1 activates Pot of Greed natively - no chain entry",
+   "record_only": true,
+   "record_reason": "same route from the other seat: the window is never asked for on the native activation path, so the seat makes no difference here",
+   "first": 0,
+   "hand": [
+    [],
+    [
+     1010
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "print_row": [
+    2593
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 1,
+    "card": 1010,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 1010,
+      "frames": 300
+     }
+    ]
+   }
+  },
+  {
+   "name": "LV8 WINDOW C control: no 2593 anywhere, p0 is offered no answer to p0's own Pot of Greed",
+   "first": 0,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "print_row": [
+    2593
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "window",
+      "p": 0,
+      "owner": 0,
+      "card": 1010,
+      "zone": 5,
+      "count": 1,
+      "expect": false
+     }
+    ]
+   },
+   "expect": {
+    "chainneg.0": false
+   },
+   "note": "The control for the two cells below: the window function must answer 0 with no LV8 on the board, otherwise a 1 in arm A would be the instrument answering yes to everything. Both fields are empty on purpose - the filler hand is a deck of Traps and plain monsters, so an empty field is the only board that cannot answer by accident."
+  },
+  {
+   "name": "LV8 WINDOW A own Spell: 2593 face-up on p0 answers p0's own Pot of Greed (text says either player's turn, no opponent clause)",
+   "first": 0,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "print_row": [
+    2593
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "window",
+      "p": 0,
+      "owner": 0,
+      "card": 1010,
+      "zone": 5,
+      "count": 1,
+      "expect": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "LV8 WINDOW B opponent Spell: 2593 face-up on p0 answers p1's Pot of Greed",
+   "first": 0,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "print_row": [
+    2593
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "window",
+      "p": 0,
+      "owner": 1,
+      "card": 1010,
+      "zone": 5,
+      "count": 1,
+      "expect": true
+     }
+    ]
+   },
+   "note": "Same board and same card as arm A, only the entry's owner differs. A and B together are what says whether the arm reads the owner at all: the code path (custom_effects_monsters_1.gd:810) reads is_sp only, so both are expected true and the pair is the evidence that the printed text is being followed rather than the common 'opponent's Spell' reading."
+  },
+  {
+   "name": "LV8 WINDOW face-down: 2593 set face-down (c=11) on p0 is offered nothing - 'you must control this FACE-UP card'",
+   "first": 0,
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2593,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "print_row": [
+    2593
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "window",
+      "p": 0,
+      "owner": 0,
+      "card": 1010,
+      "zone": 5,
+      "count": 1,
+      "expect": false
+     }
+    ]
+   },
+   "note": "The second condition in the printed text. f551e40 refuses a face-down responder on its own (m.u8(a+6) & 2), so a false here is the engine's face-up gate, not the custom arm: it is here so nobody reads arm A as 'any 2593 in the zone answers'."
+  }
+ ]
+}
