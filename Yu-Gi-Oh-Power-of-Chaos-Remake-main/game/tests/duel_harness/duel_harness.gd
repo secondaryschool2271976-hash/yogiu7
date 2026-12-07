@@ -159,6 +159,13 @@ var _dlg_seen := 0
 ## Reset per scenario with _dlg_seen. A prompt answered by a hook (net_test_hook, Joey custom_prompt) or by a direct
 ## answer_dialog call is NOT logged here; that gap is stated in the key table, not hidden.
 var _prompt_log: Array = []
+## A cell that declares `expect_no_dialog` says its act opens no dialog at all. When it is set the
+## unused-answer charge of _note_dlg_use is skipped for that cell, and a dialog that DOES open is
+## charged instead, so the declaration stays falsifiable. Unset (every existing cell) = no change.
+var _no_dialog := false
+## Was the expect_no_dialog declaration ever consulted? A declaration the driver never reads is a claim
+## nothing tested, so it is charged at scenario end rather than passing quietly.
+var _no_dialog_consulted := false
 var _dlg_map := {}
 var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this scenario has answered
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
@@ -173,7 +180,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2053,6 +2060,10 @@ func _run() -> void:
 			else:
 				_excluded += got_check
 				print("  CONTROL OK: false expectation failed as intended (%d failed check(s) not counted, %d guard failure(s) kept)" % [got_check, got_guard])
+		if _no_dialog and not _no_dialog_consulted:
+			printerr("!! UNREAD DECLARATION: 'expect_no_dialog' is set but act kind '%s' never charges a dialog answer, so the declaration was never consulted and proved nothing" % str(sc.get("act", {}).get("kind", "?")))
+			guard_failures += 1
+			failures += 1
 		_finish_expect(sc, _sc_name)
 		# Guards are RED by default: a guard means the harness could not prove what the cell claims (mode mismatch, no
 		# assert, a late check, an unanswered dialog, a dead handler). A cell that legitimately carries one declares how
@@ -2510,7 +2521,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -3382,6 +3393,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_dlg_seen = 0
 	_prompt_log = []
 	_list_edge_logged = false
+	_no_dialog = bool(act.get("expect_no_dialog", sc.get("expect_no_dialog", false)))
+	_no_dialog_consulted = false
 	_confirm_i = 0
 	if act_kind == "wait_for":
 		# WAIT ON A PREDICATE, NOT A FRAME COUNT (patch 12c). Replaces "run_until_idle(4000) and hope"
@@ -8018,6 +8031,9 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
 			guard_failures += 1
 			failures += 1
+	if _no_dialog and not act.has("jdlg"):
+		print("  DLG none owed: expect_no_dialog is set and no 'jdlg' is declared, so no default is charged")
+		return 1
 	if not act.has("jdlg"):
 		printerr("!! HARNESS: act kind '%s' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1" % kind)
 		guard_failures += 1
@@ -8266,6 +8282,15 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 ## A cell that declares a dialog answer and never gets a dialog proved nothing about that answer.
 ## AUTO_TIMEOUT used to be a plain print, so such a cell stayed green with its answer unused.
 func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
+	_no_dialog_consulted = true
+	if _no_dialog:
+		if _dlg_seen == 0:
+			print("   NO DIALOG, as declared by expect_no_dialog: no answer was owed, so no unused-answer charge")
+			return
+		printerr("!! DECLARED NO DIALOG BUT ONE OPENED: expect_no_dialog is set and the act met %d dialog(s), so the declaration is false" % _dlg_seen)
+		guard_failures += 1
+		failures += 1
+		return
 	if not expect_dlg: return
 	if _dlg_seen > 0:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
