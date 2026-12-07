@@ -11986,7 +11986,7 @@
 "expect": {}
 },
 {
-"name": "SWEEP S/T 3075 set-then-activate",
+"name": "SWEEP S/T 3075 Staunch Defender: declared answer 0 = the card's first offered target, Amazoness Tiger (2907, ATK 1100, z0)", "answers": [0], "note": "Declaration is the scenario's input, not the runner's: answer 0 is Yes on the FIRST target the card offers. Staunch Defender (3075) calls CustomDuelOps.choose_zone_then with prefer_highest=true, which builds its list with choose_zone ordered by eff_atk + level*10, so row 0 is Amazoness Tiger (2907, ATK 1100, zone 0) over Poison Mummy (2842, ATK 1000, zone 1) on this board. It exempts nothing outside this cell: the DLG GUARD and the PUMP GAP stay charged wherever a dialog opens and nothing declares.",
 "hand": [
 [
 3075
