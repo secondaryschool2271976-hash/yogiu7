@@ -1441,7 +1441,7 @@ prints `CHOICE dialog 1: literal=Activate the effect of Elemental HERO Stratos? 
 PUMP GAP for it - the answer was consumed - and then the guard line for that same answer, one line later.
 
 **Why it is dangerous.** On `19e318e4` the pump passed an empty source for every answer it took from `answers`:
-line 9600 read `_answer(ui, a, "choice_declared" if implicit_decl else "")`, and `implicit_decl` is true only for
+line 9605 read `_answer(ui, a, "choice_declared" if implicit_decl else "")` (9600 on `19e318e4`), and `implicit_decl` is true only for
 a `declare_holder` dialog, so every ordinary prompt answered from a declaration reached the choke point labelled
 as a fallback. The guard therefore charges cells that did exactly what the register asks of them, and a red guard
 on a correct cell is as costly as a false green: it sends a lane looking for a fixture shape that does not exist
@@ -1483,21 +1483,26 @@ register: a conclusion drawn from a cell that was not the cell.
 - Re-landed `350e7ef`: driver `38c6c795`, 12,203 lines, after the comparison was corrected. On `38c6c795` the Stratos
   cell prints `CHOICE dialog 1` with answer 1 and no `DLG GUARD`, which is the fix doing exactly what it claims.
 
-**What the pair still owes.** The half that proves the guard is not weakened - a cell that declares nothing and still
-charges - needs a cell that declares nothing AND opens a prompt. RO-B opens none, so it cannot serve as that cell.
+**The pair, and which pump each half runs on.** The two halves are claims about two different pumps, which is what the
+02:09 reading missed - and neither substitutes for the other.
+- The UNDECLARED half runs on `_pump_live` (10540-10544), the pump that answers a question raised INSIDE a resolution.
+  It has no early return for an empty declaration, so it answers 0 with an empty source and charges. Measured
+  2026-12-07 on `38c6c795`, X11, cell `guard_undeclared_prompt.json` md5 `408276095817de54c18a68b0008389c2`:
+  `PUMP GAP ... custom prompt 'Banish this card from your GY?' opened with no declared answer; answered 0 by default`,
+  `LIVE_CHOICE dialog 0`, `!! DLG GUARD: prompt msg=-1 type=1 answered 0 with NO declared answer for it (fallback)`,
+  `CELL RED (GUARD: 1 prompt answer(s) nobody declared) failure_events+2 guards+2 asserted+3`, trailer
+  `DLG FALLBACKS cells=1 answers=1`, exit 1. The guard still charges an undeclared answer. The cell: card 2532's
+  optional gate from the GY on `fd_2532_gate.json`'s decline board, every declaration removed, `act.auto_answer: -1`
+  the only added key so the gate opens instead of being auto-answered. It was not added to this corpus; the lane ran it
+  as a file.
+- The DECLARED half runs on `_pump_choices`, the end-of-act pump, which returns at 9566 when `answers`, `list_picks`
+  and `declare_picks` are all empty. That early return is why the Blazeman cell never showed this guard, and why a cell
+  that declares nothing cannot be charged there at all. Its re-run - declared answer honoured, cell green, same driver
+  - is not in yet.
 
-That cell now exists and is handed to the card lane rather than added to this corpus: `guard_undeclared_prompt.json`,
-md5 `408276095817de54c18a68b0008389c2`, one cell. Card 2532 Cydra Core's optional gate from the GY, on the same board as `fd_2532_gate.json`'s
-decline cell, with every declaration removed - no `answers`, `list_picks`, `declare_picks`, `confirm_answers`,
-`confirm_decline`, `prompt_pick` - and `act.auto_answer: -1` the only added key, because with nothing declared the
-engine would auto-answer the gate and it would never open. It must print `PUMP GAP ... custom prompt ... opened with
-no declared answer; answered 0 by default`, then `LIVE_CHOICE dialog 0`, then `!! DLG GUARD ... answered 0 ...
-(fallback)`, with `DLG FALLBACKS cells=1 answers=1` in the trailer. Its expects are the decline board and pass, so the
-cell is RED on the two guards alone, and that redness is the proof. Unrun when this entry was written: there is no
-engine on the box that authored it.
-Until a run shows both, the prompt-open change of entry 33 keeps its UNMEASURED label and the Stratos control's colour
-is evidence about the instrument and about nothing else.
-
+The prompt-open change of entry 33 keeps its UNMEASURED label until both halves sit in one place. And the line number
+this entry first published for that early return (9555, in the handoff note) was wrong: it is 9566 on `38c6c795` and
+9561 on `19e318e4`. The `_answer` call the entry is about is 9605 here and 9600 there.
 
 ### 36. A deck built out of the fixture's own field cards, so a deck search finds the probe
 
