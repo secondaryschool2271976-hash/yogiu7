@@ -12,7 +12,7 @@ var _size := Vector2i(800, 600)
 var _chosen: Array[String] = []
 var _saved: Array[String] = []
 
-const ROWS := {"single": 0, "tournament": 1, "options": 2, "back": 3}
+const ROWS := {"difficulty": 0, "single": 1, "tournament": 2, "options": 3, "back": 4}
 
 
 func _arg(name: String, fallback := "") -> String:
@@ -61,7 +61,8 @@ func _ready() -> void:
 	await _shot("open")
 	# A finger moving over the row: the highlight has to follow it, not stay where it was. This is
 	# the same synthetic motion the touch pump sends when the finger slides.
-	var rect: Rect2 = screen.call("_row_rect", index) if index < 3 else screen.call("_back_rect")
+	var row_count: int = (screen.get("_rows") as Array).size()
+	var rect: Rect2 = screen.call("_row_rect", index) if index < row_count else screen.call("_back_rect")
 	await _motion(_win(rect.get_center()))
 	for i in 6:
 		await get_tree().process_frame
@@ -73,15 +74,27 @@ func _ready() -> void:
 	for i in 8:
 		await get_tree().process_frame
 	print("ACC chosen=%s" % str(_chosen))
-	var ok := moved and _chosen == [_route]
-	if _route == "back" or _route == "options":
+	var ok := moved
+	if _route == "difficulty":
+		# The row opens the picker; it owns the input now. Tap entry 3 (hard) and the tier has to take.
+		var pick_i := 3
+		var want_tier := "hard"
+		var prect: Rect2 = screen.call("_pick_rect", pick_i)
+		await _tap(_win(prect.get_center()))
+		for i in 8:
+			await get_tree().process_frame
+		var got := str(LauncherSettings.get_offline_tier(_game))
+		print("ACC picker open_after=%s tier=%s want=%s chosen=%s" % [str(screen.get("_picking")), got, want_tier, str(_chosen)])
+		ok = ok and got == want_tier and not bool(screen.get("_picking")) and _chosen.is_empty()
+		await _shot("picker")
+	elif _route == "back" or _route == "options":
 		var want_menu := "main" if _route == "back" else "duel"
 		var menu := str(title.get("_menu"))
 		var modal: Variant = title.get("_modal")
 		var root_visible := bool((title.get("_menu_root") as Node2D).visible)
 		print("ACC landed menu=%s want=%s modal=%s root_visible=%s" % [
 			menu, want_menu, str(modal), str(root_visible)])
-		ok = ok and menu == want_menu and modal == null and root_visible
+		ok = ok and _chosen == [_route] and menu == want_menu and modal == null and root_visible
 		await _shot("landed")
 	else:
 		var entered: Node = null
@@ -99,7 +112,7 @@ func _ready() -> void:
 		var want_mode := 1 if _route == "tournament" else 0
 		print("ACC landed scene=%s duel_mode=%d want=%d current_game=%s" % [
 			str(entered), int(Game.duel_mode), want_mode, str(Game.current_game)])
-		ok = ok and entered != null and int(Game.duel_mode) == want_mode and str(Game.current_game) == _game
+		ok = ok and _chosen == [_route] and entered != null and int(Game.duel_mode) == want_mode and str(Game.current_game) == _game
 		await _shot("duel")
 	print("ACC %s %s" % ["PASS" if ok else "FAIL", _route])
 	get_tree().quit(0 if ok else 1)
