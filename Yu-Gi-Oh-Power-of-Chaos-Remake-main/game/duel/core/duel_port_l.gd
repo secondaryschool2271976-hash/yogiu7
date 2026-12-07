@@ -111,6 +111,10 @@ func f56b5f0(e: int) -> int:
 			if f542f30(0, 0x58a) > 0 or f542f30(1, 0x58a) > 0:
 				issue(m.u16(e + 2) << 15 | 0x1e, 0x58a, 1, 0)
 				return 0
+			# Magia de Ritual cuyo monstruo nombrado tiene mas de una carta en la tabla (669 -> 363/3129):
+			# mientras el jugador elige cual, la activacion sigue viva en este mismo estado.
+			if ExtraCardEffects.ritual_name_choice_core(self, m.u16(e), p) != 0:
+				return 0x80
 			if f56b490(e) != 0:
 				var row := f56ac20(m.u16(e))
 				if row >= 0 and f56ac80(p, row) != 0:

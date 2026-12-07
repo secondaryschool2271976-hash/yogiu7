@@ -292,6 +292,7 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 		m.set_u32(0x5aa9f0 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2cf)
 		return
 	if raw_spell not in EXTRA_RITUAL_SPELLS:
+		_resolve_named_ritual_row(duel, idx, raw_spell, player)
 		return
 	var players: Array[int] = []
 	if player >= 0:
@@ -362,6 +363,160 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 		var c_idx: int = duel.cards.index_of(chosen_id)
 		chosen_lv = maxi(1, (duel.f401a20(c_idx) >> 25) & 0xf) if c_idx > 0 else 8
 	m.set_u32(0x5aa9f0 + target_row * 4, ((chosen_lv & 0x3f) << 26) | (0x2d0 << 13) | (chosen_id & 0x1fff))
+
+
+## La tabla ritual guarda UN id de monstruo por Magia. Una carta de Ritual nombra a su monstruo por
+## NOMBRE, y la tabla puede tener mas de una carta con ese nombre: 669 "Black Luster Ritual" nombra
+## "Black Luster Soldier" y hay dos, 363 (original) y 3129 (anadida). Con la fila apuntando siempre a
+## 363, la 3129 no se podia invocar nunca y el jugador no recibia ningun aviso: pulsaba la Magia con la
+## carta nueva en la mano y no pasaba nada. Estas funciones resuelven la fila a la carta que el jugador
+## tiene en la mano y, cuando estan las dos, le preguntan cual quiere, que es la regla del resto del
+## juego: elige el jugador.
+
+static func _card_db_node():
+	if Engine.get_main_loop() == null:
+		return null
+	var root = Engine.get_main_loop().get("root") as Node
+	if root == null:
+		return null
+	var db = root.get_node_or_null("CardDB")
+	if db == null or not db.has_method("by_id"):
+		return null
+	return db
+
+
+static func _eng_name(card: Dictionary) -> String:
+	var names: Variant = card.get("names", {})
+	if names is Dictionary:
+		return str((names as Dictionary).get("eng", "")).strip_edges()
+	return ""
+
+
+## Cartas de Ritual que comparten el NOMBRE de req_id (una sola si no hay colision).
+static func ritual_name_ids(req_id: int) -> Array[int]:
+	var out: Array[int] = []
+	if req_id <= 0:
+		return out
+	var db = _card_db_node()
+	if db == null:
+		return out
+	var base: Dictionary = db.by_id(req_id)
+	if base.is_empty():
+		return out
+	var want := _eng_name(base)
+	if want == "":
+		return out
+	for card: Dictionary in db.get("cards"):
+		if str(card.get("category", "")) != "monster":
+			continue
+		if str(card.get("monster_kind", "")) != "ritual":
+			continue
+		if _eng_name(card) != want:
+			continue
+		out.append(int(card["internal_id"]))
+	return out
+
+
+## Fila ritual de esta Magia (la clave de la fila es el id de la carta), o -1.
+static func _ritual_row_of(duel, spell_id: int) -> int:
+	var m: DuelMem = duel.m
+	var row := 0
+	while (m.u32(0x5aa9f0 + row * 4) & 0x1fff) != 0:
+		if ((m.u32(0x5aa9f0 + row * 4) >> 13) & 0x1fff) == spell_id:
+			return row
+		row += 1
+	return -1
+
+
+static func _hand_ids_of(duel, pl: int) -> Array[int]:
+	var m: DuelMem = duel.m
+	var a := DuelMem.pl(pl & 1)
+	var out: Array[int] = []
+	for i in m.u8(a + DuelMem.P_HAND_N):
+		var idx: int = m.u16(a + DuelMem.P_HAND + i * 4) & 0xfff
+		if idx != 0:
+			out.append(duel.cards.id_of(idx))
+	return out
+
+
+static func _write_ritual_row(duel, row: int, spell_id: int, monster_id: int) -> void:
+	var m: DuelMem = duel.m
+	var lv := 8
+	var db = _card_db_node()
+	if db != null:
+		var mr: Dictionary = db.by_id(monster_id)
+		if not mr.is_empty():
+			lv = maxi(1, int(mr.get("level", 8)))
+	m.set_u32(0x5aa9f0 + row * 4, ((lv & 0x3f) << 26) | ((spell_id & 0x1fff) << 13) | (monster_id & 0x1fff))
+
+
+## Resuelve la fila a la unica carta con ese nombre que el jugador tiene en la mano. Con dos o mas
+## candidatos no toca nada: de eso se encarga ritual_name_choice_core, que pregunta.
+static func _resolve_named_ritual_row(duel, spell_index: int, spell_id: int, player: int) -> void:
+	var spell_key: int = duel.effect_card_id(spell_index) & 0xffff
+	var row := _ritual_row_of(duel, spell_key)
+	if row < 0:
+		return
+	var req_id: int = duel.m.u32(0x5aa9f0 + row * 4) & 0x1fff
+	var group := ritual_name_ids(req_id)
+	if group.size() < 2:
+		return
+	var pls: Array[int] = []
+	if player >= 0:
+		pls.append(player & 1)
+	else:
+		var turn_p: int = duel.m.u8(0xa1340f) & 1
+		pls.append(turn_p)
+		pls.append(1 - turn_p)
+	for pl in pls:
+		var cands: Array[int] = []
+		for hid in _hand_ids_of(duel, pl):
+			if hid in group:
+				cands.append(hid)
+		if cands.size() == 1:
+			_write_ritual_row(duel, row, spell_key, cands[0])
+			return
+
+
+## 1 mientras la pregunta esta abierta (el invocador mantiene viva la activacion), 0 si no.
+static func ritual_name_choice_core(duel, spell_index: int, p: int) -> int:
+	var spell_key: int = duel.effect_card_id(spell_index) & 0xffff
+	var row := _ritual_row_of(duel, spell_key)
+	if row < 0:
+		return 0
+	var req_id: int = duel.m.u32(0x5aa9f0 + row * 4) & 0x1fff
+	var group := ritual_name_ids(req_id)
+	if group.size() < 2:
+		return 0
+	var cands: Array[int] = []
+	for hid in _hand_ids_of(duel, p):
+		if hid in group:
+			cands.append(hid)
+	if cands.size() < 2:
+		return 0
+	if duel.ritual_choice_pending:
+		return 1
+	var picked: int = int(duel.ritual_choice_id)
+	if picked != 0:
+		duel.ritual_choice_id = 0
+		if picked in cands:
+			_write_ritual_row(duel, row, spell_key, picked)
+		return 0
+	var db = _card_db_node()
+	var labels: Array = []
+	for cid in cands:
+		var nm := str(cid)
+		if db != null:
+			var cr: Dictionary = db.by_id(cid)
+			if not cr.is_empty():
+				nm = "%s (%d)" % [_eng_name(cr), cid]
+		labels.append(nm)
+	duel.ritual_choice_pending = true
+	CustomDuelOps.ask_pick(duel, p, "Ritual Summon", labels, cands, func(v: int) -> void:
+		duel.ritual_choice_id = int(v)
+		duel.ritual_choice_pending = false
+	)
+	return 1
 
 
 static func sync_ritual_table_joey(duel, spell_index: int, player := -1) -> void:
