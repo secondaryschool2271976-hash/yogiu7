@@ -1362,3 +1362,29 @@ R6. **A guard that charges a declared answer as a fallback, and the commit that 
    thirty-five with it (commit `23004ed`, README md5 `2c04e8a1a1e4bd3eb0f7d3a59e415b05`, 1,850 lines,
    35 entries, driver unchanged at `38c6c795`): a finding that lives only on this branch is a finding the next
    reader misses. The consolidation revision stays held.
+
+   **The fix was measured wrong and reverted.** Commit `75d2d44` (`38c6c795`, 12,203 lines) is reverted in
+   `53f20e3` and the driver is back to `19e318e4c95906b83c7c3500824cac7d` (12,198 lines). The evidence, from the
+   lane's run against `38c6c795`: the cell that declares nothing printed no `!! DLG GUARD` fallback line, and that
+   run's trailer read `DLG FALLBACKS cells=0 answers=0 :: none`, where the same cell charged on `19e318e4`. A guard
+   that stops charging an undeclared answer is worse than the false charge it was written to remove, so it comes out
+   first and the mechanism is settled second.
+
+   What the withdrawn diff could and could not do, which is what narrows the search: `git show 75d2d44` changes a
+   `from_ans` boolean equal to `ai < ans.size()`, the same answer value and the same increment keyed on it, and the
+   source string passed to `_answer`. For a cell whose `answers` is empty and whose dialog is not a `declare_holder`
+   one, all three are identical to the old code - answer 0, the `PUMP GAP ... dialog #N opened with no declared
+   answer` line, and an empty source. The only behaviour it can change is the label on an answer actually taken out
+   of a non-empty `answers` array. So the change in the undeclared cell's log is one of two things, and neither is
+   settled by argument: the test cell declares an answer after all (at scenario level, or inside `act`, which the
+   pump reads as `sc.get("answers", sc_act_c.get("answers", []))`), or the two runs are not comparable - a different
+   fixture, corpus or display, and display is first to rule out because `_pump_choices` returns at its headless check
+   (9548 on `19e318e4`) before it answers anything, so a headless run prints no `CHOICE` line, no guard, and
+   `DLG FALLBACKS cells=0` for reasons unrelated to the change. The two facts that settle it: the cell's own
+   declaration, and the `CHOICE dialog` line with its answer value plus any `PUMP GAP` in both logs, from runs under
+   the same display. No second fix until those are on the table, and the prompt-open change of entry 33 keeps its
+   UNMEASURED label meanwhile.
+
+   Register state after the withdrawal: `record-only-harness` tip `bfebe5e` (`53f20e3` the revert, `bfebe5e` the
+   entry-35 rewrite), harness README md5 `c89488e2beb4df112c660362e6951087`, 1,872 lines, 35 entries, driver md5
+   verified from the remote blob as `19e318e4`. The consolidation revision stays held.
