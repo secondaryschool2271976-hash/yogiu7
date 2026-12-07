@@ -1170,3 +1170,32 @@ then feeds the chosen extras into `_note_fusion_materials` so the burn counts th
 contact-fusion material collection in custom_effects_monsters_2.gd instead of adding a parallel fusion route.
 Open question for the parent if the gate cannot be made to run before the Fusion resolves: whether the card
 should be built with the fixed 2-material recipe (correct except for 3+ material counts) rather than not built.
+
+## 3233 Yubel - The Loving Defender Forever: built (commit b4032373)
+
+Built, not held. Fixture `tests/duel_harness/yubel_3233_battle.json` 4/4 GREEN after; red-before on the pristine
+tree E1 and E3 RED, E2 and E4 GREEN, so both clause cells fail without the code and both controls fail in the
+other direction.
+
+- Battle: 3233 added to YUBEL_BATTLE_IDS, which feeds both battle_indestructible and the no-battle-damage read.
+  Cell E1: attacked by Bubbleman 2556 (800), 3233 survives, both LPs unchanged, then the Damage Step clause takes
+  800 off the opponent and banishes 2556. 3233 does NOT reflect, unlike 3230.
+- Card effects: yubel_loving_protected, consulted in destroy_zone and in native_effect_destroy_blocked. Cell E3
+  survives a native destroy, E4 (plain monster, same destroy) goes to the GY.
+- End of Damage Step: _loving_ds_end inflicts the battled monster's ATK and banishes it, checking both seats.
+- Burn: 3233 in FUSION_SUMMON_IDS, 500 per material read from the materials actually used (fused_count written by
+  _note_fusion_materials, take_fusion_check as the fallback). Never a constant, so the day the count can exceed
+  two the damage is already right.
+
+LIMITATION, in the build note as asked: **Yubel - The Loving Defender Forever currently fuses with exactly two
+materials.** The engine fixes the material count before the player selects (duel_port_k `_k_fusion_swap_material`
+requires fusion_materials(fid).size() == n), so "1+ Effect Monsters" cannot be expressed in this flow; the shipped
+recipe is EXTRA_FUSION_RECIPES[3233] = [SPEC_YUBEL, SPEC_EFFECT] (new SPEC_YUBEL matches 3230/3231/3234 by name,
+not 3232 and not 3233).
+
+Second blocker found while measuring: the engine's fusion gate does not OFFER 3233 at all. With Polymerization 1003
+face-up and 3230 + 2555 in hand, the fgate2 drive leaves a16104 = 0 and every material slot empty (FG2 settle1..9
+in the log), while the same drive fuses 2559 in the next cell (E2 GREEN). So the two-material burn cell is written
+and stays RED: `yubel_3233_fuse.json` E2 is the green control that proves the drive works, E1 is the cell waiting
+for the gate. Next lane: the engine builds its fusion option list from the pack's own card records, so 3233 has to
+become offerable there (its record's material data) before the burn can be measured through the native flow.
