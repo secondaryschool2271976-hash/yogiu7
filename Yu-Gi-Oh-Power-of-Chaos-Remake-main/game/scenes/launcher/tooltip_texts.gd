@@ -137,6 +137,15 @@ const COPY := {
 		"Usa i nomi e le descrizioni migliorati delle carte, se disponibili.",
 		"利用できる場合に、改良されたカード名と説明を使用します。",
 	],
+	"card_style": [
+		"تغيير شكل وجه البطاقات بين العادي الأصلي والمتطور (المبارزون العرب).",
+		"Cambiar el diseño de la cara de las cartas entre Clásico Original y Moderno (Arab Duelists).",
+		"Change the card face style between Classic Original and Modern (Arab Duelists).",
+		"Das Kartenbild zwischen Classic Original und Modern (Arab Duelists) umschalten.",
+		"Changer le style de la face des cartes entre Classique Original et Moderne (Arab Duelists).",
+		"Cambia lo stile della faccia delle carte tra Classico Originale e Moderno (Arab Duelists).",
+		"カード表面のデザインを「クラシック（オリジナル）」と「モダン（Arab Duelists）」から選びます。",
+	],
 	"bg_style": [
 		"التبديل بين خلفية المشغّل القديمة والجديدة.",
 		"Alternar entre el fondo clásico y el nuevo fondo del launcher.",
@@ -154,6 +163,15 @@ const COPY := {
 		"Régler le volume des voix des personnages en duel (seul 0 coupe le son).",
 		"Regola il volume delle voci dei personaggi nei duelli (solo 0 è muto).",
 		"デュエル中のキャラクターボイスの音量を調整します（0のみ消音）。",
+	],
+	"sfx_slider": [
+		"ضبط مستوى صوت المؤثرات الصوتية في المبارزة (يصبح الصمت عند 0 فقط).",
+		"Ajustar el volumen de los efectos de sonido en el duelo (solo 0 silencia).",
+		"Adjust the sound effects volume in duels (only 0 is silent).",
+		"Die Lautstärke der Soundeffekte im Duell einstellen (nur 0 ist stumm).",
+		"Régler le volume des effets sonores en duel (seul 0 coupe le son).",
+		"Regola il volume degli effetti sonori nei duelli (solo 0 è muto).",
+		"デュエル中の効果音の音量を調整します（0のみ消音）。",
 	],
 	"dub": [
 		"اختيار لغة الدبلجة (الصوت): العربية أو الإنجليزية، بدون تغيير لغة اللعبة.",
