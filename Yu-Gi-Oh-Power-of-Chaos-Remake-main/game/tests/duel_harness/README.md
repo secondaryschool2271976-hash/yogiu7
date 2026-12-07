@@ -1313,6 +1313,22 @@ fails its own check as intended but carries a kept guard (2026-2028) stays RED b
 census cannot count it. Reading `controls_broken=0` as "no control was red" is wrong in both cases, and the fix is a
 declared control (`control: true`) with its own red bucket, not a wider `controls_broken`.
 
+**The control that cannot be green here.** EH-CTRL, the control the card lane ran, is a plain positive control with
+no `expect_fail`: `field p0 [3273 zone 0]`, `hand p0 [3159]`, act `summon_trigger` with `answers: [1]`, expecting
+Stratos in zone 1 and out of the hand. It is RED on this tree for a reason that has nothing to do with the harness:
+card 3273 has **no effect handler anywhere in the engine**. On the reference tree `custom_effects_monsters_2.gd`
+carries Blazeman at 852 and Stratos at 859, `extra_card_effects.gd` has no 3273 entry, and `grep -rn 3273 game/duel/`
+returns nothing at all. So nothing registers an effect, no prompt opens, the declared answer is never consumed
+(`PUMP GAP ... 1 of 1 declared answers were never used`), and both expects fail against an unchanged board. A control
+whose card has no handler measures nothing, and no driver change can make it green.
+
+That also answers the asymmetry question: Blazeman's prompt opened because Blazeman has a handler on the same act
+kind, so the after-run's new word came from a real prompt and not from a fixture artifact; the control's silence is
+the card, not the route. The green control therefore has to come from a tree that implements 3273, and that tree has
+to be named in the same log, because a control run on a different engine is not a control for this run. The one-line
+test, on the tree the lane ran: `grep -rn 3273 game/duel/`; if it returns anything, this paragraph is wrong about
+that tree and the difference is elsewhere.
+
 **Check.** No fixture in this corpus declares `allow_open_prompt` (0 of 411), so every open prompt in this corpus is
 charged and the new count will show how many cells are in the class. The branch is not proven to fire here: that needs
 one fixture with an unanswered prompt and an engine, and this box has neither, so the patch is UNMEASURED, never green.
