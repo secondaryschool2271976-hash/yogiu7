@@ -94,7 +94,7 @@
   },
   {
    "name": "3625 Masked HERO Dian: cannot be Special Summoned without Mask Change (refusal)",
-   "note": "Clause: Must be Special Summoned with \"Mask Change\". Mask Change is not in this tree, so can_special_summon refuses 3625 from the hand. This cell pins the rule: a lane that makes Dian summonable another way, or adds a route without Mask Change, turns it true and fails here. It cannot fail for the gate alone today, because the no-route fallthrough also refuses - the gate makes the reason explicit, it does not change the answer.",
+   "note": "Clause: Must be Special Summoned with \"Mask Change\". Mask Change is not in this tree, so can_special_summon refuses 3625 from the hand. This cell pins the rule: a lane that makes Dian summonable another way, or adds a route without Mask Change, turns it true and fails here. Until 2026-12-07 the false came from CustomCardEffects.handles() saying no, so the refusal was true for the wrong reason and this cell could not tell the difference. With 3625 in IDS the dispatcher now reaches the card's own case and that case refuses because of the Mask Change condition - probed, the branch is reached. The cell still cannot fail for the gate alone, because the no-route fallthrough below it also refuses; it fails only if a route to Dian appears without Mask Change, which is the defect it is here to catch.",
    "hand": [
     [
      3625

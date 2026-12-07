@@ -3,6 +3,15 @@ extends RefCounted
 ## (3146 Elemental HERO Mudballman has no effect besides its Fusion Summon.)
 ## Faithful implementations for all 162 custom Monster cards with internal_id >= 2800 (2800..3129)
 ## across both Core (Duel / DuelMem) and Joey (JoeyEngine / JoeyMem).
+##
+## RULE (2026-12-07): any id used in can_activate, resolve or can_special_summon MUST have an entry in IDS below.
+## handles() is `cid in IDS or CONTACT_FUSION_RECIPES.has(cid)`, so without the entry CustomCardEffects never routes
+## the card here and its clause silently does nothing while the row sits in the pool (3249, 3212, 3214, 3227, 3612,
+## 3613, 3625 and 3695 were each lost that way). Arms in hook functions (on_summon_or_flip, on_destroyed,
+## on_battle_end, on_damage_calc, ...) do NOT need an entry, because hooks dispatch by event rather than through
+## handles() - that is why 3230 Yubel and 3184 Darkbright work with no IDS line - but adding one costs nothing.
+## After adding a card, re-run tools/audit_custom_effects_ids.py: it lists every id this file names that no module
+## can route, and the answer should be a short list of hook-only arms you can account for.
 
 const IDS: Array[int] = [
 	3259, 3689,
@@ -40,6 +49,10 @@ const IDS: Array[int] = [
 	3685, 3686,
 	# 3694 Destiny HERO - Dread Servant: its battle-destruction trigger is written below with the others.
 	3694,
+	# 3613 Destiny HERO - Drilldark (summon trigger + piercing) and 3695 Evil HERO Dead-End Prison (hand Special Summon
+	# gate): without an IDS entry handles() is false and the router skips the card before its clause is asked - the
+	# same trap the notes above record for 3249, 3212 and 3685.
+	3613, 3618, 3625, 3695, 3696,
 	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
 	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
 	# 3266 Electrum has none, which is why its first cell read the printed 2900).
@@ -406,12 +419,29 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 	return true
 
 
+## Evil HERO Vicious Claws (3618): the "1 HERO monster on the field" its hand Special Summon targets. Face-up only -
+## a face-down monster has no name to match, and the card says "target", so it is the same set choose_zone_then offers.
+static func _vclaws_pred() -> Callable:
+	return func(d, pl: int, zz: int, idx: int) -> bool:
+		return zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "hero")
+
+
+## Evil HERO Infernal Prodigy (3696): "If you control no monsters" - the gate for its hand Special Summon.
+static func _controls_no_monsters(duel, p: int) -> bool:
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0:
+			return false
+	return true
+
+
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
 	if cid == 3625:
 		# Masked HERO Dian: "Must be Special Summoned with 'Mask Change'." Mask Change is not in this tree (plan section 4,
-		# another lane's gate), so no route to the field exists and the refusal is stated here with its reason instead of
-		# resting on the incidental "no route" fallthrough below.
+		# another lane's gate), so no route to the field exists. This case is reached only because 3625 is in IDS; before
+		# that entry CustomCardEffects.can_special_summon answered false at the handles() check and this branch never ran,
+		# so the refusal was true for the wrong reason. With the entry it is reached (probed 2026-12-07) and refuses
+		# because of the Mask Change condition.
 		return false
 	if not CustomDuelOps.ss_route_ok(duel, cid): # 3231 by Yubel, 3234 by Yubel - Terror Incarnate
 		return false
@@ -446,6 +476,31 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 				return false
 			var dz = CustomDuelOps.find_zone_of_id(duel, p, 2884, true)
 			return dz >= 0 and int(CustomDuelOps.zflags(duel, p, dz).get("dezard_kills", 0)) >= 2
+		3618: # Evil HERO Vicious Claws: from the hand, targeting 1 "HERO" monster on the field, once per turn.
+			# The target is asked when the summon resolves (choose_zone_then in special_summon below) rather than at
+			# activation: a custom Special Summon resolves in one call here, so there is no activation window to hang
+			# the pick on. Clause 2 (GY: when a monster you control is destroyed, Special Summon this card, then
+			# optionally destroy 1 card if a monster that mentions "Dark Fusion" is in the GY) is NOT implemented.
+			if loc != CustomDuelOps.LOC_HAND or int(CustomDuelOps.pflags(duel, p).get("vclaws_turn", -1)) == CustomDuelOps.turn_number(duel):
+				return false
+			return not CustomDuelOps.collect_matching_zones(duel, _vclaws_pred()).is_empty()
+		3696: # Evil HERO Infernal Prodigy: from the hand while you control no monsters, in Attack Position. Clause 2
+			# (End Phase: draw 1 if it was Tributed this turn for a Tribute Summon of a HERO) is NOT implemented: the
+			# engine records the Tribute but nothing carries "tributed for a HERO Tribute Summon" to the End Phase.
+			return loc == CustomDuelOps.LOC_HAND and _controls_no_monsters(duel, p)
+		3695: # Evil HERO Dead-End Prison: from the hand while you control a Fusion that must be Special Summoned with
+			# "Dark Fusion" (3666 Evil HERO Lightning Golem, 3653 Evil HERO Inferno Wing are the pool's two such Fusions),
+			# once per turn this way. Clause 2 of the card is NOT implemented: sending 1 HERO from the Deck to the GY to
+			# become a named-material substitute needs the engine's substitute bit (f563b40/f568580), which no custom
+			# hook reaches - recorded here rather than faked.
+			# The once-per-turn is tracked on a pflag set when the summon actually lands (on_summon_or_flip below), not
+			# here: marking it inside can_special_summon made the engine's own second call - special_summon asks this
+			# gate again before placing the card - refuse the summon the cell had just been allowed.
+			if loc != CustomDuelOps.LOC_HAND or int(CustomDuelOps.pflags(duel, p).get("dep_prison_turn", -1)) == CustomDuelOps.turn_number(duel):
+				return false
+			if not (CustomDuelOps.has_faceup_id(duel, p, 3666) or CustomDuelOps.has_faceup_id(duel, p, 3653)):
+				return false
+			return true
 		3296: # Neos Wiseman: from the hand only, by sending a face-up "Elemental HERO Neos" and a face-up "Yubel"
 			# you control to the GY. Both materials leave the field, so the free-zone check above is not what gates it.
 			if loc != CustomDuelOps.LOC_HAND:
@@ -484,6 +539,25 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			# card's own text ("1 face-up Neos and 1 face-up Yubel"), so there is no picker to open.
 			for mz in _nw_materials(duel, p):
 				CustomDuelOps.send_zone_to_gy(duel, p, int(mz))
+			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if z >= 0:
+				on_summon_or_flip(duel, p, z, cid, "special")
+			return z
+		3618: # Evil HERO Vicious Claws: summoned in Defense Position, then the targeted HERO gains 300 ATK for good.
+			# "and if you do" - the boost only happens if the summon landed, which is why it sits inside the z >= 0 branch.
+			var vz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, true)
+			if vz >= 0:
+				on_summon_or_flip(duel, p, vz, cid, "special")
+				CustomDuelOps.choose_zone_then(duel, p, _vclaws_pred(), true, false, func(vc_pick: Dictionary) -> void:
+					CustomDuelOps.add_stat_mod(duel, int(vc_pick["p"]), int(vc_pick["z"]), 300, 0, false))
+			return vz
+		3696: # Evil HERO Infernal Prodigy: summoned in Attack Position ("in Attack Position" is in the text).
+			var ip_z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if ip_z >= 0:
+				on_summon_or_flip(duel, p, ip_z, cid, "special")
+			return ip_z
+		3695: # Evil HERO Dead-End Prison: the hand Special Summon its gate above allows, placed like the other
+			# condition-summoned cards (3028 Guardian Grarl, 3296 Neos Wiseman).
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
@@ -1382,6 +1456,10 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					CustomDuelOps.set_pflag_net(duel, p, "blazeman_turn", t)
 					CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, bp_i)
 					CustomDuelOps.shuffle_deck(duel, p))
+	if cid == 3695 and kind == "special": # Evil HERO Dead-End Prison: the once-per-turn for its hand Special Summon
+		CustomDuelOps.set_pflag_net(duel, p, "dep_prison_turn", t)
+	if cid == 3618 and kind == "special": # Evil HERO Vicious Claws: the once-per-turn for its hand Special Summon
+		CustomDuelOps.set_pflag_net(duel, p, "vclaws_turn", t)
 	if cid == 3613 and (kind == "normal" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_hopt(duel, p, 3613, 0): # Destiny HERO - Drilldark
 		# "If this card is Normal or Special Summoned: You can Special Summon 1 'Destiny HERO' monster from your hand with
 		# ATK less than or equal to this card's ATK on the field." The ATK is read on the field (eff_atk), so a boost or a

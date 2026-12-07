@@ -41725,7 +41725,127 @@
    "prop": 1224032376,
    "frame_type": "effect",
    "card_shape": "effect"
-}
+},
+  {
+   "index": 1911,
+   "internal_id": 3695,
+   "password": "30583090",
+   "names": {
+    "eng": "Evil HERO Dead-End Prison",
+    "ara": "البطل الشرير سجن الطريق المسدود"
+   },
+   "descriptions": {
+    "eng": "If you control a Fusion Monster that must be Special Summoned with \"Dark Fusion\", you can Special Summon this card (from your hand). You can only Special Summon \"Evil HERO Dead-End Prison\" once per turn this way. You can send 1 \"HERO\" monster from your Deck to the GY; if you Fusion Summon a \"HERO\" monster this turn, this face-up card can be used as a substitute for 1 material mentioned by name, but all other Fusion Materials must be correct. You can only use this effect of \"Evil HERO Dead-End Prison\" once per turn.",
+    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الاندماج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"البطل الشرير سجن الطريق المسدود\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال 1 وحش \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم."
+   },
+   "atk": 1700,
+   "defense": 1100,
+   "level": 4,
+   "attribute": "light",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_30583090.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "monster_kind": "effect",
+   "prop": 687166574,
+   "frame_type": "effect",
+   "card_shape": "effect"
+},
+  {
+   "index": 1918,
+   "internal_id": 3618,
+   "password": "35095329",
+   "names": {
+    "eng": "Evil HERO Vicious Claws",
+    "ara": "البطل الشرير المخالب الشرسة"
+   },
+   "descriptions": {
+    "eng": "You can target 1 \"HERO\" monster on the field; Special Summon this card from your hand in Defense Position, and if you do, that monster gains 300 ATK. You can only use this effect of \"Evil HERO Vicious Claws\" once per turn. If a monster(s) you control is destroyed by battle or card effect, while this card is in your GY: You can Special Summon this card, then if you have a monster that mentions \"Dark Fusion\" in your GY, you can destroy 1 card on the field. You can only use this effect of \"Evil HERO Vicious Claws\" once per Duel.",
+    "ara": "يمكنك استهداف 1 وحش \"بطل\" على الملعب؛ استدعِ هذه البطاقة خاصًا من يدك في وضع الدفاع، وإذا فعلت، يربح ذلك الوحش 300 نقطة هجوم. يمكنك استخدام تأثير هذه البطاقة مرة واحدة فقط في الدور."
+   },
+   "atk": 2500,
+   "defense": 2500,
+   "level": 7,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_35095329.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "monster_kind": "effect",
+   "prop": 1312158970,
+   "frame_type": "effect",
+   "card_shape": "effect"
+  },
+  {
+   "index": 1912,
+   "internal_id": 3696,
+   "password": "50304345",
+   "names": {
+    "eng": "Evil HERO Infernal Prodigy",
+    "ara": "البطل الشرير التلميذ الجهنمي"
+   },
+   "descriptions": {
+    "eng": "If you control no monsters, you can Special Summon this card (from your hand) in Attack Position. Once per turn, during the End Phase, if this card was Tributed this turn to Tribute Summon a \"HERO\" monster: Draw 1 card.",
+    "ara": "إذا لم تكن تتحكم بأي وحش، يمكنك استدعاء هذه البطاقة خاصًا من يدك في وضع الهجوم. مرة واحدة في الدور، خلال مرحلة النهاية، إذا قُدّمت هذه البطاقة قربانًا هذا الدور لاستدعاء وحش \"بطل\" قربانيًا: اسحب بطاقة واحدة."
+   },
+   "atk": 300,
+   "defense": 600,
+   "level": 2,
+   "attribute": "dark",
+   "type_id": 3,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_50304345.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "monster_kind": "effect",
+   "prop": 1144273980,
+   "frame_type": "effect",
+   "card_shape": "effect"
+  }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }
