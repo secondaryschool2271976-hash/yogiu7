@@ -1201,6 +1201,24 @@ func open_card_list(game: String) -> void:
 		push_error("Game.open_card_list: failed to load/instantiate card_list.gd")
 
 
+## Pantalla aparte: la misma lista, pero con el arte de todas las cartas y marco en las poseidas.
+func open_card_list_all(game: String) -> void:
+	var target_game := game if game in GAMES and Paths.has_game(game) else ""
+	if target_game == "":
+		for g: String in ["joey", "kaiba", "yugi"]:
+			if Paths.has_game(g):
+				target_game = g
+				break
+	if target_game == "":
+		target_game = game if game in GAMES else "yugi"
+	current_game = target_game
+	var scr: Script = load("res://scenes/card_list/card_list_all.gd")
+	if scr != null and scr.can_instantiate():
+		goto(scr.new(target_game))
+	else:
+		push_error("Game.open_card_list_all: failed to load/instantiate card_list_all.gd")
+
+
 ## Reconoce también las subclases sin cargar todo el duelo al arrancar.
 func _is_duel_viewer(screen: Node) -> bool:
 	var script: Script = screen.get_script()

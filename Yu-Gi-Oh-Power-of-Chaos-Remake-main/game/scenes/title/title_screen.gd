@@ -29,7 +29,7 @@ const VARIANT_GLOW := {
 const GLOW_TABLE := [0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1]   # DAT_0059cb24
 
 ## Opciones por menu y juego. Joey anade "Duelo LAN" y la barra de nivel en el de duelo.
-const MAIN_ITEMS := ["duel", "deck", "list", "options", "exit"]
+const MAIN_ITEMS := ["duel", "deck", "list", "allcards", "options", "exit"]
 const DUEL_ITEMS := {
 	"yugi": ["single", "tournament", "replay", "tutorial"],
 	"kaiba": ["single", "tournament", "replay", "tutorial"],
@@ -39,6 +39,7 @@ const AR_MENU_LABELS := {
 	"duel": "وضع المبارزة",
 	"deck": "تكوين المجموعة",
 	"list": "قائمة البطاقات",
+	"allcards": "البطاقات الموجودة في اللعبة",
 	"options": "الإعدادات",
 	"exit": "خروج",
 	"single": "مبارزة فردية",
@@ -909,7 +910,7 @@ func _move(step: int) -> void:
 
 func _activate() -> void:
 	match _menus[_menu]["items"][_selected]:
-		"duel", "list", "deck", "replay", "tutorial", "single", "exit", "options":
+		"duel", "list", "allcards", "deck", "replay", "tutorial", "single", "exit", "options":
 			Audio.play_sfx("%s/voice/internal/%s.wav" % [game, "return" if _menus[_menu]["items"][_selected] == "exit" else "decide"])
 	_run_selected()
 
@@ -922,6 +923,8 @@ func _run_selected() -> void:
 			_open_mode_screen()
 		"list":
 			Game.open_card_list(game)
+		"allcards":
+			Game.open_card_list_all(game)
 		"deck":
 			Game.open_deck_editor(game)
 		"replay":
