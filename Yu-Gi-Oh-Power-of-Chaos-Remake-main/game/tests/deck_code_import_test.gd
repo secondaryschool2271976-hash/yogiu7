@@ -53,6 +53,18 @@ func _run() -> void:
 	_check("empty deck refused", code.deck_from_json({"main": [], "fusion": [], "side": []}).is_empty())
 	_check("non-numeric id refused", code.deck_from_json({"main": ["x"], "fusion": [], "side": []}).is_empty())
 
+	# --- C (defecto): un id que resuelve pero el importador tiraria en silencio ---
+	var sd = root.get_node_or_null("/root/SaveData")
+	if sd == null:
+		_check("C: SaveData autoload is available", false, "autoload missing")
+	else:
+		var is_playable := Callable(sd, "is_playable_card")
+		var dropped: Array = code.unplayable_ids({"main": [1, 2, 100, 2500], "fusion": [], "side": []}, is_playable)
+		_check("C: unplayable id is named", dropped.has(100), "named=" + code.describe(dropped))
+		_check("C: only the unplayable id is named", dropped.size() == 1, "named=" + code.describe(dropped))
+		var clean: Array = code.unplayable_ids({"main": [1, 2, 3, 2500], "fusion": [], "side": []}, is_playable)
+		_check("D control: a playable deck names nothing", clean.is_empty(), "named=" + code.describe(clean))
+
 	# --- el punto de carga del duelo ---
 	var duel_script = load("res://duel/core/duel.gd")
 	var good = duel_script.new(_tables)

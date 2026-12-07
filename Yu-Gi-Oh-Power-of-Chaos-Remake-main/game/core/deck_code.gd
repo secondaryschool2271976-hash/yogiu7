@@ -57,6 +57,24 @@ static func unresolved_ids(deck: Dictionary, tables) -> Array:
 	return bad
 
 
+## Ids que resuelven en el paquete pero el importador tiraria sin decir nada.
+##
+## import_ydc_to_all_games (autoload/save_data.gd) salta toda carta con is_playable_card(id)
+## falsa: el dike se guarda con menos cartas y el jugador lee que se importo. Un codigo que
+## viene de otra instalacion puede traerlas, asi que se nombran antes de escribir nada.
+static func unplayable_ids(deck: Dictionary, is_playable: Callable) -> Array:
+	var bad: Array = []
+	for zone: String in ["main", "fusion", "side"]:
+		for raw: Variant in deck.get(zone, []):
+			var cid := int(raw)
+			if cid <= 0:
+				continue
+			if not bool(is_playable.call(cid)):
+				if not bad.has(cid):
+					bad.append(cid)
+	return bad
+
+
 static func describe(ids: Array) -> String:
 	var parts := PackedStringArray()
 	for id: Variant in ids:

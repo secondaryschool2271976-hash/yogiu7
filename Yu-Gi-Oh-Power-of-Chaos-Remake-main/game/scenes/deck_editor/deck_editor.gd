@@ -3267,6 +3267,12 @@ func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 	if not bad.is_empty():
 		_code_status("هذا الديك فيه بطاقات غير موجودة في نسختك: %s" % DeckCodeLib.describe(bad), true)
 		return
+	# Resolver no basta: el importador tira en silencio lo que no se puede jugar, y el jugador
+	# se queda con un dike al que le faltan cartas sin que nadie se lo diga.
+	var unplayable: Array = DeckCodeLib.unplayable_ids(deck, Callable(SaveData, "is_playable_card"))
+	if not unplayable.is_empty():
+		_code_status("هذا الديك فيه بطاقات لا يمكن لعبها في نسختك: %s" % DeckCodeLib.describe(unplayable), true)
+		return
 	var deck_name := _unique_deck_name(str(res.get("name", "")))
 	var path := _decks_dir().path_join(deck_name + ".ydc")
 	if not Ydc.save(path, deck, SaveData.deck_file_header(true)):
