@@ -3309,7 +3309,7 @@ draft and lost it to a check that already existed; those corrections are part of
    where they are; a 3x-frame run is requested as confirmation, not as a hunt.
 9. **`record_only` unchanged**: RECORD, never a pass, PF27/PF28.
 
-### 62. A UI cell that only passes when the window is forced to the canvas size is measuring the harness
+### 65. A UI cell that only passes when the window is forced to the canvas size is measuring the harness
 
 **Looks like.** A UI cell that clicks at CANVAS coordinates and fires the click with `Input.parse_input_event`. `project.godot`
 stretches an 800x600 canvas into a 1200x900 window, so on any box not forced to 800x600 the click lands outside the button.
