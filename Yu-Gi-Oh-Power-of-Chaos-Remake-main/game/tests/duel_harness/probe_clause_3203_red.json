@@ -1,0 +1,34 @@
+{
+ "scenarios": [
+  {
+   "name": "3203 Terra Firma RED-BEFORE: it Tributes the face-up Elemental HERO Avian 2555 beside it and must gain that monster's 1000 ATK until the End Phase, reading 3500 rather than its printed 2500. With no handler in the tree this must fail because the clause does nothing.",
+   "field": [
+    [
+     {
+      "card": 3203,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3203,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.field.1": 0
+   }
+  }
+ ]
+}

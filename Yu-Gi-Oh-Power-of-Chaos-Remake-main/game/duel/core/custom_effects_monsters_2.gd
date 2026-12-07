@@ -23,7 +23,7 @@ const IDS: Array[int] = [
 	3113, 3115, 3116, 3121, 3122, 3123, 3124, 3125, 3126, 3127,
 	3128, 3129, 3133, 3136, 3138, 3139, 3140, 3141, 3142, 3145,
 	3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3179, 3180,
-	3182, 3200, 3201, 3204, 3216, 3220, 3226, 3260, 3262, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
+	3182, 3200, 3201, 3203, 3204, 3216, 3220, 3226, 3260, 3262, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
 	# 3507-3513: the Hermos/Critias Fusion Monsters and Timaeus. They were reachable only through
 	# CONTACT_FUSION_RECIPES or their own summon route, so CustomCardEffects.handles() said false and the
 	# monsters_2 gates (can_normal_summon / can_special_summon / can_activate -> CustomLegendary) never ran
@@ -455,6 +455,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if cid == 3151 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Plasma Vice: discard 1 -> destroy 1 Attack Position monster
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_atk_pos(d, pl, zz), true, true).is_empty()
+	if cid == 3203 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Terra Firma: Tribute 1 face-up "Elemental HERO" -> gains its ATK until the End Phase
+		return _collect_monster_zones(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and zz != z and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_face_up(d, pl, zz)).size() >= 1
 	if cid == 2974 and loc == CustomDuelOps.LOC_FIELD_ST: # Kiryu: only while it is equipped to a monster
 		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.union_host_zone(duel, p, z) >= 0
 	if cid in FLIP_DOWN_CYCLE_IDS and loc == CustomDuelOps.LOC_FIELD_MONSTER:
@@ -559,6 +561,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var pv_after := func() -> void:
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_atk_pos(d, pl, zz), true, true, func(pick) -> void: CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"])))
 		CustomDuelOps.discard_cost(duel, p, pv_after)
+		return
+	if cid == 3203 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Terra Firma
+		var tf_pred := func(d, pl, zz, idx) -> bool:
+			return pl == p and zz < 5 and zz != z and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_face_up(d, pl, zz)
+		var tf_run := func(pick: Dictionary) -> void:
+			var tf_atk: int = CustomDuelOps.eff_atk(duel, p, int(pick["z"]))
+			CustomDuelOps.tribute_zone(duel, p, int(pick["z"]))
+			CustomDuelOps.add_stat_mod(duel, p, z, tf_atk, 0, true)
+		CustomDuelOps.choose_zone_then(duel, p, tf_pred, false, false, tf_run, "", true)
 		return
 	if cid == 2974 and loc == CustomDuelOps.LOC_FIELD_ST: # Kiryu: Tribute itself so the equipped monster can attack directly
 		var khost := CustomDuelOps.union_host_zone(duel, p, z)
