@@ -8056,6 +8056,52 @@ func _process(_dt: float) -> void:
 
 ## n-th logged prompt of `kind` ("dlg" or "list"), field `f`; -1 when there is no such prompt, so an asserted index
 ## that never opened reads as a mismatch, never as a pass.
+## THE ROW A TAP RESOLVED TO, THE CARD THAT ROW SHOWED, AND WHAT THE WINDOW RETURNED. Three fields on the same list
+## entry the watcher created, on purpose separate: `row` is what the harness asked the window for, `closed` is the value
+## the window actually closed with, and `row_card` is the card the row displayed before the click. A hit-area offset and
+## a pick swap disagree differently, and one field cannot tell them apart (live wrong-card picker report, 2026-12-07).
+func _list_row_card(target, row: int) -> int:
+	if target == null or row < 0:
+		return -1
+	var lv: Variant = target.get("list_open")
+	if typeof(lv) != TYPE_DICTIONARY or (lv as Dictionary).is_empty():
+		return -1
+	var l: Dictionary = lv
+	if not target.has_method("f5419b0"):
+		return -1
+	return int(target.f5419b0(int(l.get("p", 0)), int(l.get("loc", -1)), row))
+
+
+func _log_list_pick(target, row: int, row_card: int) -> void:
+	if target == null:
+		return
+	var lv2: Variant = target.get("list_open")
+	if typeof(lv2) != TYPE_DICTIONARY or (lv2 as Dictionary).is_empty():
+		return
+	var l2: Dictionary = lv2
+	var entry: Dictionary = {}
+	for i in range(_prompt_log.size() - 1, -1, -1):
+		var e: Dictionary = _prompt_log[i]
+		if str(e.get("k", "")) == "list" and int(e.get("loc", -2)) == int(l2.get("loc", -1)) and not e.has("row"):
+			entry = e
+			break
+	if entry.is_empty():
+		entry = {"k": "list", "loc": int(l2.get("loc", -1)), "mode": int(l2.get("mode", -1))}
+		_prompt_log.append(entry)
+	entry["row"] = row
+	entry["row_card"] = row_card
+
+
+## The value the window closed with, written onto the newest list entry once the click has gone through.
+func _log_list_closed(v: int) -> void:
+	for i in range(_prompt_log.size() - 1, -1, -1):
+		var e2: Dictionary = _prompt_log[i]
+		if str(e2.get("k", "")) == "list":
+			e2["closed"] = v
+			print("   LIST PICK loc=%s row=%s row_card=%s closed=%d (row = what the tap asked the window for, closed = what the window returned: they disagree on a hit-area offset or on a pick swap)" % [str(e2.get("loc", -1)), str(e2.get("row", -1)), str(e2.get("row_card", -1)), v])
+			return
+
+
 func _prompt_nth(kind: String, f: String, n: int) -> Variant:
 	var i := 0
 	for e in _prompt_log:
@@ -9726,8 +9772,9 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			if row < 0 or row >= n_rows:
 				_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
 			li += 1
-			print("  CHOICE list row %d (loc=%s)" % [row, str(ui.list_open.get("loc", -1))])
-			_log_prompt(ui, "list")
+			var _row_card: int = _list_row_card(ui, row)
+			print("  CHOICE list row %d (loc=%s) card=%d" % [row, str(ui.list_open.get("loc", -1)), _row_card])
+			_log_list_pick(ui, row, _row_card)
 			_choices_seen.append("list:%d" % row)
 			for _c in ui.f4073e0():
 				ui.f407540(_c, 0)
@@ -9756,6 +9803,8 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			# para que el callback de la eleccion corra (pagar el coste y seguir con el efecto).
 			if not ui.list_open.is_empty() and ui.has_method("list_gone"):
 				ui.list_gone()
+			var _closed_v: Variant = ui.get("answer")
+			_log_list_closed(int(_closed_v) if _closed_v != null else -1)
 		_idle(ui, 600)
 	_ans_used = ai
 	_pick_used = li
@@ -10676,7 +10725,9 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			_pump_gap(sc, "pile list opened with no declared list_picks entry; row 0 picked by default")
 		cnt["li"] = li + 1
 		var n_rows: int = int(duel.f4073e0())
-		print("  LIVE_CHOICE list row %d of %d (custom_pick=%s)" % [row, n_rows, str(duel.list_open.get("custom_pick", {}).keys())])
+		var _lrow_card: int = _list_row_card(duel, row)
+		print("  LIVE_CHOICE list row %d of %d (custom_pick=%s) card=%d" % [row, n_rows, str(duel.list_open.get("custom_pick", {}).keys()), _lrow_card])
+		_log_list_pick(duel, row, _lrow_card)
 		_live_seen.append("list#%d=row%d/%d" % [li + 1, row, n_rows])
 		if row < 0 or row >= maxi(n_rows, 1):
 			_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
@@ -10688,6 +10739,8 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		else:
 			duel.f407540(row, 1)
 			duel.list_close(1)
+		var _lclosed: Variant = duel.get("answer")
+		_log_list_closed(int(_lclosed) if _lclosed != null else -1)
 		if not duel.list_open.is_empty() and duel.has_method("list_gone"):
 			duel.list_gone()
 		return
