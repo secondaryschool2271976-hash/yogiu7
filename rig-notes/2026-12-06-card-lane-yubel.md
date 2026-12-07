@@ -658,3 +658,37 @@ Two caveats, stated rather than smoothed over:
   listed as no-route only on the absence of a custom recipe.
 
 Fixtures: probe_rc_0..3.json (12 cells each), probe_fu_recipe_census.json. Logs: rc0..rc3.log, census1.log.
+
+## The fusion drive: what it is, and the census it closes (build-100 342fbed0)
+
+The instrument is the port's own fusion routine `f5703c0` (`duel/core/duel_port_l.gd:130`, commented
+as the fusion of card 0x60b), driven through the harness's `fgate2` action: face-up Polymerization
+1003 in p0's spell zone, the two materials tapped from hand, then the routine stepped and its
+position answer supplied. It is not a hand-fed id pair; the routine does its own material lookup
+(`f563e50` per Fusion Monster in the Extra Deck).
+
+Two greens say the instrument works, on the two kinds of recipe:
+- 2559 Flame Wingman (specific pair Avian 2555 + Burstinatrix 2557, recipe in EXTRA_FUSION_RECIPES):
+  field zone 0 = 2559@2100, both materials leave the hand.
+- 3260 Absolute Zero (category recipe "1 HERO + 1 WATER" that EXISTS): field zone 0 = 3260@2500
+  from Avian 2555 + Bubbleman 2556.
+
+The materials land in BANISH, not the GY, in both greens, in a fresh process with a single cell
+before them. Do not read that as a Polymerization defect: the routine being driven is the Fusion
+Gate routine, and Fusion Gate banishes its materials. An earlier reading of this as state leakage
+between cells (`state["fusion_gate"]` surviving from a prior cell) was wrong and is retracted -
+3260 was the first cell of its own process and still banished.
+
+Against that instrument, all eight category-material Fusion Monsters fail with nothing consumed:
+field unchanged, 1003 still face-up, gy and banish empty, no material leaves the hand.
+3200 Escuridao (Avian + Necroshade 3175), 3204 The Shining (Avian + Sparkman 2566),
+3213 Nova Master (Avian + Heat 3152), 3251 Clay Guardian (Avian + Stratos 3159),
+3250 Great Tornado on two separate pairs (Avian + Air Hummingbird 3242, Burstinatrix 2557 + 3242),
+3182 Sunrise (Avian + Burstinatrix), 3215 Grandmerge (Avian + Clayman 2558),
+3216 Shining Phoenix Enforcer (Phoenix Enforcer 3148 face-up + Sparkman 2566 in hand, staged board),
+3183 Wake Up Your Elemental HERO (Flame Wingman 2559 face-up as the Fusion Monster material +
+Avian 2555 in hand, staged board).
+
+So the sixteen have no route for a reason that is now measured at both ends: no recipe in code
+(the recipe census read), and no fusion through the engine's own routine (this drive). 3250 is
+confirmed twice on two different legal pairs, so its `result=0` was the card, not the probe.
