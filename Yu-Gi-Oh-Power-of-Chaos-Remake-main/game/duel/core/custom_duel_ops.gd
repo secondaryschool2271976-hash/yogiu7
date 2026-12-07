@@ -3331,8 +3331,25 @@ static func metalsilver_target_zone(duel, p: int) -> int:
 	return -1
 
 
+## true cuando la decision de `p` la contesta una persona en esta partida: el jugador local, el segundo humano
+## en hot seat, o el rival por red. No pregunta si la ventana puede abrirse ahora (eso es
+## _local_human_awaiting_pick), porque aqui la pregunta es a quien pertenece la eleccion, no si hay pantalla.
+## Con un duel que no es un DuelBase no se puede saber y se responde true: sin dato no se restringe nada.
+static func seat_is_human(duel, p: int) -> bool:
+	if not (duel is DuelBase):
+		return true
+	return bool(duel.human_answers(p))
+
+
 static func choose_zone(duel, owner_p: int, filter: Callable, prefer_highest := true, target_opp := true) -> Dictionary:
 	var sides: Array = [1 - (owner_p & 1), owner_p & 1] if target_opp else [owner_p & 1, 1 - (owner_p & 1)]
+	# Efecto que dice "en el campo" y lo resuelve la CPU: no puede caer sobre su propio lado. Si la fila del
+	# rival no tiene objetivo legal, el efecto se resuelve sin nada en vez de destruir una carta propia. El humano
+	# conserva los dos lados (elegir su propia carta es su decision), asi que el lado del dueno solo se cae cuando
+	# NO lo contesta una persona. Excluido a proposito: target_opp false, o un filtro que nombre el lado del dueno
+	# (pl == owner), porque ahi el lado lo nombra el texto o el filtro y no esta preferencia.
+	if target_opp and not seat_is_human(duel, owner_p):
+		sides = [1 - (owner_p & 1)]
 	var best_score = -999999
 	var best = {}
 	var tn := turn_number(duel)
