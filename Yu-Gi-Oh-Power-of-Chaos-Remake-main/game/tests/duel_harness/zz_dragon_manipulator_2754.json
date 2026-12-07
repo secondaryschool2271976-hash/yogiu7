@@ -28,7 +28,13 @@
     "p0.field.0": 0,
     "p1.field.0": 2754,
     "p1.field.1": 2508
-   }
+   },
+   "moves_to": [
+    [
+     2508,
+     1
+    ]
+   ]
   },
   {
    "name": "CONTROL 2754: the same board claims the Dragon stays with its owner (must fail)",

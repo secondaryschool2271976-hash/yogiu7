@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "MOVES_TO declared: the control switch is expected, so no wrong-player warning",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2754,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "moves_to": [
+    [
+     2508,
+     1
+    ]
+   ],
+   "expect": {
+    "p1.field.1": 2508
+   }
+  },
+  {
+   "name": "MOVES_TO absent: the same claim is still flagged as a wrong-player key",
+   "field": [
+    [
+     {
+      "card": 2508,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 2754,
+      "zone": 0,
+      "c": 11
+     }
+    ]
+   ],
+   "act": {
+    "p": 1,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p1.field.1": 2508
+   }
+  }
+ ]
+}
