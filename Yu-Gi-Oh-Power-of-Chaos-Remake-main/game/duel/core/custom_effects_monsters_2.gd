@@ -2312,7 +2312,10 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			dsv_p = def_p
 		if dsv_p >= 0:
 			CustomDuelOps.optional_effect(duel, dsv_p, 3694, func() -> void:
-				var dsv_ch: Dictionary = CustomDuelOps.choose_zone(duel, dsv_p, func(_d, pl, zz, _i): return zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(_d, pl, zz) != 0, true, false)
+				# "target 1 Spell/Trap YOU CONTROL": the controller is part of the filter, not a preference.
+				# choose_zone always walks both sides and only penalises the disfavoured one (custom_duel_ops.gd:3335,
+				# :3366), so without this the empty own row fell through to the opponent's (measured, dread_st_side DS-A/DS-C).
+				var dsv_ch: Dictionary = CustomDuelOps.choose_zone(duel, dsv_p, func(_d, pl, zz, _i): return pl == dsv_p and zz >= 5 and zz <= 9 and CustomDuelOps.zone_idx(_d, pl, zz) != 0, true, false)
 				if not dsv_ch.is_empty():
 					CustomDuelOps.destroy_zone(duel, int(dsv_ch["p"]), int(dsv_ch["z"])))
 	# Wake Up Your Elemental HERO (3183): "After damage calculation, if this card battled a monster: Destroy that
