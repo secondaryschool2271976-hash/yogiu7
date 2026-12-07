@@ -9590,14 +9590,19 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			# then reported unused on a card that was never asked. No answer is consumed in that case.
 			var dd: Dictionary = ui.dialog_open
 			var implicit_decl: bool = dd.has("declare_holder") and not _declare_picks.is_empty() and ai >= ans.size()
-			var a: int = int(ans[ai]) if ai < ans.size() else (1 if implicit_decl else 0)
-			if ai < ans.size():
+			# WHERE THIS ANSWER CAME FROM. The pump answers out of `ans` when the cell declared one and by default
+			# otherwise, and _answer charges a fallback whenever src is empty - so the two cases must not share one
+			# src. Passing "" for a declared answer charged the cell's OWN declaration as a fallback (measured on
+			# the Stratos 3159 control on 19e318e4: CHOICE dialog 1 taken from `answers: [1]`, then DLG GUARD msg=-1).
+			var from_ans: bool = ai < ans.size()
+			var a: int = int(ans[ai]) if from_ans else (1 if implicit_decl else 0)
+			if from_ans:
 				ai += 1
 			elif not implicit_decl:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
 			print("  CHOICE dialog %d: literal=%s keys=%s msg=%s" % [a, str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(ui.dialog_open.get("msg", ""))])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
-			_answer(ui, a, "choice_declared" if implicit_decl else "")
+			_answer(ui, a, "choice_declared" if implicit_decl else ("answers" if from_ans else ""))
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
 			if li >= picks.size():
