@@ -1660,3 +1660,14 @@ declaration, `p20_native_drive` cell 1 is the same card and expect with `auto_dl
 DIALOG - so in this family red means declared-and-nothing-opened and green means did-not-declare, and the green is the
 quotable one. 16 of the 58 cells are measured. `record-only-harness` at `1087a36` (README md5
 `997e3e3f4798538484c184ca2bad9e8c`, 2,426 lines), driver unchanged at `211189c2`.
+
+S17. **Register entry 48: a green that never asked a question.** The sweep lane's completed `sweep_resume` on
+`211189c2` is 231 scenarios, 308 cells, 77 slice logs, every slice rc=0 with a trailer, and in all 77 logs zero `DIALOG`
+lines, zero `DLG GUARD` lines and `dlg_fallbacks=0` in every trailer - 308 cells resolved without one dialog opening.
+Registered as scope, not defect: beside entry 47 it says the corpus's green is a green over the non-choice half of the
+game, since the files that do ask a question are the 58 where red means declared-and-nothing-opened and green means
+never-declared. The entry carries the denominator (1,010 `st_native` cells, three bundles to run) and a check that
+grep any quoted sweep for the three markers and puts the cell count beside the result, so "the sweep is green" cannot be
+quoted as proof that choice cards work. `record-only-harness` at `db1ab51` (README md5
+`5185d5b06f09c52891e065208d923c62`, 2,456 lines, 48 entries), driver unchanged at `211189c2`; `corpus-driver-port` at
+`905147a` with the ported driver `c9bd248c1d763902fc90360578b457b7`.
