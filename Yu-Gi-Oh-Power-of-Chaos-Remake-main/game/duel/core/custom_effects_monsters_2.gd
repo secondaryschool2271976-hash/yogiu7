@@ -2137,7 +2137,9 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					var ap_run := func() -> void:
 						CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, ap_flt, true, func(si: int) -> void:
 							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, si, p, false, true))
-					CustomDuelOps.optional_effect(duel, p, 2903, ap_run)
+					# The destroyed card's own zone->GY move is still queued here: summoning now would put the
+					# replacement in the zone that move is about to empty, and the move takes it to the GY.
+					CustomDuelOps.defer_until_grave(duel, p, 2903, func() -> void: CustomDuelOps.optional_effect(duel, p, 2903, ap_run))
 		2931: # Pixie Knight: Spell from GY to top of Deck
 			if by_battle and not CustomDuelOps.is_necrovalley_active(duel):
 				# c35429292: the OPPONENT selects the Spell in the owner's GY.
