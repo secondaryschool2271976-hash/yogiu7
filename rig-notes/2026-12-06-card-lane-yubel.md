@@ -434,3 +434,34 @@ Hand, probe_hand_3166.json, act kind st_native with one step hand_activate card 
 
 Class routes now proven: Normal Summon, End Phase, Standby, Battle, Hand. GY effects (3175 Necroshade and the like) are a
 separate route and are still unproven.
+
+## Fusion pass (driver d9391ad6, md5 211189c2)
+
+Census first, on the stored text (`descriptions.eng`) of every `monster_kind == fusion` card in the Elemental HERO set:
+48 Fusions, not 47. The 48th is 3183 Wake Up Your Elemental HERO, whose English name does not start with
+"Elemental HERO", so a name-prefix census reads 47 and misses it. The 77 total (48 Fusion + 24 Effect + 5 Normal)
+is the same set either way.
+
+Effect text, with the material line and the summon condition stripped:
+- **1 inert**: 3146 Mudballman. Stored text is materials plus "Must be Fusion Summoned and cannot be Special
+  Summoned by other ways." and nothing else. That is the real card, not a data gap.
+- **47 with effect text.** Each one names its own trigger; there is no single route that measures them.
+
+Measured this run, two cells, both green:
+
+| cell | board | result | clause |
+|---|---|---|---|
+| 2559 Flame Wingman 2100 attacks 2557 Burstinatrix 1200 in attack position | lp1 8000 -> 5900 | 900 battle + 1200 burn | on battle destroy, burn = destroyed monster's ATK |
+| 3146 Mudballman 1900 CONTROL, same defender | lp1 8000 -> 7300 | 700 battle, no burn | inert: damage is battle damage only |
+
+The two cells together are what makes the inert reading worth something: same board, same defender, same attack
+step, and the only difference in the life-point total is the card's own effect. 3146 is not "untested"; it is
+measured and does nothing beyond battle damage, which is what its text says it should do.
+
+**Untested and labelled so**: the other 46 Fusions with effect text. Each needs a cell on its own trigger
+(on-Fusion-Summon, on-Special-Summon, continuous ATK, battle destroy, End Phase shuffle, Quick Effect). None of
+them is claimed working or broken here. The one that matters most for this lane is 2563 Neos Kluger, because
+Yubel is its material.
+
+Fixture: probe_fu_2559.json (2 cells). Log: fu1.log. Branch card-fix-hero-ids, attached, not pushed as a
+separate branch tip; notes commit on origin/reference.
