@@ -591,3 +591,38 @@ all cards face-down" are effects, not a list entry, and are still unimplemented.
 
 Fixtures: probe_airneos.json (4 cells). Logs: air1.log (red-before), air2.log (green-after).
 Branch card-fix-hero-ids, attached, not pushed as its own branch tip.
+
+## Fusion-summon hook (branch card-fix-fusion-hook 1d3c6b6b, based on build-100 342fbed0)
+
+Shipped harness: build-100 tree, tests/duel_harness/duel_harness.gd md5 2fa5003418c48bd485ffd5a53c43c38e, 11,970
+lines. Engine image common/duel/yugi_image.bin md5 e7c4a51257d1382cf6342e4c1aae3e8d.
+
+The hook, three pieces, and the signal is beside kind, never instead of it:
+- `CustomDuelOps.is_fusion_summon(p, z, cid)`: true when bit 14 of the zone entry is set (the engine's own Fusion
+  Summon mark) or when a recorded fusion check exists for that player and card.
+- `CustomCardEffects.on_summon_or_flip` raises the signal (zflag `fusion_summoned`) and dispatches
+  `CustomEffectsMonsters2.on_fusion_summon`, leaving `kind` untouched so 2560 Infernal Rage (gated on
+  `kind == "special"`) keeps working.
+- `CustomEffectsMonsters2.FUSION_SUMMON_IDS = [3250, 3267]` with the two printed clauses: Gaia halves one
+  opponent monster's ATK and gains that much until the End Phase; Great Tornado halves the ATK and DEF of every
+  face-up opponent monster.
+
+Measured on the shipping harness, native fusion through Fusion Gate (engine path, `_k_fusion_consume`, not the
+custom choke point):
+- 3267 red-before: Bladedge 3149 stays 2600 against a Fusion Summoned Gaia (expected 1300). RED.
+- 3267 green-after: Bladedge 2600 -> 1300 and Gaia 2200 -> 3500. GREEN, both ends asserted.
+- 2559 control on the same route: Bladedge stays 2600, nothing added. GREEN. That control can fail, because a
+  hook that fired for every fusion would move it.
+- HERO14R fails=0 on the same tree.
+
+Not clean, and not claimed:
+- 2560 regression cell: the search does still fire (3217 moves from the deck to the hand after a native fusion),
+  which is the fact that matters, but the cell is not clean two-ended: the deck search opens two list windows and
+  the pump's declared rows do not line up, so the add arrives through a fallback. It needs its own pass before it
+  is quoted as a regression green.
+- 3250 Great Tornado has no recipe in either table: the native validation returns 0 for it and ExtraCardEffects has
+  no entry, so the card cannot be Fusion Summoned at all today. Its clause is written but unmeasured. That is a
+  separate defect (missing recipe) and it precedes the hook for that card.
+
+Fixtures: probe_fu_hook.json (3267, 2559 control, 2560), probe_fu_diag.json (recipe probes).
+Logs: fu_hook_3267_red_before_build100.log, fu_hook_3267_green_build100.log.
