@@ -1299,9 +1299,19 @@ is RED with `failure_events+3 guards+1 asserted+1`, and the only note above it i
 effect of Elemental HERO Blazeman ..."}`. No `prompt_open` bucket, no NOT A DEAD CARD wording. That is the before
 picture, on the same cell that had already been published as a dead card.
 
-**Green after, and what it has to print.** The same cell on `19e318e4` must print the new verdict word with
-`19e318e4` in the same log. Until that run exists this change is UNMEASURED and no census on it is quotable.
+**Green after, and what it has to print.** Two conditions, not one: the same cell on `19e318e4` must print the new
+verdict word with `19e318e4` in the same log, **and** the run's control cell must be green. A green whose control is
+red is not a green, and a control that is red on this lineage while it is green on another driver is a question about
+the lineage, not about this change. Until both hold the change is UNMEASURED and no census on it is quotable.
 The same change on the older canonical line is md5 `437e5070f256d2bc0f04289905270145`, 11,902 lines.
+
+**The control that is not a control in the census.** `controls_broken` counts exactly one thing: an `expect_fail`
+cell whose own check did **not** fail (2024-2026), because such a control cannot detect anything. A control cell that
+fails its own check as intended but carries a kept guard (2026-2028) stays RED by design and is bucketed
+`judged_rejected`, so a run can print `controls_broken=0` with a red control in it. A control cell with no
+`expect_fail` is not a control to this harness at all: there is no key and no naming rule that declares one, so the
+census cannot count it. Reading `controls_broken=0` as "no control was red" is wrong in both cases, and the fix is a
+declared control (`control: true`) with its own red bucket, not a wider `controls_broken`.
 
 **Check.** No fixture in this corpus declares `allow_open_prompt` (0 of 411), so every open prompt in this corpus is
 charged and the new count will show how many cells are in the class. The branch is not proven to fire here: that needs
