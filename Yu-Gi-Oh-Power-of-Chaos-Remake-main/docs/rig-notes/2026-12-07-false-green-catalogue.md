@@ -75,6 +75,14 @@ cell with an injected dialog and the exemption is green with the dialog still op
 **Rule:** an exemption is a claim that the open window is the cell's own. Say whose it is in the cell name, and never
 grant it to a cell whose act was supposed to close the window.
 
+### 10b. A bare number where a name exists
+The phase field, the sub-state byte at 0xa13412 and the turn byte all print as integers by default. A reader who has
+not memorised the table cannot tell M1 from BP, and two different phases look like two different values rather than
+the same claim. Measured tonight: no line in the harness prints a bare phase number any more - every phase line goes
+through `PHASE_FIELD_NAMES`, and a step that never declared one says so.
+**Rule:** if a value has a name in the code, the printed line uses the name. A number nobody can read is a line that
+will be read as something else.
+
 ### 10. The instrument consuming the cell's declared input
 The end-of-scenario pump answers a dialog with no `custom_yes` by consuming one declared `answers` entry on it
 (measured: `dialog:0:` with an empty literal on an injected dialog). A cell can then pass because its real answer was
@@ -145,3 +153,98 @@ command that cuts, not in a checklist beside it.
 12. A count names its set; only a comparison is a check.
 13. An md5 travels with its tip and its base.
 14. A gate not in the recipe is not a gate.
+
+---
+
+# Part D - Reds that mean nothing (the mirror audit, 2026-12-07)
+
+Same base: build-100 tip **b001b60d**, harness md5 **8dd8c3c375db27062be91ae8c65d9a6d**, 12780 lines.
+
+The greens above cost a day of work. The reds cost the same and get acted on faster, because a red reads as a
+finding. This pass asks the mirror question: **where can a cell go red while the card is fine?**
+
+The map, from the file: **253 sites** charge `failures += 1`. Grouped by the message they print, they include 20
+`!! HARNESS`, 14 prompt/pump, 12 unread-key, 8 board-not-loaded, 7 mode-mismatch, 6 not-measurable, 4 nothing-ran,
+2 unread-declaration. The groups overlap; the point is that **a large minority of the ways to produce a red fire on
+something other than the card**. Every entry below is one of those, with the line that fires it.
+
+### D1. A window left open at scenario end
+:2022: a dialog or list still open at the end charges `guard_failures += 1` and `failures += 1` even when every
+declared claim passed. Measured today: a cell with all claims true reads RED because a list window the act opened was
+never closed.
+**Rule:** this is a statement about the cell's bookkeeping. It must print as its own token and never be summarised as
+"the effect failed".
+
+### D2. The wrong act kind for the job
+`battle_destroy` (:6388) calls `_m_battle_destroy` directly. Where the card's destruction goes through the flow, the
+call never reaches the hook, and the cell reports **"2 of 2 declared answers were never used"** - a red that blames
+the card for an act that did not take the path the card takes. `battle_destroy_flow` is the kind that reaches it.
+**Rule:** an act kind is a claim about the route the product takes. Name the route in the act, and when a cell's
+declared answers go unused, suspect the route before the card.
+
+### D3. A control that cannot do the thing it controls for
+A "plain normal monster" control was built on Great Moth 56 with menu mask `0x0`: a card with no legal action cannot
+show that the drive works when a legal action exists. The control was wrong, not the subject, and it nearly became a
+conclusion about the drive.
+**Rule:** a control must be shown able to produce the effect it is controlling for. A control that cannot fire is an
+absence wearing a control's clothes, and it turns every cell beside it into an unfalsifiable pair.
+
+### D4. Not measurable on this engine, charged as a failure
+:4867, :5472, :7262: `!! NOT MEASURABLE ON THIS ENGINE ... this is not a card finding`, followed by
+`guard_failures += 1` and `failures += 1`. The message is honest; the counter is not.
+**Rule:** a cell that cannot be measured on this engine is UNMEASURED. It belongs in its own trailer bucket, and it
+must not move `failed`.
+
+### D5. A mode mismatch read as a card red
+:9829 and :9847: `!! MODE MISMATCH: requested joey but engine=... this run is NOT joey`. The run is refused, and a
+lane reading `failed=1` sees a card.
+**Rule:** a refused run is not a result. `executed=0` plus a mode mismatch is UNMEASURED, counted separately.
+
+### D6. Fixture-shape reds
+Each of these is a fixture error charged as a failure: the 80-card deck cap dropping declared cards (:2629), a card
+in a zone it cannot occupy (:2638), a Joey field entry declaring face-down (:2665), Joey S/T entries with no
+translation (:2677), an unread scenario key (:2534, :2539), an unread declaration (:2074).
+**Rule:** a fixture error is named as one, and it stops the cell before any card claim is evaluated. Several of these
+already do; the ones that only charge `failures` do not.
+
+### D7. The default answer is No
+The pump answers a question with `answers` popped in order; **0 is No and 1 is Yes** (measured tonight: `[1]` took
+Yubel's tribute path, `[0]` destroyed Yubel). When a cell declares no answer, the pump answers **0 - No** and charges
+a pump gap (`_pump_gap`, :10048, whose own comment records that one declaration is one verdict and repeats are
+printed but not counted).
+**Rule:** the convention is documented where the key is read, and a missing answer refuses the cell instead of taking
+the No branch. A cell that silently took No can read red for a product that works, and green for one that does not.
+
+### D8. Board not loaded
+:9685-9713: eight sites report `BOARD NOT LOADED` and charge a failure. The setup did not reach the declared board, so
+nothing after it is about the card.
+**Rule:** setup failure is UNMEASURED and says so in the trailer's own bucket.
+
+### D9. Nothing ran, nothing asserted
+:2156-2163: `NOTHING RAN` and `NOTHING ASSERTED` charge failures. They are correct to refuse, and they are not card
+findings.
+**Rule:** same bucket as D4 and D8 - the cell produced no verdict, so it gets no verdict.
+
+### D10. A refusal quoted as a result
+:1655, :1658, :1694, :1710, :1584: the harness refuses a whole run (another Godot alive, unknown `--game`, unreadable
+identity) and says "nothing ran, no number produced". A report that quotes the exit code as a red is quoting a
+refusal.
+**Rule:** a refusal names itself in the trailer, and no number is published from it.
+
+### D11. A timing number taken beside another process
+`timing=CONTENDED` marks a run where another Godot was alive. The number exists and is not comparable.
+**Rule:** a contended timing is labelled at the number, not in a footnote.
+
+### D12. The answer convention itself
+D7's other half: nothing in the harness names the convention at the point a fixture author writes `answers`. Every
+author guesses, and half of them guess wrong first. That is not a card defect and it reads exactly like one.
+**Rule:** a key whose values are not self-describing is documented at the key.
+
+---
+
+## What the mirror audit says in one line
+
+The rig has 253 places that can produce a red. Roughly a quarter of them fire on the fixture, the engine, the mode,
+the setup or the harness itself, and every one of those prints a message that already admits it is not about the
+card while still moving the same `failed` counter a lane reads first. **The fix is not fewer reds; it is that a red
+must carry the bucket it belongs to, and only one bucket is "the card".**
