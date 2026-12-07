@@ -7395,6 +7395,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if bool(stp.get("tribute", false)):
 					CustomDuelOps.set_zflag_net(eng, brp & 1, brz, "tribute_summoned", true)
 				print("  BATTLE_REC p=%d z=%d dp=%d dz=%d tribute=%s -> 0x%x" % [brp, brz, brd, brdz, str(stp.get("tribute", false)), bval])
+			elif sop == "chain_entry":
+				# BUILD A REAL CHAIN LINK, not a cell that pretends one exists. negate_chain_entry() decodes
+				# u16(entry+2) as (player | zone<<4) and destroys that zone, so a negate cell with no entry was
+				# asserting an artifact: target_link -1 early-returns and 0 pointed at whatever zeroed memory named.
+				# Write link <idx> the way the engine's own activation writes it and set the chain count, so the
+				# engine's activation path builds its ctx from a live entry and the negate has something to negate.
+				var cep: int = int(stp.get("p", 1))
+				var cez: int = int(stp.get("z", 0))
+				var cecid: int = int(stp.get("card", 0))
+				var ceidx: int = int(stp.get("idx", 0))
+				var cebase: int = 0xa15e80 + ceidx * 0x14
+				eng.m.set_u16(cebase + 2, (cep & 1) | ((cez & 0x3f) << 4))
+				eng.m.set_u8(cebase + 4, 0)
+				eng.m.set_u8(cebase + 6, cep & 1)
+				eng.m.set_u8(cebase + 7, cez & 0x3f)
+				eng.m.set_u16(0xa15fc0, ceidx + 1)
+				print("  CHAIN_ENTRY link %d -> target p%d z%d (card %d) entry+2=0x%x count=%d" % [ceidx, cep & 1, cez, cecid, eng.m.u16(cebase + 2), eng.m.u16(0xa15fc0)])
 			elif sop == "st_menu":
 				# native on-field S/T menu mask (f5710d0 -> f570e50) for the card in zone z (5..9); 0x4 etc per engine, bits checked by mask_has/mask_not
 				var mz: int = int(stp["z"])
@@ -7872,6 +7889,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  turn_p := %d" % (int(act["turn_p"]) & 1))
 	for cn in act.get("counters", []):
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn["p"]), int(cn["z"]), str(cn.get("kind", "spell"))]] = int(cn["n"])
+	# A REAL CHAIN LINK, declared by the act, for any act kind. negate_chain_entry() decodes u16(entry+2) as
+	# (player | zone<<4) and destroys that zone, so a negate cell with target_link -1 early-returns and target_link 0
+	# with no entry destroys whatever zeroed memory names - the negation was never measured either way. This writes
+	# link <idx> the way the engine's own activation does and sets the chain count, so ctx.target_link 0 points at a
+	# live entry and the card's own negate has something real to destroy.
+	if act.has("chain_entry"):
+		var _ce: Dictionary = act["chain_entry"]
+		var _cep: int = int(_ce.get("p", 1))
+		var _cez: int = int(_ce.get("z", 0))
+		var _ceidx: int = int(_ce.get("idx", 0))
+		var _cebase: int = 0xa15e80 + _ceidx * 0x14
+		eng.m.set_u16(_cebase + 2, (_cep & 1) | ((_cez & 0x3f) << 4))
+		eng.m.set_u8(_cebase + 4, 0)
+		eng.m.set_u8(_cebase + 6, _cep & 1)
+		eng.m.set_u8(_cebase + 7, _cez & 0x3f)
+		eng.m.set_u16(0xa15fc0, _ceidx + 1)
+		print("  CHAIN_ENTRY link %d -> target p%d z%d entry+2=0x%x count=%d" % [_ceidx, _cep & 1, _cez, eng.m.u16(_cebase + 2), eng.m.u16(0xa15fc0)])
 	for zf2 in act.get("zflag", []):
 		CustomDuelOps.zflags(eng, _rp(eng, int(zf2["p"]), "zflag"), int(zf2["z"]))[str(zf2["key"])] = zf2["value"]
 	if bool(sc.get("clear_engine_dialog", false)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.has("custom_yes"):
