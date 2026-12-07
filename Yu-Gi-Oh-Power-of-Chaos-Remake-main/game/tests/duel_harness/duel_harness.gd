@@ -118,6 +118,7 @@ const ACT_KINDS := [
 	"p_jst",
 	"pay_lp",
 	"probe_pile",
+	"ritual_census",
 	"prot",
 	"scan_u32",
 	"seq",
@@ -5762,6 +5763,38 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_idle(duel, 4000)
 		print("  EVENT ", ev, " -> ", _state(eng))
 		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "ritual_census":
+		# A CENSUS, not a cell: it reads and prints, it asserts nothing, and it prints how many ids it walked so a
+		# partial walk cannot look complete. Two directions in one pass:
+		#   - which card indexes the engine's own class word calls a Ritual Monster (f541950 low word == 3);
+		#   - what the native Ritual table at 0x5aa9f0 maps each Ritual Spell to (row word: monster id low 13 bits,
+		#     spell effect id in bits 13-25).
+		# Neither is readable from the files: the class word lives in the duel image and the table is engine state.
+		var rc_max: int = int(act.get("max", 0x7fe))
+		var walked: int = 0
+		var ritual_mons: Array = []
+		for rc_i in range(1, rc_max + 1):
+			walked += 1
+			var rc_raw: int = eng.cards.id_of(rc_i) & 0xffff
+			if rc_raw == 0:
+				continue
+			if (eng.f541950(rc_i) & 0xffff) == 3:
+				ritual_mons.append([rc_raw, CustomDuelOps.monster_level(eng, rc_i)])
+		print("  RITUAL_CENSUS walked=%d ritual_monsters=%d" % [walked, ritual_mons.size()])
+		for rc_m in ritual_mons:
+			print("  RITUAL_MONSTER id=%d level=%d" % [int(rc_m[0]), int(rc_m[1])])
+		var rows: int = 0
+		var r: int = 0
+		while rows < 64:
+			var w: int = eng.m.u32(0x5aa9f0 + r * 4)
+			if (w & 0x3ffe000) == 0:
+				break
+			rows += 1
+			print("  RITUAL_ROW %d spell_effect=0x%x monster_id=%d" % [r, (w >> 13) & 0x1fff, w & 0x1fff])
+			r += 1
+		print("  RITUAL_CENSUS rows=%d" % rows)
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "damage_calc":
