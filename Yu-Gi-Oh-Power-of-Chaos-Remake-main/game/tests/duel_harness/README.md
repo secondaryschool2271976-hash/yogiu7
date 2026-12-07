@@ -161,6 +161,23 @@ face-up, queues the chain entry, real frames resolve it), `next_turn`, `expect_f
 Joey engine is not supported (no native S/T set entry ported). Use `--game=kaiba` for 686.
 Files: st_native.json (default game), st_native_kaiba.json.
 
+### The `attack` step needs Main Phase 1 and cannot reach a Battle Phase (measured 2026-12-07)
+
+Two cells that tried to run a battle through `act.steps` stopped at the same place, and both error lines are the
+instrument's, not the card's:
+
+- `{"op": "attack", "p": 0, ...}` after a `next_turn` that lands in the M1 default (phase 2):
+  `ST_NATIVE attack: never reached a Battle Phase for player 0`.
+- the same step after a `next_turn` that declares `"phase": 3`:
+  `ST_NATIVE attack: need main phase of player 0 (turn=0 phase=3)`.
+
+So the op demands Main Phase 1 to start and does not get from there into a Battle Phase on this route. The battle
+never happens, the board keeps its pre-battle state, and any LP or destruction claim on it is untested rather than
+wrong (st_650_main's 6900 never ran). Attack cells that DO resolve (st_attack_mf, st_attack_950) drive the
+opponent's attack with `{"p": 1, "cpu": true, ...}` plus a declared answer, which is a different path: write attack
+cells that way, or claim only what the activate route itself shows - after Kunai with Chain 650's +500 the equipped
+3136 reads 1300, which is a real board, but it is not a battle.
+
 ### Same-turn rule for set traps (st_native)
 The guard against activating a trap on the turn it was set lives in the UI menu
 mask (f5710d0 -> f570e50, zone+0x8f bit 1, armed at turn start by command 0x01),
