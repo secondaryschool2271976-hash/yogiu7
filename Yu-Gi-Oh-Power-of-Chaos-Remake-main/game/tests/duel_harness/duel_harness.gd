@@ -8126,7 +8126,7 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 	# never a pass, never a red, and the declaration stays visible in the fixture.
 	printerr("!! DLG UNEXERCISED: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass" % dlg_ans)
 	_dlg_unexercised += 1
-	_dlg_unexercised_cells.append(_sc_name)
+	_dlg_unexercised_cells.append(_sc_cur)
 
 
 func _name_of(id: int) -> String:
