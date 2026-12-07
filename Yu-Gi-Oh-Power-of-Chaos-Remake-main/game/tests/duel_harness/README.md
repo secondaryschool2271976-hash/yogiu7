@@ -3243,14 +3243,6 @@ card ids. PF12 only consults `_pf_cat` when the engine tables are unreachable, s
 not exist can read as "exists". That fallback is already a false-reject machine for other reasons (see entry 62); it needs
 its own pass, not a silent patch here.
 
-### 66. Mixed-dialect batches can exit clean with cells that were never judged
-
-**Corpus.** At f3c7dad, 248 of 2,254 fixtures across 92 files require Joey placement keys (`jfield`, `jplace`, `jgy`, `jst`, or `jst_up`) without a nonempty Core `field`; 159 of those carry `expect` claims. They are NOT JUDGEABLE under the default Yugi dialect. No scenario in the corpus declares `game`.
-
-**Before the guard.** A two-cell probe with one such Joey cell and one passing Core cell reported `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, and `== EXIT code=0` (process RC 0). The single-cell wrong-dialect contrast reported `executed=1 judged_passed=0 not_judgeable=1` and exited 1 because nothing was judged. The mixed run exposed the gap: a passing neighbor hid an unjudged cell.
-
-**Guard and measurement.** The driver now fails whenever `not_judgeable>0`, unless the invocation explicitly supplies `--allow-unjudged`. The default mixed probe now reports `== EXIT NONZERO FROM NOT JUDGEABLE`, names the untested cell, and exits 1; with `--allow-unjudged`, it prints a named allowance line and exits 0. The single-cell probe remains nonzero by default. The 248 fixture files were not modified.
-
 ## Greens that cannot fail: the open list (2026-12-07, driver `14e14194`)
 
 A green that cannot fail is a cell whose verdict is the same whether or not the card works. Five were found today (entries 58, 59,
@@ -3349,3 +3341,11 @@ work rather than the card: entry 54 (a counter inside an exclusive bucket), entr
 the run that reported green. In every one of them the wrong number was the one produced by the lane that owned the cell.
 
 10. **Mixed-dialect batch, 248 unjudged fixtures, exit hole fixed.** Current 2,254-cell corpus at f3c7dad: 248 Joey-required shapes across 92 files; 159 carry an `expect`. A measured two-cell probe before the fix was `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, `== EXIT code=0`, process RC 0. A one-cell wrong-dialect run was the contrast: `executed=1 judged_passed=0 not_judgeable=1`, exits 1 because nothing was judged. Fix on this branch makes any `not_judgeable>0` nonzero unless the invocation supplies the explicit bare flag `--allow-unjudged`; the allowed case is printed by name. The 248 fixture contents are unchanged.
+
+### 66. Mixed-dialect batches can exit clean with cells that were never judged
+
+**Corpus.** At f3c7dad, 248 of 2,254 fixtures across 92 files require Joey placement keys (`jfield`, `jplace`, `jgy`, `jst`, or `jst_up`) without a nonempty Core `field`; 159 of those carry `expect` claims. They are NOT JUDGEABLE under the default Yugi dialect. No scenario in the corpus declares `game`.
+
+**Before the guard.** A two-cell probe with one such Joey cell and one passing Core cell reported `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, and `== EXIT code=0` (process RC 0). The single-cell wrong-dialect contrast reported `executed=1 judged_passed=0 not_judgeable=1` and exited 1 because nothing was judged. The mixed run exposed the gap: a passing neighbor hid an unjudged cell.
+
+**Guard and measurement.** The driver now fails whenever `not_judgeable>0`, unless the invocation explicitly supplies `--allow-unjudged`. The default mixed probe now reports `== EXIT NONZERO FROM NOT JUDGEABLE`, names the untested cell, and exits 1; with `--allow-unjudged`, it prints a named allowance line and exits 0. The single-cell probe remains nonzero by default. The 248 fixture files were not modified.
