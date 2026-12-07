@@ -927,48 +927,36 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				# (Monster, Spell, or Trap) from your hand and/or face-up field to the GY, then you can Special Summon 1
 				# Sacred Beast monster from your hand, Deck, GY, or banishment, and if you do, it is unaffected by your
 				# opponent's activated Spell/Trap effects."
-				# The activation path for a custom Field Spell carries no effect selector and no multi-card picker, so the
-				# choice is made by the same rule on both machines: the first type in the order Monster, Spell, Trap that has
-				# 3 legal cards; hand slots from the highest index down so the remaining indices stay valid, then face-up field
-				# zones from the lowest up; the summoned monster is the first Sacred Beast in hand, Deck, GY, then banishment.
+				# Both choices are the player's: first the type, then each of the three cards, each pick taken from a list
+				# of that type's legal cards (hand slots and face-up field zones). When the list cannot be shown (CPU,
+				# replay, headless) or holds a single candidate, ask_pick declines and the first candidate is taken, which
+				# is the same order the rule used before: type Monster then Spell then Trap, hand before field. The summoned
+				# monster stays the first Sacred Beast in hand, Deck, GY, then banishment.
 				var sb_slot: int = 0
 				for si in [1, 2, 3]:
 					if CustomDuelOps.can_opt(duel, p, 2577, si):
 						sb_slot = si
 						break
 				if sb_slot != 0:
-					var hb: Array = [[], [], []]
-					for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
-						var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
-						hb[0 if CustomDuelOps.is_monster(duel, hidx) else (1 if CustomDuelOps.is_spell(duel, hidx) else 2)].append(hi)
-					var fb: Array = [[], [], []]
-					for zz in range(5, 11):
-						if zz == z or CustomDuelOps.zone_idx(duel, p, zz) == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
-							continue
-						var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
-						fb[0 if CustomDuelOps.is_monster(duel, fidx) else (1 if CustomDuelOps.is_spell(duel, fidx) else 2)].append(zz)
-					var pay_t: int = -1
-					for pt in [0, 1, 2]:
-						if hb[pt].size() + fb[pt].size() >= 3:
-							pay_t = pt
-							break
-					if pay_t >= 0:
-						CustomDuelOps.mark_opt(duel, p, 2577, sb_slot)
-						sb_done = true
-						var sent: int = 0
-						var hand_list: Array = hb[pay_t].duplicate()
-						hand_list.sort()
-						hand_list.reverse()
-						for hi2 in hand_list:
-							if sent >= 3:
-								break
-							CustomDuelOps.discard_hand_slot(duel, p, int(hi2))
-							sent += 1
-						for zz2 in fb[pay_t]:
-							if sent >= 3:
-								break
-							CustomDuelOps.send_zone_to_gy(duel, p, int(zz2))
-							sent += 1
+					# The player makes both choices: the type, then the three cards. `sb_cands` is rebuilt before every
+					# pick so the hand slots stay valid after a discard.
+					var sb_title: String = CustomDuelOps.lang_text("اختر النوع", "Elige el tipo", "Choose the type")
+					var sb_cands := func(tp: int) -> Array:
+						var out: Array = []
+						for hi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
+							var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hi)
+							var ht: int = 0 if CustomDuelOps.is_monster(duel, hidx) else (1 if CustomDuelOps.is_spell(duel, hidx) else 2)
+							if ht == tp:
+								out.append({"k": "h", "i": int(hi), "idx": hidx})
+						for zz in range(5, 11):
+							if zz == z or CustomDuelOps.zone_idx(duel, p, zz) == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
+								continue
+							var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+							var ft: int = 0 if CustomDuelOps.is_monster(duel, fidx) else (1 if CustomDuelOps.is_spell(duel, fidx) else 2)
+							if ft == tp:
+								out.append({"k": "f", "i": zz, "idx": fidx})
+						return out
+					var sb_summon := func() -> void:
 						var sb_pred := func(d, idx, _i): return CustomDuelOps.raw_id(d, idx) in [2677, 2589, 2624]
 						for sloc in [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK, CustomDuelOps.LOC_GRAVE, CustomDuelOps.LOC_BANISH]:
 							var sbi: int = CustomDuelOps.choose_pile_card(duel, p, sloc, sb_pred, false)
@@ -983,6 +971,44 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 									CustomDuelOps.set_zflag_net(duel, p, sz, "spell_immune_opp", true)
 									CustomDuelOps.set_zflag_net(duel, p, sz, "trap_immune_opp", true)
 								break
+					var sb_sent: Array = [0]
+					var sb_step: Array = []
+					sb_step.append(func(tp: int) -> void:
+						if int(sb_sent[0]) >= 3:
+							sb_summon.call()
+							return
+						var cands: Array = sb_cands.call(tp)
+						if cands.is_empty():
+							sb_summon.call()
+							return
+						var labels: Array = []
+						var toks: Array = []
+						for c in cands:
+							labels.append(CustomDuelOps.card_name(duel, int(c["idx"])))
+							toks.append(c)
+						var on_card := func(tok: Dictionary) -> void:
+							if str(tok["k"]) == "h":
+								CustomDuelOps.discard_hand_slot(duel, p, int(tok["i"]))
+							else:
+								CustomDuelOps.send_zone_to_gy(duel, p, int(tok["i"]))
+							sb_sent[0] = int(sb_sent[0]) + 1
+							sb_step[0].call(tp)
+						if not CustomDuelOps.ask_pick(duel, p, sb_title, labels, toks, on_card):
+							on_card.call(cands[0]))
+					var sb_tnames: Array = [CustomDuelOps.lang_text("وحش", "Monstruo", "Monster"), CustomDuelOps.lang_text("سحر", "Magia", "Spell"), CustomDuelOps.lang_text("فخ", "Trampa", "Trap")]
+					var sb_tlabels: Array = []
+					var sb_ttoks: Array = []
+					for sb_ty in [0, 1, 2]:
+						if (sb_cands.call(int(sb_ty)) as Array).size() >= 3:
+							sb_tlabels.append(sb_tnames[int(sb_ty)])
+							sb_ttoks.append(int(sb_ty))
+					if not sb_tlabels.is_empty():
+						CustomDuelOps.mark_opt(duel, p, 2577, sb_slot)
+						sb_done = true
+						var sb_on_type := func(tp: int) -> void:
+							sb_step[0].call(tp)
+						if not CustomDuelOps.ask_pick(duel, p, sb_title, sb_tlabels, sb_ttoks, sb_on_type):
+							sb_on_type.call(sb_ttoks[0])
 				if not sb_done and CustomDuelOps.can_opt(duel, p, 2577, z) and _has_original_level_10_sacred_beast(duel, p):
 					CustomDuelOps.mark_opt(duel, p, 2577, z)
 					CustomDuelOps.draw_replicated(duel, p, 2)
