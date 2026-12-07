@@ -77,6 +77,26 @@ opt-in `"carddb": true` key installs a CardDB stub so `display_name()` resolves 
 - Joey native engine: `--game=joey` places cards with `jfield` (monster from hand, `"down":true` for face-down), `jplace`, `jgy`, `jst`/`jst_up` (S/T), and flips with the `joey_flip` act. Joey indexes players the other way round, so `expect` uses engine indices (adapter p0 = engine p1). See `flip_joey_*.json`, `pick_joey_*.json`.
 - `summon_post` / `gy_post` (`[[p0],[p1]]`): cards put on the field / in the GY after the deal through the effect ops.
 
+### Two instruments, one card: a cell must declare which one it asserts (measured 2026-12-07)
+
+A pick window has two answers, and they are not the same answer. Under a display `ask_pile_card` opens the real
+list and the pump marks **row 0**, the first matching row in pile order. Headless no window exists, so
+`choose_pile_then` falls back to `choose_pile_card`'s scoring pick, `base_atk + level*50 + (500 spell / 300 other)`.
+Dramatic Rescue 2971 with hand `[1, 47]` proves the split on one card and one board:
+
+| run | p0.field.1 | cell |
+|---|---|---|
+| `--headless` | 47 (score 1450 vs 1300) | GREEN on a claim of 47 |
+| X11 (xvfb) | 1 (row 0) | RED on the same claim |
+
+Both are honest readings of the same fixture, so a claim that does not say which instrument it asserts is a claim
+about nothing in particular: the headless green was asserting the automatic pick, not the board a player sees. The
+cell therefore either picks a board where the two instruments agree (hand `[47, 1]`, both give 47), or declares
+`needs_prompt: true` and claims the row-0 answer so headless it fails by name. A control asserting the OTHER
+instrument's value is what keeps this from coming back silently.
+
+The trailer's `display=` field names the mode every number was taken in. Quote it with any pass.
+
 ### A declared pick does not reach every picker (measured 2026-12-07)
 
 `list_picks` and `pick_ids` are not universal keys. On the `activate` route Dramatic Rescue 2971 takes
