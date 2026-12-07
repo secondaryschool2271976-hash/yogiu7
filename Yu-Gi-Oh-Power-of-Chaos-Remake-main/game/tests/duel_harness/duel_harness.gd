@@ -23,6 +23,11 @@ var guards_charged := 0
 ## are failures - a cell that cannot run is not a green - but they are reported in their own bucket so a report can
 ## separate "the card is broken" from "this cell cannot be measured here".
 var not_measurable := 0
+## Cells that armed a SYNTHETIC engine dialog before their act (the `inject_dialog` key). This is a state injection,
+## not a product flow: the harness writes duel.dialog_open itself, with the key the engine's own response prompt sets
+## (duel_port_b.gd:310). Counted and printed in the trailer so a reader never has to guess whether a dialog in a cell
+## was opened by the engine or by the instrument.
+var dialog_injected := 0
 ## Readers this instrument CANNOT implement because the engine does not store what they read. A cell asserting one
 ## of these is BLOCKED-BY-ENGINE, not failed and never a pass: the key cannot be answered here at all, so counting it
 ## as a red would blame the card and counting it as green would be a lie. Kept as a named list so the trailer can
@@ -184,7 +189,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2325,7 +2330,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -3388,6 +3393,25 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	# wearing the word "ok" (measured: 12 of the 16 Dark Sanctuary cells, late=12 in the trailer, guards=26). The
 	# unregistered-expectation rule covered expects and did not cover act kinds; this is that hole closed, with no
 	# opt-out: a cell that cannot run its act can never report ok.
+	# SYNTHETIC dialog: a cell may arm an engine dialog before its act, so a card's optional question can be raised
+	# against a busy dialog. This is a STATE INJECTION - the harness writes duel.dialog_open itself, with the key the
+	# engine's own response prompt sets (duel_port_b.gd:310) - and NOT a product flow: no engine prompt opened it, and
+	# the card's own code cannot tell the difference, which is the point. Every act kind inherits it, so a resolution
+	# act (ask_defer_2532) and a phase tick both take the same busy branch. Printed as SYNTHETIC and counted in the
+	# trailer, because a reader who cannot tell an injected dialog from an engine one cannot judge what the cell proves.
+	# NOTE FOR THE NEXT INJECTED CELL: the end-of-scenario pump answers a dialog with no custom_yes by consuming one
+	# declared `answers` entry on it (measured: cell B of the 3230 pair logged "dialog:0:" with an empty literal). So a
+	# cell that injects a dialog AND then needs a real answer from the card must declare one extra entry. That is this
+	# instrument's artifact, not the product's.
+	if sc.has("inject_dialog") or act.has("inject_dialog"):
+		var idlg_in: Variant = sc.get("inject_dialog", act.get("inject_dialog"))
+		var idlg: Dictionary = {"response_prompt": true}
+		if idlg_in is Dictionary:
+			for idlg_k in idlg_in:
+				idlg[str(idlg_k)] = idlg_in[idlg_k]
+		duel.dialog_open = idlg
+		dialog_injected += 1
+		print("  !! SYNTHETIC dialog_open armed before the act: %s - NOT opened by the engine; this cell measures a busy dialog, not a product flow" % str(idlg))
 	if not ACT_KINDS.has(act_kind):
 		print("  !! UNKNOWN ACT KIND '%s': this instrument has no handler for it, so the cell would assert its setup board instead of its act. Failing the cell by name." % act_kind)
 		_act_refused = true
@@ -3487,6 +3511,14 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  EP_TICK turn_p=%d depth_before=%d phase=%s lp=%s net_remote_owner=%s" % [ep_p, ep_depth_before, PHASE_FIELD_NAMES.get(int(CustomDuelOps.phase(duel)), "field %d" % int(CustomDuelOps.phase(duel))), str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps.net_remote_owner(eng, ep_p))])
 		CustomCardEffects.on_phase_tick(duel, ep_p, CustomDuelOps.PHASE_EP)
 		_idle(duel, 400)
+		# A question the tick raised is answered through the same pump every other act uses, so a cell can declare its
+		# answer instead of ending on PROMPT LEFT OPEN. The queue size before and after is the trace: a busy dialog
+		# means the card's ask returned false and NO question was ever raised, which looks identical on the board to a
+		# question that was asked and answered. choices_seen is what separates them.
+		var ep_q_before: int = (CustomDuelOps.state(eng).get("optional_prompts", []) as Array).size()
+		_pump_choices(duel, sc)
+		var ep_q_after: int = (CustomDuelOps.state(eng).get("optional_prompts", []) as Array).size()
+		print("  EP_TICK callbacks: optional_prompts %d -> %d | yubel_own_destroy=%s | choices_seen=%s" % [ep_q_before, ep_q_after, str(CustomDuelOps.state(eng).get("yubel_own_destroy", null)), str(_choices_seen).substr(0, 160)])
 		var ep_depth_after: int = int(CustomDuelOps.state(eng).get("phase_hook", 0))
 		print("  EP_TICK after: depth_after=%d (depth, not a hit count) lp=%s skip_verdict_now=%s | %s" % [ep_depth_after, str([CustomDuelOps.get_lp(eng, 0), CustomDuelOps.get_lp(eng, 1)]), str(CustomDuelOps._phase_hook_skip(eng, ep_p)), _state(eng).substr(0, 160)])
 		_check_expect(eng, sc)

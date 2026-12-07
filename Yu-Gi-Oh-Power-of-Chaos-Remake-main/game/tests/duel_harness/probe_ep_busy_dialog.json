@@ -1,0 +1,118 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE A (no dialog, answer declared 0 = No): 3230 Yubel + Avian. Yubel should destroy itself and Avian should survive",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "first": 0,
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 2555
+   },
+   "answers": [
+    0
+   ]
+  },
+  {
+   "name": "PROBE B (SYNTHETIC dialog injected, not engine-opened, same declared answer): nothing should happen - neither callback runs",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3230,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "first": 0,
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p0.field.0": 3230,
+    "p0.field.1": 2555
+   },
+   "inject_dialog": true,
+   "answers": [
+    0
+   ],
+   "allow_open_prompt": true
+  },
+  {
+   "name": "PROBE C (SYNTHETIC dialog injected, not engine-opened): 3153 Lady Heat never asks - the does-not-ask control. The 400 damage should still land",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0
+     },
+     {
+      "card": 2555,
+      "zone": 1
+     }
+    ],
+    []
+   ],
+   "lp": [
+    8000,
+    8000
+   ],
+   "first": 0,
+   "phase": 4,
+   "act": {
+    "p": 0,
+    "kind": "end_phase_tick",
+    "turn_p": 0
+   },
+   "expect": {
+    "p1.lp": 7600
+   },
+   "inject_dialog": true,
+   "allow_open_prompt": true
+  }
+ ]
+}
