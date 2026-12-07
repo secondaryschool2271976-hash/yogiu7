@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: thirty-eight ways this instrument has returned a false result
+## Trap register: thirty-nine ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,10 +545,10 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All thirty-eight are one defect wearing thirty-eight coats: **the instrument accepts a declaration it does not
+All thirty-nine are one defect wearing thirty-nine coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
-rejected, so both are silent. Entry 38 is the one that is not that defect: it is the tree, not the instrument, and it
-is here because a red read from it is indistinguishable from a card that does nothing.
+rejected, so both are silent. Entries 38 and 39 are the two that are not that defect: 38 is the tree (it measures
+nothing and the wrapper reads that as a red), and 39 is a key no fixture can use at all.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -2010,16 +2010,25 @@ changes. In the order the build lane is taking them:
 - `ERROR: Failed to load script res://autoload/assets.gd with error "Compilation failed"`
 - `ERROR: Failed to instantiate an autoload, script res://autoload/game.gd does not inherit from Node`
 
-and, in logs older than the trailer, `Parse Error: Identifier CustomDuelOps not declared in the current scope`. The
-cause is not code: `class_name` globals are registered by an import into `.godot/`, and a worktree that has never been
-imported registers none of them, so the autoload scripts that use them fail to compile. It reproduces on the pristine
-base in a clean worktree with none of this night's changes.
+and then, where the cells should be, hundreds of `Parse Error: Identifier CustomDuelOps not declared in the current
+scope`. The cause is not code: `class_name` globals are registered by an import into `.godot/`, and a worktree that has
+never been imported registers none of them, so the autoload scripts that use them fail to compile. It reproduces on the
+pristine base in a clean worktree with none of this night's changes.
 
-**Why it is dangerous.** The red gets attributed to the card. A lane reading "the effect does nothing" from that tree
-chases a card bug that does not exist, and a green from it is void, because the engine under it was never the game.
+**Measured, and the mode is loud (card lane, same driver, same box, same data, cacheless tree made by moving `.godot`
+aside, one board-state cell and one prompt cell):** rc=124, **zero** `CELL` lines, 1,270 "not declared" lines, 9
+autoload failures. So this tree does not change a verdict, does not fall through to English prompt text and does not
+quietly take another engine path: it produces no measurement at all. The danger is then in the wrapper - a runner that
+looks for `failed=0`, does not find it and exits non-zero is reporting "the cells failed" when no cell ran, and a lane
+reads that as a card that does nothing. That is the shape a lane chased tonight.
+
+**Why it is dangerous.** A red gets attributed to the card, and there is nothing in the log that contradicts the
+reading: no `CELL`, no `CENSUS`, no `== TRAILER`, so the absence of a verdict looks exactly like a verdict of failure.
+A green from such a tree would be void for the same reason, but nothing that far gets produced.
 
 **Check.** `bash tests/duel_harness/bootstrap_class_cache.sh <godot> game` - it imports once when `CustomDuelOps` is
-not in the cache and exits 4 if the import does not fix it. `run_scenarios.sh` and `run_checked.sh` now call it before
+not in the cache and exits 4 if the import does not fix it. Confirmed on a fresh worktree: it detected the missing
+registration, imported once (16 s), and the next run in that tree was clean with a trailer. `run_scenarios.sh` and `run_checked.sh` now call it before
 the first cell, and both mark a run VOID whose log carries `not declared in the current scope`, `Failed to instantiate
 an autoload` or `Failed to load script res://autoload`, so this tree cannot produce a green again.
 
@@ -2030,8 +2039,30 @@ green nor red, and no entry in this register rests on them: the only `.log` file
 `stratos_deckpath_38c6c795.log` and `guard_undeclared_prompt_38c6c795.log`. A dead autoload is also not an engine-path
 change: the six `Assets` reads under the ops layer are all `Assets.lang` inside prompt-string helpers - `effect_prompt`
 (3272-3278) and `lang_text` (4626-4631) in `custom_duel_ops.gd`, `_evolve_optional` (2489-2491) in
-`custom_effects_monsters_1.gd`, on the reference tree this clone carries - so what it costs is prompt TEXT, which can
-move a cell that asserts text and cannot move one that asserts board state. UNMEASURED, and owed: whether any green
-moves when the autoload comes back. There is no engine and no card data on the box that wrote this entry, so the
-comparison still has to be run - one known-green and one known-red cell on a tree with the cache regenerated, then the
-same two cells on the cacheless tree, verdicts side by side.
+`custom_effects_monsters_1.gd`, on the reference tree this clone carries - so an `Assets` that is dead on an otherwise
+imported tree would cost prompt TEXT, not the pile/slot/zone path. A cacheless tree never gets far enough for that to
+matter: per the matrix above it produces no measurement at all. The earlier prediction that the text-asserting fixtures
+would be where a move showed is withdrawn for the same reason - nothing reaches an assertion.
+
+### 39. A key the schema calls a String and the reader iterates as an Array: `expect_text`
+
+**Looks like.** `chick.json`, cell `3049 second bullet`, declares `"expect_text": ["Terrorking Archfiend"]` and the file
+is refused before anything runs, as the lane's run reports it:
+`!! EXPECT FIELD MALFORMED (file refused, nothing ran): 3049 second bullet ... key 'expect_text' is Array, must be
+String`. On this driver the validator lists `expect_text` under `str_keys` (467), while the only reader that asserts it -
+the `battle_damage` branch, 5781-5790 - does `for want in sc.get("expect_text", [])`, one assertion per entry, and this
+README's own key table describes it the same way. So the fixture and the doc agree with the reader, and the validator
+refuses both.
+
+**Why it is dangerous.** The key is dead corpus-wide, and the refusal takes the whole file with it: a cell that wants to
+assert prompt text cannot exist, so nobody noticed that the prompt-text path has no coverage at all - which is the path
+a dead `Assets` would move (entry 38). A register that lists `expect_text` as covered is listing a reader no fixture can
+reach.
+
+**Check.** Take every fixture that carries `"expect_text"` and compare its value's type against `str_keys` at 467. The
+only fixture that uses the key is `chick.json`, and it is an Array. Zero usable text-asserting cells.
+
+**Not fixed tonight, and the reason.** Which side is wrong is a corpus decision, not a driver one: accepting an Array of
+strings matches the reader, this README and the one fixture that uses the key, and changing the fixture to a String
+leaves the reader iterating something that is not a list of entries. It goes to the corpus repair batch with this
+evidence, not into a late-night edit.
