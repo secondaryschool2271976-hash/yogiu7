@@ -1593,3 +1593,14 @@ open across the resolution so a pile pick cannot open its list window and cleari
 its verdict is KIND and 0 of 2,249 cells use it. Row added; section title now "every key `KNOWN_KEYS` accepts (156 at
 the sweep, 157 now)". `record-only-harness` at `d04ef01` (README md5 `f4c9a6a7e3fd45ce20374f0a61256d96`, 2,243
 lines), driver unchanged at `211189c2`.
+
+S12. **Register entry 44: a completeness claim is only true of the schema it was measured against.** The key sweep's
+title claimed `KNOWN_KEYS` and did not cover it - 156 rows against 157 names on `211189c2`, with `block_screen` added
+in `aecbcd9` (landing `f4e39128`) and nothing else added or removed across the lineage. The missed key is live:
+`_scenario` reads it at 7853 and 7857 inside the `st_native` branch, so its row is in the table (KIND, 0 of 2,249
+cells). The entry carries the rule that every completeness claim names the schema it was measured against and the
+driver md5 beside it, and that the claim expires when the schema moves; entry 19's `block_screen` column, 0 for all
+six drivers, is recorded as the worked example of a clean column quoted three landings later. Its check is runnable
+and was run today: names from the constant, rows from the sweep's table, `comm` both ways - 157 and 157, both diffs
+empty. Register now 44 entries; `record-only-harness` at `a0ad53e` (README md5 `95bd13e00d8f5d9db4ab2110aa117c63`,
+2,279 lines), driver unchanged at `211189c2`.
