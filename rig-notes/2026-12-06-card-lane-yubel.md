@@ -1547,3 +1547,20 @@ Measured with NEW cards and the pick NOT honoured: 3315 Wroughtweiler, list 2555
 So on the new-card population this lane has two honoured picks, both of them GY moves (GY to Deck, GY to GY), and
 no honoured DECK SEARCH over new cards - which is the exact shape the user describes. Three of the five "asks and
 honours" results are original-only and must be labelled that way wherever they are quoted.
+
+
+## A Deck search over two NEW cards honours the pick (2026-12-07)
+
+The user's report is that a Deck search over new cards returns a different new card of the same category, while
+original cards work. Tested directly with the drive already proven on this card, changing only the population:
+2870 Pyramid Turtle, destroyed by battle, deck holding 2678 Vampire Lord and 2713 Patrician of Darkness - both
+NEW cards, both Zombies with DEF <= 2000, the same filter that honoured two original zombies an hour earlier.
+
+- Row 0 gives 2713 (the top card), row 1 gives 2678. GREEN both ways, 2 asserts each.
+- So on this card, a Deck search over new cards is the player's choice, and the pick is honoured.
+
+That does not clear the user's report; it narrows it. His case is Sonic Bird picking one of the NEW ritual spells,
+and that card's search is a different filter and a different arm. The next cell is Sonic Bird itself with two new
+Ritual Spells in the Deck and the same row pair.
+
+Log probe_2870_newpair_2fa50034.
