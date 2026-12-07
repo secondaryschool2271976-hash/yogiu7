@@ -1,0 +1,108 @@
+{
+ "scenarios": [
+  {
+   "name": "EP-3074 Little-Winguard, end_phase step, nothing declared: the prompt stays open and that is the thing under test, so allow_open_prompt and one expected guard.",
+   "field": [
+    [
+     {
+      "card": 3074,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "allow_open_prompt": true,
+   "expect_guards": 1,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3074,
+    "p0.lp": 8000,
+    "p1.lp": 8000
+   }
+  },
+  {
+   "name": "SP-3154 Woodsman, m2_phase which=sp, scenario answers [1] declared at scenario level: if the pump reads it, 1003 reaches the hand.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "answers": [
+    1
+   ],
+   "expect_guards": 2,
+   "act": {
+    "kind": "m2_phase",
+    "which": "sp",
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  },
+  {
+   "name": "SP-3154 Woodsman, m2_phase which=sp, scenario answers [0] declared at scenario level: if the pump reads it, 1003 reaches the hand.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "answers": [
+    0
+   ],
+   "expect_guards": 2,
+   "act": {
+    "kind": "m2_phase",
+    "which": "sp",
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  }
+ ]
+}

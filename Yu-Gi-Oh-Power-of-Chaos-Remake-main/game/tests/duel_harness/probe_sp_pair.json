@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "name": "SP-3154 Woodsman, m2_phase which=sp, answers [1, 1] declared in order: dialog 1 is the activation, dialog 2 the one that was answered 0 by default. 1003 must reach the hand if the second is the add's yes.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "answers": [
+    1,
+    1
+   ],
+   "expect_guards": 2,
+   "act": {
+    "kind": "m2_phase",
+    "which": "sp",
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  },
+  {
+   "name": "SP-3154 Woodsman, m2_phase which=sp, answers [1, 0] declared in order: dialog 1 is the activation, dialog 2 the one that was answered 0 by default. 1003 must reach the hand if the second is the add's yes.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "answers": [
+    1,
+    0
+   ],
+   "expect_guards": 2,
+   "act": {
+    "kind": "m2_phase",
+    "which": "sp",
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   }
+  }
+ ]
+}

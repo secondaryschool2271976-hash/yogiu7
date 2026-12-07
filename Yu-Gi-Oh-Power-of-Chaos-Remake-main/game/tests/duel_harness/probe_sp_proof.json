@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "SP-3154 add proof: same Standby tick with answers [1,1], but the expects name both ends, the hand HAS 1003 and the deck does NOT. A stale print cannot satisfy both.",
+   "field": [
+    [
+     {
+      "card": 3154,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "answers": [
+    1,
+    1
+   ],
+   "expect_guards": 2,
+   "act": {
+    "kind": "m2_phase",
+    "which": "sp",
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:1003": true,
+    "p0.deck.has:1003": false
+   }
+  }
+ ]
+}

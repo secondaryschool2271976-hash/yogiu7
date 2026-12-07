@@ -1,0 +1,36 @@
+{
+ "scenarios": [
+  {
+   "name": "SP-3154 CONTROL, clean: same Standby tick with 2557 on the board and nothing declared, so no prompt should open. 1003 stays in the deck and the hand does not get it.",
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [
+     1003
+    ],
+    []
+   ],
+   "act": {
+    "kind": "m2_phase",
+    "which": "sp",
+    "p": 0
+   },
+   "expect": {
+    "p0.hand.has:1003": false,
+    "p0.deck.has:1003": true
+   }
+  }
+ ]
+}
