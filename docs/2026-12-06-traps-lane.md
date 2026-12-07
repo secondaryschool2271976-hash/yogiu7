@@ -372,3 +372,30 @@ The fix does NOT over-fire: a custom trap the custom layer refuses in that windo
 Barrier in a summon window, GREEN before and after). It does NOT prove the guard fires - the guard that stops it
 firing when the custom layer refuses is still unproven. State both halves together; the first without the second
 overclaims.
+
+### 07:41 - DELIVERED ON THE SHARED BRANCH: traps-pass-hero-batch1 = edaa8d16
+
+Fast-forward from fc8634ff, nothing forced. Order applied (cherry-pick onto fc8634ff):
+  1. 740c06b1  traps sweep chunk 1: 2553 Draining Shield authored with a real trigger, and it records a defect
+  2. e33e9ca7  traps sweep chunk 1: 3075 Staunch Defender authored and measured green
+  3. 1f37dcf7  traps sweep chunk 1: 3108 A Hero Emerges authored and measured green - it was never a defect
+  4. a9bdf8af  traps sweep: 3163 Hero Barrier isolates the trap-GY defect to the negation path
+  5. e92468b0  duel: a legal custom trap owned by the CPU activates in a response window  (THE FIX)
+The lane's own six commits (six Elemental HERO trap handlers, native_flip separator, three 3289 Magistery) stay
+first; my five land on top. 740c06b1 -> e33e9ca7 -> 1f37dcf7 must come before a9bdf8af: a9bdf8af edits
+traps_author_chunk1.json and conflicts with DU if the fixture's earlier versions are not in the tree. That is the
+only reason the first two attempts stopped.
+
+MEASURED ON edaa8d16 (the pushed tip, not on an intermediate):
+  2521 summon window                 GREEN 3
+  1002 control                       GREEN 3
+  3163 negative                      GREEN 3
+  CPU-owned 2553, attack window      GREEN, lp1=10400, 2553 in gy (p_attack input route)
+  chunk-1 regression                 DS1 GREEN, DS2 RED, SD1 GREEN, AHE1 GREEN, HB1 RED - IDENTICAL to chunk 1
+  harness md5                        086eba6e00fb76f4702ea1aa92b6037a throughout
+The two REDs are the separate trap-to-GY defect (main ruled: do not build it), not this fix.
+
+3163, in the two halves it must always travel in: the fix does NOT over-fire - a custom trap the custom layer
+refuses in that window is not activated (GREEN before and after). It does NOT prove the guard fires: the guard
+that stops it firing when the custom layer refuses is still unproven. The first half without the second
+overclaims.
