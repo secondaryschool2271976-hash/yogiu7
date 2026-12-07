@@ -50,6 +50,25 @@ A board comparison that gets any of these wrong reports a difference that is not
 - A cell that asks "is this zone free" should compare `pN.present.Z`, and a cell that asks "did the right card
   arrive" should compare the card id. Two identical boards must not look different because an index lingered.
 
+- **`pN.mask.Z` is the action mask a hover on that zone produces** (2026-12-07). It arms the hover the way the click
+  path does (player/loc/index words, `ui_hover_card`, `0xa114a8 |= 0x201`), runs ONE frame, reads `u16(0xa1340a)` and
+  releases the hover. Measured on Pyramid Turtle 2870 in its own monster zone: MP1 mask `0x0`, BP mask `0x4`. A
+  re-entrancy guard returns the last value instead of nesting a frame, and it prints `MASK before read` / `MASK after
+  read` with the armed word on both sides, because the first version of this reader hung with no output at all and a
+  silent hang has no location. `probes/probe_2870_hover_mask.json` holds the pair.
+- **A boolean reader needs `true`/`false` in `expect`, never `1`/`0`.** `pN.up.Z` (face-up) returns a bool and the
+  comparison does not coerce: measured 2026-12-07, `"p0.up.0": 1` on a face-up monster went RED with
+  `expected p0.up.0 == 1.0, got true`, while `"p0.up.0": true` went GREEN and `false` went RED.
+- **A `p16_steps` step may carry its own `expect`, and it is checked BETWEEN steps**, before the next step runs
+  (`_check_expect(eng, step)` in the step loop); the act/scenario `expect` is checked on the final board after the
+  last step. It counts as a real assertion (`_asserted` moves, and `_count_declared` counts a step `expect`). Measured
+  2026-12-07 with a two-step counter cell: step 1 claimed counter 2 (mid) and the act claimed 3 (final), both GREEN;
+  the control that claimed the FINAL 3 at step 1 went RED with `got 2`, so the read really is at the intermediate
+  point. This is the shape for a card that changes something and changes it back (a flip that returns a monster to
+  its own position), where the final board cannot tell a working card from a dead one. The boundary has to exist
+  where the interesting state does: the check runs after the step's op returns, so a resolution that parks in a queue
+  needs the `pump` step op, and a multi-frame engine state machine needs the step's op to advance its frames.
+
 ## `frame()` in GAME_NORMAL never calls `exec_commands`
 
 `duel.frame()` runs `f53dbf0`, which is the turn state machine. On `GAME_NORMAL` it does not drain the command queue

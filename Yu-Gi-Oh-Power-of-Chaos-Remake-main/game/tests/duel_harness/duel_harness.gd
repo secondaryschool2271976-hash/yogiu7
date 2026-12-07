@@ -187,6 +187,8 @@ var characterized := 0
 var _cards_by_name := {}
 # Unified live-expect bookkeeping (see _check_expect). All additive, test-only.
 var _control := false        # --control: flip every expect and require the check to fail
+var _mask_busy := false
+var _mask_last := -1
 var _hover_mask := -1   # the action mask the engine computed for the last hover_field act
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
@@ -10054,6 +10056,41 @@ func _query(duel, q: String) -> Variant:
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"hovermask": return _hover_mask
+		"mask":
+			# THE ACTION MASK OF A HOVER ON ONE ZONE, as a queryable value: pN.mask.Z. The expect language had no mask
+			# reader at all - the only mask assertions in this file are hard-wired to menu locations 12 and 10 - so a
+			# monster zone's mask could be printed but not claimed on. It arms the hover the way the click path does
+			# (0xa161a4/a8/ac = player/loc/index, ui_hover_card = the zone's record index, 0xa114a8 bit 0x201), runs
+			# ONE frame so the engine arms its action word, reads u16(0xa1340a) - the word the clicks block reads -
+			# and releases the hover.
+			# A re-entrancy guard and a print on both sides of the read, because the first version of this reader hung
+			# with no output at all and a silent hang has no location. `_mask_busy` makes a nested evaluation return
+			# the last value instead of recursing.
+			if parts.size() < 3 or not str(parts[2]).is_valid_int():
+				print("  !! BAD ZONE QUERY %s: the 'mask' reader takes parts[2] as a zone index (0..10) and '%s' is not one" % [q, str(parts[2]) if parts.size() >= 3 else ""])
+				guard_failures += 1
+				return null
+			if _mask_busy:
+				print("  MASK re-entrant read of %s - returning the last value 0x%x instead of nesting a frame" % [q, _mask_last])
+				return _mask_last
+			_mask_busy = true
+			var mk_z: int = int(parts[2])
+			var mk_prev: bool = bool(duel.ui_hover_object)
+			print("  MASK before read %s: armed=0x%x dlg=%d list=%d phase=%d" % [q, duel.m.u16(0xa1340a), duel.dialog_open.size(), duel.list_open.size(), (duel.m.u16(0xa133f2) >> 1) & 7])
+			duel.ui_hover_object = true
+			duel.m.set_u32(0xa161a4, p)
+			duel.m.set_u32(0xa161a8, 0)
+			duel.m.set_u32(0xa161ac, mk_z)
+			duel.ui_hover_card = CustomDuelOps.zone_idx(duel, p, mk_z)
+			duel.m.set_u32(0xa114a8, duel.m.u32(0xa114a8) | 0x201)
+			duel.frame()
+			var mk_val: int = duel.m.u16(0xa1340a)
+			_mask_last = mk_val
+			print("  MASK after read %s: armed=0x%x a13408=0x%x dlg=%d list=%d" % [q, mk_val, duel.m.u32(0xa13408), duel.dialog_open.size(), duel.list_open.size()])
+			duel.m.set_u32(0xa114a8, duel.m.u32(0xa114a8) & ~0x201)
+			duel.ui_hover_object = mk_prev
+			_mask_busy = false
+			return mk_val
 		"present":
 			# MEASURED CORRELATE (2026-12-07), and named as a correlate, not as a decoded flag: after a battle death
 			# p0 zone 0 reads raw=0x20c5cd idx=1485 +6=0x2 +7=0x10, and a freshly summoned card in p0 zone 1 reads

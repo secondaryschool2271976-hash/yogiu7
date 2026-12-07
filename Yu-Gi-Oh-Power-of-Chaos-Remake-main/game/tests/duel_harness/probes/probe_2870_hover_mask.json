@@ -1,0 +1,52 @@
+{
+ "scenarios": [
+  {
+   "name": "MASK READER control: 2870 in MP1 offers nothing (expects 0)",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "hover_field",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "card": 2870,
+    "loc": "field",
+    "frames": 10
+   },
+   "expect": {
+    "p0.mask.0": 0
+   }
+  },
+  {
+   "name": "MASK READER control: 2870 in BP offers the attack (expects 4)",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "hover_field",
+    "p": 0,
+    "z": 0,
+    "phase": 3,
+    "card": 2870,
+    "loc": "field",
+    "frames": 10
+   },
+   "expect": {
+    "p0.mask.0": 4
+   }
+  }
+ ]
+}
