@@ -1529,3 +1529,25 @@ the doc agree with the reader and the validator refuses both. Result: zero usabl
 and the prompt-text path - the one a dead `Assets` would move - has no coverage at all. Recorded as README entry 39 for
 the corpus repair batch; not fixed. `record-only-harness` at `6d1d702`, README md5
 `b50d61d17d3731bfb69933afbaa0caab`, 2,068 lines, 39 entries, driver unchanged at `211189c2`.
+
+S8. **Attack legality: the instrument answers YES where the engine says NO (entry 40).** `can_attack_probe`
+(duel_harness 7115-7125), `can_attack_target` (3422-3432) and the `canatk`/`cantgt` expect queries (8981, 8987) all
+answer out of `CustomCardEffects`, and the custom layer permits any face-up monster to attack - the card lane measured
+3188 Rampart Blaster in Defense Position at `can_attack=true atk=2000` and Mudballman 3146 at `true`, atk=1900, no
+clause on either. The real gate is the port's (`duel_port_e.gd:772-777` on the lane's tree: `can_attack` plus
+`((effect_card_id(ix) & 0xffff) == 0x31c or (flags & 1) == 0)` and two zone-byte terms, `(flags & 1)` being the position
+bit). My clone is not that tree - `duel_port_e.gd` is 905 lines there and `f571c30` sits at 765-783 with no `can_attack`
+call - so the gate is attributed to the lane's read.
+Corpus read, no fix: nine attack-legality claims in four files, none reading the engine. `can_attack_probe` has ZERO
+users. `vilepawn.json` (3058 cell + control) claims through `can_attack_target` about targets only, attacker p1 z0.
+`ss_mrs.json` and `ss_mrs_joey.json` claim `canatk` true on the summoned 2555 (satisfied by the yes-machine, vacuous)
+and `canatk` false on 2606 (from that card's `cannot_attack` flag in the custom layer). `dark_sanctuary.json` claims
+`cantgt` false for the protected target and true for its control. All nine stay green if the engine disagrees, so all
+nine are void as player-facing claims.
+Missing instrument: nothing reads `f571c30` and nothing declares a real attack - `attack_declare` (3613) and
+`sanct_attack` (3381) call `on_attack_declare` directly ("no real attack driven"), `direct_check` (6273) queries
+`can_direct_attack`; `ai_battle`/`turn_run` drive real frames but are not legality instruments. The technique exists for
+another mask: `mask_has`/`mask_not` (7359-7365) read `f5710d0`. Queued behind entry 39's validator change: an act that
+reads `f571c30` or drives a real declaration, with a Defense Position control that must read 0.
+`record-only-harness` at `b4da9ea`, README md5 `082c11b0e4f5dbb8328a05c4cafff754`, 2,125 lines, 40 entries, driver
+unchanged at `211189c2`.
