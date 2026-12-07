@@ -3131,6 +3131,17 @@ reads RED with `controls_broken=1` on `f5550ad3`, so as a control it did not fai
 corpus-side broken control (entry 54's bucket) and not a regression from this fix; the three `NATIVE` cells around it are the ones
 this entry converts to RECORD. It is left as it is, counted where it breaks.
 
+**Re-run on the merged build, and six controls moved.** The register tip (`b8f7c7a`, driver `96f7877d`: this fix merged with the four
+guard fixes of `584f9dd`) was run on the same ten files, one invocation each, same flags. The declarations and the cell count are
+unchanged - 34 `DLG UNEXERCISED`, 41 executed, `not_judgeable=0` and a census trailer in all ten - and no cell moved toward a pass.
+Six controls moved the other way, GREEN to RECORD: `CONTROL 489`, `CONTROL 39` twice, `CONTROL 83: expects the Spell destroyed`,
+`CONTROL 468: expects the Spell to survive`, `CONTROL 540: expects the monster to stay`. Each is the control of a cell that reads
+RECORD, so on the merged build a control whose own act met no dialog takes the same unexercised note as its subject instead of
+reading GREEN. The tip's split is **31 RECORD, 3 controls GREEN, 3 GREEN, 3 RED, 1 control RED**; the three controls that stay GREEN
+are the ones whose subject is a genuine pass (the `83`, `468` and `223` Trap cells). Nothing else moved: `p20_1048`, `p20_265` and
+`p20_265b` still RED for their own reasons, `p20_native_drive`'s control still broken on both builds, `flip_y1`'s three GREEN passes
+still GREEN. The per-file table above is `f5550ad3`'s; this paragraph is the tip's, and the two differ only in those six controls.
+
 **The no-drive half was already guarded, and this entry was wrong to count it.** A flip cell with no `auto_dlg` that leaves a
 dialog, list or `ui_pending` open is caught at scenario end (1996) and reads "PROMPT LEFT OPEN, NOT A DEAD CARD", never green. So
 the 94 cells carrying no `auto_dlg` are not 94 false greens: they are green only where the effect needed no answer at all, and the
