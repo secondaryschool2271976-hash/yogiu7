@@ -1,0 +1,122 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     3505
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3505,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3505,
+    "p0.grave.has:81": true
+   },
+   "name": "joey_hsd_hand_send_red_eyes_summon"
+  },
+  {
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3500,
+    "z": 0,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "how": "special",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.banish.has:2655": true
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "joey_kt_summon_trigger_banish_spelltrap",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3500,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     3500,
+     3500
+    ],
+    [
+     2655,
+     2655
+    ]
+   ],
+   "jst_up": [
+    {
+     "p": 1,
+     "card": 2655
+    }
+   ]
+  },
+  {
+   "name": "joey_loh_tribute_knight_banish2_summon2",
+   "hand": [
+    [
+     3506,
+     2655,
+     2656,
+     3500
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3501,
+     3502
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3506,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {},
+    "drive": 120,
+    "dlg_ans": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 6000,
+    "p0.banish.count": 2,
+    "p0.grave.has:3500": true,
+    "p0.grave.has:3506": true,
+    "p0.field.0": 3502,
+    "p0.field.1": 3501
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3500,
+     "zone": 0
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,477 @@
+{
+ "scenarios": [
+  {
+   "hand": [
+    [
+     3504
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2656
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.grave.has:3504": true,
+    "p0.hand.has:2656": true
+   },
+   "name": "joey_ctd_hand_send_add_fang"
+  },
+  {
+   "hand": [
+    [
+     3504
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": false,
+   "name": "joey_ctd_hand_no_fang_in_deck_refused"
+  },
+  {
+   "deck_top": [
+    [
+     2631
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3504,
+    "loc": "grave",
+    "z": -1,
+    "kind": "activate",
+    "ctx": {
+     "pile_i": 0
+    },
+    "answers": [
+     1
+    ],
+    "drive": 120
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.banish.has:3504": true,
+    "p0.hand.has:2631": true
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "joey_ctd_grave_banish_add_normal_trap",
+   "hand": [
+    [
+     3504,
+     3504
+    ],
+    []
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 3504
+    }
+   ]
+  },
+  {
+   "hand": [
+    [
+     3505
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     81
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3505,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {}
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3505,
+    "p0.grave.has:81": true
+   },
+   "name": "joey_hsd_hand_send_red_eyes_summon"
+  },
+  {
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3500,
+    "z": 0,
+    "loc": "field",
+    "kind": "summon_trigger",
+    "how": "special",
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.banish.has:2655": true
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "name": "joey_kt_summon_trigger_banish_spelltrap",
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3500,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     3500,
+     3500
+    ],
+    [
+     2655,
+     2655
+    ]
+   ],
+   "jst_up": [
+    {
+     "p": 1,
+     "card": 2655
+    }
+   ]
+  },
+  {
+   "name": "joey_loh_tribute_knight_banish2_summon2",
+   "hand": [
+    [
+     3506,
+     2655,
+     2656,
+     3500
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3501,
+     3502
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 3506,
+    "loc": "hand",
+    "kind": "activate",
+    "ctx": {},
+    "drive": 120,
+    "dlg_ans": 0
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.lp": 6000,
+    "p0.banish.count": 2,
+    "p0.grave.has:3500": true,
+    "p0.grave.has:3506": true,
+    "p0.field.0": 3502,
+    "p0.field.1": 3501
+   },
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3500,
+     "zone": 0
+    }
+   ]
+  },
+  {
+   "name": "joey_kt_targeted_set_spell",
+   "hand": [
+    [
+     3500,
+     3500,
+     2655
+    ],
+    [
+     2000,
+     2000
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3500,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2655
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 2000,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": true,
+    "turn_hi": 2,
+    "force_ans": 1,
+    "ui_target": true
+   },
+   "expect": {
+    "p0.field.5": 2655
+   }
+  },
+  {
+   "name": "joey_kc_targeted_set_trap",
+   "hand": [
+    [
+     3501,
+     2521
+    ],
+    [
+     2000
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3501,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "jgy": [
+    {
+     "p": 0,
+     "card": 2521
+    }
+   ],
+   "act": {
+    "p": 1,
+    "card": 2000,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 40,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false,
+    "probe": true,
+    "turn_hi": 2,
+    "force_ans": 1,
+    "ui_target": true
+   },
+   "expect": {
+    "p0.field.5": 2521
+   }
+  },
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 9,
+      "dz": 0,
+      "expect": {
+       "p0.atk.1": 3500
+      }
+     }
+    ],
+    "card": 2000,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_hsd_atk_bonus_dragon",
+   "expect": {
+    "p0.atk.1": 3500
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3505,
+     "zone": 0
+    },
+    {
+     "p": 0,
+     "card": 2000,
+     "zone": 1
+    }
+   ],
+   "hand": [
+    [
+     3505,
+     2000
+    ],
+    []
+   ]
+  },
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 9,
+      "dz": 0,
+      "expect": {
+       "p0.atk.0": 3000
+      }
+     }
+    ],
+    "card": 2000,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_hsd_atk_bonus_ctrl_none",
+   "expect": {
+    "p0.atk.0": 3000
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     2000
+    ],
+    []
+   ]
+  },
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 0,
+      "dz": -1,
+      "expect": {
+       "p0.atk.0": 1100
+      }
+     }
+    ],
+    "card": 3503,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_td_direct_with_opp_monster_halved",
+   "expect": {
+    "p0.atk.0": 1100
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3503,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 2000,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     3503
+    ],
+    [
+     2000
+    ]
+   ]
+  },
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 0,
+      "dz": -1,
+      "expect": {
+       "p0.atk.0": 2200
+      }
+     }
+    ],
+    "card": 3503,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_td_direct_empty_field_not_halved",
+   "expect": {
+    "p0.atk.0": 2200
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3503,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     3503
+    ],
+    []
+   ]
+  }
+ ]
+}

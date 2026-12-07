@@ -1,0 +1,90 @@
+{
+ "scenarios": [
+  {
+   "name": "kt_targeted_sanct_attack_set",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2655
+    ],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.5": 2655
+   }
+  },
+  {
+   "name": "kc_targeted_sanct_attack_set",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3501,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.5": 2521
+   }
+  }
+ ]
+}

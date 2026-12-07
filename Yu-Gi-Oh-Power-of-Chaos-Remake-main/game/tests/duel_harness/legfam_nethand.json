@@ -1,0 +1,1 @@
+{"scenarios":[{"name":"net_hand_3505_owner_resolves_peer_sees","kind":"net_hand","card":3505,"owner":0,"boot":3000,"settle":900,"record_only":true,"record_reason":"own check: the PASS/FAIL line prints resolved= and the card's zone on both engines; the shared evaluator has no query for a peer's board, so the verdict is that line, not an expect"}]}

@@ -1899,6 +1899,14 @@ func _run() -> void:
 			_cell_bucket(_sc_name, "rejected" if (failures > fk_net_negate) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > fk_net_negate)
 			continue
+		if str(sc.get("kind", "")) == "net_hand":
+			var fh := failures
+			var ah := _asserted
+			_net_hand(data, sc)
+			_native_net.append("%s [net_hand, own check, %s, asserted+%d]" % [_sc_name, "FAIL" if failures > fh else "internal-pass", _asserted - ah])
+			_cell_bucket(_sc_name, "rejected" if (failures > fh) else "passed")
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > fh)
+			continue
 		if str(sc.get("kind", "")) == "net_mrs":
 			var f1 := failures
 			var a1 := _asserted
@@ -10758,6 +10766,79 @@ func _dna_net(data: String, sc: Dictionary) -> void:
 	var ok: bool = answered and (ne.m.u16(0xa57822) & 0xff) == answer and (ne.m.u32(0xa57810) & 2) == 0 and (oe.m.u32(0xa57810) & 2) == 0
 	print("  CHECK answered=", answered, " other.a57822=", ne.m.u16(0xa57822), " other.req_pending=", (ne.m.u32(0xa57810) & 2) != 0, " owner.req_pending=", (oe.m.u32(0xa57810) & 2) != 0, " => ", "PASS" if ok else "FAIL")
 	if not ok:
+		failures += 1
+
+
+## Two Joey engines linked by LoopT, one MONSTER hand effect. The owner holds the card in hand plus a
+## sendable Red-Eyes in the deck; the owner resolves it through CustomCardEffects.resolve_chain_link (the
+## same resolver the online chain-link path uses), and the peer must end with the same card in a monster
+## zone. Written 2026-12-08 for the legendary lane: no other act drives a monster hand effect on two peers.
+## Scenario keys: card (default 3505), owner, boot, settle.
+func _net_hand(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "net_hand")))
+	var hcid := int(sc.get("card", 3505))
+	var va := JoeyPresentationAdapter.create_native(data)
+	var vb := JoeyPresentationAdapter.create_native(data)
+	if va == null or vb == null:
+		printerr("create_native failed (check --data)")
+		failures += 1
+		return
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A(host)"
+	tb.tag = "B(guest)"
+	ta.peer = tb
+	tb.peer = ta
+	var decks: Array[Dictionary] = []
+	for _p in 2:
+		var main := _filler()
+		main.append(hcid)
+		main.append(81)
+		decks.append({"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()})
+	va.start_network(decks, 0, 1234, ta)
+	vb.start_network(decks, 0, 1234, tb)
+	for i in int(sc.get("boot", 3000)):
+		ta.frame_no = i
+		tb.frame_no = i
+		va.frame()
+		vb.frame()
+	var owner_native := int(sc.get("owner", 0))
+	var owner_view: JoeyPresentationAdapter = va if va.local_native_player == owner_native else vb
+	var other_view: JoeyPresentationAdapter = vb if owner_view == va else va
+	var oe = owner_view.engine
+	var ne = other_view.engine
+	var di: int = CustomDuelOps.find_pile_index_by_id(oe, owner_native, 13, hcid)
+	if di < 0:
+		print("  setup: %d not in owner's deck" % hcid)
+		failures += 1
+		return
+	CustomDuelOps.move_pile_card(oe, owner_native, 13, di, owner_native, 11)
+	print("  owner hand set: ", _state(oe))
+	var can: bool = CustomCardEffects.can_activate(oe, owner_native, hcid, 11, -1, {})
+	print("  owner can_activate(hand)=%s" % str(can))
+	var resolved: bool = false
+	if can:
+		resolved = CustomCardEffects.resolve_chain_link(oe, owner_native, hcid, 11, -1, {})
+	print("  owner resolved=%s" % str(resolved))
+	for i in int(sc.get("settle", 900)):
+		ta.frame_no = 3400 + i
+		tb.frame_no = 3400 + i
+		va.frame()
+		vb.frame()
+	var mz_o := -1
+	var mz_n := -1
+	for zz2 in 5:
+		if CustomDuelOps.zone_id(oe, owner_native, zz2) == hcid:
+			mz_o = zz2
+		if CustomDuelOps.zone_id(ne, owner_native, zz2) == hcid:
+			mz_n = zz2
+	print("  END owner: ", _state(oe))
+	print("  END other: ", _state(ne))
+	var okh: bool = resolved and mz_o >= 0 and mz_o == mz_n
+	print("  CHECK resolved=%s zone owner=%d other=%d => %s" % [str(resolved), mz_o, mz_n, "PASS" if okh else "FAIL"])
+	if not okh:
 		failures += 1
 
 
