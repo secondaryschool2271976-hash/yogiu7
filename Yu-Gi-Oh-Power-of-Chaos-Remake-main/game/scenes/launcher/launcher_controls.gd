@@ -55,7 +55,9 @@ const SVG_EXIT := SVG_HEAD + "<path d='M18.36 6.64a9 9 0 1 1-12.73 0'/><line x1=
 const SVG_UPDATE := SVG_HEAD + "<path d='M20 7a9 9 0 1 0 1 9'/><polyline points='20 2 20 8 14 8'/></svg>"
 const SVG_CLOUD := SVG_HEAD + "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/><polyline points='10 13 12 11 14 13'/><line x1='12' y1='11' x2='12' y2='16'/></svg>"
 
-const DEFAULT_VOLUME := 1.0
+## Out of the box the music sits at 70%, the same default Audio.load_saved_volumes() applies, so the
+## slider shows what the bus is doing on a fresh install. The slider still reaches 100%.
+const DEFAULT_VOLUME := 0.7
 var volume := DEFAULT_VOLUME      # music, 0..1
 var voice_volume := 1.0           # character voices, 0..1
 var sfx_volume := 1.0             # effects: everything that is not music or a voice, 0..1

@@ -89,10 +89,18 @@ func _run() -> void:
 	_check(_db("Duel Voice") != 999.0, "the Duel Voice bus exists")
 	_check(_db("Duel Music") != 999.0, "the Duel Music bus exists")
 	_check(_db("Effects") != 999.0, "the Effects bus exists")
+	# The music default is 70% out of the box (Audio.MUSIC_DEFAULT_PERCENT), the answer to the user's
+	# report that the music drowns the voices. Voices and effects stay at full.
+	_check(Audio.music_percent == 70, "A the music default is 70%% (%d)" % Audio.music_percent)
+	_check(absf(_db("Duel Music") - Audio.percent_to_db(70)) < 0.2,
+			"A the music bus starts at the 70%% level (%.2f dB, curve says %.2f)" % [_db("Duel Music"), Audio.percent_to_db(70)])
+	_check(_db("Duel Voice") == 0.0 and _db("Effects") == 0.0,
+			"A voices and effects still start at full (%.1f / %.1f dB)" % [_db("Duel Voice"), _db("Effects")])
 
 	var ctl: Node2D = load("res://scenes/launcher/launcher_controls.gd").new()
 	add_child(ctl)
 	await _frames(4)
+	_check(absf(float(ctl.get("volume")) - 0.7) < 0.001, "A the launcher slider shows the 70%% default (%s)" % str(ctl.get("volume")))
 
 	# B/C/D: each slider, through the pointer path, at 0 and at 100.
 	var arms := [["voice", 1, "Duel Voice"], ["music", 0, "Duel Music"], ["effects", 2, "Effects"]]

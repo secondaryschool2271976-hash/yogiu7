@@ -370,10 +370,15 @@ func set_sfx_percent(percent: int) -> void:
 
 
 ## Same keys the launcher panel writes (launcher/music_volume and launcher/voice_volume, 0..1).
+## The music starts at 70% on a fresh install: at 100% it masks the character voices, which are
+## short bursts at a similar peak over a continuous track. The slider still reaches 100%.
+const MUSIC_DEFAULT_PERCENT := 70
+
+
 func load_saved_volumes() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
-	set_music_percent(roundi(clampf(float(config.get_value("launcher", "music_volume", 1.0)), 0.0, 1.0) * 100.0))
+	set_music_percent(roundi(clampf(float(config.get_value("launcher", "music_volume", MUSIC_DEFAULT_PERCENT / 100.0)), 0.0, 1.0) * 100.0))
 	set_voice_percent(roundi(clampf(float(config.get_value("launcher", "voice_volume", 1.0)), 0.0, 1.0) * 100.0))
 	set_sfx_percent(roundi(clampf(float(config.get_value("launcher", "sfx_volume", 1.0)), 0.0, 1.0) * 100.0))
 
