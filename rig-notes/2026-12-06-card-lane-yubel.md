@@ -566,3 +566,28 @@ fusion_summon / on_fusion in the effects modules returns nothing). The class can
 Fixtures: probe_fu_classes.json (6 cells, green), probe_fu_atk.json (2 cells, green), probe_fu_ss.json
 (2 cells, red on a fixture artifact, kept as the record). Logs: fu2.log, fu3.log, fu10.log.
 Branch card-fix-hero-ids, attached, not pushed.
+
+## Air Neos and the test that asserted a defect (driver d9391ad6, md5 211189c2)
+
+The lesson to keep: a test can assert a defect and look like diligence.
+
+`custom_effects_monsters_2.gd:88` carried a comment that is correct for the two cards it names, Marine Neos (3228)
+and Shining Neos Wingman (3220): neither prints an End Phase return, so neither belongs in
+CONTACT_FUSION_EP_RETURN. The list matched the comment. `hero14_recipes_test.gd:54`, landed in c34bff03 with the
+contact-fusion recipes, asserted that 3261 Air Neos, 3264 Cosmo Neos and 3268 Nebula Neos were NOT in the list,
+and those three do print it. The assertion was not about the two cards the comment is about, and it held the gap
+shut: a reader checking the suite would see the absence covered.
+
+Fix, measured:
+- CONTACT_FUSION_EP_RETURN gains 3261, 3264, 3268.
+- The test now asserts what the comment means: the three that print it are in the list, 3220 and 3228 are not.
+- Red-before: 3261 on the field through end_phase stayed there (got 3261, expected 0).
+- Green-after, four cells on d9391ad6 with the change: 3261 leaves the field; 3264 leaves; 3268 leaves; 3220
+  control stays (that control can fail, because a list that swallowed 3220 would move it).
+- HERO14R fails=0, including the two rewritten checks by name.
+
+Not in this change: the riders. Cosmo Neos "destroy all cards your opponent controls" and Nebula Neos "banish
+all cards face-down" are effects, not a list entry, and are still unimplemented. 3261 Air Neos has no rider.
+
+Fixtures: probe_airneos.json (4 cells). Logs: air1.log (red-before), air2.log (green-after).
+Branch card-fix-hero-ids, attached, not pushed as its own branch tip.
