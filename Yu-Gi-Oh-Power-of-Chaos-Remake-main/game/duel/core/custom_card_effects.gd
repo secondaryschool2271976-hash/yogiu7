@@ -663,12 +663,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	# Without this both machines move the cards and the prompts go to the wrong screen.
 	var flip_remote_skip: bool = (norm_kind in ["flip_summon", "flipped"] and cid in NET_OWNER_ONLY_FLIPS and CustomDuelOps.net_remote_owner(duel, p)) \
 			or (norm_kind in ["normal", "tribute", "special"] and cid in NET_OWNER_ONLY_SUMMONS and CustomDuelOps.net_remote_owner(duel, p))
-	# Rigras Leever (1256): "Each player selects a card from the other's hand and discards it."
-	# El motor nativo descarta UNA sola vez, de la mano del rival (accion tipo 2 -> f578da0), asi
-	# que la mitad "el rival elige de mi mano" no ocurre. La aporta la capa custom: una carta al
-	# azar de la mano del controlador (la eleccion del rival es del CPU).
-	if cid == 1256 and norm_kind in ["flip_summon", "flipped"] and not CustomDuelOps.net_remote_owner(duel, p):
-		CustomDuelOps.discard_random(duel, p & 1, 1)
+	# Rigras Leever (1256) has NO custom handler, on purpose. Printed text: "FLIP: Each player discards 1 card."
+	# The engine's own effect already resolves BOTH halves: f578da0 raises the type-8 hand window ("Discard from
+	# your hand", msg 0xeb) so p0 discards a card p0 chooses, and CPU-picks the other player's card. Measured on
+	# 71dd4b4b with tests/duel_harness/oc_1256_flipsummon.json: with this handler gone the native row alone leaves
+	# exactly one card in each player's GY. The handler that used to sit here added a SECOND, random discard from
+	# the controller's hand on the flip_summon and flipped paths, so a flip summoned 1256 cost its controller two
+	# cards and its opponent one. Do not re-add one: any custom discard here is a third card.
+	# The comment it replaces was written from the Spanish/Arabic table wording ("cada jugador elige 1 carta de
+	# la mano del otro"), which is not the English print; a comment written from a mistranslation is how a
+	# duplicate implementation gets justified in the first place.
+	# NOT fixed here: in hot seat p1's own discard is still CPU-picked by the engine (f578da0 only prompts when
+	# p == 0). The custom layer never fixed that either, it discarded from the controller's hand instead.
 	# Fusion summon signal: a flag BESIDE kind, never instead of it. 2560 Infernal Rage gates on kind == "special"
 	# and a native fusion raises the hook with exactly that kind, so changing the kind here would silence a card
 	# that works today. Cards that print "When/If this card is Fusion Summoned" are dispatched from this flag.

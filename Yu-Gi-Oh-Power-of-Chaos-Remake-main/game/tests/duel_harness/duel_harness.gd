@@ -171,7 +171,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -3061,6 +3061,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("== SUPPLIED answers=%s list_picks=%s declare_picks=%s dlg_ans=%s list_ans=%s block_screen=%s :: this cell ANSWERS a prompt; an empty window in the log below does not mean the card never asked" % [str(_sup_a), str(_sup_lp), str(_sup_dp), _sup_dlg, _sup_la, ("%d frames" % _block_frames) if _block_decl else "-"])
 	_declare_picks = (sc.get("declare_picks", _dp_act.get("declare_picks", [])) as Array).duplicate()
 	_pick_ids = (sc.get("pick_ids", _dp_act.get("pick_ids", [])) as Array).duplicate()
+	_discard_pick = int(sc.get("discard_pick", _dp_act.get("discard_pick", 0)))
 	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
 		# Core: answer ask_pick prompts through the two-machine test hook (network role "solo" for player 0, no second machine).
 		var cp_label: String = str(sc["prompt_pick"])
@@ -7923,10 +7924,67 @@ func _answer(target, v: int) -> void:
 				hp[0] = oi
 				print("   DECLARE pick %d of %d option(s) %s (mode=%s)" % [oi, nopts, str(_dlg.get("declare_options", [])), str(_dlg.get("declare_mode", "name"))])
 				_declare_picks.pop_front()
+	# TYPE 8 is the engine's own hand-selection window: it has no buttons, and closing it with a number moves no
+	# card. The selection is a board click, so it is made here before the window is answered.
+	if not _dlg.is_empty() and int(_dlg.get("type", -1)) == 8:
+		_answer_type8(target)
+		return
 	_log_prompt(target, "dlg")
 	_dlg_seen += 1
 	target.answer_dialog(v)
 
+
+
+## Answers a TYPE-8 window ("Discard from your hand", msg 0xeb) the way the real window does: hover the hand slot,
+## press, and let the engine's own f578be0 consume the pick; the window is then answered 0. The engine asks ONLY
+## player 0 for this window (duel_port_n.f578da0 raises it when p == 0 and CPU-picks otherwise), so the hand read
+## here is player 0's and `discard_pick` names the card by id, not by slot.
+func _answer_type8(target) -> void:
+	var ids: Array = []
+	var slot := -1
+	if target == null or not target.has_method("f578be0"):
+		print("  !! TYPE8 discard window on an engine with no f578be0; answering it 0 with no selection")
+		guard_failures += 1
+		if _strict:
+			failures += 1
+		_log_prompt(target, "dlg")
+		_dlg_seen += 1
+		target.answer_dialog(0)
+		return
+	var hand_n: int = CustomDuelOps.pile_count(target, 0, 11)
+	for i in hand_n:
+		var idx: int = CustomDuelOps.pile_idx(target, 0, 11, i)
+		var cid: int = CustomDuelOps.raw_id(target, idx) if idx != 0 else 0
+		ids.append(cid)
+		if _discard_pick != 0 and cid == _discard_pick:
+			slot = i
+	if _discard_pick == 0:
+		_pump_gap({}, "type-8 discard window opened with no `discard_pick` declared; the engine picks the card, not the cell")
+		slot = 0
+	elif slot < 0:
+		print("  !! DISCARD_PICK %d is not in player 0's hand %s; no card selected, window answered 0" % [_discard_pick, str(ids)])
+		guard_failures += 1
+		if _strict:
+			failures += 1
+	var done := false
+	if slot >= 0 and slot < hand_n:
+		var hover := {"p": 0, "loc": 11, "i": slot, "card": target.f5419b0(0, 11, slot)}
+		print("   TYPE8 discard: card %d at hand slot %d of %s" % [int(ids[slot]), slot, str(ids)])
+		for _k in 40:
+			target.set_frame_input(0x200, 0, hover, -1)
+			var complete: int = target.f578be0()
+			target.set_frame_input(0, 0, hover, -1)
+			if complete != 0:
+				done = true
+				break
+	if not done:
+		print("  !! TYPE8 discard did not complete after 40 press frames; window answered 0 anyway")
+		guard_failures += 1
+		if _strict:
+			failures += 1
+	_log_prompt(target, "dlg")
+	_dlg_seen += 1
+	target.answer_dialog(0)
 
 ## SPEED (patch 12b): ONE place to step the engine, so a cell that never goes idle costs a budget
 ## instead of the whole run. Semantics are unchanged when --cell-budget is absent: the same
@@ -9575,6 +9633,11 @@ var _declare_picks: Array = []
 ## not among the options: a wrong pick that quietly took the first row is the false green this
 ## exists to kill.
 var _pick_ids: Array = []
+## TYPE-8 DISCARD WINDOW ("Discard from your hand", msg 0xeb): the card id this cell means to discard, in player 0's
+## hand. The window has no buttons - its answer is a board click - so a cell that answers it with a number moves no
+## card at all (measured on 1256's flip: both hands identical). `_answer_type8` hovers this card's hand slot, presses
+## and lets the engine consume the pick, the same frames duel_dialog_window._process gives it.
+var _discard_pick := 0
 ## How many expect keys assert a HAND COUNT. The hand is 5 fillers off the front of the 40-card filler deck
 ## (2521/2522) plus the declared cards, so `p0.hand.count` is 5 + declared + the act's delta: it counts filler as
 ## well as the card, is not a fixed number, and can pass or fail for reasons that have nothing to do with the card
