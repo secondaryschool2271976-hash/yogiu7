@@ -11,17 +11,17 @@ var _lang := TEXTS.device_language() if Paths.android_platform() else Assets.lan
 ## partidas se conservan y la app se reabre para montar el paquete nuevo.
 var replace := false
 var _back: Button
-## El boton de Google Drive: existe en el diseno, la ruta todavia no. Se queda deshabilitado
-## hasta que haya un picker de Drive; no se le inventa texto al usuario para taparlo.
-var _drive: Button
 
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 
-## Los cuatro destinos que el usuario dio (msg 72310126), copiados tal cual.
+## Los destinos que el usuario dio, copiados tal cual (msg 72310126).
 const URL_CHANNEL := "https://t.me/games2creator"
 const URL_HOW := "https://t.me/howinstalyugi/96"
-const URL_TG_DL := "https://t.me/games2creator/2"
-const URL_MF := "https://www.mediafire.com/file/640fin16327b9l3/YU_GI_OH_DATA.pck/file"
+## El boton ancho "تنزيل ملف الداتا" del diseno nuevo (msg 72321813). El usuario aun no ha dicho a
+## donde lleva: antes eran dos botones, uno a Telegram y otro a MediaFire, y ahora es uno solo. Se
+## queda como UNA constante vacia hasta que lo diga; no se elige un destino por el ni se reusa el
+## enlace de otro boton. Con la constante vacia el boton no navega.
+const URL_DATA := ""
 
 
 func _text(key: String) -> String:
@@ -52,43 +52,30 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	# La linea del archivo: el nombre va en latin, tal como lo escribio el diseno.
+	# La linea del archivo: el nombre va en latin, tal como lo escribio el diseno, con la flecha de
+	# descarga justo antes.
 	var drag := Label.new()
 	drag.text = _text("pack_drag")
 	drag.add_theme_font_size_override("font_size", 18)
-	drag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if rtl else HORIZONTAL_ALIGNMENT_CENTER
+	drag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(drag)
-	# Las dos fuentes, una debajo de la otra a lo ancho, como en el diseno.
-	# Las dos descargas, una al lado de la otra.
-	var dl_row := HBoxContainer.new()
-	dl_row.add_theme_constant_override("separation", 10)
-	dl_row.layout_direction = Control.LAYOUT_DIRECTION_RTL if rtl else Control.LAYOUT_DIRECTION_LTR
-	dl_row.add_child(_link_button("pack_btn_tg", URL_TG_DL))
-	dl_row.add_child(_link_button("pack_btn_mf", URL_MF))
-	box.add_child(dl_row)
-	# Los dos enlaces de informacion, la otra pareja.
+	# Una sola descarga, a todo el ancho. Antes eran dos botones, uno por fuente.
+	var data_btn := Button.new()
+	data_btn.text = _text("pack_btn_data")
+	data_btn.custom_minimum_size.y = 56
+	data_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	data_btn.tooltip_text = URL_DATA if URL_DATA != "" else _text("pack_btn_data")
+	data_btn.pressed.connect(_open_data_link)
+	box.add_child(data_btn)
+	# Los dos enlaces de informacion, uno al lado del otro: la canal a la derecha y el como se usa
+	# a la izquierda, como en el diseno.
 	var info_row := HBoxContainer.new()
 	info_row.add_theme_constant_override("separation", 10)
 	info_row.layout_direction = Control.LAYOUT_DIRECTION_RTL if rtl else Control.LAYOUT_DIRECTION_LTR
 	info_row.add_child(_link_button("pack_btn_channel", URL_CHANNEL))
 	info_row.add_child(_link_button("pack_btn_how", URL_HOW))
 	box.add_child(info_row)
-	# Dos encabezados sobre UN solo bloque de texto: es lo que muestran los pixeles del diseno.
-	var heads := HBoxContainer.new()
-	heads.add_theme_constant_override("separation", 24)
-	var how_head := Label.new()
-	how_head.text = _text("pack_how_title")
-	how_head.add_theme_font_size_override("font_size", 18)
-	var note_head := Label.new()
-	note_head.text = _text("pack_note_title")
-	note_head.add_theme_font_size_override("font_size", 18)
-	note_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	how_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	heads.add_child(note_head)
-	heads.add_child(how_head)
-	box.add_child(heads)
-	var rule := HSeparator.new()
-	box.add_child(rule)
+	# Los cuatro pasos, en un solo bloque, con el numero a la derecha.
 	var steps := Label.new()
 	steps.text = _text("pack_how_steps")
 	steps.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -96,13 +83,6 @@ func _ready() -> void:
 	steps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if rtl else HORIZONTAL_ALIGNMENT_LEFT
 	steps.add_theme_font_size_override("font_size", 15)
 	box.add_child(steps)
-	var note_body := Label.new()
-	note_body.text = _text("pack_note_body")
-	note_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note_body.custom_minimum_size = Vector2(620, 0)
-	note_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if rtl else HORIZONTAL_ALIGNMENT_LEFT
-	note_body.add_theme_font_size_override("font_size", 15)
-	box.add_child(note_body)
 	# El boton de siempre, al pie, con el mismo manejador que el de "tu dispositivo".
 	_choose = Button.new()
 	_choose.text = _text("pack_choose")
@@ -129,6 +109,15 @@ func _ready() -> void:
 	_picker.file_selected.connect(_import_selected)
 	_picker.canceled.connect(_selection_cancelled)
 	add_child(_picker)
+
+
+## El boton ancho de descarga: sin destino todavia no navega a ningun sitio.
+func _open_data_link() -> void:
+	if URL_DATA == "":
+		return
+	var err := OS.shell_open(URL_DATA)
+	if err != OK:
+		_status.text = _text("pack_copy_failed")
 
 
 ## Boton que abre un destino externo. La ruta es OS.shell_open, la misma que usa la pantalla de

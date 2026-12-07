@@ -253,7 +253,6 @@ static func run_grave_wait(duel) -> void:
 		n += 1
 		if n < 240:
 			keep.append([p, cid, cb, n])
-		else:
 	duel.set_meta("grave_wait", keep)
 
 
