@@ -260,7 +260,7 @@ var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left o
 const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump"]
 ## Bare flags (presence only) that this file or its runners pass. --strict is the default and is accepted so
 ## corpus.sh keeps working; --control and --lenient are read by the runner below.
-const ARG_BARE_NAMES := ["control", "lenient", "strict"]
+const ARG_BARE_NAMES := ["control", "lenient", "strict", "allow-unjudged"]
 
 var _argv: Dictionary = {}
 var _argv_seen: Dictionary = {}
@@ -2481,11 +2481,16 @@ func _run() -> void:
 	# never ran, so the exit line below prints judged=, record_only=, failed= and cells_read= on EVERY run.
 	var _judged_cells: int = _sc_passed + _sc_rejected
 	var _all_record_only: bool = ran > 0 and _cells_read == ran and _sc_record == ran
+	var _allow_unjudged: bool = _argv_seen.has("allow-unjudged")
 	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
 	if _all_record_only and _judged_cells == 0:
 		_exit_code = 0
 	elif _judged_cells == 0:
 		# nothing was judged and this was not an honest all-record run: the auditor's case, and it must not pass.
+		_exit_code = 1
+	# A cell that runs in the wrong engine has no verdict, even when a neighboring cell passed. Make it fail closed by
+	# default; --allow-unjudged is an explicit opt-out for observational or deliberately mixed batches.
+	if not _wrong_dialect.is_empty() and not _allow_unjudged:
 		_exit_code = 1
 	# WHY THE EXIT IS NON-ZERO, in one line, next to the RECORD list. A record-only cell that raised events keeps the
 	# non-zero exit (that is real information), but a lane reading the tail must be able to tell a card finding from an
@@ -2501,7 +2506,9 @@ func _run() -> void:
 	if _sc_record_red > 0 and _record_red_cells.size() != _sc_record_red:
 		print("== EXIT FORCED NONZERO: record_red=%d but %d name(s) recorded - the count and its evidence disagree" % [_sc_record_red, _record_red_cells.size()])
 		_exit_code = 1
-	if _exit_code == 0 and _all_record_only and _sc_record_red > 0:
+	if not _wrong_dialect.is_empty() and not _allow_unjudged:
+		print("== EXIT NONZERO FROM NOT JUDGEABLE: not_judgeable=%d of executed=%d; cells were not tested under this dialect: %s. Pass --allow-unjudged only when this is intentional." % [_wrong_dialect.size(), ran, ", ".join(_wrong_dialect)])
+	elif _exit_code == 0 and _all_record_only and _sc_record_red > 0:
 		# An honest all-record file passes by the rule, but a record-only cell that RAISED events is information a
 		# sweep must not have to dig for: it is printed as its own line rather than folded into the zero.
 		print("== EXIT 0 ON RECORD-ONLY CELLS WITH EVENTS: record_red=%d of record_only=%d - nothing was judged, the events are unclaimed" % [_sc_record_red, _sc_record])
@@ -2512,6 +2519,8 @@ func _run() -> void:
 			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d cell(s) (%d failure event(s)), record_red=%d" % [_judged_fail_cells, _judged_fail_events, _sc_record_red])
 		else:
 			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d failure_events_outside_cells=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord, _judged_fail_events])
+	if not _wrong_dialect.is_empty() and _allow_unjudged:
+		print("== UNJUDGED CELLS ALLOWED BY --allow-unjudged: not_judgeable=%d of executed=%d :: %s" % [_wrong_dialect.size(), ran, ", ".join(_wrong_dialect)])
 	for ab in _aborted:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
