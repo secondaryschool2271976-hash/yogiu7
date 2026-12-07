@@ -1981,10 +1981,15 @@ func _run() -> void:
 		_declared_names.append(str(_dsc.get("name", _dsc.get("card", "?"))))
 	var _declared: int = _declared_names.size()
 	var _seen: Array[String] = []
+	# Cells this run skipped because --only did not match them. They are a legitimate subset, not a lost cell: the
+	# charge below is declared - executed - filter_skipped, so a filtered run stays runnable and a run that lost
+	# cells mid-flight does not.
+	var _filter_skipped: Array[String] = []
 	var _t_start: int = Time.get_ticks_msec()
 	for sc: Dictionary in parsed.get("scenarios", []):
 		if only != "" and str(sc.get("name", "")).find(only) < 0 and str(sc.get("card", "")).find(only) < 0:
 			print("== SKIP (--only filter) '%s'" % str(sc.get("name", sc.get("card", "?"))))
+			_filter_skipped.append(str(sc.get("name", sc.get("card", "?"))))
 			continue
 		_cur = null
 		_sc_checks = 0
@@ -2358,10 +2363,19 @@ func _run() -> void:
 	for _n in _declared_names:
 		if not (_n in _seen):
 			_not_run.append(_n)
+	# A DECLARED CELL THAT NEVER EXECUTED IS NOT A PASS (register entry 93). not_run was printed and never charged, so a
+	# run that lost cells - a driver that dies before the last cell, a scene that never reaches one - reported success
+	# over the cells it happened to reach. The expected set is the declared set minus what --only skipped, because a
+	# filtered run is a deliberate subset and a lost cell is not. Both numbers print on every run, zero included.
+	var _missing_cells: Array[String] = []
+	for _n in _not_run:
+		if not (_n in _filter_skipped):
+			_missing_cells.append(_n)
 	# "failed" in these two lines is the number of FAILURE EVENTS, not of failed scenarios: one cell can raise several
 	# (an expect, an undeclared guard, a late check). Read as a scenario count it invented "7 scenarios, 7 failed" out
 	# of six ok cells and one red. Both numbers are printed now, and the old phrase is kept so a grep still matches.
 	print("== CHUNK declared=%d executed=%d failure_events=%d failed_scenarios=%d not_run=%d%s" % [_declared, ran, failures, _sc_failed, _not_run.size(), ("" if _not_run.is_empty() else " " + str(_not_run))])
+	print("== CELLS NOT EXECUTED declared=%d executed=%d filter_skipped=%d missing=%d%s" % [_declared, ran, _filter_skipped.size(), _missing_cells.size(), ("" if _missing_cells.is_empty() else " " + str(_missing_cells))])
 	print("== %d scenarios, %d failed (failure_events=%d, failed_scenarios=%d: one cell can raise several events)" % [ran, _sc_failed, failures, _sc_failed])
 	# THE FOUR BUCKETS, counted rather than added up from prose. executed = judged_passed + judged_rejected +
 	# not_judgeable + unasserted, and the last two are listed by cell so a lane never has to diff two runs to find
@@ -2557,6 +2571,10 @@ func _run() -> void:
 		# An honest all-record file passes by the rule, but a record-only cell that RAISED events is information a
 		# sweep must not have to dig for: it is printed as its own line rather than folded into the zero.
 		print("== EXIT 0 ON RECORD-ONLY CELLS WITH EVENTS: record_red=%d of record_only=%d - nothing was judged, the events are unclaimed" % [_sc_record_red, _sc_record])
+	# The charge for a cell that never ran, applied after every other rule so no override can zero it back out.
+	if not _missing_cells.is_empty():
+		_exit_code = 1
+		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, ran, _filter_skipped.size(), ", ".join(_missing_cells)])
 	if _exit_code != 0:
 		if _judged_fail_cells == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
 			print("== EXIT NONZERO FROM RECORD-ONLY CELLS ONLY: record_red=%d, judged claims failed=0" % _sc_record_red)
@@ -7007,11 +7025,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var probe_ids: Array = []
 		for _pi in range(1, 4000):
 			probe_ids.append(_pi)
-		var p_missing: Array = []
+		var p_missing_cells: Array = []
 		for _pid in probe_ids:
 			if not (eng.cards.ids as PackedInt32Array).has(int(_pid)):
-				p_missing.append(int(_pid))
-		print("  CARDTABLE table_ids=%d probe_range=1..3999 absent=%d%s" % [(eng.cards.ids as PackedInt32Array).size(), p_missing.size(), (" | absent_sample=" + ",".join(p_missing.slice(0, 30).map(func(x): return str(x))))])
+				p_missing_cells.append(int(_pid))
+		print("  CARDTABLE table_ids=%d probe_range=1..3999 absent=%d%s" % [(eng.cards.ids as PackedInt32Array).size(), p_missing_cells.size(), (" | absent_sample=" + ",".join(p_missing_cells.slice(0, 30).map(func(x): return str(x))))])
 		if missing.size() > 40:
 			print("  CARDTABLE (first 40 of %d missing shown)" % missing.size())
 		_sc_ok = true
@@ -7304,15 +7322,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var at_want: Array = []
 			for _wp in act["expect_phases"]:
 				at_want.append(int(_wp))
-			var at_missing: Array = []
+			var at_missing_cells: Array = []
 			for _wp in at_want:
 				if not at_phases.has(_wp):
-					at_missing.append(_wp)
-			if at_missing.is_empty():
+					at_missing_cells.append(_wp)
+			if at_missing_cells.is_empty():
 				print("  AT PASS phases %s all seen" % str(at_want))
 			else:
 				failures += 1
-				print("  !! AT phases never reached: %s (seen %s)" % [str(at_missing), str(at_phases)])
+				print("  !! AT phases never reached: %s (seen %s)" % [str(at_missing_cells), str(at_phases)])
 		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -9469,7 +9487,7 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 		if not _declared_ids(sc[k]).is_empty():
 			field_keys.append(k)
 	var hand_declared := 0
-	var hand_missing := 0
+	var hand_missing_cells := 0
 	# A declared hand card that the SAME fixture then places is legitimately gone from the hand: jst / jst_up /
 	# jfield / jplace / jgy all take the card OUT of the hand and put it on the field. Measured (CUT 12): a Field
 	# Spell declared in `hand` and placed with jst_up reads zone 10 correctly and the hand guard still called the
@@ -9498,7 +9516,7 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 					continue
 				hand_declared += 1
 				if not held.has(_id(cid)):
-					hand_missing += 1
+					hand_missing_cells += 1
 	if eng != duel:
 		# Load-time NOTE, not a state check: jfield/jplace/jgy place through the engine's side and the expect reader
 		# now applies the same flip, so the p in those keys is the player the expects read. A file written BEFORE
@@ -9635,7 +9653,7 @@ func _board_guard(eng, duel, sc: Dictionary) -> bool:
 					# Face state is printed, not judged: the load path's own position semantics are not proven here, and a
 					# cell that depends on face state asserts it with pN.up.Z in its own expect. This line is the evidence
 					# that claim is checked against.
-	if hand_declared > 0 and hand_missing == hand_declared:
+	if hand_declared > 0 and hand_missing_cells == hand_declared:
 		var h0: Array = _pile(eng, 0, 11)
 		print("  !! BOARD NOT LOADED: the fixture declares %d hand card(s) and the engine holds none of them (p0 hand=%s). Nothing below measures a card." % [hand_declared, str(h0.slice(0, 6))])
 		guard_failures += 1
@@ -10251,23 +10269,23 @@ func _finish_expect(sc: Dictionary, name: String) -> void:
 	# keys and gets a Yes/No window (or no window) never evaluates it - it read GREEN with a coverage mismatch that named
 	# nothing, and every negative cancel claim in the corpus would be declared and not evaluated. One gap per cell,
 	# naming the keys that were declared and never credited.
-	var _opt_decl_missing: Array = []
+	var _opt_decl_missing_cells: Array = []
 	for _ok in ["expect_prompt_options", "forbid_prompt_options", "expect_cancel_offered"]:
 		if sc.has(_ok) and not _opt_keys_counted.has(_ok):
-			_opt_decl_missing.append(_ok)
-	if not _opt_decl_missing.is_empty():
+			_opt_decl_missing_cells.append(_ok)
+	if not _opt_decl_missing_cells.is_empty():
 		if _list_prompt_fired:
-			_pump_gap(sc, "%s declared but the window that opened was not a list picker, so the option check was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_opt_decl_missing))
+			_pump_gap(sc, "%s declared but the window that opened was not a list picker, so the option check was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_opt_decl_missing_cells))
 		else:
-			_pump_gap(sc, "%s declared but no list picker window opened, so the option check was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_opt_decl_missing))
+			_pump_gap(sc, "%s declared but no list picker window opened, so the option check was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_opt_decl_missing_cells))
 	# A DECLARED CLAIM THIS AUDIT DID NOT ENUMERATE: expect_text and expect_pass are read by their own branches and were
 	# outside this comparison, so a cell whose branch never ran kept the claim unread and could be green on another key.
-	var _unaudited_missing: Array = []
+	var _unaudited_missing_cells: Array = []
 	for _uk in ["expect_text", "expect_pass"]:
 		if sc.has(_uk) and not _ran_keys.has(_uk):
-			_unaudited_missing.append(_uk)
-	if not _unaudited_missing.is_empty():
-		_pump_gap(sc, "%s declared but the branch that reads it never ran, so the claim was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_unaudited_missing))
+			_unaudited_missing_cells.append(_uk)
+	if not _unaudited_missing_cells.is_empty():
+		_pump_gap(sc, "%s declared but the branch that reads it never ran, so the claim was never evaluated (a declared claim that never runs is not a pass)" % ", ".join(_unaudited_missing_cells))
 	# Only when a picker DID open: with none open the pick gap above already says it, and two gaps for one defect
 	# would be two failure events for the same missing window.
 	if _list_prompt_fired and _ppseq.size() > _pick_seq_i:
