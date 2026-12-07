@@ -3733,3 +3733,26 @@ or worse, add the key to a control and destroy it.
 **Check.** A key counts as controlled if either (a) a control cell declares it with a false claim, or (b) the key's subject has a
 sibling control whose act is identical except for the key's absence. State which form was used beside the count, because the two
 answer different questions: (a) proves the reader is consulted, (b) proves the act depends on it.
+### 83. A cell must prove its own precondition fired, in its own log, before any board is read
+
+**Two instances, the same shape.** A UI cell pressed hover, Enter, Enter at fixed coordinates. On a different tree the hand was random
+and the layout differed, so it hovered a different card, the flipper never flipped, and the board afterwards read as a clean negative
+about the card. The give-away was a card being set from the hand, which the cell had never asked for. A second cell used a reactive
+trap as the opponent's set card: the trap fired on a phase change and returned the cell's monster to its hand, so the flip never
+happened, and the grave count the cell read was the trap dying, not the effect under test.
+
+**Why it matters.** In both, "no dialog, no mask, board unchanged" was read as evidence about the card when it was evidence about the
+instrument. The cell did not fail. It never ran, and its expectations were then read against a board the cell did not build.
+
+**The rule.** A cell proves its own precondition fired before any board is read, and the proof is in its own log: "flipped 2728 at
+fN", the mask opened at frame N, the dialog was answered at frame N. Without that line the cell is a non-run - UNMEASURED, never a
+negative result about the card.
+
+**Entry 79 is the other half of the same failure.** 79 is the cell that runs and asserts nothing, so `failed=0 guards=0` reads like a
+pass; this is the cell that never reaches its assertion, so a quiet board reads like a negative. One says a label is not a verdict,
+the other says a still board is not a result, and both are cured the same way: the cell names in its own log the thing it claims
+happened - `judged_passed` for the first, a precondition line for the second.
+
+**Check.** Every cell carries a precondition line naming the act and the frame it happened, and a DONE verdict naming the cell. A log
+that shows the setup board and then a verdict with no precondition line between them is a non-run, and its colour is about the
+instrument.
