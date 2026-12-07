@@ -413,3 +413,24 @@ handler is in. The standby act cannot reach it because that act calls Monsters1'
 Why the first standby attempts read RED: the pump consumes the answers array in order, one entry per dialog the effect opens.
 One entry was used by the activation dialog and the second dialog was then charged as a fallback (DLG GUARD, answered 0), so the
 card declined. A cell on this route declares one answer per dialog, not one answer.
+
+### Battle class PROVEN (3149 Bladedge) and Hand class PROVEN (3166 Captain Gold)
+
+Driver d9391ad6, md5 211189c2, X11. Both runs 2 of 2 GREEN.
+
+Battle, probe_bat_3149.json, act kind st_native with steps next_turn (n 2, phase 2) then attack (p 0, z 0, dz 0):
+- BAT-3149: 3149 Bladedge 2600 ATK attacks 2557 Burstinatrix (1200/800) in defense. "attack result lp0=8000 lp1=6200",
+  p0 field zone 0 still 3149, p1 field zone 0 empty. 1800 piercing is exactly 2600 - 800.
+- BAT CONTROL: 2555 Avian 1000 ATK attacks the same defender. Defender destroyed, "lp1=8000", Avian survives. No piercing,
+  so the damage in the first cell is the card's.
+The declaration that matters: the attack step needs bp_ans 0 for the to-Battle-Phase dialog. Without it the board was already
+right and the cell still read RED, charged on that dialog - the same declaration trap as the standby route.
+
+Hand, probe_hand_3166.json, act kind st_native with one step hand_activate card 3166:
+- HAND-3166: hand [3166] plus fillers, 2645 Skyscraper on top of the deck. After: hand loses 3166 and gains 2645, GY gains
+  3166, deck 36 -> 35. The discard and the search both landed.
+- HAND CONTROL: 2557 in the hand instead. It has no hand ignition, the step runs with mask 0x11, and nothing moves: 2557 stays
+  in the hand and 2645 stays in the deck.
+
+Class routes now proven: Normal Summon, End Phase, Standby, Battle, Hand. GY effects (3175 Necroshade and the like) are a
+separate route and are still unproven.
