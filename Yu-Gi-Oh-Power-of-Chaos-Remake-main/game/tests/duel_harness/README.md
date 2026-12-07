@@ -3588,7 +3588,17 @@ strip directly.
 
 **The fix.** `--peerdone=<prefix>`, passed by `run_online_pair.sh` as `--peerdone=/tmp/online-$T`: each client writes `<prefix>-<role>` when its own budget is reached and keeps stepping frames until the peer's file exists plus 30 frames, or a 90 s wall cap (then `!! FAIL`). With it, fixed-fps passed 3 of 3 and the normal run 2 of 2. Set the flag with `PAIR_GODOT_FLAGS="--fixed-fps 60"`; the default is no flag. This waits for the peer's budget file, not the peer's trailer: the XSTATE is still captured by each client after its own loop.
 
+**The phase gate stays; two actions get a second path (additive).** The driver acted only on `f % 10 == 0`, so a main phase (ph == 2) shorter than 10 frames was never seen and the host never made its tribute summon (blast_host_attacks 2 of 20 failed, then 20 of 20 passed). The gate is not removed. It is skipped for exactly two actions - `if f % 10 != 0 and not _want_ha and not _want_dres:` returns early - so the hand action and direct_resolve fire on the frame where ph == 2 is observed, and every other click stays on the gate.
+
 **Packet receipt.** Each client prints `RX role=.. received_packets=N last_rx_frame=F final_frame=F` before XSTATE.
 
 **Activation, for the record.** The engine's own action path on the guest (menu-action bytes + f53a400, no tap), packets over the local relay, no side answering for the other, Joey not covered.
+
+### 76. The range, printed: `4de09a38..340470cf` is 12 files and 492 insertions, and the deck-code work is in .113
+
+**What was wrong.** A report read `4de09a38..340470cf` as one game file changed. Printed as a range it is `12 files changed, 492 insertions(+), 41 deletions(-)`: `duel_port_m.gd`, `chat_cell/chat_quick_cell.gd`, `chat_cell/chat_quick_cell.tscn`, `chat_cell/chat_refusal_cell.gd`, `duel_harness/bench_harness_corpus.sh`, `duel_harness/run_online_pair.sh`, `duel_harness/ui_kitab.gd`, `duel_harness/ui_ritual.gd`, `hover_press/hover_press_test.gd`, `shot/autoshot.gd`, `ui_driver/ui_driver.gd`, `ui_driver/ui_walk.gd`. That is the harness work, not one file.
+
+**The rule.** Before a range is quoted, print what it matched: `git diff --stat <a> <b>` and the file list. A range read as a single path is how a wrong count reaches the register.
+
+**The deck-code work, settled by content.** `f99ea8ae`, `5d777d16`, `6a31da14` and `82c0b8f2` are in .113's tree (`a6a2a070`), and the test is a diff against the series tip, not ancestry: `deck_code_dialog.gd` there is byte-identical to `6a31da14`'s post-image, `deck_import_picker.gd` to `82c0b8f2`'s, `deck_editor.gd` to `9590bf59`'s. `22d3904f`'s `Vector2(0, 160)` is superseded by `82c0b8f2`'s `ROW_H * 4.0 + ROW_GAP * 3.0` in the same series, so the import button fix is in .113 in its later form. `659b6dd7` is the .110 version stamp, superseded by .113's own. So the code-field fix and the picker tail did reach .113.
 
