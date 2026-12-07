@@ -526,6 +526,8 @@ is restated on a later md5:
 - `38c6c79524d84bc905ee75888cda588b` (12,203 lines): the pump provenance-label fix of entry 35 - landed as `75d2d44`,
   withdrawn as `53f20e3` on a bad comparison, re-landed as `350e7ef`. Entry 35's own line numbers are on this md5, and
   they are +5 against `19e318e4` below the edit.
+- `211189c221fe1199c4395b90b06c346b` (12,216 lines): `tp` on the `st_native` `end_phase` step, landed as `e223cb3`.
+  Everything above line 7216 reads the same as on `38c6c795`; everything below it is +13.
 Every finding from entry 31 on is attributed to the md5 it names, and a census taken on one of these drivers is
 not a census on another. The prompt-open change of entry 33 is **measured across the lineage**: the new verdict word
 `PROMPT LEFT OPEN, NOT A DEAD CARD` printed on the Blazeman cell with `19e318e4` in that log, and the green control in
@@ -1587,6 +1589,14 @@ Standby-triggered effect has not tested it - it fired the on-summon hook, whatev
 phase cell varies the phase and shows the result CHANGES; if both runs agree, the cell has shown that the handler runs
 and nothing about the phase. The card lane's own sentence is the one to quote: that cell proved the handler runs, not
 that the phase drives it.
+
+**The end-phase step can now say whose turn it is.** `tp` on the `st_native` `end_phase` step, landed as `e223cb3`
+(driver `211189c221fe1199c4395b90b06c346b`, 12,216 lines): the same write and the same print as the `turn` step's `tp`,
+only bit 0 written so the phase bits survive, and `END_PHASE step: turn_player raw engine X -> Y (byte 0x.. -> 0x..,
+phase bits kept)`. Without `tp` the step says so - `END_PHASE step WITHOUT tp: turn player left at raw engine N` - so a
+cell that gates on `pl == turn_p` and never set it can no longer fail quietly. The `turn` step is untouched: the diff is
+13 insertions, 0 deletions. UNMEASURED: no engine on this box, so the key has not been shown to change a gate; the card
+lane's Lady Heat cell is the run that measures it.
 
 **Check.** Read the act kind first: `standby` and `m2_phase` own the phase. Then read the control: the same cell at a
 second phase, with the phase written by the cell rather than by the act. On this driver the one place a step writes the
