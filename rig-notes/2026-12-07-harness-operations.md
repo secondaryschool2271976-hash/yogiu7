@@ -1,7 +1,7 @@
-# Harness operations: three failures that look like something else
+# Harness operations: one cause family, four symptoms
 
 Measured 2026-12-07 on `build-100` (tips b56e276f and 097fc3f6), harness `tests/duel_harness/duel_harness.gd`
-md5 `e3fb71e0da0584076ddb80f6cfb94421`. Two of them were hit while landing three fixture cells (2754, 2819, the
+md5 `e3fb71e0da0584076ddb80f6cfb94421`. Most were hit while landing three fixture cells (2754, 2819, the
 `moves_to` guard patch). Neither is a card defect and neither is a broken tree.
 
 ## 1. "Identifier X not declared" right after a rebase that adds a `class_name` file
@@ -65,3 +65,32 @@ Two patches landed today whose filenames carried an eight-character hash that wa
 `...-975fa3b0.patch` had md5 `33daf1b8d4e83d9915dc6cf5a9ce3d9d`; another named `...-95866d62.patch` had
 `ea6cfd80cea87ef0c833cc08d360c8a6`. Both contents were exactly what the lane described. So `md5sum` the file on
 disk before applying and compare that, and treat a hash quoted from a filename as a label rather than as evidence.
+
+## 4. A `.godot` copied between worktrees places nothing
+
+Symptom: none. No guard, no diagnostic, no warning. Every fixture that declares a field card measures an empty
+board, and the cells that read the board come back with a number that looks like an engine bug - a stat read of 0,
+an aura that never applies, a control monster that never gets its bonus.
+
+Cause: the import cache in `.godot` carries absolute paths and resource UIDs from the worktree it was built in.
+Copying it to another worktree makes the engine resolve the field resources to nothing, silently.
+
+Fix: `godot --headless --path . --import` in the worktree that will run, or `--editor --quit` for a cold tree.
+Never copy `.godot` between worktrees.
+
+This is the likely cause of the placement reds chased earlier the same day and never reproduced: the same fixtures,
+the same tree contents, a different import cache.
+
+## One cause, four symptoms
+
+All four are the import cache, and only two of them look like anything:
+
+| symptom | shape |
+| --- | --- |
+| missing `.godot` | hangs past any sane timeout, banner and OpenGL line, no CELL lines, rc=124 |
+| stale `global_script_class_cache.cfg` | false "Identifier not declared" on a file that is present |
+| killed run | `HARNESS REFUSED`, rc=3, nothing ran |
+| `.godot` copied between worktrees | no error at all, every field card measures an empty board |
+
+The fix for every one of them is the same: a fresh import in the worktree that will run. A lane that reads a hang as
+a slow machine, or a stat of 0 as an engine defect, will spend an hour on the cache.
