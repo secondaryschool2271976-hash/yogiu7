@@ -5,6 +5,7 @@ extends Node
 var _out := "/tmp/title_shot"
 var _wait := 1.6
 var _game := "joey"
+var _saved: Array[String] = []
 
 
 func _ready() -> void:
@@ -33,11 +34,21 @@ func _ready() -> void:
 	title.call("_set_selected", 0)
 	await get_tree().create_timer(0.5).timeout
 	await _shot("duel")
+	# El nombre lleva el juego y la pantalla, y el recuento se comprueba: antes los seis
+	# disparos se llamaban igual y tres juegos dejaban dos ficheros que parecian seis.
+	var expected := 2
+	if _saved.size() != expected:
+		printerr("!! TITLE_SHOT expected %d files, got %d: %s" % [expected, _saved.size(), str(_saved)])
+		get_tree().quit(1)
+		return
+	print("TITLE_SHOT ok %d files" % _saved.size())
 	get_tree().quit()
 
 
 func _shot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
-	img.save_png("%s_%s.png" % [_out, tag])
-	print("TITLE_SHOT saved ", tag, " ", img.get_size())
+	var path := "%s_%s_%s.png" % [_out, _game, tag]
+	img.save_png(path)
+	_saved.append(path)
+	print("TITLE_SHOT saved ", path, " ", img.get_size())

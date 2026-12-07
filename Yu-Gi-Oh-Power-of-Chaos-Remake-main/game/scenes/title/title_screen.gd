@@ -67,6 +67,7 @@ var _splash: Sprite2D
 var _menu_root := Node2D.new()
 var _panel := Sprite2D.new()
 var _level_strip: Node2D = null   # nivel del duelista en el menu de duelo
+var _back_row: Node2D = null      # fila "volver" del menu de duelo, debajo del panel
 var _panel_other := Sprite2D.new()   # Yugi, estado 4: el panel que se va
 var _glow := Sprite2D.new()
 var _ar_overlay := Node2D.new()
@@ -153,6 +154,9 @@ func _ready() -> void:
 	_level_strip = preload("res://scenes/title/duel_level_strip.gd").new()
 	_level_strip.visible = false
 	_menu_root.add_child(_level_strip)
+	_back_row = preload("res://scenes/title/duel_back_row.gd").new()
+	_back_row.visible = false
+	_menu_root.add_child(_back_row)
 	_setup_offline_overlay()
 	_setup_card_search()
 	if _retail:
@@ -405,6 +409,12 @@ func _open_menu(menu: String) -> void:
 		_level_strip.visible = menu == "duel"
 		if menu == "duel":
 			_level_strip.setup(game, m["base_pos"], m["base"].get_size())
+	if _back_row != null:
+		# La fila de vuelta va debajo del panel, fuera del arte: no es una quinta opcion.
+		_back_row.visible = menu == "duel"
+		if menu == "duel":
+			_back_row.setup(game, m["base_pos"], m["base"].get_size())
+			_back_row.set_hovered(false)
 	_update_glow()
 
 
@@ -639,6 +649,8 @@ func _retail_tick() -> void:
 		"menu":
 			# 0x4661d0 en cada tick: opcion bajo el puntero (o bajo su destino si se desliza).
 			if _modal == null and not _offline_overlay_open():
+				if _back_row != null and _back_row.visible:
+					_back_row.set_hovered(_back_row.contains(_mouse))
 				_set_selected(_hit(PointerGlide.hover(_mouse)))
 			_update_glow()
 			_glow_counter += 1
@@ -808,6 +820,12 @@ func _retail_input(event: InputEvent) -> void:
 		_options.handle_input(event)
 		return
 	if _phase != "menu" or _modal != null or _offline_overlay_open():
+		return
+	if _menu == "duel" and _back_row != null and _back_row.visible and _back_row.contains(_mouse):
+		# La fila de vuelta, dibujada debajo del panel. El clic fuera del panel ya volvia al
+		# principal; esto es la misma accion con un sitio visible donde pulsar.
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_pending_action = "main"
 		return
 	if preload("res://core/touch_input.gd").outside(event, Rect2(_panel.position, _panel.texture.get_size()).has_point(_mouse)):
 		_pending_action = "main" if _menu == "duel" else "back"
