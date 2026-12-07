@@ -99,6 +99,7 @@ var _duel_join_input: LineEdit
 var _duel_join_btn: Button
 var _duel_ip_input: LineEdit
 var _duel_ip_btn: Button
+var _duel_classic_lan_btn: Button
 var _duel_room_status: Label
 
 # Players tab state
@@ -1793,6 +1794,14 @@ func _build_duel_view() -> void:
 	_duel_ip_btn.pressed.connect(_on_duel_ip_pressed)
 	wrow.add_child(_duel_ip_btn)
 
+	# Classic LAN screen: browse/host on the local network. This panel stays join-only;
+	# the button only hands off to the screen that already knows how to host.
+	_duel_classic_lan_btn = Button.new()
+	_duel_classic_lan_btn.text = _t("classic_lan_btn")
+	_duel_classic_lan_btn.custom_minimum_size = Vector2(0, 34)
+	_duel_classic_lan_btn.pressed.connect(_on_duel_classic_lan_pressed)
+	wv.add_child(_duel_classic_lan_btn)
+
 	_build_trace_row(body)
 	_refresh_pool_selector_ui()
 
@@ -1955,6 +1964,13 @@ func _do_duel_join(code: String) -> void:
 	_joining_game = _selected_game
 	_duel_room_status.text = _t("connecting")
 	_set_hub_status(_t("connecting"))
+
+
+func _on_duel_classic_lan_pressed() -> void:
+	if not Paths.has_game(_selected_game):
+		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
+		return
+	open_classic_lan_requested.emit(_selected_game)
 
 
 func _on_duel_ip_pressed() -> void:
