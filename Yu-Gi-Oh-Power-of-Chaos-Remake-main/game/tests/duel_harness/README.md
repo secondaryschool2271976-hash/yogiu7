@@ -3309,3 +3309,22 @@ draft and lost it to a check that already existed; those corrections are part of
    where they are; a 3x-frame run is requested as confirmation, not as a hunt.
 9. **`record_only` unchanged**: RECORD, never a pass, PF27/PF28.
 
+### 62. A UI cell that only passes when the window is forced to the canvas size is measuring the harness
+
+**Looks like.** A UI cell that clicks at CANVAS coordinates and fires the click with `Input.parse_input_event`. `project.godot`
+stretches an 800x600 canvas into a 1200x900 window, so on any box not forced to 800x600 the click lands outside the button.
+
+**Measured, by the chat lane, and then hidden by its own setup.** Its runs carried a screen-size flag that made the stretch the
+identity, so it reported 13 checks 0 failed where the ship lane measured 13 checks 6 failed, and the same 5-of-6 signature on
+`hover_press`. After the cells were corrected to `get_viewport().get_final_transform() * rect.get_center()` with `push_input`, all
+five cell families pass at 800x600 forced, 1280x720 forced, and the default 1200x900.
+
+**The rule.** A UI cell that only passes when the window is forced to the canvas size is measuring the harness's assumption, not the
+game. A cell must be run at a size it did not choose, and a flag that makes a transform the identity is a flag that removes the
+measurement.
+
+**The second half, which matters more.** When two lanes disagree about the same cell, the disagreement is evidence about the
+instrument, not about who is right. This is the fifth time today that a number moved because something in the harness was doing the
+work rather than the card: entry 54 (a counter inside an exclusive bucket), entry 57 (a cell colour read as a control verdict), entry
+60 (an honest declaration charged as a failure), entry 61 (a swap with no control), and now a transform that was the identity only in
+the run that reported green. In every one of them the wrong number was the one produced by the lane that owned the cell.
