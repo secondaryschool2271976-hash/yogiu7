@@ -84,6 +84,60 @@ func _screen() -> Node:
 	return Game._screen
 
 
+## --- Stable accessors -------------------------------------------------------------------
+## Game._screen is not always the node that owns the duel while a modal dialog or a list
+## window is up, so an eval written as s._duel goes blind at exactly the moment the thing
+## under test appears. These follow the owner instead of the current screen: they search the
+## tree for the node whose _duel is set. Usable from any {"eval": ...} or {"waitfor": ...}
+## step as duel(), dlg(), dlg_list(); they take no arguments and never fail.
+
+func duel_screen() -> Node:
+	return _find_duel_owner(get_tree().root)
+
+
+func _find_duel_owner(n: Node) -> Node:
+	if n.get("_duel") != null:
+		return n
+	for c in n.get_children():
+		var r := _find_duel_owner(c)
+		if r != null:
+			return r
+	return null
+
+
+## The live duel object, whatever is on top of it.
+func duel() -> Variant:
+	var scr := duel_screen()
+	return null if scr == null else scr.get("_duel")
+
+
+## The dialog that is up right now as the engine's own dictionary, or {} when none is up.
+## Keys are the engine's: "msg", "type", "literal", "subs", "buttons", "default", ...
+func dlg() -> Dictionary:
+	var d = duel()
+	if d == null:
+		return {}
+	var o = d.get("dialog_open")
+	return o if o is Dictionary else {}
+
+
+## The list window that is up right now (duel.list_open), or {} when none is up.
+func dlg_list() -> Dictionary:
+	var d = duel()
+	if d == null:
+		return {}
+	var o = d.get("list_open")
+	return o if o is Dictionary else {}
+
+
+## Convenience for the arrival assert and for lanes reading the board with a dialog open.
+func lp() -> Array:
+	var scr := duel_screen()
+	if scr == null or not scr.has_method("_shown_lp"):
+		return []
+	return scr._shown_lp()
+
+
 ## Punto del lienzo (800x600) -> pixeles de la ventana. El proyecto estira el lienzo al tamaño de la
 ## ventana (stretch canvas_items, aspect keep) y Input.parse_input_event trabaja en pixeles de
 ## ventana: un punto del lienzo usado tal cual cae corto en cualquier ventana que no sea 800x600, y

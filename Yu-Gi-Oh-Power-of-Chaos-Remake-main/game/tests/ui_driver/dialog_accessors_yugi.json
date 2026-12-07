@@ -1,0 +1,107 @@
+{
+ "boot": "call:g.open_card_effect_test({\"game\":\"yugi\",\"hand_p\":[1003,21,81],\"fusion_p\":[2694]})",
+ "steps": [
+  {
+   "wait": 900
+  },
+  {
+   "move": [
+    315,
+    575
+   ]
+  },
+  {
+   "wait": 20
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": 60
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "waitfor": "dlg().get('msg') == 91",
+   "max": 600
+  },
+  {
+   "wait": 60
+  },
+  {
+   "shot": "d91"
+  },
+  {
+   "eval": "dlg().get('msg') == 91 and duel() != null and duel_screen() != null"
+  },
+  {
+   "eval": "dlg().get('type') == 0 and dlg_list().is_empty() and not dlg().is_empty()"
+  },
+  {
+   "move": [
+    530,
+    335
+   ]
+  },
+  {
+   "wait": 30
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "waitfor": "dlg().is_empty()",
+   "max": 300
+  },
+  {
+   "wait": 60
+  },
+  {
+   "eval": "dlg_list().size() == 3 and dlg_list().has('p') and dlg_list().has('loc') and dlg_list().has('mode')"
+  },
+  {
+   "move": [
+    398,
+    300
+   ]
+  },
+  {
+   "wait": 40
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "waitfor": "dlg().get('msg') == 92",
+   "max": 600
+  },
+  {
+   "wait": 60
+  },
+  {
+   "shot": "d92"
+  },
+  {
+   "eval": "dlg().get('msg') == 92 and lp() == [8000, 8000]"
+  },
+  {
+   "move": [
+    530,
+    335
+   ]
+  },
+  {
+   "wait": 30
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": 90
+  },
+  {
+   "eval": "duel() != null and dlg().is_empty() and duel_screen() == s"
+  }
+ ]
+}
