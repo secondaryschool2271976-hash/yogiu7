@@ -1383,11 +1383,17 @@ R6. **A guard that charges a declared answer as a fallback, and the commit that 
    different run. It was a different cell.
 
    What is still owed, and it is a run rather than an argument: the half of the pair that proves the guard is not
-   weakened needs a cell that declares nothing AND opens a prompt; RO-B opens none, so it cannot serve. The Stratos
+   weakened needs a cell that declares nothing AND opens a prompt; RO-B opens none, so it cannot serve. That cell is
+   authored and handed to the card lane rather than added to the corpus: `guard_undeclared_prompt.json`, md5
+   `408276095817de54c18a68b0008389c2`, one cell - card 2532's optional gate from the GY on `fd_2532_gate.json`'s
+   decline board, every declaration removed and `act.auto_answer: -1` the only added key so the gate opens instead of
+   being auto-answered. It must print PUMP GAP, then `LIVE_CHOICE dialog 0`, then `DLG GUARD ... (fallback)`, with
+   `DLG FALLBACKS cells=1 answers=1` and RED on those two guards alone. Unrun when this was written. The route is
+   `_pump_live` (7852 on the activate path), not `_pump_choices`, which returns at 9555 when nothing is declared. The Stratos
    control's green now waits on a product fix rather than a harness one, because its expect depends on the search.
    Until a run shows both, the prompt-open change of entry 33 keeps its UNMEASURED label.
 
-   Register state after the re-landing: `record-only-harness` tip `8f8b827` (`53f20e3` the withdrawal, `350e7ef` the
-   re-landing, `bfebe5e` and `8f8b827` the two entry-35 rewrites), harness README md5
-   `c14085559d265be22d7cb2ae9cb1c261`, 1,880 lines, 35 entries, driver md5 verified from the remote blob as
+   Register state after the re-landing: `record-only-harness` tip `4b74fb3` (`53f20e3` the withdrawal, `350e7ef` the
+   re-landing, `bfebe5e`/`8f8b827` the entry-35 rewrites, `4b74fb3` the guard cell), harness README md5
+   `7300cd2ba7519bafaee4eb03cf0d91ca`, 1,889 lines, 35 entries, driver md5 verified from the remote blob as
    `38c6c79524d84bc905ee75888cda588b`, 12,203 lines. The consolidation revision stays held.
