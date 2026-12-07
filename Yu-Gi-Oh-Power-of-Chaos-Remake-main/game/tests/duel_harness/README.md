@@ -3432,3 +3432,34 @@ too, because it pre-flights the same way and produced the same false PF12 reject
 The `_pf_cat`-based PF12 existence fallback is now unreachable for any walk; it is left in place rather than deleted
 because the same catalogs still answer "is this id a pack card" elsewhere, and deleting a fallback without a replacement
 is how the next false reject gets built.
+
+## The click-route population: eleven cells, nine pinned runners (2026-12-07, pre-patch helper f332c5f)
+
+Every cell below drives the real duel scene through `_mouse` (tests/duel_harness/ui_kitab.gd:84), `_rclick` (:129) or
+`_list_marks` (:702), which pass canvas points straight to `Input.parse_input_event` before 0dad3d4. Each runner pins the
+window to the canvas, so the transform is identity and the defect cannot show:
+
+    tests/cells/kit.sh:7                  xvfb-run -a -s "-screen 0 800x600x24" $GODOT --resolution 800x600   (ui_kitab)
+    tests/cells/run.sh:7                  same pin                                                             (ui_driver)
+    tests/cells/ctl_hand_native_list.sh:17, ctl_mark_list.sh:15, ctl_hand_activate.sh:13  same pin            (ui_kitab)
+    tests/duel_harness/run_drop.sh:26-29, run_scene_probe.sh:14-17, run_silent.sh:9-12, run_rig_identity.sh:3    same pin
+
+The eleven, and nothing else, need re-running when the helper changes:
+
+    1. 2574 Exodia, GAME=joey      --card=2574 --field_p=21:0:0,21:1:0,21:2:0,21:3:0,21:4:0     (kit.sh)
+    2. 2574 Exodia, GAME=yugi      same arguments                                             (kit.sh)
+    3. 2574 Exodia, GAME=kaiba     same arguments                                             (kit.sh)
+    4. 3137 effect destruction, joey   Dark Hole 335 + Dragon 81 on field, --grave_p=3137      (kit.sh)
+    5. 3137 effect destruction, yugi   same arguments                                         (kit.sh)
+    6. 1008 Monster Reborn, gy 2561, --activate=1 --list_tap=1 --list_slot=0                  (ctl_hand_native_list.sh)
+    7. control 1008, empty graveyard - must stay RED                                          (ctl_hand_native_list.sh)
+    8. marks, 1081, --list_marks=0,1,2,1,3,4                                                  (ctl_mark_list.sh)
+    9. scroll, 1081, --list_wheel=3 --list_marks=4                                            (ctl_mark_list.sh)
+   10. 3237 / 3314 / 3227 hand activation and its negative                                    (ctl_hand_activate.sh)
+   11. 3176 joey (f3176c_joey.json, expects 'Choose a card') and the fusion list (fp2_joey.json, zone 0 == 216)   (run.sh)
+
+A cell on this list that reads green was measured with the window pinned to the canvas; it says nothing about an unpinned
+run. One of the eleven is measured both ways, cell 6 on the pre-patch helper f332c5f: pinned, PASS with all five markers and
+board `field=["z0:2561D@2500/2000"] gy=[1008]`; unpinned, rc=124 VOID with `win=(1280, 1024) cs=(800, 600)`, the engine
+dialog left open at `hover=-1 pressed=-1` until the timeout. The other ten are the population to re-run, not a set known to
+fail.
