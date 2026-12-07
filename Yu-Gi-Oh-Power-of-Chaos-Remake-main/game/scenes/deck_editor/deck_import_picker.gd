@@ -183,7 +183,9 @@ func _build_ui() -> void:
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.custom_minimum_size = Vector2(0, 300)
+	# 300 dejaba el panel mas alto que la ventana y el boton de importar caia fuera de la
+	# pantalla: el jugador seleccionaba una fila y no habia nada que pulsar.
+	_scroll.custom_minimum_size = Vector2(0, 160)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.get_v_scroll_bar().custom_minimum_size.x = 26
 	root.add_child(_scroll)
