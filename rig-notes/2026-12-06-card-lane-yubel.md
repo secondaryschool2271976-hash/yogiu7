@@ -790,3 +790,12 @@ Measured on that route, two cells each, one process:
   takes that monster's 2100 ATK off the opponent: LP 5900. Both GREEN.
 Three of the four clauses now have a legal-board measurement with a control that can fail: 3216, 3202,
 2563. 3203's Tribute clause is the one left.
+
+## 3203 Terra Firma has no clause in the code (checked on the hook branch)
+
+Searched duel/ for 3203: the only hits are the two recipe-adjacent ones I added and two reads in
+custom_effects_traps.gd belonging to "Terra Firma Gravity" (3313), which asks whether you control
+Terra Firma. There is no handler for Terra Firma's own Tribute clause anywhere in the tree, so it is
+not "a working handler nobody can reach" like 2563's burn and 3202's +1000 - it is a clause that was
+never written. Nothing to measure on a legal board until a handler exists; the recipe makes the card
+summonable, which is the prerequisite.
