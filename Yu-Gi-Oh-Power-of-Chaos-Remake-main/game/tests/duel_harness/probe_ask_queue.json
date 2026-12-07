@@ -85,7 +85,12 @@
    "expect_can": true,
    "expect": {
     "p1.up.1": false,
-    "p1.up.0": true
+    "p1.up.0": true,
+    "p0.dlgseen": 2,
+    "p0.dlgmsg.0": 204,
+    "p0.dlgtype.0": 1,
+    "p0.dlghas.204": 1,
+    "p0.dlgtext.has:Choose the target": 1
    }
   },
   {
