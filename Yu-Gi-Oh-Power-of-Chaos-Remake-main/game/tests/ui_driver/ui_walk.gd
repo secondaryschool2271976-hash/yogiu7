@@ -138,6 +138,49 @@ func lp() -> Array:
 	return scr._shown_lp()
 
 
+## Read-only board read for asserts: what the engine itself holds in each pile and zone right
+## now, so a step file can say "Polymerization is in the S/T zone" instead of describing a
+## screenshot. Player 0 is the human; pass 1 for the opponent. Empty when no duel is up.
+func board(p := 0) -> Dictionary:
+	var d = duel()
+	if d == null:
+		return {}
+	var mon: Array = []
+	var mon_fd: Array = []
+	var atk: Array = []
+	var dfn: Array = []
+	var st: Array = []
+	var st_fd: Array = []
+	var hand_ids: Array = []
+	var grave_ids: Array = []
+	for z in range(0, 5):
+		mon.append(CustomDuelOps.zone_id(d, p, z))
+		mon_fd.append(CustomDuelOps.zone_id(d, p, z) != 0 and not CustomDuelOps.is_face_up(d, p, z))
+		atk.append(CustomDuelOps.eff_atk(d, p, z))
+		dfn.append(CustomDuelOps.eff_def(d, p, z))
+	for z in range(5, 10):
+		var sid: int = CustomDuelOps.zone_id(d, p, z)
+		st.append(sid)
+		st_fd.append(sid != 0 and not CustomDuelOps.is_face_up(d, p, z))
+	for i in range(0, CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_HAND)):
+		hand_ids.append(CustomDuelOps.raw_id(d, CustomDuelOps.pile_entry(d, p, CustomDuelOps.LOC_HAND, i) & 0xfff))
+	for i in range(0, CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_GRAVE)):
+		grave_ids.append(CustomDuelOps.raw_id(d, CustomDuelOps.pile_entry(d, p, CustomDuelOps.LOC_GRAVE, i) & 0xfff))
+	return {
+		"p": p,
+		"hand": CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_HAND),
+		"hand_ids": hand_ids,
+		"grave": CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_GRAVE),
+		"grave_ids": grave_ids,
+		"deck": CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_DECK),
+		"fusion": CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_FUSION),
+		"banish": CustomDuelOps.pile_count(d, p, CustomDuelOps.LOC_BANISH),
+		"mon": mon, "mon_fd": mon_fd, "atk": atk, "def": dfn,
+		"st": st, "st_fd": st_fd,
+		"lp": lp(),
+	}
+
+
 ## Punto del lienzo (800x600) -> pixeles de la ventana. El proyecto estira el lienzo al tamaño de la
 ## ventana (stretch canvas_items, aspect keep) y Input.parse_input_event trabaja en pixeles de
 ## ventana: un punto del lienzo usado tal cual cae corto en cualquier ventana que no sea 800x600, y
