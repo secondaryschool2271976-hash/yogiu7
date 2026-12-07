@@ -799,3 +799,21 @@ Terra Firma. There is no handler for Terra Firma's own Tribute clause anywhere i
 not "a working handler nobody can reach" like 2563's burn and 3202's +1000 - it is a clause that was
 never written. Nothing to measure on a legal board until a handler exists; the recipe makes the card
 summonable, which is the prerequisite.
+
+## The NewLadder boot error is build-100's, not this branch's
+
+Every run in this lane prints "Parse Error: Identifier NewLadder not declared" at game.gd:1075/1076,
+then assets.gd fails to compile and the game autoload fails to instantiate. It is present in the
+red-before run taken on the pristine build-100 base a835fbd6, before any recipe in this lane existed,
+so nothing here introduced it and pushing this branch carries nothing new.
+
+Inside the tree: game/core/new_ladder.gd exists and declares class_name NewLadder, but the worktree's
+.godot/global_script_class_cache.cfg does not list NewLadder, so the class never registers and the
+autoload cannot resolve it at parse time. Consistent with new_ladder.gd failing to compile for its own
+reason, which is not investigated here and is not claimed - it is a next-lane item, and a real one: a
+tree whose game autoload cannot instantiate cannot boot the game, even though the duel scene runs and
+the measurements above are sound.
+
+Base: this worktree was created from 342fbed0 and the branch commits sit on top. origin/build-100 has
+since moved ahead and now contains dcffd80e (3250) and 6c7935af (the eight recipes); HEAD does not
+contain the current build-100, and the hook plus the fixtures are what is not in build-100 yet.
