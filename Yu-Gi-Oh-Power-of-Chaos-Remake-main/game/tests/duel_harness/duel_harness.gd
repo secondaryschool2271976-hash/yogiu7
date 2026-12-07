@@ -8425,10 +8425,14 @@ func _list_row_card(target, row: int) -> int:
 	# which is a card in either database. Read the word AT the address, mask 0xfff and resolve it - the same pair of
 	# calls board() uses for hand_ids (pile_entry then raw_id). Read here, inside the pick path, so the field is what
 	# the row holds at the MOMENT OF THE PICK, not what the list held when it opened.
-	var addr: int = int(target.f5419b0(int(l.get("p", 0)), int(l.get("loc", -1)), row))
-	if addr == 0:
+	# A native list is the engine buffer itself, and the window draws row k from f4073f0(k) (duel_list_window.gd
+	# _draw). Reading the row through f5419b0 + a masked word gave 0 and 1122 on a list whose rows were 669/673/720/
+	# 958, because that address pair describes the selection/graveyard lists (loc 0xd/0xe), not loc -1. Read the
+	# entry the window draws and resolve it, so this number is the card the player had under his finger.
+	var e: int = int(target.f4073f0(row))
+	if e == 0:
 		return -1
-	return int(CustomDuelOps.raw_id(target, int(target.m.u32(addr)) & 0xfff))
+	return int(target.cards.id_of(e))
 
 
 func _log_list_pick(target, row: int, row_card: int) -> void:
@@ -10155,6 +10159,20 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			if li >= picks.size():
 				_pump_gap(sc, "list window #%d opened with no declared list_picks entry; row 0 was picked by default" % (li + 1))
 			var n_rows: int = int(ui.f4073e0())  # real UI returns the row count (int); the earlier .size() only worked on the stub
+			# The list as the window draws it (entry k comes from f4073f0(k), duel_list_window.gd _draw), printed next to
+			# the deck pile in order and the card the pick actually added: a re-sort at list build, or a row index used as a
+			# pile position, both show up on this line and nowhere else.
+			var _ents := []
+			# Read the five slots the window can draw, not just the declared rows: an entry past the count is what the
+			# window shows (and makes tappable) when slot_exists is not bounded by the row count.
+			for _k in maxi(n_rows, 5):
+				var _e: int = int(ui.f4073f0(_k))
+				_ents.append(int(ui.cards.id_of(_e)) if _e != 0 else 0)
+			var _deck := []
+			var _dn: int = CustomDuelOps.pile_count(ui, 0, CustomDuelOps.LOC_DECK)
+			for _k in _dn:
+				_deck.append(int(ui.cards.id_of(int(CustomDuelOps.pile_entry(ui, 0, CustomDuelOps.LOC_DECK, _k)))))
+			print("  LIST ENTRIES ", str(_ents).replace(" ", ""), " rows=", n_rows, " | DECK ORDER ", str(_deck).replace(" ", ""), " n=", _dn)
 			if row < 0 or row >= n_rows:
 				_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
 			li += 1
@@ -11141,6 +11159,13 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 			_pump_gap(sc, "pile list opened with no declared list_picks entry; row 0 picked by default")
 		cnt["li"] = li + 1
 		var n_rows: int = int(duel.f4073e0())
+		# The list as the window draws it: entry k is drawn from f4073f0(k) (duel_list_window.gd _draw). Printed
+		# next to the card the pick actually added so a row-vs-pile-position slip is visible on the record.
+		var _ents := []
+		for _k in n_rows:
+			var _e: int = int(duel.f4073f0(_k))
+			_ents.append(int(duel.cards.id_of(_e)) if _e != 0 else 0)
+		print("  LIST ENTRIES [", str(_ents).replace(" ", ""), "] rows=", n_rows)
 		var _lrow_card: int = _list_row_card(duel, row)
 		print("  LIVE_CHOICE list row %d of %d kind=%s (custom_pick=%s) card=%d" % [row, n_rows, ("custom" if duel.list_open.has("custom_pick") else "native"), str(duel.list_open.get("custom_pick", {}).keys()), _lrow_card])
 		_log_list_pick(duel, row, _lrow_card)

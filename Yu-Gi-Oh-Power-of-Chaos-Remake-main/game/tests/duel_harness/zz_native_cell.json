@@ -1,0 +1,20 @@
+{
+ "scenarios": [
+  {
+   "name": "N1 monster reborn GY[1504 orig, 2555 Avian] tap row1 -> field.0 must be 2555",
+   "hand": [[1008], []],
+   "grave": [[1504, 2555], []],
+   "act": {"p": 0, "card": 1008, "loc": "hand", "kind": "activate", "phase": 2, "needs_prompt": true, "list_picks": [1]},
+   "expect_can": true,
+   "expect": {"p0.field.0": 2555}
+  },
+  {
+   "name": "N2 monster reborn GY[1504 orig, 2555 Avian] tap row0 -> field.0 must be 1504",
+   "hand": [[1008], []],
+   "grave": [[1504, 2555], []],
+   "act": {"p": 0, "card": 1008, "loc": "hand", "kind": "activate", "phase": 2, "needs_prompt": true, "list_picks": [0]},
+   "expect_can": true,
+   "expect": {"p0.field.0": 1504}
+  }
+ ]
+}
