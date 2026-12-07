@@ -656,7 +656,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 							CustomDuelOps.send_zone_to_gy(duel, pl, zz)
 					CustomDuelOps.discard_hand_n(duel, pl)
 				CustomDuelOps.after_queue(duel, func() -> void:
-					CustomDuelOps.pick_pile_then(duel, opp, opp, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx), true, func(opp_mon_i: int) -> void:
+					CustomDuelOps.pick_pile_then(duel, opp, opp, CustomDuelOps.LOC_DECK, func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx), true, func(opp_mon_i: int) -> void:
 						var nz: int = CustomDuelOps.special_summon_from_pile(duel, opp, CustomDuelOps.LOC_DECK, opp_mon_i, opp, true, false)
 						if nz >= 0:
 							CustomDuelOps.last_turn_battle(duel, opp, nz, p, keep_z))))

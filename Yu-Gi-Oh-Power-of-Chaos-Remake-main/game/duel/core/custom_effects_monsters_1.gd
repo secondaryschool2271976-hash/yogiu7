@@ -2826,7 +2826,7 @@ static func on_continuous_enforce(duel) -> void:
 		var had_serp := bool(pf.get("serpentine_on_field", false))
 		var now_serp = CustomDuelOps.find_zone_of_id(duel, pl, 2762, true) >= 0
 		if had_serp and not now_serp and not CustomDuelOps.net_remote_owner(duel, pl) and CustomDuelOps.find_pile_index_by_id(duel, pl, CustomDuelOps.LOC_DECK, 2762) >= 0: # Serpentine Princess: returned from field to Deck -> SS 1 Lv<=3 from Deck
-			CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 3, true, func(si: int) -> void:
+			CustomDuelOps.choose_pile_then(duel, pl, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_monster(d, idx) and not CustomDuelOps.is_extra_deck_monster(d, idx) and CustomDuelOps.monster_level(d, idx) <= 3, true, func(si: int) -> void:
 				if CustomDuelOps.free_monster_zone(duel, pl) >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, pl, CustomDuelOps.LOC_DECK, si, pl, true, false))
 		pf["serpentine_on_field"] = now_serp
