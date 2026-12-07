@@ -86,7 +86,7 @@
     "p0.up.0": true,
     "p1.atkpos.0": false
    },
-   "note": "RED on build-100 at 71dd4b4b and the first cell 1330 has ever had: the card flips up (up.0 passes) and 37 keeps its Attack Position. No prompt opens and no guard fires, so this is not an unanswered question - the effect does nothing. The cell below is the second board that rules out a picker. No control: with nothing changing, an inverted claim about 37 staying put cannot fail, so the harness would report CONTROL BROKEN and that is the same finding counted twice."
+   "note": "RED before the fix on 6def337b (the card flipped up and 37 kept Attack Position: no prompt, no guard, so the effect did nothing) and GREEN with the fix, which adds a 1330 case to CustomEffectsMonsters1.on_summon_or_flip: pick 1 face-up monster on the field and flip its battle position. The card's text (translations/arabic-cards.json, id 1330, Bite Shoes) is FLIP: change the battle position of 1 face-up monster on the field. No control: with nothing changing before the fix, an inverted claim about 37 staying put could not fail and the harness would report CONTROL BROKEN, which is the same finding counted twice. The probe cell below is the two-target board that ruled out a picker."
   },
   {
    "name": "PROBE 1330 with two face-up targets: the engine opens no picker and changes no position",

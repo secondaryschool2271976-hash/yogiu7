@@ -1791,6 +1791,29 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_zone_then(duel, p, tb_pred, true, true, func(first: Dictionary) -> void:
 					CustomDuelOps.bounce_zone(duel, int(first["p"]), int(first["z"]))
 					tb_second.call(int(first["p"]), int(first["z"])))
+		585: # Greenkappa FLIP: choose 2 Spell/Trap cards on the field and destroy them. A face-down one is
+			# revealed first; the printed parenthetical only decides what happens if it is not a Spell or Trap, and a
+			# face-down card in a Spell/Trap zone is one, so both picks are destroyed here. Added 2026-12-07: the card
+			# is base-pack and the ported engine's own row does nothing (measured: both face-down cards stayed in place,
+			# no prompt, no guard).
+			if kind == "flip_summon" or kind == "flipped":
+				var gk_pred := func(_d, _pl, zz, idx): return zz >= 5 and zz < 11 and idx != 0
+				var gk_second := func(f_p: int, f_z: int) -> void:
+					CustomDuelOps.choose_zone_then(duel, p, func(_d, pl, zz, idx): return zz >= 5 and zz < 11 and idx != 0 and not (pl == f_p and zz == f_z), true, true, func(second: Dictionary) -> void:
+						CustomDuelOps.destroy_zone(duel, int(second["p"]), int(second["z"])))
+				CustomDuelOps.choose_zone_then(duel, p, gk_pred, true, true, func(first: Dictionary) -> void:
+					CustomDuelOps.destroy_zone(duel, int(first["p"]), int(first["z"]))
+					gk_second.call(int(first["p"]), int(first["z"])))
+		1330: # Bite Shoes FLIP: change the battle position of 1 face-up monster on the field.
+			# Added 2026-12-07: no case anywhere and the flip moved nothing (measured: 37 kept Attack Position, no
+			# prompt, no guard).
+			if kind == "flip_summon" or kind == "flipped":
+				var bs_flt := func(_d, pl, zz, idx): return zz < 5 and idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and not (pl == (p & 1) and zz == z)
+				CustomDuelOps.choose_zone_then(duel, p, bs_flt, true, true, func(pick: Dictionary) -> void:
+					var bsp: int = int(pick["p"])
+					var bsz: int = int(pick["z"])
+					var to_def: bool = CustomDuelOps.is_atk_pos(duel, bsp, bsz)
+					CustomDuelOps.change_position(duel, bsp, bsz, 1 if to_def else 0, 1))
 		729: # Dark-Eyes Illusionist FLIP: designate 1 monster; while this card stays face-up that monster cannot
 			# attack. Added 2026-12-07: the card had no case anywhere in the custom layer and its flip moved nothing
 			# (measured on c3ee6246, f_729.json: p1.canatk.0 stayed true). The designation is stored on 729's own

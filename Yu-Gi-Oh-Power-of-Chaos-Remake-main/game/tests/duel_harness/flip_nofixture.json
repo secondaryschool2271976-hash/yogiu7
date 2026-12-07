@@ -27,7 +27,10 @@
    "act": {
     "p": 0,
     "z": 0,
-    "kind": "native_flip_summon"
+    "kind": "native_flip_summon",
+    "list_picks": [
+     0
+    ]
    },
    "expect": {
     "p0.up.0": true,
@@ -35,7 +38,8 @@
     "p1.field.6": 0,
     "p1.grave.has:2971": true
    },
-   "note": "RED on build-100 at c3ee6246, classification PRODUCT DEFECT. The card flips up (up.0 passes) and both face-down cards stay where they are: no prompt opens, no guard fires, no PUMP GAP. 585 is base-pack, so CustomCardEffects.handles(585) is false by design (NATIVE_OVERRIDES has five entries and 585 is not one), which means the ported engine owns this card and the engine does nothing. No control: with nothing changing, an inverted claim about the cards staying cannot fail, so a control here would read CONTROL BROKEN and count the same defect twice. This is the first cell 585 has ever had."
+   "note": "RED before the fix on 6def337b (both face-down cards stayed, no prompt, no guard) and the flip did nothing because 585 is base-pack and the ported engine's row for it does nothing. GREEN with the fix, which adds a 585 case to CustomEffectsMonsters1.on_summon_or_flip: choose 2 Spell/Trap cards on the field and destroy them. The cell declares hot_seat and list_picks [0] because the fix asks the player which two cards; one pick and not two because the first pick has two candidates and opens a window while the second is taken on the single-candidate path with no window - declaring [0,0] measured as one unused pick. Text (translations/arabic-cards.json, id 585, Greenkappa): choose 2 Spell or Trap cards on the field and destroy them; a face-down one is revealed first, and if it is a Spell or Trap it is destroyed, otherwise returned.",
+   "hot_seat": true
   },
   {
    "name": "1307 Bubonic Vermin FLIP: the second copy in the deck is special summoned face-down",
