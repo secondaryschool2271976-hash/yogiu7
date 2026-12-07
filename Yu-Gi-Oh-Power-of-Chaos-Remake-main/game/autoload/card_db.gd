@@ -122,7 +122,7 @@ func _try_load_db_cache() -> bool:
 		return false
 	var parsed: Variant = f.get_var(false)
 	f.close()
-	if not (parsed is Dictionary) or int(parsed.get("v", 0)) != 6:
+	if not (parsed is Dictionary) or int(parsed.get("v", 0)) != 7:
 		return false
 	if str(parsed.get("key", "")) != _db_cache_key():
 		return false
@@ -151,7 +151,7 @@ func _save_db_cache() -> void:
 	if f == null:
 		return
 	f.store_var({
-		"v": 6,
+		"v": 7,
 		"key": _db_cache_key(),
 		"cards": cards,
 		"extra_cards": extra_cards,
@@ -165,6 +165,45 @@ func _save_db_cache() -> void:
 		DirAccess.rename_absolute(tmp, cache_file)
 	else:
 		DirAccess.remove_absolute(tmp)
+
+
+## Las cartas base traen kind_bits (2 bits de (prop>>18)&3), que no distingue
+## campo de equipo ni continuo de juego rapido, y ningun campo prop. El subtipo
+## exacto (prop>>17)&7 si esta en common/bin/card_prop.bin, una palabra por index.
+## Se rellena subcategory al cargar para que los filtros clasifiquen por el flag
+## real de la carta y no por su nombre. Sin card_prop.bin no cambia nada.
+var _native_prop_words := PackedByteArray()
+var _native_prop_words_read := false
+
+
+func _native_prop_word(card: Dictionary) -> int:
+	var idx := int(card.get("index", 0))
+	if idx <= 0:
+		return 0
+	if not _native_prop_words_read:
+		_native_prop_words_read = true
+		var path := Assets.resolve("common/bin/card_prop.bin")
+		if path != "":
+			_native_prop_words = FileAccess.get_file_as_bytes(path)
+	if (idx + 1) * 4 > _native_prop_words.size():
+		return 0
+	return _native_prop_words.decode_u32(idx * 4)
+
+
+func _fill_native_subcategory(card: Dictionary) -> void:
+	if str(card.get("category", "")) != "spell" and str(card.get("category", "")) != "trap":
+		return
+	if str(card.get("subcategory", "")).strip_edges() != "":
+		return
+	if int(card.get("prop", 0)) != 0:
+		return
+	match (_native_prop_word(card) >> 17) & 7:
+		1: card["subcategory"] = "counter"
+		2: card["subcategory"] = "field"
+		3: card["subcategory"] = "equip"
+		4: card["subcategory"] = "continuous"
+		5: card["subcategory"] = "quickplay"
+		6: card["subcategory"] = "ritual"
 
 
 func load_db() -> void:
@@ -197,6 +236,7 @@ func load_db() -> void:
 					card["arab_image"] = arab_img
 			elif card.has("arab_image") and is_card_back_image(card.get("arab_image", null), card):
 				card.erase("arab_image")
+			_fill_native_subcategory(card)
 			cards.append(card)
 			_by_internal_id[iid] = card
 	for extra: Dictionary in extra_cards:
