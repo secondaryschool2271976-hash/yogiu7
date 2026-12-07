@@ -1,0 +1,53 @@
+{
+ "scenarios": [
+  {
+   "name": "3690 Hero Medal: this Set card is destroyed and sent to the GY by a card effect, then it shuffles itself into the Deck and draws 1 (route: on_set_card_destroyed -> resolve, ev destroyed_set)",
+   "field": [
+    [
+     {
+      "card": 3690,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 3690,
+    "loc": "st",
+    "kind": "native_destroy",
+    "z": 5
+   },
+   "expect": {
+    "p0.deck.has:3690": true,
+    "p0.grave.has:3690": false
+   }
+  },
+  {
+   "name": "3690 RED-BEFORE (expect_fail): the same destruction applied to a different Set trap, so 3690 never reaches the Deck",
+   "field": [
+    [
+     {
+      "card": 2791,
+      "zone": 5,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 2791,
+    "loc": "st",
+    "kind": "native_destroy",
+    "z": 5
+   },
+   "expect": {
+    "p0.deck.has:3690": true
+   },
+   "expect_fail": true,
+   "allow_open_prompt": true
+  }
+ ]
+}

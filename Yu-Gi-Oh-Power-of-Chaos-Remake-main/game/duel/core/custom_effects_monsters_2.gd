@@ -5,6 +5,7 @@ extends RefCounted
 ## across both Core (Duel / DuelMem) and Joey (JoeyEngine / JoeyMem).
 
 const IDS: Array[int] = [
+	3259, 3689,
 	3622, # Destiny HERO - Malicious: GY ignition, banishes itself to Special Summon a second copy from the Deck
 	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
 	2800, 2803, 2805, 2811, 2812, 2813, 2814, 2816, 2817, 2818,
@@ -59,7 +60,7 @@ const IDS: Array[int] = [
 	3653, 3657, 3660,
 ]
 
-const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
+const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089, 3259]
 const UNION_PAIR_IDS := {
 	2914: [2937],        # Des Dendle -> Vampiric Orchis
 	2915: [2969],        # Second Goblin -> Giant Orc
@@ -1697,6 +1698,13 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.optional_one_of(duel, p, cr_texts, [cr_destroy, cr_equip], 0)
 			elif cr_has:
 				cr_destroy.call()
+		3259: # Subterror Behemoth Phospheroglacier FLIP: send 1 card from the Deck to the GY
+			# Clause 1 only. Clause 2 needs a hook on every flip-face-down, which no card here provides yet
+			# - named gap, same shape as 3256 clause 2. Clause 3 is the FLIP_DOWN_CYCLE_IDS entry below.
+			if (kind == "flip_summon" or kind == "flipped") and CustomDuelOps.can_hopt(duel, p, 3259):
+				CustomDuelOps.optional_effect(duel, p, 3259, func() -> void:
+					CustomDuelOps.mark_hopt(duel, p, 3259)
+					CustomDuelOps.mill(duel, p, 1, 1))
 		3059: # Iron Blacksmith Kotetsu FLIP: add 1 Equip Spell from Deck
 			if kind == "flip_summon" or kind == "flipped":
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, func(d, idx, _s): return CustomDuelOps.is_spell(d, idx) and CustomDuelOps.csub(d, idx) == 3, true, func(ei: int) -> void:
@@ -2818,6 +2826,15 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	turn_p &= 1
 	var opp = 1 - turn_p
 	var t = CustomDuelOps.turn_number(duel)
+	# 3689 Destiny HERO - Defender: "During each of the opponent's Standby Phases: the opponent draws 1
+	# card, while this card is in face-up Defense Position." Mandatory, so no dialog and no optional_effect.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		for dz in 5:
+			if CustomDuelOps.zone_idx(duel, opp, dz) == 0 or not CustomDuelOps.is_face_up(duel, opp, dz):
+				continue
+			if CustomDuelOps.zone_id(duel, opp, dz) == 3689 and not CustomDuelOps.is_atk_pos(duel, opp, dz):
+				CustomDuelOps.draw(duel, turn_p, 1)
+				break
 	# Armor Exe (2895): also during the OPPONENT's Standby Phase its controller removes a Spell Counter or it is destroyed.
 	if not CustomDuelOps.is_skill_drain_active(duel):
 		for az in 5:

@@ -3,6 +3,7 @@ extends RefCounted
 ## Faithful implementations for all 146 custom Spell cards (2507..3120) across Core and Joey.
 
 const IDS: Array[int] = [
+	3691,
 	2507, 2517, 2520, 2522, 2530, 2547, 2548, 2549, 2571, 2576,
 	2577, 2579, 2597, 2598, 2599, 2604, 2607, 2608, 2610, 2615,
 	2619, 2622, 2645, 2646, 2647, 2649, 2653, 2654, 2655, 2656,
@@ -289,6 +290,15 @@ static func _dha_gy_targets(duel, p: int) -> Array:
 	return out
 
 
+static func _count_extra_in_gy(duel, p: int) -> int:
+	var n := 0
+	var cnt: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE)
+	for i in cnt:
+		if CustomDuelOps.is_extra_deck_monster(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, i)):
+			n += 1
+	return n
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
@@ -307,6 +317,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return rb_k and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3272) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3272) >= 0)
 	if cid == 3659: # Heroic Chance: needs a face-up "Heroic" monster you control, once per turn
 		return _heroic_zone(duel, p) >= 0 and CustomDuelOps.can_hopt(duel, p, 3659, 1)
+	if cid == 3691: # Legacy of a HERO: 2 Fusion Monsters from the GY to the Extra Deck, then draw 3
+		# "that list a HERO monster as material" is NOT checked: the tree has no card-text or material
+		# lookup, so any Fusion Monster in the GY counts - named gap, same shape as 3212.
+		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) >= 2 and _count_extra_in_gy(duel, p) >= 2
 	if cid == 3170: # Fifth Hope
 		return _fh_gy_count(duel, p) >= 5
 	if cid == 2646: # Skyscraper 2 - Hero City: needs a free monster zone and an "Elemental HERO" in the GY that was destroyed by battle (same predicate as the resolver)
@@ -640,6 +654,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				return
 			CustomDuelOps.add_stat_mod(duel, p, hc_z, CustomDuelOps.eff_atk(duel, p, hc_z), 0, true)
 			CustomDuelOps.set_zflag_net(duel, p, hc_z, "cannot_direct_turn", CustomDuelOps.turn_number(duel)))
+		return true
+	if cid == 3691: # Legacy of a HERO
+		var lh_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_extra_deck_monster(d, idx)
+		_pick_n_piles(duel, p, CustomDuelOps.LOC_GRAVE, lh_pred, 2, func(picked: Array) -> void:
+			# _pick_n_piles hands back [slot, pile_idx] pairs; move highest slot first so slots do not shift.
+			var lh_slots: Array = []
+			for pk in picked:
+				lh_slots.append(int(pk[0]))
+			lh_slots.sort()
+			lh_slots.reverse()
+			for si in lh_slots:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, int(si), p, CustomDuelOps.LOC_FUSION)
+			CustomDuelOps.draw(duel, p, 3))
 		return true
 	if cid == 3170: # Fifth Hope: shuffle 5 Elemental HEROs from the GY into the Deck, draw 2 (3 if nothing else on field/hand)
 		if _fh_gy_count(duel, p) >= 5:

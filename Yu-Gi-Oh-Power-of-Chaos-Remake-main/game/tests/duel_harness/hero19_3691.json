@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "3691 Legacy of a HERO: return 2 Fusion Monsters from the GY to the Extra Deck, then draw 3 (route: hand ignition, can_activate + resolve, _pick_n_piles)",
+   "hand": [
+    [
+     3691
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2506,
+     2542
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555,
+     1003,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3691,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "expect": {
+    "p0.grave.has:2506": false,
+    "p0.grave.has:2542": false,
+    "p0.grave.has:3691": true
+   }
+  },
+  {
+   "name": "3691 RED-BEFORE (expect_fail): only one Fusion Monster in the GY, so the Spell must not be offered and no card is drawn",
+   "hand": [
+    [
+     3691
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2506
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555,
+     1003,
+     2521
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3691,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "expect": {
+    "p0.hand.has:1003": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

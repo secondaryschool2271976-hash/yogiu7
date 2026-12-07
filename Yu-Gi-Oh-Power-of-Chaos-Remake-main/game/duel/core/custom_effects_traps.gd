@@ -3,6 +3,7 @@ extends RefCounted
 ## Faithful implementations for all 97 custom Trap cards (2521..3108) across Core and Joey.
 
 const IDS: Array[int] = [
+	3690,
 	2521, 2529, 2553, 2605, 2606, 2621, 2629, 2631, 2644, 2650,
 	2652, 2658, 2707, 2715, 2718, 2720, 2724, 2734, 2737, 2745,
 	2747, 2750, 2751, 2759, 2766, 2769, 2773, 2774, 2779, 2780,
@@ -162,6 +163,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		2791: # Pyro Clock of Destiny
 			return true
 		2792, 2859: # Dark Coffin / Statue of the Wicked (usually trigger on set destroy, allow manual check fail unless event)
+			return ev == "destroyed_set"
+		3690: # Hero Medal: only when this Set card is destroyed and sent to the GY by a card effect.
+			# The hook does not record which player's effect destroyed it, so "by an opponent's card
+			# effect" is NOT distinguished - named gap, same shape as 2792.
 			return ev == "destroyed_set"
 		2796: # D. Tribe
 			return CustomDuelOps.count_monsters(duel, p, false) > 0
@@ -783,6 +788,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			return true
 		2791: # Pyro Clock of Destiny
 			CustomDuelOps.advance_turn_counter_net(duel)
+			return true
+		3690: # Hero Medal: shuffle into the Deck, then draw 1
+			var hm_i: int = _find_in_gy(duel, p, [3690])
+			if hm_i >= 0:
+				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, hm_i, p, CustomDuelOps.LOC_DECK)
+				CustomDuelOps.shuffle_deck(duel, p)
+			CustomDuelOps.draw(duel, p, 1)
 			return true
 		2792: # Dark Coffin
 			# The opponent of the trap's owner selects and executes 1 of the 2 effects.
