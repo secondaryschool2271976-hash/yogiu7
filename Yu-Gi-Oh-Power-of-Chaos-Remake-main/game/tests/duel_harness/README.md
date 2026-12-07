@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: forty ways this instrument has returned a false result
+## Trap register: forty-one ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,11 +545,12 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All forty are one defect wearing forty coats: **the instrument accepts a declaration it does not
+All forty-one are one defect wearing forty-one coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
 tree (it measures nothing and the wrapper reads that as a red), 39 is a key no fixture can use at all, and 40 is an
-instrument that answers YES to a question the engine answers NO.
+instrument that answers YES to a question the engine answers NO. Entry 41 is the first one that is a missing route
+rather than a wrong answer: a prompt the harness cannot answer at all.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -2123,3 +2124,41 @@ neither is a legality instrument and no cell reads attack legality out of them.
 declaration through the port) and asserts it, with a Defense Position control that must read 0 and an Attack Position
 control that must read 1. It goes on the next pass behind entry 39's validator change, and it does not land while a
 sweep is counting on the current driver.
+
+### 41. A target dialog inside a battle drive cannot be answered, so "the player chooses which monster" has no verdict
+
+**Looks like.** 3184 Darkbright's destruction clause, reached the only way it can be reached - a real battle through
+`ai_battle` with `turn_p: 1`, where the port's post-battle routine calls `on_destroyed(by_battle=true)` - opens the
+target prompt (`اختر الهدف`, "choose the target") and correctly destroys nothing until it is answered. The harness
+cannot answer it inside the frame loop. Three declarations, each leaving the dialog open at scenario end: top-level
+`answers: [1]`; `act.dlg_ans: 1`; `act.list_ans: 1` with `dlg: true`. The cell ends `PROMPT LEFT OPEN` with nothing
+destroyed, so the two-bystander assert - the one that would catch "destroyed the wrong monster" - has no verdict at all.
+
+**Why it cannot answer.** The window is a `declare_holder` list dialog, not a `list_open` window. `choose_zone_then`
+builds the candidate labels and calls `ask_pick`, and for two or more candidates `ask_pick` calls `ask_optional` with
+`{"declare_mode": "list", "declare_holder": holder, "declare_options": labels}` - so `list_ans` has no list to close.
+And the battle loop's dialog branch (6161-6167) can only say Yes or No: with `holder[0]` still -1, Yes clamps to row 0,
+and No with `cancel_none` false calls `on_pick(tokens[0])`, also row 0. Both answers name the FIRST candidate, and there
+is no way to name the second. (Engine line numbers here are the reference tree this clone carries, not the lane's.)
+
+**Check.** `grep -n 'declare_holder' duel_harness.gd`: the only branch that writes the holder is `_pump_live`
+(10504-10525). Its callers are `_p16_pump` (10483, used by `p16_steps`), 7865 (the activate path) and 7651 (the steps
+path). **None of them is the `ai_battle` loop**, which is why three declarations in three shapes all failed.
+
+**The smallest change, and where.** In the `ai_battle` frame loop, declare one counter dict before the loop and call
+`_pump_live(duel, act, sc, _aib_cnt)` inside the existing `if act.get("dlg", false) and (...)` block at 6160, before
+the hand-rolled `dlg_ans` (6162) and `list_ans` (6167) branches, which stay as the fallback for msg-shaped engine
+dialogs. `_pump_live` already does the right thing: it takes a row from `list_picks` (or `answers`), writes
+`declare_holder[0] = row` and answers Yes - the same write the scene's own picker makes. Three lines, no new act, and
+every battle cell gains the answering vocabulary the other paths already have.
+Unproven until it runs: that the write is enough on a `declare_mode: "list"` dialog as it is on a declare picker. The
+proof is the two-bystander assert, not the pump printing a line.
+
+**Two route findings, so nobody chases the clause through them.** `battle_destroy` (6279-6295) calls
+`eng._m_battle_destroy`, which writes the destination pointers and never calls `on_destroyed`;
+`CustomDuelOps.destroy_zone` removes the card and calls nothing. A clause gated on `on_destroyed` is unreachable through
+either, so the real battle is the only route - and it is the one that cannot answer a dialog.
+
+**Queue order, superseding the earlier one:** 1) this answering change, 2) entry 39's validator change, 3) the
+attack-mask act of entry 40. Player choice is the thing the user keeps asking for, and this is the only place it cannot
+be measured at all.
