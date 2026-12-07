@@ -1,0 +1,77 @@
+{
+ "scenarios": [
+  {
+   "name": "EP-3153 Lady Heat, end_phase step with tp 0 declared: two face-up Elemental HEROes under p0, so the End Phase hooks must burn 400 and the opponent goes to 7600.",
+   "field": [
+    [
+     {
+      "card": 3153,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2557,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 0,
+      "expect": {
+       "p1.lp": 7600
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7600
+   }
+  },
+  {
+   "name": "EP-3153 CONTROL: same end_phase step with tp 0 and no Lady Heat on the board (2557 only). The opponent must stay at 8000.",
+   "field": [
+    [
+     {
+      "card": 2557,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0,
+      "tp": 0,
+      "expect": {
+       "p1.lp": 8000
+      }
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 8000
+   }
+  }
+ ]
+}
