@@ -41397,6 +41397,48 @@
  "frame_type": "fusion",
  "card_shape": "fusion",
  "custom_effect": true
+},
+{
+ "index": 1944,
+ "internal_id": 3662,
+ "password": "45170821",
+ "names": {
+  "eng": "Vision HERO Adoration"
+ },
+ "descriptions": {
+  "eng": "2 \"HERO\" monsters. Once per turn: You can target 1 face-up monster your opponent controls and 1 other \"HERO\" monster you control; the opponent's targeted monster loses ATK and DEF equal to the ATK of your targeted monster, until the end of this turn."
+ },
+ "atk": 2800,
+ "defense": 2100,
+ "level": 8,
+ "attribute": "dark",
+ "type_id": 15,
+ "kind_bits": 2,
+ "category": "monster",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_45170821.webp",
+ "prop": 1358573778,
+ "monster_kind": "fusion",
+ "effect_alias": 0,
+ "ygojson_id": "",
+ "abilities": [],
+ "classifications": [
+  "effect"
+ ],
+ "monster_card_types": [
+  "fusion"
+ ],
+ "subcategory": "normal",
+ "divine": false,
+ "series": [],
+ "frame_type": "fusion",
+ "card_shape": "fusion",
+ "custom_effect": true
 }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

@@ -281,6 +281,172 @@
    "expect": {
     "p0.atk.0": 1600
    }
+  },
+  {
+   "name": "Adoration: opponent's Red-Eyes loses ATK and DEF equal to my Avian's ATK (1000)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3662,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p1.atk.0": 1400,
+    "p1.def.0": 1000
+   }
+  },
+  {
+   "name": "Adoration: my Bubbleman (ATK 800) -> the loss is 800, not a fixed number",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2556,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3662,
+    "loc": "field",
+    "z": 0
+   },
+   "expect": {
+    "p1.atk.0": 1600,
+    "p1.def.0": 1200
+   }
+  },
+  {
+   "name": "Adoration: only a non-HERO monster beside it (Heroic Challenger - Spartan) -> cannot activate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 3657,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3662,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Adoration: opponent controls no face-up monster -> cannot activate",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 2555,
+      "zone": 1,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3662,
+    "loc": "field",
+    "z": 0
+   },
+   "expect_can": false
+  },
+  {
+   "name": "Adoration row: its own ATK 2800 / DEF 2100 come through the card table",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3662,
+      "zone": 0,
+      "c": 1
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "hold",
+    "frames": 3
+   },
+   "expect": {
+    "p0.atk.0": 2800,
+    "p0.def.0": 2100
+   }
   }
  ]
 }

@@ -58,6 +58,7 @@ const IDS: Array[int] = [
 	# be in IDS or handles() says false and the router never asks can_activate/resolve for it.
 	3256,
 	3653, 3657, 3660,
+	3662,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089, 3259]
@@ -514,6 +515,24 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	var ev := str(ctx.get("event", "free"))
+	# Vision HERO Adoration (3662). "HERO" here is the ARCHETYPE, not the word: membership is HERO_IDS, so
+	# Heroic Challenger - Spartan (3657) is not a HERO for this card. The negative cell uses exactly that card.
+	if cid == 3662:
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER:
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3662):
+			return false
+		var ad_has_opp := false
+		for oz in range(5):
+			if CustomDuelOps.is_face_up(duel, opp, oz) and CustomDuelOps.zone_idx(duel, opp, oz) != 0:
+				ad_has_opp = true
+				break
+		if not ad_has_opp:
+			return false
+		for mz in range(5):
+			if CustomDuelOps.zone_idx(duel, p, mz) != 0 and CustomDuelOps.is_face_up(duel, p, mz) and CustomDuelOps.zone_id(duel, p, mz) != 3662 and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, p, mz), "hero"):
+				return true
+		return false
 	if cid == 3622: # Destiny HERO - Malicious: only from the GY, and only with a second copy in the Deck to summon
 		if loc != CustomDuelOps.LOC_GRAVE:
 			return false
@@ -656,6 +675,15 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	# Vision HERO Adoration (3662): the opponent's target loses ATK and DEF equal to my target's ATK.
+	# One-shot temp mod at resolution, so it does not follow a later ATK change to my monster (as printed).
+	if cid == 3662:
+		var opp: int = 1 - p
+		CustomDuelOps.mark_hopt(duel, p, 3662)
+		var ad_opp_pick := func(d, pl, zz, _idx) -> bool: return pl == opp and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_idx(d, pl, zz) != 0
+		CustomDuelOps.choose_zone_then(duel, p, ad_opp_pick, true, true, func(op_pick: Dictionary) -> void:
+			_adoration_pick_hero(duel, p, int(op_pick["z"])))
+		return
 	if cid == 3256 and loc == CustomDuelOps.LOC_HAND: # Masked HERO Furnace, clause 1
 		# "You can reveal this card in your hand; add 1 "Mask Change" or "Polymerization" from your Deck to your hand,
 		# then discard 1 card." The reveal does not move the card, so it stays in the hand and is a legal discard.
@@ -3619,6 +3647,16 @@ static func _is_furnace_search(duel, idx: int) -> bool:
 	if CustomDuelOps.raw_id(duel, idx) in [1003, 1034]:
 		return true
 	return CustomDuelOps.name_matches(duel, idx, "mask change")
+
+
+static func _adoration_pick_hero(duel, p: int, opp_z: int) -> void:
+	var ad_mine_pick := func(d, pl, zz, _idx) -> bool: return pl == p and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) != 3662 and CustomDuelOps.name_matches(d, CustomDuelOps.zone_idx(d, pl, zz), "hero")
+	CustomDuelOps.choose_zone_then(duel, p, ad_mine_pick, true, false, func(mi_pick: Dictionary) -> void:
+		var mi_atk: int = CustomDuelOps.eff_atk(duel, p, int(mi_pick["z"]))
+		if mi_atk <= 0:
+			return
+		CustomDuelOps.add_stat_mod(duel, 1 - p, opp_z, -mi_atk, -mi_atk, true))
+
 
 
 static func _furnace_deck_index(duel, p: int) -> int:
