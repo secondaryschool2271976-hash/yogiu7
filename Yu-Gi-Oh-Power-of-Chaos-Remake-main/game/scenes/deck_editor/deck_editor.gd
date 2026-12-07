@@ -3125,6 +3125,9 @@ func _code_status(text: String, is_error: bool) -> void:
 		dlg.set_status(text, is_error)
 		if dlg.has_method("set_busy"):
 			dlg.set_busy(false)
+		# Un fallo no cierra el dialogo ni lo deja muerto: se corrige lo escrito y se reintenta.
+		if is_error and dlg.has_method("allow_retry"):
+			dlg.allow_retry()
 
 
 func _close_code_dialog() -> void:
@@ -3248,6 +3251,14 @@ func _add_code_to_deck(_unused: String, code: String) -> void:
 
 ## Entrada por codigo: se valida cada id contra el paquete instalado ANTES de escribir el .ydc.
 ## Un id ausente se nombra y no se importa nada.
+##
+## Todo fallo empieza por la misma frase ("فشل استرداد الكود") y sigue con el motivo, para que
+## pulsar استرداد nunca sea a ciegas: el jugador distingue su propio tecleo de un fallo del
+## servidor, y de un dike que no se puede traer entero.
+func _recover_failure_text(reason: String) -> String:
+	return "فشل استرداد الكود: " + reason
+
+
 func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 	var dlg = _modal
 	if dlg != null and is_instance_valid(dlg) and dlg.has_method("set_status"):
@@ -3256,38 +3267,46 @@ func _recover_deck_by_code(_deck_name: String, code: String) -> void:
 			dlg.set_busy(true)
 	var res: Dictionary = await Online.fetch_deck_code(code)
 	if not bool(res.get("ok", false)):
-		_code_status("لا يوجد ديك بهذا الكود" if str(res.get("error", "")) == "code_not_found" else "يجب الاتصال بالانترنت", true)
+		var err := str(res.get("error", ""))
+		if err == "code_not_found":
+			_code_status(_recover_failure_text("لا يوجد ديك بهذا الكود.\nتأكد من كتابته كما وصلك."), true)
+		elif err == "invalid_code":
+			_code_status(_recover_failure_text("الخادم لم يقبل شكل الكود.\nالكود من %d إلى %d حرفاً أو رقماً" % [DeckCodeLib.CODE_MIN, DeckCodeLib.CODE_MAX]), true)
+		elif err == "network_error":
+			_code_status(_recover_failure_text("لا اتصال بالخادم.\nهذه مشكلة اتصال وليست خطأ في الكود. تحقق من الإنترنت وحاول مرة أخرى."), true)
+		else:
+			_code_status(_recover_failure_text("لم يأتِ رد من الخادم.\nهذه مشكلة في الخادم وليست خطأ في الكود. حاول مرة أخرى بعد قليل."), true)
 		return
 	var deck: Dictionary = DeckCodeLib.deck_from_json(res.get("deck", null))
 	if deck.is_empty():
-		_code_status("هذا الكود لا يحتوي ديكاً صالحاً", true)
+		_code_status(_recover_failure_text("هذا الكود لا يحتوي ديكاً صالحاً."), true)
 		return
 	var tables = _deck_tables()
 	if tables == null:
-		_code_status("تعذر قراءة بطاقات اللعبة", true)
+		_code_status(_recover_failure_text("تعذر قراءة بطاقات اللعبة."), true)
 		return
 	var bad: Array = DeckCodeLib.unresolved_ids(deck, tables)
 	if not bad.is_empty():
-		_code_status("هذا الديك فيه بطاقات غير موجودة في نسختك: %s" % DeckCodeLib.describe(bad), true)
+		_code_status(_recover_failure_text("هذا الديك فيه بطاقات غير موجودة في نسختك: %s" % DeckCodeLib.describe(bad)), true)
 		return
 	# Resolver no basta: el importador tira en silencio lo que no se puede jugar, y el jugador
 	# se queda con un dike al que le faltan cartas sin que nadie se lo diga.
 	var unplayable: Array = DeckCodeLib.unplayable_ids(deck, Callable(SaveData, "is_playable_card"))
 	if not unplayable.is_empty():
-		_code_status("هذا الديك فيه بطاقات لا يمكن لعبها في نسختك: %s" % DeckCodeLib.describe(unplayable), true)
+		_code_status(_recover_failure_text("هذا الديك فيه بطاقات لا يمكن لعبها في نسختك: %s" % DeckCodeLib.describe(unplayable)), true)
 		return
 	var deck_name := _unique_deck_name(str(res.get("name", "")))
 	var path := _decks_dir().path_join(deck_name + ".ydc")
 	if not Ydc.save(path, deck, SaveData.deck_file_header(true)):
-		_code_status("تعذر حفظ ملف الديك", true)
+		_code_status(_recover_failure_text("تعذر حفظ ملف الديك."), true)
 		return
 	var imported: Dictionary = SaveData.import_ydc_to_all_games(path, deck_name, true)
 	if not bool(imported.get("ok", false)):
-		_code_status("تعذر إضافة الديك إلى الديكات المستوردة", true)
+		_code_status(_recover_failure_text("تعذر إضافة الديك إلى الديكات المستوردة."), true)
 		return
 	SaveData.save()
 	_close_code_dialog()
-	_open_import_picker("تم استيراد الديك بالكود:", code)
+	_open_import_picker("تم استرداد الديك بالكود:", code)
 
 
 func _open_file_dialog(mode: String) -> void:

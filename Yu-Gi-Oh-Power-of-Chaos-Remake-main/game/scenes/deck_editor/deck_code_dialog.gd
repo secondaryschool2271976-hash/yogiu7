@@ -98,15 +98,15 @@ func _build_ui() -> void:
 				"Escribe un código para este mazo y compártelo con otro jugador.",
 				"Give this deck a code to share it with another player.")
 	else:
-		hint.text = _tr("اكتب الكود الذي وصلك من اللاعب الآخر.",
-				"Escribe el código que te pasó el otro jugador.",
-				"Type the code the other player gave you.")
+		hint.text = _tr("اكتب الكود الذي وصلك من اللاعب الآخر، من 4 إلى 12 حرفاً أو رقماً.",
+				"Escribe el código que te pasó el otro jugador, de 4 a 12 letras o números.",
+				"Type the code the other player gave you, 4 to 12 letters or digits.")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_override("font", Assets.ui_font())
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
-	root.add_child(hint)
+	root.add_child(_text_holder(hint, 46))
 
 	if mode == "save":
 		_name_edit = _make_edit(str(get_meta("suggested_name", "")), _tr("اسم الديك", "Nombre del mazo", "Deck name"), 40)
@@ -123,7 +123,7 @@ func _build_ui() -> void:
 	_status.add_theme_font_override("font", Assets.ui_font(700))
 	_status.add_theme_font_size_override("font_size", 15)
 	_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
-	root.add_child(_status)
+	root.add_child(_text_holder(_status, 84))
 
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
@@ -161,6 +161,32 @@ func _field(label_text: String, edit: LineEdit) -> VBoxContainer:
 	box.add_child(l)
 	box.add_child(edit)
 	return box
+
+
+## Un Label con autowrap dentro de un contenedor no acota su ancho: su minimo es el ancho del
+## texto entero, asi que el panel se estiraba hasta ~900 px segun el mensaje y cambiaba de tamano
+## entre un intento y el siguiente. El texto vive dentro de un Control de ancho fijo, y el Label
+## se ajusta a el y parte las lineas.
+func _text_holder(label: Label, height: float) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(0, height)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_sync_holder_height.call_deferred(label)
+	return holder
+
+
+## El alto del hueco sigue al texto ya partido: un mensaje de cuatro lineas se ve entero, y el
+## panel no cambia de ancho segun lo que diga el mensaje.
+func _sync_holder_height(label: Label) -> void:
+	if label == null or not is_instance_valid(label):
+		return
+	var holder: Control = label.get_parent()
+	if holder == null:
+		return
+	holder.custom_minimum_size.y = maxf(holder.custom_minimum_size.y, label.get_minimum_size().y)
 
 
 func _make_edit(value: String, placeholder: String, max_len: int) -> LineEdit:
@@ -214,6 +240,7 @@ func set_status(text: String, is_error: bool) -> void:
 		return
 	_status.text = text
 	_status.add_theme_color_override("font_color", Color(1.0, 0.52, 0.48) if is_error else DialogTheme.GOLD_LIGHT)
+	_sync_holder_height.call_deferred(_status)
 
 
 func set_busy(busy: bool) -> void:
@@ -236,9 +263,10 @@ func set_busy(busy: bool) -> void:
 		_confirm.disabled = false
 	if _cancel != null:
 		_cancel.disabled = false
-	set_status(_tr("لم يأتِ رد من الخادم. حاول مرة أخرى.",
-			"El servidor no respondió. Inténtalo otra vez.",
-			"No answer from the server. Try again."), true)
+	allow_retry()
+	set_status(_recover_failure(_tr("لم يأتِ رد من الخادم.\nهذه مشكلة اتصال وليست خطأ في الكود. حاول مرة أخرى.",
+			"El servidor no respondió.\nEs un problema de conexión, no del código. Inténtalo otra vez.",
+			"No answer from the server.\nThat is a connection problem, not a wrong code. Try again.")), true)
 
 
 ## El caracter es el sujeto de la frase, y se nombran todos los que sobran de una vez: si solo
@@ -260,6 +288,20 @@ func _bad_chars_text(bad_chars: Array) -> String:
 	var joined_e := " and ".join(parts)
 	var head_e := "The character %s is not allowed." if one else "The characters %s are not allowed."
 	return (head_e % joined_e) + "\n" + "Allowed: the letters A to Z and the digits 2 to 9"
+
+
+## Todo fallo del modo "recover" empieza por la misma frase y sigue con el motivo. Asi el
+## jugador ve que el intento fallo y cual de los fallos fue, en vez de pulsar y no saber nada.
+func _recover_failure(reason: String) -> String:
+	if mode != "recover":
+		return reason
+	return _tr("فشل استرداد الكود: ", "Fallo al recuperar el código: ", "Code recovery failed: ") + reason
+
+
+## Un fallo no deja el dialogo muerto: el jugador corrige el codigo y vuelve a intentarlo sin
+## tener que cancelar y abrir el dialogo otra vez.
+func allow_retry() -> void:
+	_done = false
 
 
 ## El campo no rechaza lo que se puede arreglar: pegar en minusculas o con espacios o guiones
@@ -299,28 +341,34 @@ func _confirm_pressed() -> void:
 		elif code == "":
 			# Los limites salen de las constantes, para que el mensaje y la comprobacion no se
 			# separen nunca mas.
-			code_error = _tr("الكود غير صالح: استخدم %d إلى %d حرفاً أو رقماً" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX],
-					"Código no válido: usa de %d a %d letras o números" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX],
-					"Invalid code: use %d to %d letters or digits" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX])
+			code_error = _tr("طول الكود غير صحيح.\nالكود من %d إلى %d حرفاً أو رقماً" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX],
+					"Longitud no válida.\nEl código tiene de %d a %d letras o números" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX],
+					"Wrong length.\nA code is %d to %d letters or digits" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX])
 	if code_error != "":
 		# El codigo mal escrito no se publica nunca. Al guardar tampoco bloquea: el dike se
 		# guarda sin codigo y el motivo se dice en la linea de estado (mode "save").
 		if mode != "save":
-			set_status(code_error, true)
+			set_status(_recover_failure(code_error), true)
 			if _code_edit != null:
 				_code_edit.grab_focus()
 				_code_edit.caret_column = _code_edit.text.length()
 			return
 		code = ""
 	if mode != "save" and code == "":
-		set_status(_tr("اكتب الكود", "Escribe el código", "Type the code"), true)
+		set_status(_recover_failure(_tr("لم تكتب كوداً.\nالكود من %d إلى %d حرفاً أو رقماً" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX],
+				"No has escrito ningún código.\nEl código tiene de %d a %d letras o números" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX],
+				"You typed no code.\nA code is %d to %d letters or digits" % [DeckCode.CODE_MIN, DeckCode.CODE_MAX])), true)
+		if _code_edit != null:
+			_code_edit.grab_focus()
 		return
 	_done = true
 	submitted.emit(deck_name, code)
 
 
+## Mientras la peticion esta en vuelo el dialogo no se puede cerrar: si se cerrara, la respuesta
+## llegaria a un dialogo que ya no existe y el fallo se perderia sin decir nada.
 func _cancel_pressed() -> void:
-	if _done:
+	if _done or _busy:
 		return
 	_done = true
 	cancelled.emit()
