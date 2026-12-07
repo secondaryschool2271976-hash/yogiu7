@@ -2959,3 +2959,47 @@ control itself.
 
 **Check.** Grep `CONTROL OK` and `CONTROL BROKEN`, never the colour. A RED control cell with `CONTROL OK` beside it is a guard, not
 a control failure, and the trailer's `broken=` is the count to quote.
+
+## A cell that says "the game chose for the player" must first have the player as the chooser
+
+Entry 58. The chooser helpers all gate on one line, `custom_duel_ops.gd:4942`:
+
+    var local_side_ok := (p & 1) == 0 or ((p & 1) == 1 and bool(duel.hot_seat))
+    if not local_side_ok or int(duel.game_mode) != DuelBase.GAME_NORMAL or int(duel.auto_answer) != -1:
+        return false
+
+When the asking side is not local, the helper returns false and the effect takes its automatic
+pick. That is correct behaviour for the AI's own card. A cell that reports it as "the game chose
+for the player" has measured the AI choosing for itself.
+
+Measured on 211189c2, Man-Eater Bug (500) flipped through the player's own card-action entry
+(`card_action`, action 1, f53a400 -> f56ffe0), two legal targets on the other side, display=X11:
+
+| cell | chooser | window | result |
+| --- | --- | --- | --- |
+| flip by p1, no `hot_seat` | p1, not local | none | 37 destroyed, cell GREEN |
+| flip by p1, `hot_seat: true` | p1, local | none | 37 destroyed, cell GREEN |
+| flip by p0, local by default | p0 | `msg 109` at frame 0 | nothing destroyed, cell RED |
+
+The first two are the gate returning false: `local_side_ok` is false for p1 without `hot_seat`, and
+with `hot_seat` the ask still never reaches this path. The third opens a window, so the class
+premise - that a human is asked - holds, and the two silent boards were a harness setting, not a
+game defect.
+
+`hot_seat` is the key that sets `duel.hot_seat` (`duel_harness.gd:3029`, default false). It is not
+the engine's MODE_HOT_SEAT bit and it does not make `chooser_for(p1)` reach every helper: the
+hot-seat cell above still resolved silently.
+
+The rule for any cell in this family: the chooser must be the local side (p0, or p1 with
+`hot_seat: true`), `auto_answer` must be left at -1 (its default, `duel_base.gd:102`), and the run
+must have a display. The gate to quote is `local_side_ok` at 4942, not the `DisplayServer.get_name()
+== "headless"` line at 4946 - a run under xvfb never takes that line, and its trailer says
+`display=X11 headless_prompt_cells=0`.
+
+The correction belongs in the entry: the two silent boards were first reported as a card defect,
+and they were not one. That is the second harness-setting red in this session and the third
+reported to the register; the entry exists so it cannot happen a fourth time.
+
+Still open: `msg 109` opens with `{ "type": 0, "msg": 109, "subs": [], "buttons": 0, "default": -1 }`
+and the flip then completes (`+7=0x10 -> 0x12`) with no target taken. Whether 109 carries the target
+question or is a notice nothing dismisses is not measured here.
