@@ -22,6 +22,8 @@ signal dm_received(message: Dictionary)
 signal chat_error_received(code: String)
 
 const DEFAULT_SERVER_URL := "https://poc-online-relay.onrender.com"
+## Per-account local saves and the remembered account list. See core/account_switcher.gd.
+const AccountSwitcher := preload("res://core/account_switcher.gd")
 const SESSION_FILE := "online_account.cfg"
 const HTTP_TIMEOUT_SEC := 40.0
 const PRESENCE_PING_EVERY := 20.0
@@ -63,6 +65,8 @@ var _syncing := false
 ## relay (offline) is retried every CLOUD_RETRY_SECONDS until a sync works.
 const CLOUD_RETRY_SECONDS := 60.0
 var _cloud_merged := false
+## A guest turning into a real account keeps the same save: the profile is renamed, not swapped.
+var _upgrading_guest := false
 var _cloud_hash := ""
 var _retry_timer: Timer = null
 var _pending_challenge_target := ""
@@ -217,6 +221,9 @@ func _load_session() -> void:
 		var saved_url: String = str(cfg.get_value("session", "server_url", "")).strip_edges()
 		if saved_url != "":
 			server_url = _normalize_http_url(saved_url)
+	# A session restored from disk means this install's live save belongs to that account.
+	if player_id != "" and AccountSwitcher.last_id() != player_id:
+		AccountSwitcher.set_last(player_id)
 	if is_instance_valid(SaveData) and not SaveData.data.is_empty() and bool(SaveData.data.get("all_cards_unlocked", false)):
 		all_cards_unlocked = true
 	if all_cards_unlocked:
@@ -244,11 +251,17 @@ func _apply_auth_result(res: Dictionary) -> void:
 	var p_val: Variant = res.get("player", {})
 	if p_val is Dictionary:
 		var p: Dictionary = p_val
-		if str(p.get("playerId", player_id)) != player_id:
+		var next_id := str(p.get("playerId", player_id)).strip_edges()
+		if next_id != player_id:
 			_cloud_merged = false
 			_cloud_hash = ""
+			# The local save belongs to one profile. Park the outgoing one and put the incoming
+			# one in place here, BEFORE the first sync of the session merges and pushes: see
+			# core/account_switcher.gd for why that order is the whole point.
+			AccountSwitcher.on_player_changed(next_id, _upgrading_guest)
+			_upgrading_guest = false
 		profile = p
-		player_id = str(p.get("playerId", player_id))
+		player_id = next_id
 		display_name = str(p.get("displayName", display_name))
 		username = str(p.get("username", username))
 		auth_provider = str(p.get("authProvider", auth_provider))
@@ -270,6 +283,9 @@ func _apply_auth_result(res: Dictionary) -> void:
 			lan_cfg["name"] = display_name
 			SaveData.data["lan"] = lan_cfg
 	_save_session()
+	if player_id != "":
+		# Remembered so the profile menu can switch back without a password.
+		AccountSwitcher.remember(player_id, display_name, username, auth_provider, token)
 	_connect_presence()
 	session_changed.emit()
 
@@ -506,10 +522,13 @@ func register_account(user: String, passw: String, wanted_name: String, upgrade_
 	}
 	if upgrade_guest and auth_provider == "guest" and token != "":
 		body["upgradeGuestToken"] = token
+		_upgrading_guest = true
 	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/api/auth/register", body)
 	if bool(res.get("ok", false)):
 		_apply_auth_result(res)
 		sync_collection_now()
+	else:
+		_upgrading_guest = false
 	return res
 
 
@@ -528,6 +547,7 @@ func start_google_login(upgrade_guest := false) -> Dictionary:
 	var body: Dictionary = {}
 	if upgrade_guest and auth_provider == "guest" and token != "":
 		body["upgradeGuestToken"] = token
+		_upgrading_guest = true
 	return await _request(HTTPClient.METHOD_POST, "/api/auth/google/start", body)
 
 
@@ -806,6 +826,7 @@ func remove_friend(target_id: String) -> Dictionary:
 
 
 func logout() -> void:
+	var leaving := player_id
 	_close_presence()
 	_cloud_merged = false
 	_cloud_hash = ""
@@ -824,7 +845,51 @@ func logout() -> void:
 	dm_unread.clear()
 	active_dm_friend_id = ""
 	_save_session()
+	# Signing out hands the machine back to the profile it had before any account: the account's
+	# save stays in its own folder and comes back when it is signed in again.
+	if leaving != "":
+		AccountSwitcher.snapshot(leaving)
+		if not AccountSwitcher.restore(""):
+			AccountSwitcher.reset_local()
+		AccountSwitcher.set_last("")
 	session_changed.emit()
+
+
+## Switches to an account that has signed in on this machine before, reusing its stored token.
+## Returns {ok:true} or {ok:false, error:"no_session"|"session_expired"|"network"}.
+## The local save is swapped before anything is merged or pushed (account_switcher.gd).
+func switch_account(id: String) -> Dictionary:
+	var clean := id.strip_edges()
+	if clean == "" or clean == player_id:
+		return {"ok": true}
+	var rec: Dictionary = AccountSwitcher.record(clean)
+	if rec.is_empty() or str(rec.get("token", "")) == "":
+		return {"ok": false, "error": "no_session"}
+	_close_presence()
+	_cloud_merged = false
+	_cloud_hash = ""
+	AccountSwitcher.on_player_changed(clean)
+	token = str(rec.get("token", ""))
+	player_id = clean
+	display_name = str(rec.get("name", ""))
+	username = str(rec.get("username", ""))
+	auth_provider = str(rec.get("provider", ""))
+	profile = {}
+	incoming_request_count = 0
+	friend_count = 0
+	_save_session()
+	session_changed.emit()
+	var res: Dictionary = await refresh_me()
+	if bool(res.get("ok", false)):
+		await sync_collection_now()
+		return {"ok": true}
+	if int(res.get("http_status", 0)) == 401:
+		# The stored token is no longer good: drop it, keep the account in the list, and fall
+		# back to the device profile so the menu cannot sit on a session the relay refused.
+		AccountSwitcher.remember(clean, display_name, username, auth_provider, "")
+		logout()
+		return {"ok": false, "error": "session_expired"}
+	return {"ok": false, "error": "network"}
 
 
 # --- Presencia en vivo e invitaciones directas a duelo ---

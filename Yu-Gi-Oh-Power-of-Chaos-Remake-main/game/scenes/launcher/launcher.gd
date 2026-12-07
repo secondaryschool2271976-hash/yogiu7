@@ -7,6 +7,17 @@ extends Node2D
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const RewardModals := preload("res://scenes/launcher/reward_modals.gd")
 const CardBackModal := preload("res://scenes/launcher/card_back_modal.gd")
+const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
+const ProfilePanel := preload("res://scenes/launcher/profile_panel.gd")
+## Avatar in the top bar: 32px inside the 56px bar, at its left end.
+const AVATAR_SIZE := 32.0
+const AVATAR_X := 10.0
+const AVATAR_GAP := 6.0
+## Placement. true: the avatar takes the bar's left end and the crest, wordmark and name chip move
+## right by AVATAR_SHIFT, so nothing overlaps and nothing else in the bar changes (shipped default).
+## false: the avatar takes the crest's place, the crest is not drawn, and nothing else moves.
+const AVATAR_SHIFTS_BAR := false
+const AVATAR_SHIFT := AVATAR_X + AVATAR_SIZE + AVATAR_GAP - 18.0
 const DESIGN := Vector2(800, 600)
 const SLOT := Vector2(204, 132)          # caja en la que se encaja cada logo
 const SLOT_GAP := 26.0
@@ -79,6 +90,10 @@ var _reward_modals: CanvasLayer = null
 var _card_back_modal: CanvasLayer = null
 var _resume_button := Button.new()
 var _resume_summary: Dictionary = {}
+var _avatar: Button = null
+var _profile_panel: CanvasLayer = null
+## How far the bar's left cluster (crest, wordmark, name chip) moves right to make room for the avatar.
+var _bar_shift := 0.0
 var _release_footer: Node = preload("res://scenes/launcher/release_footer.gd").new()
 var _bg_tex_cache: Dictionary = {}
 
@@ -158,6 +173,7 @@ func _ready() -> void:
 	_style_control(_setup_button)
 	add_child(_setup_button)
 	_setup_online_controls()
+	_setup_profile_avatar()
 	_setup_reward_controls()
 	for key: String in Assets.LANGUAGES:
 		_language.add_item(Assets.LANGUAGES[key])
@@ -263,6 +279,48 @@ func _setup_online_controls() -> void:
 		add_child(_online_hub)
 		if is_instance_valid(Online) and not Online.is_logged_in() and not Online.startup_prompt_dismissed:
 			_open_startup_login.call_deferred()
+
+
+## Avatar in the top bar, and the profile menu it opens. It shows whatever avatar is saved for the
+## active profile (the account, or the device while signed out) and is a sibling of the name chip:
+## its own press never reaches the online button's handler.
+func _setup_profile_avatar() -> void:
+	var show_ui: bool = DisplayServer.get_name() != "headless"
+	_avatar = ProfileAvatar.new()
+	_avatar.size = Vector2(AVATAR_SIZE, AVATAR_SIZE)
+	_avatar.visible = show_ui
+	_avatar.pressed.connect(_open_profile)
+	add_child(_avatar)
+	if show_ui:
+		_profile_panel = ProfilePanel.new()
+		_profile_panel.avatar_changed.connect(_refresh_avatar)
+		_profile_panel.account_switched.connect(func(_id: String) -> void: _refresh_online_button())
+		_profile_panel.logout_requested.connect(_refresh_online_button)
+		_profile_panel.login_requested.connect(_open_account_login)
+		add_child(_profile_panel)
+	_refresh_avatar()
+
+
+func _refresh_avatar() -> void:
+	if _avatar == null:
+		return
+	var pid: String = Online.player_id if is_instance_valid(Online) and Online.is_logged_in() else ""
+	_avatar.load_profile(pid)
+	var lang: String = Assets.lang
+	_avatar.tooltip_text = {"a": "الملف الشخصي", "s": "Perfil"}.get(lang, "Profile")
+
+
+func _open_profile() -> void:
+	if _leaving or _profile_panel == null or not is_instance_valid(_profile_panel):
+		return
+	_profile_panel.call("open_panel")
+
+
+## "Sign in with another account" from the profile menu lands on the same form the name chip uses.
+func _open_account_login() -> void:
+	if _leaving or _online_hub == null or not is_instance_valid(_online_hub):
+		return
+	_online_hub.call("open_login", "")
 
 
 func _setup_reward_controls() -> void:
@@ -410,6 +468,7 @@ func _open_card_back() -> void:
 
 
 func _refresh_online_button() -> void:
+	_refresh_avatar()
 	if is_instance_valid(_online_button):
 		if is_instance_valid(Online) and Online.is_logged_in():
 			var badge: String = " (%d)" % Online.incoming_request_count if Online.incoming_request_count > 0 else ""
@@ -634,6 +693,12 @@ func _heading() -> String:
 func _layout() -> void:
 	_screen = get_viewport_rect().size
 	_origin = ((_screen - DESIGN) / 2.0).floor()
+	# El avatar abre la barra superior; el resto de la barra se corre a su derecha.
+	if _avatar != null:
+		_avatar.visible = DisplayServer.get_name() != "headless" and not import_mode
+		_avatar.size = Vector2(AVATAR_SIZE, AVATAR_SIZE)
+		_avatar.position = Vector2(AVATAR_X, 12)
+	_bar_shift = AVATAR_SHIFT if (AVATAR_SHIFTS_BAR and _avatar != null and _avatar.visible) else 0.0
 	var x := _screen.x / 2.0 - (SLOT.x + SLOT_GAP)
 	for logo in _logos:
 		logo.position = Vector2(x, _origin.y + logo_y)
@@ -653,7 +718,7 @@ func _layout() -> void:
 		_resume_button.size = Vector2(resume_w, 32)
 		_resume_button.position = Vector2(right_limit - resume_w, 12)
 		right_limit = _resume_button.position.x - 10.0
-	var left_x := 142.0
+	var left_x := 142.0 + _bar_shift
 	if _setup_button.visible:
 		var setup_w: float = clampf(_setup_button.get_combined_minimum_size().x, 96.0, 134.0)
 		_setup_button.size = Vector2(setup_w, 32)
@@ -933,18 +998,20 @@ func _draw_top_bar() -> void:
 	draw_rect(Rect2(0.0, 0.0, _screen.x, bar_h), Color(0.02, 0.024, 0.065, 0.94))
 	draw_line(Vector2(0.0, bar_h), Vector2(_screen.x, bar_h), Color(CYAN, 0.45), 1.5, true)
 	draw_line(Vector2(0.0, bar_h + 1.5), Vector2(_screen.x, bar_h + 1.5), Color(GOLD, 0.20), 1.0, true)
-	# Mini Millennium crest + Yu-Gi-Oh! brand badge on left
-	var cx := 30.0
+	# Mini Millennium crest + Yu-Gi-Oh! brand badge on left, shifted right when the avatar sits
+	# at the bar's left end (AVATAR_SHIFTS_BAR).
+	var cx := 30.0 + _bar_shift
 	var cy := bar_h * 0.5
 	var r := 11.0
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95)
-	]), Color(GOLD, 0.25))
-	draw_polyline(PackedVector2Array([
-		Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95), Vector2(cx - r, cy - r * 0.65)
-	]), GOLD, 1.8, true)
-	draw_circle(Vector2(cx, cy - 1.5), 3.2, CYAN)
-	draw_string(_font, Vector2(48.0, cy + 5.5), "Yu-Gi-Oh!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
+	if AVATAR_SHIFTS_BAR:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95)
+		]), Color(GOLD, 0.25))
+		draw_polyline(PackedVector2Array([
+			Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95), Vector2(cx - r, cy - r * 0.65)
+		]), GOLD, 1.8, true)
+		draw_circle(Vector2(cx, cy - 1.5), 3.2, CYAN)
+	draw_string(_font, Vector2(48.0 + _bar_shift, cy + 5.5), "Yu-Gi-Oh!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
 
 
 func _draw_edition_pedestals() -> void:
