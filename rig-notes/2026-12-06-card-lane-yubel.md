@@ -360,3 +360,10 @@ Fixture probe_sp_3154.json, log /tmp/sp3154.log on the box, not committed.
 Also, from the auditor: the end_phase branch passes the step's `p` as turn_p to all four on_end_phase calls, and `tp`
 only sets the engine byte. So a cell whose board must be the turn player declares p as well as tp. That is why the
 earlier p0 cells gated false with tp absent, and it is the shape every phase cell from here uses.
+
+### Driver guard from d9391ad6 onward
+
+A run refuses to start if any other Godot process is alive: "HARNESS REFUSED: N other Godot process(es) alive before the run.
+Nothing ran, no number produced." No cells and no CENSUS line, so it reads like a crash. Always pkill -f duel_harness.tscn before a
+cell, and never record a refusal as a cell or as a red. The CENSUS line also carries a new prompt_open field on this driver, so a
+count taken here is not directly comparable with one taken on f4e39128.
