@@ -644,9 +644,12 @@ const PF_PAIR_KEYS := ["hand", "grave", "deck_top", "deck_only", "banish", "fusi
 # the declaration but not id existence) and C (a token expect in an act that names no card). The list is written out rather than derived, so the table prints a ZERO for a rule that found
 # nothing: a counter that prints only when nonzero is indistinguishable from a check that did not run.
 const PF_REJECT_RULE_IDS := ["PF01A", "PF01B", "PF01C", "PF01D", "PF01E", "PF02", "PF03A", "PF03B", "PF03C", "PF03D",
-	"PF04A", "PF04B", "PF05", "PF06", "PF07", "PF08A", "PF11", "PF12", "PF13A", "PF13B", "PF14", "PF15", "PF16",
+	"PF04A", "PF04B", "PF05", "PF06", "PF07", "PF08A", "PF08B", "PF08C", "PF11", "PF12", "PF13A", "PF13B", "PF14", "PF15", "PF16",
 	"PF17", "PF18", "PF19", "PF20A", "PF20B", "PF20C", "PF21A", "PF21B", "PF21C", "PF22A", "PF22B", "PF22C", "PF23", "PF24A", "PF27", "PF28"]
-const PF_WARN_RULE_IDS := ["PF08B", "PF08C", "PF21D", "PF21E", "PF24B", "PF30", "W01", "W03", "W04A", "W04B", "W05", "W06", "W09", "W10", "W11"]
+# PF08B and PF08C were listed here while their calls were _pf_rej: the pre-flight printed two REFUSALS in the warnings
+# table, which tells a reader a refusal was a warning - the same defect class as a report that misdescribes what it did.
+# They are refusals, so they belong in PF_REJECT_RULE_IDS above and print there. The counts never moved; only the table.
+const PF_WARN_RULE_IDS := ["PF21D", "PF21E", "PF24B", "PF30", "W01", "W03", "W04A", "W04B", "W05", "W06", "W09", "W10", "W11"]
 # PF26 and PF29 are rule ids in this file that THIS WALK CANNOT CHARGE: they live in the runtime scenario path
 # (expect_noclaim_class disagreement, record_only with no reason). They print on their own line so the id space is
 # complete and a reader does not conclude the census covers them.
@@ -1133,13 +1136,18 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				if z == 10 and cat != "" and cat != "spell":
 					_pf_rej(fname, sname, decl, "card %d is a %s and zone 10 is the Field Spell zone (the terrain nibble and destroy_zone(p,10) both read it as one)" % [cid, cat], "PF08A")
 				elif cat != "" and z >= 5 and z <= 9 and cat != "spell" and cat != "trap":
+					# THE ID MATTERS AS MUCH AS THE REFUSAL. Both of these called _pf_rej with the bare id "PF08",
+					# which is in NEITHER rule table: the events were charged to the reject total while both tables
+					# printed 0 for every PF08 id, and PF08B/PF08C sat in PF_WARN_RULE_IDS printing a zero forever
+					# (measured 2026-12-07: a monster in an S/T zone refused the run with rejected=1 and PF08B=0/0 in
+					# the warnings table). A refusal that names an id no table lists is a refusal nobody can count.
 					# A WARNING IS A LINE NOBODY READS. This branch printed and nothing else, so a card in a zone its
 					# category forbids was visible in every preflight log and never failed a run (measured
 					# 2026-12-07: 14 entries across nine files). PF08 fails on zone 10 for this same class of
 					# mistake; it now fails here too. The red is the FIXTURE's, not the card's.
-					_pf_rej(fname, sname, decl, "card %d is a %s placed in an S/T zone %d - the board this fixture builds is one the game cannot produce, so every cell built on it measures nothing" % [cid, cat, z], "PF08")
+					_pf_rej(fname, sname, decl, "card %d is a %s placed in an S/T zone %d - the board this fixture builds is one the game cannot produce, so every cell built on it measures nothing" % [cid, cat, z], "PF08B")
 				elif cat != "" and z <= 4 and (cat == "spell" or cat == "trap"):
-					_pf_rej(fname, sname, decl, "card %d is a %s placed in a monster zone %d - the board this fixture builds is one the game cannot produce, so every cell built on it measures nothing" % [cid, cat, z], "PF08")
+					_pf_rej(fname, sname, decl, "card %d is a %s placed in a monster zone %d - the board this fixture builds is one the game cannot produce, so every cell built on it measures nothing" % [cid, cat, z], "PF08C")
 				if _arg("game", "") == "joey" and z >= 5 and z <= 9:
 					_pf_warn(fname, sname, decl, "a Core-shaped field entry in an S/T zone is NOT translated on joey (a named guard); use jst/jst_up", "W03")
 	# ---- PF11/PF12: every declared id resolves and exists.

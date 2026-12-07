@@ -68,6 +68,13 @@ A board comparison that gets any of these wrong reports a difference that is not
   its own position), where the final board cannot tell a working card from a dead one. The boundary has to exist
   where the interesting state does: the check runs after the step's op returns, so a resolution that parks in a queue
   needs the `pump` step op, and a multi-frame engine state machine needs the step's op to advance its frames.
+- **A step `expect` on a `st_native` op `sweep_probe` step is counted and never evaluated.** That branch ends in
+  `continue`, so the loop's `_check_expect(eng, step)` at the bottom never runs for it, while the branch has already
+  moved `_asserted` and `_sc_checks`. Measured by another lane 2026-12-07 with a true cell and a false cell: both GREEN.
+  Mechanism confirmed here by reading the branch (`sweep_probe` -> `continue`, the step-expect call sits after it). Do
+  not put an `expect` on a `sweep_probe` step; its own verdict (`VERDICT=BAD_...` from `label` and the mask) is the
+  claim that runs, and a cell that needs another claim needs another step op. Same trap shape to check for in any other
+  op that `continue`s past the bottom of the loop.
 
 ## `frame()` in GAME_NORMAL never calls `exec_commands`
 
@@ -616,15 +623,18 @@ Merged 2026-12-07 onto `build-100` at 9888b3e1 (result commit af0bf4d5, tree
 conflicts were in this file. This section exists because a resolution recorded only in a commit message is invisible to
 the next lane, which reads the README and not the log.
 
-**Conflict 1, `KNOWN_KEYS`.** Measured on the two sides: `build-100` carried 163 keys and the record-only-harness branch
-carried 162, and neither set contained the other. Three keys existed only on `build-100` (`chain_p`, `discard_pick`,
-`moves_to`) and two only on the harness side (`expect_space`, `picks`). The resolution took the **union**: 165 keys,
-nothing dropped. The losing alternative, taking either side's list whole, is not a style choice: the harness *rejects*
-an unknown key, so a dropped key does not fail where the merge happened, it fails later as an unrelated fixture going
-red with a message about a key nobody in that lane ever wrote. Five keys is five lanes' worth of confusing failure, and
-the merge would have looked clean. (Against the record-only-harness tip as delivered, at 96f7877d with 158 keys, the
-union side was also missing `lang`, `pick`, `pick_ids` and `list_ans` - those had been absorbed on the `build-100` side
-by the time of this merge, so the union keeps them there.)
+**Conflict 1, `KNOWN_KEYS`: the counterfactual, with its numbers.** `build-100` at 9888b3e1 carried **163** keys. The
+record-only-harness tip as delivered (96f7877d, harness md5 96f7877d713ad696f544bbff26188d8f) carried **158**. Neither
+set contained the other: `build-100` had seven keys the harness side lacked (`lang`, `pick`, `pick_ids`, `list_ans`,
+`chain_p`, `discard_pick`, `moves_to`) and the harness side had two `build-100` lacked (`expect_space`, `picks`). That
+is the whole argument for a union and the reason the resolution is not arbitrary: there was no side to take that did not
+drop keys, so a union was the only option that lost nothing. Taking either list whole is not a style choice either,
+because the harness *rejects* an unknown key - a dropped key does not fail at the merge, it fails later as an unrelated
+fixture going red with a message about a key nobody in that lane ever wrote, and the merge would have looked clean.
+The resolution took the **union: 165 keys**, nothing dropped. (The branch this merge actually replayed was at 162 keys,
+with three keys one way and two the other - same conclusion, and that 163/162/3/2 count is the one measured here; the
+158 and the seven-key split are from af0bf4d5's own commit message, whose tree carried the harness this section
+describes. 96f7877d is not in this clone, so those two figures are quoted, not re-measured.)
 
 **Conflict 2, `PF08`.** `build-100` refused all three of its cases as `PF08`: a card in the Field Spell zone, a card
 misplaced into an S/T zone, and a card misplaced into a monster zone. The harness side split them into `PF08A` refused
@@ -635,8 +645,12 @@ instrument exists to prevent: a warning lets a cell run on a board the game cann
 fixture with a card in the wrong zone would have contributed greens that mean nothing. A refusal costs a lane one
 fixture fix; a warning costs every reader the ability to trust the row.
 
-**Open item, not fixed here (documented rather than silently changed).** `PF08B` and `PF08C` are called as refusals in
-the code but both ids are still listed in `PF_WARN_RULE_IDS` and absent from `PF_REJECT_RULE_IDS`, so the pre-flight
-prints their events in the *warnings* table while the calls that produced them are `_pf_rej`. The counts themselves are
-right and the reject total includes them; only the table they print in is wrong. The fix is moving two strings between
-two lists, and it is deliberately not bundled with a merge: it changes the numbers lanes compare across runs.
+**Follow-up, fixed after the merge, and it was worse than a wrong table.** The merge kept `build-100`'s refusals but
+left two of the three call sites passing the **bare id `PF08`**, which is in neither rule table: a monster in an S/T zone
+and a Spell/Trap in a monster zone were charged to the reject total while every PF08 id in both tables printed `0/0`.
+`PF08B` and `PF08C` also sat in `PF_WARN_RULE_IDS`, so the warnings table printed a zero for two rules that were
+refusals. Measured before the fix: a one-cell fixture with 2870 in an S/T zone refused the run with `rejected=1` and
+`PF08B=0/0` in the warnings table. Measured after: the same fixture reads `PF08B=1/1` in the **rejects** table, and the
+622-file corpus reads `PF08B=6/6 PF08C=4/4`, family `PF08=10/10`, with the verdict unchanged at 16 rejected cells. Ten
+refusals that had been happening all along became countable, and not one of them changed a verdict. A refusal that
+names an id no table lists is a refusal nobody can count.
