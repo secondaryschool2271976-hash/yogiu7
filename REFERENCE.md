@@ -1409,13 +1409,17 @@ R6. **A guard that charges a declared answer as a fallback, and the commit that 
    first published: that early return is 9566 on `38c6c795` (9561 on `19e318e4`), not the 9555 quoted in the handoff
    note.
 
-   Entry 33's own label is a separate call and stays on until it is made: its two conditions are now both met but on
-   two md5s - the new verdict word printed on the Blazeman cell with `19e318e4`, and the green control in
-   `stratos_deckpath_38c6c795.log` on `38c6c795`.
+   Entry 33's label is off as well, by the same rule: measured across the lineage, the new verdict word
+   `PROMPT LEFT OPEN, NOT A DEAD CARD` on the Blazeman cell with `19e318e4` in that log, and the green control in
+   `stratos_deckpath_38c6c795.log` on `38c6c795`. No single log carries both, and the scope block in the harness
+   README says why that is acceptable: the only difference between the two driver files is entry 35's hunk inside
+   `_pump_choices` (8 insertions, 3 deletions at 9590-9610), below the prompt-open edit and touching none of it, so
+   neither driver's run contradicts the other. No census is quoted across the gap - a census on one driver is not a
+   census on the other.
 
-   Register state after the re-landing: `record-only-harness` tip `4b74fb3` (`53f20e3` the withdrawal, `350e7ef` the
+   Register state after the re-landing: `record-only-harness` tip `42a49e1` (`53f20e3` the withdrawal, `350e7ef` the
    re-landing, `bfebe5e`/`8f8b827` the entry-35 rewrites, `4b74fb3` the guard cell), harness README md5
-   `7300cd2ba7519bafaee4eb03cf0d91ca`, 1,889 lines, 35 entries, driver md5 verified from the remote blob as
+   `f87cf8f716da1a41393a721da7b11727`, 1,944 lines, 36 entries, driver md5 verified from the remote blob as
    `38c6c79524d84bc905ee75888cda588b`, 12,203 lines. The consolidation revision stays held.
 
 ## S. Engineering record, 2026-12-07 (a cell that measures itself: the deck is built from the fixture's board)
