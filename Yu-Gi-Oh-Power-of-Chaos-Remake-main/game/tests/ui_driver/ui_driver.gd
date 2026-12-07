@@ -552,6 +552,10 @@ func press_hand(s: Node, i: int) -> String:
 		return "PRESS no hand slot %d" % i
 	var p: Vector2 = s._visual.hand_positions[keys[i]]
 	var at := _to_window(p)
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	get_viewport().push_input(mv)
 	var t := InputEventScreenTouch.new()
 	t.index = 0
 	t.pressed = true
@@ -578,8 +582,16 @@ func act_scan(s: Node) -> bool:
 		if _scan_slot > 5:
 			_scan_result = "ACTSCAN none: no hand slot offers Activate"
 			return true
-		print("UI: ", press_hand(s, _scan_slot))
+		print("UI: ", hover_hand(s, _scan_slot))
 		_scan_state = 1
+		_scan_wait = 0
+		return false
+	if _scan_state == 1:
+		_scan_wait += 1
+		if _scan_wait < 10:
+			return false
+		print("UI: ", press_hand(s, _scan_slot))
+		_scan_state = 2
 		_scan_wait = 0
 		return false
 	_scan_wait += 1
