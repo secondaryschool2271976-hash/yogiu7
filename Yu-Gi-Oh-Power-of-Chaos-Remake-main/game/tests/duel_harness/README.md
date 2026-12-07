@@ -2211,11 +2211,23 @@ the test - drop the unused declaration, set `expect_guards 0`, and the same boar
 today (grep `FIXTURE ERROR` on `211189c2`: nothing). What is missing is a verdict that (a) names the declaration that
 was never consumed and the expect keys that were demoted, (b) keeps the cell out of the census - out of `failed=`
 and out of the per-cell buckets that roll up at 2084-2100 - and (c) prints the rig note in one line: a red that names
-no expect is a broken cell, not a broken card. Detection already exists at the two sites above; the change is in
-verdict and counting. The traps lane's line numbers for the same three sites are `086eba6e`'s (2064, 2019-2024,
-7794), not this driver's.
+no expect is a broken cell, not a broken card. For a demoted expect the rig note must print the reason the guard was
+charged, not only that it was: `DEMOTED expect_text (act never returned)` says where to look, and `GUARD: 2` alone
+does not. And (d) the verdict must print the driver identity it ran on - the tree and the driver md5 - in the same
+line as the verdict, so a verdict can never again be quoted against the wrong driver. That is not a nicety: the line
+numbers in this entry exist in two versions because a verdict was carried from `086eba6e` to a driver that does not
+have those sites, and nothing in the output could have caught it. Detection already exists at the two sites above;
+the change is in verdict and counting. The traps lane's line numbers for the same three sites are `086eba6e`'s
+(2064, 2019-2024, 7794) - the old driver's, superseded by the `211189c2` numbers above and not to be used.
+
+**Queue position.** This entry goes first, ahead of the battle-dialog answering change (entry 41), the `expect_text`
+Array change (entry 39) and the attack-mask act (entry 40). It supersedes the order recorded in entry 41: a verdict
+that renders RED on a cell that never ran, and a green read off a board nobody declared, is the same failure as a
+green that cannot fail, and that outranks the three. Entry 7 stays a cross-reference here and is not a queue slot.
 
 **Unowned, and recorded here so it is not lost.** The traps lane's engine fix makes a legal custom trap the CPU owns
 activate in a response window by substituting "legal" for "wants to" (`CustomCardEffects.handles` at the state-200
 scan). That is a product policy, not a measurement: there is no AI policy for choosing among several legal custom
-traps, and nobody owns writing one. Every CPU-owned custom trap now activates when it can.
+traps, and nobody owns writing one. Every CPU-owned custom trap now activates when it can. It is not to be closed
+by widening "legal": substituting a looser word for "legal" moves the question, it does not answer it, and a policy
+that admits every legal trap is the same as no policy at all. An owner has to be named before this is built.
