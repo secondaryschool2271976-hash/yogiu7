@@ -3632,6 +3632,21 @@ An earlier reading of the same data said "52 controls carry expect_fail with dic
 
 Three cells plus their controls, each driven through `card_action` action 1 with a real click on the target: 500 Man-Eater Bug, 540 Hane-Hane, 640 Invader of the Throne. Measured `executed=6 asserted=18 failed=0 guards=0`, exit 0, and each control RED as intended (`CONTROL OK`). The 640 control prints four WRONG PLAYER warnings, which the control switch makes legitimate.
 
+**Re-run and certified, on my own numbers.** Fixture `des_cov_a.json` (md5 `c1e0b9c8dd6686e10643b1f89c869fae`, 6 cells), worktree
+`/tmp/y7` at register tip `1392cb1`, driver `96f7877d713ad696f544bbff26188d8f` (this entry's figure was measured on `14e14194`),
+imported earlier the same day before any run, `--headless --data --game=yugi --strict`. A single-invocation run of all six cells
+exceeded my 120 s wall clock at cell 6 and has no trailer, so by entry 79 it is UNMEASURED as a file; the fixture was measured as two
+three-cell runs of the same six cells instead. Half A `executed=3 judged_passed=3 judged_rejected=0 not_judgeable=0 record=0` and half
+B the same, six `DONE` verdicts each naming its own cell, `EXIT judged=6 record_only=0 failed=0 cells_read=6`, exit 0 on both, and
+zero `ACT DID NOT ASSERT`, `NO EXPECTATION REGISTERED`, `ABORTED`, `is not in that pile`, `PUMP GAP` or `DLG GUARD` lines across the
+two logs. All four conditions of entry 79 hold, and the lane's figure reproduces exactly: `executed=6 asserted=18 failed=0 guards=0`.
+
+**`judged_passed=6` counts the controls, and this entry must not be read as six green cells.** The three click cells pass on their own
+expects (`asserted+3` each); the three controls pass as controls (`CONTROL OK: false expectation failed as intended (2 failed check(s)
+not counted, 0 guard failure(s) kept)`). The claim is **three click cells ok and three controls red as intended**. Six is the census's
+`judged_passed`, and three of those six are cells whose job is to fail: recorded as six green cells, the same run would have to be
+withdrawn.
+
 **The limit belongs next to the cells.** `card_action` is Core only, so a Joey cell has no click route at all. Do not write a Joey designation cell expecting one: the route does not exist, and that absence is not a missing fixture.
 **Every verdict names its worktree.** A verdict recorded here states which worktree it ran in and whether that worktree was imported fresh. A tree that boots with autoload compile errors and still drives the duel core can hand back a green nobody can defend, so the state of the tree is part of the measurement, not a footnote beside it.
 
