@@ -206,8 +206,11 @@ func _ready() -> void:
 	_how_to_run.visible = HOW_TO_RUN_URL != ""
 	_how_to_run.pressed.connect(func() -> void: OS.shell_open(HOW_TO_RUN_URL))
 	pack_row.add_child(_how_to_run)
-	pack_row.add_child(_import_pck)
-	pack_row.add_child(_convert)
+	# Los dos botones ya estan en el arbol: se crearon y se conectaron arriba. Se MUEVEN a la
+	# fila en vez de anadirlos otra vez - add_child sobre un nodo que ya tiene padre falla y los
+	# dejaba sueltos en la esquina (0,0), fuera del dock y encima del logo.
+	_import_pck.reparent(pack_row, false)
+	_convert.reparent(pack_row, false)
 	_pck_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_pck_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_pck_dialog.use_native_dialog = true
