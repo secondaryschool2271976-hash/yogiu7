@@ -1278,3 +1278,50 @@ Summary line for the register: the game asks the player for a flip target and ho
 with a handler (540, list) and for a flip without one (500, designate message plus board click). The defect was
 never in the game; it was in the harness's headless and auto_answer branches, and in the act surfaces that
 cannot drive a designate click.
+
+
+## The "effect-time pick is chosen by the game" class: the census numbers are withdrawn (2026-12-07)
+
+Three numbers went out for this class today - 52, then 15, then 6 - and all three are withdrawn. So are the
+two that were already in circulation, 41 and 34: neither had a stated rule and neither is reproducible from the
+tree. Nobody should re-derive any of them from the register.
+
+The definition, amended, and this is the one to use: a card belongs to the class only when a CELL shows no
+prompt while its effect resolves. A call-site grep is not the test.
+
+Why the grep fails, measured rather than argued: 3143 Dark Factory of Mass Production calls
+CustomDuelOps.choose_pile_card twice in _factory_targets (spells:142, :145), and on the live activation neither
+call decides anything. Activating it with three Normal Monsters in the GY opens TWO list windows, and the rows
+steer: driving row 2 then row 0 put exactly 2555 and 2557 in hand and left 2558 in the GY (GREEN). The handler's
+choose_pile_card calls are existence checks whose return value is discarded, and the engine's own list picker
+does the choosing.
+
+Three separate faults produced the wrong numbers, each worth avoiding next time:
+1. The helper is used two ways in this tree. `if choose_pile_card(...) >= 0:` is an existence guard, and the pick
+   that follows is often ask_hand_pick / choose_pile_then / ask_pile_card. Counting calls counts guards.
+   Pyramid Turtle (monsters_2:1885 guard, :1892 choose_pile_then), Apprentice Magician (:1901 guard) and
+   2543 DMG Apprentice (monsters_1:436 guard, then ask_hand_pick) are all of this shape and all ask.
+2. Ownership leaked across function boundaries: a helper defined after a card's arm inherited that card's id, so
+   calls inside _find_in_pile, pick_hand_or_deck, _discard_chosen and the helper's own internals
+   (duel_ops:5140, :5165, :5843) were attributed to cards.
+3. Even a correct attribution cannot show whether the live path reaches the call. 3143 is the proof.
+
+Measured today, and the only two things in this note that are measurements:
+- 3143 asks and honours the answer. Two list windows, rows steer, GREEN, driver 2fa50034.
+- 3315 Wroughtweiler asks and then DISCARDS the answer. monsters_2:1819 guards, :1820 asks with
+  choose_pile_then, and the callback at :1821 ignores the index it is handed and re-calls choose_pile_card for
+  the card it adds; :1824-:1827 repeat the shape for the Polymerization half. Measured: GY holding 2555 Avian,
+  2557 Burstinatrix and 1003 Polymerization, list row 0 chosen (Avian), and 2557 came to hand instead. RED on
+  the picked card. The control for that cell (one HERO, no list) left a prompt open and did not resolve, so
+  "adds both cards" is NOT measured; only "the answer is discarded" is.
+
+Method going forward: the 52 cards are a work queue, not a count. Each card gets one cell that drives its pick
+and asserts the card by row; a card joins the class only when its cell shows no prompt. Report as cards tested
+with their outcomes, never as a count of defects that have not been measured.
+
+Related, measured the same day, and not a card defect: four RED cells from the re-author sweep were wrong cells.
+1048 The Stern Mystic's cell asserts the revealed monster STAYS face-up, which the printed text rules out (the
+handler reveals and returns; the board reads 37(fd) afterwards). p20_265.json puts 265's two S/T on the
+controller's side and expects 7000; the text counts the OPPONENT's side, and the measured damage follows the
+text (7000 with the S/T on p0, 8000 with them on p1). p20_265b.json has the correct board and the inverted
+expectation, and its name states the opposite of the card. Log: probe_1048_265_2fa50034.
