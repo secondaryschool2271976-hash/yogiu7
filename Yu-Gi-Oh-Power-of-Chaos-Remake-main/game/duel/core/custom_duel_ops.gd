@@ -248,14 +248,12 @@ static func run_grave_wait(duel) -> void:
 		var cb: Callable = e[2]
 		var n: int = int(e[3])
 		if find_pile_index_by_id(duel, p, LOC_GRAVE, cid) >= 0:
-			print("PROMPTDBG grave_wait ready after ", n, " ticks: ", cid)
 			cb.call()
 			continue
 		n += 1
 		if n < 240:
 			keep.append([p, cid, cb, n])
 		else:
-			print("PROMPTDBG grave_wait gave up: ", cid)
 	duel.set_meta("grave_wait", keep)
 
 
