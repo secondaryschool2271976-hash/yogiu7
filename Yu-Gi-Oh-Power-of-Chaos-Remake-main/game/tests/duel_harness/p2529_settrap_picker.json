@@ -9,6 +9,7 @@
      2521
     ]
    ],
+   "lang": "e",
    "field": [
     [
      {
@@ -39,11 +40,13 @@
     "action": 3,
     "frames": 60,
     "answers": [
-     0,
+     0
+    ],
+    "list_picks": [
      0
     ]
    },
-   "name": "2529 set Trap action 3: the target picker is a custom dialog (msg 204 response prompt, then the literal 'Choose the target'), not a list",
+   "name": "2529 set Trap action 3: the target picker is a declare dialog, not a list, and list_picks row 0 takes the first monster",
    "expect": {
     "p0.dlgseen": 2,
     "p0.dlgmsg.0": 204,
@@ -55,8 +58,7 @@
     "p1.field.0": 0,
     "p1.field.1": 37
    },
-   "note": "dlgmsg.1 is -1 because the picker is a custom_yes/custom_no overlay, so it has no msg id: dlgtext.has is the only way to name it. listcount 0 and listloc -1 are asserted so a cell can never be built on the list keys here.",
-   "lang": "e"
+   "note": "The picker is a declare dialog (msg 204 response prompt, then the custom literal 'Choose the target'), so listcount reads 0 and the row is expressed with act.list_picks, not act.answers. A scalar answer to a row dialog is refused by the driver on purpose: it used to look like a choice while the engine picked its own row."
   },
   {
    "hand": [
@@ -67,6 +69,7 @@
      2521
     ]
    ],
+   "lang": "e",
    "field": [
     [
      {
@@ -97,22 +100,25 @@
     "action": 3,
     "frames": 60,
     "answers": [
-     0,
      0
+    ],
+    "list_picks": [
+     1
     ]
    },
-   "name": "CONTROL: same board claims the picker was a list window (listcount 1) - must fail",
+   "name": "2529 set Trap action 3: list_picks row 1 takes the SECOND monster - the outcome the real UI shows when the second row is tapped",
    "expect": {
     "p0.dlgseen": 2,
     "p0.dlgmsg.0": 204,
     "p0.dlgtype.0": 1,
     "p0.dlghas.204": 1,
     "p0.dlgtext.has:Choose the target": 1,
-    "p0.listcount": 1,
-    "p0.listloc.0": -1
+    "p0.listcount": 0,
+    "p0.listloc.0": -1,
+    "p1.field.0": 37,
+    "p1.field.1": 0
    },
-   "expect_fail": true,
-   "lang": "e"
+   "note": "Same board and act as the first cell, one value different. On .113 a row-2 tap takes z6 and leaves z5; this cell is the harness asking for the same row."
   },
   {
    "hand": [
@@ -123,6 +129,7 @@
      2521
     ]
    ],
+   "lang": "e",
    "field": [
     [
      {
@@ -153,19 +160,71 @@
     "action": 3,
     "frames": 60,
     "answers": [
-     0,
+     0
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "name": "CONTROL: the row-0 cell claims the row-1 board (must fail)",
+   "expect": {
+    "p1.field.0": 37,
+    "p1.field.1": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "hand": [
+    [
+     2521
+    ],
+    [
+     2521
+    ]
+   ],
+   "lang": "e",
+   "field": [
+    [
+     {
+      "card": 2529,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 1
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "kind": "card_action",
+    "loc": "st",
+    "p": 0,
+    "card": 2529,
+    "z": 5,
+    "action": 3,
+    "frames": 60,
+    "answers": [
+     0
+    ],
+    "list_picks": [
      1
     ]
    },
-   "name": "CONTROL: answers [0,1] claims the scalar answer picked the second monster (z1 destroyed, z0 kept) - must fail",
+   "name": "CONTROL: the row-1 cell claims the row-0 board (must fail)",
    "expect": {
-    "p1.field.1": 0,
-    "p1.field.0": 37,
-    "p0.dlgseen": 2
+    "p1.field.0": 0,
+    "p1.field.1": 37
    },
-   "note": "the scalar answer to the custom picker is consumed (no PUMP GAP) but does not choose a row: both [0,0] and [0,1] end with z0 destroyed and z1 kept, and ui_target_selection_mask never rises so act.targets never clicks.",
-   "expect_fail": true,
-   "lang": "e"
+   "expect_fail": true
   }
  ]
 }
