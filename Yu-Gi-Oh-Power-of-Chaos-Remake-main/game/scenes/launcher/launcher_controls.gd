@@ -13,6 +13,9 @@ var update_available := false
 ## Lo que el pie reserva abajo (release_footer.bottom_offset). El boton de actualizaciones se
 ## queda por encima de la fila de enlaces en vez de taparla.
 var footer_reserve := 0.0
+## Banda que el selector reserva para su dock de primera ejecucion: el boton de
+## actualizaciones no baja nunca de su borde superior.
+var dock_reserve_top := 0.0
 
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 const _CardBackArt = preload("res://core/card_back_art.gd")
@@ -198,6 +201,8 @@ func _check_rect() -> Rect2:
 	# no baja nunca del borde superior de esa fila.
 	if footer_reserve > 0.0:
 		bottom = minf(bottom, _screen().y - footer_reserve - 50.0 - 6.0)
+	if dock_reserve_top > 0.0:
+		bottom = minf(bottom, dock_reserve_top - 8.0)
 	return Rect2(Vector2(right - width, bottom - CHECK_HEIGHT), Vector2(width, CHECK_HEIGHT))
 
 

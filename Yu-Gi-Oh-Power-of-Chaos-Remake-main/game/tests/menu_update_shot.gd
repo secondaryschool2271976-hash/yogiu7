@@ -62,11 +62,11 @@ func _process(delta: float) -> void:
 	_set_state()
 	for i in 40:
 		await get_tree().create_timer(0.25).timeout
-		if not Updates.state in ["checking", "validating", "idle"]:
+		if not UpdateFeed.state in ["checking", "idle"]:
 			break
 	var controls: Node = _menu.get("_controls")
 	print("SHOT lang=%s screen=%s state=%s available=%s" % [_lang, str(get_viewport().get_visible_rect().size),
-			Updates.state, Updates.available])
+			UpdateFeed.state, UpdateFeed.available_version()])
 	var box: Rect2 = controls._check_rect()
 	var label: String = controls._check_label()
 	var f: Font = controls._font
@@ -84,14 +84,14 @@ func _process(delta: float) -> void:
 			ev.global_position = center
 			controls._input(ev)
 		await get_tree().create_timer(1.0).timeout
-		if Updates.state == "available" and not footer._dialog.visible:
+		if UpdateFeed.state == "available" and not footer._dialog.visible:
 			# En este equipo el actualizador no es compatible (solo Windows/Android) y el clic
 			# abre la pagina de versiones; se muestra el mismo aviso que ve el usuario.
 			footer._show_release()
 			await get_tree().create_timer(0.4).timeout
 		var dlg: ConfirmationDialog = footer._dialog
 		print("SHOT status_line=%s" % footer._status.text)
-		print("SHOT after: state=%s dialog=%s title=%s ok=%s cancel=%s" % [Updates.state, str(dlg.visible),
+		print("SHOT after: state=%s dialog=%s title=%s ok=%s cancel=%s" % [UpdateFeed.state, str(dlg.visible),
 				dlg.title, dlg.get_ok_button().text, dlg.get_cancel_button().text])
 		print("SHOT dialog_text=%s" % str(footer._update_message.text).replace("\n", " | "))
 	await RenderingServer.frame_post_draw
@@ -103,16 +103,16 @@ func _process(delta: float) -> void:
 
 ## Pone el actualizador en el estado que se quiere fotografiar.
 func _set_state() -> void:
-	var impl: Node = Updates.impl
 	match _state:
 		"available":
-			impl.available = "v0.1.0-Abdo.999"
-			impl.release_notes = "Salida de prueba\n- línea uno\n- línea dos"
-			impl._state("available")
-		"current":
-			impl.check()
-		"offline":
-			impl.check()
+			# The feed object is the autoload UpdateFeed (it was named Updates when this
+			# harness was written, and the old name made the script fail to parse).
+			UpdateFeed.latest = {"version": "v0.1.0-Abdo.999", "version_code": 999999999,
+					"notes": "Salida de prueba\n- línea uno\n- línea dos"}
+			UpdateFeed.state = "available"
+			UpdateFeed.changed.emit()
+		"current", "offline":
+			UpdateFeed.check()
 
 
 func _press(prefix: String) -> bool:

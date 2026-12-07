@@ -45,7 +45,7 @@ var _importing_pck := false
 var _data_download := Button.new() # El archivo de datos (YU_GI_OH_DATA.pck) que publica el canal.
 var _telegram := Button.new()      # Canal de Telegram.
 var _how_to_run := Button.new()    # Grupo "como ejecutar": sin URL todavia, oculto mientras este vacia.
-var _first_run_dock := VBoxContainer.new()
+var _first_run_dock := HBoxContainer.new()
 const PACK := preload("res://core/android_content_pack.gd")
 
 ## First-run links. The data file is served from the MediaFire page the repo README points at (the pack the
@@ -189,28 +189,30 @@ func _ready() -> void:
 	_style_control(_import_pck)
 	_import_pck.pressed.connect(_browse_pck)
 	add_child(_import_pck)
-	# First-run dock: the data file first, then the channel and the "how to run" group, then the pack selector.
-	_first_run_dock.add_theme_constant_override("separation", 6)
+	# First-run dock: ONE row - the data file, then the pack selector. Two rows did not fit in
+	# the band above the footer at 800x600: the pack row drew through the footer row
+	# (v0.1.0 / channel / licences). The channel button stays in the tree but out of the row:
+	# the footer row already carries the same t.me link, and the row has no width for it next to
+	# the two first-run steps.
+	_first_run_dock.add_theme_constant_override("separation", 10)
+	_first_run_dock.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(_first_run_dock)
 	_style_control(_data_download)
 	_data_download.pressed.connect(func() -> void: OS.shell_open(DATA_PACK_URL))
 	_first_run_dock.add_child(_data_download)
-	var pack_row := HBoxContainer.new()
-	pack_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	pack_row.add_theme_constant_override("separation", 10)
-	_first_run_dock.add_child(pack_row)
 	_style_control(_telegram)
 	_telegram.pressed.connect(func() -> void: OS.shell_open(TELEGRAM_URL))
-	pack_row.add_child(_telegram)
+	_telegram.visible = false
+	_first_run_dock.add_child(_telegram)
 	_style_control(_how_to_run)
-	_how_to_run.visible = HOW_TO_RUN_URL != ""
+	_how_to_run.visible = false
 	_how_to_run.pressed.connect(func() -> void: OS.shell_open(HOW_TO_RUN_URL))
-	pack_row.add_child(_how_to_run)
+	_first_run_dock.add_child(_how_to_run)
 	# Los dos botones ya estan en el arbol: se crearon y se conectaron arriba. Se MUEVEN a la
 	# fila en vez de anadirlos otra vez - add_child sobre un nodo que ya tiene padre falla y los
 	# dejaba sueltos en la esquina (0,0), fuera del dock y encima del logo.
-	_import_pck.reparent(pack_row, false)
-	_convert.reparent(pack_row, false)
+	_import_pck.reparent(_first_run_dock, false)
+	_convert.reparent(_first_run_dock, false)
 	_pck_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_pck_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	_pck_dialog.use_native_dialog = true
@@ -358,22 +360,34 @@ func _layout() -> void:
 	_python.size = Vector2(300, 30)
 	_resources.visible = false
 	_android.visible = false
-	# First-run dock: data file, then channel / how-to-run, then the pack selector. Sized to its rows so the
-	# three steps read top to bottom exactly as he drew them.
-	_data_download.size = Vector2(360, 34)
-	_telegram.size = Vector2(clampf(_telegram.get_combined_minimum_size().x + 10.0, 200.0, 330.0), 32)
-	_how_to_run.size = Vector2(maxf(120.0, _how_to_run.get_combined_minimum_size().x), 32)
-	_import_pck.size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34)
-	_convert.size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34)
-	# The footer row (version, channel, Licenses, buttons) owns the bottom ~55px and the ONLINE hero ends
-	# around y=467, so the dock lives in the band between them: data file, then channel + pack selector.
+	# First-run dock: the data file, then the pack selector, in one row. Its band is measured from
+	# the ONLINE hero and the footer row instead of a fixed offset.
+	# The dock is a row now, so the widths are minimums for the row to hand out.
+	_data_download.custom_minimum_size = Vector2(360.0, 34.0)
+	_import_pck.custom_minimum_size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34.0)
+	_convert.custom_minimum_size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34.0)
+	# The footer row (version, channel, Licenses) owns the bottom ~55px and the ONLINE hero ends
+	# around y=471, so the dock's band is measured from both instead of a fixed 468, which put the
+	# row on top of the footer at 800x600.
 	var dock_size := _first_run_dock.get_combined_minimum_size()
-	_first_run_dock.size = Vector2(maxf(dock_size.x, 360.0), dock_size.y)
-	_first_run_dock.position = _origin + Vector2((800.0 - _first_run_dock.size.x) * 0.5, 468.0)
-	_status.position = _origin + Vector2(100, 400)
-	_status.size = Vector2(600, 22)
-	if _error_link.visible:
-		_status.size.x = 500
+	_first_run_dock.size = dock_size
+	var hero_bottom: float = _online_mode_button.position.y + _online_mode_button.size.y
+	var footer_row_top: float = _screen.y - _release_footer.bottom_offset - 50.0
+	var dock_top: float = minf(hero_bottom + 6.0, footer_row_top - dock_size.y - 8.0)
+	_first_run_dock.position = Vector2((_screen.x - dock_size.x) * 0.5, dock_top)
+	# The check-updates button (drawn by launcher_controls) keeps out of that band.
+	_controls.dock_reserve_top = dock_top
+	# The hero shares the band with that button, so it is placed again now that the button's box
+	# is known (it keeps its y; only its width can shrink). During the first layout the controls
+	# are not in the tree yet, so that one is queued.
+	if _controls.is_inside_tree():
+		_layout_online_hero(_online_mode_button.position.y)
+	else:
+		_layout_online_hero.call_deferred(_online_mode_button.position.y)
+	# The status line sat at y=400, on top of the second dock row. It gets the free corner to the
+	# left of the ONLINE hero instead.
+	_status.position = Vector2(20.0, dock_top - 53.0)
+	_status.size = Vector2(200.0, 44.0)
 	_error_link.position = _origin + Vector2(300, actions_y + 24)
 
 

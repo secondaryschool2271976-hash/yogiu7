@@ -698,7 +698,12 @@ func _style_online_hero() -> void:
 func _layout_online_hero(below_y: float) -> void:
 	if not _online_mode_button.visible:
 		return
-	var w: float = clampf(_screen.x - 60.0, 240.0, 340.0)
+	var max_w: float = clampf(_screen.x - 60.0, 240.0, 340.0)
+	# Con el dock de primera ejecucion el boton de actualizaciones sube a esta banda: el heroe se
+	# queda a su izquierda en vez de pasarle por debajo.
+	if _controls != null and _controls.is_inside_tree() and _controls.dock_reserve_top > 0.0:
+		max_w = clampf(_controls._check_rect().position.x - 8.0 - _screen.x * 0.5, 240.0, max_w)
+	var w: float = max_w
 	var h := 50.0
 	_online_mode_button.clip_text = false
 	_online_mode_button.size = Vector2(w, h)
