@@ -3264,7 +3264,7 @@ func f57ce60(_p: int) -> int:
 func f57ceb0(_exclude: int, _permissive: int) -> int:
 	return _unported(0x57ceb0)
 
-func f57d060(_idx: int) -> int:
+func f57d060(_idx: int, _p: int) -> int:
 	return _unported(0x57d060)
 
 func f57d110(_exclude: int) -> int:
@@ -3345,7 +3345,7 @@ func f57ea80() -> int:
 func f57eb90(_flip: int) -> int:
 	return _unported(0x57eb90)
 
-func f57ebc0(_out_damage: int) -> int:
+func f57ebc0(_out_damage: int, _p: int) -> int:
 	return _unported(0x57ebc0)
 
 func f57eef0() -> int:

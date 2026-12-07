@@ -1320,10 +1320,10 @@ func _l_tribute_pick() -> bool:
 
 
 ## Cuadro Si/No de los sacrificios (DAT_005ad288 = mensaje 1, DAT_005ad28c = mensaje 2).
-func _l_tribute_question(msg_addr: int, state: int) -> void:
+func _l_tribute_question(msg_addr: int, state: int, p: int) -> void:
 	f5417e0(m.u32(msg_addr))
 	if msg_addr == 0x5ad28c:
-		var req: int = CustomCardEffects.normal_tribute_requirement(cards.id_of(m.u16(0xa13404)) & 0xffff)
+		var req: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(m.u16(0xa13404)) & 0xffff)
 		if req >= 3:
 			_dialog_tribs = req  # the stock text says "requires 2 Tributes"; Gods print 3, Exodia 5
 	f540d60(1, 0)
@@ -1391,13 +1391,13 @@ func f56e6e0(mode: int, alternate: int) -> int:
 					f57c800(p, hand, f543360(owner), 0, 1)
 					_l_action_end()
 					return 0
-				_l_tribute_question(0x5ad28c, 1)
+				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if id == 0x546 and ((m.u32(0xa13408) >> 2) & 15) in [10, 11]:
 				_l_summon_done(mode, true, f543360(p), 0)
 				return 0
 			# 0x56e92f: el nivel se calcula con el u32 de 0xa13404 en ESI.
-			var custom_tribs: int = CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff)
+			var custom_tribs: int = CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index) & 0xffff)
 			var level := f4457d0(m.u32(0xa13404))
 			if custom_tribs < 0 and mode == 1 and alternate == 0 and CustomCardEffects.necroshade_free(self, p, index):
 				custom_tribs = 0  # Elemental HERO Necroshade: Normal Summon without Tributing (once)
@@ -1411,9 +1411,9 @@ func f56e6e0(mode: int, alternate: int) -> int:
 						_l_action_end()
 				return 0
 			if custom_tribs == 1 or (custom_tribs < 0 and level <= 6):
-				_l_tribute_question(0x5ad288, 10)
+				_l_tribute_question(0x5ad288, 10, p)
 				return 0
-			_l_tribute_question(0x5ad28c, 1)
+			_l_tribute_question(0x5ad28c, 1, p)
 			return 0
 		1, 2, 3:
 			if state == 1:
@@ -1426,10 +1426,10 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			m.set_u8(0xa1340d, state)
 			if cancel:
 				f464d20()
-				_l_tribute_question(0x5ad28c, 1)
+				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if _l_tribute_pick():
-				if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3 and CustomCardEffects.is_god_slime_zone(self, cur_p, cur_i):
+				if CustomCardEffects.normal_tribute_requirement_state(self, cur_p, cards.id_of(index) & 0xffff) == 3 and CustomCardEffects.is_god_slime_zone(self, cur_p, cur_i):
 					# Egyptian God Slime counts as 3 Tributes by itself: finish with this single Tribute (state 12).
 					f465720(cur_p, cur_loc + cur_i)
 					m.set_u16(0xa13406, (((cur_p << 4) & 0xff) | (cur_i & 0xf)) & 0xff)
@@ -1443,7 +1443,7 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			m.set_u8(0xa1340d, 5)
 			if cancel:
 				f464d20()
-				_l_tribute_question(0x5ad28c, 1)
+				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if f57a060(_l_tribute_mask()) == 0:
 				return 0
@@ -1461,7 +1461,7 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			return 0
 		6:
 			var tributes := m.u16(0xa13406)
-			if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) == 3 \
+			if CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index) & 0xffff) == 3 \
 					and not CustomCardEffects.is_god_slime_zone(self, (tributes >> 4) & 1, tributes & 7) \
 					and not CustomCardEffects.is_god_slime_zone(self, (tributes >> 12) & 1, (tributes >> 8) & 7):
 				# Slifer, Obelisk, Ra, Wicked trio...: hace falta un tercer tributo (not when one of the two is God Slime).
@@ -1473,7 +1473,7 @@ func f56e6e0(mode: int, alternate: int) -> int:
 			if cancel:
 				f464d20()
 				CustomDuelOps.state(self).erase("third_tribute")
-				_l_tribute_question(0x5ad28c, 1)
+				_l_tribute_question(0x5ad28c, 1, p)
 				return 0
 			if not _l_tribute_pick():
 				return 0
@@ -1506,7 +1506,7 @@ func f56e6e0(mode: int, alternate: int) -> int:
 					return 0
 				m.set_u8(0xa1340d, 11)
 			if cancel:
-				_l_tribute_question(0x5ad288, 10)
+				_l_tribute_question(0x5ad288, 10, p)
 				return 0
 			if _l_tribute_pick():
 				f465720(cur_p, cur_loc + cur_i)

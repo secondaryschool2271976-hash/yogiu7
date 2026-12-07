@@ -41083,6 +41083,209 @@
  "frame_type": "effect",
  "card_shape": "effect",
  "custom_effect": true
-}],
+},
+{
+ "index": 1942,
+ "internal_id": 3654,
+ "password": "58554959",
+ "names": {
+  "eng": "Evil HERO Malicious Edge"
+ },
+ "descriptions": {
+  "eng": "If your opponent controls a monster, you can Tribute Summon this card face-up with 1 Tribute. If this card attacks a Defense Position monster, inflict piercing battle damage."
+ },
+ "atk": 2600,
+ "defense": 1800,
+ "level": 7,
+ "attribute": "earth",
+ "type_id": 3,
+ "kind_bits": 1,
+ "category": "monster",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_58554959.webp",
+ "prop": 2922776756,
+ "monster_kind": "effect",
+ "effect_alias": 0,
+ "ygojson_id": "",
+ "abilities": [],
+ "classifications": [
+  "effect"
+ ],
+ "monster_card_types": [],
+ "subcategory": "normal",
+ "divine": false,
+ "series": [],
+ "frame_type": "effect",
+ "card_shape": "effect",
+ "custom_effect": true
+},
+{
+ "index": 2015,
+ "internal_id": 3653,
+ "password": "22160245",
+ "names": {
+  "eng": "Evil HERO Inferno Wing"
+ },
+ "descriptions": {
+  "eng": "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\"\nMust be Special Summoned with \"Dark Fusion\" and cannot be Special Summoned by other ways. If this card attacks a Defense Position monster, inflict piercing Battle Damage to your opponent. When this card destroys a monster by battle and sends it to the Graveyard: Inflict damage to your opponent equal to either the ATK or DEF (whichever is higher) of the destroyed monster in the Graveyard."
+ },
+ "atk": 2100,
+ "defense": 1200,
+ "level": 6,
+ "attribute": "fire",
+ "type_id": 3,
+ "kind_bits": 2,
+ "category": "monster",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_22160245.webp",
+ "prop": 2352587896,
+ "monster_kind": "fusion",
+ "effect_alias": 0,
+ "ygojson_id": "",
+ "abilities": [],
+ "classifications": [
+  "effect"
+ ],
+ "monster_card_types": [
+  "fusion"
+ ],
+ "subcategory": "normal",
+ "divine": false,
+ "series": [],
+ "frame_type": "fusion",
+ "card_shape": "fusion",
+ "custom_effect": true
+},
+{
+ "index": 2016,
+ "internal_id": 3657,
+ "password": "50491121",
+ "names": {
+  "eng": "Heroic Challenger - Spartan"
+ },
+ "descriptions": {
+  "eng": "Once per turn, when an opponent's monster declares an attack: You can target 1 face-up \"Heroic\" monster you control, except this card; this card gains ATK equal to that face-up monster's original ATK, until the end of the Battle Phase."
+ },
+ "atk": 1600,
+ "defense": 1000,
+ "level": 4,
+ "attribute": "earth",
+ "type_id": 15,
+ "kind_bits": 1,
+ "category": "monster",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_50491121.webp",
+ "prop": 2834645092,
+ "monster_kind": "effect",
+ "effect_alias": 0,
+ "ygojson_id": "",
+ "abilities": [],
+ "classifications": [
+  "effect"
+ ],
+ "monster_card_types": [],
+ "subcategory": "normal",
+ "divine": false,
+ "series": [],
+ "frame_type": "effect",
+ "card_shape": "effect",
+ "custom_effect": true
+},
+{
+ "index": 2017,
+ "internal_id": 3659,
+ "password": "53466826",
+ "names": {
+  "eng": "Heroic Chance"
+ },
+ "descriptions": {
+  "eng": "Target 1 face-up \"Heroic\" monster you control; this turn, double its ATK, but it cannot attack your opponent directly. You can only activate 1 \"Heroic Chance\" per turn."
+ },
+ "atk": 0,
+ "defense": 0,
+ "level": 0,
+ "attribute": "spell",
+ "type_id": 22,
+ "kind_bits": 0,
+ "category": "spell",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_53466826.webp",
+ "prop": 23068672,
+ "monster_kind": null,
+ "effect_alias": 0,
+ "ygojson_id": "",
+ "abilities": [],
+ "classifications": [],
+ "monster_card_types": [],
+ "subcategory": "normal",
+ "divine": false,
+ "series": [],
+ "frame_type": "spell",
+ "card_shape": "spell_normal",
+ "custom_effect": true
+},
+{
+ "index": 2018,
+ "internal_id": 3660,
+ "password": "58147549",
+ "names": {
+  "eng": "Masked HERO Goka"
+ },
+ "descriptions": {
+  "eng": "Must be Special Summoned with \"Mask Change\". Gains 100 ATK for each \"HERO\" monster in your GY."
+ },
+ "atk": 2200,
+ "defense": 1800,
+ "level": 6,
+ "attribute": "fire",
+ "type_id": 15,
+ "kind_bits": 2,
+ "category": "monster",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_58147549.webp",
+ "prop": 2365175988,
+ "monster_kind": "fusion",
+ "effect_alias": 0,
+ "ygojson_id": "",
+ "abilities": [],
+ "classifications": [
+  "effect"
+ ],
+ "monster_card_types": [
+  "fusion"
+ ],
+ "subcategory": "normal",
+ "divine": false,
+ "series": [],
+ "frame_type": "fusion",
+ "card_shape": "fusion",
+ "custom_effect": true
+}
+],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

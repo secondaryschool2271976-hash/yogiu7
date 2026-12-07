@@ -561,6 +561,16 @@ static func normal_tribute_requirement(cid: int) -> int:
 	return -1
 
 
+## Evil HERO Malicious Edge (3654, c58554959): "If your opponent controls a monster, you can Tribute Summon this card
+## face-up with 1 Tribute." That count is a fact about the board, not about the card, so it cannot sit in the card
+## table beside the Gods' 3 and Exodia's 5. Every engine path that decides what a Normal Summon costs asks this one
+## question: the card-specific rule is behind the card check, and every other card gets the unchanged answer.
+static func normal_tribute_requirement_state(duel, p: int, cid: int) -> int:
+	if cid == 3654 and CustomDuelOps.count_monsters(duel, 1 - (p & 1)) > 0:
+		return 1
+	return normal_tribute_requirement(cid)
+
+
 ## Double Summon (3144): "1 additional Normal Summon/Set this turn". El motor tiene una sola bandera de
 ## "ya Invoque/Coloque este turno" por jugador; la primera vez que esta puesta despues de ganar el efecto se
 ## borra y se anota como gastado. Se llama al construir el menu de la mano (los dos motores) y al activar.

@@ -230,7 +230,7 @@ func f5aed60(p: int, exclude: int, non_token: int) -> int:
 
 
 func f5aee70(p: int, index: int, mode: int) -> int:
-	if CustomCardEffects.normal_tribute_requirement(cards.id_of(index & 0xffff) & 0xffff) >= 3:
+	if CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index & 0xffff) & 0xffff) >= 3:
 		return 0  # La IA no sabe ofrendar tres monstruos.
 	var level := f4026c0(index) & 0xffff
 	var count := 0 if level <= 4 else (1 if level <= 6 else 2)

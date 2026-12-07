@@ -56,6 +56,7 @@ const IDS: Array[int] = [
 	# 2026-12-07: HERO build lane. 3256 Masked HERO Furnace has a hand ignition (reveal, search, discard), so it must
 	# be in IDS or handles() says false and the router never asks can_activate/resolve for it.
 	3256,
+	3653, 3657, 3660,
 ]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089]
@@ -1787,6 +1788,27 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	var cid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	if not can_attack(duel, atk_p, atk_z, cid):
 		return false
+	# Heroic Challenger - Spartan (3657): once per turn, when an opponent's monster declares an attack, this card
+	# gains ATK equal to the original ATK of another face-up "Heroic" monster its controller controls, until the
+	# end of the Battle Phase. Spartan is on the defending side.
+	if def_z >= 0 and not CustomDuelOps.is_skill_drain_active(duel):
+		var sp_z: int = -1
+		for sp_sz in 5:
+			if CustomDuelOps.is_face_up(duel, def_p, sp_sz) and CustomDuelOps.zone_id(duel, def_p, sp_sz) == 3657:
+				sp_z = sp_sz
+				break
+		if sp_z >= 0 and CustomDuelOps.can_opt(duel, def_p, 3657, sp_z * 10 + 1):
+			var sp_other: int = -1
+			for sp_oz in 5:
+				if sp_oz == sp_z or not CustomDuelOps.is_face_up(duel, def_p, sp_oz):
+					continue
+				var sp_oidx: int = CustomDuelOps.zone_idx(duel, def_p, sp_oz)
+				if sp_oidx != 0 and CustomDuelOps.name_matches(duel, sp_oidx, "heroic"):
+					sp_other = sp_oz
+					break
+			if sp_other >= 0:
+				CustomDuelOps.mark_opt(duel, def_p, 3657, sp_z * 10 + 1)
+				CustomDuelOps.add_battle_atk(duel, def_p, sp_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, def_p, sp_other)))
 	if cid == 2822 and CustomDuelOps.is_necrovalley_active(duel): # Gravekeeper's Assailant ("Necrovalley" on either side of the field)
 		if not CustomDuelOps.choose_zone(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true).is_empty():
 			# El jugador elige el objetivo (voz 44513859): choose_zone_then abre la lista de
@@ -2161,6 +2183,17 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 				CustomDuelOps.choose_pile_then(duel, atk_p, CustomDuelOps.LOC_FUSION, gm_pred, true, func(gi: int) -> void:
 					if gi >= 0:
 						CustomDuelOps.special_summon_from_pile(duel, atk_p, CustomDuelOps.LOC_FUSION, gi, atk_p, true, false, -1, true)))
+	# Evil HERO Inferno Wing (3653): "When this card destroys a monster by battle and sends it to the GY:
+	# Inflict damage to your opponent equal to either the ATK or DEF (whichever is higher) of the destroyed
+	# monster in the GY." The destroyed zone is already clear, so the card index comes from the battle record.
+	if acid == 3653 and def_destroyed and def_z >= 0 and not CustomDuelOps.is_skill_drain_active(duel):
+		var iw_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
+		if iw_idx == 0:
+			iw_idx = int(CustomDuelOps.state(duel).get("battle_rec", {}).get("def_idx", 0))
+		if iw_idx != 0:
+			var iw_dmg: int = maxi(CustomDuelOps.base_atk(duel, iw_idx), CustomDuelOps.base_def(duel, iw_idx))
+			if iw_dmg > 0:
+				CustomDuelOps.damage(duel, def_p, iw_dmg, false)
 	var t = CustomDuelOps.turn_number(duel)
 	var rk_bn2: Dictionary = CustomDuelOps.state(duel).get("battle_now", {})
 	if not rk_bn2.is_empty():
@@ -3123,6 +3156,13 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 				if CustomDuelOps.zone_idx(duel, p, hz) != 0 and CustomDuelOps.is_face_up(duel, p, hz) and CustomDuelOps.zone_id(duel, p, hz) in CustomDuelOps.ELEMENTAL_HERO_IDS:
 					heat_n += 1
 			out["atk_delta"] = int(out.get("atk_delta", 0)) + 200 * heat_n
+		3660: # Masked HERO Goka: +100 ATK for each HERO monster in your GY
+			var goka_n: int = 0
+			for goka_i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+				var goka_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, goka_i)
+				if goka_idx != 0 and CustomDuelOps.is_monster(duel, goka_idx) and CustomDuelOps.raw_id(duel, goka_idx) in CustomDuelOps.HERO_IDS:
+					goka_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + 100 * goka_n
 		2840: # Arsenal Bug: if no other Insect -> ATK/DEF 1000
 			var has_other = false
 			for zz in 5:
@@ -3264,7 +3304,7 @@ static func has_pierce(duel, p: int, z: int, cid: int) -> bool:
 	# Pitch-Dark Dragon (2939) and Koitsu (2959): the equipped monster inflicts piercing damage.
 	if CustomDuelOps.union_equipped_to(duel, p, z, 2939) or CustomDuelOps.union_equipped_to(duel, p, z, 2959):
 		return true
-	return cid in [2857, 2994, 3027, 3149, 3151, 3184] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
+	return cid in [2857, 2994, 3027, 3149, 3151, 3184, 3653, 3654] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
 
 
 static func max_attacks(duel, p: int, z: int, cid: int) -> int:

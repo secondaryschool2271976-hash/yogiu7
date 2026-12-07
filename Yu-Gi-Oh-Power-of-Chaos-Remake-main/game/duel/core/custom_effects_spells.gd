@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312,
+	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659
 ]
 
 
@@ -155,6 +155,15 @@ static func _count_pile_monsters(duel, p: int, loc: int) -> int:
 		if CustomDuelOps.is_monster(duel, CustomDuelOps.pile_idx(duel, p & 1, loc, i)):
 			n += 1
 	return n
+
+
+static func _heroic_zone(duel, p: int) -> int:
+	for hz in 5:
+		if CustomDuelOps.is_face_up(duel, p, hz):
+			var hidx: int = CustomDuelOps.zone_idx(duel, p, hz)
+			if hidx != 0 and CustomDuelOps.name_matches(duel, hidx, "heroic"):
+				return hz
+	return -1
 
 
 static func handles(cid: int) -> bool:
@@ -296,6 +305,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if CustomDuelOps.is_face_up(duel, p, rb_kz) and CustomDuelOps.zone_id(duel, p, rb_kz) == 3157:
 				rb_k = true
 		return rb_k and (CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3272) >= 0 or CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3272) >= 0)
+	if cid == 3659: # Heroic Chance: needs a face-up "Heroic" monster you control, once per turn
+		return _heroic_zone(duel, p) >= 0 and CustomDuelOps.can_hopt(duel, p, 3659, 1)
 	if cid == 3170: # Fifth Hope
 		return _fh_gy_count(duel, p) >= 5
 	if cid == 2646: # Skyscraper 2 - Hero City: needs a free monster zone and an "Elemental HERO" in the GY that was destroyed by battle (same predicate as the resolver)
@@ -620,6 +631,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 					if rb_di >= 0:
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, rb_di, p)
 						CustomDuelOps.shuffle_deck(duel, p)))
+		return true
+	if cid == 3659: # Heroic Chance: double the target's ATK this turn; it cannot attack directly this turn
+		CustomDuelOps.mark_hopt(duel, p, 3659, 1)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "heroic"), true, false, func(pick: Dictionary) -> void:
+			var hc_z: int = int(pick["z"])
+			if CustomDuelOps.zone_idx(duel, p, hc_z) == 0:
+				return
+			CustomDuelOps.add_stat_mod(duel, p, hc_z, CustomDuelOps.eff_atk(duel, p, hc_z), 0, true)
+			CustomDuelOps.set_zflag_net(duel, p, hc_z, "cannot_direct_turn", CustomDuelOps.turn_number(duel)))
 		return true
 	if cid == 3170: # Fifth Hope: shuffle 5 Elemental HEROs from the GY into the Deck, draw 2 (3 if nothing else on field/hand)
 		if _fh_gy_count(duel, p) >= 5:

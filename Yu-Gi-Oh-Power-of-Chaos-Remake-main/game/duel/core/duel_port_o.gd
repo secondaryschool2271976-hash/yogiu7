@@ -327,7 +327,7 @@ func f583cf0() -> int:
 	return 0
 
 ## FUN_0057ebc0: escoge invocación y tributos comparando simulaciones de batalla.
-func f57ebc0(out_damage: int) -> int:
+func f57ebc0(out_damage: int, p: int) -> int:
 	var blocked := false
 	for slot in range(5):
 		if (m.u32(0xa126b0 + slot * 0x94) & 0xfff) != 0 and f545620(1, slot, 0x403) != 0:
@@ -346,7 +346,7 @@ func f57ebc0(out_damage: int) -> int:
 		var level := f4457d0(index)
 		var tributes := 0
 		var cost := 0
-		if CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) >= 3:
+		if CustomCardEffects.normal_tribute_requirement_state(self, p, cards.id_of(index) & 0xffff) >= 3:
 			continue  # La IA no sabe ofrendar tres monstruos.
 		if level in [1, 2, 3, 4]:
 			if blocked:
@@ -1058,7 +1058,7 @@ func f581580() -> int:
 			continue
 		if f4457d0(index) < 5 and f543330(1) == 0:
 			continue
-		if f57d060(index) != 0:
+		if f57d060(index, 1) != 0:
 			strongest_own = value
 			best = hand
 	if best >= 0:
@@ -1099,7 +1099,7 @@ func f583250() -> int:
 				hand = f57eef0()
 			var immediate := hand >= 0
 			if hand < 0:
-				hand = f57ebc0(m.local(4))
+				hand = f57ebc0(m.local(4), player)
 			if hand >= 0:
 				var acted := _o_summon_from_hand(player, hand, 0, immediate, false)
 				if acted == 1:
@@ -1150,7 +1150,7 @@ func _o_summon_from_hand(player: int, hand: int, fallback: int, immediate: bool,
 	var index := m.u16(0xa11fb8 + player * 0xd54 + hand * 4) & 0xfff
 	var position := int(f581cd0(index, fallback) == 0)
 	var level := f4457d0(index)
-	if not immediate and CustomCardEffects.normal_tribute_requirement(cards.id_of(index) & 0xffff) >= 3:
+	if not immediate and CustomCardEffects.normal_tribute_requirement_state(self, player, cards.id_of(index) & 0xffff) >= 3:
 		return 0  # La IA no sabe ofrendar tres monstruos.
 	var slot := f543360(player)
 	var tributes := 0
