@@ -533,6 +533,28 @@ func hover_hand(s: Node, i: int) -> String:
 
 var _hovered := false
 
+## Rueda del raton sobre un punto del lienzo: es la interaccion que usa cualquiera con raton.
+func wheel_at(x: float, y: float, dir: int) -> String:
+	var at := _to_window(Vector2(x, y))
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	get_viewport().push_input(mv)
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_WHEEL_DOWN if dir > 0 else MOUSE_BUTTON_WHEEL_UP
+	b.pressed = true
+	b.position = at
+	b.global_position = at
+	get_viewport().push_input(b)
+	var r := InputEventMouseButton.new()
+	r.button_index = b.button_index
+	r.pressed = false
+	r.position = at
+	r.global_position = at
+	get_viewport().push_input(r)
+	return "WHEEL %s at %s" % ["down" if dir > 0 else "up", str(at)]
+
+
 func hover_once(s: Node) -> bool:
 	if _hovered:
 		return true
