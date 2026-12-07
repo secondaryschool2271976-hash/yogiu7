@@ -3358,14 +3358,6 @@ the run that reported green. In every one of them the wrong number was the one p
 
 10. **Mixed-dialect batch, 248 unjudged fixtures, exit hole fixed.** Current 2,254-cell corpus at f3c7dad: 248 Joey-required shapes across 92 files; 159 carry an `expect`. A measured two-cell probe before the fix was `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, `== EXIT code=0`, process RC 0. A one-cell wrong-dialect run was the contrast: `executed=1 judged_passed=0 not_judgeable=1`, exits 1 because nothing was judged. Fix on this branch makes any `not_judgeable>0` nonzero unless the invocation supplies the explicit bare flag `--allow-unjudged`; the allowed case is printed by name. The 248 fixture contents are unchanged.
 
-### 66. Mixed-dialect batches can exit clean with cells that were never judged
-
-**Corpus.** At f3c7dad, 248 of 2,254 fixtures across 92 files require Joey placement keys (`jfield`, `jplace`, `jgy`, `jst`, or `jst_up`) without a nonempty Core `field`; 159 of those carry `expect` claims. They are NOT JUDGEABLE under the default Yugi dialect. No scenario in the corpus declares `game`.
-
-**Before the guard.** A two-cell probe with one such Joey cell and one passing Core cell reported `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, and `== EXIT code=0` (process RC 0). The single-cell wrong-dialect contrast reported `executed=1 judged_passed=0 not_judgeable=1` and exited 1 because nothing was judged. The mixed run exposed the gap: a passing neighbor hid an unjudged cell.
-
-**Guard and measurement.** The driver now fails whenever `not_judgeable>0`, unless the invocation explicitly supplies `--allow-unjudged`. The default mixed probe now reports `== EXIT NONZERO FROM NOT JUDGEABLE`, names the untested cell, and exits 1; with `--allow-unjudged`, it prints a named allowance line and exits 0. The single-cell probe remains nonzero by default. The 248 fixture files were not modified.
-
 ### 67. A merged batch and a parallel batch both produce numbers that are not the corpus
 
 **Two fixtures, one name.** A merged harness invocation identifies a cell by its scenario `name`. Two fixtures in the same batch
@@ -3433,6 +3425,14 @@ The `_pf_cat`-based PF12 existence fallback is now unreachable for any walk; it 
 because the same catalogs still answer "is this id a pack card" elsewhere, and deleting a fallback without a replacement
 is how the next false reject gets built.
 
+### 70. Mixed-dialect batches can exit clean with cells that were never judged
+
+**Corpus.** At f3c7dad, 248 of 2,254 fixtures across 92 files require Joey placement keys (`jfield`, `jplace`, `jgy`, `jst`, or `jst_up`) without a nonempty Core `field`; 159 of those carry `expect` claims. They are NOT JUDGEABLE under the default Yugi dialect. No scenario in the corpus declares `game`.
+
+**Before the guard.** A two-cell probe with one such Joey cell and one passing Core cell reported `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, and `== EXIT code=0` (process RC 0). The single-cell wrong-dialect contrast reported `executed=1 judged_passed=0 not_judgeable=1` and exited 1 because nothing was judged. The mixed run exposed the gap: a passing neighbor hid an unjudged cell.
+
+**Guard and measurement.** The driver now fails whenever `not_judgeable>0`, unless the invocation explicitly supplies `--allow-unjudged`. The default mixed probe now reports `== EXIT NONZERO FROM NOT JUDGEABLE`, names the untested cell, and exits 1; with `--allow-unjudged`, it prints a named allowance line and exits 0. The single-cell probe remains nonzero by default. The 248 fixture files were not modified.
+
 ## The click-route population: eleven cells, nine pinned runners (2026-12-07, pre-patch helper f332c5f)
 
 Every cell below drives the real duel scene through `_mouse` (tests/duel_harness/ui_kitab.gd:61), `_rclick` (:105) or
@@ -3493,3 +3493,6 @@ strip directly.
 **A count that does not line up with cells missing.** `vilepawn.json` cells 1 and 2 compare nested `act.targets[].expect` values directly in `can_attack_target`; the checks run and belong in claim-bearing, even though that branch bypasses `_asserted_claim`. There are three comparisons across those two cells (two in cell 1, one in cell 2). The harness's asserted/evaluated-claim counter is understated by **3 checks**, not by 2 cells. The checker can be made to count these, but this audit leaves the driver unchanged and does not fold them into the dangerous bucket.
 
 **Runtime colour caveat.** The declaration preflight does not measure how many of the 2,006 non-dialect cells finish red versus guarded. That needs runtime runs under the matching game dialect, with per-cell verdict and guard output classified across the corpus; those counts are **not measured** here.
+
+**Population after the twin.** The tree as it stands after `ctl_0024b_ok.json` was added with the 9999 pair walks
+412 files and 2,255 cells; the numbers above are true of the 411-file, 2,254-cell census this entry names.
