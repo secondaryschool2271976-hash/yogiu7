@@ -971,3 +971,30 @@ Summary line for 3184, in the register's words: clause 3 is effect-measured and 
 destroy fires on a real battle and the no-clause control leaves both opponent monsters standing; whether it
 destroys the monster the player picked has no verdict, because the target dialog cannot be answered inside the
 battle frame loop. The harness item that would close it belongs to the auditor, not this lane.
+
+## Yubel set completion, unit 1: 3230's End Phase tribute-or-destroy (2026-12-07)
+
+Base: card-fix-fusion-hook 47762116 (build-100 342fbed0 + the fusion hook + the HERO clauses). Driver: harness
+md5 2fa5003418c48bd485ffd5a53c43c38e, 11,970 lines, X11, --data=/tmp/pckdata/data, engine md5 e7c4a512.
+Fixture: tests/duel_harness/yubel_3230_ep.json, 4 cells, act kind st_native with one `end_phase` step
+(the proven route: the step's `p` is the turn player the four on_end_phase hooks receive).
+
+Code: custom_effects_monsters_2.gd, on_end_phase, in the `if pl == turn_p:` chain after 3074 (Little-Winguard).
+Mandatory clause: with another face-up monster to offer, ask_optional("Tribute 1 other monster?") -> yes runs
+choose_zone_then over the controller's other face-up monsters and tribute_zone; no destroys 3230. With nothing
+to offer there is no question and 3230 destroys itself.
+
+Red-before (pristine 47762116, no edits): Y0-A, Y0-B, Y0-C all RED on the board - 2555 stayed in zone 1 and
+3230 stayed on the field; Y0-D (opponent's End Phase) GREEN. Log y3230_red2.log.
+Green-after: 4 of 4 cells GREEN, 10 asserts, guards 0. Y0-A: 2555 -> GY, 3230 stays. Y0-B: 3230 -> GY alone.
+Y0-C: answered no, 3230 -> GY, 2555 stays. Log y3230_green2.log.
+Controls: Y0-B is the "must not tribute when there is nothing to tribute, must destroy instead" direction;
+Y0-C is "must destroy when it cannot/will not tribute"; Y0-D is the "not the opponent's End Phase" direction
+and it can fail (an arm without the pl == turn_p gate destroys 3230 there).
+Regression: yubel_battle.json 3 of 3 GREEN on the same tree (y3230_regr.log).
+
+Pushed: code + fixture on card-fix-fusion-hook 7ff0f633. Patch 0001-3230-Yubel-End-Phase-...patch in /downloads.
+
+Still open in this set: 3230's "when destroyed, except by its own effect: SS 1 Terror Incarnate" (not named in
+the order, belongs with 3231 because it needs 3231's summon procedure); 3231 entirely; 3232's hand SS on attack
+declaration and its add-or-Set clause; 3233 entirely; 3234's summon procedure.
