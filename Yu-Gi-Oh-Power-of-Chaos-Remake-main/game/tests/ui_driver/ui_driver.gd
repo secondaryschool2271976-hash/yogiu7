@@ -608,3 +608,11 @@ func act_scan(s: Node) -> bool:
 
 func act_report() -> String:
 	return _scan_result
+
+func detail_probe(s: Node) -> String:
+	var pid := int(s.get("_preview_card_id"))
+	var c1: Dictionary = CardDB.by_id(pid)
+	var t1 := CardDB.text(c1, "descriptions")
+	var c2: Dictionary = CardDB.by_index(pid) if CardDB.has_method("by_index") else {}
+	var t2 := CardDB.text(c2, "descriptions") if not c2.is_empty() else ""
+	return "DETAIL preview_id=%d by_id internal=%s db_len=%d | by_index internal=%s db_len=%d | label_len=%d" % [pid, str(c1.get("internal_id")), t1.length(), str(c2.get("internal_id")), t2.length(), s._description.text.length()]
