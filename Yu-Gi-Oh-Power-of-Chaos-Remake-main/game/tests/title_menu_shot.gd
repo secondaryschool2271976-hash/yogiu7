@@ -5,6 +5,7 @@ extends Node
 var _out := "/tmp/title_shot"
 var _wait := 1.6
 var _game := "joey"
+var _size := Vector2i(800, 600)
 var _saved: Array[String] = []
 
 
@@ -16,9 +17,12 @@ func _ready() -> void:
 			_wait = float(arg.trim_prefix("--wait="))
 		elif arg.begins_with("--game="):
 			_game = arg.trim_prefix("--game=")
+		elif arg.begins_with("--size="):
+			var parts := arg.trim_prefix("--size=").split("x")
+			_size = Vector2i(int(parts[0]), int(parts[1]))
 	Assets.lang = "a"
-	DisplayServer.window_set_size(Vector2i(800, 600))
-	get_tree().root.size = Vector2i(800, 600)
+	DisplayServer.window_set_size(_size)
+	get_tree().root.size = _size
 	var title: Node = load("res://scenes/title/title_screen.gd").new(_game, "duel")
 	add_child(title)
 	await get_tree().create_timer(_wait).timeout
