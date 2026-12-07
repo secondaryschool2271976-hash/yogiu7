@@ -3711,3 +3711,25 @@ run, or one run plus an argument about the rule, is UNMEASURED.
 
 **Same thing from the other end as entry 79.** 79 says a label is not a verdict; this says a single row is not a proof. Both are
 about a cell that reports a result without the act behind it.
+
+### 82. A negative control cannot declare the key it controls, so a same-key scan calls every click-route green unbacked
+
+**Found by.** A coverage scan over the 47 cells run on `96f7877d` (41 across the ten certification files, 6 in `des_cov_a`): 12
+GREEN, 4 RED, 31 RECORD, and of the 17 distinct keys declared by the six green non-control cells, 16 are also declared by a control
+cell in the same set. The exception is `targets`, declared by the three `DESIG` cells of `des_cov_a` and by no control cell.
+
+**Looks like a green the control does not back. It is not.** The control for a click route is the sibling cell that removes the
+click. `CONTROL DESIG 500`, `540` and `640` carry the same `expect` dict as their subjects and the same `card_action` act except that
+`act.targets` is absent, with `expect_fail: true`. Declaring `targets` in the control would put the click back and the control would
+pass, which is the one thing a control must not do. The control exists and it is measured: `CONTROL OK: false expectation failed as
+intended (2 failed check(s) not counted, 0 guard failure(s) kept)`. So `targets` is controlled, by omission, and cannot be controlled
+any other way.
+
+**The rule.** For a key that *is* the action - a target list, a click, a pick - the control is the absence of the key, not another
+cell carrying it. A scan that asks "does a control cell declare this key" reports every such green as unbacked: `targets` here, and
+`clicks`, `click_mask` and `uiclick` by the same shape. A lane that believes that scan will re-author controls that already exist,
+or worse, add the key to a control and destroy it.
+
+**Check.** A key counts as controlled if either (a) a control cell declares it with a false claim, or (b) the key's subject has a
+sibling control whose act is identical except for the key's absence. State which form was used beside the count, because the two
+answer different questions: (a) proves the reader is consulted, (b) proves the act depends on it.
