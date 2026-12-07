@@ -77,6 +77,23 @@ opt-in `"carddb": true` key installs a CardDB stub so `display_name()` resolves 
 - Joey native engine: `--game=joey` places cards with `jfield` (monster from hand, `"down":true` for face-down), `jplace`, `jgy`, `jst`/`jst_up` (S/T), and flips with the `joey_flip` act. Joey indexes players the other way round, so `expect` uses engine indices (adapter p0 = engine p1). See `flip_joey_*.json`, `pick_joey_*.json`.
 - `summon_post` / `gy_post` (`[[p0],[p1]]`): cards put on the field / in the GY after the deal through the effect ops.
 
+### A declared pick does not reach every picker (measured 2026-12-07)
+
+`list_picks` and `pick_ids` are not universal keys. On the `activate` route Dramatic Rescue 2971 takes
+(`dr_summon.json`), both were refused and the effect ran on the engine's own pick anyway:
+
+- `list_picks: [0]` -> `!! PUMP GAP ...: answers/list_picks declared but the display is headless, so no choice was
+  made`, plus the run-level `== PUMP GAP (declared choice not exercised, NOT a PASS under --strict)` line. On this
+  route the list window is pumped by the display, so headless it is never shown and no row is marked.
+- `pick_ids: [1]` (tap the row for card 1) -> `!! PICK_IDS UNUSED: 1 declared pick_ids were never taken by any
+  picker; the cell measured the engine's own choice, not the pick it names`.
+
+Both runs summoned 47. So a cell on this route can only claim what the engine picks, never what the scenario names.
+The engine's pick is by ATK, not hand order and not the returned card's name: hand `[1, 47]` and `[47, 1]` both end
+with 47 in zone 1 (ATK 1000 over 800, and Mystical Elf's higher DEF does not win), and hand `[2907, 47]` ends with
+2907 (ATK 1500). Three cases measured. To measure a declared pick, use a route whose picker the harness actually
+drives, or run under xvfb.
+
 ## Special Summon audit scenarios (ss_*.json)
 
 `menu_sweep` (both engines) moves each id from the deck to the hand and prints the hand-menu mask (Normal 0x1, Set 0x10,
