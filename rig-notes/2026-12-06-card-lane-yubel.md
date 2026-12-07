@@ -346,3 +346,17 @@ outside the Normal Summon class. Its answer is not optional, so no declared answ
 
 Still open for the morning: the auditor's undeclared end-phase cell, which must show the gate still false and still
 charged. Standby via m2_phase with which other than ep. Battle damage and hand-or-GY routes. The Fusions.
+
+### Standby route reaches the handler (measured, not yet green)
+
+Last run of the night, on d9391ad6: act kind m2_phase with which=sp, 3154 Woodsman on p0 zone 0, 1003 on top of the
+deck, answers [0]. The route DOES reach Woodsman: the log prints "dialog #2 opened with no declared answer; answered 0
+by default" and then the DLG GUARD line, and the cell is RED only because the question was answered 0 (declined) - the
+hand never got 1003. Its control (2557 instead of 3154) opens nothing. So m2_phase with which other than ep is the right
+route for the Standby class; what is missing is the declaration the dialog reads, not the route.
+
+Fixture probe_sp_3154.json, log /tmp/sp3154.log on the box, not committed.
+
+Also, from the auditor: the end_phase branch passes the step's `p` as turn_p to all four on_end_phase calls, and `tp`
+only sets the engine byte. So a cell whose board must be the turn player declares p as well as tp. That is why the
+earlier p0 cells gated false with tp absent, and it is the shape every phase cell from here uses.
