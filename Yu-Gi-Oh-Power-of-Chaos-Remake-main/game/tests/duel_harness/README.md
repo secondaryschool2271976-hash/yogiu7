@@ -3243,10 +3243,18 @@ card ids. PF12 only consults `_pf_cat` when the engine tables are unreachable, s
 not exist can read as "exists". That fallback is already a false-reject machine for other reasons (see entry 62); it needs
 its own pass, not a silent patch here.
 
+### 66. Mixed-dialect batches can exit clean with cells that were never judged
+
+**Corpus.** At f3c7dad, 248 of 2,254 fixtures across 92 files require Joey placement keys (`jfield`, `jplace`, `jgy`, `jst`, or `jst_up`) without a nonempty Core `field`; 159 of those carry `expect` claims. They are NOT JUDGEABLE under the default Yugi dialect. No scenario in the corpus declares `game`.
+
+**Before the guard.** A two-cell probe with one such Joey cell and one passing Core cell reported `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, and `== EXIT code=0` (process RC 0). The single-cell wrong-dialect contrast reported `executed=1 judged_passed=0 not_judgeable=1` and exited 1 because nothing was judged. The mixed run exposed the gap: a passing neighbor hid an unjudged cell.
+
+**Guard and measurement.** The driver now fails whenever `not_judgeable>0`, unless the invocation explicitly supplies `--allow-unjudged`. The default mixed probe now reports `== EXIT NONZERO FROM NOT JUDGEABLE`, names the untested cell, and exits 1; with `--allow-unjudged`, it prints a named allowance line and exits 0. The single-cell probe remains nonzero by default. The 248 fixture files were not modified.
+
 ## Greens that cannot fail: the open list (2026-12-07, driver `14e14194`)
 
-A green that cannot fail is a cell whose verdict is the same whether or not the card works. Four were found today (entries 58, 59,
-60 and 61). The rest of this list is what the same shape looks like elsewhere in the corpus: each item names the mechanism, the
+A green that cannot fail is a cell whose verdict is the same whether or not the card works. Five were found today (entries 58, 59,
+60, 61 and 66). The rest of this list is what the same shape looks like elsewhere in the corpus: each item names the mechanism, the
 cell or the count, and the check that would catch it. None of it is fixed.
 
 1. **A flip-family act with no `auto_dlg` drives nothing.** `_drive_auto` runs only under `act.get("auto_dlg", false)`
@@ -3290,6 +3298,8 @@ cell or the count, and the check that would catch it. None of it is fixed.
 9. **`record_only` is the shape to copy.** The driver gives such a cell the verdict RECORD, "never a pass, never a card finding"
    (2112), and PF27/PF28 reject a cell that asserts nothing without the marker, or carries both a marker and a claim (902, 907).
    Items 1, 2 and 7 need the same treatment, not a new mechanism.
+
+10. **Mixed-dialect runs can pass with unjudged cells.** A one-cell default-Yugi run with a Joey fixture exits nonzero because no cell was judged, but the same NOT JUDGEABLE cell beside one passing Core cell was ignored by the exit rule. Corpus audit at f3c7dad: 248 Joey-required fixtures across 92 files, 159 with `expect` claims, are exposed when a lane runs the corpus under the default `--game=yugi`. **Detect:** any `not_judgeable>0` must make the run nonzero unless the run explicitly opts in with `--allow-unjudged`.
 
 ## What the list measured (2026-12-07, driver `14e14194`, corpus 2,254 cells in 411 files)
 
@@ -3337,3 +3347,5 @@ instrument, not about who is right. This is the fifth time today that a number m
 work rather than the card: entry 54 (a counter inside an exclusive bucket), entry 57 (a cell colour read as a control verdict), entry
 60 (an honest declaration charged as a failure), entry 61 (a swap with no control), and now a transform that was the identity only in
 the run that reported green. In every one of them the wrong number was the one produced by the lane that owned the cell.
+
+10. **Mixed-dialect batch, 248 unjudged fixtures, exit hole fixed.** Current 2,254-cell corpus at f3c7dad: 248 Joey-required shapes across 92 files; 159 carry an `expect`. A measured two-cell probe before the fix was `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, `== EXIT code=0`, process RC 0. A one-cell wrong-dialect run was the contrast: `executed=1 judged_passed=0 not_judgeable=1`, exits 1 because nothing was judged. Fix on this branch makes any `not_judgeable>0` nonzero unless the invocation supplies the explicit bare flag `--allow-unjudged`; the allowed case is printed by name. The 248 fixture contents are unchanged.
