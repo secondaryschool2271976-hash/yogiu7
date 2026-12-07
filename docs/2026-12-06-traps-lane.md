@@ -249,3 +249,88 @@ cards is still owed, because f57f090 has no equivalent for them and this change 
 STILL OWED (tomorrow): sample of the 39 ctx-gated cards (which now activate, which still fail - do not assume),
 joey equivalent (raises a prompt instead of scanning, needs its own change), trap-family regression fixtures,
 strip the debug prints (custom_effects_traps.gd, joey_port_zb.gd, duel_port_l.gd), then commit + push the branch.
+
+### 21:59 - reference push: commit ready, credential-blocked from this box
+  git fetch origin reference   OK  (3d073c33..91da7eac)
+  commit 2e9bb26b on /tmp/refwt (worktree at origin/reference, detached): docs/2026-12-06-traps-lane.md
+  git push origin HEAD:reference  FAILS: "could not read Username for 'https://github.com': No such device or address"
+The commit is ready for the build lane, or for the github integration namespace next run (untested for repo writes).
+
+## 2026-12-06 23:42-23:55 - Hane-Hane 540: the card works, the four cells were broken
+
+Build trees run: build-99 b2ab2b3d, build-100 8266af3a (harness md5 9daf96ad960b7ca4d60e294db48af0bf, 11897 lines),
+my branch a9bdf8a (harness 086eba6e..., 11854). All four RED, 4 failure events each, identical.
+
+WHAT THE LOGS SAY (build-100 cell 1):
+  before P0 field={0:"7@800"} P1 field={0:"540(fd)@450"}
+  after  P0 hand=[...,7] field={}  P1 field={0:"540@450"}
+  -> the monster went to its owner's hand and 540 flipped face-up. No "expected ... got ..." line in any cell.
+The 4 events per cell were all harness-side: AUTO_TIMEOUT after 400 frames; NO AUTO DIALOG (act declared answer 1,
+never consumed); UNDECLARED GUARD x2. The act never returned, so the two expects were demoted to guards and never
+evaluated. That is how a broken cell rendered as RED-with-guards on four trees.
+
+HONEST CELLS (same board, same expects, auto_dlg dropped, expect_guards 0) -> GREEN 4/4 on build-100, 2 asserts each,
+0 guards, same after-state. So: no product defect, no fix, the .99 claim was false because there was nothing to fix.
+
+TWO-CANDIDATE CELL (new): 540 face-down on p0, flipped by its OWNER against p1's 7 and 77 ->
+  PROMPT LEFT OPEN: dialog type 1, literal "اختر الهدف" (choose the target), 2 buttons, custom answer handler.
+So the card does ask its controller. The four original cells had only one legal target, which is why no prompt.
+Next: answer that prompt naming a specific monster (route to be measured: declare_picks / list_picks / prompt hook).
+
+FILES: nfsep_honest.json (4 honest cells), nfsep_two.json (two-candidate probe) - copied into my branch's
+tests/duel_harness/ as untracked files; also in /tmp/wt-build-100.
+
+TODO (main's order): harness fixture-error class - a declared-but-unconsumed answer, or an expect demoted to a
+guard, must render as FIXTURE ERROR naming the declaration and be excluded from the census, never RED-with-guards.
+Detection already exists (NO AUTO DIALOG, UNDECLARED GUARD); the change is in counting/verdict.
+RIG NOTE LINE (main): a red that names no expect is a broken cell, not a broken card.
+
+### 07:36 - THE FIX IS DELIVERED (branch `traps-lane-cpu-activation`, commit e92468b0)
+
+Site: `game/duel/core/duel_port_l.gd`, state 200 CPU trap scan. The scan read `f57f090` (the CPU's activation
+decision) as its only answer and treated 0 as "do not activate". A custom card has no native effect row, so
+f57f090 has no answer for it and returns 0, and a legal custom trap owned by the CPU was never activated in a
+response window. `valid != 0` at that point is already `CustomCardEffects.can_activate`'s answer with the
+window's ctx, so it carries the decision for a custom card:
+    var _ai := 0
+    if speed > 1 and valid != 0:
+        _ai = f57f090(0xa160aa)
+        if _ai == 0 and CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+            _ai = 1
+    if speed > 1 and valid != 0 and _ai != 0:
+The engine's own branch is untouched: a card f57f090 answers for never reaches the new line.
+
+MEASURED (core, harness md5 086eba6e00fb76f4702ea1aa92b6037a; prints stripped from the committed tree, all
+four cells re-run clean after stripping):
+  probe_bth_fix.json   2521 summon window       RED 3 -> GREEN 3
+                       1002 control             GREEN 3 -> GREEN 3
+                       3163 negative            GREEN 3 -> GREEN 3 (limit: no over-fire, not that the guard fires)
+  cpu_trap_b.json      2553 CPU-owned attack    RED (lp1 6400, attack not negated) -> GREEN (lp1 10400, 2553 in gy)
+                       route: op `p_attack` (cursor + click/confirm, f53a1a0 reads the mask, f571530 calls
+                       f53a400 action 2), NOT the `attack` write route
+  traps_author_chunk1   DS1 GREEN, DS2 RED, SD1 GREEN, AHE1 GREEN, HB1 RED - identical to chunk 1 (the two REDs
+                       are the separate trap-to-GY defect)
+
+POLICY (product decision, not a measurement): "legal means activate" for the CPU, applied only where f57f090
+has no answer. An AI policy (choosing among several legal traps) is still owed.
+
+SAMPLE OF THE 39 (cpu_sample39.json, 5 cards, CPU-owned face down, p0 attacks 81, `attack` write route):
+  before (fix reverted, same fixture): CPU200 ai=0 on every zone, nothing selected, 0 of 5 activate
+  after:  2631 activated (p0 attacker destroyed, lp1 stays 8000), 3108 activated (gy), 3104 activated (gy)
+          2832 reached the scan with ai=1 and was selected, but still face down and not in gy - UNKNOWN,
+               downstream; its resolve arm is a no-op stub at custom_effects_traps.gd:824 (`2828, 2832, 2867`)
+          3167 no CPU200 line at all - never reaches the state-200 scan; offered at the enumerator (valid=1),
+               not activated - UNKNOWN, the one sampled card this fix does not reach
+  not extended to the other 34.
+
+JOEY: cannot be measured with these cells. The harness refuses S/T placement for joey
+("Joey S/T placement is not translated from `field` yet"), so both joey runs stop at setup:
+`declared=2 evaluated=0 NEVER RAN`, and the 1002 control is RED too - a control that cannot fire proves nothing.
+The joey route's known defect is separate and already reported: the prompt is raised for p1 and the answer is
+never consumed (joey_port_z.gd:~177, joey_port_zb.gd:48). My fix is core-only and cannot reach joey.
+
+BRANCH COLLISION: origin already had `traps-pass-hero-batch1` at fc8634ff, six commits from 48eab53 that are
+not mine (six Elemental HERO trap handlers, native_flip separator, 3289 Magistery), diverging from my lane
+(e33e9ca7, 1f37dcf7, a9bdf8af, e92468b0). I did not force and did not merge: the fix is on
+`traps-lane-cpu-activation` at e92468b0, branched from my own tip. Which line should own the name is the
+parent's call.
