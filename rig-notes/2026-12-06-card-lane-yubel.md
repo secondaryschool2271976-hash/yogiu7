@@ -887,3 +887,24 @@ Three things this cost, recorded so the next clause is faster:
    defers itself; the guard was the bug.
 3. The first cell revived Mudballman, which the card itself refuses - a fixture that would have read as a
    clause failure. The revivable material is Avian.
+
+## 3184 Darkbright, clause 2 of 3: change to Defense Position after it attacks (md5 2fa50034)
+
+Printed clause: "If this card attacks, change it to Defense Position at the end of the Damage Step."
+
+Red-before, base tree at 124279a0, no arm: 3184 on p0 zone 0 attacked p1 zone 0, the battle-end hook ran,
+and the card was still in Attack Position. One assertion failed (p0.atkpos.0 expected false, got true) -
+the clause is absent, not merely miswired. Control in the same file: Flame Wingman 2559 attacks the same
+way and must stay in Attack Position; GREEN before the fix and after it, so the assert can tell the two
+cards apart.
+
+Green-after, arm added to CustomEffectsMonsters2.on_battle_end (acid == 3184 -> change_position(def_pos 1,
+face_up 1)): the same two cells, both GREEN, failure_events 0.
+
+Where it sits: this is the battle-end hook, not the end of the Damage Step itself. In this engine the two
+coincide for a single attack, and on_battle_end is the only hook that runs after the damage step; a cell
+that reads the position mid-Damage-Step would still see Attack Position. Recorded rather than smoothed
+over, because the card text names the Damage Step.
+
+No IDS entry needed: on_battle_end is called on both monster files unconditionally, so this is a triggered
+arm, not an ignition effect (learning 6 in the lane notes).
