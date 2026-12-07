@@ -1096,8 +1096,10 @@ func choose_rival_deck(game: String) -> String:
 		if not group.is_empty():
 			return str(group["deck"])
 	if not joey_demo and is_instance_valid(LauncherSettings):
+		# Only an old save can still carry a flat tier (easy/normal/hard/expert); the three
+		# progressions are answered by the two ladder branches above.
 		var diff := LauncherSettings.get_offline_difficulty(game)
-		if diff != "auto":
+		if diff in ["easy", "normal", "hard", "expert"]:
 			var picked := RivalDeckChoice.pick_by_difficulty(game, diff, func(): return UiRandom.draw())
 			if picked != "":
 				return picked

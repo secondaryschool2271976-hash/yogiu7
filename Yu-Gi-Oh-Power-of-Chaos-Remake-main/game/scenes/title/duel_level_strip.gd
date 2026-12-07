@@ -43,6 +43,15 @@ func text() -> String:
 	var level := NewLadder.current(game) if fresh else DuelLevel.current(game)
 	var done := NewLadder.beaten_count(game) if fresh else DuelLevel.beaten_count(game)
 	var total := NewLadder.total_cells(game) if fresh else DuelLevel.total_cells(game)
+	# A fraction over zero groups ("0/0") is what made this look broken, and the original ladder's
+	# one-group levels only ever read 0/1 or 1/1, which says nothing. Where a progression has no
+	# group count, or the level holds a single group, print the level alone.
+	if total <= 1:
+		if Assets.lang == "a":
+			return "المستوى %d" % level
+		if Assets.lang == "s":
+			return "Nivel %d" % level
+		return "Level %d" % level
 	if Assets.lang == "a":
 		return "المستوى %d · %d/%d" % [level, done, total]
 	if Assets.lang == "s":

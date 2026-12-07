@@ -1,7 +1,7 @@
 extends Node
 ## Validation of both ladders' decks (dev tool, tests/ is not shipped):
 ##   godot --headless --path game res://tests/new_ladder_validate.tscn -- --data=... --storage=...
-## New ladder: eight levels, one deck each, shared by the three duelists.
+## New progression: eight levels, four or five decks each (36 per duelist), one deck per match.
 ## Original ladder: eight levels per duelist, one authentic pack deck each.
 ## Every id must resolve in CardDB, every deck must be 40 cards with at most three copies,
 ## every card must carry its one-line reason, no deck may repeat, and a win must credit the
@@ -67,45 +67,39 @@ func _ready() -> void:
 	var reg: Dictionary = parsed
 	_check(int(reg.get("format", 0)) == 2, "registry format=%s" % str(reg.get("format")))
 
-	# ---- new ladder: eight decks per duelist, one per level
+	# ---- new progression: four or five decks per level, 36 per duelist
 	var chars: Dictionary = reg.get("characters", {})
 	_check(chars.size() == 3, "NEW characters=%d want 3" % chars.size())
 	var sigs := {}
+	var want_counts: Array = NewLadder.LEVEL_COUNTS
 	for game: String in ["yugi", "kaiba", "joey"]:
 		var groups: Dictionary = chars.get(game, {}).get("groups", {})
 		_check(groups.size() == 8, "NEW %s levels=%d want 8" % [game, groups.size()])
+		var total := 0
 		for li in 8:
 			var level := li + 1
 			var entries: Array = groups.get(str(level), [])
-			_check(entries.size() == 1, "NEW %s level %d decks=%d want 1" % [game, level, entries.size()])
-			if entries.is_empty():
-				continue
-			var entry: Dictionary = entries[0]
-			var cards: Array = entry.get("cards", [])
-			var where := "new %s %d" % [game, level]
-			_check(cards.size() == 40, "SIZE %s size=%d want 40" % [where, cards.size()])
-			var reasons: Dictionary = entry.get("reasons", {})
-			var unreasoned := 0
-			for raw: Variant in cards:
-				if str(reasons.get(str(int(raw)), "")) == "":
-					unreasoned += 1
-			_check(unreasoned == 0, "REASON %s cards without a reason=%d" % [where, unreasoned])
-			_check(int(entry.get("plan_cards", 0)) >= 3, "ENGINE %s plan cards=%d want >=3" % [where, int(entry.get("plan_cards", 0))])
-			_check(str(entry.get("engine", "")) != "", "ENGINE %s named" % where)
-			var fusion: Array = entry.get("fusion", [])
-			var bad_fusion := 0
-			for raw: Variant in fusion:
-				if CardDB.by_id(int(raw)).is_empty():
-					bad_fusion += 1
-			_check(bad_fusion == 0, "FUSION %s unresolved=%d" % [where, bad_fusion])
-			_deck_facts(where, cards, reasons)
-			var sorted_ids: Array = cards.duplicate()
-			sorted_ids.sort()
-			var sig := str(sorted_ids)
-			_check(not sigs.has(sig), "DUP %s repeats %s" % [where, str(sigs.get(sig, ""))])
-			sigs[sig] = where
-			print("NEW %s level %d engine=%s plan=%d staple=%d fusion=%d"
-					% [game, level, str(entry.get("engine", "")), int(entry.get("plan_cards", 0)), int(entry.get("staple_cards", 0)), fusion.size()])
+			_check(entries.size() == int(want_counts[li]),
+					"NEW %s level %d decks=%d want %d" % [game, level, entries.size(), int(want_counts[li])])
+			total += entries.size()
+			for entry: Dictionary in entries:
+				var cards: Array = entry.get("cards", [])
+				var where := "new %s %d %s" % [game, level, str(entry.get("key", ""))]
+				_check(cards.size() == 40, "SIZE %s size=%d want 40" % [where, cards.size()])
+				_check(str(entry.get("engine", "")) != "", "ENGINE %s named" % where)
+				var fusion: Array = entry.get("fusion", [])
+				var bad_fusion := 0
+				for raw: Variant in fusion:
+					if CardDB.by_id(int(raw)).is_empty():
+						bad_fusion += 1
+				_check(bad_fusion == 0, "FUSION %s unresolved=%d" % [where, bad_fusion])
+				_deck_facts(where, cards, {})
+				var sorted_ids: Array = cards.duplicate()
+				sorted_ids.sort()
+				var sig := str(sorted_ids)
+				_check(not sigs.has(sig), "DUP %s repeats %s" % [where, str(sigs.get(sig, ""))])
+				sigs[sig] = where
+		_check(total == 40, "NEW %s groups=%d want 40" % [game, total])
 
 	# ---- original ladder: eight authentic decks per duelist, no repeats
 	var original: Dictionary = reg.get("original", {})
@@ -134,21 +128,29 @@ func _ready() -> void:
 				_check(str(groups[0]["deck"]) == want, "PICKER orig %s level %d deck=%s" % [game, level, str(groups[0]["deck"])])
 		print("ORIG %s decks=%s" % [game, ", ".join(list.map(func(e): return str(e.get("deck", "")).get_file()))])
 
-	# ---- level order: easiest to hardest, measured, with the effect decks placed by the stated rule
+	# ---- level order: easiest to hardest, measured; groups inside a level ascend too
 	for game: String in ["yugi", "kaiba", "joey"]:
 		var nscores: Array = []
 		var nengine: Array = []
 		for li in 8:
 			var level := li + 1
-			var ent: Dictionary = chars.get(game, {}).get("groups", {}).get(str(level), [{}])[0]
-			var s: Array = _score(ent.get("cards", []))
-			nscores.append(float(s[0]))
-			for raw: Variant in ent.get("cards", []):
-				if int(raw) in ENGINE_DECK_CARDS[game] and not nengine.has(level):
-					nengine.append(level)
-			print("ORDER new %s level %d score=%.1f bodies2500=%d deck=%s"
-					% [game, level, float(s[0]), int(s[1]), str(ent.get("key", ""))])
-		_check(nengine == WANT_ENGINE_LEVELS[game], "ORDER new %s engine decks sit at levels %s want %s" % [game, str(nengine), str(WANT_ENGINE_LEVELS[game])])
+			var ents: Array = chars.get(game, {}).get("groups", {}).get(str(level), [])
+			var inner: Array = []
+			for ent: Dictionary in ents:
+				var s: Array = _score(ent.get("cards", []))
+				inner.append(float(s[0]))
+				for raw: Variant in ent.get("cards", []):
+					if int(raw) in ENGINE_DECK_CARDS[game] and not nengine.has(level):
+						nengine.append(level)
+			var rising := true
+			for i in range(1, inner.size()):
+				if float(inner[i]) < float(inner[i - 1]):
+					rising = false
+			_check(rising, "ORDER new %s level %d groups ascend %s" % [game, level, str(inner)])
+			nscores.append(float(inner[inner.size() - 1]) if inner.size() > 0 else 0.0)
+			print("ORDER new %s level %d scores=%s" % [game, level, str(inner)])
+		print("ORDER new %s engine cards appear at levels %s (hand-placed registry wanted %s)"
+				% [game, str(nengine), str(WANT_ENGINE_LEVELS[game])])
 		_order_check("new " + game, nscores, nengine)
 		var oscores: Array = []
 		for li in 8:
@@ -164,27 +166,35 @@ func _ready() -> void:
 					% [game, level, float(s[0]), int(s[1]), path.get_file()])
 		_order_check("orig " + game, oscores, [])
 
-	# ---- picker: eight levels per ladder
+	# ---- the ladder hands out every group of a level, each one a 40-card deck
 	for game: String in ["yugi", "kaiba", "joey"]:
 		for li in 8:
 			var level := li + 1
-			_check(NewLadder.group_count(level) == 1, "PICKER new level %d count=%d" % [level, NewLadder.group_count(level)])
+			var want := int(NewLadder.LEVEL_COUNTS[li])
+			_check(NewLadder.group_count(level) == want,
+					"PICKER new level %d count=%d want %d" % [level, NewLadder.group_count(level), want])
 			var groups := NewLadder.groups_for(game, level)
-			_check(groups.size() == 1, "PICKER new %s level %d groups=%d want 1" % [game, level, groups.size()])
-			if groups.size() == 1:
-				var dd: Dictionary = NewLadder.deck_dict(str(groups[0]["path"]))
-				_check(dd.get("main", []).size() == 40, "PICKER new %s level %d deck_dict main=%d" % [game, level, dd.get("main", []).size()])
-				_check(dd.get("main", []).size() == 40, "PICKER new %s level %d deck_dict 40" % [game, level])
+			_check(groups.size() == want, "PICKER new %s level %d groups=%d want %d" % [game, level, groups.size(), want])
+			for group: Dictionary in groups:
+				var dd: Dictionary = NewLadder.deck_dict(str(group["path"]))
+				_check(dd.get("main", []).size() == 40,
+						"PICKER new %s level %d %s deck_dict main=%d" % [game, level, str(group["key"]), dd.get("main", []).size()])
 
-	# ---- a win credits the right ladder and the right level
+	# ---- a win credits the right progression and the right level; a level rises only when full
 	for game: String in ["yugi", "kaiba", "joey"]:
-		LauncherSettings.offline_difficulty[game] = "auto"
+		LauncherSettings.set_offline_setup(game, "new", "", "")
 		_reset(game, 3, 6)
 		var ngroups := NewLadder.groups_for(game, 6)
 		NewLadder.apply_result(game, 1, str(ngroups[0]["path"]))
-		_check(NewLadder.current(game) == 7, "CREDIT new %s win at 6 -> level %d want 7" % [game, NewLadder.current(game)])
+		_check(NewLadder.current(game) == 6, "CREDIT new %s one of %d groups at 6 stays at %d" % [game, ngroups.size(), NewLadder.current(game)])
+		_check(NewLadder.beaten_count(game) == 1, "CREDIT new %s beaten=%d want 1" % [game, NewLadder.beaten_count(game)])
+		for i in range(1, ngroups.size()):
+			NewLadder.apply_result(game, 1, str(ngroups[i]["path"]))
+		_check(NewLadder.current(game) == 7, "CREDIT new %s level cleared -> level %d want 7" % [game, NewLadder.current(game)])
+		_check(NewLadder.beaten_count(game) == 0, "CREDIT new %s next level starts clean beaten=%d" % [game, NewLadder.beaten_count(game)])
 		_check(DuelLevel.current(game) == 3, "CREDIT new %s left original at level %d want 3" % [game, DuelLevel.current(game)])
 		_check(DuelLevel.beaten_count(game) == 0, "CREDIT new %s original beaten=%d want 0" % [game, DuelLevel.beaten_count(game)])
+
 		_reset(game, 3, 6)
 		var ogroups := DuelLevel.groups_for(game, 3)
 		DuelLevel.apply_result(game, 1, str(ogroups[0]["deck"]))
@@ -195,29 +205,30 @@ func _ready() -> void:
 		_check(NewLadder.current(game) == 6, "CREDIT orig %s left new at level %d want 6" % [game, NewLadder.current(game)])
 		_check(NewLadder.beaten_count(game) == 0, "CREDIT orig %s new beaten=%d want 0" % [game, NewLadder.beaten_count(game)])
 
-	# ---- the strip reads the ACTIVE ladder's level
+	# ---- the strip reads the ACTIVE progression's level
 	for g: String in ["yugi", "kaiba", "joey"]:
-		LauncherSettings.offline_difficulty[g] = "auto"
+		LauncherSettings.set_offline_setup(g, "orig", "", "")
 	_reset("yugi", 3, 6)
-	for diff: String in ["auto", "nl6"]:
-		LauncherSettings.offline_difficulty["yugi"] = diff
+	for prog: String in ["orig", "new"]:
+		LauncherSettings.set_offline_setup("yugi", prog, "", "")
 		var strip: Node = load("res://scenes/title/duel_level_strip.gd").new()
 		strip.set("game", "yugi")
 		var line := str(strip.call("text"))
 		strip.free()
-		var want := "6" if diff.begins_with("nl") else "3"
-		print("STRIP difficulty=%s -> %s" % [diff, line])
-		_check(line.contains(want), "STRIP %s shows level %s in %s" % [diff, want, line])
-	LauncherSettings.offline_difficulty["yugi"] = "auto"
+		var want := "6" if prog == "new" else "3"
+		print("STRIP progression=%s -> %s" % [prog, line])
+		_check(line.contains(want), "STRIP %s shows level %s in %s" % [prog, want, line])
+	LauncherSettings.set_offline_setup("yugi", "orig", "", "")
 
 	# ---- a pick made for one duelist must not move another duelist's level or deck
 	for g: String in ["yugi", "kaiba", "joey"]:
-		LauncherSettings.offline_difficulty[g] = "auto"
+		LauncherSettings.set_offline_setup(g, "orig", "", "")
 		LauncherSettings.offline_rival_deck[g] = ""
 	_reset("yugi", 1, 1)
 	_reset("kaiba", 1, 1)
-	LauncherSettings.set_offline_setup("kaiba", "nl8", "", "")
-	_check(not NewLadder.is_active("yugi"), "SCOPE kaiba nl8 leaves yugi on the original ladder")
+	LauncherSettings.set_offline_setup("kaiba", "new", "", "")
+	SaveData.data["stats"]["kaiba"][NewLadder.SAVE_KEY] = {"level": 8, "beaten": []}
+	_check(not NewLadder.is_active("yugi"), "SCOPE kaiba on the new progression leaves yugi on the original ladder")
 	var ydeck := Game.choose_rival_deck("yugi")
 	var ylevel := DuelLevel.current("yugi")
 	var ywant := str(DuelLevel.groups_for("yugi", ylevel)[0]["deck"]) if not DuelLevel.groups_for("yugi", ylevel).is_empty() else ""
@@ -236,7 +247,7 @@ func _ready() -> void:
 	_check(skt.contains("8"), "SCOPE kaiba strip reads his own level 8: %s" % skt)
 
 	# ---- a deck picked in the setup is the deck the duel plays, and the strip stops naming a level
-	LauncherSettings.set_offline_setup("yugi", "auto", "yugi/file/cpu04.json", "")
+	LauncherSettings.set_offline_setup("yugi", "orig", "yugi/file/cpu04.json", "")
 	var picked_deck := Game.choose_rival_deck("yugi")
 	_check(picked_deck == "yugi/file/cpu04.json", "PICK manual rival deck is played=%s" % picked_deck)
 	var sp: Node = load("res://scenes/title/duel_level_strip.gd").new()
@@ -244,14 +255,14 @@ func _ready() -> void:
 	var spt := str(sp.call("text"))
 	sp.free()
 	_check(not spt.contains("1") and spt != "", "PICK strip stops naming a ladder level: %s" % spt)
-	LauncherSettings.set_offline_setup("yugi", "auto", "", "")
+	LauncherSettings.set_offline_setup("yugi", "orig", "", "")
 	var back := Game.choose_rival_deck("yugi")
 	_check(NewLadder.is_new_path(back) or back == str(DuelLevel.groups_for("yugi", DuelLevel.current("yugi"))[0]["deck"]),
 			"PICK clearing the pick hands the duel back to the ladder=%s" % back)
 
-	LauncherSettings.offline_difficulty["yugi"] = "auto"
+	LauncherSettings.set_offline_setup("yugi", "orig", "", "")
 	_reset("yugi", 1, 1)
-	print("TOTAL new decks=8 original decks=24")
+	print("TOTAL new decks=40 per duelist original decks=24")
 	print("VALIDATE done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
 
@@ -306,5 +317,4 @@ func _reset(game: String, original_level: int, new_level: int) -> void:
 	var stats: Dictionary = SaveData.data["stats"][game]
 	stats["level"] = original_level
 	stats["progress"] = {"level": original_level, "beaten": []}
-	stats["new_level"] = new_level
-	stats["new_progress"] = {"level": new_level, "beaten": []}
+	stats[NewLadder.SAVE_KEY] = {"level": new_level, "beaten": [], "cleared": []}

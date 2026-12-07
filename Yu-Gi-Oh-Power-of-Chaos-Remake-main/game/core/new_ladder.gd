@@ -1,24 +1,33 @@
 class_name NewLadder
 extends RefCounted
-## New ladder: a second progression that plays the new cards (internal_id >= 2500), separate
+## The new progression: a second ladder that plays the new cards (internal_id >= 2500), separate
 ## from the original DuelLevel so nothing about that one changes.
 ##
-## The decks are data, not files per group: assets/decks/new_ladder.json holds 150 of them
-## (50 per character, 4/5/5/6/6/7/8/9 groups per level) keyed "newladder:<game>:<level>:<index>".
-## The registry lives in res:// on purpose: the nine new_*.json presets vanished at runtime
-## because the data pack did not carry them, and a ladder whose decks disappear is no ladder.
+## The setup screen offers two entries, تدرج أصلي and تدرج جديد, and the only difference between
+## them is which cards the decks are built from. Both walk levels 1..8 and both rise by play: a
+## level is cleared when every group of it is beaten. Each progression keeps its own level; this
+## file owns the new one and never touches stats.<game>.level.
 ##
-## Saved separately from the original ladder (stats.<game>.level is never touched):
-##   stats.<game>.new_level                level 1..8
-##   stats.<game>.new_progress = {"level": N, "beaten": ["NL1G0", ...]}
+## The decks are data: assets/decks/new_ladder.json holds 40 groups per duelist, four to six per
+## level, keyed "newladder:<game>:<level>:<index>". One group is one deck and one match; every
+## match inside a level plays a different deck, easiest to hardest. The registry lives in res:// on
+## purpose: the nine new_*.json presets vanished at runtime because the data pack did not carry
+## them, and a ladder whose decks disappear is no ladder.
+##
+## Saved under its own key, and the old one is never read:
+##   stats.<game>.new_ladder = {"level": N, "beaten": ["NL1G0", ...]}
+## stats.<game>.new_level / new_progress held a level that could be set by tapping an entry in the
+## old flat difficulty list ("level 8 with nothing played"), so the new progression starts at
+## level 1 for everyone instead of inheriting it.
 
 const REGISTRY := "res://assets/decks/new_ladder.json"
 const MAX_LEVEL := 8
-## One group per level, eight levels: the new ladder is eight decks, not fifty.
-const LEVEL_COUNTS := [1, 1, 1, 1, 1, 1, 1, 1]
+## Groups per level, in level order: four to six, 40 groups per duelist.
+const LEVEL_COUNTS := [4, 5, 6, 4, 5, 6, 4, 6]
 const PATH_PREFIX := "newladder:"
-## Same spelling as LauncherSettings.NEW_LADDER_PREFIX ("nl" + level).
-const NEW_LADDER_PREFIX := "nl"
+## Same spelling as LauncherSettings.PROGRESSION_NEW.
+const PROGRESSION_NEW := "new"
+const SAVE_KEY := "new_ladder"
 
 static var _registry := {}
 
@@ -42,58 +51,46 @@ static func is_new_path(path: String) -> bool:
 	return path.begins_with(PATH_PREFIX)
 
 
-## True when THIS duelist was given a "-جديد" difficulty in his own setup overlay: the new ladder
-## owns his strip and his rival deck, and the original ladder keeps its own level untouched.
-##
-## The new ladder is a per-duelist mode. A pick made on another duelist's setup screen belongs to
-## that duelist and must never change what this one plays: reading every character's key is how a
-## level picked for Kaiba silently became Yugi's level-8 deck while the player believed he was at
-## the start of the ladder.
+## True when this duelist was given the new progression in his own setup screen.
 static func is_active(game: String) -> bool:
-	return active_level(game) > 0
-
-
-## The new-ladder level this duelist was given, or 0 when the new ladder is off for him.
-static func active_level(game: String) -> int:
 	if not is_instance_valid(LauncherSettings):
-		return 0
-	var own := str(LauncherSettings.get_offline_difficulty(game))
-	if own.begins_with(NEW_LADDER_PREFIX):
-		return clampi(int(own.substr(NEW_LADDER_PREFIX.length())), 1, MAX_LEVEL)
-	return 0
+		return false
+	return LauncherSettings.get_offline_progression(game) == PROGRESSION_NEW
 
 
-## Level the player picked in the setup overlay ("nlN"), or 0 when the new ladder is not active.
-static func level_from_difficulty(game: String) -> int:
-	return active_level(game)
+static func _state(game: String) -> Dictionary:
+	if game == "" or not SaveData.data.has("stats"):
+		return {}
+	var stats: Dictionary = SaveData.data.get("stats", {}).get(game, {})
+	var raw: Variant = stats.get(SAVE_KEY, {})
+	return raw if raw is Dictionary else {}
 
 
-static func beaten_count(game: String) -> int:
-	return beaten(game).size()
+static func _write_state(game: String, state: Dictionary) -> void:
+	if game == "" or not SaveData.data.has("stats"):
+		return
+	var all_stats: Dictionary = SaveData.data.get("stats", {})
+	var stats: Dictionary = all_stats.get(game, {})
+	stats[SAVE_KEY] = state
+	all_stats[game] = stats
+	SaveData.data["stats"] = all_stats
 
 
-static func total_cells(game: String) -> int:
-	return group_count(current(game)) if game != "" else 0
+## The level being played in the new progression. 1 until play moves it.
+static func current(game: String) -> int:
+	var st := _state(game)
+	return clampi(int(st.get("level", 1)), 1, MAX_LEVEL)
 
 
 static func group_count(level: int) -> int:
 	return int(LEVEL_COUNTS[clampi(level, 1, MAX_LEVEL) - 1])
 
 
-## The level PLAYED, which is the save's level and not merely the entry that was picked:
-## set_offline_setup writes the picked level into the save, and apply_result raises it, so a win
-## advances the ladder instead of being pinned to the entry the player chose. The strip reads this,
-## so the number under the title is the level the duel is actually fought at.
-static func current(game: String) -> int:
-	if game == "" or not SaveData.data.has("stats"):
-		return 1
-	var stats: Dictionary = SaveData.data.get("stats", {}).get(game, {})
-	return clampi(int(stats.get("new_level", 1)), 1, MAX_LEVEL)
+static func total_cells(game: String) -> int:
+	return group_count(current(game)) if game != "" else 0
 
 
-## [{key, index, path}] for the level, straight from the registry (no pool juggling: the ladder
-## owns its decks, so a level never repeats one).
-## Eight decks per duelist, one per level, same shape as the original ladder.
+## [{key, index, path, engine}] for the level, straight from the registry.
 static func groups_for(game: String, level: int) -> Array:
 	var out: Array = []
 	var chars: Dictionary = registry().get("characters", {})
@@ -106,31 +103,32 @@ static func groups_for(game: String, level: int) -> Array:
 
 
 static func beaten(game: String) -> Array:
-	if game == "" or not SaveData.data.has("stats"):
-		return []
-	var stats: Dictionary = SaveData.data.get("stats", {}).get(game, {})
-	var raw: Variant = stats.get("new_progress", {})
-	if not (raw is Dictionary):
-		return []
-	var p: Dictionary = raw
-	if int(p.get("level", 0)) != current(game):
+	var st := _state(game)
+	if st.is_empty() or int(st.get("level", 1)) != current(game):
 		return []
 	var valid := {}
 	for group: Dictionary in groups_for(game, current(game)):
 		valid[str(group["key"])] = true
 	var out: Array = []
-	for key: Variant in p.get("beaten", []):
+	for key: Variant in st.get("beaten", []):
 		if valid.has(str(key)):
 			out.append(str(key))
 	return out
 
 
+static func beaten_count(game: String) -> int:
+	return beaten(game).size()
+
+
+## First group of the level still unbeaten. When the level is fully cleared it hands out the level's
+## first group again, so a duel is always playable.
 static func next_group(game: String) -> Dictionary:
 	var done := beaten(game)
-	for group: Dictionary in groups_for(game, current(game)):
+	var groups := groups_for(game, current(game))
+	for group: Dictionary in groups:
 		if not done.has(str(group["key"])):
 			return group
-	return {}
+	return groups[0] if groups.size() > 0 else {}
 
 
 static func cell_for(game: String, level: int, deck_path: String) -> Dictionary:
@@ -153,8 +151,9 @@ static func deck_dict(path: String) -> Dictionary:
 	return {}
 
 
-## Win (1) or loss (0) in a group of the new ladder: the level rises only when every group of
-## the level is beaten, exactly like the original ladder.
+## Win (1) or loss (0) in a group of the new progression. The level rises by play, exactly like the
+## original ladder: a win marks the group, and the level only moves when every group is beaten.
+## At level 8 a cleared level stays cleared and the counter reads the full count.
 static func apply_result(game: String, result: int, deck_path: String) -> void:
 	if game == "" or not SaveData.data.has("stats"):
 		return
@@ -165,23 +164,11 @@ static func apply_result(game: String, result: int, deck_path: String) -> void:
 	var done: Array = beaten(game)
 	if result == 1 and not done.has(str(group["key"])):
 		done.append(str(group["key"]))
-	var stats: Dictionary = SaveData.data.get("stats", {}).get(game, {})
-	if done.size() >= group_count(level):
-		stats["new_level"] = mini(level + 1, MAX_LEVEL)
-		stats["new_progress"] = {"level": int(stats["new_level"]), "beaten": []}
-		# The setup screen shows the difficulty entry the player picked; keep it on the level now
-		# being played, or the label would keep naming a level the ladder has already left.
-		_sync_difficulty(game, int(stats["new_level"]))
+	var st: Dictionary = _state(game)
+	if done.size() >= group_count(level) and level < MAX_LEVEL:
+		st["level"] = level + 1
+		st["beaten"] = []
 	else:
-		stats["new_progress"] = {"level": level, "beaten": done}
-	var all: Dictionary = SaveData.data.get("stats", {})
-	all[game] = stats
-	SaveData.data["stats"] = all
-
-
-## Keeps the saved difficulty entry naming the level the ladder is actually on.
-static func _sync_difficulty(game: String, level: int) -> void:
-	if not is_instance_valid(LauncherSettings):
-		return
-	LauncherSettings.offline_difficulty[game] = NEW_LADDER_PREFIX + str(level)
-	LauncherSettings.save_preferences()
+		st["level"] = level
+		st["beaten"] = done
+	_write_state(game, st)

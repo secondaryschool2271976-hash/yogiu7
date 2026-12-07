@@ -5,12 +5,17 @@ const BG_STYLES := ["new", "classic", "yugi_bg", "kaiba_bg", "joey_bg"]
 const CARD_STYLES := ["arab", "classic"]
 const CARD_BACKS := ["classic", "anime_classic", "ember_burst", "ocg_crimson_portal", "shadow_obsidian", "crimson_abyss", "crimson_dragon", "arcane_gold_violet", "yugi_edition", "kaiba_edition", "joey_edition", "gold_millennium", "dark_violet", "blue_eyes", "crimson_egyptian", "obsidian_cyan", "custom"]
 const FRAME_RATES := [30, 60, 0] # 0: frecuencia del monitor actual.
-## The five original tiers plus their new-ladder twins ("<tier>_new"), which select the ladder
-## that plays the new cards. Same tiers, same order, so the two lists read as twins.
-const OFFLINE_DIFFICULTIES := ["auto", "easy", "normal", "hard", "expert",
-		"nl1", "nl2", "nl3", "nl4", "nl5", "nl6", "nl7", "nl8"]
-## "nlN" = the new ladder at level N (its own eight levels, see core/new_ladder.gd).
-const NEW_LADDER_PREFIX := "nl"
+## The two progressions the setup screen offers. Both walk levels 1..8 and both rise by play; the
+## only difference is which cards the decks are built from.
+const PROGRESSIONS := ["orig", "new"]
+## Values written by older builds, read once and mapped: the five flat difficulty tiers were the
+## original ladder under another name, and "nlN" was the new ladder with the level baked into the
+## difficulty string (the entry that set level 8 with nothing played).
+const LEGACY_DIFFICULTIES := {"auto": "orig", "easy": "orig", "normal": "orig",
+		"hard": "orig", "expert": "orig",
+		"nl1": "new", "nl2": "new", "nl3": "new", "nl4": "new",
+		"nl5": "new", "nl6": "new", "nl7": "new", "nl8": "new"}
+const PROGRESSION_NEW := "new"
 var aspect := _default_aspect()
 var bg_style := "new"
 var card_style := "arab"
@@ -79,8 +84,8 @@ func reload_preferences() -> void:
 		fullscreen_mode = Window.MODE_WINDOWED
 	windowed_mode = Window.MODE_WINDOWED if config.get_value("launcher", "windowed_mode", Window.MODE_MAXIMIZED) == Window.MODE_WINDOWED else Window.MODE_MAXIMIZED
 	for g: String in ["yugi", "kaiba", "joey"]:
-		var d := str(config.get_value("offline", g + "_difficulty", "auto"))
-		offline_difficulty[g] = d if d in OFFLINE_DIFFICULTIES else "auto"
+		var d := str(config.get_value("offline", g + "_difficulty", "orig"))
+		offline_difficulty[g] = normalize_progression(d)
 		offline_rival_deck[g] = str(config.get_value("offline", g + "_rival_deck", ""))
 		# Player deck is always the deck editor deck now: drop any preset saved by older builds.
 		offline_player_deck[g] = ""
@@ -352,9 +357,20 @@ func save_custom_card_back(src_path: String) -> String:
 		Assets.invalidate_card_back_cache()
 	return ""
 
+## "orig" or "new". Anything an older build saved is mapped on the way in.
+static func normalize_progression(value: String) -> String:
+	if value in PROGRESSIONS:
+		return value
+	return str(LEGACY_DIFFICULTIES.get(value, "orig"))
+
+
+func get_offline_progression(game: String) -> String:
+	return normalize_progression(str(offline_difficulty.get(game, "orig")))
+
+
+## Kept for callers that still ask for the old name: the value is the progression id.
 func get_offline_difficulty(game: String) -> String:
-	var d := str(offline_difficulty.get(game, "auto"))
-	return d if d in OFFLINE_DIFFICULTIES else "auto"
+	return get_offline_progression(game)
 
 func get_offline_rival_deck(game: String) -> String:
 	return str(offline_rival_deck.get(game, ""))
@@ -362,21 +378,12 @@ func get_offline_rival_deck(game: String) -> String:
 func get_offline_player_deck(game: String) -> String:
 	return str(offline_player_deck.get(game, ""))
 
+## Picking a progression never sets a level: each progression keeps its own level in its own save
+## key and only play (NewLadder.apply_result / DuelLevel.apply_result) moves it.
 func set_offline_setup(game: String, difficulty: String, rival_path: String, player_path: String) -> void:
 	if game not in ["yugi", "kaiba", "joey"]:
 		return
-	offline_difficulty[game] = difficulty if difficulty in OFFLINE_DIFFICULTIES else "auto"
-	# Picking a new-ladder difficulty is also picking that level of it: the ladder then advances
-	# from there when every group of the level is beaten.
-	if difficulty.begins_with(NEW_LADDER_PREFIX) and is_instance_valid(SaveData) and SaveData.data.has("stats"):
-		var lv := int(difficulty.substr(NEW_LADDER_PREFIX.length()))
-		if lv >= 1 and lv <= 8:
-			var all_stats: Dictionary = SaveData.data.get("stats", {})
-			var st: Dictionary = all_stats.get(game, {})
-			st["new_level"] = lv
-			st["new_progress"] = {"level": lv, "beaten": []}
-			all_stats[game] = st
-			SaveData.data["stats"] = all_stats
+	offline_difficulty[game] = normalize_progression(difficulty)
 	offline_rival_deck[game] = rival_path.strip_edges()
 	offline_player_deck[game] = player_path.strip_edges()
 	save_preferences()

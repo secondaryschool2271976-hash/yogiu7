@@ -107,23 +107,24 @@ const NEW_LADDER_NAMES := {
 			"en": "Red-Eyes Darkness: the dragon that grows out of the graveyard"},
 }
 
-const DIFFICULTY_OPTIONS := [
-	{"id": "auto", "a": "تلقائي (التدرج الأصلي)", "s": "Automático (Original)", "e": "Auto (Classic Progression)"},
-	{"id": "easy", "a": "سهل (مبتدئ)", "s": "Fácil (Principiante)", "e": "Easy (Beginner)"},
-	{"id": "normal", "a": "متوسط (عادي)", "s": "Normal", "e": "Normal"},
-	{"id": "hard", "a": "صعب (محترف)", "s": "Difícil (Pro)", "e": "Hard (Pro)"},
-	{"id": "expert", "a": "أسطوري (أقصى صعوبة)", "s": "Experto (Máximo)", "e": "Expert (Master)"},
-	# New ladder: eight entries, one per level of it, each its own name. Picking one picks that
-	# level (core/new_ladder.gd); its decks are the ones that play the new cards.
-	{"id": "nl1", "a": "سهل-جديد", "s": "Fácil-Nuevo", "e": "Easy-New"},
-	{"id": "nl2", "a": "أعلى قليلا-جديد", "s": "Un poco más-Nuevo", "e": "A Bit Higher-New"},
-	{"id": "nl3", "a": "متوسط-جديد", "s": "Normal-Nuevo", "e": "Normal-New"},
-	{"id": "nl4", "a": "فوق المتوسط-جديد", "s": "Sobre la media-Nuevo", "e": "Above Average-New"},
-	{"id": "nl5", "a": "صعب-جديد", "s": "Difícil-Nuevo", "e": "Hard-New"},
-	{"id": "nl6", "a": "خبير-جديد", "s": "Experto-Nuevo", "e": "Expert-New"},
-	{"id": "nl7", "a": "نخبة-جديد", "s": "Élite-Nuevo", "e": "Elite-New"},
-	{"id": "nl8", "a": "أسطوري-جديد", "s": "Legendario-Nuevo", "e": "Legendary-New"},
+## The two progressions, in the order the screen lists them. Both walk levels 1..8 and both rise by
+## play; the only difference is which cards the decks are built from.
+const PROGRESSION_OPTIONS := [
+	{"id": "orig", "a": "تدرج أصلي", "s": "Escala original", "e": "Original progression"},
+	{"id": "new", "a": "تدرج جديد", "s": "Escala nueva", "e": "New progression"},
 ]
+
+## One line under the selector, so the two entries explain themselves without a manual.
+const PROGRESSION_NOTES := {
+	"orig": {
+		"a": "بطاقات الأصل، من المستوى 1 إلى 8، ويتقدّم بالفوز.",
+		"s": "Cartas originales, del nivel 1 al 8, sube al ganar.",
+		"e": "Original cards, levels 1 to 8, rising as you win."},
+	"new": {
+		"a": "البطاقات الجديدة، من المستوى 1 إلى 8، ويتقدّم بالفوز.",
+		"s": "Cartas nuevas, del nivel 1 al 8, sube al ganar.",
+		"e": "New cards, levels 1 to 8, rising as you win."},
+}
 
 var _game := "joey"
 var _modal_open := false
@@ -142,6 +143,7 @@ var _title_lbl: Label
 var _subtitle_lbl: Label
 var _diff_lbl: Label
 var _diff_btn: Button
+var _prog_note: Label
 var _rival_lbl: Label
 var _rival_btn: Button
 var _player_lbl: Label
@@ -280,7 +282,7 @@ func _refresh_trigger_label() -> void:
 		return
 	var custom_active := false
 	if is_instance_valid(LauncherSettings):
-		custom_active = LauncherSettings.get_offline_difficulty(_game) != "auto" \
+		custom_active = LauncherSettings.get_offline_progression(_game) != "orig" \
 			or LauncherSettings.get_offline_rival_deck(_game) != "" \
 			or LauncherSettings.get_offline_player_deck(_game) != ""
 	var prefix := "★ " if custom_active else "⚙ "
@@ -356,6 +358,15 @@ func _build_modal() -> void:
 	_style_selector_button(_diff_btn)
 	_diff_btn.pressed.connect(func() -> void: _open_picker("diff"))
 	root_box.add_child(_diff_btn)
+
+	_prog_note = Label.new()
+	_prog_note.custom_minimum_size = Vector2(500, 0)
+	_prog_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_prog_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_prog_note.add_theme_font_override("font", Assets.ui_font(400))
+	_prog_note.add_theme_font_size_override("font_size", 13)
+	_prog_note.add_theme_color_override("font_color", DialogTheme.CYAN_SOFT)
+	root_box.add_child(_prog_note)
 
 	_rival_lbl = _make_field_label()
 	root_box.add_child(_rival_lbl)
@@ -508,6 +519,13 @@ func _open_picker(kind: String) -> void:
 		row.pressed.connect(_on_picker_item_chosen.bind(i))
 		_picker_list.add_child(row)
 
+	# Breathing room under the last row: with the scroll snapped to the end the row's border sat
+	# right on the panel frame.
+	var tail := Control.new()
+	tail.custom_minimum_size = Vector2(0, 12)
+	_picker_list.add_child(tail)
+	_fit_picker()
+
 	_picker_open = true
 	_picker_backdrop.show()
 	_picker_panel.show()
@@ -518,6 +536,7 @@ func _open_picker(kind: String) -> void:
 func _on_picker_item_chosen(index: int) -> void:
 	if _picker_kind == "diff":
 		_diff_selected = clampi(index, 0, maxi(0, _diff_items.size() - 1))
+		_apply_row_labels()
 	elif _picker_kind == "rival":
 		_rival_selected = clampi(index, 0, maxi(0, _rival_items.size() - 1))
 	elif _picker_kind == "player":
@@ -531,7 +550,7 @@ func _on_picker_item_chosen(index: int) -> void:
 		var ridx := clampi(_rival_selected, 0, maxi(0, _rival_items.size() - 1))
 		var rpath := str(_rival_items[ridx].get("path", "")) if ridx < _rival_items.size() else ""
 		var didx := clampi(_diff_selected, 0, maxi(0, _diff_items.size() - 1))
-		var did := str(_diff_items[didx].get("id", "auto")) if didx < _diff_items.size() else "auto"
+		var did := str(_diff_items[didx].get("id", "orig")) if didx < _diff_items.size() else "orig"
 		LauncherSettings.set_offline_setup(_game, did, rpath, "")
 	_close_picker()
 
@@ -544,6 +563,20 @@ func _close_picker() -> void:
 	_picker_panel.hide()
 
 
+## The panel keeps its 520 width but takes its height from the list, so two options no longer sit
+## in a 440-tall frame with a third of it blank. Long lists still stop at 320 and scroll.
+func _fit_picker() -> void:
+	var scroll := _picker_list.get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var want := 0.0
+	for child in _picker_list.get_children():
+		if child is Control:
+			want += maxf((child as Control).custom_minimum_size.y, 22.0)
+		want += 8.0
+	scroll.custom_minimum_size = Vector2(480, minf(320.0, want))
+
+
 func _center_picker() -> void:
 	if _picker_panel == null or not is_instance_valid(_picker_panel):
 		return
@@ -554,7 +587,8 @@ func _center_picker() -> void:
 	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
 		return
 	var target_w := minf(520.0, vp_size.x - 24.0)
-	var target_h := minf(440.0, vp_size.y - 36.0)
+	var want_h := maxf(_picker_panel.get_combined_minimum_size().y, 200.0)
+	var target_h := minf(minf(440.0, vp_size.y - 36.0), want_h)
 	_picker_panel.custom_minimum_size = Vector2(target_w, 0.0)
 	_picker_panel.size = Vector2(target_w, target_h)
 	_picker_panel.position = Vector2(
@@ -662,81 +696,59 @@ func _populate() -> void:
 		"⚔ Offline Difficulty & Decks · %s" % char_name
 	)
 	_subtitle_lbl.text = _tr(
-		"اختر مستوى قوة الخصم، أو حدد مجموعة جاهزة للخصم أو لنفسك في المبارزات الأوفلاين.",
-		"Elige la dificultad del rival o selecciona un mazo predefinido para ti o el rival en modo offline.",
-		"Pick the AI difficulty or choose ready-made preset decks for the rival or yourself in offline duels."
+		"اختر التدرج ومستواه، أو حدد مجموعة جاهزة للخصم في المبارزات الأوفلاين.",
+		"Elige la escala y su nivel, o un mazo predefinido para el rival en modo offline.",
+		"Pick the progression and its level, or a preset deck for the rival in offline duels."
 	)
 	_diff_lbl.text = _tr("1. مستوى صعوبة الخصم:", "1. Dificultad del rival:", "1. Opponent Difficulty:")
 	_rival_lbl.text = _tr("2. مجموعة الخصم الجاهزة:", "2. Mazo predefinido del rival:", "2. Opponent Preset Deck:")
-
 	_reset_btn.text = _tr("إعادة للافتراضي", "Restablecer", "Reset Default")
 	_save_btn.text = _tr("حفظ وإغلاق", "Guardar", "Save & Close")
 
-	for lbl in [_title_lbl, _subtitle_lbl, _diff_lbl, _rival_lbl]:
+	for lbl in [_title_lbl, _subtitle_lbl, _diff_lbl, _rival_lbl, _prog_note]:
 		lbl.horizontal_alignment = align
 
 	_style_selector_button(_diff_btn)
 	_style_selector_button(_rival_btn)
 
-	var saved_diff := LauncherSettings.get_offline_difficulty(_game) if is_instance_valid(LauncherSettings) else "auto"
+	var saved_prog := LauncherSettings.get_offline_progression(_game) if is_instance_valid(LauncherSettings) else "orig"
 	var saved_rival := LauncherSettings.get_offline_rival_deck(_game) if is_instance_valid(LauncherSettings) else ""
-
-	# 1. Difficulty
-	_diff_items.clear()
-	_diff_selected = 0
-	for i in DIFFICULTY_OPTIONS.size():
-		var opt: Dictionary = DIFFICULTY_OPTIONS[i]
-		_diff_items.append({"id": str(opt["id"]), "label": str(opt.get(l, opt["e"]))})
-		if str(opt["id"]) == saved_diff:
-			_diff_selected = i
 
 	var preset_key := "ar" if l == "a" else ("es" if l == "s" else "en")
 
-	# 2. Rival preset decks, grouped by the ladder each one belongs to: the eight original-ladder
-	# decks of this duelist under "original", the eight new-ladder decks under "new", in the
-	# ladder's own level order. The group the current choice belongs to is listed first.
+	# 1. Progression: three entries, never a list of levels.
+	_diff_items.clear()
+	_diff_selected = 0
+	for i in PROGRESSION_OPTIONS.size():
+		var opt: Dictionary = PROGRESSION_OPTIONS[i]
+		_diff_items.append({"id": str(opt["id"]), "label": str(opt.get(l, opt["e"]))})
+		if str(opt["id"]) == saved_prog:
+			_diff_selected = i
+	_apply_row_labels()
+	# 2. Rival preset decks: the original ladder's eight decks. The new progression's groups are not
+	# listed here any more: thirty-six decks per duelist cannot live in this panel, and the
+	# progression hands out the next unbeaten group of its level by itself.
 	_rival_items.clear()
 	_rival_items.append({"path": "", "label": _tr("عشوائي حسب مستوى الصعوبة", "Aleatorio según dificultad", "Random by difficulty"), "group": ""})
-	# The "random from the new decks" entry is gone: it pointed at ten new_*.json files that no
-	# build carries (the data pack never had them and res:// only holds new_ladder.json), so the
-	# option played the pack's default rival deck while claiming a new one. The new ladder is the
-	# supported way to meet the new decks.
 	_rival_selected = 0
 	var original_group := _tr("التدرج الأصلي · 8 مستويات", "Escala original · 8 niveles", "Original ladder · 8 levels")
-	var new_group := _tr("التدرج الجديد · 8 مستويات", "Escala nueva · 8 niveles", "New ladder · 8 levels")
-	var order: Array = ["new", "original"] if saved_diff.begins_with("nl") else ["original", "new"]
 	# A deck a player recognises: the preset's own name in this language, never the file stem.
 	var deck_names := {}
 	for entry: Dictionary in RivalDeckChoice.available_presets(_game, false):
 		deck_names[str(entry.get("path", ""))] = str(entry.get(preset_key, entry.get("en", "")))
-	for which: String in order:
-		if which == "original":
-			for level in range(1, DuelLevel.MAX_LEVEL + 1):
-				var dpath := DuelLevel.deck_for(_game, level)
-				if dpath == "":
-					continue
-				var idx := _rival_items.size()
-				var dname := str(deck_names.get(dpath, ""))
-				if dname == "":
-					dname = str(LADDER_DECK_NAMES.get(dpath, {}).get(preset_key, ""))
-				if dname == "":
-					dname = dpath.get_file().get_basename()
-				_rival_items.append({"path": dpath, "label": "L%d · %s" % [level, dname], "group": original_group})
-				if dpath == saved_rival:
-					_rival_selected = idx
-		else:
-			for level in range(1, NewLadder.MAX_LEVEL + 1):
-				var groups := NewLadder.groups_for(_game, level)
-				if groups.is_empty():
-					continue
-				var npath := str(groups[0].get("path", ""))
-				var idx2 := _rival_items.size()
-				var nname := str(NEW_LADDER_NAMES.get(npath, {}).get(preset_key, ""))
-				if nname == "":
-					nname = str(groups[0].get("engine", ""))
-				_rival_items.append({"path": npath, "label": "L%d · %s" % [level, nname], "group": new_group})
-				if npath == saved_rival:
-					_rival_selected = idx2
+	for level in range(1, DuelLevel.MAX_LEVEL + 1):
+		var dpath := DuelLevel.deck_for(_game, level)
+		if dpath == "":
+			continue
+		var idx := _rival_items.size()
+		var dname := str(deck_names.get(dpath, ""))
+		if dname == "":
+			dname = str(LADDER_DECK_NAMES.get(dpath, {}).get(preset_key, ""))
+		if dname == "":
+			dname = dpath.get_file().get_basename()
+		_rival_items.append({"path": dpath, "label": "L%d · %s" % [level, dname], "group": original_group})
+		if dpath == saved_rival:
+			_rival_selected = idx
 	# The older preset decks stay, below the ladders, as they were.
 	for entry: Dictionary in RivalDeckChoice.available_presets(_game, true):
 		var p := str(entry.get("path", ""))
@@ -766,20 +778,34 @@ func _populate() -> void:
 
 
 func _on_reset() -> void:
-	_diff_selected = 0
-	_rival_selected = 0
-	_player_selected = 0
-	_refresh_selector_texts()
 	if is_instance_valid(LauncherSettings):
-		LauncherSettings.set_offline_setup(_game, "auto", "", "")
+		LauncherSettings.set_offline_setup(_game, "orig", "", "")
+	_populate()
+	_refresh_selector_texts()
 	if is_instance_valid(Audio):
 		Audio.play_sfx("%s/voice/internal/return.wav" % _game)
 	_refresh_trigger_label()
 
 
+## The progression the selector currently points at.
+func _progression_id() -> String:
+	if _diff_items.is_empty():
+		return "orig"
+	var i := clampi(_diff_selected, 0, _diff_items.size() - 1)
+	return str(_diff_items[i].get("id", "orig"))
+
+
+## Row numbers follow what is on screen: progression, then the rival deck.
+func _apply_row_labels() -> void:
+	_diff_lbl.text = "1. %s" % _tr("التدرج:", "Escala:", "Progression:")
+	_rival_lbl.text = "2. %s" % _tr("مجموعة الخصم الجاهزة:", "Mazo predefinido del rival:", "Opponent Preset Deck:")
+	var note: Dictionary = PROGRESSION_NOTES.get(_progression_id(), {})
+	_prog_note.text = str(note.get(_lang(), note.get("e", "")))
+
+
 func _on_save() -> void:
 	var diff_idx := clampi(_diff_selected, 0, maxi(0, _diff_items.size() - 1))
-	var diff_id := str(_diff_items[diff_idx].get("id", "auto")) if diff_idx < _diff_items.size() else "auto"
+	var diff_id := str(_diff_items[diff_idx].get("id", "orig")) if diff_idx < _diff_items.size() else "orig"
 	var rival_idx := clampi(_rival_selected, 0, maxi(0, _rival_items.size() - 1))
 	var rival_path := str(_rival_items[rival_idx].get("path", "")) if rival_idx < _rival_items.size() else ""
 	if is_instance_valid(LauncherSettings):
