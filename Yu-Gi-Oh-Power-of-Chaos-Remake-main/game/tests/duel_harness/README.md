@@ -3349,3 +3349,17 @@ the run that reported green. In every one of them the wrong number was the one p
 **Before the guard.** A two-cell probe with one such Joey cell and one passing Core cell reported `executed=2 judged_passed=1 not_judgeable=1`, `failed=0`, and `== EXIT code=0` (process RC 0). The single-cell wrong-dialect contrast reported `executed=1 judged_passed=0 not_judgeable=1` and exited 1 because nothing was judged. The mixed run exposed the gap: a passing neighbor hid an unjudged cell.
 
 **Guard and measurement.** The driver now fails whenever `not_judgeable>0`, unless the invocation explicitly supplies `--allow-unjudged`. The default mixed probe now reports `== EXIT NONZERO FROM NOT JUDGEABLE`, names the untested cell, and exits 1; with `--allow-unjudged`, it prints a named allowance line and exits 0. The single-cell probe remains nonzero by default. The 248 fixture files were not modified.
+
+### 67. A merged batch and a parallel batch both produce numbers that are not the corpus
+
+**Two fixtures, one name.** A merged harness invocation identifies a cell by its scenario `name`. Two fixtures in the same batch
+that carry the same name collide, and one SPEED row can be read as the other's. `bench_harness_corpus.sh` colours fixtures
+first-fit by scenario name and refuses a fixture that repeats a name inside itself, so no batch carries a name twice. A green or
+a timing from a merged batch that was not built that way cannot be attributed to a fixture.
+
+**Two invocations, no speedup.** The harness refuses concurrent Godot processes with exit 3 before any cell is read, so two
+simultaneous invocations on one host measure nothing about parallelism: the wall clock of a corpus run is a serial number. The
+collector skips a batch whose log says `TIMING CONTENDED` instead of averaging it in.
+
+**Check.** A batch manifest carries no repeated scenario name; a batch log shows `TIMING CLEAN:` and `== SPEED TOTAL`; and the
+summary prints a SPEED row for every declared cell before any wall clock is quoted.
