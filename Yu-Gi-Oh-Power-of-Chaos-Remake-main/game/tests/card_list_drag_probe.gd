@@ -91,15 +91,41 @@ func _ready() -> void:
 	else:
 		var d0: int = int(_list.get("_detail_card"))
 		var pg0: int = int(_list.get("_page"))
-		await _touch_press(cell_a)
+		await _touch_press(cell_b)
+		print("DRAG_PROBE touch after press kind=%s finger=%s active=%s page=%d" % [str(ptr.get("_scroll_kind")), str(ptr.get("_finger")), str(ptr.get("_touch_active")), int(_list.get("_page"))])
 		for i in 4:
-			await _touch_drag(cell_a + Vector2i(0, 32 * (i + 1)))
-		await _touch_release(cell_b)
+			await _touch_drag(cell_b - Vector2i(0, 32 * (i + 1)))
+			print("DRAG_PROBE touch after drag %d kind=%s scrolling=%s amount=%s page=%d" % [i + 1, str(ptr.get("_scroll_kind")), str(ptr.get("_scrolling")), str(ptr.get("_scroll_amount")), int(_list.get("_page"))])
+		await _touch_release(cell_a)
 		await get_tree().create_timer(0.4).timeout
 		var d1: int = int(_list.get("_detail_card"))
 		var pg1: int = int(_list.get("_page"))
 		print("DRAG_PROBE touch kind=%s scrolling=%s detail %d->%d page %d->%d" % [str(ptr.get("_scroll_kind")), str(ptr.get("_scrolling")), d0, d1, pg0, pg1])
 		print("DRAG_PROBE touch_verdict=%s" % ("PASS (finger drag did not take a card)" if d1 == d0 else "FAIL (finger drag changed the shown card)"))
+	# The band between TAP_SLOP (6px) and one page (80px). Baseline first: tap cell_a so the
+	# shown card is known, then do the band gesture on cell_b and ask whether the shown card
+	# became the card under cell_b (a take) or stayed at the baseline (not a take).
+	for dist in [40, 70]:
+		for sign in [-1, 1]:
+			if ptr == null:
+				break
+			await _touch_press(cell_a)
+			await _touch_release(cell_a)
+			await get_tree().create_timer(0.3).timeout
+			var base: int = int(_list.get("_detail_card"))
+			var page_now: int = int(_list.get("_page"))
+			var slot_b: int = int(_list.call("_hit", cell_b))
+			var shown_b: int = int(_list.call("_shown_at", page_now * int(_list.get("PER_PAGE")) + slot_b))
+			await _touch_press(cell_b)
+			var steps: int = dist / 10
+			for i in steps:
+				await _touch_drag(cell_b + Vector2i(0, sign * 10 * (i + 1)))
+			print("DRAG_PROBE band_pre dist=%d dir=%s pressed_button=%s scrolling=%s kind=%s" % [dist, ("down" if sign < 0 else "up"), str(ptr.get("_pressed_button")), str(ptr.get("_scrolling")), str(ptr.get("_scroll_kind"))])
+			await _touch_release(cell_b + Vector2i(0, sign * dist))
+			await get_tree().create_timer(0.35).timeout
+			var after: int = int(_list.get("_detail_card"))
+			var sel: int = int(_list.get("_search_selected_slot"))
+			print("DRAG_PROBE band dist=%d dir=%s base=%d under_finger=%d after=%d sel=%d took_card=%s" % [dist, ("down" if sign < 0 else "up"), base, shown_b, after, sel, str(after == shown_b and shown_b != base)])
 	print("DRAG_PROBE verdict=%s" % ("PASS" if (drag_ok and tap_ok) else "FAIL"))
 	get_tree().quit(0 if (drag_ok and tap_ok) else 1)
 
