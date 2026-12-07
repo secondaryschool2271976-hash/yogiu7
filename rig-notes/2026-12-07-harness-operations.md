@@ -1,7 +1,7 @@
-# Harness operations: two failures that look like something else
+# Harness operations: three failures that look like something else
 
 Measured 2026-12-07 on `build-100` (tips b56e276f and 097fc3f6), harness `tests/duel_harness/duel_harness.gd`
-md5 `e3fb71e0da0584076ddb80f6cfb94421`. Both were hit while landing three fixture cells (2754, 2819, the
+md5 `e3fb71e0da0584076ddb80f6cfb94421`. Two of them were hit while landing three fixture cells (2754, 2819, the
 `moves_to` guard patch). Neither is a card defect and neither is a broken tree.
 
 ## 1. "Identifier X not declared" right after a rebase that adds a `class_name` file
@@ -37,3 +37,31 @@ Fix: `pkill -f Godot_v4.7.2`, confirm with `pgrep -fl Godot_v4.7.2`, re-run.
 
 What not to do: read it as a red, count it as a cell result, or drop the file from the run. A refused run produced
 no verdict, so it neither passes nor fails; the cell has to be run again.
+
+## 3. A missing `.godot` does not fail, it hangs
+
+Symptom: the run prints the banner and the OpenGL line and then nothing. No CELL lines, no trailer, no error. An
+outer `timeout` fires and the exit code is 124, which reads as a slow machine rather than as a broken cache.
+
+    Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+    WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+    OpenGL API 4.5 (Core Profile) Mesa 23.2.1-1ubuntu3.1~22.04.3 - Compatibility - Using Device: llvmpipe
+
+Measured 2026-12-07 on `build-100` at d151f52d with one card patch applied: 108s, zero CELL lines, exit 124, twice
+in a row. The same command after one import pass finished in 17.8s with the cell green.
+
+Cause: no `.godot` directory at all, so the first run does a full project import before the harness gets control and
+the import outlasts any sane timeout. The harness has no way to say so; it has not started yet.
+
+Fix: `godot --headless --path . --editor --quit` (11s measured), then re-run. `--import` alone is enough for the
+class-cache face above but the editor pass is the reliable one for a cold tree.
+
+Telling it apart from a real break: `ls .godot`. If it is absent, nothing about the tree has been measured yet, and
+rc=124 is not a red. Three cache faces, one cause family, and only this one looks like what it is.
+
+## A patch filename is not the patch
+
+Two patches landed today whose filenames carried an eight-character hash that was not the file's md5. One named
+`...-975fa3b0.patch` had md5 `33daf1b8d4e83d9915dc6cf5a9ce3d9d`; another named `...-95866d62.patch` had
+`ea6cfd80cea87ef0c833cc08d360c8a6`. Both contents were exactly what the lane described. So `md5sum` the file on
+disk before applying and compare that, and treat a hash quoted from a filename as a label rather than as evidence.
