@@ -1698,3 +1698,35 @@ T3. **Both earned this morning.** The patched helper passes unpinned at 1280x102
 board as the pinned baseline, so the earlier failure was the caller's 100s timeout and the cell was void, not red. One
 cell now says the patch works unpinned; the other ten are being re-run the same way and are not yet anything.
 
+## U. Engineering record, 2026-12-07 (a helper that answers a different question looks like a guard)
+
+U1. **3315 Wroughtweiler: the player's pick was thrown away, and the shape is one call.** The handler at
+`custom_effects_monsters_2.gd:2047` asked for the card with `choose_pile_then`, received the index in its callback as
+`_wh`, never read it, and re-queried the same pile with `choose_pile_card`, whose result is the scoring pick (highest
+ATK). So the card that came to hand was Burstinatrix when the player clicked Avian - a different card of the same
+category, which is the report that started this. Measured on `a6a2a070`, imported, driver as committed:
+`wr3315_row.json` RED with three failures (Avian stays in the GY, Burstinatrix comes to hand, the grave still holds
+2555), GREEN with four asserts once the callback's index is the index used, same tree and same cell. The mirror cell
+(pick row 1, Burstinatrix) is green with and without the change because the scoring pick agrees with that click: it is
+a control, not a distinguishing cell. `probe_hero_ids.json` 3/3 green. `wr3315.json` is RED before and after with the
+same PUMP GAP (list window #2 has no declared `list_picks`), a fixture gap and not a regression, and it is counted
+neither way. Landed on `build-100` as `b84c3449`.
+
+U2. **Why it was invisible, and the rule a reader needs.** `choose_pile_card` is a legitimate helper: it answers "is
+there a candidate", and several handlers call it as a guard before asking. Inside a pick callback the same call is a
+second, silent pick that returns the scoring card, and nothing about the line looks wrong. The check is not "does the
+handler call a pick helper twice", it is "is the index the handler acts on - moves, adds, summons - the index the
+player's click produced". A callback parameter named `_x` is the tell.
+
+U3. **Sweep of the pile-pick family, 2026-12-07.** 154 `choose_pile_then` / `pick_pile_then` call sites across
+`game/duel/`. One site had the defect, 3315, now fixed; after the change no site in the tree receives an index and
+discards it. Nine sites make a second pick inside the callback - 2612, 3100, 3064 Keldo, 3118 HERO's Bond, 3134,
+2793 Book of Life, 3114 Primal Seed, the Hermos claw in `custom_legendary.gd`, and Joey's Flute - and each was read in
+full: all use the index they were handed and ask a genuinely second question. Five sites pass a named Callable
+(2928 twice, 3003 twice, 2858 Trap Dustshoot) and each uses its parameter. One scanner flag, 2817 Owl of Luck / Cat of
+Ill Omen, was a false positive of the scanner: it uses `si`.
+
+U4. **Scope not covered.** The zone and ask families are 190 call sites and are not swept this way. The scanner's one
+flag there, 2972 Amazoness Spellcaster, uses both picks correctly. Certainty for that family comes from the cells that
+already exist for those cards, not from a second scanner pass: a green cell exercises its site, and a card with no
+cell is already on the coverage list.
