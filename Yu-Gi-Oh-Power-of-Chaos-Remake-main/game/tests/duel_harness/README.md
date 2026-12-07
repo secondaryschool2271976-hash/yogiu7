@@ -2609,3 +2609,25 @@ declaration as its source, the cell reds on a guard the fixture did not incur.
 and the row is right, this entry is the cause. And for any cell anyone intends to certify, quote the display server
 from the trailer first: a headless run of a prompt cell never opened the prompt, so it cannot have consumed the
 declaration.
+
+**Built, unrun, on a stacked branch.** `entry-50-declared-answer-guard`, commit `5f6fee1`, stacked on
+`entry-12-open-prompt-pump` because the control below needs the end-of-cell pump to reach the picker at all. Driver md5
+`01d8f6edbec3eb36aa82ed8e5d5ca925`, 12,271 lines, tree `be9beab5`. Three pieces. The declare branch now passes
+`"declared"` when the row came from `picks` or `answers` and `""` when it fell back to row 0; `src` is read in exactly
+one place in `_answer`, the guard test, so nothing else moves. PF29 refuses a cell that carries `answers` or
+`declare_picks` **by name in pre-flight** when the display server is headless, with the reason in the message, so it
+never runs and never marks itself a HEADLESS PROMPT CELL and the strict exit 1 keeps its meaning. And
+`ctl_declare_guard.json` carries the two control cells: 50A declares `answers: [0]` with no allowance and is green only
+if the declared row charges no fallback guard; 50B is the same cell with nothing declared and `expect_fail`, so the run
+expects the guard to fire. 50A needs `xvfb`, where PF29 does not refuse it. Both unrun on the register's box.
+
+**The affected set, argued rather than measured.** The gate is the declaration's own presence: `_ddeclared` is false in
+every cell that declares nothing, and there the call is byte-identical to before. So the cells that can move are exactly
+the ones that declare - 77 of 2,251 declare `answers` (73 before SD1's four bundle copies), 3 declare `declare_picks`,
+across 35 files - and nothing outside them can. That is a static argument, and the control pair is what turns it into a
+measurement once the engine runs it. A per-cell before/after over those 80 cells is owed by the lane that has the engine.
+
+**What SD1's declaration costs the cell, stated on the cell.** The declaration makes the answer the scenario's input, and
+that is exactly why the cell can no longer be evidence that the code offers the *right* target first: an inverted
+ordering would pass it just as well. The cell's note now says so, and names the separate cell that would prove the
+ordering by asserting the list without declaring from it. A declared cell proves the resolution, not the choice.
