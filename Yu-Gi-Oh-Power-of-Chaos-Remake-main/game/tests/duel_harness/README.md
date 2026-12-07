@@ -4139,6 +4139,12 @@ worktree without `game/.godot` the same shape ended rc=124 with 60,301 lines of 
 lines. The exit code is environment-dependent; the absence of CELL and TRAILER lines is not, which is why entry 93's rule is the
 count rather than the exit code.
 
+**Approved and not yet built.** A pre-flight-rejected cell is to become its own named exit reason on the driver line that
+carries the entry-93 charge - still nonzero, named as a triage aid rather than a softening, so a reader can tell "this cell was
+rejected before it ran" from "the card failed" without reading the counter it arrived in. It is deliberately not folded into
+`fix-not-run-charged` (`3ffe568`): that patch is waiting on the ship lane and a second unrun hunk in it would make the landing
+harder to read. Build it as a second patch with its own runs, after the first lands.
+
 **Open questions this register does not answer.**
 - Entry 96's cause: a freshly created `--storage` path resumed a board once and not in five other runs. Not isolated.
 - Entry 93's charge and the pre-flight reject: a rejected cell is already charged as failure events (measured: `failure_events=2`,
