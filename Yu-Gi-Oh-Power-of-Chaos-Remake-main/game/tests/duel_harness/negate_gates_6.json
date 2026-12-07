@@ -223,6 +223,115 @@
      "z": 0
     }
    }
+  },
+  {
+   "name": "2799 Tutan Mask: the link targets our face-up Zombie -> the negate destroys the monster the link names",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2799,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2941,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2799,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "target_p": 0,
+     "target_z": 1,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect": {
+    "p1.field.0": 0
+   }
+  },
+  {
+   "name": "CONTROL 2799: the link targets a non-Zombie -> not activatable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2799,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 2941,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2799,
+    "loc": "st",
+    "z": 5,
+    "kind": "activate",
+    "ctx": {
+     "event": "chain_negate",
+     "target_p": 0,
+     "target_z": 2,
+     "target_link": 0,
+     "chain_p": 1,
+     "other": 1
+    },
+    "chain_entry": {
+     "p": 1,
+     "z": 0
+    }
+   },
+   "expect_can": false,
+   "skip_resolve": true
   }
  ]
 }
