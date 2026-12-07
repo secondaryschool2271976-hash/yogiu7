@@ -334,3 +334,41 @@ not mine (six Elemental HERO trap handlers, native_flip separator, 3289 Magister
 (e33e9ca7, 1f37dcf7, a9bdf8af, e92468b0). I did not force and did not merge: the fix is on
 `traps-lane-cpu-activation` at e92468b0, branched from my own tip. Which line should own the name is the
 parent's call.
+
+### 07:40 - REBASE STOPPED: where it conflicts, and what is actually missing
+
+`git rebase --onto fc8634ff 48eab53 traps-pass-hero-batch1` stopped on my first commit (aacc2e2e, "six Elemental
+HERO traps ... get handlers") with:
+  UU game/duel/core/custom_effects_traps.gd
+  AA game/tests/duel_harness/traps_hero_batch1.json
+Aborted; my branch is back at e92468b0, tree clean. Nothing forced, nothing hand-resolved.
+
+Why: the shared lane at fc8634ff ALREADY carries rewritten equivalents of my first two commits - 419da07b (same
+"six Elemental HERO traps ... get handlers" subject, same handler work) and cc9e57b2 (3286 Hero Spirit measured
+cell) - so my aacc2e2e and 1f37dcf7 duplicate them and collide on the same lines and the same new fixture.
+The lane does NOT have a9bdf8af (3163 Hero Barrier isolating the trap-GY defect) or e92468b0 (this fix).
+
+Net difference between fc8634ff and my tip e92468b0: 16 files, +1499 -2 - two code files
+(custom_duel_ops.gd, duel_port_l.gd) and 14 fixtures. The genuinely new content is those two commits.
+Clean path if the parent approves: cherry-pick a9bdf8af and e92468b0 onto fc8634ff.
+
+### HARNESS BLOCKER (named, blocks every joey trap cell): joey S/T placement is not translated
+
+Symptom, measured twice today: any cell whose `field` puts a card in a joey S/T zone stops at setup with
+  !! HARNESS: ... field entry card=<id> zone=5 declares c=1 (defense/face-down) and the Joey trap ...
+  !! HARNESS: ... has 1 S/T field entr(ies): Joey S/T placement is not translated from `field` yet
+and the cell reports `declared=2 evaluated=0 NEVER RAN` / `NO EXPECTATION REGISTERED ... the scenario stopped at
+setup`. The native control (Trap Hole 1002) is RED in the same run for the same reason, so nothing about any
+joey trap can be claimed either way from a `field`-shaped cell today.
+
+What it would take: teach the harness's field-entry translation the joey S/T loc (the core path uses zone 5-9 ->
+LOC_FIELD_ST; joey needs its own loc and its own `c` semantics for set-vs-face-up), then re-run the control 1002
+cell first. Until the control fires on joey, no joey trap verdict is admissible - a control that cannot fire
+proves nothing. Everything I know about joey traps today came from a different fixture shape (bth_controls_joey),
+not from a `field` cell, and it is not transferable.
+
+### 3163 negative control, stated the way it must travel
+The fix does NOT over-fire: a custom trap the custom layer refuses in that window is not activated (3163 Hero
+Barrier in a summon window, GREEN before and after). It does NOT prove the guard fires - the guard that stops it
+firing when the custom layer refuses is still unproven. State both halves together; the first without the second
+overclaims.
