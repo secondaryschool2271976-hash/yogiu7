@@ -3890,3 +3890,26 @@ the act takes before touching `steps`, and treat a cell that varies `steps` alon
 
 **Check.** For a failing god cell, print `set_card` and the branch it took - `_jh_done` against the tribute flow - in the cell's own
 log. A cell whose log does not name the branch has not shown that `steps` was ever consulted.
+### 88 The prompt queue is type-gated on `Duel`, and a Joey-native duel is not a Duel
+
+**The mechanism.** `_ask_optional_ui` (`custom_duel_ops.gd:3561`) refuses anything that is not a `Duel` object: `if not (duel is
+Duel): return false` at 3568, then the local-side, game-mode and `auto_answer != -1` gate at 3571, then headless at 3574. The Joey
+engine's object is not a `Duel`: `JoeyPortA` extends `JoeyBase`, `JoeyBase` extends `JoeyFrontier`, `JoeyFrontier` extends
+`JoeyDecl`, and `JoeyDecl` extends `RefCounted`. So on a Joey-native duel the Core prompt queue cannot open at all.
+
+**The Joey route that does exist, and it is the part that decides the answer.** The same function's first branch, 3562, sends a Joey
+duel to `duel.custom_prompt` when that hook is valid and returns false when it is not. A Joey cell therefore sees a prompt only if
+something installed `custom_prompt` for it. That is the route a Joey cell has to name, because the Core queue is not available to it.
+
+**The rule.** Establish which object a cell runs on - and, on Joey, which prompt route answered - before claiming anything about a
+prompt on that engine. A cell measured on the Joey native engine that expects a prompt is measuring something that cannot happen
+there unless `custom_prompt` is installed, and the log has to say which route produced the line.
+
+**Line and symbol are build-specific.** The report that produced this entry named a helper `_local_human_awaiting_pick` and quoted
+its opening guard. No symbol of that name exists anywhere on `96f7877d`; the guard it describes is at 3568 inside `_ask_optional_ui`,
+and the `custom_prompt` branch above it at 3562 is not in that report. The type gate and the chain are as described - checked against
+`joey_port_a.gd`, `joey_base.gd`, `joey_frontier.gd` and `joey_decl.gd` - so the consequence holds and the entry is worded from the
+build it was checked on.
+
+**Check.** For a cell that expects a prompt, print the object's class and the route that answered - the Core queue, or
+`custom_prompt` on Joey - in the cell's own log. A cell with no route line has not shown that a prompt was possible on that engine.
