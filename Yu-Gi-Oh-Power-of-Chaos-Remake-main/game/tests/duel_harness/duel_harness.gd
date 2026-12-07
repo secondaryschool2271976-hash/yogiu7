@@ -540,6 +540,12 @@ var _pf21_warn_pairs: Array = []    # "file::cell", same rule as the unattributa
 var _pf24_turn_no_tp_steps: int = 0
 var _pf24_turn_no_tp_cells: Array = []
 var _turn_no_tp_executed: int = 0
+# PER-RULE COUNTS (the rule-id split). A rule id that exists only as a suffix on a log line cannot be counted, and a
+# count recovered by grepping a log is a count nobody re-checks. Every charge - refusal or warning - goes through
+# _pf_rej or _pf_warn, and both record the id here, so the census can print the table with every zero in it: a rule
+# that fired on nothing and a rule that no longer exists are then two different lines instead of the same silence.
+var _pf_rule_events: Dictionary = {}   # rule id -> charge events
+var _pf_rule_pairs: Dictionary = {}    # rule id -> { "file::cell": true }
 # FILES THE PRE-FLIGHT SKIPS, NAMED (parent ruling 2026-12-06): a `cases` list is not a harness fixture and this
 # instrument runs nothing from it, but a file moved out of the scan is a file a census stops seeing - so the skip is
 # printed per file, counted in the header and carried in the trailer. Never silent, never a silent pass either.
@@ -575,6 +581,48 @@ var _pf_noclaim_cells := 0  # scenarios declaring no claim at all, by the SAME r
 var _pf_reaches: Dictionary = {"activate": true}
 
 const PF_PAIR_KEYS := ["hand", "grave", "deck_top", "deck_only", "banish", "fusion", "summon_post", "gy_post", "bd_gy"]
+
+# THE RULE IDS THIS WALK CAN CHARGE, in the order the walk checks them. An id with NO SUFFIX carries exactly one rule.
+# A SUFFIXED id names WHICH of several rules that used to hide under one id fired: PF21 hid five (two key-shape
+# refusals, the all-negative refusal, the wrong-player warning, the unattributable count), PF24 hid two (the filler
+# hand read, the turn step without "tp"), PF08 hid three (one refusal, two warnings), PF01 five, PF03 four, PF04 two,
+# PF13 two, PF22 three. The list is written out rather than derived, so the table prints a ZERO for a rule that found
+# nothing: a counter that prints only when nonzero is indistinguishable from a check that did not run.
+const PF_REJECT_RULE_IDS := ["PF01A", "PF01B", "PF01C", "PF01D", "PF01E", "PF02", "PF03A", "PF03B", "PF03C", "PF03D",
+	"PF04A", "PF04B", "PF05", "PF06", "PF07", "PF08A", "PF11", "PF12", "PF13A", "PF13B", "PF14", "PF15", "PF16",
+	"PF17", "PF18", "PF19", "PF20", "PF21A", "PF21B", "PF21C", "PF22A", "PF22B", "PF22C", "PF23", "PF24A", "PF27", "PF28"]
+const PF_WARN_RULE_IDS := ["PF08B", "PF08C", "PF21D", "PF21E", "PF24B", "W01", "W03", "W04A", "W04B", "W05", "W06", "W09", "W10", "W11"]
+# PF26 and PF29 are rule ids in this file that THIS WALK CANNOT CHARGE: they live in the runtime scenario path
+# (expect_noclaim_class disagreement, record_only with no reason). They print on their own line so the id space is
+# complete and a reader does not conclude the census covers them.
+const PF_RUNTIME_RULE_IDS := ["PF26", "PF29"]
+# The ids that used to hide more than one rule. A register entry written against the OLD id still resolves: the family
+# line prints the sum, and the rule table prints the parts that sum is made of.
+const PF_SPLIT_FAMILIES := ["PF01", "PF03", "PF04", "PF08", "PF13", "PF21", "PF22", "PF24"]
+
+
+## The per-rule table: one "id=events/pairs" per rule, zeros included.
+func _pf_rule_table(ids: Array) -> String:
+	var parts := PackedStringArray()
+	for _id in ids:
+		var ev: int = int(_pf_rule_events.get(str(_id), 0))
+		var pr: int = int((_pf_rule_pairs.get(str(_id), {}) as Dictionary).size())
+		parts.append("%s=%d/%d" % [str(_id), ev, pr])
+	return " ".join(parts)
+
+
+## A family's total across its rules, so the number a register entry quoted against the old id is still readable.
+func _pf_family_total(fam: String) -> String:
+	var ev := 0
+	var pairs: Dictionary = {}
+	for _id in _pf_rule_events:
+		if str(_id).begins_with(fam):
+			ev += int(_pf_rule_events[_id])
+	for _id2 in _pf_rule_pairs:
+		if str(_id2).begins_with(fam):
+			for _p in (_pf_rule_pairs[_id2] as Dictionary):
+				pairs[_p] = true
+	return "%s=%d/%d" % [fam, ev, pairs.size()]
 
 
 func _pf_load_catalogs() -> void:
@@ -782,6 +830,23 @@ func _pf_rej(fname: String, sname: String, decl: String, why: String, rule: Stri
 	_pf_rejects.append("%s :: %s :: %s :: %s [%s]" % [fname, sname, decl, why, rule])
 	_pf_skip_pairs["%s :: %s" % [fname, sname]] = true
 	_pf_skip_names[sname] = true
+	_pf_rule_count(rule, fname, sname)
+
+
+## One charge into the per-rule table. Keyed on file::cell, the same key the PF21 containers use, because 218 cell
+## names in this corpus are carried by two or more files: a name-keyed count undercounts the cells it claims to count.
+func _pf_rule_count(rule: String, fname: String, sname: String) -> void:
+	_pf_rule_events[rule] = int(_pf_rule_events.get(rule, 0)) + 1
+	if not _pf_rule_pairs.has(rule):
+		_pf_rule_pairs[rule] = {}
+	(_pf_rule_pairs[rule] as Dictionary)["%s::%s" % [fname, sname]] = true
+
+
+## A warning is a charge too, and it prints the FILE, the CELL and its RULE ID. A warning that named only the cell
+## name was ambiguous in a corpus where one cell name is carried by two or more files (218 of them, measured).
+func _pf_warn(fname: String, sname: String, decl: String, why: String, rule: String) -> void:
+	print("   fixture warning %s :: %s :: %s :: %s [%s]" % [fname, sname, decl, why, rule])
+	_pf_rule_count(rule, fname, sname)
 
 
 func _pf_id(v: Variant) -> int:
@@ -911,38 +976,38 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			continue
 		var v: Variant = sc[key]
 		if typeof(v) != TYPE_ARRAY:
-			_pf_rej(fname, sname, "%s=%s" % [key, str(v).substr(0, 80)], "must be [[player0],[player1]]; the loader indexes [0] and [1] and reads a card id where a row belongs", "PF03")
+			_pf_rej(fname, sname, "%s=%s" % [key, str(v).substr(0, 80)], "must be [[player0],[player1]]; the loader indexes [0] and [1] and reads a card id where a row belongs", "PF03A")
 			continue
 		var arr: Array = v
 		for p in mini(2, arr.size()):
 			if typeof(arr[p]) != TYPE_ARRAY:
-				_pf_rej(fname, sname, "%s[%d]=%s" % [key, p, str(arr[p]).substr(0, 60)], "row %d must be a list; the loader iterates it, so a card id here aborts the handler" % p, "PF03")
+				_pf_rej(fname, sname, "%s[%d]=%s" % [key, p, str(arr[p]).substr(0, 60)], "row %d must be a list; the loader iterates it, so a card id here aborts the handler" % p, "PF03B")
 	# ---- PF04..PF09: the field declarations.
 	var fld: Variant = sc.get("field")
 	var frows: Array = []          # [p, index, id, entry]
 	var zused: Dictionary = {}
 	if fld != null and typeof(fld) != TYPE_ARRAY:
-		_pf_rej(fname, sname, "field=%s" % str(fld).substr(0, 80), "field must be [[{card,zone,c}...],[...]]", "PF03")
+		_pf_rej(fname, sname, "field=%s" % str(fld).substr(0, 80), "field must be [[{card,zone,c}...],[...]]", "PF03C")
 	elif typeof(fld) == TYPE_ARRAY:
 		for p in mini(2, (fld as Array).size()):
 			if typeof((fld as Array)[p]) != TYPE_ARRAY:
-				_pf_rej(fname, sname, "field[%d]=%s" % [p, str((fld as Array)[p]).substr(0, 60)], "row %d must be a list of entries" % p, "PF03")
+				_pf_rej(fname, sname, "field[%d]=%s" % [p, str((fld as Array)[p]).substr(0, 60)], "row %d must be a list of entries" % p, "PF03D")
 				continue
 			var ri: int = 0
 			for e in ((fld as Array)[p] as Array):
 				var decl := "field[%d][%d]=%s" % [p, ri, str(e).substr(0, 80)]
 				ri += 1
 				if typeof(e) != TYPE_DICTIONARY:
-					_pf_rej(fname, sname, decl, "a field entry must be an object {card,zone,c}", "PF04")
+					_pf_rej(fname, sname, decl, "a field entry must be an object {card,zone,c}", "PF04A")
 					continue
 				var ed: Dictionary = e
 				if not ed.has("card"):
-					_pf_rej(fname, sname, decl, "no card key: the loader does e[\"card\"], which raises and aborts the handler, so the cell reports ABORTED with its act never run", "PF04")
+					_pf_rej(fname, sname, decl, "no card key: the loader does e[\"card\"], which raises and aborts the handler, so the cell reports ABORTED with its act never run", "PF04B")
 					continue
 				var cid: int = _pf_id(ed["card"])
 				frows.append([p, ri - 1, cid, ed])
 				if not ed.has("zone"):
-					print("   fixture warning %s :: %s :: %s :: no zone, and e.get(\"zone\",0) puts it in monster zone 0 [W09]" % [fname, sname, decl])
+					_pf_warn(fname, sname, decl, "no zone, and e.get(\"zone\",0) puts it in monster zone 0", "W09")
 				var z: int = int(ed.get("zone", 0))
 				if z < 0 or z > 10:
 					_pf_rej(fname, sname, decl, "zone=%d is outside 0..10 (0-4 monsters, 5-9 Spell/Trap, 10 Field Spell); the engine has no such zone" % z, "PF05")
@@ -955,13 +1020,13 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				zused["%d:%d" % [p, z]] = ri - 1
 				var cat: String = str(_pf_cat.get(cid, ""))
 				if z == 10 and cat != "" and cat != "spell":
-					_pf_rej(fname, sname, decl, "card %d is a %s and zone 10 is the Field Spell zone (the terrain nibble and destroy_zone(p,10) both read it as one)" % [cid, cat], "PF08")
+					_pf_rej(fname, sname, decl, "card %d is a %s and zone 10 is the Field Spell zone (the terrain nibble and destroy_zone(p,10) both read it as one)" % [cid, cat], "PF08A")
 				elif cat != "" and z >= 5 and z <= 9 and cat != "spell" and cat != "trap":
-					print("   fixture warning %s :: %s :: %s :: card %d is a %s placed in an S/T zone %d [PF08]" % [fname, sname, decl, cid, cat, z])
+					_pf_warn(fname, sname, decl, "card %d is a %s placed in an S/T zone %d" % [cid, cat, z], "PF08B")
 				elif cat != "" and z <= 4 and (cat == "spell" or cat == "trap"):
-					print("   fixture warning %s :: %s :: %s :: card %d is a %s placed in a monster zone %d [PF08]" % [fname, sname, decl, cid, cat, z])
+					_pf_warn(fname, sname, decl, "card %d is a %s placed in a monster zone %d" % [cid, cat, z], "PF08C")
 				if _arg("game", "") == "joey" and z >= 5 and z <= 9:
-					print("   fixture warning %s :: %s :: %s :: a Core-shaped field entry in an S/T zone is NOT translated on joey (a named guard); use jst/jst_up [W03]" % [fname, sname, decl])
+					_pf_warn(fname, sname, decl, "a Core-shaped field entry in an S/T zone is NOT translated on joey (a named guard); use jst/jst_up", "W03")
 	# ---- PF11/PF12: every declared id resolves and exists.
 	# allow_unknown_ids: a fixture whose SUBJECT is the unknown-card path (unknown_card_probe.json, id 99999)
 	# declares it and PF12 stands aside, loudly; otherwise PF12 rejects it before the engine-side UNKNOWN CARD
@@ -986,7 +1051,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	# ---- PF13..PF19: the act line.
 	var act: Variant = sc.get("act", {})
 	if act != null and typeof(act) != TYPE_DICTIONARY:
-		_pf_rej(fname, sname, "act=%s" % str(act).substr(0, 60), "act must be an object", "PF13")
+		_pf_rej(fname, sname, "act=%s" % str(act).substr(0, 60), "act must be an object", "PF13A")
 		act = {}
 	var ad: Dictionary = {}
 	if typeof(act) == TYPE_DICTIONARY:
@@ -997,7 +1062,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	if (not _pf_kinds.is_empty() and not _pf_kinds.has(kind)
 			and not bool(sc.get("expect_fail", false))
 			and not sname.to_upper().begins_with("CONTROL")):
-		_pf_rej(fname, sname, "act.kind='%s'" % kind, "nothing in this file compares this name, so it falls through to the generic activate path and the cell cannot measure what its name says", "PF13")
+		_pf_rej(fname, sname, "act.kind='%s'" % kind, "nothing in this file compares this name, so it falls through to the generic activate path and the cell cannot measure what its name says", "PF13B")
 	# A list the kind loops with no default: an empty one asserts nothing (PF18).
 	var needs: Dictionary = {
 		"st_native": ["steps", "the handler loops act.steps and reads stp[\"op\"] and stp[\"card\"] with no default, so an empty step list asserts nothing and a step without \"op\" aborts the handler"],
@@ -1097,10 +1162,10 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		if q.begins_with("chainneg."):
 			continue   # read by _query before the split (6885-6891): no p0/p1 head, and the key is legal
 		if parts.size() < 2 or not (parts[0] == "p0" or parts[0] == "p1"):
-			_pf_rej(fname, sname, "expect key '%s'" % q, "a query starts p0. or p1.; _query does int(parts[0].substr(1)) on it", "PF21")
+			_pf_rej(fname, sname, "expect key '%s'" % q, "a query starts p0. or p1.; _query does int(parts[0].substr(1)) on it", "PF21A")
 			continue
 		if not _pf_segs.is_empty() and not _pf_segs.has(parts[1]):
-			_pf_rej(fname, sname, "expect key '%s'" % q, "no reader named '%s' in _query (its default branch does LOC[parts[1]], which raises and aborts the handler, so the cell reports ABORTED instead of a verdict)" % parts[1], "PF21")
+			_pf_rej(fname, sname, "expect key '%s'" % q, "no reader named '%s' in _query (its default branch does LOC[parts[1]], which raises and aborts the handler, so the cell reports ABORTED instead of a verdict)" % parts[1], "PF21B")
 			continue
 		# PF22 (round 6d): two rules, both about a third segment that is not what the reader takes it for.
 		# (a) has:/count are PILE reads. On any other reader there is no pile to read, and int("has:1234") is 1234
@@ -1130,13 +1195,13 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		var pf_pile_readers := ["hand", "grave", "deck", "banish", "fusion", "st", "fspell", "delayed"]
 		if parts.size() >= 3 and (parts[2] == "count" or parts[2].begins_with("has:")):
 			if not pf_pile_readers.has(parts[1]):
-				_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' has no pile to read: has:/count are only meaningful on the pile readers (%s), and a zone reader takes parts[2] as a zone index, where int('%s') would make it 0 and the cell would assert on zone 0 whatever was meant; write pN.field.<zone> for a zone" % [parts[1], ", ".join(pf_pile_readers), parts[2]], "PF22")
+				_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' has no pile to read: has:/count are only meaningful on the pile readers (%s), and a zone reader takes parts[2] as a zone index, where int('%s') would make it 0 and the cell would assert on zone 0 whatever was meant; write pN.field.<zone> for a zone" % [parts[1], ", ".join(pf_pile_readers), parts[2]], "PF22A")
 		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]) and not parts[2].is_valid_int():
-			_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' takes parts[2] as a zone index and '%s' is not one; int() would make it 0" % [parts[1], parts[2]], "PF22")
+			_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' takes parts[2] as a zone index and '%s' is not one; int() would make it 0" % [parts[1], parts[2]], "PF22B")
 		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]):
 			var zz: int = parts[2].to_int()
 			if zz < 0 or zz > 10:
-				_pf_rej(fname, sname, "expect key '%s'" % q, "zone %d is outside 0..10; the reader indexes a zone array with it" % zz, "PF22")
+				_pf_rej(fname, sname, "expect key '%s'" % q, "zone %d is outside 0..10; the reader indexes a zone array with it" % zz, "PF22C")
 		var want_id := 0
 		# JSON numbers arrive as float in Godot 4 (the same reason _validate_expect_fields accepts both), so an
 		# id written as 2846 is a float here: testing for TYPE_INT alone would make this rule never fire.
@@ -1173,7 +1238,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				# the message so a lane can tell which read it wrote.
 				var fill_pile: String = "hand" if parts[1] == "hand" else "deck"
 				var fill_why: String = "the opening draw puts BOTH of them in every hand" if parts[1] == "hand" else "the deck is 40 fillers minus the 5 drawn, so BOTH ids are still in it"
-				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "%s.%s is one of the harness's 40 filler cards (2521/2522, the front of every deck) and %s, so this read is already true when the cell starts: it cannot be a claim about a card. Assert the pile the card should end in (grave/banish) or a declared id" % [fill_pile, fill_s, fill_why], "PF24")
+				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "%s.%s is one of the harness's 40 filler cards (2521/2522, the front of every deck) and %s, so this read is already true when the cell starts: it cannot be a claim about a card. Assert the pile the card should end in (grave/banish) or a declared id" % [fill_pile, fill_s, fill_why], "PF24A")
 	# ---- warnings about meaning (a declaration that loads but will not mean what the cell says).
 	var hands: Dictionary = {}
 	if sc.has("hand") and typeof(sc["hand"]) == TYPE_ARRAY:
@@ -1189,17 +1254,17 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				continue
 			for x in ((sc[kp] as Array)[p] as Array):
 				if hands.has(_pf_id(x)):
-					print("   fixture warning %s :: %s :: card %d in hand AND in %s :: the loader appends summon_post/gy_post ids to the declared hand, so this is TWO real copies in the deck [W01]" % [fname, sname, _pf_id(x), kp])
+					_pf_warn(fname, sname, "card %d in hand AND in %s" % [_pf_id(x), kp], "the loader appends summon_post/gy_post ids to the declared hand, so this is TWO real copies in the deck", "W01")
 	for ek3 in exp.keys():
 		if str(ek3).ends_with(".hand.count"):
-			print("   fixture warning %s :: %s :: expect %s :: the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this number is 5 + declared + the act's delta and is not a fixed count; assert the pile the card ends in (grave/banish) instead [W04]" % [fname, sname, str(ek3)])
+			_pf_warn(fname, sname, "expect %s" % str(ek3), "the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this number is 5 + declared + the act's delta and is not a fixed count; assert the pile the card ends in (grave/banish) instead", "W04A")
 		if str(ek3).ends_with(".deck.count"):
-			print("   fixture warning %s :: %s :: expect %s :: the deck is 40 fillers minus the 5 drawn plus the declared cards, so this number is 35 + declared + the act's delta and is not a fixed count; any edit to _filler() rewrites it [W04]" % [fname, sname, str(ek3)])
+			_pf_warn(fname, sname, "expect %s" % str(ek3), "the deck is 40 fillers minus the 5 drawn plus the declared cards, so this number is 35 + declared + the act's delta and is not a fixed count; any edit to _filler() rewrites it", "W04B")
 	for ek4 in exp.keys():
 		var q4 := str(ek4)
 		var p4 := q4.split(".")
 		if p4.size() >= 3 and p4[1] == "field" and (p4[2] == "count" or p4[2].begins_with("has:")):
-			print("   fixture warning %s :: %s :: expect %s :: the field reader takes parts[2] as a ZONE index, so this asks for zone 0 (int(\"has:N\") and int(\"count\") are both 0) and answers that zone's card whatever was meant; write pN.field.<zone> [W10]" % [fname, sname, q4])
+			_pf_warn(fname, sname, "expect %s" % q4, "the field reader takes parts[2] as a ZONE index, so this asks for zone 0 (int(\"has:N\") and int(\"count\") are both 0) and answers that zone's card whatever was meant; write pN.field.<zone>", "W10")
 	# ---- W11: a grave/banish read naming a filler id. A FALSE claim here is sound: a filler only reaches a grave
 	# or a banish pile through a real move, so "2521 is not in the grave" is a claim the effect can break. The TRUE
 	# form is the fragile one - it holds only because _filler() alternates from index 0, which puts 2521 at hand
@@ -1210,15 +1275,15 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		if p5.size() >= 3 and (p5[1] == "grave" or p5[1] == "banish") and p5[2].begins_with("has:"):
 			var f5: String = p5[2].substr(4)
 			if f5.is_valid_int() and (f5.to_int() == 2521 or f5.to_int() == 2522):
-				print("   fixture warning %s :: %s :: expect %s :: %s is a filler id; a false claim here is sound, but the true form passes only because _filler() alternates 2521/2522 from index 0, so any edit to _filler() silently rewrites it (prefer grave.count, or declare and read a real card) [W11]" % [fname, sname, q5, f5])
+				_pf_warn(fname, sname, "expect %s" % q5, "%s is a filler id; a false claim here is sound, but the true form passes only because _filler() alternates 2521/2522 from index 0, so any edit to _filler() silently rewrites it (prefer grave.count, or declare and read a real card)" % f5, "W11")
 	var _w05 := []
 	for _k05 in ["jfield", "jplace", "jgy", "jst", "jst_up"]:
 		if sc.has(_k05):
 			_w05.append(_k05)
 	if not _w05.is_empty():
-		print("   fixture warning %s :: %s :: places with %s :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]" % [fname, sname, "/".join(_w05)])
+		_pf_warn(fname, sname, "places with %s" % "/".join(_w05), "since the reader flip these p values are the players the expects read; a pre-migration file has them one player over", "W05")
 	if sc.has("expect_guards"):
-		print("   fixture warning %s :: %s :: expect_guards=%s :: an allowance, not a check: the guards it covers still fired [W06]" % [fname, sname, str(sc["expect_guards"])])
+		_pf_warn(fname, sname, "expect_guards=%s" % str(sc["expect_guards"]), "an allowance, not a check: the guards it covers still fired", "W06")
 
 
 func _pf_file(path: String, fname: String) -> void:
@@ -1227,11 +1292,11 @@ func _pf_file(path: String, fname: String) -> void:
 	_pf_files_done[path] = true
 	var txt := FileAccess.get_file_as_string(path)
 	if txt == "":
-		_pf_rej(fname, "-", path, "cannot be read (empty or missing), so nothing in it can be validated", "PF01")
+		_pf_rej(fname, "-", path, "cannot be read (empty or missing), so nothing in it can be validated", "PF01A")
 		return
 	var parsed: Variant = JSON.parse_string(txt)
 	if typeof(parsed) != TYPE_DICTIONARY:
-		_pf_rej(fname, "-", "top level is %s" % type_string(typeof(parsed)), "the runner reads parsed.get(\"scenarios\", []) from an object; anything else executes zero cells and the only signal is NOTHING RAN", "PF01")
+		_pf_rej(fname, "-", "top level is %s" % type_string(typeof(parsed)), "the runner reads parsed.get(\"scenarios\", []) from an object; anything else executes zero cells and the only signal is NOTHING RAN", "PF01B")
 		return
 	var scs: Variant = (parsed as Dictionary).get("scenarios", null)
 	if (typeof(scs) != TYPE_ARRAY or (scs as Array).is_empty()) and typeof((parsed as Dictionary).get("cases", null)) == TYPE_ARRAY:
@@ -1242,15 +1307,18 @@ func _pf_file(path: String, fname: String) -> void:
 		_pf_skips.append(fname)
 		return
 	if typeof(scs) != TYPE_ARRAY or (scs as Array).is_empty():
-		_pf_rej(fname, "-", "scenarios=%s" % str(scs).substr(0, 50), "no scenarios array: the file runs nothing", "PF01")
+		_pf_rej(fname, "-", "scenarios=%s" % str(scs).substr(0, 50), "no scenarios array: the file runs nothing", "PF01C")
 		return
 	# COUNTED HERE, NOT ON OPEN: files= used to be incremented before the `cases` skip and the scenarios check, so a
 	# directory where every file was a cases list printed files=N cells=0 rejected=0 and passed - files= counted files
 	# OPENED and overlapped skipped_files. A file now counts when it is a fixture this census actually validated.
 	_pf_files_seen += 1
+	# A non-object entry has no name to print, and "?" names nothing a reader can find: the INDEX is what locates it.
+	var _pf_sc_i: int = 0
 	for sc in (scs as Array):
+		_pf_sc_i += 1
 		if typeof(sc) != TYPE_DICTIONARY:
-			_pf_rej(fname, "?", str(sc).substr(0, 50), "a scenario entry must be an object", "PF02")
+			_pf_rej(fname, "scenarios[%d]" % (_pf_sc_i - 1), str(sc).substr(0, 50), "a scenario entry must be an object", "PF02")
 			continue
 		_pf_scenario(fname, sc)
 		_pf_player_namespace(fname, str((sc as Dictionary).get("name", (sc as Dictionary).get("card", "?"))), sc as Dictionary)
@@ -1341,6 +1409,7 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 			if not _pf21_unattr_pairs.has(_pair_u):
 				_pf21_unattr_pairs.append(_pair_u)
 			_pf21_unattr_rows.append("%s :: %s :: %s :: %s" % [fname, sname, ks, _pf_reader_of(rest)])
+			_pf_rule_count("PF21E", fname, sname)
 			continue
 		asserts.append([ks, (exp as Dictionary)[k], id, p])
 	if asserts.is_empty():
@@ -1359,7 +1428,7 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		var named: Array = []
 		for a in asserts:
 			named.append("%s (card %d is declared nowhere in this cell)" % [str(a[0]), int(a[2])])
-		_pf_rej(fname, sname, ", ".join(named), "every claim in this cell is a NEGATIVE on a card the cell never places anywhere, so no board it can build makes one true and the cell cannot fail whatever the card does - pair each negative with a positive that proves the card exists, or delete the cell", "PF21")
+		_pf_rej(fname, sname, ", ".join(named), "every claim in this cell is a NEGATIVE on a card the cell never places anywhere, so no board it can build makes one true and the cell cannot fail whatever the card does - pair each negative with a positive that proves the card exists, or delete the cell", "PF21C")
 		return
 	for a in asserts:
 		var id2: int = int(a[2])
@@ -1372,7 +1441,7 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		var _pair_w := "%s::%s" % [fname, sname]
 		if not _pf21_warn_pairs.has(_pair_w):
 			_pf21_warn_pairs.append(_pair_w)
-		print("  !! WRONG PLAYER (warning, not a refusal): '%s' asserts %s but this cell's own declarations gave card %d to player(s) %s - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it" % [sname, str(a[0]), id2, str(drove)])
+		_pf_warn(fname, sname, "asserts %s" % str(a[0]), "WRONG PLAYER: this cell's own declarations gave card %d to player(s) %s - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it" % [id2, str(drove)], "PF21D")
 
 
 ## PF24: every `turn` step in this cell that does NOT carry "tp". A turn step without "tp" writes the turn counter and
@@ -1401,7 +1470,7 @@ func _pf_turn_steps(fname: String, sname: String, sc: Dictionary) -> void:
 	_pf24_turn_no_tp_steps += n
 	if not _pf24_turn_no_tp_cells.has(sname):
 		_pf24_turn_no_tp_cells.append(sname)
-	print("  !! TURN STEP WITHOUT tp (warning, not a refusal): '%s' :: %s :: %d turn step(s) with no \"tp\" - the step writes the turn COUNTER only, so the engine's turn-player byte keeps its old value and anything that reads whose turn it is (duel.gd:361/365 on_phase_tick, turn_player()) sees the OLD player. A cell that means to change whose turn it is must say so." % [fname, sname, n])
+	_pf_warn(fname, sname, "%d turn step(s) with no \"tp\"" % n, "TURN STEP WITHOUT tp: the step writes the turn COUNTER only, so the engine's turn-player byte keeps its old value and anything that reads whose turn it is (duel.gd:361/365 on_phase_tick, turn_player()) sees the OLD player. A cell that means to change whose turn it is must say so.", "PF24B")
 
 
 ## card id -> the players this cell's OWN declarations give it, from every placement key the loader reads.
@@ -1469,7 +1538,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	if dir_path != "":
 		var da := DirAccess.open(dir_path)
 		if da == null:
-			_pf_rej(dir_path, "-", "-", "the directory cannot be opened, so NOTHING was validated", "PF01")
+			_pf_rej(dir_path, "-", "-", "the directory cannot be opened, so NOTHING was validated", "PF01D")
 			return _pf_rejects.size()
 		var files: Array = []
 		for fn in da.get_files():
@@ -1477,7 +1546,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 				files.append(str(fn))
 		files.sort()
 		if files.is_empty():
-			_pf_rej(dir_path, "-", "-", "no *.json in the directory, so NOTHING was validated", "PF01")
+			_pf_rej(dir_path, "-", "-", "no *.json in the directory, so NOTHING was validated", "PF01E")
 			return _pf_rejects.size()
 		print("== PRE-FLIGHT %s: %d file(s)" % [dir_path, files.size()])
 		for fn2 in files:
@@ -1499,18 +1568,22 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	# PF21 HEADER: the count and EVERY warned cell, here rather than only in the body, so a sweep record reading the
 	# header cannot miss a wrong-player assert (parent ruling 2026-12-06). The count is warnings ACROSS cells; the
 	# second number is the cells, because "16 warnings" and "16 cells" are not the same statement.
-	print("== PF21 UNATTRIBUTABLE claims=%d across %d file::cell pair(s) / %d cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: %s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _pf_dump_path()])
+	print("== PF21 UNATTRIBUTABLE [PF21E] claims=%d across %d file::cell pair(s) / %d cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: %s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _pf_dump_path()])
+	# THE ROWS, NOT ONLY THE COUNT. A count whose evidence sits in a side file is a number a reader has to take on
+	# trust, and /tmp is not part of the artifact: the dump is a convenience, this print is the record.
+	for _ur in _pf21_unattr_rows:
+		print("   pf21 unattributable [PF21E] %s" % str(_ur))
 	# WHAT THE NUMBER BESIDE IT MEANS, in the header, because 166 warnings read as 166 broken cells and they are not.
 	# Three facts a reader needs on the same line: these are only the claims the guard could ATTRIBUTE (the ones it
 	# could not are pf21_unattributable, printed just above, and are NOT in this number); a warning is not a refusal;
 	# and most of these are correct by construction, because a Joey cell writes its expect in ENGINE player space and
 	# its declarations in ADAPTER space, so the same card legitimately reads as one player and is declared as the other.
-	print("== PF21 WRONG-PLAYER warnings=%d across %d file::cell pair(s) / %d cell name(s): only claims this guard could ATTRIBUTE to a card id (the %d it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other." % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_keys])
+	print("== PF21 WRONG-PLAYER [PF21D] warnings=%d across %d file::cell pair(s) / %d cell name(s): only claims this guard could ATTRIBUTE to a card id (the %d it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other." % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_keys])
 	for _wc in _pf21_warn_pairs:
 		print("== PF21 warned pair (file::cell): %s" % str(_wc))
 	# PF24 HEADER, same rule as PF21: the count AND every cell, in the header, because a sweep record that reads the
 	# header must not be able to miss a turn step that never said whose turn it is. Steps and cells are two numbers.
-	print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
+	print("== PF24 TURN STEP WITHOUT tp [PF24B] steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
 	for _tc in _pf24_turn_no_tp_cells:
 		print("== PF24 turn step without tp: %s" % str(_tc))
 	# THE WALK SAYS IT FINISHED. A pre-flight that raises mid-walk used to look exactly like one that found nothing:
@@ -1528,6 +1601,13 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 				df.store_line(str(_r))
 			df.close()
 			print("== PF21 UNATTRIBUTABLE dump written to %s (%d line(s))" % [_dump, _pf21_unattr_rows.size()])
+	print("== PRE-FLIGHT RULES rejects events/pairs (every id prints its zero): %s" % _pf_rule_table(PF_REJECT_RULE_IDS))
+	print("== PRE-FLIGHT RULES warnings events/pairs (every id prints its zero): %s" % _pf_rule_table(PF_WARN_RULE_IDS))
+	print("== PRE-FLIGHT RULES runtime-only, this walk cannot charge them: %s" % " ".join(PF_RUNTIME_RULE_IDS))
+	var _pf_fam := PackedStringArray()
+	for _pf_f in PF_SPLIT_FAMILIES:
+		_pf_fam.append(_pf_family_total(str(_pf_f)))
+	print("== PRE-FLIGHT RULES split families, old id = sum of its rules (events/pairs): %s" % " ".join(_pf_fam))
 	print("== PRE-FLIGHT WALK complete files=%d cells=%d rejects=%d (printed only when the walk reached its end; its absence means the walk stopped early)" % [_pf_files_seen, _pf_cells_seen, _pf_rejects.size()])
 	return _pf_rejects.size()
 
