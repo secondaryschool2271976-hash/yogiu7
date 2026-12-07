@@ -48,21 +48,33 @@ func _ready() -> void:
 	await get_tree().create_timer(0.6).timeout
 	var saved := 0
 	for query in _queries:
-		list.set("_search_query", CardDB.normalize_search_text(str(query)))
+		list.set("_search_query", "" if str(query) == "-" else CardDB.normalize_search_text(str(query)))
 		list.call("_rebuild")
 		list.call("_set_page", 0, false)
 		# Las texturas de la rejilla se piden en diferido: sin esta espera la foto ensena el reverso
-		# de la carta, que es "aun no cargada" y no "sin arte".
+		# de la carta, que es "aun no cargada" y no "sin arte". La sonda tiene que preguntar lo
+		# mismo que pregunta el producto: _mini() llama a card_texture(id, true, true), y con
+		# allow_defer el reverso llega como textura valida, asi que "no es null" no significa lista.
+		var ura: Texture2D = Assets.texture("common/mini/card_ura.png")
 		for i in 240:
 			await get_tree().process_frame
-			var ready_tex := true
+			var pending := 0
 			for c2 in list.get("_cards"):
-				if CardDB.card_texture(int(c2.get("internal_id", 0)), true) == null:
-					ready_tex = false
-					break
-			if ready_tex:
+				var t2 := CardDB.card_texture(int(c2.get("internal_id", 0)), true, true)
+				if t2 == null or t2 == ura:
+					pending += 1
+			if pending == 0:
 				break
 		await get_tree().create_timer(0.4).timeout
+		var cc: Array = list.get("_cards")
+		if cc.size() > 0:
+			var c0: Dictionary = cc[0]
+			var i0 := int(c0.get("internal_id", 0))
+			var ta := CardDB.card_texture(i0, true, true)
+			var tb := CardDB.card_texture(i0, true)
+			print("ART_SHOT tex id=%d defer=%s defer_is_ura=%s nodefer=%s nodefer_is_ura=%s image=%s arab=%s" % [
+				i0, str(ta), ta == ura, str(tb), tb == ura,
+				str(c0.get("image", null)), str(c0.get("arab_image", null))])
 		var cards: Array = list.get("_cards")
 		var first: Array[String] = []
 		for i in mini(6, cards.size()):
@@ -70,7 +82,8 @@ func _ready() -> void:
 			var names: Dictionary = c.get("names", {})
 			first.append("%d:%s:%s" % [int(c.get("internal_id", 0)),
 				str(names.get("eng", "")).substr(0, 18), str(c.get("image", null)).substr(0, 22)])
-		print("ART_SHOT query=[%s] cells=%d first=%s" % [query, cards.size(), " | ".join(first)])
+		print("ART_SHOT query=[%s] cells=%d page=%s pages=%s counter=%s first=%s" % [query, cards.size(),
+			str(list.get("_page")), str(list.get("_pages")), str(list.get("_total_all")) + "/" + str(list.get("_owned_count")), " | ".join(first)])
 		await _shot("%s" % str(query).replace(" ", "_"))
 		saved += 1
 	print("ART_SHOT ok %d files" % saved)
