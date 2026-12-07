@@ -68,16 +68,26 @@ func _screen() -> Node:
 	return Game._screen
 
 
-## The duel screen's visual layer is the only thing that knows a cutscene is playing. busy() is true while it is,
-## and active names what: {"kind":"summon","mode":"summon","card":21,"zone":0,"cmd":60,"frames":33,...}.
-func _visual_busy() -> bool:
+## The duel screen's visual layer is the only thing that knows a cutscene is playing. _visual_state() answers
+## "busy" while it is, "clear" when it is not, and "absent" when there is no layer to ask - and active names
+## what: {"kind":"summon","mode":"summon","card":21,"zone":0,"cmd":60,"frames":33,...}.
+## There is deliberately no boolean wrapper here. A bool has to fold "absent" into false, and "no visual layer"
+## is not "clear": that is the hole the three-state answer closes, and a wrapper reintroduces it silently.
+
+
+## Three states, because "no visual layer" is not "clear": a wait_visual that treats an absent layer as clear passes
+## green having observed nothing - the same shape as a cell that passes on its own starting state. "absent" is
+## UNJUDGED and names the reason; only "clear" is a pass.
+func _visual_state() -> String:
 	var scr = _screen()
-	if scr == null or not ("_visual" in scr):
-		return false
+	if scr == null:
+		return "absent"
+	if not ("_visual" in scr):
+		return "absent"
 	var v = scr.get("_visual")
 	if v == null or not v.has_method("busy"):
-		return false
-	return bool(v.call("busy"))
+		return "absent"
+	return "busy" if bool(v.call("busy")) else "clear"
 
 
 func _visual_active() -> String:
@@ -181,10 +191,15 @@ func _process(_dt: float) -> void:
 		# result rather than a red.
 		var vmax: int = int(st.get("max", st["wait_visual"]))
 		var vleft: int = int(st.get("_vleft", vmax))
-		if _visual_busy() and vleft > 0:
+		var vst: String = _visual_state()
+		if vst == "absent":
+			# No visual layer at all: this run is not on a duel screen, so the gate observed nothing. Not a pass.
+			_unjudged += 1
+			print("UI UNJUDGED step %d: wait_visual found no visual layer (screen=%s), so nothing was observed - this is not a duel screen" % [_i - 1, str(_screen())])
+		elif vst == "busy" and vleft > 0:
 			st["_vleft"] = vleft - 1
 			_i -= 1
-		elif _visual_busy():
+		elif vst == "busy":
 			_unjudged += 1
 			print("UI UNJUDGED step %d: waited %d frames for the visual layer to clear and it is still busy with %s" % [_i - 1, vmax, _visual_active()])
 		else:
