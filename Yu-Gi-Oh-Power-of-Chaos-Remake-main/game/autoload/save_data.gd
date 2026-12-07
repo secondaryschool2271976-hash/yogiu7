@@ -858,7 +858,7 @@ func base_name_for_unique(name: String) -> String:
 ## unlocks/ensures the required card copies in the player's collection, and saves a normalized
 ## .ydc copy in saves/decks/ with the current installation's header so it works in every Deck Editor.
 ## defer_save: skip the profile write at the end so a bulk import can call save() once.
-func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false) -> Dictionary:
+func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save := false, ready_made := false) -> Dictionary:
 	if CardDB.cards.is_empty():
 		CardDB.load_db()
 	if data.is_empty():
@@ -925,7 +925,10 @@ func import_ydc_to_all_games(path: String, custom_name: String = "", defer_save 
 			n += 1
 	if not Ydc.save(dest_path, clean_deck, deck_file_header(true)) or not FileAccess.file_exists(dest_path):
 		return {"ok": false, "error": "write_failed"}
-	if custom_name == "":
+	if ready_made:
+		# Copia de un conjunto listo: su sitio es la pestana de conjuntos listos, no la de importados.
+		mark_ready_made_decks(PackedStringArray([safe_name]))
+	elif custom_name == "":
 		# An external file the player brought in: this is what the "imported decks" list shows.
 		var user_imported: Dictionary = data.get_or_add("user_imported_decks", {})
 		user_imported[safe_name] = true
@@ -1033,8 +1036,11 @@ const READY_MADE_PREFIXES := ["Ready_", "Set_", "Yugi_", "Kaiba_", "Joey_"]
 ## (written by the Ready decks screen) are left out; a file the player imported under such a name stays.
 func user_imported_deck_names(all_names: PackedStringArray) -> PackedStringArray:
 	var mine: Dictionary = data.get("user_imported_decks", {})
+	var ready_copies: Dictionary = data.get("ready_made_decks", {})
 	var out := PackedStringArray()
 	for n: String in all_names:
+		if ready_copies.has(n) and not mine.has(n):
+			continue
 		var ready_made := false
 		for pre: String in READY_MADE_PREFIXES:
 			if n.begins_with(pre):
@@ -1107,6 +1113,9 @@ func apply_ready_made_deck(deck_dict: Dictionary, deck_name: String, unlock_all_
 		safe_name = "Ready_Deck"
 	var dest_path := decks_dir.path_join("%s.ydc" % safe_name)
 	var saved_ydc := Ydc.save(dest_path, clean_deck, deck_file_header(true))
+	if saved_ydc:
+		# Copia de un conjunto listo: se marca donde se escribe, no se adivina luego por el nombre.
+		mark_ready_made_decks(PackedStringArray([safe_name]))
 	var decks_map: Dictionary = data.get_or_add("decks", {})
 	var imported_flags: Dictionary = data.get_or_add("ydc_imported_decks", {})
 	for g in GAMES:
@@ -1156,6 +1165,7 @@ func export_all_ready_made_decks_to_ydc(decks_list: Array) -> int:
 			safe_name = safe_name.replace(bad, "_")
 		var dest_path := decks_dir.path_join("%s.ydc" % safe_name)
 		if Ydc.save(dest_path, clean_deck, deck_file_header(true)):
+			mark_ready_made_decks(PackedStringArray([safe_name]))
 			count += 1
 	return count
 
@@ -1172,6 +1182,24 @@ static func is_ready_made_deck_file(deck_name: String) -> bool:
 		if n.begins_with(prefix):
 			return true
 	return false
+
+
+## Copias de mazos preparados que el propio juego escribe en saves/decks/ al cargar un conjunto
+## listo. No son mazos que el jugador haya importado, asi que no salen en la pestana de importados.
+## Se marcan por nombre porque el archivo se llama como la etiqueta del conjunto.
+func mark_ready_made_decks(names: PackedStringArray) -> bool:
+	var marks: Dictionary = data.get_or_add("ready_made_decks", {})
+	var mine: Dictionary = data.get("user_imported_decks", {})
+	var changed := false
+	for raw: String in names:
+		var n := raw.strip_edges()
+		if n == "" or marks.has(n):
+			continue
+		marks[n] = true
+		changed = true
+		if mine.has(n):
+			mine.erase(n)
+	return changed
 
 
 ## Nombres que el dialogo de Importar muestra en la seccion de mazos importados: solo los mazos del

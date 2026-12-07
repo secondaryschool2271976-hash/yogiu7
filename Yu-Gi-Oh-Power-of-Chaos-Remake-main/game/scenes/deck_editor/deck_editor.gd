@@ -2963,8 +2963,12 @@ func _deck_files() -> PackedStringArray:
 func _open_import_picker(notice := "", notice_code := "", start_imported := false) -> void:
 	var picker: CanvasLayer = preload("res://scenes/deck_editor/deck_import_picker.gd").new()
 	var ready_decks: Array[Dictionary] = []
+	# Etiquetas de los conjuntos listos: con ese nombre exacto el juego escribe su copia en
+	# saves/decks/, asi que sirven para marcar las que dejaron versiones anteriores.
+	var ready_names := PackedStringArray()
 	for key: String in ReadyDecks.keys():
 		var rd := ReadyDecks.deck(key)
+		ready_names.append(ReadyDecks.label(key))
 		ready_decks.append({"path": ReadyDecks.PREFIX + key, "label": "⭐ %s    (%d)" % [ReadyDecks.label(key), (rd["main"] as Array).size() + (rd["fusion"] as Array).size()]})
 	for entry: Dictionary in RivalDeckChoice.available_presets(game):
 		# Weak decks (starter decks and the "easy" tier beginner decks) are not offered as ready decks.
@@ -2978,7 +2982,12 @@ func _open_import_picker(notice := "", notice_code := "", start_imported := fals
 		if pj is Dictionary:
 			for z: String in ["main", "side", "fusion"]:
 				n_cards += (pj.get(z, []) as Array).size()
+		ready_names.append(lbl)
 		ready_decks.append({"path": entry.get("path", ""), "label": "%s    (%d)" % [lbl, n_cards] if n_cards > 0 else lbl, "name": lbl})
+	# Una copia de conjunto listo que ya este en saves/decks/ (de una version anterior) se marca
+	# aqui: la pestana de importados es solo para los mazos que el jugador trajo el mismo.
+	if SaveData.mark_ready_made_decks(ready_names):
+		SaveData.save()
 	picker.setup(_decks_dir(), SaveData.user_imported_deck_names(_deck_files()), ready_decks, notice, notice_code, _deck_codes(), start_imported)
 	_modal = picker
 	_hover = ""
@@ -2993,9 +3002,6 @@ func _open_import_picker(notice := "", notice_code := "", start_imported := fals
 	picker.confirmed.connect(func(names: PackedStringArray) -> void:
 		_modal = null
 		_import_many(names))
-	picker.apply_requested.connect(func(path: String) -> void:
-		_modal = null
-		_import_many(PackedStringArray([path])))
 	picker.save_current_requested.connect(func() -> void:
 		_modal = null
 		picker.queue_free()
@@ -3045,7 +3051,8 @@ func _import_many(raw_names: PackedStringArray) -> void:
 				ints.append(int(v))
 			deck[z] = ints
 		if Ydc.save(tmp, deck, SaveData.deck_file_header()):
-			var res := SaveData.import_ydc_to_all_games(tmp, label, true)
+			# ready_made: la copia va a la pestana de conjuntos listos, no a la de importados.
+			var res := SaveData.import_ydc_to_all_games(tmp, label, true, true)
 			if bool(res.get("ok", false)):
 				names.append(str(res.get("name", label)))
 		DirAccess.remove_absolute(tmp)
