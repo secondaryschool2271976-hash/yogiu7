@@ -53,7 +53,7 @@ func _run() -> void:
 		"mats_at", "mixdeck", "mode", "mon_card", "nogy", "noset", "old_client", "oppgy", "opts", "pickhook",
 		"pilepick", "probe", "probe_at", "prompt_picks", "reenter", "relay", "reqtest", "resolve", "resolve_at",
 		"resolve_loc", "resolve_z", "rig", "rival_st", "role", "rp_at", "rwatch", "scenario", "scenarios",
-		"set_card", "shot_frames", "sn_at", "sn_destroy", "sn_zone", "ss", "ss_loc", "surrender_at", "tag",
+		"set_card", "shot_frames", "sn_at", "sn_destroy", "sn_zone", "ss", "ss_loc", "st_marks", "st_setturn", "fixture_at", "atkplay", "atk_menu", "atk_retry", "atk_clicks_max", "atkid", "atkid_guest", "atkid_host", "atk_card", "def_card", "def_pos", "dlgans", "dlg_holds", "surrender_at", "tag",
 		"tap", "tm", "trace", "trap", "tribute", "tributes", "via", "wait92", "wait_turns", "want_action",
 		"want_cursor"]
 	for a in OS.get_cmdline_user_args():
@@ -997,6 +997,328 @@ func _piles() -> String:
 			out += " p%d%s=%s" % [pl, "hand" if lc == 11 else "gy", str(ids)]
 	return out
 
+var _at_bp_n := 0
+var _at_end_sent := false
+var _at_last := -100
+var _at_loops := 0
+var _at_menu := 0
+var _at_pt := Vector2.ZERO
+var _at_saw_leave := false
+var _at_st := 0
+var _at_st0 := 1
+var _at_t0 := 0
+var _at_tpt := Vector2.ZERO
+var _at_tpt_f := 0
+var _mpb_btn := Vector2.ZERO
+var _mpb_card := Vector2.ZERO
+var _mpb_hand0 := 0
+var _mpb_last := -100
+var _mpb_st := 0
+var _mpb_t0 := 0
+var _mpb_tap1 := 0
+var _mpb_tap2 := 0
+
+func _touch(pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = 0
+	ev.position = pos
+	ev.pressed = pressed
+	if _arg("direct", "1") == "1":
+		Game._mobile_pointer._input(ev)
+	else:
+		Input.parse_input_event(ev)
+
+## Generic player policy: acts only on what its OWN engine shows it (its own hand, its own zones, its own
+## prompt queues). No knowledge of the peer, no knowledge of the peer log, no state writes. It presses the
+## same seam a tap reaches (_hover_card/_press_bits) and answers its own dialogs/lists.
+
+func _menu_pick(mp, want: String) -> Array:
+	var texts := []
+	var pt := Vector2.ZERO
+	var ch = mp.get("_choices")
+	if ch != null:
+		for b in ch:
+			if is_instance_valid(b):
+				texts.append("%s:%s" % [str(b.text), str(b.visible)])
+				if b.visible and pt == Vector2.ZERO and str(b.text).findn(want) >= 0:
+					pt = b.get_global_rect().get_center()
+	return [pt, texts]
+
+func _own_monsters(scene) -> int:
+	var n := 0
+	for c in scene.get("_hit_cards"):
+		if int(c.get("loc", -1)) == 0 and int(c.get("p", -1)) == 0 and int(c.get("id", 0)) != 0:
+			n += 1
+	return n
+
+func _sfield(dd) -> String:
+	if dd == null:
+		return "-"
+	var out := []
+	for p in 2:
+		for z in 5:
+			var id: int = CustomDuelOps.zone_id(dd, p, z)
+			if id != 0:
+				var atk: bool = CustomDuelOps.is_atk_pos(dd, p, z)
+				out.append("p%dz%d=%d@%s(w=%04x)" % [p, z, id, ("ATK" if atk else "DEF"), dd.m.u16(DuelMem.zone(p, z))])
+	return str(out)
+
+
+
+func _atkplay(scene, f: int) -> void:
+	if _arg("atkplay", "0") == "0" or not is_instance_valid(scene):
+		return
+	var d = scene.get("_duel")
+	if d == null:
+		return
+	# Both roles run the same player-path state machine; each machine reads itself as p0, so the hand card,
+	# the battle plate, the monster and the end plate are the local player's on either side. Per-role card.
+	var atkid: int = int(_arg("atkid_" + role, _arg("atkid", "531")))
+	var mp = Game._mobile_pointer
+	var tb: int = d.m.u8(0xa133f2)
+	var ph: int = (d.m.u16(0xa133f2) >> 1) & 7
+	var tn: int = d.m.u16(0xa133f0)
+	var wp: bool = bool(scene.call("_waiting_for_player"))
+	var busy: bool = bool(scene._visual.busy()) if scene.get("_visual") != null else false
+	var lp := "lp_own=%d lp_peer=%d" % [d.m.u16(DuelMem.pl(0)), d.m.u16(DuelMem.pl(1))]
+	var dt: int = f - _at_t0
+	match _at_st:
+		0:
+			if f % 50 == 0 and _at_st0 > 0:
+				_log("ATK role=%s f=%d WAIT-SUMMON hand=%d field=%s %s wp=%s ph=%d" % [role, f, CustomDuelOps.pile_count(d, 0, 11), _sfield(d), lp, str(wp), ph])
+			if _at_st0 > 0 and wp and ph == 2 and f > _at_st0 + 150 and _at_pt == Vector2.ZERO:
+				_log("ATK role=%s f=%d NO-SUMMON-CARD field=%s %s END-TURN-INSTEAD" % [role, f, _sfield(d), lp])
+				_at_st = 8
+				_at_last = f
+				_at_st0 = -1
+			if f > 200 and wp and ph == 2 and (tb & 1) == 0 and not busy and f >= _at_last + 10:
+				_at_last = f
+				for c in scene.get("_hit_cards"):
+					if int(c.get("p", -1)) == 0 and int(c.get("loc", -1)) == 11 and int(c.get("id", 0)) == atkid:
+						var cp: Vector2 = (c["rect"] as Rect2).get_center()
+						if bool(mp._has_right_action(cp)):
+							_at_pt = cp
+							break
+				if _at_pt != Vector2.ZERO:
+					_at_menu = 0
+					_at_t0 = f
+					_at_st = 1
+					_log("ATK role=%s f=%d SUMMON-BEFORE tn=%d turn=%02x ph=%d hand=%d field=%s %s tap=%s" % [role, f, tn, tb, ph, CustomDuelOps.pile_count(d, 0, 11), _sfield(d), lp, str(_at_pt)])
+					_touch(_at_pt, true)
+		1:
+			if dt == 3:
+				_touch(_at_pt, false)
+			elif dt >= 15 and dt <= 120 and _at_menu == 0:
+				var r: Array = _menu_pick(mp, _arg("atk_menu", "Summon"))
+				if dt % 5 == 0 or r[0] != Vector2.ZERO:
+					_log("ATK role=%s f=%d dt=%d SUMMON-MENU choices=%s pick=%s mask=%04x cursor=%d" % [role, f, dt, str(r[1]), str(r[0]), d.m.u16(0xa1340a), d.cursor_action])
+				if r[0] != Vector2.ZERO:
+					_at_pt = r[0]
+					_at_menu = f
+					_touch(_at_pt, true)
+			elif _at_menu > 0 and f == _at_menu + 3:
+				_touch(_at_pt, false)
+			elif dt == 150:
+				_log("ATK role=%s f=%d SUMMON-AFTER hand=%d field=%s %s tn=%d" % [role, f, CustomDuelOps.pile_count(d, 0, 11), _sfield(d), lp, tn])
+				_at_st = 2 if tn >= 1 else 8
+				_at_last = f
+				_at_pt = Vector2.ZERO
+		8:
+			if bool(scene.get("_finished")):
+				_log("ATK role=%s f=%d DUEL-END %s" % [role, f, lp])
+				_at_st = 6
+				return
+			if not _at_end_sent:
+				if wp and ph >= 2 and ph <= 4 and (tb & 1) == 0 and not busy and f >= _at_last + 40:
+					_at_last = f
+					_at_pt = Rect2(scene.PHASE_ORIGIN + Vector2(0, scene.PHASE_STEP * 5), scene.PHASE_CELL).get_center()
+					_log("ATK role=%s f=%d END-TURN tap=%s tn=%d ph=%d hand=%d field=%s %s" % [role, f, str(_at_pt), tn, ph, CustomDuelOps.pile_count(d, 0, 11), _sfield(d), lp])
+					_touch(_at_pt, true)
+				elif _at_pt != Vector2.ZERO and f == _at_last + 3:
+					_touch(_at_pt, false)
+					_at_pt = Vector2.ZERO
+					_at_end_sent = true
+					_log("ATK role=%s f=%d END-TURN release turn=%02x ph=%d" % [role, f, d.m.u8(0xa133f2), (d.m.u16(0xa133f2) >> 1) & 7])
+				return
+			if ph != 2 or (tb & 1) != 0 or not wp:
+				_at_saw_leave = true
+			if _at_saw_leave and wp and ph == 2 and (tb & 1) == 0 and not busy:
+				var own: int = _own_monsters(scene)
+				_log("ATK role=%s f=%d TURN-BACK tn=%d ph=%d own_monsters=%d %s field=%s" % [role, f, tn, ph, own, lp, _sfield(d)])
+				_at_st = 0 if own == 0 else 2
+				_at_st0 = f
+				_at_bp_n = 0
+				_at_end_sent = false
+				_at_last = f
+				_at_pt = Vector2.ZERO
+				return
+			if f % 50 == 0:
+				_log("ATK role=%s f=%d WAIT-TURN tn=%d turn=%02x ph=%d wp=%s saw_leave=%s %s" % [role, f, tn, d.m.u8(0xa133f2), ph, str(wp), str(_at_saw_leave), lp])
+		2:
+			if wp and ph == 2 and not busy and f >= _at_last + 20:
+				_at_last = f
+				var bp: Vector2 = Rect2(scene.PHASE_ORIGIN + Vector2(0, scene.PHASE_STEP * 3), scene.PHASE_CELL).get_center()
+				_at_bp_n += 1
+				if _at_bp_n > 6:
+					_log("ATK role=%s f=%d BATTLE-PHASE-REFUSED field=%s %s END-TURN-INSTEAD" % [role, f, _sfield(d), lp])
+					_at_bp_n = 0
+					_at_st = 8
+					_at_last = f
+					_at_pt = Vector2.ZERO
+					return
+				_log("ATK role=%s f=%d BATTLE-PLATE-TAP tn=%d ph=%d field=%s %s tap=%s hover_before=%d" % [role, f, tn, ph, _sfield(d), lp, str(bp), int(scene.call("_phase_hover"))])
+				_at_pt = bp
+				_touch(bp, true)
+			elif f == _at_last + 3 and _at_pt != Vector2.ZERO:
+				_touch(_at_pt, false)
+				_log("ATK role=%s f=%d plate release hover=%d ph=%d" % [role, f, int(scene.call("_phase_hover")), ph])
+			if ph == 3 and wp and not busy:
+				_at_st = 3
+				_at_pt = Vector2.ZERO
+				_at_last = f
+		3:
+			if f >= _at_last + 5 and wp and not busy:
+				var seen := []
+				for c in scene.get("_hit_cards"):
+					if int(c.get("p", -1)) == 0:
+						seen.append("%s/%s/%s" % [str(c.get("loc")), str(c.get("i")), str(c.get("id"))])
+						if int(c.get("loc", -1)) != 11 and int(c.get("id", 0)) == atkid and _at_pt == Vector2.ZERO:
+							_at_pt = (c["rect"] as Rect2).get_center()
+				_log("ATK role=%s f=%d BATTLE-READY ph=%d p0hits=%s %s field=%s tap=%s" % [role, f, ph, str(seen).substr(0, 200), lp, _sfield(d), str(_at_pt)])
+				if _at_pt != Vector2.ZERO:
+					_at_t0 = f
+					_at_st = 4
+					_touch(_at_pt, true)
+				_at_last = f
+		4:
+			if dt == 3:
+				_touch(_at_pt, false)
+			elif dt == 15:
+				var r2: Array = _menu_pick(mp, "Attack")
+				_log("ATK role=%s f=%d ATTACK-MENU choices=%s pick=%s mask=%04x bs=%02x" % [role, f, str(r2[1]), str(r2[0]), d.m.u16(0xa1340a), d.m.u8(0xa133f4)])
+				if r2[0] != Vector2.ZERO:
+					_at_pt = r2[0]
+					_touch(_at_pt, true)
+			elif dt == 18:
+				_touch(_at_pt, false)
+				_at_st = 5
+		5:
+			if _at_tpt != Vector2.ZERO and f >= _at_tpt_f + 3:
+				_touch(_at_tpt, false)
+				_at_tpt = Vector2.ZERO
+			if dt >= 40 and dt <= 140 and dt % 20 == 0:
+				# the attack is chosen but has not resolved: the target pick is open. Tap the enemy monster zone
+				# (local-relative p=1, loc 0), the same tap a player makes.
+				var tgt := Vector2.ZERO
+				var tseen := []
+				for c in scene.get("_hit_cards"):
+					if int(c.get("loc", -1)) == 0 and int(c.get("p", -1)) == 1:
+						tseen.append("z%s/%s" % [str(c.get("i")), str(c.get("id"))])
+						if tgt == Vector2.ZERO and int(c.get("i", -1)) == 0:
+							tgt = (c["rect"] as Rect2).get_center()
+				_log("ATK role=%s f=%d TARGET-PROBE dt=%d enemy_zones=%s tap=%s a13426=%02x bs=%02x att=%08x" % [role, f, dt, str(tseen), str(tgt), d.m.u8(0xa13426), d.m.u8(0xa133f4), d.m.u32(0xa114c0)])
+				if tgt != Vector2.ZERO:
+					_at_tpt = tgt
+					_at_tpt_f = f
+					_touch(tgt, true)
+			if dt <= 200 and (dt <= 30 or dt % 5 == 0):
+				_log("ATK role=%s f=%d dt=%d bs=%02x att=%08x mask=%04x act=%08x dlg=%d list=%d tsel=%s %s ph=%d" % [role, f, dt, d.m.u8(0xa133f4), d.m.u32(0xa114c0), d.m.u16(0xa1340a), d.m.u32(0xa13408), d.dialog_open.size(), d.list_open.size(), str(mp._target_selection(scene)), lp, ph])
+			if dt > 200:
+				var loops: int = int(_arg("atkloops", "1"))
+				_at_loops += 1
+				_log("ATK role=%s f=%d ATTACK-DONE n=%d/%d %s field=%s" % [role, f, _at_loops, loops, lp, _sfield(d)])
+				if _at_loops >= loops or bool(scene.get("_finished")):
+					_at_st = 6
+					_log("ATK role=%s f=%d LOOPS-DONE n=%d %s" % [role, f, _at_loops, lp])
+				else:
+					_at_end_sent = false
+					_at_saw_leave = false
+					_at_st = 8
+					_at_last = f
+					_at_pt = Vector2.ZERO
+					_log("ATK role=%s f=%d NEXT-ATTACK turn=%02x ph=%d %s" % [role, f, d.m.u8(0xa133f2), ph, lp])
+
+## menuprobe (both roles): tap hand card --atkid, wait for the Summon choice text, tap it, log mask/cursor/act every frame; if the hand
+## did not change 20 frames later tap again and log the same. Prints the choice rect, the tap point and the transform.
+
+var _da_att := 0
+var _da_hold := -1
+var _da_holds: Array[int] = []
+var _da_last := -1000
+var _da_n := 0
+var _da_pt := Vector2.ZERO
+var _da_seen := false
+var _da_tap := true
+
+func _dlg_brief(d) -> String:
+	if d.dialog_open.is_empty():
+		return "none"
+	return "type=%s msg=%s count=%s closing=%s" % [str(d.dialog_open.get("type")), str(d.dialog_open.get("msg")), str(d.dialog_open.get("count")), str(bool(d.dialog_open.get("closing", false)))]
+
+func _dlgans(scene, f: int) -> void:
+	if _arg("dlgans", "0") == "0" or not is_instance_valid(scene):
+		return
+	var d = scene.get("_duel")
+	if d == null:
+		return
+	if _da_hold < 0:
+		_da_hold = int(_arg("dlg_hold", "3"))
+		for tok in _arg("dlg_holds", "").split(",", false):
+			_da_holds.append(int(tok))
+		_da_tap = _arg("dlg_tap", "1") != "0"
+	if not _da_seen and not d.dialog_open.is_empty():
+		_da_seen = true
+		_log("DLGOPEN role=%s f=%d data=%s hand=%d turn=%02x mask=%04x wp=%s busy=%s" % [role, f, _dlg_brief(d), CustomDuelOps.pile_count(d, 0, 11), d.m.u8(0xa133f2), d.m.u16(0xa1340a), str(bool(scene.call("_waiting_for_player"))), str(scene._visual.busy() if scene.get("_visual") != null else false)])
+	if _da_pt != Vector2.ZERO and f == _da_last + _da_hold:
+		_touch(_da_pt, false)
+		_da_pt = Vector2.ZERO
+		_log("DLGANS role=%s f=%d att=%d hold=%d(%dms) RELEASE dialog=%s hand=%d" % [role, f, _da_att, _da_hold, int(_da_hold * 16.7), _dlg_brief(d), CustomDuelOps.pile_count(d, 0, 11)])
+	if _da_last > 0 and f in [_da_last + 1, _da_last + 2, _da_last + 3, _da_last + 5, _da_last + 10, _da_last + 20, _da_last + 40]:
+		_log("DLGANS role=%s f=%d att=%d hold=%d +%d dialog=%s hand=%d turn=%02x mask=%04x cursor=%d act=%08x hover=%s" % [role, f, _da_att, _da_hold, f - _da_last, _dlg_brief(d), CustomDuelOps.pile_count(d, 0, 11), d.m.u8(0xa133f2), d.m.u16(0xa1340a), d.cursor_action, d.m.u32(0xa13408), str(scene.get("_hover_card"))])
+	if _da_last > 0 and f == _da_last + 60:
+		_log("DLGANS role=%s f=%d att=%d hold=%d(%dms) VERDICT +60 open_at_tap=true still_open=%s dialog=%s hand=%d turn=%02x" % [role, f, _da_att, _da_hold, int(_da_hold * 16.7), str(not d.dialog_open.is_empty()), _dlg_brief(d), CustomDuelOps.pile_count(d, 0, 11), d.m.u8(0xa133f2)])
+	if d.dialog_open.is_empty() or f < _da_last + 60:
+		return
+	var win = scene.get("_dialog_box")
+	if win == null or not is_instance_valid(win):
+		return
+	var items: Array = win.get("_items")
+	var desc := []
+	for it in items:
+		desc.append("%s:%s:%s" % [str(it.get("kind")), str(it.get("answer")), str((it["rect"] as Rect2))])
+	_da_n += 1
+	_da_att += 1
+	if not _da_holds.is_empty():
+		_da_hold = _da_holds[mini(_da_n - 1, _da_holds.size() - 1)]
+	_log("DLGANS role=%s f=%d n=%d OPEN type=%s data=%s items=%s winpos=%s mask=%04x hand=%d turn=%02x" % [role, f, _da_n, str(d.dialog_open.get("type")), str(d.dialog_open).substr(0, 300), str(desc), str(win.position), d.m.u16(0xa1340a), CustomDuelOps.pile_count(d, 0, 11), d.m.u8(0xa133f2)])
+	_da_last = f
+	if items.is_empty() and int(d.dialog_open.get("type", 0)) in [8, 9]:
+		var hc := []
+		for c in scene.get("_hit_cards"):
+			if int(c.get("p", -1)) == 0 and int(c.get("loc", -1)) == 11:
+				hc.append(c)
+		_log("DLGANS role=%s f=%d hand_rects=%d" % [role, f, hc.size()])
+		if hc.size() > 0:
+			_da_pt = (hc[hc.size() - 1]["rect"] as Rect2).get_center()
+			_log("DLGANS role=%s f=%d discard tap=%s id=%s hold=%d tap_enabled=%s" % [role, f, str(_da_pt), str(hc[hc.size() - 1].get("id")), _da_hold, str(_da_tap)])
+			if _da_tap:
+				_touch(_da_pt, true)
+			else:
+				_da_pt = Vector2.ZERO
+	elif items.size() > 0:
+		var r: Rect2 = items[0]["rect"]
+		var tf: Transform2D = Game._screen_host.duel_transform() if is_instance_valid(Game._screen_host) else Transform2D.IDENTITY
+		_da_pt = tf * (r.get_center() + win.position)
+		_log("DLGANS role=%s f=%d tap=%s tap_enabled=%s" % [role, f, str(_da_pt), str(_da_tap)])
+		if _da_tap:
+			_touch(_da_pt, true)
+		else:
+			_da_pt = Vector2.ZERO
+
+## plateadv: the End plate advanced by real touch, but dialog-aware. It taps at most every --plateadv_gap frames
+## (default 40), never while a dialog or a list is open, and it stops for good the first frame a dialog is seen.
+## Every tap is logged (PADV) so the log itself proves the measured window has no other touch in it.
+
 func _run_scene(data: String, game: String, max_frames: int) -> void:
 	Paths.data_dir = data
 	Game.current_game = game
@@ -1029,10 +1351,48 @@ func _run_scene(data: String, game: String, max_frames: int) -> void:
 	var probe_tapped := false
 	var probe_clicks := 0
 	var _last_picker_sig := ""
+	# The player-path machines press the same pointer a real tap reaches; the scene rig does not create it.
+	if _arg("atkplay", "0") != "0" and Game._mobile_pointer == null:
+		Game._mobile_pointer = preload("res://core/mobile_pointer.gd").new()
+		get_tree().root.add_child(Game._mobile_pointer)
 	var _picker_sig_frames := 0
 	var _tap_count := 0
 	while frames < max_frames:
 		frames += 1
+		if _arg("scenario", "") == "attack" and frames == int(_arg("fixture_at", "60")):
+			# ATTACK FIXTURE: this setup used to live only in _run(), which the scene rig never calls, so every
+			# scene-rig cell that depended on it ran without it and reported success. The "attack fixture
+			# set-zone marks" line is kept so its absence stays visible.
+			var afd = scene.get("_duel")
+			if afd != null:
+				var atkc := int(_arg("atk_card", "2557"))
+				var defc := int(_arg("def_card", "0"))
+				var mine2: Array = []
+				var rival2: Array = []
+				if _is_driver():
+					mine2 = [{"card": atkc, "zone": 0, "c": 0}]
+					if defc != 0:
+						rival2 = [{"card": defc, "zone": 0, "c": int(_arg("def_pos", "0"))}]
+				else:
+					if defc != 0:
+						mine2 = [{"card": defc, "zone": 0, "c": int(_arg("def_pos", "0"))}]
+					rival2 = [{"card": atkc, "zone": 0, "c": 0}]
+				var rst := int(_arg("rival_st", "0"))
+				if rst != 0:
+					if _is_driver():
+						rival2.append({"card": rst, "zone": 5, "c": 1})
+					else:
+						mine2.append({"card": rst, "zone": 5, "c": 1})
+				var w2 = afd.apply_scenario({"hands": [[], []], "field": [mine2, rival2], "grave": [[], []], "lp": []})
+				_log("attack scenario warnings=%s driver=%s" % [str(w2), str(_is_driver())])
+				if rst != 0 and _arg("st_marks", "0") in ["1", "2"]:
+					var owp: int = 1 if _is_driver() else 0
+					var zb2: int = DuelMem.zone(owp, 5)
+					var fl2: int = afd.m.u16(zb2 + 0x8e)
+					afd.m.set_u16(zb2 + 0x8e, (fl2 & 0x7ff) | (int(_arg("st_setturn", "1")) << 11) | 0x200)
+					_log("attack fixture set-zone marks p%d z5 %04x -> %04x" % [owp, fl2, afd.m.u16(zb2 + 0x8e)])
+		_dlgans(scene, frames)
+		_atkplay(scene, frames)
 		if _arg("board_every", "0") != "0" and frames % int(_arg("board_every", "0")) == 0 and scene.get("_duel") != null:
 			_log("BOARD f=%d %s" % [frames, _probe_state(scene.get("_duel"))])
 		if probe != "":
