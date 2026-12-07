@@ -7319,6 +7319,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE turn -> %d turn_player=%d | LANDS AFTER phase %d: the phase byte was written and the turn-start command issued, so this did NOT pass through any phase (use engine_standby when a per-phase effect must actually run)" % [CustomDuelOps.turn_number(eng), eng.m.u8(0xa133f2) & 1, int(stp.get("phase", 2))])
 				_check_expect(eng, stp)
 				continue
+			elif sop == "battle_rec":
+				# Arm the engine's battle record (0xa114c0) as "player P's monster in zone Z declared an attack",
+				# and optionally the zone flag a Tribute Summon writes, so a set-trap window is measurable without
+				# driving a real attack through the AI.
+				var brp: int = int(stp.get("p", 1))
+				var brz: int = int(stp.get("z", 0))
+				var brd: int = int(stp.get("dp", 0))
+				var brdz: int = int(stp.get("dz", 0))
+				var bval: int = (brp & 1) | ((brd & 1) << 1) | ((brz & 7) << 8) | ((brdz & 7) << 11)
+				eng.m.set_u32(0xa114c0, bval)
+				if bool(stp.get("tribute", false)):
+					CustomDuelOps.set_zflag_net(eng, brp & 1, brz, "tribute_summoned", true)
+				print("  BATTLE_REC p=%d z=%d dp=%d dz=%d tribute=%s -> 0x%x" % [brp, brz, brd, brdz, str(stp.get("tribute", false)), bval])
 			elif sop == "st_menu":
 				# native on-field S/T menu mask (f5710d0 -> f570e50) for the card in zone z (5..9); 0x4 etc per engine, bits checked by mask_has/mask_not
 				var mz: int = int(stp["z"])

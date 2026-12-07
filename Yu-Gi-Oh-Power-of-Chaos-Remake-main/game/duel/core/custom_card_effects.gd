@@ -98,6 +98,31 @@ static func map_joey_event(ev_code: int, target: int) -> String:
 	return "free"
 
 
+## The FIELD MENU has no chain entry to build a ctx from, so a set custom card used to be asked
+## can_activate(..., {}) - every event and ctx read took its default and a card whose gate is an event
+## (Blast Held by a Tribute 3073: "when an opponent's monster that was Tribute Summoned declares an attack")
+## was never offered. This builds what the engine's own validator would have built for the live battle
+## record, so the menu asks the same question the validator asks.
+static func build_menu_ctx(duel) -> Dictionary:
+	var ctx: Dictionary = {"event": "free", "other": 0, "hand": 0, "target_link": -1, "target_card_id": 0}
+	var bflags: int = duel.m.u32(0xa114c0)
+	var ap: int = bflags & 1
+	var az: int = (bflags >> 8) & 7
+	var dp: int = (bflags >> 1) & 1
+	var dz: int = (bflags >> 11) & 7
+	ctx["atk_p"] = ap
+	ctx["atk_z"] = az
+	ctx["def_p"] = dp
+	ctx["def_z"] = dz
+	# A live battle record is one whose attacking zone actually holds a monster: the record is stale once the
+	# attack is over, and offering an "on attack" card then would be a worse bug than not offering it.
+	if az >= 0 and az < 5 and CustomDuelOps.zone_idx(duel, ap, az) != 0:
+		ctx["event"] = "attack_declare"
+		ctx["tribute_summoned"] = bool(CustomDuelOps.zflags(duel, ap, az).get("tribute_summoned", false))
+		ctx["amount"] = CustomDuelOps.battle_damage_to(duel, 1 - ap, ap, az, dp, -1 if (bflags & 4) != 0 else dz)
+	return ctx
+
+
 static func build_core_ctx(duel, e: int, other: int, hand: int) -> Dictionary:
 	var flags: int = duel.m.u16(e + 2)
 	var p: int = flags & 1

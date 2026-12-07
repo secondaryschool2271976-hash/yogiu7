@@ -1,0 +1,153 @@
+{
+ "_note": "Blast Held by a Tribute 3073 through the SET-CARD path. The card's gate is an event (attack_declare from an opponent's Tribute Summoned monster), so the field-menu mask must build that event instead of asking can_activate with an empty ctx. battle_rec arms the engine's battle record the way an attack declaration does. Cell 1: set BTH + opponent's Tribute Summoned attacker -> Activate is offered (mask bit 8) and the resolution destroys the attacker and burns 1000. Cell 2: native Trap Hole 1002 on the identical board -> also offered, so the board and route are not the variable. Cell 3: the same custom card with the attacker NOT Tribute Summoned -> not offered, so a green in cell 1 is attributable to the condition.",
+ "scenarios": [
+  {
+   "name": "3073 set + opponent's Tribute Summoned attacker: Activate is offered from the set card and the resolution fires",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3073,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3073,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     },
+     {
+      "op": "activate",
+      "z": 5,
+      "frames": 120,
+      "dlg_ans": 1,
+      "ui_ans": 0
+     }
+    ],
+    "loc": "st"
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "control: native Trap Hole 1002 on the identical board is offered too, so the route is not the variable",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1002,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 1002,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": true
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_has": 8
+     }
+    ],
+    "loc": "st"
+   },
+   "expect": {}
+  },
+  {
+   "name": "control: 3073 with an attacker that was not Tribute Summoned is not offered",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3073,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3073,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "battle_rec",
+      "p": 1,
+      "z": 0,
+      "dp": 0,
+      "dz": 0,
+      "tribute": false
+     },
+     {
+      "op": "st_menu",
+      "z": 5,
+      "mask_not": 8
+     }
+    ],
+    "loc": "st"
+   },
+   "expect": {}
+  }
+ ]
+}

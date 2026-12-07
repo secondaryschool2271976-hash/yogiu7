@@ -1192,7 +1192,7 @@ func f570e50(p: int = -1, z: int = -1, index: int = -1) -> int:
 				st_ok = true
 			if st_ok and type == 22:
 				st_ok = ((phase == 2 or phase == 4) and (m.u8(0xa133f2) & 1) == (p & 1)) or f53b880(index) == 5
-		if st_ok and CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, {}):
+		if st_ok and CustomCardEffects.handles(raw_st) and CustomCardEffects.can_activate(self, p, raw_st, st_loc, z + 5, CustomCardEffects.build_menu_ctx(self)):
 			mask = 8
 	if type > 20 and type < 23 and (m.u16(0xa1194a) & 0xc000) != 0: mask = 0
 	return mask
