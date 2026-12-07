@@ -734,6 +734,13 @@ static func spirit_monster_zone(duel, p: int, card_id: int) -> int:
 static func sanct_card_immune(duel, p: int, z: int) -> bool:
 	if not is_spirit_monster(duel, p, z):
 		return false
+	# The immunity is Dark Sanctuary's own continuous effect, not a property the sanct mark confers. The mark says
+	# this letter was Special Summoned as a monster, and it stays on the zone after Sanctuary leaves, so without this
+	# test the immunity follows the mark instead of the card and outlives the card that grants it.
+	# MEASURED 2026-12-07: the sanct-marked 1541 survives a custom Spell destroy with no Sanctuary on the field
+	# before this line and is destroyed after it (sanct_neg.json, SANCT-PROOF cell).
+	if not sanct_active(duel, p):
+		return false
 	var st: Dictionary = state(duel)
 	if int(st.get("effect_source_p", -1)) < 0:
 		return false
