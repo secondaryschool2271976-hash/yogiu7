@@ -2880,7 +2880,11 @@ static func on_continuous_enforce(duel) -> void:
 			var widx = CustomDuelOps.zone_idx(duel, pl, zz)
 			if widx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and CustomDuelOps.monster_race(duel, widx) == 15: # Frontier Wiseman: protect Warriors from Spells
 				# Silent Swordsman LV5 now uses spell_immune_opp (set in the enforce loop above), so this loop only carries Wiseman.
-				CustomDuelOps.zflags(duel, pl, zz)["spell_immune"] = has_wiseman
+				# OR, never an assignment: this loop runs after the per-zone pass above, so `= has_wiseman` erased any
+				# spell_immune that pass had just written for a Warrior. A later pass may add a protection; it may not
+				# take one away.
+				var wzf := CustomDuelOps.zflags(duel, pl, zz)
+				wzf["spell_immune"] = bool(wzf.get("spell_immune", false)) or has_wiseman
 		var pf = CustomDuelOps.pflags(duel, pl)
 		var had_serp := bool(pf.get("serpentine_on_field", false))
 		var now_serp = CustomDuelOps.find_zone_of_id(duel, pl, 2762, true) >= 0
