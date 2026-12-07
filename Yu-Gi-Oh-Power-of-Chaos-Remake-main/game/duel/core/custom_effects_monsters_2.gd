@@ -1632,6 +1632,10 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 				ids_arr.pop_back()
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
+	if acid == 3184 and not CustomDuelOps.is_skill_drain_active(duel):
+		# Elemental HERO Darkbright: "If this card attacks, change it to Defense Position at the end of the
+		# Damage Step." This hook is the end of the battle, which is where the engine offers it.
+		CustomDuelOps.change_position(duel, atk_p, atk_z, 1, 1)
 	# Kelbek (3039) / Hyper Hammerhead (3087): the bounce does not depend on the defender surviving, but
 	# the engine has already cleared a destroyed defender's zone, so dcid reads 0. Recover the destroyed
 	# defender's id from the battle record (set just before this hook) for that branch only.

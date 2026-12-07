@@ -1,0 +1,62 @@
+{
+ "scenarios": [
+  {
+   "name": "3184 Darkbright clause 2 RED-BEFORE: it attacked and the Damage Step has ended, so its printed clause changes it to Defense Position - atkpos must be false.",
+   "field": [
+    [
+     {
+      "card": 3184,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "battle_end"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.atkpos.0": false
+   }
+  },
+  {
+   "name": "3184 clause 2 CONTROL: Flame Wingman 2559 attacks the same way and prints no position clause, so it must still be in Attack Position - atkpos stays true.",
+   "field": [
+    [
+     {
+      "card": 2559,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3146,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "dz": 0,
+    "kind": "battle_end"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.atkpos.0": true
+   }
+  }
+ ]
+}
