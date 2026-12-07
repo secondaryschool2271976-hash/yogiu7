@@ -1471,3 +1471,30 @@ and a wrong cell. The pair of runs settles the mapping without needing to know t
 cheaper way to prove a row steers: run both rows and require two different cards.
 
 Logs probe_2870_2903_row1_2fa50034 and probe_2870_2903_row0_2fa50034.
+
+
+## Static scan: name lookups that can never resolve on a6a2a070 (2026-12-07)
+
+Scope: every name_matches call in duel/**/*.gd on the .113 tree, plus the one helper that takes a name string and
+passes it on (_has_faceup_name, monsters_1:3400, whose callers include "king's sarcophagus" and "shining
+sarcophagus"). Each literal was resolved against both card files of that tree: cards.json (1,114 rows) and
+assets/cards/extra_cards.json (817 rows). Matching is name_matches' own rule, a case-insensitive substring of the
+printed English name, with the id-list literals (exodia, forbidden one, hero, obliterate, exodd) treated as
+resolving through their own lists rather than through the pool.
+
+Result: 12 distinct literals reach name_matches. Nine resolve. Three resolve to nothing, and all three are real
+cards absent from the pool, not typos of cards that exist:
+- "final geas" - used by 2583 Gandora-X (monsters_1:2393, the Deck search). The search can never find a card, so
+  the effect never resolves and the only question the card can ask is the Yes/No after a pick that found nothing.
+  Nearest pool names are Final Destiny and Final Flame, different cards.
+- "hero kid" - used inside 3108 A Hero Emerges (traps:1576). The pool has Kid Guard (3288) and no Hero Kid.
+- "shining sarcophagus" - used by _has_shining_sarc (monsters_1:3408), which gates 2582's activation
+  (monsters_1:214), 2638's (monsters_1:815) and the indestructible-battle flag at monsters_1:2753. The pool has
+  King's Sarcophagus, which resolves, and no Shining Sarcophagus, so those three gates can never be true.
+
+So this is a missing-card class with three members, not three card-specific defects, and two of the three are
+activation gates rather than picks: 2582 and 2638 cannot be activated at all on this tree.
+
+Not covered by this scan, stated so the count is not read as complete: name comparisons that do not go through
+name_matches (none found in duel/core on a grep for name_of comparisons, but the scan is literal-based), and name
+lookups in code outside duel/.
