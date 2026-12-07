@@ -815,6 +815,41 @@ count it can see rather than the count that happened, and a reader quoting `prom
 fix above does not touch this; a counter for prompts left open has to be charged where the window is *seen*, not only
 where it is answered.
 
+
+**Built on `211189c2`, unrun, on its own branch.** `entry-12-open-prompt-pump`, commit `ff646a2`, driver md5
+`ffb3e27dd9813f65bb3745e34bd9661f`, 12,253 lines, off `record-only-harness` at `c36d4f8`. Not merged: the sweep holds
+the base driver, and there is no engine on the register's box, so this is an unrun change and not a green. Three
+pieces, in the order ruled. A fifth route in `_pump_live`, gated on `stp["end_pump"]`, for a plain literal dialog -
+type 1, msg -1, a literal and buttons, and no `declare_holder` / `custom_yes` / `custom_done` - which matched none of
+the four branches that existed, so a pump there would run its sixty iterations and answer nothing. Two counters and
+never one, `open_prompt_answered_declared` and `open_prompt_answered_default`, on the TRAILER and on the CENSUS line,
+plus one `OPEN-PROMPT ANSWER` print per window with msg, type, literal and the answer used. And one call before the
+rule at 1980, for any `dialog_open` that is not msg 22 and not a declare picker; list windows and `ui_pending` are
+deliberately not pumped, because widening this to them would change boards this entry never measured.
+
+**Shape A: the end-of-cell answer is not exempt from the DLG GUARD.** An answer nobody declared is charged, so a
+pumped cell is measurable and never quietly green. The basis is a count: **783 cells across the four sweep files
+(231 + 192 + 93 + 267) declare no `answers` and no `list_picks` at all**, so a pump answering by default moves reds
+from PROMPT LEFT OPEN to DLG GUARD without one cell meaning more. The blast radius is bounded by the rule itself - a
+cell that ends with a non-22 dialog open was already charged PROMPT LEFT OPEN, so no cell can go from green to red on
+this.
+
+**SD1's own dict decides its route, and it is not the new branch.** The verbatim line carries `{"type": 1, "msg": -1,
+"literal": "Choose the target", "subs": [], "buttons": 2, "default": -1, "custom_yes": ...}` - truncated at 120
+characters by `str(oc_d).substr(0, 120)` at 1949, so no full dump exists in any log and nothing should be designed
+around getting one. `custom_yes` is set, so SD1 goes through the custom branch that already existed; the fifth route
+covers the plain-literal shape, which is a real shape but not this cell's. What SD1 becomes on the branch, stated
+before any run: the window is answered 0 with nothing declared, so it charges a PUMP GAP and a DLG GUARD and the
+resolution runs on. It measures the card. It does not go green, and it should not, because the answer is the runner's
+default. Its green needs the cell to declare which of the two buttons is the target - a corpus change, authorised,
+held until the sweep is off `211189c2`, and a separate item from this fix.
+
+**Control.** `tools/entry12_gap_control.py` reads the driver's own text rather than a description of it: it walks
+`_pump_live`'s dialog branches and the call-site guard and reports, per shape, whether the pump is called and which
+branch answers. On `211189c2` the call site is absent and no shape is pumped; on the branch the SD1 shape is pumped
+into the custom branch, the plain-literal shape into the new one, and the msg 22 and declare-picker shapes are not
+pumped. It was shown failing on the old driver first, which is the only reason to believe it on the new one.
+
 ### 13. A joey-dialect fixture in the default sweep judges nothing and exits 0
 
 **Looks like.** `== NOT JUDGEABLE IN THIS SWEEP (wrong dialect ...): N cells :: <names>`, then
@@ -2473,3 +2508,46 @@ those run, the coverage statement is 308 cells of the non-choice half and nothin
 **Check.** For any sweep someone quotes, grep its logs for `DIALOG`, `DLG GUARD` and `dlg_fallbacks=`, and quote the
 cell count beside the result. A sweep with zero of all three has measured the half of the corpus that never asks a
 question, and the number that belongs next to its green is the cell count, not the word pass.
+
+### 49. The classifier read a declaration as an answer: a clean sheet on the family it was built to expose
+
+**Looks like.** A per-cell classifier over harness logs returns a tidy split - some cells vacuous, some exercised, none
+broken - and the split is quoted as the state of the family. Nothing in the output says which line the classifier
+counted as proof.
+
+**Measured this morning, on the auto_dlg scanner built for entry 47.** The rule was: `VACUOUS` if `NO AUTO DIALOG`
+appears and no `DLG` line does, else `EXERCISED` if a `DLG` line does. The `DLG` line it counted is
+`DLG key=jdlg value=1 (declared)`, and that line is printed when the act **declares** its answer, before any dialog
+exists. Proved on real text by the sweep lane in `p20_native_drive.json.log`, cell *NATIVE flip summon 500 Man-Eater
+Bug + auto answers -> 37 destroyed*, lines 52 and 54 of that same cell:
+
+    DLG key=jdlg value=1 (declared)
+    !! NO AUTO DIALOG: the act declared answer 1 but the auto_dlg driver never met a dialog, so that answer was never used
+
+The scanner returned `VACUOUS=0 EXERCISED=3` for that file when no dialog opened in any of its three cells. The
+declaration echo alone forced the exercised class, so the count was a clean sheet produced by the same key that was
+supposed to expose the gap: the fixture declares, nothing opens, and the classifier reads the declaration as the
+answer.
+
+**The line that does prove a dialog was answered** is `   DIALOG { ... } -> answer N`, printed by the answer paths at
+5227, 5233 and 5241; a dialog seen but not answered prints `   DIALOG { ... }` alone at 4988 and 5253, and a pump
+answer prints `  LIVE_CHOICE dialog <n>: <literal>`. The `-> answer N` form appears **zero times** in that log and in
+every flip file run so far. That zero is the finding entry 47 was reaching for, and the first classifier could not
+have produced it.
+
+**Corrected rule, and the control that makes it a check.** `EXERCISED` only on a real `DIALOG` line carrying an answer
+inside the cell; `VACUOUS` if `NO AUTO DIALOG` appears and no real `DIALOG` line does; the declaration echo is reported
+as a column and never used to classify. Three synthetic fixtures now run against the scanner: a log with the echo and
+`NO AUTO DIALOG` only must return `VACUOUS`, a log with `DIALOG { ... } -> answer 1` must return `EXERCISED`, and a log
+with a dialog seen and no answer must return `OTHER`. It returns exactly that, and it returned `EXERCISED` for the
+first fixture under the old rule - which is how the defect was confirmed rather than argued.
+
+**Why it is in the register.** It is entry 45's shape one level up: an instrument whose subject is a choice, going green
+without the choice being made, except here the instrument is the thing that reads the logs. A classifier's failure mode
+being a clean sheet on its own family is the worst direction a defect can point, because the output is what gets
+quoted. Every count this scanner produced before the correction is withdrawn; the corrected counts replace them, and
+the two numbers stay separate - the red count, and how many greens are choice cards where a CPU made the choice.
+
+**Check.** For any per-cell classifier, feed it a fixture whose only evidence is the declaration echo and confirm it
+does not return the positive class; then feed it a real positive line and confirm it does. A classifier that has never
+been shown to return its positive class on a real positive line has not been shown to be a classifier at all.
