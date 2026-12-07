@@ -103,8 +103,6 @@
    }
   },
   {
-   "record_only": true,
-   "record_reason": "drives the Joey card-action handler for 2515 and prints the mask and result; no expect declared, so it is recorded and never asserted",
    "name": "bls 2 monsters tribute attempt k0",
    "hand": [
     [
@@ -134,11 +132,16 @@
     "loc": "hand",
     "kind": "joey_hand_action",
     "kind_code": 0
-   }
+   },
+   "expect": {
+    "p0.hand.has:2515": true,
+    "p0.grave.count": 0,
+    "p0.field.0": 81,
+    "p0.field.1": 81
+   },
+   "note": "claims the board the attempt leaves: 2515 stays in hand, no tributes are paid, both tribute monsters are untouched (menu_before=0x0). No red control yet - removing the jplace leaves the board identical, so that control was the same cell twice; the control has to change what the handler can pay, not what the fixture places."
   },
   {
-   "record_only": true,
-   "record_reason": "drives the Joey card-action handler for 2515 and prints the mask and result; no expect declared, so it is recorded and never asserted",
    "name": "bls 2 monsters tribute attempt k1",
    "hand": [
     [
@@ -168,7 +171,14 @@
     "loc": "hand",
     "kind": "joey_hand_action",
     "kind_code": 1
-   }
+   },
+   "expect": {
+    "p0.hand.has:2515": true,
+    "p0.grave.count": 0,
+    "p0.field.0": 81,
+    "p0.field.1": 81
+   },
+   "note": "claims the board the attempt leaves: 2515 stays in hand, no tributes are paid, both tribute monsters are untouched (menu_before=0x0). No red control yet - removing the jplace leaves the board identical, so that control was the same cell twice; the control has to change what the handler can pay, not what the fixture places."
   },
   {
    "name": "bls LIGHT+DARK special act k11 (control: the GY holds no LIGHT and DARK, so nothing can be banished)",
