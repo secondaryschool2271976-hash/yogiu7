@@ -1581,3 +1581,15 @@ its closing condition: it may not be closed by widening "legal", since a policy 
 policy; an owner is named before it is built. `record-only-harness` at `f3a2594` (README md5
 `75bc51ef14c7025c0b3646e25b14f018`, 2,233 lines, 43 entries), with `9c9e7`-class empty correction commit after it;
 driver unchanged at `211189c2`.
+
+S11. **The 156-key sweep was missing its driver stamp and one key.** Every line number in the key table is
+`086eba6e`'s, and the table did not say so the way the expect sweep does; measured on both blobs the anchors moved
+`KNOWN_KEYS` 163 -> 176, `_check_dict_keys` 381 -> 403, `_run` 1624 -> 1646, `_scenario` 2303 -> 2401, `_joey_net`
+11134 -> 11496, which is not one offset (+13 top of file, +98 at `_scenario`, +362 at `_joey_net`) - so the table now
+says grep the symbol, never the number. And `KNOWN_KEYS` grew from 156 names to 157 after the sweep: `block_screen`,
+added in `aecbcd9` and first present on `f4e39128`, with nothing else added or removed across the lineage. It is not a
+dead key - `_scenario` reads it at 7853 and 7857 on `211189c2`, inside the `st_native` branch, holding a dummy dialog
+open across the resolution so a pile pick cannot open its list window and clearing it on every path afterwards - so
+its verdict is KIND and 0 of 2,249 cells use it. Row added; section title now "every key `KNOWN_KEYS` accepts (156 at
+the sweep, 157 now)". `record-only-harness` at `d04ef01` (README md5 `f4c9a6a7e3fd45ce20374f0a61256d96`, 2,243
+lines), driver unchanged at `211189c2`.
