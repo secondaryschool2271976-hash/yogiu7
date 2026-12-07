@@ -3379,3 +3379,56 @@ collector skips a batch whose log says `TIMING CONTENDED` instead of averaging i
 
 **Check.** A batch manifest carries no repeated scenario name; a batch log shows `TIMING CLEAN:` and `== SPEED TOTAL`; and the
 summary prints a SPEED row for every declared cell before any wall clock is quoted.
+
+### 68. The rule ids have no runnable twin at all, which is worse than drift
+
+The ids were documented in the driver as matching `preflight_fixtures.py`, "the runnable twin (same wording, same
+order)". That file does not exist: it is in no commit on any branch (`git log --all -- '*preflight_fixtures*'` returns
+nothing, and every remote branch in the repo was searched) and it is nowhere on disk. So the twin is not drifting out of
+step with this driver, it was never here.
+
+**What that means until a twin lands.** The 44 rule ids (entry 62), the four rules added with them (`PF20A/B/C`, `PF30`)
+and the two splits after that (`PF21` name resolution, `PF08` categories, entries 63 and 64) are this driver's own
+vocabulary. A sweep record, a lane note or a register entry that quotes a PF id is quoting this file, and nothing outside
+it should be trusted to agree with it. The comment at the head of the pre-flight block now says so instead of claiming a
+twin.
+
+**What a twin has to carry when it exists.** The same split map (a bare id means one rule, a suffix names which), the same
+`expect_fail`/token/act-bound exemptions, `PF30`'s unread-key set, the `_pf_id` name resolution on both sides of the PF21
+comparison, and the base-table category source PF08 now reads. Landing it from the old wording would drift on day one. No
+path is invented here: whoever owns the twin names it.
+
+### 69. A census with no `--data` refuses instead of guessing: 79 false rejects became one named refusal
+
+**The defect.** Without `--data` the engine's base table (`<data>/common/db/cards.json`) is unreachable, so PF12 falls
+back to the two JSON catalogs. The fallback is worse than nothing: `translations/arabic-cards.json` is keyed by ROW INDEX
+("0".."1462") and carries no category, so it invents existence for every id up to 1462 and gives PF08 nothing at all.
+Measured on this corpus with no `--data`: **79 reject events over 53 file-cell pairs, every one of them false**, on ids the
+engine loads fine (the ids that do get rejected are the ones ABOVE 1462 that the pack does not carry, which is an artifact
+of the row-index keys, not a fact about the corpus). A lane that forgets the flag was handed 53 findings.
+
+**The fix.** `_preflight_fixtures` now refuses before it opens a file: if a walk was asked for (`--preflight` or
+`--scenarios`) and `_pf_engine_ids` is empty, it prints one named refusal naming which half is missing and why a walk in
+that state is not a measurement, and returns a sentinel the caller turns into rc=2 with no verdict and no reject list.
+
+**The measurement, same corpus, driver `4e061b9e` before and the driver after this commit (md5 in the trailer) after.**
+
+| measure | before (no `--data`) | after (no `--data`) |
+| --- | --- | --- |
+| rc | 2 | 2 |
+| reject events / file-cell pairs | 79 / 53 | none: no file opened, no cell walked |
+| verdict line | `rejected=79 ... files=412 cells=2255` | absent (there was no walk to report) |
+| lines in the log | 1,760+ | 22, two of them the refusal |
+
+| measure | before (with `--data`) | after (with `--data`) |
+| --- | --- | --- |
+| rejected / files / cells | 1 / 412 / 2,255 | 1 / 412 / 2,255 |
+| PF08B, PF08C, PF21D, PF21E, PF30 | 6, 0, 180/103, 990/604, 3/3 | identical |
+| W04A, W04B, W05, W06, W11 | 57, 13, 250, 12, 6 | identical |
+
+**Scope, stated so it is not discovered later.** A single-fixture run (`--scenarios=<file>`) without `--data` now refuses
+too, because it pre-flights the same way and produced the same false PF12 rejects. A run that asks for no walk at all
+(neither flag) is untouched: it still prints the `== PRE-FLIGHT SKIPPED: ... this is not a census` line and carries on.
+The `_pf_cat`-based PF12 existence fallback is now unreachable for any walk; it is left in place rather than deleted
+because the same catalogs still answer "is this id a pack card" elsewhere, and deleting a fallback without a replacement
+is how the next false reject gets built.

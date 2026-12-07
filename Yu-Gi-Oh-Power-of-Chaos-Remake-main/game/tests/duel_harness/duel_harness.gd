@@ -514,7 +514,11 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 ##                      its rejected scenarios are skipped.
 ## Nothing here edits a fixture: a wrong declaration is a finding, and this reports it.
 ##
-## Rule ids match preflight_fixtures.py, the runnable twin (same wording, same order).
+## Rule ids are internal to THIS driver. They were documented as matching preflight_fixtures.py, a runnable twin, and
+## that file is in no commit on any branch and nowhere on disk (checked 2026-12-07: `git log --all --
+## '*preflight_fixtures*'` returns nothing). Until a twin exists, anything outside this file that quotes a PF id is
+## quoting this driver's vocabulary, not a shared one, and nothing outside it should be trusted to agree with them.
+## Register entry 65.
 var _pf_rejects: Array = []     # "file :: scenario :: declaration :: why [PFnn]"
 # PF21: wrong-player asserts are WARNINGS, not refusals, and a warning that lives only in a body line is a silent
 # path. Every one is counted here and every warned CELL is named in the header block, so a sweep record that reads
@@ -1611,6 +1615,15 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	_pf_load_catalogs()
 	_pf_load_engine_table()
+	# NO PACK, NO CENSUS (parent ruling 2026-12-07). Without --data the engine's base table is unreachable, PF12 falls
+	# back to the JSON catalogs, and the fallback is worse than nothing: translations/arabic-cards.json is keyed by ROW
+	# INDEX ("0".."1462") and carries no category, so it invents existence for ids 0..1462 and gives PF08 nothing.
+	# Measured on this corpus: 79 reject events over 53 file-cell pairs, every one of them false, on ids the engine
+	# loads fine. A lane that forgets --data must be told, not handed 53 findings. This refuses before a file is opened.
+	# A run that asked for NO walk (neither --preflight nor --scenarios) is not a census and is left alone.
+	if (dir_path != "" or also_file != "") and _pf_engine_ids.is_empty():
+		printerr("!! PRE-FLIGHT REFUSED (nothing evaluated, no file opened): the engine's card tables are not loaded (%s), so PF12 id existence and PF08 category cannot be checked. A walk in that state rejects ids the engine loads fine (measured: 79 reject events over 53 file-cell pairs on this corpus with no --data, every one of them false, because the fallback catalog translations/arabic-cards.json is keyed by row index and carries no category). Pass --data=<folder holding common/, yugi/, kaiba/, joey/>." % _pf_engine_why)
+		return -1
 	if not _pf_engine_ids.is_empty():
 		print("== PRE-FLIGHT CARD SOURCE engine tables (%s) union=%d ids - PF12 checks what the engine loads" % [_pf_engine_why, _pf_engine_ids.size()])
 	elif _pf_cat_rows[0] > 0 and _pf_cat_rows[1] > 0:
@@ -1895,6 +1908,11 @@ func _run() -> void:
 	var _pf_dir := _arg("preflight")
 	var _pf_also := path if _argv_seen.has("scenarios") else ""
 	var _pf_n: int = _preflight_fixtures(_pf_dir, _pf_also)
+	if _pf_n < 0:
+		printerr("!! PRE-FLIGHT REFUSED: the walk refused before opening a file (see the line above). Nothing was evaluated, so no reject is a finding and no green is a measurement. rc=2.")
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(2)
+		return
 	# A CENSUS THAT PRINTS NOTHING IS NOT A MEASUREMENT (parent ruling 2026-12-06). This verdict used to be printed only
 	# inside the reject branch, so zero rejects printed NOTHING - and a clean corpus, a census that skipped every file,
 	# and a run capped before its trailer all looked identical. It now prints unconditionally and BEFORE any cell runs,
