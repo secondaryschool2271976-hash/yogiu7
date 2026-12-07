@@ -558,3 +558,18 @@ grep; one prints nothing at all.
 
 If a red looks like an engine defect, read the warnings before the assertion. On 2026-12-07 two "engine defects"
 were shape 3 and shape 4, and both warnings were printed in the log the whole time.
+
+## Fixture facts that cost a cell (measured 2026-12-07)
+
+- **clear_hand is a PLAYER INDEX, not a flag.** It reads `int(sc["clear_hand"])`, so `"clear_hand": true`
+  becomes player 1 and empties the OPPONENT's hand. Write `0` for the acting player. A cell that declared an
+  empty hand and saw six cards was reading this, not a card effect.
+- **The dealt filler is traps and spells, not monsters.** 2521 is a trap and 2522 is a spell (the pre-flight
+  says so when a fixture puts them in a monster zone). Any gate that needs a monster in hand is false on the
+  natural opening hand; declare one.
+- **negate_chain_entry(target_link) needs a real entry.** `-1` early-returns and `0` with no entry destroys
+  whatever zeroed memory names. Use `act.chain_entry {p,z,idx}`, which writes link `idx` at 0xa15e80 and sets
+  the chain count at 0xa15fc0.
+- **The st_native `activate` step does not run the custom resolve.** The card leaves the S/T zone and nothing
+  else happens. The act-kind route (`kind: "activate"` + `ctx`) is the one that measures an effect.
+- **Races are indices 1..20**, per `custom_duel_ops.gd:4976`, not the printed game's bitmask.

@@ -838,6 +838,11 @@ static func is_normal_monster(duel, idx: int) -> bool:
 	return ((prop_of(duel, idx) >> 18) & 3) == 0
 
 
+## RACE NUMBERING IS THIS TREE'S, NOT THE PRINTED GAME'S. Races are INDICES 1..20, listed at :4976
+## (1 Dragon, 2 Zombie, 3 Fiend, 4 Pyro, ...), and NOT the printed game's bitmask (where 2 would be
+## Spellcaster and 16 Zombie). Anyone who knows the card game will assume the bitmask and gate a card
+## on the wrong race; measured 2026-12-07: card 2000 -> 1, 2907 -> 11, 73 -> 6, and 2941 (Zombie Tiger)
+## is the race 2 that Tutan Mask 2799 asks for.
 static func monster_race(duel, idx: int) -> int:
 	if idx == 0:
 		return 0
