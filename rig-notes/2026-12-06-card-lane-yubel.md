@@ -1027,3 +1027,48 @@ Pushed card-fix-fusion-hook 03707927.
 Still open after this run: 3231's leave-the-field summon (needs a "left the field" hook that does not exist yet),
 3230's destroyed-except-by-its-own-effect summon of 3231 (same hook, other direction), 3231/3234's summon
 procedures, 3232's hand Special Summon on attack declaration and its add-or-Set clause, 3233 entirely.
+
+## Yubel unit 3: the left-the-field hook, 3231 summons 3234 and 3230 summons 3231 (2026-12-07)
+
+Base 03707927 (units 1, 2a, 2b already on card-fix-fusion-hook). Driver harness md5 2fa5003418c48bd485ffd5a53c43c38e,
+11,970 lines, X11. Engine md5 e7c4a512. Data root /tmp/pckdata/data (the dir that holds common/duel/yugi_image.bin).
+
+The hook. CustomEffectsHorus.on_left_field already existed but is Horus-shaped (returns unless the removal was an
+opponent's card effect and not in the Damage Step), so it could not carry either Yubel clause. Added
+CustomEffectsMonsters2.on_left_field(duel, p, left_cid), called from:
+- CustomCardEffects.on_destroyed (every destroy, battle or effect - the only path a battle death reaches);
+- CustomDuelOps banish_zone, bounce_zone, spin_zone, tribute_zone, send_zone_to_gy.
+Not called from destroy_zone: destruction is reported through on_destroyed by the engine ports, and calling both
+would fire the clause twice for one death.
+
+3231: on_left_field -> ask_optional -> _yubel_ss_from_hand_deck_gy(3234). Location is the player's when more than one
+of GY/hand/Deck holds a copy (ask_pick, mandatory, so a closed window reopens); with one candidate it summons it.
+The pile filter is raw_id, never is_monster(): 3234 is a Fusion Monster and is_monster() is false for those.
+
+3230: the clause lives in CustomEffectsMonsters2.on_destroyed (destroy-and-sent-to-GY, not leave-the-field). "Except
+by its own effect" is carried by state yubel_own_destroy = [3230, turn_number], set immediately before each
+destroy_zone in the End Phase tribute-or-destroy arm and consumed on read by on_destroyed. Turn-stamped so a stale
+mark cannot suppress a later, genuine destruction.
+
+Fixture tests/duel_harness/yubel_summon.json, 4 cells.
+- W1: 3230 on p0 z0, 3231 in the GY, native_destroy z0, answers [1] -> 3231 arrives in zone 0, 3230 in the GY.
+- W2 CONTROL: 3230 alone, its own End Phase clause destroys it (nothing to tribute) -> 3231 must NOT appear.
+- W3: 3231 on p0 z0, 3234 in the GY, native_destroy z0, answers [1] -> 3234 arrives in zone 0.
+- W4 CONTROL: Avian 2555 in the same shape with 3234 in the GY -> nothing is summoned.
+Red-before on the pristine tree: W1 and W3 RED (no summon, declared answers unused), W2 and W4 GREEN.
+Green-after: 4 of 4 GREEN, 9 asserts, guards 0. W2 is the cell that can fail in the direction that matters: drop the
+own-effect mark and 3231 appears in zone 0.
+
+Regression on the same tree: yubel_3231_ep.json 2 of 2 GREEN, yubel_3230_ep.json 4 of 4 GREEN.
+
+Two harness facts that cost time here:
+- deck_only REPLACES the deck and also appends the cell's field ids to the deck list, so the same card id sits on the
+  field and in the hand at once and native_destroy becomes a no-op (measured: NDESTROY ... now id=2555, board
+  unchanged). Put the card the clause must find in the GY with gy_post instead; W1-W4 use gy_post and are clean.
+- _check_expect pumps the cell's `answers` before it evaluates the expects, so any act kind can answer an optional
+  prompt (native_destroy included) as long as the cell declares answers.
+
+Gaps in this unit: a face-down 3231 (only reachable through a flip-down effect, since the card cannot be Normal Set)
+also fires the leave-the-field clause, because the zone is already empty when the hook is told. 3231's and 3234's
+summon procedures ("must be Special Summoned by ...") are still untouched, so both can still be Special Summoned by
+any route.
