@@ -1416,3 +1416,39 @@ Two cards read and NOT measured, with the reason, so the queue does not look emp
   but the second pick (this player's GY, banished by the opponent) is the OPPONENT's choice and is automatic by
   design. A cell for it would measure the CPU's choice, not the player's; it belongs with the opponent-chooses
   cards, not with this class.
+
+
+## Re-baseline on the .113 cut (2026-12-07)
+
+Base a6a2a070 "Version 0.1.0-Abdo.113" (origin/build-100), worktree /tmp/wt113, that tree's own driver
+tests/duel_harness/duel_harness.gd md5 2fa50034, 11,970 lines - the same driver the branch was measured on, so the
+change of base is a change of card code, not of instrument.
+
+Instrument trap first: a fresh worktree has no .godot directory, and without the global class cache the tree will
+not load at all - "Could not find type Layout in the current scope" at autoload/assets.gd:1100 and a 15 MB log of
+one error per frame, zero cells. Copying the .godot directory from the working tree fixed it. A run that prints no
+CELL line at all is this, not a card.
+
+3315 is NOT already correct on .113. The arm at monsters_2:2047 still has the shape the branch fixed: the
+choose_pile_then callback ignores the index it is handed (func(_wh: int)) and re-calls choose_pile_card, and the
+same for the Polymerization half. Measured on a6a2a070: GY holding 2555 Avian, 2557 Burstinatrix and 1003
+Polymerization, destroyed by battle, the player picks row 0 (Avian), and Burstinatrix comes to hand. RED, 2
+failure events. The green reported from the ship lane is a cell whose chosen row is the row the rule produces
+anyway, which is the one shape a cell for this defect cannot have. Log probe_rebaseline_113_2fa50034.
+
+2577 does not ask on .113 either, so the defect is real in the shipping build. Measured red before any change on
+a6a2a070: three Monsters and three Spells in hand, 2624 on the deck top, the player declares Spell plus two Spells,
+and the MONSTERS go to the GY (6 board asserts red, no list window opened).
+
+The fix, rebased onto the cut rather than carried from the branch: branch card-fix-113-2577 at 94d27a50, the same
+change as 40e0869d applied to a6a2a070's own file. Measured on that tree: GREEN, 7 asserts, no pump gap (Spell by
+row 1, then row 0 twice); the no-pick regression GREEN, 4 asserts. Log probe_2577_113_fixed_2fa50034.
+
+Rule from here: every cell runs on a6a2a070 with that tree's driver, and a card that is already correct there
+leaves the queue as "already correct in the shipping build", which is a result. Every cell picks a row the rule
+would not have produced; that is what separates a measurement from a green.
+
+Four queue entries added from another lane, not yet measured here: 2826 Gravekeeper's Guard, 2805 Jowls of Demise,
+2933 Old Vindictive Magician, 3098 Crimson Ninja. What that lane measured is a yes/no "Choose the target" dialog
+whose answer the card then ignores; whether the real UI offers a choice after that dialog is not established, so
+one of them gets a real-UI cell before anything is fixed.
