@@ -1786,7 +1786,9 @@ func _run() -> void:
 		_cov_by_cell[_sc_name] = _cov_declared
 		_cov_forms_by_cell[_sc_name] = _cov_forms.duplicate()
 		_cov_a0_by_cell[_sc_name] = _asserted_claim
-		_seen.append(_sc_name)
+		# NOT counted as executed here: a cell the pre-flight refuses never runs, and counting it in _seen
+		# made the CELLS line read executed=1 for a cell that measured nothing. It is appended below, past
+		# the pre-flight skip, and the rejected ones are counted on their own.
 		# Precise when one file was named (the common case: the pair is "file :: scenario"). A MERGED run has no
 		# per-scenario file identity, so it falls back to the name set - conservative, and now the only place that
 		# can over-skip, which the two numbers in the verdict make visible.
@@ -1795,6 +1797,7 @@ func _run() -> void:
 			print("== SKIP (fixture rejected by the pre-flight: its declaration cannot load, so this cell "
 				+ "would print a red that blames nothing)")
 			continue
+		_seen.append(_sc_name)
 		var _t_sc: int = Time.get_ticks_msec()
 		print("== RUN %d/%d '%s' (t+%.1fs)" % [_seen.size(), _declared, _sc_name, (_t_sc - _t_start) / 1000.0])
 		_sp = {"t0": _t_sc}
@@ -2275,7 +2278,16 @@ func _run() -> void:
 	# that was then killed, and rc=124 after a clean trailer is exactly that shape. With this line a runner compares
 	# two facts it already has - the last line and rc - and a disagreement is VOID by rule, not by judgement. A timeout
 	# never becomes a bucket: a timeout is not a cell state, it is the absence of an ending.
-	# A RUN THAT EXECUTES FEWER CELLS THAN IT DECLARED IS NOT A PASS. Applied after every other exit rule so
+	# THE PRE-FLIGHT REJECTIONS GET THEIR OWN EXIT REASON. A cell the pre-flight refused is not missing (it is
+	# counted apart, see the CELLS line) and it is not a judged claim failure, so before this line a run whose
+	# cells were all refused by the pre-flight could read like a run with nothing wrong in it. It charges and it
+	# names itself, so a reader never has to infer it from the skip lines.
+	if not _pf_rejects.is_empty():
+		_exit_code = 1
+		print("== EXIT NONZERO FROM PRE-FLIGHT REJECTIONS: pf_rejects=%d distinct_cells=%d - a cell whose declaration cannot load was never run, and that is not a pass" % [_pf_rejects.size(), _pf_skip_names.size()])
+	# A RUN THAT EXECUTES FEWER CELLS THAN IT DECLARED IS NOT A PASS. This charge covers the 37-of-40 case, not
+	# the zero case: a run in which nothing at all executed already exits 2 long before this block, so a run that
+	# reaches here has executed something and is being charged for the rest. Applied after every other exit rule so
 	# nothing downstream can zero it back out. A cell is only "missing" if the run neither executed it nor
 	# filtered it out on purpose (--only) nor had it refused by the pre-flight; those three are counted apart.
 	var _missing_cells: Array[String] = []
@@ -2283,7 +2295,7 @@ func _run() -> void:
 		if _seen.has(_dn) or _filter_skipped.has(_dn) or _pf_skip_names.has(_dn) or _pf_skip_pairs.has("%s :: %s" % [path.get_file(), _dn]):
 			continue
 		_missing_cells.append(_dn)
-	print("== CELLS declared=%d executed=%d filter_skipped=%d missing=%d" % [_declared, _seen.size(), _filter_skipped.size(), _missing_cells.size()])
+	print("== CELLS declared=%d executed=%d filter_skipped=%d rejected=%d missing=%d" % [_declared, _seen.size(), _filter_skipped.size(), _pf_skip_names.size(), _missing_cells.size()])
 	if not _missing_cells.is_empty():
 		_exit_code = 1
 		print("== EXIT NONZERO FROM CELLS NOT EXECUTED: missing=%d of declared=%d (executed=%d, filter_skipped=%d): %s" % [_missing_cells.size(), _declared, _seen.size(), _filter_skipped.size(), ", ".join(_missing_cells)])
