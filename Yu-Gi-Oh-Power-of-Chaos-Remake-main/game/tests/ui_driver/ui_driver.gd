@@ -13,6 +13,8 @@ var _started := false
 var _events_seen := 0
 var _log_events := true
 var _fails := 0   # any FAIL line below makes the exit code 1
+var _unjudged := 0  # steps that let a dialog answer itself: NOT a pass (exit 1), and named in the log
+var _dlg_prev := false  # dialog state at the previous frame, for the answered-itself detector
 const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect"]
 var Ops = CustomDuelOps
 var Fx = CustomCardEffects
@@ -84,15 +86,36 @@ func _process(_dt: float) -> void:
 			if e is Dictionary:
 				print("UIEV #%d %s" % [_events_seen, str(e).substr(0, 200)])
 			_events_seen += 1
+	# A DIALOG THAT CLOSES WITHOUT BEING ANSWERED HAS BEEN ANSWERED FOR US. The engine's confirm prompts read a
+	# dismissal (including a click that is not on one of their buttons) as No, and nothing else in the log says so:
+	# the board comes back unchanged and the run reads as a pass. Detected as a frame-level transition, so it is
+	# caught whether the close happened during a wait, a click or an idle frame.
+	var _now_dlg: bool = _dlg_is_open()
+	if _dlg_prev and not _now_dlg:
+		var _cur: Dictionary = _steps[_i - 1] if _i >= 1 and _i - 1 < _steps.size() else {}
+		if not (_cur.has("key") or _cur.has("press")):
+			_unjudged += 1
+			print("UI UNJUDGED: an open dialog closed during step %d without that step answering it (%s) - the engine reads that as No" % [_i - 1, str(_cur).substr(0, 140)])
+	_dlg_prev = _now_dlg
 	if _wait > 0:
 		_wait -= 1
 		return
 	if _i >= _steps.size():
-		print("UI: done, %d failed" % _fails)
-		get_tree().quit(1 if _fails > 0 else 0)
+		print("UI: done, %d failed, %d unjudged" % [_fails, _unjudged])
+		if _unjudged > 0:
+			print("UI NOT A PASS: %d step(s) let an open dialog answer itself (see UI UNJUDGED above)" % _unjudged)
+		get_tree().quit(1 if (_fails > 0 or _unjudged > 0) else 0)
 		return
 	var st: Dictionary = _steps[_i]
 	_i += 1
+	var _dlg_before: bool = _dlg_is_open()
+	# A STEP THAT CARRIES BOTH eval AND shot RUNS BOTH. The dispatch below is an if/elif chain, so "shot" matched
+	# first and the eval never ran: a run's final board evals were dropped, the log showed only the picture, and the
+	# cell read as a pass with no numbers in it.
+	if st.has("eval") and st.has("shot"):
+		_step_eval(st)
+		_step_shot(st)
+		return
 	var known := false
 	for k in KNOWN:
 		known = known or st.has(k)
@@ -102,10 +125,7 @@ func _process(_dt: float) -> void:
 	if st.has("wait"):
 		_wait = int(st["wait"])
 	elif st.has("shot"):
-		var img := get_viewport().get_texture().get_image()
-		var path := "%s/%s.png" % [_shots, str(st["shot"])]
-		img.save_png(path)
-		print("UI: shot ", path)
+		_step_shot(st)
 	elif st.has("waitfor"):
 		# {"waitfor":"gd expr on d,s,e that must be true","max":frames}: re-queues itself until true or max frames passed.
 		var ex2 := Expression.new()
@@ -183,16 +203,7 @@ func _process(_dt: float) -> void:
 			print("UI inengine ", fn, " -> ", str(r))
 		CustomDuelOps.after_queue(eng_obj, cb)
 	elif st.has("eval"):
-		var ex := Expression.new()
-		if ex.parse(str(st["eval"]), ["d", "s", "e"]) == OK:
-			var r = ex.execute([_duel(), _screen(), (_duel().engine if _duel() != null and "engine" in _duel() else _duel())], self)
-			print("UI eval: ", str(st["eval"]), " -> ", str(r).substr(0, 400))
-			if ex.has_execute_failed():
-				_fails += 1
-				print("UI FAIL eval failed at execute: ", str(st["eval"]))
-		else:
-			_fails += 1
-			print("UI FAIL eval parse error: ", ex.get_error_text())
+		_step_eval(st)
 	elif st.has("expect"):
 		# {"expect":"gd expr on d,s,e"}: the step FAILS unless the expression runs and is true.
 		var exx := Expression.new()
@@ -203,6 +214,44 @@ func _process(_dt: float) -> void:
 		if not good:
 			_fails += 1
 		print("UI ", "PASS" if good else "FAIL", " expect: ", str(st["expect"]))
+
+
+## True when a dialog is open on the duel. A confirm prompt (the tribute summon's "Do you wish to Summon?") is a
+## dialog with buttons; the engine reads a dismissal, including a click that is not on one of its buttons, as No.
+func _dlg_is_open() -> bool:
+	var d = _duel()
+	return d != null and ("dialog_open" in d) and not d.dialog_open.is_empty()
+
+
+func _step_shot(st: Dictionary) -> void:
+	var img := get_viewport().get_texture().get_image()
+	var path := "%s/%s.png" % [_shots, str(st["shot"])]
+	img.save_png(path)
+	print("UI: shot ", path)
+
+
+func _step_eval(st: Dictionary) -> void:
+	var ex := Expression.new()
+	if ex.parse(str(st["eval"]), ["d", "s", "e"]) == OK:
+		var r = ex.execute([_duel(), _screen(), (_duel().engine if _duel() != null and "engine" in _duel() else _duel())], self)
+		print("UI eval: ", str(st["eval"]), " -> ", str(r).substr(0, 400))
+		if ex.has_execute_failed():
+			_fails += 1
+			print("UI FAIL eval failed at execute: ", str(st["eval"]))
+	else:
+		_fails += 1
+		print("UI FAIL eval parse error: ", ex.get_error_text())
+
+
+## A step that lets an OPEN dialog close without answering it has answered it for the cell: the engine's default is
+## No, the board comes back unchanged and nothing else in the log says why. Called after every step.
+func _check_dialog_answered_itself(st: Dictionary, was_open: bool) -> void:
+	if not was_open or _dlg_is_open():
+		return
+	if st.has("key") or st.has("press"):
+		return
+	_unjudged += 1
+	print("UI UNJUDGED step %d: a dialog was open and closed during this step, and the step did not answer it (%s) - the engine reads that as No" % [_i - 1, str(st).substr(0, 140)])
 
 
 func _find_button(n: Node, text: String) -> Button:
