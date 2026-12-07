@@ -84,6 +84,13 @@ func _screen() -> Node:
 	return Game._screen
 
 
+## Punto del lienzo (800x600) -> pixeles de la ventana. El proyecto estira el lienzo al tamaño de la
+## ventana (stretch canvas_items, aspect keep) y Input.parse_input_event trabaja en pixeles de
+## ventana: un punto del lienzo usado tal cual cae corto en cualquier ventana que no sea 800x600, y
+## el clic no llega a su objetivo.
+func _to_window(pos: Vector2) -> Vector2:
+	return get_viewport().get_final_transform() * pos
+
 func _process(_dt: float) -> void:
 	if not _started:
 		return
@@ -111,14 +118,16 @@ func _process(_dt: float) -> void:
 	elif st.has("click") or st.has("rclick") or st.has("move"):
 		var which := "click" if st.has("click") else ("rclick" if st.has("rclick") else "move")
 		var pos := Vector2(float(st[which][0]), float(st[which][1]))
+		var at := _to_window(pos)
+		print("CLICK canvas=", pos, " window=", at, " button=", which)
 		var mm := InputEventMouseMotion.new()
-		mm.position = pos
-		mm.global_position = pos
+		mm.position = at
+		mm.global_position = at
 		Input.parse_input_event(mm)
 		if which != "move":
 			var b := InputEventMouseButton.new()
-			b.position = pos
-			b.global_position = pos
+			b.position = at
+			b.global_position = at
 			b.button_index = MOUSE_BUTTON_LEFT if which == "click" else MOUSE_BUTTON_RIGHT
 			b.pressed = true
 			Input.parse_input_event(b.duplicate())

@@ -58,18 +58,28 @@ func _jdiag(tag2: String) -> void:
 	var e = d.engine
 	print("JDIAG ", tag2, " TURN=", e.m.u8(JoeyMem.TURN), " local_native=", d.local_native_player, " running=", d.is_running(), " queue=", e.m.u16(JoeyMem.QUEUE_COUNT), " a577fd=", e.m.u8(0xa577fd), " a577ff=", e.m.u8(0xa577ff), " adapter_wait=", d.waiting_for_player(), " scene_wait=", scene._waiting_for_player(), " ph_phase=", scene._ph_phase, " ph_fade=", scene._ph_fade, " visual_busy=", (scene._visual != null and scene._visual.busy()), " backlog=", scene._presentation_backlog(), " menu_open=", scene._is_action_menu_open(), " dialog=", d.dialog_open, " list=", not d.list_open.is_empty())
 
+## Punto del lienzo (800x600) -> pixeles de la ventana. El proyecto estira el lienzo al tamaño de la
+## ventana (stretch canvas_items, aspect keep). Input.parse_input_event toma pixeles de ventana: un
+## punto del lienzo usado tal cual cae corto en cualquier ventana que no sea 800x600 y el clic no llega
+## a su objetivo. warp_mouse es lo contrario, espera el punto del lienzo (el motor aplica la
+## transformacion), asi que ese se queda sin convertir.
+func _to_window(pos: Vector2) -> Vector2:
+	return get_viewport().get_final_transform() * pos
+
 func _mouse(pos: Vector2, pressed = null) -> void:
 	var vp := get_viewport()
+	var at := _to_window(pos)
+	print("CLICK canvas=", pos, " window=", at, " button=", ("move" if pressed == null else ("press" if pressed else "release")))
 	if pressed == null:
-		vp.warp_mouse(pos)
+		vp.warp_mouse(pos)  # warp_mouse espera el punto del lienzo: aplica la transformacion el mismo
 		var m := InputEventMouseMotion.new()
-		m.position = pos
-		m.global_position = pos
+		m.position = at
+		m.global_position = at
 		Input.parse_input_event(m)
 	else:
 		var b := InputEventMouseButton.new()
-		b.position = pos
-		b.global_position = pos
+		b.position = at
+		b.global_position = at
 		b.button_index = MOUSE_BUTTON_LEFT
 		b.pressed = pressed
 		b.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
@@ -106,9 +116,11 @@ func _rclick(pos: Vector2) -> void:
 	# Right button = 0x100 in normal_duel._input, which f53a1a0 step 1 reads as "next available action".
 	_mouse(pos)
 	await _frames(6)
+	var rat := _to_window(pos)
+	print("CLICK canvas=", pos, " window=", rat, " button=right_press")
 	var b := InputEventMouseButton.new()
-	b.position = pos
-	b.global_position = pos
+	b.position = rat
+	b.global_position = rat
 	b.button_index = MOUSE_BUTTON_RIGHT
 	b.pressed = true
 	b.button_mask = MOUSE_BUTTON_MASK_RIGHT
@@ -573,10 +585,12 @@ func _list_marks(w, slots: Array, wheel: int, label: String) -> bool:
 		var at: Vector2 = Vector2(w._slot_pos(2))
 		_mouse(at)
 		await _frames(6)
+		var wat := _to_window(at)
+		print("CLICK canvas=", at, " window=", wat, " button=wheel_down x", wheel)
 		for i in wheel:
 			var ev := InputEventMouseButton.new()
-			ev.position = at
-			ev.global_position = at
+			ev.position = wat
+			ev.global_position = wat
 			ev.button_index = MOUSE_BUTTON_WHEEL_DOWN
 			ev.pressed = true
 			Input.parse_input_event(ev)

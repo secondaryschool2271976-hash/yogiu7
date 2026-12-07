@@ -11,19 +11,28 @@ func _buttons(n: Node, out: Array) -> void:
 	for c in n.get_children():
 		_buttons(c, out)
 
+## Punto del lienzo (800x600) -> pixeles de la ventana. El proyecto estira el lienzo al tamaño de la
+## ventana (stretch canvas_items, aspect keep) y Input.parse_input_event trabaja en pixeles de
+## ventana: un punto del lienzo usado tal cual cae corto en cualquier ventana que no sea 800x600, y
+## el clic no llega a su objetivo.
+func _to_window(pos: Vector2) -> Vector2:
+	return get_viewport().get_final_transform() * pos
+
 func _click_at(pos: Vector2) -> void:
+	var at := _to_window(pos)
+	print("CLICK canvas=", pos, " window=", at, " button=click")
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
-	ev.position = pos
-	ev.global_position = pos
+	ev.position = at
+	ev.global_position = at
 	Input.parse_input_event(ev)
 	await get_tree().create_timer(0.12).timeout
 	var up := InputEventMouseButton.new()
 	up.button_index = MOUSE_BUTTON_LEFT
 	up.pressed = false
-	up.position = pos
-	up.global_position = pos
+	up.position = at
+	up.global_position = at
 	Input.parse_input_event(up)
 	await get_tree().create_timer(0.35).timeout
 
