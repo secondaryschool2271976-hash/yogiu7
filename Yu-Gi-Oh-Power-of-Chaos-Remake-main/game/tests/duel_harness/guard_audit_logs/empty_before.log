@@ -1,0 +1,104 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 23.2.1-1ubuntu3.1~22.04.3 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 15.0.7, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1334:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5701:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2664:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:97)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio/audio_server.cpp:258)
+
+== CAPABILITY spirit=ABSENT (engine_probe_spirit.gd: probe file missing)
+== GODOT-GUARD before run: no other Godot process alive
+== PRE-FLIGHT CARD SOURCE engine tables (base: /tmp/data/data/common/db/cards.json 1113 ids + custom: res://assets/cards/extra_cards.json 800 ids) union=1913 ids - PF12 checks what the engine loads
+== PRE-FLIGHT SKIPPED 0 file(s) (not fixtures: a `cases` list, named above with its consumer; counted here so a skip is never silent)
+   pre-flight note: PF20 token exemption ON: ids 1920..1924, derived from spawn_token's own expression (never hardcoded)
+== PF21 UNATTRIBUTABLE claims=0 across 0 file::cell pair(s) / 0 cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: /tmp/pf21_unattributable.txt)
+== PF21 WRONG-PLAYER warnings=0 across 0 file::cell pair(s) / 0 cell name(s): only claims this guard could ATTRIBUTE to a card id (the 0 it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other.
+== PF24 TURN STEP WITHOUT tp steps=0 across 0 cell(s) (a turn step without "tp" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)
+== PF21 UNATTRIBUTABLE dump written to /tmp/pf21_unattributable.txt (0 line(s))
+== PRE-FLIGHT WALK complete files=1 cells=3 rejects=1 (printed only when the walk reached its end; its absence means the walk stopped early)
+== PRE-FLIGHT VERDICT rejected=1 event(s), 1 file-cell pair(s), 1 distinct cell name(s) | files=1 (validated) cells=3 skipped_files=0 no_declared_claim=1 record=1 pf21_pairs=0 pf21_names=0 pf21_unattributable_pairs=0 pf21_unattributable_names=0 | harness=8b9636d92b2905d0a2ea004ada3789b3 lines=12280 (static, counted before any execution)
+== PRE-FLIGHT NO-CLAIM CLASSES st_native=0 other_path=0 nothing=1 uncounted_path=0 | nothing_with_empty_expect=1 | total=1 no_declared_claim=1 | method=static read of each no-claim fixture against the assertion sites _count_declared cannot see (see NOCLAIM_* above; each site is a reader in this file, not a guess)
+== PRE-FLIGHT NO-CLAIM SITES (none: no no-claim cell carries a site)
+== PRE-FLIGHT RECORD-ONLY 1 cell(s) in 1 file(s): st_native_family=0 marked=1 | by class: st_native=0 other_path=0 nothing=1 uncounted_path=0 | these are counted as RECORD in the trailer, never as a pass, and they are NOT in no_declared_claim
+== PRE-FLIGHT RECORD-ONLY PER FILE (1 file(s)): audit_guards_empty.json=1
+     record e.g. audit_guards_empty.json :: AUDIT EMPTY C record-only cell carrying the dict-form placeholder [audit: a record cell's placeholder must not be charged]
+== PRE-FLIGHT NO-CLAIM st_native by act kind: -
+== PRE-FLIGHT NO-CLAIM other_path by act kind: -
+== PRE-FLIGHT NO-CLAIM uncounted_path by act kind: -
+== PRE-FLIGHT NO-CLAIM nothing by act kind: pay_lp=1
+     e.g. audit_guards_empty.json :: AUDIT EMPTY A dict form empty expect, no marker [pay_lp] no site
+!! FIXTURE REJECTED (nothing measured): audit_guards_empty.json :: AUDIT EMPTY A dict form empty expect, no marker :: declares no claim in any counted form and carries no record_only marker :: a cell that asserts nothing must say so: give it the claim its name promises, or mark it record_only with a reason (the trailer then counts it as RECORD, never as a pass) [PF27]
+== SKIP (fixture rejected by the pre-flight: its declaration cannot load, so this cell would print a red that blames nothing)
+== RUN 2/3 'AUDIT EMPTY B list form empty expect, no marker' (t+0.0s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT EMPTY B list form empty expect, no marker
+  SETUP first=0 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+  ACT/STEP KEYS: 525 handled keys, derived from this file's own dictionary reads
+  ACT KINDS: 100 handled names, derived from this file's own comparisons
+after:  P0 lp=7500 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+== DONE 2/3 'AUDIT EMPTY B list form empty expect, no marker' ok (8.1s) late=0
+== SPEED 'AUDIT EMPTY B list form empty expect, no marker' total=8100ms create=42 start=2 apply=0 setup_idle=2279 setup_tail=3490 act=2287
+  !! UNASSERTED: scenario 'AUDIT EMPTY B list form empty expect, no marker' executed but has no expect; direct handler output is not a PASS
+  !! UNASSERTED IS NOT ABSORBABLE: 1 unasserted cell(s) stand regardless of expect_guards=0 (a cell with no claim has nothing for a guard allowance to cover)
+== CELL 'AUDIT EMPTY B list form empty expect, no marker' NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding) (failure_events+0 guards+1 guards_absorbed+0 asserted+0)
+== RUN 3/3 'AUDIT EMPTY C record-only cell carrying the dict-form placeholder' (t+8.1s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT EMPTY C record-only cell carrying the dict-form placeholder
+  SETUP first=0 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+after:  P0 lp=7500 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+== DONE 3/3 'AUDIT EMPTY C record-only cell carrying the dict-form placeholder' ok (8.1s) late=0
+== SPEED 'AUDIT EMPTY C record-only cell carrying the dict-form placeholder' total=8065ms create=42 start=2 apply=0 setup_idle=2307 setup_tail=3424 act=2290
+  RECORD: 'AUDIT EMPTY C record-only cell carrying the dict-form placeholder' declares no claim and is record-only (audit: a record cell's placeholder must not be charged) - recorded, not asserted, not a pass
+== CELL 'AUDIT EMPTY C record-only cell carrying the dict-form placeholder' RECORD (record-only: audit: a record cell's placeholder must not be charged - never a pass, never a card finding) (failure_events+0 guards+0 guards_absorbed+0 asserted+0)
+  !! NOTHING ASSERTED: 2 scenario(s) executed but not one expect/expect_can was checked
+== CHUNK declared=3 executed=2 failure_events=2 failed_scenarios=0 not_run=0
+== 2 scenarios, 0 failed (failure_events=2, failed_scenarios=0: one cell can raise several events)
+== COVERAGE 'AUDIT EMPTY B list form empty expect, no marker' declared=1 evaluated=0 NEVER RAN 1 of 1 claim(s); DECLARED KEYS (the counter knows how many did not run, not which one): expect
+== COVERAGE TOTAL cells=3 mismatched=1 (print-only: a claim the instrument never evaluated)
+== STATES declared_and_evaluated=1 own_check_recorded=0 neither=2 record_only=1 (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)
+== BUCKETS executed=2 bucketed=2 double=0 unbucketed=AUDIT EMPTY A dict form empty expect, no marker[kind=]
+== CENSUS executed=2 judged_passed=0 judged_rejected=0 not_judgeable=0 no_declared_claim=1 record=1 record_red=0 controls_broken=0 guarded=0 prompt_open=0
+== GODOT-GUARD after run: no other Godot process alive
+== TIMING CLEAN: no other Godot appeared or survived during this run
+== SPEED TOTAL cells=2 proc_boot=6566ms create=84ms start=4ms apply=0ms setup_idle=4586ms act=4577ms total=16165ms
+== CELL BUDGET over_budget=0 idle_calls=4 idle_frames=14000
+== HARNESS md5=8b9636d92b2905d0a2ea004ada3789b3 lines=12280 elapsed=22.9s (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)
+== PACK res://assets/cards/extra_cards.json rows=800 bytes=2170701 sha256=9f67cfc2da6a50c1
+== HARNESS sha256=eb0d67474c123b91 lines=12280
+== ACT_KINDS n=100 default=activate :: activate, sanct_place, sanct_attack, sanct_final, ai_battle, attack_declare, attr_list, auto_turn, battle_damage, battle_destroy, battle_end, bom, bounce, can_attack_probe, can_attack_target, can_normal, card_action, card_event, card_table_census, cc, control, core_flute_summon, core_hand_action, core_menu, ctx_gate, ctx_probe, damage_step_pay_lp, direct_check, direct_flip_body, dna_ui, draw_standby, ds_seq, engine_standby, fgate, fgate2, field_stats, flute_probe, fmenu, fusion_list, hold, ids_census, jigen_standby, joey_ai, joey_battle, joey_pbattle, joey_chain_ctx, joey_endphase_link, joey_evolve, joey_flip, joey_gate_drive, joey_hand_action, joey_menu, joey_multi, joey_native_cast, joey_native_destroy, joey_resolve, joey_st_menu, joey_sweep, joey_turn_probe, joey_zone_menu, jplay, lock_check, lord_probe, lv9_probe, m2_phase, menu_sweep, native_destroy, native_flip, native_flip_summon, net_destroyed, net_draw_counter, net_flag_hopt, net_hopt, net_spell, ns_check, p15_native_effect, p16_steps, p_core_ask, p_jst, pay_lp, probe_pile, prot, scan_u32, seq, set_activate_probe, soul_crossing, special_summon, ss_prims, ss_st_events, st_native, standby, standby_tick, summon_hook, summon_trigger, terrain_check, turn_run, wait_for, wmc_cell, zone_bytes, zone_probe
+== ROUTE tap=0 inject=0 (tap = cursor + press through set_frame_input; inject = harness wrote the choice registers and called f53a400)
+== DLG FALLBACKS cells=0 answers=0 :: none
+== TRAILER dlg_fallback_cells=0 dlg_fallbacks=0 display=X11 headless_prompt_cells=0 executed=2 asserted=0 unasserted=1 late=0 aborted=0 open_prompt_exempt=0 open_prompt_charged=0 | control=off controls=0 caught=0 holes=0 | native_net_cells=0 | record=1 record_red=0 | stalled=0 | failed=2 guards=3 guards_absorbed=0 guards_charged=0 partial_blocked=0 | excluded=0 expect_fail_ran=0 broken=0 | handcount_warn=0 deckcount_warn=0 events_warn=0 | blocked_by_engine=0 | not_measurable=0 | not_judgeable=0 | pf21_warn=0 pf21_cells=0 | preflight_skipped=0 file(s) | pf_rejects=1 pf_reject_pairs=1 pf_reject_names=1
+== BLOCKED-BY-ENGINE capabilities=none keys=0
+== MODE strict | unknown_keys=0 own_checks=0
+== UNASSERTED (executed, NOT a PASS): AUDIT EMPTY B list form empty expect, no marker
+== RECORD (record-only, NOT a PASS): AUDIT EMPTY C record-only cell carrying the dict-form placeholder :: audit: a record cell's placeholder must not be charged
+== EXIT judged=0 record_only=1 failed=2 cells_read=3 record_red=0
+== RECORD_RED_CELLS record_red_cells=[]
+== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=0 unasserted=1 controls_broken=0 prompt_cells_not_record_only=0 failure_events_outside_cells=2
+== EXIT code=1

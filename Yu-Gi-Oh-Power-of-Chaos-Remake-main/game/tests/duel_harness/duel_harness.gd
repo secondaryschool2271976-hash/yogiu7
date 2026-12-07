@@ -8739,6 +8739,14 @@ func _count_declared(sc: Dictionary) -> void:
 				for kk in (sc[k] as Dictionary).keys():
 					_cov_declared += 1
 					_cov_forms.append(k + "." + str(kk))
+			elif typeof(sc[k]) == TYPE_ARRAY:
+				# THE LIST FORM COUNTS BY ITEM, the way the dict form counts by key. Counting it as one claim made the same
+				# empty declaration reach two different doors: "expect": {} counted 0 and was refused by PF27 before it ran,
+				# "expect": [] counted 1 and ran to UNASSERTED (measured 2026-12-07, audit_guards_empty.json). One declaration
+				# shape, one door. A list with items still counts, item by item.
+				for _it in (sc[k] as Array):
+					_cov_declared += 1
+					_cov_forms.append(k + "[]")
 			else:
 				_cov_declared += 1
 				_cov_forms.append(k)

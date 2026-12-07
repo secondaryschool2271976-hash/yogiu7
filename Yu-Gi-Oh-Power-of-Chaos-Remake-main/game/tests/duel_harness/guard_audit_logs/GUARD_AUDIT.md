@@ -107,3 +107,38 @@ Driver after the five changes: md5 `8b9636d92b2905d0a2ea004ada3789b3`, 12,280 li
 
 - **The missing-jdlg guard (7933) still makes an honest no-dialog cell red.** `AUDIT NODLG C` (`auto_dlg`, no `jdlg`) is RED with 2 guards after the fixes. So the inversion is half closed: declare the answer and the cell is RECORD, do not declare it and the cell is RED, and the cheapest green is still to drop `auto_dlg` entirely (`AUDIT NODLG A` GREEN, proving nothing). The open list's item 1 is still open.
 - **Entry 60's prediction that the six controls "lose only the guard and read GREEN" does not hold here.** The four `flip_j1` controls read RECORD, because the unexercised-declaration reason applies to a control cell too. They do lose the guard and they do read `CONTROL OK`; they are not counted as passes. That is a finding about entry 60's stated expectation, not a regression: before the fix they were `CONTROL BROKEN`.
+
+## The two doors for an empty declaration (closed on this branch)
+
+`_count_declared` counted a list-form `expect` as one claim whatever its length, and a dict-form one by key, so the same
+empty declaration reached two different doors. Measured on `audit_guards_empty.json`:
+
+| cell | before (`8b9636d9`) | after |
+|---|---|---|
+| `"expect": {}`, no marker | PF27 `FIXTURE REJECTED ... declares no claim in any counted form`, nothing measured | unchanged |
+| `"expect": []`, no marker | ran, `UNASSERTED`, bucket `NO_DECLARED_CLAIM`, exit 1 (empty_before.log) | PF27 rejected, the same message as the dict form (after2_audit_guards_empty.log) |
+| `"expect": {}` + `record_only` + reason | RECORD, no guard | unchanged |
+
+The list form now counts by item, so `["p1.lp==7200"]` is still one claim and `[]` is none. Neither list-form file moved:
+`flip_427_own` 2 of 2 GREEN exit 0, `p20_flip` 7 of 7 GREEN exit 0 (after2_flip_427_own.log, after2_p20_flip.log).
+
+## Open list after the fixes
+
+1. **Driving is punished unless you declare a key the card never uses.** On a flip that asks nothing (3065), all three
+   measured on the patched driver:
+   - drive + `jdlg` declared -> RECORD (`DLG UNEXERCISED`): the effect resolved, the expect passed, and the cell still
+     cannot be a pass;
+   - drive + nothing declared -> RED on the missing-jdlg guard (7933), 2 guards, on a cell that drove and measured
+     correctly;
+   - no drive -> GREEN, and here that green is a **legitimate measurement**: the flip resolved during `_idle`, the GY card
+     went back into the deck, and the expect moved with it (`before ... gy=[2901] deck=36` -> `after ... gy=[] deck=37`).
+   **Do not delete that no-drive green; it is not the fake one.** What remains is the middle case: an honest driven cell
+   can be neither a pass nor green unless it stays undriven, and staying undriven only works for effects that need no
+   answer (one that needs one reads `PROMPT LEFT OPEN`). Not closed here.
+2. **B's end-to-end cell is not built.** B removes the charge for `answers`/`answer` on an `auto_dlg` act that declares
+   `jdlg` (measured: `AUDIT DLG C` 2 guards -> 1, the wrong-key line gone). The green end of B needs an act that opens a
+   native dialog and a custom prompt, so both keys are consumed; that shape depends on the adapter work and is deferred.
+
+A correction to an earlier draft of this file: I first wrote the no-drive case as "GREEN and proving nothing". That was a
+reading of the cell name, not of the log - the board moved and the expect was earned. The corrected statement is the one
+above.
