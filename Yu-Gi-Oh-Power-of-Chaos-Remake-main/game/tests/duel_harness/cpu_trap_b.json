@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "CPU-DS 2553 Draining Shield owned by p1 (CPU): p0 attacks with 81 (2400) and the CPU must activate it, negating the attack and gaining 2400 LP",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2553,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "first": 0,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "steps": [
+     {
+      "op": "next_turn"
+     },
+     {
+      "op": "attack",
+      "p": 0,
+      "z": 0,
+      "dz": 0,
+      "cpu": false,
+      "frames": 800,
+      "dbg": true,
+      "dbg_frames": 200,
+      "dlg_ans": 1,
+      "list_ans": 0
+     }
+    ]
+   },
+   "expect_guards": 0,
+   "expect": {
+    "p1.lp": 10400,
+    "p0.lp": 8000
+   }
+  }
+ ]
+}
