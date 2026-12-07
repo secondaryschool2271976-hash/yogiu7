@@ -1390,3 +1390,29 @@ Bookkeeping trap, new shape: a pick whose list would hold one candidate is not a
 `list_picks` row. Declaring four rows for this card (type plus three cards) leaves the fourth unused and the cell
 reads RED on a PUMP GAP with a perfectly correct board. Declare one row per window that actually opens: here
 three.
+
+
+## Queue chunk: 2917 and 3067 both ask and both honour the pick (2026-12-07)
+
+Both measured on driver 2fa50034, engine e7c4a512, display X11, on the tree at 40e0869d. Neither needed a fix;
+each leaves the queue with its cell.
+
+2917 Hidden Spellbook (traps:915-930). The arm guards with choose_pile_card and then calls choose_pile_then for
+the same filter, twice: pick a Spell from the GY, move it to the Deck, then the second window for the next Spell.
+Cell `probe_2917_ask.json`: set on p0's ST zone, GY holding 3143, 1003, 2873 in that order, the player picks row 2
+then row 0. Board: 2873 and 3143 are back in the Deck and 1003 is left in the GY. GREEN, 3 asserts, two list
+windows (row 2 of 3, then row 0 of 2). The pick is row 2 on purpose: a card that never asked would take the first
+match and move 3143 and 1003, so this cell can fail. Log probe_2917_ask_2fa50034.
+
+3067 Ray of Hope (traps:1161-1176). Same shape as 2917 with a LIGHT-monster filter (monster_attr == 1). Cell
+`probe_3067_ask.json`: set on p0's ST zone, GY holding 228 Hourglass of Life, 263 Wing Egg Elf, 129 Weather
+Control, the player picks row 2 then row 0. Board: 129 and 228 are back in the Deck and 263 is left in the GY.
+GREEN, 3 asserts, two list windows. Log probe_3067_ask_2fa50034.
+
+Two cards read and NOT measured, with the reason, so the queue does not look emptier than it is:
+- 2856 Pharaoh's Treasure: the pick sits behind ctx["drawn_treasure"], so the drive needs a draw while the trap's
+  armed flag is set. Not driven yet.
+- 2766 Soul Demolition: the activator's pick of the opponent's GY monster goes through pick_pile_then and asks,
+  but the second pick (this player's GY, banished by the opponent) is the OPPONENT's choice and is automatic by
+  design. A cell for it would measure the CPU's choice, not the player's; it belongs with the opponent-chooses
+  cards, not with this class.
