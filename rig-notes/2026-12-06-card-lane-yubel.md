@@ -285,3 +285,29 @@ re-run with seed_deck40 before anyone calls the card broken.
   PUMP GAP "custom prompt ... answered 0 by default", LIVE_CHOICE dialog 0, DLG GUARD "answered 0 with NO declared
   answer for it (fallback)", then UNDECLARED GUARD, and the cell is RED with its three expects passing.
   Trailer dlg_fallback_cells=1 dlg_fallbacks=1. The guard still charges.
+
+### Correction: the Standby route is NOT proven, and my first cell could not have proven it
+
+The paragraph above says the phase key drives the Standby handler. It does not. Control run, same cell twice, only the phase differs
+(probe_eh_phase_ctl.json, 2 of 2 GREEN):
+- phase 1: before deck 36 decktop 1003, after hand gains 1003.
+- phase 2 (Main Phase): identical, hand gains 1003.
+So the add was never phase-gated in that cell. The reason is in the harness: the summon_trigger act runs a Standby tick itself
+(duel_harness.gd:6141 calls CustomEffectsMonsters1.on_standby_tick inside that branch), so any summon_trigger cell fires 3154's
+Standby effect whatever phase the cell declares. The earlier cell proved the handler runs, not that the Standby phase drives it.
+
+The dedicated route does not fire it either. act kind standby (kind standby, p 0, turn_p 0, answers [0]) with 3154 on the
+board and 1003 on top of the deck: no board delta, PUMP GAP "1 of 1 declared answers were never used", expect hand.has:1003 false.
+Same with answers [1]. Its control (2557 on the board instead of 3154) is unchanged as it should be, so the pair says nothing about
+the route beyond "the cell did not reach the handler". probe_eh_class_ep.json.
+
+End Phase, same shape: act kind m2_phase with which=ep, 3153 Lady Heat plus a second HERO on the board, answers [0] and then [1].
+M2PHASE state shows lp 8000 and the same board, declared answer unused, expect p1.lp:7600 false. 3153 does have a handler in
+on_end_phase (custom_effects_monsters_2.gd:2083, gated on pl == turn_p), and the act does call on_end_phase (duel_harness.gd:5457),
+so the gap is in what my cell hands that function, not in a missing card handler. Control with no Lady Heat: unchanged, as expected.
+
+Status of the class routes, end of night:
+- Normal Summon: proven, five of six cards fire and ask.
+- Standby, End Phase, battle damage, hand-or-GY: NOT proven. Each needs its own driver work before it can measure a card.
+- Battle damage and hand-or-GY: no cell of mine has driven bat or core_hand_action at all.
+The Fusions pass has not started.
