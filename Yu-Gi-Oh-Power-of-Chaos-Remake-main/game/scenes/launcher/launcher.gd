@@ -135,6 +135,7 @@ func _ready() -> void:
 	_controls.exit_requested.connect(_request_exit)
 	_controls.update_requested.connect(_request_update)
 	_controls.card_code_requested.connect(_open_card_code)
+	_release_footer.bottom_offset = 32.0
 	add_child(_release_footer)
 	UpdateFeed.changed.connect(_update_badge)
 	_update_badge()
