@@ -3602,3 +3602,13 @@ strip directly.
 
 **The deck-code work, settled by content.** `f99ea8ae`, `5d777d16`, `6a31da14` and `82c0b8f2` are in .113's tree (`a6a2a070`), and the test is a diff against the series tip, not ancestry: `deck_code_dialog.gd` there is byte-identical to `6a31da14`'s post-image, `deck_import_picker.gd` to `82c0b8f2`'s, `deck_editor.gd` to `9590bf59`'s. `22d3904f`'s `Vector2(0, 160)` is superseded by `82c0b8f2`'s `ROW_H * 4.0 + ROW_GAP * 3.0` in the same series, so the import button fix is in .113 in its later form. `659b6dd7` is the .110 version stamp, superseded by .113's own. So the code-field fix and the picker tail did reach .113.
 
+### 77. A control's claim must be false about the card, and its inversion shows as CONTROL BROKEN (2026-12-07)
+
+A control cell declares a claim and carries `expect_fail: true`, so it is green when its claim is FALSE. A sound control therefore declares a claim that is false about the card: the claim fails, the control goes green, and `CONTROL OK` means the harness can see a failed assertion. A control that declares the card's REAL behaviour has a claim that passes, nothing fails, and the cell reports `CONTROL BROKEN: no check of its own failed, so this control cannot detect a wrong result`.
+
+So the inversion signature is CONTROL BROKEN, not a green, and a control cannot be judged without the card's text. Comparing the control's expect keys to its subject's cannot separate a sound control from an inverted one: both shapes are identical in the fixture. Measured across 52 controls in 54 fixture files: 46 sound, 6 inverted, 0 unjudged. The six were the 1048 trio (claim "stays face-down" is what the card does), Shadow Tamer 2728 (the control matched the card and the subject did not), and the native_drive "no answers" control, whose expect was identical to its own subject's.
+
+An earlier reading of the same data said "52 controls carry expect_fail with dict expects, therefore the inversion is in the data". That was wrong as stated: the flag is uniform and correct. The question was always whether each control's claim is false about its card, and 46 of 46 judged were. The difference between "the data is inverted" and "one card's text was read wrongly and copied into three fixtures" is the whole finding.
+
+**A timeout kill is void, not evidence.** A run killed by the caller's timeout says nothing about the code under test: it is VOID for the caller's patience, not a fact about the code. This lane lost a diagnosis to that this morning, and the next reader will lose the same one without the line here.
+
