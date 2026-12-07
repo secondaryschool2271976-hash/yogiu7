@@ -226,15 +226,40 @@ func _show_failure() -> void:
 	_dialog.size = Vector2i(560, 200)
 
 
+var _body_scroll: ScrollContainer = null
+
+
 func _setup_review() -> void:
 	_dialog.wrap_controls = false
 	_dialog.dialog_autowrap = true
 	_dialog.dialog_hide_on_ok = true
 	_dialog.add_child(_review)
 	_review.add_theme_constant_override("separation", 10)
-	_review.add_child(_update_message)
+	# El cuerpo va dentro de un scroll: las notas pueden ser mas largas que cualquier alto que
+	# quepa en pantalla, y sin scroll el texto se sale por debajo y la fila de botones lo tapa.
+	_body_scroll = ScrollContainer.new()
+	_body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_body_scroll.custom_minimum_size = Vector2(500, 0)
+	_body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_review.add_child(_body_scroll)
+	_body_scroll.add_child(_update_message)
 	_update_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_update_message.custom_minimum_size = Vector2(500, 0)
+	_update_message.custom_minimum_size = Vector2(492, 0)
+
+
+## Alto del aviso: se medía 220 fijo y el cuerpo arabe envuelve a cinco lineas, asi que la fila de
+## botones se dibujaba encima del texto. Se mide el texto envuelto al ancho real y el alto sale de
+## ahi; el suelo es el de antes y el techo el de la pantalla.
+func _notice_height(width: int, floor_h: int) -> int:
+	var font := _update_message.get_theme_font("font")
+	var fs := _update_message.get_theme_font_size("font_size")
+	var body := 0.0
+	if font != null:
+		var align := HORIZONTAL_ALIGNMENT_RIGHT if Assets.lang == "a" else HORIZONTAL_ALIGNMENT_LEFT
+		body = font.get_multiline_string_size(_update_message.text, align, float(width - 60), fs).y
+	var h := int(ceil(body)) + 150
+	return clampi(maxi(floor_h, h), floor_h, 560)
 
 
 func _show_notice() -> void:
@@ -251,8 +276,9 @@ func _show_notice() -> void:
 	if notes.is_empty():
 		notes = _tr("الإصدار \u200e%s\u200e جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version
 	_update_message.text = "%s\n\n%s" % [_tr("الإصدار \u200e%s\u200e جاهز للتنزيل.", "La versión %s está lista para descargar.", "Version %s is ready to download.") % version, notes]
-	_dialog.popup_centered(Vector2i(560, 220))
-	_dialog.size = Vector2i(560, 220)
+	var notice_h := _notice_height(560, 220)
+	_dialog.popup_centered(Vector2i(560, notice_h))
+	_dialog.size = Vector2i(560, notice_h)
 
 
 func _open_download() -> void:
