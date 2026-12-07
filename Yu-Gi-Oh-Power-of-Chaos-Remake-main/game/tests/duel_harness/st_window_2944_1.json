@@ -1,0 +1,48 @@
+{
+ "_note": "2944 Anti-Spell, SET in zone 5, read through the harness 'window' step: it writes a real chain entry (0xa15e80) and calls the engine's own response search f552090, which walks f551dc0 over zones 5..10 with the entry as 'other'. This is the response window, not the card-menu mask (f570e50 -> f551c40/f551cb0, which pass 0). Record-only for the first measurement: whether a set chain_negate card is offered here is not yet known. Out of scope: f551dc0:843 refuses a face-down card unless its effect id is 0x594/0x3f9/0x52c/0x5fc or CustomCardEffects.handles() covers it.",
+ "scenarios": [
+  {
+   "name": "W2944 set, opponent Spell in the chain",
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "record_only": true,
+   "record_reason": "first measurement of the engine's response search for a set chain_negate card; the expectation is not yet known",
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "window",
+      "card": 1027,
+      "zone": 11,
+      "owner": 1,
+      "p": 0
+     }
+    ]
+   }
+  }
+ ]
+}
