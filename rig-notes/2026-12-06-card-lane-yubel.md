@@ -210,3 +210,78 @@ Green-after, probe_3174_fixed.json, 3 of 3 GREEN:
 - EH-3174E 1034 in the deck -> 1034 reaches the hand (deck loses it).
 - EH-3174F 1003 in the deck -> 1003 reaches the hand.
 - EH-CTRL2 3273 Solid Soldier, same probe shape -> Stratos 3159 still lands in zone 1. Control green.
+
+## Elemental HERO effect census: what one summon-shaped cell can measure
+
+Base: 605eff2e (build-100 tree), harness X11, engine md5 e7c4a51257d1382cf6342e4c1aae3e8d.
+Fixtures committed on card-fix-hero-ids at 7817f852, attached as a patch, not pushed to this branch.
+
+### The 24-cell reread does not answer "does the card do something"
+
+probe_eh_reread.json, 24 effect monsters, one stocked board, answers [1] and list_picks [0].
+Run: executed=24, asserted=23, 1 GREEN (3271), 23 RED, failed=47 guards=45.
+
+Classified by board delta and PROMPT LEFT OPEN, only three changed the board:
+- 3158 Ocean: GY [3159] -> hand gets 3159, GY emptied.
+- 3159 Stratos: deck 40 -> 39, hand gets 3159. The deck held a copy of the field card (see below), so the added
+  card is the field card's copy; the add branch itself fired.
+- 3271 Liquid Soldier: field zone 2 gets 3159@1800 out of the GY.
+Every other cell left the board byte-identical and printed PUMP GAP "1 of 1 declared answers were never used"
+plus "declared list_picks were never used (no list window opened)". No prompt opened, so the effect never reached
+a decision point: the fixture's deck is 40 filler Traps plus one deck_top 3187 and its board is fixed, so a search
+for Polymerization finds none. 3174 Blazeman is the proof: GREEN when 1003 or 1034 is on top of the deck, inert
+here where the deck holds neither. This cell cannot be read as "2 of 24 work".
+
+### The trigger each card's own text names
+
+- Normal Summon trigger: 2556 (draw 2, needs an empty hand and board), 2562 (gemini re-summon), 3159, 3174,
+  3271, 3273. Six of the 24.
+- Standby Phase: 3154 (add Polymerization), 3158 (return a HERO).
+- End Phase: 3153 (burn).
+- Battle or damage: 3149 (piercing), 3157, 3269, 3270, 3201, 3272.
+- Continuous, no activation: 2570 (unaffected by Traps), 3152 (ATK gain).
+- Hand, GY or other event: 3166 (discard from hand), 3175 (GY no-Tribute Summon), 3187 (Special Summon or sent to
+  GY), 3206 (cannot be Normal Summoned), 3212 (opponent declares an attack), 3214 (ignition, reveal a Fusion),
+  3227 (quick effect, discard).
+A summon-shaped cell can only ever measure the first six. The other 18 need their own trigger route.
+
+### Normal Summon class, measured
+
+- NS-3174 GREEN: field 3174, 1003 on top of the deck -> hand gets 1003, deck 36 -> 35.
+- NS-3273 GREEN: field 3273, 2556 in hand -> 2556 Special Summoned from the hand into zone 1.
+- NS-3271 GREEN (second run, list row 0 declared): GY 2556 -> field zone 1, the GY list window opened and the
+  declared row was used. The first run was RED only because no list_picks was declared; the card fired in it too.
+- NS-2556 GREEN (second run): hand cleared, 2555 on top of the deck -> hand [2555, 2521], the two drawn cards.
+- 3159: covered by the seed_deck40 pair below.
+- 2562 Neos Alius: untested. It is a gemini, so it needs a second Normal Summon, not this cell shape.
+So 5 of the 6 Normal Summon cards fire and ask. Nothing in this class is inert.
+
+### Standby route works
+
+CLASS-STANDBY 3154 Woodsman GREEN: field 3154, phase 1, 1003 on top of the deck -> hand gets 1003. The phase key
+drives the Standby handler, so the rest of that class can be measured card by card.
+End Phase, battle-damage and hand-or-GY routes: not measured. The harness has ends, bat and hand_act keys, but no
+cell of mine has used them yet, so the route is unproven for those three classes.
+
+### The deck holds a copy of the field card (fixture artifact, not a game bug)
+
+The harness builds a player's deck as filler + declared hand + declared field cards + deck_top (duel_harness.gd
+mkdeck). So a deck search by a card that is itself on the field finds its own copy, and choose_pile_card
+(custom_duel_ops.gd:5190) scores by ATK, so the copy wins over a weaker declared top card. Stratos 3159 (1800)
+beats Avian 2555 (1000) and Bubbleman 2556 (800), which is why both 2555 and 2556 on top handed back 3159.
+seed_deck40 keeps field cards out of the deck. probe_ro_deckpath.json, 3 of 3 GREEN on both drivers:
+- RO-E1: 2555 on top -> hand 2555, field {0: 3159@1800}.
+- RO-E2: 2556 on top -> hand 2556, field {0: 3159@1800}.
+- RO-E3: 2555 and a second 3159 declared in the deck -> hand 3159, not 2555 (the scored pick), field unchanged.
+Rule from here: every deck-search cell uses seed_deck40, and an existing filler-path cell that reads red gets
+re-run with seed_deck40 before anyone calls the card broken.
+
+### Record-only driver, 38c6c795
+
+- RO-B (Blazeman 3174, no answers declared in either slot) prints PROMPT LEFT OPEN, no CHOICE line, no PUMP GAP
+  and no DLG GUARD line. Its prompt is the ask_optional yes/no, which is not the custom-prompt path the guard sits
+  on, so there was no charge to lose. X11, not headless.
+- The auditor's guard_undeclared_prompt.json (md5 408276095817de54c18a68b0008389c2) on 38c6c795 prints, in order:
+  PUMP GAP "custom prompt ... answered 0 by default", LIVE_CHOICE dialog 0, DLG GUARD "answered 0 with NO declared
+  answer for it (fallback)", then UNDECLARED GUARD, and the cell is RED with its three expects passing.
+  Trailer dlg_fallback_cells=1 dlg_fallbacks=1. The guard still charges.
