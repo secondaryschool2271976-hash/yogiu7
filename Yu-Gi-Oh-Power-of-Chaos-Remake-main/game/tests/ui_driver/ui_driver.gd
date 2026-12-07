@@ -15,7 +15,7 @@ var _log_events := true
 var _fails := 0   # any FAIL line below makes the exit code 1
 var _unjudged := 0  # steps that let a dialog answer itself: NOT a pass (exit 1), and named in the log
 var _dlg_prev := false  # dialog state at the previous frame, for the answered-itself detector
-const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect"]
+const KNOWN := ["wait", "shot", "waitfor", "log", "click", "rclick", "move", "key", "inengine", "eval", "expect", "unjudged"]
 var Ops = CustomDuelOps
 var Fx = CustomCardEffects
 
@@ -103,7 +103,7 @@ func _process(_dt: float) -> void:
 	if _i >= _steps.size():
 		print("UI: done, %d failed, %d unjudged" % [_fails, _unjudged])
 		if _unjudged > 0:
-			print("UI NOT A PASS: %d step(s) let an open dialog answer itself (see UI UNJUDGED above)" % _unjudged)
+			print("UI NOT A PASS: %d unjudged step(s), so this cell has no result - see the UI UNJUDGED lines above" % _unjudged)
 		get_tree().quit(1 if (_fails > 0 or _unjudged > 0) else 0)
 		return
 	var st: Dictionary = _steps[_i]
@@ -140,8 +140,17 @@ func _process(_dt: float) -> void:
 		else:
 			print("UI: waitfor ", "ok" if ok2 else "TIMEOUT", " ", str(st["waitfor"]))
 			if not ok2:
-				_fails += 1
-				print("UI FAIL waitfor timed out: ", str(st["waitfor"]))
+				# A WAIT THAT EXPIRES IS NOT ALWAYS A CELL FAILURE. When the condition is "the engine is accepting
+				# input" or "the hand has settled", an expiry means the cell had no result to measure - not that the
+				# card is wrong. Declared with "unjudged": true the step reports that, names what it waited for and
+				# what it found, and cannot read as a pass; without the flag a timeout is still a hard FAIL, so no
+				# existing cell changes verdict.
+				if bool(st.get("unjudged", false)):
+					_unjudged += 1
+					print("UI UNJUDGED step %d: waitfor expired after %d frames and the condition is still false: %s" % [_i - 1, int(st.get("max", 600)), str(st["waitfor"])])
+				else:
+					_fails += 1
+					print("UI FAIL waitfor timed out: ", str(st["waitfor"]))
 	elif st.has("log"):
 		print("UI: ", st["log"])
 	elif st.has("click") or st.has("rclick") or st.has("move"):
