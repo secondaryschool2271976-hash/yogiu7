@@ -3619,4 +3619,5 @@ An earlier reading of the same data said "52 controls carry expect_fail with dic
 Three cells plus their controls, each driven through `card_action` action 1 with a real click on the target: 500 Man-Eater Bug, 540 Hane-Hane, 640 Invader of the Throne. Measured `executed=6 asserted=18 failed=0 guards=0`, exit 0, and each control RED as intended (`CONTROL OK`). The 640 control prints four WRONG PLAYER warnings, which the control switch makes legitimate.
 
 **The limit belongs next to the cells.** `card_action` is Core only, so a Joey cell has no click route at all. Do not write a Joey designation cell expecting one: the route does not exist, and that absence is not a missing fixture.
+**Every verdict names its worktree.** A verdict recorded here states which worktree it ran in and whether that worktree was imported fresh. A tree that boots with autoload compile errors and still drives the duel core can hand back a green nobody can defend, so the state of the tree is part of the measurement, not a footnote beside it.
 
