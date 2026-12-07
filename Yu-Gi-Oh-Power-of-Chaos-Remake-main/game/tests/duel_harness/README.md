@@ -414,8 +414,28 @@ any register in this harness:
 
 `0xa133f2` bits 1-3 are the phase the engine REPORTS. Writing 4 or 5 into them does not run the engine's
 phase-entry step, so a fixture that sets the byte and then expects an End-Phase trigger to fire looks like a
-phase test and silently measures nothing. The engine enters a phase through a step, and the op for it is
-`{"op": "end_phase", "p": 0}` driven from act kind `st_native` with steps, the way `reborn_ra.json` does it.
+phase test and silently measures nothing.
+
+**Which address is the phase, and which ones only look like it** (2026-12-07). The phase is
+`(u8(0xa133f2) >> 1) & 7` for Yugi and Kaiba and `(u8(JoeyMem.TURN) >> 1) & 7` for Joey; it reads **2 at duel
+start**, which is MP1. Two neighbours get mistaken for it: **`0xa13412` is a sub-state byte**, not the phase -
+`duel_base.gd:477` names it ("0 take command, 1 execute, 2 after execute"), which is why it reads 0 and 1 in
+every state and why a lane believed it; and **`0xa161cb` reads 17 always**. A value that moves is easy to
+mistake for the thing you asked about.
+
+**To enter a phase, use `{"op": "enter_phase", "phase": N}` on act kind `st_native`** (added 2026-12-07). It
+enqueues the engine's own phase-change command (`0x50 + N` -> `f402840` in `duel_cmds.gd`, which flips the nibble
+and presents the change; the player rides in bit 15 of the command word) and then runs the engine's command
+executor, because in `GAME_NORMAL` `frame()` runs the `f53dbf0` state machine and never calls `exec_commands`.
+It prints `ENTER_PHASE before=/after=/frames=`. Measured: MP1 -> BP on 2870's own zone, `before=2 after=3
+frames=2`, GREEN; the control that claimed it stayed in MP1 went RED. `probes/probe_enter_phase.json` is the
+green cell. This is what a cell needing MP2 uses: two of these (2 -> 3 -> 4), and the phase-gated effect then
+runs on a board the engine actually put in that phase.
+
+**`{"op": "end_phase", "p": 0}` does NOT enter a phase.** It runs the custom End-Phase hooks
+(`CustomEffectsTraps/Spells/Monsters1/Monsters2.on_end_phase`) for the player named by `tp`, which is a handler
+call and not a transition - it was described here as the phase-entry op, and that was wrong. Use it when the
+claim is about the hooks; use `enter_phase` when the claim is about the phase.
 Measured on the HERO census lane, not here: 3153 Lady Heat burns 8000 -> 7600 with two HEROs face up and
 7800 with one, through that op. The `dev_scenario_start` flag in normal_duel.gd (scenario keys
 `start_phase`/`start_turn`) sets a STARTING state and is the same trap: it puts the panel and the engine in

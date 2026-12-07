@@ -1,0 +1,33 @@
+{
+ "scenarios": [
+  {
+   "name": "ENTER_PHASE: MP1 -> BP through the engine's own command 0x53 (reads 3)",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 2870,
+    "loc": "field",
+    "z": 0,
+    "steps": [
+     {
+      "op": "enter_phase",
+      "phase": 3,
+      "p": 0,
+      "expect_phase": 3
+     }
+    ]
+   },
+   "expect": {
+    "p0.phase": 3
+   }
+  }
+ ]
+}

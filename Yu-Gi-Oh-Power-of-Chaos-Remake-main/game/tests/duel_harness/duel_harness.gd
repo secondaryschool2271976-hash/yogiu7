@@ -7983,6 +7983,40 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				eng.m.set_u16(0xa13404, aidx)
 				eng.m.set_u8(0xa1340d, 0)
 				print("  ST_NATIVE activate zone=%d id=%d face_up_before=%s" % [az, CustomDuelOps.zone_id(eng, spp, az), str(CustomDuelOps.is_face_up(eng, spp, az))])
+			elif sop == "enter_phase":
+				# THE ENGINE'S OWN PHASE CHANGE, not a byte poke. Commands 0x50-0x55 dispatch to f402840 (duel_cmds.gd),
+				# which flips the phase nibble in bits 1-3 of the turn byte and PRESENTS the change; writing the nibble
+				# directly (which several acts do as a precondition) enters nothing. The player rides in bit 15 of the
+				# command word (cmd_player() is m.u16(DuelMem.CMD) >> 15). In GAME_NORMAL frame() does NOT call
+				# exec_commands - it runs the f53dbf0 state machine - so this op calls the engine's own command
+				# executor directly and reports how many frames it took, rather than enqueueing and hoping.
+				# Keys: phase (2 = MP1, 3 = BP, 4 = MP2, 5 = EP), p (raw engine player, default the step's p),
+				# frames (cap, default 40), expect_phase (optional: the phase that must be reported afterwards).
+				var eph_p: int = int(stp.get("p", p))
+				var eph: int = int(stp.get("phase", 3))
+				var ph_addr: int = JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2
+				if eph < 2 or eph > 5:
+					print("  !! ENTER_PHASE bad phase %d (2=MP1 3=BP 4=MP2 5=EP)" % eph)
+					guard_failures += 1
+					failures += 1
+				else:
+					var ph_before: int = (eng.m.u8(ph_addr) >> 1) & 7
+					eng.enqueue((0x50 + eph) | ((eph_p & 1) << 15), 0, 0, 0)
+					print("  ENTER_PHASE p=%d target=%d before=%d queue=%d" % [eph_p, eph, ph_before, eng.m.u16(DuelMem.QUEUE_COUNT)])
+					var ph_frames: int = 0
+					for _epf in int(stp.get("frames", 40)):
+						var ph_busy: bool = eng.exec_commands()
+						ph_frames += 1
+						if eng.m.u16(DuelMem.QUEUE_COUNT) == 0 and not ph_busy:
+							break
+					var ph_after: int = (eng.m.u8(ph_addr) >> 1) & 7
+					print("  ENTER_PHASE after=%d frames=%d queue=%d" % [ph_after, ph_frames, eng.m.u16(DuelMem.QUEUE_COUNT)])
+					if stp.has("expect_phase"):
+						_asserted += 1
+						_sc_checks += 1
+						if int(stp["expect_phase"]) != ph_after:
+							print("  !! ENTER_PHASE expected %d, got %d" % [int(stp["expect_phase"]), ph_after])
+							failures += 1
 			elif sop == "end_phase":
 				# run the custom End Phase hooks (turn player = p) like the engine does at the end of the turn
 				# WHOSE TURN IT IS, when the cell says so. The hooks below gate on `pl == turn_p` (3153 Lady Heat:
