@@ -41567,6 +41567,81 @@
    "frame_type": "effect",
    "card_shape": "effect",
    "custom_effect": true
+  },
+  {
+   "index": 1908,
+   "internal_id": 3614,
+   "password": "32679370",
+   "names": {
+    "eng": "Hero Kid",
+    "ara": "الفتى الشجاع"
+   },
+   "descriptions": {
+    "eng": "When this card is Special Summoned: You can Special Summon any number of \"Hero Kid\"(s) from your Deck.",
+    "ara": "عند استدعاء هذه البطاقة بشكل خاص: يمكنك استدعاء أي عدد من \"الفتى الشجاع\" من مجموعتك بشكل خاص."
+   },
+   "atk": 300,
+   "defense": 600,
+   "level": 2,
+   "attribute": "earth",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_32679370.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "monster_kind": "effect",
+   "prop": 2767469628,
+   "frame_type": "effect",
+   "card_shape": "effect"
+  },
+  {
+   "index": 1909,
+   "internal_id": 3615,
+   "password": "74825788",
+   "names": {
+    "eng": "H - Heated Heart",
+    "ara": "القلب الحامي"
+   },
+   "descriptions": {
+    "eng": "Target 1 face-up monster you control; until the end of this turn, it gains 500 ATK, and if it attacks a Defense Position monster, inflict piercing battle damage to your opponent.",
+    "ara": "استهدف وحش 1 مكشوف تتحكم به؛ حتى نهاية هذا الدور، يكسب 500 نقطة هجوم، وإذا هاجم وحشا في وضعية الدفاع، ألحق ضررا نافذا بخصمك."
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_74825788.webp",
+   "effect_alias": 0,
+   "subcategory": "normal",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "custom_effect": false,
+   "prop": 23068672,
+   "frame_type": "spell",
+   "card_shape": "spell_normal"
   }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
