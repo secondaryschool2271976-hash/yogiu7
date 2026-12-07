@@ -1452,3 +1452,22 @@ Four queue entries added from another lane, not yet measured here: 2826 Gravekee
 2933 Old Vindictive Magician, 3098 Crimson Ninja. What that lane measured is a yes/no "Choose the target" dialog
 whose answer the card then ignores; whether the real UI offers a choice after that dialog is not established, so
 one of them gets a real-UI cell before anything is fixed.
+
+
+## 2870 and 2903 measured on a6a2a070: both ask and the row steers (2026-12-07)
+
+Both are the "guards then asks" shape, both driven through on_destroyed by battle (p1's 37 Gaia kills them on p0
+z0), both on the .113 cut with that tree's driver 2fa50034.
+
+- 2870 Pyramid Turtle: deck holding 29 Zombie Warrior and 555 The Wandering Doomed. Row 1 gives 29, row 0 gives
+  555, so the two rows produce different cards and the pick is the player's. GREEN both ways (2 asserts each).
+- 2903 Apprentice Magician: deck holding 103 Curtain of the Dark Ones and 178 Phantom Dewan. Row 1 gives 103, row 0
+  gives 178. GREEN both ways (2 asserts each).
+
+Instrument trap, and it cost one red that blamed the card: the list's row order is not the order deck_top is
+written in. deck_top [[29,555]] leaves 555 on top (the board print reads decktop=555), and the window lists the
+top card first, so row 1 was 29 and my "pick 555 at row 1" cell came back RED with 29 summoned - a correct card
+and a wrong cell. The pair of runs settles the mapping without needing to know the rule's preference, which is the
+cheaper way to prove a row steers: run both rows and require two different cards.
+
+Logs probe_2870_2903_row1_2fa50034 and probe_2870_2903_row0_2fa50034.
