@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "DS-CARD 1542 Spirit Message N: Destiny Board + Dark Sanctuary, 2 placements, the N lands in Monster Zone 1 as a Dark Sanctuary monster (ATK 0, Level 1) and leaves the hand",
+   "hand": [
+    [
+     1541,
+     1542,
+     1543,
+     1544
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1528,
+      "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "kind": "sanct_place",
+    "bz": 5,
+    "n": 2
+   },
+   "answers": [
+    1,
+    1
+   ],
+   "expect": {
+    "p0.field.1": 1542,
+    "p0.atk.1": 0,
+    "p0.level.1": 1,
+    "p0.hand.has:1542": false
+   }
+  }
+ ]
+}
