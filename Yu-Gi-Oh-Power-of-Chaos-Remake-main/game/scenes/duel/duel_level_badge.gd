@@ -9,7 +9,7 @@ extends "res://scenes/title/duel_level_strip.gd"
 ## ese panel se llena de nombre, tipo, texto y ATK/DEF y llega hasta y=568 en el lienzo de 800x600,
 ## asi que cualquier banda ahi dentro (y=500, y=480) queda tapada. Va en la franja libre entre la
 ## caja de LP del jugador (acaba en x=180) y la primera carta de la mano (empieza en x=288).
-const BADGE_WIDTH := 84.0
+const BADGE_WIDTH := 66.0
 
 
 func setup_on_duel(game_id: String, pos: Vector2) -> void:

@@ -185,7 +185,7 @@ func _ready() -> void:
 	if Game.duel_mode != 3 and Game.card_test_scenario.is_empty():
 		var badge: Node2D = load("res://scenes/duel/duel_level_badge.gd").new()
 		badge.name = "DuelLevelBadge"
-		badge.setup_on_duel(game, Vector2(200, 570))
+		badge.setup_on_duel(game, Vector2(196, 540))
 		add_child(badge)
 	_setup_field()
 	#481040: fases0xf0 (Kaiba/Yugi0xff), pilas0x100: las cartas tapan
