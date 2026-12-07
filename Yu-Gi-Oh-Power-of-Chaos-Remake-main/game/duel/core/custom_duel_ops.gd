@@ -5037,6 +5037,17 @@ static func _local_human_awaiting_pick(duel, p: int) -> bool:
 static var queued_ask_count: int = 0
 static var queued_pile_count := 0
 
+## PICK TRACE sink (build 115): duel_list_window keeps its on-screen label here while it is up, so the two
+## numbers the picker cannot know - the value handed to the engine and the index the effect receives - land
+## on the SAME overlay as the press numbers. A device report then shows press/close/handler together and
+## says which of the three moved. stdout gets the same text with a PICKLINE prefix for logcat.
+static var pick_trace_label: Label = null
+
+static func pick_trace_append(txt: String) -> void:
+	print("PICKLINE ", txt)
+	if pick_trace_label != null and is_instance_valid(pick_trace_label):
+		pick_trace_label.text = String(pick_trace_label.text) + "\n" + txt
+
 
 static func ask_or_queue(duel, p: int, ask: Callable) -> bool:
 	if bool(ask.call()):
@@ -5247,6 +5258,7 @@ static func finish_pile_pick(duel, marks: int, pick: Dictionary) -> void:
 				break
 	for k in duel.f4073e0():
 		duel.f407540(k, 0)
+	pick_trace_append("handler marks=%d keep=%s -> idx=%d (the pile index the effect receives)" % [marks, str(keep), idx])
 	if cb is Callable and (cb as Callable).is_valid():
 		(cb as Callable).call(idx)
 

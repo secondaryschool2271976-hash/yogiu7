@@ -860,4 +860,6 @@ func _trace_show(line: String) -> void:
 		_trace_layer.add_child(_trace_label)
 	_trace_label.text = line
 	_trace_label.visible = true
+	# Publish the label so the close and handler numbers append under the press line on this same overlay.
+	CustomDuelOps.pick_trace_label = _trace_label
 	_trace_until = Time.get_ticks_msec() / 1000.0 + PICK_TRACE_SECONDS

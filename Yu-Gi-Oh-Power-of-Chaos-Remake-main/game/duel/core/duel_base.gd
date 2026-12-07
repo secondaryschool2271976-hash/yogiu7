@@ -284,6 +284,14 @@ func list_close(value: int) -> void:
 	if list_open.has("custom_pick"):
 		list_open["custom_answer"] = value
 	call("f540d80", value)
+	if self is Duel:
+		# Native lists (no custom_pick) have no handler print of their own: the effect reads the choice back
+		# from engine memory (duel_cmds.gd:677, FUN_00540d80 -> 0xa16178). Read BETWEEN the two calls - the
+		# second one (0x42d8a0, the close) zeroes the field, so a read after both always shows 0 and would
+		# report a phantom defect on every native pick.
+		CustomDuelOps.pick_trace_append("close value=%d custom=%s mode=%d loc=%s engine_choice=%d" % [value, str(list_open.has("custom_pick")), int(list_open.get("mode", 0)), str(list_open.get("loc", "-")), int((self as Duel).m.u32(0xa16178))])
+	else:
+		CustomDuelOps.pick_trace_append("close value=%d custom=%s mode=%d loc=%s" % [value, str(list_open.has("custom_pick")), int(list_open.get("mode", 0)), str(list_open.get("loc", "-"))])
 	call("f540d80", 0)
 
 
