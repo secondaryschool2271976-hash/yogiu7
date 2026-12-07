@@ -927,6 +927,30 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
 	if CustomLegendary.handles(cid):
 		CustomLegendary.on_summon(duel, p, z, cid, kind)
+	if cid == 3235 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel):
+		# Elemental HERO Necroid Shaman: "When this card is Special Summoned: Target 1 monster your opponent
+		# controls; destroy that target, then Special Summon 1 monster from your opponent's Graveyard to their
+		# side of the field." The target is the first face-up monster, left to right, so the cell is
+		# deterministic. The revive is a SECOND step: if the opponent's Graveyard holds no monster the
+		# destruction still happens and nothing is revived, which is the clause, not a failure.
+		var nc_target: int = -1
+		for nz in 5:
+			if CustomDuelOps.zone_idx(duel, opp, nz) != 0 and CustomDuelOps.is_face_up(duel, opp, nz):
+				nc_target = nz
+				break
+		if nc_target >= 0:
+			CustomDuelOps.destroy_zone(duel, opp, nc_target)
+			var nc_rev: int = -1
+			for nj in CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_GRAVE):
+				var nei: int = CustomDuelOps.pile_idx(duel, opp, CustomDuelOps.LOC_GRAVE, nj)
+				if nei != 0 and not CustomDuelOps.is_spell(duel, nei) and not CustomDuelOps.is_trap(duel, nei):
+					nc_rev = nj
+					break
+			if nc_rev >= 0:
+				# No free-zone precondition here: special_summon_from_pile defers itself when the zone the
+				# destruction freed is still held by the engine's queue, and a guard here turned that deferral
+				# into a silent skip (measured: the target was destroyed and nothing revived).
+				CustomDuelOps.special_summon_from_pile(duel, opp, CustomDuelOps.LOC_GRAVE, nc_rev, opp, true, false)
 	if cid == 3179 or cid == 3180: # Ojama King / Ojama Knight: lock Monster Zones of the opponent
 		CustomOjama.on_summon(duel, p, z, cid, kind)
 	CustomOjama.on_summon_blue_red(duel, p, cid, kind)  # Ojama Red (3253): Normal Summon only
