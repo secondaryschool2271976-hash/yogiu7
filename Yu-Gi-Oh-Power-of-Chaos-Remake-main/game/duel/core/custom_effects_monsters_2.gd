@@ -2076,7 +2076,8 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 							elif bb_nz >= 0:
 								# Destroyed by battle: the card is not in the GY yet, so the equip is finished when it gets there
 								CustomDuelOps.state(duel).get_or_add("bb_pending", {})[str(p)] = bb_nz)
-					CustomDuelOps.optional_effect(duel, p, 3141, bb_summon)
+					# Same queued zone->GY race as 2870: the summoned Red-Eyes would be taken by it.
+					CustomDuelOps.defer_until_grave(duel, p, 3141, func() -> void: CustomDuelOps.optional_effect(duel, p, 3141, bb_summon))
 		3133: # Red-Eyes Alternative Black Dragon: SS a Level 7 or lower Red-Eyes from the GY
 			if (by_battle or opp_effect) and not CustomDuelOps.is_necrovalley_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var alt_flt := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7 and CustomDuelOps.raw_id(d, idx) != 3133 and CustomDuelOps.raw_id(d, idx) != 2627
