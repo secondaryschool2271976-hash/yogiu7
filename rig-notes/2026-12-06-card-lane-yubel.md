@@ -1199,3 +1199,28 @@ in the log), while the same drive fuses 2559 in the next cell (E2 GREEN). So the
 and stays RED: `yubel_3233_fuse.json` E2 is the green control that proves the drive works, E1 is the cell waiting
 for the gate. Next lane: the engine builds its fusion option list from the pack's own card records, so 3233 has to
 become offerable there (its record's material data) before the burn can be measured through the native flow.
+
+## HANDOVER: the one thing between the Yubel set and complete (2026-12-07)
+
+Read these four points in order before touching 3233 again.
+
+1. **3233 must become offerable in the engine's own fusion option list.** The clause is built and the burn is
+   count-driven; nothing in the card code is missing. The card simply never appears as a fusion the player can
+   pick, so the burn can never fire.
+2. **That list is built from the pack's card records**, not from `EXTRA_FUSION_RECIPES`. A recipe entry only
+   decides how the swap accepts a material; it does not make the engine list the Fusion in the first place.
+3. **Evidence, measured:** with Polymerization 1003 face-up and the materials in hand, the `fgate2` drive on 3233
+   leaves `a16104 = 0` with every material slot empty (`FG2 settle1..9` in the log), while the identical drive
+   fuses 2559 in the next cell of the same fixture. Reproduce with `tests/duel_harness/yubel_3233_fuse.json`
+   (E2 GREEN, E1 RED).
+4. **The two-material cell is written and waiting**: `yubel_3233_fuse.json` E1 asserts 3233 on the field with
+   3230 and 2555 gone to the GY and the opponent at 7000. It needs the gate, not new assertions.
+
+What the gate probe already rules out (`tests/duel_harness/probe_3233_gate.json`, commit a482bc4e):
+- It is NOT a general refusal of recipe cards. 2560 Flame Wingman - Infernal Rage and 2569 Thunder Giant - Voltic
+  Thunder are both recipe-only, both spec materials, and both fuse on the same drive (GATE A, GATE B GREEN).
+- It is NOT the name-based `SPEC_YUBEL` I added. 3233 was re-run with the recipe written as a plain id
+  `[3230, SPEC_EFFECT]` and the gate still refused it.
+So the difference is 3233 as a card: the engine has no fusion record for it, while 2560 and 2569 have one. First
+step for the next lane is to compare what the pack holds for 2560/2569 against 3233 - if the port synthesizes a
+record for added cards, that synthesis is where 3233 falls out.
