@@ -1116,3 +1116,24 @@ Green-after: 3 of 3 GREEN, 3 asserts.
 Still untouched on 3232: "If this card is Special Summoned: You can add 1 'Yubel'-mentioning Spell/Trap from your Deck
 to your hand, or Set it" and "If this card is destroyed: You can Special Summon 1 of your 'Yubel' that is banished or
 in your hand, Deck, or GY." 3233 remains untouched in full.
+
+## 3232 Spirit of Yubel: remaining two clauses (commit 98dd9107)
+
+### Add-or-Set a "Yubel"-mentioning Spell/Trap: implemented, unmeasurable
+`YUBEL_MENTIONING_ST` in `duel/core/custom_effects_monsters_2.gd` is empty on purpose. Measured over all 816
+rows of `assets/cards/extra_cards.json`: no Spell or Trap prints "Yubel" (the only hits are 3230-3234 plus
+2563 Neos Kluger and 3296 Neos Wiseman). The clause is written against the table and gated on the Special
+Summon (hopt slot 2, slot 1 being the attack-declaration summon), so when such a card ships its id goes in the
+table and the clause works with no other change. Reason in one line: no legal target exists in the pool.
+
+### Destroyed-revive: measured
+`YUBEL_NAME_IDS = [3230, 3231, 3234]`. A substring match on "yubel" was wrong: it let 3232 revive itself, and
+control E3 caught it (3232 came back with only 3234 in the GY). `ss_route_ok` still applies, so 3231/3234 are
+refused unless their own named card is the one summoning; today the clause legally reaches 3230 and another
+3232 only. Location order is card-text order (banish, hand, Deck, GY) and the first legal copy is taken, so the
+clause raises one prompt, not two.
+
+Fixture `tests/duel_harness/yubel_3232_revive.json` 3/3 GREEN after; red-before on the pristine tree: E1 RED
+("answer unused" - the optional was never raised), E2/E3 GREEN. E3 gained `"answers": [1]` with this unit so the
+prompt is consumed rather than left open; on the pristine tree that answer is unused, so E3 is red-before too
+and its green can only come from the new code.
