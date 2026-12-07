@@ -75,7 +75,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 2977
+}
 },
 {
 "op": "sweep_probe",
@@ -160,7 +163,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 2978
+}
 },
 {
 "op": "sweep_probe",
@@ -245,7 +251,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 2979
+}
 },
 {
 "op": "sweep_probe",
@@ -330,7 +339,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 2980
+}
 },
 {
 "op": "sweep_probe",
@@ -415,7 +427,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 2982
+}
 },
 {
 "op": "sweep_probe",
@@ -500,7 +515,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 2984
+}
 },
 {
 "op": "sweep_probe",
@@ -585,7 +603,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 2985
+}
 },
 {
 "op": "sweep_probe",
@@ -670,7 +691,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 2988
+}
 },
 {
 "op": "sweep_probe",
@@ -755,7 +779,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3003
+}
 },
 {
 "op": "sweep_probe",
@@ -840,7 +867,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3004
+}
 },
 {
 "op": "sweep_probe",
@@ -925,7 +955,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3005
+}
 },
 {
 "op": "sweep_probe",
@@ -1010,7 +1043,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3006
+}
 },
 {
 "op": "sweep_probe",
@@ -1095,7 +1131,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3007
+}
 },
 {
 "op": "sweep_probe",
@@ -1180,7 +1219,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3008
+}
 },
 {
 "op": "sweep_probe",
@@ -1265,7 +1307,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3009
+}
 },
 {
 "op": "sweep_probe",
@@ -1350,7 +1395,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3010
+}
 },
 {
 "op": "sweep_probe",
@@ -1435,7 +1483,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3011
+}
 },
 {
 "op": "sweep_probe",
@@ -1520,7 +1571,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3012
+}
 },
 {
 "op": "sweep_probe",
@@ -1605,7 +1659,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3013
+}
 },
 {
 "op": "sweep_probe",
@@ -1690,7 +1747,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3014
+}
 },
 {
 "op": "sweep_probe",
@@ -1775,7 +1835,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3015
+}
 },
 {
 "op": "sweep_probe",
@@ -1860,7 +1923,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3016
+}
 },
 {
 "op": "sweep_probe",
@@ -1945,7 +2011,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3017
+}
 },
 {
 "op": "sweep_probe",
@@ -2030,7 +2099,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3018
+}
 },
 {
 "op": "sweep_probe",
@@ -2115,7 +2187,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3024
+}
 },
 {
 "op": "sweep_probe",
@@ -2200,7 +2275,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3037
+}
 },
 {
 "op": "sweep_probe",
@@ -2285,7 +2363,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3040
+}
 },
 {
 "op": "sweep_probe",
@@ -2370,7 +2451,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3041
+}
 },
 {
 "op": "sweep_probe",
@@ -2455,7 +2539,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3042
+}
 },
 {
 "op": "sweep_probe",
@@ -2540,7 +2627,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3043
+}
 },
 {
 "op": "sweep_probe",
@@ -2625,7 +2715,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3044
+}
 },
 {
 "op": "sweep_probe",
@@ -2710,7 +2803,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3045
+}
 },
 {
 "op": "sweep_probe",
@@ -2795,7 +2891,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3047
+}
 },
 {
 "op": "sweep_probe",
@@ -2880,7 +2979,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3050
+}
 },
 {
 "op": "sweep_probe",
@@ -2965,7 +3067,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3051
+}
 },
 {
 "op": "sweep_probe",
@@ -3050,7 +3155,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3052
+}
 },
 {
 "op": "sweep_probe",
@@ -3135,7 +3243,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3053
+}
 },
 {
 "op": "sweep_probe",
@@ -3220,7 +3331,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3054
+}
 },
 {
 "op": "sweep_probe",
@@ -3305,7 +3419,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3055
+}
 },
 {
 "op": "sweep_probe",
@@ -3390,7 +3507,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3067
+}
 },
 {
 "op": "sweep_probe",
@@ -3475,7 +3595,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3068
+}
 },
 {
 "op": "sweep_probe",
@@ -3560,7 +3683,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3073
+}
 },
 {
 "op": "sweep_probe",
@@ -3645,7 +3771,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3075
+}
 },
 {
 "op": "sweep_probe",
@@ -3730,7 +3859,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3076
+}
 },
 {
 "op": "sweep_probe",
@@ -3815,7 +3947,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3077
+}
 },
 {
 "op": "sweep_probe",
@@ -3891,7 +4026,7 @@
 },
 {
 "op": "expect_fd",
-"z": 5,
+"z": 10,
 "card": 3078
 },
 {
@@ -3900,7 +4035,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.10": 3078
+}
 },
 {
 "op": "sweep_probe",
@@ -3985,7 +4123,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3079
+}
 },
 {
 "op": "sweep_probe",
@@ -4070,7 +4211,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3080
+}
 },
 {
 "op": "sweep_probe",
@@ -4155,7 +4299,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3081
+}
 },
 {
 "op": "sweep_probe",
@@ -4240,7 +4387,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3082
+}
 },
 {
 "op": "sweep_probe",
@@ -4325,7 +4475,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3083
+}
 },
 {
 "op": "sweep_probe",
@@ -4410,7 +4563,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3091
+}
 },
 {
 "op": "sweep_probe",
@@ -4495,7 +4651,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3095
+}
 },
 {
 "op": "sweep_probe",
@@ -4580,7 +4739,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3096
+}
 },
 {
 "op": "sweep_probe",
@@ -4665,7 +4827,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3102
+}
 },
 {
 "op": "sweep_probe",
@@ -4750,7 +4915,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3103
+}
 },
 {
 "op": "sweep_probe",
@@ -4835,7 +5003,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3104
+}
 },
 {
 "op": "sweep_probe",
@@ -4920,7 +5091,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3105
+}
 },
 {
 "op": "sweep_probe",
@@ -5005,7 +5179,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3106
+}
 },
 {
 "op": "sweep_probe",
@@ -5090,7 +5267,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3107
+}
 },
 {
 "op": "sweep_probe",
@@ -5175,7 +5355,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3108
+}
 },
 {
 "op": "sweep_probe",
@@ -5260,7 +5443,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3110
+}
 },
 {
 "op": "sweep_probe",
@@ -5345,7 +5531,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3111
+}
 },
 {
 "op": "sweep_probe",
@@ -5430,7 +5619,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3112
+}
 },
 {
 "op": "sweep_probe",
@@ -5515,7 +5707,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3114
+}
 },
 {
 "op": "sweep_probe",
@@ -5600,7 +5795,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3117
+}
 },
 {
 "op": "sweep_probe",
@@ -5685,7 +5883,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3118
+}
 },
 {
 "op": "sweep_probe",
@@ -5770,7 +5971,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3119
+}
 },
 {
 "op": "sweep_probe",
@@ -5855,7 +6059,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3120
+}
 },
 {
 "op": "sweep_probe",
@@ -5940,7 +6147,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3130
+}
 },
 {
 "op": "sweep_probe",
@@ -6025,7 +6235,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3131
+}
 },
 {
 "op": "sweep_probe",
@@ -6110,7 +6323,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3132
+}
 },
 {
 "op": "sweep_probe",
@@ -6195,7 +6411,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3134
+}
 },
 {
 "op": "sweep_probe",
@@ -6280,7 +6499,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3135
+}
 },
 {
 "op": "sweep_probe",
@@ -6365,7 +6587,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3137
+}
 },
 {
 "op": "sweep_probe",
@@ -6450,7 +6675,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3143
+}
 },
 {
 "op": "sweep_probe",
@@ -6535,7 +6763,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3144
+}
 },
 {
 "op": "sweep_probe",
@@ -6620,7 +6851,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3155
+}
 },
 {
 "op": "sweep_probe",
@@ -6705,7 +6939,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3156
+}
 },
 {
 "op": "sweep_probe",
@@ -6790,7 +7027,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3160
+}
 },
 {
 "op": "sweep_probe",
@@ -6875,7 +7115,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3161
+}
 },
 {
 "op": "sweep_probe",
@@ -6960,7 +7203,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3162
+}
 },
 {
 "op": "sweep_probe",
@@ -7045,7 +7291,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3163
+}
 },
 {
 "op": "sweep_probe",
@@ -7130,7 +7379,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3164
+}
 },
 {
 "op": "sweep_probe",
@@ -7215,7 +7467,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3165
+}
 },
 {
 "op": "sweep_probe",
@@ -7300,7 +7555,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3167
+}
 },
 {
 "op": "sweep_probe",
@@ -7385,7 +7643,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3168
+}
 },
 {
 "op": "sweep_probe",
@@ -7470,7 +7731,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3169
+}
 },
 {
 "op": "sweep_probe",
@@ -7555,7 +7819,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3170
+}
 },
 {
 "op": "sweep_probe",
@@ -7640,7 +7907,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3171
+}
 },
 {
 "op": "sweep_probe",
@@ -7725,7 +7995,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3172
+}
 },
 {
 "op": "sweep_probe",
@@ -7810,7 +8083,10 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3173
+}
 },
 {
 "op": "sweep_probe",
@@ -7895,7 +8171,98 @@
 },
 {
 "op": "next_turn",
-"n": 2
+"n": 2,
+"expect": {
+"p0.field.5": 3176
+}
+},
+{
+"op": "sweep_probe",
+"label": "after"
+}
+]
+},
+"expect": {}
+},
+{
+"name": "CONTROL SWEEP S/T 2977: claim names card 2978 in zone 5, so the same cell must go RED",
+"hand": [
+[
+2977
+],
+[]
+],
+"field": [
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2842,
+"zone": 1,
+"c": 0
+}
+],
+[
+{
+"card": 2907,
+"zone": 0,
+"c": 0
+},
+{
+"card": 2678,
+"zone": 1,
+"c": 0
+},
+{
+"card": 2907,
+"zone": 2,
+"c": 11
+}
+]
+],
+"grave": [
+[
+2842,
+2907,
+2678
+],
+[
+2907,
+2842
+]
+],
+"act": {
+"p": 0,
+"card": 2977,
+"kind": "st_native",
+"auto_answer": -1,
+"steps": [
+{
+"op": "require_st",
+"card": 2977
+},
+{
+"op": "set",
+"card": 2977
+},
+{
+"op": "expect_fd",
+"z": 5,
+"card": 2977
+},
+{
+"op": "sweep_probe",
+"label": "set"
+},
+{
+"op": "next_turn",
+"n": 2,
+"expect": {
+"p0.field.5": 2978
+}
 },
 {
 "op": "sweep_probe",
