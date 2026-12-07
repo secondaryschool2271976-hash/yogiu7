@@ -7214,6 +7214,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE activate zone=%d id=%d face_up_before=%s" % [az, CustomDuelOps.zone_id(eng, spp, az), str(CustomDuelOps.is_face_up(eng, spp, az))])
 			elif sop == "end_phase":
 				# run the custom End Phase hooks (turn player = p) like the engine does at the end of the turn
+				# WHOSE TURN IT IS, when the cell says so. The hooks below gate on `pl == turn_p` (3153 Lady Heat:
+				# custom_effects_monsters_2.gd:1850 on the reference tree), and this step used to write nothing, so a
+				# cell whose board is p0 ran them with pl = 0 while the engine still held the other player: the gate
+				# read false, the declared answer went unused and the cell measured nothing. Same write and same print
+				# as the `turn` step's tp (6610-6620): "tp" is the RAW ENGINE index, not flipped on Joey, and only bit
+				# 0 is written so the phase bits in 1-3 survive (the old `& 1` write zeroed them).
+				var _etp_addr: int = JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2
+				if stp.has("tp"):
+					var _etp_old: int = eng.m.u8(_etp_addr)
+					eng.m.set_u8(_etp_addr, (_etp_old & ~1) | (int(stp["tp"]) & 1))
+					print("  END_PHASE step: turn_player raw engine %d -> %d (byte 0x%x -> 0x%x, phase bits kept)" % [_etp_old & 1, int(stp["tp"]) & 1, _etp_old, eng.m.u8(_etp_addr)])
+				else:
+					print("  END_PHASE step WITHOUT tp: turn player left at raw engine %d - the hooks gate on pl == turn_p, so a cell whose board is the other player will see its declared answer go unused" % (eng.m.u8(_etp_addr) & 1))
 				CustomEffectsTraps.on_end_phase(eng, spp)
 				CustomEffectsSpells.on_end_phase(eng, spp)
 				CustomEffectsMonsters1.on_end_phase(eng, spp)
