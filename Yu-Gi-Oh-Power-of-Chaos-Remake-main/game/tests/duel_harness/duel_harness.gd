@@ -2086,7 +2086,8 @@ func _run() -> void:
 		# whose prompt is still open keeps the prompt_open verdict (that is a different finding), and a CONTROL keeps the
 		# verdict its expect_fail machinery gives it - the control did its job, and the contract written before the first run
 		# says the six controls read GREEN with only the guard gone. Everything else with a declared-but-unused answer is RECORD.
-		if _dlg_unexercised > 0 and _cell_record_reason == "" and not _cell_red and _open_prompt_here == "" and not _in_control:
+		# (_in_control is reset at 1959, before this line, so the scenario's own key is read here.)
+		if _dlg_unexercised > 0 and _cell_record_reason == "" and not _cell_red and _open_prompt_here == "" and not bool(sc.get("expect_fail", false)):
 			_cell_record_reason = "declared dialog answer never used: the act opened no dialog (%d declaration(s))" % _dlg_unexercised
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
 		if _sc_wrong_dialect:
