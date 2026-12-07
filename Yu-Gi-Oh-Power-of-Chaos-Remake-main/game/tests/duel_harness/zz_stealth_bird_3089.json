@@ -1,0 +1,49 @@
+{
+ "format": 1,
+ "scenarios": [
+  {
+   "name": "3089 Stealth Bird: Flip Summon deals 1000 to the opponent",
+   "field": [
+    [
+     {
+      "card": 3089,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p1.lp": 7000,
+    "p0.lp": 8000
+   }
+  },
+  {
+   "name": "CONTROL 3089: the same board claims no damage (must fail)",
+   "field": [
+    [
+     {
+      "card": 3089,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon"
+   },
+   "expect": {
+    "p1.lp": 8000
+   },
+   "expect_fail": true
+  }
+ ]
+}
