@@ -431,6 +431,10 @@ func _setup_detail() -> void:
 		_description.add_theme_font_override("normal_font", body_font)
 		_description.add_theme_font_override("bold_font", bold_font)
 		_detail_stats.add_theme_font_override("font", bold_font)
+		# El renglon se declaraba de 14 px, pero la fuente arabe dibuja 23 (medido en el panel vivo: el
+		# rect salia 171x23 con la caja en 14). Se mide la fuente real para que el hueco de abajo sea el
+		# que se pinta; la caja de texto no crece, que es la maqueta de la carta.
+		_detail_stats.size.y = maxf(14.0, _detail_stats.get_combined_minimum_size().y)
 	if game == "joey":
 		if Assets.lang != "j":
 			_set_joey_detail_fonts()

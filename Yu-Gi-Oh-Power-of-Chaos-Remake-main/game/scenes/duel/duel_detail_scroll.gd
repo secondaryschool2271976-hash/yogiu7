@@ -1,7 +1,12 @@
 extends Node2D
 ##41c920/41c980: la columna pasiva permanece dibujada incluso sin texto.
 const CELL := 16
-const THUMB_TRAVEL := 112
+## La columna sirve a la caja de texto y no a la maqueta entera: 143 px, de 365 a 508. Medía 160 y su
+## flecha de bajada caía en 508..524, encima del renglón ATK/DEF (513..536): eso es lo que se leía como
+## texto metido debajo de la línea de estadísticas. El carril y el recorrido del pulgar salen de la caja.
+const COLUMN_H := 143
+const TRACK_H := COLUMN_H - CELL * 2
+const THUMB_TRAVEL := TRACK_H - CELL
 const LINE_STEP := 19
 var _texture: Texture2D
 var _scroll: ScrollContainer
@@ -18,7 +23,7 @@ func setup(game: String, scroll: ScrollContainer) -> void:
 	_scroll = scroll
 	_native_input = game == "joey"
 	if _input_area.get_parent() == null:
-		_input_area.size = Vector2(CELL, 160)
+		_input_area.size = Vector2(CELL, COLUMN_H)
 		_input_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_input_area.mouse_force_pass_scroll_events = false
 		_input_area.gui_input.connect(_column_input)
@@ -51,9 +56,9 @@ func _maximum() -> int:
 
 ## 4867f0/4869a0: flechas de 1 px, pista de 19 px y arrastre del pulgar.
 static func _part(at: Vector2i, value: int, maximum: int) -> int:
-	if not Rect2i(0, 0, CELL, 160).has_point(at): return 0
+	if not Rect2i(0, 0, CELL, COLUMN_H).has_point(at): return 0
 	if at.y < CELL: return -1
-	if at.y >= 144: return 1
+	if at.y >= COLUMN_H - CELL: return 1
 	var thumb := CELL + _thumb_offset(value, maximum)
 	if at.y < thumb: return -2
 	return 2 if at.y >= thumb + CELL else 3
@@ -92,10 +97,10 @@ func _column_input(event: InputEvent) -> void:
 
 
 static func plan(active: bool, value: int, maximum: int, state: int = 0) -> Array:
-	if not active: return [{"x":186,"y":364,"rect":[0,0,16,162]}]
+	if not active: return [{"x":186,"y":364,"rect":[0,0,16,COLUMN_H]}]
 	var offset := _thumb_offset(value, maximum)
 	return [{"x":186,"y":364,"rect":[32 if state == -1 else 16,0,48 if state == -1 else 32,16]},
-		{"x":186,"y":508,"rect":[32 if state == 1 else 16,144,48 if state == 1 else 32,160]},
+		{"x":186,"y":364 + COLUMN_H - CELL,"rect":[32 if state == 1 else 16,144,48 if state == 1 else 32,160]},
 		{"x":186,"y":380+offset,"rect":[16,16,32,32]}]
 func _draw() -> void:
 	if _texture == null or not is_instance_valid(_scroll): return
