@@ -966,3 +966,8 @@ its evidence is the two_target_dialog_unanswered log.
 
 One more route note: the predicate reads raw_id rather than is_monster(), which is false for Fusion Monsters,
 and a Fusion Monster is a legal target for this clause.
+
+Summary line for 3184, in the register's words: clause 3 is effect-measured and targeting-unmeasured. The
+destroy fires on a real battle and the no-clause control leaves both opponent monsters standing; whether it
+destroys the monster the player picked has no verdict, because the target dialog cannot be answered inside the
+battle frame loop. The harness item that would close it belongs to the auditor, not this lane.
