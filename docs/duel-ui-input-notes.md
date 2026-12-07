@@ -62,3 +62,30 @@ the fusion result. Card stats come from `common/db/cards.json` keyed by `interna
 
 A step object with both `eval` and `shot` keys runs the shot and drops the eval, so the value
 you wanted never reaches the log. Use two steps: `{"eval": ...}` then `{"shot": ...}`.
+
+## The scenario hand lands late: wait for it, do not race it
+
+`--scenario=` hands are applied after the duel object exists, not before. A read taken right
+after `board().size() > 0` can still show the deck's own opening hand: one run read
+`[3, 1429, 1003, 1023, 1079, 1008]` where the scenario asked for
+`[1003, 81, 21, 47, 1, 1008]`. A right-click on a fixed hand slot before that point sets a
+different card, or nothing, and the rest of the step file measures a board it did not build.
+
+Gate the prologue on the ids, not on frames:
+
+```
+waitfor  board().get('hand_ids').has(1) and board().get('hand_ids').has(1003)   # Mystical Elf + Poly
+```
+
+Same shape for the turn handover: after the end-turn click the draw can take fifteen seconds
+of animation, and a card hovered before it lands reports `cursor_action` 0 because the engine
+is not in Main Phase 1 yet. Wait on `board().get('hand', 0)` reaching the expected count, then
+hover.
+
+## A missed material pick leaves Polymerization face-up and unresolved
+
+Polymerization activates out of the hand into S/T slot 0 (`st[0]` = 1003, face-up) and then
+asks for its materials. If a material click misses the card (see the overlap warning above)
+nothing resolves: `mon` keeps only what was already on the field, `grave` stays empty and the
+Polymerization stays face-up in the S/T zone. Read `st` and `grave` together, not `mon` alone,
+or an unresolved activation looks like a fusion that did nothing.
