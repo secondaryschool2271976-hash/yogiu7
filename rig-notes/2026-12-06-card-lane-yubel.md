@@ -856,3 +856,34 @@ Three runs, in order, and the names in /downloads did not follow them:
    TRUE, the target dialog opens, and the cell fails only because no answer was declared (PUMP GAP,
    answered 0 by default, nothing Tributed). It shows the dialog needs answers [1]; it says nothing
    about registration. Read run 2, not this file, for the registration evidence.
+
+## 3235 Necroid Shaman: destroy then revive, on the real summon route (md5 2fa50034)
+
+Printed clause: "When this card is Special Summoned: Target 1 monster your opponent controls; destroy that
+target, then Special Summon 1 monster from your opponent's Graveyard to their side of the field."
+
+Route: the card is Fusion Summoned for real, through Fusion Gate 1547, from Wildheart 2570 + Necroshade
+3175 - the recipe shipped in .108 - so the trigger fires on a summon that happened rather than on a
+hand-fired hook. The harness's summon_hook act calls CustomEffectsMonsters1.on_summon_or_flip directly and
+therefore never reaches the Monsters2 arm at all; a cell built on it can never see this clause, which is
+worth knowing before anyone writes the next summon-trigger cell.
+
+Red-before, on the tree with the handler reverted (git checkout, run, re-apply): 3235 on the board at
+1900, the opponent's Flame Wingman 2559 still on their field, Avian 2555 still in their GY. Three
+assertions failed. Green-after: 2559 in their GY, 2555 revived on THEIR side (zone 1, the zone the engine
+frees), 3235@1900 on ours.
+
+Two controls, both GREEN, each catching a different failure:
+- A, empty opponent GY: the destroy still happens and nothing is revived. Four assertions.
+- B, opponent GY holding only Mudballman 3146, which prints "Must be Fusion Summoned and cannot be
+  Special Summoned by other ways": the destroy happens, the revive is refused by the card, 3146 stays in
+  the GY, their field stays empty, and p0.field.1 == 0 proves nothing appeared on our side. Six assertions.
+
+Three things this cost, recorded so the next clause is faster:
+1. is_monster() is false for Fusion Monsters (ctype >= 0x15), so a "find a monster in the GY" loop written
+   with it skips them entirely; the predicate used here is "not a Spell and not a Trap".
+2. A free_monster_zone() >= 0 guard before special_summon_from_pile silently skipped the revive, because
+   the zone the destruction freed is not free yet at that instant. special_summon_from_pile already
+   defers itself; the guard was the bug.
+3. The first cell revived Mudballman, which the card itself refuses - a fixture that would have read as a
+   clause failure. The revivable material is Avian.
