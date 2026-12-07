@@ -100,6 +100,9 @@ var _duel_join_btn: Button
 var _duel_ip_input: LineEdit
 var _duel_ip_btn: Button
 var _duel_classic_lan_btn: Button
+var _duel_lan_host_btn: Button
+var _duel_lan_status: Label
+var _lan_hosting := false
 var _duel_room_status: Label
 
 # Players tab state
@@ -252,6 +255,10 @@ func _t(key: String) -> String:
 			"ip_hint": return "عنوان IP المضيف (مثال: 192.168.1.5)"
 			"ip_btn": return "اتصال IP"
 			"classic_lan_btn": return "شاشة LAN الكلاسيكية"
+			"lan_host_btn": return "استضافة على الشبكة"
+			"lan_host_stop": return "إيقاف الاستضافة"
+			"lan_hosting": return "أنت تستضيف على \u200e%s\u200e — اكتب هذا العنوان عند الخصم"
+			"lan_host_failed": return "تعذر بدء الاستضافة (خطأ \u200e%d\u200e)"
 			"bad_code": return "اكتب كود الغرفة أولاً."
 			"bad_ip": return "اكتب عنوان IP المضيف أولاً."
 			"room_not_found": return "كود الغرفة غير موجود أو انتهت صلاحيته."
@@ -398,6 +405,10 @@ func _t(key: String) -> String:
 			"ip_hint": return "IP del anfitrión (ej. 192.168.1.5)"
 			"ip_btn": return "Conectar IP"
 			"classic_lan_btn": return "Pantalla LAN clásica"
+			"lan_host_btn": return "Hospedar en la red"
+			"lan_host_stop": return "Detener el hospedaje"
+			"lan_hosting": return "Estás hospedando en %s — pásale esta dirección al rival"
+			"lan_host_failed": return "No se pudo hospedar (error %d)"
 			"bad_code": return "Introduce el código de sala primero."
 			"bad_ip": return "Introduce la IP del anfitrión."
 			"room_not_found": return "Sala no encontrada o expirada."
@@ -543,6 +554,10 @@ func _t(key: String) -> String:
 		"ip_hint": return "Host IP (e.g. 192.168.1.5)"
 		"ip_btn": return "Connect IP"
 		"classic_lan_btn": return "Classic LAN Screen"
+		"lan_host_btn": return "Host on LAN"
+		"lan_host_stop": return "Stop hosting"
+		"lan_hosting": return "Hosting on %s — give this address to your opponent"
+		"lan_host_failed": return "Could not start hosting (error %d)"
 		"bad_code": return "Enter a room code first."
 		"bad_ip": return "Enter the host IP address first."
 		"room_not_found": return "Room code not found or expired."
@@ -1802,6 +1817,26 @@ func _build_duel_view() -> void:
 	_duel_classic_lan_btn.pressed.connect(_on_duel_classic_lan_pressed)
 	wv.add_child(_duel_classic_lan_btn)
 
+	# Host from inside the panel: the same Lan.host() the LAN screen calls, so neither side has to
+	# leave the hub. The address line is the point - lan.gd walks the port range, so the guest needs
+	# the exact ip:port the host actually landed on, not just the IP.
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	wv.add_child(hrow)
+
+	_duel_lan_host_btn = Button.new()
+	_duel_lan_host_btn.text = _t("lan_host_btn")
+	_duel_lan_host_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_duel_lan_host_btn.custom_minimum_size = Vector2(0, 34)
+	_duel_lan_host_btn.pressed.connect(_on_duel_lan_host_pressed)
+	hrow.add_child(_duel_lan_host_btn)
+
+	_duel_lan_status = Label.new()
+	_duel_lan_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_duel_lan_status.add_theme_font_size_override("font_size", 13)
+	_duel_lan_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
+	wv.add_child(_duel_lan_status)
+
 	_build_trace_row(body)
 	_refresh_pool_selector_ui()
 
@@ -1964,6 +1999,33 @@ func _do_duel_join(code: String) -> void:
 	_joining_game = _selected_game
 	_duel_room_status.text = _t("connecting")
 	_set_hub_status(_t("connecting"))
+
+
+func _lan_local_ipv4() -> String:
+	for address in IP.get_local_addresses():
+		if address.count(".") == 3 and not address.begins_with("127.") and not address.begins_with("169.254."):
+			return address
+	return "127.0.0.1"
+
+
+func _on_duel_lan_host_pressed() -> void:
+	if _lan_hosting:
+		Lan.close()
+		_lan_hosting = false
+		_duel_lan_host_btn.text = _t("lan_host_btn")
+		_duel_lan_status.text = ""
+		return
+	if not Paths.has_game(_selected_game):
+		_set_hub_status(_t("need_game") % _game_name(_selected_game), Color(1.0, 0.52, 0.45))
+		return
+	var pname: String = Online.display_name if Online.display_name != "" else "Duelist"
+	var err: int = Lan.host(pname, _selected_game)
+	if err != OK:
+		_duel_lan_status.text = _t("lan_host_failed") % err
+		return
+	_lan_hosting = true
+	_duel_lan_host_btn.text = _t("lan_host_stop")
+	_duel_lan_status.text = _t("lan_hosting") % ("%s:%d" % [_lan_local_ipv4(), Lan.game_port])
 
 
 func _on_duel_classic_lan_pressed() -> void:

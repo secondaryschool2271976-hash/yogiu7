@@ -58,6 +58,13 @@ func _run() -> void:
 	await _frames(6)
 	print("SCROLLED ", scrolled)
 
+	# Press the real host control when asked, so the shot shows the address line a guest gets.
+	if _arg("press", "1") == "1":
+		_hub._on_duel_lan_host_pressed()
+	await _frames(6)
+	print("HOST_STATUS ", str(_hub._duel_lan_status.text))
+	print("HOST_BTN ", str(_hub._duel_lan_host_btn.text), " hosting=", str(_hub._lan_hosting))
+
 	get_viewport().get_texture().get_image().save_png(_shot)
 	print("SHOT ", _shot)
 
