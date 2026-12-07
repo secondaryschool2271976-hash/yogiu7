@@ -1482,3 +1482,14 @@ player where a lane can see it, in exactly two places: the `turn` step's `tp` (6
 forces the phase bits to 1. Neither `end_phase` nor `m2_phase` has an equivalent. So the thing to fix before any
 end-phase card can be measured is to let the `end_phase` step carry `tp` - the same write and the same print the turn
 step already has - rather than to add a new key or to leave the gate to the engine's default.
+
+S5. **Landed: the `end_phase` step carries `tp`.** Driver `211189c221fe1199c4395b90b06c346b` (12,216 lines), commit
+`e223cb3` on `record-only-harness`; base was `38c6c79524d84bc905ee75888cda588b` (12,203 lines). The step now writes
+`tp` to bit 0 of `0xa133f2` (or `JoeyMem.TURN` on Joey) keeping the phase bits, and prints `END_PHASE step: turn_player
+raw engine X -> Y (byte 0x.. -> 0x.., phase bits kept)`; without `tp` it prints `END_PHASE step WITHOUT tp: turn player
+left at raw engine N - the hooks gate on pl == turn_p, so a cell whose board is the other player will see its declared
+answer go unused`, so an end-phase cell that never says whose turn it is can no longer fail silently. No new key and no
+other step touched: the diff is 13 insertions, 0 deletions, all inside the `end_phase` branch, and the `turn` step's
+`tp` (6610-6620) is byte-for-byte unchanged. Line numbers below 7216 are as on `38c6c795`; below that they are +13.
+UNMEASURED until a cell runs it with a board on the other player: the pair that proves it is one end-phase cell that
+declares `tp` and shows the answer used, alongside one that declares nothing and shows the gate still reads false.
