@@ -510,7 +510,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: thirty-four ways this instrument has returned a false result
+## Trap register: thirty-five ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -523,6 +523,8 @@ is restated on a later md5:
   control fixture `ctl_dlg_pair.json`, landed as `aecbcd9`.
 - `19e318e4c95906b83c7c3500824cac7d` (12,198 lines): the prompt-open change of entry 33, hand-applied on top of
   `f4e39128` and landed on top of `aecbcd9`.
+- `38c6c79524d84bc905ee75888cda588b` (12,203 lines): the pump provenance-label fix of entry 35, landed as `75d2d44`
+  on top of `19e318e4`. Entry 35's own line numbers are on this md5, and they are +5 against `19e318e4` below the edit.
 Every finding from entry 31 on is attributed to the md5 it names, and a census taken on one of these drivers is
 not a census on another. The prompt-open change is labelled **UNMEASURED** and stays that way until a run prints
 the new verdict word `PROMPT LEFT OPEN, NOT A DEAD CARD` on the Blazeman cell with `19e318e4` in the same log. A
@@ -532,7 +534,7 @@ change is never called green because it applies or because its branches read cor
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All thirty-four are one defect wearing thirty-four coats: **the instrument accepts a declaration it does not
+All thirty-five are one defect wearing thirty-five coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent.
 
@@ -1428,6 +1430,35 @@ the driver requires at act level. The values are not incidental either: 35 of th
 and measured the opposite board.
 `no_click` is the latent half: read at 9300 from the scenario dict, absent from `KNOWN_KEYS`,
 declared by no cell, so the first cell to declare it is refused by that same guard.
+
+### 35. A guard that charges a declared answer as a fallback
+
+**Looks like.** A cell that declares its answer, is answered out of that declaration, and still gets
+`!! DLG GUARD: prompt msg=-1 type=1 answered 1 with NO declared answer for it (fallback)`. The declaration is
+right and the log is wrong. The case: the card lane's Stratos 3159 control, `answers: [1]` inside `act`, which
+prints `CHOICE dialog 1: literal=Activate the effect of Elemental HERO Stratos? ... msg=-1` with answer 1 and no
+PUMP GAP for it - the answer was consumed - and then the guard line for that same answer, one line later.
+
+**Why it is dangerous.** On `19e318e4` the pump passed an empty source for every answer it took from `answers`:
+line 9600 read `_answer(ui, a, "choice_declared" if implicit_decl else "")`, and `implicit_decl` is true only for
+a `declare_holder` dialog, so every ordinary prompt answered from a declaration reached the choke point labelled
+as a fallback. The guard therefore charges cells that did exactly what the register asks of them, and a red guard
+on a correct cell is as costly as a false green: it sends a lane looking for a fixture shape that does not exist
+(two cells tonight, the control and the hunt). The cause is a default, not a rule. Entry 31's widened guard changed
+`_answer`'s default from `"declared"` to `""` because 24 call sites were claiming declarations they never made;
+that was right, and the pump's one genuine declaration was left passing the old empty label. Correcting a default
+is not the same as correcting the sites.
+
+**Rule.** A provenance label is a claim like any other, so a guard that reads one needs a control showing that it
+fires on an undeclared answer and does not fire on a declared one - both cells, in one log. A pump that answers out
+of `answers` must pass a non-empty source for that answer and an empty one for a default it made up. On
+`38c6c795` the pump does (`from_ans` carries where the value came from, and a dialog answered with nothing
+declared still passes `""`); `_pump_live` already did (`"declared" if had_a else ""`, 10484/10521 on `19e318e4`).
+
+**Check.** One cell that declares nothing still prints DLG GUARD and charges; one cell that declares does not.
+The pair is UNMEASURED on `38c6c795` - it has not been run, and there is no engine on the box that wrote the fix.
+Until it is run, the Stratos control's colour is evidence about the instrument and about nothing else, and the
+prompt-open change of entry 33 keeps its UNMEASURED label.
 
 ## Key sweep: all 156 keys `KNOWN_KEYS` accepts, and whether the driver reads them
 
