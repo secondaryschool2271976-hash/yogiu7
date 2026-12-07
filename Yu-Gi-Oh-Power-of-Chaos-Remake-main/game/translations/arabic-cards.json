@@ -8997,6 +8997,12 @@
       "description": "يُعدّ اسم هذه البطاقة أيضاً «الدلفين المائي الفضائي المستحدث». لا يمكن استدعاء هذه البطاقة استدعاءً خاصاً إلا بـ«NEX». مرة كل دور، يمكنك إلقاء بطاقة واحدة من يدك لتنظر إلى يد خصمك وتختار وحشاً واحداً منها. إذا كنت تتحكم بوحش هجومه مساوٍ أو أكبر من هجوم الوحش المختار، دمّر الوحش المختار وألحق 500 نقطة ضرر بخصمك.",
       "official_english_description": "This card's name is also treated as \"Neo-Spacian Aqua Dolphin\". This card cannot be Special Summoned except with \"NEX\". Once per turn, you can discard 1 card to look at your opponent's hand and select 1 Monster Card in it. If you control a monster with ATK greater than or equal to the selected monster's, destroy the selected monster and inflict 500 damage to your opponent.",
       "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=78734254"
+    },
+    "3611": {
+      "password": "23459650",
+      "english_name": "Rebirth of Nephthys",
+      "name": "إحياء نِفتيس",
+      "description": "تُستخدم هذه البطاقة لاستدعاء أي وحش طقوس من \"نِفتيس\" بالطقوس. يجب عليك أيضاً التضحية بوحوش من يدك أو ملعبك مجموع مستوياتها مساوٍ أو يفوق مستوى وحش الطقوس الذي تستدعيه."
     }
   }
 }

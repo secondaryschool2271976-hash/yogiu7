@@ -40768,6 +40768,53 @@
   "card_shape": "trap_normal",
   "custom_effect": true
  }
- ],
+ ,
+  {
+   "index": 2045,
+   "internal_id": 3611,
+   "password": "23459650",
+   "names": {
+    "eng": "Rebirth of Nephthys",
+    "ara": "إحياء نِفتيس",
+    "spa": "Renacer de Nephtys",
+    "fra": "Réincarnation de Nephtys",
+    "ger": "Wiedergeburt von Nephthys",
+    "ita": "Rinascita di Nephtys",
+    "jpn": "ネフティスの輪廻"
+   },
+   "descriptions": {
+    "eng": "This card can be used to Ritual Summon any \"Nephthys\" Ritual Monster. You must also Tribute monsters from your hand or field whose total Levels equal or exceed the Level of the Ritual Monster you Ritual Summon.",
+    "ara": "تُستخدم هذه البطاقة لاستدعاء أي وحش طقوس من \"نِفتيس\" بالطقوس. يجب عليك أيضاً التضحية بوحوش من يدك أو ملعبك مجموع مستوياتها مساوٍ أو يفوق مستوى وحش الطقوس الذي تستدعيه.",
+    "spa": "Esta carta puede ser usada para Invocar por Ritual cualquier Monstruo de Ritual \"Nephtys\". Debes además Sacrificar monstruos en tu mano o Campo cuyos Niveles totales sean iguales o excedan el Nivel del Monstruo de Ritual que Invocas por Ritual.",
+    "fra": "Cette carte peut être utilisée pour Invoquer Rituellement un Monstre Rituel \"Nephtys\". Vous devez aussi Sacrifier des monstres depuis votre main ou Terrain dont le Niveau total est supérieur ou égal au Niveau du Monstre Rituel que vous Invoquez Rituellement.",
+    "ger": "Diese Karte kann verwendet werden, um ein beliebiges „Nephthys“-Ritualmonster als Ritualbeschwörung zu beschwören. Du musst zusätzlich Monster von deiner Hand oder Spielfeldseite als Tribut anbieten, deren gemeinsame Stufe größer oder gleich der Stufe des Ritualmonsters ist, das du als Ritualbeschwörung beschwörst.",
+    "ita": "Questa carta può essere utilizzata per Evocare tramite Rituale qualsiasi Mostro Rituale \"Nephtys\". Devi anche offrire come Tributo, dalla tua mano o Terreno, mostri il cui Livello totale sia pari o superiore al Livello del Mostro Rituale che stai Evocando tramite Rituale.",
+    "jpn": "「ネフティス」儀式モンスターの降臨に必要。①：レベルの合計が儀式召喚するモンスターのレベル以上になるように、自分の手札・フィールドのモンスターをリリースし、手札から「ネフティス」儀式モンスター１体を儀式召喚する。"
+   },
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "spell",
+   "type_id": 22,
+   "kind_bits": 0,
+   "category": "spell",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_23459650.webp",
+   "prop": 23855104,
+   "effect_alias": 720,
+   "subcategory": "ritual",
+   "abilities": [],
+   "classifications": [],
+   "monster_card_types": [],
+   "divine": false,
+   "frame_type": "spell",
+   "card_shape": "spell_ritual",
+   "custom_effect": true
+  }],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

@@ -10,7 +10,7 @@ const AMAZONESS_IDS := [2907, 2940, 2945, 2968, 2981]
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
 const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273]
 const SACRED_BEAST_IDS := [2513, 2514, 2589, 2624, 2677]
-const EXTRA_RITUAL_SPELLS := [2904, 3018, 3047, 3053, 3083]
+const EXTRA_RITUAL_SPELLS := [2904, 3018, 3047, 3053, 3083, 3611]
 const EXTRA_RITUAL_MONSTERS := [2526, 2966, 3046, 3071, 3084, 3129]
 const EXTRA_FUSION_RECIPES := {
 	2513: [2677, 2589, 2624], # Armityle the Chaos Phantasm (Uria + Hamon + Raviel)
@@ -248,6 +248,8 @@ static func _preferred_ritual_monsters(spell_raw_id: int) -> Array[int]:
 			return [3084] # only DARK Ritual Monster in the card pool
 		3083:
 			return [3084]
+		3611:
+			return [2526] # Rebirth of Nephthys: only "Nephthys" Ritual Monster in the card pool
 		_:
 			return []
 

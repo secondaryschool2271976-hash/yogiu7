@@ -18,7 +18,7 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3217,
+	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217,
 ]
 
 
@@ -532,7 +532,7 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return true
 		2902: # Combination Attack
 			return CustomDuelOps.phase(duel) == CustomDuelOps.PHASE_BP and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _combo_attack_candidates(duel, p).is_empty()
-		2904, 3018, 3047, 3053, 3083: # Ritual Spells: needs the Ritual Monster in hand and enough Levels to Tribute
+		2904, 3018, 3047, 3053, 3083, 3611: # Ritual Spells: needs the Ritual Monster in hand and enough Levels to Tribute
 			return _can_ritual(duel, p, cid)
 		2918: # Double Spell
 			return _find_spell_in_pile(duel, p, CustomDuelOps.LOC_HAND) >= 0 and _find_spell_in_pile(duel, opp, CustomDuelOps.LOC_GRAVE) >= 0 and not CustomDuelOps.is_necrovalley_active(duel)
@@ -1665,7 +1665,7 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if not CustomDuelOps.ask_pick(duel, p, ca_t2, ca_labels2, ca_tokens, func(v: int) -> void: ca_pos.call(ca_cands[int(v)])):
 					ca_pos.call(ca_cands[0])
 			return true
-		2904, 3018, 3047, 3053, 3083: # Ritual Spells (also synced natively via sync_ritual_table)
+		2904, 3018, 3047, 3053, 3083, 3611: # Ritual Spells (also synced natively via sync_ritual_table)
 			_resolve_ritual_spell(duel, p, cid)
 			return true
 		2918: # Double Spell: discard 1 Spell (the player picks which), then use a Spell from the opponent's GY
@@ -2627,6 +2627,7 @@ static func _can_ritual(duel, p: int, cid: int) -> bool:
 		3047: ids = [3071]
 		3053: ids = [3084]
 		3083: ids = [3084]
+		3611: ids = [2526] # Rebirth of Nephthys: the only "Nephthys" Ritual Monster in the table
 	var ri: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, ids)
 	if ri < 0:
 		return false
@@ -2676,6 +2677,7 @@ static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
 		3047: target_ids = [3071]
 		3053: target_ids = [3084] # DARK Ritual Monsters only
 		3083: target_ids = [3084]
+		3611: target_ids = [2526]
 	var ri = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, target_ids)
 	if ri < 0:
 		return
