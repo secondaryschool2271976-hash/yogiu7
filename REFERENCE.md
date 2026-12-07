@@ -1447,3 +1447,38 @@ tonight read as product defects and were the probe - the Blazeman cell that was 
 control that was a mislabelled guard, and the 3159 search that was the deck. Register state at the end of the night:
 harness README at commit `42a49e1`, md5 `f87cf8f716da1a41393a721da7b11727`, 1,944 lines, 36 entries, driver unchanged
 at `38c6c79524d84bc905ee75888cda588b` (12,203 lines), record-only-harness tip `42a49e1`, reference tip `6035666`.
+
+S3. **An act kind that runs a phase tick the cell did not ask for (entry 37).** Three shapes, verified on
+`38c6c79524d84bc905ee75888cda588b` (12,203 lines): `standby` (6399-6408) sets the turn player from `act.turn_p` and
+forces the phase bits to Standby (1) before calling `CustomEffectsMonsters1.on_standby_tick`, printing
+`STANDBY act: turn_player set to raw engine N, phase bits 1` - so a cell that also declared `"phase": 2` still runs a
+Standby tick; `m2_phase` (5715-5726) picks `on_end_phase` or `on_standby_tick` by `act.which` and consults no phase at
+all; `summon_trigger` (6367-6381) runs the card's `on_summon_or_flip`, then `_pump_choices`, and
+`on_phase_tick(..., 5)` only under `then_ep` - it does NOT run a standby tick, and the driver's two `on_standby_tick`
+call sites are 5723 (`m2_phase`, `CustomEffectsMonsters2`) and 6408 (`standby`, `CustomEffectsMonsters1`). Line 6141,
+cited in the handoff and in the card lane's own note, is a print inside the AIB branch and calls nothing: entry 34's
+mistake again, an hour later, on a line number instead of a tree. And `standby` calls **one module only** -
+Monsters1 - so a card whose standby handler lives in Monsters2 is unreachable through it: on the reference tree this
+clone carries (not the tree the lane ran), 3154 Woodsman's handler is `custom_effects_monsters_2.gd:1775` inside
+`on_standby_tick` at 1761, which that act never calls. The lane's dedicated standby route therefore could not have
+fired it, and its "no board delta" is the harness calling one module, not a cell that failed to reach a handler; the
+route that does call Monsters2's standby tick is `m2_phase` with `which` other than `ep`. The cause of the lane's
+phase-1/phase-2 equality is left open here: the summon branch runs no standby tick at all, so that is their cell and
+their log, not a mechanism this record can name. The trap is a green
+that means something else: the card lane's 3154 cell added Polymerization at phase 1 and at phase 2, which shows the
+handler runs and says nothing about the phase, and a control that repeats the cell at another declared phase cannot
+catch it because the act sets the phase itself. Rule: a phase cell must not let the act set the phase for it, and its
+control must vary the phase and show the result changes. Which kind the 3154 cell used is not established here, and it
+decides between "the act set the phase" and "the act ran a different hook", so that cell's `act.kind` is the first
+thing to read.
+
+S4. **The end-phase gate, and where a lane can set the turn player.** `on_end_phase` handlers gate on `pl == turn_p`.
+The `st_native` `end_phase` step (7216-7221) passes `spp = stp.get("p", p)` (7169) and writes nothing to the
+turn-player byte, so a p0 board can run the hooks with `pl = 0` while the engine still holds the other player, the gate
+reads false, and the cell's declared answer goes unused - which is what the lane saw. The driver does set the turn
+player where a lane can see it, in exactly two places: the `turn` step's `tp` (6610-6620), which writes bit 0 of
+`0xa133f2` (or `JoeyMem.TURN`), keeps the phase bits, and prints `TURN step: turn_player raw engine X -> Y (byte 0x.. -> 0x.., phase bits kept)`, with the PF24 warning `TURN STEP WITHOUT tp ... LEFT THE TURN PLAYER AT N` (trailer
+`turn_no_tp`) when a turn step does not say; and the `standby` act's `act.turn_p` (6399-6403), which sets bit 0 and
+forces the phase bits to 1. Neither `end_phase` nor `m2_phase` has an equivalent. So the thing to fix before any
+end-phase card can be measured is to let the `end_phase` step carry `tp` - the same write and the same print the turn
+step already has - rather than to add a new key or to leave the gate to the engine's default.
