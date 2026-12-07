@@ -998,3 +998,32 @@ Pushed: code + fixture on card-fix-fusion-hook 7ff0f633. Patch 0001-3230-Yubel-E
 Still open in this set: 3230's "when destroyed, except by its own effect: SS 1 Terror Incarnate" (not named in
 the order, belongs with 3231 because it needs 3231's summon procedure); 3231 entirely; 3232's hand SS on attack
 declaration and its add-or-Set clause; 3233 entirely; 3234's summon procedure.
+
+## Yubel unit 2a: 3231's battle protection (2026-12-07)
+
+Base 7ff0f633. Code: custom_duel_ops.gd YUBEL_BATTLE_IDS gains 3231 (the comment is rewritten to say what the
+list now covers and what is still missing), and custom_card_effects.gd on_damage_calc's pre-damage reflect arm now
+tests `zone_id(def) in [3230, 3231]` instead of `== 3230`. Both cards print the same reflect sentence.
+
+Fixture yubel_3231_battle.json, 2 cells, act ai_battle turn_p 1, P1's 2556 Bubbleman (800) attacking P0's monster.
+- Red-before on the pristine tree: T1 RED on all three board facts (3231 in the GY, P0 lp 7200, no reflect).
+- Green-after: 2 of 2 GREEN. T1: 3231 survives, P0 lp 8000, P1 lp 7200, attacker ATK 800.
+- T2 control (can fail): the same board with Ojama Green 2999, a plain 0-ATK vanilla - destroyed by battle, P0 lp
+  7200, nothing reflected. It is green before and after, which is what makes T1's change the card's.
+Pushed card-fix-fusion-hook 865dad1d.
+
+## Yubel unit 2b: 3231's End Phase destroy-all-other-monsters (2026-12-07)
+
+Code: custom_effects_monsters_2.gd on_end_phase, beside the 3230 arm. Mandatory, no prompt: destroys every other
+monster in every occupied monster zone of both players.
+
+Fixture yubel_3231_ep.json, 2 cells, st_native end_phase step.
+- Red-before: U1 RED (2555 and 2556 both stayed on the field and out of the GYs).
+- Green-after: 2 of 2 GREEN. U1: 3231 stays in zone 0, both other monsters go to their owners' GYs.
+- U2 control: the same board with the step's turn player set to 1 - nothing is destroyed. It can fail, because an
+  arm without the turn-player gate wipes the board in the opponent's End Phase too.
+Pushed card-fix-fusion-hook 03707927.
+
+Still open after this run: 3231's leave-the-field summon (needs a "left the field" hook that does not exist yet),
+3230's destroyed-except-by-its-own-effect summon of 3231 (same hook, other direction), 3231/3234's summon
+procedures, 3232's hand Special Summon on attack declaration and its add-or-Set clause, 3233 entirely.
