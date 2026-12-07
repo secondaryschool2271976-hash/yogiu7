@@ -166,6 +166,8 @@ var _picker_backdrop: ColorRect = null
 var _picker_panel: PanelContainer = null
 var _picker_title: Label = null
 var _picker_list: VBoxContainer = null
+var _picker_spacer_top: Control = null
+var _picker_spacer_bottom: Control = null
 var _picker_open := false
 var _picker_kind := ""
 
@@ -519,6 +521,22 @@ func _open_picker(kind: String) -> void:
 		row.pressed.connect(_on_picker_item_chosen.bind(i))
 		_picker_list.add_child(row)
 
+	# The panel takes its height from the list, and the picker layer will not let a short list be
+	# short: two rows sat in a 416-tall frame with a third of it blank. So the blank space says
+	# something useful instead - what the two ladders actually differ in.
+	if kind == "diff" and items.size() <= 3:
+		var note := Label.new()
+		note.text = ("تدرج أصلي: بطاقات الطقم الأصلي، كل مستوى مجموعة واحدة.\n"
+				+ "تدرج جديد: بطاقات جديدة، كل مستوى أربع إلى ست مجموعات، والأصعب في آخرها.")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if rtl else HORIZONTAL_ALIGNMENT_LEFT
+		note.add_theme_font_override("font", Assets.ui_font(400))
+		note.add_theme_font_size_override("font_size", 14)
+		note.add_theme_color_override("font_color", Color(DialogTheme.GOLD_LIGHT, 0.92))
+		note.custom_minimum_size = Vector2(460, 0)
+		_picker_list.add_child(note)
+
 	# Breathing room under the last row: with the scroll snapped to the end the row's border sat
 	# right on the panel frame.
 	var tail := Control.new()
@@ -530,6 +548,7 @@ func _open_picker(kind: String) -> void:
 	_picker_backdrop.show()
 	_picker_panel.show()
 	_center_picker()
+	_fit_picker.call_deferred()
 	_center_picker.call_deferred()
 
 
@@ -571,10 +590,48 @@ func _fit_picker() -> void:
 		return
 	var want := 0.0
 	for child in _picker_list.get_children():
+		# Rows from a previous open are queue_free'd but still children until the frame ends, and
+		# counting them kept the list (and the panel) at the tall minimum.
+		if child.is_queued_for_deletion():
+			continue
 		if child is Control:
 			want += maxf((child as Control).custom_minimum_size.y, 22.0)
 		want += 8.0
+	# The estimate above is a floor; once the rows and the note have been laid out their real
+	# minimum (a wrapped note is taller than its row count suggests) is the number to use.
+	want = maxf(want, _picker_list.get_combined_minimum_size().y)
 	scroll.custom_minimum_size = Vector2(480, minf(320.0, want))
+	_center_short_list(scroll, want < 300.0)
+
+
+## The picker layer owns the panel height and no minimum set on the list moves it, so a short list
+## leaves a void under the rows. Short lists get an expanding spacer above and below the scroll, so
+## the rows sit centred in the fixed frame and the leftover reads as margin.
+func _center_short_list(scroll: ScrollContainer, short: bool) -> void:
+	var vbox := _picker_panel.get_child(0) as VBoxContainer
+	if vbox == null:
+		return
+	if _picker_spacer_top == null:
+		_picker_spacer_top = Control.new()
+		_picker_spacer_top.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_picker_spacer_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _picker_spacer_bottom == null:
+		_picker_spacer_bottom = Control.new()
+		_picker_spacer_bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_picker_spacer_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if short:
+		if _picker_spacer_top.get_parent() == null:
+			vbox.add_child(_picker_spacer_top)
+			vbox.move_child(_picker_spacer_top, scroll.get_index())
+		if _picker_spacer_bottom.get_parent() == null:
+			vbox.add_child(_picker_spacer_bottom)
+		scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	else:
+		if _picker_spacer_top.get_parent() != null:
+			vbox.remove_child(_picker_spacer_top)
+		if _picker_spacer_bottom.get_parent() != null:
+			vbox.remove_child(_picker_spacer_bottom)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
 func _center_picker() -> void:

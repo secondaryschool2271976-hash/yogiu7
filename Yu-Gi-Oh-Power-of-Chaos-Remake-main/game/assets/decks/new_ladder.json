@@ -183,7 +183,7 @@
       "path": "newladder:yugi:1:0",
       "score": 700.0,
       "bodies2500": 0,
-      "engine": "كتيبة النور بالقتال المباشر · أقوى وحش 700، إزالة 2"
+      "engine": "كتيبة Armaill بالقتال المباشر · أقوى وحش 700، إزالة 2"
      },
      {
       "cards": [
@@ -238,7 +238,7 @@
       "path": "newladder:yugi:1:1",
       "score": 800.0,
       "bodies2500": 0,
-      "engine": "كتيبة النور بالقتال المباشر · أقوى وحش 800، إزالة 2"
+      "engine": "كتيبة Elemental HERO Bubbleman بالقتال المباشر · أقوى وحش 800، إزالة 2"
      },
      {
       "cards": [
@@ -293,7 +293,7 @@
       "path": "newladder:yugi:1:2",
       "score": 800.0,
       "bodies2500": 0,
-      "engine": "كتيبة النور بالقتال المباشر · أقوى وحش 800، إزالة 2"
+      "engine": "كتيبة Elemental HERO Bubbleman بالقتال المباشر (مستوى 1) · أقوى وحش 800، إزالة 2"
      },
      {
       "cards": [
@@ -348,7 +348,7 @@
       "path": "newladder:yugi:1:3",
       "score": 866.7,
       "bodies2500": 0,
-      "engine": "كتيبة الظلام بالقتال المباشر · أقوى وحش 900، إزالة 2"
+      "engine": "كتيبة Toon Masked Sorcerer بالقتال المباشر · أقوى وحش 900، إزالة 2"
      }
     ],
     "2": [
@@ -405,7 +405,7 @@
       "path": "newladder:yugi:2:0",
       "score": 933.3,
       "bodies2500": 0,
-      "engine": "كتيبة الأرض بالقتال المباشر · أقوى وحش 950، إزالة 2"
+      "engine": "كتيبة Eldeen بالقتال المباشر · أقوى وحش 950، إزالة 2"
      },
      {
       "cards": [
@@ -460,7 +460,7 @@
       "path": "newladder:yugi:2:1",
       "score": 1000.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1000، إزالة 3"
+      "engine": "كتيبة Elemental HERO Avian بالقتال المباشر · أقوى وحش 1000، إزالة 3"
      },
      {
       "cards": [
@@ -515,7 +515,7 @@
       "path": "newladder:yugi:2:2",
       "score": 1200.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1200، إزالة 3"
+      "engine": "كتيبة Elemental HERO Burstinatrix بالقتال المباشر · أقوى وحش 1200، إزالة 3"
      },
      {
       "cards": [
@@ -570,7 +570,7 @@
       "path": "newladder:yugi:2:3",
       "score": 1216.7,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1250، إزالة 3"
+      "engine": "كتيبة Oscillo Hero بالقتال المباشر · أقوى وحش 1250، إزالة 3"
      },
      {
       "cards": [
@@ -625,7 +625,7 @@
       "path": "newladder:yugi:2:4",
       "score": 1250.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1300، إزالة 3"
+      "engine": "كتيبة Fiend Reflection of the Millennium بالقتال المباشر · أقوى وحش 1300، إزالة 3"
      }
     ],
     "3": [
@@ -682,7 +682,7 @@
       "path": "newladder:yugi:3:0",
       "score": 1300.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1350، إزالة 3"
+      "engine": "كتيبة Invader of the Throne بالقتال المباشر · أقوى وحش 1350، إزالة 3"
      },
      {
       "cards": [
@@ -737,7 +737,7 @@
       "path": "newladder:yugi:3:1",
       "score": 1400.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1400، إزالة 4"
+      "engine": "كتيبة Don Zaloog بالإزالة · أقوى وحش 1400، إزالة 4"
      },
      {
       "cards": [
@@ -792,7 +792,7 @@
       "path": "newladder:yugi:3:2",
       "score": 1400.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1400، إزالة 4"
+      "engine": "كتيبة Don Zaloog بالإزالة (مستوى 3) · أقوى وحش 1400، إزالة 4"
      },
      {
       "cards": [
@@ -847,7 +847,7 @@
       "path": "newladder:yugi:3:3",
       "score": 1500.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1500، إزالة 4"
+      "engine": "كتيبة D.D. Warrior Lady بالإزالة · أقوى وحش 1500، إزالة 4"
      },
      {
       "cards": [
@@ -902,7 +902,7 @@
       "path": "newladder:yugi:3:4",
       "score": 1600.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1600، إزالة 4"
+      "engine": "كتيبة Breaker the Magical Warrior بالإزالة · أقوى وحش 1600، إزالة 4"
      },
      {
       "cards": [
@@ -957,7 +957,7 @@
       "path": "newladder:yugi:3:5",
       "score": 1600.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1600، إزالة 4"
+      "engine": "كتيبة Breaker the Magical Warrior بالإزالة (مستوى 3) · أقوى وحش 1600، إزالة 4"
      }
     ],
     "4": [
@@ -1014,7 +1014,7 @@
       "path": "newladder:yugi:4:0",
       "score": 1666.7,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1700، إزالة 5"
+      "engine": "كتيبة Ansatsu بالإزالة · أقوى وحش 1700، إزالة 5"
      },
      {
       "cards": [
@@ -1069,7 +1069,7 @@
       "path": "newladder:yugi:4:1",
       "score": 1716.7,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1750، إزالة 5"
+      "engine": "كتيبة Beautiful Beast Trainer بالإزالة · أقوى وحش 1750، إزالة 5"
      },
      {
       "cards": [
@@ -1124,7 +1124,7 @@
       "path": "newladder:yugi:4:2",
       "score": 1783.3,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1900، إزالة 5"
+      "engine": "كتيبة Elemental HERO Neos Alius بالإزالة · أقوى وحش 1900، إزالة 5"
      },
      {
       "cards": [
@@ -1179,7 +1179,7 @@
       "path": "newladder:yugi:4:3",
       "score": 1883.3,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2000، إزالة 5"
+      "engine": "كتيبة Dark Magician Girl the Magician's Apprentice بالإزالة · أقوى وحش 2000، إزالة 5"
      }
     ],
     "5": [
@@ -1236,7 +1236,7 @@
       "path": "newladder:yugi:5:0",
       "score": 1816.7,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2000، إزالة 5"
+      "engine": "كتيبة Dark Magician Girl the Magician's Apprentice بالإزالة (مستوى 5) · أقوى وحش 2000، إزالة 5"
      },
      {
       "cards": [
@@ -1291,7 +1291,7 @@
       "path": "newladder:yugi:5:1",
       "score": 1883.3,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2000، إزالة 6"
+      "engine": "كتيبة Dark Magician Girl the Magician's Apprentice بالإزالة (مستوى 5) · أقوى وحش 2000، إزالة 6"
      },
      {
       "cards": [
@@ -1346,7 +1346,7 @@
       "path": "newladder:yugi:5:2",
       "score": 2300.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2300، إزالة 6"
+      "engine": "كتيبة Chaos Sorcerer بالإزالة · أقوى وحش 2300، إزالة 6"
      },
      {
       "cards": [
@@ -1401,7 +1401,7 @@
       "path": "newladder:yugi:5:3",
       "score": 2300.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2300، إزالة 6"
+      "engine": "كتيبة Chaos Sorcerer بالإزالة (مستوى 5) · أقوى وحش 2300، إزالة 6"
      },
      {
       "cards": [
@@ -1456,7 +1456,7 @@
       "path": "newladder:yugi:5:4",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 2500، إزالة 6"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة · أقوى وحش 2500، إزالة 6"
      }
     ],
     "6": [
@@ -1513,7 +1513,7 @@
       "path": "newladder:yugi:6:0",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2500، إزالة 6"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة (مستوى 6) · أقوى وحش 2500، إزالة 6"
      },
      {
       "cards": [
@@ -1568,7 +1568,7 @@
       "path": "newladder:yugi:6:1",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2500، إزالة 7"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة (مستوى 6) · أقوى وحش 2500، إزالة 7"
      },
      {
       "cards": [
@@ -1623,7 +1623,7 @@
       "path": "newladder:yugi:6:2",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2500، إزالة 7"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة (مستوى 6) · مجموعة 3 · أقوى وحش 2500، إزالة 7"
      },
      {
       "cards": [
@@ -1678,7 +1678,7 @@
       "path": "newladder:yugi:6:3",
       "score": 2466.7,
       "bodies2500": 1,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 2800، إزالة 7"
+      "engine": "كتيبة Dark Magician of Chaos بالإزالة · أقوى وحش 2800، إزالة 7"
      },
      {
       "cards": [
@@ -1733,7 +1733,7 @@
       "path": "newladder:yugi:6:4",
       "score": 2466.7,
       "bodies2500": 1,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 2800، إزالة 7"
+      "engine": "كتيبة Dark Magician of Chaos بالإزالة (مستوى 6) · أقوى وحش 2800، إزالة 7"
      },
      {
       "cards": [
@@ -1788,7 +1788,7 @@
       "path": "newladder:yugi:6:5",
       "score": 2533.3,
       "bodies2500": 2,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 2800، إزالة 7"
+      "engine": "كتيبة Dark Magician of Chaos بالإزالة (مستوى 6) · مجموعة 6 · أقوى وحش 2800، إزالة 7"
      }
     ],
     "7": [
@@ -1845,7 +1845,7 @@
       "path": "newladder:yugi:7:0",
       "score": 2533.3,
       "bodies2500": 2,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 2800، إزالة 8"
+      "engine": "كتيبة Dark Magician of Chaos بالإزالة (مستوى 7) · أقوى وحش 2800، إزالة 8"
      },
      {
       "cards": [
@@ -1900,7 +1900,7 @@
       "path": "newladder:yugi:7:1",
       "score": 2933.3,
       "bodies2500": 3,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 3000، إزالة 8"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة · أقوى وحش 3000، إزالة 8"
      },
      {
       "cards": [
@@ -1955,7 +1955,7 @@
       "path": "newladder:yugi:7:2",
       "score": 3000.0,
       "bodies2500": 4,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 3000، إزالة 8"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 7) · أقوى وحش 3000، إزالة 8"
      },
      {
       "cards": [
@@ -2010,7 +2010,7 @@
       "path": "newladder:yugi:7:3",
       "score": 3000.0,
       "bodies2500": 4,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 3000، إزالة 8"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 7) · مجموعة 4 · أقوى وحش 3000، إزالة 8"
      }
     ],
     "8": [
@@ -2067,7 +2067,7 @@
       "path": "newladder:yugi:8:0",
       "score": 3000.0,
       "bodies2500": 6,
-      "engine": "كتيبة الساحر الأسود بالإزالة · أقوى وحش 3000، إزالة 8"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · أقوى وحش 3000، إزالة 8"
      },
      {
       "cards": [
@@ -2122,7 +2122,7 @@
       "path": "newladder:yugi:8:1",
       "score": 3000.0,
       "bodies2500": 6,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -2177,7 +2177,7 @@
       "path": "newladder:yugi:8:2",
       "score": 3000.0,
       "bodies2500": 6,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · مجموعة 3 · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -2232,7 +2232,7 @@
       "path": "newladder:yugi:8:3",
       "score": 3000.0,
       "bodies2500": 7,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · مجموعة 4 · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -2287,7 +2287,7 @@
       "path": "newladder:yugi:8:4",
       "score": 3250.0,
       "bodies2500": 7,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3750، إزالة 9"
+      "engine": "كتيبة Gate Guardian بالإزالة · أقوى وحش 3750، إزالة 9"
      },
      {
       "cards": [
@@ -2342,7 +2342,7 @@
       "path": "newladder:yugi:8:5",
       "score": 3250.0,
       "bodies2500": 9,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3750، إزالة 9"
+      "engine": "كتيبة Gate Guardian بالإزالة (مستوى 8) · أقوى وحش 3750، إزالة 9"
      }
     ]
    },
@@ -2414,7 +2414,7 @@
       "path": "newladder:kaiba:1:0",
       "score": 700.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 700، إزالة 2"
+      "engine": "كتيبة Troop Dragon بالقتال المباشر · أقوى وحش 700، إزالة 2"
      },
      {
       "cards": [
@@ -2469,7 +2469,7 @@
       "path": "newladder:kaiba:1:1",
       "score": 716.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 750، إزالة 2"
+      "engine": "كتيبة Cyber Commander بالقتال المباشر · أقوى وحش 750، إزالة 2"
      },
      {
       "cards": [
@@ -2524,7 +2524,7 @@
       "path": "newladder:kaiba:1:2",
       "score": 800.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 800، إزالة 2"
+      "engine": "كتيبة Dark Cat with White Tail بالقتال المباشر · أقوى وحش 800، إزالة 2"
      },
      {
       "cards": [
@@ -2579,7 +2579,7 @@
       "path": "newladder:kaiba:1:3",
       "score": 816.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 850، إزالة 2"
+      "engine": "كتيبة Blocker بالقتال المباشر · أقوى وحش 850، إزالة 2"
      }
     ],
     "2": [
@@ -2636,7 +2636,7 @@
       "path": "newladder:kaiba:2:0",
       "score": 900.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 900، إزالة 2"
+      "engine": "كتيبة Niwatori بالقتال المباشر · أقوى وحش 900، إزالة 2"
      },
      {
       "cards": [
@@ -2691,7 +2691,7 @@
       "path": "newladder:kaiba:2:1",
       "score": 900.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 900، إزالة 3"
+      "engine": "كتيبة Pitch-Dark Dragon بالقتال المباشر · أقوى وحش 900، إزالة 3"
      },
      {
       "cards": [
@@ -2746,7 +2746,7 @@
       "path": "newladder:kaiba:2:2",
       "score": 1000.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 1000، إزالة 3"
+      "engine": "كتيبة Spirit Ryu بالقتال المباشر · أقوى وحش 1000، إزالة 3"
      },
      {
       "cards": [
@@ -2801,7 +2801,7 @@
       "path": "newladder:kaiba:2:3",
       "score": 1100.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 1100، إزالة 3"
+      "engine": "كتيبة Cyber Dragon Vier بالقتال المباشر · أقوى وحش 1100، إزالة 3"
      },
      {
       "cards": [
@@ -2856,7 +2856,7 @@
       "path": "newladder:kaiba:2:4",
       "score": 1200.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 1200، إزالة 3"
+      "engine": "كتيبة Armed Dragon LV3 بالقتال المباشر · أقوى وحش 1200، إزالة 3"
      }
     ],
     "3": [
@@ -2913,7 +2913,7 @@
       "path": "newladder:kaiba:3:0",
       "score": 1216.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالقتال المباشر · أقوى وحش 1250، إزالة 3"
+      "engine": "كتيبة 30,000-Year White Turtle بالقتال المباشر · أقوى وحش 1250، إزالة 3"
      },
      {
       "cards": [
@@ -2968,7 +2968,7 @@
       "path": "newladder:kaiba:3:1",
       "score": 1216.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1250، إزالة 4"
+      "engine": "كتيبة 30,000-Year White Turtle بالإزالة (مستوى 3) · أقوى وحش 1250، إزالة 4"
      },
      {
       "cards": [
@@ -3023,7 +3023,7 @@
       "path": "newladder:kaiba:3:2",
       "score": 1300.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1300، إزالة 4"
+      "engine": "كتيبة Gray Wing بالإزالة · أقوى وحش 1300، إزالة 4"
      },
      {
       "cards": [
@@ -3078,7 +3078,7 @@
       "path": "newladder:kaiba:3:3",
       "score": 1316.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1350، إزالة 4"
+      "engine": "كتيبة Kinetic Soldier بالإزالة · أقوى وحش 1350، إزالة 4"
      },
      {
       "cards": [
@@ -3133,7 +3133,7 @@
       "path": "newladder:kaiba:3:4",
       "score": 1416.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1450، إزالة 4"
+      "engine": "كتيبة Saber Slasher بالإزالة · أقوى وحش 1450، إزالة 4"
      },
      {
       "cards": [
@@ -3188,7 +3188,7 @@
       "path": "newladder:kaiba:3:5",
       "score": 1500.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1500، إزالة 4"
+      "engine": "كتيبة Cyber Dragon Zwei بالإزالة · أقوى وحش 1500، إزالة 4"
      }
     ],
     "4": [
@@ -3245,7 +3245,7 @@
       "path": "newladder:kaiba:4:0",
       "score": 1500.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1500، إزالة 5"
+      "engine": "كتيبة Cyber Dragon Zwei بالإزالة (مستوى 4) · أقوى وحش 1500، إزالة 5"
      },
      {
       "cards": [
@@ -3300,7 +3300,7 @@
       "path": "newladder:kaiba:4:1",
       "score": 1600.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1600، إزالة 5"
+      "engine": "كتيبة Horus the Black Flame Dragon LV4 بالإزالة · أقوى وحش 1600، إزالة 5"
      },
      {
       "cards": [
@@ -3355,7 +3355,7 @@
       "path": "newladder:kaiba:4:2",
       "score": 1616.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1650، إزالة 5"
+      "engine": "كتيبة Guardian of the Throne Room بالإزالة · أقوى وحش 1650، إزالة 5"
      },
      {
       "cards": [
@@ -3410,7 +3410,7 @@
       "path": "newladder:kaiba:4:3",
       "score": 1683.3,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1700، إزالة 5"
+      "engine": "كتيبة Ancient Tool بالإزالة · أقوى وحش 1700، إزالة 5"
      }
     ],
     "5": [
@@ -3467,7 +3467,7 @@
       "path": "newladder:kaiba:5:0",
       "score": 1800.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1800، إزالة 5"
+      "engine": "كتيبة Cyber Dragon Drei بالإزالة · أقوى وحش 1800، إزالة 5"
      },
      {
       "cards": [
@@ -3522,7 +3522,7 @@
       "path": "newladder:kaiba:5:1",
       "score": 1816.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1850، إزالة 6"
+      "engine": "كتيبة Crow Goblin بالإزالة · أقوى وحش 1850، إزالة 6"
      },
      {
       "cards": [
@@ -3577,7 +3577,7 @@
       "path": "newladder:kaiba:5:2",
       "score": 1816.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 1850، إزالة 6"
+      "engine": "كتيبة Crow Goblin بالإزالة (مستوى 5) · أقوى وحش 1850، إزالة 6"
      },
      {
       "cards": [
@@ -3632,7 +3632,7 @@
       "path": "newladder:kaiba:5:3",
       "score": 1883.3,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2000، إزالة 6"
+      "engine": "كتيبة Curse of Dragon بالإزالة · أقوى وحش 2000، إزالة 6"
      },
      {
       "cards": [
@@ -3687,7 +3687,7 @@
       "path": "newladder:kaiba:5:4",
       "score": 2066.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2100، إزالة 6"
+      "engine": "كتيبة Cyber Dragon بالإزالة · أقوى وحش 2100، إزالة 6"
      }
     ],
     "6": [
@@ -3744,7 +3744,7 @@
       "path": "newladder:kaiba:6:0",
       "score": 2066.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2100، إزالة 6"
+      "engine": "كتيبة Cyber Dragon بالإزالة (مستوى 6) · أقوى وحش 2100، إزالة 6"
      },
      {
       "cards": [
@@ -3799,7 +3799,7 @@
       "path": "newladder:kaiba:6:1",
       "score": 2066.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2100، إزالة 7"
+      "engine": "كتيبة Cyber Dragon بالإزالة (مستوى 6) · أقوى وحش 2100، إزالة 7"
      },
      {
       "cards": [
@@ -3854,7 +3854,7 @@
       "path": "newladder:kaiba:6:2",
       "score": 2233.3,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2300، إزالة 7"
+      "engine": "كتيبة Chaos Sorcerer بالإزالة (مستوى 6) · أقوى وحش 2300، إزالة 7"
      },
      {
       "cards": [
@@ -3909,7 +3909,7 @@
       "path": "newladder:kaiba:6:3",
       "score": 2316.7,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2350، إزالة 7"
+      "engine": "كتيبة Serpent Night Dragon بالإزالة · أقوى وحش 2350، إزالة 7"
      },
      {
       "cards": [
@@ -3964,7 +3964,7 @@
       "path": "newladder:kaiba:6:4",
       "score": 2350.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2400، إزالة 7"
+      "engine": "كتيبة Armed Dragon LV5 بالإزالة · أقوى وحش 2400، إزالة 7"
      },
      {
       "cards": [
@@ -4019,7 +4019,7 @@
       "path": "newladder:kaiba:6:5",
       "score": 2350.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2400، إزالة 7"
+      "engine": "كتيبة Armed Dragon LV5 بالإزالة (مستوى 6) · أقوى وحش 2400، إزالة 7"
      }
     ],
     "7": [
@@ -4076,7 +4076,7 @@
       "path": "newladder:kaiba:7:0",
       "score": 2400.0,
       "bodies2500": 0,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2400، إزالة 8"
+      "engine": "كتيبة Armed Dragon LV5 بالإزالة (مستوى 7) · أقوى وحش 2400، إزالة 8"
      },
      {
       "cards": [
@@ -4131,7 +4131,7 @@
       "path": "newladder:kaiba:7:1",
       "score": 2666.7,
       "bodies2500": 2,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2800، إزالة 8"
+      "engine": "كتيبة Armed Dragon LV7 بالإزالة · أقوى وحش 2800، إزالة 8"
      },
      {
       "cards": [
@@ -4186,7 +4186,7 @@
       "path": "newladder:kaiba:7:2",
       "score": 2666.7,
       "bodies2500": 2,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2800، إزالة 8"
+      "engine": "كتيبة Armed Dragon LV7 بالإزالة (مستوى 7) · أقوى وحش 2800، إزالة 8"
      },
      {
       "cards": [
@@ -4241,7 +4241,7 @@
       "path": "newladder:kaiba:7:3",
       "score": 2666.7,
       "bodies2500": 2,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2800، إزالة 8"
+      "engine": "كتيبة Armed Dragon LV7 بالإزالة (مستوى 7) · مجموعة 4 · أقوى وحش 2800، إزالة 8"
      }
     ],
     "8": [
@@ -4298,7 +4298,7 @@
       "path": "newladder:kaiba:8:0",
       "score": 2666.7,
       "bodies2500": 2,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2800، إزالة 8"
+      "engine": "كتيبة Armed Dragon LV7 بالإزالة (مستوى 8) · أقوى وحش 2800، إزالة 8"
      },
      {
       "cards": [
@@ -4353,7 +4353,7 @@
       "path": "newladder:kaiba:8:1",
       "score": 2666.7,
       "bodies2500": 2,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2800، إزالة 9"
+      "engine": "كتيبة Armed Dragon LV7 بالإزالة (مستوى 8) · أقوى وحش 2800، إزالة 9"
      },
      {
       "cards": [
@@ -4408,7 +4408,7 @@
       "path": "newladder:kaiba:8:2",
       "score": 2666.7,
       "bodies2500": 2,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 2800، إزالة 9"
+      "engine": "كتيبة Armed Dragon LV7 بالإزالة (مستوى 8) · مجموعة 3 · أقوى وحش 2800، إزالة 9"
      },
      {
       "cards": [
@@ -4463,7 +4463,7 @@
       "path": "newladder:kaiba:8:3",
       "score": 3000.0,
       "bodies2500": 6,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Armed Dragon LV10 بالإزالة · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -4518,7 +4518,7 @@
       "path": "newladder:kaiba:8:4",
       "score": 3000.0,
       "bodies2500": 6,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Armed Dragon LV10 بالإزالة (مستوى 8) · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -4573,7 +4573,7 @@
       "path": "newladder:kaiba:8:5",
       "score": 3000.0,
       "bodies2500": 6,
-      "engine": "كتيبة التنانين بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Armed Dragon LV10 بالإزالة (مستوى 8) · مجموعة 6 · أقوى وحش 3000، إزالة 9"
      }
     ]
    },
@@ -4645,7 +4645,7 @@
       "path": "newladder:joey:1:0",
       "score": 700.0,
       "bodies2500": 0,
-      "engine": "كتيبة الأرض بالقتال المباشر · أقوى وحش 700، إزالة 2"
+      "engine": "كتيبة Dragon Manipulator بالقتال المباشر · أقوى وحش 700، إزالة 2"
      },
      {
       "cards": [
@@ -4700,7 +4700,7 @@
       "path": "newladder:joey:1:1",
       "score": 716.7,
       "bodies2500": 0,
-      "engine": "كتيبة الأرض بالقتال المباشر · أقوى وحش 750، إزالة 2"
+      "engine": "كتيبة Obese Marmot of Nefariousness بالقتال المباشر · أقوى وحش 750، إزالة 2"
      },
      {
       "cards": [
@@ -4755,7 +4755,7 @@
       "path": "newladder:joey:1:2",
       "score": 800.0,
       "bodies2500": 0,
-      "engine": "كتيبة الأرض بالقتال المباشر · أقوى وحش 800، إزالة 2"
+      "engine": "كتيبة Elemental HERO Bubbleman بالقتال المباشر (مستوى 1) · مجموعة 3 · أقوى وحش 800، إزالة 2"
      },
      {
       "cards": [
@@ -4810,7 +4810,7 @@
       "path": "newladder:joey:1:3",
       "score": 866.7,
       "bodies2500": 0,
-      "engine": "كتيبة الأرض بالقتال المباشر · أقوى وحش 900، إزالة 2"
+      "engine": "كتيبة Throwstone Unit بالقتال المباشر · أقوى وحش 900، إزالة 2"
      }
     ],
     "2": [
@@ -4867,7 +4867,7 @@
       "path": "newladder:joey:2:0",
       "score": 1000.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1000، إزالة 2"
+      "engine": "كتيبة Elemental HERO Avian بالقتال المباشر (مستوى 2) · أقوى وحش 1000، إزالة 2"
      },
      {
       "cards": [
@@ -4922,7 +4922,7 @@
       "path": "newladder:joey:2:1",
       "score": 1000.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1000، إزالة 3"
+      "engine": "كتيبة Elemental HERO Avian بالقتال المباشر (مستوى 2) · أقوى وحش 1000، إزالة 3"
      },
      {
       "cards": [
@@ -4977,7 +4977,7 @@
       "path": "newladder:joey:2:2",
       "score": 1000.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1000، إزالة 3"
+      "engine": "كتيبة Elemental HERO Avian بالقتال المباشر (مستوى 2) · مجموعة 3 · أقوى وحش 1000، إزالة 3"
      },
      {
       "cards": [
@@ -5032,7 +5032,7 @@
       "path": "newladder:joey:2:3",
       "score": 1033.3,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1100، إزالة 3"
+      "engine": "كتيبة Nekogal #1 بالقتال المباشر · أقوى وحش 1100، إزالة 3"
      },
      {
       "cards": [
@@ -5087,7 +5087,7 @@
       "path": "newladder:joey:2:4",
       "score": 1083.3,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1150، إزالة 3"
+      "engine": "كتيبة Mystical Sheep #1 بالقتال المباشر · أقوى وحش 1150، إزالة 3"
      }
     ],
     "3": [
@@ -5144,7 +5144,7 @@
       "path": "newladder:joey:3:0",
       "score": 1200.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالقتال المباشر · أقوى وحش 1200، إزالة 3"
+      "engine": "كتيبة Elemental HERO Burstinatrix بالقتال المباشر (مستوى 3) · أقوى وحش 1200، إزالة 3"
      },
      {
       "cards": [
@@ -5199,7 +5199,7 @@
       "path": "newladder:joey:3:1",
       "score": 1216.7,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1250، إزالة 4"
+      "engine": "كتيبة Oscillo Hero بالإزالة (مستوى 3) · أقوى وحش 1250، إزالة 4"
      },
      {
       "cards": [
@@ -5254,7 +5254,7 @@
       "path": "newladder:joey:3:2",
       "score": 1250.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1300، إزالة 4"
+      "engine": "كتيبة Minomushi Warrior بالإزالة · أقوى وحش 1300، إزالة 4"
      },
      {
       "cards": [
@@ -5309,7 +5309,7 @@
       "path": "newladder:joey:3:3",
       "score": 1300.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1350، إزالة 4"
+      "engine": "كتيبة Invader of the Throne بالإزالة (مستوى 3) · أقوى وحش 1350، إزالة 4"
      },
      {
       "cards": [
@@ -5364,7 +5364,7 @@
       "path": "newladder:joey:3:4",
       "score": 1400.0,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1400، إزالة 4"
+      "engine": "كتيبة Don Zaloog بالإزالة (مستوى 3) · مجموعة 5 · أقوى وحش 1400، إزالة 4"
      },
      {
       "cards": [
@@ -5419,7 +5419,7 @@
       "path": "newladder:joey:3:5",
       "score": 1466.7,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 1500، إزالة 4"
+      "engine": "كتيبة D.D. Warrior Lady بالإزالة (مستوى 3) · أقوى وحش 1500، إزالة 4"
      }
     ],
     "4": [
@@ -5476,7 +5476,7 @@
       "path": "newladder:joey:4:0",
       "score": 1600.0,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 1600، إزالة 5"
+      "engine": "كتيبة Breaker the Magical Warrior بالإزالة (مستوى 4) · أقوى وحش 1600، إزالة 5"
      },
      {
       "cards": [
@@ -5531,7 +5531,7 @@
       "path": "newladder:joey:4:1",
       "score": 1666.7,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 1700، إزالة 5"
+      "engine": "كتيبة Ansatsu بالإزالة (مستوى 4) · أقوى وحش 1700، إزالة 5"
      },
      {
       "cards": [
@@ -5586,7 +5586,7 @@
       "path": "newladder:joey:4:2",
       "score": 1716.7,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 1750، إزالة 5"
+      "engine": "كتيبة Beautiful Beast Trainer بالإزالة (مستوى 4) · أقوى وحش 1750، إزالة 5"
      },
      {
       "cards": [
@@ -5641,7 +5641,7 @@
       "path": "newladder:joey:4:3",
       "score": 1783.3,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 1900، إزالة 5"
+      "engine": "كتيبة Elemental HERO Neos Alius بالإزالة (مستوى 4) · أقوى وحش 1900، إزالة 5"
      }
     ],
     "5": [
@@ -5698,7 +5698,7 @@
       "path": "newladder:joey:5:0",
       "score": 1783.3,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 1900، إزالة 5"
+      "engine": "كتيبة Elemental HERO Neos Alius بالإزالة (مستوى 5) · أقوى وحش 1900، إزالة 5"
      },
      {
       "cards": [
@@ -5753,7 +5753,7 @@
       "path": "newladder:joey:5:1",
       "score": 1783.3,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1900، إزالة 6"
+      "engine": "كتيبة Elemental HERO Neos Alius بالإزالة (مستوى 5) · أقوى وحش 1900، إزالة 6"
      },
      {
       "cards": [
@@ -5808,7 +5808,7 @@
       "path": "newladder:joey:5:2",
       "score": 1783.3,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1900، إزالة 6"
+      "engine": "كتيبة Elemental HERO Neos Alius بالإزالة (مستوى 5) · مجموعة 3 · أقوى وحش 1900، إزالة 6"
      },
      {
       "cards": [
@@ -5863,7 +5863,7 @@
       "path": "newladder:joey:5:3",
       "score": 1783.3,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 1900، إزالة 6"
+      "engine": "كتيبة Elemental HERO Neos Alius بالإزالة (مستوى 5) · مجموعة 4 · أقوى وحش 1900، إزالة 6"
      },
      {
       "cards": [
@@ -5918,7 +5918,7 @@
       "path": "newladder:joey:5:4",
       "score": 1783.3,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 1900، إزالة 6"
+      "engine": "كتيبة Elemental HERO Neos Alius بالإزالة (مستوى 5) · مجموعة 5 · أقوى وحش 1900، إزالة 6"
      }
     ],
     "6": [
@@ -5975,7 +5975,7 @@
       "path": "newladder:joey:6:0",
       "score": 2166.7,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 2300، إزالة 6"
+      "engine": "كتيبة Gaia The Fierce Knight بالإزالة · أقوى وحش 2300، إزالة 6"
      },
      {
       "cards": [
@@ -6030,7 +6030,7 @@
       "path": "newladder:joey:6:1",
       "score": 2166.7,
       "bodies2500": 0,
-      "engine": "كتيبة المحاربين بالإزالة · أقوى وحش 2300، إزالة 7"
+      "engine": "كتيبة Gaia The Fierce Knight بالإزالة (مستوى 6) · أقوى وحش 2300، إزالة 7"
      },
      {
       "cards": [
@@ -6085,7 +6085,7 @@
       "path": "newladder:joey:6:2",
       "score": 2166.7,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2300، إزالة 7"
+      "engine": "كتيبة Gaia The Fierce Knight بالإزالة (مستوى 6) · مجموعة 3 · أقوى وحش 2300، إزالة 7"
      },
      {
       "cards": [
@@ -6140,7 +6140,7 @@
       "path": "newladder:joey:6:3",
       "score": 2166.7,
       "bodies2500": 0,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2300، إزالة 7"
+      "engine": "كتيبة Gaia The Fierce Knight بالإزالة (مستوى 6) · مجموعة 4 · أقوى وحش 2300، إزالة 7"
      },
      {
       "cards": [
@@ -6195,7 +6195,7 @@
       "path": "newladder:joey:6:4",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2500، إزالة 7"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة (مستوى 6) · مجموعة 5 · أقوى وحش 2500، إزالة 7"
      },
      {
       "cards": [
@@ -6250,7 +6250,7 @@
       "path": "newladder:joey:6:5",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2500، إزالة 7"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة (مستوى 6) · مجموعة 6 · أقوى وحش 2500، إزالة 7"
      }
     ],
     "7": [
@@ -6307,7 +6307,7 @@
       "path": "newladder:joey:7:0",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2500، إزالة 8"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة (مستوى 7) · أقوى وحش 2500، إزالة 8"
      },
      {
       "cards": [
@@ -6362,7 +6362,7 @@
       "path": "newladder:joey:7:1",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2500، إزالة 8"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة (مستوى 7) · مجموعة 2 · أقوى وحش 2500، إزالة 8"
      },
      {
       "cards": [
@@ -6417,7 +6417,7 @@
       "path": "newladder:joey:7:2",
       "score": 2366.7,
       "bodies2500": 1,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 2500، إزالة 8"
+      "engine": "كتيبة Elemental HERO Neos بالإزالة (مستوى 7) · مجموعة 3 · أقوى وحش 2500، إزالة 8"
      },
      {
       "cards": [
@@ -6472,7 +6472,7 @@
       "path": "newladder:joey:7:3",
       "score": 2833.3,
       "bodies2500": 3,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 8"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 7) · مجموعة 4 · أقوى وحش 3000، إزالة 8"
      }
     ],
     "8": [
@@ -6529,7 +6529,7 @@
       "path": "newladder:joey:8:0",
       "score": 2833.3,
       "bodies2500": 3,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 8"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · مجموعة 1 · أقوى وحش 3000، إزالة 8"
      },
      {
       "cards": [
@@ -6584,7 +6584,7 @@
       "path": "newladder:joey:8:1",
       "score": 2833.3,
       "bodies2500": 3,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · مجموعة 2 · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -6639,7 +6639,7 @@
       "path": "newladder:joey:8:2",
       "score": 2833.3,
       "bodies2500": 3,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · مجموعة 3 · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -6694,7 +6694,7 @@
       "path": "newladder:joey:8:3",
       "score": 3000.0,
       "bodies2500": 4,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · مجموعة 4 · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -6749,7 +6749,7 @@
       "path": "newladder:joey:8:4",
       "score": 3000.0,
       "bodies2500": 4,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · مجموعة 5 · أقوى وحش 3000، إزالة 9"
      },
      {
       "cards": [
@@ -6804,7 +6804,7 @@
       "path": "newladder:joey:8:5",
       "score": 3000.0,
       "bodies2500": 6,
-      "engine": "كتيبة الهيرو بالإزالة · أقوى وحش 3000، إزالة 9"
+      "engine": "كتيبة Black Luster Soldier - Envoy of the Beginning بالإزالة (مستوى 8) · مجموعة 6 · أقوى وحش 3000، إزالة 9"
      }
     ]
    },
