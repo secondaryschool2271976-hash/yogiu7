@@ -1484,8 +1484,17 @@ register: a conclusion drawn from a cell that was not the cell.
   cell prints `CHOICE dialog 1` with answer 1 and no `DLG GUARD`, which is the fix doing exactly what it claims.
 
 **What the pair still owes.** The half that proves the guard is not weakened - a cell that declares nothing and still
-charges - needs a cell that declares nothing AND opens a prompt. RO-B opens none, so it cannot serve as that cell. The
-control's green also waits on a product fix now rather than a harness one, because its expect depends on the search.
+charges - needs a cell that declares nothing AND opens a prompt. RO-B opens none, so it cannot serve as that cell.
+
+That cell now exists and is handed to the card lane rather than added to this corpus: `guard_undeclared_prompt.json`,
+md5 `408276095817de54c18a68b0008389c2`, one cell. Card 2532 Cydra Core's optional gate from the GY, on the same board as `fd_2532_gate.json`'s
+decline cell, with every declaration removed - no `answers`, `list_picks`, `declare_picks`, `confirm_answers`,
+`confirm_decline`, `prompt_pick` - and `act.auto_answer: -1` the only added key, because with nothing declared the
+engine would auto-answer the gate and it would never open. It must print `PUMP GAP ... custom prompt ... opened with
+no declared answer; answered 0 by default`, then `LIVE_CHOICE dialog 0`, then `!! DLG GUARD ... answered 0 ...
+(fallback)`, with `DLG FALLBACKS cells=1 answers=1` in the trailer. Its expects are the decline board and pass, so the
+cell is RED on the two guards alone, and that redness is the proof. Unrun when this entry was written: there is no
+engine on the box that authored it.
 Until a run shows both, the prompt-open change of entry 33 keeps its UNMEASURED label and the Stratos control's colour
 is evidence about the instrument and about nothing else.
 
