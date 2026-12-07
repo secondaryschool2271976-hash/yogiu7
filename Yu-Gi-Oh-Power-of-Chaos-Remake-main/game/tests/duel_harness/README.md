@@ -4117,82 +4117,82 @@ log before the first card claim. A step file whose first read is a card, a zone 
 board claim after it inherits that.
 
 
-## Open work, and what is unverified here (handoff, 2026-12-07)
+## Handoff: read this first if you have none of the day's context (2026-12-07)
 
-Written so this register carries its own state rather than a message someone has to remember.
+This section exists so the register carries its own state. It is written for a reader who has none of today's conversation: what
+this document is, how to read one entry, which instrument the numbers came from, which branch is which, and what is still open.
 
-**Which branch is which, said plainly, because the two are diverged and they are easy to confuse.** `record-only-harness` is this
-register. Its driver is `96f7877d713ad696f544bbff26188d8f` and that driver **does not carry the entry-93 charge**: a harness run from
-this branch prints `not_run` and charges nothing. `fix-not-run-charged` is the fix: one commit, `3ffe568`, driver md5
-`3995edea347081acd18ceefb660695c9`, tree `805d3ebb17b61a67d2f9eaada91b08159ce9fae7`. It is **not merged into this register**, so the
-instrument described by these entries and the instrument that would guard the count are not the same file. A patch cut against
-`96f7877d` expects `96f7877d`: the ship lane hit exactly that when it tried to apply the fix to a tree that had moved, which is why
-the patch is forwarded with its base named rather than as a diff in prose.
+**What this register is.** The trap register below is a list of ways this harness has returned a false result - a green that was not a
+pass, a red that blamed nothing, a run that measured something other than what it claimed. It is not a test list and not a todo list.
+Each entry is written as *Looks like / Why it matters / The rule / Check*, so it can be read as a defect and used as a guard.
 
-**Where the register stands.** 96 entries, driver `96f7877d713ad696f544bbff26188d8f`, branch `record-only-harness`. Every entry
-names the population behind its count and the driver md5 it was measured on; entries measured on another build say so.
+**The three states, because most of the traps in here come from confusing them.** A cell is **GREEN** when a claim was checked and
+passed, **RED** when a claim was checked and failed, and **UNMEASURED** when neither happened: no `== TRAILER`, no `== CELL` line, a
+cell that never ran, a path that never resolved. UNMEASURED is never red and never green. The standing rule for the whole document
+is the one at the top of the register: a run with no guard and no trailer is UNMEASURED, never red - and, added today, the entry
+that adds a check says which run proves the check fires, because a check with no proof it can fail is the disease itself.
 
-**Fix branches, separate from this register and not merged into it.**
-- `fix-not-run-charged`, commit `3ffe568`, driver md5 `3995edea347081acd18ceefb660695c9`, tree `805d3ebb17b61a67d2f9eaada91b08159ce9fae7`:
-  the charge for entry 93. Its three certified runs are in entry 93.
+**How to read a number in here.** Every count names its population and the driver md5 it was measured on; a number without either is
+not a number this document will quote. The corpus-wide counts live in *What the corpus says: the live count behind each entry*, and
+the per-key table in *Key sweep*. Quote from those tables rather than from a summary of them, including a summary of this section.
+
+**Which branch is which, because the two are diverged and easy to confuse.** `record-only-harness` is this register. Its driver is
+`96f7877d713ad696f544bbff26188d8f`, and that driver **does not carry the entry-93 charge**: a harness run from this branch prints
+`not_run` and charges nothing. `fix-not-run-charged` is the fix: one commit, `3ffe568`, driver md5
+`3995edea347081acd18ceefb660695c9`, tree `805d3ebb17b61a67d2f9eaada91b08159ce9fae7`, **not merged here**. The instrument these
+entries describe and the instrument that would guard the count are therefore not the same file. A patch cut against `96f7877d`
+expects `96f7877d`: the ship lane hit exactly that when it applied the fix to a tree that had moved, which is why the patch travels
+with its base named rather than as a diff in prose.
+
+**Lane discipline on remote branches, and why the bug hides from the person most likely to look for it.** Three lanes checked the
+same remote branch within eight seconds and read three different tips (`d3a2781c`, `6a3debc7`, `a6a2a07`). The cause is proven for
+at least one: `git fetch origin <branch>` updates `FETCH_HEAD` and leaves `refs/remotes/origin/<branch>` untouched, so every later
+inspection of `origin/<branch>` reads an old tree. A lane that pushes never sees this, because `git push` updates the tracking ref as
+a side effect; a lane that only ever fetches sees nothing else. The lane that got it wrong was fetch-only. Rule: a claim about a
+remote branch is settled by `git ls-remote origin refs/heads/<branch>`, never by a remote-tracking ref you have not just fetched with
+an explicit refspec (`git fetch origin <branch>:refs/remotes/origin/<branch>`). The remote itself is settled: every lane that
+answered reports `https://github.com/secondaryschool2271976-hash/yogiu7.git`, so this was three separate stale reads rather than one
+shared wrong remote.
+
+**One control trap that is not numbered, recorded as prose.** A control must declare only the answers it will actually consume. The
+designation lane's first control for 601 Penguin Soldier kept the cell's three answers `[1,0,0]`, but in the control the mask is
+never clicked, so the third prompt never opens and the third answer goes unused. That raises a PUMP GAP (`duel_harness.gd:2510`),
+the trailer read `failed=1 guards=1` with rc=1, and the control still printed `CONTROL OK` (`2241`, against `CONTROL BROKEN` at
+`2238`). So a lane reading rc called a correct control broken, and a lane reading the pass line called a broken one fine: the pass
+line and the exit code disagreed about which had happened. With `[1,0]` the trailer is clean. The shape generalises: a control's own
+instrumentation can fail in a way that is indistinguishable from the thing it is controlling for, which is entry 92's family from the
+other side. It is prose rather than an entry because it arrived after this document was closed; give it a number when it is next
+measured, not before.
+
+**Approved and not yet built.** A pre-flight-rejected cell is to become its own named exit reason on the driver line that carries the
+entry-93 charge - still nonzero, named as a triage aid rather than a softening, so a reader can tell "this cell was rejected before
+it ran" from "the card failed" without reading the counter it arrived in. It is deliberately not folded into `fix-not-run-charged`:
+that patch is waiting on the ship lane, and a second unrun hunk in it would make the landing harder to read. Build it as a second
+patch with its own runs, after the first lands.
 
 **Entries whose evidence comes from another lane and was not re-measured here.** 92 (the corpus lane's flute control and its
 re-aimed replacement), 94 (the corpus lane's step file across two builds), 95's ship-lane strip commit `753b713d`..`54d010bb`, and
 96's seven `--storage` paths. Each says so in its own text. 95's measured half - the parse error on this register's own fix branch -
 was measured here.
 
-**Unverified, and stated as such.** The claim that an empty-execution run exits 0 came from another lane. Measured here on a fresh
-worktree without `game/.godot` the same shape ended rc=124 with 60,301 lines of parse errors, zero CELL lines and zero TRAILER
+**Unverified, and stated as such.** The claim that an empty-execution run exits 0 came from another lane. Measured here, on a fresh
+worktree without `game/.godot`, the same shape ended rc=124 with 60,301 lines of parse errors, zero CELL lines and zero TRAILER
 lines. The exit code is environment-dependent; the absence of CELL and TRAILER lines is not, which is why entry 93's rule is the
 count rather than the exit code.
 
-**Approved and not yet built.** A pre-flight-rejected cell is to become its own named exit reason on the driver line that
-carries the entry-93 charge - still nonzero, named as a triage aid rather than a softening, so a reader can tell "this cell was
-rejected before it ran" from "the card failed" without reading the counter it arrived in. It is deliberately not folded into
-`fix-not-run-charged` (`3ffe568`): that patch is waiting on the ship lane and a second unrun hunk in it would make the landing
-harder to read. Build it as a second patch with its own runs, after the first lands.
-
 **Open questions this register does not answer.**
-- Entry 96's cause: a freshly created `--storage` path resumed a board once and not in five other runs. Not isolated.
-- Entry 93's charge and the pre-flight reject: a rejected cell is already charged as failure events (measured: `failure_events=2`,
-  `not_run=0`, exit 1), so the fix does not double-charge it. Whether a pre-flight reject should stay a failure event or become its
-  own named exit reason is a decision, not a measurement.
+- Entry 96's cause. The one plausible route, checked on this build: `cmdline_value` (`autoload/paths.gd:174-179`) walks
+  `OS.get_cmdline_user_args()` for the literal prefix `--storage=`, so any other shape - the space form, a mistyped prefix - returns
+  `""` and the engine falls back to `_base_dir()` + `PoC Data` (21-23), where an earlier run's save can still be. A lane can delete
+  `/tmp/st_S` while the engine reads and writes the default directory. A route, not the cause; unisolated.
+- Whether a pre-flight reject should stay a failure event or become the named exit reason described above. That is the approved
+  change, and the decision is made; what is missing is the patch and its runs.
 
-**Lane discipline on remote branches, because three lanes read three different tips.** Three lanes checked the same remote branch
-within eight seconds and got three different tips (`d3a2781c`, `6a3debc7`, `a6a2a07`). For at least one of them the cause is proven:
-`git fetch origin <branch>` updates `FETCH_HEAD` and leaves `refs/remotes/origin/<branch>` untouched, so every later inspection of
-`origin/<branch>` reads an old tree - and that lane concluded a shipped input fix was on no branch at all. Rule: a claim about a
-remote branch is settled by `git ls-remote origin refs/heads/<branch>`, never by a remote-tracking ref you have not just fetched with
-an explicit refspec (`git fetch origin <branch>:refs/remotes/origin/<branch>`). Not reproduced here - in this clone the tracking ref
-already equalled its tip, so there was no staleness to observe - which is why the rule is written as the deterministic check rather
-than as a measured one.
+**Numbering, recorded rather than tidied.** The entries run 1-97 with **66 missing**: 65 is followed directly by 67, checked by
+listing every `### N.` heading in this file. Nothing was renumbered to close it, on the same reasoning that kept 79-81 where they
+were. The gap is here so the count is never read as a promise that every number in range is an entry.
 
-**Numbering, recorded rather than tidied.** The entries run 1-96 with **66 missing**: the register jumps from 65 to 67, checked
-by listing every `### N.` heading on this file. Nothing was renumbered to close it, on the same reasoning that kept 79-81 where
-they were: renumbering a register to satisfy a preference costs more than the gap does. The gap is here so nobody reads the count
-as a promise that every number in range is an entry.
-
-**Not open.** The ten-file serial certification exists for both `f5550ad3` and `96f7877d`, with the six controls that moved
-GREEN->RECORD named in entry 60; `des_cov_a` is certified on the tip as three click cells plus three controls, never six green
-cells; `flip_y1` is identical across three runs at 600 frames. Entries 79-96 each carry their population and their md5.
-
-### 97. A path that never resolved reads exactly like an absence, so a file-existence check that does not prove the path is green forever
-
-**Looks like.** A lane checked whether a shipped input fix was on a remote branch with `git show origin/build-100:game/tests/...`. It
-printed `fatal: path 'game/tests/...' does not exist in 'origin/build-100'`, the summary read that as "the change is not there", and
-the lane concluded the fix was on no branch at all - one step from reporting it to the user as stranded work. The change was fine;
-the path was wrong. This repository's root carries the game tree under a `Yu-Gi-Oh-Power-of-Chaos-Remake-main/` prefix, alongside
-`app/`, `docs/`, `src/` and the rest. Measured here on `origin/record-only-harness`: `git ls-tree --name-only` lists
-`Yu-Gi-Oh-Power-of-Chaos-Remake-main` at the root, `git show origin/record-only-harness:game/tests/duel_harness/duel_harness.gd`
-gives exactly that fatal at rc=128, and the prefixed path prints the file.
-
-**Why it matters.** One message, `path ... does not exist`, stands for two different facts: the change is absent, or the path never
-resolved. Read the second as the first and the check is green - or in this case red - for a reason that has nothing to do with what
-it was asked. This is the disease of entry 92 in a different coat: a control that cannot fail, because it never reached the thing it
-was controlling for. A grep that returns nothing is not evidence of absence until the path is proven to resolve.
-
-**The rule.** Prove the path resolves before reading an empty result as absence. For a ref: `git ls-tree --name-only <ref> | head`
-shows the root, then `git cat-file -e <ref>:<path>` proves the path. Only after that does "no output" mean "not there".
-
-**Check.** The check carries its own resolution proof in the log: the root listing, then a `cat-file -e` on the exact path, then the
-grep. An empty grep with no resolution proof above it is UNMEASURED, exactly as a run with no TRAILER is.
+**Where the register stands.** 96 headings numbered 1-97, driver `96f7877d713ad696f544bbff26188d8f`, branch `record-only-harness`.
+The ten-file serial certification exists for both `f5550ad3` and `96f7877d`, with the six controls that moved GREEN->RECORD named
+in entry 60; `des_cov_a` is certified on the tip as three click cells plus three controls, never six green cells; `flip_y1` is
+identical across three runs at 600 frames. Entries 79-97 each carry their population and their md5.
