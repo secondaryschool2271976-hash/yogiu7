@@ -35,7 +35,8 @@
     "p0.grave.count": 2,
     "p0.hand.count": 6
    },
-   "allow_open_prompt": true
+   "allow_open_prompt": true,
+   "note": "allow_open_prompt is declared because this is a mode-0 view-only list window: it stays open until the player dismisses it, so an open prompt at the end of the cell is the thing under test, not a stall."
   }
  ]
 }
