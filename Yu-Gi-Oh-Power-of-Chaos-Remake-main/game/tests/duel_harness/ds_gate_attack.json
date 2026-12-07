@@ -203,7 +203,7 @@
     "p0.field.0": 81,
     "p0.lp": 8000
    },
-   "note": "p1.lp is deliberately NOT asserted: run 1 measured 5600, i.e. the attack became a direct attack, and that number belongs to ds_does_not_stop_direct_attack's claim rather than this cell's."
+   "note": "p1.lp is deliberately NOT asserted: run 1 measured 5600, i.e. the attack became a direct attack, and that number belongs to ds_does_not_stop_direct_attack's claim rather than this cell's. DATED by the widened frame print: p1's back row (S/T zones 5, 6, 7) already carries face-down filler cards at f107 of p1's OWN turn, before p0's attack is declared on turn 2, so they were present when the target stage read mask 0x0. They are Spell/Trap zones, not monster zones; p1's monster zones hold the letter in zone 0 and nothing else at any point. An empty declared hand does NOT remove them - the harness gives every player 5 filler cards from its 40-card filler deck whatever the fixture declares - which is why the 'nohand' cell this file briefly carried was dropped: it asserted an empty back row and went RED, proving its own premise false."
   },
   {
    "name": "ds_gate_attack_def_letter - the same as ds_gate_attack_on_letter with ONE variable changed: the Spirit Message is placed in Defense Position (pretm def_pos). The card's clause is position-independent (custom_card_effects.gd:1302 tests no position before it refuses the target), so the letter must not be the monster that gets attacked here either. This is the board the harness auditor's DEF-position finding names, built at gate level instead of helper level",
@@ -270,7 +270,7 @@
     "p1.atkpos.0": false,
     "p1.up.0": true
    },
-   "note": "Run 1 measured p1.lp 8000 -> 5600 here too, with the letter still on the field: the DEF-position letter was not destroyed either. If this cell goes RED with p1.field.0 0, a face-up Defense Position Spirit Message WAS attacked."
+   "note": "Run 1 measured p1.lp 8000 -> 5600 here too, with the letter still on the field: the DEF-position letter was not destroyed either. If this cell goes RED with p1.field.0 0, a face-up Defense Position Spirit Message WAS attacked. DATED by the widened frame print: p1's back row (S/T zones 5, 6, 7) already carries face-down filler cards at f107 of p1's OWN turn, before p0's attack is declared on turn 2, so they were present when the target stage read mask 0x0. They are Spell/Trap zones, not monster zones; p1's monster zones hold the letter in zone 0 and nothing else at any point. An empty declared hand does NOT remove them - the harness gives every player 5 filler cards from its 40-card filler deck whatever the fixture declares - which is why the 'nohand' cell this file briefly carried was dropped: it asserted an empty back row and went RED, proving its own premise false."
   }
  ]
 }
