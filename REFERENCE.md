@@ -1633,3 +1633,15 @@ check: list every scenario and act key a foreign control declares and grep each 
 here. Entry 45 now carries the control's status and what it must do once re-emitted through `prompt_picks`. Register
 now 46 entries; `record-only-harness` at `054ba3b` (README md5 `85455f18e422eb9a6eb55d198f150379`, 2,362 lines),
 driver unchanged at `211189c2`.
+
+S15. **Entry 45 amended and entry 47 added: the `auto_dlg` family is 58 cells, not 4.** The lane measured `prompt_pick`
+as switching the duel to GAME_NETWORK, which changes p1's role, so the picker hook is never called and the window never
+opens (twice: on `086eba6e` and on the build driver). Entry 45's check therefore has a third outcome and now states it:
+a cell whose choice has no nameable route on this instrument is UNMEASURED for the choice - not green, not a fixture
+error. Entry 47 registers the committed `auto_dlg` declaration nothing exercises: `p20_native_drive.json` (md5
+`db8345a37b830627c92704183a4b5409`) RED 4/4 on build-100, and a corpus scan at this tree (410 files, 2,251 cells) finds
+**58 cells in 15 files** declaring `act.auto_dlg`, all `act.p: 1`, none setting `hot_seat`, with 64 cells in 18 files
+declaring `act.jdlg`. Four measured, 54 unmeasured by the same mechanism. The entry names all fifteen files and says the
+first move is a re-drive recording per cell whether a dialog opened, not a fix. Register now 47 entries;
+`record-only-harness` at `697082b` (README md5 `bd9820b7927e79fcc07246d11fa589d8`, 2,404 lines), driver unchanged at
+`211189c2`.
