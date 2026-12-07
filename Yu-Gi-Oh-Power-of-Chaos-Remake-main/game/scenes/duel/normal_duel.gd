@@ -180,6 +180,13 @@ func _ready() -> void:
 	add_child(bg)
 	add_child(BuildInfo.make_label(true))
 	_setup_detail()
+	# Nivel del duelista en el tablero. Se salta en LAN y en los escenarios de carta: ahi el
+	# nivel del ladder no describe la partida, y las celdas del arnes no deben cambiar.
+	if Game.duel_mode != 3 and Game.card_test_scenario.is_empty():
+		var badge: Node2D = load("res://scenes/duel/duel_level_badge.gd").new()
+		badge.name = "DuelLevelBadge"
+		badge.setup_on_duel(game, Vector2(12, 500))
+		add_child(badge)
 	_setup_field()
 	#481040: fases0xf0 (Kaiba/Yugi0xff), pilas0x100: las cartas tapan
 	#el fondo opaco de las fichas que alcanza los primeros pixeles de las pilas.
