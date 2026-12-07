@@ -5,6 +5,7 @@ extends RefCounted
 ## across both Core (Duel / DuelMem) and Joey (JoeyEngine / JoeyMem).
 
 const IDS: Array[int] = [
+	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
 	2800, 2803, 2805, 2811, 2812, 2813, 2814, 2816, 2817, 2818,
 	2819, 2820, 2822, 2823, 2826, 2833, 2835, 2836, 2839, 2840,
 	2841, 2842, 2843, 2844, 2847, 2848, 2849, 2850, 2854, 2855,
@@ -269,6 +270,16 @@ static func _meteor_cost(duel, p: int) -> Vector2i:
 
 ## Red-Eyes Alternative Black Dragon: the "Red-Eyes" card to Tribute, as (location, zone or hand
 ## index). The field is preferred, then the hand (never the card being summoned). (-1, -1) if none.
+## Neos Wiseman (3296): the face-up field zones it sends to the GY as its Special Summon cost, or empty when either
+## material is missing. Both are printed by name and both must be face up, so the set is fixed, not chosen.
+static func _nw_materials(duel, p: int) -> Array:
+	var neos: int = CustomDuelOps.find_zone_of_id(duel, p, 2561, true)
+	var yubel: int = CustomDuelOps.find_zone_of_id(duel, p, 3230, true)
+	if neos < 0 or yubel < 0 or neos == yubel:
+		return []
+	return [neos, yubel]
+
+
 static func _alt_black_tribute(duel, p: int, self_slot: int) -> Vector2i:
 	var pick: Dictionary = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "red-eyes"), false, false)
 	if not pick.is_empty():
@@ -358,7 +369,7 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 		return CustomLegendary.can_normal_summon(duel, p, cid, is_set)
 	if cid in [2833, 3034, 3070, 3085, 3133]:
 		return false
-	if cid in [3231, 3234]: # "Cannot be Normal Summoned or Set."
+	if cid in [3231, 3234, 3296]: # "Cannot be Normal Summoned or Set."
 		return false
 	if cid == 2885 and not is_set: # Dark Dust Spirit cannot be SS, can NS
 		return true
@@ -405,6 +416,11 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 				return false
 			var dz = CustomDuelOps.find_zone_of_id(duel, p, 2884, true)
 			return dz >= 0 and int(CustomDuelOps.zflags(duel, p, dz).get("dezard_kills", 0)) >= 2
+		3296: # Neos Wiseman: from the hand only, by sending a face-up "Elemental HERO Neos" and a face-up "Yubel"
+			# you control to the GY. Both materials leave the field, so the free-zone check above is not what gates it.
+			if loc != CustomDuelOps.LOC_HAND:
+				return false
+			return _nw_materials(duel, p).size() == 2
 		3028: # Guardian Grarl: only card in hand
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 1
 		3085: # Fenrir: banish 2 WATER monsters from GY
@@ -429,6 +445,15 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 		2833:
 			var dz = CustomDuelOps.find_zone_of_id(duel, p, 2884, true)
 			CustomDuelOps.tribute_zone(duel, p, dz)
+			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if z >= 0:
+				on_summon_or_flip(duel, p, z, cid, "special")
+			return z
+		3296:
+			# Cost first: the two face-up materials go to the GY, then the summon. Both materials are fixed by the
+			# card's own text ("1 face-up Neos and 1 face-up Yubel"), so there is no picker to open.
+			for mz in _nw_materials(duel, p):
+				CustomDuelOps.send_zone_to_gy(duel, p, int(mz))
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
