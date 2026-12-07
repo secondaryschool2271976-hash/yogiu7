@@ -213,7 +213,8 @@ func _run() -> void:
 				idx = i
 				break
 		if mp._menu.visible and idx >= 0:
-			var c: Vector2 = mp._choices[idx].get_global_rect().get_center()
+			var c: Vector2 = _to_window(mp._choices[idx].get_global_rect().get_center())
+			print("UI1520 TOUCH entry canvas=", mp._choices[idx].get_global_rect().get_center(), " window=", c, " vp=", get_viewport().get_visible_rect(), " win=", get_window().size)
 			var p1 := InputEventScreenTouch.new()
 			p1.index = 0; p1.pressed = true; p1.position = c
 			Input.parse_input_event(p1)
