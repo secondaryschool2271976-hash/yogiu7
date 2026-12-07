@@ -1,0 +1,64 @@
+# Duel UI input: measured facts (Joey, 0.1.0-Abdo.113 / a6a2a070)
+
+Mechanism notes from the Fusion Gate / Polymerization route work. All numbers measured on
+build a6a2a070 with the ui_driver harness (`tests/ui_driver/ui_walk.tscn`) against the full
+data pack. Read this before writing a step file that clicks cards, or you will measure the
+wrong turn and blame the card.
+
+## Own hand card positions (p0)
+
+`scenes/duel/duel_geometry.gd:hand()`:
+
+```
+span = min((100 + 8) * count, 512) - 100
+x    = 525 - span / 2 + span * i / (count - 1)      # i = hand index, 0 = leftmost
+y    = 584                                          # centre, card is 100 x 145
+```
+
+Card centres by hand size (x, at y 584):
+
+| count | centres |
+| ----- | ------- |
+| 6 | 319, 401, 484, 566, 649, 731 |
+| 5 | 319, 422, 525, 628, 731 |
+| 4 | 359, 470, 580, 691 |
+
+Verified by hover three ways on a six-card hand: x=649 returned index 4, x=484 returned
+index 2, x=319 returned index 0 (`duel_screen().get('_hover_card')` reports the index, id and
+rect). Neighbouring cards overlap by 50 px, so a click on a card edge lands on the wrong
+card. Always click the centre, and read `_hover_card` back before pressing Enter.
+
+## Tribute summon asks a yes/no question first
+
+Hovering a monster that needs a Tribute and pressing Enter does not summon it. The engine
+raises a two-button confirm: "Summoning this monster requires N Tribute. Do you wish to
+Summon?" with yes / no. On 800x600 the yes button is near (404, 314) and no near (603, 314).
+A click anywhere else on screen dismisses the prompt and cancels the summon silently: no
+dialog id, no board change, no log line. If a tribute summon "does nothing", check for this
+prompt in a screenshot before looking at the card or the phase.
+
+Levels decide the count, not the UI. Red-Eyes Black Dragon is Level 7 and needs two
+Tributes; Summoned Skull is Level 6 and needs one. A one-fodder field offering no summon for
+Red-Eyes is the engine being correct (`cursor_action` 0).
+
+## Phase cell clicks do not move the phase when you expect
+
+A click on a phase cell at (235, cell_y + 28) does not change the phase byte at that moment.
+Reading `duel.m.u8(0xa13412)` immediately after the click still returned 0. In one run the
+same hover offered no action after the click (too early, cards cannot act yet) and in another
+offered action 1 with the byte still reading 0. So the byte is not a reliable "I am in Main
+Phase 1" flag by itself. What is reliable: read `duel().get('cursor_action')` on the card you
+mean to use. A summon is offered only when the engine is ready; if it reads 0, wait and
+re-hover rather than concluding the card is unusable.
+
+## Card ids used in the route scenarios (internal id space)
+
+Polymerization 1003, Red-Eyes Black Dragon 81 (L7), Summoned Skull 21 (L6), Sangan 47 (L3),
+Mystical Elf 1 (L4), Monster Reborn 1008, Chain Destruction 969. Black Skull Dragon 2694 is
+the fusion result. Card stats come from `common/db/cards.json` keyed by `internal_id`, not by
+`index`: the two id spaces disagree and `index` will give you the wrong card.
+
+## Harness gotcha
+
+A step object with both `eval` and `shot` keys runs the shot and drops the eval, so the value
+you wanted never reaches the log. Use two steps: `{"eval": ...}` then `{"shot": ...}`.
