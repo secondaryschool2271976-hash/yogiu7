@@ -3836,8 +3836,9 @@ green.
 `internal_id`, `names`, `descriptions`, `atk`, `defense`, `level`, `attribute`, `type_id`, `kind_bits` and `category`, and Saggi in it as
 33 / `type_id` 18 / ATK 600 / level 3. Everything the game added is in `game/assets/cards/extra_cards.json` - 800 cards, ids 1924 to
 3610, with 2728 Shadow Tamer, 2805, 2870 and 2903 all present - and that is where the card lanes read subcategory, ATK and the rest
-from. The two ranges overlap on 0 ids, so the cell names which file it read and prints the ids the filter admits from that file: a
-lookup that does not say which file it used can answer from the wrong record for every id in the band. A card in neither file is the
+from. The two files share no id at all (0 in common, and extra_cards still carries 1 ids below 2389 that cards.json does not), so
+an id belongs to exactly one of them - and the cell still names which file it read and prints the ids the filter admits from that
+file, because a lookup that does not say which file it used cannot be checked by anyone else. A card in neither file is the
 real finding - a card in the game with no data behind it - and belongs on its own line, not in this paragraph.
 
 **Check.** Before the run, list the ids the effect's filter admits, from `cards.json` or `extra_cards.json` and say which, and require at least two that the filter
