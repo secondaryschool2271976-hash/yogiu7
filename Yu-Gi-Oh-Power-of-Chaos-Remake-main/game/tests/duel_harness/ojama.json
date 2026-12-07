@@ -107,17 +107,6 @@
      }
     ]
    ],
-   "prompt_pick": "Zone 2",
-   "prompt_picks": [
-    "Zone 2",
-    "Zone 4",
-    "Done"
-   ],
-   "expect_prompt_options": [
-    "Zone 1",
-    "Zone 5",
-    "Done"
-   ],
    "act": {
     "p": 0,
     "z": 0,
@@ -134,8 +123,15 @@
     "p1.usable.3": false,
     "p1.usable.2": true,
     "p1.usable.4": true,
-    "p0.zlock.1": false
-   }
+    "p0.zlock.1": false,
+    "p0.dlgseen": 3
+   },
+   "list_picks": [
+    1,
+    2,
+    3
+   ],
+   "needs_prompt": true
   },
   {
    "name": "3179 Ojama King control: a zone that was not picked stays usable (must fail)",
@@ -155,12 +151,6 @@
      }
     ]
    ],
-   "prompt_pick": "Zone 2",
-   "prompt_picks": [
-    "Zone 2",
-    "Zone 4",
-    "Done"
-   ],
    "act": {
     "p": 0,
     "z": 0,
@@ -169,9 +159,16 @@
     "kind": "direct_flip_body"
    },
    "expect": {
-    "p1.usable.2": false
+    "p1.usable.4": false
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "list_picks": [
+    1,
+    2,
+    3
+   ],
+   "needs_prompt": true,
+   "note": "must fail: zone 4 is not in list_picks, so it stays usable and the opposite claim is false. Zone 4, not zone 2: a headless run auto-picks the first zones and locked 2, which made this control's check pass and the control broken. needs_prompt is declared because the pick window needs a display (xvfb), not headless."
   },
   {
    "name": "3180 Ojama Knight: up to 2 zones (third pick not offered)",
@@ -185,11 +182,6 @@
     ],
     []
    ],
-   "prompt_pick": "Zone 1",
-   "prompt_picks": [
-    "Zone 1",
-    "Zone 3"
-   ],
    "act": {
     "p": 0,
     "z": 0,
@@ -202,8 +194,14 @@
     "p1.zlock.2": true,
     "p1.zlock.1": false,
     "p1.zlock.3": false,
-    "p1.zlock.4": false
-   }
+    "p1.zlock.4": false,
+    "p0.dlgseen": 2
+   },
+   "list_picks": [
+    0,
+    1
+   ],
+   "needs_prompt": true
   },
   {
    "name": "3095 Delta Hurricane control: only Green -> cannot activate (board asserted: a board that did not load cannot pass this)",
