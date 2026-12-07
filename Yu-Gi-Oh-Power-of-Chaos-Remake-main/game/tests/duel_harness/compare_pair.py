@@ -16,7 +16,7 @@ def last(rx, t):
     m = re.findall(rx, t, re.M); return m[-1] if m else None
 xs = {}
 for role, t in (("host", h), ("guest", g)):
-    tr = last(r"TRAILER role=\S+ executed=1 asserted=\d+ failed=(\d+)", t)
+    tr = last(r"TRAILER role=\S+ executed=1 client_checks=\d+ failed=(\d+)", t)
     rs = last(r"RESULT fail=(\d+)", t)
     chk(role + " trailer present and failed=0", tr == "0", "trailer=%s" % tr)
     chk(role + " RESULT fail=0", rs == "0", "result=%s" % rs)

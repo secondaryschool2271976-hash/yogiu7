@@ -593,7 +593,7 @@ func _run() -> void:
 	var _failed := 0
 	for _c in _checks:
 		if not bool(_c[1]): _failed += 1
-	print("TRAILER role=%s executed=1 asserted=%d failed=%d unasserted=0" % [role, _checks.size(), _failed])
+	print("TRAILER role=%s executed=1 client_checks=%d failed=%d (the online verdict is compare_pair PAIR asserted=N, not this count)" % [role, _checks.size(), _failed])
 	Lan.close()
 	get_tree().quit(4 if _fail > 0 else 0)
 
