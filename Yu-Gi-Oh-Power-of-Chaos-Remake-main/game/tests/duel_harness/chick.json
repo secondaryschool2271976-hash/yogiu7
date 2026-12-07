@@ -39,13 +39,12 @@
     "answers": [
      0,
      1,
+     0,
      0
     ],
     "steps": 5
    },
-   "expect_text": [
-    "Terrorking Archfiend"
-   ]
+   "expect_text": "Terrorking Archfiend"
   }
  ]
 }
