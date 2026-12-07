@@ -49,7 +49,7 @@
    ],
    "needs_prompt": true,
    "clear_engine_dialog": true,
-   "note": "act.then {p:0,z:0,can:true} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is usable after this declaration, that claim is still unwritten; it is not a passing assertion."
+   "note": "Claim needs a real attack: what this cell asserts (a card in the GY / a zone emptied) can only happen if a battle destroyed that monster. The act is attack_declare, which calls CustomEffectsMonsters1.on_attack_declare - a card's effect hook - and never writes the attack state, so this route cannot produce the outcome the claim names. Marked, not deleted and not repointed (measured 2026-12-07 by the corpus lane for main)."
   },
   {
    "name": "kh_summon_trigger_no_copy_no_ignition",

@@ -39,7 +39,8 @@
     "p1.field.0": 2511,
     "p1.field.5": 2521
    },
-   "prompt_cancel": true
+   "prompt_cancel": true,
+   "note": "Negative claim (nothing destroyed) on a route that cannot destroy anything: attack_declare never writes attack state, so 'nothing destroyed' is true by construction here and proves nothing about the cancel path. Marked, not deleted (measured 2026-12-07 by the corpus lane for main)."
   },
   {
    "name": "CONTROL: Cancel expecting the first candidate destroyed (must fail)",
@@ -80,7 +81,8 @@
     "p1.field.0": 0
    },
    "prompt_cancel": true,
-   "expect_fail": true
+   "expect_fail": true,
+   "note": "Claim needs a real attack: what this cell asserts (a card in the GY / a zone emptied) can only happen if a battle destroyed that monster. The act is attack_declare, which calls CustomEffectsMonsters1.on_attack_declare - a card's effect hook - and never writes the attack state, so this route cannot produce the outcome the claim names. Marked, not deleted and not repointed (measured 2026-12-07 by the corpus lane for main)."
   },
   {
    "name": "2509 picks the opponent's monster in the list: it is destroyed (Cancel only cancels)",
@@ -120,7 +122,8 @@
    "expect": {
     "p1.field.0": 0,
     "p1.field.5": 2521
-   }
+   },
+   "note": "Claim needs a real attack: what this cell asserts (a card in the GY / a zone emptied) can only happen if a battle destroyed that monster. The act is attack_declare, which calls CustomEffectsMonsters1.on_attack_declare - a card's effect hook - and never writes the attack state, so this route cannot produce the outcome the claim names. Marked, not deleted and not repointed (measured 2026-12-07 by the corpus lane for main)."
   },
   {
    "name": "2509 list: the owner's OWN face-down trap is not named either (Cancel, nothing happens)",
