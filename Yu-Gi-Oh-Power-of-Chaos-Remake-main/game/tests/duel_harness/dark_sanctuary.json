@@ -121,7 +121,7 @@
    ]
   },
   {
-   "name": "ds_cannot_be_targeted_for_attacks",
+   "name": "ds_cannot_be_targeted_for_attacks - Dark Sanctuary face-up in the Field Spell zone (zone 10), the card that grants the immunity",
    "hand": [
     [],
     []
@@ -131,6 +131,11 @@
      {
       "card": 1541,
       "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -193,7 +198,7 @@
    }
   },
   {
-   "name": "ds_does_not_stop_direct_attack",
+   "name": "ds_does_not_stop_direct_attack - Dark Sanctuary face-up in the Field Spell zone (zone 10), the card that grants the immunity",
    "hand": [
     [],
     []
@@ -203,6 +208,11 @@
      {
       "card": 1541,
       "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -282,7 +292,7 @@
    }
   },
   {
-   "name": "ds_unaffected_by_custom_card_effect",
+   "name": "ds_unaffected_by_custom_card_effect - Dark Sanctuary face-up in the Field Spell zone (zone 10), the card that grants the immunity",
    "hand": [
     [],
     [
@@ -300,6 +310,11 @@
      {
       "card": 47,
       "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
       "c": 0
      }
     ],
@@ -366,7 +381,7 @@
    }
   },
   {
-   "name": "ds_unaffected_by_native_destroy",
+   "name": "ds_unaffected_by_native_destroy - Dark Sanctuary face-up in the Field Spell zone (zone 10), the card that grants the immunity",
    "hand": [
     [],
     []
@@ -376,6 +391,11 @@
      {
       "card": 1541,
       "zone": 5,
+      "c": 0
+     },
+     {
+      "card": 3610,
+      "zone": 10,
       "c": 0
      }
     ],
