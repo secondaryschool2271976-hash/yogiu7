@@ -692,3 +692,23 @@ Avian 2555 in hand, staged board).
 So the sixteen have no route for a reason that is now measured at both ends: no recipe in code
 (the recipe census read), and no fusion through the engine's own routine (this drive). 3250 is
 confirmed twice on two different legal pairs, so its `result=0` was the card, not the probe.
+
+## 3250 Great Tornado gets a recipe (build-100 342fbed0 + hook, harness md5 2fa50034)
+
+The census said the card could never reach the board, so the recipe is the fix and the hook's clause
+(already on this branch) is the effect it was waiting for.
+
+`extra_card_effects.gd`: `3250: [9001, 9047]` - 1 "Elemental HERO" + 1 WIND - with `SPEC_WIND := 9047`
+and `((prop >> 29) & 7) == 6` in spec_match, beside the existing SPEC_WATER (3) and SPEC_EARTH (5).
+
+Measured with the fusion routine drive, both cells in one process, same run:
+- negative control: Clayman 2558 (EARTH) + Burstinatrix 2557 (FIRE), both HERO, neither WIND. The
+  routine bails at its own lookup (a15fe0=0x0, a1340d=2, no material list). No fusion. GREEN, and
+  this cell can fail: if SPEC_WIND matched anything, it would have fused.
+- green-after: Avian 2555 + Air Hummingbird 3242 with the new recipe. Routine opens the pick
+  (a16104 nonzero, a16106=6, mats 072f,0492), field zone 0 = 3250@2800, both materials banished. GREEN.
+
+Red-before for the same pair already existed on this harness (poly4: 3250 red on Avian+3242 and on
+Burstinatrix 2557+3242). Checked for a duplicate route first: 3250 had no recipe in
+EXTRA_FUSION_RECIPES, none in EXTRA_FUSION_N, and no other code path naming it, so this is not a
+second route to a card that already fused.
