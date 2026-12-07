@@ -112,18 +112,18 @@ func _db_cache_path() -> String:
 
 
 func _db_cache_key() -> String:
-	var extra_size := 0
+	# El tamano del JSON no basta como clave: una edicion que conserva la longitud (2046 -> 2048,
+	# 300 -> 400) daba la misma clave y servia las filas viejas. Un digest del contenido si cambia.
+	# Se lee una vez por arranque, el mismo archivo que antes solo se medía.
+	var extra_digest := ""
 	if FileAccess.file_exists(EXTRA_CARDS_PATH):
-		var ef := FileAccess.open(EXTRA_CARDS_PATH, FileAccess.READ)
-		if ef != null:
-			extra_size = ef.get_length()
-			ef.close()
+		extra_digest = FileAccess.get_md5(EXTRA_CARDS_PATH)
 	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
 	var stamp := Paths.content_pack_stamp()
 	var cards_path := Assets.resolve("common/db/cards.json")
 	if stamp == "" and cards_path != "" and not cards_path.begins_with("res://"):
 		stamp = "%d" % FileAccess.get_modified_time(cards_path)
-	return "%s|%s|%d|%s|%s" % [Paths.data_dir, stamp, extra_size, ver, cards_path]
+	return "%s|%s|%s|%s|%s" % [Paths.data_dir, stamp, extra_digest, ver, cards_path]
 
 
 func _try_load_db_cache() -> bool:
