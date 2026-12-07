@@ -1,16 +1,117 @@
 {
   "scenarios": [
     {
-      "name": "PROBE 650 in main phase: set, next_turn x2, activate z5, then 3136 attacks 81 (2400). If +500 applied, P0 LP 6900; else 6400",
-      "hand": [[650], [2521]],
-      "field": [[{"card": 3136, "zone": 0, "c": 0}], [{"card": 81, "zone": 0, "c": 0}]],
+      "name": "650 Kunai with Chain: the equip raises 3136 from 800 to 1300 in the main phase (the +500, no battle)",
+      "hand": [
+        [
+          650
+        ],
+        [
+          2521
+        ]
+      ],
+      "field": [
+        [
+          {
+            "card": 3136,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 81,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
       "first": 0,
-      "act": {"kind": "st_native", "p": 0, "card": 650, "steps": [
-        {"op": "set", "card": 650},
-        {"op": "next_turn", "n": 2},
-        {"op": "activate", "z": 5, "pick_loc": 0, "pick_i": 0, "frames": 300},
-        {"op": "attack", "p": 0, "z": 0, "dz": 0, "frames": 250, "dbg": true, "dbg_frames": 30}
-      ]},
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "card": 650,
+        "steps": [
+          {
+            "op": "set",
+            "card": 650
+          },
+          {
+            "op": "next_turn",
+            "n": 2
+          },
+          {
+            "op": "activate",
+            "z": 5,
+            "pick_loc": 0,
+            "pick_i": 0,
+            "frames": 300
+          }
+        ]
+      },
+      "expect": {
+        "p0.atk.0": 1300
+      },
+      "note": "Card text first: Kunai with Chain 650's second effect equips it to a monster on your side of the field and gives that monster +500 ATK. Board arithmetic: 3136 Black Dragon's Chick ATK 800 + 500 = 1300. This cell is named for the equip and claims only what the activate route shows, because the attack op cannot reach a Battle Phase on this route (README, 'The attack step needs Main Phase 1 and cannot reach a Battle Phase'), so the battle the older PROBE cell in this file promises is untested there. Measured 2026-12-07 under X11."
+    },
+    {
+      "name": "PROBE 650 in main phase: set, next_turn x2, activate z5, then 3136 attacks 81 (2400). If +500 applied, P0 LP 6900; else 6400",
+      "hand": [
+        [
+          650
+        ],
+        [
+          2521
+        ]
+      ],
+      "field": [
+        [
+          {
+            "card": 3136,
+            "zone": 0,
+            "c": 0
+          }
+        ],
+        [
+          {
+            "card": 81,
+            "zone": 0,
+            "c": 0
+          }
+        ]
+      ],
+      "first": 0,
+      "act": {
+        "kind": "st_native",
+        "p": 0,
+        "card": 650,
+        "steps": [
+          {
+            "op": "set",
+            "card": 650
+          },
+          {
+            "op": "next_turn",
+            "n": 2
+          },
+          {
+            "op": "activate",
+            "z": 5,
+            "pick_loc": 0,
+            "pick_i": 0,
+            "frames": 300
+          },
+          {
+            "op": "attack",
+            "p": 0,
+            "z": 0,
+            "dz": 0,
+            "frames": 250,
+            "dbg": true,
+            "dbg_frames": 30
+          }
+        ]
+      },
       "expect": {}
     }
   ]
