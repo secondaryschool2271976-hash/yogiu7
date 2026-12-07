@@ -4014,3 +4014,34 @@ about a card.
 **Check.** Name the driver md5 the step file was written against and the one it ran on. When they differ, show the route line that
 reached the duel - the `mode: game=... class=...` line with the object the cell runs on, and the `before:` board - before any
 verdict from that cell is read. A cell with no route line and no board has not reached a duel, whatever the step file did.
+
+### 95. A commit that parses nothing still reports success, so "landed" without "loads" is not a claim about the product
+
+**Looks like.** The ship lane's strip commit removed the second `print` from `run_grave_wait` in `custom_duel_ops.gd`, and that
+print was the entire body of the `else` under `if n < 240`. The file stopped parsing - `Expected indented block after else block`
+at line 256 - and everything downstream failed to load with it: `DuelBase`, `DuelDecl`, `DuelPrims`, the whole `DuelPort` chain,
+`DuelCmds`, `Duel`. The build was unloadable from `753b713d` until `54d010bb`, every commit in between reported success, and the
+lane had reported the strip as proven when nothing had loaded it. It surfaced only because a render printed a wall of `Could not
+resolve class` instead of drawing. Population: one strip commit, in the ship lane, reported to this register and not re-measured
+here.
+
+**Measured here, on this register's own fix branch.** The first attempt at the entry-93 fix declared a local named `_missing` that
+the census-mismatch block already declares in the same scope. `duel_harness.gd` stopped parsing - `Parse Error: There is already a
+variable named "_missing" declared in this scope` at 2442 - the commit was already made and the tree looked committed, and every
+run after it burned its full timeout with zero CELL lines and no trailer. It was caught by running the driver, not by reading the
+diff, which is the point: a diff that reads clean and a file that does not parse look the same in a commit message.
+
+**Why it belongs here and not in a lane's notes.** This is the class of entry 93 and of the CELL-count guard: a run reports success
+while the thing it claims to have exercised was never loaded. The difference is where the failure sits - in the artifact rather than
+in the harness - and it is worse, because every lane downstream inherits it and each one reports its own success over a build that
+cannot start.
+
+**The two rules.**
+
+1. Any commit touching a `.gd` file is parse-checked before it is called landed, and the report says it was.
+2. A render or a route that prints `Could not resolve class` is a load failure, not a cosmetic message, and it must fail the run
+   rather than sit in a log nobody reads.
+
+**Check.** For any commit that touches a `.gd` file, show the run that loaded it: a run that reached a CELL line with no `Parse
+Error` and no `Could not resolve class` in its log. A commit with only a diff and a tree hash has shown that it landed, and nothing
+about whether it loads.
