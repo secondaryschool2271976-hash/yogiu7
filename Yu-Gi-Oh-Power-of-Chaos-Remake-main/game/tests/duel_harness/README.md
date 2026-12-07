@@ -3042,6 +3042,22 @@ negative. The risk is a cell with more than one legal candidate. 16 of the 62 pu
 family (8 of those) narrows the legal candidate by race, so the true number needs the card data; those are the cells that measure the
 automatic pick and report it as the card's result.
 
+**The rule behind the 16, stated so it can be checked rather than re-derived.** Population: the 62 cells whose own NAME matches
+`takes control|control of the|designat|chooses|target`, across all fixture files. A "side" is the scenario's `field` array:
+`field[p]` and `field[1-p]` with `p = int(act.p or 0) & 1`. A monster is a list entry that is a dict with a `card` key; face-down
+counts the same as face-up. A cell is flagged when either side holds two or more. No legality filter: no race, ATK or targeting
+restriction. All act kinds included. The 16: `armed10_list_cancel` (2509 CANCEL in the target list), `bc2523` (bc_own), `bead_persist`
+(Bead face-up), `field_2619` (2619 C1), `fiend_skull` (2757 trap targets it), `p17_2737_choice` (2737 player chooses 700),
+`shining_dragon` (2518 opponent's trap), and nine in `trap_six`: bead_trap_targets_dragon, bead_target_not_dragon,
+bead_no_target_info, tutan_targets_zombie, tutan_trap_targets_zombie, tutan_target_not_zombie, dramatic_targets_amazoness,
+shield_mode1_targets_monster, curse_destroys_st_one_target.
+
+This is an upper bound on candidates, not a count of legal ones: in the nine `trap_six` cells both monsters are on the activating
+player's side and the legal candidate is narrowed by race to one. Counted separately, the 152 cells in `native_flip`,
+`native_flip_summon` and `joey_flip` have exactly one file with two or more monsters on a side, `flip_piper` (3 cells, card 39), and
+the three designation cells inside that family are single-candidate. The two numbers are about different populations and neither is a
+correction of the other.
+
 **So the fix is coverage, not a guard.** One `card_action` with `targets` per designation card that has two legal candidates, plus a
 control with the click suppressed that must go RED. A guard can refuse a flip-kind designation cell; it cannot create the route, and
 on the single-candidate cards it would refuse a cell that is measuring the card correctly.
