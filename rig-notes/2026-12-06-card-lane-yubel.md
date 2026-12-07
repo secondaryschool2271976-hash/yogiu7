@@ -1224,3 +1224,57 @@ What the gate probe already rules out (`tests/duel_harness/probe_3233_gate.json`
 So the difference is 3233 as a card: the engine has no fusion record for it, while 2560 and 2569 have one. First
 step for the next lane is to compare what the pack holds for 2560/2569 against 3233 - if the port synthesizes a
 record for added cards, that synthesis is where 3233 falls out.
+
+## Flip effects that need a target: the game asks, and honours the answer (md5 2fa50034)
+
+This closes the "flip effects that need a target must ask the player" lane, and it corrects an earlier reading.
+
+The earlier reading was wrong for a reason worth keeping: it came from a cell that ran in the harness with the
+driver's default auto_answer. ask_or_queue returns false when the display is headless (custom_duel_ops.gd:4976)
+or when auto_answer != -1 (:4974), and its callers then take candidate 0 through the :3459 fallback. So a cell
+that says "the game chose for the player" has to set auto_answer -1 AND run with a display; otherwise it is
+measuring the harness branch, not the game. Every flip and target cell in the corpus should carry that.
+
+540 Hane-Hane, the flip with a GDScript handler. Board: p0 z0 face-down 540, p1 z0 37 (2300 ATK), p1 z1 195
+(1000 ATK). X11, auto_answer -1, one pump answering the custom list.
+- The player taps the SECOND row: 195 goes to p1's hand and 37 stays on the field. GREEN, 3 asserts.
+- Control, the player taps the FIRST row: 37 goes to p1's hand and 195 stays. GREEN, 3 asserts.
+The two cells are mirrors, so the answer moves the monster it names and a picker that always took zone 0 would
+fail one of them. 540 is effect-measured and targeting-measured.
+
+On that board the list offers THREE rows, because the predicate takes any face-up monster in zones 0-4 on
+either side and Hane-Hane's own body qualifies. The printed text is "1 monster on the field", so a Hane-Hane
+can return itself and the "one legal target resolves silently" branch is only reachable with an empty opposing
+field. Behaviour, not a defect.
+
+500 Man-Eater Bug, the flip with no handler at all, same board. msg 109 is not an OK notice with nothing
+behind it: the pack's own dialog table (<data>/common/db/dlg_eng.json, index 109) reads "Designate a monster
+that you wish to destroy." (index 110 is the Hane-Hane text, "Designate the monster that you wish to have
+returned to its owner's hand."). The box shows as type 0 with 0 buttons because designation is a board click on
+a monster, not a dialog row.
+- Act card_action action=1 p=0 z=0 with auto_dlg and one board click on p1 z1: 195 goes to the graveyard and
+  37 stays. GREEN, 3 asserts.
+- Control, the click lands on p1 z0: 37 goes to the graveyard and 195 stays. GREEN, 3 asserts.
+500 is effect-measured and targeting-measured.
+
+Harness register entry, and this is the part that will mis-grade the sweep if it is missed. Designation effects
+ARE gradable in this harness, under card_action's `targets` list, which is gated on
+duel.ui_target_selection_mask and was ported from the flip lane's card_action patch. They are NOT gradable
+under native_flip or under the pump: those answer the dialog and then have nothing to click, so a card that is
+fine reads as "nothing happened". Every designation card graded through native_flip is a false negative, and
+the fix is to use the card_action route or to give native_flip a targets equivalent.
+
+UNVERIFIED, stated as such: the function that consumes the designate click. What is measured is that the
+selection mask goes 15728880 -> 0 and the destroy follows. duel_port_j.gd:156 handles 0x6d and duel_port_l.gd:150
+begins a target selection with 0x6d, which is where to look, but no call chain was traced.
+
+Evidence, all on driver md5 2fa50034 and engine image e7c4a512: flip_ask_540_pair_2fa50034.log (the 540 pair),
+flip_ask_500_designate_2fa50034.log (500 with one target and with two, dialog answered, nothing destroyed),
+flip_designate_pair_2fa50034.log (500 with the click on z1), flip_designate_control_2fa50034.log (the same cell
+with the click on z0). Fixtures are untracked in the code worktree: probe_flip_ask.json, probe_flip_ask2.json,
+probe_flip_ask3.json, probe_flip_designate.json, probe_flip_designate_b.json.
+
+Summary line for the register: the game asks the player for a flip target and honours the answer, for a flip
+with a handler (540, list) and for a flip without one (500, designate message plus board click). The defect was
+never in the game; it was in the harness's headless and auto_answer branches, and in the act surfaces that
+cannot drive a designate click.
