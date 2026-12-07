@@ -1,0 +1,21 @@
+{
+ "scenarios": [
+  {
+   "name": "AUDIT EMPTY A dict form empty expect, no marker",
+   "act": {"kind": "pay_lp", "p": 0, "amount": 500},
+   "expect": {}
+  },
+  {
+   "name": "AUDIT EMPTY B list form empty expect, no marker",
+   "act": {"kind": "pay_lp", "p": 0, "amount": 500},
+   "expect": []
+  },
+  {
+   "name": "AUDIT EMPTY C record-only cell carrying the dict-form placeholder",
+   "act": {"kind": "pay_lp", "p": 0, "amount": 500},
+   "expect": {},
+   "record_only": true,
+   "record_reason": "audit: a record cell's placeholder must not be charged"
+  }
+ ]
+}
