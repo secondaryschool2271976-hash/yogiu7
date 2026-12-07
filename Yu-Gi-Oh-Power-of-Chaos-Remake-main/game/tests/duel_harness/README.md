@@ -3483,3 +3483,13 @@ So a level picked for one duelist does not move another duelist's level, deck or
 `new_ladder.gd` and `launcher_settings.gd` are identical between `4de09a38` and build-100, so this is not something that changed
 after the cut. Still unmeasured: the same pick made through the setup overlay on a device. This run drives the setup API and the
 strip directly.
+
+### 71. The corpus has no silent, non-dialect claim that asserts nothing
+
+**Population and date (2026-12-07).** The live preflight walked 411 fixture files and 2,254 scenario cells. "Dialect" and "RECORD-only" are two axes, not one partition: 43 Joey-dialect cells are deliberate RECORD cells. The exclusive four-way split is 205 dialect claim-bearing + 43 dialect RECORD + 965 non-dialect RECORD + 1,041 non-dialect claim-bearing = 2,254. Across all cells, that is 248 dialect, 1,008 RECORD, and 2,006 non-dialect; the preflight rejected 0 file-cell pairs and skipped 0 fixture cells. The dialect subset is counted separately in entry 70. Its `no_declared_claim=0` is a static no-claim check with no dialect carve-out; do not apply that number to the 248 dialect cells.
+
+**The question searched.** A claimed outcome with no assertion path would be a silent green under any correct dialect. I checked the full-corpus preflight classification, claim-reader inventory, and runtime end-of-cell paths for that shape: no non-dialect cell declares a claim while landing in the no-claim bucket, no fixture was skipped or rejected, and a declared top-level expect that misses its normal reader goes through the `ACT DID NOT ASSERT` late-check guard. Result: **0 cells in 0 files** found in the dangerous non-dialect bucket. The file::cell list is empty. This records a searched absence, not a claim that the condition can never exist.
+
+**A count that does not line up with cells missing.** `vilepawn.json` cells 1 and 2 compare nested `act.targets[].expect` values directly in `can_attack_target`; the checks run and belong in claim-bearing, even though that branch bypasses `_asserted_claim`. There are three comparisons across those two cells (two in cell 1, one in cell 2). The harness's asserted/evaluated-claim counter is understated by **3 checks**, not by 2 cells. The checker can be made to count these, but this audit leaves the driver unchanged and does not fold them into the dangerous bucket.
+
+**Runtime colour caveat.** The declaration preflight does not measure how many of the 2,006 non-dialect cells finish red versus guarded. That needs runtime runs under the matching game dialect, with per-cell verdict and guard output classified across the corpus; those counts are **not measured** here.
