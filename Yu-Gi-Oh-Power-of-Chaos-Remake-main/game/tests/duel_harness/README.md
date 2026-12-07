@@ -4088,10 +4088,20 @@ of seven, in the fusion lane, reported to this register and not re-measured here
 **What the flag does, checked on `96f7877d`.** `--storage` is read by the engine autoload, not by any harness: `autoload/paths.gd:20`
 sets `storage_dir = cmdline_value("storage")`, and when it is empty it falls back to `user://` on Android or `_base_dir()` +
 `PoC Data` (21-23), then makes the `temp` directory inside it (26-27). So the flag redirects the save directory, and a resumed board
-means the engine found a save there. Two consequences worth knowing: the duel harness does not read `--storage` at all - it is not in
-`ARG_VALUE_NAMES` (268), so `--storage=` passed to the harness is refused as an unknown flag at 310 and the value dropped, and the
-harness then uses the default directory; and the UI driver documents the flag in its usage line but the autoload is what consumes it,
-so "the step file was given a fresh storage" says nothing about which directory the engine actually wrote.
+means the engine found a save there. The duel harness does not read `--storage` at all - it is not in `ARG_VALUE_NAMES` (268), so a
+`--storage=` passed to the harness prints "unknown flag ... a flag nobody reads measures nothing" at 310 - and that line is about the
+harness's own table, not about the engine: the autoload reads the process command line directly, so the directory is still redirected.
+The UI driver documents the flag in its usage line and the autoload is what consumes it, which is why "the step file was given fresh
+storage" says nothing about which directory the engine actually wrote.
+
+**The one plausible route, and it is a parsing route rather than a harness one.** `cmdline_value` (`autoload/paths.gd:174-179`) walks
+`OS.get_cmdline_user_args()` looking for the literal prefix `--storage=`. Anything that is not that exact shape returns "" and the
+engine falls back to the default `_base_dir()` + `PoC Data` (21-23), where an earlier run's save can still be sitting. So the space
+form `--storage /tmp/st_S` - or any argument the process did not receive with the `=` - leaves the engine on the default directory
+while the lane deletes a directory the engine never used, and the run opens on whatever the default directory holds. That is the
+route the second case is consistent with; it is a route, not the cause, and it is unisolated. The harness documents the same parser
+shape for its own flags at 301 (the space form drops the value and the run uses the default), so a runner written against the harness
+can pass a space form to a flag the autoload reads.
 
 **Why it matters.** A board assertion is only meaningful against the board it thinks it started from. Against a resumed duel a green
 is a pass about a previous board, and the run reports success - the same class as 93 (cells that never ran) and 95 (a commit that
