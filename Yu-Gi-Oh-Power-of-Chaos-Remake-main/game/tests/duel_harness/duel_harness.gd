@@ -6981,7 +6981,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if not at_phases.has(at_ph):
 					at_phases.append(at_ph)
 				print("  AT f%d state=%d turn=%d turn_p=%d phase=%d%s | %s" % [at_f, at_st, at_tn, at_tp, at_ph,
-					(" atk=%d" % CustomDuelOps.eff_atk(eng, at_wp, at_wz)) if at_watch else "", _state(eng).substr(0, 150)])
+					(" atk=%d" % CustomDuelOps.eff_atk(eng, at_wp, at_wz)) if at_watch else "", _state(eng).substr(0, 400)])
 				# A cell stops at the moment its clause fires, so the number it asserts is the one it produced
 				# rather than whatever the duel reached after more turns.
 				if at_watch and act.has("stop_atk") and CustomDuelOps.eff_atk(eng, at_wp, at_wz) == int(act["stop_atk"]):
