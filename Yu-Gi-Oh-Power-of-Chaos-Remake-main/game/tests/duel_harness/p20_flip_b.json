@@ -246,7 +246,7 @@
    "expect_fail": true
   },
   {
-   "name": "2900 FULL targets reach owners hands",
+   "name": "2900 FULL: EVERY monster on the field returns to its owner's hand - the effect takes all of them and offers no choice, so this cell proves the full-set return, not a designation",
    "field": [
     [
      {
@@ -279,7 +279,8 @@
     "p0.hand.has:37": true,
     "p0.hand.has:33": true,
     "p1.hand.has:2900": true
-   }
+   },
+   "note": "Renamed 2026-12-07 after the P1-fallback audit: the old name said 'targets', which reads as a selection the player makes. No picker window opens for this effect (verified live: no PROMPT line in the run), because the effect returns every monster rather than choosing one. The control 'CONTROL 2900 full target stays' is unchanged and still goes red as intended."
   },
   {
    "name": "CONTROL 2900 full target stays",
