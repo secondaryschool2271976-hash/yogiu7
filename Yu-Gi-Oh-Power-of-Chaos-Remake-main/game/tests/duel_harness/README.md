@@ -592,7 +592,7 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 3, reverse drift | cells declaring `jdlg` / `no_click`, at any depth | `jdlg` **64 cells in 18 files, all act-level**, so the scenario guard at 1796 never sees them and none is refused; it is also mandatory on the auto-dialog kinds (`_dlg_answer_for`, 7619), 35 of the 64 declaring `jdlg: 0`. `no_click` 0 cells (read at 9300 from the scenario dict, so the first one declared is refused). |
 | 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
 | 44, a completeness claim against a moved schema | `KNOWN_KEYS` name list on `211189c2` diffed against the rows of the key sweep below | **157 names, 156 rows**: `block_screen` was accepted and unaudited, added in `aecbcd9` and first present on `f4e39128`, with nothing else added or removed across the lineage. Row added. Scanned on `211189c2`, not at `48eab53` like the rest of this table. |
-| 47, a committed `auto_dlg` declaration nothing exercises | every cell declaring `act.auto_dlg`, its `act.p`, and whether it sets `hot_seat` | **58 cells in 15 files, all `act.p: 1`, none with `hot_seat`**. The lane measured 4 of them RED on build-100 (`p20_native_drive.json`); the other 54 are unmeasured as of this entry. |
+| 47, a committed `auto_dlg` declaration nothing exercises | every cell declaring `act.auto_dlg`, its `act.p`, and whether it sets `hot_seat` | **58 cells in 15 files, all `act.p: 1`, none with `hot_seat`**. The lane measured 4 of them RED on build-100 (`p20_native_drive.json`) plus `flip_y1` 6 red of 12; the neighbouring green files declare no `auto_dlg` at all, so their greens are the same class unasked. Sixteen are measured (4 in `p20_native_drive`, 12 in `flip_y1`); the other 42 are unmeasured as of this entry. |
 | 46, a control written on the build tree cannot run on the corpus instrument | every act and scenario key the lane's `traps_native_flip_sep.json` declares, grepped against the corpus driver | `pick_ids` **0 occurrences on `211189c2`**, 4 of 6 cells declare it, so the file lands guarded on four cells with its named pick never applied. The lane measured it 6/6 green on build-100 `82c0b8f2`, where the key exists. |
 | 45, a choice-subject cell green without the choice | cells declaring `hot_seat`, and cells whose expects are board-only where the fixture's own note says the difference is a window | `hot_seat` in **1 file, 2 cells** (`oc_1520_hotseat.json`), and its two cells carry identical board expects with `hot_seat` true and false: the expect block cannot tell the two states apart. The lane's `traps_native_flip_sep.json`, GREEN 4/4 on four trees, **exists in no commit on any branch** and is not in this corpus. |
 
@@ -2345,9 +2345,16 @@ recorded one direction of this: the record-only driver carries accounting the bu
 PF27/PF28, `guards_absorbed`). This is the other direction, and it is the one that produces controls that do not run:
 `pick_ids` exists on build-100 `82c0b8f2` and appears nowhere on `211189c2`.
 
-**Measured today.** The Hane-Hane lane's `traps_native_flip_sep.json` (md5 `b1b15228a5431f66d6ce906a7590d42f`, 6
-cells) declares `pick_ids` in four cells inside a `native_flip` or `native_flip_summon` act. `grep -c pick_ids` on
-`211189c2`: 0. Both act kinds do exist here (100 `ACT_KINDS`), and the branch at 3871 reads z, position, flip,
+**Measured today, both directions, by name.** With the shipping driver in hand (`2fa50034`, build-100 `82c0b8f2`,
+11,970 lines) the two schemas differ in both directions: `2fa50034`'s `KNOWN_KEYS` carries `pick` and `pick_ids` and
+does not carry `block_screen`; `211189c2`'s carries `block_screen` and does not carry `pick` or `pick_ids`. The diff
+also shows the removal rather than the absence - `- _pick_ids = (sc.get("pick_ids", _dp_act.get("pick_ids", [])) as
+Array).duplicate()` is a line the record-only lineage deleted. So this is not one tree being newer; it is two lines
+that each kept what they needed.
+
+**The case that found it.** The Hane-Hane lane's `traps_native_flip_sep.json` (md5
+`b1b15228a5431f66d6ce906a7590d42f`, 6 cells) declares `pick_ids` in four cells inside a `native_flip` or
+`native_flip_summon` act. `grep -c pick_ids` on `211189c2`: 0. Both act kinds do exist here (100 `ACT_KINDS`), and the branch at 3871 reads z, position, flip,
 `dlg_map`, `dlg_seq`, `rclick_pick`, `answer_now`, `auto_dlg`, frames, `ui_ans`, `pick` and `bytes` - not `pick_ids`,
 not `answers`. `_check_dict_keys` (403-414, called at 2813) charges UNKNOWN ACT KEY for each dead declaration, and
 `_dlg_answer_for` (7925-7935) charges again for `answers`. So the file would run guarded on four cells with its pick
@@ -2390,6 +2397,21 @@ every one of them declares `act.p: 1`; **none** sets `hot_seat`. The files are `
 `p20_265.json`, `p20_265b.json` and `p20_native_drive.json`. Four of those cells are the ones the lane measured; the
 other 54 are unmeasured, and the same mechanism predicts them. `act.jdlg` is declared in 64 cells across 18 files, and
 six of those cells do not declare `auto_dlg` at all.
+
+**Measured on the unmodified build, by the lane, four neighbouring files.** `p20_native_drive` 4/4 red,
+`flip_y1` 12 cells with 6 green and 6 red (83 Reaper of the Cards, 468 Armed Ninja, 540 Hane-Hane and their three
+controls, every red carrying expects that pass underneath), `p20_flip_summon` 4/4 green, `flip_classic_own_side` 6/6
+green. Every red in the four files is a declaration nothing exercises; no red anywhere is a card failing to do its
+printed effect.
+
+**And the greens are the same defect wearing green.** The two green files declare no `auto_dlg` at all, and their cells
+flip p1's card with p1 a CPU - so nothing checked whether a choice needed a window, and the CPU's own choice satisfied
+the expect. The pair that settles it: `p20_flip_summon` cell 1 is Man-Eater Bug flip-summoned for 37 destroyed and it
+is GREEN with no declaration; `p20_native_drive` cell 1 is the same card, the same board and the same expect with
+`auto_dlg` declared, and it is RED on `NO AUTO DIALOG`. Same effect, same result, and the difference is only whether the
+cell declared the window it wanted. So in this family red means "declared and nothing opened", and green means "did not
+declare, so nothing asked whether anything needed to open". Neither is a measurement of the player's choice, and the
+green is the more dangerous of the two because it is quotable.
 
 **Why it is worse than 43.** Entry 43 is a cell written wrong in a lane and caught before it counted. This is a family
 that has been in the corpus the whole time, and every sweep that reports it as red is reporting card findings that are
