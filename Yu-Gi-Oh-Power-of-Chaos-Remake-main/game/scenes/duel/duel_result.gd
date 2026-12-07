@@ -104,12 +104,16 @@ func _record(duel_flags := 0) -> void:
 		stats["level"] = adjusted.x
 		stats["streak"] = adjusted.y
 	SaveData.data["stats"][game] = stats
-	if game in ["yugi", "kaiba"]:
-		# Nivel por grupos: cada grupo del nivel actual cuenta una vez, y el nivel solo sube
-		# cuando estan todos ganados (core/duel_level.gd).
+	# Nivel por grupos: cada grupo del nivel actual cuenta una vez, y el nivel solo sube
+	# cuando estan todos ganados (core/duel_level.gd).
+	# Joey too on the NEW ladder: that ladder is data the duel hands out like the other two, so a
+	# win must mark its group or his eight levels can never be beaten. The ORIGINAL ladder stays
+	# yugi/kaiba only: DuelLevel.apply_result returns false for Joey on purpose, because his level
+	# is his own native rule (RivalDeckChoice.joey_after_result above), not the groups table.
+	if game in ["yugi", "kaiba", "joey"]:
 		if NewLadder.is_new_path(Game.rival_deck):
 			NewLadder.apply_result(game, result, Game.rival_deck)
-		else:
+		elif game in ["yugi", "kaiba"]:
 			DuelLevel.apply_result(game, result, Game.rival_deck)
 		stats = SaveData.data["stats"][game]
 	if game in ["yugi", "kaiba"]:
