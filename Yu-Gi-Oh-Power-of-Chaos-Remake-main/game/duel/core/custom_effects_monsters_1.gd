@@ -1646,6 +1646,10 @@ static func _note_fusion_materials(duel, p: int, z: int, cid: int) -> void:
 			bonus = CustomDuelOps.base_atk(duel, mx) >> 1
 	# The material count is recorded so a burn that pays per material reads the REAL count, not a constant.
 	st.get_or_add("fused_count", {})[key] = mats.size()
+	# The material ids themselves, not only the count: Wake Up Your Elemental HERO (3183) counts the Fusion
+	# Monsters used and Grandmerge (3215) adds up their original Levels, and neither number can be recovered
+	# from a count. Recorded on every fusion, consumed by modify_continuous for the card that asks.
+	st.get_or_add("fused_ids", {})[key] = mats.duplicate()
 	st["fused_normal"][key] = normal
 	st["knight_bonus"][key] = bonus
 	# Cyber End Dragon the Decisive Strike Dragon (2539): "Fusion Summoned using only LIGHT monsters".

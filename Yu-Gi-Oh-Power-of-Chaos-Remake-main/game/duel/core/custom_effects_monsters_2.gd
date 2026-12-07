@@ -24,6 +24,14 @@ const IDS: Array[int] = [
 	3128, 3129, 3133, 3136, 3138, 3139, 3140, 3141, 3142, 3145,
 	3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3179, 3180,
 	3182, 3200, 3201, 3203, 3204, 3216, 3220, 3226, 3260, 3262, 3271, 3272, 3273, 3293, 3315, 3500, 3501, 3502, 3503, 3504, 3505,
+	# 2026-12-07: the Elemental HERO Fusions whose own printed clause is an ignition. Each needs its IDS entry or
+	# handles() returns false and the router skips the card before can_activate/resolve is ever asked (3249 was lost
+	# that way). Their clauses are in can_activate/resolve below, one branch per card.
+	3205, 3210, 3222, 3223, 3224, 3225, 3228, 3265,
+	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
+	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
+	# 3266 Electrum has none, which is why its first cell read the printed 2900).
+	3183, 3213, 3215, 3251, 3263, 3264, 3266, 3268,
 	# 3507-3513: the Hermos/Critias Fusion Monsters and Timaeus. They were reachable only through
 	# CONTACT_FUSION_RECIPES or their own summon route, so CustomCardEffects.handles() said false and the
 	# monsters_2 gates (can_normal_summon / can_special_summon / can_activate -> CustomLegendary) never ran
@@ -176,6 +184,20 @@ static func _cf_finish(duel, p: int, cid: int, loc: int, slot: int, used: Array)
 ## End Phase: shuffle the Neos fusion into the Extra Deck, then the riders printed on Magma Neos / Storm Neos.
 static func _cf_end_phase_return(duel, pl: int, z: int, cid: int) -> void:
 	if not CustomDuelOps.spin_zone(duel, pl, z):
+		return
+	if cid == 3264: # Cosmo Neos: "Shuffle this card into the Extra Deck, and if you do, destroy all cards your opponent controls."
+		for cz in range(10, 4, -1):
+			if CustomDuelOps.zone_idx(duel, 1 - pl, cz) != 0:
+				CustomDuelOps.destroy_zone(duel, 1 - pl, cz)
+		for cz2 in range(4, -1, -1):
+			if CustomDuelOps.zone_idx(duel, 1 - pl, cz2) != 0:
+				CustomDuelOps.destroy_zone(duel, 1 - pl, cz2)
+		return
+	if cid == 3268: # Nebula Neos: "Shuffle this card into the Extra Deck, and if you do, banish all cards on the field face-down."
+		for np in 2:
+			for nz in range(10, -1, -1):
+				if CustomDuelOps.zone_idx(duel, np, nz) != 0:
+					CustomDuelOps.banish_zone(duel, np, nz, true)
 		return
 	if cid == 3211: # Magma Neos: if shuffled this way, return all cards on the field to the hand
 		for q in 2:
@@ -459,6 +481,22 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if cid == 3151 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Plasma Vice: discard 1 -> destroy 1 Attack Position monster
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_atk_pos(d, pl, zz), true, true).is_empty()
+	if cid == 3205 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Wild Wingman: discard 1 -> destroy 1 Spell/Trap on the field
+		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not _field_st_zones(duel).is_empty()
+	if cid == 3210 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Glow Neos: Main Phase 1 only, target 1 face-up card the opponent controls
+		return CustomDuelOps.phase(duel) == 2 and CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_cards_of(duel, opp).is_empty()
+	if cid == 3222 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Aqua Neos: once per turn, discard 1 -> destroy 1 random card in the opponent's hand
+		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
+	if cid == 3223 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Dark Neos: target 1 face-up Effect Monster; its effects are negated while you control this card
+		return CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_effect_monsters(duel).is_empty()
+	if cid == 3224 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Grand Neos: once per turn, target 1 monster the opponent controls and return it to the hand
+		return CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_monsters_of(duel, opp).is_empty()
+	if cid == 3225 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Chaos Neos: Main Phase 1, toss a coin 3 times
+		return CustomDuelOps.phase(duel) == 2 and CustomDuelOps.can_opt(duel, p, cid, z)
+	if cid == 3228 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Marine Neos: once per turn, destroy 1 random card in the opponent's hand
+		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.pile_count(duel, opp, CustomDuelOps.LOC_HAND) > 0
+	if cid == 3265 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Divine Neos: once per turn, banish 1 Neos/Neo Space/Neo-Spacian/HERO monster from the GY; +500 ATK
+		return CustomDuelOps.can_opt(duel, p, cid, z) and _neos_pile_index(duel, p, CustomDuelOps.LOC_GRAVE) >= 0
 	if cid == 3203 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Terra Firma: Tribute 1 face-up "Elemental HERO" -> gains its ATK until the End Phase
 		return _collect_monster_zones(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and zz != z and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.is_face_up(d, pl, zz)).size() >= 1
 	if cid == 2974 and loc == CustomDuelOps.LOC_FIELD_ST: # Kiryu: only while it is equipped to a monster
@@ -565,6 +603,81 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var pv_after := func() -> void:
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_atk_pos(d, pl, zz), true, true, func(pick) -> void: CustomDuelOps.destroy_zone(duel, int(pick["p"]), int(pick["z"])))
 		CustomDuelOps.discard_cost(duel, p, pv_after)
+		return
+	if cid == 3205 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Wild Wingman
+		CustomDuelOps.discard_cost(duel, p, func() -> void:
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool:
+				return zz >= 5 and zz <= 10 and CustomDuelOps.zone_idx(d, pl, zz) != 0,
+				false, true, func(pk: Dictionary) -> void: CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"]))))
+		return
+	if cid == 3210 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Glow Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool:
+			return pl == opp and CustomDuelOps.zone_idx(d, pl, zz) != 0 and CustomDuelOps.is_face_up(d, pl, zz),
+			false, true, func(pk: Dictionary) -> void:
+				var gz: int = int(pk["z"])
+				var gidx: int = CustomDuelOps.zone_idx(duel, opp, gz)
+				# The rider is decided by the destroyed card's type, so it is read before the destruction.
+				var g_mon: bool = gz < 5 and CustomDuelOps.is_monster(duel, gidx)
+				var g_trap: bool = gz >= 5 and CustomDuelOps.is_trap(duel, gidx)
+				CustomDuelOps.destroy_zone(duel, opp, gz)
+				if g_mon:
+					CustomDuelOps.set_zflag_net(duel, p, z, "no_atk_turn", CustomDuelOps.turn_number(duel))
+				elif g_trap:
+					CustomDuelOps.change_position(duel, p, z, 1, 1)
+				else:
+					CustomDuelOps.set_zflag_net(duel, p, z, "direct_atk_turn", CustomDuelOps.turn_number(duel)))
+		return
+	if cid == 3222 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Aqua Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		CustomDuelOps.discard_cost(duel, p, func() -> void: _destroy_random_from_hand(duel, opp))
+		return
+	if cid == 3223 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Dark Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx) -> bool:
+			return zz < 5 and CustomDuelOps.zone_idx(d, pl, zz) != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_monster(d, idx) and _is_effect_monster(d, idx),
+			false, true, func(pk: Dictionary) -> void:
+				var dn_p: int = int(pk["p"])
+				var dn_z: int = int(pk["z"])
+				CustomDuelOps.set_zflag_net(duel, dn_p, dn_z, "negated", true)
+				# The source is remembered so on_continuous_enforce can lift the negation when Dark Neos leaves.
+				CustomDuelOps.state(duel)["darkneos"] = {"src_p": p, "src_z": z, "tgt_p": dn_p, "tgt_z": dn_z})
+		return
+	if cid == 3224 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Grand Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool:
+			return pl == opp and zz < 5 and CustomDuelOps.zone_idx(d, pl, zz) != 0,
+			false, true, func(pk: Dictionary) -> void: CustomDuelOps.bounce_zone(duel, int(pk["p"]), int(pk["z"])))
+		return
+	if cid == 3225 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Chaos Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		var cn_heads: int = 0
+		for _cn_i in 3:
+			cn_heads += CustomDuelOps.coin_toss(duel, p)
+		if cn_heads >= 3:
+			for cn_z in range(4, -1, -1):
+				if CustomDuelOps.zone_idx(duel, opp, cn_z) != 0:
+					CustomDuelOps.destroy_zone(duel, opp, cn_z)
+		elif cn_heads == 2:
+			for cn_z2 in 5:
+				if CustomDuelOps.zone_idx(duel, opp, cn_z2) != 0 and CustomDuelOps.is_face_up(duel, opp, cn_z2):
+					CustomDuelOps.set_zflag_net(duel, opp, cn_z2, "negated", true)
+			CustomDuelOps.state(duel).get_or_add("chaos_neg", []).append([opp, CustomDuelOps.turn_number(duel)])
+		elif cn_heads == 1:
+			for cn_z3 in range(4, -1, -1):
+				if CustomDuelOps.zone_idx(duel, p, cn_z3) != 0:
+					CustomDuelOps.bounce_zone(duel, p, cn_z3)
+		return
+	if cid == 3228 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Marine Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		_destroy_random_from_hand(duel, opp)
+		return
+	if cid == 3265 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Divine Neos
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s) -> bool:
+			return _is_neos_name(d, idx) and CustomDuelOps.is_monster(d, idx), false, func(di: int) -> void:
+				if di >= 0 and CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, di) > 0:
+					CustomDuelOps.add_stat_mod(duel, p, z, 500, 0, true))
 		return
 	if cid == 3203 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Terra Firma
 		var tf_pred := func(d, pl, zz, idx) -> bool:
@@ -898,7 +1011,7 @@ static func _garzett_fix_from_tributes(duel, p: int, z: int, cid: int) -> bool:
 ## Cards that print "When/If this card is Fusion Summoned". Dispatched from the fusion_summoned signal that
 ## CustomCardEffects.on_summon_or_flip raises beside the summon kind, so a native fusion and a custom summon from the
 ## Fusion pile both reach it. Only the printed clause goes here: a card's riders are separate work.
-const FUSION_SUMMON_IDS: Array[int] = [3250, 3267, 3233]
+const FUSION_SUMMON_IDS: Array[int] = [3250, 3267, 3233, 3266]
 
 
 static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
@@ -926,6 +1039,15 @@ static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
 					CustomDuelOps.set_stat_val(duel, opp, zz, ghalf, -1, true)
 					CustomDuelOps.add_stat_mod(duel, p, z, ga - ghalf, 0, true)
 					break
+		3266: # Elemental HERO Electrum: "When this card is Fusion Summoned: Shuffle all banished cards into the
+			# Deck(s)." Both banished piles, each shuffled after its cards are back in the Deck.
+			for ep in 2:
+				var ep_guard: int = 0
+				while CustomDuelOps.pile_count(duel, ep, CustomDuelOps.LOC_BANISH) > 0 and ep_guard < 64:
+					ep_guard += 1
+					if CustomDuelOps.move_pile_card(duel, ep, CustomDuelOps.LOC_BANISH, 0, ep, CustomDuelOps.LOC_DECK) <= 0:
+						break
+				CustomDuelOps.shuffle_deck(duel, ep)
 		3250: # Elemental HERO Great Tornado: halve the ATK and DEF of every face-up monster the opponent controls.
 			for zz in 5:
 				if CustomDuelOps.zone_idx(duel, opp, zz) != 0 and CustomDuelOps.is_face_up(duel, opp, zz):
@@ -940,6 +1062,41 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
 	if CustomLegendary.handles(cid):
 		CustomLegendary.on_summon(duel, p, z, cid, kind)
+	if cid == 3251 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p):
+		# Elemental HERO Clay Guardian: "If this card is Special Summoned: You can Special Summon 1 'Elemental HERO'
+		# monster from your Deck, then if your opponent controls a card, you can inflict 400 damage to your opponent
+		# for each." The Extra Deck restriction the same clause prints is NOT implemented: the tree has no
+		# "no Special Summon from the Extra Deck except HERO" flag (named gap, see the rig notes).
+		var cg_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
+		if CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, cg_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3251, func() -> void:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, cg_pred, true, func(ci: int) -> void:
+					if ci < 0:
+						return
+					var cg_z: int = CustomDuelOps.free_monster_zone(duel, p)
+					if cg_z < 0:
+						return
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, ci, p, true, false)
+					var cg_n: int = CustomDuelOps.total_field_cards(duel, 1 - p)
+					if cg_n > 0:
+						CustomDuelOps.damage(duel, 1 - p, 400 * cg_n, false)))
+	if cid in [3264, 3268] and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) and not CustomDuelOps.net_remote_owner(duel, p) \
+			and int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_FUSION:
+		# "If this card is Special Summoned from the Extra Deck" - the contact fusion lands through
+		# special_summon_from_pile with loc = LOC_FUSION, which is what ss_src_loc holds during this hook.
+		if cid == 3268: # Nebula Neos: draw cards equal to the number of cards the opponent controls, then negate 1 face-up card
+			var nb_n: int = CustomDuelOps.total_field_cards(duel, 1 - p)
+			if nb_n > 0:
+				CustomDuelOps.draw(duel, p, nb_n)
+			var nb_any := func(d, pl, zz, _idx) -> bool:
+				return CustomDuelOps.zone_idx(d, pl, zz) != 0 and CustomDuelOps.is_face_up(d, pl, zz)
+			if not CustomDuelOps.choose_zone(duel, p, nb_any, false, true).is_empty():
+				CustomDuelOps.choose_zone_then(duel, p, nb_any, false, true, func(pk: Dictionary) -> void:
+					CustomDuelOps.set_zflag_net(duel, int(pk["p"]), int(pk["z"]), "negated", true)
+					CustomDuelOps.state(duel).get_or_add("nebula_neg", []).append([int(pk["p"]), int(pk["z"]), CustomDuelOps.turn_number(duel)]))
+		# 3264 Cosmo Neos: "your opponent cannot activate cards, also cards your opponent controls cannot activate
+		# their effects" for the rest of the turn is NOT implemented: the tree has a Spell/Trap-only lock
+		# (cannot_activate_st_until_turn) and no general activation lock. Named gap, see the rig notes.
 	if cid == 3235 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel):
 		# Elemental HERO Necroid Shaman: "When this card is Special Summoned: Target 1 monster your opponent
 		# controls; destroy that target, then Special Summon 1 monster from your opponent's Graveyard to their
@@ -1440,6 +1597,38 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 					var cur_def: bool = not CustomDuelOps.is_atk_pos(duel, def_p, int(pk["z"]))
 					CustomDuelOps.change_position(duel, def_p, int(pk["z"]), 0 if cur_def else 1, -1))
 			CustomDuelOps.optional_effect(duel, atk_p, 2822, ga_run)
+	# Elemental HERO Grandmerge (3215): "it cannot attack monsters with an equal or lower Level than it."
+	if cid == 3215 and def_z >= 0:
+		var gm_def: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
+		if gm_def != 0 and CustomDuelOps.monster_level(duel, gm_def) <= CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)):
+			return false
+	# Elemental HERO Core (3263): "Once per turn, when this card is targeted for an attack: You can make this
+	# card's ATK become double its current ATK until the end of the Damage Step." The doubled value is pushed as a
+	# Damage-Step-only mod and taken back in on_battle_end, the same shape Inferno (3202) uses.
+	if def_z >= 0 and CustomDuelOps.zone_id(duel, def_p, def_z) == 3263 and CustomDuelOps.can_hopt(duel, def_p, 3263, 0) \
+			and not CustomDuelOps.is_skill_drain_active(duel) and not bool(CustomDuelOps.zflags(duel, def_p, def_z).get("negated", false)):
+		var core_cur: int = CustomDuelOps.eff_atk(duel, def_p, def_z)
+		if core_cur > 0:
+			CustomDuelOps.mark_hopt(duel, def_p, 3263, 0)
+			CustomDuelOps.add_stat_mod(duel, def_p, def_z, core_cur, 0, true)
+			CustomDuelOps.state(duel)["core_ds"] = "%d:%d" % [def_p, def_z]
+	# Elemental HERO Sunrise (3182): "When an attack is declared involving another 'HERO' monster you control: You
+	# can target 1 card on the field; destroy it." The attacker itself must not be Sunrise, and the HERO check is
+	# on the attacking monster.
+	var sr_src_z: int = -1
+	for srz in 5:
+		if srz != atk_z and CustomDuelOps.zone_idx(duel, atk_p, srz) != 0 and CustomDuelOps.is_face_up(duel, atk_p, srz) \
+				and CustomDuelOps.zone_id(duel, atk_p, srz) == 3182 and not bool(CustomDuelOps.zflags(duel, atk_p, srz).get("negated", false)):
+			sr_src_z = srz
+			break
+	if sr_src_z >= 0 and cid != 3182 and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)) in CustomDuelOps.HERO_IDS \
+			and CustomDuelOps.can_hopt(duel, atk_p, 3182, 0) and not CustomDuelOps.is_skill_drain_active(duel):
+		var sr_any := func(d, pl, zz, _idx) -> bool:
+			return CustomDuelOps.zone_idx(d, pl, zz) != 0 and (zz >= 5 or CustomDuelOps.is_face_up(d, pl, zz))
+		if not CustomDuelOps.choose_zone(duel, atk_p, sr_any, false, true).is_empty():
+			CustomDuelOps.mark_hopt(duel, atk_p, 3182, 0)
+			CustomDuelOps.choose_zone_then(duel, atk_p, sr_any, false, true, func(pk: Dictionary) -> void:
+				CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"])))
 	if def_z >= 0 and CustomDuelOps.zone_id(duel, def_p, def_z) in CustomLegendary.KNIGHTS:
 		CustomLegendary.on_targeted_for_attack(duel, def_p, def_z, CustomDuelOps.zone_id(duel, def_p, def_z))
 	if def_z >= 0 and CustomDuelOps.zone_id(duel, def_p, def_z) == 3157 and CustomDuelOps.is_face_up(duel, def_p, def_z) and _knospe_active(duel, def_p, def_z) and not CustomDuelOps.is_skill_drain_active(duel):
@@ -1704,6 +1893,52 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 		var br_rec: Dictionary = CustomDuelOps.state(duel).get("battle_rec", {})
 		if int(br_rec.get("def_idx", 0)) != 0:
 			dcid_rec = CustomDuelOps.raw_id(duel, int(br_rec["def_idx"]))
+	# Elemental HERO Core (3263): take back the Damage-Step-only doubling pushed at attack declare.
+	var core_k: String = str(CustomDuelOps.state(duel).get("core_ds", ""))
+	if core_k != "":
+		CustomDuelOps.state(duel).erase("core_ds")
+		for core_pile in ["temp_atk", "temp_def"]:
+			var core_all: Dictionary = CustomDuelOps.state(duel).get(core_pile, {})
+			var core_arr: Array = core_all.get(core_k, [])
+			if not core_arr.is_empty():
+				core_arr.pop_back()
+	# Elemental HERO Core: "At the end of the Battle Phase, if this card battled: You can target 1 monster on the
+	# field; destroy it." The flag is left here and consumed by apply_bp_end_positions, which the scene calls when
+	# the Battle Phase ends.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		if acid == 3263:
+			CustomDuelOps.zflags(duel, atk_p, atk_z)["battled_turn"] = CustomDuelOps.turn_number(duel)
+		if def_z >= 0 and dcid == 3263:
+			CustomDuelOps.zflags(duel, def_p, def_z)["battled_turn"] = CustomDuelOps.turn_number(duel)
+	# Elemental HERO Nova Master (3213): "If this card destroys an opponent's monster by battle: Draw 1 card."
+	if acid == 3213 and def_destroyed and not CustomDuelOps.is_skill_drain_active(duel):
+		CustomDuelOps.draw(duel, atk_p, 1)
+	# Wake Up Your Elemental HERO (3183): "After damage calculation, if this card battled a monster: Destroy that
+	# monster, and if you do, inflict damage to your opponent equal to its original ATK." The defender may already
+	# be gone from the battle itself, so its id comes from dcid_rec and the burn is read from the card table.
+	if acid == 3183 and def_z >= 0 and dcid_rec != 0 and not CustomDuelOps.is_skill_drain_active(duel):
+		var wu_burn: int = CustomDuelOps.base_atk(duel, dcid_rec)
+		var wu_destroyed: bool = def_destroyed
+		if not def_destroyed and CustomDuelOps.zone_idx(duel, def_p, def_z) != 0:
+			wu_destroyed = CustomDuelOps.destroy_zone(duel, def_p, def_z)
+		if wu_destroyed:
+			CustomDuelOps.damage(duel, def_p, wu_burn, false)
+	# Elemental HERO Grandmerge (3215): "When this card destroys an opponent's monster by battle: You can Tribute
+	# this card; Special Summon 1 'Elemental HERO' Fusion Monster from your Extra Deck, ignoring its Summoning
+	# conditions." The Extra Deck is the Fusion pile (LOC_FUSION).
+	if acid == 3215 and def_destroyed and not CustomDuelOps.is_skill_drain_active(duel) \
+			and CustomDuelOps.zone_idx(duel, atk_p, atk_z) != 0 and CustomDuelOps.free_monster_zone(duel, atk_p) >= 0:
+		var gm_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_extra_deck_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS
+		if CustomDuelOps.choose_pile_card(duel, atk_p, CustomDuelOps.LOC_FUSION, gm_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, atk_p, 3215, func() -> void:
+				if CustomDuelOps.zone_idx(duel, atk_p, atk_z) == 0:
+					return
+				CustomDuelOps.tribute_zone(duel, atk_p, atk_z)
+				if CustomDuelOps.free_monster_zone(duel, atk_p) < 0:
+					return
+				CustomDuelOps.choose_pile_then(duel, atk_p, CustomDuelOps.LOC_FUSION, gm_pred, true, func(gi: int) -> void:
+					if gi >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, atk_p, CustomDuelOps.LOC_FUSION, gi, atk_p, true, false, -1, true)))
 	var t = CustomDuelOps.turn_number(duel)
 	var rk_bn2: Dictionary = CustomDuelOps.state(duel).get("battle_now", {})
 	if not rk_bn2.is_empty():
@@ -1951,6 +2186,29 @@ static func on_left_field(duel, p: int, left_cid: int) -> void:
 
 
 static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bool, _was_tributed_for_p: int) -> void:
+	if cid == 3183 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+		# Wake Up Your Elemental HERO: "If this Fusion Summoned card is destroyed: Special Summon 1 Warrior monster
+		# from your hand or Deck." Warrior is race 15. Hand first, then Deck, one pick.
+		var wd_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, wd_pred, true) >= 0:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, wd_pred, true, func(wi: int) -> void:
+				if wi >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, wi, p, true, false))
+		elif CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, wd_pred, true) >= 0:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, wd_pred, true, func(wi2: int) -> void:
+				if wi2 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, wi2, p, true, false))
+	if cid == 3263 and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+		# Elemental HERO Core: "When this card is destroyed by battle or card effect: You can target 1 Level 8 or
+		# lower 'Elemental HERO' Fusion Monster in your Graveyard; Special Summon it, ignoring its Summoning
+		# conditions." Ignoring conditions is the engine's own flag on special_summon_from_pile.
+		var co_pred := func(d, idx, _s) -> bool:
+			return CustomDuelOps.is_extra_deck_monster(d, idx) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS and CustomDuelOps.monster_level(d, idx) <= 8
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, co_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3263, func() -> void:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, co_pred, true, func(ci: int) -> void:
+					if ci >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, ci, p, true, false, -1, true)))
 	p &= 1
 	var opp = 1 - p
 	# Pandemonium (3078): an Archfiend destroyed and sent to the GY, except by battle -> owner adds a lower-Level Archfiend from the Deck
@@ -2534,6 +2792,73 @@ static func on_continuous_enforce(duel) -> void:
 				has_watchbear = true
 		if CustomDuelOps.zone_idx(duel, pl, 10) != 0 and CustomDuelOps.is_face_up(duel, pl, 10) and CustomDuelOps.zone_id(duel, pl, 10) == 3078:
 			CustomDuelOps.zflags(duel, pl, 10)["indest_effect"] = has_watchbear
+		# Elemental HERO Clay Guardian (3251): "Other 'Elemental HERO' monsters you control cannot be destroyed by
+		# battle or card effects." Written on the other zones while a face-up Clay Guardian is on that side.
+		if not sd and CustomDuelOps.has_faceup_id(duel, pl, 3251):
+			for gz in 5:
+				if CustomDuelOps.zone_idx(duel, pl, gz) == 0 or not CustomDuelOps.is_face_up(duel, pl, gz):
+					continue
+				var gcid: int = CustomDuelOps.zone_id(duel, pl, gz)
+				if gcid != 3251 and gcid in CustomDuelOps.ELEMENTAL_HERO_IDS:
+					CustomDuelOps.zflags(duel, pl, gz)["indest_battle"] = true
+					CustomDuelOps.zflags(duel, pl, gz)["indest_effect"] = true
+		if pl == 0:
+			# Elemental HERO Dark Neos (3223): the negation it applied lasts while it is face-up on the field.
+			var dn: Dictionary = CustomDuelOps.state(duel).get("darkneos", {})
+			if not dn.is_empty():
+				var dn_sp: int = int(dn["src_p"])
+				var dn_sz: int = int(dn["src_z"])
+				var dn_alive: bool = CustomDuelOps.zone_idx(duel, dn_sp, dn_sz) != 0 and CustomDuelOps.is_face_up(duel, dn_sp, dn_sz) \
+						and CustomDuelOps.zone_id(duel, dn_sp, dn_sz) == 3223 and not sd
+				if not dn_alive:
+					CustomDuelOps.zflags(duel, int(dn["tgt_p"]), int(dn["tgt_z"])).erase("negated")
+					CustomDuelOps.state(duel).erase("darkneos")
+			# Nebula Neos (3268): "negate the effects of 1 face-up card on the field until the end of this turn."
+			var nb_list: Array = CustomDuelOps.state(duel).get("nebula_neg", [])
+			if not nb_list.is_empty():
+				var nb_t: int = CustomDuelOps.turn_number(duel)
+				var nb_keep: Array = []
+				for nb_e in nb_list:
+					if int(nb_e[2]) == nb_t:
+						nb_keep.append(nb_e)
+					else:
+						CustomDuelOps.zflags(duel, int(nb_e[0]), int(nb_e[1])).erase("negated")
+				CustomDuelOps.state(duel)["nebula_neg"] = nb_keep
+			# Chaos Neos (3225): the 2-heads negation lasts only for the turn it was tossed.
+			var cn_list: Array = CustomDuelOps.state(duel).get("chaos_neg", [])
+			if not cn_list.is_empty():
+				var cn_t: int = CustomDuelOps.turn_number(duel)
+				for cn_e in cn_list:
+					if int(cn_e[1]) != cn_t:
+						var cn_p: int = int(cn_e[0])
+						for cn_z in 5:
+							CustomDuelOps.zflags(duel, cn_p, cn_z).erase("negated")
+				CustomDuelOps.state(duel).erase("chaos_neg")
+
+
+## Elemental HERO Sunrise (3182): "Monsters you control gain 200 ATK for each different Attribute you control."
+## A team-wide buff, so it is NOT inside modify_continuous: that one is only consulted for a card handles()
+## accepts, and the monsters it must buff are base-pool cards (2555, 2556...) that no IDS list carries. This is
+## called for every face-up monster instead.
+static func team_bonus(duel, p: int, z: int, _cid: int, out: Dictionary) -> void:
+	p &= 1
+	if z < 0 or z >= 5 or CustomDuelOps.is_skill_drain_active(duel):
+		return
+	if bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+		return
+	var sr_src: bool = false
+	var sr_attrs: Array = []
+	for sz in 5:
+		var sz_i: int = CustomDuelOps.zone_idx(duel, p, sz)
+		if sz_i == 0 or not CustomDuelOps.is_face_up(duel, p, sz):
+			continue
+		if CustomDuelOps.zone_id(duel, p, sz) == 3182 and not bool(CustomDuelOps.zflags(duel, p, sz).get("negated", false)):
+			sr_src = true
+		var sa: int = CustomDuelOps.monster_attr(duel, sz_i)
+		if sa != 0 and not sr_attrs.has(sa):
+			sr_attrs.append(sa)
+	if sr_src and sr_attrs.size() > 0:
+		out["atk_delta"] = int(out.get("atk_delta", 0)) + 200 * sr_attrs.size()
 
 
 static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -> void:
@@ -2542,6 +2867,34 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 		return
 	var opp = 1 - p
 	match cid:
+		3183: # Wake Up Your Elemental HERO: "Gains 300 ATK for each material used for its Summon."
+			var wu_n: int = int(CustomDuelOps.state(duel).get("fused_count", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), 0))
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + 300 * wu_n
+		3215: # Elemental HERO Grandmerge: "Gains ATK/DEF equal to the combined original Levels of the materials
+			# used for its Fusion Summon x 300." The material ids are recorded by _note_fusion_materials.
+			var gm_lv: int = 0
+			for gm_i in CustomDuelOps.state(duel).get("fused_ids", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), []):
+				if int(gm_i) != 0:
+					gm_lv += CustomDuelOps.monster_level(duel, int(gm_i))
+			out["atk_set"] = gm_lv * 300
+			out["def_set"] = gm_lv * 300
+		3261: # Elemental HERO Air Neos: "While your Life Points are lower than your opponent's, this card gains ATK
+			# equal to the difference."
+			var an_mine: int = CustomDuelOps.get_lp(duel, p)
+			var an_opp: int = CustomDuelOps.get_lp(duel, opp)
+			if an_mine < an_opp:
+				out["atk_delta"] = int(out.get("atk_delta", 0)) + (an_opp - an_mine)
+		3266: # Elemental HERO Electrum: "gains 300 ATK for each monster your opponent controls that shares an
+			# Attribute with this card." Electrum is LIGHT and is also WIND, WATER, FIRE and EARTH while face-up,
+			# so only a DARK (2) or DIVINE opponent monster fails to share; attr 0 is a non-monster, never counted.
+			var el_n: int = 0
+			for ez in 5:
+				var ez_i: int = CustomDuelOps.zone_idx(duel, opp, ez)
+				if ez_i == 0 or not CustomDuelOps.is_face_up(duel, opp, ez):
+					continue
+				if CustomDuelOps.monster_attr(duel, ez_i) in [1, 3, 4, 5, 6]:
+					el_n += 1
+			out["atk_delta"] = int(out.get("atk_delta", 0)) + el_n * 300
 		3152: # Elemental HERO Heat: +200 ATK per Elemental HERO you control
 			var heat_n: int = 0
 			for hz in 5:
@@ -2635,6 +2988,8 @@ static func can_attack(duel, p: int, z: int, cid: int) -> bool:
 	p &= 1
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
+	if cid == 3210 and int(zf.get("no_atk_turn", -1)) == t:
+		return false # Elemental HERO Glow Neos: its own Monster branch forbids it attacking this turn
 	if cid == 2895 and int(zf.get("summoned_turn", -1)) == t:
 		return false
 	if cid == 2922 and (CustomDuelOps.total_field_cards(duel, p) > 1 or CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0):
@@ -2690,7 +3045,15 @@ static func has_pierce(duel, p: int, z: int, cid: int) -> bool:
 	return cid in [2857, 2994, 3027, 3149, 3151, 3184] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
 
 
-static func max_attacks(_duel, _p: int, _z: int, cid: int) -> int:
+static func max_attacks(duel, p: int, z: int, cid: int) -> int:
+	if cid == 3183:
+		# Wake Up Your Elemental HERO: "can make a number of attacks on monsters each Battle Phase, up to the number
+		# of Fusion Monsters used as material for its Summon." Read from the recorded material ids, floor 1.
+		var wu_f: int = 0
+		for wu_i in CustomDuelOps.state(duel).get("fused_ids", {}).get(str(CustomDuelOps.zone_idx(duel, p & 1, z)), []):
+			if int(wu_i) != 0 and CustomDuelOps.is_extra_deck_monster(duel, int(wu_i)):
+				wu_f += 1
+		return max(1, wu_f)
 	if cid == 3113:
 		return 2
 	if cid == 3070 or cid == 3150: # Elemental HERO Wildedge attacks every opponent monster
@@ -2769,6 +3132,23 @@ static func _find_any_in_piles(duel, p: int, locs: Array, target_ids: Array) -> 
 ## Giant Orc (2969): "If this card attacks, it is changed to Defense Position at the end of the Battle Phase. It cannot
 ## change its battle position until the end of your next turn." Runs once the duel has left the Battle Phase.
 static func apply_bp_end_positions(duel) -> void:
+	# Elemental HERO Core (3263): "At the end of the Battle Phase, if this card battled: You can target 1 monster on
+	# the field; destroy it." on_battle_end leaves the flag; this is the end of the Battle Phase.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		for bp in 2:
+			for bz in 5:
+				if CustomDuelOps.zone_idx(duel, bp, bz) == 0:
+					continue
+				if CustomDuelOps.zone_id(duel, bp, bz) != 3263:
+					continue
+				var bzf = CustomDuelOps.zflags(duel, bp, bz)
+				if int(bzf.get("battled_turn", -1)) != CustomDuelOps.turn_number(duel):
+					continue
+				bzf.erase("battled_turn")
+				var bpred := func(d, pl, zz, _idx) -> bool: return zz < 5 and CustomDuelOps.zone_idx(d, pl, zz) != 0
+				if not CustomDuelOps.choose_zone(duel, bp, bpred, false, true).is_empty():
+					CustomDuelOps.choose_zone_then(duel, bp, bpred, false, true, func(pk: Dictionary) -> void:
+						CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"])))
 	var t = CustomDuelOps.turn_number(duel)
 	for pl in 2:
 		for z in 5:
@@ -2819,3 +3199,70 @@ static func _is_normal_spell_row(duel, idx: int) -> bool:
 				return false
 			return str(db.call("card_subcategory", row)) == "normal"
 	return CustomDuelOps.csub(duel, idx) == 0
+
+
+## Every face-up Spell/Trap zone on either side, as {p, z}. Used by the "destroy 1 Spell/Trap on the field"
+## clauses, so can_activate and resolve agree on what a legal target is.
+static func _field_st_zones(duel) -> Array:
+	var out: Array = []
+	for pl in 2:
+		for zz in range(5, 11):
+			if CustomDuelOps.zone_idx(duel, pl, zz) != 0:
+				out.append({"p": pl, "z": zz})
+	return out
+
+
+static func _faceup_cards_of(duel, p: int) -> Array:
+	var out: Array = []
+	for zz in 11:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0 and CustomDuelOps.is_face_up(duel, p, zz):
+			out.append({"p": p, "z": zz})
+	return out
+
+
+static func _faceup_monsters_of(duel, p: int) -> Array:
+	var out: Array = []
+	for zz in 5:
+		if CustomDuelOps.zone_idx(duel, p, zz) != 0:
+			out.append({"p": p, "z": zz})
+	return out
+
+
+## A face-up monster that carries an effect, on either side. The port has no "is an Effect Monster" reader, so the
+## rule used here is the one the card pool itself keeps: a monster whose stored kind is not a Normal monster.
+static func _is_effect_monster(duel, idx: int) -> bool:
+	return CustomDuelOps.is_monster(duel, idx) and not CustomDuelOps.is_normal_monster(duel, idx)
+
+
+static func _faceup_effect_monsters(duel) -> Array:
+	var out: Array = []
+	for pl in 2:
+		for zz in 5:
+			var idx: int = CustomDuelOps.zone_idx(duel, pl, zz)
+			if idx != 0 and CustomDuelOps.is_face_up(duel, pl, zz) and _is_effect_monster(duel, idx):
+				out.append({"p": pl, "z": zz})
+	return out
+
+
+## "Destroy 1 random card in your opponent's hand" (Marine Neos 3228, Aqua Neos 3222). The pick comes from the
+## duel's own RNG when it has one, the same source discard_random uses, so a seeded run repeats.
+static func _destroy_random_from_hand(duel, p: int) -> int:
+	var n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+	if n <= 0:
+		return 0
+	var r: int = (CustomDuelOps.custom_rand(duel) % n) if duel.rng != null else (randi() % n)
+	return CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, r, p, CustomDuelOps.LOC_GRAVE)
+
+
+## "Neos", "Neo Space", "Neo-Spacian" or "HERO" in the printed name, for Divine Neos (3265) and its banish cost.
+static func _is_neos_name(duel, idx: int) -> bool:
+	return CustomDuelOps.name_matches(duel, idx, "neos") or CustomDuelOps.name_matches(duel, idx, "neo space") \
+			or CustomDuelOps.raw_id(duel, idx) in CustomDuelOps.HERO_IDS
+
+
+static func _neos_pile_index(duel, p: int, loc: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, loc):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, loc, i)
+		if idx != 0 and _is_neos_name(duel, idx) and CustomDuelOps.is_monster(duel, idx):
+			return i
+	return -1

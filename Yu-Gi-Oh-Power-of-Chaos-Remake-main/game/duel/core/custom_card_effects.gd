@@ -1480,6 +1480,10 @@ static func modify_post_stats(duel, p: int, z: int, cur_atk: int, cur_def: int) 
 	var mod = {}
 	if CustomEffectsMonsters1.handles(cid) or cid != 0:
 		CustomEffectsMonsters1.modify_continuous(duel, p, z, cid, mod)
+	# Team-wide continuous bonuses (Sunrise 3182) apply to every monster its controller has face-up, including the
+	# base-pool cards no IDS list carries, so this one is not behind handles().
+	if cid != 0:
+		CustomEffectsMonsters2.team_bonus(duel, p, z, cid, mod)
 	if CustomEffectsMonsters2.handles(cid):
 		CustomEffectsMonsters2.modify_continuous(duel, p, z, cid, mod)
 	if CustomEffectsHorus.handles(cid):
