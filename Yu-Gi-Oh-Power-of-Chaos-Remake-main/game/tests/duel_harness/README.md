@@ -3147,6 +3147,10 @@ cell or the count, and the check that would catch it. None of it is fixed.
    verdict in the report; at the cell it is still a pass. **Detect:** a cell that prints either line is UNMEASURED, and the check is
    a grep of every run's log for a GREEN cell carrying one.
 
+9. **`record_only` is the shape to copy.** The driver gives such a cell the verdict RECORD, "never a pass, never a card finding"
+   (2112), and PF27/PF28 reject a cell that asserts nothing without the marker, or carries both a marker and a claim (902, 907).
+   Items 1, 2 and 7 need the same treatment, not a new mechanism.
+
 ## What the list measured (2026-12-07, driver `14e14194`, corpus 2,254 cells in 411 files)
 
 Every item below was counted against the corpus and the driver, not estimated. Four of the nine had a larger number in the first
@@ -3174,6 +3178,3 @@ draft and lost it to a check that already existed; those corrections are part of
    where they are; a 3x-frame run is requested as confirmation, not as a hunt.
 9. **`record_only` unchanged**: RECORD, never a pass, PF27/PF28.
 
-9. **`record_only` is the shape to copy.** The driver gives such a cell the verdict RECORD, "never a pass, never a card finding"
-   (2112), and PF27/PF28 reject a cell that asserts nothing without the marker, or carries both a marker and a claim (902, 907).
-   Items 1, 2 and 7 need the same treatment, not a new mechanism.
