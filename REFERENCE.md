@@ -1604,3 +1604,17 @@ six drivers, is recorded as the worked example of a clean column quoted three la
 and was run today: names from the constant, rows from the sweep's table, `comm` both ways - 157 and 157, both diffs
 empty. Register now 44 entries; `record-only-harness` at `a0ad53e` (README md5 `95bd13e00d8f5d9db4ab2110aa117c63`,
 2,279 lines), driver unchanged at `211189c2`.
+
+S13. **Register entry 45: a cell whose subject is a choice can go green without the choice being made.** A cell that
+declares the p1 prompt but not `hot_seat` measures the CPU: p1 is a CPU, the window never opens for the player, the
+engine's own chooser answers, and the board expects are satisfied by that default. The lane measured
+`traps_native_flip_sep.json` GREEN 4/4 on four trees, one with no 540 handler, so the green was immune to the card
+being absent; that fixture is in no commit on any branch, so the entry records a lane measurement, not a corpus one.
+The in-corpus worked example is `oc_1520_hotseat.json`: two cells, `hot_seat` true and false, identical board expects,
+and its own note saying the difference is a dialog in `dump_events` rather than the board. The entry records why the
+instrument misses it - the pick guard at 9911-9921 and the option guard at 9927-9935 both fire only when the cell
+declares a pick, and this class declares none - and why the key looks inert: the harness writes `duel.hot_seat` at
+3029, the driver's only read is the print at 3030, and the decision reads it inside the engine's chooser. Check
+written, not built: a choice-subject cell must show the prompt opened on the player's side or the green is a fixture
+error. Register now 45 entries; `record-only-harness` at `37bfdcb` (README md5
+`5710421e363c572b589221b5d17aad70`, 2,320 lines), driver unchanged at `211189c2`.
