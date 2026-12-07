@@ -908,3 +908,27 @@ over, because the card text names the Damage Step.
 
 No IDS entry needed: on_battle_end is called on both monster files unconditionally, so this is a triggered
 arm, not an ignition effect (learning 6 in the lane notes).
+
+## 3184 Darkbright, clause 1 of 3: piercing damage against a Defense Position monster (md5 2fa50034)
+
+Route: a real battle, not a hook. `ai_battle` with turn_p 1 puts the AI on the attacker's side (the pattern in
+p20_battle_dmg.json); 3184 sat on p1 zone 0 and attacked p0's face-up Defense Position monster. Piercing is
+decided in the engine port at duel_port_f.gd:508, which calls CustomCardEffects.has_pierce, so a list entry in
+CustomEffectsMonsters2.has_pierce is a product change and not a bookkeeping one.
+
+Board used: card 33, whose printed stats on this build are ATK 600 / DEF 1500 - read with field_stats, not
+assumed. 3184 (2000 ATK) therefore pierces for 500.
+
+Red-before, 3184 absent from the list: the defender was destroyed and p0.lp stayed 8000, expected 7500. One
+assertion failed; the control in the same file (card 37, 2300 ATK, no piercing clause) destroyed the same
+monster and left p0.lp at 8000 - GREEN before the fix and after it.
+
+Green-after, 3184 added to the list: p0.field.0 empty and p0.lp 7500, both cells GREEN, failure_events 0.
+
+Two fixture mistakes on the way, both worth keeping:
+1. The first control was Flame Wingman 2559, whose own battle-destroy effect inflicts damage equal to the
+   destroyed monster's ATK. It read 7400 and would have let "some damage happened" pass for piercing. The
+   control has to be a monster with no damage clause of its own.
+2. The first expectation was 6600, computed from the p20_battle_dmg.json cell name "33 (DEF 600)". That
+   name is wrong: 600 is card 33's ATK, its DEF is 1500. The red run read 8000, so the red was right for the
+   right reason, but the number in the cell was not; field_stats settled it before the green run.
