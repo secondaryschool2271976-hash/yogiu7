@@ -12,6 +12,8 @@ signal save_current_requested
 signal recover_by_code_requested
 ## Poner un codigo a un dike importado que todavia no tiene.
 signal add_code_requested(deck_name: String)
+## Cargar una fila concreta sin pasar por el pie: el pie ya significa "desde el dispositivo".
+signal apply_requested(path: String)
 
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 ## Names returned for built-in ready decks start with this prefix followed by the resource path.
@@ -326,6 +328,19 @@ func _make_row(i: int) -> Control:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		box.move_child(circle, 0)
 	box.add_child(lbl)
+	# Cargar este dike guardado, sin seleccionar y sin bajar al pie.
+	var apply := _make_button(_tr("استرداد", "Recuperar", "Load"), false)
+	apply.custom_minimum_size = Vector2(120, 48)
+	apply.add_theme_font_size_override("font_size", 15)
+	apply.pressed.connect(func() -> void:
+		if _done:
+			return
+		_done = true
+		var target := PRESET_PREFIX + str(_presets[i].get("path", "")) if i < _presets.size() else _files[i - _presets.size()]
+		apply_requested.emit(target)
+		queue_free())
+	box.add_child(apply)
+	_btns.append(apply)
 	# Un dike importado sin codigo ofrece ponerselo aqui; con codigo ya se ve en la fila.
 	if i >= _presets.size():
 		var deck_file: String = _files[i - _presets.size()]

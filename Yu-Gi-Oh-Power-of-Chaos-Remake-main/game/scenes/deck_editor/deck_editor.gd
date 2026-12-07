@@ -2992,6 +2992,9 @@ func _open_import_picker(notice := "", notice_code := "") -> void:
 	picker.confirmed.connect(func(names: PackedStringArray) -> void:
 		_modal = null
 		_import_many(names))
+	picker.apply_requested.connect(func(path: String) -> void:
+		_modal = null
+		_import_many(PackedStringArray([path])))
 	picker.save_current_requested.connect(func() -> void:
 		_modal = null
 		picker.queue_free()
