@@ -1,0 +1,39 @@
+{
+ "scenarios": [
+  {
+   "name": "CTL SPACE A declares the space and is right: p1.lp=7500 (swaps onto engine p0, which paid)",
+   "act": {
+    "kind": "pay_lp",
+    "p": 0,
+    "amount": 500
+   },
+   "expect": {
+    "p1.lp": 7500
+   },
+   "expect_space": "flipper_p0"
+  },
+  {
+   "name": "CTL SPACE B declares the space and is WRONG: p0.lp=7500 (swaps onto engine p1, must stay RED)",
+   "act": {
+    "kind": "pay_lp",
+    "p": 0,
+    "amount": 500
+   },
+   "expect": {
+    "p0.lp": 7500
+   },
+   "expect_space": "flipper_p0"
+  },
+  {
+   "name": "CTL SPACE C no declaration, same key as A: p1.lp=7500 (must be RED)",
+   "act": {
+    "kind": "pay_lp",
+    "p": 0,
+    "amount": 500
+   },
+   "expect": {
+    "p1.lp": 7500
+   }
+  }
+ ]
+}
