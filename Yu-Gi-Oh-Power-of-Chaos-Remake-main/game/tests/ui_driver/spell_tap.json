@@ -1,0 +1,69 @@
+{
+ "game": "yugi",
+ "opts": {
+  "field_p": [],
+  "field_o": [
+   {
+    "card": 77,
+    "zone": 0,
+    "c": 0
+   }
+  ],
+  "hand_p": [
+   291,
+   291
+  ],
+  "deck_p": {
+   "main": [
+    77,
+    77,
+    77,
+    77,
+    77
+   ]
+  },
+  "deck_o": {
+   "main": [
+    81,
+    81,
+    81,
+    81,
+    81
+   ]
+  }
+ },
+ "steps": [
+  {
+   "wait": 200
+  },
+  {
+   "wait_visual": 900
+  },
+  {
+   "waitfor": "probe_tick(s)",
+   "max": 900,
+   "unjudged": true
+  },
+  {
+   "eval": "tap_hand(s,0,2)"
+  },
+  {
+   "wait": 4
+  },
+  {
+   "eval": "tap_release()"
+  },
+  {
+   "wait": 60
+  },
+  {
+   "eval": "probe_dump(s)"
+  },
+  {
+   "listbuttons": true
+  },
+  {
+   "shot": "spell_tap_after"
+  }
+ ]
+}

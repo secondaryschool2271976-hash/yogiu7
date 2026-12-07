@@ -363,3 +363,80 @@ func count_labels(root: Node, needle: String) -> int:
 		for c in x.get_children():
 			stack.append(c)
 	return n
+
+# --- probe helpers (measurement rig only, no product code) ---
+var _ptr_cache: Node = null
+var _probe: Dictionary = {}
+
+func _ptr_node(root: Node) -> Node:
+	for c in root.get_children():
+		if c.has_method("_response_selection"):
+			return c
+	return null
+
+func probe(s: Node) -> Dictionary:
+	if _ptr_cache == null or not is_instance_valid(_ptr_cache):
+		_ptr_cache = _ptr_node(s.get_tree().root)
+	var r: Dictionary = {}
+	if _ptr_cache != null:
+		var sp: String = ""
+		var scr = _ptr_cache.get_script()
+		if scr != null: sp = str(scr.resource_path)
+		r["ptr"] = sp
+		r["rs"] = bool(_ptr_cache._response_selection(s))
+	else:
+		r["ptr"] = "<none>"
+		r["rs"] = null
+	r["wp"] = bool(s._waiting_for_player())
+	if s.get("_duel") != null:
+		r["running"] = bool(s._duel.is_running())
+		r["dialog"] = s._duel.dialog_open.size()
+		r["list"] = s._duel.list_open.size()
+	return r
+
+func probe_tick(s: Node) -> bool:
+	_probe = probe(s)
+	return bool(_probe.get("wp", false))
+
+func probe_dump(s: Node) -> String:
+	_probe = probe(s)
+	return "PROBE " + JSON.stringify(_probe)
+
+var _tap_at: Vector2 = Vector2.ZERO
+
+func tap_hand(s: Node, i: int, count: int) -> String:
+	var p: Vector2 = s._visual.hand(0, i, count)
+	var hit: Dictionary = s._hit_card(p)
+	_tap_at = _to_window(p)
+	var ra = null
+	var acts = null
+	if _ptr_cache != null and is_instance_valid(_ptr_cache):
+		ra = bool(_ptr_cache._has_right_action(p))
+		var ex: Array = _ptr_cache._extract_actions(s._duel)
+		acts = ex.size()
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.pressed = true
+	touch.position = _tap_at
+	get_viewport().push_input(touch)
+	var during := probe(s)
+	_probe = during
+	var mask := -1
+	var cname := ""
+	var ctype := ""
+	if s.get("_duel") != null:
+		mask = int(s._duel.m.u16(0xa1340a))
+		var cid: int = int(hit.get("id", 0))
+		cname = str(CardDB.card_name(cid)) if CardDB.has_method("card_name") else ""
+		var cr = CardDB.card(cid) if CardDB.has_method("card") else null
+		if cr != null and cr is Dictionary:
+			ctype = str(cr.get("type", cr.get("kind", "")))
+	return "TAP_PRESS hand=%d count=%d card=%s type=%s mask=0x%x canvas=%s hit=%s right_action=%s actions=%s state=%s" % [i, count, cname, ctype, mask, str(p), JSON.stringify(hit), str(ra), str(acts), JSON.stringify(during)]
+
+func tap_release() -> String:
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.pressed = false
+	up.position = _tap_at
+	get_viewport().push_input(up)
+	return "TAP_RELEASE at " + str(_tap_at)
