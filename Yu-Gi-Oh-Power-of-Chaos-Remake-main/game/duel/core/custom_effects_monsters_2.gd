@@ -898,7 +898,7 @@ static func _garzett_fix_from_tributes(duel, p: int, z: int, cid: int) -> bool:
 ## Cards that print "When/If this card is Fusion Summoned". Dispatched from the fusion_summoned signal that
 ## CustomCardEffects.on_summon_or_flip raises beside the summon kind, so a native fusion and a custom summon from the
 ## Fusion pile both reach it. Only the printed clause goes here: a card's riders are separate work.
-const FUSION_SUMMON_IDS: Array[int] = [3250, 3267]
+const FUSION_SUMMON_IDS: Array[int] = [3250, 3267, 3233]
 
 
 static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
@@ -907,6 +907,15 @@ static func on_fusion_summon(duel, p: int, z: int, cid: int) -> void:
 		return
 	var opp: int = 1 - p
 	match cid:
+		3233: # Yubel - The Loving Defender Forever: "If this card is Fusion Summoned: You can inflict 500 damage to
+			# your opponent for each material used." The count is the materials actually used (state written by
+			# _note_fusion_materials, take_fusion_check as the fallback), never a constant.
+			var lv_n: int = int(CustomDuelOps.state(duel).get("fused_count", {}).get(str(CustomDuelOps.zone_idx(duel, p, z)), 0))
+			if lv_n <= 0:
+				lv_n = CustomDuelOps.take_fusion_check(duel, p, cid).size()
+			if lv_n > 0 and int(CustomDuelOps.pflags(duel, p).get("loving_burn_turn", -1)) != CustomDuelOps.turn_number(duel):
+				CustomDuelOps.set_pflag_net(duel, p, "loving_burn_turn", CustomDuelOps.turn_number(duel))
+				CustomDuelOps.damage(duel, opp, 500 * lv_n)
 		3267: # Elemental HERO Gaia: target 1 face-up monster the opponent controls; until the End Phase its ATK is
 			# halved and this card gains that amount. The pick is the first face-up monster, left to right, so the
 			# cell is deterministic.
@@ -1642,7 +1651,34 @@ static func _jackal_offer(duel, atk_p: int, def_p: int, dcid: int) -> void:
 	CustomDuelOps.optional_effect(duel, atk_p, 2889, jk_run)
 
 
+## Yubel - The Loving Defender Forever (3233): "At the end of the Damage Step, if this card battled an opponent's
+## monster: Inflict damage to your opponent equal to that opponent's monster's ATK, and if you do, banish that monster."
+## Both seats are checked because the card can attack or be attacked, and it only acts while the opponent's monster is
+## still on the field: if that monster was destroyed by the battle there is nothing to banish.
+static func _loving_ds_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int) -> void:
+	if CustomDuelOps.is_skill_drain_active(duel):
+		return
+	for pr in [[atk_p, atk_z, def_p, def_z], [def_p, def_z, atk_p, atk_z]]:
+		var mp: int = int(pr[0]) & 1
+		var mz: int = int(pr[1])
+		var fp: int = int(pr[2]) & 1
+		var fz: int = int(pr[3])
+		if mz < 0 or mz > 4 or fz < 0 or fz > 4 or mp == fp:
+			continue
+		if CustomDuelOps.zone_id(duel, mp, mz) != 3233 or not CustomDuelOps.is_face_up(duel, mp, mz):
+			continue
+		if CustomDuelOps.zone_idx(duel, fp, fz) == 0:
+			continue
+		var amt: int = CustomDuelOps.eff_atk(duel, fp, fz)
+		if amt <= 0:
+			continue
+		CustomDuelOps.damage(duel, fp, amt)
+		CustomDuelOps.banish_zone(duel, fp, fz)
+		return
+
+
 static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, atk_destroyed: bool, def_destroyed: bool) -> void:
+	_loving_ds_end(duel, atk_p, atk_z, def_p, def_z)
 	# Elemental HERO Inferno (3202): its 1000 is Damage Step only, so the entry add_stat_mod pushed is taken back
 	# here rather than living to the End Phase. temp_atk/temp_def hold [delta, turn] pairs, newest last.
 	var ids_st: Dictionary = CustomDuelOps.state(duel)

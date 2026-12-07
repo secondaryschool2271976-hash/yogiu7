@@ -1,0 +1,89 @@
+{
+ "scenarios": [
+  {
+   "name": "E1 3233 fuses with exactly two materials (3230 Yubel + Avian 2555, Polymerization 1003): the Fusion lands and the burn is 500 per material = 1000 to the opponent.",
+   "hand": [
+    [
+     3230,
+     2555
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     3233
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3230,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     3230,
+     2555
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 3233,
+    "p0.grave.has:3230": 1,
+    "p0.grave.has:2555": 1,
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "E2 CONTROL the same drive fuses Flame Wingman 2559 (Avian + Burstinatrix, both in hand): the Fusion lands and the opponent takes no damage, so the 1000 in E1 is 3233's burn and not the fusion flow.",
+   "hand": [
+    [
+     2555,
+     2557
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 1003,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 2555,
+    "loc": "hand",
+    "kind": "fgate2",
+    "taps": [
+     2555,
+     2557
+    ]
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.field.0": 2559,
+    "p1.lp": 8000
+   }
+  }
+ ],
+ "_note": "E2 is GREEN and proves the fgate2 drive works for a native Fusion. E1 (3233) stays RED: with valid materials and Polymerization on the field the engine's fusion gate never offers 3233 (a16104 stays 0, no material slots are filled), so the burn cannot be measured through the native flow yet. The burn code reads the real material count; the cell is the proof it is waiting for."
+}

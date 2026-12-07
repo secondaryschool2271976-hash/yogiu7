@@ -20,6 +20,9 @@ const EXTRA_FUSION_RECIPES := {
 	2540: [2531, 2531], # Cyber Twin Dragon (2x Cyber Dragon)
 	2545: [34, 808], # Dark Paladin (Dark Magician + Buster Blader)
 	2552: [3129, 379], # Dragon Master Knight (Black Luster Soldier + Blue-Eyes Ultimate Dragon)
+	3233: [SPEC_YUBEL, SPEC_EFFECT], # Yubel - The Loving Defender Forever: "1 Yubel monster + 1+ Effect Monsters on the field"
+	# - the engine fixes the material count before the player selects (duel_port_k _k_fusion_swap_material), so the
+	# MINIMUM recipe ships: exactly two materials. The card's own text allows more and the burn reads the real count.
 	3220: [2561, 9040], # Elemental HERO Shining Neos Wingman (c56733747): "Elemental HERO Neos" + 1 "Wingman" Fusion Monster
 	2559: [2555, 2557], # Elemental HERO Flame Wingman (Avian + Burstinatrix)
 	2560: [9001, 9003], # Elemental HERO Flame Wingman - Infernal Rage (2 "Elemental HERO" with different Attributes)
@@ -91,6 +94,9 @@ const WINGMAN_IDS := [2559, 2560, 2565]
 const SPEC_AQUA := 9009
 const SPEC_WATER_LV10 := 9010
 const SPEC_OJAMA := 9011
+## "Yubel" as a NAME (3230 Yubel, 3231 Terror Incarnate, 3234 The Ultimate Nightmare; both of the latter print
+## "This card's name becomes 'Yubel'"). 3232 Spirit of Yubel and 3233 are NOT "Yubel" by name.
+const SPEC_YUBEL := 9012
 const OJAMA_MONSTER_IDS := [2999, 3177, 3178, 3179, 3180]
 
 ## Materiales genericos de las recetas de fusion (ids falsos, no son cartas):
@@ -119,6 +125,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 	var prop: int = cards.prop(ix & 0xfff)
 	if spec == 2561:
 		return 1 if raw_id == 2561 or (raw_id == 2562 and on_field) else 0
+	if spec == SPEC_YUBEL:
+		return 1 if raw_id in [3230, 3231, 3234] else 0
 	if spec == SPEC_OJAMA:
 		return 1 if raw_id in OJAMA_MONSTER_IDS else 0
 	if spec >= SPEC_DRAGON and spec <= SPEC_WATER_LV10:

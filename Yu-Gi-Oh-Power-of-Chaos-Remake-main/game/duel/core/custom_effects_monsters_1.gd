@@ -1644,6 +1644,8 @@ static func _note_fusion_materials(duel, p: int, z: int, cid: int) -> void:
 		var rid: int = CustomDuelOps.raw_id(duel, mx)
 		if cid == 2564 and bonus == 0 and rid != 2561 and rid != 2562 and CustomDuelOps.monster_race(duel, mx) == 15:
 			bonus = CustomDuelOps.base_atk(duel, mx) >> 1
+	# The material count is recorded so a burn that pays per material reads the REAL count, not a constant.
+	st.get_or_add("fused_count", {})[key] = mats.size()
 	st["fused_normal"][key] = normal
 	st["knight_bonus"][key] = bonus
 	# Cyber End Dragon the Decisive Strike Dragon (2539): "Fusion Summoned using only LIGHT monsters".

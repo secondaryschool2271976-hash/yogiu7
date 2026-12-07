@@ -2070,6 +2070,8 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 		return false
 	if is_spirit_monster(duel, p, z):
 		return true # Dark Sanctuary: a Spirit Message monster is unaffected by native card effects too
+	if yubel_loving_protected(duel, p, z):
+		return true # Yubel - The Loving Defender Forever (3233): cannot be destroyed by card effects
 	if is_skill_drain_active(duel):
 		return false
 	# King's Sarcophagus (3400): a face-up "Horus" monster cannot be destroyed by a card effect that does not target it.
@@ -2098,7 +2100,16 @@ static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) ->
 ## "cannot be destroyed by battle", and all four print "you take no Battle Damage from battles involving this card".
 ## Read by battle_indestructible and by the by_battle branch of destroy_zone. Clauses still unimplemented: the hand
 ## Special Summons (3232, 3234), 3231's End Phase destroy-all and leave-the-field summon, and 3233 entirely.
-const YUBEL_BATTLE_IDS := [3230, 3231, 3232, 3234]
+const YUBEL_BATTLE_IDS := [3230, 3231, 3232, 3233, 3234]
+
+## Yubel - The Loving Defender Forever (3233): "Cannot be destroyed by battle or card effects". Battle is covered by
+## YUBEL_BATTLE_IDS; card effects need their own read because the native removers never look at the zflags.
+static func yubel_loving_protected(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
+		return false
+	return raw_id(duel, zone_idx(duel, p, z)) == 3233 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+
 
 static func yubel_battle_protected(duel, p: int, z: int) -> bool:
 	p &= 1
@@ -2158,6 +2169,8 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	p &= 1
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
+		return false
+	if yubel_loving_protected(duel, p, z):
 		return false
 	if not by_battle and (wildheart_trap_immune(duel, p, z) or trap_immune_at(duel, p, z)):
 		return false
