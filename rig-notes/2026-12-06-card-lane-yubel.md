@@ -1352,3 +1352,41 @@ the second window answered by default and raises a pump gap. Declare list_picks 
 Status of the class: 3315 is the first and only MEASURED defect. It is a different shape from "the game never
 asks" - it asks and throws the answer away - and the strict grep for that shape (a choose_pile_then callback that
 calls choose_pile_card) found only this card, 2 sites.
+
+
+## 2577 Fallen Paradise: the first card that picks for the player, measured, then fixed (2026-12-07)
+
+Register line: at least one card in this build makes an effect-time choice with no prompt at all. 2577 Fallen
+Paradise of the Sacred Beasts is the proof, and the proof is a cell: `probe_2577_red1.json` on the pre-fix build
+puts three Monsters and three Spells in hand with 2624 on the deck top, declares the player's choice as Spell plus
+two of the three Spells, and the board comes back with the MONSTERS in the GY, the Spells still in hand and 2624
+summoned. Six board asserts red, no list window ever opened, so the declared picks were never used. The class is
+no longer hypothetical; it has one measured member.
+
+Measurement before the fix (driver 2fa50034, engine e7c4a512, display X11): the arm at spells:923-989 chose both
+by rule and said so in its own comment - the first type in the order Monster, Spell, Trap with three legal cards,
+hand slots from the highest index down, then face-up field zones from the lowest up; the summoned monster the
+first Sacred Beast in hand, Deck, GY, then banishment. Nothing in the activation path offered the player a choice.
+
+Fix on card-fix-fusion-hook, commit 40e0869d, over d9117ec7. Both choices are now the player's:
+- The type is a list holding every type that has three legal cards (Monster, Spell, Trap in that order). One type
+  with three cards is not a question and keeps the automatic route.
+- Each of the three cards is its own list, built from that type's hand slots and face-up field zones with the card
+  itself excluded, and rebuilt before every pick so the hand slots stay valid after a discard. Sending happens on
+  the pick, so the next list sees the board after it.
+- `ask_pick` already declines to ask when the list cannot be shown (CPU, replay, headless) or holds a single
+  candidate; the arm then takes the first candidate, which reproduces the old rule exactly: type Monster then
+  Spell then Trap, hand before field. That is why the no-pick fixture still passes.
+
+Measured after the fix, same driver and engine:
+- `probe_2577_bothpicks.json` cell 1: same board, list_picks [1,0,0] - row 1 is Spell, then row 0 of each card
+  window (3143, then 1003); the third card has a single candidate left and is taken without a question. Board:
+  GY 3143, 1003, 2873; hand keeps 2612, 2578, 2586; 2624 on the field. GREEN, 7 asserts, 0 guards, no pump gap.
+- Cell 2, the regression: the existing no-pick fixture's board and expectation, unchanged. GREEN, 4 asserts.
+- Red before, same cell, on d9117ec7 with the fix stashed: RED with 7 failure events, the three Spells in hand and
+  the three Monsters in the GY. Logs: probe_2577_red_before_2fa50034, probe_2577_after_bothpicks_2fa50034.
+
+Bookkeeping trap, new shape: a pick whose list would hold one candidate is not a window, so it takes no
+`list_picks` row. Declaring four rows for this card (type plus three cards) leaves the fourth unused and the cell
+reads RED on a PUMP GAP with a perfectly correct board. Declare one row per window that actually opens: here
+three.
