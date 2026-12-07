@@ -1512,3 +1512,20 @@ HARNESS md5, so they are UNMEASURED and nothing in the register rests on them; a
 pile/slot/zone path - the six `Assets` reads under the ops layer are `Assets.lang` inside prompt-string helpers, so the
 cost is prompt TEXT. Whether any green moves when the autoload comes back is UNMEASURED and owed: one known-green and
 one known-red cell on an imported tree, then the same two on a cacheless one.
+
+S7. **Corrected: the cacheless tree is loud, and `expect_text` is dead corpus-wide.** The lane's matrix on the same
+driver, box and data - cacheless tree made by moving `.godot` aside, one board-state cell and one prompt cell - gives
+rc=124, **zero** `CELL` lines, 1,270 "not declared" lines and 9 autoload failures. So a cacheless tree does not change a
+verdict, does not fall through to English prompt text and does not take another engine path: it produces no measurement,
+and the danger is a wrapper that finds no `failed=0` and reports a red where nothing ran. S6's prediction that the
+text-asserting fixtures would show a move is withdrawn for that reason. What stands from S6: the bootstrap
+(`9826ee2`), confirmed on a fresh worktree - detected the missing registration, imported once in 16 s, next run clean
+with a trailer - and the README line under `## Run`.
+Separately, and as a corpus item rather than a lane bug: `chick.json` (cell `3049 second bullet`) declares
+`"expect_text": ["Terrorking Archfiend"]` and the file is refused whole - `EXPECT FIELD MALFORMED (file refused, nothing
+ran) ... key 'expect_text' is Array, must be String`. The validator's `str_keys` (467) wants a String, the only reader
+(`battle_damage`, 5781-5790) iterates entries, and this README's key table describes it the same way, so the fixture and
+the doc agree with the reader and the validator refuses both. Result: zero usable text-asserting cells in the corpus,
+and the prompt-text path - the one a dead `Assets` would move - has no coverage at all. Recorded as README entry 39 for
+the corpus repair batch; not fixed. `record-only-harness` at `6d1d702`, README md5
+`b50d61d17d3731bfb69933afbaa0caab`, 2,068 lines, 39 entries, driver unchanged at `211189c2`.
