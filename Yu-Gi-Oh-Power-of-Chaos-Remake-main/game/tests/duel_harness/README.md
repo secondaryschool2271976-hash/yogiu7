@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: forty-four ways this instrument has returned a false result
+## Trap register: forty-five ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,7 +545,7 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All forty-four are one defect wearing forty-four coats: **the instrument accepts a declaration it does not
+All forty-five are one defect wearing forty-five coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
 tree (it measures nothing and the wrapper reads that as a red), 39 is a key no fixture can use at all, and 40 is an
@@ -554,7 +554,8 @@ rather than a wrong answer: a prompt the harness cannot answer at all. Entry 42 
 one engine's board, and entry 43 is the counting side of entry 7: a cell whose own declaration was never consumed.
 Entry 44 is not a trap in the instrument at all: it is the rule that keeps this register's own completeness claims
 honest, and it is here because a completeness claim that reads clean is the most quotable false result in the
-document.
+document. Entry 45 is the green side of entry 43: there a declared answer was dropped, here the answer the cell wanted
+never had to be given, because a CPU gave it.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -589,6 +590,7 @@ this tree (48eab53, driver `086eba6e`, 411 json, 2249 cells):
 | 3, reverse drift | cells declaring `jdlg` / `no_click`, at any depth | `jdlg` **64 cells in 18 files, all act-level**, so the scenario guard at 1796 never sees them and none is refused; it is also mandatory on the auto-dialog kinds (`_dlg_answer_for`, 7619), 35 of the 64 declaring `jdlg: 0`. `no_click` 0 cells (read at 9300 from the scenario dict, so the first one declared is refused). |
 | 17, field-entry keys | every field entry in the corpus, key set against `{card, zone, c}` | **5710 entries, 0 with an unknown key** (latent), and **305 with no `c`**, which default to face-up attack with no warning. |
 | 44, a completeness claim against a moved schema | `KNOWN_KEYS` name list on `211189c2` diffed against the rows of the key sweep below | **157 names, 156 rows**: `block_screen` was accepted and unaudited, added in `aecbcd9` and first present on `f4e39128`, with nothing else added or removed across the lineage. Row added. Scanned on `211189c2`, not at `48eab53` like the rest of this table. |
+| 45, a choice-subject cell green without the choice | cells declaring `hot_seat`, and cells whose expects are board-only where the fixture's own note says the difference is a window | `hot_seat` in **1 file, 2 cells** (`oc_1520_hotseat.json`), and its two cells carry identical board expects with `hot_seat` true and false: the expect block cannot tell the two states apart. The lane's `traps_native_flip_sep.json`, GREEN 4/4 on four trees, **exists in no commit on any branch** and is not in this corpus. |
 
 
 ### 1. `drive` and `post_frames` inside `act` are silently ignored
@@ -2277,3 +2279,42 @@ them. Names: ``sed -n '/^const KNOWN_KEYS/p' duel_harness.gd | grep -o '"[a-z_0-
 Then `comm -23` and `comm -13` the two lists: a name with no row is unaudited, a row with no name is stale. On
 `211189c2` with the row above added, both lists are 157 and both diffs are empty. Run it on the driver you are
 standing on, not on the one the table names.
+
+### 45. A cell whose subject is a choice can go green without the choice being made
+
+**Looks like.** A cell declares the prompt on p1 but not `hot_seat`. p1 is a CPU, so the window never opens for the
+player, the engine's own chooser answers, and the cell's board expects are satisfied by that default answer. The cell
+is GREEN, and nothing in the verdict says the player was never asked. The cell's subject was the player's choice; the
+green is proof of the engine's default.
+
+**Measured by the Hane-Hane lane, this morning, not re-run here.** `traps_native_flip_sep.json` was GREEN 4/4 on four
+different trees, one of which has no 540 handler at all: the green was immune to the card being absent. With
+`hot_seat: true` and the picks declared, the same cells open the prompt, name both candidates, and only then mean
+something. That fixture is in no commit on any branch - `git log --all -- '*flip_sep*'` is empty and the only remote
+head does not carry it - so the four-tree result is a lane measurement, not a corpus one.
+
+**The worked example is in the corpus.** `oc_1520_hotseat.json` has two cells, one with `hot_seat: true` and one with
+`false`, and both carry the same expects: `p0.field.0`, `p1.field.0`, `p1.grave.count`. The fixture's own note says it:
+read the difference from `dump_events` (a dialog addressed to p1 in one, none in the other), not from the board. So a
+cell that declares those board expects and forgets `hot_seat` is green in the state where the player was never asked.
+The instrument cannot see the difference the fixture is about, and the fixture author wrote that down.
+
+**What the instrument already does, and why it misses this.** `_finish_expect` has a pick guard (9911-9921): a
+declared pick (`prompt_pick` with a label, or a non-empty `prompt_picks`) is credited only when a real list window
+consumed it, otherwise the cell takes a PUMP GAP rather than a green. The option-check guard (9927-9935) does the same
+for `expect_prompt_options`, `forbid_prompt_options` and `expect_cancel_offered`. Both fire only when the cell declares
+a pick. A cell that declares none - which is what this class looks like from the outside - trips nothing.
+
+**Why `hot_seat` looks dead when you grep for it.** The harness writes it at 3029, and the driver's only read of
+`duel.hot_seat` is at 3030, to print that it is on. The read that matters happens in the engine's chooser at the
+decision itself, which the harness never sees. A lane grepping the driver therefore finds one assignment and one
+print, and concludes the key is inert. It is the only switch that makes p1 a human at this machine, and a cell that
+needs it and does not say so measures the CPU.
+
+**Check, to write and not built.** If a cell's expect is about a target the player picks, the run must show the prompt
+opened on the player's side - the `HOT SEAT on` line and the prompt-open line, or the `PROMPT LEFT OPEN` verdict -
+otherwise the green is a fixture error, not a pass.
+
+**Boundary with 43.** There the expect was dropped or demoted to a guard, and the cell read RED and entered the
+census: a counting defect on top of a detection that exists. Here the expect ran, passed, and was credited to the
+engine's answer: no detection exists at all. Not built; the driver is under the sweep.
