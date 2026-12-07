@@ -4117,6 +4117,27 @@ log before the first card claim. A step file whose first read is a card, a zone 
 board claim after it inherits that.
 
 
+### 97. A path that never resolved reads exactly like an absence, so a file-existence check that does not prove the path is green forever
+
+**Looks like.** A lane checked whether a shipped input fix was on a remote branch with `git show origin/build-100:game/tests/...`. It
+printed `fatal: path 'game/tests/...' does not exist in 'origin/build-100'`, the summary read that as "the change is not there", and
+the lane concluded the fix was on no branch at all - one step from reporting it to the user as stranded work. The change was fine;
+the path was wrong. This repository's root carries the game tree under a `Yu-Gi-Oh-Power-of-Chaos-Remake-main/` prefix, alongside
+`app/`, `docs/`, `src/` and the rest. Measured here on `origin/record-only-harness`: `git ls-tree --name-only` lists
+`Yu-Gi-Oh-Power-of-Chaos-Remake-main` at the root, `git show origin/record-only-harness:game/tests/duel_harness/duel_harness.gd`
+gives exactly that fatal at rc=128, and the prefixed path prints the file.
+
+**Why it matters.** One message, `path ... does not exist`, stands for two different facts: the change is absent, or the path never
+resolved. Read the second as the first and the check is green - or in this case red - for a reason that has nothing to do with what
+it was asked. This is the disease of entry 92 in a different coat: a control that cannot fail, because it never reached the thing it
+was controlling for. A grep that returns nothing is not evidence of absence until the path is proven to resolve.
+
+**The rule.** Prove the path resolves before reading an empty result as absence. For a ref: `git ls-tree --name-only <ref> | head`
+shows the root, then `git cat-file -e <ref>:<path>` proves the path. Only after that does "no output" mean "not there".
+
+**Check.** The check carries its own resolution proof in the log: the root listing, then a `cat-file -e` on the exact path, then the
+grep. An empty grep with no resolution proof above it is UNMEASURED, exactly as a run with no TRAILER is.
+
 ## Handoff: read this first if you have none of the day's context (2026-12-07)
 
 This section exists so the register carries its own state. It is written for a reader who has none of today's conversation: what
