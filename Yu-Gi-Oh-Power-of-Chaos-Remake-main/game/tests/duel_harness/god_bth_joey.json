@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2500 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god ctl Obelisk 2500 3 tributes, local BTH",
+   "name": "god ctl Obelisk 2500 3 tributes, local BTH",
    "hand": [
     [],
     [
@@ -34,9 +34,15 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false
+    "steps": true,
+    "set": 0,
+    "face": 1
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 2500,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
    "jst": [
     {
      "p": 0,
@@ -46,7 +52,7 @@
    ]
   },
   {
-   "record_only": true, "record_reason": "carries an EMPTY expect block (it meant to claim and said nothing); drives the Joey card-action handler for 2502 and prints the mask and result; no expect declared, so it is recorded and never asserted", "name": "god ctl Slifer 2502 3 tributes",
+   "name": "god ctl Slifer 2502 3 tributes",
    "hand": [
     [],
     [
@@ -79,9 +85,15 @@
     "kind_code": 10,
     "turn_ep": 0,
     "dlg_answer": 1,
-    "steps": false
+    "steps": true,
+    "set": 0,
+    "face": 1
    },
-   "expect": {},
+   "expect": {
+    "p1.field.0": 2502,
+    "p1.grave.count": 3,
+    "p0.field.5": 2521
+   },
    "jst": [
     {
      "p": 0,
@@ -89,6 +101,53 @@
      "ready": true
     }
    ]
+  },
+  {
+   "name": "god ctl Obelisk 2500 with the rig default (set omitted = face-down Set)",
+   "hand": [
+    [],
+    [
+     2500
+    ]
+   ],
+   "jplace": [
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 1
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 2
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 2521,
+     "ready": true
+    }
+   ],
+   "act": {
+    "p": 1,
+    "ep": 0,
+    "card": 2500,
+    "loc": "hand",
+    "kind": "joey_hand_action",
+    "kind_code": 10,
+    "turn_ep": 0,
+    "dlg_answer": 1,
+    "steps": true
+   },
+   "expect": {
+    "p1.field.0": 2500
+   }
   }
  ]
 }
