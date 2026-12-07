@@ -148,6 +148,14 @@ var _blocked_caps := {}
 ## key, step list). The earlier guard counted only the auto_dlg driver, so a cell answered by another
 ## route could be called "unanswered".
 var _dlg_seen := 0
+## WHICH PROMPT, NOT HOW MANY. `dlgseen` counts answered dialogs and says nothing about which one. Every dialog answered
+## through _answer and every list window the pump or the auto drive closes is appended here with the fields the engine
+## put on it, and the pN.dlgmsg / dlgtype / dlgtext / dlghas / listloc / listcount query keys read the log. Entries:
+## {"k": "dlg", "msg", "type", "text"} and {"k": "list", "loc", "mode"}. Custom (ask_optional) prompts carry msg -1 and
+## their question in "text" (the engine's `literal`), so msg alone cannot tell two custom Yes/No gates apart: use dlgtext.
+## Reset per scenario with _dlg_seen. A prompt answered by a hook (net_test_hook, Joey custom_prompt) or by a direct
+## answer_dialog call is NOT logged here; that gap is stated in the key table, not hidden.
+var _prompt_log: Array = []
 var _dlg_map := {}
 var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this scenario has answered
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
@@ -1129,7 +1137,8 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			"equip_link_tgt"]
 		var pf_pile_readers := ["hand", "grave", "deck", "banish", "fusion", "st", "fspell", "delayed"]
 		if parts.size() >= 3 and (parts[2] == "count" or parts[2].begins_with("has:")):
-			if not pf_pile_readers.has(parts[1]):
+			# dlgtext.has:<text> is a text search of the prompt log, not a pile read: the one non-pile reader that takes has:.
+			if not pf_pile_readers.has(parts[1]) and parts[1] != "dlgtext":
 				_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' has no pile to read: has:/count are only meaningful on the pile readers (%s), and a zone reader takes parts[2] as a zone index, where int('%s') would make it 0 and the cell would assert on zone 0 whatever was meant; write pN.field.<zone> for a zone" % [parts[1], ", ".join(pf_pile_readers), parts[2]], "PF22")
 		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]) and not parts[2].is_valid_int():
 			_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' takes parts[2] as a zone index and '%s' is not one; int() would make it 0" % [parts[1], parts[2]], "PF22")
@@ -3309,6 +3318,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	_check_act_kind_known(act_kind)
 	_dlg_seen = 0
+	_prompt_log = []
 	_confirm_i = 0
 	if act_kind == "wait_for":
 		# WAIT ON A PREDICATE, NOT A FRAME COUNT (patch 12c). Replaces "run_until_idle(4000) and hope"
@@ -7856,6 +7866,7 @@ func _answer(target, v: int) -> void:
 				hp[0] = oi
 				print("   DECLARE pick %d of %d option(s) %s (mode=%s)" % [oi, nopts, str(_dlg.get("declare_options", [])), str(_dlg.get("declare_mode", "name"))])
 				_declare_picks.pop_front()
+	_log_prompt(target, "dlg")
 	_dlg_seen += 1
 	target.answer_dialog(v)
 
@@ -7973,6 +7984,7 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 				eng.list_gone()
 			else:
 				print("   AUTO_LIST f%d %s -> 0" % [i, str(eng.list_open).substr(0, 140)])
+				_log_prompt(eng, "list")
 				eng.list_close(0)
 		elif not eng.ui_pending.is_empty():
 			print("   AUTO_UI f%d %s -> %d" % [i, str(eng.ui_pending).substr(0, 140), ui_ans])
@@ -8002,6 +8014,35 @@ func _name_of(id: int) -> String:
 		if _cards_by_name[k] == id:
 			return k
 	return "(original card)"
+
+
+## Append the prompt that is open right now on `target` (a Duel or a JoeyPresentationAdapter) to _prompt_log.
+func _log_prompt(target, kind: String) -> void:
+	if target == null:
+		return
+	if kind == "dlg":
+		var dv: Variant = target.get("dialog_open")
+		if typeof(dv) == TYPE_DICTIONARY and not (dv as Dictionary).is_empty():
+			var d: Dictionary = dv
+			_prompt_log.append({"k": "dlg", "msg": int(d.get("msg", -1)), "type": int(d.get("type", -1)), "text": str(d.get("literal", ""))})
+	else:
+		var lv: Variant = target.get("list_open")
+		if typeof(lv) == TYPE_DICTIONARY and not (lv as Dictionary).is_empty():
+			var l: Dictionary = lv
+			_prompt_log.append({"k": "list", "loc": int(l.get("loc", -1)), "mode": int(l.get("mode", -1))})
+
+
+## n-th logged prompt of `kind` ("dlg" or "list"), field `f`; -1 when there is no such prompt, so an asserted index
+## that never opened reads as a mismatch, never as a pass.
+func _prompt_nth(kind: String, f: String, n: int) -> Variant:
+	var i := 0
+	for e in _prompt_log:
+		if str((e as Dictionary).get("k", "")) != kind:
+			continue
+		if i == n:
+			return (e as Dictionary).get(f, -1)
+		i += 1
+	return -1
 
 
 func _same(a: Variant, b: Variant) -> bool:
@@ -8895,6 +8936,34 @@ func _query(duel, q: String) -> Variant:
 		"netop14": return _net_op15(14)
 		"netreq": return _net_req()
 		"validated": return _validated
+		# pN.dlgmsg.I / pN.dlgtype.I = msg id / type of the I-th (0-based) dialog the harness answered, -1 when there was none.
+		# pN.dlghas.<msg> = bool, some answered dialog had that msg id. pN.dlgtext.has:<text> = bool, some answered dialog's
+		# question contains <text> (custom prompts have msg -1, so this is how a cell names one). pN.listloc.I = engine loc
+		# of the I-th list window closed through the pump or the auto drive (13 Deck, 14 GY, 15 Banish, 12 Fusion), -1 when
+		# none; pN.listcount = how many. The player in the prefix is ignored, like pN.phase. Dialogs answered by a hook or
+		# by a direct answer_dialog call are not in the log (see _prompt_log).
+		"dlgmsg": return _prompt_nth("dlg", "msg", int(parts[2]))
+		"dlgtype": return _prompt_nth("dlg", "type", int(parts[2]))
+		"dlghas":
+			for e in _prompt_log:
+				if str((e as Dictionary).get("k", "")) == "dlg" and int((e as Dictionary).get("msg", -2)) == int(parts[2]):
+					return true
+			return false
+		"dlgtext":
+			var want_t: String = q.substr(q.find("has:") + 4) if q.find("has:") >= 0 else ""
+			if want_t == "":
+				return null
+			for e2 in _prompt_log:
+				if str((e2 as Dictionary).get("k", "")) == "dlg" and str((e2 as Dictionary).get("text", "")).find(want_t) >= 0:
+					return true
+			return false
+		"listloc": return _prompt_nth("list", "loc", int(parts[2]))
+		"listcount":
+			var lc := 0
+			for e3 in _prompt_log:
+				if str((e3 as Dictionary).get("k", "")) == "list":
+					lc += 1
+			return lc
 		"dlgseen": return _dlg_seen  # dialogs answered during the scenario act (0 = no prompt was ever shown)
 		"nsummon": return _nsummon
 		"equip_link":
@@ -9636,6 +9705,7 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 				_pump_gap(sc, "list_picks row %d is outside the list (%d rows)" % [row, n_rows])
 			li += 1
 			print("  CHOICE list row %d (loc=%s)" % [row, str(ui.list_open.get("loc", -1))])
+			_log_prompt(ui, "list")
 			_choices_seen.append("list:%d" % row)
 			for _c in ui.f4073e0():
 				ui.f407540(_c, 0)
