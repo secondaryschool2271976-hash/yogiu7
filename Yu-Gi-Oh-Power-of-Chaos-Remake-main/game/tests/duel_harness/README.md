@@ -2527,7 +2527,52 @@ those run, the coverage statement is 308 cells of the non-choice half and nothin
 cell count beside the result. A sweep with zero of all three has measured the half of the corpus that never asks a
 question, and the number that belongs next to its green is the cell count, not the word pass.
 
-### 49. The classifier read a declaration as an answer: a clean sheet on the family it was built to expose
+### 49. EXERCISED 0: a family counted through a hook that met nothing, and a rule that could not see the hook's own line
+
+**Looks like.** A family built to prove that dialogs get answered comes back with its positive class empty: **VACUOUS 29,
+OTHER 18, UNMEASURED 10, EXERCISED 0** across 14 flip and control files, 57 cells. Not one cell carried a
+`DIALOG { ... } -> answer N` line. Every VACUOUS cell carries
+`!! NO AUTO DIALOG: the act declared answer N but the auto_dlg driver never met a dialog, so that answer was never used`.
+
+**Two defects, and they point in opposite directions.** The count is real on the rule it was taken with, and that rule
+was wrong in the same way the previous one was. The auto_dlg driver prints **its own** per-dialog line at 8088 -
+`   AUTO_DLG f<frame> {dict} -> <ans>` - and a cell that went through it also gets `   DLG answered N time(s) with M`
+at 8113 whenever `_dlg_seen > 0`. A classifier that only knows `DIALOG ... -> answer N` and the pump's
+`LIVE_CHOICE dialog` files a cell where the driver met and answered dialogs under OTHER, not EXERCISED. So EXERCISED 0
+was first a statement about the rule, not about the corpus, and the rule now accepts all three routes. **The 18 OTHER
+cells are where to look first**: `AUTO_DLG f` and `DLG answered` are the greps.
+
+**What survives the correction, and it is the useful part.** `NO AUTO DIALOG` is printed only from `_note_dlg_use`, and
+`_note_dlg_use` is called only from `_drive_auto` (8057, 8102, 8105). So the 29 VACUOUS cells are the driver's own
+statement that **it ran and met zero dialogs in that act**. That is not "the hook is never entered" - the hook
+demonstrably runs - and it moves the question from the driver to the cells: either the card opens no prompt at all, or
+the prompt opens after `_drive_auto` has returned, which is exactly entry 12's window and the reason SD1's cell reads
+the way it does.
+
+**Suspended, not corrected.** The 58-cell `auto_dlg` table is **suspended pending the re-take on the three-route rule and
+the hand read of the 18**. A count taken through a rule that cannot see the driver's own line is a count of nothing, and
+a count of cells whose driver says it met no dialog is a finding about those cells, not about the family's premise. The
+two must not be quoted as one number.
+
+**The reader's half, because half a register is worse than none.** The pivot to "the hook is never entered" came from
+the coordinator's read of the lane's numbers, not from the sweep lane, and it was the second reading failure in an hour: the
+first was entry 50's rule, which took a declaration echo as proof of exercise; this one took the absence of the
+driver's own answer line as proof that the hook never ran. What settled it was
+one line of the driver: `_note_dlg_use` is called only from `_drive_auto`, so a `NO AUTO DIALOG` line proves the driver
+ran. A register that records only the instrument's failures teaches the next reader that the instrument is the only
+thing that goes wrong, and this entry exists because the reader went wrong first.
+
+**Why it sits above 50.** Entry 50 was a classifier that read a declaration echo as proof of exercise. This is the same
+disease one layer out: first a rule that reads a declaration as an answer, then a rule that cannot see the answer line
+the driver actually prints, and both times the silence that followed was read as a property of the cells.
+
+**Check.** For any family count, quote the positive class first and require it to be non-empty. `EXERCISED 0` with
+`VACUOUS 29` is not a finding about 29 cells - it is a finding about the instrument, and it is the third time this
+morning that a clean sheet has come out of the instrument rather than out of the corpus.
+
+### 50. The classifier read a declaration as an answer: a clean sheet on the family it was built to expose
+
+*Numbered 50 (was 49) on 2026-12-07, when the EXERCISED 0 finding was inserted above it. Register entry numbers shift only when a more foundational finding lands above them, and the earlier commits and reports still call this one 49.*
 
 **Looks like.** A per-cell classifier over harness logs returns a tidy split - some cells vacuous, some exercised, none
 broken - and the split is quoted as the state of the family. Nothing in the output says which line the classifier
@@ -2570,7 +2615,9 @@ the two numbers stay separate - the red count, and how many greens are choice ca
 does not return the positive class; then feed it a real positive line and confirm it does. A classifier that has never
 been shown to return its positive class on a real positive line has not been shown to be a classifier at all.
 
-### 50. A declared row still charges a fallback guard, so a declared choice cannot go green
+### 51. A declared row still charges a fallback guard, so a declared choice cannot go green
+
+*Numbered 51 (was 50) on 2026-12-07, for the same reason. Commits 5f6fee1 and dd28e37 and the control fixture's note call this one entry 50.*
 
 **Looks like.** A cell that declares which button to press reads RED with `!! DLG GUARD: prompt msg=-1 type=1 answered 1
 with NO declared answer for it (fallback)` - the same line a cell that declared nothing gets. The declaration was
