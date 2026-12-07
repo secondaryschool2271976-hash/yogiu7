@@ -54,6 +54,19 @@ var _effect_aliases := {}
 var _search_cache := {}
 var _name_sort_ranks := {}
 
+## Materiales de fusion (filtros "fusion_mat" y "fusion_mat_generic"). El juego base solo los nombra
+## en las tablas del motor (duel_port_e.gd FUSION2/FUSION3, leidas por fusion_recipes()); el pack
+## extra los nombra en ExtraCardEffects y en las fusiones por contacto. Los ids se comparan PLEGADOS
+## como los pliega el motor (2000..2499 -> +0xf830): cards.json trae 14 y 2014 para la misma carta y
+## una de las dos es pack 0, asi que comparar el id crudo perderia todas las cartas plegadas.
+const FUSION_WILDCARDS := [108, 257, 268, 641]  # f563b40: Diosa del Tercer Ojo, Rey de los Pantanos, Versago, Oveja Mistica #1
+const FUSION_EXTRA_WILDCARDS := [2596]          # King of the Swamp: texto impreso "substitute for any 1 Fusion Material"
+var _fusion_materials := {}
+var _fusion_generics := {}
+var _fusion_built := false
+## "ok" cuando la tabla del motor se leyo; si no, el motivo (una linea en el log, nunca silencio).
+var _fusion_base_state := ""
+
 
 func _ready() -> void:
 	load_db()
@@ -781,6 +794,97 @@ static func _filter_values(filter_value: Variant) -> Array[String]:
 	return out
 
 
+## Id plegado como lo guarda el motor de duelo (f563e50: 2000..2499 -> +0xf830).
+static func fusion_norm(id: int) -> int:
+	var i := id & 0xffff
+	return ((i + 0xf830) & 0xffff) if (i >= 0x7d0 and i < 2500) else i
+
+
+func _fusion_add(id: int) -> void:
+	var n := fusion_norm(id)
+	if n > 0 and n != 999:
+		_fusion_materials[n] = true
+
+
+## Tabla nativa de fusion leida del pack por el mismo lector que usa el duelo. {} si no se pudo.
+func _read_engine_fusion_recipes() -> Dictionary:
+	var dir: String = Paths.data_dir
+	if dir.is_empty():
+		_fusion_base_state = "no data dir"
+		return {}
+	var path := dir.path_join("common/duel/yugi_image.bin")
+	if not FileAccess.file_exists(path):
+		_fusion_base_state = "missing %s" % path
+		return {}
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		_fusion_base_state = "empty %s" % path
+		return {}
+	var tables = load("res://duel/core/card_tables.gd").new()
+	if not tables.load_from(dir):
+		_fusion_base_state = "card tables did not load from %s" % dir
+		return {}
+	var port = load("res://duel/core/duel_port_e.gd").new(tables)
+	if not port.m.load_image(bytes):
+		_fusion_base_state = "image does not fit the memory model"
+		return {}
+	var recipes: Dictionary = port.fusion_recipes()
+	if recipes.is_empty():
+		_fusion_base_state = "no recipes in the image"
+	return recipes
+
+
+func _build_fusion_materials() -> void:
+	_fusion_built = true
+	_fusion_materials.clear()
+	_fusion_generics.clear()
+	var base: Dictionary = _read_engine_fusion_recipes()
+	if not base.is_empty():
+		_fusion_base_state = "ok"
+		for fid: Variant in base:
+			for mid: Variant in base[fid]:
+				_fusion_add(int(mid))
+	# Pack extra: recetas con nombre (2, 3 y 4+ materiales) y fusiones por contacto. Solo los ids
+	# explicitos; los huecos con especificacion (9001-9047) no nombran una carta y no entran.
+	var fx = load("res://duel/core/extra_card_effects.gd")
+	for fid: Variant in fx.EXTRA_FUSION_RECIPES:
+		for mid: Variant in fx.EXTRA_FUSION_RECIPES[fid]:
+			if int(mid) < 9000:
+				_fusion_add(int(mid))
+	for fid: Variant in fx.EXTRA_FUSION_N:
+		for mid: Variant in fx.EXTRA_FUSION_N[fid]:
+			if int(mid) < 9000:
+				_fusion_add(int(mid))
+	var contact: Dictionary = load("res://duel/core/custom_effects_monsters_2.gd").CONTACT_FUSION_RECIPES
+	for fid: Variant in contact:
+		for slot: Variant in contact[fid]:
+			for mid: Variant in slot:
+				_fusion_add(int(mid))
+	for id: int in FUSION_WILDCARDS:
+		_fusion_generics[fusion_norm(id)] = true
+	for id: int in FUSION_EXTRA_WILDCARDS:
+		_fusion_generics[fusion_norm(id)] = true
+	print("CARD FILTER fusion: base table %s, %d material ids, %d generic" % [
+		_fusion_base_state, _fusion_materials.size(), _fusion_generics.size()])
+
+
+func fusion_material_ids() -> Dictionary:
+	if not _fusion_built:
+		_build_fusion_materials()
+	return _fusion_materials
+
+
+func is_fusion_material(card: Dictionary) -> bool:
+	var n := fusion_norm(int(card.get("internal_id", 0)))
+	return n > 0 and fusion_material_ids().has(n)
+
+
+func is_generic_fusion_material(card: Dictionary) -> bool:
+	if not _fusion_built:
+		_build_fusion_materials()
+	return _fusion_generics.has(fusion_norm(int(card.get("internal_id", 0))))
+
+
 func matches_filters(card: Dictionary, normalized_query: String, attr_filter: Variant = "all", type_filter: Variant = "all", sub_filter: Variant = "all", race_filter: Variant = "all") -> bool:
 	if not matches_search(card, normalized_query):
 		return false
@@ -823,6 +927,10 @@ func matches_filters(card: Dictionary, normalized_query: String, attr_filter: Va
 					type_matches = group_of(card) == Group.RITUAL
 				"flip":
 					type_matches = is_flip_monster(card)
+				"fusion_mat":
+					type_matches = str(card.get("category", "")) == "monster" and is_fusion_material(card)
+				"fusion_mat_generic":
+					type_matches = is_generic_fusion_material(card)
 				"spell":
 					type_matches = group_of(card) == Group.SPELL
 				"trap":
@@ -920,6 +1028,8 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 			{"id": "fusion", "label": "وحش اندماج"},
 			{"id": "ritual", "label": "وحش طقوس"},
 			{"id": "flip", "label": "وحش قلب"},
+			{"id": "fusion_mat", "label": "وحوش الدمج"},
+			{"id": "fusion_mat_generic", "label": "وحوش الدمج العامة"},
 			{"id": "spell", "label": "بطاقات السحر"},
 			{"id": "trap", "label": "بطاقات الفخ"},
 		]
@@ -932,6 +1042,8 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 			{"id": "fusion", "label": "Monstruo de Fusión"},
 			{"id": "ritual", "label": "Monstruo de Ritual"},
 			{"id": "flip", "label": "Monstruo de Volteo"},
+			{"id": "fusion_mat", "label": "Material de Fusión"},
+			{"id": "fusion_mat_generic", "label": "Material de Fusión genérico"},
 			{"id": "spell", "label": "Cartas Mágicas"},
 			{"id": "trap", "label": "Cartas de Trampa"},
 		]
@@ -943,6 +1055,8 @@ static func type_filter_options(lang: String) -> Array[Dictionary]:
 		{"id": "fusion", "label": "Fusion Monster"},
 		{"id": "ritual", "label": "Ritual Monster"},
 		{"id": "flip", "label": "Flip Monster"},
+		{"id": "fusion_mat", "label": "Fusion Material Monsters"},
+		{"id": "fusion_mat_generic", "label": "Generic Fusion Materials"},
 		{"id": "spell", "label": "Spell Cards"},
 		{"id": "trap", "label": "Trap Cards"},
 	]

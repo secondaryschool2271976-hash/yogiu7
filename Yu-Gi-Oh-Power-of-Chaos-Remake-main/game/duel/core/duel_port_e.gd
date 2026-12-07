@@ -10,6 +10,16 @@ const E_LIST := 0xa11624
 const E_KIND := 0xa11824
 const E_COUNT := 0xa11924
 
+## Tablas de fusion del ejecutable: filas de (fusion, material, material) en FUSION2 y de
+## (fusion, material, material, material) en FUSION3, con el id plegado (2000..2499 -> +0xf830).
+## Una sola copia de las direcciones: las usan f563e50, f563b70 y fusion_recipes().
+const FUSION2 := 0x5aa890
+const FUSION2_BYTES := 0x13e
+const FUSION3 := 0x5aa9d0
+const FUSION3_ROWS := 4
+## Fila centinela de las dos tablas: no es una fusion.
+const FUSION_NONE := 999
+
 
 # --- Destruccion ----------------------------------------------------------------------------
 
@@ -316,10 +326,10 @@ func f563e50(p: int, index: int, out_addr: int) -> int:
 	if cid >= 0x7d0 and cid < 2500:
 		cid = (cid + 0xf830) & 0xffff
 	var off := 0
-	while off < 0x13e:
-		if cid == m.u16(0x5aa890 + off):
-			var m2 := m.u16(0x5aa894 + off)
-			var r1 := f563c20(p, m.u16(0x5aa892 + off), 0xffff, 0xffff)
+	while off < FUSION2_BYTES:
+		if cid == m.u16(FUSION2 + off):
+			var m2 := m.u16(FUSION2 + off + 4)
+			var r1 := f563c20(p, m.u16(FUSION2 + off + 2), 0xffff, 0xffff)
 			m.set_u16(out_addr + 2, r1)
 			var r0 := f563c20(p, m2, r1, 0xffff)
 			m.set_u16(out_addr, r0)
@@ -332,12 +342,12 @@ func f563e50(p: int, index: int, out_addr: int) -> int:
 				return 1
 			return 0 if f543360(p) < 0 else 1
 		off += 6
-	for k in 4:
-		if cid != m.u16(0x5aa9d0 + k * 8):
+	for k in FUSION3_ROWS:
+		if cid != m.u16(FUSION3 + k * 8):
 			continue
-		var m2 := m.u16(0x5aa9d4 + k * 8)
-		var m3 := m.u16(0x5aa9d6 + k * 8)
-		var r2 := f563c20(p, m.u16(0x5aa9d2 + k * 8), 0xffff, 0xffff)
+		var m2 := m.u16(FUSION3 + k * 8 + 4)
+		var m3 := m.u16(FUSION3 + k * 8 + 6)
+		var r2 := f563c20(p, m.u16(FUSION3 + k * 8 + 2), 0xffff, 0xffff)
 		m.set_u16(out_addr + 4, r2)
 		var r1 := f563c20(p, m2, r2, 0xffff)
 		m.set_u16(out_addr + 2, r1)
@@ -903,19 +913,54 @@ func f563b70(a: int, b: int) -> int:
 	if u2 >= 0x7d0 and u2 < 2500:
 		u2 = (u2 + 0xf830) & 0xffff
 	var off := 0
-	while off < 0x13e:
-		if u1 == m.u16(0x5aa890 + off):
-			if m.u16(0x5aa892 + off) == u2 or m.u16(0x5aa894 + off) == u2:
+	while off < FUSION2_BYTES:
+		if u1 == m.u16(FUSION2 + off):
+			if m.u16(FUSION2 + off + 2) == u2 or m.u16(FUSION2 + off + 4) == u2:
 				return 1
 		off += 6
 	off = 0
-	while off < 0x20:
-		if u1 == m.u16(0x5aa9d0 + off):
-			if m.u16(0x5aa9d2 + off) == u2 or m.u16(0x5aa9d4 + off) == u2 \
-					or m.u16(0x5aa9d6 + off) == u2:
+	while off < FUSION3_ROWS * 8:
+		if u1 == m.u16(FUSION3 + off):
+			if m.u16(FUSION3 + off + 2) == u2 or m.u16(FUSION3 + off + 4) == u2 \
+					or m.u16(FUSION3 + off + 6) == u2:
 				return 1
 		off += 8
 	return 1 if f563b40(u2) != 0 else 0
+
+
+## Las dos tablas nativas como {id de fusion: [ids de material]}, con el id plegado igual que lo
+## guarda el motor (2000..2499 -> +0xf830). Es el mismo recorrido que f563e50 y f563b70: mismas
+## direcciones, mismo DuelMem, misma normalizacion. Devuelve {} si la imagen del motor no esta
+## cargada (m.bytes vacio), para que quien la use pueda degradar en voz alta.
+func fusion_recipes() -> Dictionary:
+	var out := {}
+	if m == null or m.bytes.is_empty():
+		return out
+	for k in FUSION2_BYTES / 6:
+		var off: int = k * 6
+		var fid := m.u16(FUSION2 + off)
+		if fid == 0 or fid == FUSION_NONE:
+			continue
+		var mats: Array[int] = []
+		for j in [2, 4]:
+			var mid := m.u16(FUSION2 + off + j)
+			if mid != 0 and mid != FUSION_NONE and not mats.has(mid):
+				mats.append(mid)
+		if not mats.is_empty():
+			out[fid] = mats
+	for k in FUSION3_ROWS:
+		var off: int = k * 8
+		var fid := m.u16(FUSION3 + off)
+		if fid == 0 or fid == FUSION_NONE:
+			continue
+		var mats: Array[int] = []
+		for j in [1, 2, 3]:
+			var mid := m.u16(FUSION3 + off + j * 2)
+			if mid != 0 and mid != FUSION_NONE and not mats.has(mid):
+				mats.append(mid)
+		if not mats.is_empty():
+			out[fid] = mats
+	return out
 
 
 ## FUN_00583e00: siempre 0 (filtro vacio de FUN_0056ba50).
