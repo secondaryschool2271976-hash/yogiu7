@@ -2924,7 +2924,8 @@ needs no answer at all on a one-candidate board: 37 was destroyed with no `auto_
 seen from the control side.
 
 **Scale.** 10 `expect_fail` controls ran across the 11 files and this is the only one the trailer counts as `broken=1`. The other
-9 failed a check of their own as intended.
+9 failed a check of their own as intended. The 200-frame run carried the same `broken=1` in that file's trailer, so the marker
+was in the earlier logs too and nobody read it; that is the same failure as entry 54, one field over.
 
 **Check.** Compare a control's expect with its subject's expect; identical keys are a control that cannot fail. The markers are
 the printed `CONTROL BROKEN` line and the trailer's `broken=`. At `211189c2` the census `controls_broken=` can miss it when
