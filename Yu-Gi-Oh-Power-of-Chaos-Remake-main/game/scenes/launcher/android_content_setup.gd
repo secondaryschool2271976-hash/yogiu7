@@ -81,7 +81,7 @@ func _ready() -> void:
 	_choose = Button.new()
 	_choose.text = _text("pack_choose")
 	_choose.tooltip_text = Tips.text("pack", Assets.lang)
-	_choose.custom_minimum_size.y = 56
+	_choose.custom_minimum_size.y = 64
 	_choose.pressed.connect(_select_pack)
 	box.add_child(_choose)
 	if replace:
