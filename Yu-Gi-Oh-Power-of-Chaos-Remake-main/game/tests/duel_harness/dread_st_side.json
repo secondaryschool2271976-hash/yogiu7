@@ -2,121 +2,27 @@
  "scenarios": [
   {
    "name": "DS-A P0 Dread Servant 3694 destroyed by battle, P0 has NO Spell/Trap, P1 has 3163 in zone 5",
-   "field": [
-    [
-     {
-      "card": 3694,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    [
-     {
-      "card": 1,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 3163,
-      "zone": 5,
-      "c": 1
-     }
-    ]
-   ],
-   "act": {
-    "p": 0,
-    "card": 3694,
-    "z": 0,
-    "loc": "field",
-    "kind": "battle_end",
-    "dz": 0,
-    "atk_destroyed": true,
-    "def_destroyed": false
-   },
-   "expect": {
-    "p1.field.5": 3163,
-    "p0.field.5": 0,
-    "p0.grave.count": 0,
-    "p1.grave.count": 0
-   }
+   "field": [[{"card": 3694, "zone": 0, "c": 0}],
+             [{"card": 1, "zone": 0, "c": 0}, {"card": 3163, "zone": 5, "c": 1}]],
+   "act": {"p": 0, "card": 3694, "z": 0, "loc": "field", "kind": "battle_end", "dz": 0,
+           "atk_destroyed": true, "def_destroyed": false, "auto_answer": 1},
+   "expect": {"p1.field.5": 3163, "p0.field.5": 0, "p0.grave.count": 0, "p1.grave.count": 0}
   },
   {
    "name": "DS-B control: P0 Dread Servant 3694 destroyed by battle, P0 HAS 3163 in its own zone 5",
-   "field": [
-    [
-     {
-      "card": 3694,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 3163,
-      "zone": 5,
-      "c": 1
-     }
-    ],
-    [
-     {
-      "card": 1,
-      "zone": 0,
-      "c": 0
-     }
-    ]
-   ],
-   "act": {
-    "p": 0,
-    "card": 3694,
-    "z": 0,
-    "loc": "field",
-    "kind": "battle_end",
-    "dz": 0,
-    "atk_destroyed": true,
-    "def_destroyed": false
-   },
-   "expect": {
-    "p0.field.5": 0,
-    "p1.field.5": 0,
-    "p0.grave.count": 1
-   }
+   "field": [[{"card": 3694, "zone": 0, "c": 0}, {"card": 3163, "zone": 5, "c": 1}],
+             [{"card": 1, "zone": 0, "c": 0}]],
+   "act": {"p": 0, "card": 3694, "z": 0, "loc": "field", "kind": "battle_end", "dz": 0,
+           "atk_destroyed": true, "def_destroyed": false, "auto_answer": 1},
+   "expect": {"p0.field.5": 0, "p1.field.5": 0, "p0.grave.count": 1}
   },
   {
    "name": "DS-C MIRROR: P1 Dread Servant 3694 destroyed by battle, P1 has NO Spell/Trap, P0 has 3163 in zone 5",
-   "field": [
-    [
-     {
-      "card": 1,
-      "zone": 0,
-      "c": 0
-     },
-     {
-      "card": 3163,
-      "zone": 5,
-      "c": 1
-     }
-    ],
-    [
-     {
-      "card": 3694,
-      "zone": 0,
-      "c": 0
-     }
-    ]
-   ],
-   "act": {
-    "p": 1,
-    "card": 3694,
-    "z": 0,
-    "loc": "field",
-    "kind": "battle_end",
-    "dz": 0,
-    "atk_destroyed": true,
-    "def_destroyed": false
-   },
-   "expect": {
-    "p0.field.5": 3163,
-    "p1.field.5": 0,
-    "p1.grave.count": 0
-   }
+   "field": [[{"card": 1, "zone": 0, "c": 0}, {"card": 3163, "zone": 5, "c": 1}],
+             [{"card": 3694, "zone": 0, "c": 0}]],
+   "act": {"p": 1, "card": 3694, "z": 0, "loc": "field", "kind": "battle_end", "dz": 0,
+           "atk_destroyed": true, "def_destroyed": false, "auto_answer": 1},
+   "expect": {"p0.field.5": 3163, "p1.field.5": 0, "p1.grave.count": 0}
   }
  ]
 }
