@@ -3637,6 +3637,12 @@ Three cells plus their controls, each driven through `card_action` action 1 with
 
 ### 79. "Executed" is a label about the driver's path, not about the act
 
+**The headline, because it outranks the entry.** The four conditions below are necessary and not sufficient. `flip_sweep_b` on the
+current tip satisfies all four - seven `DONE` verdicts, zero `ACT DID NOT ASSERT`, zero `NO EXPECTATION REGISTERED`, zero `ABORTED`,
+zero `PUMP GAP`, zero `DLG GUARD` - and all seven cells still read RECORD with `failed=0 guards=0` (entry 60). So `failed=0` with
+`guards=0` is the signature of a recorded cell as much as of a passing one, and only `judged_passed>0` for that cell is a pass. Any
+figure quoted as a green has to carry that number.
+
 **Looks like.** The census line for a cell says `executed=1` and the log prints `== CELL '<name>' RED (asserted+N)`. Nothing in that
 row says an act ran. The j-placement gate refuses a j-key cell only on the `zones==0` path, so a cell that declares `field` passes
 the gate and runs; its act is then refused (`can_activate=false`) or aborted (an act kind the engine has no handler for), the driver
@@ -3653,11 +3659,11 @@ verdict about a board nothing touched, and the label makes it look like evidence
 the setup did not stop (no `is not in that pile` guard), (c) no `PUMP GAP` or `DLG GUARD` for that act, and (d) a `DONE` verdict
 carrying the cell's own name. Without all four the cell is UNMEASURED, not red.
 
-**The four conditions are necessary and not sufficient.** A cell can satisfy all four and still not be judged. `flip_sweep_b` on
-the current tip prints seven `DONE` verdicts, zero `ACT DID NOT ASSERT`, zero `NO EXPECTATION REGISTERED`, zero `ABORTED`, zero
-`PUMP GAP` and zero `DLG GUARD`, and all seven cells read RECORD with `failed=0 guards=0` (entry 60). So `failed=0, guards=0` is the
-signature of a recorded cell as much as of a passing one; only `judged_passed>0` for the cell is a pass, and any figure quoted as a
-green has to carry that number.
+**An entry that states a rule its own figure breaks.** Entry 78 requires that every verdict name its worktree and whether it was
+imported fresh, and the 500/540/640 figure in that same entry names neither a worktree nor a fixture nor `judged_passed`. That is the
+second entry today written with a standard its author did not apply to the figure beside it. A rule stated in an entry is a claim
+about the register's own numbers, not a note to other lanes.
+
 
 ### 80. The PF20 token exemption and the catalog check disagree about the same ids
 
