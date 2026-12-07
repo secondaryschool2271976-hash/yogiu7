@@ -328,3 +328,21 @@ summon_trigger branch runs on_summon_or_flip and the choice pump, so the cause i
 open question, not as a finding.
 
 End phase: the turn-player fix goes into the driver tonight, so the end-phase class should unblock by morning.
+
+### End Phase class PROVEN on the fixed driver
+
+Driver: record-only-harness tip d9391ad6, md5 211189c221fe1199c4395b90b06c346b, 12,216 lines. X11.
+Fixture probe_ep_3153.json, act kind st_native with one step op end_phase and tp declared.
+
+- EP-3153 GREEN: board p0 zone 0 Lady Heat 3153 and zone 1 2557, both face-up. The step prints
+  "END_PHASE step: turn_player raw engine 0 -> 0 (byte 0x4 -> 0x4, phase bits kept)", the hooks run, and P1 lp goes
+  8000 -> 7600, which is 200 for each of the two face-up Elemental HEROes. The step's own expect and the cell expect
+  both pass.
+- EP-3153 CONTROL GREEN: same step, same tp, no Lady Heat (2557 only). P1 lp stays 8000. The control can fail and does
+  not: the burn is the card's, not the step's.
+
+So the End Phase class route works once the turn player is declared, and 3153 Lady Heat is the first card measured
+outside the Normal Summon class. Its answer is not optional, so no declared answer was needed.
+
+Still open for the morning: the auditor's undeclared end-phase cell, which must show the gate still false and still
+charged. Standby via m2_phase with which other than ep. Battle damage and hand-or-GY routes. The Fusions.
