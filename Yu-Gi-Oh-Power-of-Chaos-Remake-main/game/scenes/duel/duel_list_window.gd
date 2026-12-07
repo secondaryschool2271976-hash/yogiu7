@@ -21,6 +21,22 @@ const CARD := Vector2i(50, 72)
 const SLOT_STEP := 0x40
 const SLOTS := 5
 
+## Traza del selector, para reproducir el fallo en el movil. Una linea por eleccion con la
+## identidad y la longitud de la lista, la fila y la carta dibujada bajo el dedo en el fotograma
+## de la pulsacion, la fila capturada en la pulsacion, la carta que recibe el motor y si habia
+## desplazamiento o cierre en marcha. Va al log y a una etiqueta en pantalla unos segundos.
+## Poner a false quita la traza entera; no cambia ninguna decision del selector.
+const PICK_TRACE := true
+const PICK_TRACE_SECONDS := 6.0
+var _trace_layer: CanvasLayer
+var _trace_label: Label
+var _trace_until := 0.0
+var _trace_press_row := -1
+var _trace_press_slot := -1
+var _trace_press_card := 0
+var _trace_press_len := 0
+var _trace_press_state := "none"
+
 var duel: Duel
 ## Escena del duelo (normal_duel.gd): ficha de detalle de la carta senalada (DAT_005af708).
 var scene: Node
@@ -238,6 +254,8 @@ func _process(delta: float) -> void:
 	if _clock >= 1.0:
 		_clock = 0.0
 	_blend.fraction = _clock
+	if _trace_label != null and _trace_label.visible and Time.get_ticks_msec() / 1000.0 > _trace_until:
+		_trace_label.visible = false
 	queue_redraw()
 	_add_layer.queue_redraw()
 	_top_layer.queue_redraw()
@@ -334,6 +352,13 @@ func _list_input() -> void:
 				# La fila que el jugador tiene delante al tocar. Si la lista se mueve con el dedo
 				# apoyado (rueda, teclas, barra), soltar no puede elegir la carta de la fila nueva.
 				_press_row = row
+				if PICK_TRACE:
+					_trace_press_row = row
+					_trace_press_slot = i
+					_trace_press_len = duel.f4073e0()
+					var tix := duel.f4073f0(row + i)
+					_trace_press_card = duel.cards.id_of(tix) if tix != 0 else 0
+					_trace_press_state = "row=%d min=%d max=%d scroll=%s drag=%s wheel=%d closing=%s t=%d" % [row, row_min, row_max, str(has_scroll), str(_drag_scroll), _wheel, str(closing), t]
 			if mode == 1:
 				highlight = true
 				if _key(6):
@@ -367,6 +392,8 @@ func _list_input() -> void:
 ## de decidir: la pulsacion sola ya no elige.
 func _pick(i: int, from_row: int = -1) -> void:
 	var index := (row if from_row < 0 else from_row) + i
+	if PICK_TRACE:
+		_trace_pick(i, from_row, index)
 	if mode == 1:
 		slot_blink[i] = 0x100
 		closing = true
@@ -787,3 +814,50 @@ func _draw_native_decoration() -> void:
 		var tex := Assets.texture("%s/duel/list/%s" % [game, item.resource])
 		var packed := int(str(item.get("value", 0)))
 		if tex: draw_texture(tex, Vector2(_top_left() + Vector2i(packed / 1000, packed % 1000)), Color(1, 1, 1, alpha))
+
+
+## Identidad de la lista: longitud y las primeras cartas, en el orden que ve el jugador.
+func _trace_ids() -> String:
+	var n := duel.f4073e0()
+	var out := PackedStringArray()
+	for k in mini(n, 12):
+		var ix := duel.f4073f0(k)
+		out.append(str(duel.cards.id_of(ix)) if ix != 0 else "0")
+	return "n=%d ids=[%s]" % [n, ",".join(out)]
+
+
+## Una linea por eleccion. press_* es lo que habia en el fotograma de la pulsacion; index y
+## card_at_index es lo que recibe el motor. Si press_row sale -1 la eleccion no vino de un toque
+## (teclado o mando) y no hay nada que comparar.
+func _trace_pick(i: int, from_row: int, index: int) -> void:
+	var ix := duel.f4073f0(index)
+	var cid := duel.cards.id_of(ix) if ix != 0 else 0
+	var line := "pick mode=%d slot=%d row_now=%d press_row=%d press_slot=%d press_card=%d press_len=%d index=%d card_at_index=%d list=%s press[%s] closing=%s drag=%s idle=%s" % [
+		mode, i, row, _trace_press_row, _trace_press_slot, _trace_press_card, _trace_press_len,
+		index, cid, _trace_ids(), _trace_press_state, str(closing), str(_drag_scroll), str(_cards_idle())]
+	_trace_press_row = -1
+	_trace_press_slot = -1
+	_trace_press_state = "none"
+	_trace_show(line)
+
+
+## Log y etiqueta en pantalla. La etiqueta vive en una capa propia para que se lea aunque la
+## ventana este desplazada o el tablero la tape.
+func _trace_show(line: String) -> void:
+	print("PICKTRACE ", line)
+	if _trace_layer == null or not is_instance_valid(_trace_layer):
+		_trace_layer = CanvasLayer.new()
+		_trace_layer.layer = 128
+		get_tree().root.add_child(_trace_layer)
+		_trace_label = Label.new()
+		_trace_label.position = Vector2(6, 6)
+		_trace_label.custom_minimum_size = Vector2(788, 0)
+		_trace_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_trace_label.add_theme_font_size_override("font_size", 12)
+		_trace_label.add_theme_color_override("font_color", Color(1, 1, 0.2))
+		_trace_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		_trace_label.add_theme_constant_override("outline_size", 5)
+		_trace_layer.add_child(_trace_label)
+	_trace_label.text = line
+	_trace_label.visible = true
+	_trace_until = Time.get_ticks_msec() / 1000.0 + PICK_TRACE_SECONDS
