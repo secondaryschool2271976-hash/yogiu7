@@ -2051,13 +2051,13 @@ static func on_destroyed(duel, p: int, cid: int, by_battle: bool, opp_effect: bo
 					var wr_pc: int = CustomDuelOps.raw_id(d, idx)
 					return wr_pc == CustomDuelOps.NATIVE_POLYMERIZATION or wr_pc == 1034
 				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, wr_hero, true) >= 0:
-					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, wr_hero, true, func(_wh: int) -> void:
-						var wh: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, wr_hero, true)
+					# The index the callback receives IS the player's pick: re-querying with choose_pile_card here
+					# would hand back the scoring pick (highest ATK) and silently discard what he clicked.
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, wr_hero, true, func(wh: int) -> void:
 						if wh >= 0:
 							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, wh))
 				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, wr_poly, true) >= 0:
-					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, wr_poly, true, func(_wp: int) -> void:
-						var wp: int = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, wr_poly, true)
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, wr_poly, true, func(wp: int) -> void:
 						if wp >= 0:
 							CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_GRAVE, wp))
 		3141: # Red-Eyes Baby Dragon: destroyed by battle -> SS a Red-Eyes from the Deck, equip itself to it
