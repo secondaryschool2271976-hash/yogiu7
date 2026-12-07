@@ -514,7 +514,7 @@ Limits: Joey only (there is no Core arm; the act refuses on Core by name). It dr
 the menu entry and the placement - not a turn, not the set-turn mask, and not a chain. `jst` remains the seeding
 path for fixtures that only need a card in a zone.
 
-## Trap register: forty-one ways this instrument has returned a false result
+## Trap register: forty-three ways this instrument has returned a false result
 
 Scope: driver md5 `086eba6e00fb76f4702ea1aa92b6037a`, 11,854 lines, branch `record-only-harness`
 at `48eab53`, corpus 411 `.json` / 409 fixtures / 2,249 cells. Every line number below is on that
@@ -545,12 +545,13 @@ branches read correctly.
 UNMEASURED, never red.** A red at least names something. A log that stops without `== TRAILER` has
 not judged the cell, and must not be quoted as a failure or a pass.
 
-All forty-one are one defect wearing forty-one coats: **the instrument accepts a declaration it does not
+All forty-three are one defect wearing forty-three coats: **the instrument accepts a declaration it does not
 read on the path the cell takes**, or **a guard fires on a board that is correct**. Neither one is
 rejected, so both are silent. Three are not that defect and are here because they produce the same shape: 38 is the
 tree (it measures nothing and the wrapper reads that as a red), 39 is a key no fixture can use at all, and 40 is an
 instrument that answers YES to a question the engine answers NO. Entry 41 is the first one that is a missing route
-rather than a wrong answer: a prompt the harness cannot answer at all.
+rather than a wrong answer: a prompt the harness cannot answer at all. Entry 42 is a route that does not exist for
+one engine's board, and entry 43 is the counting side of entry 7: a cell whose own declaration was never consumed.
 
 Entries 10 and 11 are mirrors of entry 3 (the unused declared answer), found by the traps lane after
 the first nine: one is an answer declared where none is consumed, the other an answer consumed where
@@ -2162,3 +2163,59 @@ either, so the real battle is the only route - and it is the one that cannot ans
 **Queue order, superseding the earlier one:** 1) this answering change, 2) entry 39's validator change, 3) the
 attack-mask act of entry 40. Player choice is the thing the user keeps asking for, and this is the only place it cannot
 be measured at all.
+
+### 42. A `field` cell on the Joey engine places no S/T at all, and runs anyway
+
+**Looks like.** A fixture whose `field` puts a card in a Joey S/T zone (5-9) prints
+`!! HARNESS: '<cell>' has N S/T field entr(ies): Joey S/T placement is not translated from field yet, use jst/jst_up
+for those`, charges one guard and one failure (2634-2636 on `211189c2`), and **keeps going**: the S/T entries are
+dropped, the board loads without the card, and the cell is judged on a board it did not declare. Measured twice by
+the traps lane (2026-12-06): `declared=2 evaluated=0 NEVER RAN` / `NO EXPECTATION REGISTERED ... the scenario stopped
+at setup`, and the native control Trap Hole 1002 is RED in the same run for the same reason.
+
+**Why it is dangerous.** A control that cannot fire proves nothing, so nothing about any Joey trap can be claimed
+either way from a `field`-shaped cell - and the RED names the trap family while the cause is the placement. The
+charge-and-continue is what makes it worse than a refusal: the run looks like a measurement of Joey traps and is a
+measurement of an empty S/T zone.
+
+**Check.** Grep the log for `Joey S/T placement is not translated`. If it appears, no Joey trap verdict from that
+file is admissible, the control included. The driver does read `jst` / `jst_up` for Joey S/T cards, so a cell that
+needs one declares it there; and the 1002 control must fire before any other Joey trap cell is read.
+
+**Not built, and the choice to make.** Either teach the `field` translation the Joey S/T loc - the core path maps
+zones 5-9 to `LOC_FIELD_ST`, and Joey needs its own loc and its own `c` semantics for set-versus-face-up - or refuse
+the cell outright the way `EXPECT FIELD MALFORMED` refuses the whole file, instead of charging a guard and running on
+a board that is not the declared one. The second is cheaper and honest; the first is what makes Joey traps
+measurable at all.
+
+### 43. A cell whose own declaration was never consumed still reads RED, and enters the census
+
+**Looks like.** An act declares an answer (`dlg_ans`, `answers`) that the run never consumes, or an expect that is
+demoted to a guard because the act never returned. The driver detects both - `NO AUTO DIALOG` (8115 on `211189c2`)
+and the absorbed/charged guard accounting (2065-2074) - and the verdict (2110-2126) then reads
+`RED (GUARD: n prompt answer(s) nobody declared: ...)` or plain `RED`. The traps lane's Hane-Hane 540 cells are the
+measured case: four cells, `AUTO_TIMEOUT` after 400 frames, `NO AUTO DIALOG` (answer 1 declared, never consumed),
+`UNDECLARED GUARD` twice, the act never returned, the two expects demoted to guards and never evaluated - RED-with-
+guards on four trees. The same board with the same expects, `auto_dlg` dropped and `expect_guards 0`, was GREEN 4/4
+with 2 asserts each and the same after-state. No product defect: there was nothing to fix.
+
+**Why it is dangerous.** A red that names no expect is a broken cell, not a broken card, and this one enters the
+census as a card finding. Entry 7 is the same family from the other side: a declaration the instrument does not
+read. Here the instrument reads it, never consumes it, and then charges the card for the silence.
+
+**Check.** A cell whose verdict is RED while its log carries `NO AUTO DIALOG` or `UNDECLARED GUARD` is a fixture
+error: it must not be counted in `failed=` or attributed to a card until it is re-driven. The lane's own control is
+the test - drop the unused declaration, set `expect_guards 0`, and the same board must go green.
+
+**Not built, and it is a counting change, not a detection one.** No `FIXTURE ERROR` verdict exists in the driver
+today (grep `FIXTURE ERROR` on `211189c2`: nothing). What is missing is a verdict that (a) names the declaration that
+was never consumed and the expect keys that were demoted, (b) keeps the cell out of the census - out of `failed=`
+and out of the per-cell buckets that roll up at 2084-2100 - and (c) prints the rig note in one line: a red that names
+no expect is a broken cell, not a broken card. Detection already exists at the two sites above; the change is in
+verdict and counting. The traps lane's line numbers for the same three sites are `086eba6e`'s (2064, 2019-2024,
+7794), not this driver's.
+
+**Unowned, and recorded here so it is not lost.** The traps lane's engine fix makes a legal custom trap the CPU owns
+activate in a response window by substituting "legal" for "wants to" (`CustomCardEffects.handles` at the state-200
+scan). That is a product policy, not a measurement: there is no AI policy for choosing among several legal custom
+traps, and nobody owns writing one. Every CPU-owned custom trap now activates when it can.
