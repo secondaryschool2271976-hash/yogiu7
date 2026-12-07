@@ -155,6 +155,14 @@ func _activate() -> void:
 	chosen.emit(str(_rows[_sel]["action"]))
 
 
+## Punto del evento en coordenadas de esta pantalla. NO se usa get_local_mouse_position(): ese
+## lee el puntero del sistema, que en el movil no se mueve con el dedo (emulate_mouse_from_touch
+## esta apagado y el toque y el mando llegan como raton sintetico de PlatformInput), asi que la
+## pantalla no respondia a ningun toque. Misma cuenta que title_screen._input.
+func _pointer(event: InputEvent) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * event.position
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -162,14 +170,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_picker_input(event)
 		return
 	if event is InputEventMouseMotion:
-		var i := _row_at(get_local_mouse_position())
+		var i := _row_at(_pointer(event))
 		if i != -1 and i != _sel:
 			_sel = i
 			queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var i := _row_at(get_local_mouse_position())
+		var i := _row_at(_pointer(event))
 		if i != -1:
 			_sel = i
 			queue_redraw()
