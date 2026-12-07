@@ -285,6 +285,13 @@ func f55df90(e: int) -> int:
 				var z: int = m.u8(e + 13)
 				var card: int = DuelMem.zone(target & 1, z)
 				if (m.u32(card) & 0xfff) != 0 and (m.u8(card + 6) & 2) == 0:
+					# Nobleman of Crossout / Nobleman of Extermination are Spells, so "unaffected by Spell effects"
+					# refuses the whole operation: no flip and no remove-from-play. The guard sits here rather than in
+					# f54ef30 because native_spell_immune reads the CARD, and a monster effect that removes the same
+					# card from play must still work. This handler is dispatched only by rows 276 and 277, which the
+					# effect table maps to 0x485 and 0x486, both Spells.
+					if CustomDuelOps.native_spell_immune(self, target & 1, z):
+						return 0
 					m.set_u16(e + 14, m.u16(card) & 0xfff)
 					f54e640(target, z, 0)
 					f54ef30(target, m.u16(e + 14))

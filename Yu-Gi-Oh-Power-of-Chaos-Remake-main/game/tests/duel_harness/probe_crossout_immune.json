@@ -1,15 +1,25 @@
 {
- "_note": "Nobleman of Crossout (1157, effect id 0x485) against a face-down Horus LV6 (2592, printed 'This card is unaffected by Spell effects.'). Record-only: it prints the board before and after so the flip can be read, and asserts nothing, because the question here is what the primitive does, not what the cell expects. The code path under test is duel_port_j.gd:257 f55df90, state 0x80: it takes the target, calls f54e640(target, z, 0) - which is f54d2d0, the flip - and only then f54ef30/f54e340. f54d2d0 reads no immunity flag. 1157 is below 2500 and not in NATIVE_OVERRIDES, so the whole card is native.",
+ "_note": "Nobleman of Crossout (1157, effect id 0x485) against a face-down monster. Cell 1 is the defect: 2592 Horus LV6 prints 'This card is unaffected by Spell effects.' and must not be removed. Cell 2 is the control that a fix is not a blanket block: the same Spell against a face-down Gaia 37 still banishes it. The path is duel_port_j.gd:257 f55df90 state 0x80, which calls f54e640 (the flip, f54d2d0) and then f54ef30 (remove from play); neither asks native_spell_immune.",
  "scenarios": [
   {
-   "name": "CROSSOUT 1157 vs face-down 2592 (immune): read the board, is it flipped face-up",
-   "record_only": true,
-   "record_reason": "print-only: records the board after a real Nobleman of Crossout activation against a face-down immune monster; the flip is read from the state line, not asserted, because face-up-ness is not a query this harness has",
+   "name": "CROSSOUT 1157 vs face-down 2592 (unaffected by Spell effects): refused, stays on the field",
    "first": 0,
    "hand": [[1157], []],
    "field": [[], [{"card": 2592, "zone": 0, "c": 11}]],
    "print_row": [1157, 2592],
-   "act": {"kind": "st_native", "p": 0, "card": 1157, "steps": [{"op": "hand_activate", "card": 1157, "frames": 300, "pick_p": 1, "pick_loc": 0, "pick_i": 0, "dbg": true}]}
+   "act": {"kind": "st_native", "p": 0, "card": 1157, "steps": [{"op": "hand_activate", "card": 1157, "frames": 300, "pick_p": 1, "pick_loc": 0, "pick_i": 0}]},
+   "expect": {"p1.field.0": 2592, "p1.banish.count": 0},
+   "note": "RED before the guard, GREEN after. Red here is the defect, not the instrument: the control below uses the same act, the same pick and the same frames."
+  },
+  {
+   "name": "CROSSOUT 1157 CONTROL non-immune 37: still banished, the fix is not a blanket block",
+   "first": 0,
+   "hand": [[1157], []],
+   "field": [[], [{"card": 37, "zone": 0, "c": 11}]],
+   "print_row": [1157, 37],
+   "act": {"kind": "st_native", "p": 0, "card": 1157, "steps": [{"op": "hand_activate", "card": 1157, "frames": 300, "pick_p": 1, "pick_loc": 0, "pick_i": 0}]},
+   "expect": {"p1.field.0": 0, "p1.banish.count": 1},
+   "note": "GREEN both ways. If this goes red after a fix, the fix is too broad."
   }
  ]
 }
