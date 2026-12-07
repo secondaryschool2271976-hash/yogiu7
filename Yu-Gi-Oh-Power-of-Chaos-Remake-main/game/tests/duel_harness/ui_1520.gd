@@ -187,16 +187,58 @@ func _run() -> void:
 	await _frames(25)
 	print("UI1520 mask=%x cursor_action=%d word=%08x" % [d.m.u16(0xa1340a), _cur_action(), d.m.u32(0xa13408)])
 	await _shot("1_hover")
+	if _arg("touch", "0") == "1":
+		if Game._mobile_pointer == null or not is_instance_valid(Game._mobile_pointer):
+			Game._mobile_pointer = load("res://core/mobile_pointer.gd").new()
+			get_tree().root.add_child(Game._mobile_pointer)
+			await _frames(8)
+			print("UI1520 POINTER instantiated=", Game._mobile_pointer)
+		var mp = Game._mobile_pointer
+		var wpos := _to_window(pos)
+		var t := InputEventScreenTouch.new()
+		t.index = 0; t.pressed = true; t.position = wpos
+		Input.parse_input_event(t)
+		for i in 12: await get_tree().process_frame
+		var t2 := InputEventScreenTouch.new()
+		t2.index = 0; t2.pressed = false; t2.position = wpos
+		Input.parse_input_event(t2)
+		for i in 25: await get_tree().process_frame
+		print("UI1520 TOUCH menu_visible=", mp._menu.visible, " actions=", mp._actions, " choices=", mp._choices.size(), " cursor_action=", d.cursor_action)
+		for i in mp._choices.size():
+			if mp._choices[i].visible:
+				print("UI1520 ENTRY i=", i, " text=", mp._choices[i].text, " rect=", mp._choices[i].get_global_rect())
+		var idx := -1
+		for i in mp._choices.size():
+			if mp._choices[i].visible and ("Esp" in mp._choices[i].text or "Special" in mp._choices[i].text or "خاص" in mp._choices[i].text):
+				idx = i
+				break
+		if mp._menu.visible and idx >= 0:
+			var c: Vector2 = mp._choices[idx].get_global_rect().get_center()
+			var p1 := InputEventScreenTouch.new()
+			p1.index = 0; p1.pressed = true; p1.position = c
+			Input.parse_input_event(p1)
+			for i in 6: await get_tree().process_frame
+			var p2 := InputEventScreenTouch.new()
+			p2.index = 0; p2.pressed = false; p2.position = c
+			Input.parse_input_event(p2)
+			print("UI1520 TOUCH tapped entry ", idx, " text=", mp._choices[idx].text, " at ", c)
+		for f in 160:
+			await get_tree().process_frame
+			if f % 20 == 0:
+				print("UI1520 touch_wait f", f, " ", _state(), " cursor_action=", d.cursor_action, " board=", _board())
+		await _shot("9_touch")
+		print("UI1520 TOUCH_FINAL ", _board())
+		get_tree().quit(0)
 	if _arg("menu", "0") == "1":
 		var mp = Game._mobile_pointer
 		var acts: Array = mp._extract_actions(d)
 		print("UI1520 MENU_ACTIONS ", acts, " cursor_action=", d.cursor_action, " mask=%x" % d.m.u16(0xa1340a))
 		mp._target = pos
-		await mp._execute_action(11, pos)
-		for f in 90:
+		var _co = mp._execute_action(11, pos)
+		for f in 200:
 			await get_tree().process_frame
-			if f % 20 == 0:
-				print("UI1520 menu_wait f", f, " ", _state(), " board=", _board())
+			if f % 15 == 0:
+				print("UI1520 menu_wait f", f, " ", _state(), " cursor_action=", d.cursor_action, " board=", _board())
 		await _shot("8_menu")
 		print("UI1520 MENU_FINAL ", _board())
 		get_tree().quit(0)
@@ -257,6 +299,11 @@ func _run() -> void:
 	var p0_ok := p0.find("z0:1520") >= 0
 	var p1_ok := p1.find("z0:81") >= 0
 	var box_ok: bool = seen or not hs
+	for p in 2:
+		for z in 3:
+			if CustomDuelOps.zone_id(d, p, z) != 0:
+				var za := CustomDuelOps.zone_addr(d, p, z)
+				print("UI1520 ZONE p=", p, " z=", z, " id=", CustomDuelOps.zone_id(d, p, z), " is_face_up=", CustomDuelOps.is_face_up(d, p, z), " byte6=", "%02x" % d.m.u8(za + 6), " byte8f=", "%02x" % d.m.u8(za + 0x8f))
 	print("UI1520 CHECKS p0_field_1520=", p0_ok, " p1_field_81=", p1_ok, " box_seen=", seen, " hot_seat=", hs)
 	print("UI1520 VERDICT ", "PASS" if (box_ok and p0_ok and p1_ok) else "FAIL")
 	get_tree().quit(0 if (box_ok and p0_ok and p1_ok) else 5)
