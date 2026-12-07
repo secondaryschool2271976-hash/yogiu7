@@ -119,7 +119,7 @@ func _build_ui() -> void:
 	_status.text = ""
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size = Vector2(0, 44)
+	_status.custom_minimum_size = Vector2(0, 56)
 	_status.add_theme_font_override("font", Assets.ui_font(700))
 	_status.add_theme_font_size_override("font_size", 15)
 	_status.add_theme_color_override("font_color", DialogTheme.GOLD_LIGHT)
@@ -241,6 +241,30 @@ func set_busy(busy: bool) -> void:
 			"No answer from the server. Try again."), true)
 
 
+## El caracter es el sujeto de la frase, y se nombran todos los que sobran de una vez: si solo
+## se nombra el primero, el jugador lo corrige y se choca con el siguiente. Dos lineas cortas,
+## el corte en el espacio, para que no se parta mal en pantallas estrechas.
+func _bad_chars_text(bad_chars: Array) -> String:
+	var parts := PackedStringArray()
+	for c: Variant in bad_chars:
+		parts.append(str(c))
+	var one := bad_chars.size() == 1
+	if Assets.lang == "a":
+		var joined := " و ".join(parts)
+		if one:
+			return "الحرف %s غير مسموح.\nالأكواد تستخدم الحروف A-Z بدون I و L و O، والأرقام 2-9" % joined
+		return "الحروف %s غير مسموحة.\nالأكواد تستخدم الحروف A-Z بدون I و L و O، والأرقام 2-9" % joined
+	if Assets.lang == "s":
+		var joined_s := " y ".join(parts)
+		if one:
+			return "El carácter %s no está permitido.\nLos códigos usan A-Z sin I, L ni O, y los dígitos 2-9" % joined_s
+		return "Los caracteres %s no están permitidos.\nLos códigos usan A-Z sin I, L ni O, y los dígitos 2-9" % joined_s
+	var joined_e := " and ".join(parts)
+	if one:
+		return "The character %s is not allowed.\nCodes use A-Z without I, L or O, and the digits 2-9" % joined_e
+	return "The characters %s are not allowed.\nCodes use A-Z without I, L or O, and the digits 2-9" % joined_e
+
+
 ## El campo no rechaza lo que se puede arreglar: pegar en minusculas o con espacios o guiones
 ## deja el codigo como lo genera la app. Lo que no tiene traduccion (1, 0, I, L, O) se queda a
 ## la vista para que el mensaje lo pueda nombrar.
@@ -274,10 +298,7 @@ func _confirm_pressed() -> void:
 	if typed_code != "":
 		var bad_chars: Array = DeckCode.invalid_chars(typed_code)
 		if not bad_chars.is_empty():
-			code_error = _tr(
-					"الكود لا يستخدم: %s · الأكواد تستخدم الحروف A-Z بدون I و L و O، والأرقام 2-9" % " ".join(PackedStringArray(bad_chars)),
-					"El código no usa: %s · los códigos usan A-Z sin I, L ni O, y los dígitos 2-9" % " ".join(PackedStringArray(bad_chars)),
-					"The code does not use: %s · codes use A-Z without I, L or O, and the digits 2-9" % " ".join(PackedStringArray(bad_chars)))
+			code_error = _bad_chars_text(bad_chars)
 		elif code == "":
 			# Los limites salen de las constantes, para que el mensaje y la comprobacion no se
 			# separen nunca mas.
