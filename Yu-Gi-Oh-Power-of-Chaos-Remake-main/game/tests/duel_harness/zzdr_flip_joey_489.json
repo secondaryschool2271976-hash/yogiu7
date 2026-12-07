@@ -1,0 +1,72 @@
+{
+ "scenarios": [
+  {
+   "name": "JOEY flip 489 Needle Ball: flipper pays 2000, opponent takes 1000",
+   "hand": [
+    [
+     37
+    ],
+    [
+     489
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37
+    },
+    {
+     "p": 1,
+     "card": 489,
+     "down": true
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 6000,
+    "p1.lp": 7000
+   }
+  },
+  {
+   "name": "CONTROL JOEY 489: expects no LP change (must fail)",
+   "hand": [
+    [
+     37
+    ],
+    [
+     489
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 37
+    },
+    {
+     "p": 1,
+     "card": 489,
+     "down": true
+    }
+   ],
+   "act": {
+    "kind": "joey_flip",
+    "p": 1,
+    "z": 0,
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.lp": 8000
+   },
+   "expect_fail": true
+  }
+ ]
+}
