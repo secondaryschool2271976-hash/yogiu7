@@ -53,6 +53,16 @@ func _start() -> void:
 		Game.open_normal_duel(boot.substr(6))
 	elif boot.begins_with("janken:"):
 		Game.open_janken(boot.substr(7))
+	elif boot.begins_with("pack_import") or boot.begins_with("pack_replace"):
+		# pack_import / pack_replace, optionally suffixed ":ar" (or another lang) to force the UI language
+		# before the screen is built: his screenshots are Arabic and the desktop default is not.
+		var parts := boot.split(":")
+		if parts.size() > 1:
+			Assets.lang = parts[1]
+			print("WALK: lang forced to ", Assets.lang)
+		var su: Control = load("res://scenes/launcher/android_content_setup.gd").new()
+		su.replace = boot.begins_with("pack_replace")
+		Game.goto(su)
 	elif boot.begins_with("call:"):
 		var ex := Expression.new()
 		if ex.parse(boot.substr(5), ["g"]) == OK:
@@ -128,6 +138,26 @@ func dlg_list() -> Dictionary:
 		return {}
 	var o = d.get("list_open")
 	return o if o is Dictionary else {}
+
+
+## Every Control under the current screen: name, class, rect, and whether it is inside the viewport.
+## For naming a stray element instead of describing it.
+func controls() -> Array:
+	var out: Array = []
+	var vp := get_viewport().get_visible_rect()
+	_collect_controls(get_tree().root, out, vp)
+	return out
+
+
+func _collect_controls(n: Node, out: Array, vp: Rect2) -> void:
+	if n is Control and (n as Control).is_visible_in_tree():
+		var c := n as Control
+		var r := c.get_global_rect()
+		out.append({"name": c.name, "cls": c.get_class(), "x": int(r.position.x), "y": int(r.position.y),
+			"w": int(r.size.x), "h": int(r.size.y),
+			"inside": vp.encloses(r), "text": (c.text if c is Button or c is Label else "")})
+	for ch in n.get_children():
+		_collect_controls(ch, out, vp)
 
 
 ## Convenience for the arrival assert and for lanes reading the board with a dialog open.
