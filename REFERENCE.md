@@ -1645,3 +1645,18 @@ declaring `act.jdlg`. Four measured, 54 unmeasured by the same mechanism. The en
 first move is a re-drive recording per cell whether a dialog opened, not a fix. Register now 47 entries;
 `record-only-harness` at `697082b` (README md5 `bd9820b7927e79fcc07246d11fa589d8`, 2,404 lines), driver unchanged at
 `211189c2`.
+
+S16. **Sizing the port: the shipping driver already has the accounting.** With `2fa50034` in hand (build-100
+`82c0b8f2`, 11,970 lines), 24 of 25 accounting anchors are present in it; the only one absent is the `RED (GUARD: ...)`
+verdict string. Counts differ rather than vanish: `record_only` 15 against 22, `record_red` 10 against 20, PF27 4
+against 5, `_cell_bucket` 23 against 25. The whole diff between the two drivers is 413 insertions and 167 deletions
+across 84 hunks; 22 hunks (151 changed lines) touch accounting, 62 hunks (429 lines) are other drift - the `pick_ids`
+removal, `block_screen`, `p_core_ask` - and must not be ported. So the job is a targeted transplant of ~151 lines, not
+a rebuild: an afternoon to a day, with each hunk re-placed by hand because the file drifted, and each needing a
+control. Entry 46 now carries the measured two-way schema difference by name (`2fa50034` has `pick`/`pick_ids` and no
+`block_screen`; `211189c2` the reverse, with the `_pick_ids` line deleted rather than never written). Entry 47 carries
+the lane's field numbers and the decisive pair: `p20_flip_summon` cell 1 (Man-Eater Bug, 37 destroyed) is GREEN with no
+declaration, `p20_native_drive` cell 1 is the same card and expect with `auto_dlg` declared and is RED on NO AUTO
+DIALOG - so in this family red means declared-and-nothing-opened and green means did-not-declare, and the green is the
+quotable one. 16 of the 58 cells are measured. `record-only-harness` at `1087a36` (README md5
+`997e3e3f4798538484c184ca2bad9e8c`, 2,426 lines), driver unchanged at `211189c2`.
