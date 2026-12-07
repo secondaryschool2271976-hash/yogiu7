@@ -493,6 +493,16 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 			if ks.contains(":"):
 				continue
 			var t := typeof(v)
+			if ks == "expect" and t == TYPE_ARRAY:
+				# THE LIST FORM IS THE FORM THE EVALUATOR PARSES. _norm_expect (9366) turns ["query == value"] into the same
+				# Dictionary a dict-form expect gives, and 10 committed cells in 2 files (flip_427_own, p20_flip) are written
+				# that way. Refusing it here refused the WHOLE FILE before a cell ran (measured: flip_427_own, rc=2, nothing
+				# ran), so the driver refused a form it documents. Accepted, with the one shape the evaluator can use: every
+				# item a string carrying "==".
+				for _it in (v as Array):
+					if typeof(_it) != TYPE_STRING or str(_it).find("==") <= 0:
+						bad.append("%s: key 'expect' item %s is not \"query == value\" (the list form the evaluator parses)" % [nm, str(_it).substr(0, 40)])
+				continue
 			if dict_keys.has(ks) and t != TYPE_DICTIONARY:
 				bad.append("%s: key '%s' is %s, must be an object" % [nm, ks, type_string(t)])
 			elif can_keys.has(ks) and t != TYPE_BOOL and t != TYPE_DICTIONARY:
@@ -8134,6 +8144,12 @@ var _rclick_prev := false
 ## then got the default (1) and the cell proved the default, not its declared answer. Hard failure.
 func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 	for wrong in ["dlg_ans", "dlg_answer", "answers", "answer"]:
+		# ENTRY 61b: "answers" and "answer" are the end-of-act pump's keys (_pump_choices reads them at 10576), so a cell
+		# that declares its dialog answer in "jdlg" AND its pump answers in "answers" declared both correctly and was charged
+		# for the second one. Measured on AUDIT DLG C: RED with 2 guards on an honest declaration. The dialog key is named
+		# by jdlg; when it is present the pump keys are not a misnamed dialog answer.
+		if wrong in ["answers", "answer"] and act.has("jdlg"):
+			continue
 		if act.has(wrong):
 			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
 			guard_failures += 1
@@ -10018,7 +10034,10 @@ func _check_expect(duel, sc: Dictionary) -> void:
 	# before evaluating and prints a line, so a reader can see the swap happened. A swap is a new way to
 	# manufacture a green, so ctl_expect_space_swap.json carries a cell that declares the space and holds a
 	# deliberately wrong expectation: it must stay RED. If it reads GREEN the swap is masking.
-	var _swap_space := String(sc.get("expect_space", "")) == "flipper_p0" or String(sc.get("name", "")).find("[Joey expect labels:") >= 0
+	# ENTRY 61: ARMED BY THE EXPLICIT KEY ONLY. The name-fragment disjunct made a string inside a fixture's own name
+	# decide which player a comparison reads: an honest plain-space cell whose name carried the fragment went RED, and a
+	# false plain-space expectation whose name carried it went GREEN (both measured 2026-12-07, audit_guards_a.json).
+	var _swap_space := String(sc.get("expect_space", "")) == "flipper_p0"
 	if _swap_space and not ex.is_empty():
 		var _swapped := {}
 		for _k in ex.keys():
@@ -10808,6 +10827,11 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# player's real choice, not the default one.
 		var opts: Array = duel.dialog_open.get("declare_options", [])
 		var drow: int = 0
+		# ENTRY 51/61b: WHERE THE ROW CAME FROM. The picker branch used to answer with no source at all, so a row taken
+		# straight out of the fixture's declare_picks/answers was charged as a fallback answer - a declared choice that
+		# cannot go green. The row is a declaration when it came from one of those two arrays, and a fallback only when
+		# the arrays were empty and row 0 was taken by default.
+		var _had_row: bool = not picks.is_empty() or not ans.is_empty()
 		if not picks.is_empty():
 			drow = int(picks.pop_front())
 		elif not ans.is_empty():
@@ -10822,7 +10846,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		holder[0] = dval
 		print("  LIVE_CHOICE declare picker: row %d -> value %d (options %s)" % [drow, dval, str(opts).substr(0, 60)])
 		_live_seen.append("declare=row%d->%d" % [drow, dval])
-		_answer(duel, 1)
+		_answer(duel, 1, "declared" if _had_row else "")
 		return
 	if not duel.dialog_open.is_empty() and (duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done")):
 		var ai: int = int(cnt.get("ai", 0))
@@ -10836,14 +10860,16 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 				cnt["dstep"] = dstep + 1
 				print("  LIVE_CHOICE declare cycle: No (%d of %d) for '%s'" % [dstep + 1, want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
 				_live_seen.append("dialog#%d=No(cycle %d/%d)" % [ai + 1, dstep + 1, want_row])
-				_answer(duel, 1)
+				# Inside `ans.is_empty() and not picks.is_empty()`, so both the walking No and the Yes below answer a row the
+				# fixture declared. Charged as a fallback, a declared pick could never go green (entry 51).
+				_answer(duel, 1, "declared")
 				return
 			picks.pop_front()
 			cnt["dstep"] = 0
 			print("  LIVE_CHOICE declare Yes for row %d of '%s'" % [want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
 			_live_seen.append("dialog#%d=Yes(row %d)" % [ai + 1, want_row])
 			cnt["ai"] = ai + 1
-			_answer(duel, 0)
+			_answer(duel, 0, "declared")
 			return
 		# POP the entry we consume: the end-of-scenario _pump_choices reads the same array, so an answer the pump
 		# already used must not still look unused (that produced false PUMP GAPs on cells the pump had answered).

@@ -88,3 +88,22 @@ guard exists to catch and show it fires. A row with one side only is marked UNPR
 - A dishonest-side run for: 426, 1824/1894, 9782, 9809, 9989, 10011, 8028, 9301, 9441, 2135/2146.
 - A PF27 measurement with a dict-form empty expect and no marker (my file was refused for the list-form cell first).
 - A `--control` run for 9809/9835/9862.
+
+## Fixes landed on this branch, with before and after
+
+Driver after the five changes: md5 `8b9636d92b2905d0a2ea004ada3789b3`, 12,280 lines, on top of `f3c7dad`.
+"Before" is always the same cells on `14e14194`.
+
+| change | before (14e14194) | after | cells / logs |
+|---|---|---|---|
+| D. entry 60 cherry-picked (`f921c89`), with one lineage adaptation: it appends `_sc_name` inside `_note_dlg_use`, and on this tree `_sc_name` is a local inside `_run()` - the member is `_sc_cur` (set from the same value at 1793). Without the adaptation the driver does not parse | `flip_j1`: `judged_passed=0 judged_rejected=4 controls_broken=3`, exit 1; `AUDIT NODLG B` RED with `NO AUTO DIALOG` | `flip_j1`: `executed=7 record=7 judged_rejected=0 controls_broken=0`, `DLG UNEXERCISED cells=7`, exit 0; `AUDIT NODLG B` RECORD | flipj1.log -> after_flip_j1.log; audit_a.log -> after_audit_guards_a.log |
+| A. `expect_space` armed by the explicit key only | `AUDIT SPACE B` (honest, plain space, name carries the fragment) RED; `AUDIT SPACE C` (false, name carries it) GREEN | B GREEN, C RED; A and D unchanged (GREEN, RED) | audit_a.log -> after_audit_guards_a.log |
+| A, fixture side: the 3 `flip_j1` cells and their 4 controls declare `expect_space` | cells armed by their name, controls not armed: all 3 cells RED on their expects when the name no longer arms them (flipj1_after60.log), 2 controls `CONTROL BROKEN` | 3 cells RECORD with `EXPECT SPACE:` printed, 4 controls `CONTROL OK` | flipj1_after60.log -> after_flip_j1.log |
+| B. `answers`/`answer` not charged on an `auto_dlg` act that declares `jdlg` | `AUDIT DLG C` 2 guards, one of them `does not read 'answers'` | 1 guard; the wrong-key line is gone. The cell is still RED on a genuine `PUMP GAP` - it also declares `answer_now`, which answers its only dialog, so `answers` really was unused. A cell that proves B's green needs an `auto_dlg` act that also opens a custom prompt; not built | audit_a.log -> after_audit_guards_a.log |
+| C. the picker branch names its source at 10544 / 10558 / 10565 | no red-before cell exists in the corpus (the branch is reached only when a declare dialog opens inside a native resolution) | neutral where it can be measured: `hero3_ss2` GREEN, guards=0, same `DECLARE pick 1 of 2` line before and after | hero3.log -> after_hero3_ss2_3273_3271.log |
+| 3. the list form of `expect` accepted, not deleted | `flip_427_own.json` refused whole: `EXPECT FIELD MALFORMED`, rc=2, nothing ran | 2 cells executed, both GREEN, exit 0; `p20_flip.json` is the other file in this class | flip427.log -> after_flip_427_own.log |
+
+### What the fixes did not close, and one prediction that did not hold
+
+- **The missing-jdlg guard (7933) still makes an honest no-dialog cell red.** `AUDIT NODLG C` (`auto_dlg`, no `jdlg`) is RED with 2 guards after the fixes. So the inversion is half closed: declare the answer and the cell is RECORD, do not declare it and the cell is RED, and the cheapest green is still to drop `auto_dlg` entirely (`AUDIT NODLG A` GREEN, proving nothing). The open list's item 1 is still open.
+- **Entry 60's prediction that the six controls "lose only the guard and read GREEN" does not hold here.** The four `flip_j1` controls read RECORD, because the unexercised-declaration reason applies to a control cell too. They do lose the guard and they do read `CONTROL OK`; they are not counted as passes. That is a finding about entry 60's stated expectation, not a regression: before the fix they were `CONTROL BROKEN`.

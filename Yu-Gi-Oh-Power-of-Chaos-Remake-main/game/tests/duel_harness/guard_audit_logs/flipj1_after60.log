@@ -1,0 +1,159 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 23.2.1-1ubuntu3.1~22.04.3 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 15.0.7, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1334:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5701:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2664:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:97)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio/audio_server.cpp:258)
+
+== CAPABILITY spirit=ABSENT (engine_probe_spirit.gd: probe file missing)
+== GODOT-GUARD before run: no other Godot process alive
+== PRE-FLIGHT CARD SOURCE engine tables (base: /tmp/data/data/common/db/cards.json 1113 ids + custom: res://assets/cards/extra_cards.json 800 ids) union=1913 ids - PF12 checks what the engine loads
+   fixture warning flip_j1.json :: JOEY flip 461 The Immortal of Thunder: its controller gains 3000 LP [Joey expect labels: the flipper's side reads as p0] :: places with jfield :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]
+   fixture warning flip_j1.json :: CONTROL 461: expects no LP gain (must fail) :: places with jfield :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]
+   fixture warning flip_j1.json :: JOEY flip 1435 Lady Assailant of Flames: 3 cards from the top of the Deck removed, 800 damage [Joey expect labels: the flipper's side reads as p0] :: places with jfield :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]
+   fixture warning flip_j1.json :: CONTROL 1435: expects no damage (must fail) :: places with jfield :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]
+   fixture warning flip_j1.json :: JOEY flip 1338 4-Starred Ladybug: opponent's face-up Level 4 destroyed, Level 5 stays [Joey expect labels: the flipper's side reads as p0] :: places with jfield :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]
+  !! WRONG PLAYER (warning, not a refusal): 'JOEY flip 1338 4-Starred Ladybug: opponent's face-up Level 4 destroyed, Level 5 stays [Joey expect labels: the flipper's side reads as p0]' asserts p1.field.1 but this cell's own declarations gave card 395 to player(s) [0] - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it
+   fixture warning flip_j1.json :: CONTROL 1338: expects the Level 4 to survive (must fail) :: places with jfield :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]
+  !! WRONG PLAYER (warning, not a refusal): 'CONTROL 1338: expects the Level 4 to survive (must fail)' asserts p1.field.0 but this cell's own declarations gave card 1504 to player(s) [0] - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it
+   fixture warning flip_j1.json :: CONTROL 1338: expects the Level 5 destroyed (must fail) :: places with jfield :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]
+== PRE-FLIGHT SKIPPED 0 file(s) (not fixtures: a `cases` list, named above with its consumer; counted here so a skip is never silent)
+   pre-flight note: PF20 token exemption ON: ids 1920..1924, derived from spawn_token's own expression (never hardcoded)
+== PF21 UNATTRIBUTABLE claims=8 across 6 file::cell pair(s) / 6 cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: /tmp/pf21_unattributable.txt)
+== PF21 WRONG-PLAYER warnings=2 across 2 file::cell pair(s) / 2 cell name(s): only claims this guard could ATTRIBUTE to a card id (the 8 it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other.
+== PF21 warned pair (file::cell): flip_j1.json::JOEY flip 1338 4-Starred Ladybug: opponent's face-up Level 4 destroyed, Level 5 stays [Joey expect labels: the flipper's side reads as p0]
+== PF21 warned pair (file::cell): flip_j1.json::CONTROL 1338: expects the Level 4 to survive (must fail)
+== PF24 TURN STEP WITHOUT tp steps=0 across 0 cell(s) (a turn step without "tp" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)
+== PF21 UNATTRIBUTABLE dump written to /tmp/pf21_unattributable.txt (8 line(s))
+== PRE-FLIGHT WALK complete files=1 cells=7 rejects=0 (printed only when the walk reached its end; its absence means the walk stopped early)
+== PRE-FLIGHT VERDICT rejected=0 event(s), 0 file-cell pair(s), 0 distinct cell name(s) | files=1 (validated) cells=7 skipped_files=0 no_declared_claim=0 record=0 pf21_pairs=2 pf21_names=2 pf21_unattributable_pairs=6 pf21_unattributable_names=6 | harness=8b9636d92b2905d0a2ea004ada3789b3 lines=12280 (static, counted before any execution)
+== PRE-FLIGHT NO-CLAIM CLASSES st_native=0 other_path=0 nothing=0 uncounted_path=0 | nothing_with_empty_expect=0 | total=0 no_declared_claim=0 | method=static read of each no-claim fixture against the assertion sites _count_declared cannot see (see NOCLAIM_* above; each site is a reader in this file, not a guess)
+== PRE-FLIGHT NO-CLAIM SITES (none: no no-claim cell carries a site)
+== PRE-FLIGHT NO-CLAIM st_native by act kind: -
+== PRE-FLIGHT NO-CLAIM other_path by act kind: -
+== PRE-FLIGHT NO-CLAIM uncounted_path by act kind: -
+== PRE-FLIGHT NO-CLAIM nothing by act kind: -
+== RUN 1/7 'JOEY flip 461 The Immortal of Thunder: its controller gains 3000 LP [Joey expect labels: the flipper's side reads as p0]' (t+0.0s)
+== GAME joey image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME joey
+== joey_data_image=common/duel/joey_image.bin md5=45816925c5c3295b7836ed0bf0f16364 (NOT the image the Joey engine loads; identity is the GAME_LOADED line)
+== ENGINE MODE requested=joey got=joey
+== GAME_LOADED joey engine=joey_presentation_adapter.gd rules=joey native_version=1300 view_image=yugi_image.bin
+=== JOEY flip 461 The Immortal of Thunder: its controller gains 3000 LP [Joey expect labels: the flipper's side reads as p0]
+  SETUP first=0 seed=1234 decks=filler40
+cards: ["37=(original card)", "461=(original card)"]
+mode: game=joey rules_game=joey-engine(joey) class=RefCounted
+before: P0 lp=8000 hand=[37, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[461, 2521, 2522, 2521, 2522] field={  } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  ACT/STEP KEYS: 525 handled keys, derived from this file's own dictionary reads
+  jfield 37.0 -> engine p1 zone 0 +6=0x2 +7=0x2 up=true (declared down=false)
+  jfield 461.0 -> engine p0 zone 0 +6=0x0 +7=0x2 up=false (declared down=true)
+  joey field set: P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "461(fd)@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  note: hand card 37 is declared in `hand` AND placed by this fixture (jst/jst_up/jfield/jplace/jgy), so it is not expected to still be in the hand
+  note: hand card 461 is declared in `hand` AND placed by this fixture (jst/jst_up/jfield/jplace/jgy), so it is not expected to still be in the hand
+  NOTE: this fixture places cards with jfield/jplace/jgy/jst/jst_up; since the reader flip these p values are the players the expects read (pre-migration files have them one player over)
+  ACT KINDS: 100 handled names, derived from this file's own comparisons
+  DLG key=jdlg value=0 (declared)
+   AUTO_TIMEOUT after 300 frames
+!! DLG UNEXERCISED: the act declared answer 0 but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass
+JOEY_FLIP rc=1 before=P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "461(fd)@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+JOEY_FLIP after=P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=11000 hand=[2521, 2522, 2521, 2522] field={ 0: "461@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  !! expected p0.lp == 11000.0, got 8000
+  !! expected p1.lp == 8000.0, got 11000
+== DONE 1/7 'JOEY flip 461 The Immortal of Thunder: its controller gains 3000 LP [Joey expect labels: the flipper's side reads as p0]' FAILED (27.5s)  <-- SLOW late=0
+== SPEED 'JOEY flip 461 The Immortal of Thunder: its controller gains 3000 LP [Joey expect labels: the flipper's side reads as p0]' total=27476ms create=54 start=2 apply=0 setup_idle=8599 setup_tail=18117 act=704
+== CELL 'JOEY flip 461 The Immortal of Thunder: its controller gains 3000 LP [Joey expect labels: the flipper's side reads as p0]' RED (failure_events+2 guards+0 guards_absorbed+0 asserted+2)
+== RUN 2/7 'CONTROL 461: expects no LP gain (must fail)' (t+27.5s)
+== GAME joey image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME joey
+== joey_data_image=common/duel/joey_image.bin md5=45816925c5c3295b7836ed0bf0f16364 (NOT the image the Joey engine loads; identity is the GAME_LOADED line)
+== ENGINE MODE requested=joey got=joey
+== GAME_LOADED joey engine=joey_presentation_adapter.gd rules=joey native_version=1300 view_image=yugi_image.bin
+=== CONTROL 461: expects no LP gain (must fail)
+  SETUP first=0 seed=1234 decks=filler40
+cards: ["37=(original card)", "461=(original card)"]
+mode: game=joey rules_game=joey-engine(joey) class=RefCounted
+before: P0 lp=8000 hand=[37, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[461, 2521, 2522, 2521, 2522] field={  } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  jfield 37.0 -> engine p1 zone 0 +6=0x2 +7=0x2 up=true (declared down=false)
+  jfield 461.0 -> engine p0 zone 0 +6=0x0 +7=0x2 up=false (declared down=true)
+  joey field set: P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "461(fd)@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  note: hand card 37 is declared in `hand` AND placed by this fixture (jst/jst_up/jfield/jplace/jgy), so it is not expected to still be in the hand
+  note: hand card 461 is declared in `hand` AND placed by this fixture (jst/jst_up/jfield/jplace/jgy), so it is not expected to still be in the hand
+  NOTE: this fixture places cards with jfield/jplace/jgy/jst/jst_up; since the reader flip these p values are the players the expects read (pre-migration files have them one player over)
+  DLG key=jdlg value=0 (declared)
+   AUTO_TIMEOUT after 300 frames
+!! DLG UNEXERCISED: the act declared answer 0 but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass
+JOEY_FLIP rc=1 before=P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "461(fd)@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+JOEY_FLIP after=P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=11000 hand=[2521, 2522, 2521, 2522] field={ 0: "461@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+== DONE 2/7 'CONTROL 461: expects no LP gain (must fail)' BROKEN CONTROL (27.5s)  <-- SLOW late=0
+== SPEED 'CONTROL 461: expects no LP gain (must fail)' total=27513ms create=45 start=2 apply=0 setup_idle=8614 setup_tail=18156 act=696
+  !! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a guard): no check of its own failed, so this control cannot detect a wrong result (guard failures kept: 0)
+== CELL 'CONTROL 461: expects no LP gain (must fail)' RED (failure_events+1 guards+0 guards_absorbed+0 asserted+1)
+== RUN 3/7 'JOEY flip 1435 Lady Assailant of Flames: 3 cards from the top of the Deck removed, 800 damage [Joey expect labels: the flipper's side reads as p0]' (t+55.0s)
+== GAME joey image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME joey
+== joey_data_image=common/duel/joey_image.bin md5=45816925c5c3295b7836ed0bf0f16364 (NOT the image the Joey engine loads; identity is the GAME_LOADED line)
+== ENGINE MODE requested=joey got=joey
+== GAME_LOADED joey engine=joey_presentation_adapter.gd rules=joey native_version=1300 view_image=yugi_image.bin
+=== JOEY flip 1435 Lady Assailant of Flames: 3 cards from the top of the Deck removed, 800 damage [Joey expect labels: the flipper's side reads as p0]
+  SETUP first=0 seed=1234 decks=filler40
+cards: ["37=(original card)", "1435=(original card)"]
+mode: game=joey rules_game=joey-engine(joey) class=RefCounted
+before: P0 lp=8000 hand=[37, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[1435, 2521, 2522, 2521, 2522] field={  } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  jfield 37.0 -> engine p1 zone 0 +6=0x2 +7=0x2 up=true (declared down=false)
+  jfield 1435.0 -> engine p0 zone 0 +6=0x0 +7=0x2 up=false (declared down=true)
+  joey field set: P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "1435(fd)@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  note: hand card 37 is declared in `hand` AND placed by this fixture (jst/jst_up/jfield/jplace/jgy), so it is not expected to still be in the hand
+  note: hand card 1435 is declared in `hand` AND placed by this fixture (jst/jst_up/jfield/jplace/jgy), so it is not expected to still be in the hand
+  NOTE: this fixture places cards with jfield/jplace/jgy/jst/jst_up; since the reader flip these p values are the players the expects read (pre-migration files have them one player over)
+  DLG key=jdlg value=0 (declared)
+   AUTO_TIMEOUT after 300 frames
+!! DLG UNEXERCISED: the act declared answer 0 but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass
+JOEY_FLIP rc=1 before=P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "1435(fd)@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+JOEY_FLIP after=P0 lp=7200 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "1435@1500" } gy=[] banish=[2521, 2521, 2521] deck=33 decktop=2522 | phase=2 turn=1
+  !! expected p1.lp == 7200.0, got 8000
+  !! expected p0.lp == 8000.0, got 7200
+== DONE 3/7 'JOEY flip 1435 Lady Assailant of Flames: 3 cards from the top of the Deck removed, 800 damage [Joey expect labels: the flipper's side reads as p0]' FAILED (27.5s)  <-- SLOW late=0
+== SPEED 'JOEY flip 1435 Lady Assailant of Flames: 3 cards from the top of the Deck removed, 800 damage [Joey expect labels: the flipper's side reads as p0]' total=27464ms create=45 start=3 apply=0 setup_idle=8601 setup_tail=18124 act=691
+== CELL 'JOEY flip 1435 Lady Assailant of Flames: 3 cards from the top of the Deck removed, 800 damage [Joey expect labels: the flipper's side reads as p0]' RED (failure_events+2 guards+0 guards_absorbed+0 asserted+2)
+== RUN 4/7 'CONTROL 1435: expects no damage (must fail)' (t+82.5s)
+== GAME joey image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME joey
+== joey_data_image=common/duel/joey_image.bin md5=45816925c5c3295b7836ed0bf0f16364 (NOT the image the Joey engine loads; identity is the GAME_LOADED line)
+== ENGINE MODE requested=joey got=joey
+== GAME_LOADED joey engine=joey_presentation_adapter.gd rules=joey native_version=1300 view_image=yugi_image.bin
+=== CONTROL 1435: expects no damage (must fail)
+  SETUP first=0 seed=1234 decks=filler40
+cards: ["37=(original card)", "1435=(original card)"]
+mode: game=joey rules_game=joey-engine(joey) class=RefCounted
+before: P0 lp=8000 hand=[37, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[1435, 2521, 2522, 2521, 2522] field={  } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  jfield 37.0 -> engine p1 zone 0 +6=0x2 +7=0x2 up=true (declared down=false)
+  jfield 1435.0 -> engine p0 zone 0 +6=0x0 +7=0x2 up=false (declared down=true)
+  joey field set: P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "1435(fd)@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+  note: hand card 37 is declared in `hand` AND placed by this fixture (jst/jst_up/jfield/jplace/jgy), so it is not expected to still be in the hand
+  note: hand card 1435 is declared in `hand` AND placed by this fixture (jst/jst_up/jfield/jplace/jgy), so it is not expected to still be in the hand
+  NOTE: this fixture places cards with jfield/jplace/jgy/jst/jst_up; since the reader flip these p values are the players the expects read (pre-migration files have them one player over)
+  DLG key=jdlg value=0 (declared)
+   AUTO_TIMEOUT after 300 frames
+!! DLG UNEXERCISED: the act declared answer 0 but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass
+JOEY_FLIP rc=1 before=P0 lp=8000 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "1435(fd)@1500" } gy=[] banish=[] deck=36 decktop=2521 | phase=2 turn=1
+JOEY_FLIP after=P0 lp=7200 hand=[2521, 2522, 2521, 2521, 2521] field={ 0: "37@2300" } gy=[] banish=[] deck=35 decktop=2521 | P1 lp=8000 hand=[2521, 2522, 2521, 2522] field={ 0: "1435@1500" } gy=[] banish=[2521, 2521, 2521] deck=33 decktop=2522 | phase=2 turn=1
+== DONE 4/7 'CONTROL 1435: expects no damage (must fail)' BROKEN CONTROL (27.5s)  <-- SLOW late=0
+== SPEED 'CONTROL 1435: expects no damage (must fail)' total=27464ms create=45 start=2 apply=0 setup_idle=8610 setup_tail=18114 act=693
+  !! CONTROL BROKEN (RED, its own verdict - not an assertion failure, not a guard): no check of its own failed, so this control cannot detect a wrong result (guard failures kept: 0)
+== CELL 'CONTROL 1435: expects no damage (must fail)' RED (failure_events+1 guards+0 guards_absorbed+0 asserted+1)
+== RUN 5/7 'JOEY flip 1338 4-Starred Ladybug: opponent's face-up Level 4 destroyed, Level 5 stays [Joey expect labels: the flipper's side reads as p0]' (t+109.9s)
+== GAME joey image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME joey
+== joey_data_image=common/duel/joey_image.bin md5=45816925c5c3295b7836ed0bf0f16364 (NOT the image the Joey engine loads; identity is the GAME_LOADED line)
+== ENGINE MODE requested=joey got=joey
+== GAME_LOADED joey engine=joey_presentation_adapter.gd rules=joey native_version=1300 view_image=yugi_image.bin

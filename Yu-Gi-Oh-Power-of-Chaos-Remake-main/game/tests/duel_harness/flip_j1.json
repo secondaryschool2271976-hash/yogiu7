@@ -35,7 +35,9 @@
    "expect": {
     "p0.lp": 11000,
     "p1.lp": 8000
-   }
+   },
+   "expect_space": "flipper_p0",
+   "note": "expect_space declared: the cell and its control must compare the same side (register entry 61)"
   },
   {
    "hand": [
@@ -72,7 +74,9 @@
    "expect": {
     "p0.lp": 8000
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "expect_space": "flipper_p0",
+   "note": "expect_space declared: the cell and its control must compare the same side (register entry 61)"
   },
   {
    "hand": [
@@ -109,7 +113,9 @@
    "expect": {
     "p1.lp": 7200,
     "p0.lp": 8000
-   }
+   },
+   "expect_space": "flipper_p0",
+   "note": "expect_space declared: the cell and its control must compare the same side (register entry 61)"
   },
   {
    "hand": [
@@ -146,7 +152,9 @@
    "expect": {
     "p1.lp": 8000
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "expect_space": "flipper_p0",
+   "note": "expect_space declared: the cell and its control must compare the same side (register entry 61)"
   },
   {
    "hand": [
@@ -189,7 +197,9 @@
    "expect": {
     "p1.field.0": 0,
     "p1.field.1": 395
-   }
+   },
+   "expect_space": "flipper_p0",
+   "note": "expect_space declared: the cell and its control must compare the same side (register entry 61)"
   },
   {
    "hand": [
@@ -232,7 +242,9 @@
    "expect": {
     "p1.field.0": 1504
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "expect_space": "flipper_p0",
+   "note": "expect_space declared: the cell and its control must compare the same side (register entry 61)"
   },
   {
    "hand": [
@@ -275,7 +287,9 @@
    "expect": {
     "p1.field.1": 0
    },
-   "expect_fail": true
+   "expect_fail": true,
+   "expect_space": "flipper_p0",
+   "note": "expect_space declared: the cell and its control must compare the same side (register entry 61)"
   }
  ]
 }

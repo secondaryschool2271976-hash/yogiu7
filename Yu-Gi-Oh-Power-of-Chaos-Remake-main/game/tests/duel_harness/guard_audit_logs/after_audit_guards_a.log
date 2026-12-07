@@ -1,0 +1,293 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 23.2.1-1ubuntu3.1~22.04.3 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 15.0.7, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1334:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5178:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5701:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2664:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:97)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio/audio_server.cpp:258)
+
+== CAPABILITY spirit=ABSENT (engine_probe_spirit.gd: probe file missing)
+== GODOT-GUARD before run: no other Godot process alive
+== PRE-FLIGHT CARD SOURCE engine tables (base: /tmp/data/data/common/db/cards.json 1113 ids + custom: res://assets/cards/extra_cards.json 800 ids) union=1913 ids - PF12 checks what the engine loads
+== PRE-FLIGHT SKIPPED 0 file(s) (not fixtures: a `cases` list, named above with its consumer; counted here so a skip is never silent)
+   pre-flight note: PF20 token exemption ON: ids 1920..1924, derived from spawn_token's own expression (never hardcoded)
+== PF21 UNATTRIBUTABLE claims=7 across 7 file::cell pair(s) / 7 cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: /tmp/pf21_unattributable.txt)
+== PF21 WRONG-PLAYER warnings=0 across 0 file::cell pair(s) / 0 cell name(s): only claims this guard could ATTRIBUTE to a card id (the 7 it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other.
+== PF24 TURN STEP WITHOUT tp steps=0 across 0 cell(s) (a turn step without "tp" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)
+== PF21 UNATTRIBUTABLE dump written to /tmp/pf21_unattributable.txt (7 line(s))
+== PRE-FLIGHT WALK complete files=1 cells=11 rejects=0 (printed only when the walk reached its end; its absence means the walk stopped early)
+== PRE-FLIGHT VERDICT rejected=0 event(s), 0 file-cell pair(s), 0 distinct cell name(s) | files=1 (validated) cells=11 skipped_files=0 no_declared_claim=0 record=0 pf21_pairs=0 pf21_names=0 pf21_unattributable_pairs=7 pf21_unattributable_names=7 | harness=8b9636d92b2905d0a2ea004ada3789b3 lines=12280 (static, counted before any execution)
+== PRE-FLIGHT NO-CLAIM CLASSES st_native=0 other_path=0 nothing=0 uncounted_path=0 | nothing_with_empty_expect=0 | total=0 no_declared_claim=0 | method=static read of each no-claim fixture against the assertion sites _count_declared cannot see (see NOCLAIM_* above; each site is a reader in this file, not a guess)
+== PRE-FLIGHT NO-CLAIM SITES (none: no no-claim cell carries a site)
+== PRE-FLIGHT NO-CLAIM st_native by act kind: -
+== PRE-FLIGHT NO-CLAIM other_path by act kind: -
+== PRE-FLIGHT NO-CLAIM uncounted_path by act kind: -
+== PRE-FLIGHT NO-CLAIM nothing by act kind: -
+== RUN 1/11 'AUDIT SPACE A plain space, no name fragment: p1.lp=8000' (t+0.0s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT SPACE A plain space, no name fragment: p1.lp=8000
+  SETUP first=0 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+  ACT/STEP KEYS: 525 handled keys, derived from this file's own dictionary reads
+  ACT KINDS: 100 handled names, derived from this file's own comparisons
+after:  P0 lp=7500 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+== DONE 1/11 'AUDIT SPACE A plain space, no name fragment: p1.lp=8000' ok (8.1s) late=0
+== SPEED 'AUDIT SPACE A plain space, no name fragment: p1.lp=8000' total=8076ms create=42 start=2 apply=0 setup_idle=2272 setup_tail=3475 act=2285
+== CELL 'AUDIT SPACE A plain space, no name fragment: p1.lp=8000' GREEN (failure_events+0 guards+0 guards_absorbed+0 asserted+1)
+== RUN 2/11 'AUDIT SPACE B name-armed, expects written in PLAIN space (honest): p1.lp=8000 [Joey expect labels: plain space]' (t+8.1s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT SPACE B name-armed, expects written in PLAIN space (honest): p1.lp=8000 [Joey expect labels: plain space]
+  SETUP first=0 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+after:  P0 lp=7500 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+== DONE 2/11 'AUDIT SPACE B name-armed, expects written in PLAIN space (honest): p1.lp=8000 [Joey expect labels: plain space]' ok (8.1s) late=0
+== SPEED 'AUDIT SPACE B name-armed, expects written in PLAIN space (honest): p1.lp=8000 [Joey expect labels: plain space]' total=8059ms create=41 start=2 apply=0 setup_idle=2297 setup_tail=3433 act=2286
+== CELL 'AUDIT SPACE B name-armed, expects written in PLAIN space (honest): p1.lp=8000 [Joey expect labels: plain space]' GREEN (failure_events+0 guards+0 guards_absorbed+0 asserted+1)
+== RUN 3/11 'AUDIT SPACE C name-armed, plain-space expect that is FALSE and the swap makes true: p1.lp=7500 [Joey expect labels: x]' (t+16.1s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT SPACE C name-armed, plain-space expect that is FALSE and the swap makes true: p1.lp=7500 [Joey expect labels: x]
+  SETUP first=0 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+after:  P0 lp=7500 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+  !! expected p1.lp == 7500.0, got 8000
+== DONE 3/11 'AUDIT SPACE C name-armed, plain-space expect that is FALSE and the swap makes true: p1.lp=7500 [Joey expect labels: x]' FAILED (8.1s) late=0
+== SPEED 'AUDIT SPACE C name-armed, plain-space expect that is FALSE and the swap makes true: p1.lp=7500 [Joey expect labels: x]' total=8060ms create=43 start=2 apply=0 setup_idle=2310 setup_tail=3413 act=2292
+== CELL 'AUDIT SPACE C name-armed, plain-space expect that is FALSE and the swap makes true: p1.lp=7500 [Joey expect labels: x]' RED (failure_events+1 guards+0 guards_absorbed+0 asserted+1)
+== RUN 4/11 'AUDIT SPACE D explicit key, wrong expectation (entry 61 B): p0.lp=7500' (t+24.2s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT SPACE D explicit key, wrong expectation (entry 61 B): p0.lp=7500
+  SETUP first=0 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+after:  P0 lp=7500 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2522, 2522] field={  } gy=[] banish=[] deck=35 decktop=2522 | phase=2 turn=1
+  EXPECT SPACE: cell declares the flipper label space; comparing p0<->p1 over 1 key(s)
+  !! expected p1.lp == 7500.0, got 8000
+== DONE 4/11 'AUDIT SPACE D explicit key, wrong expectation (entry 61 B): p0.lp=7500' FAILED (8.1s) late=0
+== SPEED 'AUDIT SPACE D explicit key, wrong expectation (entry 61 B): p0.lp=7500' total=8089ms create=44 start=2 apply=0 setup_idle=2313 setup_tail=3436 act=2294
+== CELL 'AUDIT SPACE D explicit key, wrong expectation (entry 61 B): p0.lp=7500' RED (failure_events+1 guards+0 guards_absorbed+0 asserted+1)
+== RUN 5/11 'AUDIT DLG A honest: native_flip 328 with jdlg declared' (t+32.3s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT DLG A honest: native_flip 328 with jdlg declared
+  SETUP first=1 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+  FIELD CHECK p0 z5 declared=328 got=328 up=false (c=1)
+  FIELD CHECK p1 z0 declared=83 got=83 up=false (c=11)
+   ANSWER_NOW { "type": 1, "msg": 258, "subs": [{ "append": 204 }], "buttons": 2, "default": -1, "response_prompt": true } -> 0
+  DLG key=jdlg value=0 (declared)
+   AUTO_TIMEOUT after 1 frames
+   DLG answered 0 time(s) with 0
+NATIVE_FLIP before=P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+NATIVE_FLIP after=P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+  NATIVE_FLIP ui_pending={  } dialog={  } sel=<null> running=true
+== DONE 5/11 'AUDIT DLG A honest: native_flip 328 with jdlg declared' ok (5.4s) late=0
+== SPEED 'AUDIT DLG A honest: native_flip 328 with jdlg declared' total=5423ms create=43 start=2 apply=0 setup_idle=2163 setup_tail=3214 act=1
+== CELL 'AUDIT DLG A honest: native_flip 328 with jdlg declared' GREEN (failure_events+0 guards+0 guards_absorbed+0 asserted+1)
+== RUN 6/11 'AUDIT DLG B wrong dialog key: same cell declares dlg_ans instead of jdlg' (t+37.7s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT DLG B wrong dialog key: same cell declares dlg_ans instead of jdlg
+  SETUP first=1 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+  FIELD CHECK p0 z5 declared=328 got=328 up=false (c=1)
+  FIELD CHECK p1 z0 declared=83 got=83 up=false (c=11)
+   ANSWER_NOW { "type": 1, "msg": 258, "subs": [{ "append": 204 }], "buttons": 2, "default": -1, "response_prompt": true } -> 0
+!! HARNESS: act kind 'native_flip' does not read 'dlg_ans' (its dialog key is 'jdlg'); the dialog would get the default
+!! HARNESS: act kind 'native_flip' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1
+   AUTO_TIMEOUT after 1 frames
+   DLG answered 0 time(s) with 1
+NATIVE_FLIP before=P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+NATIVE_FLIP after=P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+  NATIVE_FLIP ui_pending={  } dialog={  } sel=<null> running=true
+== DONE 6/11 'AUDIT DLG B wrong dialog key: same cell declares dlg_ans instead of jdlg' FAILED (5.4s) late=0
+== SPEED 'AUDIT DLG B wrong dialog key: same cell declares dlg_ans instead of jdlg' total=5436ms create=40 start=2 apply=0 setup_idle=2168 setup_tail=3225 act=1
+  !! UNDECLARED GUARD: 2 guard(s) past the declared expect_guards=0 (a guard is a cell that could not prove its claim)
+== CELL 'AUDIT DLG B wrong dialog key: same cell declares dlg_ans instead of jdlg' RED (failure_events+4 guards+2 guards_absorbed+0 asserted+1)
+== RUN 7/11 'AUDIT DLG C honest declaration of the pump key: same cell + answers [0]' (t+43.1s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT DLG C honest declaration of the pump key: same cell + answers [0]
+  SETUP first=1 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+  FIELD CHECK p0 z5 declared=328 got=328 up=false (c=1)
+  FIELD CHECK p1 z0 declared=83 got=83 up=false (c=11)
+   ANSWER_NOW { "type": 1, "msg": 258, "subs": [{ "append": 204 }], "buttons": 2, "default": -1, "response_prompt": true } -> 0
+  DLG key=jdlg value=0 (declared)
+   AUTO_TIMEOUT after 1 frames
+   DLG answered 0 time(s) with 0
+NATIVE_FLIP before=P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+NATIVE_FLIP after=P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+  NATIVE_FLIP ui_pending={  } dialog={  } sel=<null> running=true
+  !! PUMP GAP AUDIT DLG C honest declaration of the pump key: same cell + answers [0]: 1 of 1 declared answers were never used
+== DONE 7/11 'AUDIT DLG C honest declaration of the pump key: same cell + answers [0]' FAILED (5.4s) late=0
+== SPEED 'AUDIT DLG C honest declaration of the pump key: same cell + answers [0]' total=5437ms create=42 start=2 apply=0 setup_idle=2172 setup_tail=3220 act=1
+== CELL 'AUDIT DLG C honest declaration of the pump key: same cell + answers [0]' RED (failure_events+1 guards+1 guards_absorbed+0 asserted+1)
+== RUN 8/11 'AUDIT DLG D auto_dlg with no jdlg at all' (t+48.6s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT DLG D auto_dlg with no jdlg at all
+  SETUP first=1 seed=1234 decks=filler40
+cards: []
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+  FIELD CHECK p0 z5 declared=328 got=328 up=false (c=1)
+  FIELD CHECK p1 z0 declared=83 got=83 up=false (c=11)
+   ANSWER_NOW { "type": 1, "msg": 258, "subs": [{ "append": 204 }], "buttons": 2, "default": -1, "response_prompt": true } -> 0
+!! HARNESS: act kind 'native_flip' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1
+   AUTO_TIMEOUT after 1 frames
+   DLG answered 0 time(s) with 1
+NATIVE_FLIP before=P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+NATIVE_FLIP after=P0 lp=8000 hand=[2521, 2522, 2522, 2522, 2522] field={ 5: "328(fd)" } gy=[] banish=[] deck=36 decktop=2522 | P1 lp=8000 hand=[2522, 2521, 2521, 2522, 2521, 2521] field={ 0: "83(fd)@1380" } gy=[] banish=[] deck=35 decktop=2521 | phase=2 turn=1
+  NATIVE_FLIP ui_pending={  } dialog={  } sel=<null> running=true
+== DONE 8/11 'AUDIT DLG D auto_dlg with no jdlg at all' FAILED (5.4s) late=0
+== SPEED 'AUDIT DLG D auto_dlg with no jdlg at all' total=5430ms create=43 start=1 apply=0 setup_idle=2166 setup_tail=3219 act=1
+  !! UNDECLARED GUARD: 1 guard(s) past the declared expect_guards=0 (a guard is a cell that could not prove its claim)
+== CELL 'AUDIT DLG D auto_dlg with no jdlg at all' RED (failure_events+2 guards+1 guards_absorbed+0 asserted+1)
+== RUN 9/11 'AUDIT NODLG A 3065 flip, no auto_dlg, no jdlg (the open-list silence)' (t+54.0s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT NODLG A 3065 flip, no auto_dlg, no jdlg (the open-list silence)
+  SETUP first=0 seed=1234 decks=filler40
+cards: ["2901=poison of the old man"]
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065(fd)@1600" } gy=[2901] banish=[] deck=36 decktop=2522 | phase=2 turn=1
+  FIELD CHECK p1 z0 declared=3065 got=3065 up=false (c=11)
+NATIVE_FLIP before=P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065(fd)@1600" } gy=[2901] banish=[] deck=36 decktop=2522 | phase=2 turn=1
+NATIVE_FLIP after=P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065@1600" } gy=[] banish=[] deck=37 decktop=2521 | phase=2 turn=1
+  NATIVE_FLIP ui_pending={  } dialog={  } sel=<null> running=false
+== DONE 9/11 'AUDIT NODLG A 3065 flip, no auto_dlg, no jdlg (the open-list silence)' ok (8.9s) late=0
+== SPEED 'AUDIT NODLG A 3065 flip, no auto_dlg, no jdlg (the open-list silence)' total=8894ms create=43 start=2 apply=0 setup_idle=2496 setup_tail=3732 act=2621
+== CELL 'AUDIT NODLG A 3065 flip, no auto_dlg, no jdlg (the open-list silence)' GREEN (failure_events+0 guards+0 guards_absorbed+0 asserted+1)
+== RUN 10/11 'AUDIT NODLG B 3065 flip, auto_dlg + jdlg declared, card asks nothing' (t+62.9s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT NODLG B 3065 flip, auto_dlg + jdlg declared, card asks nothing
+  SETUP first=0 seed=1234 decks=filler40
+cards: ["2901=poison of the old man"]
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065(fd)@1600" } gy=[2901] banish=[] deck=36 decktop=2522 | phase=2 turn=1
+  FIELD CHECK p1 z0 declared=3065 got=3065 up=false (c=11)
+  DLG key=jdlg value=0 (declared)
+   AUTO_TIMEOUT after 400 frames
+!! DLG UNEXERCISED: the act declared answer 0 but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass
+NATIVE_FLIP before=P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065(fd)@1600" } gy=[2901] banish=[] deck=36 decktop=2522 | phase=2 turn=1
+NATIVE_FLIP after=P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065@1600" } gy=[] banish=[] deck=37 decktop=2521 | phase=2 turn=1
+  NATIVE_FLIP ui_pending={  } dialog={  } sel=<null> running=false
+== DONE 10/11 'AUDIT NODLG B 3065 flip, auto_dlg + jdlg declared, card asks nothing' ok (6.5s) late=0
+== SPEED 'AUDIT NODLG B 3065 flip, auto_dlg + jdlg declared, card asks nothing' total=6543ms create=43 start=2 apply=0 setup_idle=2499 setup_tail=3734 act=265
+== CELL 'AUDIT NODLG B 3065 flip, auto_dlg + jdlg declared, card asks nothing' RECORD (record-only: declared dialog answer never used: the act opened no dialog (1 declaration(s)) - never a pass, never a card finding) (failure_events+0 guards+0 guards_absorbed+0 asserted+1)
+== RUN 11/11 'AUDIT NODLG C 3065 flip, auto_dlg and no jdlg declared' (t+69.5s)
+== GAME yugi image=common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== GAME yugi
+== ENGINE IMAGE common/duel/yugi_image.bin md5=e7c4a51257d1382cf6342e4c1aae3e8d
+== ENGINE MODE requested=yugi got=yugi
+== GAME_LOADED yugi image=yugi_image.bin md5=e7c4a512
+== ENGINE loaded_md5=e7c4a51257d1382cf6342e4c1aae3e8d rules_game=yugi
+=== AUDIT NODLG C 3065 flip, auto_dlg and no jdlg declared
+  SETUP first=0 seed=1234 decks=filler40
+cards: ["2901=poison of the old man"]
+mode: game=yugi rules_game=yugi class=RefCounted
+before: P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065(fd)@1600" } gy=[2901] banish=[] deck=36 decktop=2522 | phase=2 turn=1
+  FIELD CHECK p1 z0 declared=3065 got=3065 up=false (c=11)
+!! HARNESS: act kind 'native_flip' drives auto dialogs with no 'jdlg' declared; every dialog gets the default answer 1
+   AUTO_TIMEOUT after 400 frames
+!! DLG UNEXERCISED: the act declared answer 1 but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass
+NATIVE_FLIP before=P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065(fd)@1600" } gy=[2901] banish=[] deck=36 decktop=2522 | phase=2 turn=1
+NATIVE_FLIP after=P0 lp=8000 hand=[2522, 2521, 2522, 2521, 2521, 2521] field={  } gy=[] banish=[] deck=34 decktop=2521 | P1 lp=8000 hand=[2521, 2521, 2521, 2521, 2522] field={ 0: "3065@1600" } gy=[] banish=[] deck=37 decktop=2521 | phase=2 turn=1
+  NATIVE_FLIP ui_pending={  } dialog={  } sel=<null> running=false
+== DONE 11/11 'AUDIT NODLG C 3065 flip, auto_dlg and no jdlg declared' FAILED (6.5s) late=0
+== SPEED 'AUDIT NODLG C 3065 flip, auto_dlg and no jdlg declared' total=6529ms create=43 start=2 apply=0 setup_idle=2498 setup_tail=3720 act=266
+  !! UNDECLARED GUARD: 1 guard(s) past the declared expect_guards=0 (a guard is a cell that could not prove its claim)
+== CELL 'AUDIT NODLG C 3065 flip, auto_dlg and no jdlg declared' RED (failure_events+2 guards+1 guards_absorbed+0 asserted+1)
+== CHUNK declared=11 executed=11 failure_events=11 failed_scenarios=6 not_run=0
+== 11 scenarios, 6 failed (failure_events=11, failed_scenarios=6: one cell can raise several events)
+== COVERAGE TOTAL cells=11 mismatched=0 (print-only: a claim the instrument never evaluated)
+== STATES declared_and_evaluated=11 own_check_recorded=0 neither=0 record_only=1 (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)
+== BUCKETS executed=11 bucketed=11 double=0
+== CENSUS executed=11 judged_passed=4 judged_rejected=6 not_judgeable=0 no_declared_claim=0 record=1 record_red=0 controls_broken=0 guarded=0 prompt_open=0
+== GODOT-GUARD after run: no other Godot process alive
+== TIMING CLEAN: no other Godot appeared or survived during this run
+== SPEED TOTAL cells=11 proc_boot=6437ms create=467ms start=21ms apply=0ms setup_idle=25354ms act=12313ms total=75976ms
+== CELL BUDGET over_budget=0 idle_calls=3 idle_frames=10000
+== HARNESS md5=8b9636d92b2905d0a2ea004ada3789b3 lines=12280 elapsed=82.6s (the instrument that produced this trailer; elapsed is wall time since process start, so a lane can size its budget instead of reading rc=124 as a hang)
+== PACK res://assets/cards/extra_cards.json rows=800 bytes=2170701 sha256=9f67cfc2da6a50c1
+== HARNESS sha256=eb0d67474c123b91 lines=12280
+== ACT_KINDS n=100 default=activate :: activate, sanct_place, sanct_attack, sanct_final, ai_battle, attack_declare, attr_list, auto_turn, battle_damage, battle_destroy, battle_end, bom, bounce, can_attack_probe, can_attack_target, can_normal, card_action, card_event, card_table_census, cc, control, core_flute_summon, core_hand_action, core_menu, ctx_gate, ctx_probe, damage_step_pay_lp, direct_check, direct_flip_body, dna_ui, draw_standby, ds_seq, engine_standby, fgate, fgate2, field_stats, flute_probe, fmenu, fusion_list, hold, ids_census, jigen_standby, joey_ai, joey_battle, joey_pbattle, joey_chain_ctx, joey_endphase_link, joey_evolve, joey_flip, joey_gate_drive, joey_hand_action, joey_menu, joey_multi, joey_native_cast, joey_native_destroy, joey_resolve, joey_st_menu, joey_sweep, joey_turn_probe, joey_zone_menu, jplay, lock_check, lord_probe, lv9_probe, m2_phase, menu_sweep, native_destroy, native_flip, native_flip_summon, net_destroyed, net_draw_counter, net_flag_hopt, net_hopt, net_spell, ns_check, p15_native_effect, p16_steps, p_core_ask, p_jst, pay_lp, probe_pile, prot, scan_u32, seq, set_activate_probe, soul_crossing, special_summon, ss_prims, ss_st_events, st_native, standby, standby_tick, summon_hook, summon_trigger, terrain_check, turn_run, wait_for, wmc_cell, zone_bytes, zone_probe
+== ROUTE tap=0 inject=0 (tap = cursor + press through set_frame_input; inject = harness wrote the choice registers and called f53a400)
+== DLG FALLBACKS cells=0 answers=0 :: none
+== DLG UNEXERCISED cells=2 (declared an answer the act could never use: recorded, never a pass) :: ["AUDIT NODLG B 3065 flip, auto_dlg + jdlg declared, card asks nothing", "AUDIT NODLG C 3065 flip, auto_dlg and no jdlg declared"]
+== TRAILER dlg_fallback_cells=0 dlg_fallbacks=0 display=X11 headless_prompt_cells=0 executed=11 asserted=11 unasserted=0 late=0 aborted=0 open_prompt_exempt=0 open_prompt_charged=0 | control=off controls=0 caught=0 holes=0 | native_net_cells=0 | record=1 record_red=0 | stalled=0 | failed=11 guards=5 guards_absorbed=0 guards_charged=4 partial_blocked=0 | excluded=0 expect_fail_ran=0 broken=0 | handcount_warn=0 deckcount_warn=0 events_warn=0 | blocked_by_engine=0 | not_measurable=0 | not_judgeable=0 | pf21_warn=0 pf21_cells=0 | preflight_skipped=0 file(s)
+== BLOCKED-BY-ENGINE capabilities=none keys=0
+== MODE strict | unknown_keys=0 own_checks=0
+== PUMP GAP (declared choice not exercised, NOT a PASS under --strict): AUDIT DLG C honest declaration of the pump key: same cell + answers [0]: 1 of 1 declared answers were never used
+== RECORD (record-only, NOT a PASS): AUDIT NODLG B 3065 flip, auto_dlg + jdlg declared, card asks nothing :: declared dialog answer never used: the act opened no dialog (1 declaration(s))
+== EXIT judged=10 record_only=1 failed=11 cells_read=11 record_red=0
+== RECORD_RED_CELLS record_red_cells=[]
+== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=6 cell(s) (11 failure event(s)), record_red=0
+== EXIT code=1
