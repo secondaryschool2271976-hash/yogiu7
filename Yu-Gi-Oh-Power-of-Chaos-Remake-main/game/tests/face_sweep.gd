@@ -97,6 +97,11 @@ func _run() -> void:
 			if rp != "" and FileAccess.file_exists(rp):
 				hit = "%s -> %s" % [c, rp]
 				break
+			# El arte tambien vive dentro de arabic_cards.zip, que no es un fichero suelto: se
+			# pregunta a Assets si tiene la entrada, que es como lo resuelve el juego.
+			if Assets.has_method("_has_card_pack_entry") and bool(Assets.call("_has_card_pack_entry", c)):
+				hit = "%s -> card pack (zip)" % c
+				break
 		var reason := ""
 		if hit == "":
 			reason = "MISSING"
