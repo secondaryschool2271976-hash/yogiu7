@@ -2185,6 +2185,14 @@ static func on_end_phase(duel, turn_p: int) -> void:
 					var lw_z: int = z
 					CustomDuelOps.optional_effect(duel, lw_p, 3074, func() -> void:
 						CustomDuelOps.change_position(duel, lw_p, lw_z, 0 if not CustomDuelOps.is_atk_pos(duel, lw_p, lw_z) else 1, -1))
+				elif cid == 3231: # Yubel - Terror Incarnate: "During your End Phase: Destroy all other monsters on the field."
+					if CustomDuelOps.is_face_up(duel, pl, z) and not CustomDuelOps.is_skill_drain_active(duel) and not bool(zf.get("negated", false)):
+						for dp in 2:
+							for dz in 5:
+								if dp == (pl & 1) and dz == z:
+									continue
+								if CustomDuelOps.zone_idx(duel, dp, dz) != 0:
+									CustomDuelOps.destroy_zone(duel, dp, dz)
 				elif cid == 3230: # Yubel: "During your End Phase: Tribute 1 other monster or destroy this card."
 					# Mandatory. With another monster to offer the player chooses yes (Tribute one) or no (Yubel dies);
 					# with nothing to offer there is no question and the card destroys itself.
