@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "Bagworm 1255 destroyed in battle: destroyer loses 500/500",
+   "name": "Bagworm 1255 battle-destroy record: the destroyer loses 500/500 (the record does not move the card; see the act doc)",
    "field": [
     [
      {
@@ -34,7 +34,7 @@
    }
   },
   {
-   "name": "Slate Warrior 1254 destroyed in battle: destroyer loses 500/500",
+   "name": "Slate Warrior 1254 battle-destroy record: the destroyer loses 500/500 (the record does not move the card; see the act doc)",
    "field": [
     [
      {
@@ -67,7 +67,7 @@
    }
   },
   {
-   "name": "Rigras Leever 1256 destroyed in battle: destroyer loses 500/500 (printed text)",
+   "name": "Rigras Leever 1256 battle-destroy record: the destroyer loses 500/500, printed text (the record does not move the card)",
    "field": [
     [
      {

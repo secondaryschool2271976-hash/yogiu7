@@ -1,0 +1,47 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 2870 Pyramid Turtle: real battle death via battle_destroy_flow - the card dies, the effect summons a Zombie",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2566,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "deck_top": [
+    [
+     2941,
+     2678
+    ],
+    []
+   ],
+   "act": {
+    "p": 1,
+    "card": 2566,
+    "kind": "battle_destroy_flow",
+    "dp": 0,
+    "dz": 0,
+    "ap": 1,
+    "az": 0,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.present.0": false,
+    "p0.grave.has:2870": true,
+    "p0.present.1": true,
+    "p0.field.1": 2678
+   }
+  }
+ ],
+ "_note": "DELIBERATELY OUT OF THE CORPUS (probes/ is outside the directory the census globs), but no longer expected red. It asserts the field-occupancy signal this probe treats as authoritative: bit 18 (0x40000) of the zone entry, which is the flag the engine's own detach clears (duel_port_a.gd:591, f4054b0 step 3). It does NOT assert p0.field.0 == 0: a zone word's low 12 bits are a RECORD INDEX and they linger after the card leaves, so `p0.field.Z` answers 'which card does this zone name', not 'is it occupied'. Measured 2026-12-07: index 1485 still in p0 zone 0, id 2870 in the GY, bit 18 clear. The occupancy field it trusts is bit 1 of the zone flags byte at +7 (reader `pN.present.Z`), which is the only field that differed between the dead zone and a live one in the measurement printed in the act."
+}

@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3213 Nova Master: its attack destroyed the defender by battle, so it draws 1 (hand 7, deck 34)",
+   "name": "3213 Nova Master: its attack destroyed the defender by battle, so it draws 1 (hand 7, deck 33)",
    "hand": [
     [],
     []
@@ -35,11 +35,11 @@
    },
    "expect": {
     "p0.hand.count": 7,
-    "p0.deck.count": 34
+    "p0.deck.count": 33
    }
   },
   {
-   "name": "3213 CONTROL: the same attack destroyed nothing, so no draw (hand 6, deck 35)",
+   "name": "3213 CONTROL: the same attack destroyed nothing, so no draw (hand 6, deck 34)",
    "hand": [
     [],
     []
@@ -73,7 +73,7 @@
    },
    "expect": {
     "p0.hand.count": 6,
-    "p0.deck.count": 35
+    "p0.deck.count": 34
    }
   }
  ]

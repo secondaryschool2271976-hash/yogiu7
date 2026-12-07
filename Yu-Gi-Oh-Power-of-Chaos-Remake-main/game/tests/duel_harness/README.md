@@ -33,6 +33,30 @@ Cards are numeric internal ids or the English name of an extra card (ids 2500+).
 `expect`: queries such as `p1.lp`, `p0.field.0` (card id in zone), `p0.grave.has:81`, `p0.hand.count`.
 Duels start in Main Phase 1, turn 1; override with `"phase"`.
 
+## Reading a zone: three separate questions, three different fields
+
+A board comparison that gets any of these wrong reports a difference that is not there, or misses one that is.
+
+- **`pN.field.Z` answers "which card does this zone name", never "is it occupied".** The low 12 bits of a zone word
+  are a **record index**, not a card id: resolve through `cards.id_of(index)` (`zone_idx()` is `entry & 0xfff`,
+  `zone_id()` is `cards.id_of(that)`). Measured 2026-12-07 on Pyramid Turtle 2870 after a battle death: the GY held
+  2870 while zone 0 still read index 1485, so `p0.field.0` kept naming a card that had left the field.
+- **Occupancy is bit 1 of the flags byte at zone+7** (`pN.present.Z`). It is a measured correlate, not a decoded
+  engine flag: after that death zone 0 read `+6=0x2 +7=0x10` and a freshly summoned card in zone 1 read `+6=0x2
+  +7=0x12`. If the engine is later shown to use another field, change the reader, not the cells.
+- **Bit 18 of the zone word (0x40000) is NOT occupancy**, even though the engine's own detach (op 0x7a, f4054b0 step
+  3) clears it. Measured: it was clear in both the dead zone and the live one. Do not use it to decide whether a
+  card is on the field.
+- A cell that asks "is this zone free" should compare `pN.present.Z`, and a cell that asks "did the right card
+  arrive" should compare the card id. Two identical boards must not look different because an index lingered.
+
+## `frame()` in GAME_NORMAL never calls `exec_commands`
+
+`duel.frame()` runs `f53dbf0`, which is the turn state machine. On `GAME_NORMAL` it does not drain the command queue
+on its own the way the headless path does, so a cell that assumes "the queue drains by itself after a few frames"
+is wrong: commands issued by a handler stay in `QUEUE_COUNT` until something calls `exec_commands()`. Measured
+2026-12-07: 14,000 idle frames left the queue untouched while 21 explicit `exec_commands()` calls emptied it.
+
 ## What it covers
 
 - `CustomCardEffects.can_activate`, `resolve_chain_link`, `can_special_summon`, `special_summon` on the Core engine,
@@ -40,6 +64,13 @@ Duels start in Main Phase 1, turn 1; override with `"phase"`.
 - The state after resolution (piles, zones, LP).
 
 ## What it does not cover
+
+- **No item geometry.** There is no rectangle anywhere in the driver: a cell cannot say "click the third item in this
+  menu". It can hover a card or zone and read the action MASK the engine computes for that hover
+  (`f5710d0(0, 0, hover_index)`, exposed as `pN.hovermask` by `act.kind = "hover_field"`), and it can click a mask bit,
+  but which row of a menu that bit selects is the engine's choice, not the cell's. So: a claim of the form "this
+  option was NOT offered" is writable (the bit is clear); a claim that depends on one specific row of a multi-row menu
+  sharing a mask is not. Do not write a cell against geometry that does not exist.
 
 - The engine's own activation flow: chain building, chain responses, timing windows, triggers firing from real
   summons or battles, UI prompts and animations.

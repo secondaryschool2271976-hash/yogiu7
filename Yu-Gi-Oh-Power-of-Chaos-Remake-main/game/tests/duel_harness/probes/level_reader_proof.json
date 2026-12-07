@@ -1,0 +1,71 @@
+{
+ "scenarios": [
+  {
+   "name": "LEVEL READER PROOF 2870 Pyramid Turtle: declares level 3 (deliberately wrong, must be RED)",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 2870,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.level.0": 3
+   }
+  },
+  {
+   "name": "LEVEL READER PROOF 2870 Pyramid Turtle: declares level 4 (the true level, GREEN)",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 2870,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.level.0": 4
+   }
+  },
+  {
+   "name": "LEVEL READER PROOF 2870 Pyramid Turtle: declares level 5 (deliberately wrong, must be RED)",
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "field_stats",
+    "p": 0,
+    "z": 0,
+    "card": 2870,
+    "loc": "field"
+   },
+   "expect": {
+    "p0.level.0": 5
+   }
+  }
+ ],
+ "_note": "Proves the level expect reader can both pass and FAIL: 2870 Pyramid Turtle is level 4, so the cell declaring 4 is green and the two declaring 3 and 5 are deliberately red. Lives in probes/ so the corpus glob never runs it."
+}

@@ -48,6 +48,7 @@ const ACT_KINDS := [
 	"battle_damage",
 	"damage_calc",
 	"battle_destroy",
+	"battle_destroy_flow",
 	"battle_end",
 	"bom",
 	"bounce",
@@ -75,6 +76,9 @@ const ACT_KINDS := [
 	"fgate2",
 	"field_stats",
 	"flute_probe",
+	"return_to_deck",
+	"pump_optional",
+	"hover_field",
 	"fmenu",
 	"fusion_list",
 	"hold",
@@ -115,6 +119,7 @@ const ACT_KINDS := [
 	"ns_check",
 	"p15_native_effect",
 	"p16_steps",
+	"p_core_ask",
 	"p_jst",
 	"pay_lp",
 	"probe_pile",
@@ -159,6 +164,18 @@ var _dlg_seen := 0
 ## Reset per scenario with _dlg_seen. A prompt answered by a hook (net_test_hook, Joey custom_prompt) or by a direct
 ## answer_dialog call is NOT logged here; that gap is stated in the key table, not hidden.
 var _prompt_log: Array = []
+## PROMPT-ANSWER PROVENANCE (parent order 2026-12-06 23:39, widened 23:44). Every dialog answer carries where its
+## value came from: "declared" = the scenario named it for this prompt (act["dlg_ans"], stp["jdlg"], an answers
+## element, a dlg_map entry). "" = a fallback (get(key, default) or a bare literal), i.e. nobody named this answer.
+## A fallback answer is a GUARD and can never be a PASS: the cell proved the runner's default, not its claim.
+## The measured shape this exists to kill: "Chain another card?" answered No by the driver's own rule, which
+## silently declined the very trap the cell was written to exercise.
+var _dlg_fallback_here := 0
+## The prompts behind this cell's fallbacks, printed at the verdict and in the end-of-run block: a count with no
+## prompt ids is a number a reader cannot check.
+var _dlg_fallback_prompts := []
+var _dlg_fallback_cells := {}
+var _dlg_fallback_total := 0
 var _dlg_map := {}
 var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this scenario has answered
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
@@ -170,10 +187,11 @@ var characterized := 0
 var _cards_by_name := {}
 # Unified live-expect bookkeeping (see _check_expect). All additive, test-only.
 var _control := false        # --control: flip every expect and require the check to fail
+var _hover_mask := -1   # the action mask the engine computed for the last hover_field act
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
+const KNOWN_KEYS := ["act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "expect_space", "picks"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -191,6 +209,8 @@ var _expect_fail_ran := 0     # expect_fail scenarios that RAN (renamed from _co
 var _broken := 0              # expect_fail controls that unexpectedly passed: a RED of their own
 var _in_control := false      # inside an expect_fail scenario, so a printed failure is the expected one
 var _controls := 0           # flipped keys evaluated
+var _route_tap := 0            # cells driven by a real tap (cursor + press through set_frame_input)
+var _route_inject := 0         # cells driven by the harness writing the choice registers itself
 var _control_caught := 0     # flipped keys that the check correctly rejected
 var _control_holes := 0      # flipped keys that were wrongly accepted (check is not trustworthy)
 var _late_checks := 0
@@ -209,6 +229,13 @@ var _partial_blocked: Dictionary = {}  # cells that had SOME expect keys blocked
 var _headless_prompt_cells: Array[String] = []  # cells that depend on a player choice, seen in a headless run
 var _ran_keys: Dictionary = {}  # expect-family keys a reader actually consumed this cell (for the declared-vs-evaluated audit)
 var _open_exempt: Array[String] = []  # scenarios that ended with a prompt open and were exempted by msg id (trailer reports the count and the id)        # scenarios whose expect only ran at end-of-scenario (handler returned early)
+## AN UNANSWERED PROMPT IS NOT "THE CARD DID NOTHING". A cell that ends with a prompt still open used to
+## land in the same RED bucket as a cell whose card did nothing, and the only marker was one log line. The
+## charge stays a failure (guard_failures and failures both move); what changed is that the cell now has its
+## own verdict word, its own bucket and a count on CENSUS and on the trailer, so a reader cannot read the
+## harness failing to answer as a card finding. Recorded so every such cell is named, not only counted.
+var _open_charged: Array[String] = []
+var _open_prompt_here: String = ""  # non-empty = this cell ended with a prompt still open (the description)
 var _sc_ok := false        # set by every normal return of _scenario: a GDScript runtime error aborts the handler and leaves it false
 ## META_SELFTEST_PATCH_0006: set when a scenario never reached its act (board guard, refused act kind). The guard that
 ## stopped it already failed the cell and named the cause; _finish_expect must not fail it again for "asserting nothing".
@@ -257,7 +284,7 @@ var _pump_gaps: Array = []   # "scenario: what the choice pump skipped or left o
 const ARG_VALUE_NAMES := ["data", "scenarios", "only", "game", "preflight", "cell-budget", "pf-dump"]
 ## Bare flags (presence only) that this file or its runners pass. --strict is the default and is accepted so
 ## corpus.sh keeps working; --control and --lenient are read by the runner below.
-const ARG_BARE_NAMES := ["control", "lenient", "strict"]
+const ARG_BARE_NAMES := ["control", "lenient", "strict", "allow-unjudged"]
 
 var _argv: Dictionary = {}
 var _argv_seen: Dictionary = {}
@@ -496,6 +523,16 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 			if ks.contains(":"):
 				continue
 			var t := typeof(v)
+			if ks == "expect" and t == TYPE_ARRAY:
+				# THE LIST FORM IS THE FORM THE EVALUATOR PARSES. _norm_expect (9366) turns ["query == value"] into the same
+				# Dictionary a dict-form expect gives, and 10 committed cells in 2 files (flip_427_own, p20_flip) are written
+				# that way. Refusing it here refused the WHOLE FILE before a cell ran (measured: flip_427_own, rc=2, nothing
+				# ran), so the driver refused a form it documents. Accepted, with the one shape the evaluator can use: every
+				# item a string carrying "==".
+				for _it in (v as Array):
+					if typeof(_it) != TYPE_STRING or str(_it).find("==") <= 0:
+						bad.append("%s: key 'expect' item %s is not \"query == value\" (the list form the evaluator parses)" % [nm, str(_it).substr(0, 40)])
+				continue
 			if dict_keys.has(ks) and t != TYPE_DICTIONARY:
 				bad.append("%s: key '%s' is %s, must be an object" % [nm, ks, type_string(t)])
 			elif can_keys.has(ks) and t != TYPE_BOOL and t != TYPE_DICTIONARY:
@@ -525,7 +562,11 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 ##                      its rejected scenarios are skipped.
 ## Nothing here edits a fixture: a wrong declaration is a finding, and this reports it.
 ##
-## Rule ids match preflight_fixtures.py, the runnable twin (same wording, same order).
+## Rule ids are internal to THIS driver. They were documented as matching preflight_fixtures.py, a runnable twin, and
+## that file is in no commit on any branch and nowhere on disk (checked 2026-12-07: `git log --all --
+## '*preflight_fixtures*'` returns nothing). Until a twin exists, anything outside this file that quotes a PF id is
+## quoting this driver's vocabulary, not a shared one, and nothing outside it should be trusted to agree with them.
+## Register entry 65.
 var _pf_rejects: Array = []     # "file :: scenario :: declaration :: why [PFnn]"
 # PF21: wrong-player asserts are WARNINGS, not refusals, and a warning that lives only in a body line is a silent
 # path. Every one is counted here and every warned CELL is named in the header block, so a sweep record that reads
@@ -551,6 +592,12 @@ var _pf21_warn_pairs: Array = []    # "file::cell", same rule as the unattributa
 var _pf24_turn_no_tp_steps: int = 0
 var _pf24_turn_no_tp_cells: Array = []
 var _turn_no_tp_executed: int = 0
+# PER-RULE COUNTS (the rule-id split). A rule id that exists only as a suffix on a log line cannot be counted, and a
+# count recovered by grepping a log is a count nobody re-checks. Every charge - refusal or warning - goes through
+# _pf_rej or _pf_warn, and both record the id here, so the census can print the table with every zero in it: a rule
+# that fired on nothing and a rule that no longer exists are then two different lines instead of the same silence.
+var _pf_rule_events: Dictionary = {}   # rule id -> charge events
+var _pf_rule_pairs: Dictionary = {}    # rule id -> { "file::cell": true }
 # FILES THE PRE-FLIGHT SKIPS, NAMED (parent ruling 2026-12-06): a `cases` list is not a harness fixture and this
 # instrument runs nothing from it, but a file moved out of the scan is a file a census stops seeing - so the skip is
 # printed per file, counted in the header and carried in the trailer. Never silent, never a silent pass either.
@@ -586,6 +633,49 @@ var _pf_noclaim_cells := 0  # scenarios declaring no claim at all, by the SAME r
 var _pf_reaches: Dictionary = {"activate": true}
 
 const PF_PAIR_KEYS := ["hand", "grave", "deck_top", "deck_only", "banish", "fusion", "summon_post", "gy_post", "bd_gy"]
+
+# THE RULE IDS THIS WALK CAN CHARGE, in the order the walk checks them. An id with NO SUFFIX carries exactly one rule.
+# A SUFFIXED id names WHICH of several rules that used to hide under one id fired: PF21 hid five (two key-shape
+# refusals, the all-negative refusal, the wrong-player warning, the unattributable count), PF24 hid two (the filler
+# hand read, the turn step without "tp"), PF08 hid three (one refusal, two warnings), PF01 five, PF03 four, PF04 two,
+# PF13 two, PF22 three. PF20 splits here into A (the expect names a card the board cannot hold), B (expect_fail waives
+# the declaration but not id existence) and C (a token expect in an act that names no card). The list is written out rather than derived, so the table prints a ZERO for a rule that found
+# nothing: a counter that prints only when nonzero is indistinguishable from a check that did not run.
+const PF_REJECT_RULE_IDS := ["PF01A", "PF01B", "PF01C", "PF01D", "PF01E", "PF02", "PF03A", "PF03B", "PF03C", "PF03D",
+	"PF04A", "PF04B", "PF05", "PF06", "PF07", "PF08A", "PF11", "PF12", "PF13A", "PF13B", "PF14", "PF15", "PF16",
+	"PF17", "PF18", "PF19", "PF20A", "PF20B", "PF20C", "PF21A", "PF21B", "PF21C", "PF22A", "PF22B", "PF22C", "PF23", "PF24A", "PF27", "PF28"]
+const PF_WARN_RULE_IDS := ["PF08B", "PF08C", "PF21D", "PF21E", "PF24B", "PF30", "W01", "W03", "W04A", "W04B", "W05", "W06", "W09", "W10", "W11"]
+# PF26 and PF29 are rule ids in this file that THIS WALK CANNOT CHARGE: they live in the runtime scenario path
+# (expect_noclaim_class disagreement, record_only with no reason). They print on their own line so the id space is
+# complete and a reader does not conclude the census covers them.
+const PF_RUNTIME_RULE_IDS := ["PF26", "PF29"]
+# The ids that used to hide more than one rule. A register entry written against the OLD id still resolves: the family
+# line prints the sum, and the rule table prints the parts that sum is made of.
+const PF_SPLIT_FAMILIES := ["PF01", "PF03", "PF04", "PF08", "PF13", "PF20", "PF21", "PF22", "PF24"]
+
+
+## The per-rule table: one "id=events/pairs" per rule, zeros included.
+func _pf_rule_table(ids: Array) -> String:
+	var parts := PackedStringArray()
+	for _id in ids:
+		var ev: int = int(_pf_rule_events.get(str(_id), 0))
+		var pr: int = int((_pf_rule_pairs.get(str(_id), {}) as Dictionary).size())
+		parts.append("%s=%d/%d" % [str(_id), ev, pr])
+	return " ".join(parts)
+
+
+## A family's total across its rules, so the number a register entry quoted against the old id is still readable.
+func _pf_family_total(fam: String) -> String:
+	var ev := 0
+	var pairs: Dictionary = {}
+	for _id in _pf_rule_events:
+		if str(_id).begins_with(fam):
+			ev += int(_pf_rule_events[_id])
+	for _id2 in _pf_rule_pairs:
+		if str(_id2).begins_with(fam):
+			for _p in (_pf_rule_pairs[_id2] as Dictionary):
+				pairs[_p] = true
+	return "%s=%d/%d" % [fam, ev, pairs.size()]
 
 
 func _pf_load_catalogs() -> void:
@@ -686,12 +776,64 @@ func _pf_read_id_file(p: String, id_keys: Array) -> Dictionary:
 	return out
 
 
+## One card row into an id -> category map. Same shape tolerance as _pf_read_id_file, plus the category the base
+## table carries on every row (measured: 1,114 rows, "category" on all of them). An empty category is not recorded, so
+## "the table does not say" stays distinguishable from "the table says monster".
+func _pf_cat_take(out: Dictionary, rv: Variant, rid: int, id_keys: Array) -> void:
+	if typeof(rv) != TYPE_DICTIONARY:
+		return
+	var d: Dictionary = rv
+	var cid: int = rid
+	if cid <= 0:
+		for kk in id_keys:
+			if d.has(kk):
+				cid = int(d[kk])
+				break
+	if cid <= 0:
+		return
+	var cat: String = str(d.get("category", d.get("type", "")))
+	if cat != "" and not out.has(cid):
+		out[cid] = cat
+
+
+## id -> category from one card-table file. The base table the engine loads carries the category on every row, so
+## PF08 can check a BASE card the same way it checks a pack card; without this the check was blind on all 1,113 base ids
+## (measured: card 1 in zone 10 passed, card 2500 in zone 10 was refused).
+func _pf_read_cat_file(p: String, id_keys: Array) -> Dictionary:
+	var out: Dictionary = {}
+	if p == "" or not FileAccess.file_exists(p):
+		return out
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if doc == null:
+		return out
+	var rows: Variant = doc
+	if typeof(doc) == TYPE_DICTIONARY and (doc as Dictionary).has("cards"):
+		rows = (doc as Dictionary)["cards"]
+	if typeof(rows) == TYPE_DICTIONARY:
+		for rk in (rows as Dictionary).keys():
+			_pf_cat_take(out, (rows as Dictionary)[rk], int(rk) if str(rk).is_valid_int() else -1, id_keys)
+	elif typeof(rows) == TYPE_ARRAY:
+		for r in rows:
+			_pf_cat_take(out, r, -1, id_keys)
+	return out
+
+
 func _pf_load_engine_table() -> void:
 	var data_dir := _arg("data")
 	var base_path: String = data_dir.path_join("common/db/cards.json") if data_dir != "" else ""
 	var pack_path := "res://assets/cards/extra_cards.json"
 	var base_ids: Dictionary = _pf_read_id_file(base_path, ["id", "internal_id", "password"])
 	var pack_ids: Dictionary = _pf_read_id_file(pack_path, ["internal_id", "id"])
+	# PF08 needs a CATEGORY per id and the pack only carries the custom ones. Fill from the same base table PF12 already
+	# reads, without overwriting a pack row (the pack is the authority for the ids it carries).
+	var base_cat: Dictionary = _pf_read_cat_file(base_path, ["id", "internal_id", "password"])
+	# An EMPTY category is not a category: translations/arabic-cards.json is keyed by ROW INDEX ("0".."1462") and carries
+	# no category at all, so it had already put 1,463 placeholder keys with "" into _pf_cat and a plain `has()` test
+	# skipped every base id up to 1462 (measured: 342 of 1,113 base ids filled). Fill on empty, and the pack keeps the
+	# values it owns because it loads first and never stores an empty one.
+	for kc in base_cat:
+		if str(_pf_cat.get(kc, "")) == "":
+			_pf_cat[kc] = base_cat[kc]
 	var missing: Array = []
 	if data_dir == "":
 		missing.append("base (no --data given)")
@@ -706,7 +848,11 @@ func _pf_load_engine_table() -> void:
 		_pf_engine_ids[k] = true
 	for k2 in pack_ids:
 		_pf_engine_ids[k2] = true
-	_pf_engine_why = "base: %s %d ids + custom: %s %d ids" % [base_path, base_ids.size(), pack_path, pack_ids.size()]
+	var cat_n := 0
+	for k3 in _pf_cat:
+		if str(_pf_cat[k3]) != "":
+			cat_n += 1
+	_pf_engine_why = "base: %s %d ids + custom: %s %d ids, category on %d of %d ids" % [base_path, base_ids.size(), pack_path, pack_ids.size(), cat_n, _pf_engine_ids.size()]
 
 
 func _pf_load_vocabulary() -> void:
@@ -793,6 +939,23 @@ func _pf_rej(fname: String, sname: String, decl: String, why: String, rule: Stri
 	_pf_rejects.append("%s :: %s :: %s :: %s [%s]" % [fname, sname, decl, why, rule])
 	_pf_skip_pairs["%s :: %s" % [fname, sname]] = true
 	_pf_skip_names[sname] = true
+	_pf_rule_count(rule, fname, sname)
+
+
+## One charge into the per-rule table. Keyed on file::cell, the same key the PF21 containers use, because 218 cell
+## names in this corpus are carried by two or more files: a name-keyed count undercounts the cells it claims to count.
+func _pf_rule_count(rule: String, fname: String, sname: String) -> void:
+	_pf_rule_events[rule] = int(_pf_rule_events.get(rule, 0)) + 1
+	if not _pf_rule_pairs.has(rule):
+		_pf_rule_pairs[rule] = {}
+	(_pf_rule_pairs[rule] as Dictionary)["%s::%s" % [fname, sname]] = true
+
+
+## A warning is a charge too, and it prints the FILE, the CELL and its RULE ID. A warning that named only the cell
+## name was ambiguous in a corpus where one cell name is carried by two or more files (218 of them, measured).
+func _pf_warn(fname: String, sname: String, decl: String, why: String, rule: String) -> void:
+	print("   fixture warning %s :: %s :: %s :: %s [%s]" % [fname, sname, decl, why, rule])
+	_pf_rule_count(rule, fname, sname)
 
 
 func _pf_id(v: Variant) -> int:
@@ -922,38 +1085,38 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			continue
 		var v: Variant = sc[key]
 		if typeof(v) != TYPE_ARRAY:
-			_pf_rej(fname, sname, "%s=%s" % [key, str(v).substr(0, 80)], "must be [[player0],[player1]]; the loader indexes [0] and [1] and reads a card id where a row belongs", "PF03")
+			_pf_rej(fname, sname, "%s=%s" % [key, str(v).substr(0, 80)], "must be [[player0],[player1]]; the loader indexes [0] and [1] and reads a card id where a row belongs", "PF03A")
 			continue
 		var arr: Array = v
 		for p in mini(2, arr.size()):
 			if typeof(arr[p]) != TYPE_ARRAY:
-				_pf_rej(fname, sname, "%s[%d]=%s" % [key, p, str(arr[p]).substr(0, 60)], "row %d must be a list; the loader iterates it, so a card id here aborts the handler" % p, "PF03")
+				_pf_rej(fname, sname, "%s[%d]=%s" % [key, p, str(arr[p]).substr(0, 60)], "row %d must be a list; the loader iterates it, so a card id here aborts the handler" % p, "PF03B")
 	# ---- PF04..PF09: the field declarations.
 	var fld: Variant = sc.get("field")
 	var frows: Array = []          # [p, index, id, entry]
 	var zused: Dictionary = {}
 	if fld != null and typeof(fld) != TYPE_ARRAY:
-		_pf_rej(fname, sname, "field=%s" % str(fld).substr(0, 80), "field must be [[{card,zone,c}...],[...]]", "PF03")
+		_pf_rej(fname, sname, "field=%s" % str(fld).substr(0, 80), "field must be [[{card,zone,c}...],[...]]", "PF03C")
 	elif typeof(fld) == TYPE_ARRAY:
 		for p in mini(2, (fld as Array).size()):
 			if typeof((fld as Array)[p]) != TYPE_ARRAY:
-				_pf_rej(fname, sname, "field[%d]=%s" % [p, str((fld as Array)[p]).substr(0, 60)], "row %d must be a list of entries" % p, "PF03")
+				_pf_rej(fname, sname, "field[%d]=%s" % [p, str((fld as Array)[p]).substr(0, 60)], "row %d must be a list of entries" % p, "PF03D")
 				continue
 			var ri: int = 0
 			for e in ((fld as Array)[p] as Array):
 				var decl := "field[%d][%d]=%s" % [p, ri, str(e).substr(0, 80)]
 				ri += 1
 				if typeof(e) != TYPE_DICTIONARY:
-					_pf_rej(fname, sname, decl, "a field entry must be an object {card,zone,c}", "PF04")
+					_pf_rej(fname, sname, decl, "a field entry must be an object {card,zone,c}", "PF04A")
 					continue
 				var ed: Dictionary = e
 				if not ed.has("card"):
-					_pf_rej(fname, sname, decl, "no card key: the loader does e[\"card\"], which raises and aborts the handler, so the cell reports ABORTED with its act never run", "PF04")
+					_pf_rej(fname, sname, decl, "no card key: the loader does e[\"card\"], which raises and aborts the handler, so the cell reports ABORTED with its act never run", "PF04B")
 					continue
 				var cid: int = _pf_id(ed["card"])
 				frows.append([p, ri - 1, cid, ed])
 				if not ed.has("zone"):
-					print("   fixture warning %s :: %s :: %s :: no zone, and e.get(\"zone\",0) puts it in monster zone 0 [W09]" % [fname, sname, decl])
+					_pf_warn(fname, sname, decl, "no zone, and e.get(\"zone\",0) puts it in monster zone 0", "W09")
 				var z: int = int(ed.get("zone", 0))
 				if z < 0 or z > 10:
 					_pf_rej(fname, sname, decl, "zone=%d is outside 0..10 (0-4 monsters, 5-9 Spell/Trap, 10 Field Spell); the engine has no such zone" % z, "PF05")
@@ -966,7 +1129,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				zused["%d:%d" % [p, z]] = ri - 1
 				var cat: String = str(_pf_cat.get(cid, ""))
 				if z == 10 and cat != "" and cat != "spell":
-					_pf_rej(fname, sname, decl, "card %d is a %s and zone 10 is the Field Spell zone (the terrain nibble and destroy_zone(p,10) both read it as one)" % [cid, cat], "PF08")
+					_pf_rej(fname, sname, decl, "card %d is a %s and zone 10 is the Field Spell zone (the terrain nibble and destroy_zone(p,10) both read it as one)" % [cid, cat], "PF08A")
 				elif cat != "" and z >= 5 and z <= 9 and cat != "spell" and cat != "trap":
 					# A WARNING IS A LINE NOBODY READS. This branch printed and nothing else, so a card in a zone its
 					# category forbids was visible in every preflight log and never failed a run (measured
@@ -976,7 +1139,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				elif cat != "" and z <= 4 and (cat == "spell" or cat == "trap"):
 					_pf_rej(fname, sname, decl, "card %d is a %s placed in a monster zone %d - the board this fixture builds is one the game cannot produce, so every cell built on it measures nothing" % [cid, cat, z], "PF08")
 				if _arg("game", "") == "joey" and z >= 5 and z <= 9:
-					print("   fixture warning %s :: %s :: %s :: a Core-shaped field entry in an S/T zone is NOT translated on joey (a named guard); use jst/jst_up [W03]" % [fname, sname, decl])
+					_pf_warn(fname, sname, decl, "a Core-shaped field entry in an S/T zone is NOT translated on joey (a named guard); use jst/jst_up", "W03")
 	# ---- PF11/PF12: every declared id resolves and exists.
 	# allow_unknown_ids: a fixture whose SUBJECT is the unknown-card path (unknown_card_probe.json, id 99999)
 	# declares it and PF12 stands aside, loudly; otherwise PF12 rejects it before the engine-side UNKNOWN CARD
@@ -1001,7 +1164,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	# ---- PF13..PF19: the act line.
 	var act: Variant = sc.get("act", {})
 	if act != null and typeof(act) != TYPE_DICTIONARY:
-		_pf_rej(fname, sname, "act=%s" % str(act).substr(0, 60), "act must be an object", "PF13")
+		_pf_rej(fname, sname, "act=%s" % str(act).substr(0, 60), "act must be an object", "PF13A")
 		act = {}
 	var ad: Dictionary = {}
 	if typeof(act) == TYPE_DICTIONARY:
@@ -1012,7 +1175,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	if (not _pf_kinds.is_empty() and not _pf_kinds.has(kind)
 			and not bool(sc.get("expect_fail", false))
 			and not sname.to_upper().begins_with("CONTROL")):
-		_pf_rej(fname, sname, "act.kind='%s'" % kind, "nothing in this file compares this name, so it falls through to the generic activate path and the cell cannot measure what its name says", "PF13")
+		_pf_rej(fname, sname, "act.kind='%s'" % kind, "nothing in this file compares this name, so it falls through to the generic activate path and the cell cannot measure what its name says", "PF13B")
 	# A list the kind loops with no default: an empty one asserts nothing (PF18).
 	var needs: Dictionary = {
 		"st_native": ["steps", "the handler loops act.steps and reads stp[\"op\"] and stp[\"card\"] with no default, so an empty step list asserts nothing and a step without \"op\" aborts the handler"],
@@ -1112,10 +1275,10 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		if q.begins_with("chainneg."):
 			continue   # read by _query before the split (6885-6891): no p0/p1 head, and the key is legal
 		if parts.size() < 2 or not (parts[0] == "p0" or parts[0] == "p1"):
-			_pf_rej(fname, sname, "expect key '%s'" % q, "a query starts p0. or p1.; _query does int(parts[0].substr(1)) on it", "PF21")
+			_pf_rej(fname, sname, "expect key '%s'" % q, "a query starts p0. or p1.; _query does int(parts[0].substr(1)) on it", "PF21A")
 			continue
 		if not _pf_segs.is_empty() and not _pf_segs.has(parts[1]):
-			_pf_rej(fname, sname, "expect key '%s'" % q, "no reader named '%s' in _query (its default branch does LOC[parts[1]], which raises and aborts the handler, so the cell reports ABORTED instead of a verdict)" % parts[1], "PF21")
+			_pf_rej(fname, sname, "expect key '%s'" % q, "no reader named '%s' in _query (its default branch does LOC[parts[1]], which raises and aborts the handler, so the cell reports ABORTED instead of a verdict)" % parts[1], "PF21B")
 			continue
 		# PF22 (round 6d): two rules, both about a third segment that is not what the reader takes it for.
 		# (a) has:/count are PILE reads. On any other reader there is no pile to read, and int("has:1234") is 1234
@@ -1139,20 +1302,20 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		# the probe's ask(duel, p, z), documented as "the card in P's Monster Zone Z"; counter -> get_counter(duel, p,
 		# z, "spell"), the one helper here that is NOT wrapped in zone_idx, so its third argument is the zone itself;
 		# equip_link / equip_link_tgt -> they key state["equip_links"] with "p:z".
-		var pf_zone_readers := ["field", "atkpos", "level", "atk", "def", "race", "attr", "up", "hasatk", "usable",
+		var pf_zone_readers := ["field", "present", "occupied", "atkpos", "level", "atk", "def", "race", "attr", "up", "hasatk", "usable",
 			"zlock", "zb", "zflag", "flag", "canatk", "cantgt", "direct", "spirit", "counter", "equip_link",
 			"equip_link_tgt"]
 		var pf_pile_readers := ["hand", "grave", "deck", "banish", "fusion", "st", "fspell", "delayed"]
 		if parts.size() >= 3 and (parts[2] == "count" or parts[2].begins_with("has:")):
 			# dlgtext.has:<text> is a text search of the prompt log, not a pile read: the one non-pile reader that takes has:.
 			if not pf_pile_readers.has(parts[1]) and parts[1] != "dlgtext":
-				_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' has no pile to read: has:/count are only meaningful on the pile readers (%s), and a zone reader takes parts[2] as a zone index, where int('%s') would make it 0 and the cell would assert on zone 0 whatever was meant; write pN.field.<zone> for a zone" % [parts[1], ", ".join(pf_pile_readers), parts[2]], "PF22")
+				_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' has no pile to read: has:/count are only meaningful on the pile readers (%s), and a zone reader takes parts[2] as a zone index, where int('%s') would make it 0 and the cell would assert on zone 0 whatever was meant; write pN.field.<zone> for a zone" % [parts[1], ", ".join(pf_pile_readers), parts[2]], "PF22A")
 		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]) and not parts[2].is_valid_int():
-			_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' takes parts[2] as a zone index and '%s' is not one; int() would make it 0" % [parts[1], parts[2]], "PF22")
+			_pf_rej(fname, sname, "expect key '%s'" % q, "'%s' takes parts[2] as a zone index and '%s' is not one; int() would make it 0" % [parts[1], parts[2]], "PF22B")
 		elif parts.size() >= 3 and pf_zone_readers.has(parts[1]):
 			var zz: int = parts[2].to_int()
 			if zz < 0 or zz > 10:
-				_pf_rej(fname, sname, "expect key '%s'" % q, "zone %d is outside 0..10; the reader indexes a zone array with it" % zz, "PF22")
+				_pf_rej(fname, sname, "expect key '%s'" % q, "zone %d is outside 0..10; the reader indexes a zone array with it" % zz, "PF22C")
 		var want_id := 0
 		# JSON numbers arrive as float in Godot 4 (the same reason _validate_expect_fields accepts both), so an
 		# id written as 2846 is a float here: testing for TYPE_INT alone would make this rule never fire.
@@ -1162,20 +1325,33 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 			if p3.begins_with("has:") and p3.substr(4).is_valid_int():
 				want_id = p3.substr(4).to_int()
 		if want_id > 0 and not dec.has(want_id):
-			# PF20 EXEMPTION (b): a cell marked expect_fail exists to assert something FALSE - "is this id real" is not a
-			# meaningful question about a deliberate red, and rejecting it makes a control indistinguishable from a typo.
 			if bool(sc.get("expect_fail", false)):
-				_pf_notes.append("%s :: %s :: PF20 not applied: expect_fail cell, so its id is not required to be real" % [fname, sname])
+				# PF20B - THE MARKER EXEMPTS THE DECLARATION, NOT THE ID. An expect_fail cell exists to assert something
+				# FALSE, and "the card is not declared here" is exactly the falsity it was built for, so the declaration
+				# requirement is what the marker waives. It does not waive EXISTENCE: an id the engine does not load makes
+				# the board unable to hold the card at all, so the cell measures nothing whatever verdict it prints - and a
+				# deliberate red is precisely where a typo hides (measured: one corpus control asserts id 9999, which no
+				# table carries; the same claim is false with any real id the cell does not declare).
+				# The old exemption also `continue`d past the rest of this loop body, which swallowed PF24A for the same key.
+				if not _pf_engine_ids.is_empty() and not _pf_engine_ids.has(want_id):
+					_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "expect_fail exempts the DECLARATION requirement, not id existence: card %d is not in the engine's card tables (union %d ids), so no board this cell can build holds it and the cell measures nothing however it is marked. Use a real id the cell does not declare, which makes the same claim false" % [want_id, _pf_engine_ids.size()], "PF20B")
+					continue
+				_pf_notes.append("%s :: %s :: PF20A not applied: expect_fail cell, so card %d is not required to be DECLARED (its existence was still checked)" % [fname, sname, want_id])
+			elif parts.size() >= 2 and parts[1] == "field" and _pf_token_ids.has(want_id) and ad.has("card"):
+				# PF20A EXEMPTION, ACT-BOUND. A token starts in no pile, so no declaration can name it and the reject
+				# would be permanent for a correct cell - but the reason is that the ACT creates it, and spawn_token is
+				# reachable from a card's effect and from nowhere else. So the exemption holds only for an act that names a
+				# card; without one the cell asserts a board it never built. The set comes from spawn_token's own
+				# expression (_pf_load_token_ids), never from a hardcoded list.
+				_pf_notes.append("%s :: %s :: PF20A not applied: card %d is a token the engine spawns (field read) and this cell's act names a card, which is what can create it" % [fname, sname, want_id])
+			elif parts.size() >= 2 and parts[1] == "field" and _pf_token_ids.has(want_id):
+				# PF20C - THE TOKEN EXEMPTION WITHOUT THE THING THAT EARNS IT. Same rule family, different evidence and a
+				# different repair: name the spawning card, or assert the board the act really produces.
+				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is a token, and this cell's act names no card: a token is created by a card's effect, so a cell with no act.card asserts a board it never built. Name the spawning card in act.card, or assert what the act actually produces" % want_id, "PF20C")
 				continue
-			# PF20 EXEMPTION (a): an id the ENGINE CAN SPAWN AS A TOKEN, in a FIELD read. A token starts in no pile, so
-			# no declaration can ever name it and the reject would be permanent for a correct cell. The set comes from
-			# spawn_token's own expression (_pf_load_token_ids), and the field-read condition keeps the exemption from
-			# covering a hand/grave/deck read, where a token can never legitimately be.
-			if parts.size() >= 2 and parts[1] == "field" and _pf_token_ids.has(want_id):
-				_pf_notes.append("%s :: %s :: PF20 not applied: card %d is a token the engine spawns (field read), and a token is created by the act, not declared" % [fname, sname, want_id])
+			else:
+				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is in no declaration of this fixture (hand/grave/deck/field/banish/fusion), so the engine cannot put it there: the expect can only fail, and its red names no cause" % want_id, "PF20A")
 				continue
-			_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "card %d is in no declaration of this fixture (hand/grave/deck/field/banish/fusion), so the engine cannot put it there: the expect can only fail, and its red names no cause" % want_id, "PF20")
-			continue
 		# ---- PF24: a hand.has: expect naming a filler id. 2521 and 2522 are the 40 stand-in Traps every deck is
 		# built on (_filler(): 2521/2522 alternating from index 0, at the FRONT of the deck), and both players draw 5,
 		# so an opening hand is 2521,2522,2521,2522,2521 and holds BOTH ids before the act runs. The read is true
@@ -1189,7 +1365,18 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				# the message so a lane can tell which read it wrote.
 				var fill_pile: String = "hand" if parts[1] == "hand" else "deck"
 				var fill_why: String = "the opening draw puts BOTH of them in every hand" if parts[1] == "hand" else "the deck is 40 fillers minus the 5 drawn, so BOTH ids are still in it"
-				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "%s.%s is one of the harness's 40 filler cards (2521/2522, the front of every deck) and %s, so this read is already true when the cell starts: it cannot be a claim about a card. Assert the pile the card should end in (grave/banish) or a declared id" % [fill_pile, fill_s, fill_why], "PF24")
+				_pf_rej(fname, sname, "expect %s == %s" % [q, str(exp[ek2])], "%s.%s is one of the harness's 40 filler cards (2521/2522, the front of every deck) and %s, so this read is already true when the cell starts: it cannot be a claim about a card. Assert the pile the card should end in (grave/banish) or a declared id" % [fill_pile, fill_s, fill_why], "PF24A")
+	# ---- PF30: a key the act kind does not honour. attack_declare returns before the generic path, so the keys in
+	# ATTACK_DECLARE_UNREAD are gates nobody sets. The runtime guard (_attack_declare_unread) charges them, but a CENSUS
+	# runs no cells: a cell that is never executed never charges, so the census read clean while the driver knew the key
+	# was dead. This is the same list at the same place the walk can see it. A WARNING, not a refusal - the cells that
+	# carry these keys are already charged at run time, and refusing them here would refuse the whole corpus run.
+	if kind == "attack_declare":
+		for _uk in ATTACK_DECLARE_UNREAD:
+			var _ulvl := "act" if ad.has(_uk) else ("scenario" if sc.has(_uk) else "")
+			if _ulvl == "":
+				continue
+			_pf_warn(fname, sname, "%s key '%s'" % [_ulvl, str(_uk)], "act kind attack_declare does not honour this key: it reads p, z, dz and, before the dispatch, net, and returns before the generic path this key is applied on, so the declaration never ran and the cell would be credited for a gate nobody set - drop the key, or make the act honour it", "PF30")
 	# ---- warnings about meaning (a declaration that loads but will not mean what the cell says).
 	var hands: Dictionary = {}
 	if sc.has("hand") and typeof(sc["hand"]) == TYPE_ARRAY:
@@ -1205,17 +1392,17 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 				continue
 			for x in ((sc[kp] as Array)[p] as Array):
 				if hands.has(_pf_id(x)):
-					print("   fixture warning %s :: %s :: card %d in hand AND in %s :: the loader appends summon_post/gy_post ids to the declared hand, so this is TWO real copies in the deck [W01]" % [fname, sname, _pf_id(x), kp])
+					_pf_warn(fname, sname, "card %d in hand AND in %s" % [_pf_id(x), kp], "the loader appends summon_post/gy_post ids to the declared hand, so this is TWO real copies in the deck", "W01")
 	for ek3 in exp.keys():
 		if str(ek3).ends_with(".hand.count"):
-			print("   fixture warning %s :: %s :: expect %s :: the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this number is 5 + declared + the act's delta and is not a fixed count; assert the pile the card ends in (grave/banish) instead [W04]" % [fname, sname, str(ek3)])
+			_pf_warn(fname, sname, "expect %s" % str(ek3), "the hand is 5 fillers off the front of the 40-card filler deck (2521/2522) plus the declared cards, so this number is 5 + declared + the act's delta and is not a fixed count; assert the pile the card ends in (grave/banish) instead", "W04A")
 		if str(ek3).ends_with(".deck.count"):
-			print("   fixture warning %s :: %s :: expect %s :: the deck is 40 fillers minus the 5 drawn plus the declared cards, so this number is 35 + declared + the act's delta and is not a fixed count; any edit to _filler() rewrites it [W04]" % [fname, sname, str(ek3)])
+			_pf_warn(fname, sname, "expect %s" % str(ek3), "the deck is 40 fillers minus the 5 drawn plus the declared cards, so this number is 35 + declared + the act's delta and is not a fixed count; any edit to _filler() rewrites it", "W04B")
 	for ek4 in exp.keys():
 		var q4 := str(ek4)
 		var p4 := q4.split(".")
 		if p4.size() >= 3 and p4[1] == "field" and (p4[2] == "count" or p4[2].begins_with("has:")):
-			print("   fixture warning %s :: %s :: expect %s :: the field reader takes parts[2] as a ZONE index, so this asks for zone 0 (int(\"has:N\") and int(\"count\") are both 0) and answers that zone's card whatever was meant; write pN.field.<zone> [W10]" % [fname, sname, q4])
+			_pf_warn(fname, sname, "expect %s" % q4, "the field reader takes parts[2] as a ZONE index, so this asks for zone 0 (int(\"has:N\") and int(\"count\") are both 0) and answers that zone's card whatever was meant; write pN.field.<zone>", "W10")
 	# ---- W11: a grave/banish read naming a filler id. A FALSE claim here is sound: a filler only reaches a grave
 	# or a banish pile through a real move, so "2521 is not in the grave" is a claim the effect can break. The TRUE
 	# form is the fragile one - it holds only because _filler() alternates from index 0, which puts 2521 at hand
@@ -1226,15 +1413,15 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		if p5.size() >= 3 and (p5[1] == "grave" or p5[1] == "banish") and p5[2].begins_with("has:"):
 			var f5: String = p5[2].substr(4)
 			if f5.is_valid_int() and (f5.to_int() == 2521 or f5.to_int() == 2522):
-				print("   fixture warning %s :: %s :: expect %s :: %s is a filler id; a false claim here is sound, but the true form passes only because _filler() alternates 2521/2522 from index 0, so any edit to _filler() silently rewrites it (prefer grave.count, or declare and read a real card) [W11]" % [fname, sname, q5, f5])
+				_pf_warn(fname, sname, "expect %s" % q5, "%s is a filler id; a false claim here is sound, but the true form passes only because _filler() alternates 2521/2522 from index 0, so any edit to _filler() silently rewrites it (prefer grave.count, or declare and read a real card)" % f5, "W11")
 	var _w05 := []
 	for _k05 in ["jfield", "jplace", "jgy", "jst", "jst_up"]:
 		if sc.has(_k05):
 			_w05.append(_k05)
 	if not _w05.is_empty():
-		print("   fixture warning %s :: %s :: places with %s :: since the reader flip these p values are the players the expects read; a pre-migration file has them one player over [W05]" % [fname, sname, "/".join(_w05)])
+		_pf_warn(fname, sname, "places with %s" % "/".join(_w05), "since the reader flip these p values are the players the expects read; a pre-migration file has them one player over", "W05")
 	if sc.has("expect_guards"):
-		print("   fixture warning %s :: %s :: expect_guards=%s :: an allowance, not a check: the guards it covers still fired [W06]" % [fname, sname, str(sc["expect_guards"])])
+		_pf_warn(fname, sname, "expect_guards=%s" % str(sc["expect_guards"]), "an allowance, not a check: the guards it covers still fired", "W06")
 
 
 func _pf_file(path: String, fname: String) -> void:
@@ -1243,11 +1430,11 @@ func _pf_file(path: String, fname: String) -> void:
 	_pf_files_done[path] = true
 	var txt := FileAccess.get_file_as_string(path)
 	if txt == "":
-		_pf_rej(fname, "-", path, "cannot be read (empty or missing), so nothing in it can be validated", "PF01")
+		_pf_rej(fname, "-", path, "cannot be read (empty or missing), so nothing in it can be validated", "PF01A")
 		return
 	var parsed: Variant = JSON.parse_string(txt)
 	if typeof(parsed) != TYPE_DICTIONARY:
-		_pf_rej(fname, "-", "top level is %s" % type_string(typeof(parsed)), "the runner reads parsed.get(\"scenarios\", []) from an object; anything else executes zero cells and the only signal is NOTHING RAN", "PF01")
+		_pf_rej(fname, "-", "top level is %s" % type_string(typeof(parsed)), "the runner reads parsed.get(\"scenarios\", []) from an object; anything else executes zero cells and the only signal is NOTHING RAN", "PF01B")
 		return
 	var scs: Variant = (parsed as Dictionary).get("scenarios", null)
 	if (typeof(scs) != TYPE_ARRAY or (scs as Array).is_empty()) and typeof((parsed as Dictionary).get("cases", null)) == TYPE_ARRAY:
@@ -1258,15 +1445,18 @@ func _pf_file(path: String, fname: String) -> void:
 		_pf_skips.append(fname)
 		return
 	if typeof(scs) != TYPE_ARRAY or (scs as Array).is_empty():
-		_pf_rej(fname, "-", "scenarios=%s" % str(scs).substr(0, 50), "no scenarios array: the file runs nothing", "PF01")
+		_pf_rej(fname, "-", "scenarios=%s" % str(scs).substr(0, 50), "no scenarios array: the file runs nothing", "PF01C")
 		return
 	# COUNTED HERE, NOT ON OPEN: files= used to be incremented before the `cases` skip and the scenarios check, so a
 	# directory where every file was a cases list printed files=N cells=0 rejected=0 and passed - files= counted files
 	# OPENED and overlapped skipped_files. A file now counts when it is a fixture this census actually validated.
 	_pf_files_seen += 1
+	# A non-object entry has no name to print, and "?" names nothing a reader can find: the INDEX is what locates it.
+	var _pf_sc_i: int = 0
 	for sc in (scs as Array):
+		_pf_sc_i += 1
 		if typeof(sc) != TYPE_DICTIONARY:
-			_pf_rej(fname, "?", str(sc).substr(0, 50), "a scenario entry must be an object", "PF02")
+			_pf_rej(fname, "scenarios[%d]" % (_pf_sc_i - 1), str(sc).substr(0, 50), "a scenario entry must be an object", "PF02")
 			continue
 		_pf_scenario(fname, sc)
 		_pf_player_namespace(fname, str((sc as Dictionary).get("name", (sc as Dictionary).get("card", "?"))), sc as Dictionary)
@@ -1295,7 +1485,7 @@ func _pf_file(path: String, fname: String) -> void:
 ## could not get an id: a count has no id in it, a stat has no id in it, and a zone read carries whatever value the
 ## fixture wrote.
 func _pf_reader_of(rest: String) -> String:
-	for r in ["hand.count", "grave.count", "deck.count", "banish.count", "decktop.count", "field.count", "lp", "atk.", "def.", "canatk.", "canattack.", "field.", "hand.", "grave.", "deck.", "banish.", "up.", "events."]:
+	for r in ["hand.count", "grave.count", "deck.count", "banish.count", "decktop.count", "field.count", "lp", "atk.", "def.", "canatk.", "canattack.", "field.", "present.", "occupied.", "hovermask", "hand.", "grave.", "deck.", "banish.", "up.", "events."]:
 		if rest.begins_with(r):
 			return r.rstrip(".") + " (no card id in the claim)"
 	# Named by its own head rather than "unclassified": a dump that says "unclassified" 208 times tells a reader
@@ -1340,14 +1530,13 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		var rest: String = ks.substr(3)
 		var id: int = -1
 		var hi: int = rest.find(".has:")
+		# A claim names its card the way a declaration does, and _pf_id is the one resolver for both: an id, an id
+		# string, or an English name the pack carries. int() here turned "has:Obelisk the Tormentor" into 0 and the
+		# claim fell into PF21E as unattributable even though the cell had declared that card by the same name.
 		if hi > 0:
-			id = int(rest.substr(hi + 5))
+			id = _pf_id(rest.substr(hi + 5))
 		elif rest.begins_with("field."):
-			var vv: Variant = (exp as Dictionary)[k]
-			if typeof(vv) == TYPE_INT or typeof(vv) == TYPE_FLOAT:
-				id = int(vv)
-			elif typeof(vv) == TYPE_STRING and str(vv).is_valid_int():
-				id = int(vv)
+			id = _pf_id((exp as Dictionary)[k])
 		if id <= 0:
 			# ATTRIBUTABLE OR NOT: this claim names a player and the extractor found no card id in it. It is counted
 			# here rather than skipped in silence, because a guard that reports only what it can attribute must also
@@ -1357,6 +1546,7 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 			if not _pf21_unattr_pairs.has(_pair_u):
 				_pf21_unattr_pairs.append(_pair_u)
 			_pf21_unattr_rows.append("%s :: %s :: %s :: %s" % [fname, sname, ks, _pf_reader_of(rest)])
+			_pf_rule_count("PF21E", fname, sname)
 			continue
 		asserts.append([ks, (exp as Dictionary)[k], id, p])
 	if asserts.is_empty():
@@ -1375,7 +1565,7 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		var named: Array = []
 		for a in asserts:
 			named.append("%s (card %d is declared nowhere in this cell)" % [str(a[0]), int(a[2])])
-		_pf_rej(fname, sname, ", ".join(named), "every claim in this cell is a NEGATIVE on a card the cell never places anywhere, so no board it can build makes one true and the cell cannot fail whatever the card does - pair each negative with a positive that proves the card exists, or delete the cell", "PF21")
+		_pf_rej(fname, sname, ", ".join(named), "every claim in this cell is a NEGATIVE on a card the cell never places anywhere, so no board it can build makes one true and the cell cannot fail whatever the card does - pair each negative with a positive that proves the card exists, or delete the cell", "PF21C")
 		return
 	# MOVES_TO: a cell that changes control declares the destination here, so this guard can tell a legitimate
 	# switch from a wrong-player key. Without it the only way to silence the warning is to declare the card on both
@@ -1396,7 +1586,7 @@ func _pf_player_namespace(fname: String, sname: String, sc: Dictionary) -> void:
 		var _pair_w := "%s::%s" % [fname, sname]
 		if not _pf21_warn_pairs.has(_pair_w):
 			_pf21_warn_pairs.append(_pair_w)
-		print("  !! WRONG PLAYER (warning, not a refusal): '%s' asserts %s but this cell's own declarations gave card %d to player(s) %s - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it" % [sname, str(a[0]), id2, str(drove)])
+		_pf_warn(fname, sname, "asserts %s" % str(a[0]), "WRONG PLAYER: this cell's own declarations gave card %d to player(s) %s - a card that legitimately moves to the other player makes this correct (control switch, Lava Golem, a Mirage Token), so read the act before repairing it" % [id2, str(drove)], "PF21D")
 
 
 ## PF24: every `turn` step in this cell that does NOT carry "tp". A turn step without "tp" writes the turn counter and
@@ -1425,10 +1615,13 @@ func _pf_turn_steps(fname: String, sname: String, sc: Dictionary) -> void:
 	_pf24_turn_no_tp_steps += n
 	if not _pf24_turn_no_tp_cells.has(sname):
 		_pf24_turn_no_tp_cells.append(sname)
-	print("  !! TURN STEP WITHOUT tp (warning, not a refusal): '%s' :: %s :: %d turn step(s) with no \"tp\" - the step writes the turn COUNTER only, so the engine's turn-player byte keeps its old value and anything that reads whose turn it is (duel.gd:361/365 on_phase_tick, turn_player()) sees the OLD player. A cell that means to change whose turn it is must say so." % [fname, sname, n])
+	_pf_warn(fname, sname, "%d turn step(s) with no \"tp\"" % n, "TURN STEP WITHOUT tp: the step writes the turn COUNTER only, so the engine's turn-player byte keeps its old value and anything that reads whose turn it is (duel.gd:361/365 on_phase_tick, turn_player()) sees the OLD player. A cell that means to change whose turn it is must say so.", "PF24B")
 
 
 ## card id -> the players this cell's OWN declarations give it, from every placement key the loader reads.
+## Every card value goes through _pf_id, the same resolver _pf_declared uses. int(e) turned a card declared by English
+## name into id 0, so the id _pf_declared indexed was never in this map and PF21C/PF21D skipped the cell in silence
+## (probe: the same card declared on p1 and claimed on p0 printed no warning at all).
 func _pf_driven_players(sc: Dictionary) -> Dictionary:
 	var drv: Dictionary = {}
 	for key in ["hand", "field", "grave", "banish", "deck_top", "deck_only", "deck_extra", "fusion", "summon_post", "gy_post", "bd_gy"]:
@@ -1441,12 +1634,10 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 				for e in (arr[p] as Array):
 					var cid: int = -1
 					if typeof(e) == TYPE_DICTIONARY and (e as Dictionary).has("card"):
-						cid = int((e as Dictionary)["card"])
-					elif typeof(e) == TYPE_INT or typeof(e) == TYPE_FLOAT:
-						cid = int(e)
-					elif typeof(e) == TYPE_STRING and str(e).is_valid_int():
-						cid = int(e)
-					if cid < 0:
+						cid = _pf_id((e as Dictionary)["card"])
+					else:
+						cid = _pf_id(e)
+					if cid <= 0:
 						continue
 					if not drv.has(cid):
 						drv[cid] = []
@@ -1459,7 +1650,9 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 		for e2 in (v2 as Array):
 			if typeof(e2) != TYPE_DICTIONARY or not (e2 as Dictionary).has("card"):
 				continue
-			var cid2: int = int((e2 as Dictionary)["card"])
+			var cid2: int = _pf_id((e2 as Dictionary)["card"])
+			if cid2 <= 0:
+				continue
 			var p2: int = int((e2 as Dictionary).get("p", 0))
 			if not drv.has(cid2):
 				drv[cid2] = []
@@ -1467,8 +1660,10 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 				(drv[cid2] as Array).append(p2)
 	var act: Variant = sc.get("act")
 	if typeof(act) == TYPE_DICTIONARY and (act as Dictionary).has("card"):
-		var ac: int = int((act as Dictionary)["card"])
+		var ac: int = _pf_id((act as Dictionary)["card"])
 		var ap: int = int((act as Dictionary).get("p", 0))
+		if ac <= 0:
+			return drv
 		if not drv.has(ac):
 			drv[ac] = []
 		if not (drv[ac] as Array).has(ap):
@@ -1481,6 +1676,15 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	_pf_load_catalogs()
 	_pf_load_engine_table()
+	# NO PACK, NO CENSUS (parent ruling 2026-12-07). Without --data the engine's base table is unreachable, PF12 falls
+	# back to the JSON catalogs, and the fallback is worse than nothing: translations/arabic-cards.json is keyed by ROW
+	# INDEX ("0".."1462") and carries no category, so it invents existence for ids 0..1462 and gives PF08 nothing.
+	# Measured on this corpus: 79 reject events over 53 file-cell pairs, every one of them false, on ids the engine
+	# loads fine. A lane that forgets --data must be told, not handed 53 findings. This refuses before a file is opened.
+	# A run that asked for NO walk (neither --preflight nor --scenarios) is not a census and is left alone.
+	if (dir_path != "" or also_file != "") and _pf_engine_ids.is_empty():
+		printerr("!! PRE-FLIGHT REFUSED (nothing evaluated, no file opened): the engine's card tables are not loaded (%s), so PF12 id existence and PF08 category cannot be checked. A walk in that state rejects ids the engine loads fine (measured: 79 reject events over 53 file-cell pairs on this corpus with no --data, every one of them false, because the fallback catalog translations/arabic-cards.json is keyed by row index and carries no category). Pass --data=<folder holding common/, yugi/, kaiba/, joey/>." % _pf_engine_why)
+		return -1
 	if not _pf_engine_ids.is_empty():
 		print("== PRE-FLIGHT CARD SOURCE engine tables (%s) union=%d ids - PF12 checks what the engine loads" % [_pf_engine_why, _pf_engine_ids.size()])
 	elif _pf_cat_rows[0] > 0 and _pf_cat_rows[1] > 0:
@@ -1493,7 +1697,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	if dir_path != "":
 		var da := DirAccess.open(dir_path)
 		if da == null:
-			_pf_rej(dir_path, "-", "-", "the directory cannot be opened, so NOTHING was validated", "PF01")
+			_pf_rej(dir_path, "-", "-", "the directory cannot be opened, so NOTHING was validated", "PF01D")
 			return _pf_rejects.size()
 		var files: Array = []
 		for fn in da.get_files():
@@ -1501,7 +1705,7 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 				files.append(str(fn))
 		files.sort()
 		if files.is_empty():
-			_pf_rej(dir_path, "-", "-", "no *.json in the directory, so NOTHING was validated", "PF01")
+			_pf_rej(dir_path, "-", "-", "no *.json in the directory, so NOTHING was validated", "PF01E")
 			return _pf_rejects.size()
 		print("== PRE-FLIGHT %s: %d file(s)" % [dir_path, files.size()])
 		for fn2 in files:
@@ -1523,18 +1727,22 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	# PF21 HEADER: the count and EVERY warned cell, here rather than only in the body, so a sweep record reading the
 	# header cannot miss a wrong-player assert (parent ruling 2026-12-06). The count is warnings ACROSS cells; the
 	# second number is the cells, because "16 warnings" and "16 cells" are not the same statement.
-	print("== PF21 UNATTRIBUTABLE claims=%d across %d file::cell pair(s) / %d cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: %s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _pf_dump_path()])
+	print("== PF21 UNATTRIBUTABLE [PF21E] claims=%d across %d file::cell pair(s) / %d cell name(s) (player-keyed claims this guard could not turn into a card id, so it never compared them; dump: %s)" % [_pf21_unattr_keys, _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _pf_dump_path()])
+	# THE ROWS, NOT ONLY THE COUNT. A count whose evidence sits in a side file is a number a reader has to take on
+	# trust, and /tmp is not part of the artifact: the dump is a convenience, this print is the record.
+	for _ur in _pf21_unattr_rows:
+		print("   pf21 unattributable [PF21E] %s" % str(_ur))
 	# WHAT THE NUMBER BESIDE IT MEANS, in the header, because 166 warnings read as 166 broken cells and they are not.
 	# Three facts a reader needs on the same line: these are only the claims the guard could ATTRIBUTE (the ones it
 	# could not are pf21_unattributable, printed just above, and are NOT in this number); a warning is not a refusal;
 	# and most of these are correct by construction, because a Joey cell writes its expect in ENGINE player space and
 	# its declarations in ADAPTER space, so the same card legitimately reads as one player and is declared as the other.
-	print("== PF21 WRONG-PLAYER warnings=%d across %d file::cell pair(s) / %d cell name(s): only claims this guard could ATTRIBUTE to a card id (the %d it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other." % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_keys])
+	print("== PF21 WRONG-PLAYER [PF21D] warnings=%d across %d file::cell pair(s) / %d cell name(s): only claims this guard could ATTRIBUTE to a card id (the %d it could not are counted as pf21_unattributable above and are NOT in this number). A warning, not a refusal - and most of these are CORRECT BY CONSTRUCTION: a Joey cell writes its expect in engine player space and its declarations in adapter space, so one card legitimately reads as one player and is declared as the other." % [_pf21_warn_keys, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_keys])
 	for _wc in _pf21_warn_pairs:
 		print("== PF21 warned pair (file::cell): %s" % str(_wc))
 	# PF24 HEADER, same rule as PF21: the count AND every cell, in the header, because a sweep record that reads the
 	# header must not be able to miss a turn step that never said whose turn it is. Steps and cells are two numbers.
-	print("== PF24 TURN STEP WITHOUT tp steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
+	print("== PF24 TURN STEP WITHOUT tp [PF24B] steps=%d across %d cell(s) (a turn step without \"tp\" writes the turn counter only: whose turn it is stays whatever it was, and a cell that means to change it has not said so - counted, not refused)" % [_pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()])
 	for _tc in _pf24_turn_no_tp_cells:
 		print("== PF24 turn step without tp: %s" % str(_tc))
 	# THE WALK SAYS IT FINISHED. A pre-flight that raises mid-walk used to look exactly like one that found nothing:
@@ -1552,6 +1760,13 @@ func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 				df.store_line(str(_r))
 			df.close()
 			print("== PF21 UNATTRIBUTABLE dump written to %s (%d line(s))" % [_dump, _pf21_unattr_rows.size()])
+	print("== PRE-FLIGHT RULES rejects events/pairs (every id prints its zero): %s" % _pf_rule_table(PF_REJECT_RULE_IDS))
+	print("== PRE-FLIGHT RULES warnings events/pairs (every id prints its zero): %s" % _pf_rule_table(PF_WARN_RULE_IDS))
+	print("== PRE-FLIGHT RULES runtime-only, this walk cannot charge them: %s" % " ".join(PF_RUNTIME_RULE_IDS))
+	var _pf_fam := PackedStringArray()
+	for _pf_f in PF_SPLIT_FAMILIES:
+		_pf_fam.append(_pf_family_total(str(_pf_f)))
+	print("== PRE-FLIGHT RULES split families, old id = sum of its rules (events/pairs): %s" % " ".join(_pf_fam))
 	print("== PRE-FLIGHT WALK complete files=%d cells=%d rejects=%d (printed only when the walk reached its end; its absence means the walk stopped early)" % [_pf_files_seen, _pf_cells_seen, _pf_rejects.size()])
 	return _pf_rejects.size()
 
@@ -1754,6 +1969,11 @@ func _run() -> void:
 	var _pf_dir := _arg("preflight")
 	var _pf_also := path if _argv_seen.has("scenarios") else ""
 	var _pf_n: int = _preflight_fixtures(_pf_dir, _pf_also)
+	if _pf_n < 0:
+		printerr("!! PRE-FLIGHT REFUSED: the walk refused before opening a file (see the line above). Nothing was evaluated, so no reject is a finding and no green is a measurement. rc=2.")
+		CustomDuelOps.net_test_hook = Callable()
+		get_tree().quit(2)
+		return
 	# A CENSUS THAT PRINTS NOTHING IS NOT A MEASUREMENT (parent ruling 2026-12-06). This verdict used to be printed only
 	# inside the reject branch, so zero rejects printed NOTHING - and a clean corpus, a census that skipped every file,
 	# and a run capped before its trailer all looked identical. It now prints unconditionally and BEFORE any cell runs,
@@ -1820,6 +2040,10 @@ func _run() -> void:
 		_sc_cur = _sc_name
 		_cell_kinds[_sc_name] = str(sc.get("kind", ""))
 		_count_declared(sc)
+		# A reader that skips a cell is the failure the exit rule exists to catch, so every cell whose marker we
+		# actually look at is counted here and printed as cells_read= next to the executed count.
+		_cells_read += 1
+		_dlg_unexercised = 0
 		_cell_record_reason = _record_reason_of(sc)
 		_cov_by_cell[_sc_name] = _cov_declared
 		_cov_control_by_cell[_sc_name] = bool(sc.get("expect_fail", false))
@@ -1923,6 +2147,10 @@ func _run() -> void:
 				print("  !! UNKNOWN KEY '%s' in scenario '%s' (typo of a real key; it would be ignored)" % [typo, _sc_name])
 				guard_failures += 1
 				failures += 1
+		# CELL entry: the fallback count belongs to the cell, not to the act. An act-scoped reset hid the fallbacks
+		# of every act before the last one, and skipped entirely on a cell that returns early.
+		_dlg_fallback_here = 0
+		_dlg_fallback_prompts = []
 		var fail_before := failures
 		var guard_before := guard_failures
 		var _ga_before := guards_absorbed
@@ -1930,6 +2158,7 @@ func _run() -> void:
 		var _uh_before: int = _unhonoured_guards
 		var _ua_before: int = _unasserted_guards
 		_ctl_broken_this_cell = false
+		_open_prompt_here = ""
 		if _is_synthetic_question(sc):
 			_synthetic_cells.append(_sc_name)
 		if bool(sc.get("hook_only", false)):
@@ -1962,7 +2191,24 @@ func _run() -> void:
 		# numbers appear in the log with nothing asserting them reads green. The act kind is named so the fixture is
 		# obvious, and the scenario is a failure, not a note.
 		var _act_kind_g: String = str((sc.get("act", {}) as Dictionary).get("kind", "activate")) if typeof(sc.get("act")) == TYPE_DICTIONARY else "?"
-		var _declares_expect: bool = sc.has("expect") or sc.has("expect_can") or sc.has("expect_prompt_options") or sc.has("expect_cancel_offered")
+		# AN EMPTY FORM DECLARES NOTHING. "expect": {} is the placeholder many record-only cells carry; sc.has() made the
+		# guard below fire on it, so a record cell that claimed nothing was charged a failure event for "declaring an expect
+		# and returning without checking one" - a red with no finding, and the reason a record-only cell could look like a
+		# reader that never evaluated. A cell with no marker and an empty form is still refused by pre-flight (PF27), so
+		# emptying a claim cannot buy a silent pass this way.
+		var _declares_expect: bool = false
+		for _ek in ["expect", "expect_can", "expect_prompt_options", "expect_cancel_offered"]:
+			if not sc.has(_ek):
+				continue
+			var _ev: Variant = sc.get(_ek)
+			if typeof(_ev) == TYPE_DICTIONARY and (_ev as Dictionary).is_empty():
+				continue
+			if typeof(_ev) == TYPE_ARRAY and (_ev as Array).is_empty():
+				continue
+			if typeof(_ev) == TYPE_STRING and str(_ev).strip_edges() == "":
+				continue
+			_declares_expect = true
+			break
 		if _declares_expect and _asserted == _a_before and not _all_blocked_cell:
 			# A scenario that already stopped at setup (UNKNOWN CARD, card not in that pile, BOARD NOT LOADED) has been
 			# counted once, by the guard that stopped it. Counting it again here named the wrong cause - it read as an
@@ -2015,6 +2261,8 @@ func _run() -> void:
 				print("  !! PROMPT LEFT OPEN at scenario end in '%s' (%s): the resolution stopped waiting for an answer, so anything after it never ran. Declare allow_open_prompt if the open prompt is the thing under test." % [_sc_name, oc])
 				guard_failures += 1
 				failures += 1
+				_open_prompt_here = oc
+				_open_charged.append(_sc_name)
 		if bool(sc.get("characterization", false)):
 			# Characterization: records observed behavior only. Never counted as a pass or a failure, and the trailer says so.
 			var cfail := failures - fail_before
@@ -2098,6 +2346,11 @@ func _run() -> void:
 			_sc_failed += 1
 		if _cell_red and _cell_record_reason != "":
 			_record_fail_events += failures - fail_before
+		# ENTRY 60: an unexercised declaration is not a verdict. A cell that is red for its own reasons keeps its red, and a
+		# cell whose prompt is still open keeps the prompt_open verdict (that is a different finding); everything else with a
+		# declared-but-unused answer is RECORD.
+		if _dlg_unexercised > 0 and _cell_record_reason == "" and not _cell_red and _open_prompt_here == "":
+			_cell_record_reason = "declared dialog answer never used: the act opened no dialog (%d declaration(s))" % _dlg_unexercised
 		# (the unasserted/rejected overlap no longer exists: buckets are exclusive per cell)
 		if _sc_wrong_dialect:
 			_cell_bucket(_sc_name, "not_judgeable")
@@ -2108,12 +2361,18 @@ func _run() -> void:
 			_record_cells[_sc_name] = _cell_record_reason
 			if _cell_red:
 				_sc_record_red += 1
+				# THE EVIDENCE FOR THE COUNT: a record_red number with no names behind it is a red a reader cannot check.
+				_record_red_cells.append(_sc_name)
+		elif _open_prompt_here != "":
+			_cell_bucket(_sc_name, "prompt_open")
 		elif _ua_here > 0:
 			_cell_bucket(_sc_name, "no_declared_claim")
 		elif _ctl_broken_this_cell:
 			_cell_bucket(_sc_name, "controls_broken")
 		elif _cell_red:
 			_cell_bucket(_sc_name, "rejected")
+		elif _dlg_fallback_here > 0:
+			_cell_bucket(_sc_name, "guarded")
 		else:
 			_cell_bucket(_sc_name, "passed")
 		var _cell_verdict: String = "GREEN"
@@ -2121,10 +2380,20 @@ func _run() -> void:
 			_cell_verdict = "NOT JUDGEABLE (wrong dialect for this sweep)"
 		elif _cell_record_reason != "":
 			_cell_verdict = "RECORD (record-only: %s - never a pass, never a card finding%s)" % [_cell_record_reason, ("; %d failure event(s) inside it" % (failures - fail_before)) if _cell_red else ""]
+		elif _open_prompt_here != "":
+			_cell_verdict = "PROMPT LEFT OPEN, NOT A DEAD CARD (%s; %d failure event(s) in the cell): the resolution stopped waiting for an answer, so anything after that prompt never ran - this is the harness not answering, not the card doing nothing" % [_open_prompt_here, failures - fail_before]
 		elif _ua_here > 0:
 			_cell_verdict = "NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)"
+		elif _cell_red and _dlg_fallback_here > 0:
+			# A red cell with fallbacks still says so: the bucket below cannot carry it (red wins the bucket), so the
+			# word does, and the count is on the same line as the red.
+			_cell_verdict = "RED (GUARD: %d prompt answer(s) nobody declared: %s)" % [_dlg_fallback_here, ", ".join(_dlg_fallback_prompts)]
 		elif _cell_red:
 			_cell_verdict = "RED"
+		elif _dlg_fallback_here > 0:
+			# NEVER A PASS: the board this cell read was reached through %d prompt answer(s) nobody declared. The guards
+			# line on this same verdict carries the count; this word says why the cell is not green.
+			_cell_verdict = "GUARD (prompt answered with no declared answer for it: %d - proves the runner's default, not the claim)" % _dlg_fallback_here
 		_verdict_names[_sc_name] = true
 		# controls_broken is counted by _cell_bucket at the verdict below
 		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before])
@@ -2137,10 +2406,16 @@ func _run() -> void:
 		if _strict:
 			failures += 1
 	elif _asserted == 0 and _controls == 0 and ran > 0 and _wrong_dialect.size() + _sc_unasserted_cells < ran:
-		print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
-		guard_failures += 1
-		if _strict:
-			failures += 1
+		if _sc_record >= ran:
+			# Every executed cell is record-only by its own marker, so there was nothing to assert: this is the
+			# record-only family doing its job, not a file whose assertions went missing. Charging the guard here
+			# made an all-record file exit 1 while the trailer said record=N record_red=0 - a red with no finding.
+			print("  .. NO ASSERTIONS BY DESIGN: all %d executed cell(s) are record-only, so there was nothing to assert (not a NOTHING-ASSERTED failure)" % ran)
+		else:
+			print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
+			guard_failures += 1
+			if _strict:
+				failures += 1
 	var _not_run: Array[String] = []
 	for _n in _declared_names:
 		if not (_n in _seen):
@@ -2161,7 +2436,7 @@ func _run() -> void:
 	# false red. Until there is a per-cell signal that distinguishes "finished green without a CELL line" from "never
 	# reached a verdict", a cell that lands nowhere is caught by the mismatch line below, which names the count.
 	var _census_rejected: int = _sc_rejected
-	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record
+	var _census_sum: int = _sc_passed + _census_rejected + _wrong_dialect.size() + _sc_unasserted_cells + _sc_ctl_broken + _sc_record + _sc_guarded + _sc_prompt_open
 	var _unbucketed: Array[String] = []
 	for _bn in _seen:
 		if not _cell_buckets.has(_bn):
@@ -2241,7 +2516,7 @@ func _run() -> void:
 			_st3 += 1
 	print("== STATES declared_and_evaluated=%d own_check_recorded=%d neither=%d record_only=%d (own_check is NOT evidence: the core_net check cannot fail, measured 2026-12-06)" % [_st1, _st2, _st3, _record_cells.size()])
 	print("== BUCKETS executed=%d bucketed=%d double=%d%s" % [ran, _cell_buckets.size(), _double_bucket, ("" if _unbucketed.is_empty() else " unbucketed=" + ", ".join(_unbucketed))])
-	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken])
+	print("== CENSUS executed=%d judged_passed=%d judged_rejected=%d not_judgeable=%d no_declared_claim=%d record=%d record_red=%d controls_broken=%d guarded=%d prompt_open=%d" % [ran, _sc_passed, _census_rejected, _wrong_dialect.size(), _sc_unasserted_cells, _sc_record, _sc_record_red, _sc_ctl_broken, _sc_guarded, _sc_prompt_open])
 	if _census_sum != ran:
 		# The four buckets are counted, not derived, so they can disagree with executed - and that disagreement is the
 		# finding: a cell that executed and reached no verdict at all (core_resp), or one whose failure was charged to a
@@ -2310,7 +2585,11 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== ROUTE tap=%d inject=%d (tap = cursor + press through set_frame_input; inject = harness wrote the choice registers and called f53a400)" % [_route_tap, _route_inject])
+	print("== DLG FALLBACKS cells=%d answers=%d :: %s" % [_dlg_fallback_cells.size(), _dlg_fallback_total, ("none" if _dlg_fallback_cells.is_empty() else str(_dlg_fallback_cells))])
+	if not _dlg_unexercised_cells.is_empty():
+		print("== DLG UNEXERCISED cells=%d (declared an answer the act could never use: recorded, never a pass) :: %s" % [_dlg_unexercised_cells.size(), str(_dlg_unexercised_cells)])
+	print("== TRAILER dlg_fallback_cells=%d dlg_fallbacks=%d display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d open_prompt_charged=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [_dlg_fallback_cells.size(), _dlg_fallback_total, DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), _open_charged.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -2331,8 +2610,29 @@ func _run() -> void:
 	_rec_names.sort()
 	for _rn in _rec_names:
 		print("== RECORD (record-only, NOT a PASS): %s :: %s" % [str(_rn), str(_record_cells[_rn])])
+	# JUDGED CELLS, not the failures counter: a guard charge can land outside the cell loop (NOTHING ASSERTED,
+	# a file-level refusal), and subtracting record-cell events cannot tell that apart from a judged claim failing.
+	var _judged_fail_cells: int = _sc_rejected
 	var _judged_fail_events: int = failures - _record_fail_events
+	# THE EXIT RULE, one condition: a run exits 0 if and only if either (a) at least one cell was JUDGED, or
+	# (b) every executed cell carries its OWN record_only marker and every executed cell's marker was actually read.
+	# The marker is the licence, so it is read per cell (_cells_read counts the reads, not the carriers): a reader that
+	# skips a cell cannot buy the pass, and a file that was meant to assert and asserted nothing still fails - which is
+	# the case that has burned this harness twice. A zero that is not printed is indistinguishable from a counter that
+	# never ran, so the exit line below prints judged=, record_only=, failed= and cells_read= on EVERY run.
+	var _judged_cells: int = _sc_passed + _sc_rejected
+	var _all_record_only: bool = ran > 0 and _cells_read == ran and _sc_record == ran
+	var _allow_unjudged: bool = _argv_seen.has("allow-unjudged")
 	var _exit_code: int = 1 if (failures > 0 or _sc_unasserted_cells > 0 or _sc_ctl_broken > 0 or (_strict and not _headless_prompt_cells.is_empty())) else 0
+	if _all_record_only and _judged_cells == 0:
+		_exit_code = 0
+	elif _judged_cells == 0:
+		# nothing was judged and this was not an honest all-record run: the auditor's case, and it must not pass.
+		_exit_code = 1
+	# A cell that runs in the wrong engine has no verdict, even when a neighboring cell passed. Make it fail closed by
+	# default; --allow-unjudged is an explicit opt-out for observational or deliberately mixed batches.
+	if not _wrong_dialect.is_empty() and not _allow_unjudged:
+		_exit_code = 1
 	# WHY THE EXIT IS NON-ZERO, in one line, next to the RECORD list. A record-only cell that raised events keeps the
 	# non-zero exit (that is real information), but a lane reading the tail must be able to tell a card finding from an
 	# unclaimed observation without re-reading the whole log. record_red counts CELLS; the claim counts are failure EVENTS.
@@ -2342,13 +2642,26 @@ func _run() -> void:
 	for _hc2 in _headless_prompt_cells:
 		if not _record_cells.has(String(_hc2)):
 			_prompt_nonrecord += 1
+	print("== EXIT judged=%d record_only=%d failed=%d cells_read=%d record_red=%d" % [_judged_cells, _sc_record, failures, _cells_read, _sc_record_red])
+	print("== RECORD_RED_CELLS record_red_cells=[%s]" % ", ".join(_record_red_cells))
+	if _sc_record_red > 0 and _record_red_cells.size() != _sc_record_red:
+		print("== EXIT FORCED NONZERO: record_red=%d but %d name(s) recorded - the count and its evidence disagree" % [_sc_record_red, _record_red_cells.size()])
+		_exit_code = 1
+	if not _wrong_dialect.is_empty() and not _allow_unjudged:
+		print("== EXIT NONZERO FROM NOT JUDGEABLE: not_judgeable=%d of executed=%d; cells were not tested under this dialect: %s. Pass --allow-unjudged only when this is intentional." % [_wrong_dialect.size(), ran, ", ".join(_wrong_dialect)])
+	elif _exit_code == 0 and _all_record_only and _sc_record_red > 0:
+		# An honest all-record file passes by the rule, but a record-only cell that RAISED events is information a
+		# sweep must not have to dig for: it is printed as its own line rather than folded into the zero.
+		print("== EXIT 0 ON RECORD-ONLY CELLS WITH EVENTS: record_red=%d of record_only=%d - nothing was judged, the events are unclaimed" % [_sc_record_red, _sc_record])
 	if _exit_code != 0:
-		if _judged_fail_events == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
+		if _judged_fail_cells == 0 and _sc_record_red > 0 and _sc_unasserted_cells == 0 and _sc_ctl_broken == 0 and _prompt_nonrecord == 0:
 			print("== EXIT NONZERO FROM RECORD-ONLY CELLS ONLY: record_red=%d, judged claims failed=0" % _sc_record_red)
-		elif _judged_fail_events > 0:
-			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d, record_red=%d" % [_judged_fail_events, _sc_record_red])
+		elif _judged_fail_cells > 0:
+			print("== EXIT NONZERO FROM JUDGED CLAIMS: judged claims failed=%d cell(s) (%d failure event(s)), record_red=%d" % [_judged_fail_cells, _judged_fail_events, _sc_record_red])
 		else:
-			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord])
+			print("== EXIT NONZERO FROM OTHER BUCKETS: judged claims failed=0 record_red=%d unasserted=%d controls_broken=%d prompt_cells_not_record_only=%d failure_events_outside_cells=%d" % [_sc_record_red, _sc_unasserted_cells, _sc_ctl_broken, _prompt_nonrecord, _judged_fail_events])
+	if not _wrong_dialect.is_empty() and _allow_unjudged:
+		print("== UNJUDGED CELLS ALLOWED BY --allow-unjudged: not_judgeable=%d of executed=%d :: %s" % [_wrong_dialect.size(), ran, ", ".join(_wrong_dialect)])
 	for ab in _aborted:
 		print("== ABORTED (handler died mid-way, NOT a PASS, counted in failed): ", ab)
 	if characterized > 0:
@@ -2510,7 +2823,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_space", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -2580,15 +2893,20 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				main.append(id)
 			for id in hands[p] + _ids(sc.get("grave", [[], []])[p]) + _ids(sc.get("deck_top", [[], []])[p]):
 				main.append(id)
-			for e in sc.get("field", [[], []])[p]:
-				main.append(_id(e["card"]))
+			# NO FIELD ENTRIES IN THE DECK (2026-12-07). This branch used to append every `field` card here, so the
+			# deck carried one extra copy of every placed card: a cell that declared two copies of a card and put one
+			# on the field saw three when a search window opened the deck. The 0xf4 placement MANUFACTURES the card
+			# from its id (duel_port_a.gd:334 f403760 -> 413f50) instead of taking an entry out of a pile, so the
+			# field card is not a deck member and appending it invented a copy. The seed_deck40 path below already
+			# kept field cards out for exactly this reason (measured 2026-12-06); the old path kept the append as a
+			# convenience and it was wrong. `deck.count` and every `deck.has:` are honest now.
 			for id in _ids(sc.get("banish", [[], []])[p]):
 				main.append(id)
 		else:
 			for id in hands[p] + _ids(sc.get("grave", [[], []])[p]) + _ids(sc.get("deck_top", [[], []])[p]):
 				main.append(id)
-			for e in sc.get("field", [[], []])[p]:
-				main.append(_id(e["card"]))
+			# NO FIELD ENTRIES IN THE DECK (2026-12-07), same defect as the deck_only branch above: the append put a
+			# second copy of every placed card in the deck, which inflated every deck count and every search window.
 			for id in _ids(sc.get("banish", [[], []])[p]):
 				main.append(id)
 		if main.size() > 80:
@@ -2956,7 +3274,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if _ju_ans == null:
 					_pump_gap(sc, "jst_up opened a dialog the fixture did not declare (add \"answer\" to the jst_up entry); answered 1")
 					_ju_ans = 1
-				_answer(duel, int(_ju_ans))
+				_answer(duel, int(_ju_ans), "answer" if ju.has("answer") else "")
 				_idle(duel, 2000)
 			print("  jst_up place %s -> zone %d" % [str(ju["card"]), uz2])
 		print("  joey field set: ", _state(eng))
@@ -3352,11 +3670,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if not spf_d.is_empty():
 				print("  set_pflags scenario p%d -> engine p%d: %s" % [spf_p, spf_e, str(spf_d.keys())])
 	if sc.has("clear_hand"):
-		var chp: int = int(sc["clear_hand"])
-		var chp_e: int = chp if eng == duel else 1 - chp
-		while CustomDuelOps.pile_count(eng, chp_e, 11) > 0:
-			CustomDuelOps.discard_hand_slot(eng, chp_e, 0, 0)
-		print("  CLEAR_HAND scenario p%d (engine p%d) -> %s" % [chp, chp_e, _state(eng).substr(0, 140)])
+		# clear_hand IS A PLAYER INDEX, NOT A FLAG (2026-12-07). The harness reads int(sc["clear_hand"]), so a fixture
+		# that writes true becomes player 1 and clears the OPPONENT's hand: that is where the unexplained "P1 hand=[]"
+		# in the corpus came from, printed by this very line. Refuse a non-integer BY NAME at the cell, so the next
+		# fixture that writes true stops here instead of quietly clearing the wrong player's hand.
+		var chv: Variant = sc["clear_hand"]
+		var ch_ok: bool = (typeof(chv) == TYPE_INT or typeof(chv) == TYPE_FLOAT) and int(chv) >= 0 and int(chv) <= 1
+		if not ch_ok:
+			printerr("!! HARNESS: clear_hand must be a player index, 0 or 1, got %s (%s). It is not a flag: this key is read as an index, so true would become player 1 and clear the OPPONENT's hand. Nothing was cleared." % [str(chv), type_string(typeof(chv))])
+			guard_failures += 1
+			failures += 1
+		else:
+			var chp: int = int(chv)
+			var chp_e: int = chp if eng == duel else 1 - chp
+			while CustomDuelOps.pile_count(eng, chp_e, 11) > 0:
+				CustomDuelOps.discard_hand_slot(eng, chp_e, 0, 0)
+			print("  CLEAR_HAND scenario p%d (engine p%d) -> %s" % [chp, chp_e, _state(eng).substr(0, 140)])
 	var p: int = int(act.get("p", 0))
 	if sc.has("rng_seed"):
 		# Siembra el generador de efectos (custom_rand) para que la tirada de dado del escenario sea conocida.
@@ -3382,6 +3711,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	_dlg_seen = 0
 	_prompt_log = []
 	_list_edge_logged = false
+	_dlg_fallback_here = 0
 	_confirm_i = 0
 	if act_kind == "wait_for":
 		# WAIT ON A PREDICATE, NOT A FRAME COUNT (patch 12c). Replaces "run_until_idle(4000) and hope"
@@ -3954,7 +4284,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						_pump_gap(sc, "card_action dialog #%d opened with no declared answer; answered %d (the scalar) by default" % [_ans_used + 1, ca_val])
 					_ans_used += 1
 					print("   CARDACT answers[%d] -> %d" % [_ans_used - 1, ca_val])
-				_answer(duel, ca_val)
+				_answer(duel, ca_val, "confirm_answers")
 			# Zone/target selection, ported from the FLIP lane's card_action (patch card_action_zone_click, md5
 			# 3ec519049902d4c5bf6502bb70fbc7e7, proven there on 09ab135e oc_g1_arr: CUT 7 rc=1 with the dialog answered
 			# and nothing following, CUT 7 + this rc=0 asserted=11). An effect whose dialog answer opens a board or hand
@@ -4019,7 +4349,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# auto_dlg driver, so a cell can prove the driver is not the only counted answer route.
 		if act.has("answer_now") and not duel.dialog_open.is_empty():
 			print("   ANSWER_NOW %s -> %d" % [str(duel.dialog_open).substr(0, 120), int(act["answer_now"])])
-			_answer(duel, int(act["answer_now"]))
+			_answer(duel, int(act["answer_now"]), "answer_now")
 		if act.get("auto_dlg", false):
 			_drive_auto(duel, int(act.get("frames", 400)), _dlg_answer_for(act, act_kind), int(act.get("ui_ans", 0)), act.get("pick", null), true)
 		else:
@@ -4091,7 +4421,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				else:
 					_pump_gap(sc, "jplay opened a dialog the fixture did not declare (add it to act.answers); answered 1")
 				print("  jplay dialog %s -> %d" % [str(duel.dialog_open).substr(0, 120), jv3])
-				_answer(duel, jv3)
+				_answer(duel, jv3, "answers")
 				_idle(duel, 2000)
 			if not duel.list_open.is_empty() and act.has("list_ans"):
 				_close_list_like_window(duel, act)
@@ -4728,7 +5058,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					es_sp_hits += 1
 				print("  ENGP f%d phase=%d turn=%d a133f2=0x%x atk=%d | %s" % [es_f, es_ph, CustomDuelOps.turn_number(eng), duel.m.u16(0xa133f2), CustomDuelOps.eff_atk(eng, es_p, es_z), _state(eng).substr(0, 120)])
 			if act.get("dlg", true) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-				_answer(duel, int(act.get("dlg_ans", 1)))
+				_answer(duel, int(act.get("dlg_ans", 1)), "dlg_ans" if act.has("dlg_ans") else "")
 		print("  ENGP phases_seen=%s sp_entries=%d atk=%d" % [str(es_seen), es_sp_hits, CustomDuelOps.eff_atk(eng, es_p, es_z)])
 		_sc_ok = true
 		_check_expect(eng, sc)
@@ -4979,7 +5309,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  JOEY_ACT f%d chain_n=%d chain2=%d dlg=%s list=%s ui=%s unp=%s | %s" % [jf2, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), str(duel.dialog_open).substr(0, 60), str(duel.list_open).substr(0, 40), str(duel.ui_pending).substr(0, 40), str(eng.unported_calls).substr(0, 80), _state(eng).substr(0, 200)])
 				if not duel.dialog_open.is_empty():
 					print("  JOEY_ACT dialog f", jf2, " ", str(duel.dialog_open), " answered ", act.get("jdlg", 1))
-					_answer(duel, int(act.get("jdlg", 1)))
+					_answer(duel, int(act.get("jdlg", 1)), "jdlg" if act.has("jdlg") else "")
 			_idle(duel, 2000)
 			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)
@@ -5048,7 +5378,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					print("  JOEY_ACT f%d chain_n=%d chain2=%d dlg=%s list=%s ui=%s unp=%s | %s" % [jf2, eng.m.u16(0xa55c84), eng.m.u16(0xa55c80), str(duel.dialog_open).substr(0, 60), str(duel.list_open).substr(0, 40), str(duel.ui_pending).substr(0, 40), str(eng.unported_calls).substr(0, 80), _state(eng).substr(0, 200)])
 				if not duel.dialog_open.is_empty():
 					print("  JOEY_ACT dialog f", jf2, " ", str(duel.dialog_open), " answered ", act.get("jdlg", 1))
-					_answer(duel, int(act.get("jdlg", 1)))
+					_answer(duel, int(act.get("jdlg", 1)), "jdlg" if act.has("jdlg") else "")
 			_idle(duel, 2000)
 			print("  JOEY_ACT after: chain_n=%d | %s" % [eng.m.u16(0xa55c84), _state(eng)])
 			_check_expect(eng, sc)
@@ -5161,6 +5491,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var cmask: int = eng.f570450(p, cpi, cidx)
 		print("  CMENU p=%d idx=%d id=%d lvl=%d skind=%d mask=0x%x normal=%s set=%s ss=%s" % [p, cidx, CustomDuelOps.raw_id(eng, cidx), (eng.f401a20(cidx) >> 25) & 0xf, eng.f541950(cidx), cmask, str((cmask & 1) != 0), str((cmask & 0x10) != 0), str((cmask & 0xc00) != 0)])
 		if str(act.get("kind", "activate")) == "core_hand_action":
+			_route_inject += 1
+			print("  ROUTE inject (core_hand_action: the harness writes 0xa13404/0xa13410/0xa1340f and calls f53a400)")
 			eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | (int(act.get("action", 0)) << 2))
 			eng.m.set_u8(0xa1340f, (11 << 1) | (p & 1))
 			eng.m.set_u8(0xa13410, cpi)
@@ -5186,7 +5518,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if act.has("dlg_answer") and not answered and not duel.dialog_open.is_empty():
 						print("   DIALOG ", str(duel.dialog_open).substr(0, 160))
 						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
-						_answer(duel, int(act["dlg_answer"]))
+						_answer(duel, int(act["dlg_answer"]), "dlg_answer")
 						eng.m.set_u16(0xa16178, int(act["dlg_answer"]))
 						eng.m.set_u32(0xa13408, eng.m.u32(0xa13408) | 2)
 						answered = true
@@ -5197,7 +5529,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						var extra := 0
 						while extra < 3 and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 							print("   DIALOG2 ", str(duel.dialog_open).substr(0, 160))
-							_answer(duel, int(act["dlg_answer"]))
+							_answer(duel, int(act["dlg_answer"]), "dlg_answer")
 							_idle(duel, 4000)
 							extra += 1
 						print("   post-answer st=%d %s" % [eng.m.u8(0xa1340d), _state(eng)])
@@ -5213,13 +5545,76 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						eng.ui_hover_card = CustomDuelOps.zone_idx(eng, int(pk.get("p", 0)), int(pk.get("z", 0)))
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
 						var st0: int = eng.m.u8(0xa1340d)
+						var rec0: int = eng.m.u16(0xa13406)
+						var had3: bool = CustomDuelOps.state(eng).has("third_tribute")
+						# ALL-ZONES SNAPSHOT, not the picked zone. The tribute leaves its location in every branch that
+						# records a pick (f465720 at states 3, 4/5, 0x60, 11), but WHICH zone it comes from is the
+						# engine's own choice: measured 2026-12-06, the single-tribute path (state 11) took its tribute
+						# from somewhere other than the hovered zone (dp_kaiba_trib 84: the hovered zone still held its
+						# card after the call and the summon completed anyway). So snapshot both players' 11 zones and
+						# their hands, and treat ANY difference as the record.
+						var snap0: Dictionary = _pick_snap(eng)
+						var q0: int = eng.m.u16(DuelMem.QUEUE_COUNT)
+						var a8_0: int = eng.m.u32(0xa13408)
 						eng.f53a400()
 						var st1: int = eng.m.u8(0xa1340d)
+						var rec1: int = eng.m.u16(0xa13406)
+						var has3: bool = CustomDuelOps.state(eng).has("third_tribute")
+						var snap1: Dictionary = _pick_snap(eng)
+						var diffs: Array = []
+						for sk in snap0.keys():
+							if int(snap1.get(sk, -1)) != int(snap0[sk]):
+								diffs.append("%s %d->%d" % [sk, int(snap0[sk]), int(snap1.get(sk, -1))])
+						var q1: int = eng.m.u16(DuelMem.QUEUE_COUNT)
+						var a8_1: int = eng.m.u32(0xa13408)
+						# The board diff and the queue are kept as signals, but neither fires on the single-tribute
+						# path: measured, no zone and no hand slot changes across the call and QUEUE_COUNT does not
+						# move either - the tribute is taken later, when the enqueued command runs. What does change is
+						# the state machine's own state.
+						var queued: bool = q1 != q0
+						if queued:
+							print("   PICK %d queue %d->%d a13408 %x->%x" % [pi, q0, q1, a8_0, a8_1])
+						# THE PICK-STATE SET. A pick is consumed when the machine LEAVES this set. It mirrors
+						# duel_port_l.gd's own match arms: state 3 (first tribute), 4/5 (second), 11 (single tribute)
+						# and 0x60 (third) take a pick; state 6 does not - it only decides that a third tribute is
+						# needed, so 6 -> 0x60 must NOT consume the pick that is offered on that frame. A state added
+						# to that machine later will silently widen or narrow what counts as a consumed pick, so
+						# whoever touches duel_port_l.gd's summon state machine has to re-check this array.
+						var pick_states: Array = [3, 4, 5, 11, 0x60]
+						var left_pick: bool = pick_states.has(st0) and not pick_states.has(st1)
+						var moved: bool = diffs.size() > 0
+						var recorded: bool = moved or queued or left_pick or rec1 != rec0 or (has3 and not had3)
 						print("   PICK %d fr=%d st %d -> %d a114a8=%x a13408=%x a13406=%x" % [pi, fr, st0, st1, eng.m.u32(0xa114a8), eng.m.u32(0xa13408), eng.m.u16(0xa13406)])
 						eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
-						if st1 != st0 or st1 == 0:
+						# A pick is consumed when it is RECORDED, never when the state merely changed: a13406 changing
+						# or third_tribute being set, a card moving, the queue growing, or the machine leaving the
+						# pick-state set. The old rule (st1 != st0) burned the third pick of a three-tribute summon on
+						# the frame that entered 0x60, because a13406 is unchanged across that transition. A pick that
+						# never records is re-offered, with a frame guard so a genuinely inert pick cannot hang a cell.
+						var why: String = ""
+						if moved:
+							why = "card-moved"
+							print("   PICK %d diff %s" % [pi, str(diffs)])
+						elif queued:
+							why = "queue"
+						elif left_pick:
+							why = "left-pick-state %d->%d" % [st0, st1]
+						elif rec1 != rec0:
+							why = "a13406"
+						elif has3 and not had3:
+							why = "third_tribute"
+						elif st1 == 0:
+							why = "st1==0"
+						if why != "":
+							print("   PICK %d consumed by %s" % [pi, why])
 							pi += 1
 							pk["_n"] = 1
+						else:
+							pk["_r"] = int(pk.get("_r", 0)) + 1
+							if int(pk["_r"]) >= 40:
+								print("   PICK %d consumed by GUARD after 40 frames - no signal fired" % pi)
+								pi += 1
+								pk["_n"] = 1
 					elif answered and pi >= picks.size():
 						# Only re-enter the hand-action state machine while it is actually mid-action (step != 0).
 						# A prompt issued by the native chain (a set trap held by the defender) leaves step 0, and
@@ -5265,6 +5660,95 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_validated = eng.f5710d0(0, 0, hi)
 			else:
 				_nsummon = eng.f5710d0(0, 0, hi)
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "return_to_deck":
+		# FIELD ZONE -> DECK, its own kind and not an option on bounce. bounce_zone returns the card to the HAND
+		# (f54e420 with 0, which the Spring of Rebirth comment confirms), so a card whose trigger needs it back in the
+		# DECK could not be measured at all (2762 Serpentine Princess gates on find_pile_index_by_id(DECK, 2762) and on
+		# the card no longer being on the field). "went to the hand" and "went to the deck" are different triggers and a
+		# cell that cannot tell them apart is a false green. act keys: p, z, to_bottom (default false = on top).
+		var rtd_p: int = p & 1
+		var rtd_z: int = int(act.get("z", 0))
+		var rtd_bottom: bool = bool(act.get("to_bottom", false))
+		var rtd_id: int = CustomDuelOps.zone_id(eng, rtd_p, rtd_z)
+		var rtd_deck_before: int = CustomDuelOps.pile_count(eng, rtd_p, CustomDuelOps.LOC_DECK)
+		var rtd_gy_before: int = CustomDuelOps.pile_count(eng, rtd_p, CustomDuelOps.LOC_GRAVE)
+		var rtd_ok: bool = CustomDuelOps.spin_zone(eng, rtd_p, rtd_z, rtd_bottom)
+		# spin_zone's to-top route goes through the engine (duel.f54e510) and the to-bottom route writes the pile
+		# directly, so the to-top one leaves the move queued: the zone is cleared and the deck still shows the old count
+		# until something drains. Same lesson as battle_destroy_flow - a direct call leaves issued commands unexecuted.
+		var rtd_drain := 0
+		while (eng.m.u16(DuelMem.QUEUE_COUNT) > 0 or eng.m.u8(0xa13412) != 0) and rtd_drain < 600:
+			eng.exec_commands()
+			rtd_drain += 1
+		for _rtf in 4: duel.frame()
+		var rtd_deck_after: int = CustomDuelOps.pile_count(eng, rtd_p, CustomDuelOps.LOC_DECK)
+		var rtd_gy_after: int = CustomDuelOps.pile_count(eng, rtd_p, CustomDuelOps.LOC_GRAVE)
+		print("  RETURN_TO_DECK p=%d z=%d id=%d to_bottom=%s drained=%d ok=%s deck=%d->%d gy=%d->%d present_after=%s decktop=%d" % [rtd_p, rtd_z, rtd_id, str(rtd_bottom), rtd_drain, str(rtd_ok), rtd_deck_before, rtd_deck_after, rtd_gy_before, rtd_gy_after, str((eng.m.u8(DuelMem.zone(rtd_p, rtd_z) + 7) & 2) != 0), CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, rtd_p, CustomDuelOps.LOC_DECK, maxi(0, rtd_deck_after - 1)))])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "pump_optional":
+		# THE SINGLE-ENGINE EQUIVALENT OF drive: drain the optional-prompt queue after a gate answer. In the product
+		# that queue is drained by duel_base.gd:351-360, dialog_gone()/list_gone() -> _drain_optional_prompts() ->
+		# CustomDuelOps.next_optional_prompt, which run when a dialog closes in a LATER frame. In a single-engine act
+		# nothing advances a frame after the dialog closes, so a "you can" gate is answered Yes and the pick it queued
+		# (state["optional_prompts"], appended by ask_or_queue) sits there forever: the cell reports "no list picker
+		# took one" and reads as a card with no effect. This act pumps exactly that path, frame by frame, and PRINTS
+		# how many entries it drained and in how many frames, so a cell that drains zero says so out loud.
+		# act keys: frames (limit, default 600), answers/list_picks are read by _pump_choices as everywhere else.
+		var po_lim: int = int(act.get("frames", 600))
+		var po_q0: Array = CustomDuelOps.state(eng).get_or_add("optional_prompts", [])
+		var po_before: int = po_q0.size()
+		var po_frames := 0
+		while po_frames < po_lim:
+			var po_q: Array = CustomDuelOps.state(eng).get_or_add("optional_prompts", [])
+			if po_q.is_empty() and eng.dialog_open.is_empty() and eng.list_open.is_empty():
+				break
+			_pump_choices(duel, sc)
+			duel.frame()
+			po_frames += 1
+			if eng.dialog_open.is_empty() and eng.list_open.is_empty():
+				# The product's own route: a closed dialog (or list) drains the queue.
+				eng._drain_optional_prompts()
+		var po_after: int = (CustomDuelOps.state(eng).get_or_add("optional_prompts", []) as Array).size()
+		print("  PUMP_OPTIONAL frames=%d queued_before=%d queued_after=%d drained=%d limit=%d dlg=%d list=%d %s" % [po_frames, po_before, po_after, po_before - po_after, po_lim, eng.dialog_open.size(), eng.list_open.size(), _state(eng)])
+		if po_after > 0:
+			print("  !! PUMP_OPTIONAL DID NOT DRAIN: %d optional prompt(s) still queued after %d frames - the cell's pick never reached the queue's consumer, and any expect about that pick is measuring nothing" % [po_after, po_frames])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "hover_field":
+		# A BY-INPUT HOVER ON A FIELD ZONE AT A DECLARED PHASE. The only other by-input hover in this harness is the
+		# attack declaration's, and it is gated to phase 3, so nothing could measure what the field menu OFFERS in
+		# Main Phase 1 - which is exactly where a Main Phase ignition effect has to be offered. act keys: p, z,
+		# phase (0..7), frames (default 40). The hover is held the way the player's cursor holds it (0xa161a4/a8/ac
+		# = player/loc/index, ui_hover_card = the zone's record index, 0xa114a8 bit 0x201) and then the act reads the
+		# action mask the engine computes for that hover, so a cell asserts a number the engine produced rather than
+		# the harness's opinion. Reader: `hovermask`.
+		_set_phase(duel, int(act.get("phase", 2)))
+		var hfp: int = int(act.get("p", 0))
+		var hfz: int = int(act.get("z", 0))
+		var hff: int = int(act.get("frames", 40))
+		var hf_before: int = eng.m.u32(0xa13408)
+		eng.ui_hover_object = true
+		eng.m.set_u32(0xa161a4, hfp)
+		eng.m.set_u32(0xa161a8, 0)
+		eng.m.set_u32(0xa161ac, hfz)
+		eng.ui_hover_card = CustomDuelOps.zone_idx(eng, hfp, hfz)
+		eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) | 0x201)
+		for _hf in hff: duel.frame()
+		var hf_hi: int = eng._m_hover_index()
+		var hf_mask: int = eng.f5710d0(0, 0, hf_hi)
+		_hover_mask = hf_mask
+		print("  HOVERFIELD p=%d z=%d phase=%d frames=%d id=%d hover_index=%d mask=0x%x a13408_before=0x%x a13408_after=0x%x a16090=%d dlg=%d list=%d" % [hfp, hfz, int(act.get("phase", 2)), hff, CustomDuelOps.zone_id(eng, hfp, hfz), hf_hi, hf_mask, hf_before, eng.m.u32(0xa13408), eng.m.u8(0xa16090), eng.dialog_open.size(), eng.list_open.size()])
+		eng.m.set_u32(0xa114a8, eng.m.u32(0xa114a8) & ~0x201)
+		eng.ui_hover_object = false
+		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -5361,13 +5845,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.frame()
 			if act.has("answer") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
 				print("   DIALOG ", str(duel.dialog_open).substr(0, 300), " -> answer ", int(act["answer"]))
-				_answer(duel, int(act["answer"]))
+				_answer(duel, int(act["answer"]), "answer")
 				_idle(duel, 4000)
 		for _k6b in 200:
 			duel.frame()
 			if act.has("answer") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
 				print("   DIALOG2 ", str(duel.dialog_open).substr(0, 300), " -> answer ", int(act["answer"]))
-				_answer(duel, int(act["answer"]))
+				_answer(duel, int(act["answer"]), "answer")
 				_idle(duel, 4000)
 		# dlg_answer: answer native Yes/No dialogs the way a player would (1 = Yes), then let the queue run again.
 		if act.has("dlg_answer"):
@@ -5375,7 +5859,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if duel.get("dialog_open") == null or duel.dialog_open.is_empty():
 					break
 				print("   DIALOG ", str(duel.dialog_open).substr(0, 200), " -> answer ", int(act["dlg_answer"]))
-				_answer(duel, int(act["dlg_answer"]))
+				_answer(duel, int(act["dlg_answer"]), "dlg_answer")
 				print("   ANS_SLOT written a558b4=%d" % eng.m.u16(0xa558b4))
 				_idle(duel, 4000)
 				print("   ANS_SLOT after_run a558b4=%d" % eng.m.u16(0xa558b4))
@@ -5407,6 +5891,118 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if ei5 != 0 and CustomDuelOps.raw_id(eng, ei5) == tm:
 						print("   THEN_MENU ep=%d id=%d f5a02a0=0x%x normal/set=0x%x special=0x%x normal_locked=%s special_locked=%s" % [ep5, tm, eng.f5a02a0(ei5, ep5, pj), eng.f5aab90(ep5, ei5), eng.f5aae00(ep5, ei5), str(CustomCardEffects.normal_locked(eng, ep5)), str(CustomCardEffects.special_locked(eng, ep5))])
 						break
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "p_core_ask":
+		# CORE PLAYER ROUTE (act kind "p_core_ask"): the cell is driven the way a player drives it. The cursor goes onto
+		# the hand card through the engine's own set_frame_input (duel_base.gd:217-228), the engine is given warm-up
+		# frames to reach its own action step (it settles at a133f4=0 / phase=2 / 0xa1340c=1 by itself - measured
+		# 2026-12-06), and then ONE 0x200 press is delivered. The engine's own press handler f53a1a0
+		# (duel_port_f.gd:834-890) writes 0xa13404/0xa13410/0xa1340f and its caller duel_port_m.gd:1049-1068 calls
+		# invoke_original(0x53a400). The harness writes NO choice register and never calls f53a400: that is the whole
+		# difference from core_hand_action, which writes 0xa13404/0xa13410/0xa1340f by hand and calls f53a400.
+		# "no_press": true is the red-before: same board, same cursor, no press - the board must stay unchanged.
+		var cpn: int = p
+		var cpid: int = _id(act["card"])
+		var cpslot: int = CustomDuelOps.find_pile_index_by_id(eng, cpn, 11, cpid)
+		if cpslot < 0:
+			print("  !! p_core_ask: card %d is not in engine p%d's hand" % [cpid, cpn])
+			guard_failures += 1
+			failures += 1
+			_sc_ok = true
+			return
+		var cpidx: int = CustomDuelOps.pile_idx(eng, cpn, 11, cpslot)
+		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
+		# normal_duel.gd:790-808 builds the hover the real game passes: {"p","loc","i","card"} where card is
+		# m.u16(f5419b0(p,loc,i)) & 0xfff - the card INDEX, not the id. Passing no card was my first probe's error.
+		var phover: Dictionary = {"p": cpn, "loc": 11, "i": cpslot, "card": cpidx & 0xfff}
+		# duel_port_f.gd:856-890 (the press handler at 0x53a1xx) only arms an action when
+		# (0xa1340c & 0xff) == 1 - the engine's own input-armed counter - and when f579890() != 0.
+		# In normal play the engine sets both; the harness has to stand in the same state.
+		if act.get("arm", false):
+			eng.m.set_u8(0xa1340c, 1)
+		var plast: String = ""
+		# WARM-UP: let the engine run its own turn structure with the cursor parked on the hand card and NO
+		# press, so the press lands in whatever state the game itself reaches (never a hand-set register).
+		var pwarm: int = int(act.get("warm", 0))
+		var plast2: String = ""
+		for wf in pwarm:
+			duel.set_frame_input(0, 0, phover, -1)
+			duel.frame()
+			var wnow: String = "a133f4=%d turn_p=%d phase=%d a1340c=%d a13408=%x hover=%s" % [eng.m.u8(0xa133f4), eng.m.u16(0xa133f2) & 1, (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u8(0xa1340c), eng.m.u32(0xa13408), str(eng.f5407e0())]
+			if wnow != plast2:
+				plast2 = wnow
+		var pans: int = int(act.get("dlg_answer", 1))
+		var ti := 0
+		var lcard_want: Array = (act.get("list_cards", []) as Array).duplicate()
+		var lrow_want: Array = (act.get("list_picks", []) as Array).duplicate()
+		var panswer_at: int = int(act.get("answer_at", 0))  # 0 = answer any dialog the press opens
+		for pf in int(act.get("frames", 60)):
+			var pmask: int = (0x200 if pf == panswer_at else 0) if not bool(act.get("no_press", false)) else 0
+			duel.set_frame_input(pmask, 0, phover, -1)
+			duel.frame()
+			var pnow: String = "ui_pending=%s a13408=%x a1340d=%x a1340c=%d hover=%s dialog=%s mask=0x%x" % [str(duel.ui_pending).substr(0, 60), eng.m.u32(0xa13408), eng.m.u8(0xa1340d), eng.m.u8(0xa1340c), str(eng.f5407e0()), str(duel.dialog_open).substr(0, 60), eng.f570450(cpn, cpslot, cpidx)]
+			if pnow != plast:
+				plast = pnow
+				print("  PCORE f%d %s | %s" % [pf, pnow, _state(eng).substr(0, 150)])
+			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.get("closing", false):
+				print("  PCORE_ASK ANSWER f%d %s -> %d" % [pf, str(duel.dialog_open).substr(0, 150), pans])
+				_answer(duel, pans, "dlg_answer" if act.has("dlg_answer") else "")
+				_idle(duel, 4000)
+				print("  PCORE_ASK after-answer f%d | %s" % [pf, _state(eng).substr(0, 220)])
+			# ZONE / TARGET TAPS. A native tribute selection is not a dialog answer: the engine asks the player to
+			# POINT at each monster and click (ui_target_selection_mask state). The injected core_hand_action path
+			# writes 0xa161a4/a8/ac by hand and ORs 0x201 into 0xa114a8; here the same thing goes through the engine's
+			# own set_frame_input, one declared zone per tap. Declared in the act as "targets": [{"p":0,"z":0},...].
+			var tlist: Array = act.get("targets", [])
+			while ti < tlist.size() and (duel.get("ui_target_selection_mask") or {} != null and int(duel.ui_target_selection_mask) != 0 or int(duel.m.u8(0xa15fe5)) != 0):
+				var tg: Dictionary = tlist[ti]
+				var thover: Dictionary = {"p": int(tg.get("p", 0)), "loc": int(tg.get("loc", 0)), "i": int(tg.get("z", 0)), "card": 0}
+				print("  PCORE_ASK TARGET f%d #%d p%d z%d (selection_mask=0x%x) [zone tap through set_frame_input]" % [pf, ti, int(tg.get("p", 0)), int(tg.get("z", 0)), int(duel.ui_target_selection_mask)])
+				duel.set_frame_input(0x201, 0, thover, -1)
+				duel.frame()
+				duel.set_frame_input(0, 0, thover, -1)
+				duel.frame()
+				ti += 1
+				print("  PCORE_ASK after-target f%d | %s" % [pf, _state(eng).substr(0, 200)])
+			if duel.get("list_open") != null and not duel.list_open.is_empty() and not duel.list_open.get("closing", false):
+				# LIST WINDOW. This is the engine-call shape the shipped list widget uses on a click
+				# (scenes/duel/duel_list_window.gd _pick -> duel.f407540(row, marks); _close(answer) ->
+				# duel.list_close(answer)) - NOT a mouse tap, and the log says so on every line.
+				var lkeep: Array = duel.list_open.get("custom_pick", {}).get("keep", [])
+				var lnames: Array = []
+				for lk in lkeep.size():
+					lnames.append(CustomDuelOps.raw_id(duel, duel.m.u16(0xa11624 + lk * 4) & 0xfff))
+				var lrow: int = -1
+				var lwhy: String = ""
+				if lcard_want.size() > 0:
+					var lw: int = int(lcard_want.pop_front())
+					for lk in lnames.size():
+						if int(lnames[lk]) == lw:
+							lrow = lk
+							break
+					lwhy = "declared card %d" % lw
+					if lrow < 0:
+						_pump_gap(sc, "list window %s does not contain the declared card %d" % [str(lnames), lw])
+				elif lrow_want.size() > 0:
+					lrow = int(lrow_want.pop_front())
+					lwhy = "declared row"
+				else:
+					lrow = 0
+					lwhy = "NO declaration: row 0 by default"
+					_pump_gap(sc, "list window %s opened with no declared list_cards/list_picks" % str(lnames))
+				if lrow < 0:
+					lrow = 0
+				print("  PCORE LIST f%d mode=%s entries=%s -> row %d (%s) [engine calls f407540/list_close, not a tap]" % [pf, str(duel.list_open.get("mode", -1)), str(lnames), lrow, lwhy])
+				duel.f407540(lrow, 1)
+				duel.list_close(lrow)
+				duel.list_gone()
+				print("  PCORE after-list f%d | %s" % [pf, _state(eng).substr(0, 240)])
+		duel.set_frame_input(0, 0, {}, -1)
+		print("  PCORE end | %s" % _state(eng).substr(0, 200))
+		_route_tap += 1
+		print("  ROUTE tap (cursor + one 0x200 press through set_frame_input; no register written, no f53a400 call)")
+		_check_expect(eng, sc)
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "p_jst":
@@ -5478,7 +6074,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if pjans == null:
 					_pump_gap(sc, "p_jst opened a dialog the fixture did not declare (add answer to the act); answered 1")
 					pjans = 1
-				_answer(duel, int(pjans))
+				_answer(duel, int(pjans), "answer" if act.has("answer") else "")
 			var pja2: int = (eng.m.u16(0xa57804) >> 3) & 15
 			if not pjseen.has(pja2):
 				pjseen.append(pja2)
@@ -5888,7 +6484,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var fr: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, 5, z, {}) if act.get("resolve", false) else true
 		for _k in 30: duel.frame()
 		var fidx: int = CustomDuelOps.zone_idx(eng, p, z)
-		print("  STATS id=%d atk=%d def=%d attr=%d resolved=%s" % [cid, CustomDuelOps.eff_atk(eng, p, z), CustomDuelOps.eff_def(eng, p, z), CustomDuelOps.monster_attr(eng, fidx), str(fr)])
+		print("  STATS id=%d atk=%d def=%d attr=%d level=%d race=%d resolved=%s" % [cid, CustomDuelOps.eff_atk(eng, p, z), CustomDuelOps.eff_def(eng, p, z), CustomDuelOps.monster_attr(eng, fidx), CustomDuelOps.monster_level(eng, fidx), CustomDuelOps.monster_race(eng, fidx), str(fr)])
 		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -5918,7 +6514,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			duel.frame()
 			if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 				print("  JA DLG f%d %s" % [fr, str(duel.dialog_open).substr(0, 200)])
-				if act.has("dlg_ans"): _answer(duel, int(act["dlg_ans"]))
+				if act.has("dlg_ans"): _answer(duel, int(act["dlg_ans"]), "dlg_ans")
 			if duel.ui_pending.size() > 0 and fr < 400:
 				print("  JA f%d ui_pending=%s" % [fr, str(duel.ui_pending).substr(0, 200)])
 			var lj := "turn=0x%x a577fe=%d a579a2=%d | %s" % [eng.m.u16(JoeyMem.TURN), eng.m.u8(0xa577fe), eng.m.u8(0xa579a2), _state(eng)]
@@ -5948,7 +6544,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				_idle(duel, 200)
 				duel.frame()
 				if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
-					_answer(duel, int(act.get("jdlg", 1)))
+					_answer(duel, int(act.get("jdlg", 1)), "jdlg" if act.has("jdlg") else "")
 			for fr2 in 20:
 				_idle(duel, 200)
 				duel.frame()
@@ -6134,7 +6730,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 				print("  JB DLG f%d %s" % [fr, str(duel.dialog_open).substr(0, 200)])
 				if act.has("dlg_ans"):
-					_answer(duel, int(act["dlg_ans"]))
+					_answer(duel, int(act["dlg_ans"]), "dlg_ans")
 			var ph := "turn=0x%x step=0x%x B=0x%x" % [eng.m.u16(0xa57800 if false else JoeyMem.TURN), eng.m.u16(0xa577fc), eng.m.u32(0xa57840)]
 			var st: String = _state(eng)
 			var line := ph + " | " + st
@@ -6220,7 +6816,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  AIB DLG f%d dialog=%s list=%s pending=%d" % [fr, str(duel.dialog_open.keys()), str(duel.list_open.keys()), duel.ui_pending.size()])
 				if act.has("dlg_ans") and not duel.dialog_open.is_empty():
 					print("   dialog f%d content: %s -> answer %d" % [fr, str(duel.dialog_open).substr(0, 200), int(act["dlg_ans"])])
-					_answer(duel, int(act["dlg_ans"]))
+					_answer(duel, int(act["dlg_ans"]), "dlg_ans")
 				elif not duel.dialog_open.is_empty() and fr < 3:
 					print("   dialog content: ", str(duel.dialog_open).substr(0, 200))
 				if act.has("list_ans") and not duel.list_open.is_empty() and not duel.list_open.get("closing", false):
@@ -6337,18 +6933,124 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "battle_destroy":
-		# Direct call of the engine battle-destroy handler: destroyed monster at (dp,dz) was
-		# destroyed in battle by the attacker at (ap,az). Prints state after the handler.
+		# RECORDS A PENDING DESTRUCTION, IT DOES NOT PERFORM ONE (measured 2026-12-07). The engine handler ends with
+		# m.set_u16(dest, (z << 8) | owner) (duel_port_m.gd:1330): it writes the doomed monster into the pending word
+		# and returns. The zone->GY move and the on-death work belong to the flow that CONSUMES that word
+		# (duel_port_m.gd:1315-1322 -> f54cf50, "destruye una carta por batalla y programa sus efectos al morir").
+		# Called directly, the record is never consumed: the card stays in its zone and the GY stays empty, which is
+		# why a cell that needs a real battle death wants battle_destroy_flow below.
 		var bdp := int(act.get("dp", 1))
 		var bdz := int(act.get("dz", 0))
 		var bap := int(act.get("ap", 0))
 		var baz := int(act.get("az", 0))
 		var bdidx: int = CustomDuelOps.zone_idx(eng, bdp, bdz)
 		var baidx: int = CustomDuelOps.zone_idx(eng, bap, baz)
-		print("  BD destroyed id=%d attacker id=%d" % [CustomDuelOps.raw_id(eng, bdidx), CustomDuelOps.raw_id(eng, baidx)])
+		print("  BD records a pending destruction id=%d attacker id=%d - NOT a destruction: nothing moves to the GY here" % [CustomDuelOps.raw_id(eng, bdidx), CustomDuelOps.raw_id(eng, baidx)])
 		eng._m_battle_destroy(bdp, bdz, CustomDuelOps.raw_id(eng, bdidx), bdidx, bap, baz, CustomDuelOps.raw_id(eng, baidx), 0xa1160c, 0xa1160e, 0)
 		for _bf in 5: duel.frame()
-		print("  BD after: ", _state(eng))
+		print("  BD after (the card is still in its zone and the GY is empty by design): ", _state(eng))
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "battle_destroy_flow":
+		# THE WHOLE BATTLE DEATH, not just the record. battle_destroy above calls the engine handler, which only
+		# writes the doomed monster into the pending-destruction word (duel_port_m.gd:1330). The engine's own flow is
+		# what consumes that word (duel_port_m.gd:1315-1322 -> f54cf50, duel_port_g.gd:425 "destruye una carta por
+		# batalla y programa sus efectos al morir"), and that is what sends the card to the GY and schedules the
+		# on-death work. This act records and then consumes, so a cell can assert the GY entry and the emptied zone.
+		var fdp := int(act.get("dp", 1))
+		var fdz := int(act.get("dz", 0))
+		var fap := int(act.get("ap", 0))
+		var faz := int(act.get("az", 0))
+		var fdidx: int = CustomDuelOps.zone_idx(eng, fdp, fdz)
+		var faidx: int = CustomDuelOps.zone_idx(eng, fap, faz)
+		var fdid: int = CustomDuelOps.raw_id(eng, fdidx)
+		var faid: int = CustomDuelOps.raw_id(eng, faidx)
+		var fentry: int = DuelMem.zone(fdp & 1, fdz)
+		eng.m.set_u16(0xa1160e, 0xffff)
+		eng._m_battle_destroy(fdp, fdz, fdid, fdidx, fap, faz, faid, fentry, 0xa1160e, 0)
+		print("  BDF record: destroyed id=%d attacker id=%d entry=0x%x pending 0xa1160e=0x%x (nothing moved yet)" % [fdid, faid, fentry, eng.m.u16(0xa1160e)])
+		eng.f54cf50(fap, fdp, fdz, fentry)
+		eng.m.set_u16(0xa1160e, 0xffff)
+		# The custom on-death hook is a SEPARATE call, and gated by the act: f54cf50 schedules the engine's own
+		# trigger ids (its list does not contain a custom id like 2870), so a custom card's on_destroyed is reached
+		# here only when the act says so. Named in the log, never silent.
+		# THE ISSUE QUEUE IS WHAT CLEARS THE ZONE. A direct handler call leaves every issued command unexecuted - the
+		# harness already says so on another act ("a direct handler call that only idles leaves every issued command
+		# unexecuted"), and that sentence is the whole explanation of the old measurement: f54cf50 issues 0x7a (detach
+		# the card from its zone: duel_port_c.gd:1001 f547fc0 ends with m.set_u32(at, ... & 0xfffff000)) and 0x7d
+		# (create the card in the GY: f548000), and 14,000 idle frames never ran either of them, so the GY entry
+		# MEASURED 2026-12-07: 0x7a is dispatched to f4054b0 (duel_cmds.gd:98), a SIX-STEP state machine that clears
+		# bit 18 of the zone word at step 3 and moves the card to location 14 (GY). A command mid-flight is NOT in
+		# QUEUE_COUNT: the loop below must also wait while the phase byte 0xa13412 says a command is being executed,
+		# or it stops between two steps and the zone keeps the card. And the step it stops on WAITS: f4054b0 step 2
+		# calls _a_wait_lo(0x700) (duel_port_a.gd:22), which increments a counter on CMD_STATE once per dispatch and
+		# only advances past 0x700 - 1,792 dispatches - so the bound here must be in the thousands, not dozens. That is
+		# why 14,000 idle frames did nothing: duel.frame() in GAME_NORMAL never calls exec_commands at all.
+		# appeared from somewhere else while the zone kept holding the card. Drain the queue the way the engine's own
+		# frame loop does (duel_base.gd:475 exec_commands), bounded and counted.
+		# THE ENGINE'S OWN FRAME LOOP IS THE DRIVE (f53dbf0, duel_port_f.gd:902): it calls exec_commands() once per
+		# frame and also runs the animation mailbox, which is what a multi-step command waits on. Driving it and
+		# recording the frame each step completes on is the difference between "the command finished" and a green
+		# nobody can audit: the act prints every change of phase byte and zone word WITH its frame number.
+		var bd_frames := 0
+		var bd_max: int = int(act.get("drive_frames", 2600))
+		var bd_last_phase := -1
+		var bd_last_zone := -1
+		while bd_frames < bd_max:
+			var bd_busy: bool = duel.frame()
+			bd_frames += 1
+			var bd_phase: int = eng.m.u8(0xa13412)
+			var bd_zone: int = eng.m.u16(DuelMem.zone(0, 0)) & 0xfff
+			if bd_phase != bd_last_phase or bd_zone != bd_last_zone:
+				print("  BDF frame=%d phase=0x%x queued=%d zone0=%d running=%s" % [bd_frames, bd_phase, eng.m.u16(DuelMem.QUEUE_COUNT), bd_zone, str(eng.is_running())])
+				bd_last_phase = bd_phase
+				bd_last_zone = bd_zone
+			if not bd_busy and eng.m.u16(DuelMem.QUEUE_COUNT) == 0 and bd_phase == 0:
+				break
+		var bd_drained := bd_frames
+		print("  BDF drained=%d queued=%d" % [bd_drained, eng.m.u16(DuelMem.QUEUE_COUNT)])
+		# WHAT THE DETACH WAS HANDED, and whether its handler ran: the recorded commands are the issue() calls in
+		# order, and 0x7a is the one that clears the zone word (duel_port_c.gd:1001 f547fc0 ends with
+		# m.set_u32(at, m.u32(at) & 0xfffff000)). If 0x7a is absent here the issue never happened; if it is present
+		# and the zone still reads the card, the handler ran against a different zone or the write was undone after.
+		for _rec in eng.recorded.slice(maxi(0, eng.recorded.size() - 12)):
+			print("  BDF rec op=0x%x a=0x%x b=0x%x c=0x%x" % [_rec[0], _rec[1], _rec[2], _rec[3]])
+		# ONE FIELD, TWO NAMES (measured 2026-12-07): the low 12 bits at DuelMem.zone(0,0) are the RECORD INDEX, not
+		# the card id. zone_idx() is (entry & 0xfff) and zone_id() is cards.id_of(that index) (custom_duel_ops.gd:950-955),
+		# so index 1485 and id 2870 are the same card and the harness field display was never disagreeing with the raw
+		# word. Printing the index under the name "id" is what made two readings look like two fields.
+		print("  BDF zone word p0 z0 raw=0x%x index=%d id=%d (zone_idx=entry&0xfff, zone_id=cards.id_of(index))" % [eng.m.u32(DuelMem.zone(0, 0)), eng.m.u16(DuelMem.zone(0, 0)) & 0xfff, CustomDuelOps.zone_id(eng, 0, 0)])
+		# AND THE DETACH CANNOT COMPLETE FROM A QUEUE DRAIN. Measured: 21 exec_commands() calls empty the queue and
+		# leave the zone holding the card. f4054b0 advances one step per DISPATCH and step 2 waits 1,792 dispatches
+		# (_a_wait_lo(0x700), duel_port_a.gd:22), but exec_commands() treats a dispatch that does not set the running
+		# bit as a finished command and pops the next one, so 0x7a is abandoned after one step. Raising the drain bound
+		# changes nothing (measured). Completing it needs the engine's own frame state machine (f53dbf0), not this
+		# loop; duel.frame() in GAME_NORMAL never calls exec_commands, which is why 14,000 idle frames did nothing.
+		# THE CUSTOM ON-DEATH HOOK IS PART OF THE DEATH, not an option the caller remembers. f54cf50 schedules the
+		# engine's own trigger ids and its list holds no custom id, so the custom layer's hook is reached here the way
+		# the engine's battle handler reaches it (duel_port_m.gd:1446/1450). Printed every time, so a log reader can
+		# see it ran even when the card has no custom effect.
+		print("  BDF custom on-death hook: CustomCardEffects.on_destroyed(p=%d, card=%d, by_battle=true)" % [fdp, fdid])
+		CustomCardEffects.on_destroyed(eng, fdp, fdid, true, false, -1)
+		for _bf3 in 4: duel.frame()
+		# THE ANSWER PASS: the hook queues its "you can" prompt, and nothing answers it unless this act pumps. A cell
+		# that declares answers/list_picks gets them here; a cell that declares none still sees the prompt in the log
+		# as LEFT OPEN rather than silently answered.
+		_pump_choices(duel, sc)
+		var bd_drained2 := 0
+		while (eng.m.u16(DuelMem.QUEUE_COUNT) > 0 or eng.m.u8(0xa13412) != 0) and bd_drained2 < 64:
+			eng.exec_commands()
+			bd_drained2 += 1
+		for _bf4 in 4: duel.frame()
+		print("  BDF after answer pass: drained=%d queued=%d %s" % [bd_drained2, eng.m.u16(DuelMem.QUEUE_COUNT), _state(eng)])
+		# WHICH FIELD SAYS A ZONE IS OCCUPIED. Two candidates were tested and neither fits a freshly summoned card, so
+		# the raw words are printed for the reader to decide rather than guessed at: the zone word (low 12 = record
+		# index, bit 18 = the flag 0x7a clears) and the flags byte at +6.
+		for _bz in 3:
+			print("  BDF zone p0 z%d raw=0x%x idx=%d bit18=%s +6=0x%x +7=0x%x" % [_bz, eng.m.u32(DuelMem.zone(0, _bz)), eng.m.u16(DuelMem.zone(0, _bz)) & 0xfff, str((eng.m.u32(DuelMem.zone(0, _bz)) & 0x40000) != 0), eng.m.u8(DuelMem.zone(0, _bz) + 6), eng.m.u8(DuelMem.zone(0, _bz) + 7)])
+		_idle(duel, 2000)
+		print("  BDF after: ", _state(eng))
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -6485,6 +7187,12 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  PUMP: step declares answers/list_picks -> auto_answer=-1 so the prompt really opens")
 				break
 		for step in act.get("steps", []):
+			# INSTRUMENT: a step that queues a question (kind "ask"/"pile") has nobody to reopen it here. The scene
+			# drains state["optional_prompts"] from dialog_gone()/list_gone() (duel_base.gd 200-262), and no step in
+			# this loop closes a screen, so the question stayed queued, the declared answer was never consumed and
+			# the cell ended on PUMP GAP with the queue full. Pump exactly as the activate path does, before the
+			# step (for what the previous one queued) and once after the loop (for the last one).
+			_p16_pump(duel, step, sc)
 			var sp: int = int(step.get("p", p))
 			var sz: int = int(step.get("z", 0))
 			var typ: String = str(step["op"])
@@ -6801,6 +7509,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_idle(duel, 4000)
 			print("STEP ", typ, " ", _state(eng))
 			_check_expect(eng, step)
+		_p16_pump(duel, {}, sc)
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
@@ -7266,6 +7975,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				print("  ST_NATIVE activate zone=%d id=%d face_up_before=%s" % [az, CustomDuelOps.zone_id(eng, spp, az), str(CustomDuelOps.is_face_up(eng, spp, az))])
 			elif sop == "end_phase":
 				# run the custom End Phase hooks (turn player = p) like the engine does at the end of the turn
+				# WHOSE TURN IT IS, when the cell says so. The hooks below gate on `pl == turn_p` (3153 Lady Heat:
+				# custom_effects_monsters_2.gd:1850 on the reference tree), and this step used to write nothing, so a
+				# cell whose board is p0 ran them with pl = 0 while the engine still held the other player: the gate
+				# read false, the declared answer went unused and the cell measured nothing. Same write and same print
+				# as the `turn` step's tp (6610-6620): "tp" is the RAW ENGINE index, not flipped on Joey, and only bit
+				# 0 is written so the phase bits in 1-3 survive (the old `& 1` write zeroed them).
+				var _etp_addr: int = JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2
+				if stp.has("tp"):
+					var _etp_old: int = eng.m.u8(_etp_addr)
+					eng.m.set_u8(_etp_addr, (_etp_old & ~1) | (int(stp["tp"]) & 1))
+					print("  END_PHASE step: turn_player raw engine %d -> %d (byte 0x%x -> 0x%x, phase bits kept)" % [_etp_old & 1, int(stp["tp"]) & 1, _etp_old, eng.m.u8(_etp_addr)])
+				else:
+					print("  END_PHASE step WITHOUT tp: turn player left at raw engine %d - the hooks gate on pl == turn_p, so a cell whose board is the other player will see its declared answer go unused" % (eng.m.u8(_etp_addr) & 1))
 				CustomEffectsTraps.on_end_phase(eng, spp)
 				CustomEffectsSpells.on_end_phase(eng, spp)
 				CustomEffectsMonsters1.on_end_phase(eng, spp)
@@ -7534,15 +8256,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 						if cpu_atk:
 							if (eng.m.u16(0xa16092) & 0xc0) != 0:
 								var wk: int = eng.m.u16(0xa1608a) & 0x3f
-								_answer(duel, 1 if wk in win_kinds else 0)
+								_answer(duel, 1 if wk in win_kinds else 0, "win_kind")
 							else:
 								# end our turn (1 = advance); the CPU turn then runs natively
-								_answer(duel, int(stp.get("end_ans", 1)))
+								_answer(duel, int(stp.get("end_ans", 1)), "end_ans" if stp.has("end_ans") else "")
 						elif curph != 3:
 							# "to Battle Phase?" -> 0 = Battle
-							_answer(duel, int(stp.get("bp_ans", 0)))
+							_answer(duel, int(stp.get("bp_ans", 0)), "bp_ans" if stp.has("bp_ans") else "")
 						elif stp.has("dlg_ans"):
-							_answer(duel, int(stp["dlg_ans"]))
+							_answer(duel, int(stp["dlg_ans"]), "dlg_ans")
 					if not duel.list_open.is_empty() and stp.has("list_ans"):
 						_close_list_like_window(duel, stp); duel.list_gone()
 					if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
@@ -7674,7 +8396,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
 					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
-					_answer(duel, int(stp["dlg_ans"]))
+					_answer(duel, int(stp["dlg_ans"]), "dlg_ans")
 				if not duel.ui_pending.is_empty() and stp.has("ui_ans"):
 					duel.ui_answer(int(stp["ui_ans"]))
 				spre = eng.m.u8(0xa1340d)
@@ -7721,7 +8443,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if not duel.list_open.is_empty() and stp.has("list_ans"):
 					_close_list_like_window(duel, stp); duel.list_gone()
 				if not duel.dialog_open.is_empty() and stp.has("dlg_ans"):
-					_answer(duel, int(stp["dlg_ans"]))
+					_answer(duel, int(stp["dlg_ans"]), "dlg_ans")
 				if stp.get("dbg", false) and sf2 < 6:
 					print("  ST_DBG f", sf2, " stage=", eng.frame_stage, " st16180=", eng.m.u8(0xa16180), " pend=", eng.m.u16(0xa15fc2), " chain=", eng.m.u16(0xa15fc0), " 15fce=", eng.m.u16(0xa15fce), " 13412=%x" % eng.m.u16(0xa13412), " ui=", str(duel.ui_pending).substr(0,80), " dlg=", str(duel.dialog_open).substr(0,80))
 				var ssn: String = _state(eng)
@@ -7944,7 +8666,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if placed >= 0:
 				res_loc = CustomDuelOps.LOC_FIELD_ST
 				res_z = placed
+		# Test-only affordance: hold a plain engine-style dialog open ACROSS the resolution so a pile pick cannot
+		# open its list window. A pick that is not queued here falls through to the scoring pick, which is the
+		# 3155 fallback defect. The dummy is cleared immediately after the resolve returns, on every path, so a
+		# failing cell can never leave a blocked screen behind for the next cell in the same run.
+		# EXCLUSIVE WITH build-100's FRAME HOLD. build-100 reads the same key as true | N | {"frames": N} and holds
+		# an ALREADY-OPEN window for N frames in the answer pass. Installing the dummy dialog as well clears the
+		# window before that pass, so the hold finds nothing (measured: zzprobe_block_screen probe B, 120-frame
+		# hold, GREEN before the merge, PUMP GAP + aborted handler after). The dummy runs only for the shape the
+		# record line uses, boolean true; a frame-hold declaration owns the cell.
+		var _bs_shape: Variant = act.get("block_screen", sc.get("block_screen", false))
+		var _bs_is_hold: bool = (typeof(_bs_shape) == TYPE_DICTIONARY) or (typeof(_bs_shape) == TYPE_INT) or (typeof(_bs_shape) == TYPE_FLOAT)
+		if bool(_bs_shape) and not _bs_is_hold:
+			duel.dialog_open = {"type": 4, "icon_arg": 0, "block_screen": true}
+			print("  HARNESS screen blocked: a dummy dialog is open across the resolution, so no list window can open")
 		var handled: bool = CustomCardEffects.resolve_chain_link(eng, p, cid, res_loc, res_z, ctx)
+		if bool(_bs_shape) and not _bs_is_hold and bool(duel.dialog_open.get("block_screen", false)):
+			duel.dialog_open = {}
+			print("  HARNESS screen freed: blocking dialog cleared, the queued pick should open now")
 		# Pump custom prompts raised DURING this resolution (optional_text / choose_pile_then): answer them from the
 		# declared answers/list_picks and let the effect continue. Without it the prompt opens, nothing consumes it,
 		# and the scenario ends on PUMP GAP with the effect never applied (Wedju Temple 2680, Skyscraper 2 2646).
@@ -8014,6 +8753,12 @@ var _rclick_prev := false
 ## then got the default (1) and the cell proved the default, not its declared answer. Hard failure.
 func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 	for wrong in ["dlg_ans", "dlg_answer", "answers", "answer"]:
+		# ENTRY 61b: "answers" and "answer" are the end-of-act pump's keys (_pump_choices reads them at 10576), so a cell
+		# that declares its dialog answer in "jdlg" AND its pump answers in "answers" declared both correctly and was charged
+		# for the second one. Measured on AUDIT DLG C: RED with 2 guards on an honest declaration. The dialog key is named
+		# by jdlg; when it is present the pump keys are not a misnamed dialog answer.
+		if wrong in ["answers", "answer"] and act.has("jdlg"):
+			continue
 		if act.has(wrong):
 			printerr("!! HARNESS: act kind '%s' does not read '%s' (its dialog key is 'jdlg'); the dialog would get the default" % [kind, wrong])
 			guard_failures += 1
@@ -8028,13 +8773,18 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 
 
 ## Single choke point for answering a dialog, so every route is counted the same way.
-func _answer(target, v: int) -> void:
+## src names where the answer came from: "declared" (the scenario named it for this prompt) or "" (a fallback).
+## DEFAULT IS "" ON PURPOSE: a call site that does not say where its value came from has not been shown to carry a
+## scenario declaration, so it counts as a fallback. The other way round (default "declared") let 24 of 31 sites claim
+## a declaration they never made.
+func _answer(target, v: int, src: String = "") -> void:
 	# A DECLARE dialog takes its candidate from the HOLDER array, not from the answer: the answer is always Yes and
 	# normal_duel.gd:986-999 writes `holder[0] = value` before `_answer_dialog(1)`. An answers array can therefore only
 	# ever pick row 0 (measured by the census lane on a hand-pile pick: answers [1,0,1] and [1,1] both took the first
 	# card). `declare_picks: [1]` writes the index here, before the Yes, and is consumed one per declare dialog.
 	var _dlg_v: Variant = target.get("dialog_open") if target != null else null
 	var _dlg: Dictionary = _dlg_v if typeof(_dlg_v) == TYPE_DICTIONARY else {}
+	var _pid_declared: bool = _dlg.has("declare_holder") and _declare_picks.is_empty() and not _pick_ids.is_empty()
 	if not _dlg.is_empty() and _dlg.has("declare_holder") and _declare_picks.is_empty() and not _pick_ids.is_empty():
 		var hp_id: Array = _dlg["declare_holder"]
 		var opts_id: Array = _dlg.get("declare_options", [])
@@ -8059,6 +8809,18 @@ func _answer(target, v: int) -> void:
 			hp_id[0] = row
 			print("   PICK_ID tap row %d for card %d (%s) of %d option(s) %s" % [row, want_id, want_name, opts_id.size(), str(opts_id).substr(0, 160)])
 			_pick_ids.pop_front()
+			_pid_declared = true
+	if src == "" and not _dlg.is_empty() and not _pid_declared:
+		# A PROMPT WAS ANSWERED WITHOUT THE SCENARIO NAMING THE ANSWER. The value came from a default or a literal in
+		# the runner, so whatever the cell reads afterwards was reached through an answer nobody declared. Charged as a
+		# guard (guard_failures), which the verdict accounting turns into a non-pass, and named with the prompt id so the
+		# reader can see which question went by default.
+		print("  !! DLG GUARD: prompt msg=%s type=%s answered %d with NO declared answer for it (fallback) - the cell would be proving the runner's default, not its claim" % [str(_dlg.get("msg", "?")), str(_dlg.get("type", "?")), v])
+		_dlg_fallback_here += 1
+		_dlg_fallback_total += 1
+		_dlg_fallback_prompts.append("msg %s->%d" % [str(_dlg.get("msg", "?")), v])
+		guard_failures += 1
+		_dlg_fallback_cells[_sc_cur] = "msg %s -> %d" % [str(_dlg.get("msg", "?")), v]
 	if not _dlg.is_empty() and _dlg.has("declare_holder") and not _declare_picks.is_empty():
 		var hp: Array = _dlg["declare_holder"]
 		var nopts: int = (_dlg.get("declare_options", []) as Array).size()
@@ -8243,7 +9005,7 @@ func _drive_auto(eng, frames: int, dlg_ans: int, ui_ans: int, pick: Variant = nu
 				dans = int(sq[0])
 				sq.remove_at(0)
 			print("   AUTO_DLG f%d %s -> %d" % [i, str(eng.dialog_open).substr(0, 180), dans])
-			_answer(eng, dans)
+			_answer(eng, dans, "jdlg")
 			answered += 1
 		elif not eng.list_open.is_empty():
 			if eng.list_open.get("closing", false):
@@ -8270,9 +9032,15 @@ func _note_dlg_use(answered: int, dlg_ans: int, expect_dlg: bool) -> void:
 	if _dlg_seen > 0:
 		print("   DLG answered %d time(s) with %d" % [answered, dlg_ans])
 		return
-	printerr("!! NO AUTO DIALOG: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here)" % dlg_ans)
-	guard_failures += 1
-	failures += 1
+	# ENTRY 60: the declaration is unexercised, not wrong. Charging a failure here made an honest no-dialog cell read as
+	# "the card did not work", and made deleting the declaration the cheapest route to a green - the cell then drives
+	# nothing, and only a prompt it actually leaves open is caught (PROMPT LEFT OPEN, scenario end). Recorded instead:
+	# never a pass, never a red, and the declaration stays visible in the fixture.
+	printerr("!! DLG UNEXERCISED: the act declared answer %d but the auto_dlg driver never met a dialog, so that answer was never used (an answer given by another route in this act is not counted here); recorded as RECORD, never a pass" % dlg_ans)
+	_dlg_unexercised += 1
+	# LINEAGE: f921c89 appends _sc_name, which is a local inside _run() on this tree; the member here is _sc_cur
+	# (set from the same value at 1793). Same cell name, and without this the whole driver fails to parse.
+	_dlg_unexercised_cells.append(_sc_cur)
 
 
 func _name_of(id: int) -> String:
@@ -8595,7 +9363,7 @@ func _net_frames(dl, eg, act: Dictionary, frames: int) -> void:
 			warned = true
 			print("  NET WAITING requests=%d sent=%d frame=%d state=%s" % [_net_req(), _net_sink.sent.size(), fr, st.substr(0, 120)])
 		if bool(act.get("dlg", false)) and not dl.dialog_open.is_empty() and act.has("dlg_ans"):
-			_answer(dl, int(act["dlg_ans"]))
+			_answer(dl, int(act["dlg_ans"]), "dlg_ans")
 		if bool(act.get("dlg", false)) and not dl.list_open.is_empty() and act.has("list_ans") and not dl.list_open.get("closing", false):
 			_sc_list_text = str(dl.list_open)
 			dl.list_close(int(act["list_ans"]))
@@ -8643,6 +9411,11 @@ var _sc_unasserted_red := 0
 # files printed judged_passed=1 while their only cell was RED (ctl_0024_guard_in_control) or printed no verdict line at
 # all (core_resp) - the subtraction made a cell that did not pass look like a pass.
 var _sc_passed := 0
+## Cells charged for a prompt left open at scenario end: the harness stopped, the card is unmeasured.
+var _sc_prompt_open := 0
+## GUARDED cells: the board was reached through a prompt answer nobody declared (see _dlg_fallback_here). Counted
+## separately so the census still sums to executed= and a reader can see how many cells were not really proven.
+var _sc_guarded := 0
 # Its own bucket: a cell that went RED because its own CONTROL broke. That is an instrument failure, not a card claim, so
 # it must never sit in judged_rejected - a lane reading that number has to be able to tell a card from a harness.
 var _sc_ctl_broken := 0
@@ -8660,6 +9433,13 @@ var _sc_record_red := 0
 # whether a non-zero exit is a card finding or an unclaimed observation; it does not move the exit code.
 var _record_fail_events := 0
 var _cell_record_reason := ""
+## ENTRY 60: a cell that declares a dialog answer (jdlg) on an act that opens no dialog. The declaration is unexercised,
+## not wrong: the cell is recorded (never a pass, never a red) and named in the trailer, so the declaration stays in the
+## fixture instead of being deleted to buy a green.
+var _dlg_unexercised := 0
+var _dlg_unexercised_cells: Array = []
+var _cells_read := 0
+var _record_red_cells: Array[String] = []
 var _record_cells: Dictionary = {}
 # Its own bucket: a cell that executed and printed no verdict line at all. The instrument failed to judge; that is
 # neither a pass nor the card's fault. counted = executed - verdicts printed.
@@ -8716,7 +9496,7 @@ func _cell_bucket(name: String, bucket: String) -> void:
 			_cd_n = int(_cd0[0])
 		elif typeof(_cd0) == TYPE_INT:
 			_cd_n = int(_cd0)
-		if _cd_n == 0 and bucket != "record":
+		if _cd_n == 0 and bucket != "record" and bucket != "prompt_open":
 			if bucket != "no_declared_claim":
 				print("  !! COVERAGE OVERRIDES BUCKET: '%s' concluded '%s' but declares no claim - bucketed no_declared_claim" % [name, bucket])
 			bucket = "no_declared_claim"
@@ -8731,6 +9511,10 @@ func _cell_bucket(name: String, bucket: String) -> void:
 		_sc_ctl_broken += 1
 	elif bucket == "record":
 		_sc_record += 1
+	elif bucket == "prompt_open":
+		_sc_prompt_open += 1
+	elif bucket == "guarded":
+		_sc_guarded += 1
 
 ## Record that this cell asserted claim `key`, so the coverage block can NAME the claim that never ran instead of
 ## reporting how many did not. Called from the sites that actually compare, never from the declared side.
@@ -8760,6 +9544,14 @@ func _count_declared(sc: Dictionary) -> void:
 				for kk in (sc[k] as Dictionary).keys():
 					_cov_declared += 1
 					_cov_forms.append(k + "." + str(kk))
+			elif typeof(sc[k]) == TYPE_ARRAY:
+				# THE LIST FORM COUNTS BY ITEM, the way the dict form counts by key. Counting it as one claim made the same
+				# empty declaration reach two different doors: "expect": {} counted 0 and was refused by PF27 before it ran,
+				# "expect": [] counted 1 and ran to UNASSERTED (measured 2026-12-07, audit_guards_empty.json). One declaration
+				# shape, one door. A list with items still counts, item by item.
+				for _it in (sc[k] as Array):
+					_cov_declared += 1
+					_cov_forms.append(k + "[]")
 			else:
 				_cov_declared += 1
 				_cov_forms.append(k)
@@ -9261,6 +10053,31 @@ func _query(duel, q: String) -> Variant:
 			return CustomDuelOps.zone_id(duel, p, int(parts[2]))
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
+		"hovermask": return _hover_mask
+		"present":
+			# MEASURED CORRELATE (2026-12-07), and named as a correlate, not as a decoded flag: after a battle death
+			# p0 zone 0 reads raw=0x20c5cd idx=1485 +6=0x2 +7=0x10, and a freshly summoned card in p0 zone 1 reads
+			# raw=0x50d idx=1293 +6=0x2 +7=0x12. Bit 18 is clear in BOTH, so it is not the occupancy signal here; the
+			# only field that differs is bit 1 of the flags byte at +7. This reader answers that bit, so a cell states
+			# which field it is trusting. If the engine is later shown to use another field, change the reader, not the
+			# cells.
+			if parts.size() < 3 or not str(parts[2]).is_valid_int():
+				print("  !! BAD ZONE QUERY %s: the 'present' reader takes parts[2] as a zone index (0..10) and '%s' is not one" % [q, str(parts[2]) if parts.size() >= 3 else ""])
+				guard_failures += 1
+				return null
+			return (duel.m.u8(DuelMem.zone(p, int(parts[2])) + 7) & 2) != 0
+		"occupied":
+			# IS THE ZONE OCCUPIED, by the flag the engine's own detach clears. A zone word's low 12 bits are a record
+			# INDEX and they LINGER after a card leaves (measured 2026-12-07 on 2870: index 1485 still in the word, id
+			# 2870 in the GY). The occupancy signal is bit 18 (0x40000) of the zone entry: 0x7a clears it
+			# (duel_port_a.gd:591, f4054b0 step 3: m.set_u32(zone, u32(zone) & 0xfffbffff)) and duel_port_f.gd:180
+			# reads it the same way. `pN.field.Z` answers "which card does this zone name", which is a different
+			# question; a death cell must ask this one.
+			if parts.size() < 3 or not str(parts[2]).is_valid_int():
+				print("  !! BAD ZONE QUERY %s: the 'occupied' reader takes parts[2] as a zone index (0..10) and '%s' is not one" % [q, str(parts[2]) if parts.size() >= 3 else ""])
+				guard_failures += 1
+				return null
+			return (duel.m.u32(DuelMem.zone(p, int(parts[2]))) & 0x40000) != 0
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))
 		"atk": return CustomDuelOps.eff_atk(duel, p, int(parts[2]))
 		"counter": return CustomDuelOps.get_counter(duel, p, int(parts[2]), "spell")
@@ -10069,14 +10886,19 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			# pick_ids: the cell names the card, _answer taps that row and says Yes. Without this the pump answers 0
 			# (No), the picker closes with no row, and the question reopens forever - the same gap the native route had.
 			var implicit_id: bool = dd.has("declare_holder") and not _pick_ids.is_empty()
-			var a: int = int(ans[ai]) if ai < ans.size() else (1 if (implicit_decl or implicit_id) else 0)
-			if ai < ans.size():
+			# WHERE THIS ANSWER CAME FROM. The pump answers out of `ans` when the cell declared one and by default
+			# otherwise, and _answer charges a fallback whenever src is empty - so the two cases must not share one
+			# src. Passing "" for a declared answer charged the cell's OWN declaration as a fallback (measured on
+			# the Stratos 3159 control on 19e318e4: CHOICE dialog 1 taken from `answers: [1]`, then DLG GUARD msg=-1).
+			var from_ans: bool = ai < ans.size()
+			var a: int = int(ans[ai]) if from_ans else (1 if (implicit_decl or implicit_id) else 0)
+			if from_ans:
 				ai += 1
 			elif not implicit_decl and not implicit_id:
 				_pump_gap(sc, "dialog #%d opened with no declared answer; answered 0 by default" % (ai + 1))
 			print("  CHOICE dialog %d: literal=%s keys=%s msg=%s" % [a, str(ui.dialog_open.get("literal", "")), str(ui.dialog_open.keys()), str(ui.dialog_open.get("msg", ""))])
 			_choices_seen.append("dialog:%d:%s" % [a, str(ui.dialog_open.get("literal", ""))])
-			_answer(ui, a)
+			_answer(ui, a, "choice_declared" if implicit_decl else ("pick_ids" if implicit_id else ("answers" if from_ans else "")))
 		else:
 			var row: int = int(picks[li]) if li < picks.size() else 0
 			if li >= picks.size():
@@ -10090,6 +10912,7 @@ func _pump_choices(duel, sc: Dictionary) -> void:
 			# which produced the value. A native claim measured on a custom board reads identically without it.
 			print("  CHOICE list row %d (loc=%s) kind=%s card=%d" % [row, str(ui.list_open.get("loc", -1)), ("custom" if ui.list_open.has("custom_pick") else "native"), _row_card])
 			_log_list_pick(ui, row, _row_card)
+			_log_prompt(ui, "list")
 			_choices_seen.append("list:%d" % row)
 			for _c in ui.f4073e0():
 				ui.f407540(_c, 0)
@@ -10195,6 +11018,19 @@ func _judge_stall(duel) -> void:
 		_stalled_cells.append(_sc_cur)
 
 
+
+## Every zone of both players plus both hands, keyed "z<p>:<zone>" / "h<p>:<slot>". Used by the pick loop to see
+## WHICH card moved rather than assuming the hovered zone is the one the engine consumes.
+func _pick_snap(eng) -> Dictionary:
+	var d: Dictionary = {}
+	for sp2 in 2:
+		for sz2 in 11:
+			d["z%d:%d" % [sp2, sz2]] = CustomDuelOps.raw_id(eng, CustomDuelOps.zone_idx(eng, sp2, sz2))
+		var hn: int = CustomDuelOps.pile_count(eng, sp2, 11)
+		for k2 in hn:
+			d["h%d:%d" % [sp2, k2]] = CustomDuelOps.raw_id(eng, CustomDuelOps.pile_idx(eng, sp2, 11, k2))
+	return d
+
 func _check_expect(duel, sc: Dictionary) -> void:
 	if _cell_over:
 		# A cell that blew its budget has no board to assert on. One named timeout beats a cascade of
@@ -10218,6 +11054,28 @@ func _check_expect(duel, sc: Dictionary) -> void:
 		_live_seen = []
 	_judge_stall(duel)
 	var ex: Dictionary = _norm_expect(sc.get("expect", {}))
+	# ENTRY 58b: a cell may declare that its expect keys are written in the FLIPPER label space.
+	# The flip_j fixtures say so in their own name ("[Joey expect labels: the flipper side reads as p0]"),
+	# and a cell can also set "expect_space": "flipper_p0" explicitly. The comparison then swaps p0<->p1
+	# before evaluating and prints a line, so a reader can see the swap happened. A swap is a new way to
+	# manufacture a green, so ctl_expect_space_swap.json carries a cell that declares the space and holds a
+	# deliberately wrong expectation: it must stay RED. If it reads GREEN the swap is masking.
+	# ENTRY 61: ARMED BY THE EXPLICIT KEY ONLY. The name-fragment disjunct made a string inside a fixture's own name
+	# decide which player a comparison reads: an honest plain-space cell whose name carried the fragment went RED, and a
+	# false plain-space expectation whose name carried it went GREEN (both measured 2026-12-07, audit_guards_a.json).
+	var _swap_space := String(sc.get("expect_space", "")) == "flipper_p0"
+	if _swap_space and not ex.is_empty():
+		var _swapped := {}
+		for _k in ex.keys():
+			var _ks := str(_k)
+			if _ks.begins_with("p0."):
+				_swapped["p1." + _ks.substr(3)] = ex[_k]
+			elif _ks.begins_with("p1."):
+				_swapped["p0." + _ks.substr(3)] = ex[_k]
+			else:
+				_swapped[_ks] = ex[_k]
+		print("  EXPECT SPACE: cell declares the flipper label space; comparing p0<->p1 over %d key(s)" % ex.size())
+		ex = _swapped
 	for hck in ex.keys():
 		if str(hck).find(".hand.count") >= 0:
 			_handcount_warns += 1
@@ -10529,7 +11387,7 @@ func _flow(duel: Duel, flow: Dictionary) -> void:
 				break
 		if flow.has("dlg_ans") and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
 			print("  frame %d dialog: %s -> answer %d" % [i, str(duel.dialog_open).substr(0, 160), int(flow["dlg_ans"])])
-			_answer(duel, int(flow["dlg_ans"]))
+			_answer(duel, int(flow["dlg_ans"]), "dlg_ans")
 		var st := _state(duel) + " sb=%x atk=%x dlg=%s run=%s" % [duel.m.u8(0xa133f4), duel.m.u32(0xa114c0), str(duel.dialog_open), str(duel.is_running())]
 		if st != last:
 			print("  f%d %s" % [i, st])
@@ -10985,6 +11843,18 @@ func _core_resp(data: String, sc: Dictionary) -> void:
 ## native handler: the frames run out with the question still open, the declared answers are never consumed,
 ## and the effect never applies. That is the whole class of cards whose custom effect asks a question in the
 ## middle of a native resolution (Wedju Temple 2680, Skyscraper 2 2646, ...).
+## Drains what a p16_steps op queued. Base: record-only-harness 48eab53 (11854 lines, md5 086eba6e00fb76f4702ea1aa92b6037a);
+## every line number quoted in these comments is 48eab53's, not an older copy's. state["optional_prompts"] holds the questions the client could not open
+## while a screen was up, and the scene reopens them from dialog_gone()/list_gone() (duel_base.gd 200-262).
+## Nothing in the step loop closes a screen, so without this a queued pick never opens and its declared answer
+## is never consumed. Same bounded loop the activate path uses: pump until nothing is open, at most 60 rounds.
+func _p16_pump(duel, stp: Dictionary, sc: Dictionary) -> void:
+	var cnt := {"ai": 0, "li": 0}
+	for _i in 60:
+		_pump_live(duel, stp, sc, cnt)
+		if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.ui_pending.is_empty():
+			break
+
 func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 	# A question asked while the engine was busy (ask_optional's busy branch) is queued in
 	# state["optional_prompts"] and only opens when a screen closes its dialog or list:
@@ -11012,6 +11882,11 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		# player's real choice, not the default one.
 		var opts: Array = duel.dialog_open.get("declare_options", [])
 		var drow: int = 0
+		# ENTRY 51/61b: WHERE THE ROW CAME FROM. The picker branch used to answer with no source at all, so a row taken
+		# straight out of the fixture's declare_picks/answers was charged as a fallback answer - a declared choice that
+		# cannot go green. The row is a declaration when it came from one of those two arrays, and a fallback only when
+		# the arrays were empty and row 0 was taken by default.
+		var _had_row: bool = not picks.is_empty() or not ans.is_empty()
 		if not picks.is_empty():
 			drow = int(picks.pop_front())
 		elif not ans.is_empty():
@@ -11026,7 +11901,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		holder[0] = dval
 		print("  LIVE_CHOICE declare picker: row %d -> value %d (options %s)" % [drow, dval, str(opts).substr(0, 60)])
 		_live_seen.append("declare=row%d->%d" % [drow, dval])
-		_answer(duel, 1)
+		_answer(duel, 1, "declared" if _had_row else "")
 		return
 	if not duel.dialog_open.is_empty() and (duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done")):
 		var ai: int = int(cnt.get("ai", 0))
@@ -11040,14 +11915,16 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 				cnt["dstep"] = dstep + 1
 				print("  LIVE_CHOICE declare cycle: No (%d of %d) for '%s'" % [dstep + 1, want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
 				_live_seen.append("dialog#%d=No(cycle %d/%d)" % [ai + 1, dstep + 1, want_row])
-				_answer(duel, 1)
+				# Inside `ans.is_empty() and not picks.is_empty()`, so both the walking No and the Yes below answer a row the
+				# fixture declared. Charged as a fallback, a declared pick could never go green (entry 51).
+				_answer(duel, 1, "declared")
 				return
 			picks.pop_front()
 			cnt["dstep"] = 0
 			print("  LIVE_CHOICE declare Yes for row %d of '%s'" % [want_row, str(duel.dialog_open.get("literal", "")).substr(0, 50)])
 			_live_seen.append("dialog#%d=Yes(row %d)" % [ai + 1, want_row])
 			cnt["ai"] = ai + 1
-			_answer(duel, 0)
+			_answer(duel, 0, "declared")
 			return
 		# POP the entry we consume: the end-of-scenario _pump_choices reads the same array, so an answer the pump
 		# already used must not still look unused (that produced false PUMP GAPs on cells the pump had answered).
@@ -11058,7 +11935,7 @@ func _pump_live(duel, stp: Dictionary, sc: Dictionary, cnt: Dictionary) -> void:
 		cnt["ai"] = ai + 1
 		print("  LIVE_CHOICE dialog %d: %s" % [a, str(duel.dialog_open.get("literal", ""))])
 		_live_seen.append("dialog#%d=%d (%s)" % [ai + 1, a, str(duel.dialog_open.get("literal", "")).substr(0, 60)])
-		_answer(duel, a)
+		_answer(duel, a, "declared" if had_a else "")
 		return
 	if not duel.list_open.is_empty() and (not picks.is_empty() or stp.has("list_ans")):
 		var li: int = int(cnt.get("li", 0))
