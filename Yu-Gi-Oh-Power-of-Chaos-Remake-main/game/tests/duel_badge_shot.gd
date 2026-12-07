@@ -10,6 +10,7 @@ extends Node
 class Runner extends Node:
 	var shots := "/tmp/badge"
 	var game := "yugi"
+	var lang := ""
 	var wait := 120
 	var hover := true
 	var size := ""
@@ -24,6 +25,8 @@ class Runner extends Node:
 		return null
 
 	func go() -> void:
+		if lang != "":
+			Assets.set_language(lang)
 		Game.open_normal_duel(game)
 		for i in wait:
 			await get_tree().process_frame
@@ -104,6 +107,7 @@ func _ready() -> void:
 	r.wait = int(_arg("wait", "120"))
 	r.hover = _arg("hover", "1") == "1"
 	r.force = int(_arg("force", "0"))
+	r.lang = _arg("lang", "")
 	DirAccess.make_dir_recursive_absolute(r.shots)
 	get_tree().root.add_child.call_deferred(r)
 	r.go.call_deferred()

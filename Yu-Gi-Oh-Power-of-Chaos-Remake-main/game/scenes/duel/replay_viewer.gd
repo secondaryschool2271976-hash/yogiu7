@@ -383,14 +383,18 @@ func _setup_detail() -> void:
 	var description_scroll := ScrollContainer.new()
 	description_scroll.position = Vector2(8, 365)
 	# La ultima linea queda para "ATK/%4d DEF/%4d" (se dibuja aparte).
-	description_scroll.size = Vector2(176, 161) if game == "joey" else Vector2(184, 161 - 18)
+	# Borde derecho del recuadro: el texto acaba en x = 179 (medido en el original). La caja llegaba
+	# a 192 y en arabe la linea empieza en el borde derecho, asi que las dos primeras letras caian
+	# bajo la columna dorada. Se recorta el ancho para que el inicio de la linea quede dentro.
+	var desc_right := 176.0 if game == "joey" else 180.0
+	description_scroll.size = Vector2(desc_right - description_scroll.position.x, 161) if game == "joey" else Vector2(desc_right - description_scroll.position.x, 161 - 18)
 	description_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	description_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(description_scroll)
 	var native_scroll := preload("res://scenes/duel/duel_detail_scroll.gd").new()
 	native_scroll.setup(game, description_scroll)
 	add_child(native_scroll)
-	var desc_width := 176 if game == "joey" else 174
+	var desc_width := int(description_scroll.size.x)
 	_description.custom_minimum_size.x = desc_width
 	_description.size.x = desc_width
 	_description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
