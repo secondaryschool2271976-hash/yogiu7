@@ -813,3 +813,27 @@ opened.
 For an optional effect the answer is 1. 0 is a decline and it is silent: no error, no warning, just a card that
 appears to do nothing. Before reporting a card as unimplemented, check the answers array first - and if a cell
 declares two answers for one window, the unused one is telling you the count is wrong, not that the card failed.
+
+## Known gap: a list window cannot be closed with NO selection
+
+Measured 2026-12-08 on 3614 Hero Kid, whose printed text is "you can Special Summon ANY NUMBER of Hero Kid from
+your Deck". The number is the player's choice at the trigger, so the cell that proves it must take one copy and
+refuse the next. There is no way to refuse:
+
+- `list_picks: [0, -1]` is refused by the pre-flight: `list_picks row -1 is outside the list (2 rows)`.
+- the engine's own cancel path is unreachable: custom_duel_ops.gd:5643 `on_list` handles `i < 0` ("the player
+  was asked and closed the list without selecting: the engine never chooses for him"), but no harness key
+  closes a list with no selection.
+
+Consequence: every fixture takes the maximum, so a card that asks the player for a number and a card that loops
+until the pile is empty produce the SAME board. A max-choice cell passes for both and cannot be the control for
+this. It also blocks every "up to N" card in the HERO 97 list, not just Hero Kid.
+
+MINIMAL FIX: a list-window key that closes with no selection (the list-window twin of `answers: 0` declining a
+dialog), so `list_picks: [0, DECLINE]` reaches `on_list(-1)` and the effect sees a declined pick. Until then,
+the honest shape is the one Hero Kid uses: a green max-choice cell, a separate red cell in
+hero97_hero_kid_defect.json that records the defect, and the note in each saying which one is which.
+
+NOTE for whoever takes this: the sequential-decline primitive already exists in the tree as
+`_pick_n_piles` in custom_effects_spells.gd:115 (ask one at a time, a declined pick ends the sequence). It does
+not need to be invented; it needs a caller and a way to decline.
