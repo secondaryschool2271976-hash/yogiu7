@@ -1154,8 +1154,13 @@ func _draw_panel() -> void:
 	var card_style_lbl := LauncherSettings.card_style_label(LauncherSettings.card_style, Assets.lang)
 	var bg_label := LauncherSettings.bg_style_label(LauncherSettings.bg_style, Assets.lang)
 	var back_label := _CardBackArt.label_for(LauncherSettings.card_back, Assets.lang)
+	# El numero y su unidad son un run latino dentro de una frase arabe. Sin aislarlo, bidi pone
+	# "Hz" delante del numero y la fila lee "Hz 60". LRI/PDI lo fijan sin dejar un RLM invisible
+	# dentro de la cadena de formato, que es lo que se pierde en la siguiente edicion.
+	var fps_value := "%d Hz" % LauncherSettings.display_fps()
+	var fps_label := ("الشاشة (" + "\u2066" + fps_value + "\u2069" + ")") if arabic else ("Display (%s)" % fps_value)
 	var values := [str(aspects[maxi(0, aspect_idx)]),
-		((("الشاشة (%d Hz)" if arabic else "Display (%d Hz)") % LauncherSettings.display_fps())) if LauncherSettings.frame_rate == 0 else str(LauncherSettings.frame_rate),
+		(fps_label if LauncherSettings.frame_rate == 0 else str(LauncherSettings.frame_rate)),
 		_tr("عادي", "Normal", "Normal") if LauncherSettings.simulation_speed == 1.0 else "2×",
 		_tr("مفعّل", "Activado", "On") if LauncherSettings.fast_play else _tr("معطّل", "Desactivado", "Off"),
 		trans_label,
@@ -1205,17 +1210,17 @@ func _draw_panel() -> void:
 	var ydc_exp_hot := _hover == "export_ydc" or (_focused_row == _backup_row() and _backup_choice == "export_ydc")
 	_label_mid(_tr("نسخ احتياطي", "Respaldo", "Backup"), Vector2(r.position.x + 36, export_box.get_center().y), 16, GOLD_LIGHT)
 	_round_rect(export_box, STONE, 7, CYAN if export_hot else Color(CYAN, 0.35))
-	var export_label := "حفظ الورق على جهازك"
+	var export_label := _tr("حفظ الورق على جهازك", "Guardar al equipo", "Save cards to device")
 	_label_wrapped(export_label, export_box, 10, GOLD_LIGHT)
 	_round_rect(import_box, STONE, 7, CYAN if import_hot else Color(CYAN, 0.35))
-	var import_label := "استرداد الورق من جهازك"
+	var import_label := _tr("استرداد الورق من جهازك", "Cargar del equipo", "Load cards from device")
 	_label_wrapped(import_label, import_box, 10, GOLD_LIGHT)
 	_round_rect(ydc_box, STONE, 7, GOLD if ydc_hot else Color(CYAN, 0.35))
 	var ydc_label := "Import .ydc"
-	_label_mid(ydc_label, ydc_box.get_center() - Vector2(_font.get_string_size(ydc_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+	_label_mid(ydc_label, ydc_box.get_center() - Vector2(_font.get_string_size(ydc_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x / 2.0, 0), 10, GOLD_LIGHT)
 	_round_rect(ydc_exp_box, STONE, 7, GOLD if ydc_exp_hot else Color(CYAN, 0.35))
 	var ydc_exp_label := "Export .ydc"
-	_label_mid(ydc_exp_label, ydc_exp_box.get_center() - Vector2(_font.get_string_size(ydc_exp_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x / 2.0, 0), 11, GOLD_LIGHT)
+	_label_mid(ydc_exp_label, ydc_exp_box.get_center() - Vector2(_font.get_string_size(ydc_exp_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x / 2.0, 0), 10, GOLD_LIGHT)
 	var code_box := _code_rect("card_code")
 	var code_hot := _hover == "card_code" or _focused_row == _code_row()
 	_label_mid(_tr("كود البطاقة", "Código de carta", "Card code"), Vector2(r.position.x + 36, code_box.get_center().y), 16, CYAN_SOFT)
