@@ -1890,19 +1890,27 @@ target. That does not touch the zone question PF08 got wrong and it does not tou
 the bonus clause reads "a monster equipped with this card gains 400 ATK/DEF" and does not restrict the body. Recorded as a
 note on the cell, not as a defect and not as a queued edit.
 
-### Open question: Polymerization with real materials
+### Polymerization: resolved as a cell defect with two faults, and the tap-addressing rule
 
-Measured by the corpus lane on 2026-12-08, not by this audit, and recorded here as a question rather than a defect
-because Polymerization is a card the user reported by name and one measurement is not enough to call it.
+Recorded first as an open question, closed the same night by measurement: **the card resolves**. On a board built for it -
+hand is Polymerization plus three Blue-Eyes (2000) - the window offers one row, 379; the row is taken; three material taps;
+379 arrives at 4500 with the three Blue-Eyes in the Graveyard and 1003 in the Graveyard on the same frame. Tap order does
+not matter. A tap on a non-material is ignored and the picker waits, which is the right behaviour.
 
-Board: hand is Polymerization plus three Blue-Eyes (2000). The act opens the fusion window with **one entry, 379**, the
-pick is taken, the window closes - and then the three materials are still in the hand, 379 never arrives, and 1003
-(Polymerization) has left the hand but is **not in the Graveyard**.
+The corpus cell had two faults, both named:
+1. **Its hand is `[1003, 1003, 1003]`** - three Polymerizations where the cell's own name promises three Blue-Eyes.
+2. **Its material taps address hand slots 1, 2, 3 while 1003 leaves slot 0 at activation**, so after the cost the three
+   materials are at slots 0, 1, 2. That is exactly the measured symptom: the taps fire, nothing moves, and the Spell sits
+   in no pile.
 
-Three facts that do not fit together: the window offered the fusion, so the materials were recognised; the fusion never
-resolved; and the Spell left the hand without reaching the Graveyard. Whether that is a defect in the resolution path or
-in what the cell reads afterwards is what a second measurement has to separate. Not in the product column, and not
-withdrawn either.
+**The rule this adds to fixture authoring.** A cell that taps hand slots after an activation must address the hand as it
+stands **after** the cost, not before. An activation that leaves the hand renumbers every slot after it, and a tap written
+against the pre-cost hand silently addresses the wrong card - and does it without any error, which is why it reads as a card
+that "did nothing".
+
+**A limit on what a green engine cell proves.** This is not for the document's findings but for how a result is reported:
+the engine resolving does not prove the in-game path reaches it. Polymerization is a card the user reported from playing,
+so a green engine cell is not an answer to that report and must not be given to him as one.
 
 ## Not reviewed
 
