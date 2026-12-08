@@ -880,6 +880,21 @@ commit message says so, a cell measured on either side of it stands, and re-runn
 to obey a rule that was never about text. Measured example: 3e60689f -> 1b14b107 (d53d9747, +6 lines, all comment,
 the flip op's route measurement); every cell measured on 3e60689f stands.
 
+## Which pump owns which picker
+
+Two facts that cannot be inferred from a cell that passes, reported by the corpus lane against the merged driver (the
+line numbers are that tree's and were not re-derived here):
+
+- A prompt raised INSIDE an attack declaration is answered by `_pump_live` (`duel_harness.gd:11772-11811`, which owns the
+  declare picker), not by `_pump_choices`. Answered with `_pump_choices` the log shows no window at all and the effect is
+  silently never written (`hermos_copy_cid` stays unset), so the card reads as failing to copy when in fact nobody
+  answered its prompt.
+- One declaration can open TWO windows in sequence: a Yes/No ("...take the name of an Effect Monster in your GY?") and
+  then the pick of which monster. A caller that answers only the first leaves the effect unwritten. The pump has to run
+  until no window is left; the log shows `LIVE_CHOICE dialog 1: ...` and then `LIVE_CHOICE list row 0 of 1 kind=custom`.
+- `record_only` together with an `expect` is rejected outright as "FIXTURE REJECTED (nothing measured)". That is
+  intended: a record-only cell may not also claim an outcome, and the rejection is how the two are kept apart.
+
 ## A single legal candidate means no prompt, so a pick test needs two
 
 Two different helpers sit behind "the card chooses something", and they behave differently:
