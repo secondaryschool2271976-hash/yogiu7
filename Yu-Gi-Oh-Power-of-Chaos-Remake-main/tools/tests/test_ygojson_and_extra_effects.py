@@ -571,8 +571,12 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		# Joey menu, prompts, Damage Step & battle-destruction hooks
 		j_zi = (JOEY_DIR / "joey_port_zi.gd").read_text(encoding="utf-8")
 		self.assertGreaterEqual(j_zi.count("CustomCardEffects.handles(cards.id_of(card & 0xffff) & 0xffff)"), 4)
+		# Joey's responder gate must consult the custom layer on the masked card id. The exact line
+		# has already been rewritten once (it now masks into custom_cid first), so assert the
+		# decision rather than the text.
 		j_zb = (JOEY_DIR / "joey_port_zb.gd").read_text(encoding="utf-8")
-		self.assertIn("if CustomCardEffects.handles(cards.id_of(index) & 0xffff):\n\t\treturn 1", j_zb)
+		self.assertRegex(j_zb, r"var custom_cid: int = cards\.id_of\(index\) & 0xffff")
+		self.assertRegex(j_zb, r"if CustomCardEffects\.handles\(custom_cid\):")
 		j_y = (JOEY_DIR / "joey_port_y.gd").read_text(encoding="utf-8")
 		self.assertIn("CustomCardEffects.build_joey_ctx(", j_y)
 		self.assertIn("and not CustomCardEffects.handles(cards.id_of(m.u16(effect)) & 0xffff) and f5683f0(", j_y)
