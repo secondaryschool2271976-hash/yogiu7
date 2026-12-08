@@ -119,6 +119,7 @@ const ACT_KINDS := [
 	"pay_lp",
 	"probe_pile",
 	"ritual_census",
+	"ritual_row",
 	"prot",
 	"scan_u32",
 	"seq",
@@ -5909,6 +5910,43 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		for rc_m2 in ritual_mons:
 			if not row_monsters.has(int(rc_m2[0])):
 				print("  RITUAL_MONSTER_NO_ROW id=%d" % int(rc_m2[0]))
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "ritual_row":
+		# ONE RITUAL SPELL'S ROW, ASSERTED. f56ac20 is spell-keyed: it syncs the table for this Spell and returns
+		# the row whose effect id equals the Spell's, so the monster in that row is what the engine would summon.
+		# This is the cell shape for a row that points at the wrong card: assert the monster the card's own text
+		# names, and the cell is RED while the row disagrees and GREEN only when it agrees.
+		var rr_card: int = int(act["card"])
+		var rr_idx: int = -1
+		if eng.cards.extra_id_to_index.has(rr_card):
+			rr_idx = int(eng.cards.extra_id_to_index[rr_card])
+		elif rr_card <= 3999:
+			rr_idx = eng.cards.index_of(rr_card)
+		print("  RITUAL_ROW card=%d index=%d" % [rr_card, rr_idx])
+		# The card table itself, asked for the ids that matter, so "not a card" is measured and not assumed.
+		var rr_ids: Array = act.get("probe_ids", [])
+		for rr_raw in rr_ids:
+			var rr_id: int = int(rr_raw)
+			var rr_in_extra: bool = eng.cards.extra_id_to_index.has(rr_id)
+			# index_of returns the 0xffff SENTINEL for an id with no row (card_tables.gd:114-124), so a bare
+			# "> 0" calls every unknown id a card. Measured: the first version of this line reported id 719
+			# base=true for an id that has no row in any card file - the sentinel was the "hit".
+			var rr_ix: int = eng.cards.index_of(rr_id)
+			var rr_in_base: bool = rr_ix != 0xffff and rr_ix != 0
+			print("  RITUAL_CARD_EXISTS id=%d base=%s extra=%s index=%d" % [rr_id, str(rr_in_base), str(rr_in_extra), rr_ix])
+			if act.has("expect_exists_%d" % rr_id):
+				_check_bool("card %d exists" % rr_id, act["expect_exists_%d" % rr_id], rr_in_base or rr_in_extra)
+		if rr_idx >= 0:
+			var rr_row: int = eng.f56ac20(rr_idx)
+			if rr_row < 0:
+				print("  RITUAL_ROW row=none")
+			else:
+				var rr_w: int = eng.m.u32(0x5aa9f0 + rr_row * 4)
+				print("  RITUAL_ROW row=%d effect=0x%x summons=%d" % [rr_row, (rr_w >> 13) & 0x1fff, rr_w & 0x1fff])
+				_check_bool("summons", act.get("expect_summon", null), int(rr_w & 0x1fff))
+		_sc_ok = true
+		_check_expect(eng, sc)
 		_sc_ok = true
 		return
 	if str(act.get("kind", "activate")) == "damage_calc":

@@ -1,0 +1,34 @@
+{
+ "_note": "720 Dark Magic Ritual must summon 721 Magician of Black Chaos. The census measured the row pointing at 719, which is in neither the pack's cards.json nor the repo's extra_cards.json. This cell asserts the CORRECT monster, so it is red while the row disagrees and green only when it agrees. probe_ids prints table membership so 'not a card' is measured in the same run.",
+ "scenarios": [
+  {
+   "name": "RROW 720 Dark Magic Ritual -> 721",
+   "hand": [
+    [
+     720
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 720,
+    "loc": "hand",
+    "z": -1,
+    "kind": "ritual_row",
+    "expect_summon": 721,
+    "probe_ids": [
+     719,
+     721
+    ],
+    "expect_exists_719": false,
+    "expect_exists_721": true
+   },
+   "record_only": true,
+   "record_reason": "the row monster is not readable by any harness query key yet, so this cell measures and prints it (and prints the card-table membership of 719 and 721) but cannot be counted as a pass until a query key can read the row"
+  }
+ ]
+}
