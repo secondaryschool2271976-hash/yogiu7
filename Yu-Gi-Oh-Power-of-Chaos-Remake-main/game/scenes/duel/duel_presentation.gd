@@ -1782,6 +1782,26 @@ func _resync_idle_field() -> void:
 	if _duel_ref == null or (_duel_ref.has_method("busy") and _duel_ref.call("busy")) or table.objects_busy():
 		_field_mismatch_ticks = 0
 		return
+	# La memoria manda: una zona que la mesa tiene VACIA y el modelo ya llena no espera al contador de
+	# 90 ticks. Ese contador existe para no pelear con una animacion a medio camino; una zona vacia que
+	# el modelo ya llena no es una de ellas (un op silencioso, como 0xaa, escribe la zona sin presentar
+	# nada y nadie le dice a la mesa que mire: la carta existia y no se dibujaba nunca). Solo cuando no
+	# hay ningun efecto activo, para no dibujar una carta debajo de uno que la posee.
+	if active.is_empty() and pending.is_empty():
+		for p in 2:
+			for z in 11:
+				var empty_act: Dictionary = table.field[p][z]
+				if not empty_act.is_empty(): continue
+				# 0xfff es el marcador de zona vacia del modelo, no una carta: memory_zone() solo descarta
+				# el indice 0 y devuelve el 4095 como si fuera una carta, que se dibuja como tinta que no
+				# coincide con ninguna textura.
+				var mem_index: int = _duel_ref.m.u16(DuelMem.zone(p, z)) & 0xfff
+				if mem_index == 0 or mem_index == 0xfff: continue
+				var mem_only := DuelCardTable.memory_zone(_duel_ref, p, z)
+				if mem_only.is_empty(): continue
+				if _field_detached.has("%d:%d" % [p, z]): continue
+				table.field[p][z] = mem_only
+				table.revision += 1
 	var bad: Array = []
 	for p in 2:
 		for z in 11:
