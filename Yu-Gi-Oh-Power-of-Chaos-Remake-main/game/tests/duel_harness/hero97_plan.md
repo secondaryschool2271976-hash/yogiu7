@@ -486,3 +486,14 @@ fact about 3705. Attempt 3 answers it with one print inside banish_zone's early 
 As written it left the Fiend alive, so it proved nothing. Fix the attacker's route first (check 3696's real ATK and
 force the attack explicitly rather than trusting auto_turn p:1 to pick that zone). If the battle cannot be made to
 happen, DELETE the cell: a green cell that never exercised the leave is worse than no cell.
+
+### 12b-1. banish_zone's early returns, named and in order (read from the function, not re-derived)
+
+Print these in this order in attempt 3, each with its own label, so the reader never has to re-derive which of them
+refused:
+
+1. `zone_idx(duel, p, z) == 0`
+2. `wildheart_trap_immune(duel, p, z) or spell_immune_at(duel, p, z) or trap_immune_at(duel, p, z)`
+
+The first one is the one under suspicion: `zone_idx` is an engine card index, and if a real card can carry index 0
+then the guard refuses to banish it from every effect in the game.
