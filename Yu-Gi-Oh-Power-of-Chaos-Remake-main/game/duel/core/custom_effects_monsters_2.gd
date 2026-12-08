@@ -1289,10 +1289,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		CustomDuelOps.choose_zone_then(duel, p, _gainer_pred(p, g45_z), true, false, func(g_tgt) -> void:
 			var g45_tz: int = int(g_tgt["z"])
 			var g45_tid: int = CustomDuelOps.raw_id(duel, int(g_tgt["idx"]))
+			# Pay the cost FIRST and write the grant after. Order matters when the target is another copy of this
+			# card: on_left_field sweeps any marker equal to the card that left, so a marker written before the
+			# banish would be swept away by this card's own departure.
+			CustomDuelOps.banish_zone(duel, p, g45_z)
 			var g45_zf: Dictionary = CustomDuelOps.zflags(duel, p, g45_tz)
 			g45_zf["max_attacks"] = 2
 			g45_zf["gainer_grant"] = g45_tid
-			CustomDuelOps.banish_zone(duel, p, g45_z)
 			CustomDuelOps.sync_visuals(duel))
 		return
 	if cid == 3622: # Destiny HERO - Malicious: banish this copy from the GY, then Special Summon a copy from the Deck

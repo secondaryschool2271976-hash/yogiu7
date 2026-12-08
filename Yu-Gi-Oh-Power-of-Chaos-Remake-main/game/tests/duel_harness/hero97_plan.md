@@ -395,7 +395,7 @@ rows already exist - that part does not touch the id space.
 Read from source 2026-12-08 so the next cycle does not re-derive it. NOTHING of this is in the tree yet: the row and
 art were built and reverted in the same run, because a row whose text says something while the engine does nothing is
 the failure mode this lane exists to stop. Numbers captured: passcode 95943058, Level 4 EARTH Fiend 1600/0, prop
-2834644992, ctype/type_id 3 (Fiend), art ad_95943058.webp, zip 1944 -> 1945, rows 860 -> 861.
+2822062080, ctype/type_id 3 (Fiend), art ad_95943058.webp, zip 1944 -> 1945, rows 860 -> 861.
 
 CLAUSES. (1) "During your Main Phase 1: You can banish this card from the field, then target 1 Fiend monster you
 control; that target can make a second attack during each Battle Phase while you control it face-up." (2) "Once per

@@ -916,3 +916,17 @@ failure reads as "the card was never banished" - which cost a full cycle on 3645
 worked and the print inside it showed the right card leaving the right zone. Counts use the other shape:
 `"p1.banish.count": 1`. Zone flags are `p0.zflag.<zone>.<key>` with the value inline, and the reader's default is
 false, so "the flag is gone" is asserted as `false` rather than as a missing key.
+
+## Two more instrument facts, both paid for on 3645's clear cell
+
+1. THE PILE IS CALLED `grave`, NOT `gy`. `"p0.gy.has:3705"` is refused by PF22 with "gy has no pile to read"; the
+   readers are hand, grave, deck, banish, fusion, st, fspell, delayed.
+2. `p16_steps` CHAINS ACTS IN ONE SCENARIO, and its step vocabulary is not the same as the act vocabulary. Steps that
+   exist include `activate`, `destroy`, `send_zone`, `ss`, `source`, `position`, `counter`, `probe`, `battleend`,
+   `damagecalc`, `turn`, `trim`, `change_control`. A step's `can` defaults to TRUE, so an `activate` step that cannot
+   activate fails the cell loudly ("STEP can mismatch") instead of silently doing nothing - which is what makes a
+   two-step cell a real measurement rather than two wishes.
+3. THE RACE IS IN THE ROW'S PROP, NOT IN type_id. `ctype(duel, idx)` is `(prop >> 20) & 0x1f`, and that is what every
+   race predicate reads. A row built with a constant `15 << 20` is a WARRIOR to the engine no matter what `type_id`
+   says, so a Fiend-only target predicate refuses it and the card cannot target itself or its own copies. 3705 was
+   built that way and shipped in 505239d5; the clear cell caught it because the only legal target was a second copy.
