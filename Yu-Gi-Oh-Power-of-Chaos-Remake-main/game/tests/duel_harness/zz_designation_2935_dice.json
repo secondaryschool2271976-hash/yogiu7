@@ -1,0 +1,175 @@
+{
+ "scenarios": [
+  {
+   "name": "R1 [xvfb] 2935 seed 2 phase2, declared pick 2765 (lv4) -> 2765 dies, 2886 stays",
+   "rng_seed": 2,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2935,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2765,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2886,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2935,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "pick_ids": [
+     2765
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2935,
+    "p1.field.0": 0,
+    "p1.field.1": 2886
+   }
+  },
+  {
+   "name": "R2 [xvfb] same seed 2 again -> must match R1",
+   "rng_seed": 2,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2935,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2765,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2886,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2935,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "pick_ids": [
+     2765
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2935,
+    "p1.field.0": 0,
+    "p1.field.1": 2886
+   }
+  },
+  {
+   "name": "R3 [xvfb] CONTROL one fact flipped (seed 2 -> 1): no die hits lv4, no picker, must go red",
+   "rng_seed": 1,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2935,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2765,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2886,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2935,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 2935,
+    "p1.field.0": 0,
+    "p1.field.1": 2886
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "R4 [xvfb] seed 1 asserted the right way: nothing destroyed, both stay",
+   "rng_seed": 1,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2935,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2765,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2886,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2935,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 2935,
+    "p1.field.0": 2765,
+    "p1.field.1": 2886
+   }
+  }
+ ]
+}
