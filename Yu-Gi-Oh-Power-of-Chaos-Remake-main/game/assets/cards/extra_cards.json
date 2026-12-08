@@ -42260,7 +42260,7 @@
   "monster_card_types": [],
   "frame_type": "spell",
   "card_shape": "spell_quickplay",
-  "custom_effect": false
+  "custom_effect": true
  }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
