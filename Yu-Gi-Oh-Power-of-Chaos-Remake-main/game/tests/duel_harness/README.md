@@ -904,3 +904,15 @@ green with a declared answer. On an AI seat nothing answers a two-option choice,
 auto-resolve the way a yes/no optional does, so the prompt is left waiting. The harness's 417 answers are its own
 pump, not the game's behaviour; the game's behaviour is the wait. That is the sentence worth carrying to the CPU
 optional-policy row: a card whose effect asks a CHOICE cannot be driven by an AI seat yet.
+
+## Expect-key forms, paid for twice
+
+A pile assertion names the card INSIDE the key and takes a boolean:
+
+    "p0.banish.has:3705": true
+
+NOT `"p0.banish.has": 3705`. The second form is silently a different key, the reader returns nothing for it, and the
+failure reads as "the card was never banished" - which cost a full cycle on 3645, where `banish_zone` had in fact
+worked and the print inside it showed the right card leaving the right zone. Counts use the other shape:
+`"p1.banish.count": 1`. Zone flags are `p0.zflag.<zone>.<key>` with the value inline, and the reader's default is
+false, so "the flag is gone" is asserted as `false` rather than as a missing key.
