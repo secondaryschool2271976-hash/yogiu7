@@ -322,13 +322,15 @@
    ],
    "phase": 2,
    "act": {
-    "kind": "attack_declare",
+    "kind": "sanct_attack",
     "p": 1,
-    "z": 0,
     "dz": 0,
     "answers": [
      1
-    ]
+    ],
+    "ap": 1,
+    "az": 0,
+    "dp": 0
    },
    "expect": {
     "p0.field.5": 2655
@@ -365,13 +367,15 @@
    ],
    "phase": 2,
    "act": {
-    "kind": "attack_declare",
+    "kind": "sanct_attack",
     "p": 1,
-    "z": 0,
     "dz": 0,
     "answers": [
      1
-    ]
+    ],
+    "ap": 1,
+    "az": 0,
+    "dp": 0
    },
    "expect": {
     "p0.field.5": 2521
