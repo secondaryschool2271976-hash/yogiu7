@@ -1,0 +1,12 @@
+{
+ "scenarios": [
+  {
+   "name": "turn_number on both machines at every phase boundary, and what each flag path stores on the peer",
+   "kind": "turn_watch",
+   "tw_turns": 4,
+   "tw_frames": 4000,
+   "record_only": true,
+   "record_reason": "measurement of the two engines' turn counters plus an assertion on the flag paths: it fails loudly if the offset moves inside a turn or if a *_turn flag arrives on the peer in the sender's numbering; it declares no card-value claim"
+  }
+ ]
+}

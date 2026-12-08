@@ -4310,6 +4310,16 @@ static func _net_flag_turn_norm(duel, key: String, value: Variant, sender_turn: 
 	return value
 
 
+## Marks a key whose value arrived raw over the legacy op 13/14 form. The op-23 copy that follows the same write
+## carries the sender's turn and gets translated, so it must be allowed to replace that raw value; an op-23 copy of a
+## value this machine wrote itself must still be dropped (fg9). The mark is per (player, zone, key) and is cleared
+## when the op-23 value is applied.
+static func _raw14_mark(duel, p: int, z: int, key: String) -> void:
+	var m: Dictionary = duel.get_meta("net_flag_raw14", {})
+	m["%d|%d|%s" % [p & 1, z, key]] = true
+	duel.set_meta("net_flag_raw14", m)
+
+
 static func _net_flag_send(duel, op: int, p: int, z: int, key: String, value: Variant) -> void:
 	var ki: int = NET_FLAG_KEYS.find(key)
 	if ki < 0:
@@ -4703,6 +4713,7 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 				if op == 13:
 					var fz: int = packet.decode_u8(12)
 					zflags(duel, fp, fz)[NET_FLAG_KEYS[fk]] = fval
+					_raw14_mark(duel, fp, fz, NET_FLAG_KEYS[fk])
 					if NET_FLAG_KEYS[fk] in ["ojama_token", "cannot_tribute"] and fz < 5 and zone_idx(duel, fp, fz) == 0:
 						# The Token's summon command can still be in flight on this machine; keep the flag from the stale-zone sweep.
 						var fk_pend: Dictionary = duel.get_meta("pending_token_zones", {})
@@ -4710,6 +4721,7 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 						duel.set_meta("pending_token_zones", fk_pend)
 				else:
 					pflags(duel, fp)[NET_FLAG_KEYS[fk]] = fval
+					_raw14_mark(duel, fp, -1, NET_FLAG_KEYS[fk])
 					if NET_FLAG_KEYS[fk] == "battle_lo":
 						# The attacker's battle record (0xa114c0, low 16 bits) as seen by the defender: players flipped. Without it the defender's
 						# window check for a set trap (attack_declare ctx: atk_p, zones, tribute_summoned) reads an empty record and never offers it.
@@ -4738,8 +4750,16 @@ static func _net_rep_apply(duel, packet: PackedByteArray) -> void:
 					parsed23 = na
 				if parsed23 != null:
 					var holder23: Dictionary = zflags(duel, fp, packet.decode_u8(5)) if packet.decode_u8(4) == 1 else pflags(duel, fp)
-					if not holder23.has(k23):
+					# A key op 13/14 put here a moment ago holds the sender's raw numbering and no translation, so this
+					# translated copy must replace it. A key this machine wrote itself is not marked, so its echo is
+					# still dropped (fg9: the guest's own monster went 1 -> 2 at f=971).
+					var rk23: String = "%d|%d|%s" % [fp & 1, (int(packet.decode_u8(5)) if packet.decode_u8(4) == 1 else -1), k23]
+					var raw14: Dictionary = duel.get_meta("net_flag_raw14", {})
+					if not holder23.has(k23) or raw14.has(rk23):
 						holder23[k23] = _net_flag_turn_norm(duel, k23, parsed23, st23)
+						if raw14.has(rk23):
+							raw14.erase(rk23)
+							duel.set_meta("net_flag_raw14", raw14)
 		elif op == 6:
 			# Magia/Trampa que se vuelve monstruo: zona de origen en [4], zona del monstruo en [12], stats y tipo en [14..20].
 			var tt: int = packet.decode_u8(18) if packet.size() >= 21 else 15

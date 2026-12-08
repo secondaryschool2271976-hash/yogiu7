@@ -1,0 +1,13 @@
+{
+ "scenarios": [
+  {
+   "name": "fg9 echo shape: both machines write the same *_turn key, each keeps its own value",
+   "kind": "turn_echo",
+   "field": [[{"card": 2000, "zone": 0, "c": 0}], []],
+   "te_zone": 0,
+   "te_frames": 4000,
+   "record_only": true,
+   "record_reason": "asserts that the op-23 overwrite does not let a peer's copy replace a value this machine wrote itself (the fg9 regression) and that both readers agree; declares no card-value claim"
+  }
+ ]
+}

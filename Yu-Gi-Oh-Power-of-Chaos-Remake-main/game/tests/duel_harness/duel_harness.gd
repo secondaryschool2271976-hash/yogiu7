@@ -198,7 +198,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_st_zone_monster", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans", "ft_skip", "ft_turns", "ft_frames", "ft_dlg_ans", "tw_frames", "tw_turns", "tc_frames", "tc_zone", "te_frames", "te_zone"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -2003,6 +2003,45 @@ func _run() -> void:
 			_native_net.append("%s [core_net, own check, %s, asserted+%d]" % [_sc_name, "FAIL" if failures > f2 else "internal-pass", _asserted - a2])
 			_cell_bucket(_sc_name, "rejected" if (failures > f2) else "passed")
 			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f2)
+			continue
+		# MEASUREMENT rig (not a check): the skip_draw_phases two-client cell. Prints a verdict line and asserts
+		# nothing, because the thing it measures is whether a phase tick reaches both machines, not whether a value
+		# is right. See _flag_tick_net for the reasoning and the exact line it logs.
+		if str(sc.get("kind", "")) == "flag_tick":
+			var f5 := failures
+			_flag_tick_net(data, sc)
+			_native_net.append("%s [flag_tick, measurement, %s]" % [_sc_name, "FAIL" if failures > f5 else "ran"])
+			_cell_bucket(_sc_name, "rejected" if (failures > f5) else "passed")
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f5)
+			continue
+		# MEASUREMENT + ASSERTION rig: the turn-counter cell. Prints what turn_number() reads on both machines at
+		# every phase boundary, and ASSERTS the two things the flag replication depends on: the offset between the
+		# machines is constant inside a physical turn, and a *_turn flag written on one machine arrives on the other
+		# in that machine's numbering. A failed assertion exits non-zero and names the line.
+		if str(sc.get("kind", "")) == "turn_watch":
+			var f6 := failures
+			_turn_watch(data, sc)
+			_native_net.append("%s [turn_watch, measurement+assert, %s]" % [_sc_name, "FAIL" if failures > f6 else "ran"])
+			_cell_bucket(_sc_name, "rejected" if (failures > f6) else "passed")
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f6)
+			continue
+		# CARD-LEVEL demonstration of the same defect: Tribute Doll (2892) writes cannot_attack_turn on the monster it
+		# summons, and can_attack() reads it with ==. Both engines answer for the same monster in the same turn.
+		if str(sc.get("kind", "")) == "turn_card":
+			var f7 := failures
+			_turn_card(data, sc)
+			_native_net.append("%s [turn_card, measurement+assert, %s]" % [_sc_name, "FAIL" if failures > f7 else "ran"])
+			_cell_bucket(_sc_name, "rejected" if (failures > f7) else "passed")
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f7)
+			continue
+		# The fg9 echo shape: BOTH machines run the same effect and write the same key on the same monster. Each must
+		# keep its own value; the peer's op-14 copy must not leave its numbering behind on either machine.
+		if str(sc.get("kind", "")) == "turn_echo":
+			var f8 := failures
+			_turn_echo(data, sc)
+			_native_net.append("%s [turn_echo, measurement+assert, %s]" % [_sc_name, "FAIL" if failures > f8 else "ran"])
+			_cell_bucket(_sc_name, "rejected" if (failures > f8) else "passed")
+			_sc_done(_sc_name, _seen.size(), _declared, _t_sc, failures > f8)
 			continue
 		if str(sc.get("kind", "")) == "ct_net":
 			var f3 := failures
@@ -12250,6 +12289,564 @@ func _zdump(tag: String, e) -> void:
 					print("    CTLMEM %s p%d z%d b[a55d7a]=0x%x b[a55e00]=0x%x u32[a55e00]=0x%x" % [tag, pp, z, e.m.u8(0xa55d7a + off), e.m.u8(0xa55e00 + off), e.m.u32(0xa55e00 + off)])
 	else:
 		print("    CTLREC %s %s" % [tag, str(CustomDuelOps.state(e).get("ctrl_rec", {}))])
+
+## MEASUREMENT, NOT A CHECK: does every Draw Phase tick that one client observes reach the other?
+##
+## The question the code cannot answer by reading: CustomCardEffects.on_phase_tick is called from Duel.frame() AFTER
+## the engine stepped (duel.gd:368-369), so a Draw Phase entered and left inside one f53dbf0 call is never sampled by
+## that machine; and frame() returns BEFORE the hook on three paths (duel.gd:360 pending unported calls, :363
+## net_wait_tick, :365 net_hand_act_tick). _prepare_draw_phase (custom_card_effects.gd:1289) decrements
+## skip_draw_phases once per Draw Phase it samples, so a machine that never samples one keeps a higher count and skips
+## a draw the other client makes.
+##
+## This cell drives two Core engines over LoopT with the phase panel only - no _set_phase, no register writes - so
+## every phase transition below comes from the engine's own state machine plus the input a player gives. It logs, on
+## every frame and on BOTH machines, exactly the state the hook reads: (frame, turn, phase, turn player, engine state)
+## plus skip_draw_phases for both players and the three wait states that can return before the hook (unported calls,
+## net_wait_pending, net_req_busy). Then it prints whether a Draw Phase appears in one log and not the other.
+##
+## The skip is set through set_pflag_net, the way the resolution sets it (traps:916), so both machines hold it.
+## It asserts nothing: it is an instrument, and its verdict line says what it saw.
+var _ft_dlg_n: int = 0
+var _ft_lst_n: int = 0
+
+
+func _flag_tick_net(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "flag_tick")))
+	var ft_game: String = _arg("game", str(sc.get("game", "yugi")))
+	var da: Duel = Duel.create(data, ft_game)
+	var db: Duel = Duel.create(data, ft_game)
+	if da == null or db == null:
+		printerr("flag_tick: Duel.create failed (check --data)")
+		failures += 1
+		return
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A"
+	tb.tag = "B"
+	ta.peer = tb
+	tb.peer = ta
+	var hands: Array = sc.get("hand", [[], []])
+	var fld: Array = sc.get("field", [[], []])
+	var mkdeck := func(own: int, hh: Array, ff: Array) -> Dictionary:
+		var main := _filler()
+		for id in _ids(hh[own]):
+			main.append(id)
+		for e in ff[own]:
+			main.append(_id(e["card"]))
+		return {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
+	var decksA: Array[Dictionary] = [mkdeck.call(0, hands, fld), mkdeck.call(1, hands, fld)]
+	var decksB: Array[Dictionary] = [mkdeck.call(1, hands, fld), mkdeck.call(0, hands, fld)]
+	da.start_network(decksA, 0, 1234, ta)
+	db.start_network(decksB, 1, 1234, tb)
+	var fa := [[], []]
+	var fb := [[], []]
+	for p in 2:
+		for e in fld[p]:
+			var ee := {"card": _id(e["card"]), "zone": int(e.get("zone", 0)), "c": int(e.get("c", 0))}
+			fa[p].append(ee)
+			fb[1 - p].append(ee)
+	da.apply_scenario({"hands": [_ids(hands[0]), _ids(hands[1])], "field": fa, "grave": [[], []], "lp": []})
+	db.apply_scenario({"hands": [_ids(hands[1]), _ids(hands[0])], "field": fb, "grave": [[], []], "lp": []})
+	for i in int(sc.get("boot", 600)):
+		ta.frame_no = i
+		tb.frame_no = i
+		da.frame()
+		db.frame()
+	var ft_skip: int = int(sc.get("ft_skip", 2))
+	CustomDuelOps.set_pflag_net(da, 0, "skip_draw_phases", ft_skip)
+	for i in 20:
+		da.frame()
+		db.frame()
+	print("  FT setup skip=%d | A p0=%d p1=%d | B p0=%d p1=%d (A p0 is B p1)" % [ft_skip,
+		int(CustomDuelOps.pflags(da, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(da, 1).get("skip_draw_phases", 0)),
+		int(CustomDuelOps.pflags(db, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(db, 1).get("skip_draw_phases", 0))])
+	var log_a: Array = []
+	var log_b: Array = []
+	var key_a: String = ""
+	var key_b: String = ""
+	var dp_a := {}
+	var dp_b := {}
+	var ph_a := {}
+	var ph_b := {}
+	var last_t_a: int = -1
+	var last_t_b: int = -1
+	var ft_frames: int = int(sc.get("ft_frames", 4000))
+	var ft_turns: int = int(sc.get("ft_turns", 5))
+	for f in ft_frames:
+		# The policy is a player's input on the machine whose local player holds the turn: A is local p0, B is local
+		# p1. Plate 3 = M1->BP, 4 = BP->M2, 5 = end of turn (auto_turn's own mapping, duel_harness.gd:7703-7719).
+		# The phase word's turn bit is relative to the machine's OWN player on both engines: bit 0 set means the
+		# opponent holds the turn (measured here: A reads tp0 while B reads tp1 for the same physical turn, and the
+		# skip set on A p0 arrives on B p1). So both machines drive when their own bit is 0.
+		_ft_drive(da, 0, int(sc.get("ft_dlg_ans", 1)), f, true)
+		_ft_drive(db, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		ta.frame_no = f
+		tb.frame_no = f
+		da.frame()
+		db.frame()
+		var la: String = _ft_line(da, f)
+		var lb: String = _ft_line(db, f)
+		var ka: String = la.split(" f")[0]
+		var kb: String = lb.split(" f")[0]
+		var tna: int = da.m.u16(0xa133f0)
+		var tnb: int = db.m.u16(0xa133f0)
+		if tna != last_t_a:
+			last_t_a = tna
+			if not ph_a.has(tna):
+				ph_a[tna] = []
+		if tnb != last_t_b:
+			last_t_b = tnb
+			if not ph_b.has(tnb):
+				ph_b[tnb] = []
+		var pa: int = (da.m.u16(0xa133f2) >> 1) & 7
+		var pb: int = (db.m.u16(0xa133f2) >> 1) & 7
+		if not ph_a[tna].has(pa):
+			ph_a[tna].append(pa)
+			if pa == 0:
+				dp_a[tna] = true
+		if not ph_b[tnb].has(pb):
+			ph_b[tnb].append(pb)
+			if pb == 0:
+				dp_b[tnb] = true
+		var sa: String = "t%d p%d tp%d" % [tna, pa, da.m.u16(0xa133f2) & 1]
+		if sa != key_a:
+			key_a = sa
+			log_a.append(la)
+		var sb: String = "t%d p%d tp%d" % [tnb, pb, db.m.u16(0xa133f2) & 1]
+		if sb != key_b:
+			key_b = sb
+			log_b.append(lb)
+		var done_a: bool = int(CustomDuelOps.pflags(da, 0).get("skip_draw_phases", 0)) <= 0
+		var done_b: bool = int(CustomDuelOps.pflags(db, 1).get("skip_draw_phases", 0)) <= 0
+		if done_a and done_b and tna >= ft_turns and tnb >= ft_turns:
+			print("  FT stop at frame %d: both counters spent and turn %d/%d reached" % [f, tna, tnb])
+			break
+	for l in log_a:
+		print("  FT A ", l)
+	for l in log_b:
+		print("  FT B ", l)
+	print("  FT end A skip0=%d skip1=%d turn=%d phase=%d state=%d | B skip0=%d skip1=%d turn=%d phase=%d state=%d" % [
+		int(CustomDuelOps.pflags(da, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(da, 1).get("skip_draw_phases", 0)),
+		da.m.u16(0xa133f0), (da.m.u16(0xa133f2) >> 1) & 7, da.m.u8(0xa16180),
+		int(CustomDuelOps.pflags(db, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(db, 1).get("skip_draw_phases", 0)),
+		db.m.u16(0xa133f0), (db.m.u16(0xa133f2) >> 1) & 7, db.m.u8(0xa16180)])
+	var turns_all := {}
+	for t in ph_a.keys():
+		turns_all[t] = true
+	for t in ph_b.keys():
+		turns_all[t] = true
+	var turns_sorted: Array = turns_all.keys()
+	turns_sorted.sort()
+	var only_a: Array = []
+	var only_b: Array = []
+	for t in turns_sorted:
+		var a_phases: Array = ph_a.get(t, [])
+		var b_phases: Array = ph_b.get(t, [])
+		print("  FT TURN %d | A phases %s | B phases %s | DP A=%s B=%s" % [t, str(a_phases), str(b_phases), str(dp_a.has(t)), str(dp_b.has(t))])
+		if dp_a.has(t) and not dp_b.has(t):
+			only_a.append(t)
+		if dp_b.has(t) and not dp_a.has(t):
+			only_b.append(t)
+	if only_a.is_empty() and only_b.is_empty():
+		print("  FT VERDICT MATCH: every Draw Phase sampled on one machine was sampled on the other (turns %s); the local decrement stands" % str(turns_sorted))
+	else:
+		print("  FT VERDICT DIVERGENCE: Draw Phase sampled on A only for turns %s, on B only for turns %s" % [str(only_a), str(only_b)])
+
+
+## One frame of player input on one machine, in the shape auto_turn uses: a prompt is opened with a frame of its
+## own and then answered, and the phase panel is clicked only when this machine holds the turn.
+func _ft_drive(dd, lp: int, dlg_ans: int, f: int, verbose: bool) -> void:
+	var ph: int = (dd.m.u16(0xa133f2) >> 1) & 7
+	var tp: int = dd.m.u16(0xa133f2) & 1
+	var click: int = 0
+	var hover: int = -1
+	if tp == lp and not dd.dialog_open.is_empty():
+		dd.set_frame_input(0x200, 0, {}, -1)
+		dd.frame()
+		if verbose and _ft_dlg_n < 6:
+			_ft_dlg_n += 1
+			print("  FT DLG f%d msg=%s -> %d" % [f, str(dd.dialog_open.get("msg", -1)), dlg_ans])
+		dd.answer_dialog(dlg_ans)
+	elif tp == lp and not dd.list_open.is_empty():
+		dd.set_frame_input(0, 0, {}, -1)
+		dd.frame()
+		if verbose and _ft_lst_n < 6:
+			_ft_lst_n += 1
+			print("  FT LIST f%d body=%s -> 0" % [f, str(dd.list_open).substr(0, 120)])
+		dd.list_close(0)
+		if dd.has_method("list_gone"):
+			dd.list_gone()
+	elif tp == lp or ph == 5:
+		# Phase 5 is the one boundary the turn holder's own click does not advance on its own (measured: the run
+		# parks at the guest's EP with the holder clicking), so the EP click is offered to both machines. Every
+		# other phase is still the turn holder's alone.
+		match ph:
+			2:
+				# End the turn from M1: plate 5 is the input a player gives to leave main, and this measurement
+				# does not want to enter the Battle Phase (auto_turn's 2->3->4->5 walk does).
+				hover = 5
+				click = 0x200
+			3:
+				hover = 4
+				click = 0x200
+			4:
+				hover = 5
+				click = 0x200
+			5:
+				# The End Phase: the engine leaves it on its own once both sides have nothing to do, but the turn
+				# holder's panel click is what advances it here (measured: without it the run parks at t2 p5).
+				hover = 5
+				click = 0x200
+	dd.set_frame_input(click, 0, {}, hover)
+
+
+## The state CustomCardEffects.on_phase_tick itself reads, plus the three paths in Duel.frame() that return before it.
+func _ft_line(eng, f: int) -> String:
+	return "f%d t%d p%d tp%d st%d skip0=%d skip1=%d unp%d wait=%s busy=%s" % [f,
+		eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, eng.m.u16(0xa133f2) & 1, eng.m.u8(0xa16180),
+		int(CustomDuelOps.pflags(eng, 0).get("skip_draw_phases", 0)), int(CustomDuelOps.pflags(eng, 1).get("skip_draw_phases", 0)),
+		eng.unported_calls.size(), str(CustomDuelOps.net_wait_pending(eng)), str(bool(CustomDuelOps.state(eng).get("net_req_busy", false)))]
+
+
+## The turn-counter cell. Prints, on both machines, what `turn_number()` reads (0xa133f0, the same field the flag
+## code uses) at every phase boundary, and then ASSERTS the two things the flag replication rests on:
+##   1. the offset between the machines (B - A) is constant inside a physical turn - a per-frame offset cannot be
+##      compensated by any single translation;
+##   2. a *_turn flag written by A arrives on B in B's numbering, for a key that travels by index (op 13/14) and for
+##      a key that travels by name only (op 23).
+## Assertion 2 is where the coverage question is answered: set_pflag_net sends op 14 first and op 23 second, and the
+## op-23 receive path drops a key the holder already has, so for a key in NET_FLAG_KEYS the translation never runs.
+func _turn_watch(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "turn_watch")))
+	var tw_game: String = _arg("game", str(sc.get("game", "yugi")))
+	var da: Duel = Duel.create(data, tw_game)
+	var db: Duel = Duel.create(data, tw_game)
+	if da == null or db == null:
+		printerr("turn_watch: Duel.create failed (check --data)")
+		failures += 1
+		return
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A"
+	tb.tag = "B"
+	ta.peer = tb
+	tb.peer = ta
+	var hands: Array = sc.get("hand", [[], []])
+	var fld: Array = sc.get("field", [[], []])
+	var mkdeck := func(own: int, hh: Array, ff: Array) -> Dictionary:
+		var main := _filler()
+		for id in _ids(hh[own]):
+			main.append(id)
+		for e in ff[own]:
+			main.append(_id(e["card"]))
+		return {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
+	var decksA: Array[Dictionary] = [mkdeck.call(0, hands, fld), mkdeck.call(1, hands, fld)]
+	var decksB: Array[Dictionary] = [mkdeck.call(1, hands, fld), mkdeck.call(0, hands, fld)]
+	da.start_network(decksA, 0, 1234, ta)
+	db.start_network(decksB, 1, 1234, tb)
+	var fa := [[], []]
+	var fb := [[], []]
+	for p in 2:
+		for e in fld[p]:
+			var ee := {"card": _id(e["card"]), "zone": int(e.get("zone", 0)), "c": int(e.get("c", 0))}
+			fa[p].append(ee)
+			fb[1 - p].append(ee)
+	da.apply_scenario({"hands": [_ids(hands[0]), _ids(hands[1])], "field": fa, "grave": [[], []], "lp": []})
+	db.apply_scenario({"hands": [_ids(hands[1]), _ids(hands[0])], "field": fb, "grave": [[], []], "lp": []})
+	for i in int(sc.get("boot", 600)):
+		ta.frame_no = i
+		tb.frame_no = i
+		da.frame()
+		db.frame()
+	var tw_frames: int = int(sc.get("tw_frames", 4000))
+	var tw_turns: int = int(sc.get("tw_turns", 4))
+	var phys: int = 0
+	var last_tp: int = -1
+	var offs := {}
+	var key_a: String = ""
+	var key_b: String = ""
+	for f in tw_frames:
+		_ft_drive(da, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		_ft_drive(db, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		ta.frame_no = f
+		tb.frame_no = f
+		da.frame()
+		db.frame()
+		var tna: int = int(CustomDuelOps.turn_number(da))
+		var tnb: int = int(CustomDuelOps.turn_number(db))
+		var pa: int = (da.m.u16(0xa133f2) >> 1) & 7
+		var pb: int = (db.m.u16(0xa133f2) >> 1) & 7
+		var tpa: int = da.m.u16(0xa133f2) & 1
+		var tpb: int = db.m.u16(0xa133f2) & 1
+		# A physical turn starts when the turn bit flips: both engines see the same event, in their own numbering.
+		if last_tp >= 0 and tpa != last_tp:
+			phys += 1
+			print("  TW TURN CHANGE f%d -> phys=%d | A raw=%d B raw=%d" % [f, phys, da.m.u16(0xa133f0), db.m.u16(0xa133f0)])
+		last_tp = tpa
+		var sa: String = "t%d p%d tp%d" % [phys, pa, tpa]
+		var sb: String = "t%d p%d tp%d" % [phys, pb, tpb]
+		if sa != key_a:
+			key_a = sa
+			print("  TW A f%d phys=%d raw=%d turn_number=%d p%d tp%d st%d" % [f, phys, da.m.u16(0xa133f0), tna, pa, tpa, da.m.u8(0xa16180)])
+			if pa == pb:
+				if not offs.has(phys):
+					offs[phys] = []
+				offs[phys].append(db.m.u16(0xa133f0) - da.m.u16(0xa133f0))
+		if sb != key_b:
+			key_b = sb
+			print("  TW B f%d phys=%d raw=%d turn_number=%d p%d tp%d st%d" % [f, phys, db.m.u16(0xa133f0), tnb, pb, tpb, db.m.u8(0xa16180)])
+		if phys >= tw_turns:
+			print("  TW stop at frame %d: %d physical turns reached" % [f, phys])
+			break
+	print("  TW end A raw=%d p%d st%d | B raw=%d p%d st%d | phys=%d" % [da.m.u16(0xa133f0),
+		(da.m.u16(0xa133f2) >> 1) & 7, da.m.u8(0xa16180), db.m.u16(0xa133f0),
+		(db.m.u16(0xa133f2) >> 1) & 7, db.m.u8(0xa16180), phys])
+	var turns_seen: Array = offs.keys()
+	turns_seen.sort()
+	var distinct := {}
+	for t in turns_seen:
+		var sset := {}
+		for d in offs[t]:
+			sset[d] = true
+		var vals: Array = sset.keys()
+		vals.sort()
+		print("  TW OFFSET phys=%d (B raw - A raw) %s across %d matched boundary(ies)" % [t, str(vals), offs[t].size()])
+		if vals.size() > 1:
+			print("  !! TW OFFSET NOT CONSTANT inside phys turn %d: %s - no single turn translation can compensate a per-frame offset" % [t, str(vals)])
+			failures += 1
+		for v in vals:
+			distinct[v] = true
+	var dv: Array = distinct.keys()
+	dv.sort()
+	print("  TW OFFSET SUMMARY distinct (B raw - A raw): %s" % str(dv))
+	if phys < tw_turns:
+		print("  TW LIMIT reached %d of %d physical turns (the rig parks at an End Phase; the counters above are what it saw)" % [phys, tw_turns])
+	# --- the flag test: what each path actually stores on the peer ---
+	var wA: int = int(CustomDuelOps.turn_number(da))
+	var wB: int = int(CustomDuelOps.turn_number(db))
+	var val: int = wA + 1
+	CustomDuelOps.set_pflag_net(da, 0, "skip_mp1_turn", val)
+	CustomDuelOps.set_pflag_net(da, 0, "turnwatch_probe_turn", val)
+	for i in 8:
+		da.frame()
+		db.frame()
+	var got_legacy: int = int(CustomDuelOps.pflags(db, 1).get("skip_mp1_turn", -1))
+	var got_name: int = int(CustomDuelOps.pflags(db, 1).get("turnwatch_probe_turn", -1))
+	var expect_norm: int = wB + (val - wA)
+	print("  TW WRITE A->B sender_turn=%d value=%d | B local_turn=%d translated=%d" % [wA, val, wB, expect_norm])
+	print("  TW PATH op14+op23 (skip_mp1_turn, in NET_FLAG_KEYS) stored=%d -> %s" % [got_legacy,
+		"NORMED" if got_legacy == expect_norm else ("RAW sender numbering" if got_legacy == val else "UNEXPECTED")])
+	print("  TW PATH op23 only (turnwatch_probe_turn, not in NET_FLAG_KEYS) stored=%d -> %s" % [got_name,
+		"NORMED" if got_name == expect_norm else ("RAW sender numbering" if got_name == val else "UNEXPECTED")])
+	if got_name != expect_norm:
+		print("  !! TW NAME PATH FAILED: turnwatch_probe_turn stored %d, expected %d (sender %d, receiver %d)" % [got_name, expect_norm, val, wB])
+		failures += 1
+	if got_legacy != expect_norm:
+		print("  !! TW DEFECT op14 leaves a *_turn flag in the sender's numbering: skip_mp1_turn stored %d, expected %d (sender %d, receiver %d). The op23 translation never ran: op14 put the key in the holder first and the op23 receive path drops a key it already has (custom_duel_ops.gd:4646)." % [got_legacy, expect_norm, val, wB])
+		failures += 1
+
+## The card-level demonstration of the turn-number defect. Tribute Doll (2892) resolves
+## `CustomDuelOps.set_zflag_net(duel, p, mz, "cannot_attack_turn", t)` (custom_effects_spells.gd:1777) with
+## `t = turn_number(duel)` taken at resolve (:693), and `can_attack` denies the attack only while
+## `zflags(...)["cannot_attack_turn"] == turn_number(duel)` (custom_card_effects.gd:1344). The write below is that
+## call, on that zone, with that value, at a moment when the two machines' turn numbers differ; the card's
+## activation prompt flow is NOT driven. Both engines then answer can_attack for the same monster in the same turn,
+## with a control reading taken before the write so a divergence can only come from the flag.
+func _turn_card(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "turn_card")))
+	var tc_game: String = _arg("game", str(sc.get("game", "yugi")))
+	var da: Duel = Duel.create(data, tc_game)
+	var db: Duel = Duel.create(data, tc_game)
+	if da == null or db == null:
+		printerr("turn_card: Duel.create failed (check --data)")
+		failures += 1
+		return
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A"
+	tb.tag = "B"
+	ta.peer = tb
+	tb.peer = ta
+	var hands: Array = sc.get("hand", [[], []])
+	var fld: Array = sc.get("field", [[], []])
+	var mkdeck := func(own: int, hh: Array, ff: Array) -> Dictionary:
+		var main := _filler()
+		for id in _ids(hh[own]):
+			main.append(id)
+		for e in ff[own]:
+			main.append(_id(e["card"]))
+		return {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
+	var decksA: Array[Dictionary] = [mkdeck.call(0, hands, fld), mkdeck.call(1, hands, fld)]
+	var decksB: Array[Dictionary] = [mkdeck.call(1, hands, fld), mkdeck.call(0, hands, fld)]
+	da.start_network(decksA, 0, 1234, ta)
+	db.start_network(decksB, 1, 1234, tb)
+	var fa := [[], []]
+	var fb := [[], []]
+	for p in 2:
+		for e in fld[p]:
+			var ee := {"card": _id(e["card"]), "zone": int(e.get("zone", 0)), "c": int(e.get("c", 0))}
+			fa[p].append(ee)
+			fb[1 - p].append(ee)
+	da.apply_scenario({"hands": [_ids(hands[0]), _ids(hands[1])], "field": fa, "grave": [[], []], "lp": []})
+	db.apply_scenario({"hands": [_ids(hands[1]), _ids(hands[0])], "field": fb, "grave": [[], []], "lp": []})
+	for i in int(sc.get("boot", 600)):
+		ta.frame_no = i
+		tb.frame_no = i
+		da.frame()
+		db.frame()
+	var tc_zone: int = int(sc.get("tc_zone", 0))
+	var tc_frames: int = int(sc.get("tc_frames", 4000))
+	var reached: bool = false
+	var f_used: int = -1
+	for f in tc_frames:
+		_ft_drive(da, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		_ft_drive(db, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		ta.frame_no = f
+		tb.frame_no = f
+		da.frame()
+		db.frame()
+		# The host's own turn, its Draw Phase: the one window where the two machines' turn numbers differ.
+		if (da.m.u16(0xa133f2) & 1) == 0 and ((da.m.u16(0xa133f2) >> 1) & 7) == 0 and da.m.u16(0xa133f0) >= 1:
+			reached = true
+			f_used = f
+			break
+	var t_a: int = int(CustomDuelOps.turn_number(da))
+	var t_b: int = int(CustomDuelOps.turn_number(db))
+	print("  TC window f%d reached=%s | A raw=%d turn_number=%d | B raw=%d turn_number=%d" % [f_used, str(reached),
+		da.m.u16(0xa133f0), t_a, db.m.u16(0xa133f0), t_b])
+	if CustomDuelOps.zone_id(da, 0, tc_zone) == 0:
+		print("  !! TC NO MONSTER in the host's zone %d - the fixture did not place one, nothing to read" % tc_zone)
+		failures += 1
+		return
+	var ctl_a: bool = CustomCardEffects.can_attack(da, 0, tc_zone)
+	var ctl_b: bool = CustomCardEffects.can_attack(db, 1, tc_zone)
+	print("  TC CONTROL before any flag: can_attack(host zone %d) A=%s B=%s" % [tc_zone, str(ctl_a), str(ctl_b)])
+	# Tribute Doll's own write: set_zflag_net(duel, p, mz, "cannot_attack_turn", t) with t = turn_number at resolve.
+	var value: int = t_a
+	CustomDuelOps.set_zflag_net(da, 0, tc_zone, "cannot_attack_turn", value)
+	for i in 8:
+		da.frame()
+		db.frame()
+	var stored_a: int = int(CustomDuelOps.zflags(da, 0, tc_zone).get("cannot_attack_turn", -1))
+	var stored_b: int = int(CustomDuelOps.zflags(db, 1, tc_zone).get("cannot_attack_turn", -1))
+	if stored_b < 0:
+		stored_b = int(CustomDuelOps.zflags(db, 0, tc_zone).get("cannot_attack_turn", -1))
+	var translated: int = t_b + (value - t_a)
+	var can_a: bool = CustomCardEffects.can_attack(da, 0, tc_zone)
+	var can_b: bool = CustomCardEffects.can_attack(db, 1, tc_zone)
+	print("  TC WRITE Tribute Doll 2892 style: cannot_attack_turn=%d on the host's zone %d (sender turn %d)" % [value, tc_zone, t_a])
+	print("  TC A host machine: local turn %d, stored %d, can_attack=%s" % [t_a, stored_a, str(can_a)])
+	print("  TC B peer machine: local turn %d, stored %d (translated value would be %d), can_attack=%s" % [t_b, stored_b, translated, str(can_b)])
+	if stored_b != translated:
+		print("  !! TC RAW ARRIVAL: the peer holds %d where the translated value is %d" % [stored_b, translated])
+		failures += 1
+	if can_a != can_b:
+		print("  !! TC CARD DIVERGENCE: same monster, same turn - host machine can_attack=%s, peer can_attack=%s (stored %d raw vs %d translated, local turns %d/%d). Tribute Doll's restriction holds on the machine that played it and is dead on the peer." % [str(can_a), str(can_b), stored_b, translated, t_a, t_b])
+		failures += 1
+	else:
+		print("  TC NO DIVERGENCE at this window: both machines answered can_attack=%s" % str(can_a))
+
+## The fg9 echo shape, with the op-23 overwrite in place. Both machines run the same effect and write the same
+## *_turn key on the same monster, each in its own numbering (custom_duel_ops.gd:4646). What must hold afterwards:
+## each machine holds ITS OWN value, and both machines' reader answers agree. Before the overwrite the peer's op-14
+## copy stayed behind (the guest's own monster went 1 -> 2 at f=971); that is the regression this cell exists to
+## catch, so it asserts rather than prints.
+func _turn_echo(data: String, sc: Dictionary) -> void:
+	ran += 1
+	print("=== %s" % str(sc.get("name", "turn_echo")))
+	var te_game: String = _arg("game", str(sc.get("game", "yugi")))
+	var da: Duel = Duel.create(data, te_game)
+	var db: Duel = Duel.create(data, te_game)
+	if da == null or db == null:
+		printerr("turn_echo: Duel.create failed (check --data)")
+		failures += 1
+		return
+	var ta := LoopT.new()
+	var tb := LoopT.new()
+	ta.is_host = true
+	ta.tag = "A"
+	tb.tag = "B"
+	ta.peer = tb
+	tb.peer = ta
+	var hands: Array = sc.get("hand", [[], []])
+	var fld: Array = sc.get("field", [[], []])
+	var mkdeck := func(own: int, hh: Array, ff: Array) -> Dictionary:
+		var main := _filler()
+		for id in _ids(hh[own]):
+			main.append(id)
+		for e in ff[own]:
+			main.append(_id(e["card"]))
+		return {"main": main, "side": PackedInt32Array(), "fusion": PackedInt32Array()}
+	var decksA: Array[Dictionary] = [mkdeck.call(0, hands, fld), mkdeck.call(1, hands, fld)]
+	var decksB: Array[Dictionary] = [mkdeck.call(1, hands, fld), mkdeck.call(0, hands, fld)]
+	da.start_network(decksA, 0, 1234, ta)
+	db.start_network(decksB, 1, 1234, tb)
+	var fa := [[], []]
+	var fb := [[], []]
+	for p in 2:
+		for e in fld[p]:
+			var ee := {"card": _id(e["card"]), "zone": int(e.get("zone", 0)), "c": int(e.get("c", 0))}
+			fa[p].append(ee)
+			fb[1 - p].append(ee)
+	da.apply_scenario({"hands": [_ids(hands[0]), _ids(hands[1])], "field": fa, "grave": [[], []], "lp": []})
+	db.apply_scenario({"hands": [_ids(hands[1]), _ids(hands[0])], "field": fb, "grave": [[], []], "lp": []})
+	for i in int(sc.get("boot", 600)):
+		ta.frame_no = i
+		tb.frame_no = i
+		da.frame()
+		db.frame()
+	var te_zone: int = int(sc.get("te_zone", 0))
+	var te_frames: int = int(sc.get("te_frames", 4000))
+	var f_used: int = -1
+	for f in te_frames:
+		_ft_drive(da, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		_ft_drive(db, 0, int(sc.get("ft_dlg_ans", 1)), f, false)
+		ta.frame_no = f
+		tb.frame_no = f
+		da.frame()
+		db.frame()
+		if (da.m.u16(0xa133f2) & 1) == 0 and ((da.m.u16(0xa133f2) >> 1) & 7) == 0 and da.m.u16(0xa133f0) >= 1:
+			f_used = f
+			break
+	var t_a: int = int(CustomDuelOps.turn_number(da))
+	var t_b: int = int(CustomDuelOps.turn_number(db))
+	print("  TE window f%d | A raw=%d turn_number=%d | B raw=%d turn_number=%d" % [f_used,
+		da.m.u16(0xa133f0), t_a, db.m.u16(0xa133f0), t_b])
+	if CustomDuelOps.zone_id(da, 0, te_zone) == 0:
+		print("  !! TE NO MONSTER in the host's zone %d - the fixture did not place one" % te_zone)
+		failures += 1
+		return
+	# Both machines run the effect: each writes the key itself, in its own numbering, and each sends it.
+	CustomDuelOps.set_zflag_net(da, 0, te_zone, "cannot_attack_turn", t_a)
+	CustomDuelOps.set_zflag_net(db, 1, te_zone, "cannot_attack_turn", t_b)
+	for i in 8:
+		da.frame()
+		db.frame()
+	var sa: int = int(CustomDuelOps.zflags(da, 0, te_zone).get("cannot_attack_turn", -1))
+	var sb: int = int(CustomDuelOps.zflags(db, 1, te_zone).get("cannot_attack_turn", -1))
+	var can_a: bool = CustomCardEffects.can_attack(da, 0, te_zone)
+	var can_b: bool = CustomCardEffects.can_attack(db, 1, te_zone)
+	print("  TE both machines wrote the key: A wrote %d, B wrote %d" % [t_a, t_b])
+	print("  TE after the packets: A stored %d (own value %d), B stored %d (own value %d)" % [sa, t_a, sb, t_b])
+	print("  TE readers: A can_attack=%s, B can_attack=%s" % [str(can_a), str(can_b)])
+	if sa != t_a:
+		print("  !! TE ECHO REGRESSION on A: stored %d, its own value was %d - the peer's copy overwrote the local numbering" % [sa, t_a])
+		failures += 1
+	if sb != t_b:
+		print("  !! TE ECHO REGRESSION on B: stored %d, its own value was %d - the peer's copy overwrote the local numbering" % [sb, t_b])
+		failures += 1
+	if can_a != can_b:
+		print("  !! TE READER DIVERGENCE: A can_attack=%s, B can_attack=%s" % [str(can_a), str(can_b)])
+		failures += 1
+	if sa == t_a and sb == t_b and can_a == can_b:
+		print("  TE GREEN: each machine kept its own value and both readers agree (can_attack=%s)" % str(can_a))
 
 func _core_net(data: String, sc: Dictionary) -> void:
 	ran += 1

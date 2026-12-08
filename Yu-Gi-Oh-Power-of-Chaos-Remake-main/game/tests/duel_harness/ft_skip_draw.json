@@ -1,0 +1,13 @@
+{
+ "scenarios": [
+  {
+   "name": "skip_draw_phases across real turn transitions: two Core clients, phase panel only",
+   "kind": "flag_tick",
+   "ft_skip": 2,
+   "ft_turns": 4,
+   "ft_frames": 4000,
+   "record_only": true,
+   "record_reason": "instrument, not a claim: it prints whether every Draw Phase tick one client sampled was sampled by the other, with the state on_phase_tick reads plus the three frame() paths that return before it; nothing in the value is asserted"
+  }
+ ]
+}
