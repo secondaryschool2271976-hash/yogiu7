@@ -258,3 +258,39 @@ environment, not by their fixtures. On this pack the ritual name-group resolver
 menu keeps the activate bit off for 3129. That is a data-pack gap, not a proven card defect.
 To settle it, a pack carrying `common/db/cards.json` has to be present at the path the harness
 reads.
+
+## X11 pass, 2026-12-08 04:29 (measured on the tree with the base card table)
+
+Display rule, now measured both ways on the same file: `pick_2585_gigarays.json` reads 3/3 GREEN headless
+with `TRAILER display=headless headless_prompt_cells=2`, and 3/3 GREEN on X11 (xvfb, no `--headless`) with
+`display=X11 headless_prompt_cells=0`. Only the second is a verdict. A headless green on a prompt cell is a
+statement about the auto-pick, not about the card.
+
+Certified on X11: both Gigarays Gandora cells (combined field+hand list keeps the field monster when two hand
+monsters are picked; and the "exactly two other monsters, no prompt" cell). Both remain `SYNTHETIC QUESTION`
+- the answer comes from the fixture's `prompt_pick` - so they prove what the client does with an answer.
+
+### A must-fail control is a false witness beside a label-dependent pick
+
+Under a forced `lang: "a"` the Gigarays cells' pick `(hand)` matched nothing (labels read `(اليد)` /
+`(الملعب)`), the engine took option 1, the field monster went to the GY - which is exactly the "old automatic
+result" the control asserts - so the control printed `false expectation failed as intended` and read
+control-ok, on the very bug it exists to catch. `!! PROMPT option not found for pick` went out as a note while
+the cell went on to a verdict. An unmatched pick means the cell did not do what its name says and has to be a
+charge, not a line of output.
+
+### leg7 3513 twins: red for a stalled effect, not for the card
+
+`leg7t_3513_equip_second_row_yours` and `..._first_row_opponents` are RED on X11 with no assertion failure -
+the only charge is `EFFECT STALLED` (a prompt opened during resolution and the answer pass left it open) plus
+the undeclared guard. Every expectation passed, in both directions: the equip lands on the right Dragon and
+the ATK/link/max_attacks all read as claimed. The cells carry `allow_open_prompt: true` and a msg-204 `gap`
+note, which does not cover this prompt. Open decision: drive it (`act.drive` + `act.dlg_ans`) or declare
+`expect_guards: 1`.
+
+### Base-table id 0
+
+One base row (index 816) has `internal_id 0`, the Blue-Eyes entry with the official password 89631139. The
+loader refuses such a row outright (`card_tables.gd:35`: internal_id must be greater than 0, the card cannot
+be played) and index 817 carries the same card at `internal_id 2000`, which is the playable one. Dead catalog
+row. The census walk now starts at 1 so its count agrees with the pre-flight's 1,949.
