@@ -1036,6 +1036,16 @@ charged as an unknown key; declared inside `act`, as these fixtures do, it is ne
 separate and does not help: `a8315e4e:3416` and `:374` charge an UNKNOWN ACT KIND, which is about the handler, not about
 the keys inside the act.
 
+**The consequence, said plainly.** No act-level key in any cell in this corpus has ever been validated. An act key that
+does nothing looks exactly like one that works: same silence, same green, and the only way to tell them apart has been to
+read the handler and hope.
+
+**What is being built, and what it will settle.** The merge lane is building the read map - every distinct act key
+against the act kinds whose handlers read it, extracted from the source, no runs - and then auditing every cell's keys
+against it. That audit settles, for the whole corpus at once, which act-level declarations are live and which are
+decoration: it will name each inert key, the cells that declare it, and the act kind that ignores it. This entry is the
+reason the map exists, and the map is the thing that closes it.
+
 **Rule.** A key vocabulary that is global cannot say "this act kind reads this key". The check has to be a read map -
 key to the act kinds that read it - built from the same source that reads them, or the guard will keep passing keys the
 cell's own act can never consume. This is the sixth instance of the rule at the top of this part: two places that must
