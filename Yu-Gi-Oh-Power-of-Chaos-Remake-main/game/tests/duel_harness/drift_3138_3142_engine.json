@@ -27,8 +27,8 @@
    }
   },
   {
-   "name": "3138 GY branch: Red-Eyes B. Chick (3136) is not a legal target",
-   "note": "The current official text has no such exclusion; the old print did. This cell measures whether the engine still refuses the Chick, which is the stale half of the card.",
+   "name": "3138 GY branch: Red-Eyes B. Chick (3136) IS a legal target (current official text has no exclusion)",
+   "note": "The current official text has no exclusion for Red-Eyes B. Chick; the old print did and the engine carried it until 2026-12-09. This cell reds if the exclusion comes back.",
    "grave": [
     [
      3138,
@@ -40,9 +40,15 @@
     "p": 0,
     "card": 3138,
     "loc": "grave",
-    "kind": "activate"
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
    },
-   "expect_can": false
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3138": true
+   }
   },
   {
    "name": "3138 GY branch: the effect is once per turn (hopt marked after it resolves)",
@@ -138,12 +144,12 @@
    ]
   },
   {
-   "name": "CONTROL 3138: the same board with the shuffle claim INVERTED must go RED",
-   "note": "Control for the shuffle assertion: identical board and act, but the cell claims the Red-Eyes did NOT go back to the Deck. If this goes GREEN the assertion in the real cell is dead.",
+   "name": "CONTROL 3138: claiming the Chick is NOT legal must go RED (the exclusion is gone)",
+   "note": "Control for the cell above: same board, the claim the old engine satisfied. It must go RED, otherwise the real cell proves nothing.",
    "grave": [
     [
      3138,
-     3141
+     3136
     ],
     []
    ],
@@ -151,15 +157,10 @@
     "p": 0,
     "card": 3138,
     "loc": "grave",
-    "kind": "activate",
-    "list_picks": [
-     0
-    ]
+    "kind": "activate"
    },
-   "expect_can": true,
-   "expect": {
-    "p0.deck.has:3141": false
-   }
+   "expect_can": false,
+   "allow_open_prompt": true
   },
   {
    "name": "CONTROL 3142: a non-Red-Eyes monster in the GY must not be summoned",

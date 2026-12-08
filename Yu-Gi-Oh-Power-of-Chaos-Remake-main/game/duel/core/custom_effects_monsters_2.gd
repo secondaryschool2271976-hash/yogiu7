@@ -338,9 +338,10 @@ static func _bmd_target(duel, p: int, self_z: int) -> int:
 	return int(pick["z"])
 
 
-## The Black Stone of Legend: a Level 7 or lower "Red-Eyes" monster (except "Red-Eyes B. Chick").
+## The Black Stone of Legend: a Level 7 or lower "Red-Eyes" monster. The current official text has no
+## exclusion for "Red-Eyes B. Chick" (3136); the old print did, and the engine carried it. Removed 2026-12-09.
 static func _stone_pred() -> Callable:
-	return func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7 and CustomDuelOps.raw_id(d, idx) != 3136
+	return func(d, idx, _i): return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "red-eyes") and CustomDuelOps.monster_level(d, idx) <= 7
 
 
 ## Red-Eyes Black Meteor Dragon: a Level 5 or higher Normal Monster in the hand or Deck, as (location, index).
