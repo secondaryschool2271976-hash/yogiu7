@@ -703,3 +703,20 @@ was missing its base table, not the corpus. Do not quote them as corpus facts. T
 quotable line on a complete pack is 0 unnamed of 3,077 declaring cells. The section
 above is kept as the record of what a fragment pack looks like, because that is a
 condition other lanes will hit again.
+
+## An online claim must name the driver that observed it (2026-12-08)
+
+`_online_absence` lives on the online duel SCENE, not on the Duel object:
+`scenes/duel/normal_duel.gd:60` declares `var _online_absence := OnlineAbsence.new()`, and
+`_step_online_absence` is called from that scene's `_step_online_timer`. The harness's default
+driver builds a Duel with `Duel.create` and steps it directly, so it never executes that code:
+`duel.get("_online_absence")` returns null and no absence logic runs at all.
+
+So any claim about behaviour that lives in `normal_duel.gd` CANNOT be observed by the default
+Duel driver - not "is hard to observe", cannot, because the driver never runs the code. This is
+the same class as the setup-clear, the auto_turn display and the sanct_attack pump: the
+instrument deciding the verdict rather than the card.
+
+Rule: an online cell must name which driver observed it - scene rig or Duel driver - or it is not
+a measurement. The scene rig was blocked until 2026-12-08 for want of game data; with the
+original data pack extracted it can run, so the default driver is no longer the only option.
