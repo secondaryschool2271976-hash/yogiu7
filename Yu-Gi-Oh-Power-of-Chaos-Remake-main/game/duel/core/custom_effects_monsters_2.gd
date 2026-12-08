@@ -73,6 +73,10 @@ const IDS: Array[int] = [
 	# 3701 Disguise, the Copycat Hero: reached through can_special_summon (hand) and can_activate (the equipped
 	# ignition), so handles() has to accept it or the router skips the card before either clause is asked.
 	3701,
+	# 3706 Hero of the Ashened City: reached through can_special_summon (hand, gated on a Field Zone card this tree does
+	# not have) and can_activate (the Pyro-destroy ignition), so handles() has to accept it or the router skips the card
+	# before either clause is asked.
+	3706,
 	# 2026-12-08 (Plasma): 3683 Destiny HERO - Plasma is reached through can_normal_summon (to refuse the Normal
 	# Summon), a hand Special Summon, a Main Phase ignition and the continuous enforce pass, so handles() has to
 	# accept it or the router skips the card before any of its clauses is asked.
@@ -590,6 +594,17 @@ static func _copycat_pred(p: int, self_z: int) -> Callable:
 			and CustomDuelOps.monster_level(d, idx) >= 1
 
 
+## Hero of the Ashened City (3706) clause 2 target: "target 1 Pyro monster on the field; destroy it". Pyro is race 4 in
+## this engine's own numbering (custom_duel_ops.gd line 860: 1 Dragon, 2 Zombie, 3 Fiend, 4 Pyro), which is the prop's
+## ctype field, not the row's type_id alone. The text says "on the field", not "the opponent controls", so both sides are
+## candidates; the card may target itself, which is legal for this text and is what the control cell measures.
+static func _ashened_pred(_p: int, _self_z: int) -> Callable:
+	return func(d, pl, zz, idx) -> bool:
+		if zz < 0 or zz >= 5 or idx == 0 or not CustomDuelOps.is_face_up(d, pl, zz):
+			return false
+		return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 4
+
+
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
 	if cid == 3625:
@@ -604,6 +619,12 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		# this card from your hand." Clause 2 (add "Cursed Copycat Noble Arms" from the Deck) is a NAMED GAP: that card
 		# is in no table in this tree, so the search could only ever find nothing. Clause 3 is below.
 		return loc == CustomDuelOps.LOC_HAND and _copycat_has_equip(duel, p)
+	if cid == 3706:
+		# Hero of the Ashened City clause 1: "If 'Obsidim, the Ashened City' is in the Field Zone, you can Special
+		# Summon this card (from your hand)." Obsidim is in NO TABLE in this tree - searched by name across
+		# assets/cards/extra_cards.json and the data pack, zero rows - so no board can satisfy the clause. The refusal
+		# below is the honest answer until that Field Spell exists, and it is a NAMED GAP, not a measurement.
+		return false
 	if cid == 3703:
 		# Heroic Challenger - Knuckle Sword: "If you control a 'Heroic' monster, except a Level 1 monster: You can
 		# Special Summon this card from your hand." The except clause is about the monster you CONTROL, not about
@@ -1012,6 +1033,14 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		if CustomDuelOps.equip_count_on_monster(duel, p, z) <= 0:
 			return false
 		return not CustomDuelOps.choose_zone(duel, p, _copycat_pred(p, z), true, false).is_empty()
+	if cid == 3706 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
+		# Hero of the Ashened City clause 2: "During the Main Phase (Quick Effect): You can target 1 Pyro monster on the
+		# field; destroy it". This lane has no quick-effect window (the same gap 3258 and 3210 carry), so it is offered
+		# as a Main Phase ignition and the Quick timing is a NAMED GAP. The rest of the clause - "then if you destroyed
+		# 'Veidos the Eruption Dragon of Extinction' by this effect, you can place 1 'Obsidim, the Ashened City' from your
+		# Deck face-up in your Field Zone" - is a SECOND NAMED GAP: neither card is in any table in this tree.
+		return CustomDuelOps.can_opt(duel, p, cid, z) \
+			and not CustomDuelOps.choose_zone(duel, p, _ashened_pred(p, z), true, false).is_empty()
 	if cid == 3622: # Destiny HERO - Malicious: only from the GY, and only with a second copy in the Deck to summon
 		if loc != CustomDuelOps.LOC_GRAVE:
 			return false
@@ -1351,6 +1380,13 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			g45_zf["max_attacks"] = 2
 			g45_zf["gainer_grant"] = g45_tid
 			CustomDuelOps.sync_visuals(duel))
+		return
+	if cid == 3706 and loc == CustomDuelOps.LOC_FIELD_MONSTER:
+		# Hero of the Ashened City clause 2: destroy the targeted Pyro. The "then, if it was Veidos" branch is not written
+		# because Veidos and Obsidim are in no table in this tree (named gap at can_activate above).
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		CustomDuelOps.choose_zone_then(duel, p, _ashened_pred(p, z), true, false, func(as_pk: Dictionary) -> void:
+			CustomDuelOps.destroy_zone(duel, int(as_pk["p"]), int(as_pk["z"])))
 		return
 	if cid == 3701: # Disguise, the Copycat Hero clause 3: this card's Level becomes the target's until the End Phase
 		# The NAME half of the same clause ("its name also becomes the same") is a NAMED GAP: the engine has no

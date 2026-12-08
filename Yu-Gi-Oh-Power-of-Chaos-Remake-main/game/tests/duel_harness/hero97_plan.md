@@ -685,3 +685,36 @@ count or a category, the cell asserts the ROW's own value for it before it asser
 prop and 3701's clause-3 target were all this same field, and each time a wrong row made a working card look broken. A
 cheap first cell reads the row back (`scan_race`, the prop decode, or a field assertion on the placed card); the effect
 cell comes after it.
+
+## 17. 3706 Hero of the Ashened City: the buildable half, and two named gaps that are both missing cards (2026-12-08)
+
+**Row.** id 3706 from the ship lane, index 1897 (the lone hole below 1898-1901). Passcode 30676200, DARK Level 7 Pyro
+2600/2100, type_id 4. prop 1313212626, built from the row's own fields: class 1, race 4, level 7, attribute 2. The
+attribute code was read off two landed rows rather than assumed (LIGHT = 1 on 3701, DARK = 2 on 3618), and the formula was
+re-checked by recomputing 3701's prop from its own fields and getting 687151224 back. Art `ad_30676200.webp`.
+
+**What is built.** Clause 2's destruction half: "target 1 Pyro monster on the field; destroy it". Pyro is race 4 in this
+engine's own numbering (custom_duel_ops.gd line 860), read from the prop's ctype, not from type_id alone. Both sides of
+the field are candidates and the card may target itself, which the printed text allows.
+
+**Cells** (`game/tests/duel_harness/hero97_ashened.json`):
+1. measurement: 3706 with 2763 Hino-Kagu-Tsuchi (Pyro, 2800) and 3618 (Fiend, 2500) on the field. The chooser prefers the
+   higher ATK, so the Pyro dies, 3706 stays and the Fiend is untouched. RED before the handler (`can_activate: false`, and
+   the two board claims read against the refused board), GREEN after.
+2. control: 3706 with the Fiend only. The Fiend is never offered, so the card targets itself - the only legal Pyro on that
+   board. RED before, GREEN after.
+
+**Two named gaps, both of them missing cards rather than missing code:**
+- clause 1 needs "Obsidim, the Ashened City" in the Field Zone. Searched by name across `assets/cards/extra_cards.json`:
+  zero rows. `can_special_summon` refuses and says why, so the clause cannot read as working.
+- clause 2's "then, if you destroyed 'Veidos the Eruption Dragon of Extinction' by this effect, you can place 1 'Obsidim'
+  from your Deck face-up in your Field Zone" needs both of those cards. Also zero rows.
+Both belong on the never-built list with Clock Tower Prison, Dark City at Midnight, the two field spells and Cursed Copycat
+Noble Arms. The card ships on the clause a harness can drive, and this is the second row where the printed Quick Effect is
+offered as a Main Phase ignition (3258, 3210) - the Quick timing stays a lane-wide named gap.
+
+**Passcode.** Checked against THIS TREE's tables only. The shipping tree is not visible from this lane, so the merge-time
+passcode check there is OWED and is not closed by a local PASS.
+
+**Measured at the row's commit:** prop_gate PASS rows=863 monsters=545 non_monsters=318 failures=0; whole-pool
+ctype != type_id 0 rows; pool gate PASS pool=1977 reachable=1971 expected=1971; 69 free index values under 0x7fe.
