@@ -12,6 +12,9 @@ const SLOT_GAP := 25.0
 const LOGO_Y := 312.0                    # centro vertical de la fila de logos (en DESIGN)
 const TITLE_Y := 146.0
 const TITLE_SIZE := 50
+## Tamanos que puede tomar el subtitulo dibujado, del mas grande al mas pequeno: se usa el
+## primero con el que la frase entra entera a lo ancho.
+const SUB_SIZES := [16, 15, 14, 13, 12, 11]
 const SELECTED_SCALE := 1.15
 const IDLE_SCALE := 0.9
 const DIM := Color(0.45, 0.48, 0.56)
@@ -1200,10 +1203,44 @@ func _draw() -> void:
 	_draw_title()
 	if not is_classic:
 		_draw_edition_pedestals()
+	# El subtitulo se dibuja, no es un Control, asi que su tamano hay que elegirlo aqui: a 360 px
+	# el texto de 16 no cabia y quedaba cortado por los DOS lados (una palabra cortada se lee
+	# como recorte; una frase sin su primera letra ni su ultima palabra se lee como roto). Se baja
+	# de tamano hasta que entra entero, y si ni el mas pequeno entra, se parte en dos lineas.
 	var sub := _subtitle_text()
-	var sw := _font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	draw_string(_font, Vector2((_screen.x - sw) * 0.5, _origin.y + TITLE_Y + 48.0),
-			sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(GOLD_LIGHT, 0.90) if is_classic else CYAN_SOFT)
+	var sub_col := Color(GOLD_LIGHT, 0.90) if is_classic else CYAN_SOFT
+	var sub_w_max: float = _screen.x - 24.0
+	var sub_y: float = _origin.y + TITLE_Y + 48.0
+	var sub_size: int = int(SUB_SIZES[SUB_SIZES.size() - 1])
+	for cand: int in SUB_SIZES:
+		sub_size = cand
+		if _font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, cand).x <= sub_w_max:
+			break
+	var sw := _font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size).x
+	if sw <= sub_w_max:
+		draw_string(_font, Vector2((_screen.x - sw) * 0.5, sub_y),
+				sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, sub_col)
+	else:
+		# Dos lineas, partidas por el espacio mas cercano a la mitad del texto.
+		var half := sub.length() / 2
+		var cut := sub.find(" ", half)
+		if cut <= 0:
+			cut = sub.find(" ")
+		if cut <= 0:
+			draw_string(_font, Vector2((_screen.x - sw) * 0.5, sub_y),
+					sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, sub_col)
+		else:
+			var line1 := sub.substr(0, cut).strip_edges()
+			var line2 := sub.substr(cut + 1).strip_edges()
+			var size2: int = int(SUB_SIZES[SUB_SIZES.size() - 1])
+			for cand2: int in SUB_SIZES:
+				size2 = cand2
+				if _font.get_string_size(line1, HORIZONTAL_ALIGNMENT_LEFT, -1, cand2).x <= sub_w_max and _font.get_string_size(line2, HORIZONTAL_ALIGNMENT_LEFT, -1, cand2).x <= sub_w_max:
+					break
+			var w1 := _font.get_string_size(line1, HORIZONTAL_ALIGNMENT_LEFT, -1, size2).x
+			var w2 := _font.get_string_size(line2, HORIZONTAL_ALIGNMENT_LEFT, -1, size2).x
+			draw_string(_font, Vector2((_screen.x - w1) * 0.5, sub_y - 9.0), line1, HORIZONTAL_ALIGNMENT_LEFT, -1, size2, sub_col)
+			draw_string(_font, Vector2((_screen.x - w2) * 0.5, sub_y + 11.0), line2, HORIZONTAL_ALIGNMENT_LEFT, -1, size2, sub_col)
 
 
 func _subtitle_text() -> String:
