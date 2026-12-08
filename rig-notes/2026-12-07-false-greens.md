@@ -363,7 +363,21 @@ From the lane that measured the `ask_optional` path, same day. An `ask_optional`
 queued headless: the effect takes its automatic option and the cell measures a board no player
 chose. A cell built on that path is only worth its green once the trailer reads `display=X11`.
 
-**Rule.** Before believing a green whose effect can ask a question, read `display=` in the trailer.
+**The controlled pair, 2026-12-08.** One cell, same tree, same data, only the display changed. `3227 Honest Neos` effect 1
+is RED under xvfb - a one-option custom dialog answered 0, ATK stayed 1000, `failure_events +2` - and GREEN under
+`--headless`: `asserted +2`, `failure_events 0`, trailer `display=headless`. The red was the truth and the green was the
+artifact. That is the shape as a measurement rather than a warning.
+
+**The harness knows, says so, and still exits 0.** On `a8315e4e` a prompt-shaped cell in a headless run is recorded
+(`:2457-2458`), counted in the trailer (`:2333`, `headless_prompt_cells=%d`), and printed as its own block (`:2334-2336`,
+"a headless run cannot certify a cell that depends on a player choice"). The exit code only turns non-zero under
+`--strict` (`:2355`). So without `--strict` the run prints the warning, exits 0, and the cell reads GREEN.
+
+**The test, so nobody has to remember it.** A green from a cell whose effect can ask a question is evidence only if the
+trailer says `display=X11` and `headless_prompt_cells=0`. Anything else is a board no player chose.
+
+**Rule.** Before believing a green whose effect can ask a question, read `display=` and `headless_prompt_cells=` in the
+trailer.
 
 ## 18. The flip monster that lived in a field nothing reads
 
@@ -1340,6 +1354,28 @@ them told anybody. A patch tool that edits a data file has no compiler behind it
 **Rule, the twelfth instance.** Where a tool edits text by anchor, the anchor has to be unique, the replacement has to be
 counted, and the result has to be checked against the shape the file must have. An edit that cannot say how many times it
 matched is not an edit, it is a hope.
+
+## 24. Three ways to answer a custom dialog, and only one of them measures it
+
+A custom dialog - a card's own question, or an engine dialog the effect raised - has one live answer key: `answers: [N]`,
+the index of the button to press. Two neighbouring keys look like they do the same thing.
+
+- `prompt_pick` is for list windows: it matches a printed option label. Used against a custom dialog it resolves the
+effect, but it puts the cell in the SYNTHETIC QUESTION set (`a8315e4e:2289` names `prompt_pick`, `prompt_picks`,
+`pile_picks` and `net_picks` as the keys whose answers came from the fixture), so the cell is flagged as one that proves
+what the client does with an answer rather than what the card asks.
+- `confirm_answers` answers the dialog with 0. On a custom dialog that leaves the effect unresolved: the cell has a
+dialog answer and no resolution, which reads exactly like a card that did nothing. (That half is the investigating lane's
+measurement, not mine.)
+- `answers: [N]` is the one that presses a button and lets the effect resolve.
+
+**What that costs.** A cell that answers a custom dialog with either of the other two is falsely flagged or falsely
+green, and in both cases the fault is the key, not the card. It sits beside entry 17's headless green for the same
+reason: the cell's verdict depends on a mechanism the cell never named.
+
+**Rule, the thirteenth instance.** Where a window has one live answer route, the other keys that look like answers must
+either refuse loudly or be documented as something else. A key that silently means "fixture supplied this" is not an
+answer, and a key that answers a different window than the one that opened is not an answer either.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
