@@ -451,7 +451,7 @@ func _layout_lower_stack(top_limit: float) -> void:
 		row_min = maxf(row_min, btn.get_combined_minimum_size().y)
 	var footer_band := 50.0
 	if _release_footer != null and _release_footer.has_method("band_height"):
-		footer_band = float(_release_footer.band_height())
+		footer_band = float(_release_footer.band_height(float(_screen.x)))
 	var foot_top: float = _screen.y - float(_release_footer.bottom_offset) - footer_band
 	var hero_on: bool = _online_mode_button.visible
 	var hero_min := 0.0
