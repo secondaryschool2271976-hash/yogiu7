@@ -1900,9 +1900,11 @@ static func note_banished(duel, p: int, cid: int) -> void:
 
 ## ID SPACES IN THIS CODEBASE - an id that crosses a boundary is not the id you started with, so key a
 ## record on the exact value the consumer is handed and never on the id you had upstream. The three seen so far:
-##   card id          the passcode / plan id (3628), what the card tables, names and fixtures use.
-##   pool row index   what a pile entry stores (2013 for card 3628); f56b9e0 and the Graveyard pile read this.
-##   card-table slot  what ctype() and cards.id_of() take; raw_id() translates a row index into a card id.
+##   passcode         the printed card number (63362460), what a player or a card database knows it by.
+##   card id          the pool's own id for the card (3641), what the plan tables, fixtures and raw_id() return.
+##   pool row index   what a pile entry actually stores (2014 for card 3641), what f56b9e0 is handed.
+## raw_id(duel, row) is cards.id_of(row) with a mask and a zero guard, so both take the row index and agree:
+## measured 2026-12-08 on a live duel, id_of(2013) = raw_id(d, 2013) = 3628 and id_of(1170) = 2555.
 ## A record keyed in the wrong space does not fail loudly: it silently matches nothing, and the cell that was
 ## meant to prove it can still go green on a default.
 ## Internal ids that were already in each Graveyard when the current turn began (snapshot taken at the
@@ -1932,6 +1934,8 @@ static func gy_revive_blocked(duel, p: int, internal_id: int) -> bool:
 	# The pile stores the pool row index (2013 for card 3628) and the list above holds card ids, so translate
 	# before comparing. Without this the gate refuses EVERY card that entered the Graveyard this turn, which is
 	# legal in the real game and was legal here before the clause existed.
+	# cards.id_of takes the row index and returns the card id - the same call raw_id makes, with the mask and the
+	# zero guard written out. Measured on a live duel: id_of(2013) = 3628. Do not "correct" this to a passcode lookup.
 	var cid: int = duel.cards.id_of(internal_id & 0xfff) & 0xffff
 	if not (cid in GY_SS_BLOCKED_IDS):
 		return false
