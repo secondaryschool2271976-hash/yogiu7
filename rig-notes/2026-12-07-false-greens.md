@@ -1488,9 +1488,14 @@ in either direction, and a count that treats those cells as failures is as wrong
 **Size, measured over the corpus (2026-12-08).** 113 cells of 3103 use one of the two routes: 3 `battle_destroy`, 110
 `ai_battle`. 44 of those 113 carry an expect that claims a destroyed-by-battle fact (a graveyard key, or a field zone
 expected empty). On the 555 cells measured so far, 31 greens sit on one of these routes and 12 of them make such a claim -
-so a dozen greens in the running coverage number are not evidence. The 44 and the 12 are a proxy: a field zone expected
-empty can also be a setup expectation rather than a destruction, so treat 44 and 12 as upper bounds until each cell is
-read.
+so a dozen greens in the running coverage number are not evidence. The 44 and the 12 are a proxy and they OVER-COUNT: a
+field zone expected empty can also be a setup expectation rather than a destruction. Treat both as upper bounds until each
+cell is read, and say "upper bound" wherever they are quoted.
+
+**What this does not touch.** The routes invalidate destruction claims only. A green on `ai_battle` that asserts an ATK
+change, an LP change or a card's liveness was never in question, is untouched by this entry, and stays green. A class
+relabel that swept up those cells would throw away measurements that were never suspect, which is its own kind of wrong
+count.
 
 **Rule.** A driver that stands in for an engine path has to prove it entered that path, not just that the board changed.
 The cheapest proof is a key the engine writes inside the path and the driver's own log prints: if the key never appears,
