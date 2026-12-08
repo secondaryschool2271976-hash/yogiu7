@@ -35,6 +35,14 @@ Next cut, worked out at 2026-12-08 07:05 UTC (unix 1796713519): code **96,713,51
 **0.48.<run>-custom-android**. Recompute at push time; the clock moves the code, the run
 number moves the name.
 
+`build_version.txt` has to be listed in both export presets' `include_filter` or it does not
+exist inside the APK, and then every reader falls back to `0.1.0-Abdo.135`. That was the
+state of `448`: the shipped `assets/build_info.json` carries
+`{"version": "v0.1.0-Abdo.135", "android_version_code": 96706001}` and there is no
+`build_version.txt` in the archive. The `update-feed-version` branch fixes both the filter
+and `UpdateFeed.current_version`. After the next build, confirm with
+`unzip -l PowerOfChaos-Android.apk | grep build_version.txt`.
+
 ## Checklist, in the order it is run
 
 1. **Pin the SHA.** `build-100` still moves (rig-notes commits land on it daily), so write
@@ -48,12 +56,21 @@ number moves the name.
    Every name in that list is either intended for the notes or it is not cut.
 4. **Gates**, all of them, on the pinned worktree:
    - `python3 tools/ship_check.py --root <repo>`
-   - `python3 -m pytest tools/tests`
+   - `PYTHONPATH=tools python3 -m pytest tools/tests` (it needs `pocx` on the path and
+     `soundfile` installed; without them the run is a collection error, not a pass)
    - `python3 tools/scene_load_gate.py --root <repo> --godot <godot>` (below)
+   - `python3 tools/version_source_check.py --root <repo> --godot <godot>`, once the
+     branch carrying it is in the cut
    - the duel corpus cells for every product file the diff in step 3 touches, run in the
      corpus shape: `xvfb-run -a <godot> --path game --rendering-driver opengl3`, never
      `--headless`.
    A capped or hung run is NOT RUN. Throw its result away and rerun it.
+
+   The pytest suite is **red on `build-100` itself**: 12 failed, 65 passed, 3 skipped at
+   `7f217d59`, and none of that comes from this checklist. Take the baseline count on the
+   pinned worktree first and read the run as "no new failures against that baseline", never
+   as green. One of the standing failures is a duplicate-id check in
+   `custom_effects_traps.gd` (132 ids, 116 distinct).
 5. **Notes.** Both surfaces, in full: `RELEASE_NOTES.md` and `update_notes.txt`. A short
    paragraph naming what is in it, then a separate and equally short list of what is NOT in
    it and is still open, then the known-red items by name. He reads the "not in it" list
