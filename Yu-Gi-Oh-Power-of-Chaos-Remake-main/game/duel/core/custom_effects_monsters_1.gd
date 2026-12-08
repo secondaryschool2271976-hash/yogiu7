@@ -2246,39 +2246,39 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 		var ue_a := func() -> void:
 			if CustomDuelOps.can_opt(duel, atk_p, 2660, atk_z) and CustomDuelOps.zone_id(duel, atk_p, atk_z) == 2660:
 				CustomDuelOps.mark_opt(duel, atk_p, 2660, atk_z)
-				CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, CustomDuelOps.get_lp(duel, atk_p), 0, true)
+				CustomDuelOps.add_battle_atk(duel, atk_p, atk_z, CustomDuelOps.get_lp(duel, atk_p))
 		# The damage step reads the ATK delta right after this hook returns, so a dialog cannot be used here: applied at once (no prompt).
 		ue_a.call()
 	if dcid == 2660 and CustomDuelOps.can_opt(duel, def_p, 2660, def_z):
 		var ue_d := func() -> void:
 			if CustomDuelOps.can_opt(duel, def_p, 2660, def_z) and CustomDuelOps.zone_id(duel, def_p, def_z) == 2660:
 				CustomDuelOps.mark_opt(duel, def_p, 2660, def_z)
-				CustomDuelOps.add_stat_mod(duel, def_p, def_z, CustomDuelOps.get_lp(duel, def_p), 0, true)
+				CustomDuelOps.add_battle_atk(duel, def_p, def_z, CustomDuelOps.get_lp(duel, def_p))
 		# The damage step reads the ATK delta right after this hook returns, so a dialog cannot be used here: applied at once (no prompt).
 		ue_d.call()
 	if acid == 2699 and def_z >= 0: # Hunter with 7 Weapons
 		var dr := int(CustomDuelOps.zflags(duel, atk_p, atk_z).get("declared_race", -1))
 		if dr == CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)):
-			CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 1000, 0, true)
+			CustomDuelOps.add_battle_atk(duel, atk_p, atk_z, 1000)
 	if acid == 2771 and CustomDuelOps.can_pay_lp(duel, atk_p, 2000) and CustomDuelOps.can_opt(duel, atk_p, 2771, atk_z):
 		CustomDuelOps.mark_opt(duel, atk_p, 2771, atk_z)
 		CustomDuelOps.pay_lp(duel, atk_p, 2000)
-		CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 3000, 0, true)
+		CustomDuelOps.add_battle_atk(duel, atk_p, atk_z, 3000)
 	if dcid == 2771 and CustomDuelOps.can_pay_lp(duel, def_p, 2000) and CustomDuelOps.can_opt(duel, def_p, 2771, def_z):
 		CustomDuelOps.mark_opt(duel, def_p, 2771, def_z)
 		CustomDuelOps.pay_lp(duel, def_p, 2000)
-		CustomDuelOps.add_stat_mod(duel, def_p, def_z, 3000, 0, true)
+		CustomDuelOps.add_battle_atk(duel, def_p, def_z, 3000)
 	if dcid == 2588 and CustomDuelOps.can_hopt(duel, def_p, 2588, 1): # Guardian Slime +opp ATK to DEF (own once per turn)
 		var gs_run1 := func() -> void:
 			if CustomDuelOps.can_hopt(duel, def_p, 2588, 1):
 				CustomDuelOps.mark_hopt(duel, def_p, 2588, 1)
-				CustomDuelOps.add_stat_mod(duel, def_p, def_z, 0, CustomDuelOps.eff_atk(duel, atk_p, atk_z), true)
+				CustomDuelOps.add_battle_def(duel, def_p, def_z, CustomDuelOps.eff_atk(duel, atk_p, atk_z))
 		CustomDuelOps.optional_effect(duel, def_p, 2588, gs_run1)
 	if acid == 2588 and def_z >= 0 and CustomDuelOps.can_hopt(duel, atk_p, 2588, 1):
 		var gs_run2 := func() -> void:
 			if CustomDuelOps.can_hopt(duel, atk_p, 2588, 1):
 				CustomDuelOps.mark_hopt(duel, atk_p, 2588, 1)
-				CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, 0, CustomDuelOps.eff_atk(duel, def_p, def_z), true)
+				CustomDuelOps.add_battle_def(duel, atk_p, atk_z, CustomDuelOps.eff_atk(duel, def_p, def_z))
 		CustomDuelOps.optional_effect(duel, atk_p, 2588, gs_run2)
 
 

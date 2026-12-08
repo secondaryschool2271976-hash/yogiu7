@@ -2496,9 +2496,9 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 	var acid = CustomDuelOps.zone_id(duel, atk_p, atk_z)
 	var dcid = CustomDuelOps.zone_id(duel, def_p, def_z) if def_z >= 0 else 0
 	if acid == 3034 and def_z >= 0: # Mirage Knight
-		CustomDuelOps.add_stat_mod(duel, atk_p, atk_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)), 0, true)
+		CustomDuelOps.add_battle_atk(duel, atk_p, atk_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)))
 	if dcid == 3034:
-		CustomDuelOps.add_stat_mod(duel, def_p, def_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)), 0, true)
+		CustomDuelOps.add_battle_atk(duel, def_p, def_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, atk_p, atk_z)))
 	# Elemental HERO Inferno (3202): if it battles a WATER monster it gains 1000 ATK during the Damage Step only,
 	# whichever side it is on. WATER is 3 in the attribute field (see the A Legendary Ocean note in custom_duel_ops).
 	if acid == 3202 and def_z >= 0 and CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, def_p, def_z)) == 3:
@@ -2508,7 +2508,7 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int)
 		CustomDuelOps.add_stat_mod(duel, def_p, def_z, 1000, 0, true)
 		CustomDuelOps.state(duel)["inferno_ds"] = "%d:%d" % [def_p, def_z]
 	if dcid == 2983 and CustomDuelOps.turn_player(duel) == atk_p: # Cat's Ear Tribe
-		CustomDuelOps.set_stat_val(duel, atk_p, atk_z, 200, -1, true)
+		CustomDuelOps.add_battle_atk(duel, atk_p, atk_z, 200 - CustomDuelOps.eff_atk(duel, atk_p, atk_z))
 	if dcid == 2987 and CustomDuelOps.is_atk_pos(duel, def_p, def_z): # Reflect Bounder
 		CustomDuelOps.damage(duel, atk_p, CustomDuelOps.eff_atk(duel, atk_p, atk_z), false)
 		CustomDuelOps.set_zflag_net(duel, def_p, def_z, "reflect_bounder_pop", true)
