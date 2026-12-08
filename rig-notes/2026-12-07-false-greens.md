@@ -586,7 +586,12 @@ Found by the parent on the night, from a card that behaved correctly and a censu
 is worth more than the card: the instrument was asked "are there dead cards in this family" and answered "zero" from a
 population that did not include the family.
 
-Measured on harness 5737d926, tree bb70dd70.
+HARNESS VERSIONS. Read on harness 5737d926 (tree bb70dd70), then re-checked line by line on the SHIPPED harness
+a8315e4e (origin/build-100 6053f299, 12853 lines). Every claim in this section holds on both, and the lines below are
+named with the shipped file where they were verified there: the path template at a8315e4e:4635, `arr_keys :=
+["expect_prompt_options", "expect_ids_dead"]` at a8315e4e:477, zero committed fixtures invoking ids_census on
+build-100 (`git grep -l ids_census origin/build-100 -- '*.json'` = 0), and custom_legendary.gd present on build-100
+(37309 bytes). The shipped harness has no directory scan either, so its census is blind in exactly the same way.
 
 ### The case
 
@@ -683,6 +688,14 @@ files" is a measurement; "0" is a claim about the world. And the question to ask
 but whether it can name the thing it did not look at.
 
 ## 11. The check that collected keys by name, and printed labels it never verified
+
+HARNESS VERSION, AND IT IS THE FINDING. Everything in this section was read on harness 5737d926, which is NOT the
+shipped harness. Shipped a8315e4e has no `_answer(target, v, src)` and no dlg_fallback subsystem at all, and it already
+carries `expect_no_dialog`, the UNREAD DECLARATION charge (a8315e4e:2073) and the NO AUTO DIALOG unused-answer charge
+(a8315e4e:8346). So the defect this section chases is already charged on the shipped lineage, and the five cells written
+tonight were written against a harness that lacks the guard the shipped one has. Read this section as a finding about the
+5737d926 lineage only, and as evidence that a catalogue which does not name the harness version is one re-derivation
+away from being wrong.
 
 The pick-count defect from tonight - six cells that failed because a card-selection dialog's pick count was not declared
 before the cell ran - looked like something the harness should charge. It was built three times and thrown away three
