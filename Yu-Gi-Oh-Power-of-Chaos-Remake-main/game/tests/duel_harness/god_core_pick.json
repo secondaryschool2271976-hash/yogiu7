@@ -56,6 +56,12 @@
       "loc": 0,
       "z": 2,
       "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
      }
     ],
     "post_frames": 300
@@ -70,7 +76,7 @@
    }
   },
   {
-   "name": "core ctl Axe Raider vs BTH (window must open)",
+   "name": "core ctl Axe Raider vs the set Trap 2521: the window DOES open - the summoned monster is banished and the trap goes to the Graveyard (proves this cell shape reaches the trap)",
    "hand": [
     [
      77
@@ -97,9 +103,9 @@
     "post_frames": 200
    },
    "expect": {
-    "p0.field.0": 77,
-    "p1.field.5": 2521,
-    "p1.up.5": false
+    "p0.field.0": 0,
+    "p0.banish.has:77": true,
+    "p1.grave.has:2521": true
    }
   }
  ]

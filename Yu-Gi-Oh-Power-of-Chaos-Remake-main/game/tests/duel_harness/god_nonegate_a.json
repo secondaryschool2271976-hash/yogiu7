@@ -56,10 +56,15 @@
       "loc": 0,
       "z": 2,
       "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
      }
     ],
-    "post_frames": 300,
-    "check_in_handler": true
+    "post_frames": 300
    },
    "expect": {
     "p0.field.0": 2500,
@@ -125,10 +130,15 @@
       "loc": 0,
       "z": 2,
       "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
      }
     ],
-    "post_frames": 300,
-    "check_in_handler": true
+    "post_frames": 300
    },
    "expect": {
     "p0.field.0": 2501,
@@ -136,7 +146,11 @@
     "p0.grave.count": 3,
     "p1.field.5": 1002,
     "p1.up.5": false
-   }
+   },
+   "answers": [
+    0,
+    0
+   ]
   },
   {
    "name": "god Slifer Normal Summon vs Trap Hole: the Summon cannot be negated, god stays, trap stays face-down",
@@ -194,10 +208,15 @@
       "loc": 0,
       "z": 2,
       "at": 100
+     },
+     {
+      "p": 0,
+      "loc": 0,
+      "z": 2,
+      "at": 140
      }
     ],
-    "post_frames": 300,
-    "check_in_handler": true
+    "post_frames": 300
    },
    "expect": {
     "p0.field.0": 2502,
