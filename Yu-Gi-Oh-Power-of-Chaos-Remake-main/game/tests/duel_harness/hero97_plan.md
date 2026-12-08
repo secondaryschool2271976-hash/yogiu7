@@ -577,3 +577,13 @@ all 861 rows: zero.
 
 THE RULE THAT COMES OUT OF IT: never write a race by hand. Derive it from `type_id`, and after building a row run the
 whole-pool `ctype != type_id` scan and report the count in the commit.
+### 14a. A pool count is only true of the tree it was counted at
+
+The whole-pool scan result must always be quoted as `count at sha`, never as a bare number. This lane's scan is over the
+`cards` list of `game/assets/cards/extra_cards.json` and nothing else - there is no second card file, overlay or in-memory
+merge in the pool. At 0ef96382 that list is 861 rows (distinct internal_ids, 1924..3705), plus the 1114-row base table
+`common/db/cards.json`, which is the 1975 the gate probe prints.
+
+Another lane reading 848 rows is reading the same file 13 rows behind: b9e012f9 and 7f9b5b6e both hold 848, and this lane
+added 3617, 3626, 3627, 3628, 3633, 3638, 3641, 3643, 3646, 3647, 3703, 3704, 3705 on top of them. Both scans are
+correct for their own tree. Quote the sha.
