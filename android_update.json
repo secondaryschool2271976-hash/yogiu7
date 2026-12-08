@@ -1,7 +1,7 @@
 {
-  "version": "0.1.0-Abdo.134",
-  "version_code": 96688003,
+  "version": "0.1.0-Abdo.135",
+  "version_code": 96688364,
   "url": "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-Android.apk",
-  "notes": "وحش الكمبيوتر مبقاش ياخد كارت من ناحيته بدل كارتك\nدريد سيرفانت بقى بياخد Spell/Trap بتاعك انت بس، مش بتاع الخصم\nالإصدار 0.1.0-Abdo.134",
+  "notes": "لما تختار كارت من الديك في الريكوال، بقى بيجيب الكارت اللي اخترته انت بالظبط مش كارت تاني\nالإصدار 0.1.0-Abdo.135",
   "_edit": "عدّل version و version_code و url هنا فقط. لا حاجة لبناء جديد: التطبيق يقرأ هذا الملف عند كل فتح."
 }
