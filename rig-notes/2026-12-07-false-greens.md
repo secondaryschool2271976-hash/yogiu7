@@ -441,6 +441,11 @@ trusting its name.
 
 ## Instruments written on the night of 2026-12-07/08: how each one can pass without testing
 
+**Numbering.** The entries in this part are numbered separately from the catalogue above it, so the same number appears
+in both parts by design (10 to 15 do). The instruments part skips 16: the act-key entry was written as 16, was renumbered
+to 17 when it was mistaken for a duplicate of the catalogue's entry 16, and is left at 17 rather than renumbering the
+part. Read a number with its part.
+
 **The rule under all of these, stated once.** Where two places must agree about a name, a shape or a rule, make one of
 them the source of the other. Five instruments tonight failed by keeping two independent copies: the census's path
 template against the file names it had to find, the scanner's `DIALOG` literal against the drivers' five print shapes,
