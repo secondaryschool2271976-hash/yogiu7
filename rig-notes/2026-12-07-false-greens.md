@@ -473,7 +473,17 @@ trusting its name.
 
 ---
 
-## 19. The timed pick that falls through to the engine's action
+### A flip cell that fails on a side swap, not on the card
+
+`flip_j1`, measured on `80e9eb7f` (14078 lines, pack 836 rows): the 461 cell fails on a side swap, not on a missing effect. The
+LP gain lands on p1 and the cell expects it on p0 - expected `p0 11000` got `8000`, expected `p1 8000` got `11000` - and the
+fixture's own note says the flipper's side reads as p0 after the reader flip. Three of its controls broke with it. That is the
+same player-side question the joey reader flip raises elsewhere in this document, so it is recorded as a reader-side question
+and not as a card that does nothing: the card did the thing and the assertion looked at the other player. A reader that maps
+p0/p1 differently from the cell's own note fails cells that are correct, which is why the note and the assertion have to name
+the same side.
+
+## The timed pick that falls through to the engine's action
 
 From the HERO fusion lane, 2026-12-08, and measured rather than reasoned: the guard does not fire. On the Electrum run at
 harness `c7bc3d6f63fe7d247665fc78e4d1ce22` (tree `hero-b100c` `c073fb61`, base `ffba3b2a`, 831 rows; engine image
@@ -501,6 +511,11 @@ wrong this way.
 
 The lane committed two fixtures as the evidence: `poly_hero_measure_a.json` and `poly_hero_measure_b.json`, 12 cells, 11 green,
 with Electrum as a declared `expect_fail`.
+
+**The answers guard already has the shape the picks guard needs.** The same trailer reports `DLG UNEXERCISED cells=7`,
+described as "declared an answer the act could never use: recorded, never a pass". An answer that cannot be used is recorded
+rather than passed, and that is exactly what a pick that fires with no window open should get: recorded and never a pass, not
+charged and not silently consumed. It needs no new mechanism - only the treatment answers already receive.
 
 ## Instruments written on the night of 2026-12-07/08: how each one can pass without testing
 
@@ -2088,7 +2103,7 @@ not to the merged one. Five revisions are in play and only the merge branch has 
 head `2c739d39`, harness md5 `aa9cec4f` (13267 lines) - that is the harness the HERO lane ran, and it has the append. The
 re-cut `045f9d30` landed after 448's dispatch, harness md5 `a1d935b4`, and it has the append too. So does the repair branch's
 tip `434ca10d` (`79f96d15`, 13399 lines, three appends, no "NO FIELD ENTRIES IN THE DECK" note), and the merge lane's
-`80e9eb7f` is newer still and not in this clone. Only `dbe07d4d` has the append removed. **So a cell green on the repair
+`80e9eb7f` is newer still and not in this clone (14078 lines, pack 836 rows, per the merge lane). Only `dbe07d4d` has the append removed. **So a cell green on the repair
 branch is exposed to this too.** At that tip 28 cells carry a `deck.has`, and two of them use `deck_only` with a card on the
 field, the shape the append poisons: `core_regression`'s "CONTROL for the Brain Controller cell" and `probe_fu_hook`'s
 "FU-HOOK-2560" - neither of which was measured in the 560.
