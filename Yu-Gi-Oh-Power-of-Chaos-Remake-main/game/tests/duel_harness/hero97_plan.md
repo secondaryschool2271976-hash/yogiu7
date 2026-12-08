@@ -354,7 +354,7 @@ the pool's current maximum of 3700 so no lane can collide with a block already a
 | 1899 | 3703 | 71549257 | Heroic Challenger - Knuckle Sword | ss_hand | buildable: SS from hand while a Heroic monster you control |
 | 1900 | 3704 | 66206748 | Masked HERO Fountain | ss_hand | buildable: reveal in hand, SS 1 HERO from hand in Defense |
 | 1901 | 3705 | 1833916 | Heroic Challenger - Thousand Blades | ss_deck | multi-clause; clause 1 is a discard ignition |
-| 1902 | 3706 | 28355718 | Destiny HERO - Double Dude | ss_gy | blocked: attacks twice needs an attack-count mechanism (none in the tree) |
+| 1902 | 3706 | 28355718 | Destiny HERO - Double Dude | ss_gy | buildable: "attacks twice" is ONE LINE - CustomEffectsMonsters1.max_attacks already returns 2 for a hardcoded id list (2540, 2564, 2785); the GY token clause still needs a Standby trigger |
 | 1903 | 3707 | 48150362 | Destiny HERO - Drawhand | ss_gy | blocked: "by a HERO effect" needs the summoning source, not exposed |
 | 1904 | 3708 | 40591390 | Destiny HERO - Dreadmaster | ss_gy | blocked: needs Clock Tower Prison (no row) |
 | 1905 | 3709 | 66262416 | Destiny HERO - Dreamer | ss_gy | damage-calculation trigger |
@@ -366,8 +366,15 @@ the pool's current maximum of 3700 so no lane can collide with a block already a
 | 1928 | 3715 | 55461064 | Destiny HERO - Blade Master | ignition | buildable: opponent Battle Phase discard -> +800 ATK |
 | 1929 | 3716 | 26964762 | Destiny HERO - Dark Angel | ignition | multi-clause; clause 1 is a discard + SS to the opponent field |
 | 1930 | 3717 | 37780349 | Destiny HERO - Dynatag | ignition | damage-calculation trigger |
-| 1931 | 3718 | 95943058 | Evil HERO Infernal Gainer | ignition | blocked: second attack needs an attack-count mechanism |
+| 1931 | 3718 | 95943058 | Evil HERO Infernal Gainer | ignition | buildable: the second attack rides the same max_attacks path (extra_atk_grant is already read per zone); the "return in your second Standby Phase" half needs a delayed-summon slot |
 
 Blocked-on-the-harness means blocked on the list-window decline key (README, 'a list window cannot be
 closed with NO selection'), not on card code. Blocked-on-a-missing-card names the card that has to exist
 first; none of those are in the pool today.
+
+CORRECTION 2026-12-08, found by reading max_attacks instead of trusting the first pass: the two cards above were
+marked blocked on "no attack-count mechanism", and that was WRONG. CustomEffectsMonsters1.max_attacks
+(monsters_1.gd:3069) is exactly that mechanism - it returns 1 by default and 2/3/5 for hardcoded ids, for the
+multi_atk_n flag pair, for multi_atk_2, for extra_atk_grant and for attack_all_turn. A card that "can attack
+twice" is a line in that list plus a row, not a new subsystem. Check a claimed missing mechanism against the
+function that would read it before writing "blocked" in this table.
