@@ -437,7 +437,7 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 		return CustomLegendary.can_normal_summon(duel, p, cid, is_set)
 	if cid in [2833, 3034, 3070, 3085, 3133]:
 		return false
-	if cid in [3231, 3234, 3296, 3206]: # "Cannot be Normal Summoned or Set."
+	if cid in [3231, 3234, 3296, 3206, 3272]: # "Cannot be Normal Summoned or Set."
 		return false
 	if cid == 2885 and not is_set: # Dark Dust Spirit cannot be SS, can NS
 		return true
