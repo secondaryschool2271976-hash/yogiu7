@@ -96,7 +96,9 @@
       "expect": false
      }
     ]
-   }
+   },
+   "record_only": true,
+   "record_reason": "INVALID CONTROL, kept as a record: the harness fills a declared-empty hand to six cards, so this board holds six Spells and 2932's gate is satisfied. Not a defect and not a pass. Rebuild it once the harness can leave a hand empty."
   }
  ]
 }
