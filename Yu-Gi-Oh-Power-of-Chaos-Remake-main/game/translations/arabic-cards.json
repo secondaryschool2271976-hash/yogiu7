@@ -108,7 +108,7 @@
       "password": "70781052",
       "english_name": "Summoned Skull",
       "name": "الجمجمة المستدعاة",
-      "description": "شيطان بقوى ظلامية تربك الضعفاء. من بين وحوش الشياطين، يُعد من الأقوى.\n\n(تُعامل هذه البطاقة دائماً كبطاقة «آرشفِند».)",
+      "description": "شيطان بقوى ظلامية تربك الضعفاء. من بين وحوش الشياطين، يُعد من الأقوى.\n(تُعامل هذه البطاقة دائماً كبطاقة «آرشفِند».)",
       "official_english_description": "A fiend with dark powers for confusing the enemy. Among the Fiend-Type monsters, this monster boasts considerable force.\n\n(This card is always treated as an \"Archfiend\" card.)",
       "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=70781052"
     },
@@ -6036,7 +6036,7 @@
     },
     "2696": {
       "name": "وحش طالوار",
-      "description": "فقط أفصل سيّاف بين الوحوش يمكنه حمل الطالوار.\n\n(تُعامل هذه البطاقة دائمًا كبطاقة \"آرشفِند\").",
+      "description": "فقط أفصل سيّاف بين الوحوش يمكنه حمل الطالوار.\n(تُعامل هذه البطاقة دائمًا كبطاقة \"آرشفِند\").",
       "password": "11761845",
       "english_name": "Beast of Talwar"
     },
