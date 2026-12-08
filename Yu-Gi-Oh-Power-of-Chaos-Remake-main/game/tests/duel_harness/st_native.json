@@ -139,7 +139,7 @@
    }
   },
   {
-   "name": "st_native 1026 real: Monster Reborn activation bit (0x8) present before, gone after native activation of set Call of the Dark",
+   "name": "st_native 1026 CONTROL: Monster Reborn (1008) in hand carries mask bit 0x8; after the set Call of the Dark (1026) is natively activated, 1008 reads 0x10 and no longer 0x8",
    "hand": [
     [
      1026,
