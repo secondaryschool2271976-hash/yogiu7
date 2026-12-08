@@ -719,3 +719,19 @@ Reborn - was red against that build and green against the corrected one. It took
 The same rule applies to a record, not only a gate: if a fixture can pass because a reader fell back
 to its own default, the fixture is measuring the default, not the change. Pair it with an instrument
 print that shows the value the code actually wrote.
+
+## A cell label is prose; the expect is the measurement (2026-12-08)
+
+The W cells in `battle_atk_survivors.json` are named for the value they were written to prove -
+"W 3034 Mirage Knight 2800 vs 1850: window 4650, after 2800" and "W 2660 Unstoppable Exodia 0 + LP 8000:
+window 8000, after 0". Both cells are RED, and the judged claims say so plainly:
+
+    !! expected p0.atk.0 == 4650.0, got 6500
+    !! expected p0.atk.0 == 8000.0, got 14000
+
+The label describes the intent, not the measurement. A run log prints the label next to `=== W`, so a reader
+scanning for a familiar number finds it in the cell name and moves on with a passing impression while the cell
+is failing. The three lines that carry the truth are `!! expected ... got ...`, the `== CELL ... RED` line and
+the census (`judged_rejected=2`); the name carries none of it. Name a cell for the condition under test
+("W 3034 Mirage Knight vs 1850: damage-step gain is paid once"), never for the value you hope to see, and read a
+cell's verdict from its claim lines and the census rather than from its name.
