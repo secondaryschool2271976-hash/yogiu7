@@ -3989,8 +3989,12 @@ static func net_remote_owner(duel, p: int) -> bool:
 
 
 static func ask_optional(duel, p: int, text: String, on_yes: Callable, on_no := Callable(), extra := {}) -> bool:
-	on_yes = _own_cb(duel, on_yes)
-	on_no = _own_cb(duel, on_no)
+	# _src_cbn, not only _own_cb: the answer arrives after the resolution that asked has returned and cleared the
+	# source, so a yes-branch that special summons (3406 Ra's Disciple asks, then summons inside the callback) ran
+	# with effect_source_p -1 and effect_source_id -1 and could not be told apart from a summon by nobody. ask_pick
+	# already wraps its pick callback this way; the yes/no path was the door that stayed open.
+	on_yes = _src_cbn(duel, _own_cb(duel, on_yes))
+	on_no = _src_cbn(duel, _own_cb(duel, on_no))
 	var role: String = net_role(duel, p)
 	if role == "":
 		return _ask_optional_ui(duel, p, text, on_yes, on_no, extra, false)
