@@ -38,8 +38,22 @@ xvfb-run -a "$G" --headless --path "$GAME" --script res://tests/prop_gate.gd -- 
 rc=$?; [ $rc -ne 0 ] && RED+=(PROPGATE)
 echo "PROPGATE rc=$rc $(grep -E 'PROP GATE (FAIL|OK)|gate: rows=' "$OUT/propgate.log" | tr '\n' ' ')" | tee -a "$OUT/timings.txt"
 "$G" --headless --path "$GAME" --quit-after 900 > "$OUT/boot.log" 2>&1
-rc=$?; [ $rc -ne 0 ] && RED+=(BOOT)
-echo "BOOT rc=$rc script_errors=$(grep -c 'SCRIPT ERROR' "$OUT/boot.log") parse_errors=$(grep -c 'Parse Error' "$OUT/boot.log")" | tee -a "$OUT/timings.txt"
+rc=$?
+boot_script_errors=$(grep -c 'SCRIPT ERROR' "$OUT/boot.log")
+boot_parse_errors=$(grep -c 'Parse Error' "$OUT/boot.log")
+[ $rc -ne 0 ] && RED+=(BOOT)
+# rc is not the signal. A project whose scripts fail to parse still boots headless and exits 0
+# (measured 2026-12-09: script_errors=36 parse_errors=4 rc=0 on a tree that would not compile),
+# and PROPGATE / check_pool_indices stay green on it because they read data, not code. The counters
+# are the gate, and a compile failure stops the run: a cell measured on code that cannot compile
+# is not evidence.
+if [ "$boot_script_errors" != "0" ] || [ "$boot_parse_errors" != "0" ]; then
+  RED+=(BOOT)
+  echo "BOOT RED rc=$rc script_errors=$boot_script_errors parse_errors=$boot_parse_errors - the project did not compile, so no step after this measures the tree" | tee -a "$OUT/timings.txt"
+  echo "GATES RED ${RED[*]} (stopped at BOOT: compile failed)" | tee -a "$OUT/timings.txt"
+  exit 1
+fi
+echo "BOOT rc=$rc script_errors=$boot_script_errors parse_errors=$boot_parse_errors" | tee -a "$OUT/timings.txt"
 xvfb-run -a -s "-screen 0 1024x768x24" "$G" --path "$GAME" res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=res://tests/duel_harness/hero3628_clause1.json > "$OUT/cells.log" 2>&1
 rc=$?; [ $rc -ne 0 ] && RED+=(CELLS)
 echo "CELLS rc=$rc $(grep -E '== CHUNK' "$OUT/cells.log" | tail -1)" | tee -a "$OUT/timings.txt"
