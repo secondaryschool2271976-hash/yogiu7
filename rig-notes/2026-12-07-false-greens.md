@@ -1,11 +1,13 @@
 # False greens: the ways a test result lied, 2026-12-07
 
-**Running count, measured 2026-12-08.** **Six instruments produced a wrong verdict** on the way through this audit, and
+**Running count, measured 2026-12-08.** **Seven instruments produced a wrong verdict** on the way through this audit, and
 the scope of the count is exactly that: an instrument, including the harness's own pre-flight, that said something
 false about a cell. They were the `summon_hook` route in `hero3_ss.json`, `declare_picks` for a list window at 3273, a
 dialog answer where the prompt is a target picker across the eight flip-on-attack cells, 3214's answer that was never
-consumed, 3212's claim asserting a zone its text does not fix, and PF08 refusing a legal board - a Union monster equipped
-in the Spell & Trap Zone, which is where the game puts it. **One product was confirmed along the way** (2641) and 3223
+consumed, 3212's claim asserting a zone its text does not fix, PF08 refusing a legal board - a Union monster equipped
+in the Spell & Trap Zone, which is where the game puts it - and the `deck.has` assertion reading a deck array that carries a
+spare copy of every declared card. Six of the seven invented a defect that was not there. The seventh is the first that
+could have **hidden** one, which is the direction nobody was watching. **One product was confirmed along the way** (2641) and 3223
 stands on a gate-versus-handler disagreement; the product column is **two**. This is a count, not a summary of the rules
 - the rules are the sections, and each one is there because a number was wrong before it.
 
@@ -1911,6 +1913,44 @@ that "did nothing".
 **A limit on what a green engine cell proves.** This is not for the document's findings but for how a result is reported:
 the engine resolving does not prove the in-game path reaches it. Polymerization is a card the user reported from playing,
 so a green engine cell is not an answer to that report and must not be given to him as one.
+
+### The deck assertion that cannot fail, and the first instrument that could hide a defect
+
+Found by the corpus lane while probing 3212, on 2026-12-08, harness `a8315e4e`. Every other instrument in this document
+invented a defect: it said a card was broken when the cell or the rig was. This one is the other direction. It could have
+made a broken card look fine, and nothing in the corpus was checking that direction.
+
+**The construction.** `duel_harness.gd:2597-2606` (the `deck_only` branch) appends `deck_only[p]`, then
+`hands[p] + grave[p] + deck_top[p]`, then every `field[p]` entry's card id, then `banish[p]` into the player's deck array.
+`duel_harness.gd:2608-2614` is the default branch and appends the same four groups minus `deck_only`. So in **both** branches
+every declared hand, grave, deck_top, field and banished card also exists as a spare copy inside the deck. `p0.deck.has:X`
+can therefore be satisfied while X is only on the field, in the hand, in the grave or banished - and the flaw is not
+`deck_only`-specific, which is what it looked like when it was found.
+
+**The counts, over 3103 cells.** 29 cells assert a deck membership with a `has`. Three of them use `deck_only`; **26 do not**.
+Of the 29, **26 name a card the same cell also declares in hand, grave, deck_top, banish or field** - so in 26 cases the
+assertion can be satisfied by the copy. The other locations are not built this way: grave, hand and banish asserts read the
+engine's own piles after the deal, so this is deck-specific in one direction.
+
+**The reverse is real and easier to miss.** A cell asserting `deck.has:X == false` fails for free when X is declared
+elsewhere, because the copy is in the deck list.
+
+**What it did not do, measured.** Three of the greens assert a deck membership, and none depends on it alone - each carries
+other keys that read engine piles. So no green in the measured 560 rests on this. What exists is the structure: an assertion
+that cannot fail in 26 of 29 cells.
+
+**Marked, not relabelled: cells that cannot discriminate.** These are to be quoted with this caveat attached, and none of
+them is evidence on the deck question either way.
+- `leg7_green_i.json` and `leg7_red_twin_i.json`, cell "leg7k_3512_destroyed_by_effect_summons_nothing": identical
+  declarations in a green file and a red file, both asserting `p0.deck.has:3501`, and 3501 is declared in `deck_top` in the
+  same cell. The assertion cannot tell the two files apart. The same files' "summons_three_knights" cell asserts
+  `p0.deck.has:3501 == false`, the same defect pointing the other way.
+- The cells whose entire claim is a `deck.has` (every expect key is a deck membership): hero19_3690.json "3690 RED-BEFORE (expect_fail): the same destruction applied to a different Set trap, so 3690 never reaches the Deck" (`p0.deck.has:3690`); ojama_match.json "3181 control: Extra Deck expectation inverted (must fail)" (`p0.deck.has:3179`).
+  Their whole claim is the unsupported kind. Neither is green.
+
+**The fix, going to the harness lane, not to the corpus.** The deck assertion must read the engine's own deck pile rather
+than the rig's constructed array; board construction is untouched. Then the 29 cells get re-measured, and this section gets
+the movement when it lands.
 
 ## Not reviewed
 
