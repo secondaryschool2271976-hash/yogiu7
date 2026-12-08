@@ -451,3 +451,38 @@ WHAT IS NOW KNOWN, in order of how much time it saves:
    `zflag` list and playing out an auto_turn p:1 battle left the Fiend alive (`p0.gy.has == 3696` null), so the leave
    never happened and the sweep was never exercised. Either the 0-ATK Fiend is not what 3696 is, or the AI did not
    attack that zone. Check the card's real ATK and force the attack explicitly before trusting that cell.
+
+### 12a. TRAPS paid for in attempt 2, written here so no cycle pays again
+
+1. **A card is invisible until it is registered.** `custom_effects_monsters_2.gd` keeps a list of cids near line 60
+   that `handles()` accepts. Without an entry the router never asks the card anything: can_activate is never called and
+   a print inside the card's own arm stays silent. Symptom that looks like something else entirely: every cell red,
+   nothing in the log. The file's own comments record the same trap for 3249, 3212 and 3685.
+2. **The card id is the ROW's internal_id, not the plan's row number.** 3645 is a line in section 9; the card is 3705.
+   A fixture that names 3645 is rejected by PF12 with "field holds card 3645 :: not in the engine's card tables", and
+   the handler arm never matches because `cid` is 3705.
+3. **`state()` has no `turn_p` or `phase` keys.** A gate written on them reads MISSING, and a gate that refuses on
+   MISSING refuses the card forever, which looks exactly like "the effect does nothing". The real accessors are
+   `CustomDuelOps.turn_player(duel)`, `PHASE_M1` and `PHASE_M2`. Never call a window a gap without trying those first.
+
+### 12b. banish_zone: 30 call sites, so it is not an unused primitive
+
+`static func banish_zone(duel, p: int, z: int, face_down := false) -> bool` (custom_duel_ops.gd:2644) is called from
+30 places in the duel layer - traps at 1204/1287/1790, the God cards at monsters_1:377-379, monsters_2:267/2851/3790
+and more - so the family is in use and at least one measured path (the Bottomless Trap Hole cell) resolves through it.
+The refusal in attempt 2 therefore looks like the ZONE argument rather than a dead primitive. Its first early return is
+the one to read first:
+
+    if zone_idx(duel, p, z) == 0:
+        return false
+
+`zone_idx` is `zone_entry(duel, p, z) & 0xfff`, an engine card index. If a real card can carry engine index 0, then
+this line refuses to banish that card from ANY effect, which would be a family defect with its own line rather than a
+fact about 3705. Attempt 3 answers it with one print inside banish_zone's early returns (which one fired, and
+`zone_idx`/`raw_id` for the zone passed), not by reading further.
+
+### 12c. The clear cell
+
+As written it left the Fiend alive, so it proved nothing. Fix the attacker's route first (check 3696's real ATK and
+force the attack explicitly rather than trusting auto_turn p:1 to pick that zone). If the battle cannot be made to
+happen, DELETE the cell: a green cell that never exercised the leave is worse than no cell.
