@@ -25,6 +25,11 @@ var simulation_speed := 1.0
 var fast_play := false
 ## Online latency trace (hub online switch). Off by default; see core/net_latency_trace.gd.
 var net_trace := false
+## Si otros pueden ver mis partidas como espectadores. Activado por defecto: asi lo decidio el dueno
+## del juego, y es lo contrario de copiar la coleccion, que va apagado por defecto. Se manda al relevo
+## al crear o unirse a una sala y se lee otra vez aqui antes de emitir, porque el interruptor tiene que
+## hacer algo en los dos sitios y no solo en la pantalla que lo dibuja.
+var allow_watch := true
 var improved_card_texts := false
 ## Volumen por separado (0..100, pasos de 10): musica de fondo y voces de personajes.
 var music_percent := 100
@@ -71,6 +76,7 @@ func reload_preferences() -> void:
 	if simulation_speed not in [1.0, 2.0]: simulation_speed = 1.0
 	fast_play = bool(config.get_value("launcher", "fast_play", false))
 	net_trace = bool(config.get_value("launcher", "net_trace", false))
+	allow_watch = bool(config.get_value("online", "allow_watch", true))
 	music_percent = clampi(int(config.get_value("launcher", "bg_music_percent", 100)), 0, 100)
 	voice_percent = clampi(int(config.get_value("launcher", "voice_percent", 100)), 0, 100)
 	sfx_percent = clampi(int(config.get_value("launcher", "sfx_percent", 100)), 0, 100)
@@ -108,6 +114,7 @@ func save_preferences() -> void:
 	config.set_value("launcher", "simulation_speed", simulation_speed)
 	config.set_value("launcher", "fast_play", fast_play)
 	config.set_value("launcher", "net_trace", net_trace)
+	config.set_value("online", "allow_watch", allow_watch)
 	config.set_value("launcher", "bg_music_percent", music_percent)
 	config.set_value("launcher", "voice_percent", voice_percent)
 	config.set_value("launcher", "sfx_percent", sfx_percent)
@@ -126,6 +133,12 @@ func save_preferences() -> void:
 		Audio.set_sfx_percent(sfx_percent)
 		Audio.save_volumes()
 	apply_timing()
+
+
+## El interruptor de "pueden verme". Lo lee el anfitrion al emitir y viaja al relevo con cada sala.
+func set_allow_watch(on: bool) -> void:
+	allow_watch = on
+	save_preferences()
 
 
 func set_net_trace(on: bool) -> void:

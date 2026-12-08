@@ -55,6 +55,16 @@ const SURRENDER_NOTICE := 0xfe06
 const CHAT := 0xfe05
 const CHAT_MAX_LEN := 200
 const CHAT_MIN_INTERVAL_MS := 2000
+## Espectadores: la vista publica que el anfitrion manda al rele para que la reparta. Es un tipo
+## reservado del cable de control (0xfe0x), fuera del rango del motor: el rele lo intercepta y
+## nunca lo reenvia al rival. Solo se emite cuando el rele confirma un observador enganchado
+## ("watch_attached"), asi que una compilacion o un rele que no conocen la funcion no ven nunca
+## este paquete. Un tipo desconocido que llegue al rival le termina la partida
+## (duel_port_f.gd:2112), y esa es justo la razon del cerrojo.
+const PUBLIC_VIEW := 0xfe10
+## Latido del emisor: dos bytes que significan "sigo aqui y el tablero no ha cambiado". El relevo lo
+## reparte como la instantanea, solo a los espectadores.
+const PUBLIC_VIEW_BEAT := 0xfe11
 const CLOSE_TIMEOUT_MS := 5000
 const ONLINE_PING_EVERY := 10.0
 const ONLINE_CONNECT_TIMEOUT_MS := 60000
@@ -82,6 +92,9 @@ signal connected
 signal session_lost
 signal room_code_ready(code: String)
 signal chat_received(sender: String, text: String)
+## Cuantos espectadores tiene la sala (lo dice el rele). La escena del duelo lo dibuja en la linea
+## que separa los dos campos y el emisor de vista publica no manda nada mientras sea 0.
+signal watch_count_changed(count: int)
 
 var state := State.IDLE
 var transport := Transport.ENET
@@ -129,6 +142,10 @@ var _ws: WebSocketPeer
 var _ws_opened := false
 var _ws_role_sent := false
 var _ws_paired := false
+## Observadores enganchados a esta sala. 0 = nadie mira: no se emite ni un byte de vista publica.
+var observer_count := 0
+## Emisor de la vista publica (duel/core/public_view_feed.gd); null fuera de un duelo.
+var _public_view_feed: PublicViewFeed = null
 var _ws_claim_code := ""
 var _ws_ping_clock := 0.0
 var _ws_ping_sent_msec := 0
@@ -597,6 +614,69 @@ func send_message(kind: int, payload := PackedByteArray()) -> bool:
 	return send(packet)
 
 
+## --- Espectadores: vista publica -------------------------------------------------------------
+
+## La escena del duelo entrega aqui de donde sale la vista publica (normalmente
+## func() -> Dictionary: return PublicView.snapshot(_duel)). Sin fuente no se emite nada.
+func set_public_view_source(source: Callable) -> void:
+	_public_view_feed = PublicViewFeed.new(source, _send_public_view)
+
+
+## Fin del duelo: una ultima instantanea para que el espectador no se quede con un tablero viejo.
+func clear_public_view_source() -> void:
+	if _public_view_feed != null:
+		flush_public_view()
+	_public_view_feed = null
+
+
+## El estado pudo cambiar (sale un comando de la cola). Solo marca; el envio lo decide el tick.
+func mark_public_view_dirty() -> void:
+	if _public_view_feed != null:
+		_public_view_feed.mark()
+
+
+func flush_public_view() -> void:
+	if _public_view_feed != null:
+		_public_view_feed.flush(Time.get_ticks_msec(), observer_count)
+
+
+func _tick_public_view() -> void:
+	if _public_view_feed == null:
+		return
+	_public_view_feed.tick(Time.get_ticks_msec(), observer_count)
+
+
+## PUBLIC_VIEW va por el cable de control y el rele lo reparte a los observadores, nunca al rival.
+## Se niega a enviar si el rele no ha confirmado un observador o si la sala no esta emparejada.
+## Por que no puede salir una instantanea ahora mismo, o "" si puede. Dos candados independientes: el
+## interruptor del anfitrion ("pueden verme") y el contador que confirma el relevo. Devuelve el motivo
+## para que una prueba pueda distinguirlos: "false" a secas no dice cual de los dos cerro la puerta.
+func public_view_block_reason() -> String:
+	if not LauncherSettings.allow_watch:
+		return "watch_off"
+	if observer_count <= 0:
+		return "no_observers"
+	if not _ws_paired or _ws == null:
+		return "no_relay"
+	if _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return "relay_closed"
+	return ""
+
+
+## PUBLIC_VIEW y PUBLIC_VIEW_BEAT van por el cable de control y el relevo los reparte a los
+## observadores, nunca al rival.
+func _send_public_view(kind: int, payload: String) -> bool:
+	if public_view_block_reason() != "":
+		return false
+	var body := payload.to_utf8_buffer()
+	var packet := PackedByteArray()
+	packet.resize(2 + body.size())
+	packet.encode_u16(0, kind)
+	for i in body.size():
+		packet[2 + i] = body[i]
+	return _put_raw_packet(packet)
+
+
 ## 444140: saca el siguiente paquete recibido; vacio si no hay. Descuenta los paquetes en curso
 ## como 5bd2d0 tras leer (5bd0f0(tipo, 0)).
 func receive() -> PackedByteArray:
@@ -661,6 +741,8 @@ func _reset(player_name: String, game_id: String) -> void:
 	_ws_opened = false
 	_ws_role_sent = false
 	_ws_paired = false
+	observer_count = 0
+	_public_view_feed = null
 	_ws_claim_code = ""
 	_ws_ping_clock = 0.0
 	_ws_connect_deadline = 0
@@ -877,7 +959,11 @@ func _poll_relay() -> void:
 				"type": "host" if is_host else "join",
 				"game": game,
 				"name": local_name,
-				"pool": online_pool
+				"pool": online_pool,
+				# El interruptor "pueden verme" viaja con la conexion: el relevo decide con el si la
+				# sala entra en la lista y si acepta un espectador, y aqui se vuelve a leer antes de
+				# emitir. Un cliente no puede abrir la sala de un jugador que lo tiene apagado.
+				"allowWatch": LauncherSettings.allow_watch
 			}
 			if is_instance_valid(Online) and Online.token != "":
 				req["token"] = Online.token
@@ -893,6 +979,7 @@ func _poll_relay() -> void:
 			_on_relay_control(packet.get_string_from_utf8())
 		elif _ws_paired and packet.size() >= 2:
 			_handle_game_packet(packet)
+	_tick_public_view()
 	if _ws == null:
 		return
 	if state == State.CONNECTED and _ws_paired and not _close_requested and not _remote_close_requested and not _lost_pending:
@@ -964,6 +1051,19 @@ func _on_relay_control(text: String) -> void:
 			peer_left_msec = Time.get_ticks_msec()
 			_log("rival online desconectado (%s)" % peer_left_reason)
 			_lost_pending = true
+		"watch_attached":
+			# El rele dice cuantos observadores tiene la sala. Es lo unico que abre el grifo de la
+			# vista publica: sin este mensaje no sale ni un byte.
+			var watchers_before: int = observer_count
+			observer_count = maxi(0, int(msg.get("count", 0)))
+			if watchers_before <= 0 and observer_count > 0:
+				# El primer espectador entra a mitad de partida: tiene que recibir el tablero de ahora,
+				# no el siguiente cambio. Sin esto el visor se queda en blanco hasta que alguien juega,
+				# y con el latido encendido se ve "en vivo" y vacio, que es peor que no ver nada.
+				mark_public_view_dirty()
+				flush_public_view()
+			_log("observadores: %d" % observer_count)
+			watch_count_changed.emit(observer_count)
 		"error":
 			status_error = str(msg.get("code", "error"))
 			var exp_pool: String = str(msg.get("expectedPool", ""))

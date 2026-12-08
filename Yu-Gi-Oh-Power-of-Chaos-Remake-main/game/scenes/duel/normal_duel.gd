@@ -331,6 +331,11 @@ func _ready() -> void:
 			scenario = null
 		_duel.start_network(decks, first, rand_seed, Lan)
 		_duel.command_popping.connect(_on_command_popping)
+		# Espectadores: solo el anfitrion emite la vista publica, y solo mientras el rele diga que
+		# hay un observador enganchado (ver Lan._send_public_view). El invitado no emite nada: una
+		# sola fuente, para que dos tableros no puedan contradecirse.
+		if Lan.is_host:
+			Lan.set_public_view_source(func() -> Dictionary: return PublicView.snapshot(_duel))
 		_wait_label = DuelWaitLabel.new()
 		_wait_label.setup(game)
 		_online_timer_enabled = true
@@ -714,8 +719,16 @@ func _help_pos(h: Dictionary) -> Vector2:
 
 
 ## Traza de latencia: un comando del motor sale de la cola (entrada del jugador o del rival).
+func _exit_tree() -> void:
+	# El duelo se acaba (resultado, salida o escena cambiada): la ultima instantanea y el emisor
+	# se van con el. Sin esto, una fuente viva sobre un motor liberado es un fallo en el siguiente
+	# duelo de la sesion.
+	Lan.clear_public_view_source()
+
+
 func _on_command_popping() -> void:
 	NetLatencyTrace.mark("cmd")
+	Lan.mark_public_view_dirty()
 
 
 ## Ultimo estado de presentacion y de la traza de latencia (solo red).
