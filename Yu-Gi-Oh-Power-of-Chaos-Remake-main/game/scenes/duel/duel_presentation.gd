@@ -1468,10 +1468,12 @@ func advance(delta: float) -> void:
 								table.field[hp][hz]["card"] = int(mem_z["card"])
 								table.revision += 1
 		_follow_piles()
+		_follow_zones()
 		_resync_idle_field()
 	else:
 		_field_mismatch_ticks = 0
 		_follow_piles()
+		_follow_zones()
 	# El terreno sigue animandose cuando la presentacion no tiene un objeto activo.
 	while field_tick < visual_tick:
 		field_tick += 1
@@ -1722,6 +1724,41 @@ func _finish_objects() -> void:
 ## model changes rather than when an effect event gets round to it. Without this the pile keeps drawing a card that
 ## has already left it until the idle backstop fires, which is 90 frames offline (Gravekeeper's Chief: the summoned
 ## card stayed drawn in the GY pile for the whole window).
+## La zona POSEEIDA por un efecto sigue a la memoria cuando la carta de esa zona CAMBIA: otra carta,
+## o vacia. Es la excepcion estrecha a "las zonas pueden ir por delante de la memoria mientras un
+## efecto las posee": la posesion vale para la carta que el efecto trajo, no para una carta que el
+## modelo ya no tiene ahi. Sin esto el tablero sigue dibujando la cara anterior - la carta que el
+## jugador pulsa y que no existe - durante toda la animacion que posee la zona, y eso hace atacar al
+## monstruo equivocado. Solo la zona del efecto activo: el resto del campo no cambia de regla.
+var _zone_prev: Dictionary = {}
+
+func _follow_zones() -> void:
+	if _duel_ref == null or active.is_empty(): return
+	var ap: int = int(active.get("p", 0)) & 1
+	var az: int = int(active.get("zone", -1))
+	if az < 0 or az > 10: return
+	var key := "%d:%d" % [ap, az]
+	var mem_obj := DuelCardTable.memory_zone(_duel_ref, ap, az)
+	var mem_card: int = int(mem_obj.get("card", -1)) if not mem_obj.is_empty() else -1
+	var prev: int = int(_zone_prev.get(key, -1))
+	_zone_prev[key] = mem_card
+	var act: Dictionary = table.field[ap][az]
+	if act.has("moving"): return
+	var tab_card: int = int(act.get("card", -1)) if not act.is_empty() else -1
+	var owned: int = int(active.get("card", -1))
+	if mem_card == tab_card: return
+	if mem_card >= 0 and mem_card != owned:
+		# La zona ha cambiado de carta en la memoria: se dibuja la del modelo, no la del efecto.
+		table.field[ap][az] = mem_obj
+		table.detached.erase(key)
+		table.revision += 1
+	elif mem_card < 0 and prev >= 0:
+		# La zona tenia una carta y la memoria ya no la tiene: deja de dibujarse.
+		table.field[ap][az] = {}
+		table.detached.erase(key)
+		table.revision += 1
+
+
 func _follow_piles() -> void:
 	if _duel_ref == null: return
 	var changed := false

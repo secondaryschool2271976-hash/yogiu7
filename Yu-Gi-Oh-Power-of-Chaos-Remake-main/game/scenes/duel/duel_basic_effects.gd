@@ -603,13 +603,46 @@ static func kaiba_start_banner(counter: int, source: Vector2i) -> Dictionary:
 	elif counter > 256: alpha = Math.cos_fx(counter * 2) >> 8
 	return {"x":400-width/2, "y":300-height/2, "width":width, "height":height, "alpha":alpha}
 
+## La imagen de la carta la manda el modelo. Una animación que posee la zona puede seguir dibujando
+## la cara de una carta SOLO mientras el modelo siga teniendo ESA carta en esa zona: en cuanto la
+## zona cambia de carta (o se vacía) el dueño deja de dibujar cara y conserva su brillo y su tiempo.
+## Una cara sobre una zona que el modelo ya ha dado a otra carta es la mentira que hace pulsar un
+## monstruo que no está: el jugador ataca lo que ve, y ve la carta anterior.
+static func _still_holds(owner: Node2D, event: Dictionary) -> bool:
+	if not event.has("card"): return true
+	var duel: Duel = owner.get("_duel_ref") as Duel
+	if duel == null: return true
+	var p: int = int(event.get("p", 0)) & 1
+	var z: int = clampi(int(event.get("zone", 0)), 0, 10)
+	var obj: Dictionary = DuelCardTable.memory_zone(duel, p, z)
+	var there: int = int(obj.get("card", -1)) if not obj.is_empty() else -1
+	var mine := int(event["card"])
+	if there < 0:
+		# La memoria no ve esa zona (los tokens viven fuera de la lista de zonas): manda el tablero,
+		# que es lo que el jugador ve, y el tablero solo tiene esta carta si nadie la ha sustituido.
+		var tab: DuelCardTable = owner.get("table") as DuelCardTable
+		if tab != null:
+			var tobj: Dictionary = tab.field[p][z]
+			there = int(tobj.get("card", -1)) if not tobj.is_empty() else -1
+	if there == mine:
+		# El modelo ya tiene esta carta en la zona: la animacion puede dibujarla.
+		event["mem_seen"] = true
+		return true
+	if there < 0 and not bool(event.get("mem_seen", false)):
+		# Zona aun vacia y nunca la tuvo: el nucleo escribe la zona DESPUES de la espera, asi que
+		# durante una llegada normal el efecto es lo unico que dibuja la carta. Sigue dibujando.
+		return true
+	# La zona tuvo esta carta y ya no la tiene, o tiene otra: el dueno deja de dibujar la cara.
+	return false
+
 static func _special(owner: Node2D, event: Dictionary, counter: int) -> void:
 	var center: Vector2 = event["center"]
+	var holds := _still_holds(owner, event)
 	# El último cuadro ya no tiene distorsión; el núcleo escribe la zona después de la espera.
-	if counter >= 320:
+	if counter >= 320 and holds:
 		var flags: int = event.get("flags", 0)
 		_card(owner, event, center, Geometry.FIELD_SIZE, 256, ((flags & 1) + int(event.get("p", 0)) * 2) * 128, bool(flags & 2))
-	if counter > 63 and counter < 320 and event.has("special_texture"):
+	if counter > 63 and counter < 320 and holds and event.has("special_texture"):
 		var texture: Texture2D = event["special_texture"]
 		if _white_card == null:
 			_white_card = Shader.new()
