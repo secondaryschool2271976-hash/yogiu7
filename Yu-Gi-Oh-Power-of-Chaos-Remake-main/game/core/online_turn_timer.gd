@@ -102,6 +102,13 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 ## `claim` = lo que declaro el rival (1 = "creo que tienes el turno", 0 = "creo que me debes una
 ## respuesta"), -1 = aviso de una compilacion antigua sin datos. Extraido aqui, sin cambiar la
 ## conducta, para poder medir la regla en un test.
+## Ranura de la mano que se elige sola cuando el motor pide descartar y el jugador no responde.
+## Determinista y sin valorar cartas: siempre la primera ranura elegible, nunca la mejor.
+## Devuelve -1 si no hay ninguna, y entonces no se pulsa nada.
+static func auto_hand_slot(hand_n: int) -> int:
+	return -1
+
+
 static func accept_forfeit_claim(claim: int, turn_owner: int, net_waiting: bool) -> bool:
 	if claim < 0:
 		# Aviso de una compilacion antigua, sin datos: se acepta como antes.
