@@ -410,6 +410,188 @@
    "expect": {
     "p0.field.0": 0
    }
+  },
+  {
+   "name": "3175 Necroshade: a Level 7 Elemental HERO is Normal Summoned with no Tributes while Necroshade is in the GY",
+   "note": "core_hand_action action 0 is the game's own Normal Summon handler (f53a400), not a hook: the card has to leave the hand and land on the field.",
+   "hand": [
+    [
+     3149
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3175
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3149,
+    "action": 0,
+    "phase": 2,
+    "post_frames": 60,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 3149,
+    "p0.hand.has:3149": false
+   }
+  },
+  {
+   "name": "3175 Necroshade CONTROL: the same Normal Summon with no Necroshade in the GY is refused",
+   "allow_open_prompt": true,
+   "note": "the same forced Normal Summon with no Necroshade in the GY: the card stays in hand and the core leaves its prompt open (no Tributes available), so the free summon in the cell above comes from the GY Necroshade and not from forcing f53a400",
+   "hand": [
+    [
+     3149
+    ],
+    []
+   ],
+   "act": {
+    "kind": "core_hand_action",
+    "p": 0,
+    "card": 3149,
+    "action": 0,
+    "phase": 2,
+    "post_frames": 60,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.hand.has:3149": true
+   }
+  },
+  {
+   "name": "3214 Prisma: after the reveal and the send, the card counts as named Elemental HERO Avian for name lookups",
+   "note": "The name change leaves the board unchanged, so no board read can see it: this cell asks the game's own name lookup (name_matches) whether the card on the field now counts as 'Elemental HERO Avian', the monster the effect sent to the GY. It reads false on a build without the effect even though Prisma is on the field. Named gap: the reveal of the Fusion Monster from the Extra Deck moves nothing, so this cell cannot see it either - the green covers the send and the name, never the reveal.",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2559
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_avian": true,
+    "p0.field.0": 3214,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3214 Prisma CONTROL: no Fusion Monster in the Extra Deck -> the name stays Prisma's own",
+   "field": [
+    [
+     {
+      "card": 3214,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3214,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.isnamed.0.elemental_hero_avian": false,
+    "p0.field.0": 3214
+   }
+  },
+  {
+   "name": "3227 e2 Honest Neos: on the field, discard 1 HERO (Avian 2555) and gain its ATK",
+   "note": "Second effect, distinct from the hand effect that gives another monster 2500: here Honest Neos stays on the field and its own ATK grows by the discarded monster's printed ATK (2500 + 1000).",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect": {
+    "p0.atk.0": 3500,
+    "p0.field.0": 3227,
+    "p0.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3227 e2 CONTROL: no other HERO in hand -> the effect is not offered and the ATK stays 2500",
+   "field": [
+    [
+     {
+      "card": 3227,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3227,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.atk.0": 2500
+   }
   }
  ]
 }

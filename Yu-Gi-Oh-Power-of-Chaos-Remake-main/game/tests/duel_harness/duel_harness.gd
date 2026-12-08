@@ -1161,7 +1161,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		# the probe's ask(duel, p, z), documented as "the card in P's Monster Zone Z"; counter -> get_counter(duel, p,
 		# z, "spell"), the one helper here that is NOT wrapped in zone_idx, so its third argument is the zone itself;
 		# equip_link / equip_link_tgt -> they key state["equip_links"] with "p:z".
-		var pf_zone_readers := ["field", "atkpos", "level", "atk", "def", "race", "attr", "up", "hasatk", "usable",
+		var pf_zone_readers := ["field", "atkpos", "level", "atk", "def", "race", "attr", "isnamed", "up", "hasatk", "usable",
 			"zlock", "zb", "zflag", "flag", "canatk", "cantgt", "direct", "spirit", "counter", "equip_link",
 			"equip_link_tgt"]
 		var pf_pile_readers := ["hand", "grave", "deck", "banish", "fusion", "st", "fspell", "delayed"]
@@ -9752,6 +9752,12 @@ func _query(duel, q: String) -> Variant:
 		"def": return CustomDuelOps.eff_def(duel, p, int(parts[2]))
 		"race": return CustomDuelOps.monster_race(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"attr": return CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
+		"isnamed":
+			# pP.isnamed.Z.<words> = bool: does the card at (P,Z) count as named "<words>" for the game's own name
+			# lookups? Asks CustomDuelOps.name_matches, the single function every "named X" effect in this tree calls,
+			# with underscores standing in for spaces (a key cannot hold a dot). Written for 3214 Prisma, whose
+			# "this card's name becomes the sent monster's name" leaves the board unchanged: no board read can see it.
+			return CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])), str(parts[3]).replace("_", " "))
 		"canatk": return CustomCardEffects.can_attack(duel, p, int(parts[2]))
 		"cantgt":
 			# pP.cantgt.Z.D.E = bool: may the monster at (P,Z) declare an attack on (D,E)? parts[0] is mapped above

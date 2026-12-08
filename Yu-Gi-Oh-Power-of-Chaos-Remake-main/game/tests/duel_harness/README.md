@@ -400,6 +400,17 @@ EP transition. `end_phase_tick` calls `CustomCardEffects.on_phase_tick` once wit
 calls on its own EP tick, and writes no phase byte. It is named for the handler it calls, not for a phase the harness
 cannot reach: a cell using it proves what the handler does when ticked, and does not prove the phase happened.
 
+## Reader "pN.isnamed.Z.<words>": does a card count as named that?
+
+`p0.isnamed.0.elemental_hero_avian` asks `CustomDuelOps.name_matches` - the single function every "named X"
+effect in this tree calls - whether the card at (P, zone) counts as named "elemental hero avian". Underscores
+stand in for spaces, because a key cannot hold a dot. Use it for a card whose effect CHANGES a name: 3214
+Prisma's "this card's name becomes the sent monster's name" leaves every zone, pile and stat exactly as it was,
+so a board read is green before the effect and after it, and proves nothing about the name. Measured
+2026-12-07: the cell is RED on b88b5939 (Prisma sitting on the field answers no to Avian) and GREEN with the
+effect in. The reader answers what the name lookup says, not what the card is printed as; a cell that wants the
+printed id still reads `pN.field.Z`.
+
 ## act kind "ids_census": what the counts mean and where the method stops
 
 The counts are a CODE READ of the four `custom_effects_<file>.gd` files plus the three shared modules
