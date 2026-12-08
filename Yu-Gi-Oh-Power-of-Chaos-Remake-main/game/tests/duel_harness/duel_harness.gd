@@ -60,6 +60,7 @@ const ACT_KINDS := [
 	"battle_damage",
 	"damage_calc",
 	"battle_destroy",
+	"battle_destroy_flow",
 	"battle_end",
 	"bom",
 	"bounce",
@@ -6937,6 +6938,109 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
+	if str(act.get("kind", "activate")) == "battle_destroy_flow":
+		# THE WHOLE BATTLE DEATH, not just the record. battle_destroy above calls the engine handler, which only
+		# writes the doomed monster into the pending-destruction word (duel_port_m.gd:1330). The engine's own flow is
+		# what consumes that word (duel_port_m.gd:1315-1322 -> f54cf50, duel_port_g.gd:425 "destruye una carta por
+		# batalla y programa sus efectos al morir"), and that is what sends the card to the GY and schedules the
+		# on-death work. This act records and then consumes, so a cell can assert the GY entry and the emptied zone.
+		var fdp := int(act.get("dp", 1))
+		var fdz := int(act.get("dz", 0))
+		var fap := int(act.get("ap", 0))
+		var faz := int(act.get("az", 0))
+		var fdidx: int = CustomDuelOps.zone_idx(eng, fdp, fdz)
+		var faidx: int = CustomDuelOps.zone_idx(eng, fap, faz)
+		var fdid: int = CustomDuelOps.raw_id(eng, fdidx)
+		var faid: int = CustomDuelOps.raw_id(eng, faidx)
+		var fentry: int = DuelMem.zone(fdp & 1, fdz)
+		eng.m.set_u16(0xa1160e, 0xffff)
+		eng._m_battle_destroy(fdp, fdz, fdid, fdidx, fap, faz, faid, fentry, 0xa1160e, 0)
+		print("  BDF record: destroyed id=%d attacker id=%d entry=0x%x pending 0xa1160e=0x%x (nothing moved yet)" % [fdid, faid, fentry, eng.m.u16(0xa1160e)])
+		eng.f54cf50(fap, fdp, fdz, fentry)
+		eng.m.set_u16(0xa1160e, 0xffff)
+		# The custom on-death hook is a SEPARATE call, and gated by the act: f54cf50 schedules the engine's own
+		# trigger ids (its list does not contain a custom id like 2870), so a custom card's on_destroyed is reached
+		# here only when the act says so. Named in the log, never silent.
+		# THE ISSUE QUEUE IS WHAT CLEARS THE ZONE. A direct handler call leaves every issued command unexecuted - the
+		# harness already says so on another act ("a direct handler call that only idles leaves every issued command
+		# unexecuted"), and that sentence is the whole explanation of the old measurement: f54cf50 issues 0x7a (detach
+		# the card from its zone: duel_port_c.gd:1001 f547fc0 ends with m.set_u32(at, ... & 0xfffff000)) and 0x7d
+		# (create the card in the GY: f548000), and 14,000 idle frames never ran either of them, so the GY entry
+		# MEASURED 2026-12-07: 0x7a is dispatched to f4054b0 (duel_cmds.gd:98), a SIX-STEP state machine that clears
+		# bit 18 of the zone word at step 3 and moves the card to location 14 (GY). A command mid-flight is NOT in
+		# QUEUE_COUNT: the loop below must also wait while the phase byte 0xa13412 says a command is being executed,
+		# or it stops between two steps and the zone keeps the card. And the step it stops on WAITS: f4054b0 step 2
+		# calls _a_wait_lo(0x700) (duel_port_a.gd:22), which increments a counter on CMD_STATE once per dispatch and
+		# only advances past 0x700 - 1,792 dispatches - so the bound here must be in the thousands, not dozens. That is
+		# why 14,000 idle frames did nothing: duel.frame() in GAME_NORMAL never calls exec_commands at all.
+		# appeared from somewhere else while the zone kept holding the card. Drain the queue the way the engine's own
+		# frame loop does (duel_base.gd:475 exec_commands), bounded and counted.
+		# THE ENGINE'S OWN FRAME LOOP IS THE DRIVE (f53dbf0, duel_port_f.gd:902): it calls exec_commands() once per
+		# frame and also runs the animation mailbox, which is what a multi-step command waits on. Driving it and
+		# recording the frame each step completes on is the difference between "the command finished" and a green
+		# nobody can audit: the act prints every change of phase byte and zone word WITH its frame number.
+		var bd_frames := 0
+		var bd_max: int = int(act.get("drive_frames", 2600))
+		var bd_last_phase := -1
+		var bd_last_zone := -1
+		while bd_frames < bd_max:
+			var bd_busy: bool = duel.frame()
+			bd_frames += 1
+			var bd_phase: int = eng.m.u8(0xa13412)
+			var bd_zone: int = eng.m.u16(DuelMem.zone(0, 0)) & 0xfff
+			if bd_phase != bd_last_phase or bd_zone != bd_last_zone:
+				print("  BDF frame=%d phase=0x%x queued=%d zone0=%d running=%s" % [bd_frames, bd_phase, eng.m.u16(DuelMem.QUEUE_COUNT), bd_zone, str(eng.is_running())])
+				bd_last_phase = bd_phase
+				bd_last_zone = bd_zone
+			if not bd_busy and eng.m.u16(DuelMem.QUEUE_COUNT) == 0 and bd_phase == 0:
+				break
+		var bd_drained := bd_frames
+		print("  BDF drained=%d queued=%d" % [bd_drained, eng.m.u16(DuelMem.QUEUE_COUNT)])
+		# WHAT THE DETACH WAS HANDED, and whether its handler ran: the recorded commands are the issue() calls in
+		# order, and 0x7a is the one that clears the zone word (duel_port_c.gd:1001 f547fc0 ends with
+		# m.set_u32(at, m.u32(at) & 0xfffff000)). If 0x7a is absent here the issue never happened; if it is present
+		# and the zone still reads the card, the handler ran against a different zone or the write was undone after.
+		for _rec in eng.recorded.slice(maxi(0, eng.recorded.size() - 12)):
+			print("  BDF rec op=0x%x a=0x%x b=0x%x c=0x%x" % [_rec[0], _rec[1], _rec[2], _rec[3]])
+		# ONE FIELD, TWO NAMES (measured 2026-12-07): the low 12 bits at DuelMem.zone(0,0) are the RECORD INDEX, not
+		# the card id. zone_idx() is (entry & 0xfff) and zone_id() is cards.id_of(that index) (custom_duel_ops.gd:950-955),
+		# so index 1485 and id 2870 are the same card and the harness field display was never disagreeing with the raw
+		# word. Printing the index under the name "id" is what made two readings look like two fields.
+		print("  BDF zone word p0 z0 raw=0x%x index=%d id=%d (zone_idx=entry&0xfff, zone_id=cards.id_of(index))" % [eng.m.u32(DuelMem.zone(0, 0)), eng.m.u16(DuelMem.zone(0, 0)) & 0xfff, CustomDuelOps.zone_id(eng, 0, 0)])
+		# AND THE DETACH CANNOT COMPLETE FROM A QUEUE DRAIN. Measured: 21 exec_commands() calls empty the queue and
+		# leave the zone holding the card. f4054b0 advances one step per DISPATCH and step 2 waits 1,792 dispatches
+		# (_a_wait_lo(0x700), duel_port_a.gd:22), but exec_commands() treats a dispatch that does not set the running
+		# bit as a finished command and pops the next one, so 0x7a is abandoned after one step. Raising the drain bound
+		# changes nothing (measured). Completing it needs the engine's own frame state machine (f53dbf0), not this
+		# loop; duel.frame() in GAME_NORMAL never calls exec_commands, which is why 14,000 idle frames did nothing.
+		# THE CUSTOM ON-DEATH HOOK IS PART OF THE DEATH, not an option the caller remembers. f54cf50 schedules the
+		# engine's own trigger ids and its list holds no custom id, so the custom layer's hook is reached here the way
+		# the engine's battle handler reaches it (duel_port_m.gd:1446/1450). Printed every time, so a log reader can
+		# see it ran even when the card has no custom effect.
+		print("  BDF custom on-death hook: CustomCardEffects.on_destroyed(p=%d, card=%d, by_battle=true)" % [fdp, fdid])
+		CustomCardEffects.on_destroyed(eng, fdp, fdid, true, false, -1)
+		for _bf3 in 4: duel.frame()
+		# THE ANSWER PASS: the hook queues its "you can" prompt, and nothing answers it unless this act pumps. A cell
+		# that declares answers/list_picks gets them here; a cell that declares none still sees the prompt in the log
+		# as LEFT OPEN rather than silently answered.
+		_pump_choices(duel, sc)
+		var bd_drained2 := 0
+		while (eng.m.u16(DuelMem.QUEUE_COUNT) > 0 or eng.m.u8(0xa13412) != 0) and bd_drained2 < 64:
+			eng.exec_commands()
+			bd_drained2 += 1
+		for _bf4 in 4: duel.frame()
+		print("  BDF after answer pass: drained=%d queued=%d %s" % [bd_drained2, eng.m.u16(DuelMem.QUEUE_COUNT), _state(eng)])
+		# WHICH FIELD SAYS A ZONE IS OCCUPIED. Two candidates were tested and neither fits a freshly summoned card, so
+		# the raw words are printed for the reader to decide rather than guessed at: the zone word (low 12 = record
+		# index, bit 18 = the flag 0x7a clears) and the flags byte at +6.
+		for _bz in 3:
+			print("  BDF zone p0 z%d raw=0x%x idx=%d bit18=%s +6=0x%x +7=0x%x" % [_bz, eng.m.u32(DuelMem.zone(0, _bz)), eng.m.u16(DuelMem.zone(0, _bz)) & 0xfff, str((eng.m.u32(DuelMem.zone(0, _bz)) & 0x40000) != 0), eng.m.u8(DuelMem.zone(0, _bz) + 6), eng.m.u8(DuelMem.zone(0, _bz) + 7)])
+		_idle(duel, 2000)
+		print("  BDF after: ", _state(eng))
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+
 	if str(act.get("kind", "activate")) == "battle_end":
 		# Direct call of on_battle_end for the attacker at (p, z); act keys: dz (-1 = direct), def_destroyed, atk_destroyed, repeat.
 		for _r in int(act.get("repeat", 1)):
