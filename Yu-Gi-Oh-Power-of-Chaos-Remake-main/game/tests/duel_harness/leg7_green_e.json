@@ -1,7 +1,8 @@
 {
  "scenarios": [
   {
-   "name": "leg7t_3513_equip_second_row_yours", "lang": "e",
+   "name": "leg7t_3513_equip_second_row_yours",
+   "lang": "e",
    "field": [
     [
      {
@@ -34,7 +35,9 @@
     "loc": "field",
     "z": 5,
     "kind": "activate",
-    "ctx": {}
+    "ctx": {},
+    "drive": 60,
+    "dlg_ans": 1
    },
    "expect_can": true,
    "expect": {
@@ -54,7 +57,8 @@
    "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted"
   },
   {
-   "name": "leg7t_3513_equip_first_row_opponents", "lang": "e",
+   "name": "leg7t_3513_equip_first_row_opponents",
+   "lang": "e",
    "field": [
     [
      {
@@ -87,7 +91,9 @@
     "loc": "field",
     "z": 5,
     "kind": "activate",
-    "ctx": {}
+    "ctx": {},
+    "drive": 60,
+    "dlg_ans": 1
    },
    "expect_can": true,
    "expect": {
