@@ -1,0 +1,620 @@
+{
+ "scenarios": [
+  {
+   "name": "SWEEP S/T 2520 set-then-activate",
+   "hand": [
+    [
+     2520
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2520,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2520
+     },
+     {
+      "op": "set",
+      "card": 2520
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2520
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2520
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "SWEEP S/T 2571 set-then-activate",
+   "hand": [
+    [
+     2571
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2571,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2571
+     },
+     {
+      "op": "set",
+      "card": 2571
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2571
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2571
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "SWEEP S/T 2717 set-then-activate",
+   "hand": [
+    [
+     2717
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2717,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2717
+     },
+     {
+      "op": "set",
+      "card": 2717
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2717
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2717
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "SWEEP S/T 2868 set-then-activate",
+   "hand": [
+    [
+     2868
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2868,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2868
+     },
+     {
+      "op": "set",
+      "card": 2868
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2868
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2868
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "SWEEP S/T 2901 set-then-activate",
+   "hand": [
+    [
+     2901
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2901,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2901
+     },
+     {
+      "op": "set",
+      "card": 2901
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2901
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2901
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "SWEEP S/T 2984 set-then-activate",
+   "hand": [
+    [
+     2984
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2984,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 2984
+     },
+     {
+      "op": "set",
+      "card": 2984
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 2984
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 2984
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  },
+  {
+   "name": "SWEEP S/T 3112 set-then-activate",
+   "hand": [
+    [
+     3112
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2842,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2907,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2678,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 2907,
+      "zone": 2,
+      "c": 11
+     }
+    ]
+   ],
+   "grave": [
+    [
+     2842,
+     2907,
+     2678
+    ],
+    [
+     2907,
+     2842
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3112,
+    "kind": "st_native",
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "require_st",
+      "card": 3112
+     },
+     {
+      "op": "set",
+      "card": 3112
+     },
+     {
+      "op": "expect_fd",
+      "z": 5,
+      "card": 3112
+     },
+     {
+      "op": "sweep_probe",
+      "label": "set"
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "expect": {
+       "p0.field.5": 3112
+      }
+     },
+     {
+      "op": "sweep_probe",
+      "label": "after"
+     }
+    ]
+   },
+   "expect": {}
+  }
+ ]
+}
