@@ -7,7 +7,7 @@ var _status := Button.new()
 var _github := LinkButton.new()
 var _kofi := Button.new()
 var _licenses := LinkButton.new()
-var _row := HBoxContainer.new()
+var _row := Control.new()
 var _dialog := ConfirmationDialog.new()
 var _review := VBoxContainer.new()
 var _update_message := Label.new()
@@ -22,10 +22,38 @@ var bottom_offset := 0.0
 ## botones de la esquina debajo. El launcher apila su pila inferior contra este numero, asi que el
 ## alto se declara aqui una vez y la otra pantalla lo lee; no se copia la constante.
 const BAND_HEIGHT := 50.0
+const LINK_GAP := 26.0        # separacion horizontal entre enlaces
+const LINK_ROW_H := 20.0      # alto de una fila de enlaces
+const LINK_ROW_GAP := 4.0     # separacion entre las dos filas, cuando hay dos
 
 
+## Alto de la banda del pie: una fila de enlaces, o dos cuando a lo ancho no caben. Se calcula
+## desde el ancho actual en vez de guardarse, para que la pila que se apila contra esta banda no
+## dependa del orden en que corran los dos _layout (el del pie y el del launcher).
 func band_height() -> float:
-	return BAND_HEIGHT
+	return BAND_HEIGHT + (LINK_ROW_H + LINK_ROW_GAP if _two_link_rows(get_viewport_rect().size.x) else 0.0)
+
+
+## Los enlaces que se ven ahora mismo, en el orden en que se leen.
+func _link_controls() -> Array[Control]:
+	var out: Array[Control] = []
+	for c: Control in [_version, _github, _licenses]:
+		if c.visible:
+			out.append(c)
+	return out
+
+
+## Si los enlaces no caben en UNA fila con ese ancho de pantalla. Los tres juntos miden unos
+## 640 px: en un telefono de 360 el primero quedaba cortado por la izquierda y "Licencias" fuera
+## por la derecha, o sea que la fila desbordaba en las dos direcciones a la vez.
+func _two_link_rows(screen_w: float) -> bool:
+	var links := _link_controls()
+	if links.size() < 2:
+		return false
+	var total := LINK_GAP * float(links.size() - 1)
+	for c: Control in links:
+		total += c.get_combined_minimum_size().x
+	return total > maxf(screen_w - 24.0, 120.0)
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 
@@ -158,8 +186,42 @@ func _layout() -> void:
 		return
 	var screen := get_viewport_rect().size
 	var foot := screen.y - bottom_offset
-	_row.size = _row.get_combined_minimum_size()
-	_row.position = Vector2((screen.x - _row.size.x) / 2.0, foot - band_height())
+	# Los enlaces, en una fila o en dos, centrados y sin salirse nunca de la pantalla. El mas ancho
+	# se queda solo arriba y el resto va debajo, asi que ninguna fila pasa del ancho disponible.
+	var links := _link_controls()
+	var rows: Array[Array] = []
+	if _two_link_rows(screen.x) and links.size() >= 2:
+		var widest: Control = links[0]
+		for c: Control in links:
+			if c.get_combined_minimum_size().x > widest.get_combined_minimum_size().x:
+				widest = c
+		var rest: Array[Control] = []
+		for c: Control in links:
+			if c != widest:
+				rest.append(c)
+		rows.append([widest])
+		if not rest.is_empty():
+			rows.append(rest)
+	elif not links.is_empty():
+		rows.append(links)
+	# Las filas se colocan DENTRO de _row (que ya esta en foot - banda): sumarle otra vez la banda
+	# las mandaba al doble de su altura.
+	var row_y := 0.0
+	var rows_h := 0.0
+	for row: Array in rows:
+		var total_w := LINK_GAP * float(row.size() - 1)
+		for c: Control in row:
+			total_w += c.get_combined_minimum_size().x
+		var lx: float = roundf((screen.x - total_w) * 0.5)
+		for c: Control in row:
+			var w: float = c.get_combined_minimum_size().x
+			c.size = Vector2(w, LINK_ROW_H)
+			c.position = Vector2(lx, roundf(row_y))
+			lx += w + LINK_GAP
+		row_y += LINK_ROW_H + LINK_ROW_GAP
+		rows_h += LINK_ROW_H + LINK_ROW_GAP
+	_row.position = Vector2(0.0, foot - band_height())
+	_row.size = Vector2(screen.x, maxf(rows_h - LINK_ROW_GAP, LINK_ROW_H))
 	# Far-left, vertically centered side tab. The rotated shape stays in the edge margin,
 	# so it does not cover the game logos even on narrow phone screens.
 	# La pestana se mide por su etiqueta: con una longitud fija el texto se cortaba a

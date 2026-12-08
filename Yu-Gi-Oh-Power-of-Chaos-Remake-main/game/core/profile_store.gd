@@ -84,6 +84,14 @@ static func has_custom(player_id: String) -> bool:
 
 ## Copies the picture at `source` in as this profile's avatar.
 ## Returns "" on success, otherwise the reason so the panel can tell the user.
+##
+## POR QUE BYTES Y NO LA RUTA: en Android el selector devuelve una URI content:// sin extension
+## (SAF, Godot 4.6+, PR #112215) e Image.load elige el decodificador POR EL NOMBRE, asi que con esa
+## ruta no abre nada; FileAccess si puede leer la URI, y de una corriente que no puede recorrer el
+## tamano puede llegar como 0, que es por lo que _read_file_bytes lee por trozos cuando el tamano
+## no es utilizable. No "simplificar" esto de vuelta a Image.load(source): rompe la importacion en
+## el telefono y el mensaje que ve el jugador solo dice que la imagen no se pudo cargar.
+##
 ## The picture is decoded from its BYTES, not from its name: the Android picker hands back whatever
 ## the gallery had (a .jfif, a name with no extension, a file whose extension does not match its
 ## content), and Image.load() refuses anything whose name does not look like a format it knows.

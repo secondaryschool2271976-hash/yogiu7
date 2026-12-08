@@ -100,6 +100,10 @@ func _ready() -> void:
 	_subtitle.add_theme_font_override("font", Assets.ui_font(700))
 	_subtitle.add_theme_color_override("font_color", CYAN_SOFT)
 	_subtitle.add_theme_font_size_override("font_size", 15)
+	# Recorte, no ensanche: la etiqueta mide su propio texto (~500 px) y ese minimo devolvia el
+	# ancho calculado a su valor de siempre, asi que en una pantalla estrecha se metia debajo del
+	# boton de actualizaciones. Con clip_text el tamano que le da la pasada es el que ocupa.
+	_subtitle.clip_text = true
 	add_child(_subtitle)
 	for game in Game.GAMES:
 		var column := VBoxContainer.new()
