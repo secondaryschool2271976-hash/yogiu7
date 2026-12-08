@@ -531,17 +531,26 @@ only (/tmp/pckdata/common/db/cards.json plus assets/cards/extra_cards.json), and
 this lane, so the merge-time passcode check against the shipping tree is OWED there and is not closed by a local PASS
 verdict.
 
-### 13a. Free index slots: the ceiling is 0x800 and the pool is fragmented
 
-Measured at HEAD 541aa6e9 on this tree: 861 rows, indices from 1115 to 2046, and the hard ceiling is 0x800 = 2048
-(Main's rule: never place a row at index 0x800 or above). That leaves **72 free index values under the cap**, of which
-71 are at or above 1900 and 1 is below it. The count is NOT (2048 - 1901): the pool is densely packed in places
-(1906-1910 are taken, among others), so a lane counting on contiguous space from its last row will run out sooner than
-it expects.
+### 13a. Free index slots, with the constant and the arithmetic shown
 
-Free values at or above 1900, as of this measurement:
+THE CONSTANT: `MAX_INDEX = 0x7fe = 2046`. `row_index_refusal()` refuses an index > 0x7fe, so 2047 and 2048 are refused
+exactly like 3000 and are NOT free slots. (An earlier version of this section used 0x800 as the ceiling and counted
+two dead slots as free. Do not repeat it: the constant is 0x7fe, inclusive.)
 
-    1901, 1902, 1903, 1904, 1905, 1923, 1924, 1925, 1926, 1927, 1928, 1929, 1930, 1931, 1932, 1933, 1934, 1935, 1936, 1937, 1938, 1939, 1940, 1941, 1943, 1945, 1946, 1947, 1948, 1949, 1969, 1973, 1974, 1975, 1977, 1978, 1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2047
+THE ARITHMETIC, at HEAD bb875f58 on this tree: 861 extra rows, indices from 1115 to 2046, and the highest used index
+IS 2046 - the top of the space is already occupied, so nothing above it can ever be used.
 
-Every row commit from here reports the id AND this free-slot count, because the last fifteen cards of this lane draw
-from the same space as every other lane.
+- window 1901..2046: 146 values, 76 of them used, so **70 free**
+- below 1900: **1 free** (1897)
+- total free under the ceiling: **71**
+
+Free values at or above 1900:
+
+    1901, 1902, 1903, 1904, 1905, 1923, 1924, 1925, 1926, 1927, 1928, 1929, 1930, 1931, 1932, 1933, 1934, 1935, 1936, 1937, 1938, 1939, 1940, 1941, 1943, 1945, 1946, 1947, 1948, 1949, 1969, 1973, 1974, 1975, 1977, 1978, 1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012
+
+THE SHAPE, which matters as much as the count: the pool is FRAGMENTED - 1906-1910 are taken, 1922 is taken, 1942 and
+1944 are taken, 2013-2046 are taken - so contiguous space is not available and no lane can assume it can append from
+its last row. A lane that reads the count without the shape will plan a block and lose rows in the middle of it.
+
+Every row commit reports the id, the index it took, and this free-slot count.
