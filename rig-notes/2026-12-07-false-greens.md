@@ -1771,6 +1771,27 @@ other reason is a separate question this correction does not answer.
 of this document: a reader with a narrow view was taken for the system. Nothing was relabelled on the strength of this
 correction; the numbers above are counts, and the relabelling decision belongs to whoever owns the corpus.
 
+### The red set is not 90 defects, it is 75: the other 15 are controls
+
+Measured 2026-12-08 on harness `a8315e4e`. The sweep's red set was being quoted as 90 cells. Read cell by cell against
+each cell's own expect keys, not its name:
+
+- **75 real red cells.**
+- **7 must-fail controls sitting in the red set that belong on the harness's `expect_fail_ran` path instead:** `3059`
+  hand.count 8, `3181` Extra Deck inverted, CONTROL 2660 Cancel-expecting-Set, CONTROL 500 attacker survives, CONTROL
+  rev_faceup Ra not in GY, MM4 false control, MM7 false control. A control whose expectation is designed to fail is
+  passing when it fails; counting it as red counts the control's success as a defect.
+- **8 must-pass controls still failing, which stay red and are counted as controls:** the four optional_cancel CONTROLS
+  (2617, 2732, 2894, 3049), DT CONTROL, the god live control, and the 3222 and 3223 RIDER CONTROLs.
+
+The two cuts overlap - the four optional_cancel controls and the god live control are also members of the twelve-cell
+zone-less act family below - so 75 + 7 + 8 = 90 partitions the red set while the family count of 12 is a different cut
+of the same cells. The number that moves is 75.
+
+**Why it moved.** The count was a count of cells the harness called RED, and a must-fail control is supposed to be RED
+until it is declared through the path that turns its failure into a pass. Nothing about the game changed; a
+denominator that included designed failures was never a defect count.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
