@@ -77,6 +77,9 @@ const IDS: Array[int] = [
 	# not have) and can_activate (the Pyro-destroy ignition), so handles() has to accept it or the router skips the card
 	# before either clause is asked.
 	3706,
+	# 3707 Masked HERO Fountain: reached through a HAND activation (reveal it in hand, Special Summon 1 HERO monster from
+	# the hand), so handles() has to accept it or the router skips the card before the clause is asked.
+	3707,
 	# 2026-12-08 (Plasma): 3683 Destiny HERO - Plasma is reached through can_normal_summon (to refuse the Normal
 	# Summon), a hand Special Summon, a Main Phase ignition and the continuous enforce pass, so handles() has to
 	# accept it or the router skips the card before any of its clauses is asked.
@@ -603,6 +606,17 @@ static func _ashened_pred(_p: int, _self_z: int) -> Callable:
 		if zz < 0 or zz >= 5 or idx == 0 or not CustomDuelOps.is_face_up(d, pl, zz):
 			return false
 		return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 4
+
+
+## Masked HERO Fountain (3707) clause 1: "You can reveal this card in your hand; Special Summon 1 'HERO' monster from
+## your hand in Defense Position." "HERO" is CustomDuelOps.HERO_IDS, the curated list name_matches already resolves for
+## the bare string "hero", so a card whose printed name merely contains the letters (Skyscraper 2 - Hero City 2646, A
+## Hero Emerges 3108) is not offered. 3707 is not in HERO_IDS, so it cannot summon itself; the id check below is belt
+## and braces for the day it is added.
+static func _fountain_hero_hand(duel, p: int) -> int:
+	var fh_pred := func(d, idx, _s) -> bool:
+		return idx != 0 and CustomDuelOps.raw_id(d, idx) != 3707 and CustomDuelOps.name_matches(d, idx, "hero")
+	return CustomDuelOps.choose_pile_card(duel, p & 1, CustomDuelOps.LOC_HAND, fh_pred, true)
 
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
@@ -1184,6 +1198,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.can_opt(duel, p, 3209, 0) and _dhs_ready(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0
 	if cid == 3612 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Vision HERO Vyon: banish 1 HERO from the GY -> add 1 Polymerization from the Deck
 		return CustomDuelOps.can_opt(duel, p, 3612) and _vyon_gy_hero_index(duel, p) >= 0 and _vyon_poly_deck_index(duel, p) >= 0
+	if cid == 3707 and loc == CustomDuelOps.LOC_HAND: # Masked HERO Fountain clause 1: reveal this card, Special Summon 1 HERO monster from the hand in Defense Position
+		# The reveal is not a state this engine carries (the hand is private to the router), so it is a no-op and the
+		# summon is the whole measurable effect. Once per turn, by the printed clause. Clause 2 - "If this card is sent
+		# to the GY by card effect, or to activate a card effect: You can Set 1 'Mask Change' from your Deck or GY" - is
+		# a NAMED GAP: Mask Change is in no table in this tree, so that search could only ever find nothing.
+		return CustomDuelOps.can_opt(duel, p, cid, 0) and _fountain_hero_hand(duel, p) >= 0
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield: send this card from the hand to the GY while you control a "Heroic" monster
 		return _heroic_faceup_count(duel, p) > 0
 	return false
@@ -1211,6 +1231,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, partner_i)
 					CustomDuelOps.draw(duel, p, 2))
 			CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة ووحش بطل المصير من المقبرة؟", "Desterrar esta carta y 1 monstruo Destiny HERO del Cementerio?", "Banish this card and 1 Destiny HERO monster from your GY?"), cel2_run)
+		return
+	if cid == 3707 and loc == CustomDuelOps.LOC_HAND: # Masked HERO Fountain clause 1
+		# Summon the HERO monster in Defense Position. The cost is the reveal, which this engine does not carry as state;
+		# the once-per-turn marker is written before the summon so a refused summon cannot be retried.
+		CustomDuelOps.mark_opt(duel, p, cid, 0)
+		var fh_i: int = _fountain_hero_hand(duel, p)
+		if fh_i >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, fh_i, p, true, true)
 		return
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield
 		# "You can send this card from your hand to the GY while you control a "Heroic" monster; for the rest of this

@@ -721,3 +721,45 @@ passcode check there is OWED and is not closed by a local PASS.
 
 **Measured at the row's commit:** prop_gate PASS rows=863 monsters=545 non_monsters=318 failures=0; whole-pool
 ctype != type_id 0 rows; pool gate PASS pool=1977 reachable=1971 expected=1971; 69 free index values under 0x7fe.
+
+## 18. 3707 Masked HERO Fountain: the hand Special Summon, and a control that cannot discriminate before the change (2026-12-08)
+
+**Row.** id 3707 from the ship lane, index 1902. Passcode 66206748, WATER Level 4 Warrior 1000/1400, type_id 15.
+prop 1760872588 from the row's own fields: class 1, race 15, level 4, attribute 3 (WATER). The attribute code was
+measured off 39 landed WATER rows rather than assumed, and both earlier rows' props were re-derived before the formula
+was used again. Art `ad_66206748.webp`.
+
+**What is built.** Clause 1: "You can reveal this card in your hand; Special Summon 1 'HERO' monster from your hand in
+Defense Position." "HERO" resolves through `CustomDuelOps.HERO_IDS`, the curated list `name_matches` already answers for
+the bare string "hero", so cards whose printed names merely contain the letters (2646 Skyscraper 2 - Hero City, 3108 A
+Hero Emerges) are not offered. The reveal is not a state this engine carries, so it is a no-op; the summon is the effect.
+
+**Cells** (`game/tests/duel_harness/hero97_fountain.json`):
+1. measurement: 3707 and 2561 Elemental HERO Neos in the hand, empty field. Neos arrives in zone 0 AND the cell asserts
+   `p0.atkpos.0` is false, because "in Defense Position" is a separate claim from "a monster arrived".
+2. control: same hand size, but the other monster is 2815 Molten Behemoth, a Pyro with no HERO name, and the activation
+   must be refused.
+
+**The honest part about the control.** With the handler stashed, the measurement cell is RED and the control cell is
+GREEN: without a handler every activation is refused, so the control cannot discriminate on the unpatched tree. It
+discriminates against a HANDLER whose filter accepts any monster, which is the defect it exists to catch, and it is the
+first cell in this lane whose red-before comes from the measurement side alone.
+
+**Hand counts.** The harness fills the rest of a declared hand with filler cards (2521/2522), so these cells assert
+membership by id (`p0.hand.has:<id>`) rather than `p0.hand.count`. The first draft asserted counts and read 6 where it
+expected 2 - the cells were right and the expectations were wrong.
+
+**Named gap.** Clause 2, "If this card is sent to the GY by card effect, or to activate a card effect: You can Set 1
+'Mask Change' from your Deck or GY", needs Mask Change, which is in no table in this tree. It goes on the never-built
+list. (The same absence is why 3625 Masked HERO Dian cannot be Mask Change'd in.)
+
+**Open question for the HERO_IDS table, not fixed here.** 3707 is not in `CustomDuelOps.HERO_IDS`, and neither are the
+Evil HERO rows this lane landed (3705 Evil HERO Infernal Gainer). A card that searches "HERO" will therefore not find
+them. That is a shared constant read by every HERO search in the tree, so it is not this lane's to widen mid-row; it is
+reported with the count instead.
+
+**Measured at the row's commit:** prop_gate PASS rows=864 monsters=546 non_monsters=318 failures=0; whole-pool
+ctype != type_id 0 rows; pool gate PASS pool=1978 reachable=1972 expected=1972; 68 free index values under 0x7fe.
+
+**Passcode.** Checked against THIS TREE's tables only. The merge-time check against the shipping tree is the ship lane's
+and remains OWED.
