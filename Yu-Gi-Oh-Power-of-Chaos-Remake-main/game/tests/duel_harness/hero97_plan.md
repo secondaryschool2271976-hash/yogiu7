@@ -420,3 +420,34 @@ CustomDuelOps.zflags(...).get(key, false) (duel_harness.gd, the "zflag" reader),
 p0.zflag.1.max_attacks == 2 and the clear asserts the same key reads false after the granted monster leaves. The
 ignition itself is driven the way 3646 is: act {"p":0,"card":<id>,"loc":"field","z":0,"settle":true} with the target
 pick auto-resolving when there is a single legal Fiend (add list_picks only if a second legal target exists).
+
+## 12. 3645 build attempt 2: what the run taught, so attempt 3 is two edits from green
+
+The row (id 3705, index 1900) and the handler were built and measured, then reverted again because one assert in the
+grant cell could not be made true inside the run: the card was NOT banished. Everything else worked. The handler as
+measured is saved verbatim as `hero97_3645_handler.patch.txt` next to this file, and the fixture was written and run
+(grant cell + clear cell) before being removed with the row.
+
+WHAT IS NOW KNOWN, in order of how much time it saves:
+
+1. AN IDS REGISTRATION IS MANDATORY. `custom_effects_monsters_2.gd` has a list near line 60-70 of cids that
+   `handles()` accepts. Without an entry the router never calls the card and can_activate is never reached - the first
+   run printed nothing at all from inside the arm until `3705,` was added to that list. This is the trap the file's own
+   comments record for 3249, 3212, 3685.
+2. THE CARD ID IS THE INTERNAL_ID. The fixture's `card` field and the handler's `cid` are the ROW's internal_id
+   (3705), not the plan's row number (3645). The first run was rejected by PF12 for exactly this: "field holds card
+   3645 :: not in the engine's card tables".
+3. `state()` HAS NO turn_p/phase KEYS. A gate written as `st45.get("turn_p")` reads MISSING and refuses the card
+   forever (measured in the probe print). The correct accessors exist elsewhere in the file:
+   `CustomDuelOps.turn_player(duel)`, `CustomDuelOps.PHASE_M1`, `CustomDuelOps.PHASE_M2` (see the 1052 area of
+   monsters_2). Use those for the Main Phase 1 window.
+4. THE GRANT WORKS. With the IDS entry and no phase gate, `p0.zflag.1.max_attacks == 2` and
+   `p0.zflag.1.gainer_grant == 3696` both PASSED after activating the effect: the target predicate found the Fiend, the
+   marker and the count landed on the target's zone.
+5. THE COST STEP IS THE ONLY BROKEN PIECE. `CustomDuelOps.banish_zone(duel, p, g45_z)` did not banish the card -
+   `p0.banish.has == 3705` came back null. Next step is to read `static func banish_zone` for its real signature (it
+   may take a location, or an index rather than a zone) and use that; the rest of the resolve body needs no change.
+6. THE CLEAR CELL AS WRITTEN DOES NOT PROVE ANYTHING YET. Planting `gainer_grant`/`max_attacks` through the act's
+   `zflag` list and playing out an auto_turn p:1 battle left the Fiend alive (`p0.gy.has == 3696` null), so the leave
+   never happened and the sweep was never exercised. Either the 0-ATK Fiend is not what 3696 is, or the AI did not
+   attack that zone. Check the card's real ATK and force the attack explicitly before trusting that cell.

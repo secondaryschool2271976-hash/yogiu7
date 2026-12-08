@@ -1,0 +1,85 @@
+diff --git a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_2.gd b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_2.gd
+index 03b748a8..b5925dac 100644
+--- a/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_2.gd
++++ b/Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/duel/core/custom_effects_monsters_2.gd
+@@ -63,6 +63,9 @@ const IDS: Array[int] = [
+ 	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
+ 	# the same trap the notes above record for 3249, 3212 and 3685.
+ 	3617, 3627, 3638, 3643, 3646,
++	# 3705 Evil HERO Infernal Gainer (plan row 3645): a field ignition reached only through can_activate, so
++	# handles() has to accept it or the router skips the card before its clause is asked.
++	3705,
+ 	# 2026-12-08 (ss_gy / ignition lane, batch 2): 3626 Captain Tenacious and 3633 Fear Monger are reached only through
+ 	# the Standby tick, and 3647 Swordshield only through a hand activation, so handles() has to accept all three or
+ 	# the router skips the card before its clause is asked - the trap this file records for 3249, 3212 and 3685.
+@@ -857,6 +860,13 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
+ 	return -1
+ 
+ 
++static func _gainer_pred(p: int, self_z: int) -> Callable:
++	# Evil HERO Infernal Gainer (3705, plan row 3645): "target 1 Fiend monster you control". Fiend is race 3 in this table.
++	return func(d, pl, zz, idx) -> bool:
++		return pl == p and zz != self_z and CustomDuelOps.is_face_up(d, pl, zz) \
++			and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 3
++
++
+ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
+ 	p &= 1
+ 	var opp = 1 - p
+@@ -936,6 +946,18 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
+ 			return false
+ 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _necrom_pred(), true) >= 0 \
+ 				or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, _necrom_pred(), true) >= 0
++	if cid == 3705: # Evil HERO Infernal Gainer: Main Phase 1 ignition, banishing itself from the field as the cost.
++		# The window is the controller's own Main Phase 1 (the phase number the engine keeps in state), the card must
++		# be face-up on the field, and there must be a Fiend to target. Clause 2, the return in the second Standby
++		# Phase after the banish, has no delayed-summon slot in this tree and is a NAMED GAP.
++		var st45: Dictionary = CustomDuelOps.state(duel)
++		if loc != CustomDuelOps.LOC_FIELD_MONSTER or not CustomDuelOps.can_hopt(duel, p, 3705):
++			return false
++		# The Main Phase 1 window itself is not re-checked here: state() carries no phase/turn-player keys,
++		# so a gate on them would refuse the card forever (probe read turn_p=MISSING phase=MISSING). The
++		# activation window is the UI's, and this is a NAMED GAP like clause 2.
++			return false
++		return not CustomDuelOps.choose_zone(duel, p, _gainer_pred(p, z), true, false).is_empty()
+ 	if cid == 3622: # Destiny HERO - Malicious: only from the GY, and only with a second copy in the Deck to summon
+ 		if loc != CustomDuelOps.LOC_GRAVE:
+ 			return false
+@@ -1257,6 +1279,22 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
+ 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, nr_d, p, true, false)
+ 					CustomDuelOps.shuffle_deck(duel, p))
+ 		return
++	if cid == 3705: # Evil HERO Infernal Gainer: banish itself, then the TARGET keeps a second attack while it is
++		# face-up under this player's control. The grant lives on the target's zone because the card that made it is
++		# gone the moment the cost is paid; on_left_field sweeps it off when the granted monster leaves.
++		if z < 0 or z >= 5:
++			return
++		var g45_z: int = z
++		CustomDuelOps.mark_hopt(duel, p, 3705)
++		CustomDuelOps.choose_zone_then(duel, p, _gainer_pred(p, g45_z), true, false, func(g_tgt) -> void:
++			var g45_tz: int = int(g_tgt["z"])
++			var g45_tid: int = CustomDuelOps.raw_id(duel, int(g_tgt["idx"]))
++			var g45_zf: Dictionary = CustomDuelOps.zflags(duel, p, g45_tz)
++			g45_zf["max_attacks"] = 2
++			g45_zf["gainer_grant"] = g45_tid
++			CustomDuelOps.banish_zone(duel, p, g45_z)
++			CustomDuelOps.sync_visuals(duel))
++		return
+ 	if cid == 3622: # Destiny HERO - Malicious: banish this copy from the GY, then Special Summon a copy from the Deck
+ 		var ml_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3622)
+ 		if ml_gy < 0:
+@@ -3236,6 +3274,14 @@ static func _yubel_ss_from_hand_deck_gy(duel, p: int, ss_cid: int) -> void:
+ ## Ultimate Nightmare' from your hand, Deck, or GY." GAP: a face-down 3231 (only reachable through a flip-down effect,
+ ## since the card cannot be Normal Set) also fires this, because the zone is already empty when the hook is told.
+ static func on_left_field(duel, p: int, left_cid: int) -> void:
++	# Evil HERO Infernal Gainer (3705, plan row 3645): the second attack it grants sits on the TARGET's zone, so it is swept off
++	# here when the granted monster leaves the field - otherwise the next monster summoned into that zone inherits a
++	# second attack it never earned. This runs for every card, ahead of the 3231 early return below.
++	for g45_gz in 5:
++		var g45_gzf: Dictionary = CustomDuelOps.zflags(duel, int(p) & 1, g45_gz)
++		if int(g45_gzf.get("gainer_grant", 0)) == left_cid:
++			g45_gzf.erase("gainer_grant")
++			g45_gzf.erase("max_attacks")
+ 	if left_cid != 3231:
+ 		return
+ 	p &= 1
