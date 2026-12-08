@@ -176,6 +176,10 @@ var _no_dialog := false
 ## nothing tested, so it is charged at scenario end rather than passing quietly.
 var _no_dialog_consulted := false
 var _dlg_map := {}
+## Setup-phase response clear, counted per cell so a green that needed a clear is visible on the verdict line
+## and not only in the cell log (parent ruling 2026-12-08: an instrument fix must not be a blindfold).
+var _setup_clears_here: int = 0
+var _setup_clear_total: int = 0
 var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this scenario has answered
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
 var _nsummon: int = -1  # mask on the Gate itself (fmenu), asserted as p0.nsummon
@@ -2147,7 +2151,7 @@ func _run() -> void:
 			_cell_verdict = "RED"
 		_verdict_names[_sc_name] = true
 		# controls_broken is counted by _cell_bucket at the verdict below
-		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before])
+		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here])
 	# A run that executed nothing, or asserted nothing, must not read as green (an unknown top-level key, a wrong
 	# --only filter or an expect-less sweep file all used to print "0 failed" and exit 0). Strict fails them;
 	# --lenient keeps them runnable as observation-only reports.
@@ -2682,6 +2686,26 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	for w in warns:
 		print("  warn: ", w)
 	_idle(duel, 4000)
+	# The setup idle is where the engine raises its own opening-phase response message (type 1, msg 204,
+	# response_prompt true) while the board is still being dealt. Every act then starts with that message
+	# standing, and a cell that measures what the ACT does ends up reporting the setup's message as an open
+	# prompt at cell end - seven Quick-Play cells in the sweep did exactly that, and none of them was a card.
+	# Clearing it here is the same clear the per-cell clear_engine_dialog key does, once, for every act; a
+	# dialog carrying custom_yes is a card's own prompt and is never cleared.
+	# SETUP PHASE ONLY: this runs once per scenario, after the board is applied and before any act dispatches, so a
+	# dialog still open after the act is the act's and is never touched here - that cell stays RED with PROMPT LEFT OPEN.
+	# IDENTITY CHECKED: only the engine's own opening-phase response message is cleared (type 1, msg 204, response_prompt
+	# true). A dialog the engine raised in response to something carries a different msg and is left standing, and a
+	# dialog carrying custom_yes is a card's own prompt and is never cleared.
+	_setup_clears_here = 0
+	var _sd_v: Variant = duel.get("dialog_open") if duel != null else null
+	if typeof(_sd_v) == TYPE_DICTIONARY and not (_sd_v as Dictionary).is_empty():
+		var _sd: Dictionary = _sd_v
+		if int(_sd.get("type", -1)) == 1 and int(_sd.get("msg", -1)) == 204 and bool(_sd.get("response_prompt", false)) and not _sd.has("custom_yes"):
+			_setup_clears_here += 1
+			_setup_clear_total += 1
+			print("  HARNESS cleared the setup's engine response dialog (type 1 msg 204): ", str(_sd).substr(0, 120))
+			duel.dialog_open = {}
 	_sp["setup"] = Time.get_ticks_msec()
 	# Banished cards: move from deck to banish after the deal.
 	# Joey's scenario loader ignores grave, and its engine indexes players the other way round, so the
