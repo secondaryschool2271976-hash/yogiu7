@@ -1039,8 +1039,8 @@ replaces `"card": 2780` with `"card": 37` in exactly four places, three in `nati
 `native_st_overblock.json`, alongside changes to `ctl_contact_fusion_press.json` and `probe_1059_share_the_pain.json`. It is
 an ancestor of `045f9d30` ("feat(preflight): allow_st_zone_monster", the tip of the re-cut branch this clone can fetch) and
 not an ancestor of `2c739d39`, where both files still carry the 2780 boards. The measurement base `a8315e4e` is `6053f299`,
-which predates all three. Still reported rather than read: that `f91073b2` is an ancestor of the repair lane's HEAD
-`4be281f7`, which is not an object here. The hedge stays until that branch is pushed.
+which predates all three. No longer reported: the repair branch is published, `origin/rec-2c739d39` at `434ca10d`, one commit past `4be281f7`,
+and `f91073b2` is an ancestor of both - read here, so the hedge is gone.
 
 **The line that generalises, and it belongs beyond these fixtures:** a correction list written against one tree can name a
 defect another tree has already fixed. Every such list has to carry the base it was read on, or the next reader cannot tell a
@@ -2002,6 +2002,13 @@ above seen from the other side: a cell that tests a return-to-Deck effect must n
 `deck.has:3212` true, `field.0` empty, `field.1 == 2555`, no zone assertion for the summoned monster, and its `answers`
 declaration dropped because no window opens on that path.
 
+**And on the repair branch, 3212 is still unfalsifiable.** At `434ca10d` the cell no longer uses `deck_only`: it declares
+2555 in `deck_top`, puts 3212 on the field, and asserts `deck.has:3212` true. The default branch appends field entries as well
+as the `deck_only` branch does, so the harness still puts 3212 in the deck by construction and the assertion still cannot
+fail. The measurement that closed the cell - Spirit off zone 0, Avian at zone 1, Spirit on top, deck count 41 - is a real
+reading of the board, but it is not what the assertion tests. Before anyone records 3212 as closed, that cell needs an
+assertion the append cannot satisfy: the deck count, or the top of the deck.
+
 **Version skew: the flaw is in the harness these numbers came from, and gone from the merged one.** The append is in both
 deck branches of `a8315e4e`, the build-100 harness every measurement in this document was read on (`:2597-2606` for
 `deck_only`, `:2608-2614` for the default branch). It is removed in the merged harness, `origin/merge/union-squashed` at
@@ -2009,8 +2016,12 @@ deck branches of `a8315e4e`, the build-100 harness every measurement in this doc
 grave, `deck_top` and `banish`, with a note saying why - the placement manufactures the card from its id
 (`duel_port_a.gd:334`) instead of taking an entry out of a pile, so a placed card was never a deck member. The same file says
 `deck.count` and every `deck.has:` are honest now. The flaw therefore belongs to the revision the corpus was measured on and
-not to the merged one (it is still there at `045f9d30`, three appends, harness md5 `a1d935b4`, so the fix lives only in the
-merge branch), and **the marking of the cells above stands until they are re-measured on the merged harness.** Anyone
+not to the merged one. There are three revisions in play and only the merge branch has the append removed: build 448 at
+`045f9d30` (harness md5 `a1d935b4`) has it, and so does the repair branch's tip `434ca10d` (harness md5 `79f96d15`, 13399
+lines) - three appends, and no "NO FIELD ENTRIES IN THE DECK" note, read at both. **So a cell green on the repair branch is
+exposed to this too.** At that tip 28 cells carry a `deck.has`, and two of them use `deck_only` with a card on the field, the
+shape the append poisons: `core_regression`'s "CONTROL for the Brain Controller cell" and `probe_fu_hook`'s
+"FU-HOOK-2560" - neither of which was measured in the 560. and **the marking of the cells above stands until they are re-measured on the merged harness.** Anyone
 reading these numbers later needs to know which revision produced them: `a8315e4e`.
 
 **It was inside the measured set, and no green has been shown to rest on it.** Sixteen top-level fixture files in
