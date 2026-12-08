@@ -889,6 +889,22 @@ ran the act - either a `_note_dlg_use` call on the non-auto drivers or the same 
 is already counted. Until then the log scan is the only instrument that sees this shape, and it sees it only in the print
 shapes it knows.
 
+### What the fix looks like, and what the gap costs
+
+Three parts, for the merge lane, none of them built by me:
+
+1. THE CHARGE MUST NOT DEPEND ON THE ACT KIND. Either move the unused-answer note out of the auto_dlg call sites so every
+driver ends a cell through it, or add a pre-flight that flags any cell whose `dlg_ans` declaration the act kind it uses
+can never exercise - the way `!! PICK_IDS UNUSED` already does for picks at `a8315e4e:1967`, which names the cells whose
+declared `pick_ids` no picker ever took. The second is the cheaper and the more honest: it names the cell before the run
+rather than charging it after.
+2. THE SUPPLIED BANNER MUST NOT PRINT FOR A CELL WHOSE WINDOW NEVER OPENED, or it must stop claiming that the cell
+answers a prompt (`a8315e4e:3124`, proposed wording in the previous subsection).
+3. NOTHING IN THIS FINDING COSTS A VERDICT. AB3, AB4 and AB5 are RECORD cells with `asserted+0`: no claim rested on the
+unused answer, so no green was false and no red was missed. What it costs is the instrument's credibility, which is
+worse - a reader who learns that a declared answer can go unused in silence stops believing the charge when it does fire.
+**A gap that changes no verdict is still a gap, because the next one might.**
+
 ### The denominator, as it stands
 
 6 fixtures of the 276 that declare an answer key, run on the clean shipped tree. Cells scanned 8; cells declaring
