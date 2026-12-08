@@ -42765,6 +42765,48 @@
    "prop": 1224032396,
    "frame_type": "effect",
    "card_shape": "effect"
+  },
+  {
+   "index": 1898,
+   "internal_id": 3702,
+   "password": "71549257",
+   "names": {
+    "eng": "Heroic Challenger - Knuckle Sword",
+    "ara": "المتحدي البطولي - النصل القاطع"
+   },
+   "descriptions": {
+    "eng": "If you control a \"Heroic\" monster, except a Level 1 monster: You can Special Summon this card from your hand. If this card is Normal or Special Summoned: You can target 1 other Warrior monster you control with a Level; the Level of that monster or this card becomes the Level of the other, also you cannot declare an attack for the rest of this turn, except with Xyz Monsters. You can only use each effect of \"Heroic Challenger - Knuckle Sword\" once per turn.",
+    "ara": "إذا كنت تتحكم بوحش \" بطولي \"، ليس من المستوى 1: يمكنك استدعاء هذه البطاقة بشكل خاص من يدك. إذا استُدعِيَت هذه البطاقة بشكل عادي أو خاص: يمكنك استهداف وحش محارب 1 تتحكم به؛ يُصبح مستوى ذلك الوحش أو مستوى هذه البطاقة بمُستوى الآخر، أيضًا لا يمكنك إعلان هجوم لبقية هذا الدور، إلا بوحوش الإكسيز. يمكنك فقط استخدام كل تأثير لـ\" المتحدي البطولي - النصل القاطع \" مرة كل دور."
+   },
+   "atk": 600,
+   "defense": 200,
+   "level": 1,
+   "attribute": "earth",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "image": "ad_71549257.webp",
+   "prop": 2733930516,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": [
+    "effect"
+   ],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
   }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"

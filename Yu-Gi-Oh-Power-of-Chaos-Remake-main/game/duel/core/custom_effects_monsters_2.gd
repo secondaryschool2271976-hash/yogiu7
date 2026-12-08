@@ -58,6 +58,7 @@ const IDS: Array[int] = [
 	# gate): without an IDS entry handles() is false and the router skips the card before its clause is asked - the
 	# same trap the notes above record for 3249, 3212 and 3685.
 	3613, 3618, 3625, 3695, 3696,
+	3702, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
 	# 2026-12-08 (summon-primitive lane). Each of these is reached through can_activate, can_special_summon or a
 	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
 	# the same trap the notes above record for 3249, 3212 and 3685.
@@ -564,6 +565,22 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		# so the refusal was true for the wrong reason. With the entry it is reached (probed 2026-12-07) and refuses
 		# because of the Mask Change condition.
 		return false
+	if cid == 3702:
+		# Heroic Challenger - Knuckle Sword: "If you control a 'Heroic' monster, except a Level 1 monster: You can
+		# Special Summon this card from your hand." The except clause is about the monster you CONTROL, not about
+		# this card, which is itself Level 1.
+		# Clause 2 is NOT implemented and is recorded here rather than faked: swapping the Level of this card and
+		# another Warrior you control needs an "only Xyz monsters may attack this turn" flag the engine does not
+		# carry, and a card does not get to invent one.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		for ks_z in 5:
+			var ks_idx: int = CustomDuelOps.zone_idx(duel, p, ks_z)
+			if ks_idx != 0 and CustomDuelOps.is_face_up(duel, p, ks_z) \
+					and CustomDuelOps.name_matches(duel, ks_idx, "heroic") \
+					and CustomDuelOps.monster_level(duel, ks_idx) != 1:
+				return true
+		return false
 	if not CustomDuelOps.ss_route_ok(duel, cid): # 3231 by Yubel, 3234 by Yubel - Terror Incarnate
 		return false
 	if CustomLegendary.handles(cid):
@@ -761,6 +778,12 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
+		3702: # Heroic Challenger - Knuckle Sword: the hand Special Summon its gate above allows, placed like the
+			# other condition-summoned cards (3028 Guardian Grarl, 3695 Dead-End Prison).
+			var ks_sz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if ks_sz >= 0:
+				on_summon_or_flip(duel, p, ks_sz, cid, "special")
+			return ks_sz
 		3617: # Evil HERO Toxic Bubble: from the hand in Attack Position, placed like the other condition-summoned cards.
 			var tb_z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if tb_z >= 0:
