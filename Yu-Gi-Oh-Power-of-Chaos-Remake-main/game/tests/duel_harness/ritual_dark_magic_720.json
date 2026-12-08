@@ -39,7 +39,7 @@
    }
   },
   {
-   "name": "CONTROL 720 with no named monster in hand: nothing is summoned",
+   "name": "CONTROL 720 with no named monster in hand: the engine must NOT offer Activate",
    "hand": [
     [
      720,
@@ -64,7 +64,8 @@
       "list_ans": 0,
       "dlg_ans": 1,
       "ui_ans": 0,
-      "frames": 120
+      "frames": 120,
+      "expect_mask_set": true
      }
     ]
    },
@@ -143,6 +144,42 @@
    "expect": {
     "p0.field.0": 2966,
     "p0.grave.has:2904": true
+   }
+  },
+  {
+   "name": "GENERALITY 669 Black Luster Ritual with no Black Luster Soldier in hand: is the offer also made and the Spell spent?",
+   "hand": [
+    [
+     669,
+     82,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 669,
+    "loc": "hand",
+    "frames": 400,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 669,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "expect_mask_set": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:669": true,
+    "p0.field.0": 0
    }
   }
  ]
