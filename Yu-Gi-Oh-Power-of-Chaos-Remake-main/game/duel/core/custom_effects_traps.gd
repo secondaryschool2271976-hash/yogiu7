@@ -15,9 +15,72 @@ const IDS: Array[int] = [
 	3037, 3040, 3041, 3042, 3044, 3067, 3068, 3073, 3075, 3077,
 	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173, 3513,
 	3102, 3103, 3104, 3105, 3106, 3107, 3108, 3131, 3163, 3164, 3165, 3167, 3168, 3169, 3172, 3173,
-	3283, 3286, 3288, 3289, 3291, 3297, 3313,
+	3283, 3286, 3288, 3289, 3291, 3297, 3313, 3684,
 ]
 
+
+# Hero's Rule 2 (3684) negates a Spell, Trap or Effect Monster effect that TARGETS a card(s) in the
+# Graveyard. Measured on this engine: at chain_negate time the responding chain entry records no target
+# at all (tp=-1 tz=-1, target byte low bits 2 rather than 1) for Monster Reborn 1008, Premature Burial
+# 1160 and Call of the Haunted 1095 alike - the target is chosen later, during resolution. So there is
+# no signal to read and this is a CURATED list, not a measurement. It fails closed: an activation whose
+# card is not named here is REFUSED, so a card missing from the list is never wrongly negated, and every
+# entry carries the printed clause that puts it here. Add to it only with the clause in hand.
+const GY_TARGET_CARDS := {
+	2506: "Amulet Dragon - target 1 Spellcaster monster in your GY",
+	2535: "Cyber Dragon Nachster - target 1 Machine monster with 2100 ATK or DEF in your GY",
+	2544: "Dark Magician of Chaos - target 1 Spell in your GY",
+	2569: "Elemental HERO Thunder Giant - Voltic Thunder - target 1 'Elemental HERO' monster in your GY",
+	2605: "Mayakashi Metamorphosis - target 1 of your 'Mayakashi' monsters that is banished or in your GY",
+	2612: "Millennium Seeker - target 1 monster in your opponent's GY",
+	2621: "Obliterate!!! - target 1 'Forbidden One' monster or 'Exodia' card in your GY",
+	2646: "Skyscraper 2 - Hero City - target 1 'Elemental HERO' monster in your GY",
+	2736: "The Puppet Magic of Dark Ruler - Target 1 Fiend monster in your GY",
+	2766: "Soul Demolition - targets 1 monster in their opponent's GY",
+	2786: "The Warrior Returning Alive - Target 1 Warrior monster in your GY",
+	2793: "Book of Life - Target 1 Zombie monster in your GY",
+	2824: "Rite of Spirit - Target 1 'Gravekeeper's' monster in your GY",
+	2855: "Gravekeeper's Chief - target 1 'Gravekeeper's' monster in your GY",
+	2856: "Pharaoh's Treasure - target 1 card in your GY",
+	2917: "Hidden Spellbook - Target 2 Spell Cards in your Graveyard",
+	2918: "Double Spell - target 1 Spell in your opponent's GY",
+	2957: "Miracle Restoring - target 1 'Dark Magician' or 'Buster Blader' in your GY",
+	2963: "Autonomous Action Unit - target 1 monster in your opponent's Graveyard",
+	3005: "Fairy of the Spring - Target 1 Equip Spell Card in your Graveyard",
+	3013: "Spell Reproduction - target 1 Spell in your GY",
+	3042: "Archfiend's Roar - target 1 'Archfiend' monster in your GY",
+	3057: "Desrook Archfiend - target that 'Terrorking Archfiend' in your GY",
+	3061: "Dark Scorpion - Meanae the Thorn - Target 1 'Dark Scorpion' card in your GY",
+	3062: "Guardian Elma - target 1 appropriate Equip Spell Card in your Graveyard",
+	3064: "Keldo - Target 2 cards in your opponent's GY",
+	3065: "Des Feral Imp - Target 1 card in your GY",
+	3127: "Lord Poison - Target 1 Plant monster in your GY",
+	3131: "Red-Eyes Spirit - Target 1 'Red-Eyes' monster in your GY",
+	3133: "Red-Eyes Alternative Black Dragon - target 1 Level 7 or lower 'Red-Eyes' monster in your GY",
+	3137: "Return of the Dragon Lords - Target 1 Level 7 or 8 Dragon monster in your GY",
+	3138: "The Black Stone of Legend - target 1 Level 7 or lower 'Red-Eyes' monster in your Graveyard",
+	3142: "Red-Eyes Wyvern - target 1 'Red-Eyes' monster in your GY",
+	3143: "Dark Factory of Mass Production - Target 2 Normal Monsters in your Graveyard",
+	3158: "Elemental HERO Ocean - target 1 'HERO' monster you control or in your Graveyard",
+	3165: "Hero Blast - Target 1 'Elemental HERO' Normal Monster in your Graveyard",
+	3170: "Fifth Hope - Target 5 'Elemental HERO' cards in your Graveyard",
+	3185: "Heroic Envoy - target 1 'Heroic' card in your GY",
+	3186: "Double Hero Attack - Target 1 'HERO' Fusion Monster in your GY",
+	3263: "Elemental HERO Core - target 1 Level 8 or lower 'Elemental HERO' Fusion Monster in your Graveyard",
+	3269: "Elemental HERO Flash - target 1 Normal Spell Card in your Graveyard",
+	3271: "Elemental HERO Liquid Soldier - target 1 Level 4 or lower 'HERO' monster in your GY",
+	3273: "Elemental HERO Solid Soldier - target 1 'HERO' monster in your GY",
+	3289: "Magistery Alchemist - target 1 'HERO' monster in your GY",
+	3293: "Neo Space Connector - target 1 'Neo-Spacian' monster or 1 'Elemental HERO Neos' in your GY",
+	3298: "O - Oversoul - Target 1 'Elemental HERO' Normal Monster in your Graveyard",
+	3315: "Wroughtweiler - Target 1 'Elemental HERO' card and 1 'Polymerization' in your Graveyard",
+	3500: "Legendary Knight Timaeus - targeted for an attack: You can target 1 Spell in your GY",
+	3501: "Legendary Knight Critias - targeted for an attack: You can target 1 Trap in your GY",
+	3502: "Legendary Knight Hermos - targeted for an attack: You can target 1 Effect Monster in your GY",
+	1008: "Monster Reborn - Select 1 Monster Card from either your opponent's or your own Graveyard",
+	1095: "Call Of The Haunted - Select 1 monster from your Graveyard and Special Summon it",
+	1160: "Premature Burial - Select 1 Monster Card from your Graveyard, Special Summon it",
+}
 
 static func handles(cid: int) -> bool:
 	return cid in IDS
@@ -54,6 +117,10 @@ static func can_activate(duel, p: int, cid: int, loc: int, _z: int, ctx: Diction
 		3289: # Magistery Alchemist: 4 HERO monsters in the GY and/or face-up field, and 1 HERO left in the GY to Summon
 			return CustomDuelOps.can_opt(duel, p, 3289) and CustomDuelOps.free_monster_zone(duel, p) >= 0 \
 					and _magistery_ok(duel, p)
+		3684: # Hero's Rule 2: negate the activation of a Spell, Trap or Effect Monster effect that targets a card
+			# in the Graveyard. The chain entry records no target at activation time (see GY_TARGET_CARDS), so this
+			# reads the curated list and fails CLOSED: a card not named there is refused, never allowed by default.
+			return ev == "chain_negate" and GY_TARGET_CARDS.has(int(ctx.get("chain_cid", 0)))
 		3283: # Feather Wind: negate the activation of a Spell/Trap while a face-up Elemental HERO Avian is controlled
 			return ev == "chain_negate" and (bool(ctx.get("is_spell", false)) or bool(ctx.get("is_trap", false))) \
 					and CustomDuelOps.has_faceup_id(duel, p, 2555)
@@ -377,6 +444,9 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var ma_attrs: Array = []
 			_magistery_banish_pick(duel, p, 4, ma_attrs, func() -> void:
 				_magistery_summon_target(duel, p, ma_attrs))
+			return true
+		3684: # Hero's Rule 2: negate that activation and destroy the card
+			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)
 			return true
 		3283: # Feather Wind
 			CustomDuelOps.negate_chain_entry(duel, int(ctx.get("target_link", 0)), true)

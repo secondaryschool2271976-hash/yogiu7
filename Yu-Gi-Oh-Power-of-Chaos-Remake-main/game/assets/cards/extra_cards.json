@@ -41946,6 +41946,45 @@
    "card_shape": "effect",
    "custom_effect": true
   }
+,
+  {
+   "index": 2020,
+   "internal_id": 3684,
+   "password": "85854214",
+   "names": {
+    "eng": "Hero's Rule 2",
+    "ara": "قاعدة البطل 2"
+   },
+   "descriptions": {
+    "eng": "Negate the activation of a Spell, Trap, or Effect Monster's effect that targets a card(s) in the Graveyard, and destroy it.",
+    "ara": "ألغِ تفعيل بطاقة سحر أو فخ أو تأثير وحش يستهدف بطاقة (ـات) في المقبرة، ودمره."
+   },
+   "games": [
+    "yugi",
+    "kaiba",
+    "joey"
+   ],
+   "pack": 7,
+   "image": "ad_85854214.webp",
+   "effect_alias": 0,
+   "abilities": [],
+   "divine": false,
+   "series": [],
+   "atk": 0,
+   "defense": 0,
+   "level": 0,
+   "attribute": "trap",
+   "type_id": 21,
+   "kind_bits": 0,
+   "category": "trap",
+   "prop": 22151168,
+   "subcategory": "counter",
+   "classifications": [],
+   "monster_card_types": [],
+   "frame_type": "trap",
+   "card_shape": "trap_counter",
+   "custom_effect": true
+  }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

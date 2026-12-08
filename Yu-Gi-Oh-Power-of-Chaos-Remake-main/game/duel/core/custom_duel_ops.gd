@@ -6282,6 +6282,14 @@ static func pick_was_negated(duel, p: int, z: int) -> bool:
 	return int(d.get("seq", -1)) == int(st.get("resolution_seq", 0)) and int(d.get("p", -1)) == (p & 1) and int(d.get("z", -1)) == z
 
 
+## "Does this chain entry's activation target a card in the Graveyard?" - Hero's Rule 2 (3684).
+## The Core chain entry keeps its target as a player byte and a LOCATION byte, and duel_mem.gd names the
+## locations: 0-10 are the field zones, then LOC_HAND 11, LOC_FUSION 12, LOC_DECK 13, LOC_GRAVE 14,
+## LOC_BANISH 15. build_core_ctx reads these same bytes for the link it is building but keeps only field
+## targets (target_p/target_z for z < 5, targets_1_st for 5..9), so a Graveyard target was read and
+## dropped. This reads the entry the response is aimed at (ctx["target_link"]), not the responder's own.
+## FAILS CLOSED: no recorded target, or any location other than LOC_GRAVE, is false. A card that negates
+## something it should not is worse than a card that misses one.
 static func negate_entry_and_source(duel, entry_idx: int) -> void:
 	var st: Dictionary = state(duel)
 	if entry_idx >= 0:
