@@ -195,7 +195,7 @@ var _control := false        # --control: flip every expect and require the chec
 var _strict := true          # DEFAULT ON: a scenario that asserted nothing, or only asserted late, or carries an unknown/ignored key, is a FAILURE. --lenient restores the old report-only behaviour (--strict is still accepted).
 var _bad_keys: Array = []    # scenarios carrying keys no code reads
 var _own_checks: Array = []  # core_resp / core_link / net_negate: own internal checks, listed so they are visible in the trailer
-const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
+const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_unknown_ids", "answer", "answers", "art", "atk_tgt", "banish", "bd_gy", "block_screen", "boot", "bp", "cancel_confirms", "card", "carddb", "caster", "cc", "characterization", "choice_steps", "clear_engine_dialog", "clear_hand", "click_mask", "clicks", "confirm_answers", "confirm_decline", "dbg_eng", "deck_extra", "deck_only", "deck_top", "declare", "declare_picks", "discard_pick", "dlg_ans", "dragon", "drive", "dump_cmds", "dump_packets", "effon", "ends", "engine_game", "every", "expect", "expect_baseline_atk", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_ids_dead", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "extra", "field", "first", "fix_target_flip", "flow", "forbid_prompt_options", "frames", "fusion", "gap", "grave", "gy_post", "hand", "hook", "hook_only", "hopt_seed", "hot_seat", "jfield", "jgy", "joey_standby", "jplace", "jst", "jst_up", "kind", "lang", "list_picks", "log_confirm", "lp", "mirror_break", "name", "needs_prompt", "note", "order", "owner", "pend_ans", "phase", "phase2", "pick", "pick_ids", "pile_picks", "pool", "preequip", "pretm", "print_effect", "probe_piles", "prompt_cancel", "prompt_pick", "prompt_pick_any", "prompt_picks", "pump", "rng_seed", "seed", "set_pflags", "settle", "skip_resolve", "spell", "src_zone", "steps", "stolen_id", "summon_post", "synth", "targets", "thief_id", "transport", "trap", "turn_no", "two_step", "url", "victim", "who", "expect_a", "expect_b", "tc_window", "tc_same_side", "game", "b_busy", "chain_p", "moves_to", "mute_b", "reopen_at", "unmute_at", "close_at", "wall_ms", "trace", "click_gap", "click_val", "ss_loc", "abs_before", "act_dlg", "act_frames", "act_noclose", "act_tgt", "bat", "boost", "drv", "flip", "hand_act", "mill", "obe", "poll_stats", "pre", "resolve", "scan_names", "scan_race", "ss", "standby", "uiclick", "seed_deck40", "record_only", "record_reason", "list_ans"]
 ## Keys a cell can declare on the attack_declare act that this act never reads. The branch reads p, z and dz only, and
 ## "net" is armed before the dispatch, so net IS honoured; every other key a cell declares here is read only by the
 ## generic path, which that branch returns before. A declaration like that is a gate nobody sets, so the cell used to
@@ -3410,6 +3410,29 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var rr_s := MsvcRand.new()
 		rr_s.srand(int(sc["rng_seed"]))
 		CustomDuelOps.state(eng)["custom_rng"] = rr_s
+	if sc.has("hopt_seed"):
+		# HOPT_SEED: pre-set the once-per-turn store so a cell can make the clause REFUSE, not only assert it afterwards.
+		# Entries are [p, cid] or [p, cid, slot] in the SCENARIO player space: they go through _rp with the same key
+		# name the reader uses ("canhopt"), so a seed and a "pN.canhopt.<cid>[.<slot>]" assertion name the same player
+		# on every engine. The write is the one mark_hopt does
+		# (state(duel)["hopt"]["<p>:<cid>[:<slot>]"] = turn_number(duel)), and it is made on `duel` rather than `eng`
+		# because state() keys its dictionaries by instance id while _query reads can_hopt through `duel`: seeding `eng`
+		# on the Joey adapter would fill a dictionary nothing asserts on.
+		var hs_v: Variant = sc.get("hopt_seed")
+		if typeof(hs_v) != TYPE_ARRAY:
+			print("  !! HOPT_SEED must be an array of [p, cid] or [p, cid, slot]; got %s. Nothing was seeded, so the clause cannot refuse." % str(typeof(hs_v)))
+			failures += 1
+		else:
+			for hs_e in hs_v:
+				if typeof(hs_e) != TYPE_ARRAY or (hs_e as Array).size() < 2:
+					print("  !! HOPT_SEED entry %s is not [p, cid] or [p, cid, slot]; skipped." % str(hs_e))
+					failures += 1
+					continue
+				var hs_p: int = _rp(duel, int(hs_e[0]), "canhopt")
+				var hs_cid: int = int(hs_e[1])
+				var hs_slot: int = int(hs_e[2]) if (hs_e as Array).size() > 2 else 0
+				CustomDuelOps.mark_hopt(duel, hs_p, hs_cid, hs_slot)
+				print("  HOPT_SEED p%d (engine p%d) card %d slot %d -> canhopt now %s" % [int(hs_e[0]), hs_p, hs_cid, hs_slot, str(CustomDuelOps.can_hopt(duel, hs_p, hs_cid, hs_slot))])
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	_sp["pre_act"] = Time.get_ticks_msec()
@@ -3809,8 +3832,11 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	if act_kind == "attack_declare":
 		_attack_declare_unread(act, sc)
-		# Core: the attack-declaration hook of the monster (CustomEffectsMonsters1.on_attack_declare), e.g. 2509 destroys 1 card.
-		CustomEffectsMonsters1.on_attack_declare(eng, int(act.get("p", 0)), int(act.get("z", 0)), 1 - int(act.get("p", 0)), int(act.get("dz", -1)))
+		# Core: the engine's own attack-declaration dispatch (CustomCardEffects.on_attack_declare, custom_card_effects.gd:837),
+		# which runs battle_now bookkeeping, the can_attack gate, Monsters1.on_attack_declare, Monsters2.on_attack_declare
+		# and the Blaze Cannon follow-up. This op used to call Monsters1 directly, so a card whose trigger sits in the
+		# Monsters2 layer (3212 and the HERO attack triggers) never fired here and the cell reported it inert.
+		CustomCardEffects.on_attack_declare(eng, int(act.get("p", 0)), int(act.get("z", 0)), 1 - int(act.get("p", 0)), int(act.get("dz", -1)))
 		_idle(duel, 4000)
 		for _kf in 30: duel.frame()
 		print("  AFTER ", _state(eng))
@@ -6629,8 +6655,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			print("PROT choose_owner=", act["choose_owner"], " -> ", ch)
 		if act.has("src"):
 			CustomDuelOps.state(eng)["effect_source"] = str(act["src"])
-			var r: bool = CustomDuelOps.destroy_zone(eng, tp, tz, bool(act.get("by_battle", false)))
-			print("PROT destroy src='%s' battle=%s -> destroyed=%s" % [str(act["src"]), str(act.get("by_battle", false)), r])
+			# tp is a SCENARIO player and destroy_zone takes the ENGINE player. Without the mapping the destroy
+			# addressed the wrong side on Joey (which holds the scenario's player 0 as its player 1), so tp=0 hit an
+			# empty zone, destroy_zone returned false, and the board was identical before and after: a cell that
+			# read "the Trap did not destroy it" was measuring an address, not a protection. Measured on this build
+			# by the lane that found it: same cell, joey only, tp=0 destroyed=false with an unchanged board, tp=1
+			# destroyed=true with P0 field empty and P0 grave [2555]. Every other reader in this file maps with _rp;
+			# this op was the one that did not.
+			var tpe: int = _rp(eng, tp, "prot")
+			var r: bool = CustomDuelOps.destroy_zone(eng, tpe, tz, bool(act.get("by_battle", false)))
+			print("PROT destroy src='%s' battle=%s tp=%d engine_p=%d -> destroyed=%s" % [str(act["src"]), str(act.get("by_battle", false)), tp, tpe, r])
 			CustomDuelOps.state(eng)["effect_source"] = ""
 		if act.has("damage"):
 			CustomDuelOps.damage(eng, int(act["damage"][0]), int(act["damage"][1]), false)
@@ -8294,6 +8328,27 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		eng.m.set_u8(_cebase + 7, _cez & 0x3f)
 		eng.m.set_u16(0xa15fc0, _ceidx + 1)
 		print("  CHAIN_ENTRY link %d -> target p%d z%d entry+2=0x%x count=%d" % [_ceidx, _cep & 1, _cez, eng.m.u16(_cebase + 2), eng.m.u16(0xa15fc0)])
+	if act.has("chain_run"):
+		# CHAIN_RUN: start the engine's own chain machine and pump it. f53d550 (duel_port_f.gd:981) calls
+		# f53c2a0 only while bit 0 of 0xa15fce is set, and it sets that bit itself from the chain count
+		# (port_f:997). The harness's activate op resolves custom effects through resolve_chain_link and never
+		# transfers anything to the engine's resolution block, so a link written by chain_entry sits in 0xa15e80
+		# with the busy flag at 0, f53c2a0 is never called, and no frame count can change that: the machine that
+		# would consume the frames is not running. This sets the flag the engine would have set, then pumps.
+		# It does NOT decide whether the link resolves. States 3/5 resolve a link only through the target that
+		# state 1's f54eed0 set (0xa16080/84); with no offered response, state 2/4 advances by 4 and steps over
+		# the link. The before/after line is the result either way, so a run says which happened.
+		var _cr: Dictionary = act["chain_run"]
+		var _cr_frames: int = int(_cr.get("frames", 400))
+		var _cr_n0: int = int(eng.m.u16(0xa15fc0))
+		if _cr_n0 < 1:
+			print("  !! CHAIN_RUN with an empty chain list (0xa15fc0=0): nothing to resolve")
+			failures += 1
+		else:
+			print("  CHAIN_RUN before chain=%d busy=%d cursor=%d stage=0x%x" % [_cr_n0, int(eng.m.u16(0xa15fce)), int(eng.m.u8(0xa15fcf)), int(eng.m.u8(0xa16180))])
+			eng.m.set_u16(0xa15fce, eng.m.u16(0xa15fce) | 1)
+			_idle(duel, _cr_frames)
+			print("  CHAIN_RUN after chain=%d busy=%d cursor=%d stage=0x%x" % [int(eng.m.u16(0xa15fc0)), int(eng.m.u16(0xa15fce)), int(eng.m.u8(0xa15fcf)), int(eng.m.u8(0xa16180))])
 	for zf2 in act.get("zflag", []):
 		CustomDuelOps.zflags(eng, _rp(eng, int(zf2["p"]), "zflag"), int(zf2["z"]))[str(zf2["key"])] = zf2["value"]
 	if bool(sc.get("clear_engine_dialog", false)) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty() and not duel.dialog_open.has("custom_yes"):
