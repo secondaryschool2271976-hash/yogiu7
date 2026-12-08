@@ -1718,6 +1718,59 @@ separated from its filler, section 14's claims are code readings over files four
 entries name files not in this tree. The other 21 entries name no fixture and their provenance is the source read, not a
 cell.
 
+### Correction, 2026-12-08: the base card table was never missing, the namer could not see it
+
+The section above reads "The base-game table 0..1923 is entirely absent, so every id below 1924 is a card the engine
+cannot name". The second half of that sentence is a fact about one reader, not about the data. Read again on the same
+tree, same harness `a8315e4e`:
+
+**`extra_cards.json` carries no base names, and could not have.** All 356 rows of its `original_rows` have exactly two
+keys, `{pack, image}` (`{"pack": 7, "image": "ad_5405694.webp"}`); the key-shape census over the whole object is one
+shape, 356 of 356, and the count of rows holding any name-like string is zero. `original_art` is the same fact in
+another shape: 818 entries mapping id to webp filename, no names. So the overlap between "rows that could name a base
+card" and the unnamed ids is 0 by construction. The rows do sit in base territory - 331 of the 356 are below 1924, and
+20 of them are ids this corpus actually declares - but a pack field and an image file name no card.
+
+**The base names are on this machine.** `/downloads/ext/data/common/db/cards.json`: 1114 rows, ids 0..2389, 1110 with
+an English name. It names `669` Black Luster Ritual, `1003` Polymerization, `7` Mushroom Man, `37` Gaia The Fierce
+Knight, `500` Man-Eater Bug, `81` Red-Eyes B. Dragon, `1411` The Masked Beast - every id this document called unnamed -
+and it names 149 of 149 distinct sub-1924 ids the corpus declares. What it does not carry is 2555 and 2620, which are
+pack ids above 1924.
+
+**The engine reads both tables.** `duel_harness.gd:662` names `<data>/common/db/cards.json (base set)` and
+`res://assets/cards/extra_cards.json (custom pack)` as the engine's card source, `:707-710` loads both for the
+pre-flight union, and `duel/core/card_tables.gd:21` is the engine side of the same merge. The census run agrees with its
+own pre-flight line: base 1113 ids + custom 800, union 1913.
+
+**What actually produced "unnamed".** The harness's name index reads the custom pack alone. `duel_harness.gd:608-610`
+says so in the source: the index "must come from the custom pack alone: `_index_names()` reads only extra_cards.json ...
+a base card is not in extra_cards.json at all". That is an instrument limitation. A base id is not a card the engine
+cannot name; it is a card this harness's namer cannot name.
+
+**The honest statement about runtime.** On a tree whose data dir carries no `common/db/cards.json` - this worktree has
+none, `find` over it returns nothing - only 1924..3696 resolve at runtime, and the pack is all the engine has. The census
+run pointed its data dir at `/downloads/ext` and got the union. So "base ids do not resolve" is true of some data dirs
+and false of others, and it was never true of the card data.
+
+**What that does to the provenance rule.** The rule above ("a cell whose cards the engine calls UNKNOWN is UNMEASURED")
+stands as a rule about a specific data dir. Applied to this corpus with the base table counted, it frees everything:
+across the 2708 cells in this corpus that declare at least one card id, the cells with an id unnamed by the pack alone
+are 852 any / 353 all; the cells with an id unnamed by pack plus base are **0 and 0**, and the set of declared ids that
+neither table can name is empty. The census's own figures, 1359 and 339 of 3077, collapse the same way; the difference
+between 852/353 and 1359/339 is extraction, not disagreement - my extraction is the conservative one and both runs land
+on zero once the base table is in.
+
+**Therefore.** The four entries this document marked AFFECTED (3, 4, 18 and section 13), section 11's calibration cell
+and the four section-14 files with unnamed claim ids all rest on cards that have names: 1048 The Stern Mystic, 1521
+Tornado Bird, 265 Princess of Tsurugi, 7 Mushroom Man, 540 Hane-Hane, 500 Man-Eater Bug, 37 Gaia The Fierce Knight,
+1411 The Masked Beast, 81 Red-Eyes B. Dragon, 1059 Share the Pain, 40 Celtic Guardian, 64 Silver Fang, 556 Steel Ogre
+Grotto #1, 1002 Trap Hole, 335 Dark Hole. None of them needs a re-run to be named. Whether each needs a re-run for some
+other reason is a separate question this correction does not answer.
+
+**Inference, mine and labelled.** The earlier reading treated the namer as the engine. It is the same shape as the rest
+of this document: a reader with a narrow view was taken for the system. Nothing was relabelled on the strength of this
+correction; the numbers above are counts, and the relabelling decision belongs to whoever owns the corpus.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
