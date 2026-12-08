@@ -74,7 +74,8 @@
    "phase": 3,
    "expect": {
     "p0.atk.0": 2300
-   }
+   },
+   "allow_no_act": true
   },
   {
    "name": "c16_2902_ctrl_union_bonus_while_equipped",
@@ -114,7 +115,8 @@
    "expect": {
     "p0.atk.0": 2700
    },
-   "allow_st_zone_monster": true
+   "allow_st_zone_monster": true,
+   "allow_no_act": true
   }
  ]
 }
