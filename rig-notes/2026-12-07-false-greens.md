@@ -1972,13 +1972,34 @@ reading these numbers later needs to know which revision produced them: `a8315e4
 
 **It was inside the corpus, and no green rested on it.** Sixteen top-level fixture files in `tests/duel_harness` carry a
 `deck.has` (29 cells), the same sixteen on both trees. Four of those files are in the measured set - `hero19_b`,
-`leg7_green_i`, `leg7_red_twin_i`, `ojama_match` - and 9 measured cells carry the assertion. None of them rested on it:
+`leg7_green_i`, `leg7_red_twin_i`, `ojama_match` - and five measured cells carry the assertion (one per leg7 file: the other
+two cells in each were never executed, so their `deck.has` is inventory, not measurement). None of them rested on it:
 `hero19_b`'s 3212 cell measured RED with `asserted+2`, and its `deck.has:3212` passed spuriously, because 3212 was on the
 field and `deck_only` was `[2555, 2555]`, so the append is the only thing that put 3212 in the deck at all; the leg7 pair
 carries `deck.has:3501` as one of seven assertions and would be green without it; the two `ojama_match` cells are RED. So the
 corpus was not clean of the flaw - it was carrying nine cells of it, and none of them happened to hang a green on the
 assertion. That is not the same as the flaw being absent, and it is why the re-measurement on the merged harness matters
 rather than being a formality.
+
+### Re-measurement order on the merged harness, and what I expect to move
+
+Expectations, not measurements: nothing here has been run on the merged harness.
+
+1. `hero19_b`, cell 3212 - first, and the only one of the five where the append supplied the pass itself. On the merged
+   harness the deck loses the phantom 3212, so `deck.has:3212` becomes a real question and the cell stays RED on the
+   `field.0 == 2555` assertion until the corrected claim lands (`field.0` empty, `field.1 == 2555`); with that claim it
+   should be GREEN with both halves honest. The card itself is not in doubt - the plain filler run already showed the
+   shuffle, the deck count unchanged at 41.
+2. `ojama_match`, "a banished Ojama King goes back to the Extra Deck" - expect no change. 3179 is in `banish`, never on the
+   field, so the append never touched it and `deck.has:3179 == false` is honest in both revisions. Its RED is a PUMP GAP
+   (one declared `list_pick` and no list window opened), so it moves when that window or the cell's answers change, not here.
+3. `ojama_match`, the inverted control - expect it to keep failing, which is its pass. Same reason: 3179 is banished in both
+   revisions. If it turns green, the control has caught something and the cell is not what changed.
+4. `leg7_green_i` and `leg7_red_twin_i`, the one executed cell in each - last, and expect **no movement at all**: 3501 is
+   declared in `deck_top`, which the merged harness still appends, so `deck.has:3501` stays free in both files and the pair
+   stays unable to discriminate. The harness fix does not unblock these two; only a fixture change does - assert the deck
+   count or the deck order, or declare 3501 in the deck proper rather than on top of it. That is the one item in this
+   section the merge cannot fix, and the marking has to survive it.
 
 ## Not reviewed
 
