@@ -52,5 +52,6 @@
     "p0.hand.count": 6
    }
   }
- ]
+ ],
+ "_note": "3092 Molten Zombie, the GY half of the ss_src_loc pair. The hand half - a special summon from the hand must NOT draw, which is the over-trigger the missing write caused - has NO ROUTE in this harness, measured 2026-12-08 and not assumed: the custom path is refused (act kind special_summon with loc hand gives can_special_summon=false for 3092, so nothing is summoned and the cell cannot measure the draw), and no act kind drives a NATIVE 0x71 special summon from the hand (special_summon with op resolve leaves the card in hand; ss_prims 'pile' with loc hand goes through special_summon_from_pile, which is the custom path again and records ss_src_loc = LOC_HAND). So the hand half is a harness item, not a card item, and it needs either a native hand-special-summon act kind or a card in the pool that special summons itself from the hand natively."
 }
