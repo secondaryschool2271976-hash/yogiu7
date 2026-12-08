@@ -938,6 +938,44 @@ same function, or carry a rule id for every check the run path performs.
 
 Resolution for the merge lane, decided by the parent: accept both shapes and normalise a String at the consumer.
 
+## Provenance: how many entries above rest on a board this pack cannot name
+
+Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
+min 1924, max 3696. The base-game table 0..1923 is entirely absent, so every id below 1924 is a card the engine cannot
+name. Corpus-wide the census counts 1359 of 3077 declared cells with at least one unnamed id and 339 cells whose every
+declared id is unnamed, and two independent methods agree on those numbers exactly.
+
+The rule that follows: an answer key derived from a cell whose cards the engine calls UNKNOWN is not an answer key,
+whatever the cell asserted. Such a cell is UNMEASURED, not evidence - and that includes evidence that a guard is
+missing.
+
+Applied to this document, with the declared-id extraction read from the fixtures' own card/id keys and checked against
+the pack: 32 entries, 11 of which name a fixture file.
+
+- ONE entry rests on a cell whose declared ids are ALL unnamed: entry 18 of the first catalogue, "The flip monster that
+  lived in a field nothing reads", whose evidence is `traps_native_flip_sep.json` (ids 7 and 540, both unnamed). It
+  proves nothing about a card on this pack. The mechanism it describes can be re-read in the harness source, but the
+  instance is unmeasured.
+- ONE entry rests on a cell where the ids that CARRY the claim are unnamed: section 13 below. `ab2769`'s AB3, AB4 and
+  AB5 declare attacker 1411 and defender 81, and both are unnamed on this pack; the file also declares 2769, which is
+  named. So the cells are mixed, and the two cards the claim is about are exactly the unnamed ones. The finding in
+  section 13 is a reading of the harness's own call sites and stands as a code finding; its ab2769 instance must be
+  quoted with that provenance attached.
+- TWO entries name only fixtures whose ids all resolve: entry 2 (four probe files) and section 12
+  (`leg_loh_joey.json`, 2 named, 0 unnamed). Section 14's `chick.json` also resolves (1 named, 0 unnamed), though the
+  other eight files it names are mixed.
+- FIVE entries name mixed fixtures whose claim-carrying ids I have NOT checked card by card: entry 1
+  (`p2529_settrap_picker.json`), entry 3 (`flip_1048_1521.json`, `zzdr_flip_1048_1521.json`), entry 4
+  (`p20_flip_c.json`), entry 18's `p20_flip_summon.json`, section 11 and section 14. Mixed is not a clean bill: it only
+  means the file names at least one id the pack knows. They are listed here as open provenance, not as clean.
+- TWO entries name files that are not in this tree at all: entry 5 (`route_fgate_two.json`) and section 10
+  (`ids_census_scope.json`). Their provenance is a tree I do not have.
+
+The number that matters for a rebuilt pack: of the 11 entries that name a fixture, 1 rests wholly on unnamed cards
+(entry 18) and 1 rests on a cell whose claim-carrying cards are unnamed (section 13). Five more are mixed and unchecked,
+two are clean, and two name files not in this tree. The other 21 entries name no fixture and their provenance is the
+source read, not a cell.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
