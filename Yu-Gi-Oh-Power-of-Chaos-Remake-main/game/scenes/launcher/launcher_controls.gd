@@ -21,6 +21,11 @@ var dock_reserve_top := 0.0
 ## abajo no cabe (entre la fila de logos y el pie quedan 98 px y la pila pide 130), y ahi el boton
 ## es una accion secundaria que va con el resto del cromo, no en la banda de juego.
 var check_top := 0.0
+## Apaga el boton del todo. Lo usa la pantalla del telefono por debajo de 480 px de alto: ahi la
+## barra mide 62, el titulo dibujado llega a 96 y el subtitulo a 100, y la primera fila del dock
+## empieza en 128, asi que no queda ninguna fila libre para el boton. Una accion secundaria que no
+## esta se lee mejor que un recuadro encima del titulo.
+var check_hidden := false
 
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 const _CardBackArt = preload("res://core/card_back_art.gd")
@@ -199,6 +204,8 @@ func _check_label() -> String:
 ## Caja del boton: encima del icono de sincronizacion, alineada al borde derecho del grupo.
 ## El ancho sale del texto medido, asi que la etiqueta nunca se recorta.
 func _check_rect() -> Rect2:
+	if check_hidden:
+		return Rect2()
 	var label_w := _font.get_string_size(_check_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_FONT_SIZE).x
 	var width := label_w + CHECK_PAD_X * 2.0
 	var right := _exit_center().x + RADIUS
@@ -217,7 +224,7 @@ func _check_rect() -> Rect2:
 
 ## Mismo lenguaje que los botones del menu; dorado cuando el actualizador sabe de una version nueva.
 func _draw_check_updates() -> void:
-	if panel_open or _dialog_visible():
+	if check_hidden or panel_open or _dialog_visible():
 		return
 	var box := _check_rect()
 	var hot := _hover == "update"

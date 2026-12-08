@@ -246,8 +246,10 @@ func _layout() -> void:
 	_resume_button.size = Vector2(resume_w, 36)
 	_resume_button.position = Vector2(_language.position.x - resume_w - 10.0, 13)
 
-	# El boton de actualizaciones va en su propia fila, arriba a la derecha bajo la barra.
+	# El boton de actualizaciones va en su propia fila, arriba a la derecha bajo la barra; con
+	# menos de 480 px de alto no hay fila libre y se apaga.
 	_controls.check_top = CHECK_TOP
+	_controls.check_hidden = _screen.y < CHECK_MIN_H
 	_layout_lower_stack(_origin.y + LOGO_Y + 108.0)
 	queue_redraw()
 
@@ -287,6 +289,9 @@ const DOCK_MIN_W := 124.0
 ## abajo no cabe (entre la fila de logos y el pie quedan 98 px y la pila pide 130), y es una accion
 ## secundaria: su sitio es el cromo, no la banda de juego.
 const CHECK_TOP := 58.0
+## Por debajo de este alto no hay fila libre para el boton (barra 62, titulo dibujado hasta 96,
+## subtitulo hasta 100, primera fila del dock en 128) y se apaga en vez de tapar el titulo.
+const CHECK_MIN_H := 480.0
 
 
 ## Boton ONLINE grande: el tamano va en custom_minimum_size para que reset_size() (al cambiar
