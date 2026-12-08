@@ -16,6 +16,14 @@ A measurement is only worth the tree it ran on, and this repo runs 45 worktrees 
 
 A stale checkout with a live branch name is the one way a lane can honestly report the wrong tree. If you find one, report it; do not move another lane's worktree, because it may hold staged work.
 
+### Known stale worktrees (2026-12-08 - do not move them)
+
+- `/tmp/b98` has branch `build-100` checked out at `f80102ab` while `origin/build-100` is `0f0051c6`. It holds staged work (modified README, two deleted files, modified `extra_cards.json` and `arabic_cards.zip`), so it belongs to a lane mid-task. Its owner must move it; nobody else should reset it.
+- `/home/sandbox/r` is clean, on `main` at `7b590da9` against `origin/main` `1e424d73`, untouched since 2026-12-06 22:04. It is the primary worktree: leave it, and read from origin instead.
+
+A lane that measures either of these and then reports a branch name is reporting a tree it never measured.
+
+
 ## Online duel problems: reproduce them yourself first
 
 When an online problem is reported, read [docs/online-duel-testing.md](docs/online-duel-testing.md) and reproduce it with the
