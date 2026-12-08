@@ -36162,7 +36162,7 @@
    },
    "descriptions": {
     "eng": "\"Elemental HERO Ocean\" + \"Elemental HERO Woodsman\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. You can Tribute 1 face-up \"Elemental HERO\" monster; this card gains ATK equal to the Tributed monster's ATK, until the End Phase.",
-    "ara": "\"المحيط، بطل العناصر\" + \"رجل الغابة، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بطرق أخرى. يمكنك التضحية بوحش 1 مكشوف \"بطل العناصر\"؛ تكسب هذه البطاقة نقاط هجوم مساوية  لنقاط هجوم ذلك الوحش المضحى به، حتى مرحلة النهاية."
+    "ara": "\"المحيط، بطل العناصر\" + \"رجل الغابة، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بطرق أخرى. يمكنك التضحية بوحش 1 مكشوف \"بطل العناصر\"؛ تكسب هذه البطاقة نقاط هجوم مساوية لنقاط هجوم ذلك الوحش المضحى به، حتى مرحلة النهاية."
    },
    "atk": 2500,
    "defense": 2000,
@@ -36586,7 +36586,7 @@
    },
    "descriptions": {
     "eng": "\"Elemental HERO Phoenix Enforcer\" + \"Elemental HERO Sparkman\" Must be Fusion Summoned and cannot be Special Summoned by other ways. This card gains 300 ATK for each \"Elemental HERO\" card in your Graveyard. This card cannot be destroyed by battle.",
-    "ara": "\"جلّاد العنقاء، بطل العناصر\" + \"رجل الشرارة، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بطرق اخرى. تكسب هذه البطاقة 300 نقطة هجوم على كل بطاقة \"بطل العناصر\" في مقبرتك. لا يمكن تدمير هذه البطاقة في المعركة."
+    "ara": "\"جلّاد العنقاء، بطل العناصر\" + \"رجل الشرارة، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بطرق أخرى. تكسب هذه البطاقة 300 نقطة هجوم على كل بطاقة \"بطل العناصر\" في مقبرتك. لا يمكن تدمير هذه البطاقة في المعركة."
    },
    "games": [
     "yugi",
@@ -37986,7 +37986,7 @@
    },
    "descriptions": {
     "eng": "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\" + \"Elemental HERO Clayman\" + \"Elemental HERO Bubbleman\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. While face-up on the field, this card is also WIND, WATER, FIRE, and EARTH-Attribute. When this card is Fusion Summoned: Shuffle all banished cards into the Deck(s). This card gains 300 ATK for each monster your opponent controls that shares an Attribute with this card.",
-    "ara": "\"رجل الريش، بطل العناصر\" + \"سيدة انفجار بطل العناصر\" + \"رجل الطين، بطل العناصر\" + \"رجل الفقاعات، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. طالما هذه البطاقة مكشوفة في الملعب، فإن هذه البطاقة تكون أيضًا بعنصر الرياح و الماء و النار و الأرض. عند استدعاء هذه البطاقة بالدمج: اخلط كل البطاقات المُستبعدة إلى المجموعة(ـات). تكسب هذه البطاقة 300 نقطة هجوم لكل وحش يتحكم به خصمك الذى يملك عنصراً مثل أحد عناصر هذه البطاقة."
+    "ara": "\"رجل الريش، بطل العناصر\" + \"سيدة انفجار بطل العناصر\" + \"رجل الطين، بطل العناصر\" + \"رجل الفقاعات، بطل العناصر\"\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. طالما هذه البطاقة مكشوفة في الملعب، فإن هذه البطاقة تكون أيضًا بعنصر الرياح و الماء و النار و الأرض. عند استدعاء هذه البطاقة بالدمج: اخلط كل البطاقات المُستبعدة إلى المجموعة(ـات). تكسب هذه البطاقة 300 نقطة هجوم لكل وحش يتحكم به خصمك الذي يملك عنصراً مثل أحد عناصر هذه البطاقة."
    },
    "atk": 2900,
    "defense": 2600,
@@ -38648,7 +38648,7 @@
    },
    "descriptions": {
     "eng": "When a Spell/Trap Card is activated while you control a face-up \"Elemental HERO Avian\": Negate the activation and destroy it.",
-    "ara": "عندما تُفعَّل بطاقة سحر/فخ بينما تتحكم بـ \"رجل الريش، بطل العناصر\" مكشوف: الغِ التفعيل ودمّرها."
+    "ara": "عندما تُفعَّل بطاقة سحر/فخ بينما تتحكم بـ \"رجل الريش، بطل العناصر\" مكشوف: ألغِ التفعيل ودمّرها."
    },
    "atk": 0,
    "defense": 0,
@@ -38833,7 +38833,7 @@
    },
    "descriptions": {
     "eng": "When an opponent's monster declares an attack: Tribute 1 \"Hero Kid\"; negate the attack, then add 1 \"Elemental HERO\" monster from your Deck to your hand.",
-    "ara": "عندما يعلن وحش للخصم هجوما: ضحِّ بـ 1 \"الفتى  البطل\"؛ ألغ الهجوم، ثمّ أضف وحش 1 \"بطل العناصر\" من مجموعتك إلى يدك."
+    "ara": "عندما يعلن وحش للخصم هجوما: ضحِّ بـ 1 \"الفتى البطل\"؛ ألغ الهجوم، ثمّ أضف وحش 1 \"بطل العناصر\" من مجموعتك إلى يدك."
    },
    "atk": 0,
    "defense": 0,
@@ -39168,7 +39168,7 @@
    },
    "descriptions": {
     "eng": "Special Summon any number of monsters with different names from your hand and/or GY, in Defense Position, that are all \"Neo-Spacian\" monsters or \"Elemental HERO Neos\", but negate their effects, and as long as you control any of those Special Summoned monsters face-up, you cannot Special Summon monsters from the Extra Deck, except Fusion Monsters. You can only activate 1 \"NEXT\" per turn. If you control no cards, you can activate this card from your hand.",
-    "ara": "استدع بشكل خاص أي عدد من الوحوش بأسماء مختلفة  من يدك و/أو مقبرتك، في وضعية الدفاع، بحيث يكونون جميعًا وحوش \"الفضائي المستحدث\" أو \"نيوس، بطل العناصر\"، لكن الغِ تأثيراتهم، وبينما تتحكم بأي من تلك الوحوش المكشوفة المستدعاة  بشكل خاص، لا يمكنك استدعاء وحوش بشكل خاص من المجموعة الإضافية، باستثناء وحوش الدمج. يمكنك فقط تفعيل 1 \"تمديد الفضاء المستحدث\" كل دور. إذا لم تكن تتحكم بأي بطاقة في ملعبك، فيمكنك تفعيل هذه البطاقة من يدك."
+    "ara": "استدع بشكل خاص أي عدد من الوحوش بأسماء مختلفة من يدك و/أو مقبرتك، في وضعية الدفاع، بحيث يكونون جميعًا وحوش \"الفضائي المستحدث\" أو \"نيوس، بطل العناصر\"، لكن ألغِ تأثيراتهم، وبينما تتحكم بأي من تلك الوحوش المكشوفة المستدعاة بشكل خاص، لا يمكنك استدعاء وحوش بشكل خاص من المجموعة الإضافية، باستثناء وحوش الدمج. يمكنك فقط تفعيل 1 \"تمديد الفضاء المستحدث\" كل دور. إذا لم تكن تتحكم بأي بطاقة في ملعبك، فيمكنك تفعيل هذه البطاقة من يدك."
    },
    "atk": 0,
    "defense": 0,
@@ -42647,7 +42647,7 @@
    },
    "descriptions": {
     "eng": "If your opponent controls a monster and you control no monsters, you can Special Summon this card (from your hand). If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. When this card inflicts battle damage to your opponent: You can add 1 \"Heroic\" card from your Deck to your hand.",
-    "ara": "إذا كان خصمك يتحكم بوحش و انت لا تتحكم بوحوش، يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك). إذا هاجمت هذه البطاقة وحشا في وضعية الدفاع، ألحق ضرر معركة نافذا بخصمك. عندما تلحق هذه البطاقة ضرر معركة بخصمك: يمكنك إضافة بطاقة 1 \"بطولي\" من مجموعتك إلى يدك.",
+    "ara": "إذا كان خصمك يتحكم بوحش و أنت لا تتحكم بوحوش، يمكنك استدعاء هذه البطاقة بشكل خاص (من يدك). إذا هاجمت هذه البطاقة وحشا في وضعية الدفاع، ألحق ضرر معركة نافذا بخصمك. عندما تلحق هذه البطاقة ضرر معركة بخصمك: يمكنك إضافة بطاقة 1 \"بطولي\" من مجموعتك إلى يدك.",
     "spa": "If your opponent controls a monster and you control no monsters, you can Special Summon this card (from your hand). If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. When this card inflicts battle damage to your opponent: You can add 1 \"Heroic\" card from your Deck to your hand.",
     "fra": "If your opponent controls a monster and you control no monsters, you can Special Summon this card (from your hand). If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. When this card inflicts battle damage to your opponent: You can add 1 \"Heroic\" card from your Deck to your hand.",
     "ger": "If your opponent controls a monster and you control no monsters, you can Special Summon this card (from your hand). If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent. When this card inflicts battle damage to your opponent: You can add 1 \"Heroic\" card from your Deck to your hand.",
@@ -42970,7 +42970,7 @@
   },
   "descriptions": {
    "eng": "Discard 1 card, then target 1 face-up monster you control that has a Level; send it to the Graveyard, also, after that, if it left the field by this effect, Special Summon from your Extra Deck, 1 \"Masked HERO\" monster with the same Attribute, but a higher Level than, the Attribute/Level the monster had when it was on the field (its original Attribute/Level, if face-down. This Special Summon is treated as a Special Summon with \"Mask Change\"). You can only activate 1 \"Mask Change II\" per turn.",
-   "ara": "ألقِ بطاقة 1، ثمّ استهدف وحش 1 مكشوف يملك مستوى تتحكم به؛ أرسله إلى المقبرة، أيضا، بعد ذلك، إذا غادر الملعب عبر هذا التأثير، استدعِ وحش 1 \"البطل المقنّع\" بشكل خاص من مجموعتك الإضافية بنفس العنصر، لكن بمستوى أعلى من، العنصر/المستوى الذي كان يمتلكه عندما كان على الملعب (عنصره/مستواه الأصلي، إذا كان محجوبا. يُعامَل هذا الاستدعاء الخاص كاستدعاء خاص عبر \"تغيير القناع\"). يمكنك فقط تفعيل 1 \"تغيير القناع  II\" كل دور."
+   "ara": "ألقِ بطاقة 1، ثمّ استهدف وحش 1 مكشوف يملك مستوى تتحكم به؛ أرسله إلى المقبرة، أيضا، بعد ذلك، إذا غادر الملعب عبر هذا التأثير، استدعِ وحش 1 \"البطل المقنّع\" بشكل خاص من مجموعتك الإضافية بنفس العنصر، لكن بمستوى أعلى من، العنصر/المستوى الذي كان يمتلكه عندما كان على الملعب (عنصره/مستواه الأصلي، إذا كان محجوبا. يُعامَل هذا الاستدعاء الخاص كاستدعاء خاص عبر \"تغيير القناع\"). يمكنك فقط تفعيل 1 \"تغيير القناع II\" كل دور."
   },
   "games": [
    "yugi",
