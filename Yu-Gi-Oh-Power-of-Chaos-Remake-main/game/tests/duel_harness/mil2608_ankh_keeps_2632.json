@@ -1,0 +1,55 @@
+{
+ "scenarios": [
+  {
+   "name": "2608 Millennium Ankh must not spin 2632 Sengenjin (always treated as a Millennium card)",
+   "hand": [
+    [
+     2608
+    ],
+    []
+   ],
+   "fusion": [
+    [
+     2660
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2632,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "seq",
+    "steps": [
+     {
+      "op": "activate",
+      "p": 0,
+      "card": 2608,
+      "loc": "hand"
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2632,
+    "p0.hand.has:2632": false
+   },
+   "note": "2608 can_activate needs a free monster zone, 2660 in the Fusion pile and 5 Forbidden One pieces available (custom_effects_spells.gd:508-509), hence the 5 ids on top of p0's deck. Its activation (:1199-1212) summons 2660 then spins every other face-up p0 monster that is not Exodia lv>=10 and not in MILLENNIUM_IDS. 2632 prints 'always treated as a Millennium card', so it must survive. Unfixed: 2632 not in MILLENNIUM_IDS -> spun -> field.0 becomes 0."
+  }
+ ]
+}

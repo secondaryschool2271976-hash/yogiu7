@@ -88,7 +88,7 @@ const SILENT_SWORDSMAN_IDS := [2639, 2640, 2641, 2642, 2643]
 const GANDORA_IDS := [2581, 2582, 2583, 2584, 2585]
 const LV_IDS := [2508, 2509, 2510, 2511, 2512, 2591, 2592, 2593, 2636, 2637, 2640, 2641, 2642, 2681, 2682, 2683, 2684, 2685]
 const NINJA_IDS := [3098]
-const MILLENNIUM_IDS := [2578, 2586, 2601, 2608, 2609, 2610, 2611, 2612, 2613, 2614, 2633, 2634, 2680]
+const MILLENNIUM_IDS := [2578, 2586, 2601, 2608, 2609, 2610, 2611, 2612, 2613, 2614, 2632, 2633, 2634, 2680]
 const SHINING_SARC_IDS := [2543, 2582, 2618, 2638, 2640, 2643]
 const GUARDIAN_IDS := [2588, 2835, 2993, 2995, 3026, 3028, 3060, 3062]
 const ARSENAL_SUMMONER_EXCLUDED := [40, 6, 551, 235, 1076]
@@ -1215,8 +1215,7 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 		"magnet": return cid in MAGNET_IDS
 		"lv": return cid in LV_IDS
 		"ninja": return cid in NINJA_IDS
-		# Sengenjin (2632) se trata siempre como carta "Millennium".
-		"millennium": return cid in MILLENNIUM_IDS or cid == 2632
+		"millennium": return cid in MILLENNIUM_IDS
 		"shining sarcophagus": return cid in SHINING_SARC_IDS
 		"guardian": return cid in GUARDIAN_IDS
 		"ojama": return cid in OJAMA_IDS
