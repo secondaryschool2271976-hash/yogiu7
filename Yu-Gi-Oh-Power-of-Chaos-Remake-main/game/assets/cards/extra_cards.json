@@ -42807,7 +42807,37 @@
    "frame_type": "effect",
    "card_shape": "effect",
    "custom_effect": true
-  }
+  },
+{
+   "index": 1899,
+   "internal_id": 3704,
+   "password": "28355718",
+   "names": {"eng": "Destiny HERO - Double Dude", "ara": "بطل المصير - الرجل المضاعَف"},
+   "descriptions": {"eng": "Cannot be Special Summoned. This card can attack twice during each Battle Phase. During your Standby Phase, if this card was destroyed since your last Standby Phase: You can Special Summon 2 \"Double Dude Tokens\" (Warrior-Type/DARK/Level 4/ATK 1000/DEF 1000). This card must be in your Graveyard to activate and to resolve this effect.", "ara": "(1) لا يمكن استدعاؤه بشكل خاص.\n(2) يمكن لهذه البطاقة الهجوم مرتين خلال كل مرحلة معركة.\n(3) خلال مرحلة استعدادك، إذا دمِّرت هذه البطاقة منذ اخر مرحلة استعداد لك: فيمكنك استدعاء 2 من \"رمز الرجل المضاعف\" بشكل خاص (نوع محارب/ظلام/مستوى 4/هجوم 1000/دفاع 1000). يجب أن تكون هذه البطاقة في مقبرتك لتفعيل وتنفيذ هذا التأثير."},
+   "atk": 1000,
+   "defense": 1000,
+   "level": 6,
+   "attribute": "dark",
+   "type_id": 15,
+   "kind_bits": 1,
+   "category": "monster",
+   "pack": 7,
+   "games": ["yugi", "kaiba", "joey"],
+   "image": "ad_28355718.webp",
+   "prop": 1291110500,
+   "monster_kind": "effect",
+   "effect_alias": 0,
+   "ygojson_id": "",
+   "abilities": [],
+   "classifications": ["effect"],
+   "monster_card_types": [],
+   "subcategory": "normal",
+   "divine": false,
+   "series": [],
+   "frame_type": "effect",
+   "card_shape": "effect",
+   "custom_effect": true
+}
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

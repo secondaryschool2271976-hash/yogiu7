@@ -354,7 +354,7 @@ the pool's current maximum of 3700 so no lane can collide with a block already a
 | 1899 | 3703 | 71549257 | Heroic Challenger - Knuckle Sword | ss_hand | buildable: SS from hand while a Heroic monster you control |
 | 1900 | 3704 | 66206748 | Masked HERO Fountain | ss_hand | buildable: reveal in hand, SS 1 HERO from hand in Defense |
 | 1901 | 3705 | 1833916 | Heroic Challenger - Thousand Blades | ss_deck | multi-clause; clause 1 is a discard ignition |
-| 1902 | 3706 | 28355718 | Destiny HERO - Double Dude | ss_gy | buildable: "attacks twice" is ONE LINE - CustomEffectsMonsters1.max_attacks already returns 2 for a hardcoded id list (2540, 2564, 2785); the GY token clause still needs a Standby trigger |
+| 1899 | 3704 | 28355718 | Destiny HERO - Double Dude | ss_gy | LANDED: index 1899 / id 3704, attacks-twice arm in CustomEffectsMonsters1.max_attacks, cell hero97_double_dude.json (2 cells, red before / green after). Clause 3 (2 Double Dude Tokens in the Standby Phase) is still a NAMED GAP |
 | 1903 | 3707 | 48150362 | Destiny HERO - Drawhand | ss_gy | blocked: "by a HERO effect" needs the summoning source, not exposed |
 | 1904 | 3708 | 40591390 | Destiny HERO - Dreadmaster | ss_gy | blocked: needs Clock Tower Prison (no row) |
 | 1905 | 3709 | 66262416 | Destiny HERO - Dreamer | ss_gy | damage-calculation trigger |
