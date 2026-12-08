@@ -67,3 +67,48 @@ in its own name.
 - **`summon_hook` names no card.** It reads `p` and `z` and derives the id from the zone. Adding
   `act.card` makes the pre-flight read `loc='hand'` and reject the cell PF16.
 - Field `c` codes: `0` face-up attack, `1` face-up defense (and a SET S/T), `11` face-down defense.
+
+## 7. The remaining static-read list, with the lines read (2026-12-08, harness a1d935b4)
+
+Measured tonight on this tree: 3038, 3084, 2935, 2877, 2738, 2567, 2911, 2839, 2587, 2689.
+What is left, and what each one needs. Line numbers are `duel/core/`.
+
+- **1532 Skull Lair** - pred `custom_effects_spells.gd:360`, resolve `:793`. Pick: a zone pick over
+  face-up monsters whose Level <= the number of monsters in your GY. The picked monster's Level is
+  how many GY monsters get banished, so the pick decides the cost. Two eligible monsters make it a
+  row claim; one makes it a single candidate. Act from the S/T zone (`loc: "st"`).
+- **2519 BEUD** - pred `custom_effects_monsters_1.gd:775`, resolve `:1031`. Battle Phase only; zone
+  pick over an opponent face-down monster or one special-summoned this turn. `beud_uses_turn` /
+  `beud_uses_count` zflags cap it at 3 uses a turn.
+- **2590 Horus Black Flame Deity** - pred `custom_effects_monsters_1.gd:855`, resolve `:1295`. Needs
+  a face-up "King's Sarcophagus" and a Horus on your field, then a discard cost and a zone pick over
+  ANY zone. Three-card fixture.
+- **2705 Woodland Sprite** - pred `custom_effects_monsters_1.gd:935`, resolve `:1573`. Needs an
+  equip link on itself: an Equip Spell placed in an S/T zone (2729 is an equip Spell per another
+  lane; the subtype test in this codebase is `CustomDuelOps.csub(d, idx) == 3`, see
+  `custom_effects_monsters_2.gd:1893`) plus `preequip` with `eq` = the S/T zone index and `tgt` =
+  the monster zone. `allow_st_zone_monster: true` is the declared PF08 opt-in if a Union monster has
+  to sit in an S/T zone instead. Its cost is a zone pick over the links on it.
+- **2903 Apprentice Magician** - resolve `custom_effects_monsters_2.gd:2915` (destroyed by battle ->
+  deck pick of a Lv<=2 Spellcaster, summoned face-down DEF), plus `:1801` (summoned -> +1 Spell
+  Counter). BLOCKED BY THE INSTRUMENT, not the card: it is an `on_destroyed` trigger, and
+  `net_destroyed` cannot answer a card-id pick ("NET_DESTROYED pick unresolvable"), while the
+  `defer_until_grave` in the effect needs the card actually in the GY, which the hook does not do.
+  An `activate`-shaped route for a destroyed trigger is what this needs.
+- **2995 Guardian Ceal** - pred `custom_effects_monsters_2.gd:781`, resolve `:1247`. Same equip-link
+  fixture as 2705 (`preequip`), then a zone pick over opponent monsters.
+- **3025 Cyber Raider** - pred `custom_effects_monsters_2.gd:1865`, resolve `:1862-1883`. Summoned:
+  an `optional_one_of` dialog with two choices (destroy an Equip Card, or equip one to itself), then
+  a zone pick. Two answer routes in one effect.
+- **3100 Freed the Brave Wanderer** - pred `custom_effects_monsters_2.gd:789`, resolve `:1283`.
+  Banishes 2 LIGHT monsters from the GY (a pile pick) then a zone pick over a monster with higher
+  ATK. The pile half is answerable with `pick_ids`; the zone half is a row claim.
+- **2546 Dark Paladin Wave-Motion** - the only hits are the stat delta at
+  `custom_effects_monsters_1.gd:2933` and the chain-negate path at `:808-809` / resolve `:1190`.
+  On the field it is a continuous +500 per other monster and asks nothing, so it is not a
+  designation card by the field route. Its pick lives on the chain-negate path only.
+- **2613 Millennium-Eyes Illusionist** - pred `custom_effects_monsters_1.gd:871`, resolve `:1192`
+  area. Needs an Eyes Restrict on your field (2614) plus a free S/T zone and an opponent monster.
+
+Two routes this lane proved are NOT needed for any of the above: no new act key, and no change to
+`net_destroyed`. 2839/2587/2689 all ride existing acts.
