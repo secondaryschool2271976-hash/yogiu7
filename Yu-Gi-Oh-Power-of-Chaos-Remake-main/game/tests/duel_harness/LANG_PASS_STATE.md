@@ -237,3 +237,24 @@ Not done, in priority order:
 4. The three lying greens as findings: `CONTROL OF-D`, `leg7m_3511_fang_refused_no_ring`, `leg7t_3513_refused_no_dragon`. A control that passes while its pick fell through vouches for nothing, and that is worth more than the five honest failures.
 
 Morning sentence: 15 of 17 chrome cells measured on the surface a mobile player gets - some pass, some fail honestly, three pass while their pick fell through; 2 cells unmeasured; no picker shown to lack an id surface yet; and the game never picks by label, so none of this is a player-facing defect. The corpus, however, has never tested the surface that ships.
+
+## Base card table: absent in this sandbox (2026-12-08 04:14)
+
+The pre-flight reports `engine tables not reachable: base (/tmp/data/common/db/cards.json)`
+and CardDB holds 836 cards - the custom pack only. Measured, not assumed:
+
+- `find / -name cards.json` over the whole workspace box: nothing. No `common/db` directory
+  anywhere, and `/tmp/data` holds only `common/bin` and `common/duel`.
+- The CardDB cache exists at `PoC Data/content/card_db.cache` (4.8 MB) and its stored key
+  MATCHES the current run: a temporary diagnostic that bypassed the key check printed
+  `key_mismatch=false` and CardDB still loaded 836 cards. So the cache holds the pack, not a
+  base table. (A grep for base card names inside the cache proves nothing - the same strings
+  appear in card descriptions.)
+
+Consequence: the 22 PF12 cells and the bls_collision 3129 board are blocked by the
+environment, not by their fixtures. On this pack the ritual name-group resolver
+(`_resolve_named_ritual_row` -> `ritual_name_ids` -> `db.by_id(363)`) returns `[]` because
+`by_id(363)` is empty, so the table row is never repointed at the held printing and the hand
+menu keeps the activate bit off for 3129. That is a data-pack gap, not a proven card defect.
+To settle it, a pack carrying `common/db/cards.json` has to be present at the path the harness
+reads.
