@@ -1,0 +1,409 @@
+{
+ "format": "duel_harness_scenarios",
+ "scenarios": [
+  {
+   "name": "3130 Level Up! player picks Silent Magician LV4 (row 0): it is sent and Silent Magician LV8 arrives in its zone",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2636,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592,
+     2637
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.1": 2637,
+    "p0.field.0": 2591,
+    "p0.grave.has:2636": true
+   },
+   "prompt_pick": "Silent Magician",
+   "prompt_picks": [
+    "Silent Magician"
+   ]
+  },
+  {
+   "name": "3130 Level Up! player picks Horus LV4 (row 1): it is sent and Horus LV6 arrives in its zone",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2636,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592,
+     2637
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2592,
+    "p0.field.1": 2636,
+    "p0.grave.has:2591": true
+   },
+   "prompt_pick": "Horus the Black",
+   "prompt_picks": [
+    "Horus the Black"
+   ]
+  },
+  {
+   "name": "CONTROL 3130 pick Silent Magician LV4 but the claim says Horus went (must go red)",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2636,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592,
+     2637
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2592,
+    "p0.field.1": 2636,
+    "p0.grave.has:2591": true
+   },
+   "prompt_pick": "Silent Magician",
+   "prompt_picks": [
+    "Silent Magician"
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "CONTROL 3130 pick Horus LV4 but the claim says Silent Magician went (must go red)",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2636,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592,
+     2637
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2591,
+    "p0.field.1": 2637,
+    "p0.grave.has:2636": true
+   },
+   "prompt_pick": "Horus the Black",
+   "prompt_picks": [
+    "Horus the Black"
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "3130 Level Up! relief in hand and Deck: the pick 'from your hand' takes the hand copy",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2592
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2592,
+    "p0.hand.has:2592": false,
+    "p0.deck.has:2592": true
+   },
+   "prompt_pick": "from your hand",
+   "prompt_picks": [
+    "from your hand"
+   ]
+  },
+  {
+   "name": "3130 Level Up! relief in hand and Deck: the pick 'from your Deck' takes the Deck copy",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2592
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2592,
+    "p0.hand.has:2592": true,
+    "p0.deck.has:2592": false
+   },
+   "prompt_pick": "from your Deck",
+   "prompt_picks": [
+    "from your Deck"
+   ]
+  },
+  {
+   "name": "CONTROL 3130 relief pick 'from your hand' but the claim says the Deck copy left (must go red)",
+   "phase": 2,
+   "hand": [
+    [
+     3130,
+     2592
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.hand.has:2592": true,
+    "p0.deck.has:2592": false
+   },
+   "prompt_pick": "from your hand",
+   "prompt_picks": [
+    "from your hand"
+   ],
+   "expect_fail": true
+  },
+  {
+   "name": "3130 Level Up! one legal LV monster: no window opens, it is sent and its relief arrives",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592,
+     2637
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2592,
+    "p0.grave.has:2591": true
+   }
+  },
+  {
+   "name": "3130 Level Up! an LV monster whose relief is in neither pile is not offered: Horus is the only candidate",
+   "phase": 2,
+   "hand": [
+    [
+     3130
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2591,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2640,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2592
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3130,
+    "loc": "hand",
+    "kind": "activate",
+    "frames": 200
+   },
+   "expect": {
+    "p0.field.0": 2592,
+    "p0.field.1": 2640,
+    "p0.grave.has:2591": true
+   }
+  }
+ ]
+}

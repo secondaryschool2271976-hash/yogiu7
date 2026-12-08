@@ -56,20 +56,76 @@ static func _combo_attack_candidates(duel, p: int) -> Array:
 	return out
 
 
+## Level Up! (3130): the relief id a face-up LV monster names in its own text, or 0 when that relief is in
+## neither the hand nor the Deck - and then that monster is not a legal thing to send.
+static func _level_up_relief(duel, p: int, rid: int) -> int:
+	var to_id: int = int(LEVEL_UP_TABLE.get(rid, 0))
+	if to_id == 0:
+		return 0
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, to_id) >= 0:
+		return to_id
+	if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, to_id) >= 0:
+		return to_id
+	return 0
+
+
+## Level Up! legality scan: the first zone that can be sent, or -1. This answers can_activate and nothing else.
+## The resolution asks the player which LV monster goes (_level_up_resolve), so this scan must never choose.
 static func _level_up_zone(duel, p: int) -> int:
 	for zz in 5:
 		var idx: int = CustomDuelOps.zone_idx(duel, p, zz)
 		if idx == 0 or not CustomDuelOps.is_face_up(duel, p, zz):
 			continue
-		var rid: int = CustomDuelOps.zone_id(duel, p, zz)
-		if not LEVEL_UP_TABLE.has(rid):
-			continue
-		var to_id: int = int(LEVEL_UP_TABLE[rid])
-		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, to_id) >= 0:
-			return zz
-		if CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, to_id) >= 0:
+		if _level_up_relief(duel, p, CustomDuelOps.zone_id(duel, p, zz)) != 0:
 			return zz
 	return -1
+
+
+## Level Up!: Special Summon the relief from the pile the player named (or from the only pile that has it).
+## The card ignores the summoned monster's own Summoning conditions, so ignore_conditions is true.
+static func _level_up_take(duel, p: int, loc: int, i: int) -> void:
+	CustomDuelOps.special_summon_from_pile(duel, p, loc, i, p, true, false, -1, true)
+
+
+## Level Up!: after the sent monster is in the Graveyard, bring its relief in. A copy in the hand next to a copy
+## in the Deck is a real choice ("from your hand or Deck"), so it is a window; with one pile holding it there is
+## nothing to ask and the summon happens straight away.
+static func _level_up_summon_relief(duel, p: int, lv_next: int) -> void:
+	var hand_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, lv_next)
+	var deck_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, lv_next)
+	if hand_i < 0 and deck_i < 0:
+		return
+	if deck_i < 0:
+		_level_up_take(duel, p, CustomDuelOps.LOC_HAND, hand_i)
+		return
+	if hand_i < 0:
+		_level_up_take(duel, p, CustomDuelOps.LOC_DECK, deck_i)
+		return
+	var cands: Array = [
+		{"loc": CustomDuelOps.LOC_HAND, "i": hand_i},
+		{"loc": CustomDuelOps.LOC_DECK, "i": deck_i}]
+	var labels: Array = [
+		CustomDuelOps.lang_text("من اليد", "desde la mano", "from your hand"),
+		CustomDuelOps.lang_text("من المجموعة", "desde el Deck", "from your Deck")]
+	var take := func(c: Dictionary) -> void:
+		_level_up_take(duel, p, int(c["loc"]), int(c["i"]))
+	var asked: bool = CustomDuelOps.ask_or_queue(duel, p, func() -> bool:
+		return CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("رفع المستوى!: من أين تستدعي الوحش؟", "¡Subir de Nivel!: ¿de donde Invocas el monstruo?", "Level Up!: Special Summon it from where?"), labels, cands, take))
+	if not asked:
+		take.call(cands[0])
+
+
+## Level Up! resolution: send the LV monster the player chose, then Special Summon its relief. Two LV monsters on
+## the field is a real choice - which one is sent decides which relief arrives - so it is a pick window, and the
+## old scan that took the lowest zone was the card choosing for the player.
+static func _level_up_resolve(duel, p: int, z: int) -> void:
+	var lv_sent: int = CustomDuelOps.zone_id(duel, p, z)
+	var lv_next: int = int(LEVEL_UP_TABLE.get(lv_sent, 0))
+	if lv_next == 0 or not CustomDuelOps.send_zone_to_gy(duel, p, z):
+		return
+	# Joey: el traslado al Cementerio sigue encolado; invocar despues, con la zona ya libre.
+	CustomDuelOps.after_queue(duel, func() -> void:
+		_level_up_summon_relief(duel, p, lv_next))
 
 
 ## Red-Eyes Insight: the "Red-Eyes" monster to send, as (location, index) from the hand first,
@@ -949,22 +1005,12 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ri_i))
 			return true
 		3130: # Level Up!
-			var lv_zone: int = _level_up_zone(duel, p)
-			if lv_zone < 0:
-				return true
-			var lv_sent: int = CustomDuelOps.zone_id(duel, p, lv_zone)
-			var lv_next: int = int(LEVEL_UP_TABLE.get(lv_sent, 0))
-			if lv_next == 0:
-				return true
-			CustomDuelOps.send_zone_to_gy(duel, p, lv_zone)
-			# Joey: el traslado al Cementerio sigue encolado; invocar despues, con la zona ya libre.
-			CustomDuelOps.after_queue(duel, func() -> void:
-				var lv_locs: Array[int] = [CustomDuelOps.LOC_HAND, CustomDuelOps.LOC_DECK]
-				for lv_loc: int in lv_locs:
-					var lv_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, lv_loc, lv_next)
-					if lv_i >= 0:
-						CustomDuelOps.special_summon_from_pile(duel, p, lv_loc, lv_i, p, true, false)
-						return)
+			# "Send 1 face-up LV monster you control": the player names which one when more than one qualifies.
+			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool:
+				return pl == (p & 1) and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and _level_up_relief(d, p, CustomDuelOps.zone_id(d, pl, zz)) != 0,
+				false, false, func(lv_pick: Dictionary) -> void:
+					_level_up_resolve(duel, p, int(lv_pick["z"])),
+				CustomDuelOps.lang_text("رفع المستوى!: اختر وحش LV المكشوف الذي ترسله إلى المقبرة", "¡Subir de Nivel!: elige el monstruo LV boca arriba que envias al Cementerio", "Level Up!: choose the face-up LV monster you send to the Graveyard"))
 			return true
 		2507: # Ancient Chant
 			CustomDuelOps.mark_hopt(duel, p, 2507)
