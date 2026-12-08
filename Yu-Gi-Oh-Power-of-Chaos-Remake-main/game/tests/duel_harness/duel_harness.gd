@@ -474,8 +474,8 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 	var bad: Array = []
 	var dict_keys := ["expect", "expect_declare", "expect_pump", "expect_a", "expect_b"]
 	var can_keys := ["expect_can"]  # the corpus writes this as a bool (284 sites, 60 files); an object is also accepted
-	var arr_keys := ["expect_prompt_options", "expect_ids_dead"]
-	var num_keys := ["expect_baseline_atk", "expect_guards"]
+	var arr_keys := ["expect_prompt_options"]
+	var num_keys := ["expect_baseline_atk", "expect_guards", "expect_ids_dead", "expect_ids_unread_files", "expect_ids_unseen_ids"]
 	var bool_keys := ["expect_fail", "expect_pass", "expect_cancel_offered"]
 	var str_keys := ["expect_text", "expect_noclaim_class"]
 	for sc: Dictionary in parsed.get("scenarios", []):
@@ -524,6 +524,8 @@ func _validate_expect_fields(parsed: Dictionary) -> Array:
 				bad.append("%s: key '%s' is %s, must be true/false (a null here used to kill the prompt hook and let the effect run)" % [nm, ks, type_string(t)])
 			elif str_keys.has(ks) and t != TYPE_STRING:
 				bad.append("%s: key '%s' is %s, must be a string" % [nm, ks, type_string(t)])
+			elif ks.begins_with("expect_ids_") and t != TYPE_INT and t != TYPE_FLOAT:
+				bad.append("%s: key '%s' is %s, must be a number (the census compares a count, and an array here used to compare as bool)" % [nm, ks, type_string(t)])
 	return bad
 
 
@@ -1864,7 +1866,7 @@ func _run() -> void:
 		_idle_calls = 0
 		_idle_frames = 0
 		for _k in sc:
-			if not KNOWN_KEYS.has(str(_k)) and not str(_k).begins_with("expect_ids_dead") and not str(_k).begins_with("expect_baseline_atk"):
+			if not KNOWN_KEYS.has(str(_k)) and not str(_k).begins_with("expect_ids_") and not str(_k).begins_with("expect_baseline_atk"):
 				_bad_keys.append("%s: key '%s'" % [_sc_name, str(_k)])
 				print("  !! UNKNOWN SCENARIO KEY '%s' in '%s': no code reads it, so whatever it was meant to check is not checked" % [str(_k), _sc_name])
 				guard_failures += 1
@@ -2538,7 +2540,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# blesses all four, so the validator accepted them and this guard called them typos - it stopped the assertion
 		# and then reported that the assertion would never run. The guard prevented the thing it reported. Measured
 		# 2026-12-06: zero corpus files and zero cells declare any of the four, so the defect was latent, not live.
-		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_dead") and not str(ek).begins_with("expect_baseline_atk"):
+		if str(ek).begins_with("expect") and not str(ek) in ["expect", "expect_can", "expect_cancel_offered", "expect_declare", "expect_fail", "expect_guards", "expect_noclaim_class", "expect_no_dialog", "expect_pass", "expect_prompt_options", "expect_pump", "expect_text", "expect_a", "expect_b"] and not str(ek).begins_with("expect_ids_") and not str(ek).begins_with("expect_baseline_atk"):
 			printerr("!! HARNESS: scenario '%s' has unread key '%s' (assertion would never run)" % [name, ek])
 			guard_failures += 1
 			failures += 1
@@ -4638,6 +4640,65 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# read an old 3247-3249 in this comment as the card's current id - see docs/CARD_ID_ALLOCATION.md).
 		# The reverse (an IDS entry with no case) is printed as a note, not a red: it only means handles() says yes.
 		var census_files: Array = act.get("files", ["spells"])
+		var router_funcs: Array = act.get("router_funcs", ["resolve", "resolve_chain_link", "can_activate"])
+		var read_names: Array = []
+		for fk in census_files:
+			read_names.append("custom_effects_%s.gd" % str(fk))
+		# SCOPE FIRST (2026-12-08; rig-notes/2026-12-07-false-greens.md section 10). This census built its path from a
+		# template - "res://duel/core/custom_effects_%s.gd" - so a family file with any other name was unreachable BY
+		# CONSTRUCTION, not by omission: custom_legendary.gd (the Knights/Dragons family, 14 ids, 769 lines) was never
+		# opened, and the census printed dead=0 for the four files it did read. Discovery now runs on the directory and
+		# every file that declares card ids and was NOT read is named with the ids it declares, so the cell states how
+		# much it cannot see instead of reporting zero. The two numbers are declarations the fixture makes
+		# (expect_ids_unread_files, expect_ids_unseen_ids): an instrument that cannot see a file has to say so, not
+		# count it as routed.
+		var read_id_union: Array = []
+		for fk2 in census_files:
+			var rsrc := FileAccess.get_file_as_string("res://duel/core/custom_effects_%s.gd" % str(fk2))
+			if rsrc == "":
+				continue
+			for rid in _census_declared_ids(rsrc):
+				if not (rid in read_id_union):
+					read_id_union.append(rid)
+		var census_dir: String = str(act.get("scan_dir", "res://duel/core/"))
+		var scanned: int = 0
+		var dispatch_files: int = 0
+		var unread: Array = []
+		var unseen: Array = []
+		var dir := DirAccess.open(census_dir)
+		if dir == null:
+			print("  !! IDS CENSUS SCOPE: cannot open %s, so the unread files cannot be listed and any dead=0 below covers only the files named in act.files" % census_dir)
+			failures += 1
+		else:
+			for fn in dir.get_files():
+				var fname := str(fn)
+				if not fname.ends_with(".gd"):
+					continue
+				scanned += 1
+				var fsrc := FileAccess.get_file_as_string(census_dir.path_join(fname))
+				if fsrc == "":
+					continue
+				var fids: Array = _census_declared_ids(fsrc)
+				if fids.is_empty():
+					continue
+				dispatch_files += 1
+				if fname in read_names:
+					continue
+				unread.append({"file": fname, "lines": fsrc.split("\n").size(), "ids": fids})
+				for uid in fids:
+					if not (uid in read_id_union) and not (uid in unseen):
+						unseen.append(uid)
+		unread.sort_custom(func(a, b): return str(a["file"]) < str(b["file"]))
+		unseen.sort()
+		print("  IDS CENSUS SCOPE: read=%d of %d files in %s that declare card ids (%d .gd scanned), %d NOT read" % [read_names.size(), dispatch_files, census_dir, scanned, unread.size()])
+		for u2 in unread:
+			print("  IDS CENSUS SCOPE NOT READ %s: %d lines, declares %d card ids %s - its dispatch is invisible to this census, so dead=0 says nothing about it" % [str(u2["file"]), int(u2["lines"]), (u2["ids"] as Array).size(), _census_span(u2["ids"])])
+		print("  IDS CENSUS SCOPE: %d card ids appear in an unread file and in no file this census reads" % unseen.size())
+		var alloc_note: String = _census_alloc_note(read_id_union)
+		if alloc_note != "":
+			print("  IDS CENSUS SCOPE NOTE: %s" % alloc_note)
+		_check_num("ids_census.scope.unread_files", sc.get("expect_ids_unread_files", null), unread.size())
+		_check_num("ids_census.scope.unseen_ids", sc.get("expect_ids_unseen_ids", null), unseen.size())
 		var dead_total: int = 0
 		for fkey in census_files:
 			var cpath := "res://duel/core/custom_effects_%s.gd" % str(fkey)
@@ -4648,11 +4709,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				failures += 1
 				continue
 			# The router gate is handles(); these are the functions that only run for a card it accepted.
-			var router_funcs: Array = act.get("router_funcs", ["resolve", "resolve_chain_link", "can_activate"])
 			var ids: Array = []
-			var cases: Array = []          # every case label, with its enclosing function
-			var routed_cases: Array = []   # only cases inside a router function
-			var outside_funcs: Array = []  # functions whose cases are NOT router-gated
+			var cases: Array = []           # every case label, with its enclosing function
+			var routed_cases: Array = []    # only cases inside a router function
+			var outside_funcs: Array = []   # functions whose cases are NOT router-gated
+			var guarded: Array = []         # cid == <int|CONST>, anywhere
+			var guarded_routed: Array = []  # ... and inside a router function, so the router does reach it
+			# Named constants, so `if cid == CTD:` is read as the dispatch it is. Without this map the guard scan
+			# matched numeric literals only, and a file that names its ids as constants (custom_legendary.gd,
+			# custom_ojama.gd) parsed to zero guards and read as clean.
+			var const_map: Dictionary = {}
+			var const_re := RegEx.new()
+			const_re.compile("(?m)^const\\s+([A-Za-z_]\\w*)\\s*:?=\\s*(-?\\d+)\\s*$")
+			for cm2 in const_re.search_all(csrc):
+				const_map[cm2.get_string(1)] = int(cm2.get_string(2))
+			var num_guard := RegEx.new()
+			num_guard.compile("cid\\s*==\\s*(\\d+)")
+			var name_guard := RegEx.new()
+			name_guard.compile("cid\\s*==\\s*([A-Za-z_]\\w*)")
 			var cur_func := ""
 			var in_ids := false
 			var match_indent := -1
@@ -4660,6 +4734,22 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var cl := str(raw)
 				var cs := cl.strip_edges()
 				var ind: int = cl.length() - cl.lstrip("\t").length()
+				# Both guard shapes, tracked against the enclosing function: a guard inside resolve/can_activate is
+				# dispatch the router reaches, a guard in a helper is not.
+				for mg in num_guard.search_all(cs):
+					var gv := int(mg.get_string(1))
+					if not (gv in guarded):
+						guarded.append(gv)
+					if str(cur_func) in router_funcs and not (gv in guarded_routed):
+						guarded_routed.append(gv)
+				for mg2 in name_guard.search_all(cs):
+					var gn := mg2.get_string(1)
+					if const_map.has(gn):
+						var gv2: int = int(const_map[gn])
+						if not (gv2 in guarded):
+							guarded.append(gv2)
+						if str(cur_func) in router_funcs and not (gv2 in guarded_routed):
+							guarded_routed.append(gv2)
 				if cs.begins_with("const IDS"):
 					in_ids = true
 					continue
@@ -4703,14 +4793,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 								cases.append(g)
 							if routed and not (g in routed_cases):
 								routed_cases.append(g)
-			# This file dispatches two ways: match cid: case labels, and `if cid == N:` guards. Both are dispatch.
-			var guard_re := RegEx.new()
-			guard_re.compile("cid\\s*==\\s*(\\d+)")
-			var guarded: Array = []
-			for m in guard_re.search_all(csrc):
-				var gid2 := int(m.get_string(1))
-				if not (gid2 in guarded):
-					guarded.append(gid2)
 			# handles() itself may allow an id outside IDS (e.g. 1532); those are handled, not dead.
 			var specials: Array = []
 			var hbody: String = csrc
@@ -4718,12 +4800,19 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			if hi >= 0:
 				var hnext: int = hbody.find("\nfunc ", hi + 5)
 				hbody = hbody.substr(hi, (hnext - hi) if hnext > hi else 400)
-				for m2 in guard_re.search_all(hbody):
+				for m2 in num_guard.search_all(hbody):
 					specials.append(int(m2.get_string(1)))
+				for m5 in name_guard.search_all(hbody):
+					if const_map.has(m5.get_string(1)):
+						specials.append(int(const_map[m5.get_string(1)]))
 			var dispatch: Array = cases.duplicate()
 			for g2 in guarded:
 				if not (g2 in dispatch):
 					dispatch.append(g2)
+			var routed_dispatch: Array = routed_cases.duplicate()
+			for g3 in guarded_routed:
+				if not (g3 in routed_dispatch):
+					routed_dispatch.append(g3)
 			var dead: Array = []
 			var sentinels: Array = []
 			for c in dispatch:
@@ -4732,7 +4821,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					# nobody reads them as three dead cards.
 					if int(c) < 3:
 						sentinels.append(c)
-					elif c in routed_cases:
+					elif c in routed_dispatch:
 						dead.append(c)
 			dead.sort()
 			sentinels.sort()
@@ -4740,20 +4829,28 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			for i2 in ids:
 				if not (i2 in dispatch):
 					orphan.append(i2)
-			print("  IDS CENSUS %s: ids=%d cases=%d routed=%d guards=%d specials=%d dead=%d orphan=%d sentinel_labels=%s" % [cpath.get_file(), ids.size(), cases.size(), routed_cases.size(), guarded.size(), specials.size(), dead.size(), orphan.size(), str(sentinels)])
+			# The IDS array IS the gate this census tests. A file without one (custom_legendary.gd, custom_ojama.gd,
+			# custom_card_effects.gd, extra_card_effects.gd) cannot answer the dead-card question at all: reporting
+			# dead=0 for it would be a clean bill of health from a check that never ran.
+			var has_ids_gate: bool = csrc.contains("const IDS")
+			print("  IDS CENSUS %s: ids=%d cases=%d routed=%d guards=%d guards_routed=%d specials=%d dead=%d orphan=%d sentinels_labels=%s ids_gate=%s" % [cpath.get_file(), ids.size(), cases.size(), routed_cases.size(), guarded.size(), guarded_routed.size(), specials.size(), dead.size(), orphan.size(), str(sentinels), "yes" if has_ids_gate else "NO"])
 			if not outside_funcs.is_empty():
 				print("  IDS CENSUS %s: case outside the router (functions %s) - IDS is not the gate there, not counted as dead" % [cpath.get_file(), str(outside_funcs)])
+			if not has_ids_gate:
+				print("  !! IDS CENSUS %s: NO IDS ARRAY in this file, so handles() here does not consult an IDS list and the dead-card question cannot be answered in it (dispatch=%d, guards=%d). Charged not_measurable, NOT dead=0." % [cpath.get_file(), dispatch.size(), guarded.size()])
+				not_measurable += 1
 			if not dead.is_empty():
 				print("  !! IDS CENSUS DEAD CARDS in %s: a dispatch case with no IDS entry, so handles() is false and the router never reaches it: %s" % [cpath.get_file(), str(dead)])
 				failures += 1
 			if not orphan.is_empty():
 				print("  IDS CENSUS note %s: IDS entry with no dispatch case (handles() says yes, no case): %s" % [cpath.get_file(), str(orphan)])
 			dead_total += dead.size()
-			_check_bool("ids_census.dead.%s" % str(fkey), sc.get("expect_ids_dead_" + str(fkey), null), dead.size())
+			if has_ids_gate:
+				_check_num("ids_census.dead.%s" % str(fkey), sc.get("expect_ids_dead_" + str(fkey), null), dead.size())
 			print("  IDS CENSUS %s: %s" % [cpath.get_file(), "PASS (no dead cards)" if dead.is_empty() else "FAIL (%d dead)" % dead.size()])
 		# The census is one assertion of its own, so the cell is never an empty expect: declare
 		# "expect_ids_dead": 0 in the fixture and the number is checked like any other.
-		_check_bool("ids_census.dead", sc.get("expect_ids_dead", null), dead_total)
+		_check_num("ids_census.dead", sc.get("expect_ids_dead", null), dead_total)
 		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
@@ -8925,7 +9022,7 @@ func _count_declared(sc: Dictionary) -> void:
 				_ji += 1
 	if _akind == "ids_census" or _skind == "ids_census":
 		for _k5 in sc.keys():
-			if str(_k5).begins_with("expect_ids_dead"):
+			if str(_k5).begins_with("expect_ids_"):
 				_cov_declared += 1
 				_cov_forms.append("ids_census." + str(_k5))
 	if _akind == "turn_run" and _ak.has("expect_atk"):
@@ -9066,7 +9163,7 @@ func _pf_noclaim_sites_of(sc: Dictionary) -> Array:
 			out.append(kind + "." + str(k3))
 	if kind == "ids_census":
 		for k4 in sc.keys():
-			if str(k4).begins_with("expect_ids_dead") and not out.has("ids_census." + str(k4)):
+			if str(k4).begins_with("expect_ids_") and not out.has("ids_census." + str(k4)):
 				out.append("ids_census." + str(k4))
 	# _net_negate (scenario kind, not act kind) ends in _check_bool("expect_pass") unconditionally; that moves _asserted and
 	# _count_declared never reads it. Found by sweeping every _check_bool/_check_num caller after the first delivery.
@@ -10422,6 +10519,83 @@ func _check_bool(label: String, want: Variant, got: bool) -> void:
 ## call sites passed it to _check_bool, which compares bool(want) != got - so any non-zero declaration was "true" against
 ## an ATK count and read RED on a healthy card, and 0 could only ever pass against ATK 0. Compared numerically here, and
 ## the failure line prints the declared number and the observed one.
+## Card ids a source DECLARES, for the census SCOPE report (2026-12-08). A HEURISTIC and named one: named integer
+## constants >= 1000, a `const IDS` array, `cid == <int>`, and `cid == <CONST>` resolved through this file's own
+## constant map. Deliberately wider than the per-file dead test, whose IDS gate is exact: its job is to make an
+## unread file visible with a count, not to decide whether an id is dead. custom_legendary.gd declares its ids as
+## `const KT := 3500` and dispatches with `if cid == CTD:`, so both halves of the older parse returned zero for it.
+func _census_declared_ids(src: String) -> Array:
+	var out: Array = []
+	var cm: Dictionary = {}
+	var cre := RegEx.new()
+	cre.compile("(?m)^const\\s+([A-Za-z_]\\w*)\\s*:?=\\s*(-?\\d+)\\s*$")
+	for m in cre.search_all(src):
+		var cv: int = int(m.get_string(2))
+		cm[m.get_string(1)] = cv
+		if cv >= 1000 and not (cv in out):
+			out.append(cv)
+	var ia := RegEx.new()
+	ia.compile("(?s)const IDS[^=]*=\\s*\\[(.*?)\\]")
+	var im := ia.search(src)
+	if im != null:
+		for tok in im.get_string(1).replace("[", " ").replace("]", " ").replace(",", " ").split(" ", false):
+			if str(tok).strip_edges().is_valid_int():
+				var iv := int(str(tok).strip_edges())
+				if not (iv in out):
+					out.append(iv)
+	var ng := RegEx.new()
+	ng.compile("cid\\s*==\\s*(\\d+)")
+	for m2 in ng.search_all(src):
+		var nv := int(m2.get_string(1))
+		if nv >= 1000 and not (nv in out):
+			out.append(nv)
+	var nn := RegEx.new()
+	nn.compile("cid\\s*==\\s*([A-Za-z_]\\w*)")
+	for m4 in nn.search_all(src):
+		var nm: String = m4.get_string(1)
+		if cm.has(nm):
+			var rv: int = int(cm[nm])
+			if rv >= 1000 and not (rv in out):
+				out.append(rv)
+	out.sort()
+	return out
+
+
+## "3500..3513 (14 ids)" or the whole list when it is short, so a SCOPE line stays readable.
+func _census_span(ids: Array) -> String:
+	if ids.is_empty():
+		return "-"
+	var s: Array = ids.duplicate()
+	s.sort()
+	if s.size() <= 8:
+		return str(s)
+	return "%d..%d (%d ids)" % [int(s[0]), int(s[s.size() - 1]), s.size()]
+
+
+## Allocation cross-check, PRINTED AS SCOPE AND NOT ASSERTED. assets/cards/extra_cards.json carries internal_id for
+## every custom row; an id mentioned by no file this census reads may be a card whose code lives in a file the census
+## cannot see, or a data-only row that needs no code at all. Nothing here can tell those apart - that needs a per-id
+## routing table, which does not exist - so this number must never be quoted as a count of dead or broken cards.
+func _census_alloc_note(read_ids: Array) -> String:
+	var f := FileAccess.open("res://assets/cards/extra_cards.json", FileAccess.READ)
+	if f == null:
+		return "assets/cards/extra_cards.json unreadable, so the allocation cross-check was NOT run - a scope gap, not a pass"
+	var doc: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(doc) != TYPE_DICTIONARY or not (doc as Dictionary).has("cards"):
+		return "assets/cards/extra_cards.json did not parse as {cards:[...]}, so the allocation cross-check was NOT run - a scope gap, not a pass"
+	var total: int = 0
+	var miss: int = 0
+	for row in (doc as Dictionary)["cards"]:
+		if typeof(row) != TYPE_DICTIONARY:
+			continue
+		var iid: int = int((row as Dictionary).get("internal_id", -1))
+		if iid < 2500:
+			continue
+		total += 1
+		if not (iid in read_ids):
+			miss += 1
+	return "%d of %d allocated custom ids (assets/cards/extra_cards.json, internal_id >= 2500) are mentioned by no file this census reads. SCOPE, not a defect count: a data-only row needs no code, and this check cannot tell those apart" % [miss, total]
+
 func _check_num(label: String, want: Variant, got: int) -> void:
 	if want == null:
 		return

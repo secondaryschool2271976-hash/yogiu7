@@ -1,0 +1,20 @@
+{
+ "scenarios": [
+  {
+   "name": "ids census: the four documented files, and the scope the census cannot see",
+   "game": "yugi",
+   "act": {
+    "kind": "ids_census",
+    "files": [
+     "spells",
+     "traps",
+     "monsters_1",
+     "monsters_2"
+    ]
+   },
+   "expect_ids_dead": 0,
+   "expect_ids_unread_files": 7,
+   "expect_ids_unseen_ids": 50
+  }
+ ]
+}

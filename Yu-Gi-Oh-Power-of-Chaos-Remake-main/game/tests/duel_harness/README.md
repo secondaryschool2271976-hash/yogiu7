@@ -210,6 +210,44 @@ handled, not dead. The fixture declares `"expect_ids_dead": 0` so the cell is a 
 direction (an IDS entry with no case) is printed as a note, not a red. Record the counts per file, not as one
 aggregate: ids=162 cases=156 guards=23 specials=1 dead=0 orphan=0 is spells only.
 
+### The scope this census cannot see, and why dead=0 was not a clean bill
+
+Measured 2026-12-08 on harness 021b992b. The census built its path from a template,
+`res://duel/core/custom_effects_%s.gd`, so a family file with any other name was unreachable BY CONSTRUCTION, not
+by omission. custom_legendary.gd (the Knights/Dragons family, 14 ids, 769 lines) was never opened, and the census
+printed `dead=0` for the four files it did read. Worse, even pointed at it the old parse saw nothing: it read ids
+only from a `const IDS = [ints]` array and guards only as `cid == <literal>`, while that file declares `const KT :=
+3500` and dispatches with `if cid == CTD:`.
+
+Every census run now prints a SCOPE block first, from a directory scan rather than a list:
+
+    IDS CENSUS SCOPE: read=4 of 11 files in res://duel/core/ that declare card ids (36 .gd scanned), 7 NOT read
+    IDS CENSUS SCOPE NOT READ custom_legendary.gd: 770 lines, declares 15 card ids 2656..3513 (15 ids) - ...
+    IDS CENSUS SCOPE: 50 card ids appear in an unread file and in no file this census reads
+    IDS CENSUS SCOPE NOTE: 94 of 831 allocated custom ids (assets/cards/extra_cards.json, internal_id >= 2500) ...
+
+Two declared counts make it an assertion instead of a banner: `expect_ids_unread_files` and `expect_ids_unseen_ids`.
+Undeclared, the cell is charged unasserted, never green. Pinning today's number is the point: a new family file
+appearing without anyone looking at it moves the count and reds the cell.
+
+The NOTE is scope and must never be quoted as a defect count. A data-only row needs no code at all, and nothing here
+can tell those apart; that needs a per-id routing table, which does not exist.
+
+Three things that were also wrong and are fixed here:
+- `expect_ids_dead` was validated as an ARRAY and compared through `_check_bool`, so `bool([]) == bool(0)` passed and
+  the NUMBER of dead cards was never compared. The documented `"expect_ids_dead": 0` was refused by the validator
+  outright ("must be an array"), which is why no committed fixture had ever run this act. It is a number now, compared
+  by `_check_num`, and `expect_ids_dead_<file>` with it.
+- a file with no `const IDS` array (custom_legendary.gd, custom_ojama.gd, custom_card_effects.gd,
+  extra_card_effects.gd) cannot answer the dead-card question at all. Read, it is charged not_measurable, never
+  `dead=0`.
+- a `cid == <CONST>` guard is resolved through the file's own constant map, and guards are tracked per enclosing
+  function, so a guard inside `resolve`/`can_activate` counts as dispatch the router reaches.
+
+The committed fixture is ids_census_scope.json: the four documented files, `expect_ids_dead: 0`,
+`expect_ids_unread_files: 7`, `expect_ids_unseen_ids: 50`, measured GREEN asserted+3. Those two scope numbers are
+pinned to this tree (bb70dd70): they move when a family file or a card id appears, and that is the alarm.
+
 ## act kind "standby_tick": one pass per tick, plus the pass the SETUP already ran
 
 A scenario's board is built by `apply_scenario`, and that already puts the engine through one Standby pass.
@@ -407,10 +445,15 @@ cannot reach: a cell using it proves what the handler does when ticked, and does
 
 ## act kind "ids_census": what the counts mean and where the method stops
 
-The counts are a CODE READ of the four `custom_effects_<file>.gd` files plus the three shared modules
-(`custom_duel_ops.gd`, `extra_card_effects.gd`, `custom_card_effects.gd`), not a run. They do not depend on the
-character mode, so one mode (yugi) is enough for the census and Kaiba/Joey would re-read the same files. That is
-the reason the census is not run in three modes.
+The counts are a CODE READ of the four `custom_effects_<file>.gd` files named in `act.files`, and of nothing
+else. This section used to claim the three shared modules (`custom_duel_ops.gd`, `extra_card_effects.gd`,
+`custom_card_effects.gd`) were included; they never were. The path was a template and none of the three matches it,
+so the census's own documentation described a scope the code did not have, which is why nobody went looking for the
+family that lived in custom_legendary.gd. What it cannot see is now printed by every run (see the SCOPE block above),
+and the honest reading of a green census cell is "no dead cards in these files", not "no dead cards".
+
+They do not depend on the character mode, so one mode (yugi) is enough for the census and Kaiba/Joey would re-read
+the same files. That is the reason the census is not run in three modes.
 
 The orphan list is "IDS entry with no dispatch case in that file's router". It is NOT "the card does nothing":
 - the same card is often implemented in a shared module (id lists and helpers), which the router read does not
