@@ -1506,6 +1506,43 @@ on that tree. The specific cell rests on ids 500 and 37, both below 1924 and unn
 not evidence about Man-Eater Bug - but the finding is about the ROUTE, which does not depend on which card was on the
 board.
 
+## 28. One guard sentence, three different faults, and only one of them is the cell's to fix
+
+The harness books five different situations as the same `!! PUMP GAP` line, and charges each one a failure event:
+`expect_cancel_offered declared but no list picker window opened` (`duel_harness.gd:10513` and `:10515`),
+`dialog #N opened with no declared answer; answered 0 by default` (`:10153`), `list window #N opened with no declared
+list_picks entry; row 0 was picked by default` (`:10160`), and `N of M declared answers were never used` (`:10226`).
+Thirty-five corpus cells carry one. They are not one shape.
+
+**Shape 1: the route cannot reach the effect at all.** Four cells (2544, 2588, 2660, 3139) declare
+`expect_cancel_offered` and drive the effect through `activate` in Main Phase 1. A scratch copy of the harness with
+prints at the answer pass (`_pump_choices`, `:10089`) and at every answer (`_answer`, `:8095`) showed the pass running
+with `list_open` empty, no dialog, and no answer given - nothing was ever offered. The card side explains it: 2544's
+pick lives inside `duel/core/custom_effects_monsters_1.gd:2704 static func on_end_phase`, at `:2772-2774`, guarded to
+the turn it was summoned; 2588 is a damage trigger (`duel/core/custom_duel_ops.gd:388-406`, "al recibir dano"); 2660 is
+in `CHAIN_RESPONSE_IDS` (`custom_duel_ops.gd:59`). None of them runs in Main Phase 1. 3139 is in the same family and is
+not yet pinned to a phase, so treat that one line as unproven.
+
+**Shape 2: a default answer that declines.** Four cells (AD5, AD7, rev_faceup, 3078 C2 native) opened a real custom
+prompt and the harness answered it with 0, the default, because the cell declared no answer: `PGANSWER v=0 dlg={ "type":
+1, "msg": -1, "literal": "Choose a card\nRed-Eyes B. Dragon", ..., "custom_yes": <lambda> }`. On a two-button custom
+prompt, 0 runs the `no` callback. This is worse than a default that picks, because the cell then looks like it tested
+something and refuted it. The engine was never asked the question.
+
+**Shape 3: a declaration for a question the engine is right not to ask.** Four cells (3210 Glow Neos, 3228 Marine Neos,
+Alternative Black Dragon, Inferno Fire Blast) declare an answer, no window appears, and the cell's own claim holds -
+the effect auto-picks a single candidate. The declaration is the defect.
+
+**What a declaration fixes.** Shape 2: yes, declare the answer the cell means. Shape 3: yes, by removing the
+declaration. The `list window opened, row 0 taken by default` and `dialog opened, answered 0` cases: yes, declare the
+row or the button. Shape 1: **no.** There is no declaration that opens a window the effect cannot reach, and a reader
+who tries will spend an hour writing a pick for a window that will never open. Those cells need re-pointing to the route
+their effect actually runs on, which is a fixture change.
+
+The general rule this belongs to: a guard that reports "the declared choice was not exercised" cannot tell a cell on
+the wrong route from a cell whose answer was declined for it from a cell that declared a question nobody asks. One
+failure event for all three is what made thirty-five cells look like one shape.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
