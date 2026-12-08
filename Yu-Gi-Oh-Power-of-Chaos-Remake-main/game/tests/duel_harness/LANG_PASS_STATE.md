@@ -284,9 +284,14 @@ charge, not a line of output.
 `leg7t_3513_equip_second_row_yours` and `..._first_row_opponents` are RED on X11 with no assertion failure -
 the only charge is `EFFECT STALLED` (a prompt opened during resolution and the answer pass left it open) plus
 the undeclared guard. Every expectation passed, in both directions: the equip lands on the right Dragon and
-the ATK/link/max_attacks all read as claimed. The cells carry `allow_open_prompt: true` and a msg-204 `gap`
-note, which does not cover this prompt. Open decision: drive it (`act.drive` + `act.dlg_ans`) or declare
-`expect_guards: 1`.
+the ATK/link/max_attacks all read as claimed. The cells carried `allow_open_prompt: true` and a msg-204 `gap`
+note, which does not cover this prompt, and `allow_open_prompt` does not exempt `_judge_stall` at all.
+
+Settled: driven, not declared away. `act.drive: 60` + `act.dlg_ans: 1` on both cells, in both the green file and
+its red twin. Measured after, X11, same files: `GREEN failure_events+0 guards+0 asserted+8` and `+6`, the same
+assertion counts as before, so the equip lands and the effect finishes instead of stopping one step early
+(commit 4e844333). The set Trap still reads face-down afterwards - that is the cells' pre-existing msg-204
+`gap`, untouched by this change and still open as a question about the act path, not about the card.
 
 ### Base-table id 0
 
