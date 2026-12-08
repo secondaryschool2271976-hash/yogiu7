@@ -1200,6 +1200,30 @@ of the three entries tonight for that reason, because the other two cost coverag
 never sit next to an answer that assumes it is there. A satisfied claim and a wrong answer can live in the same two
 lines.
 
+## 20. The rig that rendered nothing, and the blank check it passed
+
+The special-summon lane's visual rig never mounted `duel_field_visual`. It had the presentation only, so its frames were
+flat clear colour with no field and no zones, and the baseline it diffed against was itself a flat frame. Every blank
+verdict that rig reported tonight meant "the presentation drew nothing", not "the field is drawn and the card is absent".
+The lane fixed it by mounting the field the way `replay_viewer` does, and after the fix the frame numbers were identical,
+which is how it proved the defect was real rather than an artifact of the fix.
+
+**Whose measurement this is.** The lane's, not mine: I did not run that rig, and the harness md5 for this entry is the
+lane's and is not in this document yet. It goes in when their detail arrives, per the rule that every finding names the
+instrument it was read on.
+
+**Why it looked trustworthy.** A blank check compares a frame to a baseline. When both are the same flat colour the check
+passes for every cell, and that pass is indistinguishable from a correct blank. The diff was never about the card; it was
+about two frames being equal, and two empty frames are always equal.
+
+**Treat it as a class, not a one-off.** Any cell that judges a frame by diffing it needs to prove the field is mounted
+first. One cheap assertion - the field node exists and drew - is worth more than the diff, because it is the only check in
+the pair that can fail when the rig is empty. Whether the sweep can make that assertion once per cell cheaply is untried
+and is a proposal for the merge lane, not something I have built.
+
+**Rule, the ninth instance.** A check that compares two things must first prove that either of them contains the thing
+being judged. Where a renderer can produce nothing, nothing has to be a failure, and never a baseline.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
