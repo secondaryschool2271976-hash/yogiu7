@@ -445,8 +445,12 @@ trusting its name.
 them the source of the other. Five instruments tonight failed by keeping two independent copies: the census's path
 template against the file names it had to find, the scanner's `DIALOG` literal against the drivers' five print shapes,
 the census's own rule set against the validator's, `expect_text`'s validator against its consumer, and my coverage
-counter against the harness's cell labels. None of the five was a wrong answer about a card; every one was two places
+counter against the harness's cell labels. None of them was a wrong answer about a card; every one was two places
 disagreeing about what a thing is called.
+
+The general form, which covers all six including entry 16's act key: a global vocabulary cannot say "this act kind reads
+this key", so the check has to be a read map - key to the kinds that read it - built from the same source that reads
+them.
 
 **Where the lines are.** `tests/launcher_tooltip_probe.gd` was read at `343020b7` (its add commit),
 `tests/invite_over_panel_probe.gd` at `ea993e39` (its add commit, same change as `52b35d7f` on the
