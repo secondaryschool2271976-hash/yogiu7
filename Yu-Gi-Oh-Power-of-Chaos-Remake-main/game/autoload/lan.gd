@@ -677,6 +677,8 @@ func _reset(player_name: String, game_id: String) -> void:
 	last_peer_packet_msec = 0
 	peer_forfeited = false
 	peer_surrendered = false
+	peer_forfeit_claim = -1
+	peer_draw = false
 	_ws_opened = false
 	_ws_role_sent = false
 	_ws_paired = false
