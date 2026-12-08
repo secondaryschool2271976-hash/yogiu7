@@ -800,3 +800,16 @@ control is: flag pre-set, `expect_no_dialog: true`, no declared answer, assert t
 Until then the honest shape is the one 3628 uses: prove the limit with a second activation on a LATER turn whose
 log carries a dialog for the first activation and none for the second, and record that the flag-pre-set control
 was measured but not shipped.
+
+## Trap: `answers: 0` DECLINES an optional prompt, so every optional-effect cell reads as a card that does nothing
+
+Measured 2026-12-08 on 3628 clause 2, where three cells came back red and none of them was about the card. An act
+carrying `"answers": [0, 0]` answered the optional "Activate the effect of ...?" window with NO, the effect body
+never ran, and the board looked exactly like a card with no implementation. The log line that settles it is
+`PUMP ANSWERS ... dialog#1=0` next to `LIVE_CHOICE dialog 1: Activate the effect of ...`, and the second
+declared answer shows up as `PUMP GAP ... 1 of 1 declared answers were never used` because only one window ever
+opened.
+
+For an optional effect the answer is 1. 0 is a decline and it is silent: no error, no warning, just a card that
+appears to do nothing. Before reporting a card as unimplemented, check the answers array first - and if a cell
+declares two answers for one window, the unused one is telling you the count is wrong, not that the card failed.
