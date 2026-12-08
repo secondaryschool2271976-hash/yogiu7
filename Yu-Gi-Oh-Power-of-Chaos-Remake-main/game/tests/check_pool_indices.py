@@ -18,6 +18,11 @@ Checked invariants:
 MAX_INDEX is also the ceiling on the pool's size, so the index counter cannot keep counting
 upward: every future card takes a free gap, and this script prints the gaps that are left.
 
+Two counts are printed, because they answer different questions: free_addable is how many more rows
+fit in the window above the base table (cap minus the reserved 1..BASE_TABLE_FLOOR-1 range minus the
+rows present), and free_slots_incl_reserved is cap minus rows, which counts the reserved range and
+therefore overstates what a lane can add.
+
 Exit 0 when the pool is sound, 1 with every offending row named otherwise. Run before a build.
 
   python3 game/tests/check_pool_indices.py
@@ -130,9 +135,13 @@ def main():
                   % (BASE_TABLE_FLOOR, cap, ", ".join(gaps(set(by_index), cap)) or "none"), file=sys.stderr)
         return 1
     indexes = set(by_index)
-    print("check_pool_indices: OK rows=%d index=%d..%d internal_id=%d..%d cap=%d free_slots=%d warnings=%d"
+    # cap - rows counts the reserved base range as free: slots 1..BASE_TABLE_FLOOR-1 are populated from
+    # card_id.bin, so an extra row cannot take them. The number a lane needs is the addable one.
+    addable = cap - (BASE_TABLE_FLOOR - 1) - len(indexes)
+    print("check_pool_indices: OK rows=%d index=%d..%d internal_id=%d..%d cap=%d free_addable=%d "
+          "free_slots_incl_reserved=%d reserved=%d..%d warnings=%d"
           % (len(pool), min(indexes), max(indexes), min(by_internal), max(by_internal), cap,
-             cap - len(indexes), len(warnings)))
+             addable, cap - len(indexes), 1, BASE_TABLE_FLOOR - 1, len(warnings)))
     print("check_pool_indices: free slots under the cap, inside %d..%d: %s"
           % (BASE_TABLE_FLOOR, cap, ", ".join(gaps(indexes, cap)) or "none"))
     return 0
