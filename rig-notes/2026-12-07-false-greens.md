@@ -1970,16 +1970,20 @@ grave, `deck_top` and `banish`, with a note saying why - the placement manufactu
 not to the merged one, and **the marking of the cells above stands until they are re-measured on the merged harness.** Anyone
 reading these numbers later needs to know which revision produced them: `a8315e4e`.
 
-**It was inside the corpus, and no green rested on it.** Sixteen top-level fixture files in `tests/duel_harness` carry a
-`deck.has` (29 cells), the same sixteen on both trees. Four of those files are in the measured set - `hero19_b`,
-`leg7_green_i`, `leg7_red_twin_i`, `ojama_match` - and five measured cells carry the assertion (one per leg7 file: the other
-two cells in each were never executed, so their `deck.has` is inventory, not measurement). None of them rested on it:
-`hero19_b`'s 3212 cell measured RED with `asserted+2`, and its `deck.has:3212` passed spuriously, because 3212 was on the
-field and `deck_only` was `[2555, 2555]`, so the append is the only thing that put 3212 in the deck at all; the leg7 pair
-carries `deck.has:3501` as one of seven assertions and would be green without it; the two `ojama_match` cells are RED. So the
-corpus was not clean of the flaw - it was carrying nine cells of it, and none of them happened to hang a green on the
-assertion. That is not the same as the flaw being absent, and it is why the re-measurement on the merged harness matters
-rather than being a formality.
+**It was inside the measured set, and no green has been shown to rest on it.** Sixteen top-level fixture files in
+`tests/duel_harness` carry a `deck.has` (29 cells), the same sixteen on both trees; with `deck.count` counted in as well the
+figure is twenty-five files and 49 cells, the extra nine files and twenty cells asserting count only. That second number is
+the merge lane's and it is the wider sweep's set, not this one. Four of the sixteen are in the measured set - `hero19_b`,
+`leg7_green_i`, `leg7_red_twin_i`, `ojama_match` - and nine cells in those four files carry the assertion. Five of the nine
+were executed: one per leg7 file, because each of those runs filtered to a single cell and skipped the other two, so the other
+two cells in each leg7 file are inventory, not measurement.
+
+One measured cell is known to have had a pass supplied by the append, and it is a RED cell, not a green: `hero19_b`'s 3212,
+where 3212 was on the field and `deck_only` was `[2555, 2555]`, so the append is the only thing that put 3212 in the deck and
+`deck.has:3212` could not have failed. The cell was RED overall on its `field.0 == 2555` assertion. The two measured greens,
+the leg7 pair's executed cell, assert `deck.has:3501` where 3501 is declared in `deck_top` - a card legitimately in the deck -
+so their free pass comes from `deck_top` membership and not from the field append. **No measured green has yet been shown to
+depend on the append**, which is a claim about what has been demonstrated and not a claim that the corpus was safe.
 
 ### Re-measurement order on the merged harness, and what I expect to move
 
@@ -1991,8 +1995,9 @@ Expectations, not measurements: nothing here has been run on the merged harness.
    should be GREEN with both halves honest. The card itself is not in doubt - the plain filler run already showed the
    shuffle, the deck count unchanged at 41.
 2. `ojama_match`, "a banished Ojama King goes back to the Extra Deck" - expect no change. 3179 is in `banish`, never on the
-   field, so the append never touched it and `deck.has:3179 == false` is honest in both revisions. Its RED is a PUMP GAP
-   (one declared `list_pick` and no list window opened), so it moves when that window or the cell's answers change, not here.
+   field, so the append never touched it and `deck.has:3179 == false` is honest in both revisions. Its RED is one failed
+   assertion plus one guard, the guard being a PUMP GAP (one declared `list_pick`, no list window opened); the log does not
+   name which of the six assertions failed, so that part stays open rather than being credited to the deck fix.
 3. `ojama_match`, the inverted control - expect it to keep failing, which is its pass. Same reason: 3179 is banished in both
    revisions. If it turns green, the control has caught something and the cell is not what changed.
 4. `leg7_green_i` and `leg7_red_twin_i`, the one executed cell in each - last, and expect **no movement at all**: 3501 is
@@ -2000,6 +2005,12 @@ Expectations, not measurements: nothing here has been run on the merged harness.
    stays unable to discriminate. The harness fix does not unblock these two; only a fixture change does - assert the deck
    count or the deck order, or declare 3501 in the deck proper rather than on top of it. That is the one item in this
    section the merge cannot fix, and the marking has to survive it.
+
+**How that run has to be diffed, and what it cannot recover.** By file *and* name, never by name alone: `leg7_green_i` and
+`leg7_red_twin_i` carry the same three cell names, and a name-keyed diff would silently merge the pair that is the entire
+point of those two files. And the before-side verdicts for these cells cannot be recovered: the manifests exist, only one log
+survived per run, so the run is the measurement and there is no earlier reading to compare it against. A cell that moves has
+to be shown to move against what this document records, not against a re-run of the old harness.
 
 ## Not reviewed
 
