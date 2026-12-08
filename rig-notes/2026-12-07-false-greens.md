@@ -580,6 +580,108 @@ commit until you ask the server.
 
 ---
 
+## 10. Instruments whose scope is narrower than the question they are asked
+
+Found by the parent on the night, from a card that behaved correctly and a census that said nothing about it. This one
+is worth more than the card: the instrument was asked "are there dead cards in this family" and answered "zero" from a
+population that did not include the family.
+
+Measured on harness 5737d926, tree bb70dd70.
+
+### The case
+
+custom_legendary.gd, 769 lines, declares the Knights and Dragons batch: 3500-3506 as `const KT := 3500` and so on
+through 3513, plus RING_OF_DESTRUCTION 939. The census could not open it, because it built its path from a template:
+
+    var cpath := "res://duel/core/custom_effects_%s.gd" % str(fkey)      duel_harness.gd:4976
+
+So the only files it could ever read are the ones whose names match custom_effects_<key>.gd. The documented invocation
+(README:235) names four: spells, traps, monsters_1, monsters_2. custom_legendary.gd is not one of them, and no key
+string exists that would make it one.
+
+That is the difference this section is about, and it is not a missing entry in a list. A missing entry is a bug you fix
+by adding a line. **An instrument that names its inputs cannot be extended to an input that does not fit the name.**
+Passing the key "legendary" builds custom_effects_legendary.gd, a file that does not exist: the census prints "cannot
+read" and charges a failure, which is at least loud, but it still never reads the family. This recurs in every
+instrument that enumerates its population by name instead of discovering it.
+
+### Two more holes behind the first
+
+Pointing the census at that file would still have lied. Both its parsers are literal-shaped:
+
+- ids are read only out of a `const IDS = [ints]` array. custom_legendary.gd has no IDS array; its ids are named
+  constants. custom_ojama.gd is the same shape (12 ids, `const BLUE := 3252` and neighbours).
+- dispatch is read as `match cid:` labels and as `cid == <literal>`. custom_legendary.gd dispatches with
+  `if cid == CTD:`, a named constant, so the guard scan found zero guards.
+
+Replicated the census's own parsers over these files (same regexes, same state machine, run as a static read):
+
+    custom_legendary.gd      ids=0   cases=0 routed=0 guards=0   -> dead=0 PASS
+    custom_ojama.gd          ids=0   cases=0 routed=0 guards=0   -> dead=0 PASS
+    custom_effects_horus.gd  ids=281 cases=0 routed=0 guards=0   -> dead=0 PASS, with 281 orphan notes
+
+Three files, three different routes to a clean verdict on a file that was never examined.
+
+### The instrument's own documentation described a scope the code did not have
+
+README:462 said the counts were "a CODE READ of the four custom_effects_<file>.gd files plus the three shared modules
+(custom_duel_ops.gd, extra_card_effects.gd, custom_card_effects.gd)". They were not. None of the three matches the
+template. That sentence is why nobody went looking: the documentation said the shared modules were covered, so a
+missing family read as a family already checked. A scope claim in prose is a claim with no test behind it, and the
+person who would otherwise have tested it is the person who reads it.
+
+### The assertion could not be written, so the corpus never ran the instrument
+
+    grep -l '"ids_census"' tests/duel_harness/*.json   -> 0 files
+
+No committed fixture invoked the census at all. Writing one explains why. The README documents `"expect_ids_dead": 0`,
+and the load-time validator refused the file outright, nothing ran:
+
+    !! EXPECT FIELD MALFORMED (file refused, nothing ran): ... key 'expect_ids_dead' is float, must be an array
+
+because expect_ids_dead sat in `arr_keys`. The accepted form, an array, then went to `_check_bool`, so `bool([]) ==
+bool(0)` passed and the NUMBER of dead cards was never compared: the cell could only assert "the list is empty", and
+`[1, 2]` and `[1, 2, 3]` were indistinguishable. An instrument whose documented assertion is refused and whose accepted
+assertion compares a list as a boolean has never been used as documented by anyone.
+
+### What closes it
+
+Patch `census_scope.patch`, md5 084f1a237111179688ab3c5a615de443, applies to bb70dd70, result harness md5 021b992b.
+Four changes, one purpose: the census states the population it examined.
+
+1. Discovery on the directory instead of a name. `DirAccess` over `res://duel/core/`, and every file that declares card
+   ids and was not read is named with the ids it declares.
+2. Two declared counts, `expect_ids_unread_files` and `expect_ids_unseen_ids`, compared by `_check_num`. Undeclared, the
+   cell is charged unasserted, never green. Pinning today's number is the point: a new family file moves the count and
+   reds the cell.
+3. The parsers read named constants (`const KT := 3500`, and `cid == CTD` resolved through the file's own const map) and
+   track guards per enclosing function, so a guard inside resolve/can_activate is dispatch the router reaches.
+4. `expect_ids_dead` is a number compared by `_check_num`, and a file with no IDS array is charged not_measurable
+   instead of reporting dead=0.
+
+And the half that makes it real: committed fixture `ids_census_scope.json`, which runs the census over the four
+documented files and declares `expect_ids_dead: 0`, `expect_ids_unread_files: 7`, `expect_ids_unseen_ids: 50`.
+
+Before (5737d926, a probe in the old array form): rc=0, CELL GREEN, asserted+1, four `dead=0` lines, no scope line.
+After (021b992b, ids_census_scope.json): rc=0, CELL GREEN asserted+3, and every run prints
+
+    IDS CENSUS SCOPE: read=4 of 11 files in res://duel/core/ that declare card ids (36 .gd scanned), 7 NOT read
+    IDS CENSUS SCOPE NOT READ custom_legendary.gd: 770 lines, declares 15 card ids 2656..3513 (15 ids) - ...
+    IDS CENSUS SCOPE: 50 card ids appear in an unread file and in no file this census reads
+    IDS CENSUS SCOPE NOTE: 94 of 831 allocated custom ids (assets/cards/extra_cards.json, internal_id >= 2500) are
+      mentioned by no file this census reads. SCOPE, not a defect count: a data-only row needs no code, and this check
+      cannot tell those apart
+
+The 94 is scope and is printed as scope. It is not a count of dead cards: a card with no custom code needs none, and
+nothing in this instrument can separate "no code needed" from "code in a file I cannot see". A red on that number would
+need a per-id routing table that does not exist, and inventing one would be this section's own defect.
+
+### The rule
+
+Any instrument that reports a zero has to print the population it examined and the population it did not. "0 of 4
+files" is a measurement; "0" is a claim about the world. And the question to ask an instrument is not whether it runs,
+but whether it can name the thing it did not look at.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
