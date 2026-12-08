@@ -452,6 +452,13 @@ The general form, which covers all six including entry 16's act key: a global vo
 this key", so the check has to be a read map - key to the kinds that read it - built from the same source that reads
 them.
 
+**The same shape three times tonight, in three instruments: the instrument decided it had finished before the engine
+had.** Entry 16: no act-level key was ever validated, so the instrument was done with a cell's declarations before it
+read them. Entry 13's unused-answer charge: a declared answer the driver never consumed, and nobody charged for it.
+Entry 17: a window that opens after the answer pass, so the cell is charged for a question the instrument had already
+stopped listening to. In each one the instrument returned a verdict on something it never handled, and that verdict is
+indistinguishable from a real one.
+
 **Where the lines are.** `tests/launcher_tooltip_probe.gd` was read at `343020b7` (its add commit),
 `tests/invite_over_panel_probe.gd` at `ea993e39` (its add commit, same change as `52b35d7f` on the
 measure lane), and `tests/duel_harness/ui_kitab.gd` at `0dad3d4a` (the build-100 tip I could fetch
@@ -1057,6 +1064,42 @@ reason the map exists, and the map is the thing that closes it.
 key to the act kinds that read it - built from the same source that reads them, or the guard will keep passing keys the
 cell's own act can never consume. This is the sixth instance of the rule at the top of this part: two places that must
 agree about a name, and one of them was never asked.
+
+## 17. A window that opens after the answer pass has no key that can answer it
+
+The harness answers prompts in one pass, and the pass is a fixed step in the cell's life. `_pump_choices`
+(`a8315e4e:10080`) is called once from `_check_expect` (`:10300`), after the act has returned, and `_judge_stall`
+(`:10268`) runs ten lines later (`:10310`). The stall is armed during resolution (`:8037-8042`) and charged only if the
+window it saw is still open when the judge looks. So a prompt the resolution opens after that pass has nothing left to
+answer it: the pass reads `answers` and `list_picks` (and `declare_picks` for its loop), and it can only answer a window
+that is already open when it looks. `prompt_pick` is not in the pass at all. It is a hook installed on the prompt
+surface before the act (`:3128`, `:3248`), so it answers a prompt raised during the act and never one raised after it.
+And `allow_open_prompt`, the key the corpus uses to say "the open prompt is the thing under test", is read by exactly
+one guard, the end-of-scenario check (`:2010`); `_judge_stall` does not read it.
+
+**Evidence.** The cell-level observation is the ship lane's, on `legfam_7def`, and I did not reproduce it: that fixture
+is not in my corpus copy (searched every branch in my clone, no hit). The mechanism above is mine, read on `a8315e4e`.
+In two of its cells, `prompt_pick` declares `"(yours)"` and `"(opponent's)"` and the cell declares `allow_open_prompt`.
+The label matches, `PROMPT OPTIONS OK` prints, and the cell is still charged `EFFECT STALLED` with an undeclared guard,
+because the prompt opened after the answer pass had run. The signal that would have told a reader the cell was never
+finished, an unanswered declaration, is exactly the signal the fixture had switched off.
+
+**Why it looked trustworthy.** Three lines that each read as a check and none of which is a check that an answer was
+delivered: the label matched, the options were printed and compared, and the fixture declared the open prompt. A cell
+like this reads as a card defect, "the effect stalls", when it is a limit of the instrument. The person who wrote the
+fixture did the reasonable thing, which was to declare the prompt.
+
+**What it costs.** Every card whose effect asks a question during resolution is unmeasurable on this harness, and the
+failure looks like the fixture's fault. That is a class of cards, not one cell.
+
+**What would close it, untried.** The harness's own message names two routes: `act.drive` with `act.dlg_ans`, or
+`answers`/`list_picks` applied at the window. I recommend neither, and neither has been tried. Guessing here is how the
+last two recuts went wrong: a key that is legal and unread (`:192`, entry 16) produces the same silence as a key that
+works.
+
+**Rule.** An instrument that answers in one pass has decided when the conversation ends before the engine has. If a
+window can open after the pass, that pass is not the instrument's answer to the cell; it is the instrument's answer to
+the cells it happened to meet.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
