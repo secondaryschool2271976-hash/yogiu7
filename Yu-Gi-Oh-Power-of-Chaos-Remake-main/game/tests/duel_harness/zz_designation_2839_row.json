@@ -1,0 +1,207 @@
+{
+ "scenarios": [
+  {
+   "name": "2839 WEAKER CLAIM (row, not card id): Flip Summon Swarm of Locusts, row 1 of 2 set S/T named -> the zone-5 card dies, zone 6 keeps its card",
+   "field": [
+    [
+     {
+      "card": 2839,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 150,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2839,
+    "p0.up.0": true,
+    "p1.field.5": 0,
+    "p1.field.6": 1178
+   }
+  },
+  {
+   "name": "2839 WEAKER CLAIM (row, not card id): same board and same row named again -> must match",
+   "field": [
+    [
+     {
+      "card": 2839,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 150,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2839,
+    "p0.up.0": true,
+    "p1.field.5": 0,
+    "p1.field.6": 1178
+   }
+  },
+  {
+   "name": "2839 WEAKER CLAIM (row, not card id): CONTROL one fact flipped (row 1 named, the cell claims the zone-6 card died): must go red",
+   "field": [
+    [
+     {
+      "card": 2839,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 150,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p1.field.6": 0,
+    "p1.field.5": 1045
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2839 WEAKER CLAIM (row, not card id): row 2 named instead -> the zone-6 card dies, zone 5 keeps its card",
+   "field": [
+    [
+     {
+      "card": 2839,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 150,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2839,
+    "p0.up.0": true,
+    "p1.field.6": 0,
+    "p1.field.5": 1045
+   }
+  },
+  {
+   "name": "2839 WEAKER CLAIM (row, not card id): CONTROL row 2 named, the cell claims the zone-5 card died: must go red",
+   "field": [
+    [
+     {
+      "card": 2839,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 150,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p1.field.5": 0,
+    "p1.field.6": 1178
+   },
+   "expect_fail": true
+  }
+ ]
+}
