@@ -100,3 +100,20 @@
 > `game/autoload/update_feed.gd:15` (`DEFAULT_FEED_URL`) is where the app **fetches the feed JSON from**, not the download link. The download address is the `url` field inside that JSON, and `open_download()` hands it to `OS.shell_open`, so the player's browser loads it. A MediaFire `/file/<quickkey>/<filename>/file` page works as that target; the download href inside the page does not (new host and signature per load), so never bake a download host into the feed.
 
 **تصحيح لبند المرآة:** الجملة «رفع المتصفح بيرفض > `26214400` بايت» هي حد **أداتنا** (`cloud_browser upload-file`)، مش حد ميديافاير. الحساب مسجل دخول، وصفحة الرفع بتاعت ميديافاير بتاخد ملفات كبيرة. (قياس: رسالة الأداة الحرفية + `docs/ship-notes.md`)
+
+## 9. الرفع والاستضافة (ميديا فاير)
+
+- **الرفع على ميديا فاير بيتم من المتصفح (cloud browser) والحساب مسجل دخول بالفعل** (`secondaryschool2271976@gmail.com`، مساحة 2.03/10 جيجا، وفيه ملفات APK مرفوعة قبل كده بحجم 105.99 ميجا). مفيش API ومفيش مفاتيح dev portal ومفيش حاجة تطلبها من اللاعب.
+- **حد أداتنا:** `cloud_browser upload-file` بيقرا الملف كله ويترفض لو أكبر من `26214400` بايت. ده **حد الأداة**، مش حد ميديافاير. (قياس: رسالة الأداة الحرفية على APK بحجم 112,586,336.)
+- السرعة المقاسة قبل كده: 67 ميجا خدوا 8 دقايق. **الرفع البطيء مش فشل.**
+- اللعبة **بتفتح اللينك في متصفح الموبايل** (`update_feed.gd:140` → `OS.shell_open`)، مش بتنزل الملف بنفسها. **صفحة ميديا فاير كفاية، مش لازم لينك مباشر.**
+- `publish_update_feed.py` بيقبل أي host، **بس بيحمّل الرابط ويحسب sha256 ويقارنه بالـrelease**. صفحة HTML هتفشل التحقق. فمع ميديا فاير: `--skip-apk` + التحقق يدوي بعد التنزيل من ميديا فاير.
+
+## 10. المفتوح دلوقتي
+
+- **خلفية ملعب أوريكالكوس `ebe8b117`:** اتركّبت على `172bc257` بدون تعارض (`09f4d188` → `a7d83988`)، 4 ملفات، `fie_custom_3915.jpg` 570×600 / 90,648 بايت. بوابة خضرا (IMPORT 0 · LAUNCHERGATE PASS · PROPGATE failures=0 · CELLS 3/3 · BOOT 0/0). **لسه مش في بيلد.**
+- **125 كارت نصهم بيقول عندهم تأثير ومفيش كود** (91 effect، 15 ritual، 7 fusion، 12 مكررة). القايمة في `dead-cards-0c33c416.md`.
+- **اسم ملف الـAPK** لسه `PowerOfChaos-Android.apk`؛ المطلوب `PowerOfChaos-v1.3.5.apk`.
+- **`0002` rig** و`ar_spelling_117`/`ar_spelling_edge_spaces`/`ar_number_order` القديمة و`hero-3687a` و`c9a0e3d`: مستنيين re-cut.
+
+**اتشحن:** الإصدار `1.3.5-ʂĦαdow-android`، `version_code` **96773904**، في **بيلد 476** (`172bc257`)، والبايتات جوه الـAPK مطابقة.
