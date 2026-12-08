@@ -853,7 +853,13 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 				m.set_u32(out + 4, int(exf["atk"]))
 				m.set_u32(out + 8, int(exf["def"]))
 		2660:
-			atk_add = m.u16(pl + DuelMem.P_LP)
+			# The Unstoppable Exodia Incarnate (c83257450), effect (2): the card text makes this an
+			# optional quick effect DURING DAMAGE CALCULATION ("... during damage calculation (Quick
+			# Effect): you can make it gain ATK equal to your current LP"), not a continuous stat.
+			# It is paid once by the damage-step branch in custom_effects_monsters_1.gd, which
+			# add_battle_atk takes back at battle end. A continuous arm here paid the same LP a second
+			# time inside the window: 14000 measured against LP 7000.
+			pass
 		2661:
 			var target_stat = _core_highest_other_atk(duel, p, z) + 100
 			m.set_u32(out + 4, target_stat)
@@ -870,8 +876,11 @@ static func compute_stat_bonuses_core(duel, p: int, z: int, out: int, zone: int)
 			# there is no per-Dragon-in-hand bonus, and the rival's machine cannot see the hand anyway.
 			pass
 		3034:
-			# Mirage Knight: gains opponent's highest face-up monster ATK
-			atk_add = _core_highest_other_atk(duel, p, z, opp)
+			# Mirage Knight (c49217579): the card text says the gain happens DURING DAMAGE
+			# CALCULATION ONLY, so the damage-step branch in custom_effects_monsters_2.gd is the right
+			# layer and this continuous arm was the extra one: it made the gain permanent and doubled
+			# it inside the window (6500 against 2800 + one 1850).
+			pass
 	return Vector2i(atk_add, def_add)
 
 
@@ -1269,7 +1278,9 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 				m.set_u32(out + 4, int(exf["atk"]))
 				m.set_u32(out + 8, int(exf["def"]))
 		2660:
-			v[0] += m.u16(pl + JoeyMem.P_LP)
+			# Same card text as the Core arm above: damage calculation only, paid by the damage-step
+			# branch. Removed on the core evidence; the Joey path is unproven and a cell is owed.
+			pass
 		2661:
 			var target_stat = _joey_highest_other_atk(duel, p, z) + 100
 			m.set_u32(out + 4, target_stat)
@@ -1283,7 +1294,9 @@ static func apply_own_effect_joey(duel, p: int, z: int, out: int, _zo: int, v: A
 		2758:
 			pass # see the Core branch: no hand-size bonus in the card text
 		3034:
-			v[0] += _joey_highest_other_atk(duel, p, z, opp)
+			# Same card text as the Core arm above: damage calculation only, paid by the damage-step
+			# branch. Removed on the core evidence; the Joey path is unproven and a cell is owed.
+			pass
 
 static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -> void:
 	var m: JoeyMem = duel.m

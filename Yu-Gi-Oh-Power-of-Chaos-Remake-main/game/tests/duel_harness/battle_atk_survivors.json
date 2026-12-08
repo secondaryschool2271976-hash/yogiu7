@@ -158,7 +158,7 @@
    }
   },
   {
-   "name": "W 2660 Unstoppable Exodia 0 + LP 8000: window 8000, after 0",
+   "name": "W 2660 Unstoppable Exodia 0 + LP 8000: window 7000 (gain = current LP 7000), after 0",
    "hand": [
     [],
     []
@@ -190,11 +190,11 @@
     "dz": 0
    },
    "expect": {
-    "p0.atk.0": 8000
+    "p0.atk.0": 7000
    }
   },
   {
-   "name": "AFTER 2660 Unstoppable Exodia 0 + LP 8000: window 8000, after 0",
+   "name": "AFTER 2660 Unstoppable Exodia 0 + LP 8000: window 7000 (gain = current LP 7000), after 0",
    "hand": [
     [],
     []
@@ -311,6 +311,70 @@
    },
    "expect": {
     "p0.atk.0": 1850
+   }
+  },
+  {
+   "name": "S 3034 on field, no attack declared: ATK is the printed base 2800",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3034,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "expect": {
+    "p0.atk.0": 2800
+   },
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "hold"
+   }
+  },
+  {
+   "name": "S 2660 on field, no attack declared: ATK is 0, the LP gain is not continuous",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2660,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3033,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 3,
+   "expect": {
+    "p0.atk.0": 0
+   },
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "hold"
    }
   }
  ]
