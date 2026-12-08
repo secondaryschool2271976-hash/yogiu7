@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "2870 Pyramid Turtle destroyed by battle: the flow reaches the GY, the on-destroy trigger asks, and a Zombie comes from the deck (battle_destroy_flow)",
+   "hand": [
+    [],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2870,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2500,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_destroy_flow",
+    "dp": 0,
+    "dz": 0,
+    "ap": 1,
+    "az": 0
+   },
+   "answers": [
+    1
+   ],
+   "expect": {
+    "p0.grave.has:2870": true,
+    "p0.field.1": 2870
+   },
+   "list_picks": [
+    0
+   ]
+  }
+ ]
+}
