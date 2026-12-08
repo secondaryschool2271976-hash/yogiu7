@@ -108,6 +108,42 @@
     "p0.field.0": 363,
     "p0.grave.has:669": true
    }
+  },
+  {
+   "name": "SHARED-ROW CONTROL 2904 (the other Spell on row 13) still summons 2966: the 720 fix must not rewrite the row for the six",
+   "hand": [
+    [
+     2904,
+     2966,
+     82,
+     82
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "phase": 2,
+    "card": 2904,
+    "loc": "hand",
+    "frames": 400,
+    "steps": [
+     {
+      "op": "hand_activate",
+      "card": 2904,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 120,
+      "expect_mask_set": true
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2966,
+    "p0.grave.has:2904": true
+   }
   }
  ]
 }

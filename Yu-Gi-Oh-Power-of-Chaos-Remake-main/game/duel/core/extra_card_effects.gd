@@ -302,7 +302,11 @@ static func sync_ritual_table_core(duel, spell_index: int, player := -1) -> void
 	if target_row < 0:
 		return
 	if raw_spell == 0x2d0:
-		m.set_u32(0x5aa9f0 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2cf)
+		# Dark Magic Ritual names Magician of Black Chaos, which is card 721 (0x2d1) in this card table.
+		# The row used to be written with 0x2cf (719), an id card_tables.index_of refuses with its 0xffff
+		# sentinel, so the Spell activated, was spent, and summoned nothing. Measured 2026-12-08:
+		# tests/duel_harness/ritual_dark_magic_720.json was RED on both cells before this line.
+		m.set_u32(0x5aa9f0 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2d1)
 		return
 	if raw_spell not in EXTRA_RITUAL_SPELLS:
 		_resolve_named_ritual_row(duel, idx, raw_spell, player)
@@ -511,7 +515,8 @@ static func sync_ritual_table_joey(duel, spell_index: int, player := -1) -> void
 	if target_row < 0:
 		return
 	if raw_spell == 0x2d0:
-		m.set_u32(0x5ed060 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2cf)
+		# Same correction as the Core table above: 721 Magician of Black Chaos, not the refused id 719.
+		m.set_u32(0x5ed060 + target_row * 4, (6 << 26) | (0x2d0 << 13) | 0x2d1)
 		return
 	if raw_spell not in EXTRA_RITUAL_SPELLS:
 		return
