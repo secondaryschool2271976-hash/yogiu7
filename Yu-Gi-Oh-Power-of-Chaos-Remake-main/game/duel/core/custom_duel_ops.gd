@@ -1445,6 +1445,93 @@ static func _own_cbn(duel, cb: Callable) -> Callable:
 	return cb
 
 
+## --- Resolution source carried across a prompt ---------------------------------------------------------------
+## custom_card_effects sets effect_source ("spell"/"trap") and effect_source_p (who resolves) for the length of one
+## resolution and clears both before it returns. An effect that asks the player something and finishes inside the
+## answer callback - a Spell whose cost opens a prompt, e.g. Dark Core 2961 discarding before it banishes - therefore
+## resumed with no source at all: destroy_zone/banish_zone read "no Spell is resolving", so spell_immune_at could never
+## match spell_immune_opp and Silent Swordsman LV5 (2641) / Silent Magician LV8 (2637) were banished by the opponent's
+## Spell they are immune to. Capture the pair where the effect asks, put it back while the answer is applied, and
+## restore what was there afterwards. A source that is already live is never overwritten: it belongs to the resolution
+## that owns it, and a stale copy must not relabel another effect's work.
+const SRC_KEYS := ["effect_source", "effect_source_p"]
+
+
+static func _src_capture(duel) -> Dictionary:
+	var st: Dictionary = state(duel)
+	if int(st.get("effect_source_p", -1)) < 0 and str(st.get("effect_source", "")) == "":
+		return {}
+	return {"effect_source": str(st.get("effect_source", "")), "effect_source_p": int(st.get("effect_source_p", -1))}
+
+
+static func _src_push(duel, snap: Dictionary) -> Dictionary:
+	var st: Dictionary = state(duel)
+	var prev := {"applied": false, "prev": {}}
+	for k in SRC_KEYS:
+		prev["prev"][k] = st[k] if st.has(k) else null
+	if snap.is_empty() or int(st.get("effect_source_p", -1)) >= 0 or str(st.get("effect_source", "")) != "":
+		return prev
+	for k in SRC_KEYS:
+		if snap.has(k):
+			st[k] = snap[k]
+		else:
+			st.erase(k)
+	prev["applied"] = true
+	return prev
+
+
+static func _src_pop(duel, prev: Dictionary) -> void:
+	if not bool(prev.get("applied", false)):
+		return
+	var st: Dictionary = state(duel)
+	var was: Dictionary = prev.get("prev", {})
+	for k in SRC_KEYS:
+		if was.get(k, null) == null:
+			st.erase(k)
+		else:
+			st[k] = was[k]
+
+
+## Wrap an answer callback so it runs with the source that was live when the question was asked.
+static func _src_cbn(duel, cb: Callable) -> Callable:
+	if not cb.is_valid():
+		return cb
+	var snap: Dictionary = _src_capture(duel)
+	if snap.is_empty():
+		return cb
+	var argc: int = cb.get_argument_count()
+	if argc == 0:
+		return func() -> void:
+			var prev: Dictionary = _src_push(duel, snap)
+			cb.call()
+			_src_pop(duel, prev)
+	if argc == 1:
+		return func(a) -> void:
+			var prev: Dictionary = _src_push(duel, snap)
+			cb.call(a)
+			_src_pop(duel, prev)
+	if argc == 2:
+		return func(a, b) -> void:
+			var prev: Dictionary = _src_push(duel, snap)
+			cb.call(a, b)
+			_src_pop(duel, prev)
+	if argc == 3:
+		return func(a, b, c) -> void:
+			var prev: Dictionary = _src_push(duel, snap)
+			cb.call(a, b, c)
+			_src_pop(duel, prev)
+	return cb
+
+
+## Run `ask` with the captured source live: a question that waited in the queue reopens long after its resolution
+## cleared the source, and the window it opens must still know which effect is asking.
+static func _src_ask(duel, snap: Dictionary, ask: Callable) -> bool:
+	var prev: Dictionary = _src_push(duel, snap)
+	var r: bool = bool(ask.call())
+	_src_pop(duel, prev)
+	return r
+
+
 const NET_KEY_TURN_COUNTER := 255
 
 
@@ -3696,7 +3783,7 @@ static func _mfd_fire(duel, target_p: int, target_z: int, src: int, seq: int) ->
 ## elegidor automatico, asi que sin jugador local (CPU, red, repeticion) o con un solo candidato se
 ## usa el mejor como antes. Sin candidatos no se llama a `on_pick`.
 static func choose_zone_then(duel, owner_p: int, filter: Callable, prefer_highest: bool, target_opp: bool, on_pick: Callable, pick_title := "", cancelable := false) -> void:
-	on_pick = _own_cbn(duel, on_pick)
+	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	var st_czt: Dictionary = state(duel)
 	var prev_scan: bool = bool(st_czt.get("_czt_scan", false))
 	st_czt["_czt_scan"] = true
@@ -5143,7 +5230,7 @@ static func ask_declare_race(duel, p: int, title: String, on_pick: Callable) -> 
 
 
 static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, on_pick: Callable, _k := 0, cancel_none := false) -> bool:
-	on_pick = _own_cbn(duel, on_pick)
+	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	if labels.size() != tokens.size() or labels.is_empty():
 		return false
 	if labels.size() == 1:
@@ -5181,7 +5268,7 @@ static func ask_pick(duel, p: int, title: String, labels: Array, tokens: Array, 
 
 ## Igual que ask_pick sobre las cartas de la mano que cumplen el filtro.
 static func ask_hand_pick(duel, p: int, title: String, filter: Callable, on_pick: Callable, cancelable := false) -> bool:
-	on_pick = _own_cbn(duel, on_pick)
+	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	var idxs: Array[int] = matching_pile_indices(duel, p, LOC_HAND, filter)
 	var labels: Array = []
 	var tokens: Array = []
@@ -5264,7 +5351,7 @@ static func next_optional_prompt(duel) -> void:
 		# still cannot be asked there is nobody to ask, and the question is dropped rather than answered for the player.
 		var fn: Callable = nxt.get("ask", Callable())
 		if fn.is_valid():
-			fn.call()
+			_src_ask(duel, nxt.get("src", {}), fn)
 		return
 	if kk == "pile":
 		# Eleccion de carta de una pila guardada mientras se cerraba otra pregunta (ver ask_pile_card).
@@ -5346,12 +5433,13 @@ static func pick_trace_append(txt: String) -> void:
 
 
 static func ask_or_queue(duel, p: int, ask: Callable) -> bool:
-	if bool(ask.call()):
+	var src_at_ask: Dictionary = _src_capture(duel)
+	if _src_ask(duel, src_at_ask, ask):
 		return true
 	if not _local_human_awaiting_pick(duel, p):
 		return false
 	var q: Array = state(duel).get_or_add("optional_prompts", [])
-	q.append({"kind": "ask", "ask": ask})
+	q.append({"kind": "ask", "ask": ask, "src": src_at_ask})
 	queued_ask_count += 1
 	print("  ASK QUEUED p%d: the screen was busy, the question reopens instead of being answered for the player (total %d)" % [p & 1, queued_ask_count])
 	return true
@@ -5501,7 +5589,7 @@ static func ask_pile_card(duel, p: int, loc: int, filter: Callable, on_pick: Cal
 ## CPU, net, replays, headless, Joey or a busy screen use the automatic pick like choose_pile_card. `on_pick` gets
 ## the pile index and is not called when nothing matches.
 static func choose_pile_then(duel, p: int, loc: int, filter: Callable, prefer_highest: bool, on_pick: Callable, cancelable := false) -> void:
-	on_pick = _own_cbn(duel, on_pick)
+	on_pick = _src_cbn(duel, _own_cbn(duel, on_pick))
 	var auto_i: int = choose_pile_card(duel, p, loc, filter, prefer_highest)
 	if auto_i < 0:
 		return
