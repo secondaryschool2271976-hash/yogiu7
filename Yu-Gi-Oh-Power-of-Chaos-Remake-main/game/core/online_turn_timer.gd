@@ -75,6 +75,13 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 			response_wait = 0.0
 			opponent_turn_left = maxf(0.0, opponent_turn_left - delta)
 			stall_elapsed += delta
+	elif local_prompt_open:
+		# Aviso abierto con MI turno: se responde al mismo tope que la ventana del rival (25 s) y no
+		# al agotarse mi reloj de turno (120 s), que llega despues de su reclamacion de abandono
+		# (130 s). Sin esto la respuesta no llega nunca a tiempo y el que espera pierde.
+		response_wait += delta
+		if response_wait >= RESPONSE_LIMIT_SEC:
+			auto_decline = true
 	else:
 		response_wait = 0.0
 		if net_waiting and not local_prompt_open and not auto_ending:
