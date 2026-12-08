@@ -2888,7 +2888,8 @@ static func _can_ritual(duel, p: int, cid: int) -> bool:
 
 static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
 	var plans: Array = _ritual_plans(duel, p, cid)
-	print("RITUAL RESOLVE cid=%d plans=%d" % [cid, plans.size()])
+	if OS.is_debug_build():
+		print("RITUAL RESOLVE cid=%d plans=%d" % [cid, plans.size()])
 	if plans.is_empty():
 		# Zero legal sets: no summon, and nothing is paid.
 		return
@@ -2910,7 +2911,10 @@ static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
 ## Pay exactly the set the player picked (or the only legal one) and Ritual Summon the named monster.
 static func _pay_ritual_plan(duel, p: int, plan: Dictionary) -> void:
 	var r_id: int = int(plan["r_id"])
-	print("RITUAL PAY p=%d r_id=%d zs=%s ids=%s sum=%d" % [p, r_id, str(plan["zs"]), str(plan["ids"]), int(plan["sum"])])
+	# Debug-build only: in a release export this is silent. These two lines are the ones that showed a picker
+	# answering row 0 while the code looked unchanged, so they are worth keeping where a dev can see them.
+	if OS.is_debug_build():
+		print("RITUAL PAY p=%d r_id=%d zs=%s ids=%s sum=%d" % [p, r_id, str(plan["zs"]), str(plan["ids"]), int(plan["sum"])])
 	for tz in plan["zs"]:
 		CustomDuelOps.tribute_zone(duel, p, int(tz))
 	var pick_ids: Array = plan["ids"]
