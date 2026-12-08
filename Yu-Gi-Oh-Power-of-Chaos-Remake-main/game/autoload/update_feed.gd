@@ -29,7 +29,11 @@ var _checked := false
 
 
 func _ready() -> void:
-	current_version = str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+	# One source of truth: the stamp the CI writes into res://build_version.txt, which is
+	# the same file core/build_info.gd shows on screen. Reading application/config/version
+	# here reported the frozen 0.1.0-Abdo.135 forever, so the dialog named a version no
+	# build ever had. The comparable code comes from build_info.json below; the stamp has none.
+	current_version = BuildInfo.text()
 	current_code = version_code_from(current_version)
 	if FileAccess.file_exists("res://build_info.json"):
 		var info: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://build_info.json"))
