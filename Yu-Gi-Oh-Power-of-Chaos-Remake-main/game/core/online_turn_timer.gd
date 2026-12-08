@@ -106,7 +106,7 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 ## Determinista y sin valorar cartas: siempre la primera ranura elegible, nunca la mejor.
 ## Devuelve -1 si no hay ninguna, y entonces no se pulsa nada.
 static func auto_hand_slot(hand_n: int) -> int:
-	return -1
+	return 0 if hand_n > 0 else -1
 
 
 static func accept_forfeit_claim(claim: int, turn_owner: int, net_waiting: bool) -> bool:

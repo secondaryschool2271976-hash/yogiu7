@@ -1414,13 +1414,13 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 				_duel.dialog_gone()
 			return
 		var dtype := int(_duel.dialog_open.get("type", 0))
-		if dtype in [8, 9]:
+		if dtype in [6, 8, 9]:
 			var hover := {}
 			var press := 0x200 if (_online_auto_tick & 1) == 1 else 0
-			if dtype == 8:
+			if dtype == 6 or dtype == 8:
 				var hand_n := _duel.m.u8(DuelMem.pl(0) + 2)
 				if hand_n > 0:
-					var slot := (_online_auto_tick >> 1) % hand_n
+					var slot := OnlineTurnTimer.auto_hand_slot(hand_n) if dtype == 6 else ((_online_auto_tick >> 1) % hand_n)
 					hover = {"p": 0, "loc": 11, "i": slot, "card": _safe_slot_card(0, 11, slot)}
 				else:
 					var z := (_online_auto_tick >> 1) % 10
@@ -1459,7 +1459,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 			else:
 				var def_val := int(_duel.dialog_open.get("default", -1))
 				ans = def_val if def_val >= 0 else 1
-		elif dtype in [4, 5, 6, 7]:
+		elif dtype in [4, 5, 7]:
 			ans = 0
 		_answer_dialog(ans)
 		return
