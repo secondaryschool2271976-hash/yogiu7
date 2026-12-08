@@ -352,6 +352,64 @@
    "expect": {
     "p0.field.0": 0
    }
+  },
+  {
+   "name": "3212 attack Spirit of Neos: an opponent's monster declares an attack -> Special Summon from hand in Defense Position, battle-indestructible",
+   "note": "Spirit of Neos's FIRST printed effect: \"When an opponent's monster declares an attack: You can Special Summon this card from your hand in Defense Position, and if you do, it cannot be destroyed by battle.\" The attack_declare op runs the engine's own dispatch (CustomCardEffects.on_attack_declare), which calls Monsters1 and then Monsters2, where this branch lives. Asserts the card arrives, that it arrives in DEFENCE (p0.atkpos false), that indest_battle is set on its zone, and that the once-per-turn slot is marked. The act's player is ENGINE space and the op does not map it, so on joey the same board needs p=0: see hero_3212_attack_joey.json.",
+   "hand": [
+    [
+     3212
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "answers": [
+    1
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 1,
+    "z": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p0.field.0": 3212,
+    "p0.atkpos.0": false,
+    "p0.zflag.0.indest_battle": true,
+    "p0.canhopt.3212.2": false
+   }
+  },
+  {
+   "name": "3212 attack CONTROL: Spirit of Neos is not in the hand -> nothing is summoned",
+   "note": "Same attack, no 3212 in hand. No prompt fires, so the cell declares no answers (a declared answer nobody uses is a PUMP GAP guard).",
+   "field": [
+    [],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "attack_declare",
+    "p": 1,
+    "z": 0,
+    "dz": -1
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
   }
  ]
 }
