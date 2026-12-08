@@ -514,3 +514,19 @@ true. So a banish IS a leave for the sweep's purposes. Attempt 3 should therefor
 marker on a Fiend (by activating 3645, which is already proved to work), then have that Fiend banished by an effect the
 engine drives, and assert the marker and max_attacks are gone. That uses a path the engine already calls rather than
 forcing an attack through auto_turn, and it leaves the attacker question to a separate cell if anyone wants it.
+
+## 13. Registry: how the next id is derived (Main, 18:01)
+
+There is no ledger, so the lane derives the next internal_id itself: **highest existing internal_id in the pool plus
+one**, then check no row already holds it before landing, and re-check uniqueness against the pool as it stands AFTER
+landing, because another lane may have landed a row in between and that is the only real collision risk. The index is
+the same shape: the next free index above the lane's last row, reported in the commit.
+
+State measured at HEAD 505239d5, this tree only: 861 extra rows, 1114 base rows (base tops at id 2389), max internal_id
+3705, 3706 free, max index 2046, index 1901 free. So the next row takes 3706 and index 1901 unless the pool has moved
+by the time it is built - which is exactly why the two checks exist.
+
+THE PASCODE OWED ITEM, in the words it has to be carried in: every row's passcode is checked against THIS TREE's tables
+only (/tmp/pckdata/common/db/cards.json plus assets/cards/extra_cards.json), and the shipping tree is not visible from
+this lane, so the merge-time passcode check against the shipping tree is OWED there and is not closed by a local PASS
+verdict.
