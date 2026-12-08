@@ -448,7 +448,7 @@ the census's own rule set against the validator's, `expect_text`'s validator aga
 counter against the harness's cell labels. None of them was a wrong answer about a card; every one was two places
 disagreeing about what a thing is called.
 
-The general form, which covers all six including entry 16's act key: a global vocabulary cannot say "this act kind reads
+The general form, which covers all six including entry 17's act key: a global vocabulary cannot say "this act kind reads
 this key", so the check has to be a read map - key to the kinds that read it - built from the same source that reads
 them.
 
@@ -1007,7 +1007,7 @@ fixture coming out missing=[].
 strings being identical; count from a list the instrument generates out of the same declaration, or make one of them
 the source of the other.
 
-## 16. The key that is legal everywhere and read by one act kind
+## 17. The key that is legal everywhere and read by one act kind
 
 A `net_spell` cell can declare `"via": "chain"`. The `net_spell` handler (`a8315e4e:3794-3811`) reads `p`, `card`,
 `loc` and `z`, calls `CustomEffectsSpells.resolve(...)` with an empty dictionary as the extra argument, and reads no
@@ -1020,14 +1020,21 @@ The only read of `via` in the whole shipped file is `a8315e4e:4195`, inside the 
 selects "ui" or "descriptor". A key that one act kind reads and the other twenty-six ignore is, for those twenty-six,
 decoration.
 
-**The guard's blind spot, from the code alone, and it is two things.** The harness does have a key guard: `KNOWN_KEYS`
-(`a8315e4e:192`) is a single global vocabulary, and the check at `a8315e4e:1866-1872` asks only whether the key is in
-that vocabulary, then prints `!! UNKNOWN SCENARIO KEY`.
+**There is no act-key guard at all.** Not a blind spot in one: an absence of one. The phrase `UNKNOWN ACT KEY` appears
+exactly once in the shipped file, at `a8315e4e:9880`, and that line is a COMMENT describing what a registry "caught" -
+there is no `ACT_KEYS` table in the file (zero occurrences), no per-kind key list, and no emit site. So "the guard did not
+fire" was never the right way to say it: there was nothing to fire. The comment describing a guard that does not exist
+is itself the seventh instance of the rule at the top of this part - the document believed in a check the code does not
+have, and a reader who trusted that comment would stop looking.
+
+What the file does have is a SCENARIO-key guard: `KNOWN_KEYS` (`a8315e4e:192`), a single global vocabulary, checked at
+`a8315e4e:1866-1872`, which prints `!! UNKNOWN SCENARIO KEY`. That guard is real and it is the one whose two limits
+matter here:
 
 1. IT ONLY SCANS THE SCENARIO DICT. The loop is `for _k in sc:` - `sc` is the scenario dictionary, and the act is a
-   nested dictionary inside it. No key inside `sc.act` is ever checked against the vocabulary at all, which is exactly
-   where an act-kind-specific key lives. So `act.via` was invisible to the guard by construction, and the guard's
-   silence is not evidence that the key is read.
+   nested dictionary inside it. No key inside `sc.act` is ever checked against any vocabulary, which is exactly where an
+   act-kind-specific key lives. So `act.via` was invisible by construction, and the guard's silence is not evidence that
+   the key is read.
 2. THE VOCABULARY HAS NO PER-KIND COLUMN. Even at scenario level, membership in a global list is the only question
    asked, so a key read by one act kind is legal for all twenty-seven and inert for the other twenty-six.
 
