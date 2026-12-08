@@ -486,11 +486,15 @@ event. A cell that expects no Fusion must assert the absence of the Fusion id **
 started. A cell that asserts only that the action completed proves nothing here: completion is exactly what the fall-through
 produces.
 
-Provenance: the lane's report; the harness md5 for its run is not recorded here, and I have not located the path that lets the
-pick fall through instead of raising a guard, so this section names the shape and the assertion rule, not a line. The nearest
-existing guard covers a different case - a declared picker that never opened a window is charged as a pump gap
-(`79f96d15:11040`) - and whether it fires on this path is the first thing to check before anyone calls the shape guarded. It
-does not change the running count of seven until a cell is named that went wrong because of it.
+Provenance: the lane's report, on harness `c7bc3d6f63fe7d247665fc78e4d1ce22`, tree `hero-b100c` `c073fb61` (base
+`ffba3b2a`, 831 rows), engine image `common/duel/yugi_image.bin` md5 `e7c4a512`. The tree is `ffba3b2a`, not the released
+build, so a verdict read there is a statement about that tree. I have not located the path that lets the pick fall through
+instead of raising a guard, and neither has the lane: two independent not-located answers, recorded rather than filled with a
+guess, so this section names the shape and the assertion rule and not a line. The nearest existing guard covers a different
+case - a declared picker that never opened a window is charged as a pump gap (`79f96d15:11040`) - and whether it fires on this
+path is being measured rather than reasoned: if the pick slips past it, that is the guard's gap and this section will say so;
+if it fires, the shape is guarded and the fusion cell was measuring something else. It does not change the running count of
+seven until a cell is named that went wrong because of it.
 
 ## Instruments written on the night of 2026-12-07/08: how each one can pass without testing
 
