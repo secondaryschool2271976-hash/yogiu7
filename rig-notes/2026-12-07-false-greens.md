@@ -1952,6 +1952,14 @@ them is evidence on the deck question either way.
 than the rig's constructed array; board construction is untouched. Then the 29 cells get re-measured, and this section gets
 the movement when it lands.
 
+**And it closed 3212 from the other side.** The same cell re-measured on a plain filler deck instead of `deck_only`: the
+Spirit leaves zone 0, Avian arrives at zone 1, the Spirit is on top of the deck, and the deck count is unchanged at 41 - one
+card out for Avian, one in for the Spirit. So `deck_only` is what hid the shuffle: with a spare copy of every field card
+already in the deck array, a return-to-Deck effect has nothing left to prove. **Fixture rule, the same rule as the instrument
+above seen from the other side: a cell that tests a return-to-Deck effect must not use `deck_only`.** The cell's claim is now
+`deck.has:3212` true, `field.0` empty, `field.1 == 2555`, no zone assertion for the summoned monster, and its `answers`
+declaration dropped because no window opens on that path.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
