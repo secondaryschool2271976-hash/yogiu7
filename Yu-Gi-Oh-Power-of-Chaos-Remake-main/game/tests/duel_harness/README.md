@@ -738,3 +738,23 @@ pack in the base table. Base 212 (image LOB027.bmp, pack 1, index 12) is the wor
 naming the id (`GATE ... unexpected_unreachable=[212] ... verdict=FAIL`), never by the file diff,
 and restore the file and delete `card_db.cache` before the revert run.
 
+## Traps that read as a card defect
+
+Three things that cost a run each on 2026-12-08 and that look like a card bug from the outside.
+
+**`choose_pile_card` passes the ENGINE index first and the PILE index second** (custom_duel_ops.gd:5709-5712:
+`filter.call(duel, idx, i)` where `idx = pile_idx(...)`). A filter that compares the first argument against a
+pile index - the obvious `idx != my_pile_index` self-exclusion - is therefore ALWAYS TRUE, the card excludes
+nothing, and the symptom is an effect that is offered when it should be refused and then banishes nothing,
+because the pick it returns is read back as the wrong id space. Self-exclusion uses the second argument;
+`choose_pile_then`'s `on_pick` receives a PILE index, so read the id with `raw_id(duel, pile_idx(duel, p, loc, i))`.
+
+**An empty starting hand is `clear_hand` with a PLAYER INDEX** (`"clear_hand": 0`), not `true`. `true` parses as
+`int(true) == 1`, clears the OPPONENT's hand, and the cell then reads hand=6 from the opening deal and looks
+like the card's own hand gate is broken.
+
+**A deny cell declares no answers, no `list_picks` and no `block_screen`.** If the effect is correctly not
+offered, a declared answer is never used and the harness reports a PUMP GAP, so the cell goes RED for a
+declaration the fixture never needed. That is a false red and it reads exactly like a finding. The shape that
+works is `"act": {"p": 0, "card": <id>, "loc": "grave", "kind": "activate"}` with `expect_can: false` and
+nothing else declared.
