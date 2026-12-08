@@ -4,6 +4,16 @@ const Math = preload("res://scenes/duel/duel_visual_math.gd")
 const Geometry = preload("res://scenes/duel/duel_geometry.gd")
 const Portrait = preload("res://scenes/duel/duel_portrait_effects.gd")
 const RegionBatch = preload("res://scenes/duel/duel_region_batch.gd")
+## Invocacion especial: ni el destello ni el velo blanco de las filas deben borrar la carta. Medido en
+## el banco (gy_revive, 30 fps, zona recortada): con el tope del destello en 255 la zona queda 99.4%
+## blanca durante diez fotogramas seguidos (f=48-57), que es la carta que desaparece y vuelve tal como
+## la describe el jugador. El tope deja el destello como brillo y la carta legible por debajo todo el
+## efecto; por encima de 0x50 el recorte vuelve a pasar del 30% de blanco sobre la cara.
+const SPECIAL_FLASH_CAP := 0x80
+## El velo por fila lo pone el port, no la traza del motor: con 0.25 la carta se lava y el jitter de
+## filas que si viene del motor (4394a0 -> 523740) se lee como franjas al volver la cara. Con 0.08 el
+## brillo se queda y las franjas dejan de leerse.
+const SPECIAL_ROW_WHITE := 0.08
 static var _white_card: Shader
 static var _white_card_mat: ShaderMaterial
 static var _add_material: CanvasItemMaterial
@@ -646,7 +656,7 @@ static func _special(owner: Node2D, event: Dictionary, counter: int) -> void:
 		var texture: Texture2D = event["special_texture"]
 		if _white_card == null:
 			_white_card = Shader.new()
-			_white_card.code = "shader_type canvas_item; void fragment() { vec4 c = texture(TEXTURE, UV); COLOR = vec4(mix(c.rgb, vec3(1.0), 0.25), c.a); }"
+			_white_card.code = "shader_type canvas_item; void fragment() { vec4 c = texture(TEXTURE, UV); COLOR = vec4(mix(c.rgb, vec3(1.0), %.3f), c.a); }" % SPECIAL_ROW_WHITE
 		if _white_card_mat == null:
 			_white_card_mat = ShaderMaterial.new()
 			_white_card_mat.shader = _white_card
@@ -663,7 +673,7 @@ static func _special(owner: Node2D, event: Dictionary, counter: int) -> void:
 			owner.add_child(sprite)
 	if counter < 192:
 		var color = "d" if int(event.get("flags", 0)) & 1 else "a"
-		_asset(owner, "sp_sum_%s%d" % [color, counter / 16 % 4 + 1], center, 65536, mini(255, Math.cos_fx(counter - 96) >> 8))
+		_asset(owner, "sp_sum_%s%d" % [color, counter / 16 % 4 + 1], center, 65536, mini(SPECIAL_FLASH_CAP, Math.cos_fx(counter - 96) >> 8))
 
 static func _hand_shuffle(owner: Node2D, event: Dictionary, frame: int) -> void:
 	var cards: Array = event.get("hand_cards", [])
