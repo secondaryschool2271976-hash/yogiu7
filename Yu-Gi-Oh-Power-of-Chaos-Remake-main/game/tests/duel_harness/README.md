@@ -633,6 +633,10 @@ were shape 3 and shape 4, and both warnings were printed in the log the whole ti
 - **The st_native `activate` step does not run the custom resolve.** The card leaves the S/T zone and nothing
   else happens. The act-kind route (`kind: "activate"` + `ctx`) is the one that measures an effect.
 - **Races are indices 1..20**, per `custom_duel_ops.gd:4976`, not the printed game's bitmask.
+- **A card that can target ITSELF always opens a picker, so the row must be declared.** 3278 Contrast HERO Chaos
+  targets "1 face-up card on the field", which includes 3278, so a board of 3278 + one opponent monster has TWO
+  candidates and never auto-resolves. Measured row order on that board: row 0 is the opponent's monster, row 1 is
+  3278 itself (a first run declared row 1, negated my own card, and read as a card bug until the row was checked).
 
 ## qp7_setup_clear.json - the setup-clear test, both directions
 

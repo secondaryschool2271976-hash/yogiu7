@@ -77,7 +77,7 @@ const IDS: Array[int] = [
 	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
 	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
 	# 3266 Electrum has none, which is why its first cell read the printed 2900).
-	3183, 3213, 3215, 3251, 3263, 3264, 3266, 3268,
+	3183, 3213, 3215, 3251, 3263, 3264, 3266, 3268, 3278,
 	# 3507-3513: the Hermos/Critias Fusion Monsters and Timaeus. They were reachable only through
 	# CONTACT_FUSION_RECIPES or their own summon route, so CustomCardEffects.handles() said false and the
 	# monsters_2 gates (can_normal_summon / can_special_summon / can_activate -> CustomLegendary) never ran
@@ -871,6 +871,20 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		if CustomDuelOps.free_st_zone(duel, p) < 0:
 			return false
 		return CustomDuelOps.count_monsters(duel, 1 - p, false) > 0
+	if cid == 3278: # Contrast HERO Chaos: once per turn, during either player's turn: target 1 face-up card on the
+		# field; negate that target's effects until the end of this turn. The target may be ANY face-up card, on either
+		# side, including this card, so the gate is only "is there one to name" - which card is the player's pick.
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+			return false
+		if not CustomDuelOps.can_opt(duel, p, 3278, z):
+			return false
+		for ctn_p in 2:
+			for ctn_z in 10:
+				if CustomDuelOps.zone_idx(duel, ctn_p, ctn_z) != 0 and CustomDuelOps.is_face_up(duel, ctn_p, ctn_z):
+					return true
+		return false
 	if cid == 3643: # Destiny HERO - Dunker: send 1 "Destiny HERO" card from the hand to the GY, then burn 500. No
 		# once-per-turn: the card prints none, so a second copy in hand is a second legal activation.
 		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
@@ -1142,6 +1156,16 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.net_rep_send_move(duel, 9, p, pe_z, 0, p, 0, false, pe_cid, 0, z)
 			CustomDuelOps.link_equip(duel, p, pe_z, p, z)
 			CustomDuelOps.set_zflag_net(duel, p, pe_z, "plasma_equip", true))
+		return
+	if cid == 3278: # Contrast HERO Chaos: negate 1 face-up card's effects until the end of this turn. The stamp and
+		# the expiry are Nebula Neos's shape (3268, pruned in the enforce pass): the zone carries "negated" and a
+		# [p, z, turn] record lets the enforce pass erase it once the turn number has moved.
+		CustomDuelOps.mark_opt(duel, p, 3278, z)
+		CustomDuelOps.choose_zone_then(duel, p, func(_d, _pl: int, zz: int, idx: int) -> bool: return idx != 0 and zz < 10 and CustomDuelOps.is_face_up(_d, _pl, zz), true, true, func(pick: Dictionary) -> void:
+			var ctn_p: int = int(pick["p"])
+			var ctn_z: int = int(pick["z"])
+			CustomDuelOps.set_zflag_net(duel, ctn_p, ctn_z, "negated", true)
+			CustomDuelOps.state(duel).get_or_add("contrast_neg", []).append([ctn_p, ctn_z, CustomDuelOps.turn_number(duel)]))
 		return
 	if cid == 3643 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Destiny HERO - Dunker
 		# "You can send 1 "Destiny HERO" card from your hand to the Graveyard; inflict 500 damage to your opponent." Which
@@ -3831,6 +3855,17 @@ static func on_continuous_enforce(duel) -> void:
 					else:
 						CustomDuelOps.zflags(duel, int(nb_e[0]), int(nb_e[1])).erase("negated")
 				CustomDuelOps.state(duel)["nebula_neg"] = nb_keep
+			# Contrast HERO Chaos (3278): the negation lasts until the end of the turn it was applied in.
+			var ctn_list: Array = CustomDuelOps.state(duel).get("contrast_neg", [])
+			if not ctn_list.is_empty():
+				var ctn_t: int = CustomDuelOps.turn_number(duel)
+				var ctn_keep: Array = []
+				for ctn_e in ctn_list:
+					if int(ctn_e[2]) == ctn_t:
+						ctn_keep.append(ctn_e)
+					else:
+						CustomDuelOps.zflags(duel, int(ctn_e[0]), int(ctn_e[1])).erase("negated")
+				CustomDuelOps.state(duel)["contrast_neg"] = ctn_keep
 			# Chaos Neos (3225): the 2-heads negation lasts only for the turn it was tossed.
 			var cn_list: Array = CustomDuelOps.state(duel).get("chaos_neg", [])
 			if not cn_list.is_empty():

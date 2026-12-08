@@ -8,7 +8,7 @@ extends RefCounted
 const EXODIA_IDS := [0x10, 0x11, 0x12, 0x13, 0x14, 2573, 2574, 2575, 2657, 2660, 2674]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2968, 2981]
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
-const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273]
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3278]
 const SACRED_BEAST_IDS := [2513, 2514, 2589, 2624, 2677]
 const EXTRA_RITUAL_SPELLS := [2904, 3018, 3047, 3053, 3083, 3611]
 const EXTRA_RITUAL_MONSTERS := [2526, 2966, 3046, 3071, 3084, 3129]
@@ -22,6 +22,7 @@ const EXTRA_FUSION_RECIPES := {
 	2552: [3129, 379], # Dragon Master Knight (Black Luster Soldier + Blue-Eyes Ultimate Dragon)
 	3233: [SPEC_YUBEL, SPEC_EFFECT], # Yubel - The Loving Defender Forever: "1 Yubel monster + 1+ Effect Monsters on the field"
 	3258: [SPEC_DESTINY_HERO, SPEC_DARK_EFFECT], # Destiny HERO - Dangerous: 1 "Destiny HERO" monster + 1 DARK Effect Monster
+	3278: [SPEC_MASKED_HERO, SPEC_MASKED_HERO], # Contrast HERO Chaos (c23204029): 2 "Masked HERO" monsters
 	# - the engine fixes the material count before the player selects (duel_port_k _k_fusion_swap_material), so the
 	# MINIMUM recipe ships: exactly two materials. The card's own text allows more and the burn reads the real count.
 	3220: [2561, 9040], # Elemental HERO Shining Neos Wingman (c56733747): "Elemental HERO Neos" + 1 "Wingman" Fusion Monster
@@ -120,6 +121,9 @@ const SPEC_NEOS_POOL := 9046
 ## is_effect_monster uses everywhere).
 const SPEC_DESTINY_HERO := 9048
 const SPEC_DARK_EFFECT := 9049
+## 9050 = any "Masked HERO" monster (the ids live on CustomDuelOps.MASKED_HERO_IDS, which the Mask Change
+## lane already reads). Contrast HERO Chaos (3278) is "2 Masked HERO monsters".
+const SPEC_MASKED_HERO := 9050
 ## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"): 3209
 ## Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious, 3683 Plasma, 3687 Dreadnought Master, 3688
 ## Dusktopia, 3689 Defender, 3694 Dread Servant.
@@ -171,6 +175,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in NEOS_IDS or raw_id in NEOSPACIAN_IDS or raw_id in HERO_IDS else 0
 	if spec == SPEC_DESTINY_HERO:
 		return 1 if raw_id in DESTINY_HERO_IDS else 0
+	if spec == SPEC_MASKED_HERO:
+		return 1 if raw_id in CustomDuelOps.MASKED_HERO_IDS else 0
 	if spec == SPEC_DARK_EFFECT:
 		return 1 if ((prop >> 29) & 7) == 2 and ((prop >> 18) & 3) == 1 else 0
 	if spec == SPEC_WARRIOR:
