@@ -201,6 +201,15 @@ const KNOWN_KEYS := ["inject_dialog", "act", "allow_open_prompt", "allow_unknown
 ## cell per key, GREEN on c2d416d and RED here with the key named. ONE KEY PER COMMIT, each with its own cell.
 ## Curated rather than computed: a per-act allowlist of honoured keys would red cells in every lane in one commit.
 const ATTACK_DECLARE_UNREAD := ["turn", "expect_can", "turn_p", "counters", "zflag", "clear_engine_dialog"]
+## Keys a cell can declare on the net_spell act that this act never reads. The branch reads card, loc and z only and calls
+## CustomEffectsSpells.resolve directly; a cell that declares "via" is asking for the chain route, which this act does not
+## take, so the effect resolves through the direct path (or not at all) and the cell is credited for a route nobody ran.
+## MEASURED 2026-12-08: leg_net's two red cells declared "via":"chain" and "ctx":{"pile_i":0} and printed
+## NET_SPELL resolved=false with the board untouched. CURATED, NOT COMPUTED: this list is hand-written per act, the same
+## way ATTACK_DECLARE_UNREAD is, because a per-act allowlist of honoured keys would red cells in every lane at once. A key
+## missing from this list means nobody added it, not that it was checked and found honoured. ONE KEY PER COMMIT, each with
+## its own proof cell that declares the key and must be charged by this guard (expect_fail), never a silent pass.
+const NET_SPELL_UNREAD := ["via"]
 var _cur = null              # duel of the scenario currently running
 var _picks_cur := -1          # which entry of act["picks"] is armed right now (one window at a time, later window preempts)
 var _sc_checks := 0          # _check_expect calls that evaluated >=1 key in the current scenario
@@ -440,6 +449,18 @@ func _attack_declare_unread(act: Dictionary, sc: Dictionary) -> void:
 		if _lvl == "":
 			continue
 		printerr("!! HARNESS: act kind attack_declare does not honour %s key '%s' in '%s': it reads p, z, dz and, before the dispatch, net; the key is applied only on the generic path this act returns before, so the declaration never ran and this cell would be credited for a gate nobody set - drop the key, or make the act honour it" % [_lvl, str(_k), _sc_cur])
+		_unhonoured_guards += 1
+		guard_failures += 1
+		failures += 1
+
+
+## Same shape as _attack_declare_unread, for the net_spell act: charges a cell that declares a key this act never reads.
+func _net_spell_unread(act: Dictionary, sc: Dictionary) -> void:
+	for _k in NET_SPELL_UNREAD:
+		var _lvl := "act" if act.has(_k) else ("scenario" if sc.has(_k) else "")
+		if _lvl == "":
+			continue
+		printerr("!! HARNESS: act kind net_spell does not honour %s key '%s' in '%s': it reads card, loc and z and calls CustomEffectsSpells.resolve directly, so the key never reached a route and this cell would be credited for a route nobody ran - drop the key, or make the act honour it" % [_lvl, str(_k), _sc_cur])
 		_unhonoured_guards += 1
 		guard_failures += 1
 		failures += 1
@@ -3823,6 +3844,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# Core, one engine posing as the machine that RESOLVES a spell online: runs CustomEffectsSpells.resolve through a recording
 		# transport and counts what it sends. Queries "p0.netop13" / "p0.netop14" = zone / player flag packets.
 		# act: {"p":0,"card":3162,"loc":11,"z":0}
+		_net_spell_unread(act, sc)
 		var ssink := GDScript.new()
 		ssink.source_code = "extends RefCounted\nvar sent: Array = []\nfunc send(pk) -> bool:\n\tsent.append(pk)\n\treturn true\n"
 		ssink.reload()

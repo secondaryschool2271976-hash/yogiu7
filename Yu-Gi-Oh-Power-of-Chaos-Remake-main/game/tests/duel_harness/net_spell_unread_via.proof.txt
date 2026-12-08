@@ -1,0 +1,38 @@
+{
+ "_comment": "PROOF CELL for the net_spell unread-key guard (duel_harness.gd, NET_SPELL_UNREAD = [\"via\"]). Deliberately a .txt, not a .json, for the same reason as ad_unread_keys.proof.txt: the pre-flight walks every *.json and this cell must be RED. Run: --scenarios=res://tests/duel_harness/net_spell_unread_via.proof.txt. Expected: '!! HARNESS: act kind net_spell does not honour act key via' and the cell RED with guards+1. MEASURED 2026-12-08 on harness 560c0ead: charged, guards+1, cell RED. If it ever comes back GREEN the guard has stopped reading the key.",
+ "scenarios": [
+  {
+   "name": "net_spell_unread_via_charged",
+   "note": "Proof cell for NET_SPELL_UNREAD. Declares \"via\":\"chain\" on a net_spell act, which reads card/loc/z only. The guard must charge this cell; expect_fail means the charge IS the pass, and the trailer counts it as a control that was caught. If this cell ever comes back GREEN, the guard has stopped reading the key.",
+   "phase": 2,
+   "hand": [
+    [
+     3506
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3500,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "net_spell",
+    "via": "chain",
+    "p": 0,
+    "card": 3506,
+    "loc": "hand",
+    "z": 0
+   },
+   "expect": {
+    "p0.grave.has:3500": true
+   },
+   "expect_fail": true
+  }
+ ]
+}
