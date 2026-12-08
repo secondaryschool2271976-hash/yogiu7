@@ -299,6 +299,27 @@ func by_id(internal_id: int) -> Dictionary:
 	return _by_internal_id.get(internal_id, {})
 
 
+## English printed text of a card; "" when the card or its text is missing.
+## MATCHING ALWAYS RUNS ON THE ENGLISH TEXT, never on the displayed one. A card is matched by the name printed on
+## it, and translations are not word for word, so a match run against the Arabic or Spanish text would miss cards
+## in an Arabic UI and pass in an English one - the same effect working or not depending on the language setting.
+## Display stays localised; matching does not.
+func text_of(internal_id: int, lang := "eng") -> String:
+	var card := by_id(internal_id)
+	if card.is_empty():
+		return ""
+	return text(card, "descriptions", lang)
+
+
+## True when this card's TEXT names a specific Destiny HERO monster, e.g. "Destiny HERO - Dreadmaster".
+## The test is the printed "Destiny HERO - " form, NOT the bare archetype phrase: a card that says
+## "a 'Destiny HERO' monster" generically names nothing and answers false. Same rule as the offline dump in
+## tools/gen_card_text_dump.py (has_specific_destiny_hero), so the two cannot drift.
+## A card with no text answers false: missing text is read as "names nothing", never as "unknown".
+func names_a_destiny_hero(internal_id: int) -> bool:
+	return text_of(internal_id).contains("Destiny HERO - ")
+
+
 func name_of(internal_id: int, lang := "") -> String:
 	var card := by_id(internal_id)
 	return text(card, "names", lang) if card else "?"
