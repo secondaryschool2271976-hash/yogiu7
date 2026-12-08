@@ -452,6 +452,11 @@ The general form, which covers all six including entry 16's act key: a global vo
 this key", so the check has to be a read map - key to the kinds that read it - built from the same source that reads
 them.
 
+**What the first 157 measured cells produced, counted four ways.** 0 card defects, 10 guard charges, 3 fixture gaps and
+1 instrument defect, out of 14 red cells that are not labelled controls. No card was broken by anything in that set. Four
+of the fourteen were the instrument: the answer routes, the per-cell clear and the Cancel answer above. That ratio is the
+one to carry into the next sweep, because it is the same ratio the whole night has had.
+
 **The same shape three times tonight, in three instruments: the instrument decided it had finished before the engine
 had.** Entry 16: no act-level key was ever validated, so the instrument was done with a cell's declarations before it
 read them. Entry 13's unused-answer charge: a declared answer the driver never consumed, and nobody charged for it.
@@ -1156,6 +1161,41 @@ this reason, and the replacement was the conditioned clear above.
 **Rule, the eighth instance.** A key that states its purpose, with a check that cannot tell the thing it names from the
 thing it must not touch, is not a guard. Where the decision depends on which dialog is open, the dialog's identity has
 to be part of the test: read `type`, `msg` and `response_prompt`, and leave anything that does not match.
+
+## 19. The answer that is given to a button that is not there
+
+The cell is `ss_hand_pick_no_cancel_offered` in `cancel_pile_gates.json`. It declares `prompt_cancel: true` with
+`expect_cancel_offered: false`, and it expects `p0.grave.has:335` true and `336` false. The log shows this, 584 times:
+
+```
+PROMPT opt Choose a card mode=list
+PROMPT options: ["Dark Hole", "Raigeki"]
+CANCEL offered=false as expected
+PROMPT answered CANCEL
+```
+
+The answer rule is at `a8315e4e:3206` (Core) and `:3289` (Joey): if the cell declares `prompt_cancel`, print `PROMPT
+answered CANCEL` and return the no-answer. It never tests whether a cancel was offered, although `offered_c` was computed
+two lines above and printed as matching the cell's own declaration. So the cell's claim is satisfied - `offered=false as
+expected` - and the answer is given to a button the window does not have. The window reopens, the pump answers again, and
+the loop runs until the cell's budget ends; the expects then fail and the cell reads as a card defect.
+
+**The cell's own name is the correct reading.** It says what should happen: 2932's text has no "You can" at the cost
+pick, the one-of menu was the optional decision, so the hand list offers no declining Cancel, and closing it pays the
+first spell. The right answer is to close the list with the option the cell names, not to press a Cancel that is not
+there.
+
+**The loop is why nobody noticed.** The cell does not fail at the answer, where the defect is; it fails at the expects,
+after 584 repetitions, with the run's time budget spent. A reader looking at the verdict sees a card that did not pay its
+cost, which is what a real card defect would look like. The instrument's own line says the opposite of what it did.
+
+**The count.** 1 of the 157 cells measured in this sweep, and the only one of the 14 unlabelled reds where the verdict
+changed rather than the label: it is an instrument defect wearing a card defect's clothes. It is the most consequential
+of the three entries tonight for that reason, because the other two cost coverage and this one costs a card its name.
+
+**Rule.** An answer rule has to test that the answer exists before giving it, and a claim that the option was absent must
+never sit next to an answer that assumes it is there. A satisfied claim and a wrong answer can live in the same two
+lines.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
