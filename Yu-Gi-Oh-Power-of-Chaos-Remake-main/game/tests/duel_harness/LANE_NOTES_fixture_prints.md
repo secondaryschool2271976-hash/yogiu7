@@ -112,3 +112,26 @@ What is left, and what each one needs. Line numbers are `duel/core/`.
 
 Two routes this lane proved are NOT needed for any of the above: no new act key, and no change to
 `net_destroyed`. 2839/2587/2689 all ride existing acts.
+
+## 8. Corrections to section 7, and the phase rule (2026-12-08, later)
+
+- **2546 Dark Paladin Wave-Motion is OUT OF CLASS on the field route.** Its only hits in
+  `duel/core/custom_effects_monsters_1.gd` are the stat delta at `:2933`, the chain-negate predicate
+  at `:808-809` and the chain-negate resolve arm at `:1190`. On the field it is a continuous +500
+  per other monster and asks nothing, so there is no pick to designate. If chain-negate picks ever
+  belong to this class that is a separate sweep, not a cell here.
+- **2903 Apprentice Magician is WAITING ON THE HARNESS, not blocked by the card.** Its first
+  `choose_pile_card` is not a question (it scores and returns one); the real question sits in a
+  deferred callback that never runs under `net_destroyed`, because `defer_until_grave` waits for
+  the card in the GY and the hook never moves it there - and `ask_pile_card` only asks a local
+  human, so the network shape suppresses it by design. The harness line is adding a move-to-GY
+  option on `net_destroyed` and a local-owner destroy variant. Do not write a cell for it until
+  that lands.
+- **Every cell states the phase its run was measured in.** A cell that declares `phase` and a run
+  that never leaves Standby is not a measurement - the same class of trap as a one-candidate
+  picker that goes green off the wrong window. 1532 is the first card in this lane measured with
+  the phase named in its commit message (MP1).
+- **1532 has two pickers, and only the first is declared.** The target picker is answered by the
+  declared row; when the named target is Level 1 a second picker opens over the GY for which card
+  to banish, and the file leaves it on the default row 0 while asserting only the COUNT banished.
+  Read the cell name before believing it named both.
