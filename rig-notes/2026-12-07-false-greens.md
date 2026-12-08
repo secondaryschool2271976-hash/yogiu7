@@ -976,6 +976,13 @@ next pass and reported it missing at the same time - one mismatch failing in bot
 coverage from the harness's own `== SKIP (--only filter) '<name>'` lines instead: a declared name absent from the skip
 list is a name that ran, and the skip list is generated from the same declared names, so the two cannot drift. Both
 chunked fixtures then came out clean - `core_regression` 33 of 33, `dark_sanctuary` 16 of 16, missing=[] in both.
+**What chunking costs, measured.** One cell per `--only` run costs about 12s including engine boot, against a 105s
+floor for the same fixture run whole; fitted over 33 one-cell chunk runs the boot is about 6s and each additional cell
+in the same run about 6.8s. So a chunked sweep is bounded by cells and boots rather than by the floor, and a chunk that
+dies takes one cell down with it instead of the file. Measured on the shipped harness: 33 chunk runs over
+`dark_sanctuary` (16 cells, 6 to 16s each), `core_regression` (33 cells in 15 runs) and eight smaller fixtures, every
+fixture coming out missing=[].
+
 **Rule:** a coverage count built by matching a printed label against a declared label is only as good as the two
 strings being identical; count from a list the instrument generates out of the same declaration, or make one of them
 the source of the other.
