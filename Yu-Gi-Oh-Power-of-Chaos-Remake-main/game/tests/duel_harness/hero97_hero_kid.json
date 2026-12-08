@@ -1,0 +1,66 @@
+{
+ "scenarios": [
+  {
+   "name": "3614 Hero Kid: Special Summoned -> Special Summon the other Hero Kid from the Deck",
+   "note": "'When this card is Special Summoned: You can Special Summon any number of \"Hero Kid\"(s) from your Deck.' Route: a Hero Kid is sent to the GY and revived by Monster Reborn 1008 on the next turn, a native special summon, so the hook raises with kind special; the Deck holds one more Hero Kid at its top. The optional prompt is answered 1. Hand arithmetic: opening hand 6, minus the played Reborn = 5, nothing drawn. The Deck copy must leave the Deck and land in the second monster zone. DISPLAY MODE: xvfb (X11), answers declared.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3614,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3614
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 240,
+      "answers": [
+       1
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3614,
+    "p0.field.1": 3614,
+    "p0.hand.count": 5
+   }
+  }
+ ]
+}

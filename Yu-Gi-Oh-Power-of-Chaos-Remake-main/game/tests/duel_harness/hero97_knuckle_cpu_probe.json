@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "3703 CPU acceptance probe: the opponent holds Knuckle Sword and a Warrior, and the engine's own turn loop runs p1's turn",
+   "note": "Characterization probe, record_only, no answer declared anywhere: it asks what the CPU does with Knuckle Sword's optional effect, which matters because the faithful reading of the Xyz exception locks its controller out of every attack that turn. Second attempt: the first used turn_run, which reported state=5 turn=0 at f0 and at the end and never reached p1's Main Phase 1; this one uses auto_turn with p: 1, the act kind zz_atk_autoturn.json uses to drive the engine's own turn loop, and an attack block so the Battle Phase is reachable if the summon happens. DISPLAY MODE: xvfb (X11).",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 3638,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    [
+     3703
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600,
+    "attack": {
+     "z": 0,
+     "target_p": 0,
+     "target_z": 0
+    }
+   },
+   "record_only": true,
+   "record_reason": "CPU optional-effect policy for 3703: unmeasured until now, and the answer decides whether the lock's cost to the CPU is a card defect or a CPU policy defect."
+  }
+ ]
+}

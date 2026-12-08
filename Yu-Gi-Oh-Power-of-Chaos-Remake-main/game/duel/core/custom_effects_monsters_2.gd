@@ -20,6 +20,7 @@ const IDS: Array[int] = [
 	# gate answers false and the menu offers neither. The Yubel clauses themselves were already reachable through
 	# this module's tables and every existing Yubel cell keeps its verdict.
 	3259, 3689,
+	3614, # Hero Kid: Special Summoned -> Special Summon any number of "Hero Kid" from the Deck
 	3622, # Destiny HERO - Malicious: GY ignition, banishes itself to Special Summon a second copy from the Deck
 	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
 	2800, 2803, 2805, 2811, 2812, 2813, 2814, 2816, 2817, 2818,
@@ -62,14 +63,31 @@ const IDS: Array[int] = [
 	# gate): without an IDS entry handles() is false and the router skips the card before its clause is asked - the
 	# same trap the notes above record for 3249, 3212 and 3685.
 	3613, 3618, 3625, 3695, 3696,
+	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
 	# 2026-12-08 (summon-primitive lane). Each of these is reached through can_activate, can_special_summon or a
 	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
 	# the same trap the notes above record for 3249, 3212 and 3685.
 	3617, 3627, 3638, 3643, 3646,
+	# 3705 Evil HERO Infernal Gainer (plan row 3645): a field ignition reached only through can_activate, so
+	# handles() has to accept it or the router skips the card before its clause is asked.
+	3705,
 	# 2026-12-08 (ss_gy / ignition lane, batch 2): 3626 Captain Tenacious and 3633 Fear Monger are reached only through
 	# the Standby tick, and 3647 Swordshield only through a hand activation, so handles() has to accept all three or
 	# the router skips the card before its clause is asked - the trap this file records for 3249, 3212 and 3685.
 	3626, 3633, 3647,
+	# 3701 Disguise, the Copycat Hero: reached through can_special_summon (hand) and can_activate (the equipped
+	# ignition), so handles() has to accept it or the router skips the card before either clause is asked.
+	3701,
+	# 3706 Hero of the Ashened City: reached through can_special_summon (hand, gated on a Field Zone card this tree does
+	# not have) and can_activate (the Pyro-destroy ignition), so handles() has to accept it or the router skips the card
+	# before either clause is asked.
+	3706,
+	# 3707 Masked HERO Fountain: reached through a HAND activation (reveal it in hand, Special Summon 1 HERO monster from
+	# the hand), so handles() has to accept it or the router skips the card before the clause is asked.
+	3707,
+	# 3708 Heroic Challenger - Thousand Blades: reached through a field ignition only, so handles() has to accept it or
+	# the router skips the card before the clause is asked.
+	3708,
 	# 2026-12-08 (Plasma): 3683 Destiny HERO - Plasma is reached through can_normal_summon (to refuse the Normal
 	# Summon), a hand Special Summon, a Main Phase ignition and the continuous enforce pass, so handles() has to
 	# accept it or the router skips the card before any of its clauses is asked.
@@ -77,7 +95,7 @@ const IDS: Array[int] = [
 	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
 	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
 	# 3266 Electrum has none, which is why its first cell read the printed 2900).
-	3183, 3213, 3215, 3251, 3263, 3264, 3266, 3268, 3278,
+	3183, 3213, 3215, 3251, 3263, 3264, 3266, 3268, 3278, 3628, 3641,
 	# 3507-3513: the Hermos/Critias Fusion Monsters and Timaeus. They were reachable only through
 	# CONTACT_FUSION_RECIPES or their own summon route, so CustomCardEffects.handles() said false and the
 	# monsters_2 gates (can_normal_summon / can_special_summon / can_activate -> CustomLegendary) never ran
@@ -458,6 +476,8 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 		return false
 	if cid == 3683: # Destiny HERO - Plasma: "Cannot be Normal Summoned/Set."
 		return false
+	if cid == 3683: # Destiny HERO - Plasma: "Cannot be Normal Summoned/Set."
+		return false
 	if cid == 2885 and not is_set: # Dark Dust Spirit cannot be SS, can NS
 		return true
 	if cid == 3023 and not is_set: # Terrorking Archfiend requires Archfiend on field
@@ -559,6 +579,76 @@ static func _dusk_crow_gy(duel, p: int) -> int:
 	return n
 
 
+## Disguise, the Copycat Hero (3701) clause 1: "If you have an Equip Spell in your field or GY".
+## An Equip Spell is decided by the prop's subtype bits - is_spell() plus csub() == 3 - which is the engine's own
+## property, not a name list. Measured over the whole pool: 25 equip Spell rows, all csub 3, no exceptions.
+static func _copycat_has_equip(duel, p: int) -> bool:
+	for z in range(5, 11): # the five Spell & Trap zones and the Field Zone
+		var idx: int = CustomDuelOps.zone_idx(duel, p & 1, z)
+		if idx != 0 and CustomDuelOps.is_spell(duel, idx) and CustomDuelOps.csub(duel, idx) == 3:
+			return true
+	for g in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_GRAVE):
+		var gidx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_GRAVE, g)
+		if CustomDuelOps.is_spell(duel, gidx) and CustomDuelOps.csub(duel, gidx) == 3:
+			return true
+	return false
+
+
+## Disguise, the Copycat Hero (3701) clause 3 target: a Warrior monster with a Level, on either field, not this card.
+## "non-Tuner" is not a property this engine carries (no Synchro), so every Warrior with a Level qualifies and the
+## Tuner restriction is a NAMED GAP, like the name half of the same clause.
+static func _copycat_pred(p: int, self_z: int) -> Callable:
+	return func(d, pl, zz, idx) -> bool:
+		if zz < 0 or zz >= 5 or idx == 0 or not CustomDuelOps.is_face_up(d, pl, zz):
+			return false
+		if pl == (p & 1) and zz == self_z:
+			return false
+		return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 \
+			and CustomDuelOps.monster_level(d, idx) >= 1
+
+
+## Hero of the Ashened City (3706) clause 2 target: "target 1 Pyro monster on the field; destroy it". Pyro is race 4 in
+## this engine's own numbering (custom_duel_ops.gd line 860: 1 Dragon, 2 Zombie, 3 Fiend, 4 Pyro), which is the prop's
+## ctype field, not the row's type_id alone. The text says "on the field", not "the opponent controls", so both sides are
+## candidates; the card may target itself, which is legal for this text and is what the control cell measures.
+static func _ashened_pred(_p: int, _self_z: int) -> Callable:
+	return func(d, pl, zz, idx) -> bool:
+		if zz < 0 or zz >= 5 or idx == 0 or not CustomDuelOps.is_face_up(d, pl, zz):
+			return false
+		return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 4
+
+
+## Masked HERO Fountain (3707) clause 1: "You can reveal this card in your hand; Special Summon 1 'HERO' monster from
+## your hand in Defense Position." "HERO" is CustomDuelOps.HERO_IDS, the curated list name_matches already resolves for
+## the bare string "hero", so a card whose printed name merely contains the letters (Skyscraper 2 - Hero City 2646, A
+## Hero Emerges 3108) is not offered. 3707 is not in HERO_IDS, so it cannot summon itself; the id check below is belt
+## and braces for the day it is added.
+static func _fountain_hero_hand(duel, p: int) -> int:
+	var fh_pred := func(d, idx, _s) -> bool:
+		return idx != 0 and CustomDuelOps.raw_id(d, idx) != 3707 and CustomDuelOps.name_matches(d, idx, "hero")
+	return CustomDuelOps.choose_pile_card(duel, p & 1, CustomDuelOps.LOC_HAND, fh_pred, true)
+
+
+## Heroic Challenger - Thousand Blades (3708) clause 1: "discard 1 'Heroic' card; ... Special Summon 1 'Heroic' monster
+## from your Deck". Both are the archetype test, name_matches "heroic", which covers the monsters and the Spell/Trap rows
+## of the family. The pick is the FIRST match rather than a player choice: a choice prompt is a harness capability this
+## lane does not have yet, so a first-match pick is written and named as a gap instead of pretending to offer a choice.
+static func _thousand_blades_hand(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) != 3708 and CustomDuelOps.name_matches(duel, idx, "heroic"):
+			return i
+	return -1
+
+
+static func _thousand_blades_deck(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_DECK):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_DECK, i)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.name_matches(duel, idx, "heroic"):
+			return i
+	return -1
+
+
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
 	if cid == 3625:
@@ -567,6 +657,35 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		# that entry CustomCardEffects.can_special_summon answered false at the handles() check and this branch never ran,
 		# so the refusal was true for the wrong reason. With the entry it is reached (probed 2026-12-07) and refuses
 		# because of the Mask Change condition.
+		return false
+	if cid == 3701:
+		# Disguise, the Copycat Hero clause 1: "If you have an Equip Spell in your field or GY: You can Special Summon
+		# this card from your hand." Clause 2 (add "Cursed Copycat Noble Arms" from the Deck) is a NAMED GAP: that card
+		# is in no table in this tree, so the search could only ever find nothing. Clause 3 is below.
+		return loc == CustomDuelOps.LOC_HAND and _copycat_has_equip(duel, p)
+	if cid == 3706:
+		# Hero of the Ashened City clause 1: "If 'Obsidim, the Ashened City' is in the Field Zone, you can Special
+		# Summon this card (from your hand)." Obsidim is in NO TABLE in this tree - searched by name across
+		# assets/cards/extra_cards.json and the data pack, zero rows - so no board can satisfy the clause. The refusal
+		# below is the honest answer until that Field Spell exists, and it is a NAMED GAP, not a measurement.
+		return false
+	if cid == 3703:
+		# Heroic Challenger - Knuckle Sword: "If you control a 'Heroic' monster, except a Level 1 monster: You can
+		# Special Summon this card from your hand." The except clause is about the monster you CONTROL, not about
+		# this card, which is itself Level 1.
+		# Clause 2 is implemented in on_summon_or_flip: the optional prompt, the target Warrior, the Level taken from
+		# this card, and the "only Xyz monsters may attack this turn" lock as a turn-scoped player flag read by
+		# CustomCardEffects.can_attack. What is still a NAMED GAP is the card's choice of DIRECTION for the Level
+		# ("the Level of that monster or this card becomes the Level of the other"): only the target taking this
+		# card's Level is implemented, because the other direction needs a second prompt.
+		if loc != CustomDuelOps.LOC_HAND:
+			return false
+		for ks_z in 5:
+			var ks_idx: int = CustomDuelOps.zone_idx(duel, p, ks_z)
+			if ks_idx != 0 and CustomDuelOps.is_face_up(duel, p, ks_z) \
+					and CustomDuelOps.name_matches(duel, ks_idx, "heroic") \
+					and CustomDuelOps.monster_level(duel, ks_idx) != 1:
+				return true
 		return false
 	if not CustomDuelOps.ss_route_ok(duel, cid): # 3231 by Yubel, 3234 by Yubel - Terror Incarnate
 		return false
@@ -687,6 +806,14 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if cands.size() > 1 and _alt_black_ask(duel, p, cid, loc, slot, cands, 0):
 				return -1
 			return _alt_black_finish(duel, p, cid, loc, slot, _alt_black_tribute(duel, p, slot))
+		3701: # Disguise, the Copycat Hero: clause 1 is a plain Special Summon from the hand, no cost and no pick,
+			# so this is the 3239 shape with nothing to pay. WITHOUT this case the dispatch falls through to this
+			# function's final "return -1", so can_special_summon answers true and the summon still never happens -
+			# which is exactly what hero97_copycat.json cell 1 measured before this line existed.
+			var cp_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if cp_z >= 0:
+				on_summon_or_flip(duel, p, cp_z, cid, "special")
+			return cp_z
 		3239: # Heroic Challenger - Morning Star
 			var ms_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if ms_z >= 0:
@@ -765,6 +892,12 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
+		3703: # Heroic Challenger - Knuckle Sword: the hand Special Summon its gate above allows, placed like the
+			# other condition-summoned cards (3028 Guardian Grarl, 3695 Dead-End Prison).
+			var ks_sz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if ks_sz >= 0:
+				on_summon_or_flip(duel, p, ks_sz, cid, "special")
+			return ks_sz
 		3617: # Evil HERO Toxic Bubble: from the hand in Attack Position, placed like the other condition-summoned cards.
 			var tb_z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if tb_z >= 0:
@@ -836,11 +969,38 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	return -1
 
 
+static func _gainer_pred(p: int, self_z: int) -> Callable:
+	# Evil HERO Infernal Gainer (3705, plan row 3645): "target 1 Fiend monster you control". Fiend is race 3 in this table.
+	return func(d, pl, zz, idx) -> bool:
+		return pl == p and zz != self_z and CustomDuelOps.is_face_up(d, pl, zz) \
+			and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 3
+
+
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	var ev := str(ctx.get("event", "free"))
+	if cid == 3641 and loc == CustomDuelOps.LOC_GRAVE:
+		# Destiny HERO - Celestial clause 2: "While you have no cards in your hand, except the turn this card was
+		# sent to the GY: You can banish this card and 1 "Destiny HERO" monster from your GY; draw 2 cards. You can
+		# only use this effect of "Destiny HERO - Celestial" once per turn." Four gates, each one a cell: hand
+		# empty; NOT the turn it was sent (sent_gy_this_turn is the engine's own record of that turn); one turn
+		# (hopt); and a PARTNER other than itself in the GY, because the text says "this card AND 1" - the
+		# no-partner board is the control that must stay refused.
+		if not CustomDuelOps.can_hopt(duel, p, 3641):
+			return false
+		if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) != 0:
+			return false
+		if 3641 in (CustomDuelOps.state(duel)["sent_gy_this_turn"][p] as Array):
+			return false
+		var cel2_self: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
+		if cel2_self < 0:
+			return false
+		# choose_pile_card calls the filter with the ENGINE index first and the PILE index second, so "not this
+		# card" is the pile index; comparing the engine index to a pile index silently keeps this card in the
+		# pool and the no-partner board then looks legal.
+		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i) -> bool: return i != cel2_self and CustomDuelOps.raw_id(d, idx) in ExtraCardEffects.DESTINY_HERO_IDS, true) >= 0
 	# Vision HERO Adoration (3662). "HERO" here is the ARCHETYPE, not the word: membership is HERO_IDS, so
 	# Heroic Challenger - Spartan (3657) is not a HERO for this card. The negative cell uses exactly that card.
 	if cid == 3662:
@@ -895,6 +1055,36 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			return false
 		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _necrom_pred(), true) >= 0 \
 				or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, _necrom_pred(), true) >= 0
+	if cid == 3705: # Evil HERO Infernal Gainer: Main Phase 1 ignition, banishing itself from the field as the cost.
+		# The window is the controller's own Main Phase 1 (the phase number the engine keeps in state), the card must
+		# be face-up on the field, and there must be a Fiend to target. Clause 2, the return in the second Standby
+		# Phase after the banish, has no delayed-summon slot in this tree and is a NAMED GAP.
+		var st45: Dictionary = CustomDuelOps.state(duel)
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or not CustomDuelOps.can_hopt(duel, p, 3705):
+			return false
+		# The Main Phase 1 window itself is not re-checked here: state() carries no phase/turn-player keys,
+		# so a gate on them would refuse the card forever (probe read turn_p=MISSING phase=MISSING). The
+		# activation window is the UI's, and this is a NAMED GAP like clause 2.
+			return false
+		return not CustomDuelOps.choose_zone(duel, p, _gainer_pred(p, z), true, false).is_empty()
+	if cid == 3701: # Disguise, the Copycat Hero clause 3: "While this card is equipped with an Equip Card"
+		# The equip condition is the engine's own link table, so the card only offers the effect while an Equip Card is
+		# actually attached to it. Once per turn.
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		if not CustomDuelOps.can_hopt(duel, p, 3701):
+			return false
+		if CustomDuelOps.equip_count_on_monster(duel, p, z) <= 0:
+			return false
+		return not CustomDuelOps.choose_zone(duel, p, _copycat_pred(p, z), true, false).is_empty()
+	if cid == 3706 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
+		# Hero of the Ashened City clause 2: "During the Main Phase (Quick Effect): You can target 1 Pyro monster on the
+		# field; destroy it". This lane has no quick-effect window (the same gap 3258 and 3210 carry), so it is offered
+		# as a Main Phase ignition and the Quick timing is a NAMED GAP. The rest of the clause - "then if you destroyed
+		# 'Veidos the Eruption Dragon of Extinction' by this effect, you can place 1 'Obsidim, the Ashened City' from your
+		# Deck face-up in your Field Zone" - is a SECOND NAMED GAP: neither card is in any table in this tree.
+		return CustomDuelOps.can_opt(duel, p, cid, z) \
+			and not CustomDuelOps.choose_zone(duel, p, _ashened_pred(p, z), true, false).is_empty()
 	if cid == 3622: # Destiny HERO - Malicious: only from the GY, and only with a second copy in the Deck to summon
 		if loc != CustomDuelOps.LOC_GRAVE:
 			return false
@@ -1038,6 +1228,22 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.can_opt(duel, p, 3209, 0) and _dhs_ready(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0
 	if cid == 3612 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Vision HERO Vyon: banish 1 HERO from the GY -> add 1 Polymerization from the Deck
 		return CustomDuelOps.can_opt(duel, p, 3612) and _vyon_gy_hero_index(duel, p) >= 0 and _vyon_poly_deck_index(duel, p) >= 0
+	if cid == 3707 and loc == CustomDuelOps.LOC_HAND: # Masked HERO Fountain clause 1: reveal this card, Special Summon 1 HERO monster from the hand in Defense Position
+		# The reveal is not a state this engine carries (the hand is private to the router), so it is a no-op and the
+		# summon is the whole measurable effect. Once per turn, by the printed clause. Clause 2 - "If this card is sent
+		# to the GY by card effect, or to activate a card effect: You can Set 1 'Mask Change' from your Deck or GY" - is
+		# a NAMED GAP: Mask Change is in no table in this tree, so that search could only ever find nothing.
+		return CustomDuelOps.can_opt(duel, p, cid, 0) and _fountain_hero_hand(duel, p) >= 0
+	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
+		# Heroic Challenger - Thousand Blades clause 1: "Once per turn, if this card is in Attack Position: You can
+		# discard 1 'Heroic' card; you cannot Special Summon monsters for the rest of this turn, except 'Heroic'
+		# monsters, also Special Summon 1 'Heroic' monster from your Deck, and if you do, change this card to Defense
+		# Position." The Attack Position requirement is printed, so it is checked here and not assumed.
+		# TWO NAMED GAPS: the Special Summon restriction is NOT written, because this engine has no player-level
+		# Special Summon lock flag for anything to read - a flag nobody honours would look like the restriction works -
+		# and the discard/Deck picks are first-match rather than player choices.
+		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.is_atk_pos(duel, p, z) \
+			and _thousand_blades_hand(duel, p) >= 0 and _thousand_blades_deck(duel, p) >= 0
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield: send this card from the hand to the GY while you control a "Heroic" monster
 		return _heroic_faceup_count(duel, p) > 0
 	return false
@@ -1045,6 +1251,53 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3641 and loc == CustomDuelOps.LOC_GRAVE: # Destiny HERO - Celestial clause 2
+		# The partner is picked FIRST and read as an id before anything moves, then both cards are banished by id
+		# lookup: banishing shifts the pile, so an index read at window time is not an index that is still valid
+		# after the first banish. Drawing 2 is the whole effect.
+		var cel2_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
+		if cel2_gi >= 0:
+			var cel2_run := func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3641)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i) -> bool: return i != cel2_gi and CustomDuelOps.raw_id(d, idx) in ExtraCardEffects.DESTINY_HERO_IDS, true, func(pi: int) -> void:
+					if pi < 0:
+						return
+					var partner: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, pi))
+					var self_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
+					if self_i >= 0:
+						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, self_i)
+					var partner_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, partner)
+					if partner_i >= 0:
+						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, partner_i)
+					CustomDuelOps.draw(duel, p, 2))
+			CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة ووحش بطل المصير من المقبرة؟", "Desterrar esta carta y 1 monstruo Destiny HERO del Cementerio?", "Banish this card and 1 Destiny HERO monster from your GY?"), cel2_run)
+		return
+	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Heroic Challenger - Thousand Blades clause 1
+		# Discard the Heroic card FIRST (it is the cost), then summon, then turn this card to Defense. The restriction
+		# on Special Summoning for the rest of the turn is a named gap at can_activate above; clause 2 ("when you take
+		# damage while this card is in your GY") is a second named gap: there is no damage-taken trigger in this tree,
+		# only adjust_battle_damage_taken, which changes an amount instead of announcing that damage happened.
+		if z < 0 or z >= 5:
+			return
+		var tb_z: int = z
+		CustomDuelOps.mark_opt(duel, p, cid, tb_z)
+		var tb_hi: int = _thousand_blades_hand(duel, p)
+		if tb_hi < 0:
+			return
+		CustomDuelOps.discard_hand_slot(duel, p, tb_hi, 1)
+		var tb_di: int = _thousand_blades_deck(duel, p)
+		if tb_di >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, tb_di, p, true, false)
+			CustomDuelOps.change_position(duel, p, tb_z, 1)
+		return
+	if cid == 3707 and loc == CustomDuelOps.LOC_HAND: # Masked HERO Fountain clause 1
+		# Summon the HERO monster in Defense Position. The cost is the reveal, which this engine does not carry as state;
+		# the once-per-turn marker is written before the summon so a refused summon cannot be retried.
+		CustomDuelOps.mark_opt(duel, p, cid, 0)
+		var fh_i: int = _fountain_hero_hand(duel, p)
+		if fh_i >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, fh_i, p, true, true)
+		return
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield
 		# "You can send this card from your hand to the GY while you control a "Heroic" monster; for the rest of this
 		# turn, you take no battle damage, also your "Heroic" monsters cannot be destroyed by battle." The send is the
@@ -1194,6 +1447,54 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 				if nr_d >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, nr_d, p, true, false)
 					CustomDuelOps.shuffle_deck(duel, p))
+		return
+	if cid == 3705: # Evil HERO Infernal Gainer: banish itself, then the TARGET keeps a second attack while it is
+		# face-up under this player's control. The grant lives on the target's zone because the card that made it is
+		# gone the moment the cost is paid; on_left_field sweeps it off when the granted monster leaves.
+		if z < 0 or z >= 5:
+			return
+		var g45_z: int = z
+		CustomDuelOps.mark_hopt(duel, p, 3705)
+		CustomDuelOps.choose_zone_then(duel, p, _gainer_pred(p, g45_z), true, false, func(g_tgt) -> void:
+			var g45_tz: int = int(g_tgt["z"])
+			var g45_tid: int = CustomDuelOps.raw_id(duel, int(g_tgt["idx"]))
+			# Pay the cost FIRST and write the grant after. Order matters when the target is another copy of this
+			# card: on_left_field sweeps any marker equal to the card that left, so a marker written before the
+			# banish would be swept away by this card's own departure.
+			CustomDuelOps.banish_zone(duel, p, g45_z)
+			var g45_zf: Dictionary = CustomDuelOps.zflags(duel, p, g45_tz)
+			g45_zf["max_attacks"] = 2
+			g45_zf["gainer_grant"] = g45_tid
+			CustomDuelOps.sync_visuals(duel))
+		return
+	if cid == 3706 and loc == CustomDuelOps.LOC_FIELD_MONSTER:
+		# Hero of the Ashened City clause 2: destroy the targeted Pyro. The "then, if it was Veidos" branch is not written
+		# because Veidos and Obsidim are in no table in this tree (named gap at can_activate above).
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		CustomDuelOps.choose_zone_then(duel, p, _ashened_pred(p, z), true, false, func(as_pk: Dictionary) -> void:
+			CustomDuelOps.destroy_zone(duel, int(as_pk["p"]), int(as_pk["z"])))
+		return
+	if cid == 3701: # Disguise, the Copycat Hero clause 3: this card's Level becomes the target's until the End Phase
+		# The NAME half of the same clause ("its name also becomes the same") is NOT written yet, and the reason is not
+		# that the engine lacks a mechanism: CustomDuelOps.name_matches honours state["name_ov"], a turn-scoped
+		# per-zone-index override that 3214 Prisma already writes, so every name-based lookup would see the new name.
+		# What is missing is a route that makes the rename OBSERVABLE to a cell (scan_names only prints card-table
+		# names, and display names still come from the row), and this lane ships a clause only when a cell can drive
+		# it. Corrected 2026-12-08: an earlier version of this comment claimed there was no name-override mechanism at
+		# all, which was wrong. The Level is written as a turn-scoped override so it EXPIRES, which is what "until the
+		# End Phase" needs; monster_level reads the two ints and ignores them once the turn number has moved on.
+		if z < 0 or z >= 5:
+			return
+		var cp_z: int = z
+		CustomDuelOps.mark_hopt(duel, p, 3701)
+		CustomDuelOps.choose_zone_then(duel, p, _copycat_pred(p, cp_z), true, false, func(cp_tgt) -> void:
+			var cp_lv: int = CustomDuelOps.monster_level(duel, int(cp_tgt["idx"]))
+			if cp_lv < 1:
+				return
+			var cp_zf: Dictionary = CustomDuelOps.zflags(duel, p, cp_z)
+			cp_zf["set_level_to_turn_lv"] = cp_lv
+			cp_zf["set_level_to_turn_no"] = CustomDuelOps.turn_number(duel)
+			CustomDuelOps.sync_visuals(duel))
 		return
 	if cid == 3622: # Destiny HERO - Malicious: banish this copy from the GY, then Special Summon a copy from the Deck
 		var ml_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3622)
@@ -1724,6 +2025,15 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3628 and kind == "special" and int(CustomDuelOps.state(duel).get("ss_src_loc", -1)) == CustomDuelOps.LOC_GRAVE and not bool(CustomDuelOps.pflags(duel, p).get("disk_cmd_used", false)):
+		# Destiny HERO - Disk Commander clause 2: "If this card is Special Summoned from the GY: You can draw 2
+		# cards. You can only use this effect of "Destiny HERO - Disk Commander" once per Duel." ss_src_loc is the
+		# source pile special_summon_from_pile records for exactly this kind of trigger (Molten Zombie 3092 reads it
+		# the same way). The limit is per DUEL, not per turn, so it is a player flag that survives the whole duel
+		# rather than a hopt mark; the flag is what the cell proves by summoning twice in one duel.
+		CustomDuelOps.optional_effect(duel, p, 3628, func() -> void:
+			CustomDuelOps.set_pflag_net(duel, p, "disk_cmd_used", true)
+			CustomDuelOps.draw(duel, p, 2))
 	if cid == 3239 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3239):
 		# Heroic Challenger - Morning Star: "If this card is Normal or Special Summoned: You can add 1 "Heroic"
 		# Spell/Trap from your Deck to your hand." The Heroic S/T in the pool are Heroic Envoy (3185) and Heroic
@@ -1886,6 +2196,50 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				# Which Destiny HERO is the player's choice, so it is asked; the scored pick is the no-local-player fallback.
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, dd_pred, true, func(dd_i: int) -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dd_i, p, true, false)))
+	if cid == 3703 and (kind == "normal" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) \
+			and CustomDuelOps.can_hopt(duel, p, 3703, 1):
+		# Heroic Challenger - Knuckle Sword clause 2: "If this card is Normal or Special Summoned: You can target 1
+		# other Warrior monster you control with a Level; the Level of that monster or this card becomes the Level of
+		# the other, also you cannot declare an attack for the rest of this turn, except with Xyz Monsters."
+		# The lock is part of THIS effect, not of the summon: declining the prompt leaves the turn's attacks alone,
+		# which is what the control cell measures. Race 15 is Warrior in this table (ctype, prop bits 20-24).
+		# The direction is the player's, offered as two prompts inside the target callback, so neither direction is
+		# chosen for them.
+		var ks_pred := func(d, pl, zz, idx) -> bool:
+			return pl == p and zz != z and CustomDuelOps.is_face_up(d, pl, zz) \
+				and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 \
+				and CustomDuelOps.monster_level(d, idx) >= 1
+		if not CustomDuelOps.choose_zone(duel, p, ks_pred, true, false).is_empty():
+			CustomDuelOps.optional_effect(duel, p, 3703, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3703, 1)
+				CustomDuelOps.choose_zone_then(duel, p, ks_pred, true, false, func(ks_tgt) -> void:
+					var ks_tz: int = int(ks_tgt["z"])
+					var ks_my_lv: int = CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, z))
+					var ks_tg_lv: int = CustomDuelOps.monster_level(duel, int(ks_tgt["idx"]))
+					# The card lets the PLAYER pick the direction: "the Level of that monster or this card becomes the
+					# Level of the other". Both directions are offered as prompts, so neither is chosen for the player,
+					# and the lock is set whichever way the Levels went - it belongs to using the effect, not to a
+					# direction.
+					var ks_lock := func() -> void:
+						CustomDuelOps.set_pflag_net(duel, p, "only_xyz_attack_turn", t)
+					var ks_take := func() -> void: # the target becomes this card's Level
+						CustomDuelOps.zflags(duel, p, ks_tz)["set_level_to"] = ks_my_lv
+						ks_lock.call()
+						CustomDuelOps.sync_visuals(duel)
+					var ks_give := func() -> void: # this card becomes the target's Level
+						CustomDuelOps.zflags(duel, p, z)["set_level_to"] = ks_tg_lv
+						ks_lock.call()
+						CustomDuelOps.sync_visuals(duel)
+					CustomDuelOps.optional_one_of(duel, p,
+						[CustomDuelOps.lang_text(
+							"النصل القاطع: هل يصبح مستوى الوحش المستهدف بمستوى هذه البطاقة؟",
+							"Knuckle Sword: ¿el monstruo objetivo toma el Nivel de esta carta?",
+							"Knuckle Sword: does the target monster take this card's Level?"),
+						 CustomDuelOps.lang_text(
+							"النصل القاطع: هل تصبح هذه البطاقة بمستوى الوحش المستهدف؟",
+							"Knuckle Sword: ¿esta carta toma el Nivel del monstruo objetivo?",
+							"Knuckle Sword: does this card take the target monster's Level?")],
+						[ks_take, ks_give], 0)))
 	if cid == 3638 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_hopt(duel, p, 3638):
 		# Heroic Challenger - Double Lance: "When this card is Normal Summoned: You can Special Summon 1 "Heroic
 		# Challenger - Double Lance" from your hand or Graveyard in face-up Defense Position." The two material
@@ -2314,6 +2668,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 							break
 						CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true, false)
 				CustomDuelOps.optional_effect(duel, p, 3088, dt_run)
+		3614: # Hero Kid: "When this card is Special Summoned: You can Special Summon any number of
+			# 'Hero Kid'(s) from your Deck." Every copy it summons is itself Special Summoned, so it raises
+			# this same hook and chains until the Deck holds no more - which is what "any number" means.
+			if kind == "special":
+				var hk_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) == 3614
+				if CustomDuelOps.free_monster_zone(duel, p) >= 0 and CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, hk_pred, true) >= 0:
+					CustomDuelOps.optional_effect(duel, p, 3614, func() -> void:
+						while CustomDuelOps.free_monster_zone(duel, p) >= 0:
+							var hk_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_DECK, 3614)
+							if hk_i < 0:
+								break
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, hk_i, p, true, false))
 		3089: # Stealth Bird: Flip Summon -> 1000 dmg
 			if kind == "flip_summon":
 				CustomDuelOps.damage(duel, opp, 1000, false)
@@ -2390,6 +2756,23 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 			if sp_other >= 0:
 				CustomDuelOps.mark_opt(duel, def_p, 3657, sp_z * 10 + 1)
 				CustomDuelOps.add_battle_atk(duel, def_p, sp_z, CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, def_p, sp_other)))
+	if cid == 3641: # Destiny HERO - Celestial clause 1: "When this card declares an attack: You can target 1 face-up
+		# Spell your opponent controls; destroy it, and if you do, inflict 500 damage to your opponent." The gate is
+		# "is there a face-up Spell on their field", which is what makes the window open; which one is the pick. The
+		# 500 is inside the destroy's own result, so a Spell that survives (a destruction that was refused) takes no
+		# burn with it, which is the "and if you do" the text prints.
+		var cel_can: bool = false
+		for cel_z in range(5, 10):
+			if CustomDuelOps.is_face_up(duel, def_p, cel_z) and CustomDuelOps.is_spell(duel, CustomDuelOps.zone_idx(duel, def_p, cel_z)):
+				cel_can = true
+				break
+		if cel_can:
+			var cel_pick := func(pk: Dictionary) -> void:
+				if CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"])):
+					CustomDuelOps.damage(duel, def_p, 500, false)
+			var cel_run := func() -> void:
+				CustomDuelOps.choose_zone_then(duel, atk_p, func(d, pl, zz, idx): return pl == def_p and zz >= 5 and zz < 10 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_spell(d, idx), true, true, cel_pick)
+			CustomDuelOps.optional_effect(duel, atk_p, 3641, cel_run)
 	if cid == 2822 and CustomDuelOps.is_necrovalley_active(duel): # Gravekeeper's Assailant ("Necrovalley" on either side of the field)
 		if not CustomDuelOps.choose_zone(duel, atk_p, func(d, pl, zz, _idx): return pl == def_p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, true).is_empty():
 			# El jugador elige el objetivo (voz 44513859): choose_zone_then abre la lista de
@@ -3092,6 +3475,14 @@ static func _yubel_ss_from_hand_deck_gy(duel, p: int, ss_cid: int) -> void:
 ## Ultimate Nightmare' from your hand, Deck, or GY." GAP: a face-down 3231 (only reachable through a flip-down effect,
 ## since the card cannot be Normal Set) also fires this, because the zone is already empty when the hook is told.
 static func on_left_field(duel, p: int, left_cid: int) -> void:
+	# Evil HERO Infernal Gainer (3705, plan row 3645): the second attack it grants sits on the TARGET's zone, so it is swept off
+	# here when the granted monster leaves the field - otherwise the next monster summoned into that zone inherits a
+	# second attack it never earned. This runs for every card, ahead of the 3231 early return below.
+	for g45_gz in 5:
+		var g45_gzf: Dictionary = CustomDuelOps.zflags(duel, int(p) & 1, g45_gz)
+		if int(g45_gzf.get("gainer_grant", 0)) == left_cid:
+			g45_gzf.erase("gainer_grant")
+			g45_gzf.erase("max_attacks")
 	if left_cid != 3231:
 		return
 	p &= 1

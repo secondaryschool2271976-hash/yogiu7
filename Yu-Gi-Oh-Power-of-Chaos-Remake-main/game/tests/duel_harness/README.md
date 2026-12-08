@@ -176,6 +176,12 @@ Added for hand/set-trap checks over the relay (host and guest are two processes,
 Harness query added: `p0.atkpos.<zone>` (true when the monster is in attack position); used by flip_piper.json (Dragon Piper 39, kaiba).
 Fixture note: card id 0 (Yugi's Blue-Eyes) is treated as "no card" by scenarios; use 2000 for Blue-Eyes White Dragon. In scenario field entries `c`: 0 face-up attack, 1 face-up defense (S/T: face-down), 11 face-down defense.
 
+Fixture note (2026-12-08, the same family as `c:` and the zflag keys - each of these cost a cell that reported green while asserting nothing): `expect_can` is read from INSIDE the act for `can_attack_probe`, so a scenario-level `expect_can` asserts nothing and the run says `NO EXPECTATION REGISTERED`. `turn_no` is a `p16_steps` STEP key, not a scenario key: a scenario-level `turn_no` leaves the duel on the same turn, so a cell about "next turn" quietly measures this turn. `set_pflags` IS scenario-level (one dict per player) and `"value": "turn"` writes the turn number into the flag.
+
+Correction (2026-12-08): "no cell in the suite has ever driven a turn past p0's main phase" is FALSE and was nearly written down as a harness limit. `turn_run` WITHOUT a plate script never leaves p0's main phase (state=5 turn=0 at f0 and at the end, measured on 3703's CPU probe), but `ai_battle` with `turn_p` 1 and `bp` true (`p1_b27.json`) and `auto_turn` with an `attack` block (`zz_atk_autoturn.json`) both drive the opponent's side. `auto_turn` with `p: 1` reached `phases_seen=[2,5,0,1,3]` and the engine's own AI normal summoned a card. If you need the opponent's turn, use those two; if you need a plate script, say so explicitly, because turn_run alone is not a turn.
+
+`summon_trigger` fires the trigger hook and does NOT put a card on the field (see :7251); a real Normal Summon is `core_hand_action` with `action` 0. `hero97_real_summon.json` measures the difference on 3703: the real summon reaches `on_summon_or_flip`, moves the target's Level and turns the attack lock on, so a cell built on `summon_trigger` is proving the handler given a synthetic trigger while this one proves the engine path.
+
 ### Rig: both sims must hold both hands
 `net_client.gd` now places the driver's hand and the holder's hand on both clients (local player is p0 on each side). Before, each client only knew its own hand, so the host's sim saw an empty guest hand and hand-conditioned responses (Dramatic Rescue needs a monster in hand) were never offered. Real play syncs both hands, so the old behaviour was a rig artifact.
 
@@ -665,6 +671,10 @@ were shape 3 and shape 4, and both warnings were printed in the log the whole ti
 - **The st_native `activate` step does not run the custom resolve.** The card leaves the S/T zone and nothing
   else happens. The act-kind route (`kind: "activate"` + `ctx`) is the one that measures an effect.
 - **Races are indices 1..20**, per `custom_duel_ops.gd:4976`, not the printed game's bitmask.
+- **tribute_zone does not clear the zone inside the call.** A loop that re-reads the field between payments
+  re-picks the SAME zone and pays it twice. 3683 Plasma's 3-Tribute summon chooses all three zones first and
+  pays them after; the first version of that arm tributed one monster three times. Same family as any helper
+  whose side effect the caller assumes: read what it leaves behind, or choose every target before paying any.
 - **A card that can target ITSELF always opens a picker, so the row must be declared.** 3278 Contrast HERO Chaos
   targets "1 face-up card on the field", which includes 3278, so a board of 3278 + one opponent monster has TWO
   candidates and never auto-resolves. Measured row order on that board: row 0 is the opponent's monster, row 1 is
@@ -1027,3 +1037,204 @@ board and read which pile index holds which declaration, so the mapping is a fac
 index and id (`CARDACT before ... idx=%d id=%d`). That is why it cannot act on a same-id copy on the other side of
 the field, and why a cell that declares the wrong zone shows it in the log instead of turning green. Adding an id
 lookup to "make it consistent" with the other act kinds would remove that protection.
+
+## A plant the loader neutralizes is not a control
+
+When a cell or the card-list gate needs a card made unreachable on purpose, the plant has to be a
+property of the data the loader keeps, not of the file that was edited. `CardDB.load_db` refills
+`pack` and `image` from `extra_cards.json`'s `original_rows` for any base row whose `pack` is 0 and
+whose `image` is null (card_db.gd:257-259), so clearing either field on such a row is undone at load
+and the run reports the unchanged verdict. Two plants on base 211 read PASS for exactly that reason.
+
+A plant that holds needs a card that is NOT in `original_rows` and that carries its own image and
+pack in the base table. Base 212 (image LOB027.bmp, pack 1, index 12) is the worked example; base
+211 is the trap, because its base row is empty and is refilled. Verify the plant by the instrument
+naming the id (`GATE ... unexpected_unreachable=[212] ... verdict=FAIL`), never by the file diff,
+and restore the file and delete `card_db.cache` before the revert run.
+
+## Traps that read as a card defect
+
+Three things that cost a run each on 2026-12-08 and that look like a card bug from the outside.
+
+**`choose_pile_card` passes the ENGINE index first and the PILE index second** (custom_duel_ops.gd:5709-5712:
+`filter.call(duel, idx, i)` where `idx = pile_idx(...)`). A filter that compares the first argument against a
+pile index - the obvious `idx != my_pile_index` self-exclusion - is therefore ALWAYS TRUE, the card excludes
+nothing, and the symptom is an effect that is offered when it should be refused and then banishes nothing,
+because the pick it returns is read back as the wrong id space. Self-exclusion uses the second argument;
+`choose_pile_then`'s `on_pick` receives a PILE index, so read the id with `raw_id(duel, pile_idx(duel, p, loc, i))`.
+
+**An empty starting hand is `clear_hand` with a PLAYER INDEX** (`"clear_hand": 0`), not `true`. `true` parses as
+`int(true) == 1`, clears the OPPONENT's hand, and the cell then reads hand=6 from the opening deal and looks
+like the card's own hand gate is broken.
+
+**A deny cell declares no answers, no `list_picks` and no `block_screen`.** If the effect is correctly not
+offered, a declared answer is never used and the harness reports a PUMP GAP, so the cell goes RED for a
+declaration the fixture never needed. That is a false red and it reads exactly like a finding. The shape that
+works is `"act": {"p": 0, "card": <id>, "loc": "grave", "kind": "activate"}` with `expect_can: false` and
+nothing else declared.
+
+## Known gap: no way to activate a card from the GY after sending it in the same turn
+
+3641 Destiny HERO - Celestial clause 2 is gated on "except the turn this card was sent to the GY", which reads
+`sent_gy_this_turn`. That gate HAS CODE AND NO CELL, and the reason is the harness, not the card:
+
+- the `st_native` step op `activate` accepts only S/T zones (z in 5..9), so it cannot activate a card in the GY
+  (duel_harness.gd:7889-7905);
+- no scenario key writes `sent_gy_this_turn` (zero references in duel_harness.gd), so no setup can mark a card
+  as sent this turn;
+- `two_step` sets a zone and re-activates a HAND card, which is a different thing;
+- and the `grave` declaration does not record it, proven by the clause-2 positive cell passing with 3641
+  declared in the GY - that cell only passes if the key is empty.
+
+MINIMAL FIX, for whoever owns the harness line: let the `st_native` `activate` op take `loc: "grave"` with a
+pile index and build the activation request the way the top-level grave act already does. The request-building
+path exists; it is simply not reachable from inside a step sequence. With that, the cell is: 3641 on the field,
+op `send_gy` z=0, then activate from the grave in the same turn, assert 3641 stays in the GY, nothing banished,
+nothing drawn.
+
+## Known gap: an st_native act cannot assert that NO dialog opened
+
+A cell that wants to prove an effect did NOT offer its optional prompt has no green shape today, and this was
+measured twice on 3628 clause 2 (logs /tmp/c_dc2_e.log and /tmp/c_dc2_f.log):
+
+- declare the answer the window would have taken, and with the effect correctly suppressed the answer goes
+  unused. An unused declaration is a hard PUMP GAP red (`_pump_gap` charges `failures += 1`), and
+  `expect_guards` cannot absorb it, because the guard is deliberately taken back out of the guard count once it
+  has already failed the cell. Measured: `guards=1`, cell RED, asserts all passing.
+- declare `expect_no_dialog` with no answer instead, and the harness prints `UNREAD DECLARATION:
+  'expect_no_dialog' is set but act kind 'st_native' never charges a dialog answer, so the declaration was never
+  consulted and proved nothing`. Also RED.
+
+So "no window opened" is only ever visible as a red, and a control built that way cannot be shipped green.
+
+MINIMAL FIX: track whether any dialog was raised during the act independently of the answer pass, and consult
+`expect_no_dialog` for that fact rather than for "did the act charge a dialog answer". Then a suppression
+control is: flag pre-set, `expect_no_dialog: true`, no declared answer, assert the effect's own outcome.
+
+Until then the honest shape is the one 3628 uses: prove the limit with a second activation on a LATER turn whose
+log carries a dialog for the first activation and none for the second, and record that the flag-pre-set control
+was measured but not shipped.
+
+## Trap: `answers: 0` DECLINES an optional prompt, so every optional-effect cell reads as a card that does nothing
+
+Measured 2026-12-08 on 3628 clause 2, where three cells came back red and none of them was about the card. An act
+carrying `"answers": [0, 0]` answered the optional "Activate the effect of ...?" window with NO, the effect body
+never ran, and the board looked exactly like a card with no implementation. The log line that settles it is
+`PUMP ANSWERS ... dialog#1=0` next to `LIVE_CHOICE dialog 1: Activate the effect of ...`, and the second
+declared answer shows up as `PUMP GAP ... 1 of 1 declared answers were never used` because only one window ever
+opened.
+
+For an optional effect the answer is 1. 0 is a decline and it is silent: no error, no warning, just a card that
+appears to do nothing. Before reporting a card as unimplemented, check the answers array first - and if a cell
+declares two answers for one window, the unused one is telling you the count is wrong, not that the card failed.
+
+## Known gap: a list window cannot be closed with NO selection
+
+Measured 2026-12-08 on 3614 Hero Kid, whose printed text is "you can Special Summon ANY NUMBER of Hero Kid from
+your Deck". The number is the player's choice at the trigger, so the cell that proves it must take one copy and
+refuse the next. There is no way to refuse:
+
+- `list_picks: [0, -1]` is refused by the pre-flight: `list_picks row -1 is outside the list (2 rows)`.
+- the engine's own cancel path is unreachable: custom_duel_ops.gd:5643 `on_list` handles `i < 0` ("the player
+  was asked and closed the list without selecting: the engine never chooses for him"), but no harness key
+  closes a list with no selection.
+
+Consequence: every fixture takes the maximum, so a card that asks the player for a number and a card that loops
+until the pile is empty produce the SAME board. A max-choice cell passes for both and cannot be the control for
+this. It also blocks every "up to N" card in the HERO 97 list, not just Hero Kid.
+
+MINIMAL FIX: a list-window key that closes with no selection (the list-window twin of `answers: 0` declining a
+dialog), so `list_picks: [0, DECLINE]` reaches `on_list(-1)` and the effect sees a declined pick. Until then,
+the honest shape is the one Hero Kid uses: a green max-choice cell, a separate red cell in
+hero97_hero_kid_defect.json that records the defect, and the note in each saying which one is which.
+
+NOTE for whoever takes this: the sequential-decline primitive already exists in the tree as
+`_pick_n_piles` in custom_effects_spells.gd:115 (ask one at a time, a declined pick ends the sequence). It does
+not need to be invented; it needs a caller and a way to decline.
+
+## 3703 on the AI side: the branch IS reached, and it is the dialogs that stall it
+
+Instrumented, not inferred: one print in the card's own arm of `on_summon_or_flip`
+(custom_effects_monsters_2.gd, the `cid == 3703` block) plus `hero97_knuckle_ai_branch.json` - the AI holds 3703 in
+hand and already controls 3638 Double Lance, a Level 4 Warrior, so the target predicate has a legal hit, and the run
+is `auto_turn` p:1 under xvfb with no answer declared.
+
+What it printed, twice, in this order: `hook reached p=1 kind=normal drain=false hopt=true`, then the same line with
+`hopt=false`. The second reading is the load-bearing one: `mark_hopt` sits INSIDE the effect body, so a false hopt on
+a second pass means the AI's own optional confirm resolved and the body ran. The AI did Normal Summon the card
+(p1 field at f97 is `{0: "3638@1700", 1: "3703@600"}`), and the hook saw it with kind normal.
+
+Then it stalls on dialogs, not on reachability: `DIALOGS answered=417`, every one of them message 235, and one prompt
+still open at the end. So the earlier "silence" was the AI opening a prompt chain that this configuration never
+finishes answering, not the hook being missed. The print is reverted; the fixture is record-only and is the probe of
+record.
+
+THE CONTROL IS ALREADY IN HAND and it makes the 417 a difference, not just a number: the 3638 AI control run
+(hero97_ai_prompt_control.json, same xvfb display mode, same harness md5, AI seat, optional trigger) reports
+`DIALOGS answered=0, msgs=[]`. So on the AI side 3638's optional effect resolved with zero dialogs while 3703's opens
+417 of message 235 and leaves one open. Same seat, same configuration, different card: 3703's direction prompt is the
+thing that does not settle for the AI, and that is the card's own effect, not the engine's optional policy.
+
+## The 417, settled: the card asks once, the prompt layer answers 417 times
+
+Second instrumented run on the same fixture, one print inside the direction callback (immediately before the
+`optional_one_of` call in 3703's arm), print reverted after. Result: the callback is entered ONCE
+(`[PROBE 3703/one_of] direction callback entered p=1 t=1 tz=0`, grep count 1), and the run still reports
+`DIALOGS answered=417`, every one message 235, with one prompt open at the end.
+
+So the card is not re-asking. It asks for a direction exactly once, and something in the prompt layer then opens the
+same dialog id 417 times while the harness answers it. That is a prompt-machinery note, not a 3703 card defect, and
+the human-side direction cells are unaffected. Not identified in this pass: what message 235 is (it is not defined in
+the card layer; it appears in the harness's own dialog-dump lists as a known id). One cheap follow-up if anyone wants
+it closed: dump the text of 235 with the existing dump_dialogs scene on this board.
+
+## 3703 AI seat, plain summary (read this instead of the older note above)
+
+THE AI PATH IS CLEAN. The hook is reached with kind normal, the optional confirm resolves without a dialog, the body
+runs, and the direction is asked exactly once (instrumented: the callback prints once). There is no open card defect
+on 3703's AI path.
+
+THE 417 IS A PROMPT-LAYER ARTIFACT. After that single ask, dialog id 235 is opened and the harness answers it 417
+times with one still open at scenario end. Two facts narrow it: 235 appears in NO other run on this tree (3638 AI
+control, the two CPU probes and the real-summon cell all report `DIALOGS answered=0, msgs=[]`), so it belongs to this
+prompt and not to the AI's turn loop; and its text cannot be read from here, because dialog text lives in the data
+pack's `common/db/dlg_eng.json` and neither this tree nor /tmp/pckdata carries it (the dump_dialogs scene returns
+`n=0` for that reason).
+
+NAMED UNKNOWN, recorded so nobody re-opens it: the TEXT of dialog 235 is not established. Route, one line, on a
+machine that has the data pack: `DATA=<shipping data dir> xvfb-run -a <godot> --path game
+res://tests/duel_harness/dump_dialogs.tscn` prints the text for ids 259, 260, 8, 101, 251, 258, 204, 235, 7 and 9.
+Where it comes from is already established (it appears only when this prompt is reached), which is what the sentence
+needed; the text changes nothing about it and is not worth a ship-lane run.
+
+WHAT THAT MEANS IN A REAL GAME, stated carefully: on the human seat the dialog resolves - the direction cells are
+green with a declared answer. On an AI seat nothing answers a two-option choice, and `optional_one_of` does not
+auto-resolve the way a yes/no optional does, so the prompt is left waiting. The harness's 417 answers are its own
+pump, not the game's behaviour; the game's behaviour is the wait. That is the sentence worth carrying to the CPU
+optional-policy row: a card whose effect asks a CHOICE cannot be driven by an AI seat yet.
+
+## Expect-key forms, paid for twice
+
+A pile assertion names the card INSIDE the key and takes a boolean:
+
+    "p0.banish.has:3705": true
+
+NOT `"p0.banish.has": 3705`. The second form is silently a different key, the reader returns nothing for it, and the
+failure reads as "the card was never banished" - which cost a full cycle on 3645, where `banish_zone` had in fact
+worked and the print inside it showed the right card leaving the right zone. Counts use the other shape:
+`"p1.banish.count": 1`. Zone flags are `p0.zflag.<zone>.<key>` with the value inline, and the reader's default is
+false, so "the flag is gone" is asserted as `false` rather than as a missing key.
+
+## Two more instrument facts, both paid for on 3645's clear cell
+
+1. THE PILE IS CALLED `grave`, NOT `gy`. `"p0.gy.has:3705"` is refused by PF22 with "gy has no pile to read"; the
+   readers are hand, grave, deck, banish, fusion, st, fspell, delayed.
+2. `p16_steps` CHAINS ACTS IN ONE SCENARIO, and its step vocabulary is not the same as the act vocabulary. Steps that
+   exist include `activate`, `destroy`, `send_zone`, `ss`, `source`, `position`, `counter`, `probe`, `battleend`,
+   `damagecalc`, `turn`, `trim`, `change_control`. A step's `can` defaults to TRUE, so an `activate` step that cannot
+   activate fails the cell loudly ("STEP can mismatch") instead of silently doing nothing - which is what makes a
+   two-step cell a real measurement rather than two wishes.
+3. THE RACE IS IN THE ROW'S PROP, NOT IN type_id. `ctype(duel, idx)` is `(prop >> 20) & 0x1f`, and that is what every
+   race predicate reads. A row built with a constant `15 << 20` is a WARRIOR to the engine no matter what `type_id`
+   says, so a Fiend-only target predicate refuses it and the card cannot target itself or its own copies. 3705 was
+   built that way and shipped in 505239d5; the clear cell caught it because the only legal target was a second copy.

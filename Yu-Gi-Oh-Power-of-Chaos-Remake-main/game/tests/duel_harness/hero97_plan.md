@@ -649,3 +649,163 @@ the four lines the category-before-attribute fix removes - 3690 and 3691 each fa
 bits 0 and attribute bits 0. So the order is load-bearing in two independent trees and not a local convenience. Do not
 "simplify" it back to reading the attribute field first: two rows in this pool are non-monsters that carry a stray
 attribute, and the engine ignores that field for them (their ctype is 21 and 22 in the prop, which is what it reads).
+
+## 16. 3701 Disguise, the Copycat Hero: built, measured, and the clause-3 red that was a fixture bug (2026-12-08)
+
+**Row.** id 3701, assigned by the ship lane (this lane did not derive it; see section 13). Index 1901, a free slot in this
+tree's own index space, 0x7fe = 2046 inclusive. Passcode 87750925, LIGHT Level 4 Warrior 1400/1200. prop 687151224,
+which decodes to class 1 (effect), race bits 15 (Warrior), level 4, attribute 1 (LIGHT) - built from the row's own fields,
+not a copied constant, and prop_gate PASSes with it. Art `ad_87750925.webp` in `game/assets/cards/arabic_cards.zip`.
+
+**Cells** (`game/tests/duel_harness/hero97_copycat.json`, four scenarios, all GREEN on the commit that lands this row):
+1. clause 1 measurement: an Equip Spell in the GY is enough to Special Summon it from the hand.
+2. clause 1 control: a non-equip Spell in the GY refuses (the GY holds 2571 Enemy Controller).
+3. clause 3 measurement: equipped via the harness `preequip` link, it takes the Level of a Level 7 Warrior on the field.
+4. clause 3 control: the same board with a Level 7 FIEND refuses.
+
+**The red, and where it actually was.** Clause 3 first ran RED with `can_activate: false`, and the cause was the FIXTURE,
+not the handler: the target cell placed 3618 Evil HERO Vicious Claws, which is a Fiend (type_id 3, race bits 3) at Level 7.
+The predicate requires race 15, so it correctly found no target. The fix was the board (2561 Elemental HERO Neos, a
+Level 7 Warrior by its own row) plus cell 4, which keeps the Fiend in the fixture as the control that proves the predicate
+reads the race. This is the same lesson as the 3705 prop: the race is the field that goes wrong, so every clause that
+names a race gets a cell on each side of it.
+
+**Named gaps, written where the next person meets them** (each is also a comment at the code):
+- clause 2's search target, "Cursed Copycat Noble Arms", is in no card table in this tree. It goes on the never-built
+  list next to Clock Tower Prison, Dark City at Midnight and the two field spells.
+- the NAME half of clause 3 is not written yet, and the mechanism does exist: `CustomDuelOps.name_matches` honours
+  `state["name_ov"]`, a turn-scoped per-zone-index override that 3214 Prisma already writes, so every name-based lookup
+  would see the new name. What is missing is a route that makes the rename observable to a cell. (Corrected 2026-12-08:
+  the row first landed saying the engine had no name-override mechanism at all, which was wrong.)
+- the Tuner restriction in clause 3 has no property to read: this engine has no Tuner flag.
+
+**Passcode.** Checked against THIS TREE's tables only (`/tmp/pckdata/common/db/cards.json` plus
+`assets/cards/extra_cards.json`). The shipping tree is not visible from this lane, so the merge-time passcode check
+there is OWED and is not closed by a local PASS.
+
+**Rule, from the third race bug in one night (Main, 19:17).** When a cell's target predicate names a race, a type, a
+count or a category, the cell asserts the ROW's own value for it before it asserts the effect. 3625's class bits, 3705's
+prop and 3701's clause-3 target were all this same field, and each time a wrong row made a working card look broken. A
+cheap first cell reads the row back (`scan_race`, the prop decode, or a field assertion on the placed card); the effect
+cell comes after it.
+
+## 17. 3706 Hero of the Ashened City: the buildable half, and two named gaps that are both missing cards (2026-12-08)
+
+**Row.** id 3706 from the ship lane, index 1897 (the lone hole below 1898-1901). Passcode 30676200, DARK Level 7 Pyro
+2600/2100, type_id 4. prop 1313212626, built from the row's own fields: class 1, race 4, level 7, attribute 2. The
+attribute code was read off two landed rows rather than assumed (LIGHT = 1 on 3701, DARK = 2 on 3618), and the formula was
+re-checked by recomputing 3701's prop from its own fields and getting 687151224 back. Art `ad_30676200.webp`.
+
+**What is built.** Clause 2's destruction half: "target 1 Pyro monster on the field; destroy it". Pyro is race 4 in this
+engine's own numbering (custom_duel_ops.gd line 860), read from the prop's ctype, not from type_id alone. Both sides of
+the field are candidates and the card may target itself, which the printed text allows.
+
+**Cells** (`game/tests/duel_harness/hero97_ashened.json`):
+1. measurement: 3706 with 2763 Hino-Kagu-Tsuchi (Pyro, 2800) and 3618 (Fiend, 2500) on the field. The chooser prefers the
+   higher ATK, so the Pyro dies, 3706 stays and the Fiend is untouched. RED before the handler (`can_activate: false`, and
+   the two board claims read against the refused board), GREEN after.
+2. control: 3706 with the Fiend only. The Fiend is never offered, so the card targets itself - the only legal Pyro on that
+   board. RED before, GREEN after.
+
+**Two named gaps, both of them missing cards rather than missing code:**
+- clause 1 needs "Obsidim, the Ashened City" in the Field Zone. Searched by name across `assets/cards/extra_cards.json`:
+  zero rows. `can_special_summon` refuses and says why, so the clause cannot read as working.
+- clause 2's "then, if you destroyed 'Veidos the Eruption Dragon of Extinction' by this effect, you can place 1 'Obsidim'
+  from your Deck face-up in your Field Zone" needs both of those cards. Also zero rows.
+Both belong on the never-built list with Clock Tower Prison, Dark City at Midnight, the two field spells and Cursed Copycat
+Noble Arms. The card ships on the clause a harness can drive, and this is the second row where the printed Quick Effect is
+offered as a Main Phase ignition (3258, 3210) - the Quick timing stays a lane-wide named gap.
+
+**Passcode.** Checked against THIS TREE's tables only. The shipping tree is not visible from this lane, so the merge-time
+passcode check there is OWED and is not closed by a local PASS.
+
+**Measured at the row's commit:** prop_gate PASS rows=863 monsters=545 non_monsters=318 failures=0; whole-pool
+ctype != type_id 0 rows; pool gate PASS pool=1977 reachable=1971 expected=1971; 69 free index values under 0x7fe.
+
+## 18. 3707 Masked HERO Fountain: the hand Special Summon, and a control that cannot discriminate before the change (2026-12-08)
+
+**Row.** id 3707 from the ship lane, index 1902. Passcode 66206748, WATER Level 4 Warrior 1000/1400, type_id 15.
+prop 1760872588 from the row's own fields: class 1, race 15, level 4, attribute 3 (WATER). The attribute code was
+measured off 39 landed WATER rows rather than assumed, and both earlier rows' props were re-derived before the formula
+was used again. Art `ad_66206748.webp`.
+
+**What is built.** Clause 1: "You can reveal this card in your hand; Special Summon 1 'HERO' monster from your hand in
+Defense Position." "HERO" resolves through `CustomDuelOps.HERO_IDS`, the curated list `name_matches` already answers for
+the bare string "hero", so cards whose printed names merely contain the letters (2646 Skyscraper 2 - Hero City, 3108 A
+Hero Emerges) are not offered. The reveal is not a state this engine carries, so it is a no-op; the summon is the effect.
+
+**Cells** (`game/tests/duel_harness/hero97_fountain.json`):
+1. measurement: 3707 and 2561 Elemental HERO Neos in the hand, empty field. Neos arrives in zone 0 AND the cell asserts
+   `p0.atkpos.0` is false, because "in Defense Position" is a separate claim from "a monster arrived".
+2. control: same hand size, but the other monster is 2815 Molten Behemoth, a Pyro with no HERO name, and the activation
+   must be refused.
+
+**The honest part about the control.** With the handler stashed, the measurement cell is RED and the control cell is
+GREEN: without a handler every activation is refused, so the control cannot discriminate on the unpatched tree. It
+discriminates against a HANDLER whose filter accepts any monster, which is the defect it exists to catch, and it is the
+first cell in this lane whose red-before comes from the measurement side alone.
+
+**Hand counts.** The harness fills the rest of a declared hand with filler cards (2521/2522), so these cells assert
+membership by id (`p0.hand.has:<id>`) rather than `p0.hand.count`. The first draft asserted counts and read 6 where it
+expected 2 - the cells were right and the expectations were wrong.
+
+**Named gap.** Clause 2, "If this card is sent to the GY by card effect, or to activate a card effect: You can Set 1
+'Mask Change' from your Deck or GY", needs Mask Change, which is in no table in this tree. It goes on the never-built
+list. (The same absence is why 3625 Masked HERO Dian cannot be Mask Change'd in.)
+
+**Open question for the HERO_IDS table, not fixed here.** 3707 is not in `CustomDuelOps.HERO_IDS`, and neither are the
+Evil HERO rows this lane landed (3705 Evil HERO Infernal Gainer). A card that searches "HERO" will therefore not find
+them. That is a shared constant read by every HERO search in the tree, so it is not this lane's to widen mid-row; it is
+reported with the count instead.
+
+**Measured at the row's commit:** prop_gate PASS rows=864 monsters=546 non_monsters=318 failures=0; whole-pool
+ctype != type_id 0 rows; pool gate PASS pool=1978 reachable=1972 expected=1972; 68 free index values under 0x7fe.
+
+**Passcode.** Checked against THIS TREE's tables only. The merge-time check against the shipping tree is the ship lane's
+and remains OWED.
+
+## 19. 3708 Heroic Challenger - Thousand Blades: three claims, two named gaps, one absent mechanism (2026-12-08)
+
+**Row.** id 3708 from the ship lane, index 1903. Passcode 1833916, EARTH Level 4 Warrior 1300/1100, type_id 15.
+prop 2834629742 from the row's own fields (class 1, race 15, level 4, attribute 5 = EARTH, measured off landed EARTH
+rows). The three earlier rows' props were re-derived from their own fields before the formula was used again. Art
+`ad_1833916.webp`.
+
+**Built.** Clause 1: discard 1 "Heroic" card, Special Summon 1 "Heroic" monster from the Deck, and change this card to
+Defense Position. "Heroic" is the archetype test `name_matches(..., "heroic")`, which covers the family's monsters and its
+Spell/Trap rows. The printed "if this card is in Attack Position" is checked rather than assumed.
+
+**Cells** (`game/tests/duel_harness/hero97_thousand_blades.json`), three separate claims because they fail separately:
+the Heroic card leaves the hand for the GY, the Heroic monster arrives from the Deck, and this card is no longer in
+Attack Position. RED before the handler on all four assertions, GREEN after. The control holds the same board with 2815
+Molten Behemoth in the hand and must stay refused.
+
+**Two named gaps at the code, and one of them is a mechanism that does not exist:**
+- the printed restriction, "you cannot Special Summon monsters for the rest of this turn, except 'Heroic' monsters", is
+  NOT written. There is no player-level Special Summon lock flag in this engine for anything to read, and a flag nobody
+  honours is worse than a named gap because it looks like the restriction works. See section 20.
+- the discard and the Deck pick are first-match, not player choices: a choice prompt is a harness capability this lane
+  does not have yet.
+- clause 2, "when you take damage while this card is in your GY", is not written: there is no damage-taken trigger in
+  this tree, only `adjust_battle_damage_taken`, which changes an amount instead of announcing that damage happened.
+
+**Measured at the row's commit:** prop_gate PASS rows=865 monsters=547 non_monsters=318 failures=0; whole-pool
+ctype != type_id 0 rows; pool gate PASS pool=1979 reachable=1973 expected=1973; 67 free index values under 0x7fe.
+
+**Passcode.** Checked against THIS TREE's tables only. The merge-time check against the shipping tree is the ship lane's
+and remains OWED.
+
+## 20. MISSING MECHANISMS: the third list, and why some cards cannot work however well they are written (2026-12-08)
+
+A card blocked by a missing mechanism is not a card nobody implemented. This list is separate from the never-built list
+(which is about cards named in a clause that do not exist) because the fix is different: a mechanism, not a card.
+
+1. **No Special Summon lock flag.** Would live in `custom_duel_ops.gd` beside `special_summon_from_pile`, which checks a
+   card's own conditions and no player-level lock. Blocks 3708 clause 1's restriction. Text count: 13 cards in the pool
+   say "cannot Special Summon" (a grep, so it is an upper bound - some of those cards may enforce their lock another way
+   and the count must be re-run before it is quoted to the user).
+2. **No damage-taken trigger.** Would live beside `on_battle_damage` in `custom_effects_monsters_2.gd`; the only damage
+   hook is `adjust_battle_damage_taken`, a modifier rather than an announcement. Blocks 3708 clause 2. Text count: 2.
+3. **No route to make a name override observable to a cell.** `name_ov` exists and `name_matches` honours it, so the
+   mechanism is there and the gap is in the harness. Blocks 3701 clause 3's name half.
+4. **No activate-shaped route for an on_destroyed trigger.** Named by Main, not yet verified by this lane.

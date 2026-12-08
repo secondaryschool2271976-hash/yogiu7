@@ -29,7 +29,12 @@ const FORBIDDEN_ONE_IDS := [0x10, 0x11, 0x12, 0x13, 0x14]
 ## every "HERO" effect silently skipped the custom-pool HEROes: 3289 refused to Summon Bladedge 3149 (measured, cell
 ## HI1 in traps_hero_ids.json), and Solid Soldier 3273 / Liquid Soldier 3271 could not reach a level-4 HERO from that
 ## pool. ELEMENTAL_HERO_IDS must stay a subset of this list.
-const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251, 3256, 3257, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3612, 3622, 3653, 3654, 3660, 3662, 3666, 3685, 3686, 3694, 3625, 3613, 3278]
+## MAINTENANCE RULE (2026-12-08): a card row whose printed English name contains HERO adds its internal_id here
+## IN THE SAME COMMIT that adds the row. The list went stale by 24 ids in two days because nothing forced that, and a
+## card missing from it is invisible to every HERO search in the game while looking perfectly alive.
+## The 24 added today were found by scanning the whole pool for HERO as a word in the printed name; the derivation
+## that would make this list unnecessary is a named follow-up, because the constant is read directly in 40 places.
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251, 3256, 3257, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3612, 3622, 3653, 3654, 3660, 3662, 3666, 3685, 3686, 3694, 3625, 3613, 3278, 3171, 3249, 3258, 3280, 3281, 3617, 3618, 3626, 3627, 3628, 3633, 3641, 3643, 3646, 3683, 3687, 3688, 3689, 3691, 3695, 3696, 3704, 3705, 3707]
 const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251]
 ## "Masked HERO" monsters in the pool, read off assets/cards/extra_cards.json (names.eng starts with "Masked
 ## HERO"): 3249 Dusk Crow, 3256 Furnace, 3625 Dian, 3660 Goka, 3685 Divine Wind, 3686 Vapor. A generic "HERO" clause
@@ -891,6 +896,14 @@ static func monster_attr(duel, idx: int) -> int:
 	return 0
 
 
+## Whether the monster at p/z is an Xyz Monster. There is no Xyz Summon and no Xyz location anywhere in this tree,
+## so nothing on the field is one today and this answers false for every card. It exists because a card text can name
+## the exception ("except with Xyz Monsters") and the restriction has to ask the question anyway: Heroic Challenger -
+## Knuckle Sword's attack lock reads it here. The day Xyz lands, this function is the one place to teach.
+static func is_xyz_monster(_duel, _p: int, _z: int) -> bool:
+	return false
+
+
 static func monster_level(duel, idx: int) -> int:
 	var t = ctype(duel, idx)
 	if t == 0x18:
@@ -941,6 +954,11 @@ static func monster_level(duel, idx: int) -> int:
 				return int(zf.get("set_level_to"))
 			if bool(zf.get("set_level_5", false)):
 				return 5
+			# Disguise, the Copycat Hero (3701): "this card's Level ... become the same as that monster's until the
+			# End Phase". Two ints rather than a dict so a cell can assert the level it took, and the turn number is
+			# the engine's nearest clock to the End Phase: once the turn moves on the override is ignored.
+			if int(zf.get("set_level_to_turn_no", -1)) == turn_number(duel) and int(zf.get("set_level_to_turn_lv", 0)) >= 1:
+				return int(zf.get("set_level_to_turn_lv"))
 			# Cyber Dragon Herz (2534): su Nivel pasa a 5 hasta el final de ese turno.
 			if int(zf.get("set_level_5_turn", -1)) == turn_number(duel):
 				return 5
@@ -4245,7 +4263,7 @@ const NET_ORDER_KIND := 0xf0c3
 
 ## Flags written by an effect that only the owner's machine resolves (op 13 = per-zone, op 14 = per-player in 0xf0c2).
 ## The key travels as an index into this list; append new keys at the END so both builds agree.
-const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "multi_atk_n", "multi_atk_n_turn", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo", "ojama_lock", "ancient_chant_ra_buff_turn"]
+const NET_FLAG_KEYS: Array[String] = ["skip_mp1_turn", "must_attack_turn", "ddg_0", "ddg_1", "indest_battle", "cannot_attack", "cannot_pos", "direct_atk_turn", "cannot_attack_turn", "snake_dmg", "poisonous_snake_token", "cannot_summon_until_turn", "reflect_effect_damage_once", "pharaoh_treasure_armed", "hand_limit_7", "skip_draw_phases", "all_monsters_dragon_turn", "attack_all_turn", "cannot_atk_turn", "cannot_tribute", "ojama_token", "fixed_battle_dmg_turn", "union_equipped", "skip_bp_turn", "locked_st_until_ep", "cost_down_turn", "only_attacker_zone_turn", "lv_bonus", "unaffected_until_turn", "blaze_cannon_turn", "no_battle_dmg_to_controller", "divine_evolved", "no_battle_damage_turn", "no_effect_damage_turn", "must_attack_zone_turn", "dice_reroll_turn", "untargetable_until_turn", "pierce", "cannot_direct_turn", "return_extra_ep", "max_attackers_turn", "declared_race", "only_xyz_attack_turn", "destroy_battled_ep", "super_rejuv_turn", "dragons_discarded_turn", "multi_atk_2", "multi_atk_n", "multi_atk_n_turn", "cannot_pos_turn", "piercing_turn", "skip_next_bp", "bandit_discard_turn", "cannot_attack_facedown_turn", "negate_next_effect_damage", "timidity_until_turn", "name_cyber_dragon_turn", "tempest_prot_by", "exodius_piece_0", "exodius_piece_1", "exodius_piece_2", "exodius_piece_3", "exodius_piece_4", "tribute_summoned", "battle_lo", "ojama_lock", "ancient_chant_ra_buff_turn"]
 
 
 ## Flag replication, NAME form (op 23). The key travels as text and the value as JSON, so any flag an effect
