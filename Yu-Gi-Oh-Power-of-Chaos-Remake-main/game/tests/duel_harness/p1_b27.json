@@ -198,7 +198,7 @@
     ]
    ],
    "act": {
-    "p": 1,
+    "p": 0,
     "card": 2981,
     "loc": "field",
     "kind": "ai_battle",
@@ -323,7 +323,7 @@
     ]
    ],
    "act": {
-    "p": 1,
+    "p": 0,
     "card": 3141,
     "loc": "field",
     "kind": "ai_battle",
@@ -332,7 +332,8 @@
     "frames": 80,
     "every": 6,
     "dlg": true,
-    "dlg_ans": 1
+    "dlg_ans": 1,
+    "list_ans": 0
    },
    "expect": {
     "p0.field.0": 81,
