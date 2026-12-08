@@ -63,12 +63,9 @@ def ci_version_name():
     run = os.environ.get("GITHUB_RUN_NUMBER", "").strip()
     if not run.isdigit():
         return ""
-    version = os.environ.get("BUILD_VERSION_NAME", "").strip()
-    if not version:
-        raise RuntimeError(
-            "BUILD_VERSION_NAME is empty: tools/build_android.py must pass the version decoded "
-            "from game/tools/build_counter.txt, so a build cannot ship an unlabelled APK")
-    return version
+    # Empty when the caller did not pass it; main() refuses to build in that case. Raising here
+    # would break every importer of this module, and prepare_android_public.py imports it.
+    return os.environ.get("BUILD_VERSION_NAME", "").strip()
 
 
 CI_VERSION = ci_version_name()
@@ -194,6 +191,10 @@ def signing_key_digest(keystore):
 
 def main():
     global STAGE
+    if os.environ.get("GITHUB_RUN_NUMBER", "").strip().isdigit() and not CI_VERSION:
+        raise RuntimeError(
+            "BUILD_VERSION_NAME is empty: tools/build_android.py must pass the version decoded "
+            "from game/tools/build_counter.txt, so a CI build cannot ship an unlabelled APK")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=shutil.which("godot_console") or "godot_console")
     parser.add_argument("--sdk", type=Path, default=Path(os.environ.get("ANDROID_HOME") or Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk"))

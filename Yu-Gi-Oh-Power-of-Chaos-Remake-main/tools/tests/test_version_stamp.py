@@ -78,11 +78,14 @@ def test_the_label_comes_from_the_counter_and_not_from_the_run_number(monkeypatc
 
 def test_a_ci_build_with_no_counter_string_is_refused(monkeypatch):
     # Silently falling back to the run number is what this replaces: an unlabelled CI build
-    # must fail loudly instead of shipping a label nobody chose.
+    # must fail loudly instead of shipping a label nobody chose. The refusal lives in main()
+    # because prepare_android_public.py imports this module and an import-time raise breaks it.
     monkeypatch.setenv("GITHUB_RUN_NUMBER", "451")
     monkeypatch.delenv("BUILD_VERSION_NAME", raising=False)
+    monkeypatch.setattr(build_apk, "CI_VERSION", "")
+    assert build_apk.ci_version_name() == ""
     with pytest.raises(RuntimeError, match="BUILD_VERSION_NAME is empty"):
-        build_apk.ci_version_name()
+        build_apk.main()
 
 
 def test_outside_ci_there_is_no_label(monkeypatch):
