@@ -13,6 +13,7 @@
 []
 ],
 "act": {
+"answers": [1],
 "kind": "native_destroy",
 "card": 3015,
 "loc": "st",
@@ -61,6 +62,7 @@
 []
 ],
 "act": {
+"answers": [1],
 "kind": "native_destroy",
 "card": 3015,
 "loc": "st",
@@ -109,6 +111,7 @@
 []
 ],
 "act": {
+"answers": [1],
 "kind": "native_destroy",
 "card": 3015,
 "loc": "st",
@@ -161,6 +164,7 @@
 []
 ],
 "act": {
+"answers": [1],
 "kind": "native_destroy",
 "card": 3015,
 "loc": "st",
