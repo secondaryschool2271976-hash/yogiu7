@@ -3040,7 +3040,11 @@ func _build_ready_decks_panel() -> void:
 	_ready_decks_title.add_theme_font_override("font", Assets.ui_font(700))
 	_ready_decks_title.add_theme_font_size_override("font_size", 19)
 	_ready_decks_title.add_theme_color_override("font_color", DialogTheme.GOLD)
-	header_row.add_child(_ready_decks_title)
+	# El titulo va en su propia fila: dentro de la fila de cabecera su texto entero era el que
+	# fijaba el ancho minimo del modal (943 en una pantalla de 800) y empujaba los botones de la
+	# derecha fuera de la pantalla. Va primero, encima de los botones.
+	root.add_child(_ready_decks_title)
+	root.move_child(_ready_decks_title, 0)
 
 	_ready_decks_wheel_btn = Button.new()
 	_ready_decks_wheel_btn.custom_minimum_size = Vector2(150, 32)
@@ -3063,8 +3067,11 @@ func _build_ready_decks_panel() -> void:
 	_ready_decks_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_ready_decks_hint)
 
-	var filter_row := HBoxContainer.new()
-	filter_row.add_theme_constant_override("separation", 6)
+	# Los chips de categoria van en un contenedor que envuelve: si no caben en una linea bajan a
+	# la siguiente en vez de alargar la fila y con ella el modal.
+	var filter_row := HFlowContainer.new()
+	filter_row.add_theme_constant_override("h_separation", 6)
+	filter_row.add_theme_constant_override("v_separation", 6)
 	root.add_child(filter_row)
 
 	_ready_decks_search = LineEdit.new()
@@ -3312,7 +3319,8 @@ func _rebuild_ready_decks_list() -> void:
 		title_lbl.add_theme_font_override("font", Assets.ui_font(700))
 		title_lbl.add_theme_font_size_override("font_size", 13)
 		title_lbl.add_theme_color_override("font_color", Color.WHITE)
-		title_lbl.clip_text = true
+		# Envolver, no recortar: con clip el final del nombre y el numero de cartas se perdian.
+		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(title_lbl)
 
 		var pick_btn := Button.new()
