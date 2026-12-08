@@ -456,7 +456,9 @@ them.
 had.** Entry 16: no act-level key was ever validated, so the instrument was done with a cell's declarations before it
 read them. Entry 13's unused-answer charge: a declared answer the driver never consumed, and nobody charged for it.
 Entry 17: a window that opens after the answer pass, so the cell is charged for a question the declared-answer route
-had already stopped listening to, while a drive loop could have answered it. In each one the instrument returned a verdict on something it never handled, and that verdict is
+had already stopped listening to, while a drive loop could have answered it.
+Entry 18: a per-cell key that wipes whatever dialog is open, so the cell measures a board after a question nobody
+answered and no guard can report it, because the prompt is gone. In each one the instrument returned a verdict on something it never handled, and that verdict is
 indistinguishable from a real one.
 
 **Where the lines are.** `tests/launcher_tooltip_probe.gd` was read at `343020b7` (its add commit),
@@ -1117,6 +1119,43 @@ own message names, `answers`/`list_picks` applied at the window, is untried, and
 
 **Rule.** An instrument with two answer routes has to say which one a cell needs, and the route that waits has to be
 counted, not maximised: a drive that answers everything cannot tell a card that asked from a card that never did.
+
+## 18. The key that wipes whatever dialog happens to be open
+
+`clear_engine_dialog` is a per-cell opt-in key (`a8315e4e:192`). At all three of its sites (`:6526`, `:7268`, `:7972`)
+the condition is the same, and it is the whole check: a dialog is open, and the dict has no `custom_yes`. Then
+`duel.dialog_open = {}`. Nothing compares the dialog's type, its msg id or `response_prompt` - the three fields that
+would say whether the open dialog is the engine's opening-phase message, which the comment at `:7972` says the key
+exists to clear, or the card's own question, which it must not touch.
+
+The comment at `:7271` states the assumption out loud: "A dialog carrying custom_yes is a card's own prompt and is never
+cleared - only the engine's." So the key's identity test is one field, and everything not marked `custom_yes` is treated
+as the engine's. I have not verified that every card prompt carries `custom_yes`, and until someone does, that is an
+assumption holding up a clear that deletes whatever it finds.
+
+**What that costs.** A cell that declares the key while the card's prompt is open has the prompt wiped. The cell then
+measures the board after a question nobody answered, and nothing downstream reports it: no PROMPT LEFT OPEN, no EFFECT
+STALLED, no guard, because the prompt is gone. That is a false green built into the instrument, and it is the same shape
+as entry 16, one step worse: there the key was unread, here the key reads and destroys.
+
+**And on one route it does nothing at all.** `clear_engine_dialog` is in `ATTACK_DECLARE_UNREAD` (`:199`, checked at
+`:434`), so on the attack-declare path a cell that declares it is not cleared: the cell believes the engine's message is
+gone and measures a board where it is still open.
+
+**What it is not, and this matters for the fix.** This is the old per-cell key. It is not the harness-level setup clear,
+which is a different mechanism and is not in `a8315e4e` at all. That clear landed on build-100 as `4eeab60f` (12,877
+lines): it fires once, after `apply_scenario` and the setup idle and before any act dispatches, and it clears only
+`type 1` / `msg 204` / `response_prompt true`, never a dialog carrying `custom_yes`. The ship lane reports it proven both
+ways, seven cells green with `setup_clears+1` each and a cell whose prompt is open after the act staying RED with
+`setup_clears+0`. I have not read `4eeab60f` (it is not in my clone), so that half of the sentence is their measurement
+and not mine. The distinction is the finding: the key was the blindfold, and the conditioned harness clear is the fix.
+
+**Evidence that the key is wrong in practice.** The sweep lane reverted its own use of `clear_engine_dialog` for exactly
+this reason, and the replacement was the conditioned clear above.
+
+**Rule, the eighth instance.** A key that states its purpose, with a check that cannot tell the thing it names from the
+thing it must not touch, is not a guard. Where the decision depends on which dialog is open, the dialog's identity has
+to be part of the test: read `type`, `msg` and `response_prompt`, and leave anything that does not match.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
