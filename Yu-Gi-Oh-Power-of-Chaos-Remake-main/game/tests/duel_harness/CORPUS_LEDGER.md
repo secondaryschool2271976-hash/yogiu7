@@ -25,6 +25,19 @@ Two shapes this takes, both seen tonight:
   `record_only` + a `record_reason` that names the card's own printed text, or by
   rewriting the cell to the effect the card does print.
 
+## A tool saying "applied" is not evidence the file changed (2026-12-08)
+
+`git apply -p2 --check` PASSED and `git apply -p2` reported success while changing
+nothing in this tree, and `-p1` only applied against the ORIGINAL fixture, so the
+patch had to be folded onto a restored base. Same lesson as every other instrument
+finding tonight: the tool's own report is not a check. Read the cells back and then
+the CELL lines - a patch is applied when the file says so, not when the command says
+"applied".
+
+DETECTION, one line: after any patch, read the target's cells (names, act kinds,
+expect keys) before the run and the CELL verdicts after it; if those two reads are
+missing, the patch's success message is the only evidence and it is not evidence.
+
 ## The instrument charged a true claim (2026-12-08)
 
 c16_2902's two controls asserted a board number with no act by design and were
