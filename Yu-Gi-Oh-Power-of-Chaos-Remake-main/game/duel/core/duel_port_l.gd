@@ -914,7 +914,10 @@ func f56e600(p: int) -> int:
 func f569500(p: int, index: int, kind: int) -> int:
 	if p != 0:
 		return 1
-	if CustomCardEffects.handles(cards.id_of(index) & 0xffff):
+	# Kind 1 is the draw-phase window. A custom-handled card must not open it for the turn player himself, where the
+	# original table refuses (a Quick-Play held by the turn player has no legal draw-phase activation, and the press
+	# plays the animation and returns). Every other kind, and the opponent's draw, keep the custom shortcut.
+	if CustomCardEffects.handles(cards.id_of(index) & 0xffff) and not (kind == 1 and (m.u8(0xa133f2) & 1) == 0):
 		return 1
 	var id := effect_card_id(index)
 	match kind:

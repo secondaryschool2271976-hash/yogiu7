@@ -2624,7 +2624,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			guard_failures += 1
 			failures += 1
 	for eak in sc_act_p.keys():
-		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases"]:
+		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs"]:
 			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			guard_failures += 1
 			failures += 1
@@ -7485,6 +7485,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		var at_wz: int = int(act.get("watch_z", 0))
 		var at_watch: bool = act.has("watch_z")
 		var at_seen: Array = []
+		var at_dlg_msgs: Array = []
 		var at_phases: Array = []
 		var at_last: String = ""
 		var at_atk_stage: int = 0
@@ -7507,6 +7508,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				duel.frame()
 				var at_ans: int = int(act.get("dlg_ans", 1))
 				print("  AT DLG f%d msg=%s -> %d" % [at_f, str(duel.dialog_open.get("msg", -1)), at_ans])
+				at_dlg_msgs.append(int(duel.dialog_open.get("msg", -1)))
 				duel.answer_dialog(at_ans)
 			elif at_lst:
 				duel.set_frame_input(0, 0, {}, -1)
@@ -7631,6 +7633,17 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("  AT end turn_p=%d turn=%d phase=%d atk=%d" % [eng.m.u16(0xa133f2) & 1, eng.m.u16(0xa133f0), (eng.m.u16(0xa133f2) >> 1) & 7, CustomDuelOps.eff_atk(eng, at_wp, at_wz)])
 		print("  AT ENDSTATE %s" % _state(eng))
 		print("  AT ENDBITS a114c0=0x%x c4=0x%x d0=0x%x battle=0x%x" % [eng.m.u32(0xa114c0), eng.m.u8(0xa114c4), eng.m.u8(0xa114d0), eng.m.u8(0xa133f4)])
+		print("  AT DIALOGS answered=%d msgs=%s" % [at_dlg_msgs.size(), str(at_dlg_msgs)])
+		if act.has("expect_dialogs"):
+			# The number of engine dialogs the player policy had to answer. A window that the engine opens and the policy
+			# answers is otherwise invisible to every query key (auto_turn answers by a direct answer_dialog call).
+			_asserted += 1
+			_sc_checks += 1
+			if int(act["expect_dialogs"]) != at_dlg_msgs.size():
+				failures += 1
+				print("  !! AT expected %d dialog(s) answered, got %d %s" % [int(act["expect_dialogs"]), at_dlg_msgs.size(), str(at_dlg_msgs)])
+			else:
+				print("  AT PASS dialogs answered == %d" % at_dlg_msgs.size())
 		if act.has("expect_phases"):
 			_asserted += 1
 			_sc_checks += 1
@@ -9465,7 +9478,7 @@ const NOCLAIM_ST_STEP_OPS := ["expect_fd", "sweep_probe"]
 const NOCLAIM_ACT_SITES := {
 	"ai_battle": ["expect_list"],
 	"turn_run": ["expect_state", "expect_turn", "expect_atk"],
-	"auto_turn": ["expect_phases"],
+	"auto_turn": ["expect_phases", "expect_dialogs"],
 	"joey_st_menu": ["expect_activate"],
 	"joey_battle": ["expect_activate"],
 	"menu_sweep": ["expect_activate"],
