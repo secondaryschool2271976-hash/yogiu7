@@ -134,6 +134,24 @@ def _router_case_ids(path: pathlib.Path) -> set[int]:
 	return cases
 
 
+def _functions(text: str) -> dict[str, str]:
+	"""Map each top-level function name to its body, for one-hop wrapper lookups."""
+	bodies: dict[str, str] = {}
+	current = ""
+	lines: list[str] = []
+	for raw in text.split("\n"):
+		found = re.match(r"(?:static\s+)?func\s+([A-Za-z_]\w*)\s*\(", raw)
+		if found:
+			if current:
+				bodies[current] = "\n".join(lines)
+			current, lines = found.group(1), [raw]
+		elif current:
+			lines.append(raw)
+	if current:
+		bodies[current] = "\n".join(lines)
+	return bodies
+
+
 def _named_numbers(path: pathlib.Path) -> set[int]:
 	"""Every four-digit id the module body names, plus the ids custom_duel_ops.gd names."""
 	text = path.read_text(encoding="utf-8")
@@ -363,9 +381,26 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 			"CustomCardEffects.has_pierce",
 			"CustomCardEffects.modify_post_stats",
 		]
+		# A hook is wired in an engine when that engine reaches it, directly or through the
+		# CustomDuelOps wrapper that carries it: on_draw is reached that way, because duel_port_g.gd:880
+		# and joey_port_p.gd:408 call CustomDuelOps.on_draw_replicated, which calls
+		# CustomCardEffects.on_draw. Grepping for the direct call alone reported that hook missing in
+		# both engines while both were calling it one hop away.
+		ops_text = (CORE_DIR / "custom_duel_ops.gd").read_text(encoding="utf-8")
+		wrappers: dict[str, str] = {}
+		for name, body in _functions(ops_text).items():
+			for hook in required_hooks:
+				if hook in body:
+					wrappers.setdefault(hook, name)
 		for hook in required_hooks:
-			self.assertIn(hook, core_blob, f"Missing Core hook: {hook}")
-			self.assertIn(hook, joey_blob, f"Missing Joey hook: {hook}")
+			for engine, blob in (("Core", core_blob), ("Joey", joey_blob)):
+				direct = hook in blob
+				wrapper = wrappers.get(hook)
+				via = bool(wrapper) and f"CustomDuelOps.{wrapper}" in blob
+				self.assertTrue(
+					direct or via,
+					f"{engine} never reaches {hook}: no direct call and no CustomDuelOps wrapper carrying it",
+				)
 
 		# CustomCardEffects.check_win returns -1 (undecided), 0/1 (player), 2 (draw).
 		joey_s = (JOEY_DIR / "joey_port_s.gd").read_text(encoding="utf-8")
