@@ -37,7 +37,7 @@
    "expect_fail": true
   },
   {
-   "name": "3212 Spirit of Neos: Main Phase ignition shuffles it into the Deck and Special Summons Elemental HERO Avian 2555 from the Deck (plain filler deck with Avian on top: the zone the summoned monster takes is not fixed by the text, and deck_only hides this card's shuffle)",
+   "name": "3212 Spirit of Neos: Main Phase ignition shuffles it into the Deck and Special Summons Elemental HERO Avian 2555 from the Deck (the claim is the decktop, not a deck.has: the rig appends every field entry to the deck array, so a has on this card cannot fail; the zone the summoned monster takes is not fixed by the text)",
    "field": [
     [
      {
@@ -57,7 +57,7 @@
    },
    "allow_open_prompt": true,
    "expect": {
-    "p0.deck.has:3212": true,
+    "p0.decktop": 3212,
     "p0.field.0": 0,
     "p0.field.1": 2555
    },
