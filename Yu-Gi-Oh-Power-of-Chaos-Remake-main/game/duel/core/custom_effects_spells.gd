@@ -2491,7 +2491,6 @@ static func _soul_crossing_summon(duel, p: int, gi: int, use_opp: bool) -> void:
 		var mz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, gi, p)
 		if mz < 0:
 			return
-		CustomCardEffects.on_summon_or_flip(duel, p, mz, cid, "tribute")
 		if used_opp:
 			CustomDuelOps.sc_apply_lock(duel, p)
 	CustomDuelOps.pick_zones_then(duel, p, sc_pred, 3, use_opp, sc_finish,

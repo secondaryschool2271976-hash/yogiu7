@@ -213,7 +213,6 @@ static func _ss_from_hand(duel, p: int, left: int, done: int) -> void:
 		var go := func() -> void:
 			var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p, true, false)
 			if sz >= 0:
-				CustomCardEffects.on_summon_or_flip(duel, p, sz, scid, "special")
 				_ss_from_hand(duel, p, left - 1, done + 1)
 		if CustomDuelOps.is_joey(duel):
 			CustomDuelOps.after_queue(duel, func() -> void: go.call())
