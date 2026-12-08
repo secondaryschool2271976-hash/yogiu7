@@ -85,6 +85,7 @@ var _resume_summary: Dictionary = {}
 var _release_footer: Node = preload("res://scenes/launcher/release_footer.gd").new()
 var _origin := Vector2.ZERO
 var lower_dock_top := 0.0   # borde superior de la pila de abajo, lo pone la pasada
+var _resume_fits := true    # si el boton de reanudar cabe en la barra a este ancho
 var _bg_tex_cache: Dictionary = {}
 
 
@@ -235,16 +236,44 @@ func _layout() -> void:
 		x += SLOT.x + SLOT_GAP
 	if not _logos.is_empty() and _halo != null:
 		_halo.position = _logos[_selected].position
-	# Top Command Bar (y = 0..64)
-	var online_w: float = clampf(_online_button.get_combined_minimum_size().x, 120.0, 240.0)
-	_online_button.size = Vector2(online_w, 36)
-	_online_button.position = Vector2(142.0, 13)
-
-	_language.size = Vector2(148, 36)
-	_language.position = Vector2(_screen.x - 164.0, 13)
+	# Barra de mando (y = 0..62). Se coloca de derecha a izquierda desde el ancho REAL de cada
+	# boton y lo que no cabe se aprieta hasta su minimo o se aparta. Antes los tres iban con
+	# anchos fijos (148 el selector, 230 el de reanudar) y a 360 px se dibujaban uno encima de
+	# otro: el de reanudar empezaba en x -44 y el selector se salia 42 px por la derecha.
+	var bar_left := 142.0                       # el avatar y la marca ocupan hasta aqui
+	var avail: float = (_screen.x - 16.0) - bar_left
+	var lang_min: float = maxf(_language.get_combined_minimum_size().x, 90.0)
+	var online_min: float = clampf(_online_button.get_combined_minimum_size().x, 120.0, 240.0)
+	# El selector conserva su ancho de siempre mientras quepa; si no, se aprieta hasta su minimo
+	# antes de tocar el boton principal, que es el que lleva la accion.
+	var lang_w: float = clampf(maxf(lang_min, 148.0), 90.0, 210.0)
+	var online_w: float = online_min
+	if online_w + 10.0 + lang_w > avail:
+		lang_w = clampf(avail - online_w - 10.0, lang_min, lang_w)
+	if online_w + 10.0 + lang_w > avail:
+		online_w = maxf(avail - 10.0 - lang_w, 48.0)
+	_language.clip_text = lang_w < _language.get_combined_minimum_size().x - 0.5
+	_language.size = Vector2(lang_w, 36)
+	_language.position = Vector2(_screen.x - lang_w - 16.0, 13)
+	var right_limit: float = _language.position.x - 10.0
+	var room: float = maxf(right_limit - bar_left, 40.0)
+	var resume_min: float = clampf(_resume_button.get_combined_minimum_size().x, 110.0, 230.0)
 	var resume_w := 230.0
-	_resume_button.size = Vector2(resume_w, 36)
-	_resume_button.position = Vector2(_language.position.x - resume_w - 10.0, 13)
+	if online_w + 10.0 + resume_w > room:
+		# Primero se aprieta el de reanudar hasta su minimo...
+		resume_w = clampf(room - online_w - 10.0, resume_min, 230.0)
+	if online_w + 10.0 + resume_w > room:
+		# ...y si aun asi no cabe, se aparta: la barra no se pisa a si misma y el boton que
+		# cuenta (Online / Sign In) se queda.
+		resume_w = 0.0
+	_online_button.clip_text = online_w < online_min - 0.5
+	_online_button.size = Vector2(online_w, 36)
+	_online_button.position = Vector2(bar_left, 13)
+	_resume_fits = resume_w > 0.0
+	if _resume_fits:
+		_resume_button.size = Vector2(resume_w, 36)
+		_resume_button.position = Vector2(right_limit - resume_w, 13)
+	_resume_button.visible = _resume_fits and not _resume_summary.is_empty()
 
 	# El boton de actualizaciones va en su propia fila, arriba a la derecha bajo la barra; con
 	# menos de 480 px de alto no hay fila libre y se apaga.
@@ -475,7 +504,7 @@ func _refresh_resume_button() -> void:
 	else:
 		game_label = "Yugi" if g == "yugi" else ("Kaiba" if g == "kaiba" else "Joey")
 		_resume_button.text = "▶ Resume Duel · %s" % game_label
-	_resume_button.visible = true
+	_resume_button.visible = _resume_fits
 
 
 func _resume_duel() -> void:
