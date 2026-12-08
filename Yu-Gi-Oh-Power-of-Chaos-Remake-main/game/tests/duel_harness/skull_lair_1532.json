@@ -1,0 +1,26 @@
+{
+ "scenarios": [
+  {
+   "name": "1532 Skull Lair: the player picks WHICH face-up monster dies; its Level sets how many GY monsters are banished",
+   "lang": "e",
+   "field": [[{"card": 1532, "zone": 5, "c": 0}, {"card": 2941, "zone": 1, "c": 0}], [{"card": 2708, "zone": 0, "c": 0}]],
+   "grave": [[3092, 2555, 2603, 2820], []],
+   "choice_steps": 12,
+   "list_picks": [1],
+   "act": {"p": 0, "card": 1532, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}},
+   "expect_can": true,
+   "expect": {"p0.field.1": 0, "p1.field.0": 2708, "p0.banish.count": 3}
+  },
+  {
+   "name": "CONTROL 1532: picking the opponent's Opticlops leaves my own monster alive (must fail)",
+   "lang": "e",
+   "field": [[{"card": 1532, "zone": 5, "c": 0}, {"card": 2941, "zone": 1, "c": 0}], [{"card": 2708, "zone": 0, "c": 0}]],
+   "grave": [[3092, 2555, 2603, 2820], []],
+   "choice_steps": 12,
+   "list_picks": [0],
+   "act": {"p": 0, "card": 1532, "loc": "st", "z": 5, "kind": "activate", "ctx": {"is_trap": true}},
+   "expect_can": true,
+   "expect": {"p0.field.1": 0}, "expect_fail": true
+  }
+ ]
+}
