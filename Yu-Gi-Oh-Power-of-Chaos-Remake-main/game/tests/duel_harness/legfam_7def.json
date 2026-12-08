@@ -182,7 +182,8 @@
     "loc": "field",
     "z": 5,
     "kind": "activate",
-    "ctx": {}
+    "ctx": {},
+    "drive": 4
    },
    "expect_can": true,
    "expect": {
@@ -200,7 +201,7 @@
    ],
    "allow_open_prompt": true,
    "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted",
-   "note": "harness gap 2026-12-08 (audit-false-greens-tonight entry 17): the choice window ('Tyrant Wing: choose the face-up Dragon to equip', mode=list) opens during resolution, after the answer pass has run. prompt_pick is a hook installed on the prompt surface before the act, so it answers a prompt raised during the act and never one raised after it - which is why the option labels matched and nothing consumed them. allow_open_prompt is read by exactly one guard, the end-of-scenario check, and _judge_stall never reads it, so a cell that declares the open prompt as the thing under test is still charged EFFECT STALLED: two guards disagreeing about the same key. As written this cell measures nothing - the equip onto the chosen Dragon never happens. act.drive does reach the window: a throwaway run with drive:400 on the act printed 'DRIVE 400 frames, dialog answer 1' and this cell came back GREEN with 8 asserts. That edit was reverted, not committed, because a recut here is a decision about the instrument, not a fixture repair."
+   "note": "recut 2026-12-08 (third version of this cell). The choice window ('Tyrant Wing: choose the face-up Dragon to equip', mode=list) opens during resolution, after the act's answer pass has run, so the scenario-level prompt_pick - a hook installed on the prompt surface before the act - could never answer it, and allow_open_prompt is read by the end-of-scenario check but not by _judge_stall. The route that does reach a mid-resolution window is act.drive, which answers dialogs as they open. Measured ladder on harness 560c0ead, this cell, --only, drive = 1, 2, 4, 10, 20, 40, 80, 400: GREEN with 8 asserts at every one; drive absent: EFFECT STALLED and the cell charged. 4 is the committed count - tight against a floor of 1, small margin for a slower frame, and the act's window is the only prompt this card opens. RISK, stated plainly: this cell cannot distinguish an expected prompt from an unexpected one that appears during those 4 frames, because the drive answers whatever opens. A larger count would answer more."
   },
   {
    "name": "leg7t_3513_equip_first_row_opponents",
@@ -236,7 +237,8 @@
     "loc": "field",
     "z": 5,
     "kind": "activate",
-    "ctx": {}
+    "ctx": {},
+    "drive": 4
    },
    "expect_can": true,
    "expect": {
@@ -249,7 +251,7 @@
    "prompt_pick": "(opponent's)",
    "allow_open_prompt": true,
    "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted",
-   "note": "harness gap 2026-12-08 (audit-false-greens-tonight entry 17): the choice window ('Tyrant Wing: choose the face-up Dragon to equip', mode=list) opens during resolution, after the answer pass has run. prompt_pick is a hook installed on the prompt surface before the act, so it answers a prompt raised during the act and never one raised after it - which is why the option labels matched and nothing consumed them. allow_open_prompt is read by exactly one guard, the end-of-scenario check, and _judge_stall never reads it, so a cell that declares the open prompt as the thing under test is still charged EFFECT STALLED: two guards disagreeing about the same key. As written this cell measures nothing - the equip onto the chosen Dragon never happens. act.drive does reach the window: a throwaway run with drive:400 on the act printed 'DRIVE 400 frames, dialog answer 1' and this cell came back GREEN with 8 asserts. That edit was reverted, not committed, because a recut here is a decision about the instrument, not a fixture repair."
+   "note": "recut 2026-12-08 (third version of this cell). The choice window ('Tyrant Wing: choose the face-up Dragon to equip', mode=list) opens during resolution, after the act's answer pass has run, so the scenario-level prompt_pick - a hook installed on the prompt surface before the act - could never answer it, and allow_open_prompt is read by the end-of-scenario check but not by _judge_stall. The route that does reach a mid-resolution window is act.drive, which answers dialogs as they open. Measured ladder on harness 560c0ead, this cell, --only, drive = 1, 2, 4, 10, 20, 40, 80, 400: GREEN with 8 asserts at every one; drive absent: EFFECT STALLED and the cell charged. 4 is the committed count - tight against a floor of 1, small margin for a slower frame, and the act's window is the only prompt this card opens. RISK, stated plainly: this cell cannot distinguish an expected prompt from an unexpected one that appears during those 4 frames, because the drive answers whatever opens. A larger count would answer more."
   },
   {
    "name": "leg7t_3513_refused_no_dragon",
