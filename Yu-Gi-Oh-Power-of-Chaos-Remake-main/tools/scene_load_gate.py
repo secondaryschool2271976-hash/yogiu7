@@ -25,6 +25,24 @@ NOISE = (
 )
 
 
+def _engine_path(requested: str) -> str:
+    """Resolve the engine binary, or stop without printing a verdict.
+
+    A gate that cannot find its engine has not run: it must say so and exit 2, never
+    report RED, or people learn to ignore the gate.
+    """
+    if os.sep in requested or (os.altsep and os.altsep in requested):
+        if os.path.isfile(requested) and os.access(requested, os.X_OK):
+            return requested
+        print(f"no Godot binary at {requested}; gate NOT RUN (pass --godot or set GODOT)", file=sys.stderr)
+        raise SystemExit(2)
+    found = shutil.which(requested)
+    if not found:
+        print(f"no Godot binary named {requested!r} on PATH; gate NOT RUN (pass --godot or set GODOT)",
+              file=sys.stderr)
+        raise SystemExit(2)
+    return found
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".", help="repo root (the folder holding game/)")
@@ -33,12 +51,13 @@ def main() -> int:
     ap.add_argument("--headless", action="store_true", help="no display server instead of xvfb")
     args = ap.parse_args()
 
+    godot = _engine_path(args.godot)
     game = pathlib.Path(args.root).resolve() / "game"
     if not (game / "project.godot").is_file():
         print(f"no project.godot under {game}", file=sys.stderr)
         return 2
 
-    cmd = [args.godot, "--path", str(game)]
+    cmd = [godot, "--path", str(game)]
     if args.headless:
         cmd.append("--headless")
     else:
