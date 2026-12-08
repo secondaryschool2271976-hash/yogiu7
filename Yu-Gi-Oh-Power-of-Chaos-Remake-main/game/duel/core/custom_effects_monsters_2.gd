@@ -80,6 +80,9 @@ const IDS: Array[int] = [
 	# 3707 Masked HERO Fountain: reached through a HAND activation (reveal it in hand, Special Summon 1 HERO monster from
 	# the hand), so handles() has to accept it or the router skips the card before the clause is asked.
 	3707,
+	# 3708 Heroic Challenger - Thousand Blades: reached through a field ignition only, so handles() has to accept it or
+	# the router skips the card before the clause is asked.
+	3708,
 	# 2026-12-08 (Plasma): 3683 Destiny HERO - Plasma is reached through can_normal_summon (to refuse the Normal
 	# Summon), a hand Special Summon, a Main Phase ignition and the continuous enforce pass, so handles() has to
 	# accept it or the router skips the card before any of its clauses is asked.
@@ -617,6 +620,26 @@ static func _fountain_hero_hand(duel, p: int) -> int:
 	var fh_pred := func(d, idx, _s) -> bool:
 		return idx != 0 and CustomDuelOps.raw_id(d, idx) != 3707 and CustomDuelOps.name_matches(d, idx, "hero")
 	return CustomDuelOps.choose_pile_card(duel, p & 1, CustomDuelOps.LOC_HAND, fh_pred, true)
+
+
+## Heroic Challenger - Thousand Blades (3708) clause 1: "discard 1 'Heroic' card; ... Special Summon 1 'Heroic' monster
+## from your Deck". Both are the archetype test, name_matches "heroic", which covers the monsters and the Spell/Trap rows
+## of the family. The pick is the FIRST match rather than a player choice: a choice prompt is a harness capability this
+## lane does not have yet, so a first-match pick is written and named as a gap instead of pretending to offer a choice.
+static func _thousand_blades_hand(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_HAND):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_HAND, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) != 3708 and CustomDuelOps.name_matches(duel, idx, "heroic"):
+			return i
+	return -1
+
+
+static func _thousand_blades_deck(duel, p: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_DECK):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_DECK, i)
+		if idx != 0 and CustomDuelOps.is_monster(duel, idx) and CustomDuelOps.name_matches(duel, idx, "heroic"):
+			return i
+	return -1
 
 
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
@@ -1204,6 +1227,16 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		# to the GY by card effect, or to activate a card effect: You can Set 1 'Mask Change' from your Deck or GY" - is
 		# a NAMED GAP: Mask Change is in no table in this tree, so that search could only ever find nothing.
 		return CustomDuelOps.can_opt(duel, p, cid, 0) and _fountain_hero_hand(duel, p) >= 0
+	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z):
+		# Heroic Challenger - Thousand Blades clause 1: "Once per turn, if this card is in Attack Position: You can
+		# discard 1 'Heroic' card; you cannot Special Summon monsters for the rest of this turn, except 'Heroic'
+		# monsters, also Special Summon 1 'Heroic' monster from your Deck, and if you do, change this card to Defense
+		# Position." The Attack Position requirement is printed, so it is checked here and not assumed.
+		# TWO NAMED GAPS: the Special Summon restriction is NOT written, because this engine has no player-level
+		# Special Summon lock flag for anything to read - a flag nobody honours would look like the restriction works -
+		# and the discard/Deck picks are first-match rather than player choices.
+		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.is_atk_pos(duel, p, z) \
+			and _thousand_blades_hand(duel, p) >= 0 and _thousand_blades_deck(duel, p) >= 0
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield: send this card from the hand to the GY while you control a "Heroic" monster
 		return _heroic_faceup_count(duel, p) > 0
 	return false
@@ -1231,6 +1264,24 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, partner_i)
 					CustomDuelOps.draw(duel, p, 2))
 			CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة ووحش بطل المصير من المقبرة؟", "Desterrar esta carta y 1 monstruo Destiny HERO del Cementerio?", "Banish this card and 1 Destiny HERO monster from your GY?"), cel2_run)
+		return
+	if cid == 3708 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Heroic Challenger - Thousand Blades clause 1
+		# Discard the Heroic card FIRST (it is the cost), then summon, then turn this card to Defense. The restriction
+		# on Special Summoning for the rest of the turn is a named gap at can_activate above; clause 2 ("when you take
+		# damage while this card is in your GY") is a second named gap: there is no damage-taken trigger in this tree,
+		# only adjust_battle_damage_taken, which changes an amount instead of announcing that damage happened.
+		if z < 0 or z >= 5:
+			return
+		var tb_z: int = z
+		CustomDuelOps.mark_opt(duel, p, cid, tb_z)
+		var tb_hi: int = _thousand_blades_hand(duel, p)
+		if tb_hi < 0:
+			return
+		CustomDuelOps.discard_hand_slot(duel, p, tb_hi, 1)
+		var tb_di: int = _thousand_blades_deck(duel, p)
+		if tb_di >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, tb_di, p, true, false)
+			CustomDuelOps.change_position(duel, p, tb_z, 1)
 		return
 	if cid == 3707 and loc == CustomDuelOps.LOC_HAND: # Masked HERO Fountain clause 1
 		# Summon the HERO monster in Defense Position. The cost is the reveal, which this engine does not carry as state;

@@ -763,3 +763,49 @@ ctype != type_id 0 rows; pool gate PASS pool=1978 reachable=1972 expected=1972; 
 
 **Passcode.** Checked against THIS TREE's tables only. The merge-time check against the shipping tree is the ship lane's
 and remains OWED.
+
+## 19. 3708 Heroic Challenger - Thousand Blades: three claims, two named gaps, one absent mechanism (2026-12-08)
+
+**Row.** id 3708 from the ship lane, index 1903. Passcode 1833916, EARTH Level 4 Warrior 1300/1100, type_id 15.
+prop 2834629742 from the row's own fields (class 1, race 15, level 4, attribute 5 = EARTH, measured off landed EARTH
+rows). The three earlier rows' props were re-derived from their own fields before the formula was used again. Art
+`ad_1833916.webp`.
+
+**Built.** Clause 1: discard 1 "Heroic" card, Special Summon 1 "Heroic" monster from the Deck, and change this card to
+Defense Position. "Heroic" is the archetype test `name_matches(..., "heroic")`, which covers the family's monsters and its
+Spell/Trap rows. The printed "if this card is in Attack Position" is checked rather than assumed.
+
+**Cells** (`game/tests/duel_harness/hero97_thousand_blades.json`), three separate claims because they fail separately:
+the Heroic card leaves the hand for the GY, the Heroic monster arrives from the Deck, and this card is no longer in
+Attack Position. RED before the handler on all four assertions, GREEN after. The control holds the same board with 2815
+Molten Behemoth in the hand and must stay refused.
+
+**Two named gaps at the code, and one of them is a mechanism that does not exist:**
+- the printed restriction, "you cannot Special Summon monsters for the rest of this turn, except 'Heroic' monsters", is
+  NOT written. There is no player-level Special Summon lock flag in this engine for anything to read, and a flag nobody
+  honours is worse than a named gap because it looks like the restriction works. See section 20.
+- the discard and the Deck pick are first-match, not player choices: a choice prompt is a harness capability this lane
+  does not have yet.
+- clause 2, "when you take damage while this card is in your GY", is not written: there is no damage-taken trigger in
+  this tree, only `adjust_battle_damage_taken`, which changes an amount instead of announcing that damage happened.
+
+**Measured at the row's commit:** prop_gate PASS rows=865 monsters=547 non_monsters=318 failures=0; whole-pool
+ctype != type_id 0 rows; pool gate PASS pool=1979 reachable=1973 expected=1973; 67 free index values under 0x7fe.
+
+**Passcode.** Checked against THIS TREE's tables only. The merge-time check against the shipping tree is the ship lane's
+and remains OWED.
+
+## 20. MISSING MECHANISMS: the third list, and why some cards cannot work however well they are written (2026-12-08)
+
+A card blocked by a missing mechanism is not a card nobody implemented. This list is separate from the never-built list
+(which is about cards named in a clause that do not exist) because the fix is different: a mechanism, not a card.
+
+1. **No Special Summon lock flag.** Would live in `custom_duel_ops.gd` beside `special_summon_from_pile`, which checks a
+   card's own conditions and no player-level lock. Blocks 3708 clause 1's restriction. Text count: 13 cards in the pool
+   say "cannot Special Summon" (a grep, so it is an upper bound - some of those cards may enforce their lock another way
+   and the count must be re-run before it is quoted to the user).
+2. **No damage-taken trigger.** Would live beside `on_battle_damage` in `custom_effects_monsters_2.gd`; the only damage
+   hook is `adjust_battle_damage_taken`, a modifier rather than an announcement. Blocks 3708 clause 2. Text count: 2.
+3. **No route to make a name override observable to a cell.** `name_ov` exists and `name_matches` honours it, so the
+   mechanism is there and the gap is in the harness. Blocks 3701 clause 3's name half.
+4. **No activate-shaped route for an on_destroyed trigger.** Named by Main, not yet verified by this lane.
