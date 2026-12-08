@@ -1964,9 +1964,8 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 		# the other, also you cannot declare an attack for the rest of this turn, except with Xyz Monsters."
 		# The lock is part of THIS effect, not of the summon: declining the prompt leaves the turn's attacks alone,
 		# which is what the control cell measures. Race 15 is Warrior in this table (ctype, prop bits 20-24).
-		# NAMED GAP: the card lets the player choose the DIRECTION ("the Level of that monster OR this card becomes
-		# the Level of the other"). What is implemented is the target taking this card's Level; the other direction
-		# needs a second prompt and is not claimed here.
+		# The direction is the player's, offered as two prompts inside the target callback, so neither direction is
+		# chosen for them.
 		var ks_pred := func(d, pl, zz, idx) -> bool:
 			return pl == p and zz != z and CustomDuelOps.is_face_up(d, pl, zz) \
 				and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 \
@@ -1977,9 +1976,31 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				CustomDuelOps.choose_zone_then(duel, p, ks_pred, true, false, func(ks_tgt) -> void:
 					var ks_tz: int = int(ks_tgt["z"])
 					var ks_my_lv: int = CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, z))
-					CustomDuelOps.zflags(duel, p, ks_tz)["set_level_to"] = ks_my_lv
-					CustomDuelOps.set_pflag_net(duel, p, "only_xyz_attack_turn", t)
-					CustomDuelOps.sync_visuals(duel)))
+					var ks_tg_lv: int = CustomDuelOps.monster_level(duel, int(ks_tgt["idx"]))
+					# The card lets the PLAYER pick the direction: "the Level of that monster or this card becomes the
+					# Level of the other". Both directions are offered as prompts, so neither is chosen for the player,
+					# and the lock is set whichever way the Levels went - it belongs to using the effect, not to a
+					# direction.
+					var ks_lock := func() -> void:
+						CustomDuelOps.set_pflag_net(duel, p, "only_xyz_attack_turn", t)
+					var ks_take := func() -> void: # the target becomes this card's Level
+						CustomDuelOps.zflags(duel, p, ks_tz)["set_level_to"] = ks_my_lv
+						ks_lock.call()
+						CustomDuelOps.sync_visuals(duel)
+					var ks_give := func() -> void: # this card becomes the target's Level
+						CustomDuelOps.zflags(duel, p, z)["set_level_to"] = ks_tg_lv
+						ks_lock.call()
+						CustomDuelOps.sync_visuals(duel)
+					CustomDuelOps.optional_one_of(duel, p,
+						[CustomDuelOps.lang_text(
+							"النصل القاطع: هل يصبح مستوى الوحش المستهدف بمستوى هذه البطاقة؟",
+							"Knuckle Sword: ¿el monstruo objetivo toma el Nivel de esta carta?",
+							"Knuckle Sword: does the target monster take this card's Level?"),
+						 CustomDuelOps.lang_text(
+							"النصل القاطع: هل تصبح هذه البطاقة بمستوى الوحش المستهدف؟",
+							"Knuckle Sword: ¿esta carta toma el Nivel del monstruo objetivo?",
+							"Knuckle Sword: does this card take the target monster's Level?")],
+						[ks_take, ks_give], 0)))
 	if cid == 3638 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_hopt(duel, p, 3638):
 		# Heroic Challenger - Double Lance: "When this card is Normal Summoned: You can Special Summon 1 "Heroic
 		# Challenger - Double Lance" from your hand or Graveyard in face-up Defense Position." The two material
