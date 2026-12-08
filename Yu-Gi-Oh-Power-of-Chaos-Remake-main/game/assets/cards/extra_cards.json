@@ -42723,6 +42723,54 @@
   "frame_type": "spell",
   "card_shape": "spell_quickplay",
   "custom_effect": true
+ },
+ {
+  "index": 1905,
+  "internal_id": 3900,
+  "password": "74848038",
+  "names": {
+   "eng": "Monster Reincarnation",
+   "ara": "تجسيد الوحش",
+   "spa": "Reencarnación de Monstruo",
+   "fra": "Réincarnation de Monstre",
+   "ger": "Monster-Wiedergeburt",
+   "ita": "Reincarnazione di Mostro",
+   "jpn": "死者転生"
+  },
+  "descriptions": {
+   "eng": "Discard 1 card, then target 1 monster in your Graveyard; add that target to your hand.",
+   "ara": "تخلّص من بطاقة واحدة من يدك إلى المقبرة، ثم استهدف وحشًا واحدًا في مقبرتك وأضفه إلى يدك.",
+   "spa": "Descarta 1 carta, y después selecciona 1 monstruo en tu Cementerio; añade ese objetivo a tu mano.",
+   "fra": "Défaussez 1 carte, puis ciblez 1 monstre dans votre Cimetière ; ajoutez la cible à votre main.",
+   "ger": "Wirf 1 Karte ab und wähle dann 1 Monster in deinem Friedhof; füge jenes gewählte Ziel deiner Hand hinzu.",
+   "ita": "Scarta 1 carta, poi scegli come bersaglio 1 mostro nel tuo Cimitero; aggiungi quel bersaglio alla tua mano.",
+   "jpn": "①：手札を１枚捨て、自分の墓地のモンスター１体を対象として発動できる。そのモンスターを手札に加える。"
+  },
+  "atk": 0,
+  "defense": 0,
+  "level": 0,
+  "attribute": "spell",
+  "type_id": 22,
+  "kind_bits": 0,
+  "category": "spell",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_74848038.webp",
+  "prop": 23068672,
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [],
+  "monster_card_types": [],
+  "divine": false,
+  "series": [],
+  "frame_type": "spell",
+  "card_shape": "spell_normal",
+  "custom_effect": true
  }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
