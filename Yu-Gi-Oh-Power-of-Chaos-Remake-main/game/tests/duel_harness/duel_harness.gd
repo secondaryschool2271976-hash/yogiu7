@@ -6735,6 +6735,34 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					eng.m.set_u8(wentry + 4, wflags)
 					eng.m.set_u16(0xa15fc0, wcount)
 					eng.m.set_u8(0xa15fcf, wcount - 1)
+				# WHY THE SEARCH SAID NO. f552090 walks f551dc0 over zones 5..10; when the search returns 0 the
+				# cell cannot tell a card gate from a guard, so print each zone's own answer and the fields
+				# f551dc0 reads before it looks at the card.
+				for wz in range(5, 11):
+					var wza: int = DuelMem.zone(wresp & 1, wz)
+					var wz_idx: int = eng.m.u16(wza) & 0xfff
+					print("  STEP window zone=%d idx=%d fd=%s marks=0x%x f551dc0=%d" % [wz, wz_idx, str((eng.m.u8(wza + 6) & 2) != 0), eng.m.u16(wza + 0x8e), eng.f551dc0(wentry, wresp, wz)])
+				# WHAT THE CARD ITSELF SAYS, given the entry. Rebuilds the descriptor f551dc0 builds for the
+				# responding zone and asks the custom layer directly, so a 0 can be attributed to the card gate
+				# or to something above it (speed, flags, the zone guard) instead of being read as "not offered".
+				for wz2 in range(5, 11):
+					var wz2a: int = DuelMem.zone(wresp & 1, wz2)
+					var wz2_idx: int = eng.m.u16(wz2a) & 0xfff
+					if wz2_idx == 0:
+						continue
+					var e2: int = eng.m.local(20)
+					eng.m.copy(e2, wentry, 20)
+					eng.m.set_u16(e2, wz2_idx)
+					var v2: int = eng.m.u16(e2 + 2)
+					v2 = (v2 & 0xfc0e) | (wresp & 1) | ((wz2 << 4) & 0x3f0)
+					eng.m.set_u16(e2 + 2, v2)
+					var ctx2: Dictionary = CustomCardEffects.build_core_ctx(eng, e2, wentry, 0)
+					var raw2: int = eng.cards.id_of(wz2_idx) & 0xffff
+					var spd2: int = eng.f551990(wz2_idx)
+					var ospd2: int = eng.f551990(eng.m.u16(wentry))
+					var loc2: int = CustomDuelOps.LOC_FIELD_ST
+					var can2: bool = CustomCardEffects.can_activate(eng, wresp & 1, raw2, loc2, wz2, ctx2)
+					print("  STEP card_gate zone=%d id=%d speed=%d other_speed=%d event=%s chain_negate=%s is_spell=%s handles=%s can_activate=%s" % [wz2, raw2, spd2, ospd2, str(ctx2.get("event")), str(ctx2.get("chain_negate")), str(ctx2.get("is_spell")), str(CustomCardEffects.handles(raw2)), str(can2)])
 				var wgot: int = 1 if eng.f552090(wentry, wresp) != 0 else 0
 				print("STEP window entry=%d card=%d owner=%d responder=%d -> %d (expected %d)" % [wcount - 1, wcard, wowner, wresp, wgot, 1 if wexp else 0])
 				# A declared "expect" is the cell's assertion (trap 15): it compares a value the step just read,
@@ -6745,6 +6773,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if (wgot == 1) != wexp:
 					failures += 1
 					print(" !! STEP window: responder %d was %s offered the window for entry %d (card %d, owner %d)" % [wresp, "NOT" if wexp else "wrongly", wcount - 1, wcard, wowner])
+			elif typ == "spell_counters":
+				# Place N Spell Counters for a player, the way a card that adds them would. 2944 Anti-Spell's gate
+				# is ev == chain_negate and is_spell and total_spell_counters(p) >= 2, so a board with no counters
+				# measures the card's COST, not its offer - the first version of this cell read that 0 as a defect.
+				var scp: int = int(step.get("p", sp))
+				var scz: int = int(step.get("zone", 5))
+				var scn: int = int(step.get("n", 2))
+				var st_sc = CustomDuelOps.state(eng)
+				var key: String = "%d:%d:spell" % [scp & 1, scz]
+				st_sc["counters"][key] = scn
+				print("  STEP spell_counters p=%d zone=%d n=%d total=%d" % [scp, scz, scn, CustomDuelOps.total_spell_counters(eng, scp)])
+			elif typ == "arm_st":
+				# Arm (or disarm) a Spell/Trap zone the way the engine's own turn-start command 0x01 does: bit
+				# 0x200 in the zone's +0x8e word is what f551dc0 requires before it will reach f551a40 at all,
+				# and 0x400 is what blocks it. A cell that does not arm the zone measures the guard, not the card.
+				var as_p: int = int(step.get("p", sp))
+				var as_z: int = int(step.get("zone", 5))
+				var as_a: int = DuelMem.zone(as_p & 1, as_z)
+				var as_marks: int = eng.m.u16(as_a + 0x8e)
+				if bool(step.get("clear", false)):
+					as_marks &= ~0x200
+				else:
+					as_marks |= 0x200
+				eng.m.set_u16(as_a + 0x8e, as_marks)
+				print("  STEP arm_st p=%d zone=%d marks=0x%x" % [as_p, as_z, as_marks])
 			elif typ == "phase":
 				CustomCardEffects.on_phase_tick(eng, sp, int(step["phase"]))
 			elif typ == "draw":
