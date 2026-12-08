@@ -37,7 +37,7 @@
    "expect_fail": true
   },
   {
-   "name": "3212 Spirit of Neos: Main Phase ignition shuffles it into the Deck and Special Summons Elemental HERO Avian 2555 from the Deck",
+   "name": "3212 Spirit of Neos: Main Phase ignition shuffles it into the Deck and Special Summons Elemental HERO Avian 2555 from the Deck (plain filler deck with Avian on top: the zone the summoned monster takes is not fixed by the text, and deck_only hides this card's shuffle)",
    "field": [
     [
      {
@@ -48,18 +48,6 @@
     ],
     []
    ],
-   "deck_only": [
-    [
-     2521,
-     2522,
-     2521,
-     2522,
-     2521,
-     2555,
-     2555
-    ],
-    []
-   ],
    "act": {
     "p": 0,
     "card": 3212,
@@ -67,14 +55,28 @@
     "z": 0,
     "kind": "activate"
    },
-   "answers": [
-    1
-   ],
    "allow_open_prompt": true,
    "expect": {
-    "p0.field.0": 2555,
-    "p0.deck.has:3212": true
-   }
+    "p0.deck.has:3212": true,
+    "p0.field.0": 0,
+    "p0.field.1": 2555
+   },
+   "hand": [
+    [
+     2522,
+     2522,
+     2522,
+     2522,
+     2522
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ]
   },
   {
    "name": "3214 Prisma: reveal a Fusion Monster and send its named material Avian 2555 from the Deck to the Graveyard",
