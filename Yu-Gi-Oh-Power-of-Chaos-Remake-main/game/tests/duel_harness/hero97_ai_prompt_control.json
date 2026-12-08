@@ -1,0 +1,32 @@
+{
+ "scenarios": [
+  {
+   "name": "AI-side optional prompt control: the CPU holds TWO copies of 3638 Double Lance, whose Normal Summon trigger is optional",
+   "note": "This is the control for the question the 3703 CPU probe raised: does the AI side ever get an optional prompt? 3638's trigger is optional, well established and already measured on the human side (hero97_double_lance.json), and the second copy sits in the AI's hand so the effect has a legal target. If the AI's turn ends with two 3638 on its field, the trigger fired on the AI side and the 3703 silence is about 3703. If it ends with one, either the summon did not happen or the optional trigger did not fire for the AI. DISPLAY MODE: xvfb (X11), record only, no answer declared.",
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    [
+     3638,
+     3638
+    ]
+   ],
+   "act": {
+    "kind": "auto_turn",
+    "p": 1,
+    "frames": 600
+   },
+   "record_only": true,
+   "record_reason": "AI-side optional prompt: does the CPU's own summon trigger queue and resolve an optional effect at all."
+  }
+ ]
+}

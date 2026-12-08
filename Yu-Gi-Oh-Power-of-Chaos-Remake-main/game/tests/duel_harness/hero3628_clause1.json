@@ -50,7 +50,7 @@
   },
   {
    "name": "3628 clause 1 control: in the GY since an earlier turn, Monster Reborn revives it",
-   "note": "Identical to the refusal cell except the turn advances (next_turn n=2: the counter starts at 0 and turn_number clamps maxi(1,counter), so a single bump reads as turn 1 and crosses no boundary), so 3628 is in the turn-start snapshot and is a legal target. NO DRAW ANSWER IS DECLARED ON PURPOSE: 3628's second clause (draw 2, once per Duel) is not implemented in this tree, so no optional window opens; declaring an answer for a window that cannot open is a PUMP GAP, and that clause needs its own cell before it ships. DISPLAY MODE: xvfb (X11).",
+   "note": "Identical to the refusal cell except the turn advances (next_turn n=2: the engine counter starts at 0 and CustomDuelOps.turn_number clamps to maxi(1, counter), so a single bump still reads as turn 1 and no turn boundary is crossed), so 3628 is in the turn-start snapshot and is a legal target. Clause 2's optional draw is declined. DISPLAY MODE: xvfb (X11).",
    "hand": [
     [
      1008
@@ -91,7 +91,10 @@
       "list_ans": 0,
       "dlg_ans": 1,
       "ui_ans": 0,
-      "frames": 200
+      "frames": 200,
+      "answers": [
+       0
+      ]
      }
     ]
    },

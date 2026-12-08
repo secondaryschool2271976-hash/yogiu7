@@ -3079,7 +3079,10 @@ static func max_attacks(duel, p: int, z: int, cid: int) -> int:
 		return 3
 	if cid == 2539 and CustomDuelOps.eff_atk(duel, p, z) > CustomDuelOps.base_atk(duel, CustomDuelOps.zone_idx(duel, p, z)):
 		return 3
-	if cid == 2540 or cid == 2564 or cid == 2785:
+	# 3704 Destiny HERO - Double Dude: "This card can attack twice during each Battle Phase." An id arm rather
+	# than a zone flag on purpose - it is stateless and continuous, so the second attack ends by itself when the
+	# card leaves the field, and there is no flag for a leave hook to miss.
+	if cid == 2540 or cid == 2564 or cid == 2785 or cid == 3704:
 		return 2
 	if cid in [2546, 2676, 2700]:
 		return 5
