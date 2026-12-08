@@ -1,0 +1,12 @@
+{
+  "scenarios": [
+    {
+      "name": "Inferno Fire Blast: TWO B. Dragons on field (does the card ask which?)",
+      "hand": [["Inferno Fire Blast"], []],
+      "field": [[{"card": 81, "zone": 0, "c": 0}, {"card": 81, "zone": 1, "c": 0}], []],
+      "act": {"p": 0, "card": "Inferno Fire Blast", "loc": "hand"},
+      "expect_can": true,
+      "expect": {"p1.lp": 5600}
+    }
+  ]
+}
