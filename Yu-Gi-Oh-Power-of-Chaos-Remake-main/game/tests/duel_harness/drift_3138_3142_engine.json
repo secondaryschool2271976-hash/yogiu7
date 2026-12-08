@@ -1,0 +1,198 @@
+{
+ "scenarios": [
+  {
+   "name": "3138 GY branch: the targeted Red-Eyes goes back into the DECK and the Stone comes to hand",
+   "note": "Measures the current official second effect ('shuffle it into the Deck, and if you do, add this card to your hand') against what the engine does. 3141 is Red-Eyes Baby Dragon, a Level 3 'Red-Eyes' monster that is not the excluded 3136.",
+   "grave": [
+    [
+     3138,
+     3141
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.hand.has:3138": true,
+    "p0.grave.has:3141": false,
+    "p0.deck.has:3141": true
+   }
+  },
+  {
+   "name": "3138 GY branch: Red-Eyes B. Chick (3136) is not a legal target",
+   "note": "The current official text has no such exclusion; the old print did. This cell measures whether the engine still refuses the Chick, which is the stale half of the card.",
+   "grave": [
+    [
+     3138,
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate"
+   },
+   "expect_can": false
+  },
+  {
+   "name": "3138 GY branch: the effect is once per turn (hopt marked after it resolves)",
+   "note": "Current official: 'You can only use 1 The Black Stone of Legend effect per turn, and only once that turn.'",
+   "grave": [
+    [
+     3138,
+     3141
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.canhopt.3138": false
+   }
+  },
+  {
+   "name": "3142 End Phase: a Red-Eyes in the GY is summoned by banishing the Wyvern",
+   "note": "Measures the End Phase trigger. 3141 is Red-Eyes Baby Dragon.",
+   "grave": [
+    [
+     3142,
+     3141
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ],
+    "answers": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3142": true,
+    "p0.field.0": 3141
+   },
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ]
+  },
+  {
+   "name": "3142 End Phase: Red-Eyes B. Chick (3136) is not a legal target",
+   "note": "The current official text has no such exclusion. This cell measures whether the engine still refuses the Chick.",
+   "grave": [
+    [
+     3142,
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3142": false,
+    "p0.field.0": 0
+   },
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ]
+  },
+  {
+   "name": "CONTROL 3138: the same board with the shuffle claim INVERTED must go RED",
+   "note": "Control for the shuffle assertion: identical board and act, but the cell claims the Red-Eyes did NOT go back to the Deck. If this goes GREEN the assertion in the real cell is dead.",
+   "grave": [
+    [
+     3138,
+     3141
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3138,
+    "loc": "grave",
+    "kind": "activate",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.deck.has:3141": false
+   }
+  },
+  {
+   "name": "CONTROL 3142: a non-Red-Eyes monster in the GY must not be summoned",
+   "note": "Control for the End Phase trigger: 3133 is a Red-Eyes, 3166 is not. With only a non-Red-Eyes in the GY the effect must not fire at all, so the cell claims the Wyvern stays in the GY.",
+   "hand": [
+    [
+     2521
+    ],
+    []
+   ],
+   "grave": [
+    [
+     3142,
+     3166
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "p": 0,
+    "card": 2521,
+    "phase": 2,
+    "steps": [
+     {
+      "op": "end_phase",
+      "p": 0
+     }
+    ]
+   },
+   "expect": {
+    "p0.banish.has:3142": false,
+    "p0.field.0": 0
+   }
+  }
+ ]
+}
