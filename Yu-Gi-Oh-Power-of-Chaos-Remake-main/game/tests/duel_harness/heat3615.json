@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3615 CLAIM: H - Heated Heart boosts Avian 1000 -> 1500, and that attack on a 1200 DEF monster inflicts 300 PIERCING damage (LP 10000 -> 9700) and destroys it",
+   "name": "3615 CLAIM: H - Heated Heart boosts Avian 1000 -> 1500, and that attack on a 1200 DEF monster inflicts 300 PIERCING damage (LP 8000 -> 7700) and destroys it",
    "note": "Avian 2555 atk 1000 vs Don Turtle 3088 def 1200 face-up defense. Two next_turn steps first: the harness refuses an attack on turn 0 (no Battle Phase), so the spell and the attack both happen on p0's second turn. Without piercing, an attack on a Defense Position monster never damages its controller whatever the ATK, so p1.lp -300 is the piercing clause alone.",
    "hand": [
     [
@@ -72,7 +72,7 @@
    }
   },
   {
-   "name": "3615 CONTROL: the same board and the same attack with NO 3615 - no piercing, so p1.lp stays 10000 and the DEF monster survives; the attacker takes the 200",
+   "name": "3615 CONTROL: the same board and the same attack with NO 3615 - no piercing, so p1.lp stays 8000 and the DEF monster survives; the attacker takes the 200",
    "note": "Avian 1000 into a 1200 DEF wall: normal rules give the ATTACKER's controller 200 damage and destroy nothing. This is the cell that proves the 300 above came from the card and not from attacking a Defense Position monster at all.",
    "hand": [
     [],
