@@ -183,7 +183,7 @@
    "note": "No declared answers on purpose: a refused activation opens no prompt, and an answer declared for a prompt that never opens is a PUMP GAP that reddens the cell for the cell's reason instead of the card's."
   },
   {
-   "name": "3224 Grand Neos RIDER: target the opponent's Blue-Eyes 2620 and return it to the hand (their hand goes 5 -> 6, the field zone empties)",
+   "name": "3224 Grand Neos RIDER: target the opponent's Neo Blue-Eyes Ultimate Dragon 2620 - a Fusion goes to the EXTRA DECK, not the hand, and the hand is unchanged",
    "field": [
     [
      {
@@ -207,13 +207,11 @@
     "z": 0,
     "kind": "activate"
    },
-   "answers": [
-    1
-   ],
    "allow_open_prompt": true,
    "expect": {
     "p1.field.0": 0,
-    "p1.hand.has:2620": true
+    "p1.fusion.has:2620": true,
+    "p1.hand.count": 5
    }
   },
   {
@@ -302,6 +300,38 @@
    "expect_can": true,
    "expect": {
     "p0.field.0": 3225
+   }
+  },
+  {
+   "name": "3224 Grand Neos RIDER CONTROL: a MAIN-DECK monster returns to the HAND - the Fusion rule must not swallow it",
+   "field": [
+    [
+     {
+      "card": 3224,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 7,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3224,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate"
+   },
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.field.0": 0,
+    "p1.hand.has:7": true,
+    "p1.fusion.has:7": false
    }
   }
  ]
