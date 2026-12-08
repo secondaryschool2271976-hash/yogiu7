@@ -2186,15 +2186,25 @@ static func yubel_battle_protected(duel, p: int, z: int) -> bool:
 	return zone_id(duel, p, z) in YUBEL_BATTLE_IDS and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
 
 
+## The indest_battle VALUE rule, on its own: a bool true protects, an int protects only on the turn it is stamped
+## with (the per-battle marker on_damage_calc writes), anything else does not. Every reader goes through here, so
+## the value cannot mean two things on two paths - destroy_zone's by_battle branch used bool(value), which
+## honoured a marker from any earlier turn and blocked destruction for good.
+static func indest_battle_holds(duel, p: int, z: int) -> bool:
+	var v = zflags(duel, p & 1, z).get("indest_battle", false)
+	if v is bool:
+		return v
+	if v is int or v is float:
+		return int(v) == turn_number(duel)
+	return false
+
+
 ## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
 static func battle_indestructible(duel, p: int, z: int) -> bool:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0:
 		return false
-	var v = zflags(duel, p, z).get("indest_battle", false)
-	if v is bool and v:
-		return true
-	if (v is int or v is float) and int(v) == turn_number(duel):
+	if indest_battle_holds(duel, p, z):
 		return true
 	if yubel_battle_protected(duel, p, z):
 		return true
@@ -2245,9 +2255,11 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	if not by_battle and (wildheart_trap_immune(duel, p, z) or trap_immune_at(duel, p, z)):
 		return false
 	var zf = zflags(duel, p, z)
-	if by_battle and bool(zf.get("indest_battle", false)):
-		return false
-	if by_battle and yubel_battle_protected(duel, p, z):
+	# Through battle_indestructible(), the same reader the battle ports use (duel_port_m:1327, duel_port_f:535/537),
+	# so the value means one thing on every path. bool(...) here honoured ANY nonzero int, so a per-battle marker
+	# left from an earlier turn blocked destruction for good in this path and nowhere else. The yubel clause is
+	# inside the helper, so the duplicate check that used to follow this line is gone.
+	if by_battle and battle_indestructible(duel, p, z):
 		return false
 	if by_battle and z < 5 and tempest_protects(duel, p, idx):
 		return false
