@@ -893,6 +893,12 @@ prompt and not to the AI's turn loop; and its text cannot be read from here, bec
 pack's `common/db/dlg_eng.json` and neither this tree nor /tmp/pckdata carries it (the dump_dialogs scene returns
 `n=0` for that reason).
 
+NAMED UNKNOWN, recorded so nobody re-opens it: the TEXT of dialog 235 is not established. Route, one line, on a
+machine that has the data pack: `DATA=<shipping data dir> xvfb-run -a <godot> --path game
+res://tests/duel_harness/dump_dialogs.tscn` prints the text for ids 259, 260, 8, 101, 251, 258, 204, 235, 7 and 9.
+Where it comes from is already established (it appears only when this prompt is reached), which is what the sentence
+needed; the text changes nothing about it and is not worth a ship-lane run.
+
 WHAT THAT MEANS IN A REAL GAME, stated carefully: on the human seat the dialog resolves - the direction cells are
 green with a declared answer. On an AI seat nothing answers a two-option choice, and `optional_one_of` does not
 auto-resolve the way a yes/no optional does, so the prompt is left waiting. The harness's 417 answers are its own
