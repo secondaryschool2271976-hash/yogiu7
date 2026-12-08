@@ -1157,6 +1157,15 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 	var nov: Dictionary = state(duel).get("name_ov", {})
 	if nov.has(idx) and int(nov[idx][1]) == turn_number(duel):
 		cid = int(nov[idx][0])
+	# Elemental HERO Neo Bubbleman (3206): "This card's name is treated as 'Elemental Hero Bubbleman' while it is
+	# face-up on the field." Continuous, not per-turn, so it is decided from the card's own position rather than through
+	# name_ov; Skill Drain turns it off (measured: the control cell with 2644 face-up in the S/T zone).
+	if cid == 3206 and not is_skill_drain_active(duel):
+		for _nb_p in 2:
+			for _nb_z in 5:
+				if zone_idx(duel, _nb_p, _nb_z) == idx and is_face_up(duel, _nb_p, _nb_z):
+					cid = 2556
+					break
 	var low = substr.to_lower()
 	# Exxod Fires of Rage (3405) is always treated as an "Exodd" and "Obliterate!!!" card.
 	if cid == 3405 and (low == "obliterate" or low == "exodd"):

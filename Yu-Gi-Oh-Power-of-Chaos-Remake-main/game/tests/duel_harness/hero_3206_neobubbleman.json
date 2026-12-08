@@ -1,0 +1,184 @@
+{
+ "scenarios": [
+  {
+   "name": "3206 Neo Bubbleman: Special Summon from the hand by sending a face-up Elemental HERO Bubbleman you control and Metamorphosis from your hand to the GY",
+   "hand": [
+    [
+     3206,
+     2607
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3206,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:2607": true,
+    "p0.hand.has:3206": false
+   },
+   "note": "Printed: cannot be Normal Summoned or Set; cannot be Special Summoned except by sending an Elemental HERO Bubbleman (2556) you control and Metamorphosis (2607) in your hand to the GY. Both costs are named by the card, so nothing is picked."
+  },
+  {
+   "name": "3206 Neo Bubbleman CONTROL: no Metamorphosis in hand -> cannot Special Summon",
+   "hand": [
+    [
+     3206
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2556": false
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman CONTROL: Metamorphosis in hand but no Bubbleman on the field -> cannot Special Summon",
+   "hand": [
+    [
+     3206,
+     2607
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 0,
+    "p0.grave.has:2607": false
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman: while face-up its name is treated as Elemental HERO Bubbleman",
+   "note": "The name clause leaves the board unchanged, so no board read can see it: this cell asks the game's own name lookup (name_matches) whether the face-up card counts as \"Elemental HERO Bubbleman\" (2556). It reads false on a build without the clause even though 3206 is on the field.",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": true
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman: at the end of the Damage Step it destroys the opponent's monster it battled",
+   "note": "Hook-level: the battle_end act calls on_battle_end with 3206 at p0 z0 and the opponent's Avian 2555 at p1 z0. It proves the clause fires on that hook; it does not drive a full attack through the engine.",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.grave.has:2555": true
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman CONTROL: the same battle hook with Neos 2561 as the attacker destroys nothing",
+   "field": [
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "battle_end",
+    "p": 0,
+    "z": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p1.field.0": 2555
+   }
+  }
+ ]
+}

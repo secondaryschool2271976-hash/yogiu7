@@ -44,6 +44,10 @@ const IDS: Array[int] = [
 	# IDS entry, so CustomCardEffects.handles() said false and the router skipped them before can_activate/resolve was
 	# ever asked. Their clauses are below, one branch per card.
 	3212, 3214, 3227,
+	# 2026-12-08: 3206 Neo Bubbleman printed a Nomi summon (send a face-up "Elemental HERO Bubbleman" you control and
+	# "Metamorphosis" from your hand to the GY) and had no IDS entry, so handles() was false and the engine's hand menu
+	# answered can_special_summon false for the only route the card has. Measured: hero_3206_neobubbleman.json cell 1.
+	3206,
 	# 2026-12-07 negate/fusion lane. Same reason again: no IDS entry means handles() is false and the router
 	# never asks the card anything, so its printed clause silently does nothing while the row sits in the pool.
 	3685, 3686,
@@ -319,6 +323,22 @@ static func _nw_materials(duel, p: int) -> Array:
 	return [neos, yubel]
 
 
+## Elemental HERO Neo Bubbleman (3206): the face-up zone of an "Elemental HERO Bubbleman" (2556) the controller can
+## send as its summon cost, or -1. The card names the material, so it is found, never chosen.
+static func _nb_bubbleman_zone(duel, p: int) -> int:
+	return CustomDuelOps.find_zone_of_id(duel, p, 2556, true)
+
+
+## Elemental HERO Neo Bubbleman (3206): "Destroy an opponent's monster that battles this card at the end of the Damage
+## Step." A zone that is already empty (the battle destroyed it) is nothing to destroy, not an error.
+static func _nb_destroy_battled(duel, p: int, z: int) -> void:
+	if z < 0 or z > 4:
+		return
+	if CustomDuelOps.zone_idx(duel, p & 1, z) == 0:
+		return
+	CustomDuelOps.destroy_zone(duel, p & 1, z)
+
+
 static func _alt_black_tribute(duel, p: int, self_slot: int) -> Vector2i:
 	var pick: Dictionary = CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.name_matches(d, idx, "red-eyes"), false, false)
 	if not pick.is_empty():
@@ -408,7 +428,7 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 		return CustomLegendary.can_normal_summon(duel, p, cid, is_set)
 	if cid in [2833, 3034, 3070, 3085, 3133]:
 		return false
-	if cid in [3231, 3234, 3296]: # "Cannot be Normal Summoned or Set."
+	if cid in [3231, 3234, 3296, 3206]: # "Cannot be Normal Summoned or Set."
 		return false
 	if cid == 2885 and not is_set: # Dark Dust Spirit cannot be SS, can NS
 		return true
@@ -541,6 +561,14 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 1
 		3085: # Fenrir: banish 2 WATER monsters from GY
 			return loc == CustomDuelOps.LOC_HAND and _collect_attr_indices_in_gy(duel, p, 3).size() >= 2
+		3206: # Elemental HERO Neo Bubbleman: a Nomi. From the hand only, by sending a face-up "Elemental HERO Bubbleman"
+			# (2556) you control and "Metamorphosis" (2607) from your hand to the GY. Both costs are named by the card, so
+			# nothing is asked; the Bubbleman leaving the field frees the zone the summon lands in, which is why the
+			# free-zone check above is not what gates this one (the same shape as 3296).
+			if loc != CustomDuelOps.LOC_HAND:
+				return false
+			return _nb_bubbleman_zone(duel, p) >= 0 \
+				and CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2607) >= 0
 	return false
 
 
@@ -586,6 +614,25 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
+		3206:
+			# Cost first, both halves fixed by the card's own text: the Bubbleman you control goes to the GY and
+			# Metamorphosis leaves the hand. The hand card is moved with the tree's hand->GY primitive
+			# (discard_hand_slot) because there is no separate "send from hand" helper and it keeps the engine's own
+			# send triggers; nothing is picked, because the card names both costs. The hand index of the card being
+			# summoned shifts when the discarded card sat before it.
+			var nb_bz: int = _nb_bubbleman_zone(duel, p)
+			if nb_bz >= 0:
+				CustomDuelOps.send_zone_to_gy(duel, p, nb_bz)
+			var nb_hi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 2607)
+			var nb_slot: int = slot
+			if nb_hi >= 0:
+				CustomDuelOps.discard_hand_slot(duel, p, nb_hi, 0)
+				if nb_hi < nb_slot:
+					nb_slot -= 1
+			var nb_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, nb_slot, p, true, false)
+			if nb_z >= 0:
+				on_summon_or_flip(duel, p, nb_z, cid, "special")
+			return nb_z
 		3618: # Evil HERO Vicious Claws: summoned in Defense Position, then the targeted HERO gains 300 ATK for good.
 			# "and if you do" - the boost only happens if the summon landed, which is why it sits inside the z >= 0 branch.
 			var vz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, true)
@@ -2343,6 +2390,14 @@ static func on_battle_end(duel, atk_p: int, atk_z: int, def_p: int, def_z: int, 
 			_wiseman_burn(duel, atk_p & 1, nw_d)
 		elif CustomDuelOps.raw_id(duel, nw_d) == 3296:
 			_wiseman_burn(duel, def_p & 1, nw_a)
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		# Elemental HERO Neo Bubbleman (3206): "Destroy an opponent's monster that battles this card at the end of the
+		# Damage Step." The monster it battled is the opponent's; if the battle already destroyed it, it is out of its
+		# zone and the helper no-ops, so this hook is safe to drive directly (battle_end) and in a real battle.
+		if nw_a != 0 and CustomDuelOps.raw_id(duel, nw_a) == 3206:
+			_nb_destroy_battled(duel, def_p & 1, def_z)
+		elif nw_d != 0 and CustomDuelOps.raw_id(duel, nw_d) == 3206:
+			_nb_destroy_battled(duel, atk_p & 1, atk_z)
 	# Elemental HERO Inferno (3202): its 1000 is Damage Step only, so the entry add_stat_mod pushed is taken back
 	# here rather than living to the End Phase. temp_atk/temp_def hold [delta, turn] pairs, newest last.
 	var ids_st: Dictionary = CustomDuelOps.state(duel)
