@@ -175,22 +175,6 @@ var _no_dialog := false
 ## Was the expect_no_dialog declaration ever consulted? A declaration the driver never reads is a claim
 ## nothing tested, so it is charged at scenario end rather than passing quietly.
 var _no_dialog_consulted := false
-## WARNING-ONLY, 2026-12-08 (parent ruling), ported to this harness lineage by hand: a cell that declares an answer
-## for a prompt its own fixture never opens, and a cell whose pick answered a card its own fixture never names. Both are
-## counted and printed per cell and in the trailer, and NEITHER charges a failure yet. Declared keys are collected from
-## the whole scenario dict (act, every step, nested arrays); a dialog-family key counts as consumed when a dialog
-## actually opened in the cell, a list-family key when a list window actually opened. This harness has no per-answer
-## `src` string, so consumption is judged by the prompt family opening, exactly as the lane's own second cut does it.
-var _ans_decl_here: Dictionary = {}
-var _ans_unused_cells: Dictionary = {}
-var _ans_unused_keys: int = 0
-var _ans_decl_sc: Dictionary = {}
-var _ans_saw_dialog: bool = false
-var _ans_saw_list: bool = false
-var _ans_pick_cards_here: Array = []
-var _ans_unmentioned_cells: Dictionary = {}
-var _ans_unmentioned_picks: int = 0
-const ANSWER_KEYS := ["answers", "bp_ans", "confirm_answers", "declare_picks", "dlg_ans", "dlg_answer", "end_ans", "list_ans", "list_picks", "pick", "picks", "prompt_pick", "prompt_pick_any", "prompt_picks"]
 var _dlg_map := {}
 var _confirm_i := 0     # confirm_answers: how many optional Yes/No gates this scenario has answered
 var _validated: int = -1  # last action mask read by an act (fmenu), asserted as p0.validated
@@ -1965,15 +1949,6 @@ func _run() -> void:
 				print("  !! UNKNOWN KEY '%s' in scenario '%s' (typo of a real key; it would be ignored)" % [typo, _sc_name])
 				guard_failures += 1
 				failures += 1
-		_ans_decl_here = {}
-		_ans_pick_cards_here = []
-		_ans_saw_dialog = false
-		_ans_saw_list = false
-		_collect_answer_keys(sc, _ans_decl_here)
-		_ans_decl_sc = {}
-		for _k0 in sc.keys():
-			if str(_k0) in ANSWER_KEYS:
-				_ans_decl_sc[str(_k0)] = true
 		var fail_before := failures
 		var guard_before := guard_failures
 		var _ga_before := guards_absorbed
@@ -2180,29 +2155,6 @@ func _run() -> void:
 			_cell_verdict = "NO_DECLARED_CLAIM (no claim declared: neither a pass nor a card finding)"
 		elif _cell_red:
 			_cell_verdict = "RED"
-		var _ans_unused: Array = []
-		for _ak in _ans_decl_here.keys():
-			var _ks2: String = str(_ak)
-			# A key counts as consumed when a prompt of ITS family opened in this cell: the defect is "declares answers for
-			# a prompt the fixture never opens", and a list window opening IS the prompt that list_picks answers.
-			var _is_list: bool = _ks2 in ["list_ans", "list_picks"]
-			if (_is_list and _ans_saw_list) or (not _is_list and _ans_saw_dialog):
-				continue
-			_ans_unused.append(_ks2 + ("(scenario-level, ignored by design)" if _ans_decl_sc.has(_ks2) else "(step)"))
-		if not _ans_unused.is_empty():
-			_ans_unused.sort()
-			_ans_unused_cells[_sc_name] = str(_ans_unused)
-			_ans_unused_keys += _ans_unused.size()
-			print("  !! WARN DECLARED-ANSWER-UNCONSUMED '%s': %s - the fixture declares an answer and nothing answered a prompt with it (no prompt opened, or the prompt was answered with a default). WARNING-ONLY, not charged." % [_sc_name, str(_ans_unused)])
-		var _sc_text: String = JSON.stringify(sc)
-		var _unmentioned: Array = []
-		for _pc in _ans_pick_cards_here:
-			if _sc_text.find(str(_pc)) < 0 and not (_pc in _unmentioned):
-				_unmentioned.append(_pc)
-		if not _unmentioned.is_empty():
-			_ans_unmentioned_cells[_sc_name] = str(_unmentioned)
-			_ans_unmentioned_picks += _unmentioned.size()
-			print("  !! WARN ANSWERED-CARD-UNNAMED '%s': the harness answered a pick with card id(s) %s and this fixture never mentions them, so its assertion is about some other card. WARNING-ONLY, not charged." % [_sc_name, str(_unmentioned)])
 		_verdict_names[_sc_name] = true
 		# controls_broken is counted by _cell_bucket at the verdict below
 		print("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before])
@@ -2388,7 +2340,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + (" | anskey_unused_cells=%d anskey_unused_keys=%d anskey_unmentioned_cells=%d anskey_unmentioned_picks=%d" % [_ans_unused_cells.size(), _ans_unused_keys, _ans_unmentioned_cells.size(), _ans_unmentioned_picks]) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -8246,8 +8198,6 @@ func _dlg_answer_for(act: Dictionary, kind: String) -> int:
 
 ## Single choke point for answering a dialog, so every route is counted the same way.
 func _answer(target, v: int) -> void:
-	if target != null and typeof(target.get("dialog_open")) == TYPE_DICTIONARY and not (target.get("dialog_open") as Dictionary).is_empty():
-		_ans_saw_dialog = true
 	# A DECLARE dialog takes its candidate from the HOLDER array, not from the answer: the answer is always Yes and
 	# normal_duel.gd:986-999 writes `holder[0] = value` before `_answer_dialog(1)`. An answers array can therefore only
 	# ever pick row 0 (measured by the census lane on a hand-pile pick: answers [1,0,1] and [1,1] both took the first
@@ -8617,10 +8567,6 @@ func _log_list_closed(v: int) -> void:
 		if str(e2.get("k", "")) == "list":
 			e2["closed"] = v
 			print("   LIST PICK loc=%s row=%s row_card=%s closed=%d (row = what the tap asked the window for, closed = what the window returned: they disagree on a hit-area offset or on a pick swap)" % [str(e2.get("loc", -1)), str(e2.get("row", -1)), str(e2.get("row_card", -1)), v])
-			_ans_saw_list = true
-			var _rc: int = int(e2.get("row_card", -1))
-			if _rc >= 0 and not (_rc in _ans_pick_cards_here):
-				_ans_pick_cards_here.append(_rc)
 			return
 
 
@@ -10649,20 +10595,6 @@ func _census_alloc_note(read_ids: Array) -> String:
 		if not (iid in read_ids):
 			miss += 1
 	return "%d of %d allocated custom ids (assets/cards/extra_cards.json, internal_id >= 2500) are mentioned by no file this census reads. SCOPE, not a defect count: a data-only row needs no code, and this check cannot tell those apart" % [miss, total]
-
-## Every prompt-answering key this scenario declares, wherever it is declared: act, step, nested arrays. A key declared
-## at scenario level is documented as accepted-and-ignored, and it is counted here too, because a declaration nothing
-## reads is exactly what this measures.
-func _collect_answer_keys(v: Variant, into: Dictionary) -> void:
-	if typeof(v) == TYPE_DICTIONARY:
-		for k in (v as Dictionary).keys():
-			if str(k) in ANSWER_KEYS:
-				into[str(k)] = true
-			_collect_answer_keys((v as Dictionary)[k], into)
-	elif typeof(v) == TYPE_ARRAY:
-		for it in (v as Array):
-			_collect_answer_keys(it, into)
-
 
 func _check_num(label: String, want: Variant, got: int) -> void:
 	if want == null:
