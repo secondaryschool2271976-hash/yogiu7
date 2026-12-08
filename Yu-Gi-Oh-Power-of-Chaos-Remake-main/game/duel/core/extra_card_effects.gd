@@ -22,6 +22,7 @@ const EXTRA_FUSION_RECIPES := {
 	2552: [3129, 379], # Dragon Master Knight (Black Luster Soldier + Blue-Eyes Ultimate Dragon)
 	3233: [SPEC_YUBEL, SPEC_EFFECT], # Yubel - The Loving Defender Forever: "1 Yubel monster + 1+ Effect Monsters on the field"
 	3258: [SPEC_DESTINY_HERO, SPEC_DARK_EFFECT], # Destiny HERO - Dangerous: 1 "Destiny HERO" monster + 1 DARK Effect Monster
+	3687: [SPEC_DESTINY_HERO_LV5, SPEC_DESTINY_HERO_LV5], # Destiny HERO - Dreadnought Master: 2 Level 5 or higher "Destiny HERO" monsters
 	3278: [SPEC_MASKED_HERO, SPEC_MASKED_HERO], # Contrast HERO Chaos (c23204029): 2 "Masked HERO" monsters
 	# - the engine fixes the material count before the player selects (duel_port_k _k_fusion_swap_material), so the
 	# MINIMUM recipe ships: exactly two materials. The card's own text allows more and the burn reads the real count.
@@ -124,6 +125,10 @@ const SPEC_DARK_EFFECT := 9049
 ## 9050 = any "Masked HERO" monster (the ids live on CustomDuelOps.MASKED_HERO_IDS, which the Mask Change
 ## lane already reads). Contrast HERO Chaos (3278) is "2 Masked HERO monsters".
 const SPEC_MASKED_HERO := 9050
+## 9051 = any "Destiny HERO" monster of Level 5 or higher. Dreadnought Master (3687) is "2 Level 5 or higher
+## 'Destiny HERO' monsters", so the plain SPEC_DESTINY_HERO arm cannot stand in for it: that arm would let a
+## Level 1 Disk Commander be a material. Level is prop bits 25-28, the same read SPEC_LV4_EFFECT uses.
+const SPEC_DESTINY_HERO_LV5 := 9051
 ## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"),
 ## all fifteen rows and nothing else: 3209 Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious,
 ## 3626 Captain Tenacious, 3627 Departed, 3628 Disk Commander, 3633 Fear Monger, 3641 Celestial, 3643 Dunker,
@@ -178,6 +183,8 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in NEOS_IDS or raw_id in NEOSPACIAN_IDS or raw_id in HERO_IDS else 0
 	if spec == SPEC_DESTINY_HERO:
 		return 1 if raw_id in DESTINY_HERO_IDS else 0
+	if spec == SPEC_DESTINY_HERO_LV5:
+		return 1 if raw_id in DESTINY_HERO_IDS and ((prop >> 25) & 0xf) >= 5 else 0
 	if spec == SPEC_MASKED_HERO:
 		return 1 if raw_id in CustomDuelOps.MASKED_HERO_IDS else 0
 	if spec == SPEC_DARK_EFFECT:
