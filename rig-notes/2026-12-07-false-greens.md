@@ -1,11 +1,13 @@
 # False greens: the ways a test result lied, 2026-12-07
 
-**Running count, measured 2026-12-08.** Of the candidates this audit chased to the end, **five were the instrument and
-not the card**: the `summon_hook` route in `hero3_ss.json`, `declare_picks` for a list window at 3273, a dialog answer
-where the prompt is a target picker across the eight flip-on-attack cells, 3214's answer that was never consumed, and
-3212's claim asserting a zone its text does not fix. **One product was confirmed that way** (2641) and 3223 stands on a
-gate-versus-handler disagreement; the product column is **two**. This is a count, not a summary of the rules - the rules
-are the sections, and each one is there because a number was wrong before it.
+**Running count, measured 2026-12-08.** **Six instruments produced a wrong verdict** on the way through this audit, and
+the scope of the count is exactly that: an instrument, including the harness's own pre-flight, that said something
+false about a cell. They were the `summon_hook` route in `hero3_ss.json`, `declare_picks` for a list window at 3273, a
+dialog answer where the prompt is a target picker across the eight flip-on-attack cells, 3214's answer that was never
+consumed, 3212's claim asserting a zone its text does not fix, and PF08 refusing a legal board - a Union monster equipped
+in the Spell & Trap Zone, which is where the game puts it. **One product was confirmed along the way** (2641) and 3223
+stands on a gate-versus-handler disagreement; the product column is **two**. This is a count, not a summary of the rules
+- the rules are the sections, and each one is there because a number was wrong before it.
 
 Each section is one variant: what happened, the evidence that it happened, why the result looked
 trustworthy, and the rule that prevents it. The mechanism is the point. A summary of the rules at
@@ -1880,6 +1882,13 @@ This is the same defect as the two 3222 cells, which expected a one-card hand on
 is a wrong hand count, the other is the cards under test arriving for free. The rule is one rule: **a cell that reasons
 about its hand must declare the whole hand, or account for the filler.** Where a cell's subject is "this card comes from
 the Deck", a filler copy of that card in the hand makes the cell unfalsifiable.
+
+### A cell note that is not an edit: the Union's body
+
+`c16_2902_noatk.json` equips Y-Dragon Head 2690 to 37, and the Union's own text names "X-Head Cannon" (2686) as its equip
+target. That does not touch the zone question PF08 got wrong and it does not touch the +400 claim the cell asserts, since
+the bonus clause reads "a monster equipped with this card gains 400 ATK/DEF" and does not restrict the body. Recorded as a
+note on the cell, not as a defect and not as a queued edit.
 
 ### Open question: Polymerization with real materials
 
