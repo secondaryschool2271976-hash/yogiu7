@@ -562,7 +562,15 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		self.assertIn("CustomCardEffects.build_core_ctx(", port_h)
 
 		port_l = (CORE_DIR / "duel_port_l.gd").read_text(encoding="utf-8")
-		self.assertIn("if CustomCardEffects.handles(cards.id_of(index) & 0xffff):\n\t\treturn 1", port_l)
+		# The custom shortcut still runs before the native allowlist below it. It gained the draw-window gate on
+		# 2026-12-08 (quick-play: the turn player's own draw window is never offered), so the pinned line carries
+		# that condition; the ordering this test exists to prove is unchanged.
+		self.assertIn("if CustomCardEffects.handles(cards.id_of(index) & 0xffff) and not (kind == 1 and (m.u8(0xa133f2) & 1) == 0):\n\t\treturn 1", port_l)
+		self.assertLess(
+			port_l.index("if CustomCardEffects.handles(cards.id_of(index) & 0xffff)"),
+			port_l.index("var id := effect_card_id(index)", port_l.index("func f569500(")),
+			"the custom shortcut must be evaluated before the native kind table in f569500",
+		)
 		self.assertIn("and not CustomCardEffects.handles(cards.id_of(index) & 0xffff) and (flags & 2) != 0:", port_l)
 
 		port_n = (CORE_DIR / "duel_port_n.gd").read_text(encoding="utf-8")
