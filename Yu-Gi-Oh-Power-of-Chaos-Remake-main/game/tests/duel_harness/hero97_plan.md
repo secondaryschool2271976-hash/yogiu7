@@ -605,3 +605,41 @@ merge in the pool. At 0ef96382 that list is 861 rows (distinct internal_ids, 192
 Another lane reading 848 rows is reading the same file 13 rows behind: b9e012f9 and 7f9b5b6e both hold 848, and this lane
 added 3617, 3626, 3627, 3628, 3633, 3638, 3641, 3643, 3646, 3647, 3703, 3704, 3705 on top of them. Both scans are
 correct for their own tree. Quote the sha.
+
+## 15. The class bits: a second field written by constant, and 3625 Masked HERO Dian repaired
+
+Same family as section 14, one field over. The engine reads a card's shape from the prop word and from nothing else:
+
+    bits 0-8    DEF / 10
+    bits 9-17   ATK / 10          (bit 17 is ATK's high end, so csub() misreads above 2550 ATK - see below)
+    bits 18-19  CLASS             monster: 0 normal, 1 effect, 2 fusion, 3 ritual
+    bits 20-24  race (monster) or kind (21 trap, 22 spell)
+    bits 25-28  level
+    bits 29-31  attribute
+
+and the subtype for a Spell/Trap is bits 17-19 (normal 0, counter 1, field 2, equip 3, continuous 4, quick-play 5,
+ritual 6). Every one of those mappings is measured: the class values come from common/bin/card_prop.bin against the
+base rows (a base Fusion reads class 2, a base Ritual 3, an effect monster 1, a normal monster 0), and the subtype
+values are the whole non-monster pool, 318 rows, zero exceptions.
+
+`CustomDuelOps.is_extra_deck_monster` is `(prop >> 18) & 3 == 2`. `is_ritual_monster` is `== 3`. So a Fusion row
+built with the standard row formula's `| 0x40000` is an EFFECT monster to the engine, whatever the row's
+monster_kind, card_shape, frame_type, monster_card_types and classifications say - the engine reads none of them.
+
+3625 Masked HERO Dian shipped that way: prop 2968924460 (0xb0f6312c), class 1, five fields saying fusion. Not an
+Extra Deck monster, not Fusion Summonable, dealt to the main deck, skipped by every caller of is_extra_deck_monster.
+Repaired to 2969186604 (0xb0fa312c), class 2, +0x40000 and nothing else touched.
+
+THE GATE, which is the point of the section: tests/prop_gate.gd now reads the class bits against monster_kind, the
+subtype bits against subcategory, and ATK and DEF back against the row, and exits non-zero on any disagreement. On
+the pre-fix tree it printed `failures=1` naming 3625; after the fix `failures=0 PROP GATE PASS`, 861 rows, 543
+monsters, 318 non-monsters. Run it before every row commit:
+
+    xvfb-run -a <godot> --headless --path game --script res://tests/prop_gate.gd -- --pack=res://assets/cards/extra_cards.json
+
+WHY IT IS A GATE AND NOT A REPAIR: 28 of the 124 HERO cards are Fusions, and every lane copies the same formula, so
+without this check the default outcome for the rest of the Extra Deck is a main-deck card with a fusion's name.
+
+The gate also had to stop classifying by the attribute field: 3690 Hero Medal and 3691 Legacy of a HERO are a trap
+and a spell that carry a stray attribute, so reading attribute first called them monsters and failed them for having
+no monster bits. It classifies by category now and prints the stray field as a note.
