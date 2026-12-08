@@ -90,3 +90,13 @@
 **حقائق إنجن:** نص الإصدار اللي فيه حروف غير ASCII (`ʂĦαdow`) **بيكسر بيلد ويندوز**: `tools/build_android.py:81` بيطبع الاسم بـ`print`، و`cp1252` بيرمي `UnicodeEncodeError` (run 472، `2026-12-08T23:44:41Z`). الانهيار في سطر طباعة تشخيصي، والبابليش بيتشال معاه. (قياس من لوج الـrun)
 
 **غير مؤكد:** كل بند يوبيل. `ARSENAL_SUMMONER_EXCLUDED` في `custom_duel_ops.gd:99` (قراءة كود، مش قياس). أي رقم فالكيري قبل دخول الأرت والكود. أي إصلاح لسه ما اتقاسش على أداة الشحن `b64b2e23`.
+
+## 8. قواعد التنفيذ
+
+- **قبل أي إجابة عن طريقة شغل (بناء، رفع، استضافة، لينكات) — افتح NOTES الأول. ممنوع نجاوب من الذاكرة.** الملف هو المصدر، والذاكرة بتغلط. لو البند مش موجود في NOTES، ده سبب تضيفه مش سبب تجاوب من دماغك.
+- **أي حاجة نتعلمها عن طريقة شغل تتكتب في NOTES في نفس اليوم، مش في الشات.** الشات بيتنسي، الملف لأ.
+
+**حقيقة طريقة الرفع واللينك — منقولة حرفيًا من `docs/ship-notes.md` سطور 56-60:**
+> `game/autoload/update_feed.gd:15` (`DEFAULT_FEED_URL`) is where the app **fetches the feed JSON from**, not the download link. The download address is the `url` field inside that JSON, and `open_download()` hands it to `OS.shell_open`, so the player's browser loads it. A MediaFire `/file/<quickkey>/<filename>/file` page works as that target; the download href inside the page does not (new host and signature per load), so never bake a download host into the feed.
+
+**تصحيح لبند المرآة:** الجملة «رفع المتصفح بيرفض > `26214400` بايت» هي حد **أداتنا** (`cloud_browser upload-file`)، مش حد ميديافاير. الحساب مسجل دخول، وصفحة الرفع بتاعت ميديافاير بتاخد ملفات كبيرة. (قياس: رسالة الأداة الحرفية + `docs/ship-notes.md`)
