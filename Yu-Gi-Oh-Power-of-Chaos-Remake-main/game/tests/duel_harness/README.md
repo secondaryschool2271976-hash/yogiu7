@@ -1,5 +1,25 @@
 # Headless duel harness (dev tool)
 
+## Harness lineage: which md5 is which (2026-12-08)
+
+One census md5 is current: `a81aaa88`, on top of the shipped harness at `5d37d639` (`4eeab60f`, 12877 lines), which carries the setup clear. The census builds below it are named so a second census md5 cannot appear without a reason next to it. The census differs from the shipped harness in the CENSUS only; the duel path is the same code.
+
+| md5 | lines | what it is |
+| --- | --- | --- |
+| `4eeab60f2d79313178d26666669b08e1` | 12877 | the shipped duel harness at `5d37d639`, which carries the setup clear. Use it to run cells. |
+| `a81aaa883a823d40957c4d245054bcbd` | 12939 | the census harness, branch `corpus-repair-3-pf08pf13` HEAD, rebased onto the setup clear `5d37d639`. Use it to census the corpus. |
+| `75914a0fb086b1a892a0f491182352d5` | 12915 | the earlier census build, cut from `6053f299` before the setup clear. Superseded: a census on a tree without the setup clear marks cells unjudgeable and counts them as failures that are not failures. |
+| `34b569224d2c1c97ef0da3d65f218ce2` | 12907 | the first census build, commit `910f9d56`. Superseded by `75914a0f`, which adds the standalone pack line and the denominator. |
+
+What the census harness adds:
+- **PF12 is UNVERIFIED when the engine's two card tables are not both reachable.** It no longer falls back to `extra_cards.json` (the custom pack) and `arabic-cards.json` (a translation table keyed by index). Those are not the card table; treating them as one refused 29 cells whose cards the catalogs simply do not enumerate.
+- **A pack-named count, printed on its own line and on the verdict line.** `ids`, `cells_unnamed` (cells declaring at least one id CardDB cannot name), `cells_all_unnamed` (cells whose every declared id is unnamed), and the distinct unnamed ids ranked by cell count, top 20. A fragment pack prints `ids=-1 ... UNVERIFIED` rather than a confident zero.
+- Nothing is refused for declaring an unnameable id. It is counted, so the corpus keeps running while the pack question is open.
+
+Rule: **any lane that needs the census takes this branch; do not re-apply the patches to your own fork.** If a second census md5 shows up, say why before using it.
+
+
+
 Runs card effect code against a real duel state without a phone or UI. Lives in `tests/`, which
 `export_presets.cfg` already excludes from the APK. It needs the original game data on disk; that data
 is never committed.
@@ -602,3 +622,28 @@ were shape 3 and shape 4, and both warnings were printed in the log the whole ti
 - **The st_native `activate` step does not run the custom resolve.** The card leaves the S/T zone and nothing
   else happens. The act-kind route (`kind: "activate"` + `ctx`) is the one that measures an effect.
 - **Races are indices 1..20**, per `custom_duel_ops.gd:4976`, not the printed game's bitmask.
+## Pack id count: 836, and where that number comes from (2026-12-08)
+
+The census's `ids=` figure is `CardDB.by_id()` walked over 1924..4000 on the data pack the run uses, and on this tree it equals the distinct `internal_id` values in `game/assets/cards/extra_cards.json` exactly: 836 rows, 836 distinct ids, no duplicates, min 1924, max 3696. No base table adds an id in that range: `common/bin/card_intid.bin` in the shipped pack holds no value between 1924 and 4000 at all.
+
+So a count of 832 with max 3694 is a DIFFERENT FILE, not a CardDB that resolves ids the file does not contain. The stale build-100 base `0b20d822` carries 829 ids with max 3694, and the seven ids added since are 3613, 3614, 3615, 3618, 3625, 3695, 3696. Any set of 832 with max 3694 is that older file plus three of those seven, and it cannot contain 3695 or 3696. Fixtures do declare both: 3695 in `hero97_dead_end_prison.json`, 3696 in `hero97_infernal_prodigy.json`, so on a tree carrying the older file `cells_unnamed` rises by at least 2 and 1359 is not quotable there.
+
+Quotable pair, for the tree that lands: 836 ids -> `cells_unnamed` 1359, `cells_all_unnamed` 339, denominator 3077.
+
+## Fixture provenance: the boards in the four PF08 fixes and the PF13 cells (2026-12-08)
+
+These boards are verified against the engine, not against a pack that can name every card in them. Declared ids per cell, split by whether the data pack names them (named = in extra_cards.json; unnamed = absent, so the engine deals a card the pack cannot name):
+
+| file | cell | named | unnamed |
+| --- | --- | --- | --- |
+| probe_1059_share_the_pain.json | BOARD 1059 | 2555, 2561 | 1059 |
+| probe_1059_share_the_pain.json | NATIVE ACTIVATE 1059 | 2555, 2561 | 1059 |
+| native_st_overblock.json | A 500 Man-Eater Bug flip | 2634 | 500 |
+| native_st_overblock.json | B mutation control | - | 37, 500 |
+| native_st_overblock.json | C CONTROL (expect_fail) | 2634 | 500 |
+| native_st_overblock.json | DH335 native Spell | 2634 | 37, 335 |
+| native_dh_2576.json | WITH Fallen Paradise 2576 | 2576, 2677 | 37, 335 |
+| native_dh_2576.json | WITHOUT 2576 (control) | 2677 | 37, 335 |
+| native_dh_2576.json | CONTROL (expect_fail) | 2576, 2677 | 37, 335 |
+
+A green on these cells says the act reached the right zone and produced the right events. It does not say every card in the scene is a card the pack knows. The audit lane reached the same split independently. ss_prims.json is a different file, not touched by this commit; its cell A declares 40, 64, 81, 556, 1002, all unnamed.
