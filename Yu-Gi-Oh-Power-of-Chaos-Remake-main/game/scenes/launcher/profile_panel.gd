@@ -84,6 +84,8 @@ func _t(key: String) -> String:
 		"device": {"a": "هذا الجهاز (بدون حساب)", "s": "Este dispositivo (sin cuenta)", "e": "This device (no account)"},
 		"image_failed": {"a": "تعذر تحميل الصورة", "s": "No se pudo cargar la imagen", "e": "Could not load that image"},
 		"image_saved": {"a": "تم تغيير الأيقونة", "s": "Icono cambiado", "e": "Avatar changed"},
+		"image_heic": {"a": "هذه الصورة بصيغة HEIC/AVIF ولا يمكن فتحها هنا. اختر صورة PNG أو JPG", "s": "Esa foto es HEIC/AVIF y aquí no se puede abrir. Elige una PNG o JPG", "e": "That photo is HEIC/AVIF and cannot be opened here. Pick a PNG or JPG"},
+		"image_unwritable": {"a": "تعذر حفظ الأيقونة على هذا الجهاز", "s": "No se pudo guardar el icono en este dispositivo", "e": "Could not save the avatar on this device"},
 		"switching": {"a": "جاري التبديل…", "s": "Cambiando…", "e": "Switching…"},
 		"expired": {"a": "انتهت جلسة هذا الحساب، سجل الدخول من جديد", "s": "Esa sesión caducó, entra de nuevo", "e": "That session expired, sign in again"},
 		"switch_failed": {"a": "تعذر التبديل الآن", "s": "No se pudo cambiar ahora", "e": "Could not switch right now"},
@@ -438,7 +440,13 @@ func _on_image_selected(path: String) -> void:
 	var key := _key()
 	var err := ProfileStore.save_custom(key, path)
 	if err != "":
-		_status.text = _t("image_failed")
+		# El motivo importa: "no se pudo cargar" se lee como si la foto fuera demasiado grande.
+		if err == "heic":
+			_status.text = _t("image_heic")
+		elif err == "unwritable":
+			_status.text = _t("image_unwritable")
+		else:
+			_status.text = _t("image_failed")
 		return
 	_big_avatar.load_profile(key)
 	_status.text = _t("image_saved")

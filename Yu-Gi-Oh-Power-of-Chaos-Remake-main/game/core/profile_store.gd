@@ -84,10 +84,29 @@ static func has_custom(player_id: String) -> bool:
 
 ## Copies the picture at `source` in as this profile's avatar.
 ## Returns "" on success, otherwise the reason so the panel can tell the user.
+## The picture is decoded from its BYTES, not from its name: the Android picker hands back whatever
+## the gallery had (a .jfif, a name with no extension, a file whose extension does not match its
+## content), and Image.load() refuses anything whose name does not look like a format it knows.
+## Any size and any aspect are fine: the centre square is cropped and resized below.
 static func save_custom(player_id: String, source: String) -> String:
-	var image := Image.new()
-	if image.load(source) != OK:
+	var image: Image = null
+	var raw := PackedByteArray()
+	if is_instance_valid(LauncherSettings):
+		raw = LauncherSettings._read_file_bytes(source)
+		image = LauncherSettings.decode_image_bytes(raw)
+		if image == null or image.is_empty():
+			image = LauncherSettings.load_image_from_any_path(source)
+	else:
+		image = Image.load_from_file(source)
+	if image == null or image.is_empty():
+		# HEIC/AVIF is what a phone camera writes by default and this engine has no decoder for it
+		# (checked: the build exposes load_ png/jpg/webp/bmp/tga/svg/dds/exr/ktx only). Say that
+		# instead of the generic "could not load", which reads to the player like a size problem.
+		if is_instance_valid(LauncherSettings) and LauncherSettings._is_heif_or_avif(raw):
+			return "heic"
 		return "unreadable"
+	if image.is_compressed():
+		image.decompress()
 	image.convert(Image.FORMAT_RGBA8)
 	var side := mini(image.get_width(), image.get_height())
 	if side <= 0:
