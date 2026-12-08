@@ -18,6 +18,14 @@ var _wanted_dialog := false
 ## Las pantallas con la fila de botones de la esquina (selector) suben el pie lo justo para
 ## que la linea de licencias no quede debajo del boton de actualizaciones.
 var bottom_offset := 0.0
+## Banda que ocupa el pie desde el borde inferior: la fila de enlaces arriba y el hueco de los
+## botones de la esquina debajo. El launcher apila su pila inferior contra este numero, asi que el
+## alto se declara aqui una vez y la otra pantalla lo lee; no se copia la constante.
+const BAND_HEIGHT := 50.0
+
+
+func band_height() -> float:
+	return BAND_HEIGHT
 const Tips = preload("res://scenes/launcher/tooltip_texts.gd")
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 
@@ -151,7 +159,7 @@ func _layout() -> void:
 	var screen := get_viewport_rect().size
 	var foot := screen.y - bottom_offset
 	_row.size = _row.get_combined_minimum_size()
-	_row.position = Vector2((screen.x - _row.size.x) / 2.0, foot - 50)
+	_row.position = Vector2((screen.x - _row.size.x) / 2.0, foot - band_height())
 	# Far-left, vertically centered side tab. The rotated shape stays in the edge margin,
 	# so it does not cover the game logos even on narrow phone screens.
 	# La pestana se mide por su etiqueta: con una longitud fija el texto se cortaba a

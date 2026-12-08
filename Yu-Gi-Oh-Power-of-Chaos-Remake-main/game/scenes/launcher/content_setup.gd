@@ -329,7 +329,21 @@ func _language_updated() -> void:
 	_layout.call_deferred()
 
 
+## La fila del archivo de datos entra en la pila de la pantalla base, entre el heroe y el pie: la
+## pasada la mide y la coloca. Antes se colocaba aqui con `minf(hero_bottom + 6, ...)`, que es lo
+## que la ponia encima del heroe cuando no habia sitio.
+func _extra_stack_rows() -> Array[Control]:
+	return [_first_run_dock]
+
+
 func _layout() -> void:
+	# Los anchos y minimos de la fila se fijan ANTES de la pasada, que ya mide su alto. La linea de
+	# estado tambien: si se le cambia el tamano despues, crece por debajo del sitio que la pasada le
+	# dio y se mete en el pie.
+	_status.size = Vector2(200.0, 44.0)
+	_data_download.custom_minimum_size = Vector2(360.0, 34.0)
+	_import_pck.custom_minimum_size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34.0)
+	_convert.custom_minimum_size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34.0)
 	super._layout()
 	if _back.visible:
 		var back_w := clampf(_back.get_combined_minimum_size().x, 76.0, 120.0)
@@ -341,7 +355,6 @@ func _layout() -> void:
 		_online_button.size = Vector2(clampf(_online_button.get_combined_minimum_size().x + 6.0, 120.0, minf(224.0, max_online_w)), 32)
 		_online_button.position = Vector2(next_x, 12)
 	_subtitle.position = _origin + Vector2(20, 126)
-	_subtitle.size = Vector2(760, 24)
 	for i in _rows.size():
 		var row: Control = _rows[i].get_child(0)
 		var center := _import_center(i)
@@ -361,23 +374,24 @@ func _layout() -> void:
 	_python.size = Vector2(300, 30)
 	_resources.visible = false
 	_android.visible = false
-	# First-run dock: the data file, then the pack selector, in one row. Its band is measured from
-	# the ONLINE hero and the footer row instead of a fixed offset.
-	# The dock is a row now, so the widths are minimums for the row to hand out.
-	_data_download.custom_minimum_size = Vector2(360.0, 34.0)
-	_import_pck.custom_minimum_size = Vector2(maxf(148.0, _import_pck.get_combined_minimum_size().x), 34.0)
-	_convert.custom_minimum_size = Vector2(maxf(190.0, _convert.get_combined_minimum_size().x), 34.0)
-	# The footer row (version, channel, Licenses) owns the bottom ~55px and the ONLINE hero ends
-	# around y=471, so the dock's band is measured from both instead of a fixed 468, which put the
-	# row on top of the footer at 800x600.
-	var dock_size := _first_run_dock.get_combined_minimum_size()
-	_first_run_dock.size = dock_size
-	var hero_bottom: float = _online_mode_button.position.y + _online_mode_button.size.y
-	var footer_row_top: float = _screen.y - _release_footer.bottom_offset - 50.0
-	var dock_top: float = minf(hero_bottom + 6.0, footer_row_top - dock_size.y - 8.0)
-	_first_run_dock.position = Vector2((_screen.x - dock_size.x) * 0.5, dock_top)
+	# La fila del archivo de datos la coloca la pasada de la pantalla base (_extra_stack_rows), entre
+	# el heroe y el pie: aqui solo se centra a lo ancho, que la pasada no reparte.
+	_first_run_dock.size = Vector2(_first_run_dock.get_combined_minimum_size().x, _first_run_dock.size.y)
+	_first_run_dock.position.x = (_screen.x - _first_run_dock.size.x) * 0.5
 	# The check-updates button (drawn by launcher_controls) keeps out of that band.
-	_controls.dock_reserve_top = dock_top
+	var dock_top: float = lower_dock_top
+	# La linea de estado va encima del dock, con su alto fijo de siempre (no entra en la pila: es una
+	# etiqueta de aviso, no una fila). El boton de actualizaciones se reserva por encima de las dos,
+	# o en pantallas estrechas se cruzaba con ella.
+	_status.position = Vector2(20.0, dock_top - 53.0)
+	_status.size = Vector2(200.0, 44.0)
+	_controls.dock_reserve_top = minf(dock_top, dock_top - 53.0)
+	# El subtitulo se queda a la izquierda del boton de actualizaciones, que es un boton y no se mueve
+	# de su esquina: el ancho sale de la pantalla y del borde izquierdo de ese boton.
+	var sub_right: float = _screen.x - 20.0
+	if _controls.has_method("_check_rect"):
+		sub_right = minf(sub_right, _controls._check_rect().position.x - 16.0)
+	_subtitle.size = Vector2(maxf(120.0, sub_right - 20.0), 24)
 	# The hero shares the band with that button, so it is placed again now that the button's box
 	# is known (it keeps its y; only its width can shrink). During the first layout the controls
 	# are not in the tree yet, so that one is queued.
@@ -385,10 +399,10 @@ func _layout() -> void:
 		_layout_online_hero(_online_mode_button.position.y)
 	else:
 		_layout_online_hero.call_deferred(_online_mode_button.position.y)
-	# The status line sat at y=400, on top of the second dock row. It gets the free corner to the
-	# left of the ONLINE hero instead.
-	_status.position = Vector2(20.0, dock_top - 53.0)
-	_status.size = Vector2(200.0, 44.0)
+	# La linea de estado entra en la pila (_extra_stack_rows) y la pasada le fija alto y sitio: antes
+	# se colocaba en dock_top - 53 y en pantallas estrechas se cruzaba con el boton de
+	# actualizaciones. No se le toca el tamano aqui, o creceria por debajo del sitio que le dio la
+	# pasada y se meteria en el pie.
 	_error_link.position = _origin + Vector2(300, actions_y + 24)
 
 
