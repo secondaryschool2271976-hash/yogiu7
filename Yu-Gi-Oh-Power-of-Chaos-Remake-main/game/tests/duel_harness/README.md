@@ -767,3 +767,238 @@ is failing. The three lines that carry the truth are `!! expected ... got ...`, 
 the census (`judged_rejected=2`); the name carries none of it. Name a cell for the condition under test
 ("W 3034 Mirage Knight vs 1850: damage-step gain is paid once"), never for the value you hope to see, and read a
 cell's verdict from its claim lines and the census rather than from its name.
+
+## The standby arms pump their answers, and refuse a window they were not told about
+
+`m2_phase` (Monsters2.on_standby_tick) and `standby` (Monsters1.on_standby_tick) both ASK the player questions - 3154
+Woodsman's optional, 3158 Ocean's pile pick - and neither arm pumped an answer before this change, so a cell that
+declared one had it consumed by nobody and read as a card failure. Both arms now follow the p16_steps rule: auto_answer
+goes to -1 ONLY when the cell declares answers or list_picks, because at 0 the engine answers itself, the window never
+opens, and the pump finds nothing.
+
+A window that opens and that the cell did not declare is a PUMP GAP naming it, never a silent auto-resolve. A cell that
+declares an answer and gets no window at all is charged the same way, so a pump that is unexercised says so out loud.
+
+The standby tick asks TWICE. With 3154 Woodsman on the field and 1003 in the graveyard, the same "Activate the effect of
+Elemental HERO Woodsman?" dialog opens, is answered, and opens again, so the exercising cell declares two answers. That
+is measured from the log's two LIVE_CHOICE lines, not inferred.
+
+Exercised on the `m2_phase` arm only. `standby_pump.json`'s first cell is GREEN in X11 (answers [1,1], 1003 ends in
+hand) and its second cell, the same board with no answer declared, is refused with the window named. The same first cell
+in headless is refused, because a headless run cannot make a player choice. The `standby` arm is proven by symmetry and
+by the three existing standby cells, whose verdicts are unchanged before and after this change (`AD3 standby -> LV5`
+PROMPT LEFT OPEN, now carrying a named PUMP GAP; `AD3 standby no LV5 in deck` GREEN; `AD3 standby Joey` NOT JUDGEABLE),
+so no cell exercises Monsters1's pump yet and that is stated rather than implied.
+
+## fmenu_pick: pressing a menu entry, not calling it
+
+`{"kind":"fmenu_pick","p":0,"z":0,"phase":2,"bit":8,"frames":40,"settle":30}` hovers the zone, lets the PORT write the
+action mask into 0xa1340a, reads that mask, and clicks only when it advertises the bit the cell asked for. Two loud
+failures: the mask never offered the bit, so a click there would be pressing an entry the menu does not offer; and a
+click that moved nothing (no mask change, no dialog, no list), which is not the card doing nothing.
+
+The landing test is deliberately not "the mask changed". Measured on 3511, the ignition click left the mask at 0x28 and
+opened a dialog instead, and on a slower frame the dialog appeared a frame or two after the click. So a click counts as
+landed when the mask, a dialog or a list moved, and `land_frames` (default 8) watches a short window before calling it
+dead. An act built on "the mask changed" would be a permanent false red on exactly the cards it is for. The two older
+click drivers do not share that assumption: the net-act driver and the uiclick block re-read the mask at the top of
+every iteration and keep looping, so they never judge a click on the frame it happened.
+
+NOT EXERCISED ON THIS BRANCH YET. The author's exercise ran on harness 5d0f5845 with 3511 on the field at phase 2 and
+read mask 0x28, bit 8 offered. On this branch the same board reads mask 0x20 in both X11 and headless, so bit 8 is
+never offered and the act fails the cell on its own no-offer guard. The reachability of that entry differs between the
+two lines, and until a board on this branch offers it, the act is in but unproven here.
+
+## REFUSED is a third outcome, not a shade of RED
+
+A cell can end three ways now: GREEN, RED, or REFUSED (<why>). REFUSED means the cell was stopped before the act
+measured anything about the card, so it is neither a pass nor a finding: it is counted on its own line (`refused=N` in
+the trailer and in `== CELLS`), named per cell, and charged to neither failures nor guards. A cell refused at the
+unasserted-expect gate prints `NO EXPECTATION DUE` instead of `NO EXPECTATION REGISTERED`, because its expect was never
+due rather than never checked.
+
+THE HEADLESS NO-PROMPT GUARD USES IT. A prompt-shaped cell in a headless run is refused, not failed: the window it
+depends on is never queued headless, the effect takes its automatic option, and any claim about the choice describes a
+board no player chose. Measured on `refusal_mode_pair.json`: headless -> 2 REFUSED with the reason, `refused=2`,
+`failed=0`, `headless_prompt_cells=2` on both sides of the change; the same fixture under X11 -> 4 GREEN, `refused=0`,
+exit 0. Before this, those two cells were RED and the report showed a card defect that did not exist.
+
+THE RUN STILL CANNOT READ AS CLEAN. With refusals and no failures the exit line says `EXIT NONZERO FROM OTHER BUCKETS:
+prompt_cells_not_record_only=2` and exits 1. That is deliberate: cells that were never judged must not disappear behind
+a green-looking summary.
+
+NOT PORTED ONTO THIS BRANCH: the other lane's refusal for a cell that opens an optional window and declares no answer at
+scenario or step level (`_answer_declaration()` and its key list). Until that lands, such a cell reads PROMPT LEFT OPEN,
+which is a different and still-loud verdict.
+
+## A cost-absent control cannot be built by removing declared cards
+
+The harness's filler hand contains Spells of its own (Brain Control turned up in a picker on a board that declared a
+single Spell), so a hand in this harness always holds more than one Spell and "pay a Spell as cost" can never be made
+impossible by taking cards out of the declaration. The spell lane tried exactly that for a control and got
+`can_activate TRUE` with four cards in the GY: the condition it meant to remove was never removed.
+
+A control that silently keeps the condition it was supposed to remove is worse than no control, because it reads as a
+card ignoring its own cost. Building it needs a filler hand with no Spells in it, which is a fixture capability and not
+something a cell can work around.
+
+## A cell measured on one tree and quoted on another is not a measurement
+
+2026-12-08. Two disagreements in one afternoon were the same mistake: a verdict read on one tree
+and reported against another. Book of Moon's response question opens on mask/recut and never opens
+on build-100; Ra reads a computed 1000 on one tree and a printed 4000 on the other. Neither is a card
+defect and neither is a branch commit: mask/recut has an EMPTY product diff since merge base 6def337b
+(`git diff --stat 6def337b HEAD -- game/duel`), so it carries no product change at all, and build-100
+is 24 commits AHEAD of it on duel/. The lesson is cheap to state and was expensive to learn twice:
+quote the tree sha and the harness md5 on the same line as the verdict, and when two lanes disagree
+about a card, compare the two trees' product diffs before comparing the two verdicts.
+
+## A PUMP GAP is not a finding until you know which dialog was involved
+
+2026-12-08. Two rules, both earned by getting them wrong first.
+
+**Which dialog.** The engine raises its own opening-phase response message during setup: type 1, msg 204,
+buttons 2, default -1, response_prompt true. It stands while the board is dealt, so a cell that measures what
+the ACT does can end up answering that message and reading green, or reporting it open at cell end and reading
+PROMPT LEFT OPEN. Neither is about the card. build-100 clears it in the setup phase, once per scenario, before
+any act dispatches (b100 duel_harness.gd:2792, and it prints "HARNESS cleared the setup's engine response
+dialog"); this lineage does not, so on this harness a declared answer can be consumed by the setup message and
+a prompt-shaped green can be the cell answering the opening phase. Measured on the mound_2619 Book of Moon
+pair: the same fixture, same product tree, my harness green (it answered msg 204) and build-100's harness RED
+with a pump gap (it had cleared msg 204 and the act raised nothing). The card opened no act-time window on
+either. **A green on a prompt-shaped cell is only evidence if the log shows which dialog was answered.**
+
+**Which level, and whether it matters.** An answer declared at scenario level, at act level, and at both was
+run on build-100's harness against the same cell: all three were charged the same pump gap. The declaration
+level is not the discriminator on that path, and a rule that says "check the level first" would send the next
+person down a road that does not exist. What a pump gap means is narrower: the pump never consumed the answer
+on that act path. Find out whether a prompt opened at all, and if one did, which one.
+
+Carry the harness md5 on the result line itself. A cell quoted across two harnesses is not a measurement.
+A COMMENT-ONLY commit is not a new harness for the purpose of that rule: if the diff touches only comments and the
+commit message says so, a cell measured on either side of it stands, and re-running the corpus for it is work spent
+to obey a rule that was never about text. Measured example: 3e60689f -> 1b14b107 (d53d9747, +6 lines, all comment,
+the flip op's route measurement); every cell measured on 3e60689f stands.
+
+## A single legal candidate means no prompt, so a pick test needs two
+
+Two different helpers sit behind "the card chooses something", and they behave differently:
+
+- `choose_pile_card` (hand, Deck, GY) takes the only legal card silently and opens a window only when there is more than
+  one candidate (`custom_effects_monsters_2.gd:159`). A cell that wants to measure a pick must therefore give the card
+  TWO legal candidates and declare `list_picks`; with one candidate there is nothing to measure and a declared `answers`
+  will be left unused, which is a PUMP GAP.
+- `choose_zone` (`custom_duel_ops.gd:3330`) never prompts at all. It scores the candidates (`eff_atk + level*10`) and
+  takes the best, so a targeting card that uses it picks for the player no matter how many candidates exist. Measured on
+  Inferno Fire Blast with two Red-Eyes B. Dragons on the field: no window, no answer consumed, damage dealt, cell green.
+
+`list_picks` takes a ROW INDEX, not a card id; a card id is refused as "row 81 is outside the list".
+
+Two cells in `redeyes.json` are load-bearing controls and must not be tidied away: "Cards of the Red Stone" and
+"Black Meteor Dragon (SS from hand)" each declare an answer that IS consumed - remove it and the cell goes red on
+"custom prompt ... opened with no declared answer". They are the file's proof that the instrument can see a custom prompt,
+consume a declared answer, and complain when the answer is missing.
+
+## Four rig facts, 2026-12-08 (read these before believing a log)
+
+**1. A fresh worktree cannot run until it is imported.** With no `.godot/global_script_class_cache.cfg`, every autoload
+that references a `class_name` fails to parse (BuildInfo, Layout, NativeClock, ArabicDialogs, NetLatencyTrace come back
+undeclared), `platform_input.gd:155` then emits tens of thousands of error lines (50,716 in the measured case) and the
+harness never prints a single line of its own. That looks exactly like a broken cell and is not one. Fix: one import
+pass, `--headless --editor --quit`, 13.5 s, which writes `.godot/global_script_class_cache.cfg` (24,204 bytes) and is
+byte-comparable to a known-good tree; the same slice then ran in 11.8 s with zero script errors. Three lanes hit this
+independently on the same afternoon.
+
+**2. The audio driver was tested and is NOT the cause; do not re-test it.** 16.6 s without the flag and 15.4 s with it,
+both runs complete and green. `--audio-driver Dummy` stays on invocations only because it costs nothing. The real rule
+is the one that matters: a log that ends at the OpenGL banner is a STARTUP failure, not a run that produced no
+verdicts, and the RUN-minus-DONE check cannot see it because neither line was ever printed. Read the last line of the
+log before reading the counts.
+
+**3. `c: 0` is face-UP and `c: 1` is face-DOWN.** A "face-up continuous trap" written with `c: 1` places a face-down
+card and measures nothing while coming back green for the wrong reason. The mask agrees: 0x20 face-up ATTACK, 0x40
+face-up DEFENSE, 0x2 face-down.
+
+**4. The zflag reader returns `false`, not `0`, for a key that was never written.** A cell asserting that a flag is
+UNSET therefore cannot tell "the effect correctly did not set it" from "this key does not exist on this board". Any
+cell whose claim is a negative flag read is unmeasured unless the same run shows the key being written somewhere.
+
+## The allowance floor
+
+An allowance that can cover the harness's own statement that nothing was measured is an allowance with no floor.
+
+Four rules, learned the hard way, in the order they bite:
+
+1. A declaration or a guard that changes what is charged must be COUNTED and NAMED. If a fixture can silence a
+   charge, the trailer must say how many cells did it and which ones. The file counter (`preflight_skipped=`) was
+   introduced for exactly this reason one level up; a declaration that turns a rejection into a skip needs the same.
+2. A guard that states the test did not happen must NEVER be absorbable. `expect_guards: N` covers guards that
+   could not prove a claim; it must not cover the harness saying the question was never asked. Such guards are
+   subtracted from the absorbable count before the allowance is applied, and the cell fails in every mode, not only
+   under `--strict`.
+3. A fix applied only to the declared path leaves the default path unfixed. Every commit that changes a charge says
+   which path it covers: declared, default, or both.
+4. Say which MODE the green lives in. A defect that only bites under `--lenient` is still a defect, but a corpus run
+   in strict mode is not tainted by it - and nobody learns that from a single-mode run. Every before/after for this
+   class of fix runs in both modes and names the one where the cell changes colour.
+
+Measured cases behind each rule: the declared `allow_open_prompt` exemption (invisible until a9e1a97c), the PF12
+id-existence declaration (counted from 5910f8c3), the suppressed-prompt guard (absorbable in lenient mode only,
+fixed in d28dddc2), and the port-answered windows (`AUTO_SCRIPT`), which are the one class still uncounted.
+
+## Expect-reader names
+
+The reader vocabulary is derived from `_query`'s own match arms, so a multi-name match arm is INVISIBLE to it and
+a cell naming one of those readers is refused before it runs. One reader name per match arm.
+
+### The setup clear: this lineage was the outlier, and it produced the false green
+
+2026-12-08. The engine raises its own opening-phase response message (type 1, msg 204, response_prompt true)
+while the board is dealt. Three harnesses clear it once per scenario before any act dispatches; this one did
+not:
+
+| harness | setup clear |
+| --- | --- |
+| a1d935b4 (build-100, ships) | present, :2792 |
+| 537a1b57 (consolidated sweep) | present, :2795-2805 (reported by that lane) |
+| 5d0f5845 (corpus lane) | present, :2776-2794 (reported by that lane) |
+| aad0dbac (this lineage, before entry 63) | ABSENT |
+
+This lineage was the only one of the four without it and the only one that produced a false green on a
+prompt-shaped cell. That is not a coincidence. Entry 63 carries the block at the same place and with the same
+identity predicate. The fix is a correction, not a precaution.
+
+**Why it stayed invisible, and why the display fix is the same finding.** For as long as the display did not
+name the dialog it answered, the absence of this block was unobservable from a result line. A cell whose
+declared answer was eaten by the setup message still printed GREEN with the same asserted count as a cell that
+reached its own prompt, so no run, no diff and no reviewer could see the difference. Entry 62 (every consumed
+answer names its dialog: type, msg, response_prompt, custom_yes and whether the answer was declared or a
+fallback) and entry 63 (clear the setup dialog) are one finding seen from two sides: the block was missing, and
+the log could not say so. The display is the half that stops it happening again, because it is the half that
+makes the next occurrence of this shape visible on the line rather than in a code review. Measured as a 2x2 on
+one tree (368f6aaf) and one mound TARGETING cell that declares `answers:[0]`: with the block absent the cell is
+GREEN and the answer line reads `ANSWERED DIALOG ... msg=204 ... src=declared` (the setup message was the
+dialog that answered, and the cell's declared answer was never used); with the block present the run prints
+`HARNESS cleared the setup's engine response dialog (type 1 msg 204)` and the cell is RED with
+`PUMP GAP 1 of 1 declared answers were never used`. The old green was wrong and the new red is the truth.
+
+## When two call sites disagree, measure the mapping before making them match
+
+Two places in this file resolve a card against a player index, and on the joey path they do not use the same
+index. The tempting fix is to make them match - the disagreement looks like one of them forgot a `1 - p`. It is
+not: the shared `activate` resolution (`find_pile_index_by_id(eng, p, loc, cid)`) is already consistent with the
+declaration, and the odd one out is `jplay`'s own default. Measured on one board, `hand: [[], [2654]]`, act kind
+activate, card 2654, loc hand, on joey: `p: 0` gives `card 2654 is not in that pile` and RED, `p: 1` gives GREEN.
+So `p` indexes the engine player directly there, and flipping it would have moved every correct joey activate cell
+to the other side - a false-red generator of exactly the kind that teaches a lane to distrust its own fixture.
+
+The rule: a disagreement between two call sites tells you they differ, never which one is wrong, and the cheaper
+fix can be the one that breaks the working path. Declare a different card in `hand[0]` and `hand[1]` on the same
+board and read which pile index holds which declaration, so the mapping is a fact before either line changes.
+
+## card_action: the print is the protection - do not add a lookup
+
+`card_action` resolves nothing by id. It acts on the declared zone, reads the zone word's index, and prints both
+index and id (`CARDACT before ... idx=%d id=%d`). That is why it cannot act on a same-id copy on the other side of
+the field, and why a cell that declares the wrong zone shows it in the log instead of turning green. Adding an id
+lookup to "make it consistent" with the other act kinds would remove that protection.
