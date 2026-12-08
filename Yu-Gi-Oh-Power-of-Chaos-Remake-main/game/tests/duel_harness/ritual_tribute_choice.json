@@ -32,7 +32,9 @@
     "card": 2904,
     "loc": "hand",
     "z": -1,
-    "list_picks": 2
+    "list_picks": [
+     2
+    ]
    },
    "expect": {
     "p0.field.0": 2510,
@@ -73,7 +75,9 @@
     "card": 2904,
     "loc": "hand",
     "z": -1,
-    "list_picks": 2
+    "list_picks": [
+     2
+    ]
    },
    "expect": {
     "p0.field.0": 0
