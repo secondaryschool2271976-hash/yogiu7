@@ -536,10 +536,20 @@ func _refresh_reward_buttons() -> void:
 		_admin_code_button.tooltip_text = Tips.text("admin_code", Assets.lang)
 		_admin_code_button.reset_size()
 	if is_instance_valid(_ydc_button):
-		_ydc_button.text = "📂 Import .YDC"
+		if Assets.lang == "a":
+			_ydc_button.text = "📂 استيراد YDC"
+		elif Assets.lang == "s":
+			_ydc_button.text = "📂 Importar .YDC"
+		else:
+			_ydc_button.text = "📂 Import .YDC"
 		_ydc_button.reset_size()
 	if is_instance_valid(_ydc_export_button):
-		_ydc_export_button.text = "📤 Export .YDC"
+		if Assets.lang == "a":
+			_ydc_export_button.text = "📤 تصدير YDC"
+		elif Assets.lang == "s":
+			_ydc_export_button.text = "📤 Exportar .YDC"
+		else:
+			_ydc_export_button.text = "📤 Export .YDC"
 		_ydc_export_button.reset_size()
 	if is_instance_valid(_card_test_button):
 		if Assets.lang == "a":
