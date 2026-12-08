@@ -1,0 +1,98 @@
+{
+ "scenarios": [
+  {
+   "name": "3206 Neo Bubbleman JOEY: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman",
+   "note": "Joey variant: the joey engine ignores `field` for monsters (its own warning: 'El motor nativo de Joey solo aplica mano y LP del escenario; se ignora field'), so the monster goes in with jplace and the S/T with jst_up. jst_up is TEST-ONLY by the harness's own comment: it proves the board, not the play - it does not prove a joey player could set or activate this card. The Skill Drain clause only asks whether a face-up 2644 exists, so the instrument fits, and no cell here claims the set or activation path.",
+   "jplace": [
+    {
+     "p": 0,
+     "card": 3206,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     2644
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "card": 2644,
+     "p": 0
+    }
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": false
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman JOEY CONTROL: the same board with no Skill Drain -> its name IS treated as Bubbleman",
+   "note": "Positive control for the cell above: without Skill Drain the same reader must read true, so a green above cannot be an empty board passing for the wrong reason.",
+   "jplace": [
+    {
+     "p": 0,
+     "card": 3206,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": true
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman JOEY: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card)",
+   "note": "Joey variant: the joey engine ignores `field` for monsters (its own warning: 'El motor nativo de Joey solo aplica mano y LP del escenario; se ignora field'), so the monster goes in with jplace and the S/T with jst_up. jst_up is TEST-ONLY by the harness's own comment: it proves the board, not the play - it does not prove a joey player could set or activate this card. The Skill Drain clause only asks whether a face-up 2644 exists, so the instrument fits, and no cell here claims the set or activation path. Skill Drain negates the effects of face-up monsters on the field; this summon is the card's own procedure from the hand whose cost is a real 2556, so the summon still happens. The joey adapter leaves its own dialog open after the summon (msg 268/269), which is not the card's prompt: allow_open_prompt is declared for that, and every assertion is read against the board after the summon.",
+   "jplace": [
+    {
+     "p": 0,
+     "card": 2556,
+     "zone": 3
+    }
+   ],
+   "hand": [
+    [
+     3206,
+     2607,
+     2644
+    ],
+    []
+   ],
+   "jst_up": [
+    {
+     "card": 2644,
+     "p": 0
+    }
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 3206,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:2607": true,
+    "p0.hand.has:3206": false
+   },
+   "allow_open_prompt": true
+  }
+ ]
+}
