@@ -54,28 +54,21 @@ def android_package_name(root=ROOT):
 def ci_version_name():
     """The CI's own version string, or "" outside CI (GitHub Actions sets GITHUB_RUN_NUMBER).
 
-    The number comes from game/tools/build_counter.txt through version_scheme.py, never from
-    the run number: GITHUB_RUN_NUMBER is shared by every workflow in the repository, which is
-    how a release once carried a label belonging to another workflow's run. The counter is
-    bumped in the release commit, so the tree that is tagged is the tree that names itself.
-
-    This is the string the game shows: core/build_info.gd reads res://build_version.txt, which
-    this file stamps into the stage, and the launcher footer prints the same text. The export
-    preset's version/name (APK manifest metadata) is still written by the workflow; if the two
-    ever need to agree, that is a separate change to the workflow, not to this stamp.
+    The string is decoded from game/tools/build_counter.txt by tools/build_android.py, which
+    runs in the unsanitized checkout and passes it down as BUILD_VERSION_NAME: this file is
+    copied into the sanitized source snapshot, which does not carry game/tools/. It is never
+    taken from the run number, because GITHUB_RUN_NUMBER is shared by every workflow in the
+    repository and once labelled a release with another workflow's run.
     """
     run = os.environ.get("GITHUB_RUN_NUMBER", "").strip()
     if not run.isdigit():
         return ""
-    # The project root is ROOT in CI and one directory down in a worktree of this repo, so the
-    # script is located rather than assumed.
-    scheme_dir = next((c / "game/tools" for c in Path(__file__).resolve().parents
-                       if (c / "game/tools/version_scheme.py").is_file()), None)
-    if scheme_dir is None:
-        raise RuntimeError("game/tools/version_scheme.py not found above tools/android/build_apk.py")
-    sys.path.insert(0, str(scheme_dir))
-    import version_scheme
-    return version_scheme.version_name(version_scheme.read_counter())
+    version = os.environ.get("BUILD_VERSION_NAME", "").strip()
+    if not version:
+        raise RuntimeError(
+            "BUILD_VERSION_NAME is empty: tools/build_android.py must pass the version decoded "
+            "from game/tools/build_counter.txt, so a build cannot ship an unlabelled APK")
+    return version
 
 
 CI_VERSION = ci_version_name()

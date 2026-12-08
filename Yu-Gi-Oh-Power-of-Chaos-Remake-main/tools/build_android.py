@@ -7,6 +7,7 @@ and the result is only a build check, never a release.
 """
 from __future__ import annotations
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -66,6 +67,18 @@ def build(cache: Path, out: Path, keystore: Path | None, custom_key: bool = Fals
     work.mkdir()
     java, sdk = java_home(), android_sdk()
     env = dict(os.environ, JAVA_HOME=str(java), PATH=str(java / "bin") + os.pathsep + os.environ["PATH"])
+    # The label comes from the counter in this checkout, not from GITHUB_RUN_NUMBER: the run
+    # number is shared by every workflow in the repository. It is decoded here because the
+    # source snapshot handed to build_apk.py is the sanitized one, which does not carry
+    # game/tools/ (the publication allowlist keeps it private).
+    scheme_path = ROOT / "game/tools/version_scheme.py"
+    if not scheme_path.is_file():
+        raise RuntimeError(f"missing {scheme_path}: the build has no version to stamp")
+    scheme_spec = importlib.util.spec_from_file_location("version_scheme", scheme_path)
+    scheme = importlib.util.module_from_spec(scheme_spec)
+    scheme_spec.loader.exec_module(scheme)
+    env["BUILD_VERSION_NAME"] = scheme.version_name(scheme.read_counter())
+    print(f"Version from counter: {env['BUILD_VERSION_NAME']}", flush=True)
     enforce_upstream_cert = not custom_key
     resolved_keystore = keystore.resolve()
     engine = install_engine(cache, android=True)
