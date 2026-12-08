@@ -2002,12 +2002,12 @@ above seen from the other side: a cell that tests a return-to-Deck effect must n
 `deck.has:3212` true, `field.0` empty, `field.1 == 2555`, no zone assertion for the summoned monster, and its `answers`
 declaration dropped because no window opens on that path.
 
-**And on the repair branch, 3212 is still unfalsifiable.** At `434ca10d` the cell no longer uses `deck_only`: it declares
-2555 in `deck_top`, puts 3212 on the field, and asserts `deck.has:3212` true. The default branch appends field entries as well
-as the `deck_only` branch does, so the harness still puts 3212 in the deck by construction and the assertion still cannot
-fail. The measurement that closed the cell - Spirit off zone 0, Avian at zone 1, Spirit on top, deck count 41 - is a real
-reading of the board, but it is not what the assertion tests. Before anyone records 3212 as closed, that cell needs an
-assertion the append cannot satisfy: the deck count, or the top of the deck.
+**3212 is closed, on a claim the append cannot satisfy.** The cell was rebuilt on `p0.decktop == 3212` with the board
+declaring 2555 on top of the deck: before, `decktop` was 2555 and the Spirit was on the field; now the Spirit leaves zone 0 and
+`decktop` is 3212, `asserted+3`, green, and it agrees with the plain filler reading (Avian at zone 1, deck count 41). A
+top-of-deck claim is the one shape the append cannot supply, because the append only ever adds copies to the pile, never to
+its top. Provenance: the rebuilt cell is not yet in the published tip `434ca10d`, where `hero19_b`'s cell still asserts only
+`deck.has:3212`; the closed status rests on the corpus lane's run and gets re-checked against the cell once it is pushed.
 
 **Version skew: the flaw is in the harness these numbers came from, and gone from the merged one.** The append is in both
 deck branches of `a8315e4e`, the build-100 harness every measurement in this document was read on (`:2597-2606` for
@@ -2034,9 +2034,12 @@ two cells in each leg7 file are inventory, not measurement.
 
 One measured cell is known to have had a pass supplied by the append, and it is a RED cell, not a green: `hero19_b`'s 3212,
 where 3212 was on the field and `deck_only` was `[2555, 2555]`, so the append is the only thing that put 3212 in the deck and
-`deck.has:3212` could not have failed. The cell was RED overall on its `field.0 == 2555` assertion. The two measured greens,
-the leg7 pair's executed cell, assert `deck.has:3501` where 3501 is declared in `deck_top` - a card legitimately in the deck -
-so their free pass comes from `deck_top` membership and not from the field append. **No measured green has yet been shown to
+`deck.has:3212` could not have failed. The cell was RED overall on its `field.0 == 2555` assertion. The leg7 pair's executed cell asserts `deck.has:3501` true where 3501 is declared in `deck_top`, and a `deck_top` card is
+appended to the deck once, so that half is a free pass from legitimate membership rather than from the field append; the same
+file's "battle_summons_three_knights" cell asserts the opposite (`deck.has:3501` false, the card summoned out of the deck),
+which is a real claim and not an append artifact. What defeats that pair is not either assertion but the files: their
+declarations are byte-identical, so a green name and a red name cover the same board and the pair has nothing to discriminate
+on. The corpus lane is surveying how many other pairs share that shape, because each one is a test that was never a test. **No measured green has yet been shown to
 depend on the append**, which is a claim about what has been demonstrated and not a claim that the corpus was safe.
 
 ### Re-measurement order on the merged harness, and what I expect to move
