@@ -3233,7 +3233,16 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		print("== SUPPLIED answers=%s list_picks=%s declare_picks=%s dlg_ans=%s list_ans=%s block_screen=%s :: this cell ANSWERS a prompt; an empty window in the log below does not mean the card never asked" % [str(_sup_a), str(_sup_lp), str(_sup_dp), _sup_dlg, _sup_la, ("%d frames" % _block_frames) if _block_decl else "-"])
 	_declare_picks = (sc.get("declare_picks", _dp_act.get("declare_picks", [])) as Array).duplicate()
 	_pick_ids = (sc.get("pick_ids", _dp_act.get("pick_ids", [])) as Array).duplicate()
-	_discard_pick = int(sc.get("discard_pick", _dp_act.get("discard_pick", 0)))
+	var _dp_raw = sc.get("discard_pick", _dp_act.get("discard_pick", 0))
+	_discard_picks.clear()
+	if _dp_raw is Array:
+		# One pick per TYPE-8 window, in the order the windows open: a card that raises the window once per hand
+		# (1071, 1256 in hot seat) needs a pick for each, and the two picks are from different hands.
+		for _v in _dp_raw:
+			_discard_picks.append(int(_v))
+		_discard_pick = int(_discard_picks[0]) if not _discard_picks.is_empty() else 0
+	else:
+		_discard_pick = int(_dp_raw)
 	if sc.has("prompt_pick") and not CustomDuelOps.is_joey(eng):
 		# Core: answer ask_pick prompts through the two-machine test hook (network role "solo" for player 0, no second machine).
 		var cp_label: String = str(sc["prompt_pick"])
@@ -8637,7 +8646,13 @@ func _answer(target, v: int) -> void:
 	# TYPE 8 is the engine's own hand-selection window: it has no buttons, and closing it with a number moves no
 	# card. The selection is a board click, so it is made here before the window is answered.
 	if not _dlg.is_empty() and int(_dlg.get("type", -1)) == 8:
-		_answer_type8(target)
+		# The window belongs to the player whose hand it is: f53f7e0(who, 0xb, 0) writes the owner to 0xa161b0 when
+		# the window opens, and the engine's own f578b00/f578be0 read that same word. Answering player 0's hand for a
+		# window raised for p1 took the card out of the wrong hand.
+		var who := 0
+		if target != null and target.get("m") != null:
+			who = int(target.m.u32(0xa161b0)) & 1
+		_answer_type8(target, who)
 		return
 	_log_prompt(target, "dlg")
 	_dlg_seen += 1
@@ -8646,12 +8661,14 @@ func _answer(target, v: int) -> void:
 
 
 ## Answers a TYPE-8 window ("Discard from your hand", msg 0xeb) the way the real window does: hover the hand slot,
-## press, and let the engine's own f578be0 consume the pick; the window is then answered 0. The engine asks ONLY
-## player 0 for this window (duel_port_n.f578da0 raises it when p == 0 and CPU-picks otherwise), so the hand read
-## here is player 0's and `discard_pick` names the card by id, not by slot.
-func _answer_type8(target) -> void:
+## press, and let the engine's own f578be0 consume the pick; the window is then answered 0. The window belongs to
+## `who` - the player stored at 0xa161b0 when it opened - so the hand read here is that player's and `discard_pick`
+## names the card by id, not by slot. A cell that raises the window once per hand (1071, 1256 in hot seat) declares
+## one pick per window as a list; an int keeps the old meaning and is used for every window.
+func _answer_type8(target, who: int = 0) -> void:
 	var ids: Array = []
 	var slot := -1
+	var pick: int = int(_discard_picks.pop_front()) if not _discard_picks.is_empty() else _discard_pick
 	if target == null or not target.has_method("f578be0"):
 		print("  !! TYPE8 discard window on an engine with no f578be0; answering it 0 with no selection")
 		guard_failures += 1
@@ -8661,25 +8678,25 @@ func _answer_type8(target) -> void:
 		_dlg_seen += 1
 		target.answer_dialog(0)
 		return
-	var hand_n: int = CustomDuelOps.pile_count(target, 0, 11)
+	var hand_n: int = CustomDuelOps.pile_count(target, who, 11)
 	for i in hand_n:
-		var idx: int = CustomDuelOps.pile_idx(target, 0, 11, i)
+		var idx: int = CustomDuelOps.pile_idx(target, who, 11, i)
 		var cid: int = CustomDuelOps.raw_id(target, idx) if idx != 0 else 0
 		ids.append(cid)
-		if _discard_pick != 0 and cid == _discard_pick:
+		if pick != 0 and cid == pick:
 			slot = i
-	if _discard_pick == 0:
+	if pick == 0:
 		_pump_gap({}, "type-8 discard window opened with no `discard_pick` declared; the engine picks the card, not the cell")
 		slot = 0
 	elif slot < 0:
-		print("  !! DISCARD_PICK %d is not in player 0's hand %s; no card selected, window answered 0" % [_discard_pick, str(ids)])
+		print("  !! DISCARD_PICK %d is not in player %d's hand %s; no card selected, window answered 0" % [pick, who, str(ids)])
 		guard_failures += 1
 		if _strict:
 			failures += 1
 	var done := false
 	if slot >= 0 and slot < hand_n:
-		var hover := {"p": 0, "loc": 11, "i": slot, "card": target.f5419b0(0, 11, slot)}
-		print("   TYPE8 discard: card %d at hand slot %d of %s" % [int(ids[slot]), slot, str(ids)])
+		var hover := {"p": who, "loc": 11, "i": slot, "card": target.f5419b0(who, 11, slot)}
+		print("   TYPE8 discard p%d: card %d at hand slot %d of %s" % [who, int(ids[slot]), slot, str(ids)])
 		for _k in 40:
 			target.set_frame_input(0x200, 0, hover, -1)
 			var complete: int = target.f578be0()
@@ -10428,6 +10445,9 @@ var _pick_ids: Array = []
 ## card at all (measured on 1256's flip: both hands identical). `_answer_type8` hovers this card's hand slot, presses
 ## and lets the engine consume the pick, the same frames duel_dialog_window._process gives it.
 var _discard_pick := 0
+## One pick per TYPE-8 window when the cell declares `discard_pick` as a list (the window opens once per hand).
+## Popped in window order; empty means every window uses `_discard_pick`.
+var _discard_picks: Array = []
 ## How many expect keys assert a HAND COUNT. The hand is 5 fillers off the front of the 40-card filler deck
 ## (2521/2522) plus the declared cards, so `p0.hand.count` is 5 + declared + the act's delta: it counts filler as
 ## well as the card, is not a fixed number, and can pass or fail for reasons that have nothing to do with the card

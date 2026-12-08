@@ -1,0 +1,59 @@
+{
+ "scenarios": [
+  {
+   "name": "oc1256 Rigras Leever, hot seat: one type-8 window per hand, each pick from its own hand",
+   "note": "Rigras Leever 1256 (FLIP: each player selects a card from the other's hand and discards it). Both discards run through the engine's own type-8 window (msg 0xeb). The first window is p0's and always opened; the second belongs to p1 and only opens once the f578c40 gate takes human_answers(p). The cell declares one pick per window (discard_pick [1520, 1081]) so each hand loses the card that was named for it.",
+   "hot_seat": true,
+   "hand": [
+    [
+     81,
+     1520,
+     3059
+    ],
+    [
+     1059,
+     1071,
+     1081
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 1256,
+      "zone": 0,
+      "c": 11
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "discard_pick": [
+    1520,
+    1081
+   ],
+   "act": {
+    "p": 0,
+    "z": 0,
+    "kind": "native_flip_summon",
+    "frames": 400,
+    "auto_dlg": true,
+    "jdlg": 0
+   },
+   "expect": {
+    "p0.grave.has:1520": true,
+    "p1.grave.has:1081": true,
+    "p0.grave.count": 1,
+    "p1.grave.count": 1
+   }
+  }
+ ]
+}

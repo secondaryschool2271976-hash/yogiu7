@@ -229,13 +229,16 @@ func f5787a0() -> int:
 func f578bd0() -> int:
 	return m.u8(0xa16101)
 
-## FUN_00578b00: selección humana de descarte con filtros de tipo y banderas.
+## FUN_00578b00: selección humana de descarte con filtros de tipo y banderas. La mano que se lee es la del
+## duenio de la ventana (0xa161b0, escrito por f53f7e0(who, 0xb, 0) al abrirla), no siempre la del jugador 0:
+## con who = 0 la cuenta, el indice y el descarte son los de antes, byte por byte.
 func f578b00(monster: int, mode: int, no_spell: int) -> int:
-	if m.u8(0xa11946) == 0:
+	var who := int(m.u32(0xa161b0)) & 1
+	if m.u8(0xa11946 + who * 0xd54) == 0:
 		return 1
-	if f57a060(1):
+	if f57a060(1 << (who << 4)):
 		var i := m.u32(0xa161ac)
-		var card := m.u32(0xa11fb8 + i * 4)
+		var card := m.u32(0xa11fb8 + who * 0xd54 + i * 4)
 		var valid := true
 		var typ := (f401a20(card & 0xfff) >> 20) & 31
 		if monster != 0 and typ > 20:
@@ -245,13 +248,13 @@ func f578b00(monster: int, mode: int, no_spell: int) -> int:
 		if card & 0x20000:
 			valid = false
 		if not (card & 0x40000) and valid and f579890():
-			f54e680(0, i, mode, 1)
+			f54e680(who, i, mode, 1)
 			return 1
 	return 0
 
 ## FUN_00578be0: descarta varias cartas seleccionadas por el humano.
 func f578be0() -> int:
-	if m.u8(0xa11946) == 0:
+	if m.u8(0xa11946 + (int(m.u32(0xa161b0)) & 1) * 0xd54) == 0:
 		return 1
 	match m.u8(0xa1617d):
 		0:
@@ -551,7 +554,7 @@ func f578c40(p: int, count: int, _unused: int, mode: int) -> int:
 			m.set_u8(0xa16100, 0)
 			m.set_u8(0xa16101, count)
 		1:
-			if f5720d0(p):
+			if f5720d0(p) or human_answers(p):
 				# Cursor a la mano y ventana de descarte (tipo 8) con el mensaje 0xeb.
 				f53f7e0(p, 0xb, 0)
 				f5417e0(0xeb)

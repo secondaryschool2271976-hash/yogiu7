@@ -1,0 +1,340 @@
+{
+ "scenarios": [
+  {
+   "name": "ALIAS row 0",
+   "record_only": "row-to-entry measurement pre/post fix: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     720,
+     673,
+     669,
+     670,
+     672,
+     3018,
+     958,
+     3083
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "list_picks": [
+    0
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "ALIAS row 1",
+   "record_only": "row-to-entry measurement pre/post fix: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     720,
+     673,
+     669,
+     670,
+     672,
+     3018,
+     958,
+     3083
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "list_picks": [
+    1
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "ALIAS row 2",
+   "record_only": "row-to-entry measurement pre/post fix: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     720,
+     673,
+     669,
+     670,
+     672,
+     3018,
+     958,
+     3083
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     2
+    ]
+   },
+   "list_picks": [
+    2
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "ALIAS row 3",
+   "record_only": "row-to-entry measurement pre/post fix: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     720,
+     673,
+     669,
+     670,
+     672,
+     3018,
+     958,
+     3083
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     3
+    ]
+   },
+   "list_picks": [
+    3
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "ALIAS row 4",
+   "record_only": "row-to-entry measurement pre/post fix: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     720,
+     673,
+     669,
+     670,
+     672,
+     3018,
+     958,
+     3083
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     4
+    ]
+   },
+   "list_picks": [
+    4
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "ALIAS row 5",
+   "record_only": "row-to-entry measurement pre/post fix: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     720,
+     673,
+     669,
+     670,
+     672,
+     3018,
+     958,
+     3083
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     5
+    ]
+   },
+   "list_picks": [
+    5
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "ALIAS row 6",
+   "record_only": "row-to-entry measurement pre/post fix: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     720,
+     673,
+     669,
+     670,
+     672,
+     3018,
+     958,
+     3083
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     6
+    ]
+   },
+   "list_picks": [
+    6
+   ],
+   "answers": [
+    1
+   ]
+  },
+  {
+   "name": "ALIAS row 7",
+   "record_only": "row-to-entry measurement pre/post fix: the hand after the pick is the record",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     720,
+     673,
+     669,
+     670,
+     672,
+     3018,
+     958,
+     3083
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1
+    ],
+    "list_picks": [
+     7
+    ]
+   },
+   "list_picks": [
+    7
+   ],
+   "answers": [
+    1
+   ]
+  }
+ ]
+}
