@@ -121,8 +121,8 @@
    },
    "choice_steps": 12,
    "note": "single GY target: choice path UNPROVEN",
-   "answers": [
-    1
+   "list_picks": [
+    0
    ]
   }
  ]
