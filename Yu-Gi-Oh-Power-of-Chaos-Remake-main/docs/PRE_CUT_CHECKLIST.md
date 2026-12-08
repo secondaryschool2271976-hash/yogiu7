@@ -19,29 +19,43 @@ run, and take the version off the run log. Do not invent a tag for a cut.
 
 ## The version, and why nothing in the tree is bumped
 
-The workflow's "Build Android APK" step computes both numbers and writes them into
-`game/build_version.txt`:
+The version comes from `GITHUB_RUN_NUMBER`, and three places take it from that one number:
 
 ```
-version/name = 0.48.<GITHUB_RUN_NUMBER>-custom-android
-version/code = max(1000 + GITHUB_RUN_NUMBER, unix_utc - 1700000000)
+version/name = 0.48.<GITHUB_RUN_NUMBER>-custom-android     -> export_presets.cfg (workflow)
+the same string                                           -> game/build_version.txt (build_apk.py)
+assets/build_info.json "version" = v<that string>          -> build_apk.py
 ```
 
-`core/build_info.gd` reads that file for the on-screen label. There is nothing to bump in
-the tree: `export_presets.cfg` and `project.godot` both still say `0.1.0-Abdo.135` /
-`96592054`, and those are only the fallback for a local run with no stamp.
+`core/build_info.gd` reads `build_version.txt` for the on-screen label and the update dialog,
+so the label, the dialog and the APK metadata are one string. `project.godot` and the presets
+still say `0.1.0-Abdo.135` / `96592054`; that is only the fallback for a local run with no
+stamp.
 
-Next cut, worked out at 2026-12-08 07:05 UTC (unix 1796713519): code **96,713,519**, name
-**0.48.<run>-custom-android**. Recompute at push time; the clock moves the code, the run
-number moves the name.
+**This did not work until 2026-12-08, and the checklist used to claim it did.** The workflow
+never wrote `build_version.txt`; only the export preset listed it. Build `448` shipped with no
+stamp, and so did `449`, which was published to `latest-build` at 07:35Z with
+`assets/build_info.json` still reading `v0.1.0-Abdo.135` - the label and the dialog agreed with
+each other and both were wrong. Two things now stop that:
 
-`build_version.txt` has to be listed in both export presets' `include_filter` or it does not
-exist inside the APK, and then every reader falls back to `0.1.0-Abdo.135`. That was the
-state of `448`: the shipped `assets/build_info.json` carries
-`{"version": "v0.1.0-Abdo.135", "android_version_code": 96706001}` and there is no
-`build_version.txt` in the archive. The `update-feed-version` branch fixes both the filter
-and `UpdateFeed.current_version`. After the next build, confirm with
-`unzip -l PowerOfChaos-Android.apk | grep build_version.txt`.
+- `tools/android/build_apk.py` writes `game/build_version.txt` into the staged project from
+  `GITHUB_RUN_NUMBER` before the export, and both presets list it in `include_filter`;
+- the same file calls `verify_version_stamp()` on the finished APK and **raises** unless the
+  stamp exists, equals the run's string, and `assets/build_info.json` names `v<same string>`.
+  A raise fails the Build step, and the workflow's publish step has no `if:`, so a failed gate
+  does not publish. `tools/tests/test_version_stamp.py` covers all four cases.
+
+Check it by hand the same way the gate does:
+
+```
+unzip -l PowerOfChaos-Android.apk | grep build_version.txt
+unzip -p PowerOfChaos-Android.apk assets/build_version.txt   # 0.48.<run>-custom-android
+unzip -p PowerOfChaos-Android.apk assets/build_info.json     # "version" must be v<same string>
+```
+
+One operational note: a change to `.github/workflows/` needs a token with `workflow` scope,
+and the token this lane holds does not have it (the push is rejected with that message). That
+is why the stamp and the gate live in `build_apk.py` and not in the workflow.
 
 ## Checklist, in the order it is run
 

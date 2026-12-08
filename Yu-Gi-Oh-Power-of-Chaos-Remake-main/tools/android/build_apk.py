@@ -22,7 +22,18 @@ PUBLIC_SIGNING_CERTIFICATE = "3ecec96acce26569c77445296b10dd182413957d794f9c8423
 
 
 def release_version(root=ROOT):
-    """PC release tag that this APK belongs to (application/config/version)."""
+    """Release tag this APK belongs to: the CI stamp when it exists, else application/config/version.
+
+    The CI writes game/build_version.txt (0.48.<run>-custom-android) before the export, and the
+    export preset ships it so the app can show its own version. Reading that file here keeps
+    build_info.json on the same string as the on-screen label; project.godot is only the
+    fallback for a local build with no stamp, and it is frozen at 0.1.0-Abdo.135.
+    """
+    stamp = root / "game/build_version.txt"
+    if stamp.is_file():
+        stamped = stamp.read_text(encoding="utf8").strip()
+        if stamped:
+            return "v" + stamped
     text = (root / "game/project.godot").read_text(encoding="utf8")
     return "v" + re.search(r'config/version="([^"]+)"', text).group(1)
 
@@ -40,7 +51,46 @@ def android_package_name(root=ROOT):
     return match.group(1) if match else "com.powerofchaos.arabic.edition"
 
 
-TAG = release_version()
+def ci_version_name():
+    """The CI's own version string, or "" outside CI (GitHub Actions sets GITHUB_RUN_NUMBER).
+
+    Same shape as the export preset's version/name, so the label, the dialog and the APK
+    metadata cannot disagree: the workflow writes the preset from that run number and this
+    function writes the stamp from the same one.
+    """
+    run = os.environ.get("GITHUB_RUN_NUMBER", "").strip()
+    return f"0.48.{run}-custom-android" if run.isdigit() else ""
+
+
+CI_VERSION = ci_version_name()
+def verify_version_stamp(apk, ci_version=None, tag=None):
+    """Refuse an APK whose own version stamp is missing or disagrees with its metadata.
+
+    A build whose label lies must not replace the one already published, so this raises
+    instead of warning: the caller turns that into a failed job and the publish step never
+    runs. Outside CI (no GITHUB_RUN_NUMBER) it only warns, because a local build has no
+    stamp and is never published.
+    """
+    ci_version = CI_VERSION if ci_version is None else ci_version
+    tag = TAG if tag is None else tag
+    with zipfile.ZipFile(apk) as archive:
+        stamps = [n for n in archive.namelist() if n.endswith("build_version.txt")]
+        if not ci_version:
+            if not stamps:
+                print("WARNING: no GITHUB_RUN_NUMBER and no stamp in the APK - this build carries no version", flush=True)
+            return
+        if not stamps:
+            raise RuntimeError("APK has no build_version.txt - refusing to ship a build whose label would lie")
+        stamped = archive.read(stamps[0]).decode("utf8").strip()
+        if stamped != ci_version:
+            raise RuntimeError(f"APK build_version.txt {stamped!r} != {ci_version!r} - refusing to ship")
+        shipped = json.loads(archive.read("assets/build_info.json").decode("utf8"))
+        if shipped.get("version") != tag:
+            raise RuntimeError(f"APK build_info.json version {shipped.get('version')!r} != {tag!r} - refusing to ship")
+    print(f"Version gate: {stamps[0]}={stamped!r} build_info.json version={shipped.get('version')!r}", flush=True)
+
+
+TAG = "v" + CI_VERSION if CI_VERSION else release_version()
 CODE = android_version_code()
 PACKAGE = android_package_name()
 # Optimized data, previous APKs and build evidence are unversioned; until main has its own
@@ -203,6 +253,11 @@ def main():
                                verify_signing_key(tools, args.previous_apk, args.debug_keystore))
     shutil.copytree(ROOT / "game", STAGE, ignore=shutil.ignore_patterns(
         ".godot", "tests", "temp", "artifacts", "unused", "*.uid", "share_smoke.gd"))
+    if CI_VERSION:
+        # core/build_info.gd reads this for the on-screen label, and the export preset ships
+        # it. Written here rather than by the workflow so it cannot drift from TAG above.
+        (STAGE / "build_version.txt").write_text(CI_VERSION, encoding="utf8", newline="\n")
+        print(f"Version stamp {STAGE / 'build_version.txt'} = {CI_VERSION}", flush=True)
     validation = OUT / f"v{CODE}-validation"
     validation.mkdir(exist_ok=True)
     # El empaquetado solo necesita Paths, sin arrancar los autoloads del juego.
@@ -268,6 +323,7 @@ def main():
     run([str(tools / "aapt.exe"), "dump", "badging", str(apk)], f"v{CODE}-package.log", cwd=OUT)
     with zipfile.ZipFile(apk) as archive:
         assert archive.testzip() is None
+        verify_version_stamp(apk)
         if args.engine_only:
             assert not any("bundled_data.pck" in n or n.startswith("assets/data/") for n in archive.namelist())
         else:
