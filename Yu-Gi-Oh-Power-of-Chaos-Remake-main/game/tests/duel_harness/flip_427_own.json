@@ -25,9 +25,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p1.hand.has:2901==true"
-   ]
+   "expect": {
+    "p1.hand.has:2901": true
+   }
   },
   {
    "name": "CONTROL 427 own GY: expecting the spell NOT returned (must fail)",
@@ -54,9 +54,9 @@
     "position": 1,
     "flip": 1
    },
-   "expect": [
-    "p1.hand.has:2901==false"
-   ],
+   "expect": {
+    "p1.hand.has:2901": false
+   },
    "expect_fail": true
   }
  ]
