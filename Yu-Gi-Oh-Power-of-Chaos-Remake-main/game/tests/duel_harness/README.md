@@ -85,6 +85,18 @@ silence. Run prompt scenarios as:
 
     xvfb-run -a <godot> --path game res://tests/duel_harness/duel_harness.tscn -- --data=/tmp/data --scenarios=...
 
+**!! ROUTE TRAP: a prompt raised inside `net_destroyed` is queued and drained without the harness answering it.**
+`net_destroyed` poses as the LOCAL machine of an online duel and answers through `CustomDuelOps.net_test_hook`,
+which only sees a window that reaches the hook with its options; a window raised inside that route can be drained by
+the drive loop with nobody answering it, and the cell then reads as a CARD FAILURE while the prompt was real.
+`native_destroy` opens the same prompts synchronously and the ordinary pump answers them. Measured cost: a lane lost
+a green to this before switching routes (2026-12-08). Until the pump is taught to answer prompts raised inside
+`net_destroyed`, do not write a windowed cell on that route: use `native_destroy`, or declare `answer` / `answers` /
+`pick_ids` / `list_picks` for `net_destroyed` and confirm the log NAMES the window it answered (`NET_DESTROYED ...`).
+A cell on that route whose log shows no answered window is measuring the harness, not the card. Affected:
+`net_destroyed`, and any act that poses as the network machine and answers via `net_test_hook`. NOT affected:
+`native_destroy`, `joey_native_destroy`, `battle_destroy_flow`.
+
 A scenario that needs a prompt declares it (`"needs_prompt": true`, or an act carrying `answers`, `expect_text`
 or `dlg_ans`) and now FAILS with its name when the display server is headless. When a scenario carries
 `answers` (0 = no, 1 = yes) and/or `list_picks` (row to mark in the engine's list window, default 0), the
