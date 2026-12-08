@@ -2067,6 +2067,35 @@ static func on_attack_declare(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 				var sy_i: int = CustomDuelOps.find_pile_index_by_id(duel, sy_p, CustomDuelOps.LOC_HAND, 3232)
 				if sy_i >= 0:
 					CustomDuelOps.special_summon_from_pile(duel, sy_p, CustomDuelOps.LOC_HAND, sy_i, sy_p, true, false))
+	# Elemental HERO Spirit of Neos (3212): "When an opponent's monster declares an attack: You can Special Summon this
+	# card from your hand in Defense Position, and if you do, it cannot be destroyed by battle." Owner is 1 - atk_p, the
+	# same shape as Spirit of Yubel above, plus the Defense Position and the battle-indestructible flag on the zone it
+	# lands in. Once per turn, slot 2: the Main Phase ignition (custom_effects_monsters_2.gd:537) and the "if Special
+	# Summoned" Deck search (:1139) are this card's other two effects and are separate once-per-turn entries.
+	# MEASURED 2026-12-08 with a probe cell that is not in the corpus: the harness's attack_declare op now calls
+	# CustomCardEffects.on_attack_declare, which reaches this layer, so a cell CAN fire a Monsters2 attack trigger.
+	# p1 declares a direct attack with 2561, p0 holds 3212 and "answers": [1] accepts the prompt: yugi and kaiba put
+	# 3212 on p0's field and the cell is green. joey stays red with the same probe and it is not settled whether that
+	# is this branch or the probe's player space, since a Joey cell writes its expect in engine player space and its
+	# declarations in adapter space.
+	var sn_p: int = 1 - atk_p
+	if CustomDuelOps.can_hopt(duel, sn_p, 3212, 2) and not CustomDuelOps.is_skill_drain_active(duel) \
+			and CustomDuelOps.find_pile_index_by_id(duel, sn_p, CustomDuelOps.LOC_HAND, 3212) >= 0 \
+			and CustomDuelOps.free_monster_zone(duel, sn_p) >= 0:
+		CustomDuelOps.ask_optional(duel, sn_p, CustomDuelOps.lang_text(
+			"بطل العناصر روح نيو: هل تريد استدعاءها استدعاء خاصا من يدك في وضع الدفاع؟",
+			"Espíritu de Neos: ¿Invocarla por Procedimiento Especial desde tu mano en Posición de Defensa?",
+			"Spirit of Neos: Special Summon this card from your hand in Defense Position?"),
+			func() -> void:
+				if not CustomDuelOps.can_hopt(duel, sn_p, 3212, 2):
+					return
+				CustomDuelOps.mark_hopt(duel, sn_p, 3212, 2)
+				var sn_i: int = CustomDuelOps.find_pile_index_by_id(duel, sn_p, CustomDuelOps.LOC_HAND, 3212)
+				if sn_i >= 0:
+					var sn_z: int = CustomDuelOps.special_summon_from_pile(duel, sn_p, CustomDuelOps.LOC_HAND, sn_i, sn_p, true, true)
+					if sn_z >= 0:
+						# "and if you do, it cannot be destroyed by battle": the flag on_damage_calc and the destroy path read.
+						CustomDuelOps.set_zflag_net(duel, sn_p, sn_z, "indest_battle", true))
 	return true
 
 
