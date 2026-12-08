@@ -28,10 +28,12 @@
     "z": 0,
     "how": "normal",
     "answers": [
-     1,
      1
     ],
     "declare_picks": [
+     1
+    ],
+    "list_picks": [
      1
     ]
    },
