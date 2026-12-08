@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "JOEY SET+ACTIVATE 2520 Book of Moon (native menu action, after turn-start arm)",
+   "name": "JOEY SET+ACTIVATE 2520 Book of Moon (native menu action, after turn-start arm)", "lang": "e",
    "hand": [
     [
      2520,
@@ -46,7 +46,7 @@
    "prompt_pick": "Vampire Lord (opponent's)  ATK 2000"
   },
   {
-   "name": "JOEY SET+ACTIVATE 2830 Book of Taiyou",
+   "name": "JOEY SET+ACTIVATE 2830 Book of Taiyou", "lang": "e",
    "hand": [
     [
      2830,
@@ -92,7 +92,7 @@
    "prompt_pick": "Amazoness Tiger (yours)  ATK 1100"
   },
   {
-   "name": "JOEY SET+ACTIVATE 2793 Book of Life",
+   "name": "JOEY SET+ACTIVATE 2793 Book of Life", "lang": "e",
    "hand": [
     [
      2793,
@@ -146,7 +146,7 @@
    "prompt_pick": "Zombie Tiger"
   },
   {
-   "name": "JOEY SET+ACTIVATE 2917 Hidden Spellbook",
+   "name": "JOEY SET+ACTIVATE 2917 Hidden Spellbook", "lang": "e",
    "hand": [
     [
      2917,

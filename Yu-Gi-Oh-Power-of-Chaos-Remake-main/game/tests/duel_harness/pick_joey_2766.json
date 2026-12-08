@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "JOEY 2766 Soul Demolition: activator picks the Spy",
+   "name": "JOEY 2766 Soul Demolition: activator picks the Spy", "lang": "e",
    "hand": [
     [
      2766,
@@ -53,7 +53,7 @@
    }
   },
   {
-   "name": "CONTROL 2766",
+   "name": "CONTROL 2766", "lang": "e",
    "hand": [
     [
      2766,

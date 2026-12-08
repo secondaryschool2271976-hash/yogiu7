@@ -141,7 +141,7 @@
    "expect_fail": true
   },
   {
-   "name": "OF-C human arm with both rows populated: P0's list holds both sides and takes his own Trap (prefer_highest false), P1's stays",
+   "name": "OF-C human arm with both rows populated: P0's list holds both sides and takes his own Trap (prefer_highest false), P1's stays", "lang": "e",
    "field": [
     [
      {
@@ -183,7 +183,7 @@
    "prompt_pick_any": true
   },
   {
-   "name": "CONTROL OF-C: expects P1's Trap to go instead (must fail)",
+   "name": "CONTROL OF-C: expects P1's Trap to go instead (must fail)", "lang": "e",
    "field": [
     [
      {

@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "2822 Assailant DECLARED BY INPUT (p_attack) with Necrovalley at LOC 10: the picker opens on Gaia, Gaia changes position",
+   "name": "2822 Assailant DECLARED BY INPUT (p_attack) with Necrovalley at LOC 10: the picker opens on Gaia, Gaia changes position", "lang": "e",
    "note": "Gravekeeper's Assailant (2822). Its handler is custom_effects_monsters_2.gd:1323 in on_attack_declare, gated on is_necrovalley_active, then choose_zone_then and a position change - so the field spell is a precondition, not decoration. Necrovalley is card 2846 and a field spell is zone 10 (LOC 10), which is where it now sits; the original fixture put 2846 in zone 5, a monster zone, where it never landed, so the gate could never be satisfied and every cell measured a picker that could never open. LEFT: p_attack, the attack declared by touching 2822 (no write to 0xa13408/0f/10/04). RIGHT: the original ai_battle act as the negative control. The fixture answers the picker, so these prove what the client does with an answer; the PROMPT OPTIONS line is what proves the card asks. The claim here is the pick: the picker opens on the two face-up monsters and the picked one changes position. ",
    "hand": [
     [
@@ -67,7 +67,7 @@
    }
   },
   {
-   "name": "CONTROL 2822 Assailant: the same board through ai_battle's scored pick path, no touch on 2822 - same outcome",
+   "name": "CONTROL 2822 Assailant: the same board through ai_battle's scored pick path, no touch on 2822 - same outcome", "lang": "e",
    "note": "Gravekeeper's Assailant (2822). Its handler is custom_effects_monsters_2.gd:1323 in on_attack_declare, gated on is_necrovalley_active, then choose_zone_then and a position change - so the field spell is a precondition, not decoration. Necrovalley is card 2846 and a field spell is zone 10 (LOC 10), which is where it now sits; the original fixture put 2846 in zone 5, a monster zone, where it never landed, so the gate could never be satisfied and every cell measured a picker that could never open. LEFT: p_attack, the attack declared by touching 2822 (no write to 0xa13408/0f/10/04). RIGHT: the original ai_battle act as the negative control. The fixture answers the picker, so these prove what the client does with an answer; the PROMPT OPTIONS line is what proves the card asks. The claim here is the pick: the picker opens on the two face-up monsters and the picked one changes position. ",
    "hand": [
     [
@@ -146,7 +146,7 @@
    }
   },
   {
-   "name": "FALSE CONTROL 2822: the input-declared cell with Gaia's position claimed unchanged (must fail)",
+   "name": "FALSE CONTROL 2822: the input-declared cell with Gaia's position claimed unchanged (must fail)", "lang": "e",
    "note": "Gravekeeper's Assailant (2822). Its handler is custom_effects_monsters_2.gd:1323 in on_attack_declare, gated on is_necrovalley_active, then choose_zone_then and a position change - so the field spell is a precondition, not decoration. Necrovalley is card 2846 and a field spell is zone 10 (LOC 10), which is where it now sits; the original fixture put 2846 in zone 5, a monster zone, where it never landed, so the gate could never be satisfied and every cell measured a picker that could never open. LEFT: p_attack, the attack declared by touching 2822 (no write to 0xa13408/0f/10/04). RIGHT: the original ai_battle act as the negative control. The fixture answers the picker, so these prove what the client does with an answer; the PROMPT OPTIONS line is what proves the card asks.",
    "expect_fail": true,
    "hand": [

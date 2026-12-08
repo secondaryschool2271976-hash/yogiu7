@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "leg7k_3512_unaffected_by_effect_destroy",
+   "name": "leg7k_3512_unaffected_by_effect_destroy", "lang": "e",
    "field": [
     [
      {
@@ -45,7 +45,7 @@
    ]
   },
   {
-   "name": "leg7k_3512_control_other_monster_destroyed_same_board",
+   "name": "leg7k_3512_control_other_monster_destroyed_same_board", "lang": "e",
    "field": [
     [
      {

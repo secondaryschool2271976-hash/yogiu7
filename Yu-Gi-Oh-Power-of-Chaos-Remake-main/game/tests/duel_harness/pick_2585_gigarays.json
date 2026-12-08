@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "2585 Gigarays Gandora: one combined field+hand list; picking two HAND monsters keeps the field monster (old code sent the field monster first)",
+   "name": "2585 Gigarays Gandora: one combined field+hand list; picking two HAND monsters keeps the field monster (old code sent the field monster first)", "lang": "e",
    "hand": [[2585, 2820, 2000], []],
    "field": [[{"card": 2708, "zone": 0, "c": 0}], []],
    "prompt_pick": "(hand)",
@@ -11,7 +11,7 @@
    "expect": {"p0.field.0": 2708, "p0.grave.has:2820": true, "p0.grave.has:2000": true}
   },
   {
-   "name": "CONTROL 2585: expects the field monster in the GY (the old automatic result) (must fail)",
+   "name": "CONTROL 2585: expects the field monster in the GY (the old automatic result) (must fail)", "lang": "e",
    "hand": [[2585, 2820, 2000], []],
    "field": [[{"card": 2708, "zone": 0, "c": 0}], []],
    "prompt_pick": "(hand)",

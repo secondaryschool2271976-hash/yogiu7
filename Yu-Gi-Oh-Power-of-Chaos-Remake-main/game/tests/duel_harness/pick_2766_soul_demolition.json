@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "2766 Soul Demolition: the activator picks which monster leaves the opponent's GY (Spy, not the highest ATK)",
+   "name": "2766 Soul Demolition: the activator picks which monster leaves the opponent's GY (Spy, not the highest ATK)", "lang": "e",
    "field": [[{"card": 2708, "zone": 0, "c": 0}, {"card": 2766, "zone": 5, "c": 0}], []],
    "grave": [[], [2000, 2820]],
    "prompt_pick": "Gravekeeper",
@@ -11,7 +11,7 @@
    "expect": {"p0.lp": 7500, "p1.grave.has:2820": false, "p1.grave.has:2000": true, "p1.banish.has:2820": true}
   },
   {
-   "name": "CONTROL 2766: expects the highest ATK card (Blue-Eyes) banished instead (must fail)",
+   "name": "CONTROL 2766: expects the highest ATK card (Blue-Eyes) banished instead (must fail)", "lang": "e",
    "field": [[{"card": 2708, "zone": 0, "c": 0}, {"card": 2766, "zone": 5, "c": 0}], []],
    "grave": [[], [2000, 2820]],
    "prompt_pick": "Gravekeeper",

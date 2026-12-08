@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "JOEY 2520 Book of Moon: picked opp monster goes face-down",
+   "name": "JOEY 2520 Book of Moon: picked opp monster goes face-down", "lang": "e",
    "hand": [
     [
      2520,
@@ -36,7 +36,7 @@
    }
   },
   {
-   "name": "JOEY 2830 Book of Taiyou: picked own face-down monster flips face-up attack",
+   "name": "JOEY 2830 Book of Taiyou: picked own face-down monster flips face-up attack", "lang": "e",
    "hand": [
     [
      2830,
@@ -73,7 +73,7 @@
    }
   },
   {
-   "name": "JOEY 2793 Book of Life: revive picked zombie, banish opp GY monster",
+   "name": "JOEY 2793 Book of Life: revive picked zombie, banish opp GY monster", "lang": "e",
    "hand": [
     [
      2793,
@@ -119,7 +119,7 @@
    }
   },
   {
-   "name": "JOEY 2917 Hidden Spellbook: shuffle 2 picked spells into deck",
+   "name": "JOEY 2917 Hidden Spellbook: shuffle 2 picked spells into deck", "lang": "e",
    "hand": [
     [
      2917,
