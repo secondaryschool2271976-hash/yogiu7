@@ -97,3 +97,10 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 					turn_left = AUTO_RETRY_TURN_SEC
 	if stall_elapsed >= STALL_SEC or wait_stuck >= STALL_SEC:
 		opponent_stalled = true
+
+## Reclamacion de abandono que llega del rival: hoy se acepta siempre y el que la recibe pierde.
+## `claim` = lo que declaro el rival (1 = "creo que tienes el turno", 0 = "creo que me debes una
+## respuesta"), -1 = aviso de una compilacion antigua sin datos. Extraido aqui, sin cambiar la
+## conducta, para poder medir la regla en un test.
+static func accept_forfeit_claim(claim: int, turn_owner: int, net_waiting: bool) -> bool:
+	return true
