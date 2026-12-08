@@ -78,10 +78,12 @@ def cells(lines):
         yield cur
 
 
-def scan(path):
+def scan(path, tally=None):
     out = []
     with open(path, encoding="utf-8", errors="replace") as fh:
         for cell in cells(fh.read().splitlines()):
+            if tally is not None:
+                tally["cells"] += 1
             body = cell["lines"]
             sup = [ln for ln in body if SUPPLIED.match(ln)]
             declared = None
@@ -91,9 +93,13 @@ def scan(path):
                     declared = m.group(1)
             if declared is None:
                 continue
+            if tally is not None:
+                tally["declaring"] += 1
             has_dialog = _any(DIALOG_SHAPES, body)
             has_list = _any(LIST_SHAPES, body)
             if has_dialog:
+                if tally is not None:
+                    tally["met"] += 1
                 continue
             out.append((("WEAK" if has_list else "STRONG"), cell["name"], declared))
     return out
@@ -104,8 +110,9 @@ def main(argv):
         print(__doc__)
         return 2
     total = strong = weak = 0
+    tally = {"cells": 0, "declaring": 0, "met": 0}
     for path in argv[1:]:
-        hits = scan(path)
+        hits = scan(path, tally)
         if not hits:
             continue
         for tier, name, val in hits:
@@ -114,6 +121,8 @@ def main(argv):
             weak += 1 if tier == "WEAK" else 0
             print("%-8s %s :: %s (declares dlg_ans=%s)" % (tier, path.split("/")[-1], name, val))
     print("== SCAN cells_declaring_an_unopened_dialog=%d strong=%d weak=%d (files=%d)" % (total, strong, weak, len(argv) - 1))
+    print("== DENOM cells_scanned=%d cells_declaring_dlg_ans=%d cells_where_a_dialog_was_met=%d flagged=%d (files=%d)"
+          % (tally["cells"], tally["declaring"], tally["met"], total, len(argv) - 1))
     return 0
 
 
