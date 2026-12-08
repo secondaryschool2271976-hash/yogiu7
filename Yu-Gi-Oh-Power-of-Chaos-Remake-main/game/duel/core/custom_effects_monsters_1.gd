@@ -330,8 +330,6 @@ static func _gigarays_cost(duel, p: int, loc: int, slot: int, cid: int) -> int:
 static func _summon_after_cost(duel, p: int, loc: int, slot: int, cid: int) -> int:
 	var go := func() -> int:
 		var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-		if sz >= 0:
-			on_summon_or_flip(duel, p, sz, cid, "special")
 		return sz
 	if not CustomDuelOps.is_joey(duel):
 		return int(go.call())
@@ -349,14 +347,10 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			for req in [2500, 2501, 2502]:
 				CustomDuelOps.tribute_zone(duel, p, CustomDuelOps.find_zone_of_id(duel, p, req, true))
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2508: # Armed Dragon LV10
 			CustomDuelOps.tribute_zone(duel, p, CustomDuelOps.find_zone_of_id(duel, p, 2512, true))
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2509: # Armed Dragon LV10 White
 			# Coste: "Armed Dragon" del campo y/o Cementerio con Niveles que sumen 10. Si hay mas de
@@ -378,8 +372,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			CustomDuelOps.banish_zone(duel, p, hamon)
 			CustomDuelOps.banish_zone(duel, p, raviel)
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2515, 2527, 2528:
 			# Cost "banish 1 LIGHT and 1 DARK monster from your GY": the player picks each one.
@@ -406,13 +398,9 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 		2518:
 			CustomDuelOps.tribute_zone(duel, p, CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_BEUD, true))
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2531, 2556, 2668:
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2535: # Nachster
 			var n_pred := func(d, idx, s): return s != slot and CustomDuelOps.is_monster(d, idx)
@@ -425,8 +413,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				var new_slot: int = slot - 1 if pick < slot else slot
 				CustomDuelOps.discard_hand_slot(duel, p, pick, 1)
 				var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, new_slot, p, true, false)
-				if nz >= 0:
-					on_summon_or_flip(duel, p, nz, cid, "special")
 			if CustomDuelOps.ask_hand_pick(duel, p, CustomDuelOps.lang_text("اختر الوحش الذي ستتخلص منه", "Elige el monstruo que descartar", "Choose the monster to discard"), n_pred, n_done):
 				return -1
 			n_done.call(di)
@@ -456,8 +442,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				return -1
 			CustomDuelOps.tribute_zone(duel, p, tz)
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2575: # Exodius
 			for i in range(CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE) - 1, -1, -1):
@@ -466,14 +450,10 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 					CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, i, p, CustomDuelOps.LOC_DECK)
 			CustomDuelOps.shuffle_deck(duel, p)
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2582: # Gandora-G
 			CustomDuelOps.mark_hopt(duel, p, 2582)
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2585: # Gigarays Gandora
 			# Cost: send 2 other monsters from your hand and/or field to the GY. The player picks both from ONE list
@@ -502,8 +482,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var ei = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, 2538)
 			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_FUSION, ei)
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2624, 2625:
 			# Cost: Tribute 3 monsters. The player picks them one by one (it used to take the first three zones).
@@ -554,8 +532,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if not rd_paid[0]:
 				return -1
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2635, 2639:
 			var need_race = 18 if cid == 2635 else 15
@@ -566,8 +542,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if not sm_paid[0]:
 				return -1
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2648:
 			# Cost: Tribute 2 Level 6 or higher Spellcasters. The player picks them (it used to take the first two).
@@ -657,8 +631,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				if wk6_slot < 0:
 					wk6_slot = int(wk6["slot"])
 				var z = CustomDuelOps.special_summon_from_pile(duel, p, wk6_loc, wk6_slot, p, true, false)
-				if z >= 0:
-					on_summon_or_flip(duel, p, z, cid, "special")
 				return z
 			wk6["tail"] = wk6_tail
 			var pred_gy = func(d, idx, i):
@@ -712,8 +684,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				if mz >= 0:
 					CustomDuelOps.banish_zone(duel, p, mz)
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2706: # Gradius' Option
 			var gz = CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_GRADIUS, true)
@@ -3368,8 +3338,6 @@ static func _armed_white_finish(duel, p: int, cid: int, loc: int, slot: int, com
 		else:
 			CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, int(step["idx"]))
 	var z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-	if z >= 0:
-		on_summon_or_flip(duel, p, z, cid, "special")
 	return z
 
 
