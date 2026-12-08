@@ -378,3 +378,14 @@ marked blocked on "no attack-count mechanism", and that was WRONG. CustomEffects
 multi_atk_n flag pair, for multi_atk_2, for extra_atk_grant and for attack_all_turn. A card that "can attack
 twice" is a line in that list plus a row, not a new subsystem. Check a claimed missing mechanism against the
 function that would read it before writing "blocked" in this table.
+
+## 10. THE INDEX AND ID COLUMNS IN SECTION 9 ARE NOT ALLOCATIONS (2026-12-08)
+
+Do not write a row from the index/internal_id columns in section 9. Two lanes read the same live file on the same
+day, both saw 3702 free, and both wrote it - the field-spell lane for Dark City at Midnight and this lane for
+Knuckle Sword. Knuckle Sword was renumbered to 3703 (commit aeb5cd49). The numbers in section 9 were a first pass
+taken from the live file and they carry the same blind spot.
+
+RULE: ask the parent for the internal_id AND the pool index before writing a row. One list, held centrally,
+because parallel branches cannot see each other's rows. While waiting, work on handlers and cells for cards whose
+rows already exist - that part does not touch the id space.
