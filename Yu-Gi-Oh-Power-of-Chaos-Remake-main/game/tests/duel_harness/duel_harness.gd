@@ -2163,10 +2163,16 @@ func _run() -> void:
 		if _strict:
 			failures += 1
 	elif _asserted == 0 and _controls == 0 and ran > 0 and _wrong_dialect.size() + _sc_unasserted_cells < ran:
-		print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
-		guard_failures += 1
-		if _strict:
-			failures += 1
+		if _sc_record >= ran:
+			# Every executed cell is record-only by its own marker, so there was nothing to assert: that is the
+			# record-only family doing its job, not a file whose assertions went missing. Charging the guard here
+			# made an all-record file exit 1 while the trailer said record=N record_red=0 - a red with no finding.
+			print("  .. NO ASSERTIONS BY DESIGN: all %d executed cell(s) are record-only, so there was nothing to assert (not a NOTHING-ASSERTED failure)" % ran)
+		else:
+			print("  !! NOTHING ASSERTED: %d scenario(s) executed but not one expect/expect_can was checked" % ran)
+			guard_failures += 1
+			if _strict:
+				failures += 1
 	var _not_run: Array[String] = []
 	for _n in _declared_names:
 		if not (_n in _seen):
