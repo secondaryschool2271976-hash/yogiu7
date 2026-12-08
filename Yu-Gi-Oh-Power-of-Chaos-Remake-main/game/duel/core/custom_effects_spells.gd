@@ -285,10 +285,21 @@ static func _hero_gy_normals(duel, p: int) -> Array:
 const MASKED_HERO_IDS := [3685, 3686]
 
 
+## A Masked HERO is identified by its card, not by a hand-written pair. MASKED_HERO_IDS was [3685, 3686] -
+## Divine Wind (WIND) and Vapor (WATER) - so Mask Change offered a target only for the two Attributes whoever
+## wrote it had tested, while 3625 Dian (EARTH) and 3660 Goka (FIRE) sat in the Extra Deck unreachable. The pool
+## also holds Masked HERO main-deck monsters (3249 Dusk Crow, 3256 Furnace) which can never be in the Extra Deck,
+## and this is only ever called while walking the Extra Deck pile, so pile membership already excludes them.
+## NONE of these may ever get a row in ExtraCardEffects.EXTRA_FUSION_RECIPES: their text requires Mask Change as
+## the route, so a recipe row would let Polymerization make a card its own text forbids.
+static func _masked_hero_here(duel, idx: int) -> bool:
+	return CustomDuelOps.card_name(duel, CustomDuelOps.raw_id(duel, idx)).begins_with("Masked HERO")
+
+
 static func _mc_fusion_index(duel, p: int, attr: int) -> int:
 	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
 		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, i)
-		if idx != 0 and CustomDuelOps.raw_id(duel, idx) in MASKED_HERO_IDS and CustomDuelOps.monster_attr(duel, idx) == attr:
+		if idx != 0 and _masked_hero_here(duel, idx) and CustomDuelOps.monster_attr(duel, idx) == attr:
 			return i
 	return -1
 
@@ -310,7 +321,7 @@ static func _mc_targets(duel, p: int) -> Array:
 static func _mc2_fusion_index(duel, p: int, attr: int, lvl: int) -> int:
 	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
 		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, i)
-		if idx != 0 and CustomDuelOps.raw_id(duel, idx) in MASKED_HERO_IDS \
+		if idx != 0 and _masked_hero_here(duel, idx) \
 				and CustomDuelOps.monster_attr(duel, idx) == attr and CustomDuelOps.monster_level(duel, idx) > lvl:
 			return i
 	return -1
