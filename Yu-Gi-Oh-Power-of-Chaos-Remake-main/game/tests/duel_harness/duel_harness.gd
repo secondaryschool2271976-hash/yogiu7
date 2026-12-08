@@ -628,7 +628,11 @@ func _pf_load_pack_ids() -> void:
 	if typeof(probe) != TYPE_DICTIONARY or (probe as Dictionary).is_empty():
 		if CardDB.has_method("load_db"):
 			CardDB.load_db()
-	for i in range(0, 4000):
+	# The walk starts at 1, not 0: the base table carries one row with internal_id 0 (index 816, the
+	# Blue-Eyes entry keyed by password 89631139), and CardDB resolves it. No cell can reference it -
+	# id-declaration checks skip k <= 0 - so counting it here only made this line disagree with the
+	# pre-flight's own id-file count by one (1950 vs 1949). Count what can be declared.
+	for i in range(1, 4000):
 		var c: Variant = CardDB.by_id(i)
 		if typeof(c) == TYPE_DICTIONARY and not (c as Dictionary).is_empty():
 			_pf_pack_ids[i] = true
