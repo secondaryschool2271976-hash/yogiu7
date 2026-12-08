@@ -1425,6 +1425,43 @@ lives on.
 **Provenance.** Harness `a8315e4e`, tree `origin/build-100` at `6053f299`. The card ids the claim runs through, 3223 and
 2555, are both in the loaded pack (1924-3696), so the claim does not rest on unnamed cards.
 
+## 26. The act that imitates a battle destroy and never runs the hook the battle runs
+
+The harness has an act key `battle_destroy`. It is handled at `tests/duel_harness/duel_harness.gd:6388` and its body
+calls `eng._m_battle_destroy(...)` at `:6398`. That call never reaches `CustomCardEffects.on_destroyed`. The real battle
+path does: `duel/core/duel_port_m.gd:1446` and `:1450` call `CustomCardEffects.on_destroyed(self, p, atk_raw, true,
+false)` - `by_battle = true` - for the attacker and the defender respectively.
+
+**Measured** (the pile-pick lane, 2026-12-08; I did not re-measure it). Clean board, the act alone: 3038 stayed on the
+field, the graveyard stayed empty, no hook fired, and the two arms of the comparison were identical - a card with a
+destroyed-by-battle effect produced exactly the board of a card with none. A cell cannot tell those two apart, which is
+the definition of a green from an absence.
+
+**What that costs.** Every cell that has claimed a destroyed-by-battle effect through this act has been measuring an act
+that does not run the product hook at all. The shipped `audit_battle_destroy.json` cells assert only the ATK change, so
+they are honest about what they assert - but the act cannot support a destroyed-by-battle claim, and a future cell that
+tried would read whatever the board happened to hold.
+
+**The removal half is missing too.** `_m_battle_destroy` does not take the defender off the field either: 1255 is still
+on the field at `BD after` in the shipped cells, and 3038 stayed in its zone through the bounce. So the removal half of
+any battle-destroy claim is unmeasured until something drives a real battle.
+
+**What the lane did instead, and why it is the right shape.** It added a separate act key, `destroyed_hook`, which calls
+the same product hook with `by_battle = true` and prints a line saying the harness called it, not the battle path. With
+it, 3038's block runs and bounces, and the control that flips one fact - destroying the 37 monster instead - moves
+nothing. That is a real measurement with a stated route. The recommendation is that shape, not a silent repair of
+`battle_destroy`: an act that announces itself can be reviewed, while a silent fix makes the provenance of every cell
+that already used the act unknowable, and there is no way to tell afterwards which cells were measured before it.
+
+**Rule.** An act key that imitates an engine path must run the same hook the engine runs, or say in its own output that
+it does not. "Close enough to the real path" is the failure mode this whole document is about: the act looked like a
+battle destroy, printed like one, and skipped the one call the product cares about.
+
+**Provenance.** Measured by the pile-pick lane on 2026-12-08; harness `a8315e4e`, tree `origin/build-100` at `6053f299`.
+The four line numbers above were read on that tree. Card 3038 is inside the loaded pack (1924-3696) so the effect arm
+resolves; card 1255 is below 1924 and the pack cannot name it, so the "still on the field at BD after" half rests on an
+unnamed id and should be re-read on a named board before it is quoted as a removal finding.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
