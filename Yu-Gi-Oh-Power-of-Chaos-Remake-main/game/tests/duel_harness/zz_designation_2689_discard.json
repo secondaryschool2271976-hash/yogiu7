@@ -1,0 +1,239 @@
+{
+ "scenarios": [
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): row 1 of the hand named -> 81 goes to the GY and leaves the hand",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2689,
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false,
+    "p1.field.6": 0,
+    "p1.field.5": 1045
+   }
+  },
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): same board and same row named again -> must match",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false
+   }
+  },
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): CONTROL one fact flipped (row 1 named, the cell claims 81 stayed in hand): must go red",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": false,
+    "p0.hand.has:81": true
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): row 2 of the hand named instead -> 81 is NOT discarded, it stays in the hand",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": false,
+    "p0.hand.has:81": true
+   }
+  },
+  {
+   "name": "2689 PICK IS THE DISCARD COST (destroy target has one candidate and auto-resolves): CONTROL row 2 named, the cell claims 81 was the discard: must go red",
+   "phase": 2,
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2689,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1045,
+      "zone": 5,
+      "c": 1
+     },
+     {
+      "card": 1178,
+      "zone": 6,
+      "c": 1
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2689,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.grave.has:81": true,
+    "p0.hand.has:81": false
+   },
+   "expect_fail": true
+  }
+ ]
+}
