@@ -75,6 +75,13 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 			response_wait = 0.0
 			opponent_turn_left = maxf(0.0, opponent_turn_left - delta)
 			stall_elapsed += delta
+	elif local_prompt_open:
+		# Aviso abierto con MI turno: se responde al mismo tope que la ventana del rival (25 s) y no
+		# al agotarse mi reloj de turno (120 s), que llega despues de su reclamacion de abandono
+		# (130 s). Sin esto la respuesta no llega nunca a tiempo y el que espera pierde.
+		response_wait += delta
+		if response_wait >= RESPONSE_LIMIT_SEC:
+			auto_decline = true
 	else:
 		response_wait = 0.0
 		if net_waiting and not local_prompt_open and not auto_ending:
@@ -97,3 +104,19 @@ func step(delta: float, owner: int, local_prompt_open: bool, net_waiting: bool,
 					turn_left = AUTO_RETRY_TURN_SEC
 	if stall_elapsed >= STALL_SEC or wait_stuck >= STALL_SEC:
 		opponent_stalled = true
+
+## Reclamacion de abandono que llega del rival: hoy se acepta siempre y el que la recibe pierde.
+## `claim` = lo que declaro el rival (1 = "creo que tienes el turno", 0 = "creo que me debes una
+## respuesta"), -1 = aviso de una compilacion antigua sin datos. Extraido aqui, sin cambiar la
+## conducta, para poder medir la regla en un test.
+static func accept_forfeit_claim(claim: int, turn_owner: int, net_waiting: bool) -> bool:
+	if claim < 0:
+		# Aviso de una compilacion antigua, sin datos: se acepta como antes.
+		return true
+	if turn_owner != 0:
+		# El turno es suyo: yo estoy esperando, no retengo nada. Su aviso no me acusa a mi.
+		return false
+	if net_waiting:
+		# Tengo el turno pero mi motor espera su respuesta: el que debe mover es el.
+		return false
+	return true

@@ -105,6 +105,15 @@ static func settle_forfeit(token: int, lost: bool) -> void:
 	_score(RankedPoints.LOSS if lost else RankedPoints.WIN, session_pool())
 
 
+## Empate en red: el duelo se cerro en tablas por un aviso de abandono que no cuadraba con el
+## estado del que lo recibio. Tablas para los dos: ni victoria ni derrota a ninguno.
+static func settle_draw(token: int) -> void:
+	if not active() or token == _last_token:
+		return
+	_last_token = token
+	_score(RankedPoints.DRAW, session_pool())
+
+
 static func _await_peer(mine: int, pool: String) -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	var waited := 0.0

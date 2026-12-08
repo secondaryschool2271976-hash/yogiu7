@@ -530,11 +530,14 @@ func _process(_delta: float) -> void:
 		_start_result()
 		return
 	if steps == 0:
-		if _lan and (not Lan._incoming.is_empty() or _press_bits != 0):
+		# Una respuesta automatica pendiente tiene que avanzar el motor aunque no llegue nada del
+		# rival: si no, el bucle sale antes de aplicarla y el aviso se queda abierto hasta que el
+		# otro lado reclama abandono.
+		if _lan and (not Lan._incoming.is_empty() or _press_bits != 0 or _online_resp_auto_decline or _online_auto_ending):
 			steps = 1
 		else:
 			return
-	if _online_resp_auto_decline and (_duel.m.u16(0xa133f2) & 1) != 0:
+	if _online_resp_auto_decline:
 		_press_bits = 0
 		_online_step_auto_end(steps, true)
 		return
@@ -1415,33 +1418,27 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 			return
 		var dtype := int(_duel.dialog_open.get("type", 0))
 		if dtype in [8, 9]:
+			# Tipos 8 y 9 no tienen botones: la unica salida legitima es consumir los descartes
+			# (0xa16101) o las estrellas (0xa15fe1). Con la ventana abierta el motor esta parado en
+			# f540db0, asi que set_frame_input no llega a nadie: hay que llamar a la misma rutina
+			# que la ventana real llama desde su clic (duel_dialog_window.gd:413), f578be0 para el 8
+			# y f56b290 para el 9, con el cursor escrito en 0xa161a4/a8/ac.
+			var who := int(_duel.m.u32(0xa161b0)) & 1
+			var hand_n := _duel.m.u8(DuelMem.pl(who) + 2)
 			var hover := {}
-			var press := 0x200 if (_online_auto_tick & 1) == 1 else 0
-			if dtype == 8:
-				var hand_n := _duel.m.u8(DuelMem.pl(0) + 2)
-				if hand_n > 0:
-					var slot := (_online_auto_tick >> 1) % hand_n
-					hover = {"p": 0, "loc": 11, "i": slot, "card": _safe_slot_card(0, 11, slot)}
-				else:
-					var z := (_online_auto_tick >> 1) % 10
-					var loc := 0 if z < 5 else 5
-					var idx := z if z < 5 else z - 5
-					hover = {"p": 0, "loc": loc, "i": idx, "card": _safe_slot_card(0, loc, idx)}
-			else:
-				press = 0x100 if (_online_auto_tick & 1) == 1 else 0
-			for _i in range(steps):
-				if _lan:
-					Lan._poll()
-				_duel.set_frame_input(press, 0, hover, -1)
-				press = 0
-				if not _perf_engine_step():
-					_finished = true
-					break
+			if dtype == 8 and hand_n > 0:
+				var slot := (_online_auto_tick >> 1) % hand_n
+				hover = {"p": who, "loc": 11, "i": slot, "card": _safe_slot_card(who, 11, slot)}
+			var done := false
+			for _k in range(40):
+				_duel.set_frame_input(0x200, 0, hover, -1)
+				var complete: int = _duel.f578be0() if dtype == 8 else _duel.f56b290()
 				_duel.set_frame_input(0, 0, hover, -1)
-				if _collect_visual_events() or _finished:
+				if complete != 0:
+					done = true
 					break
-				if _duel.dialog_open.is_empty() or bool(_duel.dialog_open.get("closing", false)):
-					break
+			if done:
+				_answer_dialog(0)
 			_collect_events()
 			_redraw()
 			return
@@ -1638,9 +1635,21 @@ func _handle_online_disconnect() -> void:
 	if _online_timer_enabled and not _grace_active and not Lan.peer_forfeited and Lan.grace_eligible():
 		_begin_grace()
 		return
+	if _online_timer_enabled and Lan.peer_draw:
+		# El rival rechazo un aviso y declaro tablas: cierro igual, en tablas.
+		_finish_online_draw()
+		return
 	if _online_timer_enabled and Lan.peer_forfeited:
-		# El rival se dio la victoria por mi tiempo agotado: para mi es derrota, no "rival desconectado".
-		_finish_online_forfeit_win("timeout", true)
+		# El rival se dio la victoria por mi tiempo agotado. Solo cuenta si su aviso cuadra con mi
+		# estado: si el turno es suyo o mi motor espera su respuesta, el que debe mover es el y un
+		# aviso en mi contra no puede costarme el duelo.
+		var claim_turn := _duel.m.u16(0xa133f2) & 1
+		if OnlineTurnTimer.accept_forfeit_claim(Lan.peer_forfeit_claim, claim_turn, _duel.net_waiting()):
+			_finish_online_forfeit_win("timeout", true)
+			return
+		Lan.peer_forfeited = false
+		Lan.peer_forfeit_claim = -1
+		_finish_online_draw()
 		return
 	if _online_timer_enabled and Lan.peer_left_reason != "" and not Lan.peer_left_reason.begins_with("local_"):
 		_finish_online_forfeit_win(Lan.peer_left_reason)
@@ -1705,11 +1714,66 @@ func _tick_grace() -> void:
 		_grace_label.text = "Opponent disconnected. Waiting for them to reconnect... %d" % secs
 
 
+## Empate en red: se cierra el duelo sin ganador cuando un aviso de abandono no cuadra con el
+## estado del que lo recibe y nadie puede establecer quien debia mover. Ni victoria ni derrota.
+func _finish_online_draw() -> void:
+	if _forfeit_handled or _result != null:
+		return
+	Lan.send_draw_notice()
+	_forfeit_handled = true
+	_finished = true
+	_online_auto_ending = false
+	if is_instance_valid(Game._mobile_pointer):
+		Game._mobile_pointer.cancel()
+	if _wait_label != null:
+		_wait_label.waiting = false
+		_wait_label.visible = false
+	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
+		_online_timer_panel.visible = false
+	if _dialog_box != null and is_instance_valid(_dialog_box):
+		_dialog_box.queue_free()
+		_dialog_box = null
+	if _list_window != null and is_instance_valid(_list_window):
+		_list_window.queue_free()
+		_list_window = null
+	Lan.close()
+	_cached_resume_snapshot.clear()
+	DuelResume.clear()
+	if Assets.lang == "a":
+		_text = "انتهت المبارزة بالتعادل."
+	elif Assets.lang == "s":
+		_text = "El duelo termino en tablas."
+	else:
+		_text = "The duel ended in a draw."
+	var banner := _label(Vector2(240, 28), Vector2(540, 32), 16)
+	banner.z_index = 95
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	banner.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	banner.add_theme_constant_override("shadow_offset_x", 1)
+	banner.add_theme_constant_override("shadow_offset_y", 1)
+	banner.text = _text
+	Game.record_duel_result(3)
+	RankedDuel.settle_draw(get_instance_id())
+	if _visual != null:
+		_visual.end_banner = ""
+		_visual._shade_on = true
+		_visual._shade_c = 0x100
+		_visual._shade_draw_c = 0x100
+		_visual._render()
+	_result = DuelResult.new()
+	_result.setup(game, 3, _duel.m.u32(0xa114b4) & ~0x100, false)
+	_result.finished.connect(func() -> void:
+		Game.finish_normal_duel(game, 0))
+	add_child(_result)
+
+
 func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	if _forfeit_handled or _result != null:
 		return
 	if not lost and reason == "timeout":
-		Lan.send_forfeit_claim()
+		Lan.send_forfeit_claim((_duel.m.u16(0xa133f2) & 1) == 1)
 	if lost and reason == "surrender":
 		Lan.send_surrender()
 	_forfeit_handled = true
