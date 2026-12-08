@@ -1,0 +1,342 @@
+# Build plan: the 97 cards that need no new mechanic
+
+Basis: the scoping report of this session. 124 HERO cards missing from the pool, minus 23 parked (5 Vision HERO trap-zone, 3 excavate, 10 Xyz, 4 Link, 1 Synchro) minus 4 Skill cards = **97 buildable**. That is one fewer than the 98 I gave you: Vision HERO Adoration stays but **Rafale, Champion Fur Hire moves to parked**, because its first clause is excavate. I had filed it under negation on its second clause. Nothing else moved.
+
+No rows written, no code written. This is the assignment and the clause list.
+
+## 1. ID assignment
+
+Order is mechanical and reproducible: the 14 families in the order below, and inside a family alphabetical by card name. First six get the six free slots inside the HERO block, next eight get the free ids after it, everything else the clean block from 3612. Two lanes cannot collide because the list is total and ordered; a lane that owns one family owns a contiguous run of ids.
+
+| internal_id | passcode | card | family |
+|---|---|---|---|
+| 3207 | 16605586 | Destiny HERO - Denier | search |
+| 3208 | 62542673 | Destiny HERO - Doom Overlord | search |
+| 3209 | 98931282 | Destiny HERO - Dreadnought Servant | search |
+| 3218 | 13650422 | Evil HERO Adusted Gold | search |
+| 3219 | 76978105 | Evil HERO Infernal Rider | search |
+| 3229 | 65848811 | Heroic Challenger - Assault Halberd | search |
+| 3238 | 28194325 | Heroic Challenger - Clasp Sword | search |
+| 3239 | 18548966 | Heroic Challenger - Morning Star | search |
+| 3248 | 59642500 | Masked HERO Anki | search |
+| 3249 | 10808715 | Masked HERO Dusk Crow | search |
+| 3256 | 58288218 | Masked HERO Furnace | search |
+| 3257 | 54185227 | Vision HERO Gravito | search |
+| 3258 | 30757127 | Destiny HERO - Dangerous | mill |
+| 3259 | 1151281 | Subterror Behemoth Phospheroglacier | mill |
+| 3612 | 27780618 | Vision HERO Vyon | mill |
+| 3613 | 91691605 | Destiny HERO - Drilldark | ss_hand |
+| 3614 | 87750925 | Disguise, the Copycat Hero | ss_hand |
+| 3615 | 30583090 | Evil HERO Dead-End Prison | ss_hand |
+| 3616 | 50304345 | Evil HERO Infernal Prodigy | ss_hand |
+| 3617 | 3598351 | Evil HERO Toxic Bubble | ss_hand |
+| 3618 | 35095329 | Evil HERO Vicious Claws | ss_hand |
+| 3619 | 30676200 | Hero of the Ashened City | ss_hand |
+| 3620 | 71549257 | Heroic Challenger - Knuckle Sword | ss_hand |
+| 3621 | 66206748 | Masked HERO Fountain | ss_hand |
+| 3622 | 9411399 | Destiny HERO - Malicious | ss_deck |
+| 3623 | 32679370 | Hero Kid | ss_deck |
+| 3624 | 1833916 | Heroic Challenger - Thousand Blades | ss_deck |
+| 3625 | 62624486 | Masked HERO Dian | ss_deck |
+| 3626 | 77608643 | Destiny HERO - Captain Tenacious | ss_gy |
+| 3627 | 39829561 | Destiny HERO - Departed | ss_gy |
+| 3628 | 56570271 | Destiny HERO - Disk Commander | ss_gy |
+| 3629 | 28355718 | Destiny HERO - Double Dude | ss_gy |
+| 3630 | 48150362 | Destiny HERO - Drawhand | ss_gy |
+| 3631 | 40591390 | Destiny HERO - Dreadmaster | ss_gy |
+| 3632 | 66262416 | Destiny HERO - Dreamer | ss_gy |
+| 3633 | 80744121 | Destiny HERO - Fear Monger | ss_gy |
+| 3634 | 86282581 | Evil HERO Darkest Knight | ss_gy |
+| 3635 | 33995387 | Hero's Rule 1: Five Freedoms | ss_gy |
+| 3636 | 32175429 | Heroic Call | ss_gy |
+| 3637 | 92609670 | Heroic Challenger - Ambush Soldier | ss_gy |
+| 3638 | 89774530 | Heroic Challenger - Double Lance | ss_gy |
+| 3639 | 85672957 | Masked HERO Atomic | ss_gy |
+| 3640 | 55461064 | Destiny HERO - Blade Master | ignition |
+| 3641 | 63362460 | Destiny HERO - Celestial | ignition |
+| 3642 | 26964762 | Destiny HERO - Dark Angel | ignition |
+| 3643 | 93431862 | Destiny HERO - Dunker | ignition |
+| 3644 | 37780349 | Destiny HERO - Dynatag | ignition |
+| 3645 | 95943058 | Evil HERO Infernal Gainer | ignition |
+| 3646 | 45659520 | Evil HERO Sinister Necrom | ignition |
+| 3647 | 52370835 | Heroic Challenger - Swordshield | ignition |
+| 3648 | 68786330 | Attack Pheromones | battle |
+| 3649 | 81866673 | Destiny HERO - Dasher | battle |
+| 3650 | 64184058 | Destiny HERO - Decider | battle |
+| 3651 | 60461804 | Destiny HERO - Destroyer Phoenix Enforcer | battle |
+| 3652 | 58332301 | Evil HERO Dark Gaia | battle |
+| 3653 | 22160245 | Evil HERO Inferno Wing | battle |
+| 3654 | 58554959 | Evil HERO Malicious Edge | battle |
+| 3655 | 86676862 | Evil HERO Malicious Fiend | battle |
+| 3656 | 21924381 | Heroic Advance | battle |
+| 3657 | 50491121 | Heroic Challenger - Spartan | battle |
+| 3658 | 26885836 | Heroic Challenger - War Hammer | battle |
+| 3659 | 53466826 | Heroic Chance | battle |
+| 3660 | 58147549 | Masked HERO Goka | battle |
+| 3661 | 50608164 | Masked HERO Koga | battle |
+| 3662 | 45170821 | Vision HERO Adoration | battle |
+| 3663 | 46759931 | Vision HERO Trinity | battle |
+| 3664 | 41613948 | Destiny HERO - Doom Lord | removal |
+| 3665 | 25123713 | Dyna, Hero Fur Hire | removal |
+| 3666 | 21947653 | Evil HERO Lightning Golem | removal |
+| 3667 | 86165817 | Evil HERO Malicious Bane | removal |
+| 3668 | 13708888 | Evil HERO Neos Lord | removal |
+| 3669 | 13293158 | Evil HERO Wild Cyclone | removal |
+| 3670 | 61132951 | Heroic Challenger - Night Watchman | removal |
+| 3671 | 29095552 | Masked HERO Acid | removal |
+| 3672 | 89870349 | Masked HERO Blast | removal |
+| 3673 | 58481572 | Masked HERO Dark Law | removal |
+| 3674 | 30426226 | Switcheroroo | removal |
+| 3675 | 99590524 | Treacherous Trap Hole | removal |
+| 3676 | 82697428 | Vision HERO Witch Raider | removal |
+| 3677 | 25158975 | Destiny HERO - Destro-Dogma | burn_lp |
+| 3678 | 17132130 | Destiny HERO - Dogma | burn_lp |
+| 3679 | 90579153 | Destiny HERO - Dystopia | burn_lp |
+| 3680 | 50282757 | Evil HERO Infernal Sniper | burn_lp |
+| 3681 | 59893882 | Evil HERO Inferno Wing - Backfire | burn_lp |
+| 3682 | 95920682 | Heroic Gift | burn_lp |
+| 3683 | 83965310 | Destiny HERO - Plasma | negate_protect |
+| 3684 | 85854214 | Hero's Rule 2 | negate_protect |
+| 3685 | 22093873 | Masked HERO Divine Wind | negate_protect |
+| 3686 | 10920352 | Masked HERO Vapor | negate_protect |
+| 3687 | 54641720 | Destiny HERO - Dreadnought Master | fusion_summon |
+| 3688 | 93657021 | Destiny HERO - Dusktopia | fusion_summon |
+| 3689 | 54749427 | Destiny HERO - Defender | draw_extra |
+| 3690 | 10489311 | Hero Medal | draw_extra |
+| 3691 | 25614410 | Legacy of a HERO | draw_extra |
+| 3692 | 26647858 | Hero Ring | equip |
+| 3693 | 49551909 | Heroic Retribution Sword | equip |
+| 3694 | 36625827 | Destiny HERO - Dread Servant | counters |
+
+Range used: 3207 to 3694. The six free slots inside the HERO block and the eight free ids after it are used first; every other id in this plan is new, from 3612 up, which was empty before.
+
+Rows also need the pack and image fields on the existing convention: pack 7, image ad_<passcode>.webp, art from arab-duelists media/cards/<passcode>.jpg resized to 200x290 WEBP at q75.
+
+## 2. Clause list by family
+
+One line per card, keyed by the internal_id above. This is what the code has to do, not how.
+
+### search - 12 cards
+
+- **3207 · Destiny HERO - Denier** (16605586, Effect Monster) - On Normal/Special Summon: place 1 Destiny HERO from Deck, GY or banishment on top of the Deck (needs a deck-top write; the only deck-order primitive today is shuffle). Once per Duel: Special Summon this card from the GY while you control or have a Destiny HERO in the GY.
+- **3208 · Destiny HERO - Doom Overlord** (62542673, Effect Monster) - On Normal/Special Summon: banish 1 opponent monster until the next Standby Phase. Then: send 1 Destiny HERO from Deck to GY to add 1 Clock Tower Prison or Dark City at Midnight from Deck or GY; HERO-only Special Summon lock for the turn.
+- **3209 · Destiny HERO - Dreadnought Servant** (98931282, Effect Monster) - Special Summon this card from hand while you control a Destiny HERO or a face-up Field Spell, then destroy 1 card you control to add 1 Polymerization from Deck. GY: banish this card to place 1 opponent card on top of the Deck.
+- **3218 · Evil HERO Adusted Gold** (13650422, Effect Monster) - Discard this card from hand: add 1 Dark Fusion, or 1 card naming Dark Fusion, from Deck. Cannot attack unless you control a Fusion Monster.
+- **3219 · Evil HERO Infernal Rider** (76978105, Effect Monster) - On Normal/Special Summon: add 1 Dark Fusion from Deck or GY. Banish this card and 4 other monsters from GY: Set 1 Super Polymerization from Deck with a HERO-only Special Summon lock until the end of the opponent's turn.
+- **3229 · Heroic Challenger - Assault Halberd** (65848811, Effect Monster) - Special Summon this card from hand if the opponent controls a monster and you control none. Piercing. On battle damage: add 1 Heroic card from Deck.
+- **3238 · Heroic Challenger - Clasp Sword** (28194325, Effect Monster) - When Special Summoned by a Heroic Challenger effect: add 1 Heroic Challenger monster from Deck.
+- **3239 · Heroic Challenger - Morning Star** (18548966, Effect Monster) - Special Summon this card from hand while you control 2 or more Warriors. On Normal/Special Summon: add 1 Heroic Spell/Trap from Deck. In GY with 500 or less LP: Special Summon it with its effects negated.
+- **3248 · Masked HERO Anki** (59642500, Fusion Monster) - Direct attack at half damage. On battle destruction: add 1 Change Quick-Play Spell from Deck.
+- **3249 · Masked HERO Dusk Crow** (10808715, Effect Monster) - In hand: banish 1 HERO from GY to Special Summon this card. On Normal/Special Summon: add 1 Masked HERO from Deck or GY.
+- **3256 · Masked HERO Furnace** (58288218, Effect Monster) - Reveal in hand: add 1 Mask Change or Polymerization from Deck, then discard 1; HERO-only Extra Deck lock for the turn. When a non-FIRE HERO Fusion is Special Summoned: Special Summon this card from GY or hand, banished when it leaves the field.
+- **3257 · Vision HERO Gravito** (54185227, Effect Monster) - On Normal/Special Summon: add 1 banished HERO to hand. Tribute this card to Special Summon 2 Vision HERO Monster Cards from the Spell and Trap Zone. PARTIAL: the second clause needs the trap-zone monster state, which does not exist yet.
+
+### mill - 3 cards
+
+- **3258 · Destiny HERO - Dangerous** (30757127, Fusion Monster) - Quick Effect: discard 1 card; send 1 Destiny HERO from hand or Deck to GY, then your Destiny HERO gain 200 ATK per Destiny HERO in GY until end of turn.
+- **3259 · Subterror Behemoth Phospheroglacier** (1151281, Flip Effect Monster) - FLIP: send 1 card from Deck to GY. When a face-up monster you control is flipped face-down and you control no face-up monsters: Special Summon this card from hand in Defense. Once per turn: flip this card face-down.
+- **3612 · Vision HERO Vyon** (27780618, Effect Monster) - On Normal/Special Summon: send 1 HERO from Deck to GY. Once per turn: banish 1 HERO from GY to add 1 Polymerization from Deck.
+
+### ss_hand - 9 cards
+
+- **3613 · Destiny HERO - Drilldark** (91691605, Effect Monster) - On Normal/Special Summon: Special Summon 1 Destiny HERO from hand with ATK less than or equal to this card's ATK. Piercing.
+- **3614 · Disguise, the Copycat Hero** (87750925, Tuner Monster) - Special Summon this card from hand while you have an Equip Spell on the field or in GY. On Normal/Special Summon: add 1 Cursed Copycat Noble Arms from Deck. While equipped: copy a non-Tuner Warrior's Level and name until the End Phase.
+- **3615 · Evil HERO Dead-End Prison** (30583090, Effect Monster) - Special Summon this card from hand while you control a Fusion that must be Special Summoned with Dark Fusion. Send 1 HERO from Deck to GY to make this card a named-material substitute for one HERO Fusion Summon this turn.
+- **3616 · Evil HERO Infernal Prodigy** (50304345, Effect Monster) - Special Summon this card from hand while you control no monsters. End Phase: draw 1 if it was Tributed for the Tribute Summon of a HERO this turn.
+- **3617 · Evil HERO Toxic Bubble** (3598351, Effect Monster) - Special Summon this card from hand with a HERO-only Special Summon lock for the turn. If Special Summoned while you control a Dark Fusion Fusion: draw 2.
+- **3618 · Evil HERO Vicious Claws** (35095329, Effect Monster) - Target 1 HERO on the field: Special Summon this card from hand in Defense and give that monster 300 ATK. GY: when a monster you control is destroyed, Special Summon this card and optionally destroy 1 card on the field (once per Duel).
+- **3619 · Hero of the Ashened City** (30676200, Effect Monster) - Special Summon this card from hand while Obsidim, the Ashened City is in the Field Zone. Main Phase Quick Effect: destroy 1 Pyro monster, then place 1 Obsidim from Deck face-up in the Field Zone.
+- **3620 · Heroic Challenger - Knuckle Sword** (71549257, Effect Monster) - Special Summon this card from hand while you control a Heroic monster that is not Level 1. On Normal/Special Summon: match the Level of this card and another Warrior; Xyz-only attack lock for the turn.
+- **3621 · Masked HERO Fountain** (66206748, Effect Monster) - Reveal in hand: Special Summon 1 HERO from hand in Defense. When sent to GY by a card effect: Set 1 Mask Change from Deck or GY.
+
+### ss_deck - 4 cards
+
+- **3622 · Destiny HERO - Malicious** (9411399, Effect Monster) - Banish this card from GY: Special Summon 1 Destiny HERO - Malicious from Deck.
+- **3623 · Hero Kid** (32679370, Effect Monster) - When Special Summoned: Special Summon any number of Hero Kid from Deck.
+- **3624 · Heroic Challenger - Thousand Blades** (1833916, Effect Monster) - Once per turn in Attack Position: discard 1 Heroic card to Special Summon 1 Heroic monster from Deck, then switch this card to Defense; Heroic-only Special Summon lock. GY: when you take damage, Special Summon this card in Attack Position.
+- **3625 · Masked HERO Dian** (62624486, Fusion Monster) - On battle destruction: Special Summon 1 Level 4 or lower HERO from Deck.
+
+### ss_gy - 14 cards
+
+- **3626 · Destiny HERO - Captain Tenacious** (77608643, Effect Monster) - Standby Phase: Special Summon 1 Destiny HERO from GY that was destroyed by battle since your last Standby Phase, if you controlled this face-up card when it was destroyed.
+- **3627 · Destiny HERO - Departed** (39829561, Effect Monster) - Standby Phase while in GY: Special Summon it to the opponent's field in Attack Position. Banish instead of going to GY.
+- **3628 · Destiny HERO - Disk Commander** (56570271, Effect Monster) - If Special Summoned from GY: draw 2 (once per Duel). Cannot be Special Summoned from GY the turn it was sent there.
+- **3629 · Destiny HERO - Double Dude** (28355718, Effect Monster) - Cannot be Special Summoned. Attacks twice each Battle Phase. Standby Phase while in GY, if destroyed since your last Standby: Special Summon 2 Double Dude Tokens.
+- **3630 · Destiny HERO - Drawhand** (48150362, Effect Monster) - If Special Summoned by a HERO effect: each player draws 1. Next Standby Phase after being sent to GY: Special Summon this card, banished when it leaves the field.
+- **3631 · Destiny HERO - Dreadmaster** (40591390, Effect Monster) - If Special Summoned by Clock Tower Prison: destroy your monsters except Destiny HERO, then Special Summon up to 2 Destiny HERO from GY; Destiny HERO are indestructible and battle damage is 0 for the rest of the turn; ATK/DEF become the combined original ATK of your other Destiny HERO.
+- **3632 · Destiny HERO - Dreamer** (66262416, Effect Monster) - During damage calculation, if your Destiny HERO battles while this card is in GY: Special Summon this card; that monster is not destroyed by that battle and you take no battle damage; banish this card when it leaves the field.
+- **3633 · Destiny HERO - Fear Monger** (80744121, Effect Monster) - Standby Phase while in GY, if destroyed by battle since your last Standby: Special Summon 1 Destiny HERO from GY, except a Fear Monger.
+- **3634 · Evil HERO Darkest Knight** (86282581, Fusion Monster) - If this Special Summoned card leaves the field by an opponent's card: Special Summon 1 Fiend or Warrior from GY in Defense.
+- **3635 · Hero's Rule 1: Five Freedoms** (33995387, Trap Card) - Target up to 5 cards in any GYs and banish them. GY: banish this card to Special Summon 1 banished Elemental HERO, ignoring its Summoning conditions.
+- **3636 · Heroic Call** (32175429, Spell Card) - Special Summon 1 Warrior from hand or GY; a non-Heroic Summoned this way has its effects negated and cannot attack. GY with 500 or less LP: banish this card to give a monster 500 ATK per Heroic card you control and per Heroic material attached to your Xyz.
+- **3637 · Heroic Challenger - Ambush Soldier** (92609670, Effect Monster) - Standby Phase: Tribute this card to Special Summon up to 2 Heroic Challenger from hand or GY. GY: banish this card to make your Heroic Challenger monsters Level 1.
+- **3638 · Heroic Challenger - Double Lance** (89774530, Effect Monster) - On Normal Summon: Special Summon 1 copy of this card from hand or GY in Defense. Cannot be a Synchro material; Xyz material only for a Warrior Xyz (both restrictions are flags that do nothing until Synchro and Xyz exist).
+- **3639 · Masked HERO Atomic** (85672957, Fusion Monster) - First destruction each turn is prevented. On Special Summon: Special Summon 1 non-FIRE Masked HERO from GY or banishment, ignoring its Summoning conditions. End Phase: Set 1 Change Quick-Play Spell from GY.
+
+### ignition - 8 cards
+
+- **3640 · Destiny HERO - Blade Master** (55461064, Effect Monster) - During the opponent's Battle Phase: discard this card; your face-up Destiny HERO gain 800 ATK until the End Phase.
+- **3641 · Destiny HERO - Celestial** (63362460, Effect Monster) - When this card declares an attack: destroy 1 face-up opponent Spell and burn 500. While your hand is empty: banish this card and 1 Destiny HERO from GY to draw 2.
+- **3642 · Destiny HERO - Dark Angel** (26964762, Effect Monster) - Discard this card, then target 1 Destiny HERO in GY: Special Summon it to the opponent's field in Defense. When a Spell you activate resolves, negate it and destroy it. Standby Phase: banish this card and 1 Destiny HERO from GY; each player places 1 Normal Spell from Deck on top of their Deck.
+- **3643 · Destiny HERO - Dunker** (93431862, Effect Monster) - Send 1 Destiny HERO card from hand to GY: burn 500.
+- **3644 · Destiny HERO - Dynatag** (37780349, Effect Monster) - During damage calculation, when you would take battle damage: discard this card; you take no battle damage and each player takes 1000. GY: banish this card to give a Destiny HERO 1000 ATK until the end of the opponent's next turn.
+- **3645 · Evil HERO Infernal Gainer** (95943058, Effect Monster) - Main Phase 1: banish this card from the field to give a Fiend a second attack while you control it. Special Summon this card back in your second Standby Phase after that.
+- **3646 · Evil HERO Sinister Necrom** (45659520, Effect Monster) - Banish this card from GY: Special Summon 1 Evil HERO from hand or Deck.
+- **3647 · Heroic Challenger - Swordshield** (52370835, Effect Monster) - Send this card from hand to GY while you control a Heroic monster: for the rest of the turn you take no battle damage and your Heroic monsters cannot be destroyed by battle.
+
+### battle - 16 cards
+
+- **3648 · Attack Pheromones** (68786330, Spell Card) - Continuous: if your Reptile monster attacks a Defense Position monster, switch it to Attack at the end of the Damage Step.
+- **3649 · Destiny HERO - Dasher** (81866673, Effect Monster) - Once per turn: Tribute 1 other monster; gain 1000 ATK until the End Phase. After it attacks, switch it to Defense at the end of the Battle Phase. GY: one time only, when you draw a monster in your Draw Phase, reveal it to Special Summon it.
+- **3650 · Destiny HERO - Decider** (64184058, Effect Monster) - Level 6 or higher opponent monsters cannot target this card for attacks. On Normal/Special Summon: add 1 HERO from GY to hand during the End Phase. GY Quick Effect: return this card to hand to make an effect that would damage you deal 0.
+- **3651 · Destiny HERO - Destroyer Phoenix Enforcer** (60461804, Fusion Monster) - Opponent monsters lose 200 ATK per HERO card in your GY. Quick Effect: destroy 1 card you control and 1 card on the field. When destroyed: Special Summon 1 Destiny HERO from GY in the next Standby Phase.
+- **3652 · Evil HERO Dark Gaia** (58332301, Fusion Monster) - Original ATK equals the combined original ATK of its materials. When it declares an attack: switch all opponent Defense Position monsters to face-up Attack (Flip Effects do not activate).
+- **3653 · Evil HERO Inferno Wing** (22160245, Fusion Monster) - Piercing. On battle destruction: burn the higher of the destroyed monster's ATK or DEF.
+- **3654 · Evil HERO Malicious Edge** (58554959, Effect Monster) - Tribute Summon with 1 Tribute while the opponent controls a monster. Piercing.
+- **3655 · Evil HERO Malicious Fiend** (86676862, Fusion Monster) - During the opponent's Battle Phase, all their monsters are switched to face-up Attack and must attack this card if able.
+- **3656 · Heroic Advance** (21924381, Trap Card) - When a Heroic monster is targeted for an attack: retarget to another Level 4 or lower Heroic, double its ATK for the Battle Phase, and neither monster is destroyed by that battle.
+- **3657 · Heroic Challenger - Spartan** (50491121, Effect Monster) - When an opponent's monster declares an attack: gain ATK equal to another face-up Heroic monster's original ATK until the end of the Battle Phase.
+- **3658 · Heroic Challenger - War Hammer** (26885836, Effect Monster) - On battle destruction: equip the destroyed monster to this card (max 1) and gain its ATK.
+- **3659 · Heroic Chance** (53466826, Spell Card) - Target 1 Heroic monster: double its ATK this turn, but it cannot attack directly.
+- **3660 · Masked HERO Goka** (58147549, Fusion Monster) - Gains 100 ATK per HERO monster in your GY.
+- **3661 · Masked HERO Koga** (50608164, Fusion Monster) - Gains 500 ATK per monster the opponent controls. Quick Effect: banish 1 HERO from GY to make a face-up monster lose ATK equal to the banished monster's ATK until end of turn.
+- **3662 · Vision HERO Adoration** (45170821, Fusion Monster) - Once per turn: target 1 opponent monster and 1 other HERO you control; the opponent's monster loses ATK and DEF equal to your monster's ATK until end of turn.
+- **3663 · Vision HERO Trinity** (46759931, Fusion Monster) - After being Fusion Summoned, its ATK becomes double its original ATK for the rest of the turn; it can attack a second and third time each Battle Phase; it cannot attack directly.
+
+### removal - 13 cards
+
+- **3664 · Destiny HERO - Doom Lord** (41613948, Effect Monster) - Once per turn: banish 1 opponent monster; you cannot attack that turn; it returns in your second Standby Phase after activation.
+- **3665 · Dyna, Hero Fur Hire** (25123713, Effect Monster) - On Special Summon: banish up to 1 card per differently named Fur Hire monster you control from the opponent's GY. The opponent cannot attack your other Fur Hire monsters.
+- **3666 · Evil HERO Lightning Golem** (21947653, Fusion Monster) - Once per turn: destroy 1 monster on the field.
+- **3667 · Evil HERO Malicious Bane** (86165817, Fusion Monster) - Cannot be destroyed by battle or card effects. Main Phase: destroy all opponent monsters with ATK less than or equal to this card's and gain 200 ATK per monster destroyed; HERO-only attacks for the rest of the turn.
+- **3668 · Evil HERO Neos Lord** (13708888, Fusion Monster) - Cannot be destroyed by battle or card effects. If Special Summoned, or a monster is sent to the opponent's GY while this card is on the field: take control of 1 face-up opponent monster.
+- **3669 · Evil HERO Wild Cyclone** (13293158, Fusion Monster) - The opponent cannot activate Spell/Trap Cards when this card attacks. When it inflicts battle damage: destroy all face-down opponent Spell and Trap Cards.
+- **3670 · Heroic Challenger - Night Watchman** (61132951, Effect Monster) - Before damage calculation, when it attacks a Defense Position monster: destroy that monster.
+- **3671 · Masked HERO Acid** (29095552, Fusion Monster) - On Special Summon: destroy as many opponent Spells and Traps as possible, then opponent monsters lose 300 ATK.
+- **3672 · Masked HERO Blast** (89870349, Fusion Monster) - On Special Summon: halve a face-up opponent monster's current ATK. Quick Effect: pay 500 LP to return 1 opponent Spell/Trap to the hand.
+- **3673 · Masked HERO Dark Law** (58481572, Fusion Monster) - Cards sent to the opponent's GY are banished instead. Once per turn, when the opponent adds a card from Deck to hand outside the Draw Phase: banish 1 random card from their hand.
+- **3674 · Switcheroroo** (30426226, Trap Card) - If you control the same number of monsters as the opponent: switch control of all those monsters.
+- **3675 · Treacherous Trap Hole** (99590524, Trap Card) - If you have no Trap Cards in your GY: destroy 2 monsters on the field.
+- **3676 · Vision HERO Witch Raider** (82697428, Effect Monster) - You may Tribute Traps as well as monsters for its Tribute Summon. On Normal Summon: destroy all opponent Spells and Traps; HERO-only Special Summon lock for the turn.
+
+### burn_lp - 6 cards
+
+- **3677 · Destiny HERO - Destro-Dogma** (25158975, Effect Monster) - Cannot be Normal Summoned. Special Summon from hand or GY by banishing 3 Warrior and/or DARK monsters from GY. If Summoned that way: burn 2000 in the next Standby Phase. Quick Effect: Fusion Summon 1 Warrior or DARK Fusion using materials from hand, field and/or GY shuffled into the Deck.
+- **3678 · Destiny HERO - Dogma** (17132130, Effect Monster) - Cannot be Normal Summoned. Special Summon from hand by Tributing 3 monsters including a Destiny HERO. In the opponent's next Standby Phase, if you still control it: halve the opponent's LP.
+- **3679 · Destiny HERO - Dystopia** (90579153, Fusion Monster) - On Special Summon: burn equal to the ATK of 1 Level 4 or lower Destiny HERO in your GY. Quick Effect, while its current ATK differs from its original: destroy 1 card on the field, then reset its ATK.
+- **3680 · Evil HERO Infernal Sniper** (50282757, Fusion Monster) - Cannot be destroyed by Spell Cards. Each of your Standby Phases, while in face-up Defense Position: burn 1000.
+- **3681 · Evil HERO Inferno Wing - Backfire** (59893882, Fusion Monster) - On Special Summon: add 1 Dark Fusion or a card naming it from Deck or GY, except a Fusion. When your HERO destroys an opponent's monster by battle: burn 2100.
+- **3682 · Heroic Gift** (95920682, Trap Card) - If the opponent's LP are 2000 or less: make them 8000, and if you do, draw 2.
+
+### negate_protect - 4 cards
+
+- **3683 · Destiny HERO - Plasma** (83965310, Effect Monster) - Cannot be Normal Summoned. Special Summon by Tributing 3 monsters. Negate the effects of face-up monsters while the opponent controls them. Once per turn: equip 1 opponent monster to this card and gain half its original ATK.
+- **3684 · Hero's Rule 2** (85854214, Trap Card) - Counter Trap: negate the activation of a Spell, Trap or monster effect that targets cards in a GY, and destroy it.
+- **3685 · Masked HERO Divine Wind** (22093873, Fusion Monster) - Cannot be destroyed by battle. The opponent can attack with only 1 monster each Battle Phase. On battle destruction: draw 1.
+- **3686 · Masked HERO Vapor** (10920352, Fusion Monster) - Cannot be destroyed by card effects.
+
+### fusion_summon - 2 cards
+
+- **3687 · Destiny HERO - Dreadnought Master** (54641720, Fusion Monster) - Must be Fusion Summoned, or Special Summoned from the Extra Deck by Tributing 1 Destiny HERO - Dreadmaster (once per turn). On Special Summon: add 2 Destiny HERO or Dark Fusion-naming cards from Deck. ATK becomes the total original ATK of other Destiny HERO on your field and in your GY.
+- **3688 · Destiny HERO - Dusktopia** (93657021, Fusion Monster) - On Fusion Summon: Fusion Summon 1 Fusion Monster from the Extra Deck using monsters from hand or field. Once per turn Quick Effect: make 1 monster unable to be destroyed by battle or card effects and take no battle damage from attacks involving it until end of turn.
+
+### draw_extra - 3 cards
+
+- **3689 · Destiny HERO - Defender** (54749427, Effect Monster) - During each of the opponent's Standby Phases: the opponent draws 1, while this card is in face-up Defense Position.
+- **3690 · Hero Medal** (10489311, Trap Card) - When this Set card is destroyed and sent to GY by an opponent's card effect: shuffle it into the Deck, then draw 1.
+- **3691 · Legacy of a HERO** (25614410, Spell Card) - Return 2 Fusion Monsters from your GY to the Extra Deck that list a HERO monster as material; draw 3.
+
+### equip - 2 cards
+
+- **3692 · Hero Ring** (26647858, Trap Card) - Target 1 Warrior with 1500 or less ATK: equip this card to it; opponent monsters with 1900 or more ATK cannot attack it.
+- **3693 · Heroic Retribution Sword** (49551909, Trap Card) - Target 1 Heroic monster: equip this card; battle damage you take from battles involving it is also inflicted to the opponent; after damage calculation, destroy the opponent's monster that battled it.
+
+### counters - 1 cards
+
+- **3694 · Destiny HERO - Dread Servant** (36625827, Effect Monster) - On Normal Summon: place 1 Clock Counter on each Clock Tower Prison (needs a clock counter kind; COUNTER_KINDS is a fixed list of spell/reflector/balloon). When destroyed by battle: destroy 1 Spell/Trap you control.
+## 3. Parked: 23 cards, by what they are waiting for
+
+**Vision HERO trap-zone state (5):** Vision HERO Faris 18094166, Increase 22865492, Minimum Ray 61320914, Multiply Guy 96693371, Poisoner 83414006.
+
+**excavate / look at top and reorder (3):** Destiny HERO - Diamond Dude 13093792, Destiny HERO - Dominance 69394324, Rafale, Champion Fur Hire 38916526.
+
+**Xyz, overlay and detach (10):** CXyz Comics Hero Legend Arthur 13030280, Comics Hero King Arthur 77631175, Heroic Challenger - Extra Sword 34143852, Heroic Champion - Claivesolish 97453744, Excalibur 60645181, Gandiva 48009503, Jarngreipr 23848752, Kusanagi 74593218, Magnum Excalibur 14301396, Number 86: Heroic Champion - Rhongomyniad 63504681.
+
+**Link, arrows (4):** Xtra HERO Cross Crusader 58004362, Dread Decimator 63813056, Infernal Devicer 19324993, Wonder Driver 1948619.
+
+**Synchro, Tuner (1):** Penguin Brave 91397409.
+
+**Skill cards, not deck cards (4):** HERO World 300302049, HEROES UNITE - FUSION!! 300302050, The Right Hero for the Job 300302041, Switcheroo 300104005.
+
+## 4. Dark Fusion and Mask Change: additional cards, not part of the 124
+
+Neither spell is in the 124, and neither is in his pool - checked both card files by passcode, not by name:
+
+- Dark Fusion 94820406 - not in pool.
+- Mask Change 21143940 - not in pool.
+
+They are not in the 124 because the 124 came from ygoprodeck fname=HERO, which matches names containing "HERO". Neither spell has HERO in its name, so the query never returned them.
+
+What that does to the count:
+
+- 20 of the 28 fusions are gated: 10 need Dark Fusion, 10 need Mask Change. A gated fusion without its spell is a dead Extra Deck slot, so those are 10 pairs, not 20 cards. **Minimum 2 additional cards.**
+
+- Four of the 97 fetch these by name: Adusted Gold and Infernal Rider take Dark Fusion, Anki and Atomic take a "Change" Quick-Play, Fountain sets Mask Change. For those to have targets as written the pool also needs **Dark Calling 12071500** (it names Dark Fusion, so Adusted Gold can take it) and **Mask Change II 93600443** (a Change Quick-Play). **4 additional cards.**
+
+- All four have art on arab-duelists: 94820406, 12071500, 21143940, 93600443 each returned 200 with a real image size.
+
+So the number to give him: **101 rows can be built now** (97 + the 4 gate spells), and 27 more wait (23 parked + 4 Skill cards). If he wants the fusions playable but the searchers not fed, it is 99.
+
+## 5. Denier art: arab-duelists does not have this card
+
+Destiny HERO - Denier 16605586 has no page and no image there. What I checked:
+
+- media/cards/16605586.jpg, .webp, .png, .JPG, /card/, 16605586_1.jpg - all 404.
+- media/cards/thumbs/16605586.webp - 404.
+- cards/16605586 - 404, while cards/9411399 and cards/58481572 return 200, so card pages exist and this one does not.
+- The site search for 16605586 and for "Denier" returns generic results, not this card.
+
+So it has no page there. I did not substitute another source. Denier goes in without art, or waits.
+
+## 6. Flags inside the 97
+
+- **Destiny HERO - Denier 16605586** needs a deck-top write. Today the only deck-order primitive is shuffle_deck, so "place on top of the Deck" has nowhere to land. One small addition, not a mechanic.
+
+- **Destiny HERO - Dread Servant 36625827** needs a "clock" counter kind. COUNTER_KINDS is a fixed list of spell, reflector, balloon.
+
+- **Vision HERO Gravito 54185227** is inside the 97 on its first clause, but its second clause Tributes 2 Vision HERO Monster Cards out of the Spell and Trap Zone. Build clause 1 only, or move it to parked and the number becomes 96.
+
+- **Heroic Challenger - Double Lance 89774530** carries a Synchro-material ban and an Xyz-material restriction. Both are flags that do nothing until those mechanics exist.
+
+## 7. Does the grouping hide variation
+
+Yes, in two ways, and both matter for lanes.
+
+1. Inside a family the shapes differ. "search" is four different primitives (Deck to hand, GY to hand, banished to hand, place on top of Deck). "Special Summon from GY" is self-revive, revive another, Standby recursion and banish-return. So a family is not one mechanism to write once.
+
+2. 27 of the 124 have two or more separate effects, and most of those span two families. The family counts do not partition the work: a card appears once, by dominant clause, but its second clause still has to be written.
+
+For lanes I would not split by the 14 families. Five lanes, weighted by count and by how much code each shares:
+
+- summon primitives and self-cost ignitions (ss_hand 9, ss_deck 4, ss_gy 14, ignition 8) - **35 cards**
+- search, mill, draw (12, 3, 3) - **18 cards**
+- stats, battle properties and equip (15, 3) - **18 cards**
+- removal and damage (13, 6) - **19 cards**
+- negation, fusion summon, counters (4, 2, 1) - **7 cards**
+
+That is 97 and the five add up. The last lane is small but it touches the chain and the counter table, so it is not the cheap lane.
+
+## 8. ID TABLE CORRECTIONS, verified against the live pool by passcode (2026-12-08)
+
+The table in section 1 was written from an assumed id space. Three entries disagree with the pool. Each was
+checked by looking the PASSCODE up in game/assets/cards/extra_cards.json, not by trusting the table:
+
+| plan id | card | passcode | live internal_id | what the pool holds at the plan id |
+|---|---|---|---|---|
+| 3615 | Evil HERO Dead-End Prison | 30583090 | **3695** | 3615 = H - Heated Heart, passcode 74825788 |
+| 3623 | Hero Kid | 32679370 | **3614** | 3614 = Hero Kid, so the plan was two ids off, not one |
+| 3616 | Evil HERO Infernal Prodigy | (row at 3696) | **3696** | the 3616 slot is not Infernal Prodigy |
+
+Rule for every lane that reads this file: look the passcode up in extra_cards.json and use the internal_id the
+row actually carries. Write the row only against the live index, and report the index, the internal_id written
+and the internal_id that was there before.
