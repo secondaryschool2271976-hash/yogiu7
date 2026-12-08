@@ -530,7 +530,10 @@ func _process(_delta: float) -> void:
 		_start_result()
 		return
 	if steps == 0:
-		if _lan and (not Lan._incoming.is_empty() or _press_bits != 0):
+		# Una respuesta automatica pendiente tiene que avanzar el motor aunque no llegue nada del
+		# rival: si no, el bucle sale antes de aplicarla y el aviso se queda abierto hasta que el
+		# otro lado reclama abandono.
+		if _lan and (not Lan._incoming.is_empty() or _press_bits != 0 or _online_resp_auto_decline or _online_auto_ending):
 			steps = 1
 		else:
 			return
