@@ -56,15 +56,11 @@
     []
    ],
    "act": {
-    "kind": "net_spell",
-    "via": "chain",
+    "kind": "lock_check",
     "p": 0,
     "card": 3504,
     "loc": "hand",
-    "z": 0,
-    "ctx": {
-     "pile_i": 0
-    }
+    "z": 0
    },
    "expect": {
     "p0.grave.has:3504": true,
@@ -87,15 +83,11 @@
     []
    ],
    "act": {
-    "kind": "net_spell",
-    "via": "chain",
+    "kind": "lock_check",
     "p": 0,
     "card": 3505,
     "loc": "hand",
-    "z": 0,
-    "ctx": {
-     "pile_i": 0
-    }
+    "z": 0
    },
    "expect": {
     "p0.field.0": 3505,
