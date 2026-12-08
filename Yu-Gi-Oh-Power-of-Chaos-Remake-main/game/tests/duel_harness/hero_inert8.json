@@ -94,7 +94,10 @@
    "expect": {
     "p0.atk.0": 3500,
     "p0.grave.has:3227": true
-   }
+   },
+   "answers": [
+    1
+   ]
   },
   {
    "name": "3227 Honest Neos CONTROL: no HERO monster on the field -> the effect is not offered",
