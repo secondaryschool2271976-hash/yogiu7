@@ -267,7 +267,8 @@ def main():
         # core/build_info.gd reads this for the on-screen label, and the export preset ships
         # it. Written here rather than by the workflow so it cannot drift from TAG above.
         (STAGE / "build_version.txt").write_text(CI_VERSION, encoding="utf8", newline="\n")
-        print(f"Version stamp {STAGE / 'build_version.txt'} = {CI_VERSION}", flush=True)
+        print("Version stamp " + str(STAGE / "build_version.txt") + " = "
+              + CI_VERSION.encode("ascii", "backslashreplace").decode("ascii"), flush=True)
     validation = OUT / f"v{CODE}-validation"
     validation.mkdir(exist_ok=True)
     # El empaquetado solo necesita Paths, sin arrancar los autoloads del juego.

@@ -78,7 +78,10 @@ def build(cache: Path, out: Path, keystore: Path | None, custom_key: bool = Fals
     scheme = importlib.util.module_from_spec(scheme_spec)
     scheme_spec.loader.exec_module(scheme)
     env["BUILD_VERSION_NAME"] = scheme.version_name(scheme.read_counter())
-    print(f"Version from counter: {env['BUILD_VERSION_NAME']}", flush=True)
+    # A diagnostic line must never be able to fail a build. On a Windows runner stdout is
+    # cp1252, and the version label can carry characters it cannot encode (run 472 died here).
+    print("Version from counter: " + env["BUILD_VERSION_NAME"].encode("ascii", "backslashreplace").decode("ascii"),
+          flush=True)
     enforce_upstream_cert = not custom_key
     resolved_keystore = keystore.resolve()
     engine = install_engine(cache, android=True)
