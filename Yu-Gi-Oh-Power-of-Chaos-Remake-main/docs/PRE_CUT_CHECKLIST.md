@@ -113,6 +113,11 @@ Two log lines are filtered as expected noise: the ALSA `Condition "status < 0" i
 line (no sound card) and `Failed to load cached shader` (cold cache). Everything else the
 engine prints is shown.
 
+Both wrappers, `scene_load_gate.py` and `version_source_check.py`, resolve the engine before
+they run anything. If the binary named by `--godot` (or `GODOT`) is not there they print
+`gate NOT RUN` and exit **2**, which is neither green nor red: a gate that cannot find its
+engine has not run. Only exit 0 and exit 1 are verdicts. Do not report a cut from an exit 2.
+
 ## Known red
 
 `rig-notes/2026-12-07-false-greens.md` carries the measured red set for the harness it names
