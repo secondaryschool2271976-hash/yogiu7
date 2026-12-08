@@ -758,3 +758,22 @@ offered, a declared answer is never used and the harness reports a PUMP GAP, so 
 declaration the fixture never needed. That is a false red and it reads exactly like a finding. The shape that
 works is `"act": {"p": 0, "card": <id>, "loc": "grave", "kind": "activate"}` with `expect_can: false` and
 nothing else declared.
+
+## Known gap: no way to activate a card from the GY after sending it in the same turn
+
+3641 Destiny HERO - Celestial clause 2 is gated on "except the turn this card was sent to the GY", which reads
+`sent_gy_this_turn`. That gate HAS CODE AND NO CELL, and the reason is the harness, not the card:
+
+- the `st_native` step op `activate` accepts only S/T zones (z in 5..9), so it cannot activate a card in the GY
+  (duel_harness.gd:7889-7905);
+- no scenario key writes `sent_gy_this_turn` (zero references in duel_harness.gd), so no setup can mark a card
+  as sent this turn;
+- `two_step` sets a zone and re-activates a HAND card, which is a different thing;
+- and the `grave` declaration does not record it, proven by the clause-2 positive cell passing with 3641
+  declared in the GY - that cell only passes if the key is empty.
+
+MINIMAL FIX, for whoever owns the harness line: let the `st_native` `activate` op take `loc: "grave"` with a
+pile index and build the activation request the way the top-level grave act already does. The request-building
+path exists; it is simply not reachable from inside a step sequence. With that, the cell is: 3641 on the field,
+op `send_gy` z=0, then activate from the grave in the same turn, assert 3641 stays in the GY, nothing banished,
+nothing drawn.
