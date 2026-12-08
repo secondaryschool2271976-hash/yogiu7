@@ -550,6 +550,21 @@ func _set_preview(id: int, from_rival_hand := false) -> void:
 	_preview.texture = CardDB.card_texture(id) if id >= 0 else Assets.texture("common/card/card_ura.png")
 	if _preview.texture: _preview.scale = DuelGeometry.PREVIEW_RECT.size / _preview.texture.get_size()
 	var card := CardDB.by_id(id)
+	# LIVE NAME (measured on 3502 Hermos): the panel already asks the engine for the live TYPE a few lines up;
+	# a card wearing another card's name must show that name and that card's text too, or the panel describes a
+	# card the player is not holding. Same shape as the type override: ask the engine, then paint over the record.
+	# THE CALL SITE, with the same three gates _effective_type (:483-484) applies, because `i` is a ZONE only when
+	# loc == 0: _register_card is given loc 0 and i = z for a monster zone (:1129), loc 5 and i = z - 5 for an S/T
+	# zone, and LOC_HAND with i = hand slot (:1184). Without the loc gate a HAND card in slot i would wear the name
+	# of the copy sitting in zone i - the resolver would be right and the panel would read the wrong card.
+	var _live_nm: int = 0
+	if not _hover_card.is_empty() and int(_hover_card.get("id", -1)) == id \
+			and int(_hover_card.get("loc", -1)) == 0 and bool(_hover_card.get("known", false)):
+		_live_nm = live_name_id(_duel, int(_hover_card.get("p", 0)) & 1, int(_hover_card.get("i", -1)), id)
+	if _live_nm > 0 and _live_nm != id:
+		var _lc := CardDB.by_id(_live_nm)
+		if not _lc.is_empty():
+			card = _lc.duplicate()
 	if eff > 0 and eff != int(card.get("type_id", 0)) and card.get("category", "") == "monster":
 		card = card.duplicate()
 		card["type_id"] = eff
@@ -618,6 +633,20 @@ func _detail_text(card: Dictionary) -> String:
 	if card.get("category", "") == "monster" or Assets.lang == "a":
 		text += "[color=%s]%s[/color]\n" % [colors.type, _bb(CardDB.type_text(card))]
 	return text + "[color=%s]%s[/color]" % [colors.body, _bb(CardDB.text(card, "descriptions"))]
+
+
+## The card id whose NAME and TEXT the panel shows for the card in zone z: the printed id, unless the engine says
+## that card is currently wearing another card's name (3502 Legendary Knight Hermos, custom_legendary.gd:454). This
+## mirrors _effective_type (:484-493) - the panel ASKS the engine, then paints over the printed record, which is how
+## DNA Surgery already shows on the card face. Joey returns the printed id: that port carries no name-copy state
+## today, so a Joey cell would need its own resolver here rather than a silent zero.
+static func live_name_id(duel, p: int, z: int, id: int) -> int:
+	if duel == null or id <= 0 or z < 0 or z > 4 or p < 0:
+		return id
+	if CustomDuelOps.is_joey(duel):
+		return id
+	var nm: int = CustomLegendary.hermos_name_cid(duel, p & 1, z)
+	return nm if nm > 0 and nm != id else id
 
 
 static func _bb(text: String) -> String:
