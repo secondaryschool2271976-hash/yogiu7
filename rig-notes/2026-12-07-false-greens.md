@@ -363,7 +363,21 @@ From the lane that measured the `ask_optional` path, same day. An `ask_optional`
 queued headless: the effect takes its automatic option and the cell measures a board no player
 chose. A cell built on that path is only worth its green once the trailer reads `display=X11`.
 
-**Rule.** Before believing a green whose effect can ask a question, read `display=` in the trailer.
+**The controlled pair, 2026-12-08.** One cell, same tree, same data, only the display changed. `3227 Honest Neos` effect 1
+is RED under xvfb - a one-option custom dialog answered 0, ATK stayed 1000, `failure_events +2` - and GREEN under
+`--headless`: `asserted +2`, `failure_events 0`, trailer `display=headless`. The red was the truth and the green was the
+artifact. That is the shape as a measurement rather than a warning.
+
+**The harness knows, says so, and still exits 0.** On `a8315e4e` a prompt-shaped cell in a headless run is recorded
+(`:2457-2458`), counted in the trailer (`:2333`, `headless_prompt_cells=%d`), and printed as its own block (`:2334-2336`,
+"a headless run cannot certify a cell that depends on a player choice"). The exit code only turns non-zero under
+`--strict` (`:2355`). So without `--strict` the run prints the warning, exits 0, and the cell reads GREEN.
+
+**The test, so nobody has to remember it.** A green from a cell whose effect can ask a question is evidence only if the
+trailer says `display=X11` and `headless_prompt_cells=0`. Anything else is a board no player chose.
+
+**Rule.** Before believing a green whose effect can ask a question, read `display=` and `headless_prompt_cells=` in the
+trailer.
 
 ## 18. The flip monster that lived in a field nothing reads
 
@@ -461,8 +475,9 @@ sweep, because it is the same ratio the whole night has had: the corpus is healt
 instrument is the thing that keeps being wrong.
 
 **The same shape three times tonight, in three instruments: the instrument decided it had finished before the engine
-had.** Entry 16: no act-level key was ever validated, so the instrument was done with a cell's declarations before it
-read them. Entry 13's unused-answer charge: a declared answer the driver never consumed, and nobody charged for it.
+had.** Entry 16: the act-key check is one flat vocabulary with no act-kind dimension, so a key read by one act kind passes
+silently on the twenty-six that cannot consume it, and the instrument is done with a cell's declarations before it reads
+the kind that declares them. Entry 13's unused-answer charge: a declared answer the driver never consumed, and nobody charged for it.
 Entry 17: a window that opens after the answer pass, so the cell is charged for a question the declared-answer route
 had already stopped listening to, while a drive loop could have answered it.
 Entry 18: a per-cell key that wipes whatever dialog is open, so the cell measures a board after a question nobody
@@ -1037,36 +1052,44 @@ The only read of `via` in the whole shipped file is `a8315e4e:4195`, inside the 
 selects "ui" or "descriptor". A key that one act kind reads and the other twenty-six ignore is, for those twenty-six,
 decoration.
 
-**There is no act-key guard at all.** Not a blind spot in one: an absence of one. The phrase `UNKNOWN ACT KEY` appears
-exactly once in the shipped file, at `a8315e4e:9880`, and that line is a COMMENT describing what a registry "caught" -
-there is no `ACT_KEYS` table in the file (zero occurrences), no per-kind key list, and no emit site. So "the guard did not
-fire" was never the right way to say it: there was nothing to fire. The comment describing a guard that does not exist
-is itself the seventh instance of the rule at the top of this part - the document believed in a check the code does not
-have, and a reader who trusted that comment would stop looking.
+**There IS an act-key guard, and this entry used to say there was none.** `_key_registry()` (`a8315e4e:388-413`) builds
+a read map by regex over the harness's own source - `x.get("k")`, `x.has("k")`, `x["k"]`, `x.erase("k")`, plus
+`DOC_KEYS` - and `_check_dict_keys` (`a8315e4e:416-425`) names every key that map does not hold:
+`!! UNKNOWN %s KEY '<key>' in '<cell>': no code in this file reads it, so a gate it was meant to set was never set`.
+It is called on the act dict (`a8315e4e:2854-2856`) and on every step dict (`:2860-2863`), and it runs in the shipped
+build: the `oc_1414_mon` and `oc_1414_nm` runs printed `ACT/STEP KEYS: 537 handled keys, derived from this file's own
+dictionary reads`, then `!! UNKNOWN ACT KEY 'list_marks' ...` for a key those two fixtures declare inside `act`.
 
-What the file does have is a SCENARIO-key guard: `KNOWN_KEYS` (`a8315e4e:192`), a single global vocabulary, checked at
-`a8315e4e:1866-1872`, which prints `!! UNKNOWN SCENARIO KEY`. That guard is real and it is the one whose two limits
-matter here:
+How this entry got it wrong is the reusable part. The evidence was two greps for names: the literal phrase
+`UNKNOWN ACT KEY`, which cannot match a templated emit (`"!! UNKNOWN %s KEY '%s'"` with `where` = `ACT`), and
+`ACT_KEYS`, a table that never existed - the registry is `_key_registry`. Two empty greps for names read as an absence
+of the check. A phrase that cannot match literally and a symbol nobody declared are not evidence that a guard is
+missing; a guard has to be looked for by its call sites, not by its output.
 
-1. IT ONLY SCANS THE SCENARIO DICT. The loop is `for _k in sc:` - `sc` is the scenario dictionary, and the act is a
-   nested dictionary inside it. No key inside `sc.act` is ever checked against any vocabulary, which is exactly where an
-   act-kind-specific key lives. So `act.via` was invisible by construction, and the guard's silence is not evidence that
-   the key is read.
-2. THE VOCABULARY HAS NO PER-KIND COLUMN. Even at scenario level, membership in a global list is the only question
-   asked, so a key read by one act kind is legal for all twenty-seven and inert for the other twenty-six.
+The file has two key guards, and only one of them is a vocabulary. `KNOWN_KEYS` (`a8315e4e:192`) is a global scenario
+vocabulary checked at `a8315e4e:1866-1872`, printing `!! UNKNOWN SCENARIO KEY`; its loop is `for _k in sc:`, so it
+covers the scenario dict only. The act and step dicts are covered by the read-map registry above, which is the stronger
+of the two because it is derived from the source rather than maintained by hand. Both share one limit:
 
-Checked, so nobody has to re-derive it: `"via"` is NOT in `KNOWN_KEYS`. Declared at scenario level it would have been
-charged as an unknown key; declared inside `act`, as these fixtures do, it is never looked at. The kind-level guard is
-separate and does not help: `a8315e4e:3416` and `:374` charge an UNKNOWN ACT KIND, which is about the handler, not about
-the keys inside the act.
+1. NEITHER HAS A PER-KIND COLUMN. Membership is the only question either asks: the scenario guard asks whether the
+   vocabulary holds the key, the act guard asks whether anything in the file reads it. A key read by one act kind is
+   therefore legal for all twenty-seven and inert for the other twenty-six. `act.via` passes the act guard for exactly
+   this reason - not because nothing looks, but because `native_flip_summon` reads `via` at `a8315e4e:4195` and the
+   registry has no way to say "for that kind only".
 
-**The consequence, said plainly.** No act-level key in any cell in this corpus has ever been validated. An act key that
-does nothing looks exactly like one that works: same silence, same green, and the only way to tell them apart has been to
-read the handler and hope.
+Checked, so nobody has to re-derive it: `"via"` is NOT in `KNOWN_KEYS`, so at scenario level it would have been charged
+as an unknown scenario key. Inside `act` it passes, for the reason above: `act.get("via", "ui")` at `a8315e4e:4195`
+puts it in the read map, so the act guard accepts it for every kind. The kind-level guard is a different question again:
+`a8315e4e:3416` and `:374` charge an UNKNOWN ACT KIND, which is about the handler, not about the keys inside the act.
 
-**What is being built, and what it will settle.** The merge lane is building the read map - every distinct act key
-against the act kinds whose handlers read it, extracted from the source, no runs - and then auditing every cell's keys
-against it. That audit settles, for the whole corpus at once, which act-level declarations are live and which are
+**The consequence, said plainly.** Act-level keys are validated, but only against "something in this file reads it". A
+key that one act kind reads and the cell's own kind ignores looks exactly like one that works: same green, and the only
+way to tell them apart is to read the handler the cell's kind actually runs. `act.via` on a `net_spell` is that case,
+and it is silent because the registry is flat, not because nothing looks.
+
+**What is being built, and what it will settle.** The merge lane is extending the read map from "is this key read
+anywhere" to "does the kind this cell declares read it" - every distinct act key against the act kinds whose handlers
+read it, extracted from the source, no runs - and then auditing every cell's keys against it. That audit settles, for the whole corpus at once, which act-level declarations are live and which are
 decoration: it will name each inert key, the cells that declare it, and the act kind that ignores it. This entry is the
 reason the map exists, and the map is the thing that closes it.
 
@@ -1340,6 +1363,28 @@ them told anybody. A patch tool that edits a data file has no compiler behind it
 **Rule, the twelfth instance.** Where a tool edits text by anchor, the anchor has to be unique, the replacement has to be
 counted, and the result has to be checked against the shape the file must have. An edit that cannot say how many times it
 matched is not an edit, it is a hope.
+
+## 24. Three ways to answer a custom dialog, and only one of them measures it
+
+A custom dialog - a card's own question, or an engine dialog the effect raised - has one live answer key: `answers: [N]`,
+the index of the button to press. Two neighbouring keys look like they do the same thing.
+
+- `prompt_pick` is for list windows: it matches a printed option label. Used against a custom dialog it resolves the
+effect, but it puts the cell in the SYNTHETIC QUESTION set (`a8315e4e:2289` names `prompt_pick`, `prompt_picks`,
+`pile_picks` and `net_picks` as the keys whose answers came from the fixture), so the cell is flagged as one that proves
+what the client does with an answer rather than what the card asks.
+- `confirm_answers` answers the dialog with 0. On a custom dialog that leaves the effect unresolved: the cell has a
+dialog answer and no resolution, which reads exactly like a card that did nothing. (That half is the investigating lane's
+measurement, not mine.)
+- `answers: [N]` is the one that presses a button and lets the effect resolve.
+
+**What that costs.** A cell that answers a custom dialog with either of the other two is falsely flagged or falsely
+green, and in both cases the fault is the key, not the card. It sits beside entry 17's headless green for the same
+reason: the cell's verdict depends on a mechanism the cell never named.
+
+**Rule, the thirteenth instance.** Where a window has one live answer route, the other keys that look like answers must
+either refuse loudly or be documented as something else. A key that silently means "fixture supplied this" is not an
+answer, and a key that answers a different window than the one that opened is not an answer either.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
