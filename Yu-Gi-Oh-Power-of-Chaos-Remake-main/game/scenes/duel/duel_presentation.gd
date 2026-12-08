@@ -1845,6 +1845,24 @@ func _begin() -> void:
 	if mode in ["next_turn", "banner"]:
 		_lp_number.clear()
 	var kind: String = active.get("kind", "")
+	# La invocacion especial del motor (0x71) coloca el objeto al terminar el efecto (40d840 -> 41d160): mientras
+	# dura, la zona esta oculta y no hay carta que dibujar, asi que la carta no aparece hasta el ultimo fotograma.
+	# Se coloca al empezar y se deja de ocultar la zona, igual que hacen las operaciones propias de la remake
+	# (native_base_visible). Si el motor vuelve a colocarla al final, coloca la misma carta en la misma zona.
+	# Ficha diferida (defer_object): el motor la coloca en su paso siguiente, asi que la zona esta oculta y la mesa
+	# vacia mientras dura el efecto. Se coloca al empezar, igual que la invocacion especial del motor.
+	if mode in ["summon", "special"] and kind == "token" and active.get("defer_object", false) and _duel_ref != null:
+		var tz := clampi(int(active.get("zone", 0)), 0, 10)
+		var tp := int(active.get("p", 0))
+		var tobj := DuelCardTable.memory_zone(_duel_ref, tp, tz)
+		if tobj.is_empty():
+			tobj = {"card": int(active.get("card", 0)), "face": int(active.get("face", 1)) != 0, "defense": int(active.get("pos", 0)) != 0, "owner": tp}
+		table.place(tp, tz, 0, tobj)
+		active["hide"] = []
+	if mode == "special" and kind == "special_summon" and _duel_ref != null and not active.get("object_placed", false):
+		_place_special(active)
+		active["object_placed"] = true
+		active["hide"] = []
 	# Y40d6c0 / Ka40d8f0 avanzan el retrato en su tick de creación.
 	# Y443640 lo hace también tras el paso 2 del volteo 4040f0.
 	if kind == "hand_set" or (game == "yugi" and mode == "phase_native") \

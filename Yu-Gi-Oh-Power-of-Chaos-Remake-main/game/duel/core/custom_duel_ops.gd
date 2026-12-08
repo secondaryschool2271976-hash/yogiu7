@@ -2814,7 +2814,9 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	var flags: int = (1 if def_pos else 0) | ((1 if face_up else 0) << 1)
 	# Invocacion directa en memoria: el rival la recibe por paquete (op 4, por id) para que tenga la carta en el campo.
 	net_rep_send_move(duel, 4, p, 0, 0, p, 0, false, cid, flags, z, atk, def_val)
-	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags})
+	# native_base_visible: without it the "special" effect hides the zone object it was just placed in, so the card is
+	# hidden for the whole animation (same fix as special_summon_from_pile).
+	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "native_base_visible": true})
 	sync_visuals(duel)
 	return z
 
@@ -2935,7 +2937,7 @@ static func activate_trap_as_monster(duel, p: int, st_z: int, atk := 0, def_val 
 		"to": (p & 1) | ((mz & 0xf) << 1) | 0x8000,
 		"reason": 1,
 	})
-	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2})
+	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2, "native_base_visible": true})
 	sync_visuals(duel)
 	return mz
 
@@ -3016,7 +3018,7 @@ static func special_summon_from_st(duel, p: int, st_z: int, face_up := true, for
 		"to": (p & 1) | ((mz & 0xf) << 1) | (0x8000 if face_up else 0),
 		"reason": 1,
 	})
-	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2 if face_up else 0})
+	_present(duel, "special", {"p": p, "zone": mz, "card": cid, "flags": 2 if face_up else 0, "native_base_visible": true})
 	sync_visuals(duel)
 	return mz
 
