@@ -475,26 +475,32 @@ trusting its name.
 
 ## 19. The timed pick that falls through to the engine's action
 
-From the HERO fusion lane, 2026-12-08. When a timed pick runs and no list ever opens, the harness does not fail the cell. The
-pick falls through to the engine's hand/field action, and the card that was meant to be chosen gets summoned or set instead.
-So a cell asserting "no fusion" can go red for a reason that has nothing to do with fusion, and a cell asserting "the fusion"
-can pass while the board it passed on is not the board the cell describes. The verdict is about the action that ran, not about
-the pick the cell declared.
+From the HERO fusion lane, 2026-12-08, and measured rather than reasoned: the guard does not fire. On the Electrum run at
+harness `c7bc3d6f63fe7d247665fc78e4d1ce22` (tree `hero-b100c` `c073fb61`, base `ffba3b2a`, 831 rows; engine image
+`common/duel/yugi_image.bin` md5 `e7c4a512`; the tree is `ffba3b2a`, not the released build) the pick list never opened and
+the four picks still executed - 7 `ST_PICK` lines across the two cells - and the first one put Avian on the field in attack
+position. The trailer reports `guards=0 guards_charged=0` with no PUMP GAP line anywhere. The contrast is a control the same
+night where an unused declared `answers` entry DID charge, printing "1 of 1 declared answers were never used".
 
-**The assertion that catches it.** A cell that expects a Fusion must assert the Fusion's own id in zone 0 - the card, not the
-event. A cell that expects no Fusion must assert the absence of the Fusion id **and** that the material is still where it
-started. A cell that asserts only that the action completed proves nothing here: completion is exactly what the fall-through
-produces.
+**The mechanism: `answers` are guarded and `picks` are not.** A pick is a frame-timed write into the engine rather than a
+declared answer, so it always looks used; when no list is open it lands on whatever action the engine is currently offering. The
+guard at `79f96d15:11040` covers answers, not picks - so this is not a missing guard but a guard on the wrong input, which is
+worse, because the trailer's zero is exactly the evidence a reader would use to conclude the pick was exercised.
 
-Provenance: the lane's report, on harness `c7bc3d6f63fe7d247665fc78e4d1ce22`, tree `hero-b100c` `c073fb61` (base
-`ffba3b2a`, 831 rows), engine image `common/duel/yugi_image.bin` md5 `e7c4a512`. The tree is `ffba3b2a`, not the released
-build, so a verdict read there is a statement about that tree. I have not located the path that lets the pick fall through
-instead of raising a guard, and neither has the lane: two independent not-located answers, recorded rather than filled with a
-guess, so this section names the shape and the assertion rule and not a line. The nearest existing guard covers a different
-case - a declared picker that never opened a window is charged as a pump gap (`79f96d15:11040`) - and whether it fires on this
-path is being measured rather than reasoned: if the pick slips past it, that is the guard's gap and this section will say so;
-if it fires, the shape is guarded and the fusion cell was measuring something else. It does not change the running count of
-seven until a cell is named that went wrong because of it.
+**The assertion rule, stronger than "assert the card".** A cell that expects a Fusion asserts the Fusion's own id in zone 0
+**and** that the material cards are not on the field and not in the graveyard, in the shape a failed fusion leaves. A cell that
+asserts only the fusion id can be green while a material sits in a monster zone. A cell that expects no Fusion asserts the
+material is still where it started. A cell that asserts only that the action completed proves nothing here: completion is
+precisely what the fall-through produces.
+
+**The consequence.** Every no-fusion cell in the corpus that relies on picks is suspect. Statically, on the fixture tree at
+build-100 `6053f299`, 163 of the 3103 cells both declare a pick key (`list_picks`, `pick`, `pick_ids`, `pile_picks`,
+`prompt_picks`, `list_ans`) and assert at least one absent or false value - that is the shape at risk, a proxy for the
+population and not a count of cells that went wrong. The running count of seven does not move until cells are named that went
+wrong this way.
+
+The lane committed two fixtures as the evidence: `poly_hero_measure_a.json` and `poly_hero_measure_b.json`, 12 cells, 11 green,
+with Electrum as a declared `expect_fail`.
 
 ## Instruments written on the night of 2026-12-07/08: how each one can pass without testing
 
