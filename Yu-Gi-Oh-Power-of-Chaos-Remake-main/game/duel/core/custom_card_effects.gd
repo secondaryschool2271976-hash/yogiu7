@@ -31,6 +31,24 @@ static func overrides(cid: int) -> bool:
 	return cid in NATIVE_OVERRIDES
 
 
+## A RITUAL SPELL THAT CANNOT RESOLVE IS NOT OFFERED. Measured 2026-12-08: 720 Dark Magic Ritual and 669 Black
+## Luster Ritual were both offered, activated and spent with no monster of the name in hand, because the ritual
+## state machine is the only place that checks the required monster (duel_port_l.gd f56b5f0 state 0x80 ->
+## f56ac80) and by then the Spell is already paid for. This answers the same question at the OFFER instead.
+## Spell-keyed on purpose: f56ac20 syncs the ritual table for this card and returns its row, or -1 when the card
+## is not a Ritual Spell at all, so every non-ritual card returns false and is untouched.
+static func ritual_offer_refused(duel, p: int, idx: int) -> bool:
+	if idx <= 0 or not CustomDuelOps.is_spell(duel, idx):
+		return false
+	var row: int = duel.f56ac20(idx)
+	if row < 0:
+		return false
+	var req: int = duel.m.u32(0x5aa9f0 + row * 4) & 0x1fff
+	if req == 0:
+		return false
+	return duel.f56ac80(p & 1, row) == 0
+
+
 static func handles(cid: int) -> bool:
 	if cid < 2500:
 		return overrides(cid)

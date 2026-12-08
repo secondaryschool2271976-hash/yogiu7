@@ -7497,6 +7497,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if stp.has("expect_mask_set") and bool(stp["expect_mask_set"]) != ((smask & 0x10) != 0):
 					print("  !! ST_NATIVE expected set-bit ", stp["expect_mask_set"], " mask=0x%x" % smask)
 					failures += 1
+				# BIT 8 IS "ACTIVATE", bit 0x10 is not. f570450 (duel_port_l.gd:223) builds a hand Spell's mask as
+				# 0x10 | (8 if f551c40(...) != 0), so expect_mask_set above was measuring the wrong bit for every
+				# hand card: it reads true for a mask of 0x10, where Activate is absent. This key asserts bit 8.
+				if stp.has("expect_activate_bit"):
+					_asserted += 1
+					_sc_checks += 1
+					if bool(stp["expect_activate_bit"]) != ((smask & 0x8) != 0):
+						print("  !! ST_NATIVE expected activate-bit ", stp["expect_activate_bit"], " mask=0x%x" % smask)
+						failures += 1
 				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | ((4 if sop == "set" else 3) << 2))
 				eng.m.set_u8(0xa1340f, (11 << 1) | (spp & 1))
 				eng.m.set_u8(0xa13410, shi)

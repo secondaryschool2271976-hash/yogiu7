@@ -1,5 +1,5 @@
 {
- "_note": "720 Dark Magic Ritual must summon 721 Magician of Black Chaos. The row it resolves to points at 719, which card_tables.gd refuses (index_of returns the 0xffff sentinel) and which has no row in the pack's cards.json or the repo's extra_cards.json. The cell asserts the monster the card's own text names, so it is RED while the row disagrees and GREEN only when the row is fixed. Pattern copied from ritual_named_monster.json / bls_collision.json: tributes are taken from the hand by the effect itself.",
+ "_note": "720 Dark Magic Ritual must summon 721 Magician of Black Chaos. The row it resolves to points at 719, which card_tables.gd refuses (index_of returns the 0xffff sentinel) and which has no row in the pack's cards.json or the repo's extra_cards.json. The cell asserts the monster the card's own text names, so it is RED while the row disagrees and GREEN only when the row is fixed. Pattern copied from ritual_named_monster.json / bls_collision.json: tributes are taken from the hand by the effect itself. MEASURED CAVEAT: the st_native hand_activate step drives the action past the mask, so these cells prove the OFFER is refused (expect_mask_set false), not that the game prevents a forced activation. Before the fix the same board read mask=0x18 for 720 with no named monster; after it, mask=0x10.",
  "scenarios": [
   {
    "name": "720 Dark Magic Ritual with 721 in hand and 8 Levels of tribute: 721 lands",
@@ -28,7 +28,7 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 120,
-      "expect_mask_set": true
+      "expect_activate_bit": true
      }
     ]
    },
@@ -65,12 +65,11 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 120,
-      "expect_mask_set": true
+      "expect_activate_bit": false
      }
     ]
    },
    "expect": {
-    "p0.hand.has:720": true,
     "p0.field.0": 0
    }
   },
@@ -101,7 +100,7 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 120,
-      "expect_mask_set": true
+      "expect_activate_bit": true
      }
     ]
    },
@@ -137,7 +136,7 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 120,
-      "expect_mask_set": true
+      "expect_activate_bit": true
      }
     ]
    },
@@ -147,7 +146,7 @@
    }
   },
   {
-   "name": "GENERALITY 669 Black Luster Ritual with no Black Luster Soldier in hand: is the offer also made and the Spell spent?",
+   "name": "GENERALITY 669 Black Luster Ritual with no Black Luster Soldier in hand: the Activate bit must not be offered",
    "hand": [
     [
      669,
@@ -173,12 +172,11 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 120,
-      "expect_mask_set": true
+      "expect_activate_bit": false
      }
     ]
    },
    "expect": {
-    "p0.hand.has:669": true,
     "p0.field.0": 0
    }
   }
