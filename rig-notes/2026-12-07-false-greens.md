@@ -1021,6 +1021,19 @@ file (chick.json) that only the run path refuses - 15 cells, 10 files, of 3103 c
 are genuinely unrunnable is not established: chick is, by measurement, and the nine PF08s are exactly the ones that may
 be refused for being right. A refusal count is not a defect count.
 
+**What the four rejected fixtures turned out to be.** One was a real fixture defect and it is the only one: `chick.json` had
+`expect_text` as an array where the validator requires a String, and once that was a String the file ran and went red on a
+pump gap only - one dialog with no declared answer - which a fourth answer closed. `c16_2902_noatk.json` stays with the
+harness lane as the PF08 over-refusal. The other two are **not** settled. On the tree these numbers came from (`a8315e4e`)
+the pre-flight refuses `native_dh_2576.json` on all three of its cells and `native_st_overblock.json` on its
+"DH335 native Spell vs Shield 2634" cell, for the board itself: `card 2780 is a trap placed in a monster zone 0`. 2780 is The
+Dragon's Bead, `category: "trap"` in `extra_cards.json`, so the refusal is right and that board is one the game cannot
+produce. A report that both files now measure 3/3 and 4/4 GREEN with no edit does not reconcile with those files as they
+stand, or with the merged harness's own PF08 branch, which still rejects a Spell or Trap in a monster zone. Until they are
+re-run on the merged harness with the pre-flight output in hand, a green there is a green on an unproducible board and must
+not be counted as clean. So: one fixture defect, one harness over-refusal, two open - not four defects, and not four clean
+files either.
+
 ### Rule
 
 A field needs one shape authority. Where a validator and its consumer disagree, the field cannot be used at all, and the
@@ -1913,6 +1926,22 @@ that "did nothing".
 **A limit on what a green engine cell proves.** This is not for the document's findings but for how a result is reported:
 the engine resolving does not prove the in-game path reaches it. Polymerization is a card the user reported from playing,
 so a green engine cell is not an answer to that report and must not be given to him as one.
+
+### The six god cells: the pick was right, and the state machine and an unknown key were not
+
+All six now measure GREEN, and neither cause was the pick the cells were built around. Two faults, both on the fixture side.
+The state machine moves to state `0x60` for the third tribute (`duel_port_l.gd:1443`), so that pick has to be made again at
+the third zone after the transition; with three picks the machine parks at `0x60` and nothing happens, and a fourth pick at
+the same zone drives it. Separately, `act.check_in_handler` is an unknown act key that nothing reads, so it raised the
+unknown-key guard on all six cells and did nothing else. Ra needed one more: its Summon opens a second dialog asking whether
+to resolve Ra's effect, left open at scenario end and now declined, because the cell's claim is that the Set Trap does not
+negate the Summon, not that the ignition resolves.
+
+**One claim was rewritten rather than repaired, and it is flagged as such.** `god_core_pick`'s control asserted that the Trap
+does not take the monster; measured, the Trap does fire on that board (banish 77, P1 grave 2521), so the claim was rewritten
+and the name now says the window opens and the Trap takes the monster. A rewritten control is not a repaired cell: the old
+claim is gone rather than satisfied, and the six greens are five repaired cells plus one cell carrying a new and narrower
+claim.
 
 ### The deck assertion that cannot fail, and the first instrument that could hide a defect
 
