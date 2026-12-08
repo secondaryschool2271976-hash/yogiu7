@@ -1462,6 +1462,45 @@ The four line numbers above were read on that tree. Card 3038 is inside the load
 resolves; card 1255 is below 1924 and the pack cannot name it, so the "still on the field at BD after" half rests on an
 unnamed id and should be re-read on a named board before it is quoted as a removal finding.
 
+## 27. The battle drive that never enters the engine's battle block
+
+Entry 26 is one act key that imitates a battle destroy and skips `on_destroyed`. This is a second route with the same
+consequence: the `ai_battle` act kind, which drives a whole battle, never enters the engine's battle-resolution block at
+`duel/core/duel_port_m.gd:1440-1455` - the block that calls
+`CustomCardEffects.on_destroyed(self, p, atk_raw, true, false)` at `:1446` and `:1450`.
+
+**How it was measured.** A scratch copy of the harness with a per-frame tracker on two state keys, on the cell
+`NATIVE 500 Man-Eater Bug attacked while fd: flip effect destroys attacker 37`. `pending_flip` is written at
+`duel_port_m.gd:1596` and `battle_rec` at `:1452`; both live inside the block above. Over the whole run, at every frame,
+neither key was ever non-null. The battle still "happened" as far as the log is concerned - the destroyed monster left the
+field, reached no pile, the attacker survived, `last_destroyed=500/0/true` was printed - but none of it came from that
+block.
+
+**The hypothesis this refutes, which is the useful part.** My first reading of the same cell was that a trigger window
+opens after the answer pass and is never pumped (the class of entry 17). The probe kills it: `pending_flip` was never
+queued, so there was nothing to pump. The second reading was a frame budget; `frames: 400` against the declared 120 gives
+the identical state, `idle_calls=403 idle_frames=90000`, same phase, same board. What is left is the route itself.
+
+**Consequence, in the same words as entry 26.** Any cell that claims a destroyed-by-battle effect through either route is
+UNMEASURED: not green, not red, and not a card defect. A route that never enters the engine is not evidence about a card
+in either direction, and a count that treats those cells as failures is as wrong as one that treats them as passes.
+
+**Size, measured over the corpus (2026-12-08).** 113 cells of 3103 use one of the two routes: 3 `battle_destroy`, 110
+`ai_battle`. 44 of those 113 carry an expect that claims a destroyed-by-battle fact (a graveyard key, or a field zone
+expected empty). On the 555 cells measured so far, 31 greens sit on one of these routes and 12 of them make such a claim -
+so a dozen greens in the running coverage number are not evidence. The 44 and the 12 are a proxy: a field zone expected
+empty can also be a setup expectation rather than a destruction, so treat 44 and 12 as upper bounds until each cell is
+read.
+
+**Rule.** A driver that stands in for an engine path has to prove it entered that path, not just that the board changed.
+The cheapest proof is a key the engine writes inside the path and the driver's own log prints: if the key never appears,
+the path never ran, and the cell measured the driver.
+
+**Provenance.** My probe, harness `a8315e4e`, tree `origin/build-100` at `6053f299`; the four engine line numbers were read
+on that tree. The specific cell rests on ids 500 and 37, both below 1924 and unnamed in the pack, so the cell on its own is
+not evidence about Man-Eater Bug - but the finding is about the ROUTE, which does not depend on which card was on the
+board.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
