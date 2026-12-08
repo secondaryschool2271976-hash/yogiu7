@@ -534,7 +534,7 @@ func _process(_delta: float) -> void:
 			steps = 1
 		else:
 			return
-	if _online_resp_auto_decline and (_duel.m.u16(0xa133f2) & 1) != 0:
+	if _online_resp_auto_decline:
 		_press_bits = 0
 		_online_step_auto_end(steps, true)
 		return
