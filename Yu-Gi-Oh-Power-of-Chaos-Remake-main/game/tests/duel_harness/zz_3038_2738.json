@@ -125,7 +125,7 @@
    }
   },
   {
-   "name": "2738 Ryu-Kishin Clown flipped: toggle Gaia (row 1 of 2) to Defence, so it can no longer attack; Blue-Eyes still can",
+   "name": "2738 Ryu-Kishin Clown SUMMONED (its text says \"When this card is Summoned\", not FLIP): the pick toggles Gaia to Defence, Blue-Eyes stays in Attack",
    "field": [
     [
      {
@@ -153,7 +153,7 @@
     "loc": "field",
     "kind": "summon_trigger",
     "z": 0,
-    "how": "flipped",
+    "how": "normal",
     "frames": 200
    },
    "prompt_pick": "Gaia The Fierce Knight",
@@ -161,11 +161,12 @@
     "Gaia The Fierce Knight"
    ],
    "expect": {
-    "p1.canattack.0": false
+    "p1.atkpos.0": false,
+    "p1.atkpos.1": true
    }
   },
   {
-   "name": "CONTROL 2738: same pick, a cell claiming the row-0 monster (Blue-Eyes) was turned to Defence must fail",
+   "name": "CONTROL 2738: same Summon and same pick, a cell claiming the row-0 monster (Blue-Eyes) was toggled must fail",
    "field": [
     [
      {
@@ -194,7 +195,7 @@
     "loc": "field",
     "kind": "summon_trigger",
     "z": 0,
-    "how": "flipped",
+    "how": "normal",
     "frames": 200
    },
    "prompt_pick": "Gaia The Fierce Knight",
@@ -202,7 +203,7 @@
     "Gaia The Fierce Knight"
    ],
    "expect": {
-    "p1.canattack.1": false
+    "p1.atkpos.1": false
    }
   }
  ]
