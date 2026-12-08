@@ -880,6 +880,16 @@ commit message says so, a cell measured on either side of it stands, and re-runn
 to obey a rule that was never about text. Measured example: 3e60689f -> 1b14b107 (d53d9747, +6 lines, all comment,
 the flip op's route measurement); every cell measured on 3e60689f stands.
 
+## LOC: "field" is 0 and "st" is 5
+
+`const LOC` (`duel_harness.gd:12`) maps `field` to 0, `st` to 5, `fspell` to 10, `hand` 11, `fusion` 12, `deck` 13,
+`grave` 14, `banish` 15. Passing 5 for a field zone resolves in the Spell/Trap zone, finds nothing, and
+`resolve_chain_link` returns TRUE having done nothing - so the cell goes red for a reason that has nothing to do with the
+card, and the red gets attributed to the thing under test.
+
+A function that reports success on a no-op is worse than one that fails: two runs of red that read exactly like a join
+defect were that one constant. Check the LOC value before believing a chain-link red.
+
 ## Which pump owns which picker
 
 Two facts that cannot be inferred from a cell that passes, reported by the corpus lane against the merged driver (the
