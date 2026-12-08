@@ -264,8 +264,6 @@ static func _cf_finish(duel, p: int, cid: int, loc: int, slot: int, used: Array)
 	# Zone of the last finished contact fusion, for callers that got -1 because the material prompt was still open
 	# (screen path): {p, cid, z}. The summon is complete once this is set for the card.
 	CustomDuelOps.state(duel)["last_contact_fusion"] = {"p": p, "cid": cid, "z": nz}
-	if nz >= 0:
-		on_summon_or_flip(duel, p, nz, cid, "special")
 	return nz
 
 
@@ -438,7 +436,6 @@ static func _fenrir_finish(duel, p: int, cid: int, loc: int, slot: int, a: int, 
 	CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, lo)
 	var z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 	if z >= 0:
-		on_summon_or_flip(duel, p, z, cid, "special")
 		# The deferred finish skips the special_summon wrapper tail: run it here (harmless if it also runs after a synchronous call).
 		CustomCardEffects.on_continuous_enforce(duel)
 		CustomCardEffects.check_and_apply_win(duel)
@@ -458,8 +455,6 @@ static func _alt_black_finish(duel, p: int, cid: int, loc: int, slot: int, alt_t
 		if alt_tr.y < slot:
 			alt_slot -= 1
 	var alt_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, alt_slot, p, true, false)
-	if alt_z >= 0:
-		on_summon_or_flip(duel, p, alt_z, cid, "special")
 	return alt_z
 
 
@@ -812,20 +807,14 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			# function's final "return -1", so can_special_summon answers true and the summon still never happens -
 			# which is exactly what hero97_copycat.json cell 1 measured before this line existed.
 			var cp_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if cp_z >= 0:
-				on_summon_or_flip(duel, p, cp_z, cid, "special")
 			return cp_z
 		3239: # Heroic Challenger - Morning Star
 			var ms_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if ms_z >= 0:
-				on_summon_or_flip(duel, p, ms_z, cid, "special")
 			return ms_z
 		3229: # Heroic Challenger - Assault Halberd: "You can only Special Summon this card this way once per turn",
 			# so the once-per-turn is on this route only and is marked as the summon happens.
 			CustomDuelOps.mark_hopt(duel, p, 3229)
 			var ah_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if ah_z >= 0:
-				on_summon_or_flip(duel, p, ah_z, cid, "special")
 			return ah_z
 		3249: # Masked HERO Dusk Crow: the banish is the cost, so the summon runs inside the pick's callback and
 			# this returns -1 while the window is open (the 3133 shape). With no local player the scored pick is used.
@@ -835,16 +824,12 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 					if dc_i >= 0:
 						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dc_i, p, CustomDuelOps.LOC_BANISH)
 						CustomDuelOps.mark_hopt(duel, p, 3249)
-						var dc_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-						if dc_z >= 0:
-							on_summon_or_flip(duel, p, dc_z, cid, "special"))
+						var dc_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false))
 			return -1
 		2833:
 			var dz = CustomDuelOps.find_zone_of_id(duel, p, 2884, true)
 			CustomDuelOps.tribute_zone(duel, p, dz)
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		3296:
 			# Cost first: the two face-up materials go to the GY, then the summon. Both materials are fixed by the
@@ -852,8 +837,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			for mz in _nw_materials(duel, p):
 				CustomDuelOps.send_zone_to_gy(duel, p, int(mz))
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		3206:
 			# Cost first, both halves fixed by the card's own text: the Bubbleman you control goes to the GY and
@@ -871,38 +854,27 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				if nb_hi < nb_slot:
 					nb_slot -= 1
 			var nb_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, nb_slot, p, true, false)
-			if nb_z >= 0:
-				on_summon_or_flip(duel, p, nb_z, cid, "special")
 			return nb_z
 		3618: # Evil HERO Vicious Claws: summoned in Defense Position, then the targeted HERO gains 300 ATK for good.
 			# "and if you do" - the boost only happens if the summon landed, which is why it sits inside the z >= 0 branch.
 			var vz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, true)
 			if vz >= 0:
-				on_summon_or_flip(duel, p, vz, cid, "special")
 				CustomDuelOps.choose_zone_then(duel, p, _vclaws_pred(), true, false, func(vc_pick: Dictionary) -> void:
 					CustomDuelOps.add_stat_mod(duel, int(vc_pick["p"]), int(vc_pick["z"]), 300, 0, false))
 			return vz
 		3696: # Evil HERO Infernal Prodigy: summoned in Attack Position ("in Attack Position" is in the text).
 			var ip_z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if ip_z >= 0:
-				on_summon_or_flip(duel, p, ip_z, cid, "special")
 			return ip_z
 		3695: # Evil HERO Dead-End Prison: the hand Special Summon its gate above allows, placed like the other
 			# condition-summoned cards (3028 Guardian Grarl, 3296 Neos Wiseman).
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		3703: # Heroic Challenger - Knuckle Sword: the hand Special Summon its gate above allows, placed like the
 			# other condition-summoned cards (3028 Guardian Grarl, 3695 Dead-End Prison).
 			var ks_sz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if ks_sz >= 0:
-				on_summon_or_flip(duel, p, ks_sz, cid, "special")
 			return ks_sz
 		3617: # Evil HERO Toxic Bubble: from the hand in Attack Position, placed like the other condition-summoned cards.
 			var tb_z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if tb_z >= 0:
-				on_summon_or_flip(duel, p, tb_z, cid, "special")
 			return tb_z
 		3683: # Destiny HERO - Plasma: Tribute 3 monsters, then place it from the hand in Attack Position.
 			# last_tribute_ids is written the way the engine writes it (duel_port_n._n_note_tributes:689): other
@@ -935,13 +907,9 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if pb_slot < 0:
 				return -1
 			var pb_out: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, pb_slot, p, true, false)
-			if pb_out >= 0:
-				on_summon_or_flip(duel, p, pb_out, cid, "special")
 			return pb_out
 		3028:
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
-			if z >= 0:
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		3085:
 			var wis = _collect_attr_indices_in_gy(duel, p, 3)

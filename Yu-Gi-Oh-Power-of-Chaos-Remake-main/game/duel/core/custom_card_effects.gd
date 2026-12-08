@@ -666,9 +666,11 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	st_ss["resolve_serial"] = int(st_ss.get("resolve_serial", 0)) + 1
 	var z = -1
 	# Core full field: if the cost Tributes and the summon has to wait for the engine to clear the zone (see
-	# CustomDuelOps.special_summon_from_pile), this runs the summon trigger when it finally lands.
+	# CustomDuelOps.special_summon_from_pile), this runs the post-summon bookkeeping when it finally lands.
+	# It does NOT dispatch the summon trigger: the pile route does that itself now, at the point the card lands,
+	# so keeping it here fired the trigger twice on the full-field path (the branch that used to be the only one
+	# that worked, and the one most likely to end up armed twice).
 	duel.set_meta("ss_defer_hook", func(dz: int) -> void:
-		on_summon_or_flip(duel, p & 1, dz, cid, "special")
 		on_continuous_enforce(duel)
 		check_and_apply_win(duel)
 		CustomDuelOps.sync_visuals(duel))
@@ -695,6 +697,11 @@ const NET_OWNER_ONLY_FLIPS: Array[int] = [2818, 2819, 2820, 2833, 2900, 2923, 29
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand_synced := false) -> void:
 	if cid in CustomDuelOps.HAND_REVEAL_IDS and not hand_synced and CustomDuelOps.net_remote_owner(duel, 1 - p):
 		CustomDuelOps.net_sync_hand(duel, 1 - p, func() -> void: on_summon_or_flip(duel, p, z, cid, kind, true))
+		return
+	# One dispatch per landing. The pile route (CustomDuelOps.special_summon_from_pile) dispatches the summon
+	# trigger itself; this drops a second call for the same card in the same zone, which is what a call site that
+	# still dispatches by hand would otherwise do. A double fire is silent and worse than a dead trigger.
+	if str(CustomDuelOps.state(duel).get("sof_done", "")) == CustomDuelOps.sof_key(p, z, cid, kind):
 		return
 	# Los disparados por Invocacion/Volteo tambien son efectos que resuelven: marcan el origen
 	# para que Mirror Force Dragon (2616) vea los objetivos elegidos por el rival.
@@ -1783,6 +1790,17 @@ static func _execute_delayed(duel, task: Dictionary) -> void:
 			var orig_p := int(data.get("orig_p", 1 - p))
 			if sz >= 0 and CustomDuelOps.zone_id(duel, p, sz) == 2503:
 				CustomDuelOps.change_control(duel, p, sz, orig_p, false)
+		"revive_drawhand":
+			# Destiny HERO - Drawhand clause 2: "You can Special Summon this card from your GY, but banish it when it
+			# leaves the field." The summon is optional on resolution, so it is asked; the flag it sets is what the
+			# leave-field hook reads to banish the copy instead of sending it wherever it was going.
+			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
+				var dh_i = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)
+				if dh_i >= 0:
+					CustomDuelOps.optional_effect(duel, p, cid, func() -> void:
+						var dh_z = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dh_i, p, true, false)
+						if dh_z >= 0:
+							CustomDuelOps.set_pflag_net(duel, p, "drawhand_revived", 1))
 		"revive_phoenix", "revive_vampire_lord", "revive_behemoth":
 			if CustomDuelOps.free_monster_zone(duel, p) >= 0:
 				var gi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, cid)

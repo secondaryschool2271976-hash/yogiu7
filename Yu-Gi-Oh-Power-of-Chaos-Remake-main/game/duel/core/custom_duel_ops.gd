@@ -34,7 +34,7 @@ const FORBIDDEN_ONE_IDS := [0x10, 0x11, 0x12, 0x13, 0x14]
 ## card missing from it is invisible to every HERO search in the game while looking perfectly alive.
 ## The 24 added today were found by scanning the whole pool for HERO as a word in the printed name; the derivation
 ## that would make this list unnecessary is a named follow-up, because the constant is read directly in 40 places.
-const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251, 3256, 3257, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3612, 3622, 3653, 3654, 3660, 3662, 3666, 3685, 3686, 3694, 3625, 3613, 3278, 3171, 3249, 3258, 3280, 3281, 3617, 3618, 3626, 3627, 3628, 3633, 3641, 3643, 3646, 3683, 3687, 3688, 3689, 3691, 3695, 3696, 3704, 3705, 3707]
+const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251, 3256, 3257, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3612, 3622, 3653, 3654, 3660, 3662, 3666, 3685, 3686, 3694, 3625, 3613, 3278, 3171, 3249, 3258, 3280, 3281, 3617, 3618, 3626, 3627, 3628, 3633, 3641, 3643, 3646, 3683, 3687, 3688, 3689, 3691, 3695, 3696, 3704, 3705, 3707, 3709]
 const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251]
 ## "Masked HERO" monsters in the pool, read off assets/cards/extra_cards.json (names.eng starts with "Masked
 ## HERO"): 3249 Dusk Crow, 3256 Furnace, 3625 Dian, 3660 Goka, 3685 Divine Wind, 3686 Vapor. A generic "HERO" clause
@@ -2958,6 +2958,12 @@ static func ss_lock_refuses(duel, p: int, cid: int) -> bool:
 	return false
 
 
+## Key of the last summon trigger dispatched by the pile route. Read by on_summon_or_flip so a call site that
+## still dispatches by hand cannot fire the same trigger twice (a double fire is silent and worse than a dead one).
+static func sof_key(p: int, z: int, cid: int, kind: String) -> String:
+	return "%d:%d:%d:%s" % [p & 1, z, cid, kind]
+
+
 static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_p: int, face_up := true, def_pos := false, forced_z := -1, ignore_conditions := false) -> int:
 	src_p &= 1
 	target_p &= 1
@@ -3048,6 +3054,14 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	# The "move" above already flew the card into the zone and it is visible; without native_base_visible the
 	# "special" effect hides that zone object again for its 41 frames (revived card hidden, then shown).
 	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags, "native_base_visible": true})
+	# Summon trigger. This is the one place a card lands on the field from a pile, so it is the one place the
+	# trigger belongs: the call sites used to dispatch by hand (50 of 195 did, 145 did not) and a card summoned
+	# through one of the 145 was never told it had been summoned. Suppressed while a replication packet is being
+	# applied: the machine replaying the summon must not resolve the trigger as well, or both machines resolve it.
+	if int(state(duel).get("net_apply", 0)) == 0:
+		state(duel)["sof_done"] = ""  # cleared so a second summon of the same card in the same zone still fires
+		CustomCardEffects.on_summon_or_flip(duel, target_p, z, cid, "special")
+		state(duel)["sof_done"] = sof_key(target_p, z, cid, "special")
 	sync_visuals(duel)
 	# The Seal of Orichalcos (3915) destroys the Special Summoned monsters its controller has when it is activated, so
 	# the fact has to be recorded. The engine records it at its own summon descriptor (duel_port_n.gd:116) and the
