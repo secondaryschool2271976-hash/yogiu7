@@ -50,3 +50,20 @@ in its own name.
 - The die sequence is not shared across cards: seed 8 opens the picker for 3084 and not for 2935,
   because the two roll after a different number of draws. Discover each card's seeds on its own
   board.
+
+## 6. Readers that return nothing, and the row claim (measured 2026-12-08)
+
+- **`p0.st.5` is a reader that does not exist.** S/T zones 5-9 print INSIDE the `field` dict, so
+  `p0.field.5` is the reader. `p0.st.5` answers `<null>` and the cell goes red with the product
+  looking broken. Cost one run on 2911; it is the third reader error in this lane and every one of
+  them cost a run.
+- **`pick_ids` cannot answer a destroyed-trigger pick.** `net_destroyed` has no candidate list, so a
+  declared `pick_ids` there is a loud failure by design ("NET_DESTROYED pick unresolvable"), not a
+  silent row 0. A card whose pick is a card id needs an `activate` act.
+- **A zone picker that offers two or more candidates is a list window**, so `list_picks` answers it by
+  ROW. `list_picks` rows are the weaker claim: the rows are zone-labelled ("Face-down monster 1"), so
+  the cell proves the picker honours the row the player names, not that the row names the card the
+  player meant. Say `WEAKER CLAIM (row, not card id)` in the cell name (2839, 2587).
+- **`summon_hook` names no card.** It reads `p` and `z` and derives the id from the zone. Adding
+  `act.card` makes the pre-flight read `loc='hand'` and reject the cell PF16.
+- Field `c` codes: `0` face-up attack, `1` face-up defense (and a SET S/T), `11` face-down defense.

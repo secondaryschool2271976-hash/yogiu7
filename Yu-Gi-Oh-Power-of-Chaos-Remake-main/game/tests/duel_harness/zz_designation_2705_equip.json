@@ -1,0 +1,179 @@
+{
+ "scenarios": [
+  {
+   "name": "W1 [xvfb] 2705 Woodland Sprite, equip 2690 linked -> equip to GY, 500 damage",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2705,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2705,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2705,
+    "p0.gy.has:2690": true,
+    "p1.lp": 7500
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  },
+  {
+   "name": "W2 [xvfb] same again -> must match W1",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2705,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2705,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150,
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2705,
+    "p0.gy.has:2690": true,
+    "p1.lp": 7500
+   },
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ]
+  },
+  {
+   "name": "W3 [xvfb] CONTROL one fact flipped (link removed): cannot activate, must go red",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2705,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2705,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2705,
+    "p0.gy.has:2690": true,
+    "p1.lp": 7500
+   },
+   "expect_can": false,
+   "expect_fail": true
+  },
+  {
+   "name": "W4 [xvfb] unlinked asserted the right way: no activation, no damage, equip stays",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 2705,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2690,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2705,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 150
+   },
+   "expect": {
+    "p0.field.0": 2705,
+    "p0.gy.has:2690": false,
+    "p1.lp": 8000
+   },
+   "expect_can": false
+  }
+ ]
+}
