@@ -672,3 +672,22 @@ These boards are verified against the engine, not against a pack that can name e
 | native_dh_2576.json | CONTROL (expect_fail) | 2576, 2677 | 37, 335 |
 
 A green on these cells says the act reached the right zone and produced the right events. It does not say every card in the scene is a card the pack knows. The audit lane reached the same split independently. ss_prims.json is a different file, not touched by this commit; its cell A declares 40, 64, 81, 556, 1002, all unnamed.
+
+## CORRECTION (2026-12-08 04:17): the 1359 unnamed figure was a fragment pack
+
+The pack-id section above was written when the data dir had no base card table
+(`common/db/cards.json` absent). With the base table present - 1,114 rows, md5
+0181d3b43313038a8ee1c19503f55a68 - the same census on the same tree reports:
+
+  CARD SOURCE engine tables (base: 1113 ids + custom: 836 ids) union=1949 ids
+  PRE-FLIGHT VERDICT rejected=7 | files=644 cells=3102 | pack_ids=1950 cells_unnamed=0 cells_all_unnamed=0
+  == PF-PACK NAMES ids=1950 cells_unnamed=0 cells_all_unnamed=0 of 3077 cells that declare an id (0.0%)
+
+A static check agrees: 1,114 base ids + 836 pack ids = 1,950 union, and ZERO cells
+declare an id that neither table names.
+
+So `cells_unnamed=1359`, `cells_all_unnamed=339` and `44.2%` describe a pack that
+was missing its base table, not the corpus. Do not quote them as corpus facts. The
+quotable line on a complete pack is 0 unnamed of 3,077 declaring cells. The section
+above is kept as the record of what a fragment pack looks like, because that is a
+condition other lanes will hit again.
