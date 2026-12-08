@@ -90,7 +90,17 @@ func _ready() -> void:
 			art_no_pack += 1
 		if has_pack and not has_img:
 			pack_no_art += 1
-	var expected := pool.size() - excluded.size()
+	# MEASURED 2026-12-08: expected used to be pool.size() - excluded.size(), and that is wrong the moment an
+	# excluded id is not IN the pool: the five tokens 1920-1924 are base-table rows and only 1924 is a row of this
+	# pool, so the probe subtracted six ids and could reach at most one of them. Every run then printed expected 852
+	# against actual 857 and FAIL, on the same tree where no card had regressed - a gate that always fails is a gate
+	# everybody learns to read past. The count now subtracts only the excluded ids the pool actually holds, so an id
+	# that leaves the pool stops lowering the expectation and an id that comes back still raises the verdict to FAIL.
+	var excluded_in_pool := 0
+	for iid: int in excluded.keys():
+		if not CardDB.by_id(iid).is_empty():
+			excluded_in_pool += 1
+	var expected := pool.size() - excluded_in_pool
 	print("GATE ACCEPT expected=%d actual=%d excluded=%d unexpected_unreachable=%s excluded_but_reachable=%s tokens_in_list=%d art_without_pack=%d pack_without_art=%d verdict=%s" % [
 		expected, reachable.size(), excluded.size(), str(unexpected), str(came_back), tokens_in, art_no_pack, pack_no_art,
 		"PASS" if reachable.size() == expected and unexpected.is_empty() and came_back.is_empty() and tokens_in == 0 else "FAIL"])
