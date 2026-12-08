@@ -389,3 +389,34 @@ taken from the live file and they carry the same blind spot.
 RULE: ask the parent for the internal_id AND the pool index before writing a row. One list, held centrally,
 because parallel branches cannot see each other's rows. While waiting, work on handlers and cells for cards whose
 rows already exist - that part does not touch the id space.
+
+## 11. BUILD SHEET: 3645 Evil HERO Infernal Gainer (id 3705, index 1900)
+
+Read from source 2026-12-08 so the next cycle does not re-derive it. NOTHING of this is in the tree yet: the row and
+art were built and reverted in the same run, because a row whose text says something while the engine does nothing is
+the failure mode this lane exists to stop. Numbers captured: passcode 95943058, Level 4 EARTH Fiend 1600/0, prop
+2834644992, ctype/type_id 3 (Fiend), art ad_95943058.webp, zip 1944 -> 1945, rows 860 -> 861.
+
+CLAUSES. (1) "During your Main Phase 1: You can banish this card from the field, then target 1 Fiend monster you
+control; that target can make a second attack during each Battle Phase while you control it face-up." (2) "Once per
+turn, during your second Standby Phase after this card was banished to activate this effect: Special Summon this card
+in Attack Position." Clause 2 is a delayed-summon slot; if it is not found in the same pass it lands as a NAMED GAP.
+
+THE IGNITION PAIR, both keyed by cid in custom_effects_monsters_2.gd: can_activate at :860, resolve at :1087. 3646
+Sinister Necrom is the closest shape in this lane: a self-banishing ignition with a condition in can_activate.
+
+WHERE THE GRANT LIVES. On the TARGET's zone, not on Gainer: max_attacks = 2 plus a marker holding the target's card
+id. Gainer is banished as the cost, so it is not on the field while the buff is live, and the text ties the buff to
+controlling the TARGET face-up.
+
+THE CLEAR, which is the cell that matters. on_left_field exists (monsters_2.gd:3238) and is called from on_destroyed,
+send_zone_to_gy, destroy_zone, banish_zone, bounce_zone, spin_zone and tribute_zone. The sweep goes at the TOP of
+on_left_field, before its "if left_cid != 3231: return": for each of the five zones, if the gainer marker equals
+left_cid, erase the marker and max_attacks. Without it the next monster summoned into that zone inherits a second
+attack it never earned.
+
+HOW TO ASSERT IT, which was the open question: the harness reads zone flags. `p0.zflag.<z>.<key>` returns
+CustomDuelOps.zflags(...).get(key, false) (duel_harness.gd, the "zflag" reader), so the grant asserts
+p0.zflag.1.max_attacks == 2 and the clear asserts the same key reads false after the granted monster leaves. The
+ignition itself is driven the way 3646 is: act {"p":0,"card":<id>,"loc":"field","z":0,"settle":true} with the target
+pick auto-resolving when there is a single legal Fiend (add list_picks only if a second legal target exists).
