@@ -3838,6 +3838,18 @@ static func _ask_optional_ui(duel, p: int, text: String, on_yes: Callable, on_no
 		if net or duel.dialog_open.has("custom_yes") or duel.dialog_open.has("custom_done") or not queue.is_empty():
 			queue.append({"text": text, "yes": on_yes, "no": on_no, "extra": extra})
 			return true
+		# A local human is owed this question, so it is DEFERRED, not declined: the engine's own dialog is up and the
+		# question cannot be drawn on top of it, but returning false here made every caller run its No branch and the
+		# player was never asked (custom_duel_ops.gd:3763). The entry records the turn and the phase it was raised in,
+		# and carries any `guard` the caller put in `extra`; next_optional_prompt re-checks both before presenting, so a
+		# question whose board has moved is skipped instead of being asked with a cost that can no longer be paid.
+		if _local_human_awaiting_pick(duel, p):
+			queue.append({"text": text, "yes": on_yes, "no": on_no, "extra": extra, "p": p & 1,
+					"guard": extra.get("guard", Callable()),
+					"turn": turn_number(duel), "phase": phase(duel)})
+			deferred_ask_count += 1
+			print("  ASK DEFERRED p%d turn=%d phase=%d: an engine prompt was up, so the question waits for the screen instead of being answered for the player (total %d)" % [p & 1, turn_number(duel), phase(duel), deferred_ask_count])
+			return true
 		return false
 	_open_optional_prompt(duel, text, on_yes, on_no, extra)
 	return true
@@ -5182,7 +5194,25 @@ static func next_optional_prompt(duel) -> void:
 		if not _open_queued_pile_pick(duel, nxt):
 			(nxt["on_pick"] as Callable).call(-1)
 		return
-	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), nxt.get("extra", {}))
+	# A deferred question describes the board it was raised on. Turn and phase are re-read here, and a caller that
+	# supplied a `guard` gets it called again: if either says the board moved, the question is dropped and its No
+	# branch runs, because a "you can" whose cost can no longer be paid must never reach the player as a Yes that lies.
+	if nxt.has("turn"):
+		var guard: Callable = nxt.get("guard", Callable())
+		var moved: bool = int(nxt["turn"]) != turn_number(duel) or int(nxt.get("phase", -1)) != phase(duel)
+		var guard_refused: bool = guard.is_valid() and not bool(guard.call())
+		if moved or guard_refused:
+			deferred_dropped_count += 1
+			print("  ASK DEFER DROPPED p%d: turn/phase moved=%s guard_refused=%s, the effect is skipped instead of asked" % [int(nxt.get("p", 0)), str(moved), str(guard_refused)])
+			var no_cb: Callable = nxt.get("no", Callable())
+			if no_cb.is_valid():
+				no_cb.call()
+			next_optional_prompt(duel)
+			return
+	# `guard` is a decision, not dialog state: it must not travel into dialog_open with the rest of extra.
+	var ex: Dictionary = (nxt.get("extra", {}) as Dictionary).duplicate()
+	ex.erase("guard")
+	_open_optional_prompt(duel, str(nxt["text"]), nxt["yes"], nxt.get("no", Callable()), ex)
 
 
 ## True si la pantalla esta ocupada por una pregunta nuestra que se esta cerrando: el jugador ya contesto
@@ -5217,6 +5247,10 @@ static func _local_human_awaiting_pick(duel, p: int) -> bool:
 ## of letting the caller take its automatic branch. Returns false only when there is nobody to ask, so every caller
 ## keeps its existing automatic branch for CPU, net, replay and headless.
 static var queued_ask_count: int = 0
+## Questions the busy branch deferred instead of declining, and how many of those were dropped at drain time because
+## the board they were raised on had moved. Both are censuses, printed by the harness when they are non-zero.
+static var deferred_ask_count: int = 0
+static var deferred_dropped_count: int = 0
 static var queued_pile_count := 0
 
 ## PICK TRACE sink (build 115): duel_list_window keeps its on-screen label here while it is up, so the two

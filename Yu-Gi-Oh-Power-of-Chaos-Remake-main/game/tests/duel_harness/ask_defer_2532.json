@@ -1,0 +1,48 @@
+{
+ "scenarios": [
+  {
+   "name": "2532 Cyber Dragon Core: an engine prompt is up when the GY banish question is raised, so the question is DEFERRED and then presented when the screen frees (before the fix it was silently declined and the player was never asked)",
+   "grave": [
+    [
+     2532
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2531
+    ],
+    []
+   ],
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "phase": 2,
+   "needs_prompt": true,
+   "act": {
+    "p": 0,
+    "card": 2532,
+    "loc": "grave",
+    "kind": "activate",
+    "block_screen": true,
+    "answers": [
+     1
+    ],
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect_can": true,
+   "expect": {
+    "p0.dlgtext.has:Banish this card from your GY": 1
+   }
+  }
+ ]
+}
