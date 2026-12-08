@@ -1252,6 +1252,39 @@ there when it was written.
 **Rule, the tenth instance.** A test that records what happens is a witness, not a guard. Where both are wanted, the
 record and the requirement have to be separate cells, and the record's name has to say which it is.
 
+## 22. The cell that never asked, on a path that answers for it
+
+The shape: an act that takes a pump path - `block_screen` or `drive`, where resolution stops and the harness answers for the
+player - and a cell that declares no window entry at all. The pump answers whatever opens, so the card's question is
+resolved without the cell ever naming an answer, and the cell cannot fail on that question because it never asked one.
+
+**The count.** Measured on work-2639-product, 652 fixture files and 3,118 scenarios: 28 cells sit on a pump path. 13
+declare no window entry at all, 12 declare exactly one entry (so a second window stops there and the cell is silent about
+it), and 3 declare two or more. None of the 28 mentions a second window in its note, and none sets `allow_open_prompt`.
+
+**The same count on my tree, which is a different tree.** build-100 at `a8315e4e`, 645 fixture files and 3,103 scenarios,
+same predicate: 27 cells on a pump path, 11 with no window entry, 13 with exactly one, 3 with two or more. The named
+overlap is real - `dark_sanctuary` cells 7 and 8, `ha_b1_joey`'s Wrath of Neos cell and `horus_batch` cell 9 are in my 11
+- and the two lists differ elsewhere because the trees differ. Neither count corrects the other, and the difference is
+itself the evidence that this is a class spread across the corpus rather than a handful of files.
+
+**The reproduction, which is what makes it a class rather than a count.** `ask_defer_2532` with its answers removed is a
+`block_screen` cell with no declared entry. It goes green on the plain base, with 2532 still in the grave and no monster
+summoned, because the pump auto-declined. A green that means "nobody was asked".
+
+**Why it belongs beside the rest of this document.** Every other entry is an instrument that answered a question it was
+not asked, or failed to ask one it was. This one is a cell whose green is produced by the absence of a question, on a
+path where the instrument is built to answer without being told what to answer. It cannot be seen in the verdict, only in
+the cell.
+
+**What closes it, and it needs no new route.** Declaring the entry in each of those cells turns it from auto-answered into
+measured, and that can start now rather than waiting on a harness change. If a cell goes red once it declares an answer,
+that is a product defect surfacing: it belongs to whoever owns the product with the cell id attached, and not to the
+fixture, and not to a quiet edit that restores the green.
+
+**Rule, the eleventh instance.** Where the instrument can answer on the cell's behalf, the cell's silence is not a pass.
+A cell that cannot fail on the question it exists to ask is measuring the instrument's default.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
