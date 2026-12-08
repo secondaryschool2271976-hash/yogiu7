@@ -1921,8 +1921,19 @@ static func snapshot_graves(duel) -> void:
 	state(duel)["gy_snapshot"] = snap
 
 
+## Cards whose own text forbids being Special Summoned from the Graveyard the turn they were sent there.
+## These are CARD IDS, the space raw_id returns; the Graveyard pile stores the pool row index instead.
+const GY_SS_BLOCKED_IDS := [3628]
+
+
 static func gy_revive_blocked(duel, p: int, internal_id: int) -> bool:
 	if internal_id <= 0:
+		return false
+	# The pile stores the pool row index (2013 for card 3628) and the list above holds card ids, so translate
+	# before comparing. Without this the gate refuses EVERY card that entered the Graveyard this turn, which is
+	# legal in the real game and was legal here before the clause existed.
+	var cid: int = duel.cards.id_of(internal_id & 0xfff) & 0xffff
+	if not (cid in GY_SS_BLOCKED_IDS):
 		return false
 	var snap: Array = state(duel).get("gy_snapshot", [])
 	if snap.size() < 2:

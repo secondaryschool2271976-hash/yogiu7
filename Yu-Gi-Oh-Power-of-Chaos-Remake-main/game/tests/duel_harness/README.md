@@ -707,3 +707,19 @@ was missing its base table, not the corpus. Do not quote them as corpus facts. T
 quotable line on a complete pack is 0 unnamed of 3,077 declaring cells. The section
 above is kept as the record of what a fragment pack looks like, because that is a
 condition other lanes will hit again.
+
+## Every gate needs a negative control
+
+A gate that refuses everything passes a cell about the one card it was written for. The pair that
+proves a rule is three cells, not two: the case the rule must refuse, the same case allowed once the
+condition no longer holds, and a case the rule must leave alone. Without the third, a blanket refusal
+and a correct restriction look identical, and the cell goes green for the wrong reason.
+
+Written after 2026-12-08: a "cannot be Special Summoned from the GY the turn it was sent there" gate
+was measured with two cells, both green, while the code refused EVERY card that entered the GY that
+turn. The third cell - an unrestricted Normal Monster sent to the GY this turn, revived by Monster
+Reborn - was red against that build and green against the corrected one. It took one run to find.
+
+The same rule applies to a record, not only a gate: if a fixture can pass because a reader fell back
+to its own default, the fixture is measuring the default, not the change. Pair it with an instrument
+print that shows the value the code actually wrote.
