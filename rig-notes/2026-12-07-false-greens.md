@@ -1583,6 +1583,39 @@ headless guard that charges a choice made on a display that cannot show it, the 
 the harness gave on the cell's behalf, and the PUMP GAP family in entry 28. A guard that charges a failure for
 something that did not happen is worth more than one that stays quiet.
 
+## 30. The bounce that was not a bug: 2620 is a Fusion Monster, and the cell that called it Blue-Eyes
+
+The cell `3224 Grand Neos RIDER: target the opponent's Blue-Eyes 2620 and return it to the hand (their hand goes 5 -> 6,
+the field zone empties)` reads RED. A clean probe on a scratch copy showed the handler reaching the target picker, the
+pick completing, `bounce_zone` called on the right player and zone, and the card leaving the field - and landing in the
+fusion pile while the engine's event list said `field_to_hand`. That looks like a defect. It is not.
+
+**What the card is.** Card 2620 is `Neo Blue-Eyes Ultimate Dragon`, prop `0x381b857c`, class `(prop >> 0x12) & 3` = **2**,
+type 1: a Fusion Monster. The cell calls it "Blue-Eyes", and the id for the plain Blue-Eyes is not this one. Card 3220,
+`Elemental HERO Shining Neos Wingman`, is also class 2. The engine's return-to-hand handler `f548280`
+(`duel_port_c.gd:1073-1101`) sends class-2 cards to `DuelMem.LOC_FUSION`, and the state move `f5437c0`
+(`duel_port_b.gd:600-610`) makes the same split through `f542280` (`duel_port_b.gd:339-344`), which is the fusion-class
+test over `f541950` (`duel_prims.gd:79-92`). A Fusion Monster that would be returned to the hand goes to the Extra Deck
+instead; that is the rule, and the engine implements it. The presentation animating a return-to-hand while the state
+puts the card where a Fusion belongs is not a contradiction.
+
+**Measured, on the shipped tree with no patch:** 2620 bounced -> `fusion=[2620]`, hand unchanged. 3220 -> `fusion=[3220]`,
+hand unchanged. Card 7 (a Normal monster) -> in the hand, board correct. Two greens in the corpus agree for the same
+reason: `bounceprobe.json` returns a Field Spell (3078 Pandemonium, class 1) to the hand, and D.D. Warrior Lady (2541,
+class 1) reaches the hand in `leg7_green_a.json`. Every green and every red in the 55-cell field-to-hand set is
+consistent with the class rule, which is the best available evidence that there is no defect in this family.
+
+**The trap, and the rule for it.** Read the card's identity - name, type, class - before reading the destination. Two of
+us lost an hour tonight to a card that a cell calls Blue-Eyes and the pack calls Neo Blue-Eyes Ultimate Dragon. This is
+the third card-spec error of the night and the second one that was mine to catch: I read the destination before I read
+the card, and I told the main agent the engine was announcing one pile and writing another.
+
+**The fix, and why.** Keep the board and change the claim: expect the card in the Extra Deck and the hand unchanged. The
+cell's point is what the effect does to the opponent's board, not specifically a hand return, and its five siblings
+(3210, 3222, 3223, 3225, 3228) all use 2620 as the opponent's monster - re-pointing this one at a main-deck monster
+would make the family inconsistent and would drop the only cell that asserts the Fusion rule on a bounce. The cell's
+name changes with the claim, since "their hand goes 5 -> 6" stops being true.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
