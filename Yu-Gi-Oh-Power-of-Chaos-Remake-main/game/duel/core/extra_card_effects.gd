@@ -913,6 +913,19 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 			atk_delta += 600
 		if _union_equipped_to(duel, owner, z, 3141): # Red-Eyes Baby Dragon: +300 ATK
 			atk_delta += 300
+		if raw_id == 3683:
+			# Destiny HERO - Plasma: "Gains ATK equal to half the original ATK of the monster equipped to it by this
+			# effect." Read from the equip link Plasma made, so the bonus leaves with the equip instead of outliving it,
+			# and it is the ORIGINAL ATK (base_atk), not the equipped monster's current ATK.
+			for pe_z in range(5, 10):
+				if not bool(CustomDuelOps.zflags(duel, owner, pe_z).get("plasma_equip", false)):
+					continue
+				var pe_t: Dictionary = CustomDuelOps.get_equip_target(duel, owner, pe_z)
+				if int(pe_t.get("target_z", -1)) != z:
+					continue
+				var pe_idx: int = CustomDuelOps.zone_idx(duel, owner, pe_z)
+				if pe_idx != 0:
+					atk_delta += int(CustomDuelOps.base_atk(duel, pe_idx) / 2)
 		if m_type == 3 and _core_has_active_raw_id(duel, owner, 2778, owner, z):
 			atk_delta += 700
 			def_delta += 700
@@ -1310,6 +1323,19 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 			atk_delta += 600
 		if _union_equipped_to(duel, owner, z, 3141): # Red-Eyes Baby Dragon: +300 ATK
 			atk_delta += 300
+		if raw_id == 3683:
+			# Destiny HERO - Plasma: "Gains ATK equal to half the original ATK of the monster equipped to it by this
+			# effect." Read from the equip link Plasma made, so the bonus leaves with the equip instead of outliving it,
+			# and it is the ORIGINAL ATK (base_atk), not the equipped monster's current ATK.
+			for pe_z in range(5, 10):
+				if not bool(CustomDuelOps.zflags(duel, owner, pe_z).get("plasma_equip", false)):
+					continue
+				var pe_t: Dictionary = CustomDuelOps.get_equip_target(duel, owner, pe_z)
+				if int(pe_t.get("target_z", -1)) != z:
+					continue
+				var pe_idx: int = CustomDuelOps.zone_idx(duel, owner, pe_z)
+				if pe_idx != 0:
+					atk_delta += int(CustomDuelOps.base_atk(duel, pe_idx) / 2)
 		if m_type == 3 and _joey_has_active_raw_id(duel, owner, 2778, owner, z):
 			atk_delta += 700
 			def_delta += 700

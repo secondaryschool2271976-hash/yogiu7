@@ -62,6 +62,18 @@ const IDS: Array[int] = [
 	# gate): without an IDS entry handles() is false and the router skips the card before its clause is asked - the
 	# same trap the notes above record for 3249, 3212 and 3685.
 	3613, 3618, 3625, 3695, 3696,
+	# 2026-12-08 (summon-primitive lane). Each of these is reached through can_activate, can_special_summon or a
+	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
+	# the same trap the notes above record for 3249, 3212 and 3685.
+	3617, 3627, 3638, 3643, 3646,
+	# 2026-12-08 (ss_gy / ignition lane, batch 2): 3626 Captain Tenacious and 3633 Fear Monger are reached only through
+	# the Standby tick, and 3647 Swordshield only through a hand activation, so handles() has to accept all three or
+	# the router skips the card before its clause is asked - the trap this file records for 3249, 3212 and 3685.
+	3626, 3633, 3647,
+	# 2026-12-08 (Plasma): 3683 Destiny HERO - Plasma is reached through can_normal_summon (to refuse the Normal
+	# Summon), a hand Special Summon, a Main Phase ignition and the continuous enforce pass, so handles() has to
+	# accept it or the router skips the card before any of its clauses is asked.
+	3683,
 	# ...and the ones whose clause is continuous or a trigger reached through handles(): modify_post_stats only
 	# consults modify_continuous for a card handles() accepts (3261 Air Neos arrives through its contact recipe;
 	# 3266 Electrum has none, which is why its first cell read the printed 2900).
@@ -444,6 +456,8 @@ static func can_normal_summon(duel, p: int, cid: int, is_set := false) -> bool:
 		return false
 	if cid in [3231, 3234, 3296, 3206, 3272]: # "Cannot be Normal Summoned or Set."
 		return false
+	if cid == 3683: # Destiny HERO - Plasma: "Cannot be Normal Summoned/Set."
+		return false
 	if cid == 2885 and not is_set: # Dark Dust Spirit cannot be SS, can NS
 		return true
 	if cid == 3023 and not is_set: # Terrorking Archfiend requires Archfiend on field
@@ -462,6 +476,42 @@ static func _vclaws_pred() -> Callable:
 
 
 ## Evil HERO Infernal Prodigy (3696): "If you control no monsters" - the gate for its hand Special Summon.
+## Destiny HERO - Dunker (3643): "1 "Destiny HERO" card" in the hand - the archetype, so the name test, not HERO_IDS.
+static func _destiny_card_pred() -> Callable:
+	return func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "destiny hero")
+
+
+## Destiny HERO - Plasma (3683): the Spell/Trap zones of `p` that hold a monster Plasma at zone `z` equipped to
+## itself with its own effect. "(max. 1)" is read from these zones, so the cap and the ATK bonus cannot drift apart.
+static func _plasma_equip_zones(duel, p: int, z: int) -> Array:
+	var out: Array = []
+	for pz in range(5, 10):
+		if not bool(CustomDuelOps.zflags(duel, p, pz).get("plasma_equip", false)):
+			continue
+		var t: Dictionary = CustomDuelOps.get_equip_target(duel, p, pz)
+		if int(t.get("target_z", -1)) == z:
+			out.append(pz)
+	return out
+
+
+## Evil HERO Sinister Necrom (3646): "1 "Evil HERO" monster from your hand or Deck, except "Evil HERO Sinister
+## Necrom". A Fusion Monster cannot be Special Summoned from the hand or Deck, so the Extra Deck is excluded.
+static func _necrom_pred() -> Callable:
+	return func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "evil hero") \
+			and CustomDuelOps.raw_id(d, idx) != 3646 and not CustomDuelOps.is_extra_deck_monster(d, idx)
+
+
+static func _heroic_faceup_count(duel, p: int) -> int:
+	# "Heroic" is a name match, not an id list: the family spans 3229, 3238, 3239, 3620, 3624, 3637, 3638, 3647 and
+	# the Spell/Trap rows, and CustomDuelOps.name_matches is the single function every "named X" effect here calls.
+	var n := 0
+	for hz in 5:
+		var h_idx: int = CustomDuelOps.zone_idx(duel, p & 1, hz)
+		if h_idx != 0 and CustomDuelOps.is_face_up(duel, p & 1, hz) and CustomDuelOps.name_matches(duel, h_idx, "heroic"):
+			n += 1
+	return n
+
+
 static func _controls_no_monsters(duel, p: int) -> bool:
 	for zz in 5:
 		if CustomDuelOps.zone_idx(duel, p, zz) != 0:
@@ -576,6 +626,20 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			if not (CustomDuelOps.has_faceup_id(duel, p, 3666) or CustomDuelOps.has_faceup_id(duel, p, 3653)):
 				return false
 			return true
+		3617: # Evil HERO Toxic Bubble: from the hand, once per turn this way. The restriction that follows it - "you cannot
+			# Special Summon for the rest of this turn, except "HERO" monsters" - is NOT implemented: this tree has no
+			# per-turn lock on what may be Special Summoned (the same named gap as 3256's Extra Deck lock and 3239's
+			# negated effects). The card is not made unsummonable over a lock that cannot be enforced.
+			if loc != CustomDuelOps.LOC_HAND:
+				return false
+			return int(CustomDuelOps.pflags(duel, p).get("toxic_turn", -1)) != CustomDuelOps.turn_number(duel)
+		3683: # Destiny HERO - Plasma: "Must be Special Summoned (from your hand) by Tributing 3 monsters."
+			# WHICH three is the player's choice and this route places the card synchronously, so the three are
+			# scored (weakest first) rather than asked. That is a declared limitation, not a silent default: the
+			# cell's note says so, so the cell claims the Tribute and the placement, not the choice.
+			if loc != CustomDuelOps.LOC_HAND:
+				return false
+			return CustomDuelOps.count_monsters(duel, p, false) >= 3
 		3296: # Neos Wiseman: from the hand only, by sending a face-up "Elemental HERO Neos" and a face-up "Yubel"
 			# you control to the GY. Both materials leave the field, so the free-zone check above is not what gates it.
 			if loc != CustomDuelOps.LOC_HAND:
@@ -701,6 +765,45 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
+		3617: # Evil HERO Toxic Bubble: from the hand in Attack Position, placed like the other condition-summoned cards.
+			var tb_z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if tb_z >= 0:
+				on_summon_or_flip(duel, p, tb_z, cid, "special")
+			return tb_z
+		3683: # Destiny HERO - Plasma: Tribute 3 monsters, then place it from the hand in Attack Position.
+			# last_tribute_ids is written the way the engine writes it (duel_port_n._n_note_tributes:689): other
+			# cards' gates read that note, so it is a contract, not a log line. A card that READS it (3026 Guardian
+			# Tryce, :3204) is the proof that the shape is right, not Plasma's own cell.
+			# The three zones are chosen BEFORE any of them is paid: tribute_zone does not clear the zone inside the
+			# same call (the card leaves through the engine's own move), so paying as we choose picked the same zone
+			# three times and Tributed one monster. Measured, not guessed: the first run of this cell left 2555 and
+			# 2557 on the field with only 2556 in the GY.
+			var pb_ids: Array = []
+			var pb_pick: Array = []
+			for _pb_k in 3:
+				var pb_z: int = -1
+				var pb_atk: int = 1 << 30
+				for pb_zz in 5:
+					if pb_pick.has(pb_zz) or CustomDuelOps.zone_idx(duel, p, pb_zz) == 0:
+						continue
+					var pb_a: int = CustomDuelOps.eff_atk(duel, p, pb_zz)
+					if pb_a < pb_atk:
+						pb_atk = pb_a
+						pb_z = pb_zz
+				if pb_z < 0:
+					break
+				pb_pick.append(pb_z)
+				pb_ids.append(CustomDuelOps.zone_id(duel, p, pb_z))
+			for pb_pz in pb_pick:
+				CustomDuelOps.tribute_zone(duel, p, int(pb_pz))
+			CustomDuelOps.state(duel).get_or_add("last_tribute_ids", {})[p & 1] = pb_ids
+			var pb_slot: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3683)
+			if pb_slot < 0:
+				return -1
+			var pb_out: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, pb_slot, p, true, false)
+			if pb_out >= 0:
+				on_summon_or_flip(duel, p, pb_out, cid, "special")
+			return pb_out
 		3028:
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0:
@@ -756,6 +859,28 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 			if CustomDuelOps.zone_idx(duel, p, mz) != 0 and CustomDuelOps.is_face_up(duel, p, mz) and CustomDuelOps.zone_id(duel, p, mz) != 3662 and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, p, mz), "hero"):
 				return true
 		return false
+	if cid == 3683: # Destiny HERO - Plasma: once per turn, equip 1 monster the opponent controls to this card (max. 1).
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
+			return false
+		if not CustomDuelOps.can_opt(duel, p, 3683, z):
+			return false
+		if not _plasma_equip_zones(duel, p, z).is_empty():
+			return false # "(max. 1)" - a second equip is refused, and the cell for it is its own case
+		if CustomDuelOps.free_st_zone(duel, p) < 0:
+			return false
+		return CustomDuelOps.count_monsters(duel, 1 - p, false) > 0
+	if cid == 3643: # Destiny HERO - Dunker: send 1 "Destiny HERO" card from the hand to the GY, then burn 500. No
+		# once-per-turn: the card prints none, so a second copy in hand is a second legal activation.
+		if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5 or not CustomDuelOps.is_face_up(duel, p, z):
+			return false
+		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _destiny_card_pred(), true) >= 0
+	if cid == 3646: # Evil HERO Sinister Necrom: GY ignition, once per turn, banishing itself as the cost.
+		if loc != CustomDuelOps.LOC_GRAVE or not CustomDuelOps.can_hopt(duel, p, 3646):
+			return false
+		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, _necrom_pred(), true) >= 0 \
+				or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, _necrom_pred(), true) >= 0
 	if cid == 3622: # Destiny HERO - Malicious: only from the GY, and only with a second copy in the Deck to summon
 		if loc != CustomDuelOps.LOC_GRAVE:
 			return false
@@ -899,11 +1024,28 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.can_opt(duel, p, 3209, 0) and _dhs_ready(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0
 	if cid == 3612 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Vision HERO Vyon: banish 1 HERO from the GY -> add 1 Polymerization from the Deck
 		return CustomDuelOps.can_opt(duel, p, 3612) and _vyon_gy_hero_index(duel, p) >= 0 and _vyon_poly_deck_index(duel, p) >= 0
+	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield: send this card from the hand to the GY while you control a "Heroic" monster
+		return _heroic_faceup_count(duel, p) > 0
 	return false
 
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield
+		# "You can send this card from your hand to the GY while you control a "Heroic" monster; for the rest of this
+		# turn, you take no battle damage, also your "Heroic" monsters cannot be destroyed by battle." The send is the
+		# cost and lands first. The damage half is the player flag the engine's battle-damage paths already read
+		# (Winged Kuriboh's no_battle_damage_turn), and the destruction half is the per-zone indest_battle stamp the
+		# battle gates read; both are turn-scoped by the same turn number.
+		var sw_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, 3647)
+		if sw_i >= 0:
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, sw_i, p, CustomDuelOps.LOC_GRAVE)
+		CustomDuelOps.set_pflag_net(duel, p, "no_battle_damage_turn", CustomDuelOps.turn_number(duel))
+		for sw_z in 5:
+			var sw_idx: int = CustomDuelOps.zone_idx(duel, p, sw_z)
+			if sw_idx != 0 and CustomDuelOps.is_face_up(duel, p, sw_z) and CustomDuelOps.name_matches(duel, sw_idx, "heroic"):
+				CustomDuelOps.stamp_indest_battle(duel, p, sw_z)
+		return
 	# Vision HERO Adoration (3662): the opponent's target loses ATK and DEF equal to my target's ATK.
 	# One-shot temp mod at resolution, so it does not follow a later ATK change to my monster (as printed).
 	if cid == 3662:
@@ -975,6 +1117,60 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		return
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == 3683: # Destiny HERO - Plasma: equip 1 monster the opponent controls to this card, and gain half its
+		# ORIGINAL ATK. The move is the precedent at monsters_1.gd:1351-1372 (Millennium-Eyes Illusionist equipping the
+		# opponent's monster to Relinquished): the opponent's zone entry is moved into MY S/T zone by the engine's own
+		# pair and the equip link points at this card. The ATK is NOT stamped here: extra_card_effects reads the link,
+		# so the bonus leaves with the equip instead of outliving it.
+		CustomDuelOps.mark_opt(duel, p, 3683, z)
+		CustomDuelOps.choose_zone_then(duel, p, func(_d, pl: int, zz: int, idx: int) -> bool: return pl == 1 - p and zz < 5 and idx != 0, true, true, func(pick: Dictionary) -> void:
+			var pe_t: int = int(pick["z"])
+			var pe_idx: int = CustomDuelOps.zone_idx(duel, 1 - p, pe_t)
+			var pe_z: int = CustomDuelOps.free_st_zone(duel, p)
+			if pe_idx == 0 or pe_z < 0:
+				return
+			var pe_cid: int = CustomDuelOps.raw_id(duel, pe_idx)
+			var pe_tmp: int = duel.m.local(4)
+			duel.m.set_u32(pe_tmp, CustomDuelOps.zone_entry(duel, 1 - p, pe_t))
+			if CustomDuelOps.is_joey(duel):
+				duel.f570790(1 - p, pe_t, 0)
+				duel.f5686e0(p, pe_z, pe_tmp, 1)
+			else:
+				duel.f542c40(1 - p, pe_t)
+				duel.f5423a0(p, pe_z - 5, pe_tmp, 1)
+			CustomDuelOps.net_rep_monster_to_st(duel, 1 - p, pe_t, p, pe_z, pe_cid)
+			CustomDuelOps.net_rep_send_move(duel, 9, p, pe_z, 0, p, 0, false, pe_cid, 0, z)
+			CustomDuelOps.link_equip(duel, p, pe_z, p, z)
+			CustomDuelOps.set_zflag_net(duel, p, pe_z, "plasma_equip", true))
+		return
+	if cid == 3643 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Destiny HERO - Dunker
+		# "You can send 1 "Destiny HERO" card from your hand to the Graveyard; inflict 500 damage to your opponent." Which
+		# card is the player's pick, so it is asked; the scored pick is only the no-local-player fallback.
+		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, _destiny_card_pred(), true, func(dk_i: int) -> void:
+			if dk_i < 0:
+				return
+			CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, dk_i, p, CustomDuelOps.LOC_GRAVE)
+			CustomDuelOps.damage(duel, 1 - p, 500))
+		return
+	if cid == 3646: # Evil HERO Sinister Necrom: banish this copy from the GY, then Special Summon 1 "Evil HERO" monster
+		# from the hand or Deck, except a Sinister Necrom. One card, two piles: the hand is tried first because it is the
+		# pile the text names first, and the Deck only when the hand holds no legal target.
+		var nr_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3646)
+		if nr_gy < 0:
+			return
+		CustomDuelOps.mark_hopt(duel, p, 3646)
+		CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, nr_gy)
+		var nr_pred: Callable = _necrom_pred()
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, nr_pred, true) >= 0:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, nr_pred, true, func(nr_h: int) -> void:
+				if nr_h >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, nr_h, p, true, false))
+		elif CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, nr_pred, true) >= 0:
+			CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, nr_pred, true, func(nr_d: int) -> void:
+				if nr_d >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_DECK, nr_d, p, true, false)
+					CustomDuelOps.shuffle_deck(duel, p))
+		return
 	if cid == 3622: # Destiny HERO - Malicious: banish this copy from the GY, then Special Summon a copy from the Deck
 		var ml_gy: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3622)
 		if ml_gy < 0:
@@ -1666,6 +1862,37 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				# Which Destiny HERO is the player's choice, so it is asked; the scored pick is the no-local-player fallback.
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, dd_pred, true, func(dd_i: int) -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dd_i, p, true, false)))
+	if cid == 3638 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_hopt(duel, p, 3638):
+		# Heroic Challenger - Double Lance: "When this card is Normal Summoned: You can Special Summon 1 "Heroic
+		# Challenger - Double Lance" from your hand or Graveyard in face-up Defense Position." The two material
+		# restrictions the card also prints (no Synchro material at all, Xyz material only for a Warrior) are flags that
+		# do nothing in this tree: there is no Synchro Summon and no Xyz Summon, so nothing can consult them.
+		var dl_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) == 3638
+		var dl_hand: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, dl_pred, true) >= 0
+		var dl_gy: bool = CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dl_pred, true) >= 0
+		if (dl_hand or dl_gy) and CustomDuelOps.free_monster_zone(duel, p) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3638, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3638)
+				if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, dl_pred, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, dl_pred, true, func(dl_i: int) -> void:
+						if dl_i >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dl_i, p, true, true))
+				elif CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dl_pred, true) >= 0:
+					CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, dl_pred, true, func(dl_g: int) -> void:
+						if dl_g >= 0:
+							CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, dl_g, p, true, true)))
+	if cid == 3617 and kind == "special": # Evil HERO Toxic Bubble
+		# The once-per-turn for its hand Special Summon is recorded when the summon lands, not inside
+		# can_special_summon: the engine asks that gate again before placing the card, and marking it there refused the
+		# summon the cell had just been allowed (the same trap 3695's note records).
+		# Then: "If this card is Special Summoned, and you control a Fusion Monster that must be Special Summoned with
+		# "Dark Fusion": You can draw 2 cards." The pool's two such Fusions are 3666 Lightning Golem and 3653 Inferno Wing.
+		CustomDuelOps.set_pflag_net(duel, p, "toxic_turn", t)
+		if CustomDuelOps.can_hopt(duel, p, 3617, 1) \
+				and (CustomDuelOps.has_faceup_id(duel, p, 3666) or CustomDuelOps.has_faceup_id(duel, p, 3653)):
+			CustomDuelOps.optional_effect(duel, p, 3617, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3617, 1)
+				CustomDuelOps.draw(duel, p, 2))
 	if cid == 3273 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel): # Elemental HERO Solid Soldier
 		var ss_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "hero") and CustomDuelOps.monster_level(d, idx) <= 4
 		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, ss_pred, true) >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
@@ -3234,6 +3461,54 @@ static func on_standby_tick(duel, turn_p: int) -> void:
 	turn_p &= 1
 	var opp = 1 - turn_p
 	var t = CustomDuelOps.turn_number(duel)
+	# 3627 Destiny HERO - Departed: "During your Standby Phase, if this card is in your Graveyard: Special Summon it
+	# in face-up Attack Position to your opponent's side of the field." Mandatory, so no dialog. Its two banish riders
+	# ("destroyed by battle: banish it instead" and "a card effect would send it from the hand or Deck: banish it
+	# instead") are NOT implemented: the tree has no replacement for a hand/Deck send and the battle half is per-card
+	# glue in on_destroyed that nothing here can reach without inventing a hook.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		var dp_i: int = CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3627)
+		if dp_i >= 0 and CustomDuelOps.free_monster_zone(duel, opp) >= 0:
+			CustomDuelOps.special_summon_from_pile(duel, turn_p, CustomDuelOps.LOC_GRAVE, dp_i, opp, true, false)
+	# 3626 Destiny HERO - Captain Tenacious: "During your Standby Phase: You can Special Summon 1 "Destiny HERO"
+	# monster from your GY that was destroyed by battle since your last Standby Phase, if you controlled this face-up
+	# card when it was destroyed." The battle-death record (bd_gy) is kept per player, not per watcher, so the last
+	# clause is read as "this card is face-up on your field now": nothing in the tree records which face-up cards a
+	# player had at the moment of a death, and adding that state for one card would be a new engine mechanism. The
+	# record entry is cleared when the summon happens, so one death cannot be used twice.
+	if not CustomDuelOps.is_skill_drain_active(duel):
+		var ct_up := false
+		for ct_z in 5:
+			if CustomDuelOps.zone_id(duel, turn_p, ct_z) == 3626 and CustomDuelOps.is_face_up(duel, turn_p, ct_z):
+				ct_up = true
+		if ct_up and CustomDuelOps.free_monster_zone(duel, turn_p) >= 0:
+			var ct_pred := func(d, idx, _s) -> bool:
+				return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "destiny hero") \
+					and CustomDuelOps.was_battle_destroyed(d, turn_p, CustomDuelOps.raw_id(d, idx))
+			if CustomDuelOps.choose_pile_card(duel, turn_p, CustomDuelOps.LOC_GRAVE, ct_pred, true) >= 0:
+				CustomDuelOps.optional_effect(duel, turn_p, 3626, func() -> void:
+					CustomDuelOps.choose_pile_then(duel, turn_p, CustomDuelOps.LOC_GRAVE, ct_pred, true, func(ct_t: int) -> void:
+						if ct_t < 0:
+							return
+						var ct_cid: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, turn_p, CustomDuelOps.LOC_GRAVE, ct_t))
+						if CustomDuelOps.special_summon_from_pile(duel, turn_p, CustomDuelOps.LOC_GRAVE, ct_t, turn_p, true, false) >= 0:
+							CustomDuelOps.clear_battle_destroyed(duel, turn_p, ct_cid)))
+	# 3633 Destiny HERO - Fear Monger: "During your Standby Phase, if this card was destroyed by battle and sent to the
+	# GY since your last Standby Phase: You can Special Summon 1 "Destiny HERO" monster from your GY, except "Destiny
+	# HERO - Fear Monger"." Optional, so it is offered; with no local player the scored pick takes the first Destiny
+	# HERO that is not another Fear Monger. The card stays in the GY: it summons another monster, not itself.
+	if not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.was_battle_destroyed(duel, turn_p, 3633):
+		var fmg_i: int = CustomDuelOps.find_pile_index_by_id(duel, turn_p, CustomDuelOps.LOC_GRAVE, 3633)
+		if fmg_i >= 0 and CustomDuelOps.free_monster_zone(duel, turn_p) >= 0:
+			var fmg_pred := func(d, idx, _s) -> bool:
+				return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.name_matches(d, idx, "destiny hero") and CustomDuelOps.raw_id(d, idx) != 3633
+			if CustomDuelOps.choose_pile_card(duel, turn_p, CustomDuelOps.LOC_GRAVE, fmg_pred, true) >= 0:
+				CustomDuelOps.optional_effect(duel, turn_p, 3633, func() -> void:
+					CustomDuelOps.choose_pile_then(duel, turn_p, CustomDuelOps.LOC_GRAVE, fmg_pred, true, func(fmg_t: int) -> void:
+						if fmg_t < 0:
+							return
+						if CustomDuelOps.special_summon_from_pile(duel, turn_p, CustomDuelOps.LOC_GRAVE, fmg_t, turn_p, true, false) >= 0:
+							CustomDuelOps.clear_battle_destroyed(duel, turn_p, 3633)))
 	# 3689 Destiny HERO - Defender: "During each of the opponent's Standby Phases: the opponent draws 1
 	# card, while this card is in face-up Defense Position." Mandatory, so no dialog and no optional_effect.
 	if not CustomDuelOps.is_skill_drain_active(duel):
@@ -3432,6 +3707,38 @@ static func on_continuous_enforce(duel) -> void:
 		if CustomDuelOps.pile_count(duel, jk_dp, CustomDuelOps.LOC_GRAVE) > int(jk_e["gy"]) and CustomDuelOps.find_pile_index_by_id(duel, jk_dp, CustomDuelOps.LOC_GRAVE, int(jk_e["cid"])) >= 0:
 			jk_pend.erase(jk_pk)
 			_jackal_offer(duel, int(jk_pk), jk_dp, int(jk_e["cid"]))
+	# Destiny HERO - Plasma (3683): "Negate the effects of face-up monsters while your opponent controls them." The
+	# set is keyed on CONTROL: only the monsters the Plasma controller's OPPONENT controls are negated, so the board
+	# that tells the two readings apart is the mixed one (each side has a face-up monster). Recomputed every frame
+	# from replicated board state, so it is written locally like the flags above; the zones this card stamped are
+	# tracked so they are released when Plasma leaves. A zone another effect also marked negated would be released
+	# by that sweep - the tree has one negated flag and no owner on it, which is a limitation of the flag, not of
+	# this clause, and it is stated here rather than papered over.
+	var pn_prev: Dictionary = CustomDuelOps.state(duel).get_or_add("plasma_neg", {})
+	var pn_now: Dictionary = {}
+	for pn_p in 2:
+		var pn_live := false
+		for pn_z in 5:
+			if CustomDuelOps.zone_id(duel, pn_p, pn_z) == 3683 and CustomDuelOps.is_face_up(duel, pn_p, pn_z) \
+					and not CustomDuelOps.is_skill_drain_active(duel) \
+					and not bool(CustomDuelOps.zflags(duel, pn_p, pn_z).get("negated", false)):
+				pn_live = true
+		if not pn_live:
+			continue
+		for pn_z2 in 5:
+			if CustomDuelOps.zone_idx(duel, 1 - pn_p, pn_z2) != 0 and CustomDuelOps.is_face_up(duel, 1 - pn_p, pn_z2):
+				pn_now["%d:%d" % [1 - pn_p, pn_z2]] = true
+	for pn_k in pn_now.keys():
+		var pn_a: PackedStringArray = str(pn_k).split(":")
+		CustomDuelOps.zflags(duel, int(pn_a[0]), int(pn_a[1]))["negated"] = true
+	for pn_k2 in pn_prev.keys():
+		if pn_now.has(pn_k2):
+			continue
+		var pn_b: PackedStringArray = str(pn_k2).split(":")
+		CustomDuelOps.zflags(duel, int(pn_b[0]), int(pn_b[1]))["negated"] = false
+	pn_prev.clear()
+	for pn_k3 in pn_now.keys():
+		pn_prev[pn_k3] = true
 	# Red-Eyes Baby Dragon (3141): finish the equip once the battle-destroyed card has reached the GY
 	var bb_pend: Dictionary = CustomDuelOps.state(duel).get("bb_pending", {})
 	for bb_pk in bb_pend.keys():
