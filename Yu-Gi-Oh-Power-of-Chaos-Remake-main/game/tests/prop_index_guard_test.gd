@@ -48,6 +48,23 @@ func _init() -> void:
 	if CardTables.row_index_refusal(0, 1911) == "":
 		_fail("internal_id 0 was accepted")
 
+	# 5. A second row on an index another card already holds is refused, and the reason names both cards.
+	# MEASURED 2026-12-08: six rows placed at 2030-2034 evicted the five Legendary Knights that held those slots;
+	# the engine answered "UNKNOWN CARD 3504" and pytest, ship_check and the scene gate all stayed green.
+	var dup: String = CardTables.row_index_refusal(3687, 2030, 3500)
+	if dup == "":
+		_fail("a row at index 2030 was ACCEPTED while internal_id 3500 already holds it: the second row would evict the first with no error")
+	else:
+		if not dup.contains("3687") or not dup.contains("3500"):
+			_fail("the duplicate refusal does not name both cards: %s" % dup)
+		print("  refused duplicate 2030: ", dup)
+
+	# 6. The same card on its own index is not a duplicate, and no holder means no complaint.
+	if CardTables.row_index_refusal(3500, 2030, 3500) != "":
+		_fail("a row was refused against itself: index 2030 held by 3500")
+	if CardTables.row_index_refusal(3500, 2030) != "":
+		_fail("a row with no holder was refused as a duplicate")
+
 	if _failures == 0:
 		print("GUARD OK: row_index_refusal refuses what prop() cannot read and accepts what it can")
 		quit(0)

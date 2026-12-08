@@ -24,7 +24,7 @@ const EXTRA_CARDS_PATH := "res://assets/cards/extra_cards.json"
 ## Accept or refuse ONE extra_cards.json row's index. Empty string = accepted; anything else is the
 ## reason, printed by the merge. Static and table-free on purpose: a row with index 0x800 cannot be
 ## shipped to test the refusal, so the decision has to be callable on its own (tests/prop_index_guard_test.gd).
-static func row_index_refusal(iid: int, index: int) -> String:
+static func row_index_refusal(iid: int, index: int, taken_by: int = 0) -> String:
 	if index <= 0:
 		return "internal_id %d con index %d no se carga: el index debe ser 1 o mas (0 es la ranura vacia). La carta no se puede jugar." % [iid, index]
 	if index > PROP_INDEX_MASK:
@@ -34,6 +34,12 @@ static func row_index_refusal(iid: int, index: int) -> String:
 		return "internal_id %d con index %d no se carga: el index maximo de esta tabla es %d. La carta no se puede jugar." % [iid, index, MAX_INDEX]
 	if iid <= 0:
 		return "internal_id %d con index %d no se carga: el internal_id debe ser mayor que 0. La carta no se puede jugar." % [iid, index]
+	# MEASURED 2026-12-08: six rows placed at 2030-2034 evicted the five Legendary Knights that already held
+	# those slots. ids[idx] = iid overwrote them in file order, extra_id_to_index still pointed 3500-3504 at the
+	# slots, and the engine answered "UNKNOWN CARD 3504" while every gate stayed green (leg_all.json: 10 GREEN
+	# before, 4 GREEN and 44 failures after). The slot is the card, so a second row on it is a silent eviction.
+	if taken_by > 0 and taken_by != iid:
+		return "internal_id %d con index %d no se carga: ese index ya lo ocupa internal_id %d (la tabla base o una fila anterior de este mismo archivo). Dos filas en el mismo index se pisan (ids[idx] = iid) y la carta que ya estaba desaparece sin ningun error. La carta no se puede jugar." % [iid, index, taken_by]
 	return ""
 
 var ids := PackedInt32Array()
@@ -84,6 +90,10 @@ func _merge_extra_cards() -> void:
 	if not list is Array:
 		return
 	var refused: Array[int] = []
+	var slot_owner: Dictionary = {}
+	# ids.size() before the pool is grown: a row inside this range sits on a card_id.bin slot, and a row on an
+	# occupied one evicts that card exactly the way a duplicate pack row does.
+	var base_slots := ids.size()
 	var max_idx := ids.size()
 	for raw: Variant in list:
 		if raw is Dictionary:
@@ -106,7 +116,10 @@ func _merge_extra_cards() -> void:
 		var iid := int(raw.get("internal_id", 0))
 		# One decision, one function: row_index_refusal() says yes or says why, and a test can call it
 		# with an index the pool does not contain (see tests/prop_index_guard_test.gd).
-		var why := row_index_refusal(iid, idx)
+		var taken := int(slot_owner.get(idx, 0))
+		if taken == 0 and idx > 0 and idx < base_slots:
+			taken = int(ids[idx])
+		var why := row_index_refusal(iid, idx, taken)
 		if why != "":
 			push_error("extra_cards.json: %s" % why)
 			if iid > 0:
@@ -115,6 +128,7 @@ func _merge_extra_cards() -> void:
 		ids[idx] = iid
 		props[idx] = int(raw.get("prop", 0))
 		packs[idx] = int(raw.get("pack", 7))
+		slot_owner[idx] = iid
 		extra_id_to_index[iid] = idx
 		var alias_id := int(raw.get("effect_alias", 0))
 		if alias_id > 0:
