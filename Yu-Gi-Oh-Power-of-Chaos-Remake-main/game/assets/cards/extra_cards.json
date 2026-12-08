@@ -42363,6 +42363,326 @@
   "frame_type": "spell",
   "card_shape": "spell_quickplay",
   "custom_effect": true
+ },
+ {
+  "index": 1913,
+  "internal_id": 3617,
+  "password": "3598351",
+  "names": {
+   "eng": "Evil HERO Toxic Bubble",
+   "ara": "بطل الشر ذو الفقاعات السامة"
+  },
+  "descriptions": {
+   "eng": "You can Special Summon this card (from your hand), but you cannot Special Summon for the rest of this turn, except \"HERO\" monsters. You can only Special Summon \"Evil HERO Toxic Bubble\" once per turn this way. If this card is Special Summoned, and you control a Fusion Monster that must be Special Summoned with \"Dark Fusion\": You can draw 2 cards. You can only use this effect of \"Evil HERO Toxic Bubble\" once per turn.",
+   "ara": "(1) يمكنك استدعاؤه بشكل خاص (من يدك). إذا تم استدعاؤه بهذه الطريقة، فلا يمكنك استدعاء وحوش بشكل خاص لبقية هذا الدور، باستثناء وحوش \"بطل\". يمكنك فقط استدعاء \"بطل الشر ذو الفقاعات السامة\" بشكل خاص مرة كل دور بهذه الطريقة.\n(2) إذا تم استدعاء هذه البطاقة بشكل خاص وأنت تتحكم بوحش دمج يجب استدعاؤه بشكل خاص بـ\"الدمج المظلم\": فيمكنك سحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ\"بطل الشر ذو الفقاعات السامة\" مرة كل دور."
+  },
+  "atk": 800,
+  "defense": 1200,
+  "level": 4,
+  "attribute": "water",
+  "type_id": 3,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_3598351.webp",
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "divine": false,
+  "custom_effect": false,
+  "monster_kind": "effect",
+  "prop": 1748279416,
+  "frame_type": "effect",
+  "card_shape": "effect"
+ },
+ {
+  "index": 1914,
+  "internal_id": 3626,
+  "password": "77608643",
+  "names": {
+   "eng": "Destiny HERO - Captain Tenacious",
+   "ara": "بطل المصير - القائد العنيد"
+  },
+  "descriptions": {
+   "eng": "Once per turn, during your Standby Phase: You can target 1 \"Destiny HERO\" monster in your Graveyard that was destroyed by battle since your last Standby Phase, if you controlled this face-up card when the target was destroyed; Special Summon that target.",
+   "ara": "مرة واحدة كل دور، خلال مرحلة الاستعداد خاصتك: يمكنك استهداف وحش 1 \"بطل المصير\" في مقبرتك دُمِّر في المعركة منذ اخر مرحلة استعداد لك، إذا كنت تتحكم بهذه البطاقة المكشوفة عندما دُمِّر الهدف؛ استدع بشكل خاص ذلك الهدف."
+  },
+  "atk": 800,
+  "defense": 800,
+  "level": 3,
+  "attribute": "dark",
+  "type_id": 15,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_77608643.webp",
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "divine": false,
+  "custom_effect": false,
+  "monster_kind": "effect",
+  "prop": 1190436944,
+  "frame_type": "effect",
+  "card_shape": "effect"
+ },
+ {
+  "index": 1915,
+  "internal_id": 3627,
+  "password": "39829561",
+  "names": {
+   "eng": "Destiny HERO - Departed",
+   "ara": "بطل المصير - الراحل"
+  },
+  "descriptions": {
+   "eng": "During your Standby Phase, if this card is in your Graveyard: Special Summon it in face-up Attack Position to your opponent's side of the field. If this card is destroyed by battle, banish it instead of sending it to the Graveyard. If a card effect would send this card to the Graveyard from the hand or Deck, banish it instead.",
+   "ara": "(1) خلال مرحلة الاستعداد خاصتك، إذا كانت هذه البطاقة في مقبرتك: فاستدعها بشكل خاص في وضعية الهجوم مكشوفة إلى جانب خصمك من الملعب.\n(2) إذا دُمِّرت هذه البطاقة في المعركة، استبعدها بدلا من إرسالها إلى المقبرة.\n(3) إذا ستُرسَل هذه البطاقة بواسطة تأثير إلى المقبرة، استبعدها بدلا من ذلك."
+  },
+  "atk": 1000,
+  "defense": 0,
+  "level": 2,
+  "attribute": "dark",
+  "type_id": 15,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_39829561.webp",
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "divine": false,
+  "custom_effect": false,
+  "monster_kind": "effect",
+  "prop": 1156892672,
+  "frame_type": "effect",
+  "card_shape": "effect"
+ },
+ {
+  "index": 1916,
+  "internal_id": 3638,
+  "password": "89774530",
+  "names": {
+   "eng": "Heroic Challenger - Double Lance",
+   "ara": "المتحدي البطولي - الرمح المضاعف"
+  },
+  "descriptions": {
+   "eng": "When this card is Normal Summoned: You can Special Summon 1 \"Heroic Challenger - Double Lance\" from your hand or Graveyard in face-up Defense Position. This card cannot be used as a Synchro Material Monster. This card cannot be used as an Xyz Material, except for the Xyz Summon of a Warrior-Type monster.",
+   "ara": "عندما تُستدعى هذه البطاقة بشكل عادي: يمكنك استدعاء وحش 1 \"المتحدي البطولي - الرمح المضاعف\" بشكل خاص من يدك أو مقبرتك مكشوفا في وضعية الدفاع. لا يمكن استخدام هذه البطاقة كمادة تزامن. لا يمكن استخدام هذه البطاقة كمادة إكسيز، إلا لاستدعاء وحش من نوع محارب بالإكسيز."
+  },
+  "atk": 1700,
+  "defense": 900,
+  "level": 4,
+  "attribute": "earth",
+  "type_id": 15,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_89774530.webp",
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "divine": false,
+  "custom_effect": false,
+  "monster_kind": "effect",
+  "prop": 2834650202,
+  "frame_type": "effect",
+  "card_shape": "effect"
+ },
+ {
+  "index": 1917,
+  "internal_id": 3643,
+  "password": "93431862",
+  "names": {
+   "eng": "Destiny HERO - Dunker",
+   "ara": "بطل المصير - دنكير"
+  },
+  "descriptions": {
+   "eng": "You can send 1 \"Destiny HERO\" card from your hand to the Graveyard; inflict 500 damage to your opponent.",
+   "ara": "يمكنك إرسال بطاقة 1 \"بطل المصير\" من يدك إلى المقبرة؛ ألحق 500 نقطة ضرر بخصمك."
+  },
+  "atk": 1200,
+  "defense": 1700,
+  "level": 4,
+  "attribute": "dark",
+  "type_id": 15,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_93431862.webp",
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "divine": false,
+  "custom_effect": false,
+  "monster_kind": "effect",
+  "prop": 1224011946,
+  "frame_type": "effect",
+  "card_shape": "effect"
+ },
+ {
+  "index": 1920,
+  "internal_id": 3646,
+  "password": "45659520",
+  "names": {
+   "eng": "Evil HERO Sinister Necrom",
+   "ara": "شرير الفناء، بطل الشر"
+  },
+  "descriptions": {
+   "eng": "You can banish this card from your GY; Special Summon 1 \"Evil HERO\" monster from your hand or Deck, except \"Evil HERO Sinister Necrom\". You can only use this effect of \"Evil HERO Sinister Necrom\" once per turn.",
+   "ara": "يمكنك استبعاد هذه البطاقة من مقبرتك؛ استدع بشكل خاص وحشًا 1 \"بطل الشر\" من يدك أو مجموعتك، باستثناء \"شرير الفناء، بطل الشر\". يمكنك فقط استخدام هذا التأثير لـ\"شرير الموت، بطل الشر\" مرة كل دور."
+  },
+  "atk": 1600,
+  "defense": 1800,
+  "level": 5,
+  "attribute": "dark",
+  "type_id": 3,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_45659520.webp",
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "divine": false,
+  "custom_effect": false,
+  "monster_kind": "effect",
+  "prop": 1245003956,
+  "frame_type": "effect",
+  "card_shape": "effect"
+ },
+ {
+  "index": 1921,
+  "internal_id": 3633,
+  "password": "80744121",
+  "names": {
+   "eng": "Destiny HERO - Fear Monger",
+   "ara": "بطل المصير - بائع الخوف"
+  },
+  "descriptions": {
+   "eng": "During your Standby Phase, if this card is in your Graveyard because it was destroyed by battle and sent there since your last Standby Phase: Target 1 \"Destiny HERO\" monster in your Graveyard, except a \"Destiny HERO - Fear Monger\"; Special Summon that target.",
+   "ara": "خلال مرحلة الاستعداد خاصتك، إذا كانت هذه البطاقة في مقبرتك لأنها دُمِّرن في المعركة وأُرسِلت هناك منذ أخر مرحلة استعداد: استهدف وحش 1 \"بطل المصير\" في مقبرتك، باستثناء \"بطل المصير - بائع الخوف\"؛ استدع  ذلك الهدف بشكل خاصْ."
+  },
+  "atk": 1000,
+  "defense": 1000,
+  "level": 4,
+  "attribute": "dark",
+  "type_id": 15,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_80744121.webp",
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "divine": false,
+  "custom_effect": false,
+  "monster_kind": "effect",
+  "prop": 1224001636,
+  "frame_type": "effect",
+  "card_shape": "effect"
+ },
+ {
+  "index": 1922,
+  "internal_id": 3647,
+  "password": "52370835",
+  "names": {
+   "eng": "Heroic Challenger - Swordshield",
+   "ara": "المتحدي البطولي - سيف الدرع"
+  },
+  "descriptions": {
+   "eng": "During either player's turn, if you control a face-up \"Heroic\" monster: You can send this card from your hand to the Graveyard; for the rest of this turn, you take no Battle Damage and \"Heroic\" monsters you control cannot be destroyed by battle.",
+   "ara": "خلال دور أي لاعب، إذا كنت تتحكم بوحش \"بطولي\" مكشوف: يمكنك إرسال هذه البطاقة من يدك إلى المقبرة؛ لبقية هذا الدور، لن تتلقى أي ضرر معركة ولا يمكن تدمير وحوش \"بطولي\" التي تتحكم بها بالمعركة."
+  },
+  "atk": 0,
+  "defense": 2000,
+  "level": 4,
+  "attribute": "earth",
+  "type_id": 15,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_52370835.webp",
+  "effect_alias": 0,
+  "subcategory": "normal",
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "divine": false,
+  "custom_effect": false,
+  "monster_kind": "effect",
+  "prop": 2834563272,
+  "frame_type": "effect",
+  "card_shape": "effect"
  }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
