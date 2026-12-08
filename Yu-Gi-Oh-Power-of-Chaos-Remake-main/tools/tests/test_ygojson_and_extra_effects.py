@@ -608,7 +608,24 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 	def test_original_cards_protected_and_field_visual_fallback(self) -> None:
 		cce_text = (CORE_DIR / "custom_card_effects.gd").read_text(encoding="utf-8")
 		self.assertIn("if cid < 2500:\n\t\treturn overrides(cid)", cce_text)
-		self.assertIn("const NATIVE_OVERRIDES: Array[int] = [1532]", cce_text)
+		# Native cards below 2500 whose effect the port replaces are listed on purpose, and the list
+		# only means anything if every id in it has a handler branch: an override with no branch makes
+		# handles() say yes and then dispatches nothing.
+		overrides = sorted(_native_override_ids())
+		self.assertTrue(overrides, "NATIVE_OVERRIDES is empty, so no native card is overridden")
+		cases: set[int] = set()
+		for path in MODULE_FILES:
+			cases |= {int(tok) for tok in re.findall(r"^\t\t(\d{3,4}):", path.read_text(encoding="utf-8"), re.M)}
+		self.assertEqual(
+			[i for i in overrides if i not in cases],
+			[],
+			"in NATIVE_OVERRIDES but no module has a dispatch case for it",
+		)
+		# The worked example, asserted so nobody "fixes" it: 1532 The Stern Mystic is a native card
+		# (below 2500) whose flip effect the port implements, so it is dispatched by a case in the
+		# spells module and is deliberately absent from that module's IDS array.
+		self.assertIn(1532, overrides)
+		self.assertIn(1532, cases)
 
 		fv_path = REPO_ROOT / "game/scenes/duel/duel_field_visual.gd"
 		fv_text = fv_path.read_text(encoding="utf-8")
