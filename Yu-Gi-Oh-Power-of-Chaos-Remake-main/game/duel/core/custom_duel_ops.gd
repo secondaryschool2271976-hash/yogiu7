@@ -1184,6 +1184,18 @@ static func name_matches(duel, idx: int, substr: String) -> bool:
 				if zone_idx(duel, _nb_p, _nb_z) == idx and is_face_up(duel, _nb_p, _nb_z):
 					cid = 2556
 					break
+	# Legendary Knight Hermos (3502): "this card's name becomes that card's name" for the duration. A live copy
+	# therefore outranks name_ov and the printed id, because a temporary transformation replaces the name outright
+	# while it is active; name_ov is a standing "always treated as" identity and resumes when the copy expires.
+	# The predicate is the same one CustomLegendary.hermos_name_cid (:479) applies - repeated here rather than called,
+	# because custom_legendary.gd already calls into this file and a call back would close a cycle.
+	for _hc_p in 2:
+		for _hc_z in 5:
+			if zone_idx(duel, _hc_p, _hc_z) == idx:
+				var _hc_zf: Dictionary = zflags(duel, _hc_p, _hc_z)
+				var _hc_cid: int = int(_hc_zf.get("hermos_copy_cid", 0))
+				if _hc_cid > 0 and _hc_cid != 3502 and turn_number(duel) <= int(_hc_zf.get("hermos_copy_until", -1)):
+					cid = _hc_cid
 	var low = substr.to_lower()
 	# Exxod Fires of Rage (3405) is always treated as an "Exodd" and "Obliterate!!!" card.
 	if cid == 3405 and (low == "obliterate" or low == "exodd"):
