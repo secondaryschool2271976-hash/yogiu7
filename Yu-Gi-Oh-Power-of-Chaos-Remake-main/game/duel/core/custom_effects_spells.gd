@@ -2790,124 +2790,135 @@ static func _abyss_plan(duel, p: int) -> Dictionary:
 	return {}
 
 
-static func _can_ritual(duel, p: int, cid: int) -> bool:
-	if cid == 3053:
-		return not _abyss_plan(duel, p).is_empty()
-	var ids: Array = []
-	match cid:
-		2904: ids = [2966]
-		3018: ids = [3046]
-		3047: ids = [3071]
-		3053: ids = [3084]
-		3083: ids = [3084]
-		3611: ids = [2526] # Rebirth of Nephthys: the only "Nephthys" Ritual Monster in the table
-	var ri: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, ids)
-	if ri < 0:
-		return false
-	var need: int = CustomDuelOps.monster_level(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, ri))
-	if need <= 0:
-		return false
-	var sum: int = 0
-	for zz in 5:
-		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
-		if fidx != 0 and not bool(CustomDuelOps.zflags(duel, p, zz).get("cannot_tribute", false)):
-			sum += CustomDuelOps.monster_level(duel, fidx)
-	for hs in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
-		if hs == ri:
+## What each Ritual Spell actually asks for, read from its own printed text
+## (assets/cards/extra_cards.json, descriptions.ara):
+##   target: the Ritual Monster the Spell names (0 = any DARK Ritual Monster, 3053)
+##   mode:   0 = FLOOR ("total Levels equal N or more"), 1 = EXACT ("exactly equal")
+##   value:  the printed floor; 0 = the Level of the Ritual Monster being summoned
+const RITUAL_SPECS := {
+	2904: {"target": 2966, "mode": 0, "value": 4},   # White Dragon Ritual: 4 or more
+	3018: {"target": 3046, "mode": 0, "value": 7},   # Incandescent Ordeal: 7 or more
+	3047: {"target": 3071, "mode": 0, "value": 8},   # Shinato's Ark: 8 or more
+	3053: {"target": 0, "mode": 1, "value": 0},      # Contract with the Abyss: any DARK Ritual Monster, exactly
+	3083: {"target": 3084, "mode": 0, "value": 8},   # Contract with the Dark Master: 8 or more
+	3611: {"target": 2526, "mode": 0, "value": 0},   # Rebirth of Nephthys: the summoned monster's Level or more
+}
+
+
+## Every legal Tribute set the board can pay for this Spell, one entry per set.
+## A FLOOR set is legal only when it is minimal: paying more than the printed requirement is not a set the
+## player chose, it is the old greedy field-first sweep that spent cards nobody asked it to spend.
+## Each entry: {"ri": hand slot of the Ritual Monster, "r_id": its id, "zs": field zones, "ids": hand ids,
+##              "sum": total Levels, "label": what the picker shows}.
+static func _ritual_plans(duel, p: int, cid: int) -> Array:
+	var spec: Dictionary = RITUAL_SPECS.get(cid, {})
+	if spec.is_empty():
+		return []
+	var named: int = int(spec["target"])
+	var mode: int = int(spec["mode"])
+	var fixed_value: int = int(spec["value"])
+	var plans: Array = []
+	var hand_n: int = CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND)
+	for hs in hand_n:
+		var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hs)
+		var hid: int = CustomDuelOps.raw_id(duel, hidx)
+		if named != 0:
+			if hid != named:
+				continue
+		elif not CustomDuelOps.is_ritual_monster(duel, hidx) or CustomDuelOps.monster_attr(duel, hidx) != 2:
 			continue
-		var h_cidx: int = CustomDuelOps.card_idx(duel, CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hs)))
-		if h_cidx > 0 and CustomDuelOps.is_monster(duel, h_cidx) and not CustomDuelOps.is_extra_deck_monster(duel, h_cidx):
-			sum += CustomDuelOps.monster_level(duel, h_cidx)
-	return sum >= need
+		var need: int = fixed_value
+		if need <= 0:
+			need = CustomDuelOps.monster_level(duel, hidx)
+		if need <= 0:
+			continue
+		var cand: Array = []  # [kind 0=field 1=hand, ref, level, raw id, label]
+		for zz in 5:
+			var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
+			if fidx != 0 and not bool(CustomDuelOps.zflags(duel, p, zz).get("cannot_tribute", false)):
+				var f_id: int = CustomDuelOps.raw_id(duel, fidx)
+				cand.append([0, zz, CustomDuelOps.monster_level(duel, fidx), f_id, "%s (zone %d)" % [CustomDuelOps.card_name(duel, f_id), zz]])
+		for hs2 in hand_n:
+			if hs2 == hs:
+				continue
+			var h_idx2: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hs2)
+			var h_id2: int = CustomDuelOps.raw_id(duel, h_idx2)
+			# Read the card data through the catalogue index of its id, so an instance number can never misread it
+			var h_cidx2: int = CustomDuelOps.card_idx(duel, h_id2)
+			if h_cidx2 > 0 and CustomDuelOps.is_monster(duel, h_cidx2) and not CustomDuelOps.is_extra_deck_monster(duel, h_cidx2):
+				cand.append([1, hs2, CustomDuelOps.monster_level(duel, h_idx2), h_id2, "%s (hand)" % CustomDuelOps.card_name(duel, h_id2)])
+		var n: int = mini(cand.size(), 12)
+		for mask in range(1, 1 << n):
+			var sum: int = 0
+			for b in n:
+				if mask & (1 << b):
+					sum += int(cand[b][2])
+			if mode == 0:
+				if sum < need:
+					continue
+				var redundant: bool = false
+				for b2 in n:
+					if mask & (1 << b2) and sum - int(cand[b2][2]) >= need:
+						redundant = true
+						break
+				if redundant:
+					continue
+			elif sum != need:
+				continue
+			var zs: Array = []
+			var ids: Array = []
+			var labels: Array = []
+			for b3 in n:
+				if mask & (1 << b3):
+					if int(cand[b3][0]) == 0:
+						zs.append(int(cand[b3][1]))
+					else:
+						ids.append(int(cand[b3][3]))
+					labels.append(str(cand[b3][4]))
+			plans.append({"ri": hs, "r_id": hid, "zs": zs, "ids": ids, "sum": sum,
+				"label": "%s <- %s" % [CustomDuelOps.card_name(duel, hid), ", ".join(labels)]})
+	return plans
+
+
+static func _can_ritual(duel, p: int, cid: int) -> bool:
+	# The same predicate the resolver uses: no legal Tribute set means the Spell is not activatable, so it is
+	# never spent on a summon that cannot happen.
+	return not _ritual_plans(duel, p, cid).is_empty()
 
 
 static func _resolve_ritual_spell(duel, p: int, cid: int) -> void:
-	if cid == 3053:
-		var ab: Dictionary = _abyss_plan(duel, p)
-		if ab.is_empty():
-			return
-		var ab_id: int = int(ab["r_id"])
-		var ab_ids: Array = ab["ids"]
-		for tz in ab["zs"]:
-			CustomDuelOps.tribute_zone(duel, p, int(tz))
-		var ab_step: Array = [null]
-		ab_step[0] = func(k: int) -> void:
-			if k >= ab_ids.size():
-				var ri3: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [ab_id])
-				if ri3 >= 0 and CustomDuelOps.free_monster_zone(duel, p) >= 0:
-					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, ri3, p)
-				return
-			var di3: int = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, [int(ab_ids[k])])
-			if di3 >= 0:
-				CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_HAND, di3, p, CustomDuelOps.LOC_GRAVE)
-			CustomDuelOps.after_queue(duel, func() -> void: (ab_step[0] as Callable).call(k + 1))
-		CustomDuelOps.after_queue(duel, func() -> void: (ab_step[0] as Callable).call(0))
+	var plans: Array = _ritual_plans(duel, p, cid)
+	if OS.is_debug_build():
+		print("RITUAL RESOLVE cid=%d plans=%d" % [cid, plans.size()])
+	if plans.is_empty():
+		# Zero legal sets: no summon, and nothing is paid.
 		return
-	var target_ids: Array = []
-	match cid:
-		2904: target_ids = [2966]
-		3018: target_ids = [3046]
-		3047: target_ids = [3071]
-		3053: target_ids = [3084] # DARK Ritual Monsters only
-		3083: target_ids = [3084]
-		3611: target_ids = [2526]
-	var ri = _find_in_pile(duel, p, CustomDuelOps.LOC_HAND, target_ids)
-	if ri < 0:
+	if plans.size() == 1:
+		_pay_ritual_plan(duel, p, plans[0])
 		return
-	var r_idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, ri)
-	var r_id: int = CustomDuelOps.raw_id(duel, r_idx)
-	var need_lv: int = CustomDuelOps.monster_level(duel, r_idx)
-	# Tribute from the field first, then from the hand, until the total Levels reach the Ritual Monster's Level
-	var field_zs: Array = []
-	var total: int = 0
-	for zz in 5:
-		if total >= need_lv:
-			break
-		var fidx: int = CustomDuelOps.zone_idx(duel, p, zz)
-		if fidx != 0 and not bool(CustomDuelOps.zflags(duel, p, zz).get("cannot_tribute", false)):
-			total += CustomDuelOps.monster_level(duel, fidx)
-			field_zs.append(zz)
-	# Hand monsters: pick the cheapest set (least overshoot, then fewest cards) that covers the missing Levels
-	var hand_ids: Array = []
-	var hand_lvs: Array = []
-	for hs in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND):
-		if hs == ri:
-			continue
-		var hidx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_HAND, hs)
-		# Read the card data through the catalogue index of its id, so an instance number can never misread it
-		var h_cidx: int = CustomDuelOps.card_idx(duel, CustomDuelOps.raw_id(duel, hidx))
-		if h_cidx > 0 and CustomDuelOps.is_monster(duel, h_cidx) and not CustomDuelOps.is_extra_deck_monster(duel, h_cidx):
-			hand_ids.append(CustomDuelOps.raw_id(duel, hidx))
-			hand_lvs.append(CustomDuelOps.monster_level(duel, h_cidx))
-	var missing: int = maxi(0, need_lv - total)
-	var pick_ids: Array = []
-	if missing > 0:
-		var best_over: int = 999999
-		var best_cnt: int = 999999
-		var found: bool = false
-		var hn_c: int = mini(hand_ids.size(), 12)
-		for mask in range(1, 1 << hn_c):
-			var sum: int = 0
-			var cnt: int = 0
-			for b in hn_c:
-				if mask & (1 << b):
-					sum += int(hand_lvs[b])
-					cnt += 1
-			if sum >= missing and (sum - missing < best_over or (sum - missing == best_over and cnt < best_cnt)):
-				best_over = sum - missing
-				best_cnt = cnt
-				found = true
-				pick_ids = []
-				for b2 in hn_c:
-					if mask & (1 << b2):
-						pick_ids.append(hand_ids[b2])
-		if not found:
-			return
-	if need_lv <= 0:
-		return
-	for tz in field_zs:
+	var labels: Array = []
+	var tokens: Array = []
+	for i3 in plans.size():
+		labels.append(str(plans[i3]["label"]))
+		tokens.append(i3)
+	CustomDuelOps.ask_pick(duel, p,
+		CustomDuelOps.lang_text("اختر التضحيات", "Elige los tributos", "Choose the Tributes"),
+		labels, tokens, func(v: int) -> void:
+			if v >= 0 and v < plans.size():
+				_pay_ritual_plan(duel, p, plans[int(v)]))
+
+
+## Pay exactly the set the player picked (or the only legal one) and Ritual Summon the named monster.
+static func _pay_ritual_plan(duel, p: int, plan: Dictionary) -> void:
+	var r_id: int = int(plan["r_id"])
+	# Debug-build only: in a release export this is silent. These two lines are the ones that showed a picker
+	# answering row 0 while the code looked unchanged, so they are worth keeping where a dev can see them.
+	if OS.is_debug_build():
+		print("RITUAL PAY p=%d r_id=%d zs=%s ids=%s sum=%d" % [p, r_id, str(plan["zs"]), str(plan["ids"]), int(plan["sum"])])
+	for tz in plan["zs"]:
 		CustomDuelOps.tribute_zone(duel, p, int(tz))
-	# one discard per queue step, always re-finding the card by id, so slot numbers never go stale
+	var pick_ids: Array = plan["ids"]
+	# one Tribute per queue step, always re-finding the card by id, so slot numbers never go stale
 	var rit_step: Array = [null]
 	rit_step[0] = func(k: int) -> void:
 		if k >= pick_ids.size():

@@ -1,0 +1,116 @@
+{
+ "_note": "White Dragon Ritual 2904, printed text: 'Tribute monsters from your hand or field whose total Levels equal 4 or more'. Board offers three minimal Tribute sets: {Armed Dragon LV3 zone 0 + Dark Cat zone 1}, {Armed Dragon LV3 zone 0 + Dark Cat in hand}, {Dark Cat zone 1 + Dark Cat in hand}. The player must be asked which one to pay, and the set he picks is the set that leaves the field. Before the fix the effect paid the field monsters greedily and never opened a window, so cell 1 was RED and the control (which asserts the untouched monster died) wrongly PASSED.",
+ "scenarios": [
+  {
+   "name": "2904 asks which Tribute set to pay: the picked set is paid and the untouched monster stays",
+   "hand": [
+    [
+     2904,
+     2966,
+     2900
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2900,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 2904,
+    "loc": "hand",
+    "z": -1,
+    "list_picks": [
+     2
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2510,
+    "p0.grave.has:2900": true,
+    "p0.hand.has:2900": false,
+    "p0.hand.has:2966": false
+   }
+  },
+  {
+   "name": "CONTROL 2904 with the same pick: the untouched monster must NOT be Tributed (must fail)",
+   "hand": [
+    [
+     2904,
+     2966,
+     2900
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2510,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2900,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 2,
+   "expect_fail": true,
+   "act": {
+    "p": 0,
+    "card": 2904,
+    "loc": "hand",
+    "z": -1,
+    "list_picks": [
+     2
+    ]
+   },
+   "expect": {
+    "p0.field.0": 0
+   }
+  },
+  {
+   "name": "REFUSAL 2904 with no named monster in hand: nothing is summoned and the Spell is not spent",
+   "hand": [
+    [
+     2904,
+     2900,
+     2900
+    ],
+    []
+   ],
+   "field": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "expect_can": false,
+   "act": {
+    "p": 0,
+    "card": 2904,
+    "loc": "hand",
+    "z": -1
+   },
+   "expect": {
+    "p0.field.0": 0,
+    "p0.field.1": 0,
+    "p0.hand.has:2904": true,
+    "p0.grave.has:2904": false
+   }
+  }
+ ]
+}
