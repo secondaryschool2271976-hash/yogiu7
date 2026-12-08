@@ -554,3 +554,26 @@ THE SHAPE, which matters as much as the count: the pool is FRAGMENTED - 1906-191
 its last row. A lane that reads the count without the shape will plan a block and lose rows in the middle of it.
 
 Every row commit reports the id, the index it took, and this free-slot count.
+
+## 14. Race audit: was any other landed row built by constant? (Main's question, answered)
+
+The 3705 defect was `(15 << 20)` written into the prop by hand. The question that follows is whether any OTHER row this
+lane landed carries a race that came from a constant and is right only by luck.
+
+METHOD: for each of the lane's 20 landed rows, compare the card's own race (`type_id`) with the race the engine actually
+reads (`(prop >> 20) & 0x1f`), and separate the rows where those two would have DIFFERED if the constant 15 had been
+used. A Warrior row cannot answer the question - a constant 15 is correct for it either way. A non-Warrior row answers
+it, because the only way it can carry the right race is if the value came from the card.
+
+RESULT, at ad5e1f05: five of the twenty are non-Warriors, and all five carry the correct race -
+
+    3696 Infernal Prodigy (Fiend, ctype 3), 3617 Toxic Bubble (Fiend, 3), 3618 Vicious Claws (Fiend, 3),
+    3646 Sinister Necrom (Fiend, 3), 3705 Infernal Gainer (Fiend, 3)
+
+so the race was derived from the card for every row where it mattered, and 3705 was the single row built by hand from the
+build sheet's formula with the 15 baked in. The other fifteen are Warriors (type_id 15), where a constant and a derived
+value are indistinguishable and a constant would have been correct anyway. Whole-pool scan for `ctype != type_id` across
+all 861 rows: zero.
+
+THE RULE THAT COMES OUT OF IT: never write a race by hand. Derive it from `type_id`, and after building a row run the
+whole-pool `ctype != type_id` scan and report the count in the commit.
