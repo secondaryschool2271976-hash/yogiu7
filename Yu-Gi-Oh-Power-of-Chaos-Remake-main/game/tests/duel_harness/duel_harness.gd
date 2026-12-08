@@ -594,6 +594,14 @@ var _pf_files_done: Dictionary = {}  # a file is validated once, even if the dir
 var _pf_cat: Dictionary = {}     # id -> category ("monster"/"spell"/"trap"), from both catalogs
 var _pf_cat_rows: Array = [0, 0]     # rows loaded per catalog: [0]=extra pack, [1]=base catalog
 var _pf_engine_ids: Dictionary = {}  # id -> true, the UNION of the two tables the engine loads (base + custom)
+## WHAT THE DATA PACK CAN NAME, as opposed to what a JSON catalog claims. CardDB is the table the duel reads at run
+## time, so an id it cannot resolve is an id the engine answers !! UNKNOWN CARD for. Counted, never refused: a cell
+## declaring one is measured against a board the engine cannot name, and that has to be visible in every run.
+var _pf_pack_ids: Dictionary = {}         # id -> true, resolved by CardDB on THIS data pack
+var _pf_pack_ids_known: bool = false      # false when CardDB resolves nothing: the count is then UNVERIFIED, not zero
+var _pf_pack_unnamed_cells: int = 0       # cells declaring >=1 id the pack cannot name
+var _pf_pack_all_unnamed_cells: int = 0   # cells whose EVERY declared id is unnamed (unmeasured outright)
+var _pf_pack_unnamed_ids: Dictionary = {} # id -> number of cells declaring it
 var _pf_engine_why: String = ""      # both paths and sizes on success, or WHICH half is not reachable
 var _pf_names: Dictionary = {}   # lower english name -> id, from the CUSTOM PACK ONLY (see _index_names)
 var _pf_segs: Dictionary = {}    # expect reader names _query implements
@@ -609,6 +617,25 @@ var _pf_reaches: Dictionary = {"activate": true}
 
 const PF_PAIR_KEYS := ["hand", "grave", "deck_top", "deck_only", "banish", "fusion", "summon_post", "gy_post", "bd_gy"]
 
+
+## Fills _pf_pack_ids from CardDB, the table the duel actually reads. 4000 ids is the whole id space these packs use
+## (the custom pack stops at 3696); a pack that resolves none of them leaves _pf_pack_ids_known false and the count
+## UNVERIFIED rather than zero, because a fragment pack cannot answer the question at all.
+func _pf_load_pack_ids() -> void:
+	_pf_pack_ids.clear()
+	var probe: Variant = CardDB.by_id(1924)
+	if typeof(probe) != TYPE_DICTIONARY or (probe as Dictionary).is_empty():
+		if CardDB.has_method("load_db"):
+			CardDB.load_db()
+	for i in range(0, 4000):
+		var c: Variant = CardDB.by_id(i)
+		if typeof(c) == TYPE_DICTIONARY and not (c as Dictionary).is_empty():
+			_pf_pack_ids[i] = true
+	_pf_pack_ids_known = not _pf_pack_ids.is_empty()
+	if _pf_pack_ids_known:
+		print("== PRE-FLIGHT PACK NAMES %d id(s) on this data pack (CardDB, the table the duel reads) - a cell declaring an id it cannot name is COUNTED on the verdict line, never refused" % _pf_pack_ids.size())
+	else:
+		print("== PRE-FLIGHT PACK NAMES UNVERIFIED: CardDB resolved no ids on this data pack, so the unnamed-id count is NOT measured - this is a fragment pack, not a clean one")
 
 func _pf_load_catalogs() -> void:
 	# The name index must come from the custom pack alone: _index_names() reads only extra_cards.json, so a
@@ -1007,6 +1034,8 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	if _pf_allow_unknown:
 		print("   fixture note %s :: %s :: allow_unknown_ids: true - PF12 id-existence SKIPPED by declaration (this fixture tests the unknown-card path; the engine-side UNKNOWN CARD guard is its subject)" % [fname, sname])
 	var dec: Dictionary = _pf_declared(sc)
+	var _pf_pack_cell_named: bool = false
+	var _pf_pack_cell_unnamed: bool = false
 	for did in dec.keys():
 		var k: int = int(did)
 		if k <= 0:
@@ -1017,9 +1046,17 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		if not _pf_engine_ids.is_empty():
 			if not _pf_engine_ids.has(k):
 				_pf_rej(fname, sname, "%s holds card %d" % [_pf_where(dec, k), k], "not in the engine's card tables (base common/db/cards.json + custom extra_cards.json, union %d ids) on this tree, so the deal drops it and the cell measures another board (the engine answers !! UNKNOWN CARD)" % _pf_engine_ids.size(), "PF12")
-		elif _pf_cat_rows[0] > 0 and _pf_cat_rows[1] > 0 and not _pf_cat.has(k):
-			_pf_rej(fname, sname, "%s holds card %d" % [_pf_where(dec, k), k], "not in either catalog on this tree, so the deal drops it and the cell measures another board (the engine answers !! UNKNOWN CARD)", "PF12")
+		if _pf_pack_ids_known and k > 0:
+			if _pf_pack_ids.has(k):
+				_pf_pack_cell_named = true
+			else:
+				_pf_pack_cell_unnamed = true
+				_pf_pack_unnamed_ids[k] = int(_pf_pack_unnamed_ids.get(k, 0)) + 1
 		# else: no source at all - PF12 is UNVERIFIED, announced on the CARD SOURCE line and in _pf_notes. It never silently allows.
+	if _pf_pack_ids_known and _pf_pack_cell_unnamed:
+		_pf_pack_unnamed_cells += 1
+		if not _pf_pack_cell_named:
+			_pf_pack_all_unnamed_cells += 1
 	# ---- PF13..PF19: the act line.
 	var act: Variant = sc.get("act", {})
 	if act != null and typeof(act) != TYPE_DICTIONARY:
@@ -1503,10 +1540,16 @@ func _pf_driven_players(sc: Dictionary) -> Dictionary:
 func _preflight_fixtures(dir_path: String, also_file: String) -> int:
 	_pf_load_catalogs()
 	_pf_load_engine_table()
+	_pf_load_pack_ids()
 	if not _pf_engine_ids.is_empty():
 		print("== PRE-FLIGHT CARD SOURCE engine tables (%s) union=%d ids - PF12 checks what the engine loads" % [_pf_engine_why, _pf_engine_ids.size()])
 	elif _pf_cat_rows[0] > 0 and _pf_cat_rows[1] > 0:
-		print("== PRE-FLIGHT CARD SOURCE catalogs, %d ids (engine tables not reachable: %s) - PF12 checks the JSON catalogs" % [_pf_cat.size(), _pf_engine_why])
+		# THE CATALOG FALLBACK IS GONE (2026-12-08). extra_cards.json is the custom pack and arabic-cards.json is a
+		# translation table keyed by index with a password field: neither is the card table. Treating them as one
+		# rejected 29 cells on a pack whose base table was absent, every one of them measuring a card the catalogs
+		# simply do not enumerate. PF12 is UNVERIFIED here; the pack-named count on the verdict line measures the gap.
+		print("== PRE-FLIGHT CARD SOURCE catalogs, %d ids (engine tables not reachable: %s) - PF12 id-existence UNVERIFIED: the JSON catalogs are NOT the card table, so no cell is refused on them" % [_pf_cat.size(), _pf_engine_why])
+		_pf_notes.append("PF12 id-existence UNVERIFIED: the engine's two card tables are not both reachable. The JSON catalogs are not a substitute (extra_cards.json is the custom pack; arabic-cards.json is a translation table). No cell is refused on PF12 from that source; the run-time UNKNOWN CARD guard still fires and the pack-named count measures the gap.")
 	else:
 		print("== PRE-FLIGHT CARD SOURCE none (engine tables not reachable: %s; catalogs incomplete: pack=%d rows, base=%d rows): PF12 id-existence UNVERIFIED - nothing is rejected on PF12 and the run-time UNKNOWN CARD guard still fires" % [_pf_engine_why, _pf_cat_rows[0], _pf_cat_rows[1]])
 		_pf_notes.append("PF12 id-existence UNVERIFIED: no complete source (the engine's two tables are not both reachable, and the two catalogs are not both loaded). No fixture is rejected on PF12 - a half source is the bug this round fixed; the engine-side UNKNOWN CARD guard still fires at run time.")
@@ -1788,7 +1831,18 @@ func _run() -> void:
 	# the same reason: the wrong-player warnings lived only in a header, and a capped run lost them. They print as PAIRS
 	# and NAMES separately - the containers are keyed file::cell because 218 cell names in this corpus are carried by
 	# two or more files, so a name-keyed number undercounts the cells it claims to count.
-	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d record=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf_record_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), _self_md5, _self_lines])
+	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d record=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | pack_ids=%d pack_unnamed_cells=%d pack_all_unnamed_cells=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf_record_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), (_pf_pack_ids.size() if _pf_pack_ids_known else -1), _pf_pack_unnamed_cells, _pf_pack_all_unnamed_cells, _self_md5, _self_lines])
+	if _pf_pack_ids_known:
+		var _pack_pairs: Array = []
+		for _pk in _pf_pack_unnamed_ids.keys():
+			_pack_pairs.append([int(_pf_pack_unnamed_ids[_pk]), int(_pk)])
+		_pack_pairs.sort_custom(func(a, b): return (a[0] > b[0]) if a[0] != b[0] else (a[1] < b[1]))
+		var _pack_top: Array[String] = []
+		for _pi in mini(20, _pack_pairs.size()):
+			_pack_top.append("%d (%d cells)" % [_pack_pairs[_pi][1], _pack_pairs[_pi][0]])
+		print("== PF-PACK UNNAMED IDS %d distinct, top %d by cell count (the checklist a rebuilt pack must resolve): %s" % [_pf_pack_unnamed_ids.size(), mini(20, _pack_pairs.size()), ", ".join(_pack_top)])
+	else:
+		print("== PF-PACK UNNAMED IDS not measured: no card table on this data pack")
 	_pf_noclaim_report()
 	# A CENSUS THAT WALKED NOTHING IS NOT A CLEAN CENSUS. Two shapes reach here with rejected=0 and no refusal: an empty
 	# --preflight= value (the realistic trigger is --preflight="$DIR" with DIR unset, not a typo), and a directory where
