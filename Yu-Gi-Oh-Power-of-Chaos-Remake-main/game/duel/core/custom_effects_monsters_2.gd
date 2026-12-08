@@ -836,6 +836,26 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	var ev := str(ctx.get("event", "free"))
+	if cid == 3641 and loc == CustomDuelOps.LOC_GRAVE:
+		# Destiny HERO - Celestial clause 2: "While you have no cards in your hand, except the turn this card was
+		# sent to the GY: You can banish this card and 1 "Destiny HERO" monster from your GY; draw 2 cards. You can
+		# only use this effect of "Destiny HERO - Celestial" once per turn." Four gates, each one a cell: hand
+		# empty; NOT the turn it was sent (sent_gy_this_turn is the engine's own record of that turn); one turn
+		# (hopt); and a PARTNER other than itself in the GY, because the text says "this card AND 1" - the
+		# no-partner board is the control that must stay refused.
+		if not CustomDuelOps.can_hopt(duel, p, 3641):
+			return false
+		if CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) != 0:
+			return false
+		if 3641 in (CustomDuelOps.state(duel)["sent_gy_this_turn"][p] as Array):
+			return false
+		var cel2_self: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
+		if cel2_self < 0:
+			return false
+		# choose_pile_card calls the filter with the ENGINE index first and the PILE index second, so "not this
+		# card" is the pile index; comparing the engine index to a pile index silently keeps this card in the
+		# pool and the no-partner board then looks legal.
+		return CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i) -> bool: return i != cel2_self and CustomDuelOps.raw_id(d, idx) in ExtraCardEffects.DESTINY_HERO_IDS, true) >= 0
 	# Vision HERO Adoration (3662). "HERO" here is the ARCHETYPE, not the word: membership is HERO_IDS, so
 	# Heroic Challenger - Spartan (3657) is not a HERO for this card. The negative cell uses exactly that card.
 	if cid == 3662:
@@ -1040,6 +1060,27 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 
 static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> void:
 	p &= 1
+	if cid == 3641 and loc == CustomDuelOps.LOC_GRAVE: # Destiny HERO - Celestial clause 2
+		# The partner is picked FIRST and read as an id before anything moves, then both cards are banished by id
+		# lookup: banishing shifts the pile, so an index read at window time is not an index that is still valid
+		# after the first banish. Drawing 2 is the whole effect.
+		var cel2_gi: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
+		if cel2_gi >= 0:
+			var cel2_run := func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3641)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, i) -> bool: return i != cel2_gi and CustomDuelOps.raw_id(d, idx) in ExtraCardEffects.DESTINY_HERO_IDS, true, func(pi: int) -> void:
+					if pi < 0:
+						return
+					var partner: int = CustomDuelOps.raw_id(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, pi))
+					var self_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, 3641)
+					if self_i >= 0:
+						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, self_i)
+					var partner_i: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_GRAVE, partner)
+					if partner_i >= 0:
+						CustomDuelOps.banish_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, partner_i)
+					CustomDuelOps.draw(duel, p, 2))
+			CustomDuelOps.ask_optional(duel, p, CustomDuelOps.lang_text("استبعاد هذه البطاقة ووحش بطل المصير من المقبرة؟", "Desterrar esta carta y 1 monstruo Destiny HERO del Cementerio?", "Banish this card and 1 Destiny HERO monster from your GY?"), cel2_run)
+		return
 	if cid == 3647 and loc == CustomDuelOps.LOC_HAND: # Heroic Challenger - Swordshield
 		# "You can send this card from your hand to the GY while you control a "Heroic" monster; for the rest of this
 		# turn, you take no battle damage, also your "Heroic" monsters cannot be destroyed by battle." The send is the
