@@ -794,8 +794,9 @@ scans the fixtures for scenario-level declarations of the keys with zero reads. 
     DEAD at scenario level: bp_ans, dlg_answer, end_ans, pick
     dead_scenario_level_cells=0
 
-So four keys are text nothing consumes at scenario level, and no committed cell declares any of them there today. The
-scan is a guard against the first instance, not a report of one.
+So four keys are text nothing consumes at scenario level, and no committed cell declares any of them there today. That
+is a GUARD, NOT A FINDING: the four dead keys with zero cells using them are the scan telling us the shape has no
+instance today, and saying it in those words is the difference between an instrument and an alarm nobody can check.
 
 `list_picks` is NOT one of them: it has seven scenario-level reads in both harnesses (a8315e4e:3103, 6670, 9977, 10084,
 10093, 11098 and the prompt-shape test at 2456), and 46 cells in 28 files declare it at scenario level. Those cells are
