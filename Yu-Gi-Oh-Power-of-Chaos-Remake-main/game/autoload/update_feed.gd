@@ -13,8 +13,6 @@ extends Node
 signal changed
 
 const DEFAULT_FEED_URL := "https://raw.githubusercontent.com/secondaryschool2271976-hash/yogiu7/update-feed/android_update.json"
-## Newest published APK. The CI build replaces this asset on every build, so the URL is stable.
-const APK_URL := "https://github.com/secondaryschool2271976-hash/yogiu7/releases/download/latest-build/PowerOfChaos-Android.apk"
 const RELEASES_URL := "https://github.com/secondaryschool2271976-hash/yogiu7/releases"
 
 var feed_url := DEFAULT_FEED_URL
@@ -130,10 +128,10 @@ func notes() -> String:
 
 
 func download_url() -> String:
-	var url := str(latest.get("url", "")).strip_edges()
-	if url == "" and state == "available":
-		return APK_URL
-	return url
+	# The feed is the only source of a download address. With no url in it there is no download:
+	# the game must not fall back to an address of its own, because a baked repository address is
+	# a link out of the game and a button that opens nothing is worse than no button.
+	return str(latest.get("url", "")).strip_edges()
 
 
 func open_download() -> void:
