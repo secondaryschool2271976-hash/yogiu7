@@ -1,0 +1,171 @@
+{
+ "note": "Legendary Knight Hermos (3502), the copy clause, asserted directly instead of through a copied effect. The copy is not a card-id rewrite: CustomLegendary.on_targeted_for_attack (custom_legendary.gd:435 and :438) writes two zone flags, hermos_copy_cid (the copied card id) and hermos_copy_until (a turn number), and CustomLegendary.hermos_name_cid turns those two into the name. The new harness reader pP.name.Z answers that question in one key: the card id whose name the monster in zone Z answers to, read through the product's own name function. WHAT IT PROVES: with an Effect Monster in the GY the copy resolves and the name is that card's; with the optional declined, or with no Effect Monster in the GY, the name stays 3502. WHAT IT DOES NOT EXERCISE: no real attack is driven (act kind sanct_attack calls CustomCardEffects.on_attack_declare, the same hook the engine calls at duel_port_m.gd:1488, and no battle or damage step runs); no mouse event, no list scrolling (the GY list holds one row); Core engine only (the zflag key is written with the adapter player, which is the engine player on Core); it says nothing about the copied effect firing, which leg_kh.json already covers indirectly, and nothing about the expiry at hermos_copy_until (a later cell can prove that with pP.name.Z after the turn advances). PICK COUNT, declared before the run: the copy scenario opens exactly one dialog (the optional confirm, answered by answers [1]) and exactly one list window with one row (list_picks [0]). The declined scenario opens only the dialog. The empty-GY scenario opens nothing, which is what its p0.dlgseen == 0 asserts.",
+ "scenarios": [
+  {
+   "name": "kh_copy_name_from_gy_effect_monster",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.field.0": 3502,
+    "p0.name.0": 3136,
+    "p0.zflag.0.hermos_copy_cid": 3136
+   },
+   "note": "CLAIM. p1's 2000 declares an attack on p0's 3502; the optional is answered yes and row 0 of the one-row GY list is taken. p0.name.0 must be 3136 (the name became the GY Effect Monster's) while p0.field.0 stays 3502 (the card itself did not change), and p0.zflag.0.hermos_copy_cid must be 3136 (the raw key the effect writes, read by the existing zflag reader). The two together are what makes the claim card-grounded: the raw key proves the effect wrote, the name proves the game reads it."
+  },
+  {
+   "name": "kh_copy_declined_name_stays",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "answers": [
+    0
+   ],
+   "needs_prompt": true,
+   "expect": {
+    "p0.name.0": 3502,
+    "p0.field.0": 3502
+   },
+   "note": "CONTROL, and the one the assignment asked for: the same board and the same declaration, the optional answered NO. The copy does not happen, so the name stays 3502. No list window opens, so no list_picks is declared (a declared row that no window consumes is a PUMP GAP)."
+  },
+  {
+   "name": "kh_copy_no_effect_monster_in_gy_no_prompt",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "expect": {
+    "p0.name.0": 3502,
+    "p0.dlgseen": 0
+   },
+   "note": "CONTROL on the reader rather than on the answer: with no Effect Monster in the GY the effect returns before it asks anything, so p0.dlgseen must be 0 (no dialog ever opened) and the name must still be 3502. This is the cell that catches a reader which reports a copy whenever the board looks like a Knight."
+  },
+  {
+   "name": "kh_copy_declined_but_name_claimed_must_red",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
+   },
+   "answers": [
+    0
+   ],
+   "needs_prompt": true,
+   "expect_fail": true,
+   "expect": {
+    "p0.name.0": 3136
+   },
+   "note": "DELIBERATE RED (expect_fail). Same board as the claim, the optional answered NO, and the claim asserted anyway: it must fail. If this cell ever passes, the reader answers 'copied' from something other than a live copy and the claim cell above is worthless."
+  }
+ ]
+}
