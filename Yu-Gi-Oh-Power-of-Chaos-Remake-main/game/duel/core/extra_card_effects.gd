@@ -993,6 +993,10 @@ static func apply_post_modifiers_core(duel, p: int, z: int, out: int, zone: int)
 			ns_n += 1
 		if ns_n > 0:
 			atk_delta += 500
+	# The Seal of Orichalcos (3915): every monster its controller controls gains 500 ATK. A Field Spell applies to the
+	# monsters of the player who controls it, so the monster's controller must be the one with it face up.
+	if _core_count_active_st_raw_id(duel, owner, CustomDuelOps.ORICHALCOS_ID) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+		atk_delta += 500
 	if raw_id in GRAVEKEEPER_IDS:
 		# Necrovalley (2846): direct +500 ATK/DEF to Gravekeeper's monsters. Field Spell, either player's.
 		var nv_n: int = 0
@@ -1394,6 +1398,10 @@ static func apply_post_modifiers_joey(duel, p: int, z: int, out: int, zo: int) -
 	var y_shield = _joey_count_active_st_raw_id(duel, owner, 3091)
 	if y_shield > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
 		def_delta += y_shield * 300
+	# The Seal of Orichalcos (3915): every monster its controller controls gains 500 ATK. Same clause as the Core
+	# path above, read through the Joey counters.
+	if _joey_count_active_st_raw_id(duel, owner, CustomDuelOps.ORICHALCOS_ID) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):
+		atk_delta += 500
 	if raw_id in GRAVEKEEPER_IDS:
 		var nv_n: int = 0
 		if _joey_count_active_st_raw_id(duel, owner, 2846) > 0 and not CustomDuelOps.spell_stat_blocked(duel, owner, z, owner):

@@ -1,4 +1,6 @@
-# Field background credits (Wikimedia Commons photos, darkened and fitted into the Joey board)
+# Field background credits (darkened and fitted into the Joey board)
+
+Wikimedia Commons photos:
 
 - 2846 Necrovalley: https://commons.wikimedia.org/wiki/File:Thebes,_Luxor,_Egypt,_Valley_of_the_Kings_from_above.jpg | CC BY 4.0 | Vyacheslav Argenberg
 - 2576 Fallen Paradise: https://commons.wikimedia.org/wiki/File:Sky_Forest_Clouds.jpg | CC0 | Unknown authorUnknown author
@@ -10,3 +12,9 @@
 - 2760 Array of Revealing Light: https://commons.wikimedia.org/wiki/File:Light_rays_through_storm_clouds_(M%C3%A1laga,_Mar_2026).jpg | CC BY 4.0 | Alan Grant
 - 3078 Pandemonium: https://commons.wikimedia.org/wiki/File:Lightning_in_Christmas_Valley_(48056367752).jpg | Public domain | BLM Oregon &amp; Washington
 - 2619 Mound of the Bound Creator: https://commons.wikimedia.org/wiki/File:Mysterious_ancient_mound,_Nangarhar_-g.jpg | CC BY 2.0 | Todd Huffman from Phoenix,
+
+## Card-art backgrounds
+
+These are the card's own artwork window, not Commons photos. Same treatment as the photos: darkened and fitted to 570x600.
+
+- 3915 The Seal of Orichalcos: artwork window of the card face at https://arab-duelists.com/media/cards/48179391.jpg (crop x93-719, y219-853, brightness 0.86, mean 100/141/133).

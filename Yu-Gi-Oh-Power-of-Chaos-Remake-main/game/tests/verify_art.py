@@ -105,6 +105,58 @@ def mad(a, b):
     return sum(st.mean) / 3.0
 
 
+def strip_top(src):
+    """First row of the site's own footer band, or None.
+
+    arab-duelists.com appends a footer to every card image: the site name and the passcode on a flat
+    teal band. The band is the only part of the image that is strongly green over red (the card frames
+    are not, and the drop shadow under the band is dark), so it is found by scanning up from the bottom
+    edge and stopping at the first row that is not teal.
+    """
+    w, h = src.size
+    px = src.load()
+    top = None
+    for y in range(h - 1, max(0, int(h * 0.85)), -1):
+        r = g = 0
+        n = 0
+        for x in range(0, w, 9):
+            c = px[x, y]
+            r += c[0]
+            g += c[1]
+            n += 1
+        r //= n
+        g //= n
+        if g - r > 50 and g > 100:
+            top = y
+        elif top is not None:
+            break
+    return top
+
+
+def strip_variants(src):
+    """The same card with the site's footer band cut off, in the two geometries the gate already allows.
+
+    A face cut above the band is the same art as the banded source, and before this the gate could not
+    pass one: every comparison ran against an image that still carried the band, so a strip-free face
+    scored mad 39 and was rejected for being clean. Best-of comparison keeps the banded faces passing.
+    """
+    top = strip_top(src)
+    if not top or top < src.size[1] // 2:
+        return []
+    cut = src.crop((0, 0, src.size[0], top))
+    w, h = cut.size
+    target = SIZE[0] / float(SIZE[1])
+    out = [('strip-stretch', cut.resize(SIZE, Image.LANCZOS))]
+    if w / float(h) > target:
+        nw = int(h * target)
+        box = ((w - nw) // 2, 0, (w - nw) // 2 + nw, h)
+    else:
+        nh = int(w / target)
+        box = (0, (h - nh) // 2, w, (h - nh) // 2 + nh)
+    out.append(('strip-crop', cut.crop(box).resize(SIZE, Image.LANCZOS)))
+    return out
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument('--batch', required=True)
@@ -180,6 +232,10 @@ def main():
                 variants.append(('crop', src.crop(box).resize(SIZE, Image.LANCZOS)))
             else:
                 variants.append(('asis', src))
+            # A strip-free face is the same art, so it gets the same comparison against the source with
+            # the site's footer band cut off. Additive: a banded file still matches its banded variants.
+            for name_v, v in strip_variants(src):
+                variants.append((name_v, v))
             d = None
             geo = ''
             for name_v, v in variants:

@@ -650,6 +650,10 @@ static func special_locked(duel, p: int) -> bool:
 static func can_special_summon(duel, p: int, cid: int, loc: int, slot: int) -> bool:
 	if special_locked(duel, p):
 		return false
+	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from your Extra Deck." The Extra Deck is the
+	# fusion pile (LOC_FUSION) in this engine, which is the pile every Extra Deck summon comes from.
+	if loc == CustomDuelOps.LOC_FUSION and CustomDuelOps.has_faceup_id(duel, p & 1, CustomDuelOps.ORICHALCOS_ID):
+		return false
 	if CustomEffectsMonsters1.handles(cid):
 		return CustomEffectsMonsters1.can_special_summon(duel, p, cid, loc, slot)
 	if CustomEffectsMonsters2.handles(cid):
@@ -705,6 +709,12 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String, hand
 	var norm_kind: String = "flip_summon" if kind == "flip" else kind
 	if norm_kind == "tribute" and z >= 0 and z < 5:
 		CustomDuelOps.set_zflag_net(duel, p & 1, z, "tribute_summoned", true)
+	if norm_kind == "special" and z >= 0 and z < 5:
+		# Records that this zone's monster arrived by Special Summon. Nothing in the engine recorded the fact before,
+		# and The Seal of Orichalcos (3915) destroys the Special Summoned monsters its controller has when it is
+		# activated. The zone's own idx is stored with it, so a flag left behind by an earlier card in the same zone
+		# cannot be read as this card's.
+		CustomDuelOps.set_zflag_net(duel, p & 1, z, "ss_idx", CustomDuelOps.zone_idx(duel, p & 1, z))
 	# Fiend Skull Dragon (2757): Flip Effect monsters have their effects negated while it is face-up
 	var fsd_neg: bool = norm_kind in ["flip_summon", "flipped"] and cid in CustomDuelOps.FLIP_EFFECT_IDS \
 			and (CustomDuelOps.has_faceup_id(duel, 0, 2757) or CustomDuelOps.has_faceup_id(duel, 1, 2757))
@@ -1447,6 +1457,26 @@ static func can_attack_target(duel, atk_p: int, atk_z: int, def_p: int, def_z: i
 	# Spirit Message monster placed by Dark Sanctuary: cannot be targeted for attacks.
 	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.is_spirit_monster(duel, def_p, def_z):
 		return false
+	# The Seal of Orichalcos (3915): while its controller has 2 or more face-up Attack Position monsters, the opponent
+	# cannot attack the monster(s) with the lowest ATK. Printed text says ATTACK, not target (the official English
+	# says "cannot target ... for attacks"); built to the printed Arabic, and the difference is recorded in the
+	# lane notes for this card.
+	if (atk_p & 1) != (def_p & 1) and CustomDuelOps.has_faceup_id(duel, def_p, CustomDuelOps.ORICHALCOS_ID) \
+			and not CustomDuelOps.is_skill_drain_active(duel):
+		var seal_n: int = 0
+		var seal_low: int = -1
+		for seal_z in 5:
+			if CustomDuelOps.zone_idx(duel, def_p, seal_z) == 0 or not CustomDuelOps.is_face_up(duel, def_p, seal_z):
+				continue
+			if not CustomDuelOps.is_atk_pos(duel, def_p, seal_z):
+				continue
+			seal_n += 1
+			var seal_atk: int = CustomDuelOps.eff_atk(duel, def_p, seal_z)
+			if seal_low < 0 or seal_atk < seal_low:
+				seal_low = seal_atk
+		if seal_n >= 2 and seal_low >= 0 and CustomDuelOps.is_face_up(duel, def_p, def_z) \
+				and CustomDuelOps.eff_atk(duel, def_p, def_z) <= seal_low:
+			return false
 	if (atk_p & 1) != (def_p & 1) and not CustomDuelOps.is_skill_drain_active(duel):
 		var tg_idx: int = CustomDuelOps.zone_idx(duel, def_p, def_z)
 		var tg_id: int = CustomDuelOps.zone_id(duel, def_p, def_z)

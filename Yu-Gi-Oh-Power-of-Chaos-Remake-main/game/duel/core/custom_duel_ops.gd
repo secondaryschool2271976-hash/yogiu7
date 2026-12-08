@@ -1989,11 +1989,11 @@ static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 ## Playfield look for custom Field Spells. The drawn field follows the terrain nibble at 0xa133ec; the engine only sets it
 ## for the native field cards (f542ce0), so the extra Field Spells never changed it. terrain ids: 0 normal, 2 wasteland,
 ## 3 mountain, 5 sea, 6 dark, 7 sanctuary, 11 desert, 12 shine, 13 dark (see duel_field_visual.gd NAMES).
-const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6}
+const CUSTOM_FIELD_TERRAIN := {2846: 6, 2697: 5, 2576: 7, 2577: 7, 2645: 3, 2646: 3, 2680: 11, 2760: 12, 3078: 13, 3610: 6, 3915: 6}
 
 
 ## Index+1 into duel_field_visual CUSTOM_ART_IDS of the face-up custom Field Spell that has its own background, else 0.
-const CUSTOM_ART_IDS := [2846, 2576, 2577, 2645, 2646, 2680, 2697, 2760, 3078, 2619]
+const CUSTOM_ART_IDS := [2846, 2576, 2577, 2645, 2646, 2680, 2697, 2760, 3078, 2619, 3915]
 
 
 static func custom_art_code(duel) -> int:
@@ -2313,6 +2313,32 @@ static func tempest_protects(duel, p: int, idx: int) -> bool:
 ## custom monster in (p, z): Exodia Necross / Shield of the Millennium Dynasty ("cannot be destroyed by Spell/Trap effects")
 ## and monsters with a general "cannot be destroyed by effects" flag. The native destroy primitives never looked at
 ## the custom protection flags (destroy_zone does, but native cards do not go through it).
+## The Seal of Orichalcos (3915). One id for four clauses: the +500 ATK (read where the stat bonuses are
+## computed), the once-per-turn destruction protection below, the attack restriction in can_attack_target and
+## the Extra Deck lock in CustomCardEffects.can_special_summon.
+const ORICHALCOS_ID := 3915
+
+
+## The Seal of Orichalcos (3915): "Once per turn, this card cannot be destroyed by card effects."
+## The turn's protection is spent the first time it saves the card, so a second effect that would destroy it in
+## the same turn does. The store is the engine's own once-per-turn map (can_hopt/mark_hopt), not a new one.
+## Scope: this is read by destroy_zone, which is how every custom effect in this tree destroys a card. A native
+## engine effect that removes a Spell/Trap without going through destroy_zone is not covered by it.
+static func orichalcos_destroy_protect(duel, p: int, z: int) -> bool:
+	p &= 1
+	if z < 0 or z > 10:
+		return false
+	var idx: int = zone_idx(duel, p, z)
+	if idx == 0 or raw_id(duel, idx) != ORICHALCOS_ID or not is_face_up(duel, p, z):
+		return false
+	if is_skill_drain_active(duel):
+		return false
+	if not can_hopt(duel, p, ORICHALCOS_ID):
+		return false
+	mark_hopt(duel, p, ORICHALCOS_ID)
+	return true
+
+
 static func native_effect_destroy_blocked(duel, p: int, z: int, src_cid := 0) -> bool:
 	p &= 1
 	if z < 0 or z >= 5 or zone_idx(duel, p, z) == 0 or not is_face_up(duel, p, z):
@@ -2510,6 +2536,10 @@ static func destroy_zone(duel, p: int, z: int, by_battle := false) -> bool:
 	p &= 1
 	var idx = zone_idx(duel, p, z)
 	if idx == 0:
+		return false
+	# The Seal of Orichalcos (3915): once per turn it cannot be destroyed by a card effect. Sits first because it is
+	# the card's own protection and it spends the turn's use; a battle destruction is not a card effect.
+	if not by_battle and orichalcos_destroy_protect(duel, p, z):
 		return false
 	if yubel_loving_protected(duel, p, z):
 		return false
@@ -2976,6 +3006,11 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	if not ss_route_ok(duel, cid):
 		return -1
 	state(duel)["ss_src_loc"] = loc  # read by "Special Summoned from the Graveyard" triggers
+	# The Seal of Orichalcos (3915): "You cannot Special Summon monsters from the Extra Deck." The menu gate in
+	# CustomCardEffects.can_special_summon only covers the card's own summon entry; a Polymerization or a Fusion Gate
+	# resolves through this function, so the lock has to be here or the clause does nothing on the real path.
+	if loc == LOC_FUSION and not is_skill_drain_active(duel) and has_faceup_id(duel, target_p, ORICHALCOS_ID):
+		return -1
 	if loc == LOC_FUSION and not bool(state(duel).get("mf_keep", false)):
 		take_fusion_check(duel, target_p, cid)  # invocacion que no es de fusion: no deja materiales
 	var tmp: int = duel.m.local(4)
@@ -3014,6 +3049,12 @@ static func special_summon_from_pile(duel, src_p: int, loc: int, i: int, target_
 	# "special" effect hides that zone object again for its 41 frames (revived card hidden, then shown).
 	_present(duel, "special", {"p": target_p, "zone": z, "card": cid, "flags": flags, "native_base_visible": true})
 	sync_visuals(duel)
+	# The Seal of Orichalcos (3915) destroys the Special Summoned monsters its controller has when it is activated, so
+	# the fact has to be recorded. The engine records it at its own summon descriptor (duel_port_n.gd:116) and the
+	# custom arms record it in on_summon_or_flip; this function is the custom layer's own summon choke point and the
+	# engine never sees it, so the record is written here too. The zone's own idx travels with the flag, so a flag left
+	# by an earlier card in the same zone cannot be read as this card's.
+	set_zflag_net(duel, target_p, z, "ss_idx", zone_idx(duel, target_p, z))
 	return z
 
 
@@ -3052,6 +3093,9 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	# the queued table sync lands behind the animation.
 	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "special_by_id": true, "native_base_visible": true})
 	sync_visuals(duel)
+	# Same record as special_summon_from_pile: this is the by-id summon path (tokens and effect summons that never had
+	# a pile entry), and a monster placed here arrived by Special Summon as much as any other.
+	set_zflag_net(duel, p, z, "ss_idx", zone_idx(duel, p, z))
 	return z
 
 

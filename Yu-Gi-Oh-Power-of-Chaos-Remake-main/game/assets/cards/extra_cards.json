@@ -43045,7 +43045,46 @@
   "frame_type": "spell",
   "card_shape": "spell_normal",
   "custom_effect": true
- }
+ },
+  {
+     "index": 1924,
+     "internal_id": 3915,
+     "password": "48179391",
+     "names": {
+        "eng": "The Seal of Orichalcos",
+        "ara": "ختم أوريكالكوس"
+     },
+     "descriptions": {
+        "eng": "All monsters you control gain 500 ATK. Once per turn, this card cannot be destroyed by card effects. While you control 2 or more face-up Attack Position monsters, your opponent cannot target your monster(s) with the lowest ATK for an attack. If this card is activated: Destroy all Special Summoned monsters you control. You cannot Special Summon monsters from the Extra Deck. You can only activate \"The Seal of Orichalcos\" once per Duel.",
+        "ara": "(1) كل الوحوش التي تتحكم بها تكسب 500 نقطة هجوم.\n(2) مرة كل دور، لا يمكن تدمير هذه البطاقة بتأثير بطاقة.\n(3) بينما تتحكم بوحشين 2 أو أكثر في وضعية الهجوم، لا يمكن لخصمك أن يهاجم وحشك (وحوشك) الذي لديه أقل هجوم.\n(4) إذا تم تفعيل هذه البطاقة: فدمر كل الوحوش المستدعاة بشكل خاص التي تتحكم بها.\n(5) لا يمكنك استدعاء وحوش بشكل خاص من مجموعتك الإضافية. يمكنك فقط تفعيل \"ختم أوريكالكوس\" مرة واحدة كل مبارزة."
+     },
+     "atk": 0,
+     "defense": 0,
+     "level": 0,
+     "attribute": "spell",
+     "type_id": 22,
+     "kind_bits": 0,
+     "category": "spell",
+     "pack": 7,
+     "games": [
+        "yugi",
+        "kaiba",
+        "joey"
+     ],
+     "image": "ad_48179391.webp",
+     "prop": 23330816,
+     "effect_alias": 0,
+     "ygojson_id": null,
+     "subcategory": "field",
+     "abilities": [],
+     "classifications": [],
+     "monster_card_types": [],
+     "divine": false,
+     "series": [],
+     "frame_type": "spell",
+     "card_shape": "spell_field",
+     "custom_effect": true
+  }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

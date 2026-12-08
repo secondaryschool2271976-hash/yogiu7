@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615, 3697, 3698, 3900
+	3615, 3697, 3698, 3900, 3915
 ]
 
 
@@ -417,6 +417,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return false
 	if int(pf.get("locked_st_until_ep", -1)) == t:
 		return false
+	if cid == CustomDuelOps.ORICHALCOS_ID: # The Seal of Orichalcos: "You can only activate this card once per Duel."
+		return CustomDuelOps.can_opd(duel, p, CustomDuelOps.ORICHALCOS_ID)
 	if cid == 3274: # Rose Bud: needs a face-up Elemental HERO Knospe (3157) and a Poison Rose (3272) in hand or Deck
 		var rb_k: bool = false
 		for rb_kz in 5:
@@ -749,6 +751,19 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	p &= 1
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
+	if cid == CustomDuelOps.ORICHALCOS_ID: # The Seal of Orichalcos
+		CustomDuelOps.mark_opd(duel, p, CustomDuelOps.ORICHALCOS_ID)
+		var seal_zones: Array = []
+		for seal_z in 5:
+			var seal_idx: int = CustomDuelOps.zone_idx(duel, p, seal_z)
+			if seal_idx == 0:
+				continue
+			if int(CustomDuelOps.zflags(duel, p, seal_z).get("ss_idx", -1)) == seal_idx:
+				seal_zones.append(seal_z)
+		for seal_dz in seal_zones:
+			CustomDuelOps.destroy_zone(duel, p, int(seal_dz))
+		CustomDuelOps.refresh_field_terrain(duel)
+		return true
 	if cid == 3274: # Rose Bud: Tribute 1 Elemental HERO Knospe; Special Summon 1 Elemental HERO Poison Rose from the hand or Deck
 		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.zone_id(d, pl, zz) == 3157, true, false, func(rb_pick) -> void:
 			CustomDuelOps.tribute_zone(duel, p, int(rb_pick["z"]))
