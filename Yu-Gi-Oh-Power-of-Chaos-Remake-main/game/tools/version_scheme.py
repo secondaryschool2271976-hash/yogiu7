@@ -48,7 +48,7 @@ from pathlib import Path
 
 ANCHOR_COUNTER = 1
 ANCHOR_VERSION = (1, 3, 5)
-SUFFIX = "custom-android"
+SUFFIX = "\u0282\u0126\u03b1dow-android"
 COUNTER_FILE = Path(__file__).resolve().parent / "build_counter.txt"
 
 

@@ -72,8 +72,8 @@ def test_the_label_comes_from_the_counter_and_not_from_the_run_number(monkeypatc
     # release with a number that belonged to a different workflow's run. tools/build_android.py
     # decodes game/tools/build_counter.txt in the checkout and passes the string down.
     monkeypatch.setenv("GITHUB_RUN_NUMBER", "451")
-    monkeypatch.setenv("BUILD_VERSION_NAME", "1.3.5-custom-android")
-    assert build_apk.ci_version_name() == "1.3.5-custom-android"
+    monkeypatch.setenv("BUILD_VERSION_NAME", "1.3.5-\u0282\u0126\u03b1dow-android")
+    assert build_apk.ci_version_name() == "1.3.5-\u0282\u0126\u03b1dow-android"
 
 
 def test_a_ci_build_with_no_counter_string_is_refused(monkeypatch):
