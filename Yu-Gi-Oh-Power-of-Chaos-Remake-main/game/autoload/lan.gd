@@ -49,6 +49,8 @@ const CLOSE_ACK := 0xfe03
 const FORFEIT_NOTICE := 0xfe04
 ## El rival se rindio: la victoria es nuestra.
 const SURRENDER_NOTICE := 0xfe06
+## Empate declarado por el que rechaza un aviso de abandono que no cuadra con su estado.
+const DRAW_NOTICE := 0xfe07
 ## Chat entre los jugadores del duelo: u16 tipo + UTF-8 del texto, ya saneado y
 ## limitado por el emisor; se vuelve a sanear al recibir. Requiere
 ## PROTOCOL_VERSION 3: una compilacion antigua lo meteria en la cola del motor.
@@ -108,6 +110,11 @@ var peer_left_msec := 0
 var last_peer_packet_msec := 0
 ## true si el rival aviso de que se dio la victoria por tiempo agotado (FORFEIT_NOTICE).
 var peer_forfeited := false
+## Lo que declaro el rival en su aviso de abandono: 1 = cree que tengo el turno, 0 = cree que me
+## debe una respuesta, -1 = compilacion antigua sin datos.
+var peer_forfeit_claim := -1
+## true si el rival declaro empate (rechazo de un aviso que no le cuadraba).
+var peer_draw := false
 ## true si el rival se rindio (SURRENDER_NOTICE).
 var peer_surrendered := false
 ## Partidas encontradas al buscar: {name, game, address, port, seen}.
@@ -423,10 +430,20 @@ func _begin_closing() -> void:
 
 
 ## Antes de cerrar por tiempo agotado del rival: el rival no cuenta nuestro cierre como victoria suya.
-func send_forfeit_claim() -> void:
+func send_forfeit_claim(accused_has_turn := true) -> void:
 	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
 	if has_link and _remote_peer != 0 and state == State.CONNECTED:
-		_send_control(FORFEIT_NOTICE)
+		# Un byte despues del tipo: 1 = "creo que tienes el turno", 0 = "creo que me debes una
+		# respuesta". Una compilacion antigua lee el tipo y ignora el resto, como antes.
+		_send_control(FORFEIT_NOTICE, PackedByteArray([1 if accused_has_turn else 0]))
+
+
+## Empate: el que recibio un aviso de abandono que no cuadra con su estado cierra el duelo en
+## tablas en vez de perder, y avisa para que el otro lado cierre igual y no se quede esperando.
+func send_draw_notice() -> void:
+	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
+	if has_link and _remote_peer != 0 and state == State.CONNECTED:
+		_send_control(DRAW_NOTICE)
 
 
 ## Rendicion voluntaria: avisa al rival antes de cerrar para que cuente como victoria suya.
@@ -442,10 +459,12 @@ func _send_close_notice() -> void:
 		_send_control(CLOSE_NOTICE)
 
 
-func _send_control(kind: int) -> void:
+func _send_control(kind: int, tail := PackedByteArray()) -> void:
 	var packet := PackedByteArray()
 	packet.resize(2)
 	packet.encode_u16(0, kind)
+	if not tail.is_empty():
+		packet.append_array(tail)
 	_put_raw_packet(packet)
 
 
@@ -755,6 +774,10 @@ func _handle_game_packet(packet: PackedByteArray) -> void:
 		return
 	if kind == FORFEIT_NOTICE:
 		peer_forfeited = true
+		peer_forfeit_claim = int(packet[2]) if packet.size() >= 3 else -1
+		return
+	if kind == DRAW_NOTICE:
+		peer_draw = true
 		return
 	if kind == SURRENDER_NOTICE:
 		peer_surrendered = true

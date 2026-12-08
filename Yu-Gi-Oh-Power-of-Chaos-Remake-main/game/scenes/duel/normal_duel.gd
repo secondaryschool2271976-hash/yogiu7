@@ -1638,9 +1638,21 @@ func _handle_online_disconnect() -> void:
 	if _online_timer_enabled and not _grace_active and not Lan.peer_forfeited and Lan.grace_eligible():
 		_begin_grace()
 		return
+	if _online_timer_enabled and Lan.peer_draw:
+		# El rival rechazo un aviso y declaro tablas: cierro igual, en tablas.
+		_finish_online_draw()
+		return
 	if _online_timer_enabled and Lan.peer_forfeited:
-		# El rival se dio la victoria por mi tiempo agotado: para mi es derrota, no "rival desconectado".
-		_finish_online_forfeit_win("timeout", true)
+		# El rival se dio la victoria por mi tiempo agotado. Solo cuenta si su aviso cuadra con mi
+		# estado: si el turno es suyo o mi motor espera su respuesta, el que debe mover es el y un
+		# aviso en mi contra no puede costarme el duelo.
+		var claim_turn := _duel.m.u16(0xa133f2) & 1
+		if OnlineTurnTimer.accept_forfeit_claim(Lan.peer_forfeit_claim, claim_turn, _duel.net_waiting()):
+			_finish_online_forfeit_win("timeout", true)
+			return
+		Lan.peer_forfeited = false
+		Lan.peer_forfeit_claim = -1
+		_finish_online_draw()
 		return
 	if _online_timer_enabled and Lan.peer_left_reason != "" and not Lan.peer_left_reason.begins_with("local_"):
 		_finish_online_forfeit_win(Lan.peer_left_reason)
@@ -1705,11 +1717,66 @@ func _tick_grace() -> void:
 		_grace_label.text = "Opponent disconnected. Waiting for them to reconnect... %d" % secs
 
 
+## Empate en red: se cierra el duelo sin ganador cuando un aviso de abandono no cuadra con el
+## estado del que lo recibe y nadie puede establecer quien debia mover. Ni victoria ni derrota.
+func _finish_online_draw() -> void:
+	if _forfeit_handled or _result != null:
+		return
+	Lan.send_draw_notice()
+	_forfeit_handled = true
+	_finished = true
+	_online_auto_ending = false
+	if is_instance_valid(Game._mobile_pointer):
+		Game._mobile_pointer.cancel()
+	if _wait_label != null:
+		_wait_label.waiting = false
+		_wait_label.visible = false
+	if _online_timer_panel != null and is_instance_valid(_online_timer_panel):
+		_online_timer_panel.visible = false
+	if _dialog_box != null and is_instance_valid(_dialog_box):
+		_dialog_box.queue_free()
+		_dialog_box = null
+	if _list_window != null and is_instance_valid(_list_window):
+		_list_window.queue_free()
+		_list_window = null
+	Lan.close()
+	_cached_resume_snapshot.clear()
+	DuelResume.clear()
+	if Assets.lang == "a":
+		_text = "انتهت المبارزة بالتعادل."
+	elif Assets.lang == "s":
+		_text = "El duelo termino en tablas."
+	else:
+		_text = "The duel ended in a draw."
+	var banner := _label(Vector2(240, 28), Vector2(540, 32), 16)
+	banner.z_index = 95
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	banner.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	banner.add_theme_constant_override("shadow_offset_x", 1)
+	banner.add_theme_constant_override("shadow_offset_y", 1)
+	banner.text = _text
+	Game.record_duel_result(3)
+	RankedDuel.settle_draw(get_instance_id())
+	if _visual != null:
+		_visual.end_banner = ""
+		_visual._shade_on = true
+		_visual._shade_c = 0x100
+		_visual._shade_draw_c = 0x100
+		_visual._render()
+	_result = DuelResult.new()
+	_result.setup(game, 3, _duel.m.u32(0xa114b4) & ~0x100, false)
+	_result.finished.connect(func() -> void:
+		Game.finish_normal_duel(game, 0))
+	add_child(_result)
+
+
 func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 	if _forfeit_handled or _result != null:
 		return
 	if not lost and reason == "timeout":
-		Lan.send_forfeit_claim()
+		Lan.send_forfeit_claim((_duel.m.u16(0xa133f2) & 1) == 1)
 	if lost and reason == "surrender":
 		Lan.send_surrender()
 	_forfeit_handled = true
