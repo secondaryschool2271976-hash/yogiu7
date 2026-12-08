@@ -30,8 +30,17 @@ const LINK_ROW_GAP := 4.0     # separacion entre las dos filas, cuando hay dos
 ## Alto de la banda del pie: una fila de enlaces, o dos cuando a lo ancho no caben. Se calcula
 ## desde el ancho actual en vez de guardarse, para que la pila que se apila contra esta banda no
 ## dependa del orden en que corran los dos _layout (el del pie y el del launcher).
-func band_height() -> float:
-	return BAND_HEIGHT + (LINK_ROW_H + LINK_ROW_GAP if _two_link_rows(get_viewport_rect().size.x) else 0.0)
+func band_height(width: float = 0.0) -> float:
+	# El ancho lo pasa quien esta apilando contra esta banda: el launcher lo tiene antes de que
+	# este Control entre en el arbol, y preguntar por el viewport ahi imprime un ERROR del motor
+	# (get_viewport_rect fuera del arbol) que el build de Android rechaza. Fuera del arbol y sin
+	# ancho se reserva la banda alta, que es la decision segura para la pila.
+	var ancho: float = width
+	if ancho <= 0.0 and is_inside_tree():
+		ancho = get_viewport_rect().size.x
+	if ancho <= 0.0:
+		ancho = size.x
+	return BAND_HEIGHT + (LINK_ROW_H + LINK_ROW_GAP if _two_link_rows(ancho) else 0.0)
 
 
 ## Los enlaces que se ven ahora mismo, en el orden en que se leen.
