@@ -1277,6 +1277,27 @@ not asked, or failed to ask one it was. This one is a cell whose green is produc
 path where the instrument is built to answer without being told what to answer. It cannot be seen in the verdict, only in
 the cell.
 
+**The pump route does exist, and not on the trees that were searched.** The act kind is `pump_optional`, declared in
+`ACT_KINDS` at `duel_harness.gd:89` and implemented at `:5840`, and it drains `state["optional_prompts"]` frame by frame
+the way the product does. It has 0 hits on build-100, on origin/build-100 and on record-only-harness, and 2 hits on
+merge/harness-union and the recut HEAD, because it came in through the union merge: 975469a1 and work-2639-product are
+pre-union and a grep of them could not have found it. On build-100 the queue itself exists (`optional_prompts` appears 9
+times) but nothing pumps it by that name.
+
+**What the drive path can and cannot tell you on build-100.** A cell can be observed without touching the harness by
+copying it into a scratch fixture with `dbg_eng: true`. For `dark_sanctuary` cell 7 that prints the line the finding
+needs:
+
+```
+DRIVE 400 frames, dialog answer 1
+  AUTO_DLG f0 { "type": 0, "msg": 22, "subs": [], "buttons": 0, "default": -1 } -> 1
+```
+
+The dialog the drive answered was `msg 22`, the engine's own turn/phase message. So that cell's `dlg_ans: 1` was spent on
+the engine's message and the card was never asked anything: the entry looks like an answer and the answer went somewhere
+else. On build-100 the drive prints only that it answered, not what a later window asked, which is why the dynamic
+second-window count needs the union tree's `queued_before`/`queued_after` counters and cannot be had from here.
+
 **What closes it, and it needs no new route.** Declaring the entry in each of those cells turns it from auto-answered into
 measured, and that can start now rather than waiting on a harness change. If a cell goes red once it declares an answer,
 that is a product defect surfacing: it belongs to whoever owns the product with the cell id attached, and not to the
@@ -1284,6 +1305,29 @@ fixture, and not to a quiet edit that restores the green.
 
 **Rule, the eleventh instance.** Where the instrument can answer on the cell's behalf, the cell's silence is not a pass.
 A cell that cannot fail on the question it exists to ask is measuring the instrument's default.
+
+## 23. The anchor that matched the wrong occurrence, twice, and only once out loud
+
+Two patch tools tonight inserted into the wrong place, both because the anchor string also occurred somewhere it should
+not have.
+
+1. Inserting an id into `const IDS: Array[int] = [` anchored on the closing bracket, searched from the start of the line.
+It matched the `]` of the type annotation `[int]` and put the id inside the declaration. The class failed to parse and
+every dependent script cascaded with "Could not resolve class".
+2. Inserting a row into `extra_cards.json` anchored on `  },\n` after a row's start. That matched the close of the row's
+nested `names` object, and the row landed inside another row.
+
+The fix is not a longer string on its own: anchor on a longer unique string, assert the replacement happened exactly once,
+and then assert the shape the file must have afterwards - the IDS tail ends with the id and then a closing bracket, the
+rows array ends with the new row and then `]`.
+
+**The half worth keeping.** The GDScript one failed loudly because it was GDScript: a parse error stops everything that
+loads it. The JSON one compiled nothing, so a row that no card ever reads would have shipped. Same defect, and only one of
+them told anybody. A patch tool that edits a data file has no compiler behind it, so the shape assertion is the compiler.
+
+**Rule, the twelfth instance.** Where a tool edits text by anchor, the anchor has to be unique, the replacement has to be
+counted, and the result has to be checked against the shape the file must have. An edit that cannot say how many times it
+matched is not an edit, it is a hope.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
