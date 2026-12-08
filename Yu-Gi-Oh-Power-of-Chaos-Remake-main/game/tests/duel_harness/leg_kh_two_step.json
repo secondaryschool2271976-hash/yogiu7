@@ -1,0 +1,120 @@
+{
+ "scenarios": [
+  {
+   "name": "kh step 1 (trigger produces the copy): an attack declaration targeting the Knight writes hermos_copy_cid 3136 on its zone",
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3136
+    ],
+    []
+   ],
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "act": {
+    "kind": "sanct_attack",
+    "p": 1,
+    "dz": 0,
+    "answers": [
+     1
+    ],
+    "ap": 1,
+    "az": 0,
+    "dp": 0
+   },
+   "expect": {
+    "p0.zflag.0.hermos_copy_cid": 3136
+   },
+   "list_picks": [
+    0
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "note": "act.then {p:0,z:0,can:true} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is usable after this declaration, that claim is still unwritten; it is not a passing assertion."
+  },
+  {
+   "name": "kh step 2 (copy SEEDED, not produced): a zone carrying hermos_copy_cid 3136 + name_cid 3136 activates the copied ignition -> Knight to GY, Red-Eyes B. Dragon 81 summoned",
+   "hand": [
+    [
+     81
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3502,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "grave": [
+    [
+     3136
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3502,
+    "loc": "field",
+    "z": 0,
+    "zflag": [
+     {
+      "p": 0,
+      "z": 0,
+      "key": "hermos_copy_cid",
+      "value": 3136
+     },
+     {
+      "p": 0,
+      "z": 0,
+      "key": "hermos_copy_until",
+      "value": 2
+     },
+     {
+      "p": 0,
+      "z": 0,
+      "key": "name_cid",
+      "value": 3136
+     }
+    ],
+    "ctx": {}
+   },
+   "expect": {
+    "p0.field.0": 81,
+    "p0.grave.has:3502": true
+   },
+   "note": "The copy is SEEDED by act.zflag (duel_harness.gd:5383), not produced by a trigger. This cell proves only the resolution: a zone that already carries the copy activates the copied ignition. The production of the copy is kh step 1."
+  }
+ ]
+}

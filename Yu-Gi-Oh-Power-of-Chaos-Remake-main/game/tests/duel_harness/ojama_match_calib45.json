@@ -1,0 +1,79 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Match CALIBRATION4 single legal Ojama: deck_top one Ojama Yellow plus two Armed Dragons",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3177,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {}
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "record_only": true,
+   "record_reason": "calibration run 4: only one Ojama in the deck, so the different-name add has exactly one legal target; counts how many cards the effect actually adds"
+  },
+  {
+   "name": "3181 Match CALIBRATION5 answer 0 to the summon dialog",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3178,
+     3177,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {}
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "answers": [
+    0
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "record_only": true,
+   "record_reason": "calibration run 5: answers 0 on the same board as run 1, to see whether 0 declines the Normal Summon (run 1 answers 1 summoned Ojama Yellow, run 3 answers 2 summoned nothing)"
+  }
+ ]
+}

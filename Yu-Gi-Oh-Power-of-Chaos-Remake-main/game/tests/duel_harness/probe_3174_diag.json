@@ -15,7 +15,7 @@
     []
    ],
    "act": {
-    "kind": "summon_hook",
+    "kind": "summon_trigger",
     "card": 3174,
     "loc": "hand",
     "p": 0,

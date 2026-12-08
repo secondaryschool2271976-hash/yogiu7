@@ -1,57 +1,6 @@
 {
  "scenarios": [
   {
-   "name": "kh_attack_declare_copy_chick_ignition_then_summon_red_eyes",
-   "phase": 2,
-   "field": [
-    [
-     {
-      "card": 3502,
-      "zone": 0,
-      "c": 0
-     }
-    ],
-    [
-     {
-      "card": 2000,
-      "zone": 0,
-      "c": 0
-     }
-    ]
-   ],
-   "grave": [
-    [
-     3136
-    ],
-    []
-   ],
-   "hand": [
-    [
-     81
-    ],
-    []
-   ],
-   "act": {
-    "kind": "attack_declare",
-    "p": 1,
-    "z": 0,
-    "dz": 0,
-    "answers": [
-     1
-    ]
-   },
-   "expect": {
-    "p0.field.0": 81,
-    "p0.grave.has:3502": true
-   },
-   "list_picks": [
-    0
-   ],
-   "needs_prompt": true,
-   "clear_engine_dialog": true,
-   "note": "act.then {p:0,z:0,can:true} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is usable after this declaration, that claim is still unwritten; it is not a passing assertion."
-  },
-  {
    "name": "kh_summon_trigger_no_copy_no_ignition",
    "phase": 2,
    "field": [
@@ -81,5 +30,6 @@
    },
    "note": "act.then {p:0,z:0,can:false} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is NOT usable after this declaration, that claim is still unwritten; it is not a passing assertion."
   }
- ]
+ ],
+ "note": "RETIRED 2026-12-08: the cell 'kh_attack_declare_copy_chick_ignition_then_summon_red_eyes' was deleted, not repaired. Its act (sanct_attack) performs only step one of a two-step chain - the attack declaration that writes the copy - while its expect described the END of step two (Knight to GY, Red-Eyes B. Dragon summoned). A cell that asserts the end of a chain its act never runs cannot be green, and weakening the expect to fit the act would produce a green that tests nothing. The two halves are measured separately in leg_kh_two_step.json: step 1 asserts the copy flag the declaration writes, step 2 asserts the resolution from a SEEDED copy. Do not rebuild the one-act version."
 }

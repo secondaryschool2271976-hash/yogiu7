@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Match CALIBRATION2: same board, list_picks 1 and 1",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3178,
+     3177,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {}
+   },
+   "list_picks": [
+    1,
+    1
+   ],
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "record_only": true,
+   "record_reason": "calibration run 2: with row 1 chosen in both windows, whichever cards arrive name the row-1 candidates; compared against calibration 1 (list_picks 0,0)"
+  }
+ ]
+}

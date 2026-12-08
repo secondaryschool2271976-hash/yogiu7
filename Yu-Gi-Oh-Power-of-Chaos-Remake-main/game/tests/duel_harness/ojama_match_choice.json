@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "name": "3181 Match CALIBRATION: two legal candidates per search, rows read from the log",
+   "phase": 2,
+   "hand": [
+    [
+     3181,
+     2999
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3178,
+     3177,
+     2511,
+     2510
+    ],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 3181,
+    "loc": "hand",
+    "ctx": {}
+   },
+   "list_picks": [
+    0,
+    0
+   ],
+   "answers": [
+    1
+   ],
+   "needs_prompt": true,
+   "clear_engine_dialog": true,
+   "record_only": true,
+   "record_reason": "calibration run: reads which candidate is row 0 and which is row 1 in each search window; it asserts nothing by design"
+  }
+ ]
+}

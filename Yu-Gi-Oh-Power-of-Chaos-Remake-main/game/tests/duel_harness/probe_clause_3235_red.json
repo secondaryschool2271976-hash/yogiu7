@@ -27,8 +27,10 @@
    "act": {
     "p": 0,
     "z": 0,
-    "kind": "summon_hook",
-    "how": "special"
+    "kind": "summon_trigger",
+    "how": "special",
+    "card": 3235,
+    "loc": "field"
    },
    "allow_open_prompt": true,
    "expect": {

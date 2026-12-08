@@ -51,6 +51,7 @@ const ACT_KINDS := [
 	"pile_view",
 	"sanct_place",
 	"sanct_attack",
+	"kh_chain",
 	"sanct_final",
 	"ai_battle",
 	"attack_declare",
@@ -3654,6 +3655,58 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
+	if str(act.get("kind", "activate")) != "ai_battle":
+		for zf0 in act.get("zflag", []):
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf0["p"]), "zflag"), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
+		# SEED BEFORE THE ACT DISPATCH (moved 2026-12-08). This loop used to sit ~1700 lines below, after the
+		# end_phase_tick branch had already returned, so a tick cell's act.zflag was silently dropped and its
+		# expects read a board that was never seeded. Seeding earlier changes nothing for any cell that reached
+		# the old site: same keys, same values, written before the act body instead of after it.
+	if str(act.get("kind", "activate")) == "kh_chain":
+		# END-TO-END Hermos: declare the attack that writes the copy, then activate the copied effect on the SAME zone
+		# in the SAME run. Written 2026-12-08 because no existing kind chains a declaration to an activation, so the
+		# card's two halves could only be proven separately (leg_kh_two_step step 1, step 2 plus its no-copy control).
+		# The join is the thing this kind measures: on_attack_declare writes the copy, resolve_chain_link then has to
+		# find it. A red here with both halves green is the join, not either half.
+		var kc_p: int = int(act.get("p", 0))
+		CustomCardEffects.on_attack_declare(eng, int(act.get("ap", 1)), int(act.get("az", 0)), int(act.get("dp", 0)), int(act.get("dz", 0)))
+		_idle(duel, 400)
+		# The copy prompt is raised INSIDE the battle hook, and that route's window is answered by _pump_live, not
+		# _pump_choices (duel_harness.gd:11772-11811 owns the declare picker). Measured: with _pump_choices here the
+		# log showed no LIVE_CHOICE line at all and the copy was never written.
+		_pump_live(duel, act, sc, {})
+		# Two windows, not one: the declaration asks Yes/No ("take the name of an Effect Monster in your GY?"), and
+		# the pick of WHICH monster is a second window that only opens once the first is answered. Pump until no
+		# window is left, bounded, and print the copy flag so a cell can tell "no copy written" from "copy written".
+		for _kcp in 4:
+			if duel.dialog_open.is_empty() and duel.list_open.is_empty():
+				break
+			_pump_live(duel, act, sc, {})
+		print("  KH_CHAIN after declare: copy_cid=%d until=%d | %s" % [int(CustomDuelOps.zflags(eng, 0, int(act.get("z", 0))).get("hermos_copy_cid", 0)), int(CustomDuelOps.zflags(eng, 0, int(act.get("z", 0))).get("hermos_copy_until", -1)), _state(eng)])
+		# PARITY WITH THE GENERIC ACTIVATE PATH (duel_harness.gd:8609-8655), which is what step 2 uses. Two things
+		# there matter and neither is the resolve call itself:
+		#  * auto_answer = -1 when the act declares answers/list_picks. Left at its default the copied effect's own ask
+		#    takes the automatic branch, answers nothing, and the resolution looks like a no-op on the board.
+		#  * the pump loop after the resolve, which answers prompts raised DURING resolution.
+		var _kc_decl: bool = act.has("answers") or act.has("list_picks")
+		if _kc_decl:
+			duel.auto_answer = -1
+		# LOC, not a hardcoded 5: LOC maps "field" to 0 and "st" to 5 (duel_harness.gd:12), so 5 here sent the
+		# resolution to the S/T zone, where nothing carries the copy and the call returns true having done nothing.
+		# Measured 2026-12-08: with 5 the seeded diagnostic was red; the location was the whole difference.
+		var kc_loc: int = int(LOC.get(str(act.get("loc", "field")), 0))
+		var kc_ok: bool = CustomCardEffects.resolve_chain_link(eng, kc_p, int(act.get("card", 3502)), kc_loc, int(act.get("z", 0)), {})
+		var _kc_cnt := {"ai": 0, "li": 0}
+		for _kcp2 in 60:
+			_pump_live(duel, act, sc, _kc_cnt)
+			if duel.dialog_open.is_empty() and duel.list_open.is_empty() and duel.ui_pending.is_empty():
+				break
+			_idle(duel, 400)
+			duel.frame()
+		print("  KH_CHAIN after activate ok=%s: %s" % [str(kc_ok), _state(eng)])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if str(act.get("kind", "activate")) == "end_phase_tick":
 		# A HANDLER TICK, NOT A PHASE TRANSITION, and the name says so. The engine never advances from M2 into the
 		# End Phase under the frame pump (measured: engine_end printed phases_seen=[4], ep_entries=0, left_ep=false),
@@ -5378,9 +5431,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	for cn0 in act.get("counters", []):
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn0["p"]), int(cn0["z"]), str(cn0.get("kind", "spell"))]] = int(cn0["n"])
-	if str(act.get("kind", "activate")) != "ai_battle":
-		for zf0 in act.get("zflag", []):
-			CustomDuelOps.zflags(eng, _rp(eng, int(zf0["p"]), "zflag"), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
 	if str(act.get("kind", "activate")) == "core_menu" or str(act.get("kind", "activate")) == "core_hand_action":
 		# Core only (Yugi/Kaiba): hand action mask f570450 and, for core_hand_action, the card action handler f53a400
 		# (action 0 = Normal Summon, 4 = Set, 10/11 = Special Summon ATK/DEF) like the UI after the menu pick.
