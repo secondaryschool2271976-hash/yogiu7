@@ -153,12 +153,18 @@ def _functions(text: str) -> dict[str, str]:
 
 
 def _named_numbers(path: pathlib.Path) -> set[int]:
-	"""Every four-digit id the module body names, plus the ids custom_duel_ops.gd names."""
+	"""Every four-digit id the module body names, plus every id the custom layer names elsewhere.
+
+	A card registered in a module array can be driven by a sibling module - 3255 Ojamagic by
+	custom_ojama.gd, the Legendary Dragon cards 3503-3511 by custom_legendary.gd - so the
+	note that uses this must look at the whole custom layer or it reports handlers that exist.
+	"""
 	text = path.read_text(encoding="utf-8")
 	body = re.sub(r"const\s+IDS[^=]*=\s*\[.*?\]", "", text, count=1, flags=re.S)
 	nums = {int(tok) for tok in re.findall(r"\b\d{4}\b", body)}
-	ops = (CORE_DIR / "custom_duel_ops.gd").read_text(encoding="utf-8")
-	return nums | {int(tok) for tok in re.findall(r"\b\d{4}\b", ops)}
+	for sibling in sorted(CORE_DIR.glob("custom_*.gd")):
+		nums |= {int(tok) for tok in re.findall(r"\b\d{4}\b", sibling.read_text(encoding="utf-8"))}
+	return nums
 
 
 def _extract_symbols(path: pathlib.Path) -> tuple[set[str], set[str]]:
