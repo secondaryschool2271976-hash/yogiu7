@@ -11,6 +11,11 @@ carries an older `tests/duel_harness/duel_harness.gd` (4289 lines at `1db86d82`,
 build-100 at `18075375`), so a line number checked out on this branch will not match. Commits named
 below are on build-100 unless a branch is given.
 
+**Which harness a finding was read on.** A defect found in an instrument that is not the shipped instrument is a defect
+in a fork, and it has to say which. The shipped harness on 2026-12-08 is `a8315e4e` (12,853 lines, origin/build-100 at
+`6053f299`). Sections 10 and 11 name the harness md5 for each finding; section 11's are fork-only (5737d926) and are
+marked that way, because the shipped harness already charges the case it chases.
+
 ---
 
 ## 1. The inert fixture
