@@ -1,0 +1,160 @@
+{
+ "scenarios": [
+  {
+   "name": "K1 Kaiser Glider 3038 on_destroyed by battle, declared pick row 2 -> the 2300 monster (id 37) goes to its owner's hand; the destroy itself is NOT asserted (the hook does not remove the card)",
+   "field": [
+    [
+     {
+      "card": 3038,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3038,
+    "zone": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "by_battle": true,
+    "opp_effect": false,
+    "answer": 2
+   },
+   "expect": {
+    "p0.hand.has:37": true,
+    "p0.field.1": 0,
+    "p0.field.0": 3038,
+    "p1.field.0": 1
+   }
+  },
+  {
+   "name": "K1-row0 Kaiser Glider same board, declared pick row 0 -> the 3000 attacker (id 1) goes to its owner's hand, and 37 stays: the declared row is what decides, not the card",
+   "field": [
+    [
+     {
+      "card": 3038,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3038,
+    "zone": 0,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "by_battle": true,
+    "opp_effect": false,
+    "answer": 0
+   },
+   "expect": {
+    "p1.hand.has:1": true,
+    "p0.field.1": 37,
+    "p0.hand.has:37": false
+   }
+  },
+  {
+   "expect_fail": true,
+   "name": "K2 CONTROL K1, one fact flipped: on_destroyed runs for the 2300 monster (id 37) instead of 3038, so 3038's bounce never happens and 37 must NOT reach the hand - this cell asserts that it does, so it must go RED",
+   "field": [
+    [
+     {
+      "card": 3038,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 37,
+    "zone": 1,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "by_battle": true,
+    "opp_effect": false,
+    "answer": 2
+   },
+   "expect": {
+    "p0.hand.has:37": true
+   }
+  },
+  {
+   "name": "K2-ok the same flipped board asserted the right way: nothing bounces, 37 stays on the field",
+   "field": [
+    [
+     {
+      "card": 3038,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 1,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 37,
+    "zone": 1,
+    "kind": "net_destroyed",
+    "hook": "destroyed",
+    "by_battle": true,
+    "opp_effect": false,
+    "answer": 2
+   },
+   "expect": {
+    "p0.hand.has:37": false,
+    "p0.field.1": 37,
+    "p1.field.0": 1
+   }
+  }
+ ]
+}
