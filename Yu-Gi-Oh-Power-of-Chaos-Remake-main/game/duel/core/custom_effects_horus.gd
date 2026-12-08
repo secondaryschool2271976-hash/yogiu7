@@ -700,9 +700,7 @@ static func on_opponent_summon(duel, sum_p: int, z: int, cid: int, kind: String)
 		CustomDuelOps.send_zone_to_gy(duel, sum_p, z)
 		var gi: int = CustomDuelOps.find_pile_index_by_id(duel, owner, CustomDuelOps.LOC_GRAVE, HEART_BE)
 		if gi >= 0 and CustomDuelOps.free_monster_zone(duel, owner) >= 0:
-			var nz: int = CustomDuelOps.special_summon_from_pile(duel, owner, CustomDuelOps.LOC_GRAVE, gi, owner, true, false)
-			if nz >= 0:
-				CustomCardEffects.on_summon_or_flip(duel, owner, nz, HEART_BE, "special"))
+			var nz: int = CustomDuelOps.special_summon_from_pile(duel, owner, CustomDuelOps.LOC_GRAVE, gi, owner, true, false))
 
 
 static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> void:

@@ -282,9 +282,7 @@ static func country_resolve(duel, p: int, z: int) -> bool:
 				return
 			var gcid: int = CustomDuelOps.raw_id(duel, gidx)
 			CustomDuelOps.after_queue(duel, func() -> void:
-				var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false)
-				if sz >= 0:
-					CustomCardEffects.on_summon_or_flip(duel, p, sz, gcid, "special"))))
+				var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false))))
 	return true
 
 
@@ -491,8 +489,7 @@ static func _normal_summon(duel, p: int, c: Dictionary) -> void:
 		CustomDuelOps.after_queue(duel, func() -> void:
 			var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, _find_idx(duel, p, CustomDuelOps.LOC_HAND, int(c["idx"])), p)
 			if sz >= 0:
-				CustomDuelOps.set_normal_summon_used(duel, p)
-				CustomCardEffects.on_summon_or_flip(duel, p, sz, int(c["cid"]), "normal"))
+				CustomDuelOps.set_normal_summon_used(duel, p))
 	if int(c["need"]) == 0:
 		go.call()
 		return

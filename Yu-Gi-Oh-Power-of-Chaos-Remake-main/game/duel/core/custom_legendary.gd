@@ -230,9 +230,7 @@ static func _hsd_send_and_summon(duel, p: int, hand_slot: int) -> void:
 				hi = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_HAND, HSD)
 			if hi < 0:
 				return
-			var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p)
-			if sz >= 0:
-				CustomCardEffects.on_summon_or_flip(duel, p, sz, HSD, "special")))
+			var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, hi, p)))
 
 
 ## Recipe sources from the hand and Deck only ("using monsters from your Deck or hand, including 1 Red-Eyes monster").
@@ -684,9 +682,7 @@ static func claw_resolve(duel, p: int) -> void:
 			CustomDuelOps.after_queue(duel, func() -> void:
 				var f2: int = CustomDuelOps.find_pile_index_by_id(duel, p, CustomDuelOps.LOC_FUSION, fid)
 				if f2 >= 0:
-					var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, f2, p)
-					if sz >= 0:
-						CustomCardEffects.on_summon_or_flip(duel, p, sz, fid, "special"))
+					var sz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, f2, p))
 		var hflt := func(d, idx, _i) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == race
 		var zflt := func(d, pl, zz, idx) -> bool:
 			return pl == p and zz < 5 and idx != 0 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.monster_race(d, idx) == race
