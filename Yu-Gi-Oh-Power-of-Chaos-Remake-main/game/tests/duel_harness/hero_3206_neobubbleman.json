@@ -179,6 +179,80 @@
    "expect": {
     "p1.field.0": 2555
    }
+  },
+  {
+   "name": "3206 Neo Bubbleman CONTROL: Skill Drain face-up -> its name is not treated as Elemental HERO Bubbleman",
+   "note": "2644 is placed in p1's S/T zone 5 with c=1, which this build places FACE UP (measured: FIELD CHECK p1 z5 ... up=true (c=1) and expect_fd false). With Skill Drain up, the name ruling is off. Placement note: on this build a c=1 S/T entry lands FACE DOWN in p0's S/T zone and FACE UP in p1's (measured: FIELD CHECK p0 z5 ... up=false (c=1) vs FIELD CHECK p1 z5 ... up=true (c=1)), so Skill Drain goes on p1's side and is_skill_drain_active reads both players.",
+   "field": [
+    [
+     {
+      "card": 3206,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "hold",
+    "p": 0
+   },
+   "expect": {
+    "p0.isnamed.0.elemental_hero_bubbleman": false
+   }
+  },
+  {
+   "name": "3206 Neo Bubbleman CONTROL: Skill Drain face-up does not stop the summon (its cost names a real Bubbleman card, not the name ruling)",
+   "note": "Skill Drain negates the effects of face-up monsters on the field; this summon is the card's own procedure from the hand and its cost is a real 2556, so the summon still happens. Written because a first version of this cell expected it to be blocked and measured that it is not. Placement note: on this build a c=1 S/T entry lands FACE DOWN in p0's S/T zone and FACE UP in p1's (measured: FIELD CHECK p0 z5 ... up=false (c=1) vs FIELD CHECK p1 z5 ... up=true (c=1)), so Skill Drain goes on p1's side and is_skill_drain_active reads both players.",
+   "field": [
+    [
+     {
+      "card": 2556,
+      "zone": 3,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2644,
+      "zone": 5,
+      "c": 1
+     }
+    ]
+   ],
+   "hand": [
+    [
+     3206,
+     2607
+    ],
+    []
+   ],
+   "act": {
+    "kind": "special_summon",
+    "p": 0,
+    "card": 3206,
+    "loc": "hand",
+    "z": 0,
+    "ctx": {
+     "pile_i": 0
+    }
+   },
+   "expect": {
+    "p0.field.0": 3206,
+    "p0.grave.has:2556": true,
+    "p0.grave.has:2607": true,
+    "p0.hand.has:3206": false
+   }
   }
  ]
 }
