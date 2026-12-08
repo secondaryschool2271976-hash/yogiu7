@@ -36035,7 +36035,7 @@
    },
    "descriptions": {
     "eng": "1 \"Elemental HERO\" monster + 1 DARK monster\nMust be Fusion Summoned and cannot be Special Summoned by other ways. This card gains 100 ATK for each \"Elemental HERO\" monster in your Graveyard.",
-    "ara": "1 وحش \"بطل العناصر\" + وحش 1 ظلام\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. تكسب هذه البطاقة 100 نقطة هجوم لكل وحش \"بطل العناصر\" في مقبرتك."
+    "ara": "وحش 1 \"بطل العناصر\" + وحش 1 ظلام\nيجب استدعاؤه بالدمج ولا يمكن استدعاؤه بشكل خاص بطرق أخرى. تكسب هذه البطاقة 100 نقطة هجوم لكل وحش \"بطل العناصر\" في مقبرتك."
    },
    "atk": 2500,
    "defense": 2000,
@@ -42217,7 +42217,7 @@
    },
    "descriptions": {
     "eng": "Must be Special Summoned with \"Mask Change\". When this card destroys an opponent's monster by battle and sends it to the GY: You can Special Summon 1 Level 4 or lower \"HERO\" monster from your Deck.",
-    "ara": "يجب استدعاء هذه البطاقة بشكل خاص بواسطة \"تغيير القناع\". عندما تدمر هذه البطاقة وحشًا يملكه خصمك بالمعركة وتُرسله إلى المقبرة: يمكنك استدعاء 1 وحش \"بطل\" من المستوى 4 أو أقل من مجموعتك بشكل خاص."
+    "ara": "يجب استدعاء هذه البطاقة بشكل خاص بواسطة \"تغيير القناع\". عندما تدمر هذه البطاقة وحشًا يملكه خصمك بالمعركة وتُرسله إلى المقبرة: يمكنك استدعاء وحش 1 \"بطل\" من المستوى 4 أو أقل من مجموعتك بشكل خاص."
    },
    "games": [
     "yugi",
@@ -42260,7 +42260,7 @@
    },
    "descriptions": {
     "eng": "If this card is Normal or Special Summoned: You can Special Summon 1 \"Destiny HERO\" monster from your hand with ATK less than or equal to this card's ATK on the field. You can only use this effect of \"Destiny HERO - Drilldark\" once per turn. If this card attacks a Defense Position monster, inflict piercing battle damage to your opponent.",
-    "ara": "إذا تم استدعاء هذه البطاقة استدعاءً عاديًا أو خاصًا: يمكنك استدعاء 1 وحش \"بطل المصير\" من يدك بشكل خاص، تكون قوته مساوية أو أقل من قوة هذه البطاقة على الأرض. يمكنك استخدام هذا التأثير مرة واحدة فقط في الدور. إذا هاجمت هذه البطاقة وحشًا في وضع الدفاع، فستلحق ضرر معركة نافذًا بخصمك."
+    "ara": "إذا تم استدعاء هذه البطاقة استدعاءً عاديًا أو خاصًا: يمكنك استدعاء وحش 1 \"بطل المصير\" من يدك بشكل خاص، تكون قوته مساوية أو أقل من قوة هذه البطاقة على الأرض. يمكنك استخدام هذا التأثير مرة واحدة فقط في الدور. إذا هاجمت هذه البطاقة وحشًا في وضع الدفاع، فستلحق ضرر معركة نافذًا بخصمك."
    },
    "atk": 1600,
    "defense": 1200,
@@ -42300,7 +42300,7 @@
    },
    "descriptions": {
     "eng": "If you control a Fusion Monster that must be Special Summoned with \"Dark Fusion\", you can Special Summon this card (from your hand). You can only Special Summon \"Evil HERO Dead-End Prison\" once per turn this way. You can send 1 \"HERO\" monster from your Deck to the GY; if you Fusion Summon a \"HERO\" monster this turn, this face-up card can be used as a substitute for 1 material mentioned by name, but all other Fusion Materials must be correct. You can only use this effect of \"Evil HERO Dead-End Prison\" once per turn.",
-    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الاندماج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"البطل الشرير سجن الطريق المسدود\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال 1 وحش \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم."
+    "ara": "إذا كنت تتحكم بوحش اندماج يجب استدعاؤه خاصًا بواسطة \"الاندماج المظلم\"، يمكنك استدعاء هذه البطاقة خاصًا من يدك. يمكنك استدعاء \"البطل الشرير سجن الطريق المسدود\" بهذه الطريقة مرة واحدة فقط في الدور. يمكنك إرسال وحش 1 \"بطل\" من مجموعتك إلى المقبرة؛ إذا قمت باستدعاء اندماج لوحش \"بطل\" هذا الدور، يمكن استخدام هذه البطاقة كبديل لمادة واحدة مذكورة بالاسم."
    },
    "atk": 1700,
    "defense": 1100,
