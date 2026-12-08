@@ -777,3 +777,26 @@ pile index and build the activation request the way the top-level grave act alre
 path exists; it is simply not reachable from inside a step sequence. With that, the cell is: 3641 on the field,
 op `send_gy` z=0, then activate from the grave in the same turn, assert 3641 stays in the GY, nothing banished,
 nothing drawn.
+
+## Known gap: an st_native act cannot assert that NO dialog opened
+
+A cell that wants to prove an effect did NOT offer its optional prompt has no green shape today, and this was
+measured twice on 3628 clause 2 (logs /tmp/c_dc2_e.log and /tmp/c_dc2_f.log):
+
+- declare the answer the window would have taken, and with the effect correctly suppressed the answer goes
+  unused. An unused declaration is a hard PUMP GAP red (`_pump_gap` charges `failures += 1`), and
+  `expect_guards` cannot absorb it, because the guard is deliberately taken back out of the guard count once it
+  has already failed the cell. Measured: `guards=1`, cell RED, asserts all passing.
+- declare `expect_no_dialog` with no answer instead, and the harness prints `UNREAD DECLARATION:
+  'expect_no_dialog' is set but act kind 'st_native' never charges a dialog answer, so the declaration was never
+  consulted and proved nothing`. Also RED.
+
+So "no window opened" is only ever visible as a red, and a control built that way cannot be shipped green.
+
+MINIMAL FIX: track whether any dialog was raised during the act independently of the answer pass, and consult
+`expect_no_dialog` for that fact rather than for "did the act charge a dialog answer". Then a suppression
+control is: flag pre-set, `expect_no_dialog: true`, no declared answer, assert the effect's own outcome.
+
+Until then the honest shape is the one 3628 uses: prove the limit with a second activation on a LATER turn whose
+log carries a dialog for the first activation and none for the second, and record that the flag-pre-set control
+was measured but not shipped.
