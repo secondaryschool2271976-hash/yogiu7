@@ -475,8 +475,9 @@ sweep, because it is the same ratio the whole night has had: the corpus is healt
 instrument is the thing that keeps being wrong.
 
 **The same shape three times tonight, in three instruments: the instrument decided it had finished before the engine
-had.** Entry 16: no act-level key was ever validated, so the instrument was done with a cell's declarations before it
-read them. Entry 13's unused-answer charge: a declared answer the driver never consumed, and nobody charged for it.
+had.** Entry 16: the act-key check is one flat vocabulary with no act-kind dimension, so a key read by one act kind passes
+silently on the twenty-six that cannot consume it, and the instrument is done with a cell's declarations before it reads
+the kind that declares them. Entry 13's unused-answer charge: a declared answer the driver never consumed, and nobody charged for it.
 Entry 17: a window that opens after the answer pass, so the cell is charged for a question the declared-answer route
 had already stopped listening to, while a drive loop could have answered it.
 Entry 18: a per-cell key that wipes whatever dialog is open, so the cell measures a board after a question nobody
@@ -1051,36 +1052,44 @@ The only read of `via` in the whole shipped file is `a8315e4e:4195`, inside the 
 selects "ui" or "descriptor". A key that one act kind reads and the other twenty-six ignore is, for those twenty-six,
 decoration.
 
-**There is no act-key guard at all.** Not a blind spot in one: an absence of one. The phrase `UNKNOWN ACT KEY` appears
-exactly once in the shipped file, at `a8315e4e:9880`, and that line is a COMMENT describing what a registry "caught" -
-there is no `ACT_KEYS` table in the file (zero occurrences), no per-kind key list, and no emit site. So "the guard did not
-fire" was never the right way to say it: there was nothing to fire. The comment describing a guard that does not exist
-is itself the seventh instance of the rule at the top of this part - the document believed in a check the code does not
-have, and a reader who trusted that comment would stop looking.
+**There IS an act-key guard, and this entry used to say there was none.** `_key_registry()` (`a8315e4e:388-413`) builds
+a read map by regex over the harness's own source - `x.get("k")`, `x.has("k")`, `x["k"]`, `x.erase("k")`, plus
+`DOC_KEYS` - and `_check_dict_keys` (`a8315e4e:416-425`) names every key that map does not hold:
+`!! UNKNOWN %s KEY '<key>' in '<cell>': no code in this file reads it, so a gate it was meant to set was never set`.
+It is called on the act dict (`a8315e4e:2854-2856`) and on every step dict (`:2860-2863`), and it runs in the shipped
+build: the `oc_1414_mon` and `oc_1414_nm` runs printed `ACT/STEP KEYS: 537 handled keys, derived from this file's own
+dictionary reads`, then `!! UNKNOWN ACT KEY 'list_marks' ...` for a key those two fixtures declare inside `act`.
 
-What the file does have is a SCENARIO-key guard: `KNOWN_KEYS` (`a8315e4e:192`), a single global vocabulary, checked at
-`a8315e4e:1866-1872`, which prints `!! UNKNOWN SCENARIO KEY`. That guard is real and it is the one whose two limits
-matter here:
+How this entry got it wrong is the reusable part. The evidence was two greps for names: the literal phrase
+`UNKNOWN ACT KEY`, which cannot match a templated emit (`"!! UNKNOWN %s KEY '%s'"` with `where` = `ACT`), and
+`ACT_KEYS`, a table that never existed - the registry is `_key_registry`. Two empty greps for names read as an absence
+of the check. A phrase that cannot match literally and a symbol nobody declared are not evidence that a guard is
+missing; a guard has to be looked for by its call sites, not by its output.
 
-1. IT ONLY SCANS THE SCENARIO DICT. The loop is `for _k in sc:` - `sc` is the scenario dictionary, and the act is a
-   nested dictionary inside it. No key inside `sc.act` is ever checked against any vocabulary, which is exactly where an
-   act-kind-specific key lives. So `act.via` was invisible by construction, and the guard's silence is not evidence that
-   the key is read.
-2. THE VOCABULARY HAS NO PER-KIND COLUMN. Even at scenario level, membership in a global list is the only question
-   asked, so a key read by one act kind is legal for all twenty-seven and inert for the other twenty-six.
+The file has two key guards, and only one of them is a vocabulary. `KNOWN_KEYS` (`a8315e4e:192`) is a global scenario
+vocabulary checked at `a8315e4e:1866-1872`, printing `!! UNKNOWN SCENARIO KEY`; its loop is `for _k in sc:`, so it
+covers the scenario dict only. The act and step dicts are covered by the read-map registry above, which is the stronger
+of the two because it is derived from the source rather than maintained by hand. Both share one limit:
 
-Checked, so nobody has to re-derive it: `"via"` is NOT in `KNOWN_KEYS`. Declared at scenario level it would have been
-charged as an unknown key; declared inside `act`, as these fixtures do, it is never looked at. The kind-level guard is
-separate and does not help: `a8315e4e:3416` and `:374` charge an UNKNOWN ACT KIND, which is about the handler, not about
-the keys inside the act.
+1. NEITHER HAS A PER-KIND COLUMN. Membership is the only question either asks: the scenario guard asks whether the
+   vocabulary holds the key, the act guard asks whether anything in the file reads it. A key read by one act kind is
+   therefore legal for all twenty-seven and inert for the other twenty-six. `act.via` passes the act guard for exactly
+   this reason - not because nothing looks, but because `native_flip_summon` reads `via` at `a8315e4e:4195` and the
+   registry has no way to say "for that kind only".
 
-**The consequence, said plainly.** No act-level key in any cell in this corpus has ever been validated. An act key that
-does nothing looks exactly like one that works: same silence, same green, and the only way to tell them apart has been to
-read the handler and hope.
+Checked, so nobody has to re-derive it: `"via"` is NOT in `KNOWN_KEYS`, so at scenario level it would have been charged
+as an unknown scenario key. Inside `act` it passes, for the reason above: `act.get("via", "ui")` at `a8315e4e:4195`
+puts it in the read map, so the act guard accepts it for every kind. The kind-level guard is a different question again:
+`a8315e4e:3416` and `:374` charge an UNKNOWN ACT KIND, which is about the handler, not about the keys inside the act.
 
-**What is being built, and what it will settle.** The merge lane is building the read map - every distinct act key
-against the act kinds whose handlers read it, extracted from the source, no runs - and then auditing every cell's keys
-against it. That audit settles, for the whole corpus at once, which act-level declarations are live and which are
+**The consequence, said plainly.** Act-level keys are validated, but only against "something in this file reads it". A
+key that one act kind reads and the cell's own kind ignores looks exactly like one that works: same green, and the only
+way to tell them apart is to read the handler the cell's kind actually runs. `act.via` on a `net_spell` is that case,
+and it is silent because the registry is flat, not because nothing looks.
+
+**What is being built, and what it will settle.** The merge lane is extending the read map from "is this key read
+anywhere" to "does the kind this cell declares read it" - every distinct act key against the act kinds whose handlers
+read it, extracted from the source, no runs - and then auditing every cell's keys against it. That audit settles, for the whole corpus at once, which act-level declarations are live and which are
 decoration: it will name each inert key, the cells that declare it, and the act kind that ignores it. This entry is the
 reason the map exists, and the map is the thing that closes it.
 
