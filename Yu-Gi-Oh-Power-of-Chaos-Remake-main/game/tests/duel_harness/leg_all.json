@@ -331,12 +331,15 @@
    "expect": {
     "p0.field.5": 2655
    },
-   "list_picks": [
-    0
-   ],
    "needs_prompt": true,
    "name": "kt_targeted_sanct_attack_set_spell",
-   "note": "recut 2026-12-08: the attack_declare act does not read clear_engine_dialog, so the original cell could only be right by luck. Same claim measured through sanct_attack, which reaches the real dispatcher."
+   "note": "second recut 2026-12-08. First recut moved this from attack_declare to sanct_attack because attack_declare does not read clear_engine_dialog; that was wrong in the same way, because sanct_attack reads only ap/az/dp/dz and returns before the generic path, so the only key it declared, list_picks, was inert and the CHOICE dialog ('Legendary Knight Timaeus: Set a Spell from your GY?') opened with no declared answer and took the default, which is No. The effect asks twice: a CHOICE that needs answers:[1] (yes) and then a LIST window that needs list_picks:[0]. Both are declared now, and each is measured: with only the answer declared the set happened and the cell was still charged for the undeclared list window.",
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
   },
   {
    "field": [
@@ -372,12 +375,15 @@
    "expect": {
     "p0.field.5": 2521
    },
-   "list_picks": [
-    0
-   ],
    "needs_prompt": true,
    "name": "kc_targeted_sanct_attack_set_trap",
-   "note": "recut 2026-12-08: same reason as the kt cell; sanct_attack drives the targeted trigger through CustomCardEffects."
+   "note": "second recut 2026-12-08. First recut moved this from attack_declare to sanct_attack because attack_declare does not read clear_engine_dialog; that was wrong in the same way, because sanct_attack reads only ap/az/dp/dz and returns before the generic path, so the only key it declared, list_picks, was inert and the CHOICE dialog ('Legendary Knight Timaeus: Set a Spell from your GY?') opened with no declared answer and took the default, which is No. The effect asks twice: a CHOICE that needs answers:[1] (yes) and then a LIST window that needs list_picks:[0]. Both are declared now, and each is measured: with only the answer declared the set happened and the cell was still charged for the undeclared list window.",
+   "answers": [
+    1
+   ],
+   "list_picks": [
+    0
+   ]
   },
   {
    "hand": [
