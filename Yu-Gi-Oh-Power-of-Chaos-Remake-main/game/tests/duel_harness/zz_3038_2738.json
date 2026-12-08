@@ -32,7 +32,7 @@
    "act": {"p": 0, "card": 2738, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "flipped", "frames": 200},
    "prompt_pick": "Gaia The Fierce Knight",
    "prompt_picks": ["Gaia The Fierce Knight"],
-   "expect": {"p1.canattack.0": false}
+   "expect": {"p1.canatk.0": false}
   },
   {
    "name": "CONTROL 2738: same pick, a cell claiming the row-0 monster (Blue-Eyes) was turned to Defence must fail",
@@ -44,7 +44,7 @@
    "act": {"p": 0, "card": 2738, "loc": "field", "kind": "summon_trigger", "z": 0, "how": "flipped", "frames": 200},
    "prompt_pick": "Gaia The Fierce Knight",
    "prompt_picks": ["Gaia The Fierce Knight"],
-   "expect": {"p1.canattack.1": false}
+   "expect": {"p1.canatk.1": false}
   }
  ]
 }
