@@ -27,6 +27,10 @@ const SPEEDS := [0.6, 0.3, 0.12, 0.04]
 ## Suelo del tamano de letra del recuadro de descripcion. Por debajo el arabe deja de leerse;
 ## 12 px es el escalon mas bajo que se dibuja con la fuente de la interfaz.
 const DESC_FONT_FLOOR := 10
+## El velo que avisa de que queda texto bajo el borde ocupa una decima parte del recuadro, no un
+## alto fijo: el recuadro cambia de alto entre juegos y con la fila de estadisticas, y el aviso
+## tiene que tapar la misma proporcion del texto en todos.
+const DESC_FADE_SHARE := 0.10
 ## Comandos del guion de los tutoriales que solo mueven el cursor o esperan: pasan rapido.
 const FAST_OPS := [0xeb, 0xec, 0xee, 0xef, 0xf0, 0xf2, 0xf3, 0xf6, 0xf9, 0xfa, 0x12]
 const MUSIC := {
@@ -76,6 +80,7 @@ var _description := RichTextLabel.new()
 ## Tamano de letra con el que se dibuja la descripcion y si aun asi no cabe (recuadro desplazable).
 var _desc_font := 0
 var _desc_overflows := false
+var _desc_fade: TextureRect
 var _detail_reveal := preload("res://core/card_detail_reveal.gd").new()
 ## "ATK/%4d DEF/%4d" de los monstruos, aparte y abajo a la derecha (0x412410, tamano 0xd).
 var _detail_stats := Label.new()
@@ -397,6 +402,35 @@ func _setup_detail() -> void:
 	description_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	description_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(description_scroll)
+	# Aviso de que hay mas texto: un degradado sobre las ultimas filas del recuadro. Sin el, la
+	# linea cortada por el borde se lee como el final de la carta, con el ATK/DEF justo debajo.
+	# Es un velo del color del fondo, no un marco: no tiene que competir con la ilustracion.
+	var fade_gradient := Gradient.new()
+	fade_gradient.set_color(0, Color(0.03, 0.04, 0.07, 0.0))
+	fade_gradient.set_color(1, Color(0.03, 0.04, 0.07, 0.92))
+	var fade_texture := GradientTexture2D.new()
+	fade_texture.gradient = fade_gradient
+	fade_texture.fill_from = Vector2(0, 0)
+	fade_texture.fill_to = Vector2(0, 1)
+	fade_texture.width = 1
+	fade_texture.height = 32
+	_desc_fade = TextureRect.new()
+	_desc_fade.texture = fade_texture
+	_desc_fade.stretch_mode = TextureRect.STRETCH_SCALE
+	# Sin esto el TextureRect impone el alto de su textura (32 px) y el velo tapaba de mas.
+	_desc_fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_desc_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fade_height := desc_fade_height(description_scroll.size.y)
+	_desc_fade.size = Vector2(description_scroll.size.x, fade_height)
+	_desc_fade.position = Vector2(description_scroll.position.x,
+		description_scroll.position.y + description_scroll.size.y - fade_height)
+	_desc_fade.visible = false
+	add_child(_desc_fade)
+	# La barra reordena su maximo un fotograma despues de cambiar el texto, asi que el velo
+	# escucha tambien el cambio de rango: con solo value_changed se quedaba apagado.
+	description_scroll.get_v_scroll_bar().value_changed.connect(
+		func(_value: float) -> void: _update_desc_fade())
+	description_scroll.get_v_scroll_bar().changed.connect(_update_desc_fade)
 	var native_scroll := preload("res://scenes/duel/duel_detail_scroll.gd").new()
 	native_scroll.setup(game, description_scroll)
 	add_child(native_scroll)
@@ -613,6 +647,24 @@ func _fit_description() -> void:
 	_apply_desc_font(size)
 	_desc_overflows = _desc_height(size) > scroll.size.y
 	_desc_font = size
+	_update_desc_fade()
+
+
+## Alto del velo para un recuadro dado. La proporcion se mantiene aunque el recuadro cambie.
+static func desc_fade_height(box_height: float) -> float:
+	return maxf(10.0, roundf(box_height * DESC_FADE_SHARE))
+
+
+## El velo solo tiene sentido mientras quede texto por debajo; al llegar al final desaparece.
+func _update_desc_fade() -> void:
+	if _desc_fade == null or _description == null:
+		return
+	var scroll := _description.get_parent() as ScrollContainer
+	if scroll == null:
+		return
+	var bar := scroll.get_v_scroll_bar()
+	var maximum := maxi(0, int(bar.max_value - bar.page))
+	_desc_fade.visible = _desc_overflows and int(scroll.scroll_vertical) < maximum
 
 
 func _desc_height(size: int) -> float:

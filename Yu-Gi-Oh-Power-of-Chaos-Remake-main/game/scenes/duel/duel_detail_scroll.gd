@@ -92,9 +92,13 @@ func _column_input(event: InputEvent) -> void:
 
 
 static func plan(active: bool, value: int, maximum: int, state: int = 0) -> Array:
+	# Sin una pista entre las flechas, el pulgar y las flechas se leian como tres adornos
+	# sueltos. La pista es una ranura dibujada, no el arte de la columna pasiva: ese arte es una
+	# barra dorada que se confunde con el marco del recuadro.
 	if not active: return [{"x":186,"y":364,"rect":[0,0,16,162]}]
 	var offset := _thumb_offset(value, maximum)
-	return [{"x":186,"y":364,"rect":[32 if state == -1 else 16,0,48 if state == -1 else 32,16]},
+	return [{"x":186,"y":364,"rect":[0,0,16,162],"kind":"track"},
+		{"x":186,"y":364,"rect":[32 if state == -1 else 16,0,48 if state == -1 else 32,16]},
 		{"x":186,"y":508,"rect":[32 if state == 1 else 16,144,48 if state == 1 else 32,160]},
 		{"x":186,"y":380+offset,"rect":[16,16,32,32]}]
 func _draw() -> void:
@@ -104,6 +108,10 @@ func _draw() -> void:
 	var state := _press_part if absi(_press_part) == 1 and maximum > 0 \
 			and _part(_pointer, int(bar.value), maximum) == _press_part else 0
 	for row in plan(maximum > 0, int(bar.value), maxi(1, maximum), state):
+		if row.get("kind", "") == "track":
+			# Pista: un hilo de un pixel, no un segundo marco.
+			draw_rect(Rect2(7, CELL, 1, 128), Color(0.95, 0.88, 0.70, 0.22))
+			continue
 		var r: Array = row.rect
 		var rect := Rect2(r[0],r[1],r[2]-r[0],r[3]-r[1])
 		draw_texture_rect_region(_texture, Rect2(Vector2(row.x,row.y)-Vector2(186,364),rect.size),rect)
