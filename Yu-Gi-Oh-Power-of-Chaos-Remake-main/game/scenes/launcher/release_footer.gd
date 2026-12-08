@@ -153,8 +153,17 @@ func _layout() -> void:
 	_row.position = Vector2((screen.x - _row.size.x) / 2.0, foot - 50)
 	# Far-left, vertically centered side tab. The rotated shape stays in the edge margin,
 	# so it does not cover the game logos even on narrow phone screens.
-	var kofi_long := clampf(screen.x * 0.25, 112.0, 136.0)
+	# La pestana se mide por su etiqueta: con una longitud fija el texto se cortaba a
+	# media palabra ("Support the de" en ingles) y no cabia en los idiomas largos.
 	var kofi_thin := 30.0
+	var kofi_font := _kofi.get_theme_font("font")
+	var kofi_fs := _kofi.get_theme_font_size("font_size")
+	var kofi_need := 0.0
+	# Si el tema no diera fuente o tamano, se queda la longitud de siempre.
+	if kofi_font != null and kofi_fs > 0:
+		kofi_need = kofi_font.get_string_size(_kofi.text, HORIZONTAL_ALIGNMENT_LEFT, -1, kofi_fs).x + 20.0
+	var kofi_min := clampf(screen.x * 0.25, 112.0, 136.0)
+	var kofi_long := clampf(maxf(kofi_need, kofi_min), kofi_min, maxf(kofi_min, screen.y - 24.0))
 	_kofi.size = Vector2(kofi_long, kofi_thin)
 	_kofi.pivot_offset = _kofi.size * 0.5
 	_kofi.rotation = -PI * 0.5
