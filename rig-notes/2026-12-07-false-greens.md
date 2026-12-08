@@ -331,6 +331,15 @@ the dialog text is. A card gets a real player choice only when its code calls
 `choose_zone_then(..., cancelable = true)`, and the proof that it did is the question the harness
 answered, not the board it left behind.
 
+**The route is not uniform, and that is the same trap from the other side.** The special-summon lane
+found that `choose_zone_then` opens a real window for a monster's activate effect and opens none for
+a Spell's resolution. So a Spell cell that needs a player pick cannot be written on that route at
+all: the resolution auto-picks, the board still changes the way the card text says, and the cell
+greens without a question ever being asked. That is section 14's rule arriving before the cell is
+even written - the route itself decides whether a pick can exist - and the consequence for authoring
+is that a Spell needing a choice must be measured on a route that opens a window, with the window
+named in the cell, not on `choose_zone_then`.
+
 ## 15. The answer index on a dialog whose buttons are the cards
 
 The designation lane, same day. On its board Sangan (47) sat at z0 and Arma Knight (195) at z1, and
@@ -2129,6 +2138,51 @@ Expectations, not measurements: nothing here has been run on the merged harness.
 point of those two files. And the before-side verdicts for these cells cannot be recovered: the manifests exist, only one log
 survived per run, so the run is the measurement and there is no earlier reading to compare it against. A cell that moves has
 to be shown to move against what this document records, not against a re-run of the old harness.
+
+## Second pass: which of the nine shapes can still go green
+
+Asked for after the nine shapes of 2026-12-07/08: for each one, is it now impossible, still possible, or fixed only by a
+rule a person has to remember. Reviewed on the newest harness this clone can read, `79f96d15` (13399 lines) at `434ca10d`;
+the merge lane's `80e9eb7f` is newer and not readable here, so "still possible" is a statement about `79f96d15` unless the row
+names another revision.
+
+1. **A guard that books three different faults as one - still possible.** The trailer carries `guards`, `guards_absorbed` and
+   `guards_charged` (`:2426`) and every guard site prints its own line, but there is no per-class count and no rule id, so a
+   reader of the trailer still cannot tell three faults from three instances of one. Enforce: a rule id per guard site, counted
+   per id.
+2. **A key one pump honours and another ignores - still possible, and it is structural.** `_pump_choices(duel, sc)` (`:10619`)
+   takes no step dictionary at all and reads `answers`/`list_picks` from the scenario, while `_pump_live(duel, stp, sc, cnt)`
+   (`:11625`) reads them from the step first and falls back to the scenario. A per-step `answers` on a route that pumps through
+   `_pump_choices` is honoured by nothing. Enforce: pass the step in, or refuse step-level answers on those routes.
+3. **An activate act that writes the phase byte without entering the phase - rule only.** `_set_phase` writes the report byte
+   and the harness prints a warning naming the consequence (`:2920`: "writing the phase byte does not enter a phase ... use
+   st_native end_phase / auto_turn"). No counter, no refusal. Enforce: charge a guard when a phase-gated claim is made and no
+   entry step ran.
+4. **A `deck_only` pile that the opening deal eats - still possible.** PF16 deliberately accepts `loc` hand or deck for a
+   `deck_only` card (`:1142-1145`), and nothing checks that the declared pile still holds what the cell declared after the
+   deal. The nearby `deck.count` warning (`:10859`) is about a different claim: that a count is not a fixed number.
+5. **An expect on a coin that was never seeded - still possible.** `rng_seed` is optional (`:3505`) and nothing fires when a
+   cell asserts a random outcome without it. Enforce: refuse an expect on a roll's outcome unless `rng_seed` is declared.
+6. **`reseed_custom_rand` overwriting the seed it was given - impossible in this file.** There is no `reseed` anywhere in
+   `79f96d15`, and `state(eng)["custom_rng"]` is assigned in exactly one place, inside the `rng_seed` branch (`:3510`). The
+   shape belonged to a different file; this row is a statement about this one.
+7. **`deck.has` that cannot fail - still possible.** Three field-entry appends remain in the two deck branches, and the
+   "NO FIELD ENTRIES IN THE DECK" fix exists only in the merge branch's `dbe07d4d`.
+8. **Green and red twins with byte-identical declarations - still possible, and the harness is the right place to stop it.**
+   Nothing compares one cell's declaration with another's; PF27 and PF28 govern a cell with no claim and a `record_only`
+   marker, not a duplicate. 657 of 3103 cells are repeats (measured above). Enforce: a static pass that hashes every
+   declaration minus `name` and `note` and refuses two identical ones in the same batch, or reports them as one test.
+9. **A `c=1` S/T entry face down on p0 and face up on p1 - still possible on 448's harness (`aa9cec4f`), apparently fixed on
+   `80e9eb7f`** (35 face down on p0, 6 on p1, 0 face up), and unmeasured on `79f96d15`. Nothing in the file refuses the shape,
+   so on any harness without the fix the fixture rule above is the only defence.
+
+**The exemption keys, which are the same hazard in a friendlier shape.** `allow_open_prompt` turns "the resolution stopped
+waiting for an answer" from a guard into an exemption (`:2097`, `:2118`), so a cell can leave a resolution stalled and stay
+green by declaring it. `expect_guards` converts guards into an allowance (`:1310`, `:2175`) and only the part past the
+allowance is charged. Both appear in the trailer as `open_prompt_exempt` and `guards_absorbed`, which is the difference between
+a declared exemption and a silent one, but neither refuses anything. `record_only` is the one exemption the harness enforces
+properly: PF27 refuses a cell with no claim and no marker, and PF28 refuses a marker on a cell that does declare one
+(`:967-973`).
 
 ## Not reviewed
 
