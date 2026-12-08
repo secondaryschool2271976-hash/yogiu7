@@ -453,9 +453,12 @@ this key", so the check has to be a read map - key to the kinds that read it - b
 them.
 
 **What the first 157 measured cells produced, counted four ways.** 0 card defects, 10 guard charges, 3 fixture gaps and
-1 instrument defect, out of 14 red cells that are not labelled controls. No card was broken by anything in that set. Four
-of the fourteen were the instrument: the answer routes, the per-cell clear and the Cancel answer above. That ratio is the
-one to carry into the next sweep, because it is the same ratio the whole night has had.
+1 instrument defect, out of 14 red cells that are not labelled controls. No card was broken by anything in that set.
+Split by cause rather than by charge, 5 of the 14 are the instrument (4 cells that declare an answer the answer route
+cannot apply, and the Cancel answer above) and 9 are the cells themselves (6 that declare no answer at all, so the
+prompt opens and nothing answers it, and 3 that never got past setup). That ratio is the one to carry into the next
+sweep, because it is the same ratio the whole night has had: the corpus is healthier than its red cells suggest, and the
+instrument is the thing that keeps being wrong.
 
 **The same shape three times tonight, in three instruments: the instrument decided it had finished before the engine
 had.** Entry 16: no act-level key was ever validated, so the instrument was done with a cell's declarations before it
