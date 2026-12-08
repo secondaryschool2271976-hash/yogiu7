@@ -843,3 +843,26 @@ hero97_hero_kid_defect.json that records the defect, and the note in each saying
 NOTE for whoever takes this: the sequential-decline primitive already exists in the tree as
 `_pick_n_piles` in custom_effects_spells.gd:115 (ask one at a time, a declined pick ends the sequence). It does
 not need to be invented; it needs a caller and a way to decline.
+
+## 3703 on the AI side: the branch IS reached, and it is the dialogs that stall it
+
+Instrumented, not inferred: one print in the card's own arm of `on_summon_or_flip`
+(custom_effects_monsters_2.gd, the `cid == 3703` block) plus `hero97_knuckle_ai_branch.json` - the AI holds 3703 in
+hand and already controls 3638 Double Lance, a Level 4 Warrior, so the target predicate has a legal hit, and the run
+is `auto_turn` p:1 under xvfb with no answer declared.
+
+What it printed, twice, in this order: `hook reached p=1 kind=normal drain=false hopt=true`, then the same line with
+`hopt=false`. The second reading is the load-bearing one: `mark_hopt` sits INSIDE the effect body, so a false hopt on
+a second pass means the AI's own optional confirm resolved and the body ran. The AI did Normal Summon the card
+(p1 field at f97 is `{0: "3638@1700", 1: "3703@600"}`), and the hook saw it with kind normal.
+
+Then it stalls on dialogs, not on reachability: `DIALOGS answered=417`, every one of them message 235, and one prompt
+still open at the end. So the earlier "silence" was the AI opening a prompt chain that this configuration never
+finishes answering, not the hook being missed. The print is reverted; the fixture is record-only and is the probe of
+record.
+
+THE CONTROL IS ALREADY IN HAND and it makes the 417 a difference, not just a number: the 3638 AI control run
+(hero97_ai_prompt_control.json, same xvfb display mode, same harness md5, AI seat, optional trigger) reports
+`DIALOGS answered=0, msgs=[]`. So on the AI side 3638's optional effect resolved with zero dialogs while 3703's opens
+417 of message 235 and leaves one open. Same seat, same configuration, different card: 3703's direction prompt is the
+thing that does not settle for the AI, and that is the card's own effect, not the engine's optional policy.
