@@ -41984,7 +41984,45 @@
    "frame_type": "trap",
    "card_shape": "trap_counter",
    "custom_effect": true
-  }
+  },
+ {
+  "index": 2028,
+  "internal_id": 3697,
+  "password": "21143940",
+  "names": {
+   "eng": "Mask Change",
+   "ara": "تغيير القناع"
+  },
+  "descriptions": {
+   "eng": "Target 1 \"HERO\" monster you control; send it to the GY, also, after that, if it left the field by this effect, Special Summon 1 \"Masked HERO\" monster from your Extra Deck with the same Attribute that the sent monster had when it was on the field (its original Attribute, if face-down).",
+   "ara": "استهدف وحش 1 \"بطل\" تتحكم به؛ أرسله إلى المقبرة، أيضا، بعد ذلك، إذا غادر الملعب بهذا التأثير، فاستدعِ وحشًا 1 \"البطل المقنّع\" بشكل خاص من مجموعتك الإضافية بنفس العنصر الذي كان يمتلكه الوحش المُرسَل عندما كان في الملعب (عنصره الأصلي، إذا كان محجوبًا)."
+  },
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "pack": 7,
+  "image": "ad_21143940.webp",
+  "effect_alias": 0,
+  "abilities": [],
+  "divine": false,
+  "series": [],
+  "atk": 0,
+  "defense": 0,
+  "level": 0,
+  "attribute": "spell",
+  "type_id": 22,
+  "kind_bits": 0,
+  "category": "spell",
+  "prop": 23724032,
+  "subcategory": "quickplay",
+  "classifications": [],
+  "monster_card_types": [],
+  "frame_type": "spell",
+  "card_shape": "spell_quickplay",
+  "custom_effect": true
+ }
 ],
  "ygojson_source": "iconmaster5326/YGOJSON (v1)"
 }

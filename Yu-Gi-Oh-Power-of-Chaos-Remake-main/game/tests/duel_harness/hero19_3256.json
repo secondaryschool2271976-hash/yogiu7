@@ -62,6 +62,40 @@
     "p0.hand.has:1003": true
    },
    "expect_fail": true
+  },
+  {
+   "name": "3256 with Mask Change 3697 in the Deck: the search finds it now that the row exists (was inert for want of a row)",
+   "hand": [
+    [
+     3256,
+     2555
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     3697,
+     2556
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3256,
+    "loc": "hand",
+    "kind": "activate",
+    "phase": 2
+   },
+   "list_picks": [
+    0,
+    1
+   ],
+   "allow_open_prompt": true,
+   "expect": {
+    "p0.hand.has:3697": true,
+    "p0.hand.has:3256": true,
+    "p0.grave.has:2555": true
+   }
   }
  ]
 }

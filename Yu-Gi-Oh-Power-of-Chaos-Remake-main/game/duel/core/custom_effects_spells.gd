@@ -20,7 +20,7 @@ const IDS: Array[int] = [
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
 	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
-	3615
+	3615, 3697
 ]
 
 
@@ -223,6 +223,33 @@ static func _hero_gy_normals(duel, p: int) -> Array:
 	return out
 
 
+## Mask Change (3697): the Masked HEROes this engine can actually produce, and the one whose Attribute matches
+## the monster being sent. A target is legal only if such a card is in the Extra Deck, so the gate fails closed
+## when the pile holds nothing that could come out.
+const MASKED_HERO_IDS := [3685, 3686]
+
+
+static func _mc_fusion_index(duel, p: int, attr: int) -> int:
+	for i in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_FUSION):
+		var idx: int = CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_FUSION, i)
+		if idx != 0 and CustomDuelOps.raw_id(duel, idx) in MASKED_HERO_IDS and CustomDuelOps.monster_attr(duel, idx) == attr:
+			return i
+	return -1
+
+
+static func _mc_targets(duel, p: int) -> Array:
+	var out: Array = []
+	for z in 5:
+		var idx: int = CustomDuelOps.zone_idx(duel, p, z)
+		if idx == 0 or not CustomDuelOps.is_face_up(duel, p, z):
+			continue
+		if not (CustomDuelOps.zone_id(duel, p, z) in CustomDuelOps.HERO_IDS):
+			continue
+		if _mc_fusion_index(duel, p, CustomDuelOps.monster_attr(duel, idx)) >= 0:
+			out.append(z)
+	return out
+
+
 ## R - Righteous Justice: "Elemental HERO" cards you control (monster zones and Spell & Trap zones).
 static func _rj_count(duel, p: int) -> int:
 	var n: int = 0
@@ -353,6 +380,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return not _bs_zones(duel, p, true).is_empty() and not _bs_zones(duel, opp, false).is_empty()
 	if cid == 3186: # Double Hero Attack: you control a Fusion Monster listing Neos as material; HERO Fusion Monster in your GY; OPT
 		return CustomDuelOps.can_hopt(duel, p, 3186) and _dha_controls_neos_fusion(duel, p) and CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _dha_gy_targets(duel, p).is_empty()
+	if cid == 3697: # Mask Change: a HERO you control whose Attribute a Masked HERO in the Extra Deck shares
+		return CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _mc_targets(duel, p).is_empty()
 	if cid == 3298: # O - Oversoul: Special Summon 1 "Elemental HERO" Normal Monster from your GY
 		return CustomDuelOps.free_monster_zone(duel, p) >= 0 and not _hero_gy_normals(duel, p).is_empty()
 	if cid == 3309: # R - Righteous Justice: destroy Spell/Trap cards equal to the number of "Elemental HERO" cards you control
@@ -783,6 +812,17 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 		var os_list: Array = _hero_gy_normals(duel, p)
 		CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, func(d, idx, _s): return idx in os_list, true, func(os_i: int) -> void:
 			CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, os_i, p))
+		return true
+	if cid == 3697: # Mask Change: send the target to the GY, then Special Summon the Masked HERO of that Attribute
+		var mc_list: Array = _mc_targets(duel, p)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz in mc_list, true, false, func(mc_pick) -> void:
+			var mc_z: int = int(mc_pick["z"])
+			var mc_attr: int = CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, p, mc_z))
+			CustomDuelOps.send_zone_to_gy(duel, p, mc_z)
+			CustomDuelOps.after_queue(duel, func() -> void:
+				var mc_i: int = _mc_fusion_index(duel, p, mc_attr)
+				if mc_i >= 0:
+					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_FUSION, mc_i, p, true, false, -1, true)))
 		return true
 	if cid == 3309: # R - Righteous Justice: N = number of "Elemental HERO" cards you control; you choose the Spell/Trap cards
 		var rj_n: int = _rj_count(duel, p)
