@@ -476,6 +476,32 @@ that did not work. Recommendation (not implemented): the census should count cel
 as their own bucket, the way it counts `no_declared_claim`, so "the harness was not told what to press" stops
 arriving as a card verdict.
 
+## A big log is not a hang: a declined prompt re-asks, and the engine prints a stack error
+
+Declining the pick on card 2971 (the `dr_pick` cell with `"prompt_cancel": true`) makes the engine ask again in a
+loop: measured 1024 asks and 10203 log lines for one cell, and every ask also prints
+`ERROR: Stack underflow! (Engine Bug)` from GDScript's `exit_function`. The cell still finishes, the board is
+untouched and the verdict is an ordinary one, so a log that size is not a hang and those errors are not the harness.
+A `prompt_pick` label that matches no offered option now takes the same path, because it is declined instead of
+answered (measured 292 asks), so a lane meeting either should read the CELL line and the board rather than the error
+count.
+
+## An activation cell sets a13408 bit 1 itself: a green proves the engine, not the finger
+
+Bit 1 of `0xa13408` means "an action has been chosen and may be executed". Without it the action executor at `0x53a400`
+is never invoked, so nothing happens however correct the card is. It is written in exactly three places in the game:
+`duel_port_o.gd:512` for the CPU's hand-effect preparation, `duel_port_f.gd:888` behind `f579890()`, and this driver at
+`duel_harness.gd:5420`, `:6779` and `:8905`.
+
+So every activation cell here sets that bit by hand. That is right for what the driver is for - it tests the engine, not
+the finger - but it means a green activation cell is evidence that the engine resolves the card once an action has been
+chosen, and it is not evidence that a player can activate the card. No number of cells written this way will ever catch a
+defect in the path between the press and that bit; that path has to be driven for real (see the online rig, which presses
+through the scene's own input handler) or observed on the screen.
+
+Do not "fix" this by making the driver stop setting the bit: every activation cell would go red for a reason that is not
+about the cards.
+
 ## A red is a question about the CELL before it is a verdict about the card
 
 Three separate ways a cell has been red tonight for a reason that was not the game, all measured, all in this file's
