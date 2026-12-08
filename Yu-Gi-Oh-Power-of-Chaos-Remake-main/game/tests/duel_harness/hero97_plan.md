@@ -340,3 +340,34 @@ checked by looking the PASSCODE up in game/assets/cards/extra_cards.json, not by
 Rule for every lane that reads this file: look the passcode up in extra_cards.json and use the internal_id the
 row actually carries. Write the row only against the live index, and report the index, the internal_id written
 and the internal_id that was there before.
+
+## 9. The 18 rows still missing, looked up by PASSCODE (2026-12-08)
+
+Every entry was read off its own card page in /tmp/art/page_<passcode>.html, and every index and id below was
+checked against the live extra_cards.json at the same moment. Indexes stay under 0x800 (2048); ids start above
+the pool's current maximum of 3700 so no lane can collide with a block already allocated.
+
+| index | internal_id | passcode | card | family | state |
+|---|---|---|---|---|---|
+| 1897 | 3701 | 87750925 | Disguise, the Copycat Hero | ss_hand | blocked: "an Equip Spell in your field or GY" - needs an Equip Spell in the pool |
+| 1898 | 3702 | 30676200 | Hero of the Ashened City | ss_hand | blocked: needs Obsidim, the Ashened City (no row) |
+| 1899 | 3703 | 71549257 | Heroic Challenger - Knuckle Sword | ss_hand | buildable: SS from hand while a Heroic monster you control |
+| 1900 | 3704 | 66206748 | Masked HERO Fountain | ss_hand | buildable: reveal in hand, SS 1 HERO from hand in Defense |
+| 1901 | 3705 | 1833916 | Heroic Challenger - Thousand Blades | ss_deck | multi-clause; clause 1 is a discard ignition |
+| 1902 | 3706 | 28355718 | Destiny HERO - Double Dude | ss_gy | blocked: attacks twice needs an attack-count mechanism (none in the tree) |
+| 1903 | 3707 | 48150362 | Destiny HERO - Drawhand | ss_gy | blocked: "by a HERO effect" needs the summoning source, not exposed |
+| 1904 | 3708 | 40591390 | Destiny HERO - Dreadmaster | ss_gy | blocked: needs Clock Tower Prison (no row) |
+| 1905 | 3709 | 66262416 | Destiny HERO - Dreamer | ss_gy | damage-calculation trigger |
+| 1923 | 3710 | 86282581 | Evil HERO Darkest Knight | ss_gy | blocked: needs Dark Fusion and a Fusion recipe |
+| 1924 | 3711 | 33995387 | Hero's Rule 1: Five Freedoms | ss_gy | blocked: "up to 5" needs the list-decline key |
+| 1925 | 3712 | 32175429 | Heroic Call | ss_gy | buildable: SS 1 Warrior from hand or GY (single pick) |
+| 1926 | 3713 | 92609670 | Heroic Challenger - Ambush Soldier | ss_gy | blocked: "up to 2" needs the list-decline key |
+| 1927 | 3714 | 85672957 | Masked HERO Atomic | ss_gy | blocked: needs Mask Change and a Fusion recipe |
+| 1928 | 3715 | 55461064 | Destiny HERO - Blade Master | ignition | buildable: opponent Battle Phase discard -> +800 ATK |
+| 1929 | 3716 | 26964762 | Destiny HERO - Dark Angel | ignition | multi-clause; clause 1 is a discard + SS to the opponent field |
+| 1930 | 3717 | 37780349 | Destiny HERO - Dynatag | ignition | damage-calculation trigger |
+| 1931 | 3718 | 95943058 | Evil HERO Infernal Gainer | ignition | blocked: second attack needs an attack-count mechanism |
+
+Blocked-on-the-harness means blocked on the list-window decline key (README, 'a list window cannot be
+closed with NO selection'), not on card code. Blocked-on-a-missing-card names the card that has to exist
+first; none of those are in the pool today.
