@@ -268,7 +268,6 @@ static func _evening_finish(duel, p: int, cid: int, loc: int, slot: int, attr: i
 	var z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 	if z >= 0:
 		CustomDuelOps.set_zflag_net(duel, p, z, "evening_banished_attr", attr)
-		on_summon_or_flip(duel, p, z, cid, "special")
 	return z
 
 
@@ -431,7 +430,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				var az: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, a_slot, p, true, false)
 				if az >= 0:
 					CustomDuelOps.set_zflag_net(duel, p, az, "name_is_dmg", true)
-					on_summon_or_flip(duel, p, az, cid, "special")
 			if CustomDuelOps.ask_hand_pick(duel, p, CustomDuelOps.lang_text("اختر البطاقة التي ستتخلص منها", "Elige la carta que descartar", "Choose the card to discard"), a_pred, a_done):
 				return -1
 			a_done.call(ai)
@@ -496,7 +494,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 				if rz >= 0:
 					rav_z[0] = rz
-					on_summon_or_flip(duel, p, rz, cid, "special")
 					CustomCardEffects.on_continuous_enforce(duel)
 					CustomCardEffects.check_and_apply_win(duel)
 					CustomDuelOps.sync_visuals(duel)
@@ -516,7 +513,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 				if rz >= 0:
 					rdd_z[0] = rz
-					on_summon_or_flip(duel, p, rz, cid, "special")
 					CustomCardEffects.on_continuous_enforce(duel)
 					CustomCardEffects.check_and_apply_win(duel)
 					CustomDuelOps.sync_visuals(duel)
@@ -555,7 +551,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 				if rz >= 0:
 					sod_z[0] = rz
-					on_summon_or_flip(duel, p, rz, cid, "special")
 					CustomCardEffects.on_continuous_enforce(duel)
 					CustomCardEffects.check_and_apply_win(duel)
 					CustomDuelOps.sync_visuals(duel)
@@ -574,7 +569,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 				if rz >= 0:
 					lei_z[0] = rz
-					on_summon_or_flip(duel, p, rz, cid, "special")
 					CustomCardEffects.on_continuous_enforce(duel)
 					CustomCardEffects.check_and_apply_win(duel)
 					CustomDuelOps.sync_visuals(duel)
@@ -592,7 +586,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 				var rz = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 				if rz >= 0:
 					tdm_z[0] = rz
-					on_summon_or_flip(duel, p, rz, cid, "special")
 					CustomCardEffects.on_continuous_enforce(duel)
 					CustomCardEffects.check_and_apply_win(duel)
 					CustomDuelOps.sync_visuals(duel)
@@ -690,7 +683,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if z >= 0 and gz >= 0:
 				CustomDuelOps.set_zflag_net(duel, p, z, "gradius_link", gz)
-				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
 		2790: # Lava Golem
 			var opp_zs = _collect_monster_zones(duel, opp, func(_d, _pl, _z, _idx): return true)
@@ -699,7 +691,6 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			var z = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, opp, true, false)
 			if z >= 0:
 				CustomDuelOps.set_pflag_net(duel, p, "cannot_normal_summon_turn", CustomDuelOps.turn_number(duel))
-				on_summon_or_flip(duel, opp, z, cid, "special")
 			return z
 	return -1
 

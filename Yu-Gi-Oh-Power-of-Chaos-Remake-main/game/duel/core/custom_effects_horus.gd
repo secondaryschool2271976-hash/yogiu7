@@ -156,8 +156,6 @@ static func _ss_from_gy(duel, p: int, cid: int, pile_i: int) -> void:
 		return
 	CustomDuelOps.mark_hopt(duel, p, cid, 1)
 	var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_GRAVE, gi, p, true, false)
-	if nz >= 0:
-		CustomCardEffects.on_summon_or_flip(duel, p, nz, cid, "special")
 
 
 ## King's Sarcophagus effect 2: send 1 card from the hand to the GY (the player picks it), then send 1 "Horus" monster from the
@@ -577,7 +575,6 @@ static func _disciple_step(duel, p: int, done: int) -> void:
 		var t: Array = tok
 		var nz: int = CustomDuelOps.special_summon_from_pile(duel, p, int(t[0]), int(t[1]), p, true, false)
 		if nz >= 0:
-			CustomCardEffects.on_summon_or_flip(duel, p, nz, DISCIPLE, "special")
 			_disciple_step(duel, p, done + 1)
 	if not CustomDuelOps.ask_pick(duel, p, CustomDuelOps.lang_text("اختر \"تابع رع\" لاستدعائه", "Elige el \"Discípulo de Ra\" que Invocar", "Choose the \"Ra's Disciple\" to Special Summon"), labels, tokens, pick, 0, false):
 		pick.call(tokens[0])
