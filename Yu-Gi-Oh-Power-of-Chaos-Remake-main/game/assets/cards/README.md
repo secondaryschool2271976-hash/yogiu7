@@ -36,3 +36,15 @@ says which files are which, and why.
 - Pack only with `game/tests/pack_art.py`; it never rewrites or reorders an existing entry.
   Check a batch with `game/tests/verify_art.py` first: it compares the file against its own
   passcode's art and rejects rather than guessing.
+
+## Adding a card has a budget: 76 slots left
+
+`index` in `extra_cards.json` is a slot in the duel's card table, not a position in this file
+(`duel/core/card_tables.gd`: `ids[index] = internal_id`, `MAX_INDEX` 0x7fe = 2046, base
+`card_id.bin` table 1115 slots). The eight rows landed on 2026-12-08 took 1897-1904, which leaves
+**76 free slots** between 1115 and 2046. When those are gone, adding a card means raising the
+ceiling in code, not adding a row.
+
+A row whose slot is above the ceiling or already taken is REFUSED by `row_index_refusal()` and
+the card does not load at all. That refusal is the safe path and must stay the only one: two rows
+on one index overwrite each other, and the card that was there disappears with no error.
