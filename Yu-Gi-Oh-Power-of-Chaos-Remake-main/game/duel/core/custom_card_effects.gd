@@ -774,6 +774,7 @@ static func _on_phase_tick_inner(duel, turn_p: int, ph: int) -> void:
 			st["summoned_this_turn"] = {0: [], 1: []}
 			st["destroyed_this_turn"] = {0: [], 1: []}
 			st["sent_gy_this_turn"] = {0: [], 1: []}
+			CustomDuelOps.snapshot_graves(duel)
 			st["sent_gy_field_this_turn"] = {0: [], 1: []}
 			st["trib_log"] = []
 			st["battled_this_turn"] = []

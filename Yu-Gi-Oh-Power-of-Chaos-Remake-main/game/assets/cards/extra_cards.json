@@ -40117,7 +40117,7 @@
     "kaiba",
     "joey"
    ],
-   "image": null,
+   "image": "ad_3598351.webp",
    "effect_alias": 0,
    "subcategory": "normal",
    "abilities": [],
@@ -40157,7 +40157,7 @@
     "kaiba",
     "joey"
    ],
-   "image": null,
+   "image": "ad_77608643.webp",
    "effect_alias": 0,
    "subcategory": "normal",
    "abilities": [],
@@ -40197,7 +40197,7 @@
     "kaiba",
     "joey"
    ],
-   "image": null,
+   "image": "ad_39829561.webp",
    "effect_alias": 0,
    "subcategory": "normal",
    "abilities": [],
@@ -40237,7 +40237,7 @@
     "kaiba",
     "joey"
    ],
-   "image": null,
+   "image": "ad_80744121.webp",
    "effect_alias": 0,
    "subcategory": "normal",
    "abilities": [],
@@ -40277,7 +40277,7 @@
     "kaiba",
     "joey"
    ],
-   "image": null,
+   "image": "ad_89774530.webp",
    "effect_alias": 0,
    "subcategory": "normal",
    "abilities": [],
@@ -40317,7 +40317,7 @@
     "kaiba",
     "joey"
    ],
-   "image": null,
+   "image": "ad_93431862.webp",
    "effect_alias": 0,
    "subcategory": "normal",
    "abilities": [],
@@ -40357,7 +40357,7 @@
     "kaiba",
     "joey"
    ],
-   "image": null,
+   "image": "ad_45659520.webp",
    "effect_alias": 0,
    "subcategory": "normal",
    "abilities": [],
@@ -40397,7 +40397,7 @@
     "kaiba",
     "joey"
    ],
-   "image": null,
+   "image": "ad_52370835.webp",
    "effect_alias": 0,
    "subcategory": "normal",
    "abilities": [],
@@ -41657,6 +41657,46 @@
  "frame_type": "effect",
  "card_shape": "effect",
  "custom_effect": true
+},
+{
+ "index": 2013,
+ "internal_id": 3628,
+ "password": "56570271",
+ "names": {
+  "eng": "Destiny HERO - Disk Commander",
+  "ara": "بطل المصير - زعيم الأقراص"
+ },
+ "descriptions": {
+  "eng": "Cannot be Special Summoned from the GY the turn this card was sent to the GY. If this card is Special Summoned from the GY: You can draw 2 cards. You can only use this effect of \"Destiny HERO - Disk Commander\" once per Duel.",
+  "ara": "(1) لا يمكن استدعاؤه بشكل خاص من المقبرة في الدور الذي أُرسِلت فيه هذه البطاقة إلى المقبرة. (2) إذا اُستُدعِيت هذه البطاقة بشكل خاص من المقبرة: يمكنك سحب بطاقتين 2. يمكنك فقط استخدام هذا التأثير لـ \" بطل المصير - زعيم الأقراص \" مرة واحدة كل مبارزة."
+ },
+ "atk": 300,
+ "defense": 300,
+ "level": 1,
+ "attribute": "dark",
+ "type_id": 15,
+ "kind_bits": 1,
+ "category": "monster",
+ "pack": 7,
+ "games": [
+  "yugi",
+  "kaiba",
+  "joey"
+ ],
+ "image": "ad_56570271.webp",
+ "effect_alias": 0,
+ "subcategory": "normal",
+ "abilities": [],
+ "classifications": [
+  "effect"
+ ],
+ "monster_card_types": [],
+ "divine": false,
+ "custom_effect": false,
+ "monster_kind": "effect",
+ "prop": 1123302430,
+ "frame_type": "effect",
+ "card_shape": "effect"
 },
 {
  "index": 2015,

@@ -411,6 +411,8 @@ func f56e2e0(p: int, a2: int) -> int:
 func f56b9e0(p: int, i: int) -> int:
 	var at := 0xa12238 + ((p & 1) * 0x355 + i) * 4
 	var cls := f541950(m.u16(at) & 0xfff) & 0xffff
+	if CustomDuelOps.gy_revive_blocked(self, p & 1, m.u16(at) & 0xfff):
+		return 0  # 3628 Disk Commander: sent to the GY this turn, so not a legal revive target yet
 	if cls == 0:
 		return 1
 	if cls < 2 or cls > 3:

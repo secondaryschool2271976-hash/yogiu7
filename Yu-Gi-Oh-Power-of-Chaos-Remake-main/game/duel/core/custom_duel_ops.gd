@@ -1909,6 +1909,53 @@ static func note_banished(duel, p: int, cid: int) -> void:
 	lst.append(cid)
 
 
+## ID SPACES IN THIS CODEBASE - an id that crosses a boundary is not the id you started with, so key a
+## record on the exact value the consumer is handed and never on the id you had upstream. The three seen so far:
+##   passcode         the printed card number (63362460), what a player or a card database knows it by.
+##   card id          the pool's own id for the card (3641), what the plan tables, fixtures and raw_id() return.
+##   pool row index   what a pile entry actually stores (2014 for card 3641), what f56b9e0 is handed.
+## raw_id(duel, row) is cards.id_of(row) with a mask and a zero guard, so both take the row index and agree:
+## measured 2026-12-08 on a live duel, id_of(2013) = raw_id(d, 2013) = 3628 and id_of(1170) = 2555.
+## A record keyed in the wrong space does not fail loudly: it silently matches nothing, and the cell that was
+## meant to prove it can still go green on a default.
+## Internal ids that were already in each Graveyard when the current turn began (snapshot taken at the
+## turn-start reset, custom_card_effects.gd). 3628 Destiny HERO - Disk Commander reads it: "cannot be Special
+## Summoned from the GY the turn it was sent there" means a card in the GY that is NOT in this snapshot arrived
+## this turn, so the engine's own revive legality (f56b9e0) refuses it. A snapshot of the pile cannot go stale,
+## unlike a record about the pile that has to be kept in sync with it. Known limitation: a card that was in the
+## GY at turn start, was revived, then was destroyed and sent back to the GY in the same turn is still in the
+## snapshot and reads as revivable, which is more permissive than the printed text.
+static func snapshot_graves(duel) -> void:
+	var snap: Array = [[], []]
+	for p in 2:
+		var lst: Array = snap[p]
+		for i in pile_count(duel, p, LOC_GRAVE):
+			lst.append(pile_idx(duel, p, LOC_GRAVE, i))
+	state(duel)["gy_snapshot"] = snap
+
+
+## Cards whose own text forbids being Special Summoned from the Graveyard the turn they were sent there.
+## These are CARD IDS, the space raw_id returns; the Graveyard pile stores the pool row index instead.
+const GY_SS_BLOCKED_IDS := [3628]
+
+
+static func gy_revive_blocked(duel, p: int, internal_id: int) -> bool:
+	if internal_id <= 0:
+		return false
+	# The pile stores the pool row index (2013 for card 3628) and the list above holds card ids, so translate
+	# before comparing. Without this the gate refuses EVERY card that entered the Graveyard this turn, which is
+	# legal in the real game and was legal here before the clause existed.
+	# cards.id_of takes the row index and returns the card id - the same call raw_id makes, with the mask and the
+	# zero guard written out. Measured on a live duel: id_of(2013) = 3628. Do not "correct" this to a passcode lookup.
+	var cid: int = duel.cards.id_of(internal_id & 0xfff) & 0xffff
+	if not (cid in GY_SS_BLOCKED_IDS):
+		return false
+	var snap: Array = state(duel).get("gy_snapshot", [])
+	if snap.size() < 2:
+		return false
+	return not (internal_id in (snap[p & 1] as Array))
+
+
 static func was_banished_this_turn(duel, p: int, cid: int) -> bool:
 	var rec: Dictionary = state(duel).get("banished_rec", {})
 	if int(rec.get("t", -1)) != turn_number(duel):
