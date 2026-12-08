@@ -17,6 +17,7 @@ var _convert := Button.new()
 var _apk := Button.new() # Crea el paquete privado de recursos (.pck) para Android.
 var _download_apk := Button.new() # El APK público lo compila GitHub Actions.
 var _building_apk := false
+var _apk_waiting := false
 var _apk_directory := ""
 var _back := Button.new()
 var _thread := Thread.new()
@@ -797,9 +798,31 @@ func _close() -> void:
 			_status.text = _copy(8)
 
 
+## El boton abre el MISMO camino que el aviso de actualizacion: la url del feed, que apunta al
+## APK publicado. Si el feed aun no se ha consultado se consulta y se abre al llegar. Sin url en
+## el feed no se abre ninguna direccion (se avisa en la linea de estado): el boton nunca lleva a
+## una direccion fija del repositorio, que se quedaria vieja en cada compilacion.
 func _open_apk_download() -> void:
-	# Release de esta misma versión: su APK acepta el formato del .pck que crea este launcher.
-	OS.shell_open(UpdateFeed.APK_URL)
+	if UpdateFeed.download_url() != "":
+		UpdateFeed.open_download()
+		return
+	if _apk_waiting:
+		return
+	_apk_waiting = true
+	UpdateFeed.changed.connect(_open_apk_when_feed_ready)
+	UpdateFeed.check()
+
+
+func _open_apk_when_feed_ready() -> void:
+	if UpdateFeed.state == "checking":
+		return
+	if UpdateFeed.changed.is_connected(_open_apk_when_feed_ready):
+		UpdateFeed.changed.disconnect(_open_apk_when_feed_ready)
+	_apk_waiting = false
+	if UpdateFeed.download_url() != "":
+		UpdateFeed.open_download()
+		return
+	_status.text = {"a": "مفيش رابط تحديث متاح دلوقتي.", "s": "No hay enlace de actualización disponible ahora.", "e": "No update link available right now."}.get(Assets.lang, "No update link available right now.")
 
 
 func _open_licenses() -> void:
