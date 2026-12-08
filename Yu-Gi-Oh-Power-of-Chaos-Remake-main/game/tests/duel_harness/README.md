@@ -866,3 +866,16 @@ THE CONTROL IS ALREADY IN HAND and it makes the 417 a difference, not just a num
 `DIALOGS answered=0, msgs=[]`. So on the AI side 3638's optional effect resolved with zero dialogs while 3703's opens
 417 of message 235 and leaves one open. Same seat, same configuration, different card: 3703's direction prompt is the
 thing that does not settle for the AI, and that is the card's own effect, not the engine's optional policy.
+
+## The 417, settled: the card asks once, the prompt layer answers 417 times
+
+Second instrumented run on the same fixture, one print inside the direction callback (immediately before the
+`optional_one_of` call in 3703's arm), print reverted after. Result: the callback is entered ONCE
+(`[PROBE 3703/one_of] direction callback entered p=1 t=1 tz=0`, grep count 1), and the run still reports
+`DIALOGS answered=417`, every one message 235, with one prompt open at the end.
+
+So the card is not re-asking. It asks for a direction exactly once, and something in the prompt layer then opens the
+same dialog id 417 times while the harness answers it. That is a prompt-machinery note, not a 3703 card defect, and
+the human-side direction cells are unaffected. Not identified in this pass: what message 235 is (it is not defined in
+the card layer; it appears in the harness's own dialog-dump lists as a known id). One cheap follow-up if anyone wants
+it closed: dump the text of 235 with the existing dump_dialogs scene on this board.
