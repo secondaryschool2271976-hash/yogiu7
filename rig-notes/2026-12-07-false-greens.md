@@ -11,6 +11,11 @@ carries an older `tests/duel_harness/duel_harness.gd` (4289 lines at `1db86d82`,
 build-100 at `18075375`), so a line number checked out on this branch will not match. Commits named
 below are on build-100 unless a branch is given.
 
+**Which harness a finding was read on.** A defect found in an instrument that is not the shipped instrument is a defect
+in a fork, and it has to say which. The shipped harness on 2026-12-08 is `a8315e4e` (12,853 lines, origin/build-100 at
+`6053f299`). Sections 10 and 11 name the harness md5 for each finding; section 11's are fork-only (5737d926) and are
+marked that way, because the shipped harness already charges the case it chases.
+
 ---
 
 ## 1. The inert fixture
@@ -126,8 +131,11 @@ on `a6a2a070` (the author's numbers, carried as the author's because the landing
 reproduce them): Fusion Gate 1547 placed by one tap leaves field 1547, hand 6 to 5, grave empty;
 then Umi 333 tapped over it leaves field 333, hand 4, `grave_ids [1547]`, no dialog.
 
-**Why it looked trustworthy.** The game accepts the second placement and the first card leaves the
-field. Both facts are true of a correct replacement and of a bug that destroys the first card.
+PROVENANCE, checked 2026-12-08: the file cited above is a GAME scenario, `game/scenarios/route_fgate_two.json`, whose
+top-level keys are description, first, seed, hands, field, grave. It has no `scenarios` array, so the harness cannot load
+it as a cell file, and no harness cell for it was ever written. The numbers in this entry are the author's, carried as the
+author's, and are a reading of a game scenario rather than a harness measurement. Anyone quoting this entry should say
+so.
 
 **Rule.** Read the printed text before calling behaviour a defect.
 
@@ -355,7 +363,21 @@ From the lane that measured the `ask_optional` path, same day. An `ask_optional`
 queued headless: the effect takes its automatic option and the cell measures a board no player
 chose. A cell built on that path is only worth its green once the trailer reads `display=X11`.
 
-**Rule.** Before believing a green whose effect can ask a question, read `display=` in the trailer.
+**The controlled pair, 2026-12-08.** One cell, same tree, same data, only the display changed. `3227 Honest Neos` effect 1
+is RED under xvfb - a one-option custom dialog answered 0, ATK stayed 1000, `failure_events +2` - and GREEN under
+`--headless`: `asserted +2`, `failure_events 0`, trailer `display=headless`. The red was the truth and the green was the
+artifact. That is the shape as a measurement rather than a warning.
+
+**The harness knows, says so, and still exits 0.** On `a8315e4e` a prompt-shaped cell in a headless run is recorded
+(`:2457-2458`), counted in the trailer (`:2333`, `headless_prompt_cells=%d`), and printed as its own block (`:2334-2336`,
+"a headless run cannot certify a cell that depends on a player choice"). The exit code only turns non-zero under
+`--strict` (`:2355`). So without `--strict` the run prints the warning, exits 0, and the cell reads GREEN.
+
+**The test, so nobody has to remember it.** A green from a cell whose effect can ask a question is evidence only if the
+trailer says `display=X11` and `headless_prompt_cells=0`. Anything else is a board no player chose.
+
+**Rule.** Before believing a green whose effect can ask a question, read `display=` and `headless_prompt_cells=` in the
+trailer.
 
 ## 18. The flip monster that lived in a field nothing reads
 
@@ -420,6 +442,11 @@ the three that changes nothing in a duel.
 named for the question, and 21 rows agree with each other and with the code's own list. All of that
 is true, and none of it is connected to the duel.
 
+**PROVENANCE: the instance in this entry is UNMEASURED.** Its evidence file, `traps_native_flip_sep.json`, declares
+card ids 7 and 540 and the loaded pack names neither (the table is `extra_cards.json`, ids 1924 to 3696), so the cell's
+board is made of cards the engine calls UNKNOWN. What stands here is the source reading of the dispatch kinds and the
+row fields; the instance proves nothing about a card on this pack.
+
 **Rule.** Flip-ness is a dispatch kind the engine raises, not a property the card carries. Ask what
 the engine calls before asking what the row is called, and check a predicate's callers before
 trusting its name.
@@ -427,6 +454,34 @@ trusting its name.
 ---
 
 ## Instruments written on the night of 2026-12-07/08: how each one can pass without testing
+
+**The rule under all of these, stated once.** Where two places must agree about a name, a shape or a rule, make one of
+them the source of the other. Five instruments tonight failed by keeping two independent copies: the census's path
+template against the file names it had to find, the scanner's `DIALOG` literal against the drivers' five print shapes,
+the census's own rule set against the validator's, `expect_text`'s validator against its consumer, and my coverage
+counter against the harness's cell labels. None of them was a wrong answer about a card; every one was two places
+disagreeing about what a thing is called.
+
+The general form, which covers all six including entry 16's act key: a global vocabulary cannot say "this act kind reads
+this key", so the check has to be a read map - key to the kinds that read it - built from the same source that reads
+them.
+
+**What the first 157 measured cells produced, counted four ways.** 0 card defects, 10 guard charges, 3 fixture gaps and
+1 instrument defect, out of 14 red cells that are not labelled controls. No card was broken by anything in that set.
+Split by cause rather than by charge, 5 of the 14 are the instrument (4 cells that declare an answer the answer route
+cannot apply, and the Cancel answer above) and 9 are the cells themselves (6 that declare no answer at all, so the
+prompt opens and nothing answers it, and 3 that never got past setup). That ratio is the one to carry into the next
+sweep, because it is the same ratio the whole night has had: the corpus is healthier than its red cells suggest, and the
+instrument is the thing that keeps being wrong.
+
+**The same shape three times tonight, in three instruments: the instrument decided it had finished before the engine
+had.** Entry 16: no act-level key was ever validated, so the instrument was done with a cell's declarations before it
+read them. Entry 13's unused-answer charge: a declared answer the driver never consumed, and nobody charged for it.
+Entry 17: a window that opens after the answer pass, so the cell is charged for a question the declared-answer route
+had already stopped listening to, while a drive loop could have answered it.
+Entry 18: a per-cell key that wipes whatever dialog is open, so the cell measures a board after a question nobody
+answered and no guard can report it, because the prompt is gone. In each one the instrument returned a verdict on something it never handled, and that verdict is
+indistinguishable from a real one.
 
 **Where the lines are.** `tests/launcher_tooltip_probe.gd` was read at `343020b7` (its add commit),
 `tests/invite_over_panel_probe.gd` at `ea993e39` (its add commit, same change as `52b35d7f` on the
@@ -586,7 +641,12 @@ Found by the parent on the night, from a card that behaved correctly and a censu
 is worth more than the card: the instrument was asked "are there dead cards in this family" and answered "zero" from a
 population that did not include the family.
 
-Measured on harness 5737d926, tree bb70dd70.
+HARNESS VERSIONS. Read on harness 5737d926 (tree bb70dd70), then re-checked line by line on the SHIPPED harness
+a8315e4e (origin/build-100 6053f299, 12853 lines). Every claim in this section holds on both, and the lines below are
+named with the shipped file where they were verified there: the path template at a8315e4e:4635, `arr_keys :=
+["expect_prompt_options", "expect_ids_dead"]` at a8315e4e:477, zero committed fixtures invoking ids_census on
+build-100 (`git grep -l ids_census origin/build-100 -- '*.json'` = 0), and custom_legendary.gd present on build-100
+(37309 bytes). The shipped harness has no directory scan either, so its census is blind in exactly the same way.
 
 ### The case
 
@@ -659,8 +719,18 @@ Four changes, one purpose: the census states the population it examined.
 4. `expect_ids_dead` is a number compared by `_check_num`, and a file with no IDS array is charged not_measurable
    instead of reporting dead=0.
 
-And the half that makes it real: committed fixture `ids_census_scope.json`, which runs the census over the four
-documented files and declares `expect_ids_dead: 0`, `expect_ids_unread_files: 7`, `expect_ids_unseen_ids: 50`.
+And the half that makes it real: fixture `ids_census_scope.json`, which runs the census over the four documented files
+and declares `expect_ids_dead: 0`, `expect_ids_unread_files: 7`, `expect_ids_unseen_ids: 50`.
+
+PROVENANCE, checked 2026-12-08 and corrected twice: that fixture IS in the project repo, on the branch
+`origin/legfam-corpus`, added in `9221f533` (that branch's head is `19ed10d0`), at
+`Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/ids_census_scope.json`. It is NOT on `origin/build-100`.
+So the numbers below are reproducible from a project branch, but not from the shipped branch: they are a measurement of
+the census patch on `legfam-corpus`, not of the census as it stands on build-100. The section's finding - the path
+template and the named-input blindness - is a source reading of `a8315e4e` and stands on its own; the green below must
+not be quoted as though a cell behind it ran on the shipped tree. Two lanes reported this file absent because they
+searched a different clone; the check that settles it is `git ls-tree -r origin/<branch> | grep ids_census_scope`, not a
+working-copy `find`.
 
 Before (5737d926, a probe in the old array form): rc=0, CELL GREEN, asserted+1, four `dead=0` lines, no scope line.
 After (021b992b, ids_census_scope.json): rc=0, CELL GREEN asserted+3, and every run prints
@@ -681,6 +751,687 @@ need a per-id routing table that does not exist, and inventing one would be this
 Any instrument that reports a zero has to print the population it examined and the population it did not. "0 of 4
 files" is a measurement; "0" is a claim about the world. And the question to ask an instrument is not whether it runs,
 but whether it can name the thing it did not look at.
+
+## 11. The check that collected keys by name, and printed labels it never verified
+
+HARNESS VERSION, AND IT IS THE FINDING. Everything in this section was read on harness 5737d926, which is NOT the
+shipped harness. Shipped a8315e4e has no `_answer(target, v, src)` and no dlg_fallback subsystem at all, and it already
+carries `expect_no_dialog`, the UNREAD DECLARATION charge (a8315e4e:2073) and the NO AUTO DIALOG unused-answer charge
+(a8315e4e:8346). So the defect this section chases is already charged on the shipped lineage, and the five cells written
+tonight were written against a harness that lacks the guard the shipped one has. Read this section as a finding about the
+5737d926 lineage only, and as evidence that a catalogue which does not name the harness version is one re-derivation
+away from being wrong.
+
+The pick-count defect from tonight - six cells that failed because a card-selection dialog's pick count was not declared
+before the cell ran - looked like something the harness should charge. It was built three times and thrown away three
+times, each time by its own false positives. The lesson is the same as section 10, one level up: an instrument that
+identifies its subjects by NAME instead of by the SHAPE of their value, and prints labels nobody verified, produces
+numbers about itself.
+
+### Design 1: consumption keyed on the answer funnel
+
+A key counted as consumed when `_answer(target, v, src)` received it as `src`. First sample, df3143_three_targets: 3 of
+3 cells flagged, every one FALSE. That cell does pick from the list window, but the row is chosen in the picker and
+never passes through `_answer`. A check that reds a cell for answering correctly is worse than no check, and it was
+killed on the second file it saw.
+
+### Design 2: consumption keyed on the prompt family that opened
+
+A declared key counts as consumed when a prompt of its family opened in the cell. The three df3143 cells cleared. The
+first sample of the corpus came back 7 flagged cells in 12 (ab2769 3 of 5, armed10_list_cancel 4 of 4, ab7 0 of 3).
+That is 58%, and the parent's rule is that more than one cell in ten means the check is wrong. It was.
+
+### The hand-read of the seven, which is where the defects are named
+
+- `pick` is not an answer key. In `ai_battle` its value is `{"p":0,"loc":0,"idx":0,"z":0,"click_at":4,"natural":true,
+  "len":4,"hz":0}`: tap geometry for the driver. The key set was built from names that sound like answers, and a
+  geometry object was collected as a declared answer in three cells.
+- the labels lied. A key inside `act` printed as `(step)`; a scenario-level `prompt_pick` printed as "ignored by design"
+  while the harness reads it at duel_harness.gd:3529, 3649 and 11473. Four of the seven flags were that label.
+- the picker consumers (`prompt_pick`, `prompt_pick_any`, `pick`) never marked consumption, so a cell that did answer
+  flagged anyway.
+
+**A warning whose label is wrong is worse than no warning**, because the next reader trusts it and the cell it describes
+cannot be fixed from its own output. That is the same sentence as section 10 in a different register: the instrument has
+to be able to say what it did not look at, and it has to be right about what it did.
+
+### Where the question actually gets answered
+
+The harness already prints the fact: `== SUPPLIED ... dlg_ans=1.0 ... this cell ANSWERS a prompt`. What was missing was
+not a check, it was that nobody reads the logs across the corpus. So the answer is a scan of run output, not a harness
+change: `scan_declared_answers.py`, committed with this section. Per cell, it reports a cell whose SUPPLIED line
+declares a `dlg_ans` while the cell's own block prints no `DIALOG` line, in two tiers - STRONG when no list window
+opened either, WEAK when one did.
+
+Measured on the three sweep logs: 6 STRONG, 0 WEAK, and the four false positives from design 2 (armed10_list_cancel,
+whose cells declare no `dlg_ans` at all) are gone. Measured on two more: 2 more, one WEAK. Every hit is a cell that
+declares a dialog answer and never opens a dialog; whether that is a defect is the reader's call, which is the point.
+
+### Whether the corpus can be audited after the fact, which is bigger than the check
+
+- `run_scenarios.sh` keeps NO log at all. It captures the run in a variable, prints only lines matching `^(== |  !!)`
+  and exits. Every `DIALOG` and `LIST PICK` line is dropped before anyone could read it, so a cell run through that
+  runner is unauditable for this question even if you pipe it somewhere.
+- `bench_harness_corpus.sh` DOES retain full output: one `batch-N.log` per batch under `$OUT`, with a per-batch exit
+  status and summary. Cells inside it are delimited by `== RUN i/n` and `== CELL`, so the scan runs on those logs
+  unchanged. The corpus is auditable where it is run through that runner and not where it is run through the other.
+
+One gap the scan cannot close: the SUPPLIED line does not print `end_ans` or `bp_ans`, and those are the two keys the
+six cells actually got wrong. The justified change is one print - add them to that line - not a check. Until it is
+there, a scan of the logs cannot see the defect that started this.
+
+## 12. The declaration at a level nothing reads
+
+Third shape of the declared-answer family, and the only one that can be found without running anything.
+
+The family, as it now stands:
+1. a declaration for a prompt that never opens (the five cells of 2026-12-08);
+2. an answer at the wrong row while the cell asserts another (3502's control, 3504's grave cell);
+3. a declaration at a level nothing reads, where the runner's default happens to do what the claim needed.
+
+Shape 3 is the cheapest to detect, because it is a text match: does this harness read that key off the SCENARIO dict at
+all, and does a committed cell declare it there. It is also the one shape no run log can show - nothing ever reads the
+key, so nothing ever logs it - which means the log scan of section 11 is blind to it by construction and a static scan is
+the only instrument that can see it.
+
+### The instance as reported, and what the files actually contain
+
+The instance given was `leg_loh_joey.json` declaring `list_picks: [0, 0, 0, 0]` at scenario level with nothing consuming
+it. Read on 2026-12-08, that file declares no scenario-level answer key at all, in EITHER lineage: on build-100 and in
+the audit tree its single cell is `joey_loh_tribute_knight_banish2_summon2`, `act.kind = activate`, `act.dlg_ans` the
+only answer key, and zero steps. And `"list_picks": [0, 0, 0, 0]` appears in no fixture in the corpus. So the shape is
+right and the evidence for that instance is not there; whoever holds it should give the file and line, because a
+catalogue entry that cannot be checked is the defect it describes.
+
+### What is true, measured on both harnesses
+
+`scan_scenario_level_keys.py` reads the harness source for `sc.get("<key>"` and `sc.has("<key>"` per answer key, then
+scans the fixtures for scenario-level declarations of the keys with zero reads. On shipped a8315e4e AND on the fork
+5737d926 the numbers are identical:
+
+    answers=8 bp_ans=0 confirm_answers=4 declare_picks=2 dlg_ans=2 dlg_answer=0 end_ans=0 list_ans=1
+    list_picks=7 pick=0 picks=4 prompt_pick=5 prompt_pick_any=2 prompt_picks=5
+    DEAD at scenario level: bp_ans, dlg_answer, end_ans, pick
+    dead_scenario_level_cells=0
+
+So four keys are text nothing consumes at scenario level, and no committed cell declares any of them there today. That
+is a GUARD, NOT A FINDING: the four dead keys with zero cells using them are the scan telling us the shape has no
+instance today, and saying it in those words is the difference between an instrument and an alarm nobody can check.
+
+`list_picks` is NOT one of them: it has seven scenario-level reads in both harnesses (a8315e4e:3103, 6670, 9977, 10084,
+10093, 11098 and the prompt-shape test at 2456), and 46 cells in 28 files declare it at scenario level. Those cells are
+not shape 3. Whether a given act kind's path reaches one of those consumers is a per-act-kind question this scan does
+not answer, and it must not be reported as if it did.
+
+### What the scan cannot see
+
+A key that IS read at scenario level somewhere, in a cell whose act kind never reaches that read. That is the same
+question as shape 1, one level down, and it needs either a run or a per-act-kind read map. Naming it here is the point:
+the static scan closes the provable half, and the half it leaves open is the half that produced tonight's cells.
+
+## 13. The charge that only one driver pays, and a banner that answers a prompt nobody met
+
+The two log-scan hits on the shipped harness are one instrument gap seen from two sides: the harness charges an unused
+declared answer only on the path it can see, and it announces the answer before it knows whether there was a question.
+Both are read on the SHIPPED file, md5 a8315e4e, 12853 lines, in a clean worktree of `origin/build-100` @ `6053f299`.
+
+### The charge is path-limited
+
+The only unused-answer charge in the shipped harness is `_note_dlg_use` (`a8315e4e:8332`), which prints
+`!! NO AUTO DIALOG` (`a8315e4e:8346`) and charges both `guard_failures` and `failures`. Its three call sites,
+`a8315e4e:8278`, `:8324` and `:8327`, are all inside the auto_dlg driver. Nothing outside that driver calls it.
+
+Every other driver answers a declared answer inside its own guard and says nothing when no window appears:
+
+    AIB  a8315e4e:6268  if act.get("dlg", false) and (...):
+         a8315e4e:6270      if act.has("dlg_ans") and not duel.dialog_open.is_empty():
+    JA   a8315e4e:5969  if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+         a8315e4e:5970      if act.has("dlg_ans"): _answer(duel, int(act["dlg_ans"]))
+    JB   a8315e4e:6183  if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+    AT   a8315e4e:7056  var at_ans: int = int(act.get("dlg_ans", 1))
+
+The guard that does exist points the other way: `_dlg_answer_for` (`a8315e4e:8076-8081`) charges an act that declares
+`dlg_ans` when its kind's dialog key is `jdlg`, which catches the wrong KEY for auto kinds. There is no check for the
+right key on a kind whose window never opened.
+
+### The evidence, measured
+
+`ab2769` on the shipped harness: rc=0, 5 cells, `executed=5 asserted=3 record=3`, TRAILER printed, so measured and not
+VOID. Cells AB3, AB4, AB5 are act kind `ai_battle` with `dlg: true` and `dlg_ans: 1`. In all three cell bodies no dialog
+line of any shape is printed and the driver's own final frame prints `dlg={ }`; no `!! NO AUTO DIALOG` and no other
+charge appears anywhere in the log.
+
+This is a gap in the SHIPPED instrument, on a8315e4e. It is not a fork finding: the fork 5737d926 has the same shape
+(its `!! DLG UNEXERCISED` is a RECORD note, not a charge), and every line above is read on the shipped file.
+
+What the three cells are: all RECORD, `asserted+0`. This is not a false green - the cells assert nothing and no claim
+rests on the answer. What is wrong is that the instrument took a declaration it never used and said nothing about it.
+
+### The banner asserts before it knows
+
+`a8315e4e:3124` prints, before the act runs: `== SUPPLIED ... :: this cell ANSWERS a prompt; an empty window in the log
+below does not mean the card never asked`. The second half is true and worth keeping. The first half is a claim about an
+event that has not happened yet, and on AB3/AB4/AB5 it is false: no prompt was ever met. A missing line sends the next
+reader to go and look; a line that asserts something false gets quoted.
+
+Proposed change, one line, for the merge lane - NOT built by me:
+
+    a8315e4e:3124  suffix ":: this cell ANSWERS a prompt; an empty window in the log below does not mean the card never asked"
+            becomes ":: this cell DECLARES an answer; whether a prompt was met is printed below, and only that is evidence"
+
+Second proposal, not a one-liner, same lane: give the unused-answer decision a home that does not depend on which driver
+ran the act - either a `_note_dlg_use` call on the non-auto drivers or the same decision at the funnel where `_dlg_seen`
+is already counted. Until then the log scan is the only instrument that sees this shape, and it sees it only in the print
+shapes it knows.
+
+### What the fix looks like, and what the gap costs
+
+Three parts, for the merge lane, none of them built by me:
+
+1. THE CHARGE MUST NOT DEPEND ON THE ACT KIND. Either move the unused-answer note out of the auto_dlg call sites so every
+driver ends a cell through it, or add a pre-flight that flags any cell whose `dlg_ans` declaration the act kind it uses
+can never exercise - the way `!! PICK_IDS UNUSED` already does for picks at `a8315e4e:1967`, which names the cells whose
+declared `pick_ids` no picker ever took. The second is the cheaper and the more honest: it names the cell before the run
+rather than charging it after.
+2. THE SUPPLIED BANNER MUST NOT PRINT FOR A CELL WHOSE WINDOW NEVER OPENED, or it must stop claiming that the cell
+answers a prompt (`a8315e4e:3124`, proposed wording in the previous subsection).
+3. NOTHING IN THIS FINDING COSTS A VERDICT. AB3, AB4 and AB5 are RECORD cells with `asserted+0`: no claim rested on the
+unused answer, so no green was false and no red was missed. What it costs is the instrument's credibility, which is
+worse - a reader who learns that a declared answer can go unused in silence stops believing the charge when it does fire.
+**A gap that changes no verdict is still a gap, because the next one might.**
+
+### The denominator, as it stands
+
+6 fixtures of the 276 that declare an answer key, run on the clean shipped tree. Cells scanned 8; cells declaring
+`dlg_ans` 6; cells where a dialog was met 3; flagged 3, all in ab2769. The other 270 are unmeasured, not clean. The
+count is from the fixed scan (v2); v1 flagged 6 of those 8 cells and 3 of the flags were false, which is why the shape
+table exists.
+
+## 14. A field whose validator and its consumer disagree, and the census that never asks the validator
+
+`expect_text` cannot be used at all on the shipped harness (a8315e4e), and the reason is that two functions in the same
+file hold different beliefs about its shape.
+
+VALIDATOR: `var str_keys := ["expect_text", "expect_noclaim_class"]` (`a8315e4e:480`). The run path calls it at
+`a8315e4e:1757` and refuses the file at `a8315e4e:1760`: `!! EXPECT FIELD MALFORMED (file refused, nothing ran)`. An
+Array is refused; nothing runs; no trailer; rc=2.
+
+CONSUMER, same file, the battle_damage act: the comment at `a8315e4e:5874` describes expect_text as one substring per
+entry, and `a8315e4e:5889-5902` does `for want in sc.get("expect_text", [])`, one assertion per entry, charging
+`failures` for each substring no prompt contains.
+
+So the reader is written for the shape the validator refuses. Measured: `chick.json`, committed by the card audit lane
+as `b6b967ab` on 2026-12-02 04:43 ("tests: dialog text is checkable, and 3049's prompts name the card"), declares
+`expect_text: ["Terrorking Archfiend"]`. Run on the clean shipped tree it is refused at pre-flight: rc=2, no trailer,
+VOID, nothing measured. The cell that commit added in order to make dialog text checkable has never executed.
+
+That is a FIXTURE DEFECT, not a void run and not a cell that ran out of time: rc=2 is the harness refusing the file at
+pre-flight, and a committed fixture that cannot load counts in an inventory and proves nothing. It has been broken since
+the commit that added it.
+
+INFERENCE, labelled and not tested: if a fixture declared expect_text as a String the validator would pass it and the
+consumer's loop would iterate that String, asserting single characters as substrings. It is a shape to test, not a
+result, and the test costs more than the finding is worth.
+
+### The corpus census does not ask this question
+
+The harness carries its own census, `--preflight=<dir>` (`a8315e4e:539-544`), whose stated job is to validate every
+fixture in a directory and refuse the run. Run on the clean shipped tree, on the whole corpus:
+
+    647 file(s) in res://tests/duel_harness; 645 validated; 3103 cells; 2 skipped (a `cases` list, named)
+    == PRE-FLIGHT VERDICT rejected=14 event(s), 14 file-cell pair(s), 14 distinct cell name(s)
+
+The 14 rejects are all "nothing measured", but PROVISIONAL as findings: the nine PF08 rejections may be refusals of
+CORRECT fixtures. The rule as the census prints it is "a monster placed in an S/T zone, or a trap in a monster zone - the
+board this fixture builds is one the game cannot produce", and that sentence is the census's belief, not a measurement.
+A Union monster equips itself and sits in the S/T zone; a Trap Monster sits in the monster zone; both are boards the game
+can produce, so the rule is false for two whole card classes, and if those nine cells are of those classes the census has
+been excluding both families from every count it ever produced. Read from the card tables by internal_id, the id space
+the reject message uses: 2690 is Y-Dragon Head (category monster, type_id 7 - a Union in the real game), 2586 is Golem
+that Guards the Millennium Treasures (category monster, type_id 6), 2780 is The Dragon's Bead (category trap, type_id 21).
+Which of the nine are Union or Trap Monster boards, and whether any of the nine is a genuine defect, is the corpus repair
+lane's question; the finding stays provisional until it reports. PF13 x3 (an act kind that falls through to the generic
+activate path) and PF21 x2 (an expect key naming a reader that does not exist) are unaffected by this and are text-level.
+By file:
+
+    native_dh_2576.json 3   zz_3038_2738.json 2   ctl_contact_fusion_press.json 2   c16_2902atk.json 2
+    c16_2902_noatk.json 1   native_st_overblock.json 1   probe_1059_share_the_pain.json 1
+    ss_prims.json 1   ss_st_events.json 1
+
+And `chick.json` is not among them: it appears ZERO times in the census log, while the run path refuses it. The census
+runs `_preflight_fixtures` (`a8315e4e:1497`) with its own rule set, ids PF01 to PFnn; the expect vocabulary check that
+`_validate_expect_fields` performs has no PF id and no census equivalent, so the census cannot see the shape that makes
+a cell unrunnable. The census is the instrument a sweep record quotes, and it reports this corpus clean of exactly the
+defect that keeps one of its cells from running.
+
+Measured total of committed fixtures that the instruments REFUSE: 14 cells in 9 files by the census, plus 1 cell in 1
+file (chick.json) that only the run path refuses - 15 cells, 10 files, of 3103 cells and 645 files. How many of the 15
+are genuinely unrunnable is not established: chick is, by measurement, and the nine PF08s are exactly the ones that may
+be refused for being right. A refusal count is not a defect count.
+
+### Rule
+
+A field needs one shape authority. Where a validator and its consumer disagree, the field cannot be used at all, and the
+failure is silent to anyone who does not run the fixture - which is everyone reading an inventory. And a census that
+reimplements the rules instead of calling the validator will pass the files the run refuses; the census must call the
+same function, or carry a rule id for every check the run path performs.
+
+Resolution for the merge lane, decided by the parent: accept both shapes and normalise a String at the consumer.
+
+## 15. The coverage count that matched a printed label against a declared name
+
+The chunked run of `dark_sanctuary.json` (16 cells, 420s of budget, so it has to be split with `--only` substring
+runs) was counted by matching each run's `== CELL '<name>'` lines against the fixture's declared names. On long names
+the match failed: the cell RAN, its printed name did not equal the declared one, so my counter re-ran that cell on the
+next pass and reported it missing at the same time - one mismatch failing in both directions. The fix was to count
+coverage from the harness's own `== SKIP (--only filter) '<name>'` lines instead: a declared name absent from the skip
+list is a name that ran, and the skip list is generated from the same declared names, so the two cannot drift. Both
+chunked fixtures then came out clean - `core_regression` 33 of 33, `dark_sanctuary` 16 of 16, missing=[] in both.
+**What chunking costs, measured.** One cell per `--only` run costs about 12s including engine boot, against a 105s
+floor for the same fixture run whole; fitted over 33 one-cell chunk runs the boot is about 6s and each additional cell
+in the same run about 6.8s. So a chunked sweep is bounded by cells and boots rather than by the floor, and a chunk that
+dies takes one cell down with it instead of the file. Measured on the shipped harness: 33 chunk runs over
+`dark_sanctuary` (16 cells, 6 to 16s each), `core_regression` (33 cells in 15 runs) and eight smaller fixtures, every
+fixture coming out missing=[].
+
+**Rule:** a coverage count built by matching a printed label against a declared label is only as good as the two
+strings being identical; count from a list the instrument generates out of the same declaration, or make one of them
+the source of the other.
+
+## 16. The key that is legal everywhere and read by one act kind
+
+A `net_spell` cell can declare `"via": "chain"`. The `net_spell` handler (`a8315e4e:3794-3811`) reads `p`, `card`,
+`loc` and `z`, calls `CustomEffectsSpells.resolve(...)` with an empty dictionary as the extra argument, and reads no
+`via` at all. So the chain route the fixture asks for never runs, the direct resolve runs instead, it returns false, and
+the cell asserts a board that never happened. The reds in those cells are drive, not network: the act line prints
+`resolved=false, op13=0, op14=0` and the board is untouched - measured by the parent, carried here as the parent's
+measurement, not mine.
+
+The only read of `via` in the whole shipped file is `a8315e4e:4195`, inside the native_flip_summon handler, where it
+selects "ui" or "descriptor". A key that one act kind reads and the other twenty-six ignore is, for those twenty-six,
+decoration.
+
+**There is no act-key guard at all.** Not a blind spot in one: an absence of one. The phrase `UNKNOWN ACT KEY` appears
+exactly once in the shipped file, at `a8315e4e:9880`, and that line is a COMMENT describing what a registry "caught" -
+there is no `ACT_KEYS` table in the file (zero occurrences), no per-kind key list, and no emit site. So "the guard did not
+fire" was never the right way to say it: there was nothing to fire. The comment describing a guard that does not exist
+is itself the seventh instance of the rule at the top of this part - the document believed in a check the code does not
+have, and a reader who trusted that comment would stop looking.
+
+What the file does have is a SCENARIO-key guard: `KNOWN_KEYS` (`a8315e4e:192`), a single global vocabulary, checked at
+`a8315e4e:1866-1872`, which prints `!! UNKNOWN SCENARIO KEY`. That guard is real and it is the one whose two limits
+matter here:
+
+1. IT ONLY SCANS THE SCENARIO DICT. The loop is `for _k in sc:` - `sc` is the scenario dictionary, and the act is a
+   nested dictionary inside it. No key inside `sc.act` is ever checked against any vocabulary, which is exactly where an
+   act-kind-specific key lives. So `act.via` was invisible by construction, and the guard's silence is not evidence that
+   the key is read.
+2. THE VOCABULARY HAS NO PER-KIND COLUMN. Even at scenario level, membership in a global list is the only question
+   asked, so a key read by one act kind is legal for all twenty-seven and inert for the other twenty-six.
+
+Checked, so nobody has to re-derive it: `"via"` is NOT in `KNOWN_KEYS`. Declared at scenario level it would have been
+charged as an unknown key; declared inside `act`, as these fixtures do, it is never looked at. The kind-level guard is
+separate and does not help: `a8315e4e:3416` and `:374` charge an UNKNOWN ACT KIND, which is about the handler, not about
+the keys inside the act.
+
+**The consequence, said plainly.** No act-level key in any cell in this corpus has ever been validated. An act key that
+does nothing looks exactly like one that works: same silence, same green, and the only way to tell them apart has been to
+read the handler and hope.
+
+**What is being built, and what it will settle.** The merge lane is building the read map - every distinct act key
+against the act kinds whose handlers read it, extracted from the source, no runs - and then auditing every cell's keys
+against it. That audit settles, for the whole corpus at once, which act-level declarations are live and which are
+decoration: it will name each inert key, the cells that declare it, and the act kind that ignores it. This entry is the
+reason the map exists, and the map is the thing that closes it.
+
+**Rule.** A key vocabulary that is global cannot say "this act kind reads this key". The check has to be a read map -
+key to the act kinds that read it - built from the same source that reads them, or the guard will keep passing keys the
+cell's own act can never consume. This is the sixth instance of the rule at the top of this part: two places that must
+agree about a name, and one of them was never asked.
+
+## 17. A window that opens after the answer pass, and the one route that does reach it
+
+The harness answers prompts two ways, and the difference decides whether a mid-resolution window can be answered at all.
+
+**The declared-answer route runs once, after the act.** `_pump_choices` (`a8315e4e:10080`) is called once from
+`_check_expect` (`:10300`), after the act has returned. It reads `answers` and `list_picks` (and `declare_picks` for its
+loop), and it can only answer a window that is already open when it looks. `prompt_pick` is not in that pass at all: it
+is a hook installed on the prompt surface before the act (`:3128`, `:3248`), so it answers a prompt raised during the
+act and never one raised after it. Neither can answer a window the resolution opens once the act has returned.
+
+**The drive route answers as it goes.** `_drive_auto` (`:3950`, and the same call at `:4073`, `:4206`, `:4263`) runs the
+declared number of frames and answers whatever dialog opens during them, and prints what it met (`:8031`, `DRIVE %d
+frames, dialog answer %d`). A window raised mid-resolution is reachable this way, and it is the only route here that can
+reach one. Any count from 1 up reaches it: the ship lane ran a ladder on `leg7t_3513_equip_second_row_yours`, drive at 1,
+2, 4, 10, 20, 40, 80 and 400 frames, and every one of them is GREEN with 8 asserts, while drive absent gives `EFFECT
+STALLED`. So 1 is the floor, and 400 was the first number tried rather than a threshold.
+
+**Which is why a tight count is the honest one, for every drive cell in the corpus.** A large count answers whatever
+opens during those frames, including a prompt that should have blocked the effect. The cell then passes because the
+driver was patient, not because the card behaved, and it cannot fail for the right reason. The count wants to be as
+small as the card's own number of prompts allows: the committed count on the cell above is 4, tight against a floor of
+1 with a small margin, because that card opens exactly one prompt.
+
+**The two guards disagree about `allow_open_prompt`.** The end-of-scenario check reads it (`:2010`) and stays quiet when
+the cell declares the open prompt as the thing under test. `_judge_stall` (`:10268`), which runs ten lines after the
+answer pass (`:10310`) on a stall armed during resolution (`:8037-8042`), does not read it and charges `EFFECT STALLED`
+anyway. That part survives every version of this finding: one key, two guards, one of them never asks.
+
+**Evidence.** The cell-level facts are the ship lane's, and I did not reproduce them: `legfam_7def` is not in my corpus
+copy (searched every branch in my clone, no hit). As written, two of its cells declare `prompt_pick` `"(yours)"` and
+`"(opponent's)"` and declare `allow_open_prompt`; the label matches, `PROMPT OPTIONS OK` prints, and the cell is charged
+`EFFECT STALLED` with an undeclared guard, because the prompt opened after the answer pass had run. The same lane then
+measured the repair: `drive:400` printed `DRIVE 400 frames, dialog answer 1` and the cell went GREEN with 8 asserts, the
+ladder above showed the count was never the constraint, and at `drive:4` both cells are GREEN with 8 and 6 asserts.
+`legfam_7def` is 11 of 11 and is no longer a fixture-defect note in anyone's report. The mechanism above is mine, read
+on `a8315e4e`.
+
+**Why it looked trustworthy.** Three lines that each read as a check and none of which is a check that an answer was
+delivered: the label matched, the options were printed and compared, and the fixture declared the open prompt. The
+person who wrote the fixture did the reasonable thing, which was to declare the prompt.
+
+**What it costs, stated correctly.** The cells measured nothing as they stood. That was a fixture defect with a known
+repair, not a card that cannot be measured and not a defect in the card. Read the other way, as "the effect stalls", it
+sends the next person into the card's code for a limit of the cell. And the repair has its own trap in the other
+direction: a drive count large enough to answer anything will hide a prompt that should have stopped the effect.
+
+**What closes it.** The drive route is measured, on the cell above and across the ladder. The other route the harness's
+own message names, `answers`/`list_picks` applied at the window, is untried, and a key that is legal and unread
+(`:192`, entry 16) is silent in the same way a working key is, so it is not worth guessing at.
+
+**Rule.** An instrument with two answer routes has to say which one a cell needs, and the route that waits has to be
+counted, not maximised: a drive that answers everything cannot tell a card that asked from a card that never did.
+
+## 18. The key that wipes whatever dialog happens to be open
+
+`clear_engine_dialog` is a per-cell opt-in key (`a8315e4e:192`). At all three of its sites (`:6526`, `:7268`, `:7972`)
+the condition is the same, and it is the whole check: a dialog is open, and the dict has no `custom_yes`. Then
+`duel.dialog_open = {}`. Nothing compares the dialog's type, its msg id or `response_prompt` - the three fields that
+would say whether the open dialog is the engine's opening-phase message, which the comment at `:7972` says the key
+exists to clear, or the card's own question, which it must not touch.
+
+The comment at `:7271` states the assumption out loud: "A dialog carrying custom_yes is a card's own prompt and is never
+cleared - only the engine's." So the key's identity test is one field, and everything not marked `custom_yes` is treated
+as the engine's. I have not verified that every card prompt carries `custom_yes`, and until someone does, that is an
+assumption holding up a clear that deletes whatever it finds.
+
+**What that costs.** A cell that declares the key while the card's prompt is open has the prompt wiped. The cell then
+measures the board after a question nobody answered, and nothing downstream reports it: no PROMPT LEFT OPEN, no EFFECT
+STALLED, no guard, because the prompt is gone. That is a false green built into the instrument, and it is the same shape
+as entry 16, one step worse: there the key was unread, here the key reads and destroys.
+
+**And on one route it does nothing at all.** `clear_engine_dialog` is in `ATTACK_DECLARE_UNREAD` (`:199`, checked at
+`:434`), so on the attack-declare path a cell that declares it is not cleared: the cell believes the engine's message is
+gone and measures a board where it is still open.
+
+**What it is not, and this matters for the fix.** This is the old per-cell key. It is not the harness-level setup clear,
+which is a different mechanism and is not in `a8315e4e` at all. That clear landed on build-100 as `4eeab60f` (12,877
+lines): it fires once, after `apply_scenario` and the setup idle and before any act dispatches, and it clears only
+`type 1` / `msg 204` / `response_prompt true`, never a dialog carrying `custom_yes`. The ship lane reports it proven both
+ways, seven cells green with `setup_clears+1` each and a cell whose prompt is open after the act staying RED with
+`setup_clears+0`. I have not read `4eeab60f` (it is not in my clone), so that half of the sentence is their measurement
+and not mine. The distinction is the finding: the key was the blindfold, and the conditioned harness clear is the fix.
+
+**Evidence that the key is wrong in practice.** The sweep lane reverted its own use of `clear_engine_dialog` for exactly
+this reason, and the replacement was the conditioned clear above.
+
+**Rule, the eighth instance.** A key that states its purpose, with a check that cannot tell the thing it names from the
+thing it must not touch, is not a guard. Where the decision depends on which dialog is open, the dialog's identity has
+to be part of the test: read `type`, `msg` and `response_prompt`, and leave anything that does not match.
+
+## 19. The answer that is given to a button that is not there
+
+The cell is `ss_hand_pick_no_cancel_offered` in `cancel_pile_gates.json`. It declares `prompt_cancel: true` with
+`expect_cancel_offered: false`, and it expects `p0.grave.has:335` true and `336` false. The log shows this, 584 times:
+
+```
+PROMPT opt Choose a card mode=list
+PROMPT options: ["Dark Hole", "Raigeki"]
+CANCEL offered=false as expected
+PROMPT answered CANCEL
+```
+
+The answer rule is at `a8315e4e:3206` (Core) and `:3289` (Joey): if the cell declares `prompt_cancel`, print `PROMPT
+answered CANCEL` and return the no-answer. It never tests whether a cancel was offered, although `offered_c` was computed
+two lines above and printed as matching the cell's own declaration. So the cell's claim is satisfied - `offered=false as
+expected` - and the answer is given to a button the window does not have. The window reopens, the pump answers again, and
+the loop runs until the cell's budget ends; the expects then fail and the cell reads as a card defect.
+
+**The cell's own name is the correct reading.** It says what should happen: 2932's text has no "You can" at the cost
+pick, the one-of menu was the optional decision, so the hand list offers no declining Cancel, and closing it pays the
+first spell. The right answer is to close the list with the option the cell names, not to press a Cancel that is not
+there.
+
+**The loop is why nobody noticed.** The cell does not fail at the answer, where the defect is; it fails at the expects,
+after 584 repetitions, with the run's time budget spent. A reader looking at the verdict sees a card that did not pay its
+cost, which is what a real card defect would look like. The instrument's own line says the opposite of what it did.
+
+**The count.** 1 of the 157 cells measured in this sweep, and the only one of the 14 unlabelled reds where the verdict
+changed rather than the label: it is an instrument defect wearing a card defect's clothes. It is the most consequential
+of the three entries tonight for that reason, because the other two cost coverage and this one costs a card its name.
+
+**Rule.** An answer rule has to test that the answer exists before giving it, and a claim that the option was absent must
+never sit next to an answer that assumes it is there. A satisfied claim and a wrong answer can live in the same two
+lines.
+
+## 20. The capture layer that held nothing, and the blank check it passed
+
+The summon lane's visual rig measured the wrong layer. The real duel screen is `replay_viewer` plus `normal_duel`, and its
+per-frame `_redraw()` builds a `_board` layer that draws every card in `table.field` at `DuelGeometry.zone(p, z)`. That is
+the layer a player sees between animations. The rig's SubViewport held only `duel_presentation`, so a frame with no effect
+was flat clear colour and the per-zone baseline it diffed against was itself a flat frame: "the card is not drawn" and
+"nothing is drawn" were indistinguishable.
+
+The lane then mounted the field terrain the way `replay_viewer` does it - constructed, then `reset(duel, game)`, then
+`refresh(duel, game, visual_tick)` every frame - and the frame numbers were identical before and after. That is the
+sentence to keep, because it separates "the rig was wrong" from "the rig was wrong and the product is fine": the terrain
+layer was cosmetic and nothing more, and the defect was real rather than an artifact of the fix. Harness
+`game/tests/summon_shot/summon_shot.gd`, md5 `1a1841a534b6692cbbb35cf6af9854d2`, measured on sha `eb9bc8da` on build-100,
+local, 70 frames per case. The measurement is the lane's; I did not run that rig.
+
+**What it invalidates.** The lane reports that every blank verdict it produced tonight is now untested against the real
+screen, and it is marking them that way. Any blank-frame verdict inherited from that lane is UNMEASURED: not red, and
+not green.
+
+**The detection, which is the part worth copying.** Hide the drawing node for one frame and compare. If that produces the
+same flat image as the "empty board" baseline, the baseline contains nothing it claims to contain. It is a one-frame
+check any capture-and-diff cell can run, and it does not need the card under test.
+
+**Why a diff can never catch it.** A rig that renders nothing produces a perfectly stable baseline, so the diff is
+satisfied by construction. The check has to assert on the scene, not on the pixels, which is why a per-cell "the field
+node exists and drew" assertion is the right shape: untried here, and a proposal for the merge lane rather than something
+I built.
+
+**Rule, the ninth instance.** A check that compares two things must first prove that either of them contains the thing
+being judged. Where a capture can produce nothing, nothing has to be a failure and never a baseline.
+
+## 21. The probe that is green because the bug is present
+
+`probe_ep_busy_dialog.json` on build-100 `975469a1`, harness md5 `4eeab60f`. Its cell B is a Yubel End Phase board with an
+engine dialog up, and it asserts that nothing happens. It is green on the tip, and the tip is broken: with a dialog up,
+the question is declined for the player and Yubel neither tributes nor is destroyed. The cell is not wrong. It measures
+the current behaviour and pins it. The danger is that a reader takes green for healthy.
+
+The lane that found it wrote the counterpart cell, which asserts the fix. That cell is red on the tip and green with the
+defer patch. Together the two say which side of the change a tree is on, and the pair is the artefact worth keeping.
+
+**The class.** A probe whose expects were written from observed output rather than from intended behaviour. It pins
+whatever the tree does today, so it passes while the bug is present and fails when the bug is fixed. That is the inverse
+of a false green, and it is not a defect in the cell: the defect is in reading the green.
+
+**Guidance.** A probe that pins current broken behaviour needs a sibling that asserts the intended behaviour, or a name
+that says which side it is on. Neither is optional if a green from that cell is going to be read by someone who was not
+there when it was written.
+
+**Rule, the tenth instance.** A test that records what happens is a witness, not a guard. Where both are wanted, the
+record and the requirement have to be separate cells, and the record's name has to say which it is.
+
+## 22. The cell that never asked, on a path that answers for it
+
+The shape: an act that takes a pump path - `block_screen` or `drive`, where resolution stops and the harness answers for the
+player - and a cell that declares no window entry at all. The pump answers whatever opens, so the card's question is
+resolved without the cell ever naming an answer, and the cell cannot fail on that question because it never asked one.
+
+**The count.** Measured on work-2639-product, 652 fixture files and 3,118 scenarios: 28 cells sit on a pump path. 13
+declare no window entry at all, 12 declare exactly one entry (so a second window stops there and the cell is silent about
+it), and 3 declare two or more. None of the 28 mentions a second window in its note, and none sets `allow_open_prompt`.
+
+**The same count on my tree, which is a different tree.** build-100 at `a8315e4e`, 645 fixture files and 3,103 scenarios,
+same predicate: 27 cells on a pump path, 11 with no window entry, 13 with exactly one, 3 with two or more. The named
+overlap is real - `dark_sanctuary` cells 7 and 8, `ha_b1_joey`'s Wrath of Neos cell and `horus_batch` cell 9 are in my 11
+- and the two lists differ elsewhere because the trees differ. Neither count corrects the other, and the difference is
+itself the evidence that this is a class spread across the corpus rather than a handful of files.
+
+**The reproduction, which is what makes it a class rather than a count.** `ask_defer_2532` with its answers removed is a
+`block_screen` cell with no declared entry. It goes green on the plain base, with 2532 still in the grave and no monster
+summoned, because the pump auto-declined. A green that means "nobody was asked".
+
+**Why it belongs beside the rest of this document.** Every other entry is an instrument that answered a question it was
+not asked, or failed to ask one it was. This one is a cell whose green is produced by the absence of a question, on a
+path where the instrument is built to answer without being told what to answer. It cannot be seen in the verdict, only in
+the cell.
+
+**The pump route does exist, and not on the trees that were searched.** The act kind is `pump_optional`, declared in
+`ACT_KINDS` at `duel_harness.gd:89` and implemented at `:5840`, and it drains `state["optional_prompts"]` frame by frame
+the way the product does. It has 0 hits on build-100, on origin/build-100 and on record-only-harness, and 2 hits on
+merge/harness-union and the recut HEAD, because it came in through the union merge: 975469a1 and work-2639-product are
+pre-union and a grep of them could not have found it. On build-100 the queue itself exists (`optional_prompts` appears 9
+times) but nothing pumps it by that name.
+
+**What the drive path can and cannot tell you on build-100.** A cell can be observed without touching the harness by
+copying it into a scratch fixture with `dbg_eng: true`. For `dark_sanctuary` cell 7 that prints the line the finding
+needs:
+
+```
+DRIVE 400 frames, dialog answer 1
+  AUTO_DLG f0 { "type": 0, "msg": 22, "subs": [], "buttons": 0, "default": -1 } -> 1
+```
+
+The dialog the drive answered was `msg 22`, the engine's own turn/phase message. The same probe on `horus_batch` cell 9
+(`H3405 Exxod Fires of Rage`, `drive: 40`, `dlg_ans: 1`) answers a different engine dialog, and the same one this document
+has now met three times:
+
+```
+DRIVE 40 frames, dialog answer 1
+  AUTO_DLG f0 { "type": 1, "msg": 204, "subs": [{ "prefix_break": true }], "buttons": 2, "default": -1, "response_prompt": true } -> 1
+```
+
+Both cells are GREEN, with 2 and 3 asserts. So the answer a cell declares is spent on the engine's own message, the card is
+never asked, and the cell still reports a verdict about the card. `msg 204` here, in `leg7`'s 3513 cells and in `2660`
+Exodia is the same dialog, which is why the conditioned setup clear in the harness-level fix is worth having and why the
+per-cell key in entry 18 was the wrong tool for it. So that cell's `dlg_ans: 1` was spent on
+the engine's message and the card was never asked anything: the entry looks like an answer and the answer went somewhere
+else. On build-100 the drive prints only that it answered, not what a later window asked, which is why the dynamic
+second-window count needs the union tree's `queued_before`/`queued_after` counters and cannot be had from here.
+
+**What closes it, and it needs no new route.** Declaring the entry in each of those cells turns it from auto-answered into
+measured, and that can start now rather than waiting on a harness change. If a cell goes red once it declares an answer,
+that is a product defect surfacing: it belongs to whoever owns the product with the cell id attached, and not to the
+fixture, and not to a quiet edit that restores the green.
+
+**Rule, the eleventh instance.** Where the instrument can answer on the cell's behalf, the cell's silence is not a pass.
+A cell that cannot fail on the question it exists to ask is measuring the instrument's default.
+
+## 23. The anchor that matched the wrong occurrence, twice, and only once out loud
+
+Two patch tools tonight inserted into the wrong place, both because the anchor string also occurred somewhere it should
+not have.
+
+1. Inserting an id into `const IDS: Array[int] = [` anchored on the closing bracket, searched from the start of the line.
+It matched the `]` of the type annotation `[int]` and put the id inside the declaration. The class failed to parse and
+every dependent script cascaded with "Could not resolve class".
+2. Inserting a row into `extra_cards.json` anchored on `  },\n` after a row's start. That matched the close of the row's
+nested `names` object, and the row landed inside another row.
+
+The fix is not a longer string on its own: anchor on a longer unique string, assert the replacement happened exactly once,
+and then assert the shape the file must have afterwards - the IDS tail ends with the id and then a closing bracket, the
+rows array ends with the new row and then `]`.
+
+**The half worth keeping.** The GDScript one failed loudly because it was GDScript: a parse error stops everything that
+loads it. The JSON one compiled nothing, so a row that no card ever reads would have shipped. Same defect, and only one of
+them told anybody. A patch tool that edits a data file has no compiler behind it, so the shape assertion is the compiler.
+
+**Rule, the twelfth instance.** Where a tool edits text by anchor, the anchor has to be unique, the replacement has to be
+counted, and the result has to be checked against the shape the file must have. An edit that cannot say how many times it
+matched is not an edit, it is a hope.
+
+## 24. Three ways to answer a custom dialog, and only one of them measures it
+
+A custom dialog - a card's own question, or an engine dialog the effect raised - has one live answer key: `answers: [N]`,
+the index of the button to press. Two neighbouring keys look like they do the same thing.
+
+- `prompt_pick` is for list windows: it matches a printed option label. Used against a custom dialog it resolves the
+effect, but it puts the cell in the SYNTHETIC QUESTION set (`a8315e4e:2289` names `prompt_pick`, `prompt_picks`,
+`pile_picks` and `net_picks` as the keys whose answers came from the fixture), so the cell is flagged as one that proves
+what the client does with an answer rather than what the card asks.
+- `confirm_answers` answers the dialog with 0. On a custom dialog that leaves the effect unresolved: the cell has a
+dialog answer and no resolution, which reads exactly like a card that did nothing. (That half is the investigating lane's
+measurement, not mine.)
+- `answers: [N]` is the one that presses a button and lets the effect resolve.
+
+**What that costs.** A cell that answers a custom dialog with either of the other two is falsely flagged or falsely
+green, and in both cases the fault is the key, not the card. It sits beside entry 17's headless green for the same
+reason: the cell's verdict depends on a mechanism the cell never named.
+
+**Rule, the thirteenth instance.** Where a window has one live answer route, the other keys that look like answers must
+either refuse loudly or be documented as something else. A key that silently means "fixture supplied this" is not an
+answer, and a key that answers a different window than the one that opened is not an answer either.
+
+## Provenance: how many entries above rest on a board this pack cannot name
+
+Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
+min 1924, max 3696. The base-game table 0..1923 is entirely absent, so every id below 1924 is a card the engine cannot
+name. Corpus-wide the census counts 1359 of 3077 declared cells with at least one unnamed id and 339 cells whose every
+declared id is unnamed, and two independent methods agree on those numbers exactly.
+
+The rule that follows: an answer key derived from a cell whose cards the engine calls UNKNOWN is not an answer key,
+whatever the cell asserted. Such a cell is UNMEASURED, not evidence - and that includes evidence that a guard is
+missing.
+
+Applied to this document, with the declared-id extraction read from the fixtures' own card/id keys and checked against
+the pack: 32 entries, 11 of which name a fixture file.
+
+- ONE entry rests on a cell whose declared ids are ALL unnamed: entry 18 of the first catalogue, "The flip monster that
+  lived in a field nothing reads", whose evidence is `traps_native_flip_sep.json` (ids 7 and 540, both unnamed). It
+  proves nothing about a card on this pack. The mechanism it describes can be re-read in the harness source, but the
+  instance is unmeasured.
+- ONE entry rests on a cell where the ids that CARRY the claim are unnamed: section 13 below. `ab2769`'s AB3, AB4 and
+  AB5 declare attacker 1411 and defender 81, and both are unnamed on this pack; the file also declares 2769, which is
+  named. So the cells are mixed, and the two cards the claim is about are exactly the unnamed ones. The finding in
+  section 13 is a reading of the harness's own call sites and stands as a code finding; its ab2769 instance must be
+  quoted with that provenance attached.
+- TWO entries name only fixtures whose ids all resolve: entry 2 (four probe files) and section 12
+  (`leg_loh_joey.json`, 2 named, 0 unnamed). Section 14's `chick.json` also resolves (1 named, 0 unnamed), though the
+  other eight files it names are mixed.
+- FIVE more, now checked card by card against the ids each claim actually runs through. Two of them are affected and
+  three are clean:
+  - entry 1, `p2529_settrap_picker.json`: the claim is about card 2529's set-Trap action and its picker, and 2529 is
+    NAMED. The unnamed id in those cells is 37, the picker's target, which the claim does not turn on. CLEAN.
+  - entry 3, `flip_1048_1521.json` and `zzdr_flip_1048_1521.json`: the claim is about the FLIP effects of 1048 (The
+    Stern Mystic) and 1521 (Tornado Bird), and BOTH are UNNAMED. The named ids in those cells, 2971 and 2859, are the
+    Spell/Traps the flips act on, not the flipping monsters. So the entry's instance is made of cards the engine cannot
+    name: AFFECTED, the same class as entry 18.
+  - entry 4, `p20_flip_c.json`: the cell the claim rests on is 265 (Princess of Tsurugi) and 265 is UNNAMED; the other
+    four cells in that file (3059, 2923, 3065) are named and do not carry the claim. AFFECTED in the cell that matters.
+  - entry 18's `p20_flip_summon.json`: the flip-summon instance is card 500 (Man-Eater Bug) destroying 37, and both are
+    UNNAMED; 2842 and 2933, the named ids in that file, belong to the other two cells. AFFECTED.
+  - section 11: its subject is the check itself, a source reading of the harness, and the fixture it used for
+    calibration was `ab2769`, whose claim-carrying ids 81 and 1411 are unnamed. The finding stands as a reading of the
+    check; the calibration cell is the same one section 13 has to carry.
+  - section 14: the nine files are the census's reject list, and the claims are readings of the validator and the
+    census, so provenance changes nothing there. Four of the nine do carry unnamed claim ids, worth naming because the
+    repair lane will touch them: `probe_1059_share_the_pain.json` (1059 Share the Pain, unnamed), `ss_prims.json` cell A
+    (ids 40, 64, 81, 556, 1002, all unnamed), `native_st_overblock.json` (500 Man-Eater Bug, unnamed), and
+    `native_dh_2576.json` (335, the DH card, unnamed; 2576, 2677 and 2780 are named).
+- TWO entries name files that are not in this tree at all: entry 5 (`route_fgate_two.json`) and section 10
+  (`ids_census_scope.json`). Their provenance is a tree I do not have.
+
+The number that matters for a rebuilt pack: of the 11 entries that name a fixture, FOUR rest on cells whose
+claim-carrying ids the pack cannot name - entry 3, entry 4, entry 18 (wholly unnamed) and section 13 - and section 11's
+calibration cell is the same unnamed board. Two are clean (entry 2, section 12), entry 1 is clean once its claim ids are
+separated from its filler, section 14's claims are code readings over files four of which carry unnamed ids, and two
+entries name files not in this tree. The other 21 entries name no fixture and their provenance is the source read, not a
+cell.
 
 ## Not reviewed
 
