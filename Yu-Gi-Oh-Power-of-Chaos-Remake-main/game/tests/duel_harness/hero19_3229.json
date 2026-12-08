@@ -1,0 +1,137 @@
+{
+ "scenarios": [
+  {
+   "name": "3229 Heroic Challenger - Assault Halberd: Special Summon from the hand while the opponent controls a monster and I control none (route: can_special_summon + special_summon, hand SS), pinned by card id",
+   "field": [
+    [],
+    [{"card": 2555, "zone": 0, "c": 0}]
+   ],
+   "hand": [
+    [3229],
+    []
+   ],
+   "deck_top": [
+    [1003],
+    []
+   ],
+   "act": {"p": 0, "card": 3229, "loc": "hand", "kind": "special_summon"},
+   "expect_can": true,
+   "expect": {
+    "p0.field.0": 3229,
+    "p0.hand.has:3229": false
+   }
+  },
+  {
+   "name": "3229 RED-BEFORE (expect_fail): the opponent controls NOTHING, so the state condition fails and Assault Halberd stays in the hand",
+   "field": [
+    [],
+    []
+   ],
+   "hand": [
+    [3229],
+    []
+   ],
+   "deck_top": [
+    [1003],
+    []
+   ],
+   "act": {"p": 0, "card": 3229, "loc": "hand", "kind": "special_summon"},
+   "expect_can": false,
+   "expect": {
+    "p0.field.0": 3229
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3229 RED-BEFORE (expect_fail): the opponent controls a monster but so do I, so the condition fails and Assault Halberd stays in the hand",
+   "field": [
+    [{"card": 2556, "zone": 0, "c": 0}],
+    [{"card": 2555, "zone": 0, "c": 0}]
+   ],
+   "hand": [
+    [3229],
+    []
+   ],
+   "deck_top": [
+    [1003],
+    []
+   ],
+   "act": {"p": 0, "card": 3229, "loc": "hand", "kind": "special_summon"},
+   "expect_can": false,
+   "expect": {
+    "p0.field.1": 3229
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "3229 Heroic Challenger - Assault Halberd: attacks a Defense Position monster (ATK 1800 vs DEF 800) for piercing battle damage, and the battle damage adds 1 Heroic card (Heroic Envoy 3185) from the Deck (routes: has_pierce + on_battle_damage)",
+   "field": [
+    [{"card": 3229, "zone": 0, "c": 0}],
+    [{"card": 2555, "zone": 0, "c": 1}]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [3185, 1003],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3229,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 24,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "list_picks": [0],
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.lp": 7000,
+    "p1.field.0": 0,
+    "p0.hand.has:3185": true
+   }
+  },
+  {
+   "name": "3229 RED-BEFORE (expect_fail): the same attack into DEF 2500 (Blue-Eyes) deals no battle damage, so neither the piercing damage nor the add happens",
+   "field": [
+    [{"card": 3229, "zone": 0, "c": 0}],
+    [{"card": 2000, "zone": 0, "c": 1}]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "deck_top": [
+    [3185, 1003],
+    []
+   ],
+   "act": {
+    "kind": "ai_battle",
+    "p": 0,
+    "card": 3229,
+    "loc": "field",
+    "z": 0,
+    "turn_p": 0,
+    "bp": true,
+    "frames": 24,
+    "every": 1,
+    "dlg": true,
+    "dlg_ans": 1
+   },
+   "list_picks": [0],
+   "allow_open_prompt": true,
+   "expect": {
+    "p1.lp": 7000,
+    "p0.hand.has:3185": true
+   },
+   "expect_fail": true
+  }
+ ]
+}

@@ -77,7 +77,8 @@ const IDS: Array[int] = [
 	3256,
 	3653, 3657, 3660,
 	3662,
-]
+	3239,
+	3229]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089, 3259]
 const UNION_PAIR_IDS := {
@@ -434,6 +435,26 @@ static func _controls_no_monsters(duel, p: int) -> bool:
 	return true
 
 
+## Heroic Challenger - Morning Star (3239): face-up Warriors you control.
+static func _morning_star_warriors(duel, p: int) -> int:
+	var n := 0
+	for z in 5:
+		if CustomDuelOps.zone_idx(duel, p, z) != 0 and CustomDuelOps.is_face_up(duel, p, z) \
+				and CustomDuelOps.ctype(duel, CustomDuelOps.zone_idx(duel, p, z)) == 15:
+			n += 1
+	return n
+
+
+## Heroic Challenger - Assault Halberd (3229): monsters a side controls. A Set monster is still a monster, so
+## only an occupied zone matters here, not the position.
+static func _assault_side_monsters(duel, p: int) -> int:
+	var n := 0
+	for z in 5:
+		if CustomDuelOps.zone_idx(duel, p & 1, z) != 0:
+			n += 1
+	return n
+
+
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
 	if cid == 3625:
@@ -506,6 +527,16 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			if loc != CustomDuelOps.LOC_HAND:
 				return false
 			return _nw_materials(duel, p).size() == 2
+		3239: # Heroic Challenger - Morning Star: Special Summon this card from your hand while you control 2+ Warriors
+			# Clause 3 is NOT implemented: "If this card is in your GY and your LP are 500 or less: You can Special Summon
+			# this card, but negate its effects" needs a per-card negated-effects state this tree does not carry. That is the
+			# same missing primitive as 3251's Extra Deck restriction: whoever builds it unlocks both, so do not rediscover
+			# it per card. Named gap, not an assumption: no cell claims it.
+			return loc == CustomDuelOps.LOC_HAND and _morning_star_warriors(duel, p) >= 2
+		3229: # Heroic Challenger - Assault Halberd: from the hand while the opponent controls a monster and you control none
+			return loc == CustomDuelOps.LOC_HAND \
+				and _assault_side_monsters(duel, 1 - p) >= 1 and _assault_side_monsters(duel, p) == 0 \
+				and CustomDuelOps.can_hopt(duel, p, 3229)
 		3028: # Guardian Grarl: only card in hand
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 1
 		3085: # Fenrir: banish 2 WATER monsters from GY
@@ -527,6 +558,18 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if cands.size() > 1 and _alt_black_ask(duel, p, cid, loc, slot, cands, 0):
 				return -1
 			return _alt_black_finish(duel, p, cid, loc, slot, _alt_black_tribute(duel, p, slot))
+		3239: # Heroic Challenger - Morning Star
+			var ms_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if ms_z >= 0:
+				on_summon_or_flip(duel, p, ms_z, cid, "special")
+			return ms_z
+		3229: # Heroic Challenger - Assault Halberd: "You can only Special Summon this card this way once per turn",
+			# so the once-per-turn is on this route only and is marked as the summon happens.
+			CustomDuelOps.mark_hopt(duel, p, 3229)
+			var ah_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+			if ah_z >= 0:
+				on_summon_or_flip(duel, p, ah_z, cid, "special")
+			return ah_z
 		2833:
 			var dz = CustomDuelOps.find_zone_of_id(duel, p, 2884, true)
 			CustomDuelOps.tribute_zone(duel, p, dz)
@@ -1338,6 +1381,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 	var t = CustomDuelOps.turn_number(duel)
 	var zf = CustomDuelOps.zflags(duel, p, z)
 	CustomDuelOps.set_zflag_net(duel, p, z, "summoned_turn", t)
+	if cid == 3239 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3239):
+		# Heroic Challenger - Morning Star: "If this card is Normal or Special Summoned: You can add 1 "Heroic"
+		# Spell/Trap from your Deck to your hand." The Heroic S/T in the pool are Heroic Envoy (3185) and Heroic
+		# Chance (3659); the pick is the player's through the list window. A Deck with neither does nothing.
+		var ms_pred := func(d, idx, _s) -> bool: return CustomDuelOps.raw_id(d, idx) in [3185, 3659]
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, ms_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3239, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3239)
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_DECK, ms_pred, true, func(ms_i: int) -> void:
+					if ms_i >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ms_i)
+						CustomDuelOps.shuffle_deck(duel, p)))
 	if cid == 3257 and (kind == "normal" or kind == "special" or kind == "tribute") and CustomDuelOps.can_hopt(duel, p, 3257):
 		# Vision HERO Gravito, clause 1 only: "If this card is Normal or Special Summoned: You can target 1 of your
 		# banished "HERO" monsters; add it to your hand."
@@ -2054,6 +2109,17 @@ static func on_battle_damage(duel, dmg_p: int, dmg_z: int, opp_p: int, amount: i
 	var cid = CustomDuelOps.zone_id(duel, dmg_p, dmg_z)
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		3229: # Heroic Challenger - Assault Halberd: "When this card inflicts battle damage to your opponent: You can
+			# add 1 "Heroic" card from your Deck to your hand." Any Heroic card, monster or Spell/Trap, so the predicate is
+			# the printed name; the pick is the player's through the list window.
+			if not CustomDuelOps.is_skill_drain_active(duel):
+				var ah_pred := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "heroic")
+				if CustomDuelOps.choose_pile_card(duel, dmg_p, CustomDuelOps.LOC_DECK, ah_pred, true) >= 0:
+					CustomDuelOps.optional_effect(duel, dmg_p, 3229, func() -> void:
+						CustomDuelOps.choose_pile_then(duel, dmg_p, CustomDuelOps.LOC_DECK, ah_pred, true, func(ah_i: int) -> void:
+							if ah_i >= 0:
+								CustomDuelOps.add_from_pile_to_hand(duel, dmg_p, CustomDuelOps.LOC_DECK, ah_i)
+								CustomDuelOps.shuffle_deck(duel, dmg_p)))
 		3270: # Elemental HERO Ice Edge: direct-attack battle damage -> destroy 1 Set card in the opponent's S/T zone
 			if is_direct and not CustomDuelOps.is_skill_drain_active(duel):
 				var ie_flt := func(d, pl, zz, idx) -> bool:
@@ -3507,7 +3573,7 @@ static func has_pierce(duel, p: int, z: int, cid: int) -> bool:
 	# Pitch-Dark Dragon (2939) and Koitsu (2959): the equipped monster inflicts piercing damage.
 	if CustomDuelOps.union_equipped_to(duel, p, z, 2939) or CustomDuelOps.union_equipped_to(duel, p, z, 2959):
 		return true
-	return cid in [2857, 2994, 3027, 3149, 3151, 3184, 3653, 3654, 3613] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
+	return cid in [2857, 2994, 3027, 3149, 3151, 3184, 3229, 3653, 3654, 3613] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
 
 
 static func max_attacks(duel, p: int, z: int, cid: int) -> int:
