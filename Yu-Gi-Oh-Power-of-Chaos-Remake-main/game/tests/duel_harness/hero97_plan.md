@@ -497,3 +497,11 @@ refused:
 
 The first one is the one under suspicion: `zone_idx` is an engine card index, and if a real card can carry index 0
 then the guard refuses to banish it from every effect in the game.
+
+### 12d. The clear cell does not need a battle
+
+Read from banish_zone itself: it ends with `CustomEffectsMonsters2.on_left_field(duel, p, left_cid)` before returning
+true. So a banish IS a leave for the sweep's purposes. Attempt 3 should therefore write the clear cell as: grant the
+marker on a Fiend (by activating 3645, which is already proved to work), then have that Fiend banished by an effect the
+engine drives, and assert the marker and max_attacks are gone. That uses a path the engine already calls rather than
+forcing an attack through auto_turn, and it leaves the attacker question to a separate cell if anyone wants it.
