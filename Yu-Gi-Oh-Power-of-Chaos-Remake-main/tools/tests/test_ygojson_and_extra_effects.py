@@ -82,7 +82,10 @@ def _extract_ids(path: pathlib.Path) -> list[int]:
 	text = path.read_text(encoding="utf-8")
 	match = re.search(r"const\s+IDS[^=]*=\s*\[(.*?)\]", text, re.S)
 	assert match is not None, f"Missing const IDS in {path.name}"
-	return [int(tok) for tok in re.findall(r"\d+", match.group(1))]
+	# Strip comments first: the arrays are annotated with dates (2026-12-07) and with card
+	# ids named in prose, and reading those as entries reported phantom duplicates.
+	body = re.sub(r"#[^\n]*", "", match.group(1))
+	return [int(tok) for tok in re.findall(r"\d+", body)]
 
 
 def _extract_symbols(path: pathlib.Path) -> tuple[set[str], set[str]]:
