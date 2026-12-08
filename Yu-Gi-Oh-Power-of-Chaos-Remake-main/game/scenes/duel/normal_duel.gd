@@ -1417,34 +1417,28 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 				_duel.dialog_gone()
 			return
 		var dtype := int(_duel.dialog_open.get("type", 0))
-		if dtype in [6, 8, 9]:
+		if dtype in [8, 9]:
+			# Tipos 8 y 9 no tienen botones: la unica salida legitima es consumir los descartes
+			# (0xa16101) o las estrellas (0xa15fe1). Con la ventana abierta el motor esta parado en
+			# f540db0, asi que set_frame_input no llega a nadie: hay que llamar a la misma rutina
+			# que la ventana real llama desde su clic (duel_dialog_window.gd:413), f578be0 para el 8
+			# y f56b290 para el 9, con el cursor escrito en 0xa161a4/a8/ac.
+			var who := int(_duel.m.u32(0xa161b0)) & 1
+			var hand_n := _duel.m.u8(DuelMem.pl(who) + 2)
 			var hover := {}
-			var press := 0x200 if (_online_auto_tick & 1) == 1 else 0
-			if dtype == 6 or dtype == 8:
-				var hand_n := _duel.m.u8(DuelMem.pl(0) + 2)
-				if hand_n > 0:
-					var slot := OnlineTurnTimer.auto_hand_slot(hand_n) if dtype == 6 else ((_online_auto_tick >> 1) % hand_n)
-					hover = {"p": 0, "loc": 11, "i": slot, "card": _safe_slot_card(0, 11, slot)}
-				else:
-					var z := (_online_auto_tick >> 1) % 10
-					var loc := 0 if z < 5 else 5
-					var idx := z if z < 5 else z - 5
-					hover = {"p": 0, "loc": loc, "i": idx, "card": _safe_slot_card(0, loc, idx)}
-			else:
-				press = 0x100 if (_online_auto_tick & 1) == 1 else 0
-			for _i in range(steps):
-				if _lan:
-					Lan._poll()
-				_duel.set_frame_input(press, 0, hover, -1)
-				press = 0
-				if not _perf_engine_step():
-					_finished = true
-					break
+			if dtype == 8 and hand_n > 0:
+				var slot := (_online_auto_tick >> 1) % hand_n
+				hover = {"p": who, "loc": 11, "i": slot, "card": _safe_slot_card(who, 11, slot)}
+			var done := false
+			for _k in range(40):
+				_duel.set_frame_input(0x200, 0, hover, -1)
+				var complete: int = _duel.f578be0() if dtype == 8 else _duel.f56b290()
 				_duel.set_frame_input(0, 0, hover, -1)
-				if _collect_visual_events() or _finished:
+				if complete != 0:
+					done = true
 					break
-				if _duel.dialog_open.is_empty() or bool(_duel.dialog_open.get("closing", false)):
-					break
+			if done:
+				_answer_dialog(0)
 			_collect_events()
 			_redraw()
 			return
@@ -1462,7 +1456,7 @@ func _online_step_auto_end(steps: int, decline_only: bool) -> void:
 			else:
 				var def_val := int(_duel.dialog_open.get("default", -1))
 				ans = def_val if def_val >= 0 else 1
-		elif dtype in [4, 5, 7]:
+		elif dtype in [4, 5, 6, 7]:
 			ans = 0
 		_answer_dialog(ans)
 		return
