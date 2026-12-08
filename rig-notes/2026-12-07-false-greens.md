@@ -509,17 +509,25 @@ build-100 `6053f299`, 163 of the 3103 cells both declare a pick key (`list_picks
 population and not a count of cells that went wrong. The running count of seven does not move until cells are named that went
 wrong this way.
 
-**Two counts, two trees, and they do not compete.** On the fixture tree at build-100 `6053f299` (3103 cells), 560 cells declare
-a pick-shaped key and 163 of those also assert at least one absent or false value - the risk subset. The corpus lane, on its own
-tree (2914 cells in 581 files, 189 fewer cells), counts 364 cells declaring a pick-shaped key - 12.5% - 1296 declaring an
-answer-shaped key, and 159 declaring both. The numbers answer different questions: 364 is how many cells can fall through a pick
-at all on that tree, 163 is how many cells on this tree are in a position to pass while doing it. The gap between 560 and 364 is
-the tree difference plus the key set - this count includes `pick`, `pick_ids`, `pile_picks`, `prompt_picks` and `list_ans`
-beside `list_picks`, and that is an inference about the other count, not a reading of it. **Neither number refutes the other,
-and a later reader must not take one as a correction of the other.**
+**Two counts, two trees, and they do not compete - and the key set is now a reading rather than an inference.** On the
+fixture tree at build-100 `6053f299` (3103 cells), 560 cells declare a pick-shaped key and 163 of those also assert at least
+one absent or false value: the risk subset. The corpus lane's list is `pick-cells-772aa026.tsv`, 364 rows across 139 of its
+tree's 581 files (2914 cells), one row per cell with file, index, name, `act.kind`, `act.card` and every pick-shaped key with
+its path. It names ten forms, counted as occurrences: `prompt_pick` 151, `list_picks` 96, `prompt_pick_any` 67, `picks` 64,
+`pick` 56, `prompt_picks` 23, `declare_picks` 7, `pick_ids` 4, `discard_pick` 2, `pile_picks` 2. Re-counted from that file
+here, every one of those totals matches, and the cell counts are lower only where a single cell declares a form twice
+(`prompt_pick` in 150 cells, `list_picks` in 88). 159 of the 364 also declare an answer, so they are not purely pick-driven.
 
-The densest pick files on the lane's tree, for the record: `fd_optional_batch1` 12, `poly_multi` 12, `fd_optional_batch1_joey`
-10, `optional_cancel_group1` 10, `fd_armed_cancel` 9. The full list of 364 with file and index is pending from that lane.
+So the numbers answer different questions: 364 is how many cells can fall through a pick at all on that tree, 163 is how many
+cells on this tree are in a position to pass while doing it. The gap between 560 and 364 is the loose match first - this count
+was the substring "pick" plus `list_ans`, not ten exact keys - and the 189-cell tree difference second. Measured on build-100's
+tree with the lane's ten exact keys and a scan of every nested dictionary, 451 of the 3103 cells declare one; the remaining
+difference from 364 is the depth of the other scan, which stays an inference. **Neither number refutes the other, and a later
+reader must not take one as a correction of the other.**
+
+The densest pick files on the lane's tree, checked against the same file: `fd_optional_batch1` 12, `poly_multi` 12,
+`fd_optional_batch1_joey` 10, `optional_cancel_group1` 10, `fd_armed_cancel` 9, `cancel_group23_cost` 8, `maiden2601` 7,
+`poly_tester` 7, `wrong_card_row` 6, `fd_name_lists` 5.
 
 The lane committed two fixtures as the evidence: `poly_hero_measure_a.json` and `poly_hero_measure_b.json`, 12 cells, 11 green,
 with Electrum as a declared `expect_fail`.
