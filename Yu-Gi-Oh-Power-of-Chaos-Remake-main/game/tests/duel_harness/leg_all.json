@@ -322,13 +322,11 @@
    ],
    "phase": 2,
    "act": {
-    "kind": "attack_declare",
-    "p": 1,
-    "z": 0,
-    "dz": 0,
-    "answers": [
-     1
-    ]
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
    },
    "expect": {
     "p0.field.5": 2655
@@ -337,8 +335,8 @@
     0
    ],
    "needs_prompt": true,
-   "clear_engine_dialog": true,
-   "name": "kt_attack_declare_targeted_set_spell"
+   "name": "kt_targeted_sanct_attack_set_spell",
+   "note": "recut 2026-12-08: the attack_declare act does not read clear_engine_dialog, so the original cell could only be right by luck. Same claim measured through sanct_attack, which reaches the real dispatcher."
   },
   {
    "field": [
@@ -365,13 +363,11 @@
    ],
    "phase": 2,
    "act": {
-    "kind": "attack_declare",
-    "p": 1,
-    "z": 0,
-    "dz": 0,
-    "answers": [
-     1
-    ]
+    "kind": "sanct_attack",
+    "ap": 1,
+    "az": 0,
+    "dp": 0,
+    "dz": 0
    },
    "expect": {
     "p0.field.5": 2521
@@ -380,8 +376,8 @@
     0
    ],
    "needs_prompt": true,
-   "clear_engine_dialog": true,
-   "name": "kc_attack_declare_targeted_set_trap"
+   "name": "kc_targeted_sanct_attack_set_trap",
+   "note": "recut 2026-12-08: same reason as the kt cell; sanct_attack drives the targeted trigger through CustomCardEffects."
   },
   {
    "hand": [

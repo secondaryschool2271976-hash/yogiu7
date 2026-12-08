@@ -48,8 +48,9 @@
     0
    ],
    "needs_prompt": true,
-   "clear_engine_dialog": true,
-   "note": "act.then {p:0,z:0,can:true} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is usable after this declaration, that claim is still unwritten; it is not a passing assertion."
+   "note": "recut 2026-12-08: kept as a record. The trigger is measured in legfam_3502 (copy question opens with an Effect Monster in the GY, not without). The copy outcome itself has no single-key reader and did not occur on the sanct_attack route; see the instrument gaps in legendary_family_measured.md.",
+   "record_only": true,
+   "record_reason": "attack_declare cannot clear the engine dialog (the act does not read clear_engine_dialog), and on sanct_attack the trigger fires but the copy outcome does not occur, so the copy is an instrument gap, not a card verdict"
   },
   {
    "name": "kh_summon_trigger_no_copy_no_ignition",
