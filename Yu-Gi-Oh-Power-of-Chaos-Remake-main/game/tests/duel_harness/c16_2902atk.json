@@ -48,7 +48,8 @@
     "p0.atk.0": 2300,
     "p0.atk.1": 1500
    },
-   "allow_st_zone_monster": true
+   "allow_st_zone_monster": true,
+   "preequip_ans": 1
   },
   {
    "name": "c16_2902_ctrl_host_base_atk_no_union",
@@ -116,7 +117,8 @@
     "p0.atk.0": 2700
    },
    "allow_st_zone_monster": true,
-   "allow_no_act": true
+   "allow_no_act": true,
+   "preequip_ans": 1
   }
  ]
 }
