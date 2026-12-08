@@ -26,7 +26,7 @@ const PHASES_EN := ["Draw", "Standby", "Main 1", "Battle", "Main 2", "End"]
 const SPEEDS := [0.6, 0.3, 0.12, 0.04]
 ## Suelo del tamano de letra del recuadro de descripcion. Por debajo el arabe deja de leerse;
 ## 12 px es el escalon mas bajo que se dibuja con la fuente de la interfaz.
-const DESC_FONT_FLOOR := 12
+const DESC_FONT_FLOOR := 10
 ## Comandos del guion de los tutoriales que solo mueven el cursor o esperan: pasan rapido.
 const FAST_OPS := [0xeb, 0xec, 0xee, 0xef, 0xf0, 0xf2, 0xf3, 0xf6, 0xf9, 0xfa, 0x12]
 const MUSIC := {
