@@ -1,0 +1,188 @@
+{
+ "scenarios": [
+  {
+   "name": "SB-fixed row 0: row 0 = the 0th card from the TOP of the deck, hand must receive 3053",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1,
+     1
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3053": true,
+    "p0.hand.has:2904": false,
+    "p0.hand.has:3018": false,
+    "p0.hand.has:3047": false
+   },
+   "list_picks": [
+    0
+   ],
+   "answers": [
+    1,
+    1
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "SB-fixed row 1: row 1 = the 1th card from the TOP of the deck, hand must receive 3047",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1,
+     1
+    ],
+    "list_picks": [
+     1
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3047": true,
+    "p0.hand.has:2904": false,
+    "p0.hand.has:3018": false,
+    "p0.hand.has:3053": false
+   },
+   "list_picks": [
+    1
+   ],
+   "answers": [
+    1,
+    1
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "SB-fixed row 2: row 2 = the 2th card from the TOP of the deck, hand must receive 3018",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1,
+     1
+    ],
+    "list_picks": [
+     2
+    ]
+   },
+   "expect": {
+    "p0.hand.has:3018": true,
+    "p0.hand.has:2904": false,
+    "p0.hand.has:3047": false,
+    "p0.hand.has:3053": false
+   },
+   "list_picks": [
+    2
+   ],
+   "answers": [
+    1,
+    1
+   ],
+   "needs_prompt": true
+  },
+  {
+   "name": "SB-fixed row 3: row 3 = the 3th card from the TOP of the deck, hand must receive 2904",
+   "hand": [
+    [
+     1122
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2904,
+     3018,
+     3047,
+     3053
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 1122,
+    "loc": "hand",
+    "kind": "core_hand_action",
+    "action": 0,
+    "answers": [
+     1,
+     1
+    ],
+    "list_picks": [
+     3
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2904": true,
+    "p0.hand.has:3018": false,
+    "p0.hand.has:3047": false,
+    "p0.hand.has:3053": false
+   },
+   "list_picks": [
+    3
+   ],
+   "answers": [
+    1,
+    1
+   ],
+   "needs_prompt": true
+  }
+ ]
+}
