@@ -462,6 +462,12 @@ func send_auto_end_notice(turn_index: int) -> bool:
 	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
 	if not has_link or _remote_peer == 0 or state != State.CONNECTED:
 		return false
+	# INVARIANTE DE PROTOCOLO, no una cortesia: un cliente 6 (459 y anteriores) NO ignora un
+	# opcode de control que no conoce. _handle_game_packet cae por la cadena de if hasta
+	# received_packets += 1 y _incoming.append(packet), o sea que le entregaria 0xfe08 al motor
+	# como si fuera un paquete de juego. Lo unico que mantiene sana una partida mixta es este
+	# umbral: 459 anuncia remote_protocol 6, asi que aqui nunca se envia. Quitarlo "porque
+	# parece redundante" rompe todas las parejas mixtas.
 	if remote_protocol < 7 or turn_index <= 0:
 		return false
 	var tail := PackedByteArray()
