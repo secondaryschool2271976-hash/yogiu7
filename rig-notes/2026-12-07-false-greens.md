@@ -131,8 +131,11 @@ on `a6a2a070` (the author's numbers, carried as the author's because the landing
 reproduce them): Fusion Gate 1547 placed by one tap leaves field 1547, hand 6 to 5, grave empty;
 then Umi 333 tapped over it leaves field 333, hand 4, `grave_ids [1547]`, no dialog.
 
-**Why it looked trustworthy.** The game accepts the second placement and the first card leaves the
-field. Both facts are true of a correct replacement and of a bug that destroys the first card.
+PROVENANCE, checked 2026-12-08: the file cited above is a GAME scenario, `game/scenarios/route_fgate_two.json`, whose
+top-level keys are description, first, seed, hands, field, grave. It has no `scenarios` array, so the harness cannot load
+it as a cell file, and no harness cell for it was ever written. The numbers in this entry are the author's, carried as the
+author's, and are a reading of a game scenario rather than a harness measurement. Anyone quoting this entry should say
+so.
 
 **Rule.** Read the printed text before calling behaviour a defect.
 
@@ -425,6 +428,11 @@ the three that changes nothing in a duel.
 named for the question, and 21 rows agree with each other and with the code's own list. All of that
 is true, and none of it is connected to the duel.
 
+**PROVENANCE: the instance in this entry is UNMEASURED.** Its evidence file, `traps_native_flip_sep.json`, declares
+card ids 7 and 540 and the loaded pack names neither (the table is `extra_cards.json`, ids 1924 to 3696), so the cell's
+board is made of cards the engine calls UNKNOWN. What stands here is the source reading of the dispatch kinds and the
+row fields; the instance proves nothing about a card on this pack.
+
 **Rule.** Flip-ness is a dispatch kind the engine raises, not a property the card carries. Ask what
 the engine calls before asking what the row is called, and check a predicate's callers before
 trusting its name.
@@ -669,8 +677,15 @@ Four changes, one purpose: the census states the population it examined.
 4. `expect_ids_dead` is a number compared by `_check_num`, and a file with no IDS array is charged not_measurable
    instead of reporting dead=0.
 
-And the half that makes it real: committed fixture `ids_census_scope.json`, which runs the census over the four
-documented files and declares `expect_ids_dead: 0`, `expect_ids_unread_files: 7`, `expect_ids_unseen_ids: 50`.
+And the half that makes it real: fixture `ids_census_scope.json`, which runs the census over the four documented files
+and declares `expect_ids_dead: 0`, `expect_ids_unread_files: 7`, `expect_ids_unseen_ids: 50`.
+
+PROVENANCE, checked 2026-12-08: that fixture is NOT in the project repo at any commit. It exists in the audit fork's
+clone (`/tmp/b4u/.../tests/duel_harness/ids_census_scope.json`) and at commit `9221f533` on the audit branch, which is
+where it was written and where the numbers below were measured. So the numbers are a measurement of my patch on a tree
+the project cannot reproduce from a project commit, not a measurement of the shipped census. The section's finding - the
+path template and the named-input blindness - is a source reading of `a8315e4e` and stands on its own; the green below
+does not, and must not be quoted as though a cell behind it ran on build-100.
 
 Before (5737d926, a probe in the old array form): rc=0, CELL GREEN, asserted+1, four `dead=0` lines, no scope line.
 After (021b992b, ids_census_scope.json): rc=0, CELL GREEN asserted+3, and every run prints
@@ -888,6 +903,10 @@ So the reader is written for the shape the validator refuses. Measured: `chick.j
 as `b6b967ab` on 2026-12-02 04:43 ("tests: dialog text is checkable, and 3049's prompts name the card"), declares
 `expect_text: ["Terrorking Archfiend"]`. Run on the clean shipped tree it is refused at pre-flight: rc=2, no trailer,
 VOID, nothing measured. The cell that commit added in order to make dialog text checkable has never executed.
+
+That is a FIXTURE DEFECT, not a void run and not a cell that ran out of time: rc=2 is the harness refusing the file at
+pre-flight, and a committed fixture that cannot load counts in an inventory and proves nothing. It has been broken since
+the commit that added it.
 
 INFERENCE, labelled and not tested: if a fixture declared expect_text as a String the validator would pass it and the
 consumer's loop would iterate that String, asserting single characters as substrings. It is a shape to test, not a
