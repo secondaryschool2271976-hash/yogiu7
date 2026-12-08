@@ -3654,6 +3654,13 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
+	if str(act.get("kind", "activate")) != "ai_battle":
+		for zf0 in act.get("zflag", []):
+			CustomDuelOps.zflags(eng, _rp(eng, int(zf0["p"]), "zflag"), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
+		# SEED BEFORE THE ACT DISPATCH (moved 2026-12-08). This loop used to sit ~1700 lines below, after the
+		# end_phase_tick branch had already returned, so a tick cell's act.zflag was silently dropped and its
+		# expects read a board that was never seeded. Seeding earlier changes nothing for any cell that reached
+		# the old site: same keys, same values, written before the act body instead of after it.
 	if str(act.get("kind", "activate")) == "end_phase_tick":
 		# A HANDLER TICK, NOT A PHASE TRANSITION, and the name says so. The engine never advances from M2 into the
 		# End Phase under the frame pump (measured: engine_end printed phases_seen=[4], ep_entries=0, left_ep=false),
@@ -5378,9 +5385,6 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		return
 	for cn0 in act.get("counters", []):
 		CustomDuelOps.state(eng)["counters"]["%d:%d:%s" % [int(cn0["p"]), int(cn0["z"]), str(cn0.get("kind", "spell"))]] = int(cn0["n"])
-	if str(act.get("kind", "activate")) != "ai_battle":
-		for zf0 in act.get("zflag", []):
-			CustomDuelOps.zflags(eng, _rp(eng, int(zf0["p"]), "zflag"), int(zf0["z"]))[str(zf0["key"])] = zf0["value"]
 	if str(act.get("kind", "activate")) == "core_menu" or str(act.get("kind", "activate")) == "core_hand_action":
 		# Core only (Yugi/Kaiba): hand action mask f570450 and, for core_hand_action, the card action handler f53a400
 		# (action 0 = Normal Summon, 4 = Set, 10/11 = Special Summon ATK/DEF) like the UI after the menu pick.
