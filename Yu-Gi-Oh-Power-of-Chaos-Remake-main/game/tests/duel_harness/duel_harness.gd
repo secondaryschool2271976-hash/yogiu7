@@ -45,6 +45,8 @@ const PHASE_FIELD_NAMES := {0: "DP", 1: "SP", 2: "M1", 3: "BP", 4: "M2", 5: "EP"
 ## Every act kind this harness implements. Keep in step with the dispatcher: a kind missing here fails its cell.
 const ACT_KINDS := [
 	"activate",
+	"fmenu_zone",
+	"set_phase",
 	"end_phase_tick",
 	"pile_view",
 	"sanct_place",
@@ -2624,7 +2626,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			guard_failures += 1
 			failures += 1
 	for eak in sc_act_p.keys():
-		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs"]:
+		if str(eak).begins_with("expect") and not str(eak) in ["expect_can", "expect_activate", "expect_list", "expect_text", "expect_state", "expect_turn", "expect_phases", "expect_dialogs", "expect_mask_has", "expect_mask_not", "expect_f850"]:
 			printerr("!! HARNESS: scenario '%s' act has unread key '%s' (assertion would never run)" % [name, eak])
 			guard_failures += 1
 			failures += 1
@@ -3528,6 +3530,23 @@ func _scenario(data: String, sc: Dictionary) -> void:
 	if eng != duel:
 		p = 1 - p  # the Joey rules engine indexes players the other way round from the adapter
 	_sp["pre_act"] = Time.get_ticks_msec()
+	# PHASE AS A PRECONDITION (2026-12-08). Eight act kinds already write the phase register inside their own drive
+	# (fmenu, fmenu_zone, core_hand_action, set_activate_probe, menu_sweep, can_attack_target, can_attack_probe,
+	# standby), so none of them can set the phase for a DIFFERENT act, and the ui_driver cannot leave MP1 at all
+	# (measured 2026-12-07: the M1/BP/M2 plates take the click and change nothing, only EP responds and it ends the
+	# turn). A cell that needs to act in MP2 declares it here instead of clicking it: "set_phase": 4 on the act (or on
+	# the scenario). The register is 0xa133f2 bits 1-3 for Yugi/Kaiba and JoeyMem.TURN bits 1-3 on the Joey engine.
+	var _pset_v: Variant = act.get("set_phase", sc.get("set_phase", null))
+	if _pset_v != null:
+		var _pset: int = int(_pset_v) & 7
+		var _preg: int = JoeyMem.TURN if CustomDuelOps.is_joey(eng) else 0xa133f2
+		var _pbefore: int = (eng.m.u8(_preg) >> 1) & 7
+		eng.m.set_u8(_preg, (eng.m.u8(_preg) & ~0xe) | (_pset << 1))
+		var _pafter: int = (eng.m.u8(_preg) >> 1) & 7
+		print("  SET_PHASE precondition asked=%d before=%d after=%d reg=0x%x engine=%s" % [_pset, _pbefore, _pafter, _preg, "joey" if CustomDuelOps.is_joey(eng) else "core"])
+		if _pafter != _pset:
+			failures += 1
+			print("  !! SET_PHASE the phase byte reads %d after asking for %d, so the act below would run in the wrong phase" % [_pafter, _pset])
 	var act_kind: String = str(act.get("kind", "activate"))
 	# AN ACT KIND THIS INSTRUMENT DOES NOT IMPLEMENT IS A FAILURE, NOT A GUARD. Unknown kinds used to fall through to
 	# the generic path, so the cell ran no act and then checked its expects against the SETUP board - a setup assertion
@@ -5451,6 +5470,90 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			_check_expect(eng, sc)  # in-handler assert, never LATE
 		_sc_ok = true
 		return
+	if str(act.get("kind", "activate")) == "set_phase":
+		# A cell whose SUBJECT is the phase: write it and read it back. For a cell that merely needs a phase in order
+		# to do something else, use the "set_phase" precondition key above and let the real act run instead.
+		var sp_want: int = int(act.get("phase", 2)) & 7
+		var sp_joey: bool = CustomDuelOps.is_joey(eng)
+		var sp_reg: int = JoeyMem.TURN if sp_joey else 0xa133f2
+		var sp_before: int = (eng.m.u8(sp_reg) >> 1) & 7
+		eng.m.set_u8(sp_reg, (eng.m.u8(sp_reg) & ~0xe) | (sp_want << 1))
+		var sp_got: int = (eng.m.u8(sp_reg) >> 1) & 7
+		_validated = sp_got
+		print("  SETPHASE engine=%s reg=0x%x before=%d asked=%d read_back=%d" % ["joey" if sp_joey else "core", sp_reg, sp_before, sp_want, sp_got])
+		_asserted += 1
+		_asserted_claim += 1
+		_sc_checks += 1
+		if sp_got != sp_want:
+			failures += 1
+			print("  !! SETPHASE the register reads %d after asking for %d" % [sp_got, sp_want])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "fmenu_zone":
+		# Core: the menu a MONSTER zone offers, read the way the menu reads it, with the hover given as INPUT.
+		# There is no synthesized pointer anywhere in this harness: set_frame_input (duel_base.gd:263-275) writes
+		# 0xa161a4/a8/ac and ui_hover_object exactly as the attack path does, so this is the same register write a
+		# player's hover produces. The phase is DECLARED (the register write fmenu uses, 0xa133f2 bits 1-3), because
+		# the question is what the menu offers in a given phase, not how the phase was reached.
+		#   {"kind":"fmenu_zone","p":0,"z":0,"phase":2,"hover":true,
+		#    "expect_mask_has":[8],"expect_mask_not":[],"expect_f850":true}
+		# f570cb0(index, p) (duel_port_m.gd:1111) is the monster-zone action mask; it takes the zone from the hover
+		# register 0xa161ac. Bit 0x8 is the ignition bit and is set only when f570850(index, z, p) is non-zero
+		# (:1130, inside the phase 2/4 branch that opens at :1119). The Battle branch (:1132-1140) returns 4 and
+		# never consults it, which is why the control cell asserts the bit ABSENT at phase 3.
+		var zp: int = int(act.get("p", p))
+		var zz2: int = int(act.get("z", 0))
+		# A cell may set the phase with the set_phase PRECONDITION instead of this key; when it does, that write wins
+		# and this act only reads the phase back, so the two cannot disagree silently.
+		var zphase: int = int(act.get("phase", int(act.get("set_phase", 2))))
+		if not act.has("set_phase"):
+			eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | ((zphase & 7) << 1))
+		var zidx2: int = CustomDuelOps.zone_idx(eng, zp, zz2)
+		if zidx2 == 0:
+			print("  !! ZMENU p=%d z=%d holds no card: there is no zone menu to read, so this cell measured nothing" % [zp, zz2])
+			failures += 1
+			_sc_ok = true
+			return
+		if bool(act.get("hover", true)):
+			# the hover, as input: one frame with the pointer on the zone and no button
+			duel.set_frame_input(0, 0, {"p": zp, "loc": 0, "i": zz2, "card": eng.f541a90(zp, 0, zz2)}, -1)
+			duel.frame()
+		else:
+			eng.ui_hover_object = true
+			eng.ui_hover_card = zidx2
+			eng.m.set_u32(0xa161a4, zp & 1)
+			eng.m.set_u32(0xa161a8, 0)
+			eng.m.set_u32(0xa161ac, zz2)
+		var zmask: int = eng.f570cb0(zidx2, zp)
+		var zf850: int = eng.f570850(zidx2, zz2, zp)
+		_validated = zmask
+		print("  ZMENU p=%d z=%d phase=%d id=%d hover=%s flags=0x%x mask=0x%x bit8=%s f570850=%d" % [zp, zz2, zphase, CustomDuelOps.raw_id(eng, zidx2), str(eng.ui_hover_object), eng.m.u16(DuelMem.zone(zp & 1, zz2) + 6), zmask, str((zmask & 8) != 0), zf850])
+		for zb2 in act.get("expect_mask_has", []):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			if (zmask & int(zb2)) == 0:
+				failures += 1
+				print("  !! ZMENU mask 0x%x is missing bit 0x%x, expected it present" % [zmask, int(zb2)])
+		for zb3 in act.get("expect_mask_not", []):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			if (zmask & int(zb3)) != 0:
+				failures += 1
+				print("  !! ZMENU mask 0x%x carries bit 0x%x, expected it absent" % [zmask, int(zb3)])
+		if act.has("expect_f850"):
+			_asserted += 1
+			_asserted_claim += 1
+			_sc_checks += 1
+			if (zf850 != 0) != bool(act["expect_f850"]):
+				failures += 1
+				print("  !! ZMENU f570850=%d, expected %s" % [zf850, str(bool(act["expect_f850"]))])
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
+
 	if str(act.get("kind", "activate")) == "fmenu":
 		# Core: field-card / fusion-deck menu masks for Fusion Gate (f5710d0, f570e50, f5712b0).
 		eng.m.set_u8(0xa133f2, (eng.m.u8(0xa133f2) & ~0xe) | (int(act.get("phase", 2)) << 1))
@@ -9359,6 +9462,27 @@ func _count_declared(sc: Dictionary) -> void:
 		if a.has("expect_can"):
 			_cov_declared += 1
 			_cov_forms.append("act.expect_can")
+		# fmenu_zone (2026-12-08): the zone-menu act asserts on a MASK, not on a query, so its claims have to be
+		# counted here or the pre-flight sees a cell that declares nothing and refuses it as PF27. A claim the
+		# counter does not know is a claim the instrument cannot see.
+		for _zmk in ["expect_mask_has", "expect_mask_not"]:
+			if a.has(_zmk):
+				var _zmv = a[_zmk]
+				if typeof(_zmv) == TYPE_ARRAY:
+					for _zi in range((_zmv as Array).size()):
+						_cov_declared += 1
+						_cov_forms.append("act.%s[%d]" % [_zmk, _zi])
+				else:
+					_cov_declared += 1
+					_cov_forms.append("act." + _zmk)
+		if a.has("expect_f850"):
+			_cov_declared += 1
+			_cov_forms.append("act.expect_f850")
+		# set_phase (2026-12-08): its read-back assert is a claim the trailer must be able to count, and the
+		# precondition key is a declared phase rather than a claim.
+		if str(a.get("kind", "")) == "set_phase":
+			_cov_declared += 1
+			_cov_forms.append("act.set_phase.read_back")
 		var pr = a.get("pre_resolve", null)
 		if typeof(pr) == TYPE_DICTIONARY:
 			for k2 in ["expect", "expect_can"]:
