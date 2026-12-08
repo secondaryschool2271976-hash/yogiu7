@@ -157,37 +157,44 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		cls.cards = cls.payload["cards"]
 		cls.by_id = {int(c["internal_id"]): c for c in cls.cards}
 
+	# The only cards allowed a native effect alias: the custom Ritual Spells, which use the
+	# native Ritual Spell UI hook 720 on purpose so the engine runs the ritual flow itself.
+	RITUAL_UI_ALIAS_IDS = {2904, 3018, 3047, 3053, 3083, 3611}
+
 	def test_extra_cards_counts_and_schema(self) -> None:
-		self.assertEqual(len(self.cards), 677)
-		self.assertEqual(set(self.by_id.keys()), set(range(2500, 3177)))
-
-		custom = [c for c in self.cards if c.get("custom_effect")]
-		normal = [c for c in self.cards if not c.get("custom_effect")]
-		self.assertEqual(len(custom), 636)
-		self.assertEqual(len(normal), 41)
-
-		traps = [c for c in custom if c["category"] == "trap"]
-		spells = [c for c in custom if c["category"] == "spell"]
-		m1 = [c for c in custom if c["category"] == "monster" and c["internal_id"] < 2800]
-		m2 = [c for c in custom if c["category"] == "monster" and c["internal_id"] >= 2800]
-		self.assertEqual(len(traps), 106)
-		self.assertEqual(len(spells), 161)
-		self.assertEqual(len(m1), 184)
-		self.assertEqual(len(m2), 185)
-
+		# Counts are not asserted. The pack grows every lane, and a frozen total turns each
+		# addition into a red that says nothing about the game. What is asserted is the shape
+		# that would break it: unique ids, a complete schema, no card stealing a native effect
+		# alias, and every id a module registers existing in the pack.
+		ids = [int(card["internal_id"]) for card in self.cards]
+		self.assertEqual(len(ids), len(set(ids)), "duplicate internal_id in extra_cards.json")
 		for card in self.cards:
 			self.assertTrue(card.get("names", {}).get("eng"), f"Missing eng name for {card['internal_id']}")
 			self.assertTrue(card.get("card_shape"), f"Missing card_shape for {card['internal_id']}")
 			self.assertTrue(card.get("frame_type"), f"Missing frame_type for {card['internal_id']}")
-			if card.get("custom_effect"):
-				# The 5 custom Ritual Spells intentionally use native Ritual Spell UI hook 720.
-				# All other 584 custom cards must have effect_alias == 0 (no stolen native aliases).
-				expected_alias = 720 if card["internal_id"] in {2904, 3018, 3047, 3053, 3083} else 0
-				self.assertEqual(
-					int(card.get("effect_alias", 0)),
-					expected_alias,
-					f"Custom card {card['internal_id']} has unexpected effect_alias={card.get('effect_alias')} (expected {expected_alias})",
-				)
+
+		aliased = {
+			int(card["internal_id"]): int(card.get("effect_alias", 0))
+			for card in self.cards
+			if int(card.get("effect_alias", 0)) != 0
+		}
+		self.assertEqual(
+			sorted(aliased),
+			sorted(self.RITUAL_UI_ALIAS_IDS),
+			f"only the custom Ritual Spells may carry a native alias; these do: {aliased}",
+		)
+		for cid, alias in aliased.items():
+			self.assertEqual(alias, 720, f"{cid} carries alias {alias}; 720 is the only hook a custom card may use")
+
+		pack_ids = set(ids)
+		registered: set[int] = set()
+		for path in MODULE_FILES:
+			registered |= set(_extract_ids(path))
+		self.assertEqual(
+			sorted(registered - pack_ids),
+			[],
+			"registered in a custom_effects module but absent from the pack",
+		)
 
 	def test_all_604_custom_ids_registered_and_implemented(self) -> None:
 		# What protects the player is not that the arrays match a metadata flag. The runtime gate is
