@@ -127,6 +127,8 @@ const ACT_KINDS := [
 	"p_jst",
 	"pay_lp",
 	"probe_pile",
+	"ritual_census",
+	"ritual_row",
 	"prot",
 	"scan_u32",
 	"seq",
@@ -5874,6 +5876,189 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
+	if str(act.get("kind", "activate")) == "ritual_census":
+		# A CENSUS, not a cell: it reads and prints, it asserts nothing, and it prints how many ids it walked so a
+		# partial walk cannot look complete. Two directions in one pass:
+		#   - which card indexes the engine's own class word calls a Ritual Monster (f541950 low word == 3);
+		#   - what the native Ritual table at 0x5aa9f0 maps each Ritual Spell to (row word: monster id low 13 bits,
+		#     spell effect id in bits 13-25).
+		# Neither is readable from the files: the class word lives in the duel image and the table is engine state.
+		var rc_max: int = int(act.get("max", 0x7fe))
+		var walked: int = 0
+		var ritual_mons: Array = []
+		for rc_i in range(1, rc_max + 1):
+			walked += 1
+			var rc_raw: int = eng.cards.id_of(rc_i) & 0xffff
+			if rc_raw == 0:
+				continue
+			if (eng.f541950(rc_i) & 0xffff) == 3:
+				ritual_mons.append([rc_raw, CustomDuelOps.monster_level(eng, rc_i)])
+		print("  RITUAL_CENSUS walked=%d ritual_monsters=%d" % [walked, ritual_mons.size()])
+		for rc_m in ritual_mons:
+			print("  RITUAL_MONSTER id=%d level=%d" % [int(rc_m[0]), int(rc_m[1])])
+		var rows: int = 0
+		var r: int = 0
+		while rows < 64:
+			var w: int = eng.m.u32(0x5aa9f0 + r * 4)
+			if (w & 0x3ffe000) == 0:
+				break
+			rows += 1
+			print("  RITUAL_ROW %d spell_effect=0x%x monster_id=%d" % [r, (w >> 13) & 0x1fff, w & 0x1fff])
+			r += 1
+		print("  RITUAL_CENSUS rows=%d" % rows)
+		# THE JOIN, both directions in one pass. The table's first field is a SPELL EFFECT ID (bits 13-25) and the
+		# pool gives CARD IDS, so the two cannot be joined without asking the engine for each Spell card's effect
+		# id - the files carry no reliable ritual marker (221 Spell rows, kind_bits only 0 or 2, no description
+		# says Ritual). For every Spell card index: does any row point at its effect id? A Spell WITH a row is a
+		# ritual Spell the native table knows; a monster with no row is unreachable by the native table.
+		var row_effects: Dictionary = {}
+		var row_monsters: Dictionary = {}
+		var rj: int = 0
+		while rj < 64:
+			var wj: int = eng.m.u32(0x5aa9f0 + rj * 4)
+			if (wj & 0x3ffe000) == 0:
+				break
+			row_effects[int((wj >> 13) & 0x1fff)] = int(wj & 0x1fff)
+			row_monsters[int(wj & 0x1fff)] = int((wj >> 13) & 0x1fff)
+			rj += 1
+		var spells_with_row: int = 0
+		var spells_seen: int = 0
+		for rj_i in range(1, rc_max + 1):
+			var rj_raw: int = eng.cards.id_of(rj_i) & 0xffff
+			if rj_raw == 0:
+				continue
+			if ((eng.f401a20(rj_i) >> 20) & 31) != 21:
+				continue
+			spells_seen += 1
+			var rj_eff: int = eng.effect_card_id(rj_i)
+			if row_effects.has(rj_eff):
+				spells_with_row += 1
+				print("  RITUAL_SPELL_JOIN id=%d effect=0x%x row=yes monster=%d" % [rj_raw, rj_eff, int(row_effects[rj_eff])])
+		# PROBE: one known ritual Spell, asked the way the engine asks it. f56ac20 syncs the table for that index
+		# first (ExtraCardEffects.sync_ritual_table_core), so a row it returns that was NOT in the 16 read above
+		# proves the table is built on demand and the walk needs a sync pass. -1 means the Spell has no row.
+		if act.has("probe_spell"):
+			var pb_card: int = int(act["probe_spell"])
+			var pb_idx: int = -1
+			if eng.cards.extra_id_to_index.has(pb_card):
+				pb_idx = int(eng.cards.extra_id_to_index[pb_card])
+			elif pb_card <= 3999:
+				pb_idx = eng.cards.index_of(pb_card)
+			if pb_idx < 0:
+				print("  RITUAL_PROBE card=%d NOT IN THE CARD TABLE" % pb_card)
+			else:
+				var pb_eff: int = eng.effect_card_id(pb_idx)
+				var pb_row: int = eng.f56ac20(pb_idx)
+				var pb_word: int = eng.m.u32(0x5aa9f0 + pb_row * 4) if pb_row >= 0 else 0
+				print("  RITUAL_PROBE card=%d index=%d effect=0x%x f56ac20_row=%d row_word=0x%x row_effect=0x%x row_monster=%d was_in_16=%s" % [pb_card, pb_idx, pb_eff, pb_row, pb_word, (pb_word >> 13) & 0x1fff, pb_word & 0x1fff, str(row_effects.has(pb_eff))])
+		# SECOND PASS, after the probe. If effect_card_id is lazily populated (the same on-demand shape as the
+		# ritual table), the first walk read zeros and matched nothing; this pass says whether one sync is enough.
+		var pass2: int = 0
+		var seen2: int = 0
+		var spell_idx_list: Array = []
+		for p2_i in range(1, rc_max + 1):
+			var p2_raw: int = eng.cards.id_of(p2_i) & 0xffff
+			if p2_raw == 0:
+				continue
+			# NO TYPE FILTER: f401a20 answers 0 for the extra cards (all 22 ritual Spells are extra), so the
+			# first walk's "type == 21" skipped exactly the cards it was looking for. Match on the effect id
+			# the engine itself compares, and print the type it reports so a zero type is visible, not hidden.
+			seen2 += 1
+			var p2_eff: int = eng.effect_card_id(p2_i)
+			if row_effects.has(p2_eff):
+				pass2 += 1
+				spell_idx_list.append(p2_i)
+				print("  RITUAL_SPELL_JOIN2 id=%d index=%d effect=0x%x type=%d monster=%d" % [p2_raw, p2_i, p2_eff, (eng.f401a20(p2_i) >> 20) & 31, int(row_effects[p2_eff])])
+		# PASS A, MONSTERS AFTER THEIR OWN SYNC. The table is REWRITTEN per sync (measured: row 13 read effect
+		# 0x2d0 -> monster 721 before the 3611 probe and 0x2d0 -> monster 2526 after it), so the row a monster gets
+		# is only meaningful when f56ac20 has been asked about THAT monster. One call per monster, print what it got.
+		var sync_ok_m: int = 0
+		var sync_no_m: int = 0
+		for rc_m3 in ritual_mons:
+			var m3_card: int = int(rc_m3[0])
+			var m3_idx: int = -1
+			if eng.cards.extra_id_to_index.has(m3_card):
+				m3_idx = int(eng.cards.extra_id_to_index[m3_card])
+			elif m3_card <= 3999:
+				m3_idx = eng.cards.index_of(m3_card)
+			if m3_idx < 0:
+				print("  RITUAL_SYNC_MONSTER id=%d NOT IN THE CARD TABLE" % m3_card)
+				continue
+			var m3_row: int = eng.f56ac20(m3_idx)
+			if m3_row < 0:
+				sync_no_m += 1
+				print("  RITUAL_SYNC_MONSTER id=%d row=none" % m3_card)
+			else:
+				var m3_w: int = eng.m.u32(0x5aa9f0 + m3_row * 4)
+				sync_ok_m += 1
+				print("  RITUAL_SYNC_MONSTER id=%d row=%d effect=0x%x spell_row_says_monster=%d" % [m3_card, m3_row, (m3_w >> 13) & 0x1fff, m3_w & 0x1fff])
+		print("  RITUAL_SYNC_MONSTERS with_row=%d without_row=%d of=%d" % [sync_ok_m, sync_no_m, ritual_mons.size()])
+		print("  RITUAL_JOIN2 spells_seen=%d spells_with_row=%d" % [seen2, pass2])
+		# PASS B, SPELL-KEYED, which is the direction f56ac20 actually answers. Measured on the shipped harness:
+		# f56ac20 returns -1 for all 23 ritual MONSTERS (a monster's effect_card_id is never a row's spell field),
+		# so the row a monster "has" can only be read through the Spell that summons it. One f56ac20 call per
+		# ritual Spell, print the monster it points at, then diff that set against the 23 monsters.
+		var reachable: Dictionary = {}
+		var sync_ok_s: int = 0
+		var sync_no_s: int = 0
+		for sp_i in spell_idx_list:
+			var sp_raw: int = eng.cards.id_of(int(sp_i)) & 0xffff
+			var sp_row: int = eng.f56ac20(int(sp_i))
+			if sp_row < 0:
+				sync_no_s += 1
+				print("  RITUAL_SYNC_SPELL id=%d row=none" % sp_raw)
+			else:
+				var sp_w: int = eng.m.u32(0x5aa9f0 + sp_row * 4)
+				sync_ok_s += 1
+				reachable[int(sp_w & 0x1fff)] = sp_raw
+				print("  RITUAL_SYNC_SPELL id=%d row=%d effect=0x%x summons=%d" % [sp_raw, sp_row, (sp_w >> 13) & 0x1fff, sp_w & 0x1fff])
+		print("  RITUAL_SYNC_SPELLS with_row=%d without_row=%d of=%d reachable_monsters=%d" % [sync_ok_s, sync_no_s, spell_idx_list.size(), reachable.size()])
+		for rc_m4 in ritual_mons:
+			if not reachable.has(int(rc_m4[0])):
+				print("  RITUAL_MONSTER_UNREACHED id=%d" % int(rc_m4[0]))
+		print("  RITUAL_JOIN spells_seen=%d spells_with_row=%d rows=%d monsters_with_row=%d ritual_monsters=%d" % [spells_seen, spells_with_row, row_effects.size(), row_monsters.size(), ritual_mons.size()])
+		for rc_m2 in ritual_mons:
+			if not row_monsters.has(int(rc_m2[0])):
+				print("  RITUAL_MONSTER_NO_ROW id=%d" % int(rc_m2[0]))
+		_sc_ok = true
+		return
+	if str(act.get("kind", "activate")) == "ritual_row":
+		# ONE RITUAL SPELL'S ROW, ASSERTED. f56ac20 is spell-keyed: it syncs the table for this Spell and returns
+		# the row whose effect id equals the Spell's, so the monster in that row is what the engine would summon.
+		# This is the cell shape for a row that points at the wrong card: assert the monster the card's own text
+		# names, and the cell is RED while the row disagrees and GREEN only when it agrees.
+		var rr_card: int = int(act["card"])
+		var rr_idx: int = -1
+		if eng.cards.extra_id_to_index.has(rr_card):
+			rr_idx = int(eng.cards.extra_id_to_index[rr_card])
+		elif rr_card <= 3999:
+			rr_idx = eng.cards.index_of(rr_card)
+		print("  RITUAL_ROW card=%d index=%d" % [rr_card, rr_idx])
+		# The card table itself, asked for the ids that matter, so "not a card" is measured and not assumed.
+		var rr_ids: Array = act.get("probe_ids", [])
+		for rr_raw in rr_ids:
+			var rr_id: int = int(rr_raw)
+			var rr_in_extra: bool = eng.cards.extra_id_to_index.has(rr_id)
+			# index_of returns the 0xffff SENTINEL for an id with no row (card_tables.gd:114-124), so a bare
+			# "> 0" calls every unknown id a card. Measured: the first version of this line reported id 719
+			# base=true for an id that has no row in any card file - the sentinel was the "hit".
+			var rr_ix: int = eng.cards.index_of(rr_id)
+			var rr_in_base: bool = rr_ix != 0xffff and rr_ix != 0
+			print("  RITUAL_CARD_EXISTS id=%d base=%s extra=%s index=%d" % [rr_id, str(rr_in_base), str(rr_in_extra), rr_ix])
+			if act.has("expect_exists_%d" % rr_id):
+				_check_bool("card %d exists" % rr_id, act["expect_exists_%d" % rr_id], rr_in_base or rr_in_extra)
+		if rr_idx >= 0:
+			var rr_row: int = eng.f56ac20(rr_idx)
+			if rr_row < 0:
+				print("  RITUAL_ROW row=none")
+			else:
+				var rr_w: int = eng.m.u32(0x5aa9f0 + rr_row * 4)
+				print("  RITUAL_ROW row=%d effect=0x%x summons=%d" % [rr_row, (rr_w >> 13) & 0x1fff, rr_w & 0x1fff])
+				_check_bool("summons", act.get("expect_summon", null), int(rr_w & 0x1fff))
+		_sc_ok = true
+		_check_expect(eng, sc)
+		_sc_ok = true
+		return
 	if str(act.get("kind", "activate")) == "damage_calc":
 		# Core damage-calculation window for one battle. Both monsters are already on the field from the fixture,
 		# so this runs the same hook the engine runs at that point (CustomCardEffects.on_damage_calc) with the
@@ -6582,6 +6767,62 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if not handled:
 						failures += 1
 						print(" !! STEP unhandled")
+			elif typ == "resolve_window":
+				# RESOLVE, not offer. Builds the chain entry the way the "window" op does, builds the ctx with the
+				# engine's own build_core_ctx (never a hand-written dict - a ctx the cell invents proves the cell),
+				# runs the card's resolve_chain_link, then reads back the two things that say a negate landed:
+				# the entry's flag byte (+4, bit 0x04 set by CustomDuelOps.negate_chain_entry) and the Spell
+				# Counter total (2944 spends two). Prints ctx.target_link because 2944 negates THAT entry, and a
+				# ctx without it would make the card pay and negate nothing.
+				var rw_card: int = int(step["card"])
+				var rw_owner: int = int(step.get("owner", 1 - sp))
+				var rw_zone: int = int(step.get("zone", 11))
+				var rw_idx: int = int(step.get("index", -1))
+				if rw_idx < 0:
+					rw_idx = rw_card
+					if eng.cards.extra_id_to_index.has(rw_card):
+						rw_idx = int(eng.cards.extra_id_to_index[rw_card])
+					elif rw_card <= 3999:
+						rw_idx = eng.cards.index_of(rw_card)
+				var rw_entry: int = 0xa15e80
+				eng.m.set_u16(rw_entry, rw_idx & 0xffff)
+				eng.m.set_u16(rw_entry + 2, ((rw_zone & 0x3f) << 4) | (rw_owner & 1))
+				eng.m.set_u8(rw_entry + 4, int(step.get("flags", 0)))
+				eng.m.set_u16(0xa15fc0, 1)
+				eng.m.set_u8(0xa15fcf, 0)
+				var rw_card2: int = int(step["responder_card"])
+				var rw_z2: int = int(step.get("responder_zone", 5))
+				var rw_a2: int = DuelMem.zone(sp & 1, rw_z2)
+				var rw_i2: int = eng.m.u16(rw_a2) & 0xfff
+				var rwe: int = eng.m.local(20)
+				eng.m.copy(rwe, rw_entry, 20)
+				eng.m.set_u16(rwe, rw_i2)
+				var rwv: int = eng.m.u16(rwe + 2)
+				rwv = (rwv & 0xfc0e) | (sp & 1) | ((rw_z2 << 4) & 0x3f0)
+				eng.m.set_u16(rwe + 2, rwv)
+				var rw_ctx: Dictionary = CustomCardEffects.build_core_ctx(eng, rwe, rw_entry, 0)
+				print("  STEP resolve_window entry_card=%d responder=%d ctx.event=%s ctx.target_link=%s ctx.is_spell=%s counters_before=%d" % [rw_card, rw_card2, str(rw_ctx.get("event")), str(rw_ctx.get("target_link", "MISSING")), str(rw_ctx.get("is_spell")), CustomDuelOps.total_spell_counters(eng, sp)])
+				var rw_ok: bool = CustomCardEffects.resolve_chain_link(eng, sp, rw_card2, CustomDuelOps.LOC_FIELD_ST, rw_z2, rw_ctx)
+				var rw_flag: int = eng.m.u8(rw_entry + 4)
+				var rw_after: int = CustomDuelOps.total_spell_counters(eng, sp)
+				print("  STEP resolve_window handled=%s entry_flag=0x%x negated=%s counters_after=%d" % [str(rw_ok), rw_flag, str((rw_flag & 0x04) != 0), rw_after])
+				# The claim the pre-flight can see is step["expect"] (the same key the "window" op uses); it means
+				# "the negate lands", and expect_negated is accepted as a synonym for older cells.
+				var rw_want: Variant = step.get("expect_negated", step.get("expect", null))
+				if rw_want != null:
+					_asserted += 1
+					_asserted_claim += 1
+					_sc_checks += 1
+					if ((rw_flag & 0x04) != 0) != bool(rw_want):
+						failures += 1
+						print(" !! STEP resolve_window: negated=%s, expected %s" % [str((rw_flag & 0x04) != 0), str(bool(rw_want))])
+				if step.has("expect_counters_after"):
+					_asserted += 1
+					_asserted_claim += 1
+					_sc_checks += 1
+					if rw_after != int(step["expect_counters_after"]):
+						failures += 1
+						print(" !! STEP resolve_window: counters after %d, expected %d" % [rw_after, int(step["expect_counters_after"])])
 			elif typ == "chainlink":
 				# Write one chain entry the way the engine's own writer does (duel_port_b.gd f53b960):
 				# counter to N, entry at (N-1)*stride, card in the low word, player+zone packed into +2
@@ -6660,6 +6901,34 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					eng.m.set_u8(wentry + 4, wflags)
 					eng.m.set_u16(0xa15fc0, wcount)
 					eng.m.set_u8(0xa15fcf, wcount - 1)
+				# WHY THE SEARCH SAID NO. f552090 walks f551dc0 over zones 5..10; when the search returns 0 the
+				# cell cannot tell a card gate from a guard, so print each zone's own answer and the fields
+				# f551dc0 reads before it looks at the card.
+				for wz in range(5, 11):
+					var wza: int = DuelMem.zone(wresp & 1, wz)
+					var wz_idx: int = eng.m.u16(wza) & 0xfff
+					print("  STEP window zone=%d idx=%d fd=%s marks=0x%x f551dc0=%d" % [wz, wz_idx, str((eng.m.u8(wza + 6) & 2) != 0), eng.m.u16(wza + 0x8e), eng.f551dc0(wentry, wresp, wz)])
+				# WHAT THE CARD ITSELF SAYS, given the entry. Rebuilds the descriptor f551dc0 builds for the
+				# responding zone and asks the custom layer directly, so a 0 can be attributed to the card gate
+				# or to something above it (speed, flags, the zone guard) instead of being read as "not offered".
+				for wz2 in range(5, 11):
+					var wz2a: int = DuelMem.zone(wresp & 1, wz2)
+					var wz2_idx: int = eng.m.u16(wz2a) & 0xfff
+					if wz2_idx == 0:
+						continue
+					var e2: int = eng.m.local(20)
+					eng.m.copy(e2, wentry, 20)
+					eng.m.set_u16(e2, wz2_idx)
+					var v2: int = eng.m.u16(e2 + 2)
+					v2 = (v2 & 0xfc0e) | (wresp & 1) | ((wz2 << 4) & 0x3f0)
+					eng.m.set_u16(e2 + 2, v2)
+					var ctx2: Dictionary = CustomCardEffects.build_core_ctx(eng, e2, wentry, 0)
+					var raw2: int = eng.cards.id_of(wz2_idx) & 0xffff
+					var spd2: int = eng.f551990(wz2_idx)
+					var ospd2: int = eng.f551990(eng.m.u16(wentry))
+					var loc2: int = CustomDuelOps.LOC_FIELD_ST
+					var can2: bool = CustomCardEffects.can_activate(eng, wresp & 1, raw2, loc2, wz2, ctx2)
+					print("  STEP card_gate zone=%d id=%d speed=%d other_speed=%d event=%s is_spell=%s t1m=%s t1st=%s destroys_st=%s hand_spells=%d handles=%s can_activate=%s" % [wz2, raw2, spd2, ospd2, str(ctx2.get("event")), str(ctx2.get("is_spell")), str(ctx2.get("targets_1_monster")), str(ctx2.get("targets_1_st")), str(ctx2.get("destroys_st")), CustomDuelOps.pile_count(eng, wresp & 1, CustomDuelOps.LOC_HAND), str(CustomCardEffects.handles(raw2)), str(can2)])
 				var wgot: int = 1 if eng.f552090(wentry, wresp) != 0 else 0
 				print("STEP window entry=%d card=%d owner=%d responder=%d -> %d (expected %d)" % [wcount - 1, wcard, wowner, wresp, wgot, 1 if wexp else 0])
 				# A declared "expect" is the cell's assertion (trap 15): it compares a value the step just read,
@@ -6670,6 +6939,31 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if (wgot == 1) != wexp:
 					failures += 1
 					print(" !! STEP window: responder %d was %s offered the window for entry %d (card %d, owner %d)" % [wresp, "NOT" if wexp else "wrongly", wcount - 1, wcard, wowner])
+			elif typ == "spell_counters":
+				# Place N Spell Counters for a player, the way a card that adds them would. 2944 Anti-Spell's gate
+				# is ev == chain_negate and is_spell and total_spell_counters(p) >= 2, so a board with no counters
+				# measures the card's COST, not its offer - the first version of this cell read that 0 as a defect.
+				var scp: int = int(step.get("p", sp))
+				var scz: int = int(step.get("zone", 5))
+				var scn: int = int(step.get("n", 2))
+				var st_sc = CustomDuelOps.state(eng)
+				var key: String = "%d:%d:spell" % [scp & 1, scz]
+				st_sc["counters"][key] = scn
+				print("  STEP spell_counters p=%d zone=%d n=%d total=%d" % [scp, scz, scn, CustomDuelOps.total_spell_counters(eng, scp)])
+			elif typ == "arm_st":
+				# Arm (or disarm) a Spell/Trap zone the way the engine's own turn-start command 0x01 does: bit
+				# 0x200 in the zone's +0x8e word is what f551dc0 requires before it will reach f551a40 at all,
+				# and 0x400 is what blocks it. A cell that does not arm the zone measures the guard, not the card.
+				var as_p: int = int(step.get("p", sp))
+				var as_z: int = int(step.get("zone", 5))
+				var as_a: int = DuelMem.zone(as_p & 1, as_z)
+				var as_marks: int = eng.m.u16(as_a + 0x8e)
+				if bool(step.get("clear", false)):
+					as_marks &= ~0x200
+				else:
+					as_marks |= 0x200
+				eng.m.set_u16(as_a + 0x8e, as_marks)
+				print("  STEP arm_st p=%d zone=%d marks=0x%x" % [as_p, as_z, as_marks])
 			elif typ == "phase":
 				CustomCardEffects.on_phase_tick(eng, sp, int(step["phase"]))
 			elif typ == "draw":
@@ -7319,6 +7613,15 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				if stp.has("expect_mask_set") and bool(stp["expect_mask_set"]) != ((smask & 0x10) != 0):
 					print("  !! ST_NATIVE expected set-bit ", stp["expect_mask_set"], " mask=0x%x" % smask)
 					failures += 1
+				# BIT 8 IS "ACTIVATE", bit 0x10 is not. f570450 (duel_port_l.gd:223) builds a hand Spell's mask as
+				# 0x10 | (8 if f551c40(...) != 0), so expect_mask_set above was measuring the wrong bit for every
+				# hand card: it reads true for a mask of 0x10, where Activate is absent. This key asserts bit 8.
+				if stp.has("expect_activate_bit"):
+					_asserted += 1
+					_sc_checks += 1
+					if bool(stp["expect_activate_bit"]) != ((smask & 0x8) != 0):
+						print("  !! ST_NATIVE expected activate-bit ", stp["expect_activate_bit"], " mask=0x%x" % smask)
+						failures += 1
 				eng.m.set_u32(0xa13408, (eng.m.u32(0xa13408) & ~0x3c) | ((4 if sop == "set" else 3) << 2))
 				eng.m.set_u8(0xa1340f, (11 << 1) | (spp & 1))
 				eng.m.set_u8(0xa13410, shi)

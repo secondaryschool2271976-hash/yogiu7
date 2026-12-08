@@ -797,6 +797,11 @@ func f551a40(e: int, other: int, hand: int) -> int:
 	var raw_id := cards.id_of(idx) & 0xffff
 	if CustomDuelOps.activation_locked(self, p) and not CustomDuelOps.is_divine_beast(self, idx):
 		return 0  # Soul Crossing: 1 activacion por turno (los Divine-Beast no cuentan)
+	# A Ritual Spell whose named monster is not available is refused HERE, at the offer. The ritual state machine
+	# checks the same thing at resolution (duel_port_l.gd f56b5f0 state 0x80 -> f56ac80) but by then the Spell has
+	# already been activated and spent - measured on 720 and 669, both offered with nothing to summon.
+	if CustomCardEffects.ritual_offer_refused(self, p, idx):
+		return 0
 	if row < 0 and CustomCardEffects.handles(raw_id):
 		var z_raw: int = (m.u16(e + 2) >> 4) & 0x3f
 		var loc: int = CustomDuelOps.LOC_HAND if hand != 0 or z_raw == 11 else (CustomDuelOps.LOC_FIELD_MONSTER if z_raw < 5 else (CustomDuelOps.LOC_FIELD_ST if z_raw < 10 else (CustomDuelOps.LOC_FIELD_SPELL if z_raw == 10 else CustomDuelOps.LOC_GRAVE)))
