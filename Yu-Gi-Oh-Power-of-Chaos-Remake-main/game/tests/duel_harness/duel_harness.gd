@@ -5844,6 +5844,7 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# ritual table), the first walk read zeros and matched nothing; this pass says whether one sync is enough.
 		var pass2: int = 0
 		var seen2: int = 0
+		var spell_idx_list: Array = []
 		for p2_i in range(1, rc_max + 1):
 			var p2_raw: int = eng.cards.id_of(p2_i) & 0xffff
 			if p2_raw == 0:
@@ -5855,8 +5856,55 @@ func _scenario(data: String, sc: Dictionary) -> void:
 			var p2_eff: int = eng.effect_card_id(p2_i)
 			if row_effects.has(p2_eff):
 				pass2 += 1
+				spell_idx_list.append(p2_i)
 				print("  RITUAL_SPELL_JOIN2 id=%d index=%d effect=0x%x type=%d monster=%d" % [p2_raw, p2_i, p2_eff, (eng.f401a20(p2_i) >> 20) & 31, int(row_effects[p2_eff])])
+		# PASS A, MONSTERS AFTER THEIR OWN SYNC. The table is REWRITTEN per sync (measured: row 13 read effect
+		# 0x2d0 -> monster 721 before the 3611 probe and 0x2d0 -> monster 2526 after it), so the row a monster gets
+		# is only meaningful when f56ac20 has been asked about THAT monster. One call per monster, print what it got.
+		var sync_ok_m: int = 0
+		var sync_no_m: int = 0
+		for rc_m3 in ritual_mons:
+			var m3_card: int = int(rc_m3[0])
+			var m3_idx: int = -1
+			if eng.cards.extra_id_to_index.has(m3_card):
+				m3_idx = int(eng.cards.extra_id_to_index[m3_card])
+			elif m3_card <= 3999:
+				m3_idx = eng.cards.index_of(m3_card)
+			if m3_idx < 0:
+				print("  RITUAL_SYNC_MONSTER id=%d NOT IN THE CARD TABLE" % m3_card)
+				continue
+			var m3_row: int = eng.f56ac20(m3_idx)
+			if m3_row < 0:
+				sync_no_m += 1
+				print("  RITUAL_SYNC_MONSTER id=%d row=none" % m3_card)
+			else:
+				var m3_w: int = eng.m.u32(0x5aa9f0 + m3_row * 4)
+				sync_ok_m += 1
+				print("  RITUAL_SYNC_MONSTER id=%d row=%d effect=0x%x spell_row_says_monster=%d" % [m3_card, m3_row, (m3_w >> 13) & 0x1fff, m3_w & 0x1fff])
+		print("  RITUAL_SYNC_MONSTERS with_row=%d without_row=%d of=%d" % [sync_ok_m, sync_no_m, ritual_mons.size()])
 		print("  RITUAL_JOIN2 spells_seen=%d spells_with_row=%d" % [seen2, pass2])
+		# PASS B, SPELL-KEYED, which is the direction f56ac20 actually answers. Measured on the shipped harness:
+		# f56ac20 returns -1 for all 23 ritual MONSTERS (a monster's effect_card_id is never a row's spell field),
+		# so the row a monster "has" can only be read through the Spell that summons it. One f56ac20 call per
+		# ritual Spell, print the monster it points at, then diff that set against the 23 monsters.
+		var reachable: Dictionary = {}
+		var sync_ok_s: int = 0
+		var sync_no_s: int = 0
+		for sp_i in spell_idx_list:
+			var sp_raw: int = eng.cards.id_of(int(sp_i)) & 0xffff
+			var sp_row: int = eng.f56ac20(int(sp_i))
+			if sp_row < 0:
+				sync_no_s += 1
+				print("  RITUAL_SYNC_SPELL id=%d row=none" % sp_raw)
+			else:
+				var sp_w: int = eng.m.u32(0x5aa9f0 + sp_row * 4)
+				sync_ok_s += 1
+				reachable[int(sp_w & 0x1fff)] = sp_raw
+				print("  RITUAL_SYNC_SPELL id=%d row=%d effect=0x%x summons=%d" % [sp_raw, sp_row, (sp_w >> 13) & 0x1fff, sp_w & 0x1fff])
+		print("  RITUAL_SYNC_SPELLS with_row=%d without_row=%d of=%d reachable_monsters=%d" % [sync_ok_s, sync_no_s, spell_idx_list.size(), reachable.size()])
+		for rc_m4 in ritual_mons:
+			if not reachable.has(int(rc_m4[0])):
+				print("  RITUAL_MONSTER_UNREACHED id=%d" % int(rc_m4[0]))
 		print("  RITUAL_JOIN spells_seen=%d spells_with_row=%d rows=%d monsters_with_row=%d ritual_monsters=%d" % [spells_seen, spells_with_row, row_effects.size(), row_monsters.size(), ritual_mons.size()])
 		for rc_m2 in ritual_mons:
 			if not row_monsters.has(int(rc_m2[0])):
