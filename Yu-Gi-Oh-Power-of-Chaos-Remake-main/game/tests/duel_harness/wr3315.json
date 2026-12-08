@@ -32,7 +32,11 @@
     "then_on_destroyed": {
      "cid": 3315,
      "by_battle": true
-    }
+    },
+    "list_picks": [
+     0,
+     0
+    ]
    },
    "expect": {
     "p0.hand.has:2555": true,
@@ -42,6 +46,7 @@
     "p0.hand.count": 8
    },
    "list_picks": [
+    0,
     0
    ],
    "expect_guards": 0

@@ -33,12 +33,18 @@
     "answers": [
      1
     ],
-    "steps": 3
+    "steps": 3,
+    "list_picks": [
+     0
+    ]
    },
    "expect": {
     "p0.field.1": 2555,
     "p0.banish.has:2555": false
-   }
+   },
+   "list_picks": [
+    0
+   ]
   }
  ]
 }
