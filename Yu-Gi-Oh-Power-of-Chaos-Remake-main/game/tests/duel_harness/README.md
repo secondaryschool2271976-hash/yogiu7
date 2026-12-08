@@ -158,6 +158,12 @@ Earlier stalls were run timeouts shorter than the file's runtime.
 
 ## Two-client rig: trap-over-relay scenario (`net_client.tscn --scenario=link`)
 
+**`--rig=scene` is load-bearing.** The player-path machine (`_atkplay`) and `--atkplay` exist only inside the scene rig.
+Without `--rig=scene` the client runs the engine rig, where every click you read is `_script_attack`'s synthesized press
+(`set_frame_input` with a hand-built hover), not a press that went through `scene._input`. A log full of
+`atk click ... mask=0000 act=00000000` is that rig talking: it measured the engine, not the finger.
+
+
 Added for hand/set-trap checks over the relay (host and guest are two processes, `--relay=...`, `--codefile=...`).
 
 - `--mode=field --trap=<id>`: the driver sets a targeting trap (for example Ring of Destruction 939, kaiba) and targets the rival monster at zone 1.
