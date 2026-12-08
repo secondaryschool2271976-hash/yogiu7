@@ -47,10 +47,14 @@ static func row_height(c: Control) -> float:
 	return maxf(c.get_combined_minimum_size().y, 1.0)
 
 
-## Alto que necesita la pila con ese numero de filas de dock y ese escalon. `hero_min` es el alto
-## minimo REAL del boton (no se puede pedir menos: su fuente y su relleno mandan).
-static func need(rows: int, step: Dictionary, hero_on: bool, hero_min: float) -> float:
-	var total: float = block_height(rows, float(step["row"]), float(step["row_gap"])) + float(step["gap"])
+## Alto que necesita la pila con ese numero de filas de dock y ese escalon. `hero_min` y `row_min`
+## son los altos minimos REALES de esos controles: un boton no acepta menos de lo que piden su
+## fuente, su relleno y su borde, y si la pila le pide 26 px a una fila de 36 el control no se
+## encoge, crece fuera de su hueco y se come la fila de abajo. Por eso el escalon nunca baja del
+## minimo medido: el numero que la pila cree tener es el que el control va a ocupar de verdad.
+static func need(rows: int, step: Dictionary, hero_on: bool, hero_min: float, row_min: float = 0.0) -> float:
+	var row_h: float = maxf(float(step["row"]), row_min)
+	var total: float = block_height(rows, row_h, float(step["row_gap"])) + float(step["gap"])
 	if hero_on:
 		total += maxf(float(step["hero"]), hero_min) + float(step["gap"])
 	return total
@@ -58,8 +62,8 @@ static func need(rows: int, step: Dictionary, hero_on: bool, hero_min: float) ->
 
 ## El escalon mas holgado con el que la pila cabe en `available` px por encima del pie; si ninguno
 ## cabe, el mas apretado (el que llama decide entonces si sube la pila entera).
-static func pick(rows: int, hero_on: bool, hero_min: float, extra_h: float, available: float) -> Dictionary:
+static func pick(rows: int, hero_on: bool, hero_min: float, extra_h: float, available: float, row_min: float = 0.0) -> Dictionary:
 	for step: Dictionary in STEPS:
-		if need(rows, step, hero_on, hero_min) + extra_h <= available:
+		if need(rows, step, hero_on, hero_min, row_min) + extra_h <= available:
 			return step
 	return STEPS[STEPS.size() - 1]

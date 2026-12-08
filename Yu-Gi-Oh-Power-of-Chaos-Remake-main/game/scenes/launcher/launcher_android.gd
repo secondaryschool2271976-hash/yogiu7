@@ -84,6 +84,7 @@ var _resume_button := Button.new()
 var _resume_summary: Dictionary = {}
 var _release_footer: Node = preload("res://scenes/launcher/release_footer.gd").new()
 var _origin := Vector2.ZERO
+var lower_dock_top := 0.0   # borde superior de la pila de abajo, lo pone la pasada
 var _bg_tex_cache: Dictionary = {}
 
 
@@ -245,7 +246,9 @@ func _layout() -> void:
 	_resume_button.size = Vector2(resume_w, 36)
 	_resume_button.position = Vector2(_language.position.x - resume_w - 10.0, 13)
 
-	_layout_feature_dock(_origin.y + LOGO_Y + 108.0)
+	# El boton de actualizaciones va en su propia fila, arriba a la derecha bajo la barra.
+	_controls.check_top = CHECK_TOP
+	_layout_lower_stack(_origin.y + LOGO_Y + 108.0)
 	queue_redraw()
 
 
@@ -271,84 +274,166 @@ func _style_online_hero() -> void:
 		_online_mode_button.add_theme_stylebox_override(state, hbox)
 
 
-const DOCK_GAP := 14.0       # espacio horizontal entre botones
-const DOCK_ROW_GAP := 10.0   # espacio vertical entre filas
-const DOCK_ROW_H := 40.0
-const HERO_H := 52.0
-const HERO_GAP := 12.0
+## El reparto horizontal es lo unico que sigue siendo de esta pantalla; los altos y las
+## separaciones los pone LowerStack. El abanico de tamanos de letra es para que una pantalla
+## estrecha gane FILAS en vez de botones mas estrechos que su texto: antes se encogia cada caja
+## con scale_x y la etiqueta se salia de ella (a 412 px los botones se pisaban entre si).
+const DOCK_FONT_SIZES := [14, 13, 12]
+const DOCK_SPACING := 12.0     # espacio horizontal entre botones del dock
+const DOCK_PAD := 20.0         # relleno a cada lado del texto
+const DOCK_PAD_MIN := 10.0     # lo minimo que se aprieta el relleno cuando la fila no cabe
+const DOCK_MIN_W := 124.0
+## Fila del boton de actualizaciones: arriba a la derecha, bajo la barra de mando. En la banda de
+## abajo no cabe (entre la fila de logos y el pie quedan 98 px y la pila pide 130), y es una accion
+## secundaria: su sitio es el cromo, no la banda de juego.
+const CHECK_TOP := 58.0
 
 
 ## Boton ONLINE grande: el tamano va en custom_minimum_size para que reset_size() (al cambiar
 ## el texto o el idioma) no lo encoja otra vez.
-func _layout_online_hero(y: float) -> void:
+func _layout_online_hero_at(top_y: float, h: float) -> void:
 	if not _online_mode_button.visible:
 		return
-	var w: float = clampf(_screen.x - 60.0, 260.0, 360.0)
+	var w: float = clampf(_screen.x - 60.0, 240.0, 360.0)
 	_online_mode_button.clip_text = false
-	_online_mode_button.custom_minimum_size = Vector2(w, HERO_H)
-	_online_mode_button.size = Vector2(w, HERO_H)
-	_online_mode_button.position = Vector2(floorf((_screen.x - w) * 0.5), y)
+	_online_mode_button.custom_minimum_size = Vector2(w, h)
+	_online_mode_button.size = Vector2(w, h)
+	_online_mode_button.position = Vector2(floorf((_screen.x - w) * 0.5), top_y)
 
 
-func _dock_button_width(btn: Button) -> float:
-	var font: Font = btn.get_theme_font("font")
-	var fs: int = btn.get_theme_font_size("font_size")
-	var tw := 0.0
-	if font != null:
-		tw = ceilf(font.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
-	return maxf(tw + 40.0, 124.0)
+## Compatibilidad: el heroe justo debajo de `below_y` con su alto de siempre.
+func _layout_online_hero(below_y: float) -> void:
+	_layout_online_hero_at(below_y, maxf(_online_mode_button.size.y, 1.0))
 
 
-func _layout_feature_dock(dock_y: float) -> void:
-	var dock_buttons: Array[Button] = []
+## Botones del dock que se ven ahora mismo, en el orden en que se colocan.
+func _dock_visible() -> Array[Button]:
+	var out: Array[Button] = []
 	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _ydc_button, _ydc_export_button, _admin_code_button, _card_test_button]:
 		if btn.visible:
-			dock_buttons.append(btn)
-	var max_total := maxf(400.0, _screen.x - 28.0)
-	var widths: Array[float] = []
-	for btn: Button in dock_buttons:
-		widths.append(_dock_button_width(btn))
-	# Menos filas posibles, repartidas por igual, sin recortar el texto.
-	var n_rows := 1
-	var per_row := maxi(dock_buttons.size(), 1)
-	while n_rows < 4:
-		per_row = ceili(float(dock_buttons.size()) / float(n_rows))
-		var fits := true
-		for r in n_rows:
-			var sum_w := 0.0
-			var count := 0
-			for i in range(r * per_row, mini((r + 1) * per_row, dock_buttons.size())):
-				sum_w += widths[i]
-				count += 1
-			if count > 0 and sum_w + DOCK_GAP * float(count - 1) > max_total:
-				fits = false
-		if fits:
+			out.append(btn)
+	return out
+
+
+## Ancho que necesita un boton del dock con ese tamano de letra.
+func _dock_button_width(btn: Button, font_size: int) -> float:
+	var font: Font = btn.get_theme_font("font")
+	var tw := 0.0
+	if font != null:
+		tw = ceilf(font.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return maxf(tw + DOCK_PAD * 2.0, DOCK_MIN_W)
+
+
+## Reparte los botones en `count` filas lo mas parejas posible.
+func _dock_rows(btns: Array[Button], count: int) -> Array[Array]:
+	var rows: Array[Array] = []
+	for r: Array in LowerStack.splits(btns.size(), count):
+		rows.append(btns.slice(int(r[0]), int(r[1])))
+	return rows
+
+
+## Ancho de la fila mas ancha de ese plan con ese tamano de letra.
+func _rows_widest(rows: Array[Array], font_size: int) -> float:
+	var widest := 0.0
+	for row_btns: Array in rows:
+		var row_w := DOCK_SPACING * float(row_btns.size() - 1)
+		for btn: Button in row_btns:
+			row_w += _dock_button_width(btn, font_size)
+		widest = maxf(widest, row_w)
+	return widest
+
+
+## Plan del dock: las MENOS filas posibles y, dentro de ellas, el mayor tamano de letra con el que
+## cada fila cabe a lo ancho. Si ni el plan mas ancho cabe, se devuelve ese y el relleno se aprieta
+## en _layout_dock_at: el texto no se recorta nunca.
+func _dock_plan(btns: Array[Button], max_total: float) -> Dictionary:
+	var base: int = 2 if btns.size() > 4 else 1
+	for count in range(base, 5):
+		if count > btns.size():
 			break
-		n_rows += 1
-	var block_h := (float(n_rows) * DOCK_ROW_H + DOCK_ROW_GAP * float(n_rows - 1) + HERO_GAP + HERO_H) if not dock_buttons.is_empty() else HERO_H
-	# Si no cabe debajo de los logos, sube un poco, sin pasar de 28 px; el pie de pagina queda libre.
-	var y_start := clampf(_screen.y - 54.0 - block_h, dock_y - 34.0, dock_y)
-	var y_cursor := y_start
-	for r in n_rows:
-		var lo := r * per_row
-		var hi := mini((r + 1) * per_row, dock_buttons.size())
-		if hi <= lo:
+		var rows := _dock_rows(btns, count)
+		for fs: int in DOCK_FONT_SIZES:
+			if _rows_widest(rows, fs) <= max_total:
+				return {"rows": rows, "font": fs}
+	return {"rows": _dock_rows(btns, mini(4, maxi(1, btns.size()))), "font": int(DOCK_FONT_SIZES[DOCK_FONT_SIZES.size() - 1])}
+
+
+## Coloca las filas del dock desde `top_y` hacia abajo, centradas y sin encoger el texto.
+func _layout_dock_at(rows: Array[Array], top_y: float, row_h: float, row_gap: float, font_size: int, max_total: float) -> void:
+	var y_cursor := top_y
+	for row_btns: Array in rows:
+		if row_btns.is_empty():
 			continue
-		var total_w := DOCK_GAP * float(hi - lo - 1)
-		for i in range(lo, hi):
-			total_w += widths[i]
-		var scale_x := minf(1.0, max_total / total_w)
-		var bx := (_screen.x - total_w * scale_x) * 0.5
-		for i in range(lo, hi):
-			var btn: Button = dock_buttons[i]
-			var bw := floorf(widths[i] * scale_x)
+		var text_w: Array[float] = []
+		var sum_w := 0.0
+		for btn: Button in row_btns:
+			var tw := _dock_button_width(btn, font_size) - DOCK_PAD * 2.0
+			text_w.append(tw)
+			sum_w += maxf(tw + DOCK_PAD * 2.0, DOCK_MIN_W)
+		var avail: float = max_total - DOCK_SPACING * float(row_btns.size() - 1)
+		var pad := DOCK_PAD
+		if sum_w > avail:
+			var text_total := 0.0
+			for t: float in text_w:
+				text_total += t
+			pad = clampf((avail - text_total) / float(row_btns.size() * 2.0), DOCK_PAD_MIN, DOCK_PAD)
+		var widths: Array[float] = []
+		var total_w := DOCK_SPACING * float(row_btns.size() - 1)
+		for i in row_btns.size():
+			var bw: float = maxf(text_w[i] + pad * 2.0, DOCK_MIN_W)
+			widths.append(bw)
+			total_w += bw
+		var bx := (_screen.x - total_w) * 0.5
+		for i in row_btns.size():
+			var btn: Button = row_btns[i]
 			btn.clip_text = false
-			btn.custom_minimum_size = Vector2(bw, DOCK_ROW_H)
-			btn.size = Vector2(bw, DOCK_ROW_H)
+			btn.add_theme_font_size_override("font_size", font_size)
+			btn.custom_minimum_size = Vector2(widths[i], 0.0)
+			btn.size = Vector2(widths[i], row_h)
 			btn.position = Vector2(floorf(bx), y_cursor)
-			bx += bw + DOCK_GAP * scale_x
-		y_cursor += DOCK_ROW_H + DOCK_ROW_GAP
-	_layout_online_hero(y_cursor - DOCK_ROW_GAP + HERO_GAP if not dock_buttons.is_empty() else y_start)
+			bx += widths[i] + DOCK_SPACING
+		y_cursor += row_h + row_gap
+
+
+## La pila de abajo en UNA pasada, igual que en el escritorio: las filas del dock desde
+## `top_limit` hacia abajo, luego el heroe ONLINE, y la banda del pie como limite duro. Si no cabe
+## se aprieta por escalones (LowerStack.STEPS) y si ni el mas apretado cabe sube entera; lo que
+## nunca hace es meterse en la banda del pie.
+func _layout_lower_stack(top_limit: float) -> void:
+	var btns := _dock_visible()
+	var max_total: float = maxf(320.0, _screen.x - 28.0)
+	var plan := _dock_plan(btns, max_total)
+	var rows: Array = plan["rows"]
+	var dock_font: int = int(plan["font"])
+	# El alto de una fila no baja del minimo REAL del boton (fuente + relleno + borde): pedirle
+	# 26 px a una fila de 36 no la encoge, la deja crecer fuera de su hueco.
+	var row_min := 0.0
+	for btn: Button in btns:
+		btn.add_theme_font_size_override("font_size", dock_font)
+		btn.custom_minimum_size = Vector2(_dock_button_width(btn, dock_font), 0.0)
+		row_min = maxf(row_min, btn.get_combined_minimum_size().y)
+	var footer_band := 50.0
+	if _release_footer != null and _release_footer.has_method("band_height"):
+		footer_band = float(_release_footer.band_height())
+	var foot_top: float = _screen.y - float(_release_footer.bottom_offset) - footer_band
+	var hero_on: bool = _online_mode_button.visible
+	var hero_min := 0.0
+	if hero_on:
+		hero_min = maxf(52.0, _online_mode_button.get_combined_minimum_size().y)
+	var pick: Dictionary = LowerStack.pick(rows.size(), hero_on, hero_min, 0.0, foot_top - top_limit, row_min)
+	var row_h: float = maxf(float(pick["row"]), row_min)
+	var row_gap: float = float(pick["row_gap"])
+	var gap: float = float(pick["gap"])
+	var hero_h: float = maxf(float(pick["hero"]), hero_min) if hero_on else 0.0
+	var dock_h: float = LowerStack.block_height(rows.size(), row_h, row_gap)
+	var total: float = dock_h
+	if hero_on:
+		total += gap + hero_h + gap
+	var stack_top: float = maxf(minf(top_limit, foot_top - total), 0.0)
+	_layout_dock_at(rows, stack_top, row_h, row_gap, dock_font, max_total)
+	if hero_on:
+		_layout_online_hero_at(stack_top + dock_h + gap, hero_h)
+	lower_dock_top = stack_top
 
 
 func _setup_resume_button() -> void:

@@ -16,6 +16,11 @@ var footer_reserve := 0.0
 ## Banda que el selector reserva para su dock de primera ejecucion: el boton de
 ## actualizaciones no baja nunca de su borde superior.
 var dock_reserve_top := 0.0
+## Si es > 0, la pantalla que manda coloca el boton de actualizaciones en su propia fila con el
+## borde de arriba en ese y, pegado a la derecha. Lo usa la pantalla del telefono: en su banda de
+## abajo no cabe (entre la fila de logos y el pie quedan 98 px y la pila pide 130), y ahi el boton
+## es una accion secundaria que va con el resto del cromo, no en la banda de juego.
+var check_top := 0.0
 
 const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 const _CardBackArt = preload("res://core/card_back_art.gd")
@@ -197,6 +202,8 @@ func _check_rect() -> Rect2:
 	var label_w := _font.get_string_size(_check_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, CHECK_FONT_SIZE).x
 	var width := label_w + CHECK_PAD_X * 2.0
 	var right := _exit_center().x + RADIUS
+	if check_top > 0.0:
+		return Rect2(Vector2(right - width, check_top), Vector2(width, CHECK_HEIGHT))
 	var bottom := _cloud_center().y - RADIUS - 8.0
 	# El pie sube bottom_offset y su fila de enlaces ocupa 50 px sobre eso: a 800x600 la fila
 	# llega hasta la derecha y el boton la tapaba ("حقوق النشر" quedaba medio detras). El boton
