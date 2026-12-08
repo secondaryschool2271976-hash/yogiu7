@@ -32910,7 +32910,7 @@
    },
    "descriptions": {
     "eng": "Declare 1 card name. Look at your opponent's hand, and if they have the declared card in their hand, banish that 1 card. If they do not have the declared card in their hand, banish 1 random card in your hand.",
-    "ara": "أعلن عن اسم بطاقة 1. انظر في يد خصمك، وإذا كان يملك البطاقة المعلن عليها في يدهـ استبعد تلك البطاقة 1. إذا لم يكن يملك البطاقة المعلن عليها في يدك، استبعد بطاقة 1 عشوائيا من يدك.",
+    "ara": "أعلن عن اسم بطاقة 1. انظر في يد خصمك، وإذا كان يملك البطاقة المعلن عليها في يدهـ استبعد تلك البطاقة 1. إذا لم يكن يملك البطاقة المعلن عليها في يده، استبعد بطاقة 1 عشوائيا من يدك.",
     "spa": "Declara 1 nombre de carta. Mira la mano de tu adversario y, si tiene la carta declarada en su mano, destierra esa carta. Si no tiene la carta declarada en su mano, destierra 1 carta al azar en tu mano.",
     "fra": "Déclarez 1 nom de carte. Regardez la main de votre adversaire, et s'il a la carte déclarée dans sa main, bannissez 1 de cette même carte. S'il n'a pas la carte déclarée dans sa main, bannissez 1 carte au hasard dans votre main.",
     "ger": "Deklariere 1 Kartennamen. Sieh dir die Hand deines Gegners an und falls er die deklarierte Karte in seiner Hand hat, verbanne jene 1 Karte. Falls er die deklarierte Karte nicht in seiner Hand hat, verbanne 1 zufällige Karte von deiner Hand.",
