@@ -19,12 +19,18 @@ for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
     name = os.path.basename(f)
     src = open(f, encoding='utf-8').read()
     m = re.search(r'const IDS\s*:\s*Array\[int\]\s*=\s*\[(.*?)\]', src, re.S)
-    ids = set(int(x) for x in re.findall(r'\b(\d{3,4})\b', m.group(1))) if m else set()
+    # Comments inside the list carry ids of their own (the header prose names 3249, 3212, ...). Counting them inflates
+    # the figure this tool exists to report, so strip #... before extracting. The fusion-key merge is printed as its
+    # own figure instead of being added in, for the same reason: it is a different population.
+    ids_body = re.sub(r'#[^\n]*', '', m.group(1)) if m else ''
+    ids = set(int(x) for x in re.findall(r'\b(\d{3,4})\b', ids_body)) if m else set()
+    fusion_ids = set()
     h = re.search(r'static func handles\(cid: int\) -> bool:(.*?)\n\n', src, re.S)
     extra = set(int(x) for x in re.findall(r'cid == (\d{3,4})', h.group(1))) if h else set()
     cf = re.search(r'const CONTACT_FUSION_RECIPES\s*:?=\s*\{(.*?)\n\}', src, re.S)
     if cf:
-        ids |= set(int(x) for x in re.findall(r'^\s*(\d{3,4})\s*:', cf.group(1), re.M))
+        fusion_ids = set(int(x) for x in re.findall(r'^\s*(\d{3,4})\s*:', cf.group(1), re.M))
+        ids |= fusion_ids
     refs = set(int(x) for x in re.findall(r'cid == (\d{3,4})', src))
     for arr in re.findall(r'cid in \[([^\]]*)\]', src):
         refs |= set(int(x) for x in re.findall(r'\b(\d{3,4})\b', arr))
@@ -47,7 +53,8 @@ for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
         else:
             hooks |= named
     loss = sorted(set(routing) - (ids | extra))
-    mods[name] = {'ids': ids, 'extra': extra, 'refs': refs, 'loss': loss, 'routing': routing, 'hooks': hooks}
+    mods[name] = {'ids': ids, 'extra': extra, 'refs': refs, 'loss': loss, 'routing': routing, 'hooks': hooks,
+                  'ids_only': len(ids - fusion_ids), 'fusion': len(fusion_ids)}
 
 
 allreach = set()
@@ -57,7 +64,7 @@ total = 0
 for name, d in mods.items():
     dead = sorted(d['refs'] - (d['ids'] | d['extra']))
     total += len(dead)
-    print(f"{name}: IDS={len(d['ids'])} extra={len(d['extra'])} arm_ids={len(d['refs'])} unroutable={len(dead)}")
+    print(f"{name}: IDS={len(d['ids'])} (list={d['ids_only']} + fusion keys net {len(d['ids'])-d['ids_only']}) extra={len(d['extra'])} arm_ids={len(d['refs'])} unroutable={len(dead)}")
     if dead:
         print('   ', dead)
 nowhere = sorted(set().union(*[set(d['refs']) for d in mods.values()]) - allreach)
