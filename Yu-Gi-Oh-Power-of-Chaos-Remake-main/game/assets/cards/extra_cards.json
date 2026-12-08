@@ -42225,56 +42225,6 @@
   "custom_effect": false
  },
  {
-  "index": 1969,
-  "internal_id": 3238,
-  "password": "28194325",
-  "names": {
-   "eng": "Heroic Challenger - Clasp Sword",
-   "ara": "المتحدي البطولي - سيف القبضة",
-   "spa": "Heroic Challenger - Clasp Sword",
-   "fra": "Heroic Challenger - Clasp Sword",
-   "ger": "Heroic Challenger - Clasp Sword",
-   "ita": "Heroic Challenger - Clasp Sword",
-   "jpn": "Heroic Challenger - Clasp Sword"
-  },
-  "descriptions": {
-   "eng": "When this card is Special Summoned by the effect of a \"Heroic Challenger\" monster: You can add 1 \"Heroic Challenger\" monster from your Deck to your hand. You can only use the effect of \"Heroic Challenger - Clasp Sword\" once per turn.",
-   "ara": "عندما تُستدعَى هذه البطاقة بشكل خاص بتأثير وحش \"بطولي\": يمكنك إضافة وحش 1 \"بطولي\" من مجموعتك إلى يدك. يمكنك فقط استخدام هذا التأثير لـ\"المتحدي البطولي - سيف القبضة\" مرة واحدة كل دور.",
-   "spa": "When this card is Special Summoned by the effect of a \"Heroic Challenger\" monster: You can add 1 \"Heroic Challenger\" monster from your Deck to your hand. You can only use the effect of \"Heroic Challenger - Clasp Sword\" once per turn.",
-   "fra": "When this card is Special Summoned by the effect of a \"Heroic Challenger\" monster: You can add 1 \"Heroic Challenger\" monster from your Deck to your hand. You can only use the effect of \"Heroic Challenger - Clasp Sword\" once per turn.",
-   "ger": "When this card is Special Summoned by the effect of a \"Heroic Challenger\" monster: You can add 1 \"Heroic Challenger\" monster from your Deck to your hand. You can only use the effect of \"Heroic Challenger - Clasp Sword\" once per turn.",
-   "ita": "When this card is Special Summoned by the effect of a \"Heroic Challenger\" monster: You can add 1 \"Heroic Challenger\" monster from your Deck to your hand. You can only use the effect of \"Heroic Challenger - Clasp Sword\" once per turn.",
-   "jpn": "When this card is Special Summoned by the effect of a \"Heroic Challenger\" monster: You can add 1 \"Heroic Challenger\" monster from your Deck to your hand. You can only use the effect of \"Heroic Challenger - Clasp Sword\" once per turn."
-  },
-  "atk": 300,
-  "defense": 100,
-  "level": 1,
-  "attribute": "earth",
-  "type_id": 15,
-  "kind_bits": 1,
-  "category": "monster",
-  "pack": 7,
-  "games": [
-   "yugi",
-   "kaiba",
-   "joey"
-  ],
-  "image": "ad_28194325.webp",
-  "prop": 2733915146,
-  "monster_kind": "effect",
-  "divine": false,
-  "effect_alias": 0,
-  "abilities": [],
-  "classifications": [
-   "effect"
-  ],
-  "monster_card_types": [],
-  "subcategory": "normal",
-  "frame_type": "effect",
-  "card_shape": "effect",
-  "custom_effect": true
- },
- {
   "index": 1971,
   "internal_id": 3249,
   "password": "10808715",
