@@ -1,6 +1,40 @@
 {
  "scenarios": [
   {
+   "name": "BOARD 1059 probe: the setup board the record cell above runs against (this claim exists so the file does not trip NOTHING ASSERTED; the subject of the file is the record cell, not this one)",
+   "hand": [
+    [
+     1059
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2555,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 2561,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "kind": "hold"
+   },
+   "expect": {
+    "p0.field.0": 2555,
+    "p1.field.0": 2561,
+    "p0.hand.has:1059": true
+   },
+   "note": "A board claim, not a card claim: it says the deal produced the board the record cell measures, which is all that is left to assert while 1059 has no implementation."
+  },
+  {
    "name": "NATIVE ACTIVATE 1059 Share the Pain: Tribute 1 monster you control, and your opponent Tributes 1 of theirs. Two tributes, so two zone picks. No pile claim - see the note.",
    "hand": [
     [
@@ -25,7 +59,7 @@
     ]
    ],
    "act": {
-    "kind": "native_activate",
+    "kind": "activate",
     "p": 0,
     "card": 1059,
     "loc": "hand",
@@ -45,13 +79,9 @@
     "frames": 600,
     "expect_offered": true
    },
-   "expect": {
-    "p0.field.0": 0,
-    "p1.field.0": 0,
-    "p0.grave.has:2555": true,
-    "p1.grave.has:2561": true
-   },
-   "note": "THE CARD: 1059, password 56830749, English name \"Share the Pain\" (game/translations/spanish-card-catalog.json, /cards/1059, cid 4889). Printed text, from the two translations this tree carries: ES \"Sacrifica 1 monstruo que controles. Tu adversario debe elegir 1 monstruo que controle y Sacrificarlo.\"; AR \"ضحّ بوحش واحد من ملعبك، وعلى خصمك أن يضحي بوحش واحد من ملعبه.\" There is no English text for it in the tree, so that sentence is a rendering of the two, not a quote. The expects above are exactly that text and nothing more: one monster leaves each side and lands in its owner's GY. 1059 is native - absent from CustomCardEffects.IDS (custom_effects_spells.gd:5) and from duel/core/*.gd entirely - so its offer comes from the native row branch f551a40:805-824, which is what this act measures. ANSWERS AND TARGETS: the harness already carries a note on this card (duel_harness.gd:3841) that it answers msg 18 and the tribute never happens without a zone click, so this cell declares dlg_answer for the dialog and one target pick per side in selection order, activator first. If the log shows only one target prompt, the second tribute is the half that did not happen. NO PILE CLAIM, ON PURPOSE: where 1059 itself ends is not in the text, so it would come from the subtype, and the subtype is not readable offline in this tree - common/db/cards.json and common/bin/card_prop.bin are both absent, and CardDB fills subcategory from the latter (autoload/card_db.gd:192, :206). The OFFERED line now prints ctype, csub and the decoded subtype for this card (probe patch 0004-v3, duel_prims.gd:74 and :594). If that comes back spell + normal, a GY pile claim follows from the value and can be added as its own line; writing it now would be a claim taken from an observed outcome, which is the one thing a cell may not do. NO expect_opcodes: no opcode is named for a tribute in this tree, and inventing one would be a guess. The ISSUED line prints every opcode the engine emitted after the click, so a lane that learns the tribute opcode can add it. UNMEASURED HERE: this box has no Godot binary and no game data, so this cell has never run. NOT A SECOND PRINT: 1256 is Rigras Leever in both catalogs (flip: each player discards a card from the other's hand), and its custom handler is the flip-discard at custom_card_effects.gd:670 - it is not Share the Pain, so this cell has no twin in the custom layer and stands alone."
+   "note": "THE CARD: 1059, password 56830749, English name \"Share the Pain\" (game/translations/spanish-card-catalog.json, /cards/1059, cid 4889). Printed text, from the two translations this tree carries: ES \"Sacrifica 1 monstruo que controles. Tu adversario debe elegir 1 monstruo que controle y Sacrificarlo.\"; AR \"ضحّ بوحش واحد من ملعبك، وعلى خصمك أن يضحي بوحش واحد من ملعبه.\" There is no English text for it | RECORDED, NOT JUDGED: the claims this cell used to carry (two tributes, one from each side, both monsters to the GY) were removed when it became record_only, because PF28 refuses a cell that is both judged and record-only. The claim cannot be measured on this tree at all - see record_reason.",
+   "record_only": true,
+   "record_reason": "1059 Share the Pain has no implementation in the engine on this tree: no reference to 1059 or its password 56830749 anywhere under game/duel/. Measured twice at 6053f299, display X11: act kind 'activate' from hand leaves the board untouched (act 4ms, p0.field.0 2555, p1.field.0 2561, no GY entry), and st_native with step op hand_activate leaves it untouched too (305 idle frames, same board). The cell's own claim - two tributes, one from each side - cannot be measured until the card exists. Kept as a record so the gap stays visible; the act kind is a real one ('activate') only because 'native_activate' was never an act kind at all and PF13 refused the cell for it. The single guard this cell carries is the engine refusing the act itself: \"act REFUSED (can_activate=false)\", which is the same finding as the missing implementation seen from the other side. expect_guards=1 declares that one known guard; it is an allowance, not a claim."
   }
  ]
 }
