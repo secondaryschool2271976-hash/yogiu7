@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Version label for the builds: a pure function of tools/build_counter.txt.
+
+The label never comes from GITHUB_RUN_NUMBER. The run counter is shared by every
+workflow in the repo, which is how a release once got a number that belonged to a
+different workflow's run. The counter in this tree is the only source.
+
+The scheme (given by the user on 2026-12-08):
+  - the sequence starts at 1.3.5;
+  - each build increments the last component;
+  - a component runs 1..10, then resets to 1 and the component to its left
+    increments: 1.3.9 -> 1.3.10 -> 1.4.1, 1.4.10 -> 1.5.1, 1.10.10 -> 2.1.1;
+  - when the leading component would pass 10 a new component is added on the
+    left: 10.10.10 -> 1.1.1.1;
+  - there are no zeros anywhere.
+
+Bumping the counter is a release-commit edit: the tree that gets tagged carries
+the counter value that decodes to the version being released. Nothing writes
+this file during a build, so a second workflow cannot invent a different number.
+
+The counter table below is the whole thing a human needs to bump it by hand; it
+is asserted by --selftest, which CI runs before every build.
+
+    counter  version
+    1        1.3.5      (anchor)
+    6        1.3.10     last component rolls over
+    7        1.4.1
+    16       1.4.10
+    17       1.5.1
+    67       1.10.1
+    76       1.10.10    left component rolls over
+    77       2.1.1
+    177      3.1.1
+    877      10.1.1     leading component reaches 10
+    976      10.10.10
+    977      1.1.1.1    a new component is added on the left
+
+Usage:
+    python game/tools/version_scheme.py --version          # 1.3.5-custom-android
+    python game/tools/version_scheme.py --tag              # v1.3.5
+    python game/tools/version_scheme.py --selftest         # table check, exit 1 on drift
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+ANCHOR_COUNTER = 1
+ANCHOR_VERSION = (1, 3, 5)
+SUFFIX = "custom-android"
+COUNTER_FILE = Path(__file__).resolve().parent / "build_counter.txt"
+
+
+def increment(parts: tuple[int, ...]) -> tuple[int, ...]:
+    """One build forward: last component +1, carrying left at 10, new component at the end of a carry."""
+    out = list(parts)
+    i = len(out) - 1
+    while i >= 0:
+        if out[i] < 10:
+            out[i] += 1
+            return tuple(out)
+        out[i] = 1
+        i -= 1
+    return (1, *out)
+
+
+def decode(counter: int) -> tuple[int, ...]:
+    if counter < ANCHOR_COUNTER:
+        raise ValueError(f"counter {counter} is below the anchor {ANCHOR_COUNTER}")
+    parts = ANCHOR_VERSION
+    for _ in range(counter - ANCHOR_COUNTER):
+        parts = increment(parts)
+    return parts
+
+
+def read_counter(path: Path = COUNTER_FILE) -> int:
+    text = path.read_text(encoding="utf-8").strip()
+    if not text.isdigit():
+        raise ValueError(f"{path}: expected a whole number, found {text!r}")
+    return int(text)
+
+
+def version_name(counter: int) -> str:
+    return ".".join(str(n) for n in decode(counter)) + "-" + SUFFIX
+
+
+def tag_name(counter: int) -> str:
+    return "v" + ".".join(str(n) for n in decode(counter))
+
+
+TABLE = [
+    (1, (1, 3, 5)),
+    (6, (1, 3, 10)),
+    (7, (1, 4, 1)),
+    (16, (1, 4, 10)),
+    (17, (1, 5, 1)),
+    (67, (1, 10, 1)),
+    (76, (1, 10, 10)),
+    (77, (2, 1, 1)),
+    (177, (3, 1, 1)),
+    (877, (10, 1, 1)),
+    (976, (10, 10, 10)),
+    (977, (1, 1, 1, 1)),
+]
+
+
+def selftest() -> int:
+    bad = 0
+    for counter, expected in TABLE:
+        got = decode(counter)
+        ok = got == expected
+        if not ok:
+            bad += 1
+        print(f"{'ok  ' if ok else 'FAIL'} counter={counter:<4} expected={'.'.join(map(str, expected)):<10} got={'.'.join(map(str, got))}")
+    # no zeros anywhere, and strictly increasing labels over the first 2000 counters
+    previous: tuple[int, ...] = ()
+    for counter in range(ANCHOR_COUNTER, 2001):
+        parts = decode(counter)
+        if any(n < 1 or n > 10 for n in parts):
+            print(f"FAIL counter={counter} component out of 1..10: {parts}")
+            bad += 1
+            break
+        key = (len(parts),) + parts
+        if previous and key <= previous:
+            print(f"FAIL counter={counter} does not advance: {previous} -> {key}")
+            bad += 1
+            break
+        previous = key
+    try:
+        counter = read_counter()
+    except Exception as error:  # noqa: BLE001 - reported, not swallowed
+        print(f"FAIL counter file: {error}")
+        return 1
+    print(f"counter file {COUNTER_FILE} = {counter} -> {version_name(counter)} (tag {tag_name(counter)})")
+    print("SELFTEST", "OK" if bad == 0 else f"FAILED ({bad})")
+    return 0 if bad == 0 else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="store_true", help="print the version name for the counter in the tree")
+    parser.add_argument("--tag", action="store_true", help="print the tag for the counter in the tree")
+    parser.add_argument("--selftest", action="store_true", help="check the counter table and the counter file")
+    parser.add_argument("--counter", type=int, default=None, help="decode this counter instead of the file")
+    args = parser.parse_args(argv)
+
+    if args.selftest:
+        return selftest()
+    if args.version or args.tag:
+        counter = args.counter if args.counter is not None else read_counter()
+        print(version_name(counter) if args.version else tag_name(counter))
+        return 0
+    parser.print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

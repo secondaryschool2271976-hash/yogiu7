@@ -61,6 +61,8 @@ jobs:
             }
           }
           [IO.File]::WriteAllText($path, $text)
+      - name: Check the version counter
+        run: python game/tools/version_scheme.py --selftest
       - name: Build Android APK
         env:
           ANDROID_SIGNING_KEYSTORE: ${{ secrets.ANDROID_SIGNING_KEYSTORE }}
@@ -70,10 +72,12 @@ jobs:
           $presetText = [IO.File]::ReadAllText($presetPath).Replace("`r`n", "`n")
           $verCode = [Math]::Max(1000 + [int]$env:GITHUB_RUN_NUMBER, [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1700000000))
           $presetText = [regex]::Replace($presetText, '(?m)^version/code=\d+$', "version/code=$verCode")
-          $presetText = [regex]::Replace($presetText, '(?m)^version/name="[^"]*"$', "version/name=`"0.48.$($env:GITHUB_RUN_NUMBER)-custom-android`"")
+          $versionName = (python game/tools/version_scheme.py --version).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $versionName) { throw "version_scheme.py did not produce a version name" }
+          $presetText = [regex]::Replace($presetText, '(?m)^version/name="[^"]*"$', "version/name=`"$versionName`"")
           [IO.File]::WriteAllText($presetPath, $presetText, [Text.UTF8Encoding]::new($false))
           Write-Host "Android package version/code=$verCode"
-          [IO.File]::WriteAllText("game/build_version.txt", "0.48.$($env:GITHUB_RUN_NUMBER)-custom-android", [Text.UTF8Encoding]::new($false))
+          [IO.File]::WriteAllText("game/build_version.txt", $versionName, [Text.UTF8Encoding]::new($false))
           $java = if ($env:JAVA_HOME_21_X64) { $env:JAVA_HOME_21_X64 } elseif ($env:JAVA_HOME_17_X64) { $env:JAVA_HOME_17_X64 } else { $env:JAVA_HOME }
           $keytool = Join-Path $java "bin/keytool.exe"
           $key = Join-Path $env:RUNNER_TEMP "signing.keystore"
