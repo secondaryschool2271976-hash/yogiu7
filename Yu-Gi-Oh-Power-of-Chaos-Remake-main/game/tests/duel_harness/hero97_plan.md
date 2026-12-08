@@ -515,9 +515,27 @@ marker on a Fiend (by activating 3645, which is already proved to work), then ha
 engine drives, and assert the marker and max_attacks are gone. That uses a path the engine already calls rather than
 forcing an attack through auto_turn, and it leaves the attacker question to a separate cell if anyone wants it.
 
-## 13. Registry: how the next id is derived (Main, 18:01)
+## 13. Registry: ids are the ship lane's to assign (Main, 18:53 - supersedes the 18:01 derivation)
 
-There is no ledger, so the lane derives the next internal_id itself: **highest existing internal_id in the pool plus
+**THE RULE NOW: this lane does not take an id itself. Every row asks the ship lane for its internal_id, and the row
+quotes the id the ship lane gave back.** The ship lane holds the push path and can see every branch, so its list is the
+only one that can be trusted; a lane's own pool view cannot see a claim another lane has already made in a tree it
+cannot see. The section below is kept as history, because the failure it describes was real and the next lane needs to
+know both what went wrong and how it was caught. The index is NOT covered by this rule - it is a slot in this tree's own
+index space, still derived here and still reported in the commit.
+
+WHAT WENT WRONG, as measured: this lane landed Heroic Challenger - Knuckle Sword at internal_id 3702 (commit ea232465).
+The field-spell lane claimed 3702 six minutes later, and the row was renumbered to 3703 (commit aeb5cd49) with its
+index 1898 and its passcode unchanged. Nothing was pushed and no other lane's row was overwritten in this tree, but the
+renumber was luck plus a re-read of the pool, not prevention: "highest id plus one" reads the pool this lane can see and
+is blind to the claim that beat it. That is the whole reason the rule changed.
+
+THE AUDIT THAT ACCOMPANIED IT: all thirteen rows this lane landed in that stretch - 3617, 3626, 3627, 3628, 3633, 3638,
+3641, 3643, 3646, 3647, 3703, 3704, 3705 - were checked across the last 40 commits that touch the row file, and each id
+carried exactly one card name from the commit that created it to HEAD. 3702 is the single contested id, and it is
+contested no longer: no row holds it on this tree.
+
+HISTORY - the 18:01 derivation, kept because it is what produced the collision: **highest existing internal_id in the pool plus
 one**, then check no row already holds it before landing, and re-check uniqueness against the pool as it stands AFTER
 landing, because another lane may have landed a row in between and that is the only real collision risk. The index is
 the same shape: the next free index above the lane's last row, reported in the commit.
