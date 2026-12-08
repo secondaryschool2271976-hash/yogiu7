@@ -1994,6 +1994,29 @@ them is evidence on the deck question either way.
 than the rig's constructed array; board construction is untouched. Then the 29 cells get re-measured, and this section gets
 the movement when it lands.
 
+### The board builder that sets a p1 Set card face up
+
+Found by the merge lane's run, and it is not version skew: same build, same harness, same card, `c=1`, zone 5, the only
+difference being which player owns the trap. Its two FIELD CHECK lines:
+
+    FIELD CHECK p0 z5 declared=2644 got=2644 up=false
+    FIELD CHECK p1 z5 declared=2644 got=2644 up=true
+
+The reader and the engine agree on both sides - the card is where it was declared and reads as it was placed - so nothing here
+is a reader bug. **The construction is asymmetric:** a card declared face down (`c=1`) in player 0's S/T zone lands face down,
+and the same card declared the same way in player 1's zone lands face up. The 41-case corpus places on p0 and saw face down,
+which is correct; every HERO-lane cell that saw face up was placing on p1, because 3270 destroys a card in the opponent's S/T
+zone and its traps are always the opponent's.
+
+**The consequence, as a fixture rule:** a cell that needs a Set card must place it on p0. Any cell that places a Trap on p1
+and asserts face down is wrong for a reason that has nothing to do with the card, and any cell that places on p1 and asserts
+face up passes for that same reason - so neither reading on p1 measures the card. The merge lane is building the two-cell
+reproduction and will either symmetrise the builder or refuse `c=1` on p1 with a named reason.
+
+Provenance: the two lines are the merge lane's run; the harness md5 for that run is not recorded here and should be added
+when it is known. The aa9cec4f-versus-80e9eb7f skew recorded above is real but is not the cause of this - the same build
+reproduces it on both sides.
+
 **And it closed 3212 from the other side.** The same cell re-measured on a plain filler deck instead of `deck_only`: the
 Spirit leaves zone 0, Avian arrives at zone 1, the Spirit is on top of the deck, and the deck count is unchanged at 41 - one
 card out for Avian, one in for the Spirit. So `deck_only` is what hid the shuffle: with a spare copy of every field card
