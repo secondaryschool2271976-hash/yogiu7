@@ -9618,6 +9618,24 @@ func _query(duel, q: String) -> Variant:
 	# a conditional. A key that must read the raw engine player has to say so by name in _RAW_P_KEYS.
 	var p := _rp(duel, int(parts[0].substr(1)), parts[1])
 	match parts[1]:
+		"ritualrow":
+			# "pN.ritualrow.<card id>" = the monster id in the ritual row that card's Spell resolves to, or -1.
+			# f56ac20 is SPELL-keyed (it syncs the table for the card it is asked about and returns that card's
+			# row), which is why asking it about a monster returns -1 for every ritual monster - measured
+			# 2026-12-08. Without this key a row's monster could only be printed, never asserted, and
+			# ritual_row_720_1 sat as a record-only cell with undeclared guards because of it.
+			var rr_c: int = int(parts[2])
+			var rr_i: int = -1
+			if duel.cards.extra_id_to_index.has(rr_c):
+				rr_i = int(duel.cards.extra_id_to_index[rr_c])
+			elif rr_c <= 3999:
+				rr_i = duel.cards.index_of(rr_c)
+			if rr_i < 0 or rr_i == 0xffff:
+				return -1
+			var rr_row: int = duel.f56ac20(rr_i)
+			if rr_row < 0:
+				return -1
+			return int(duel.m.u32(0x5aa9f0 + rr_row * 4) & 0x1fff)
 		"lp": return CustomDuelOps.get_lp(duel, p)
 		"isturn": return CustomDuelOps.turn_player(duel) == p
 		# "pN.phase" / "pN.turnno": the engine's current phase (bits 1-3 of the turn byte) and turn counter. The player in
