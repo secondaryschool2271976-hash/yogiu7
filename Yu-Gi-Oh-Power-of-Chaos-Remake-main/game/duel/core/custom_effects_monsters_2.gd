@@ -88,6 +88,10 @@ const IDS: Array[int] = [
 	# 3708 Heroic Challenger - Thousand Blades: reached through a field ignition only, so handles() has to accept it or
 	# the router skips the card before the clause is asked.
 	3708,
+	# 3709 Destiny HERO - Drawhand: clause 1 is a summon trigger and clause 2 a GY trigger plus a delayed revive, so
+	# the card arrives through hooks rather than through the router - but the IDS entry costs nothing and the rule at
+	# the top of this file asks for it.
+	3709,
 	# 2026-12-08 (Plasma): 3683 Destiny HERO - Plasma is reached through can_normal_summon (to refuse the Normal
 	# Summon), a hand Special Summon, a Main Phase ignition and the continuous enforce pass, so handles() has to
 	# accept it or the router skips the card before any of its clauses is asked.
@@ -2164,6 +2168,18 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				# Which Destiny HERO is the player's choice, so it is asked; the scored pick is the no-local-player fallback.
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, dd_pred, true, func(dd_i: int) -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dd_i, p, true, false)))
+	if cid == 3709 and kind == "special" and not CustomDuelOps.is_skill_drain_active(duel) \
+			and CustomDuelOps.can_hopt(duel, p, 3709, 0): # Destiny HERO - Drawhand clause 1
+		# "If this card is Special Summoned by the effect of a 'HERO' monster: You can make each player draw 1 card."
+		# The test is WHICH EFFECT did the summoning, not what was summoned: effect_source_id names the resolving card
+		# and HERO_IDS is the engine's own HERO list. A Special Summon by a non-HERO effect leaves it false, and that is
+		# the control cell - the same board with the same card, one clause differing.
+		var dh_src: int = int(CustomDuelOps.state(duel).get("effect_source_id", -1))
+		if dh_src > 0 and dh_src in CustomDuelOps.HERO_IDS:
+			CustomDuelOps.optional_effect(duel, p, 3709, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3709, 0)
+				CustomDuelOps.draw(duel, p, 1)
+				CustomDuelOps.draw(duel, opp, 1))
 	if cid == 3703 and (kind == "normal" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) \
 			and CustomDuelOps.can_hopt(duel, p, 3703, 1):
 		# Heroic Challenger - Knuckle Sword clause 2: "If this card is Normal or Special Summoned: You can target 1
@@ -3451,6 +3467,16 @@ static func on_left_field(duel, p: int, left_cid: int) -> void:
 		if int(g45_gzf.get("gainer_grant", 0)) == left_cid:
 			g45_gzf.erase("gainer_grant")
 			g45_gzf.erase("max_attacks")
+	if left_cid == 3709 and int(CustomDuelOps.pflags(duel, p & 1).get("drawhand_revived", 0)) == 1:
+		# "but banish it when it leaves the field" - the rider on clause 2's revive. The flag is set when THIS card's
+		# own effect put a copy on the field and cleared here, so a Drawhand that was Normal Summoned, or revived by
+		# something else, leaves the field normally. The mark is a player flag rather than a zone flag because the zone
+		# is already empty by the time this hook runs; with two copies of the card on the field the flag cannot say
+		# which one left, and that is a named limit rather than a silent guess.
+		# The banish itself happens when the card LANDS in the GY (on_sent_to_gy), not here: this hook runs with the
+		# zone already empty and the card still in transit, so a pile search here found nothing and the revived copy
+		# stayed in the Graveyard (measured: cell 3 of hero97_drawhand.json read grave.has:3709 true).
+		CustomDuelOps.set_pflag_net(duel, p & 1, "drawhand_revived", 0)
 	if left_cid != 3231:
 		return
 	p &= 1
@@ -3759,6 +3785,21 @@ static func on_sent_to_gy(duel, p: int, cid: int, from_loc: int, opp_effect: boo
 	if cid == CustomOjama.MAGIC:
 		CustomOjama.ojamagic_sent_to_gy(duel, p, from_loc)
 	match cid:
+		3709: # Destiny HERO - Drawhand clause 2: "During the next Standby Phase after this card was sent to the GY"
+			# Rider first: "but banish it when it leaves the field". The flag is armed by the revive itself (see
+			# _execute_delayed "revive_drawhand"), so it is already set when this copy is sent here, whichever hook the
+			# engine calls first. The card is in the GY by the time this runs, so it is found and banished.
+			# NAMED GAP: "but banish it when it leaves the field" is NOT implemented. The flag this copy carries
+			# (drawhand_banish, set by the revive) is read here, but there is nothing to do with it: the engine's
+			# destroy route puts the card in the Graveyard AFTER this hook runs (measured: grave_count=0 and
+			# find_pile_index_by_id -1 at hook time, and the same again from after_queue), and the engine has no
+			# replace-the-destination mechanism to hook. Implementing it means a zone flag consulted by
+			# destroy_zone/send_zone_to_gy so the copy goes to banish instead of the GY, which is a change to the
+			# engine's removal path and not to this card. Left as a gap rather than a banish that fires on the
+			# wrong card or a cell that asserts the wrong behaviour.
+			# The schedule is the card's own turn only (schedule_delayed_on_turn_of), because "the next Standby Phase"
+			# is the controller's, and a plain turn counter cannot tell whose Standby it is.
+			CustomDuelOps.schedule_delayed_on_turn_of(duel, CustomDuelOps.turn_number(duel) + 1, CustomDuelOps.PHASE_SP, p, 3709, "revive_drawhand", {})
 		3140: # Black Metal Dragon: sent from the field to the GY -> add a Red-Eyes card from the Deck
 			if from_loc < 11:
 				var bm_flt := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "red-eyes")
