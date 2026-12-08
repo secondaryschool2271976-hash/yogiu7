@@ -24,6 +24,10 @@ var player_id := ""
 var preset_index := 0
 var use_custom := false
 var show_ring := true
+## Shrinks the drawn disc inside the button's rect, in pixels. 0 draws it at the full size. The
+## Android top bar uses it to get a finger-sized touch box around the same 32px disc the desktop
+## bar draws, so the two menus look the same and the phone gets a bigger target.
+var hit_pad := 0.0
 ## The picker marks the icon this profile is using: gold ring instead of the cyan one.
 var chosen := false
 
@@ -62,7 +66,7 @@ func preview(index: int) -> void:
 
 
 func _draw() -> void:
-	var radius := minf(size.x, size.y) * 0.5
+	var radius := maxf(minf(size.x, size.y) * 0.5 - hit_pad, 1.0)
 	var centre := size * 0.5
 	draw_circle(centre, radius, Color(0.03, 0.05, 0.12, 0.96))
 	if use_custom and _tex != null:

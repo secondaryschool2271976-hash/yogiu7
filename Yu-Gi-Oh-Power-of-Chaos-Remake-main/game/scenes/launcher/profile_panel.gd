@@ -142,7 +142,7 @@ func _build_ui() -> void:
 
 	_close_btn = Button.new()
 	_close_btn.text = "✕"
-	_close_btn.custom_minimum_size = Vector2(38, 34)
+	_close_btn.custom_minimum_size = Vector2(44, 44)
 	_close_btn.focus_mode = Control.FOCUS_NONE
 	_style_button(_close_btn, false)
 	_close_btn.pressed.connect(close_panel)
@@ -227,6 +227,7 @@ func _build_ui() -> void:
 
 	_adopt_btn = Button.new()
 	_adopt_btn.text = _t("adopt")
+	_adopt_btn.custom_minimum_size = Vector2(0, 44)
 	_adopt_btn.focus_mode = Control.FOCUS_NONE
 	_adopt_btn.add_theme_font_override("font", Assets.ui_font(700))
 	_adopt_btn.add_theme_font_size_override("font_size", 12)
@@ -240,6 +241,7 @@ func _build_ui() -> void:
 
 	_login_btn = Button.new()
 	_login_btn.text = _t("sign_in_other")
+	_login_btn.custom_minimum_size = Vector2(0, 44)
 	_login_btn.focus_mode = Control.FOCUS_NONE
 	_login_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_login_btn.add_theme_font_override("font", Assets.ui_font(700))
@@ -252,6 +254,7 @@ func _build_ui() -> void:
 
 	_logout_btn = Button.new()
 	_logout_btn.text = _t("sign_out")
+	_logout_btn.custom_minimum_size = Vector2(0, 44)
 	_logout_btn.focus_mode = Control.FOCUS_NONE
 	_logout_btn.add_theme_font_override("font", Assets.ui_font(700))
 	_logout_btn.add_theme_font_size_override("font_size", 13)
@@ -406,7 +409,7 @@ func _rebuild_accounts(signed_in: bool) -> void:
 			var go := Button.new()
 			go.text = _t("switch")
 			go.focus_mode = Control.FOCUS_NONE
-			go.custom_minimum_size = Vector2(92, 30)
+			go.custom_minimum_size = Vector2(92, 44)
 			go.add_theme_font_override("font", Assets.ui_font(700))
 			go.add_theme_font_size_override("font_size", 12)
 			_style_button(go, true)

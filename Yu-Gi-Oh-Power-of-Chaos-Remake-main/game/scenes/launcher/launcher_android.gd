@@ -4,6 +4,8 @@ extends Node2D
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const RewardModals := preload("res://scenes/launcher/reward_modals.gd")
 const CardBackModal := preload("res://scenes/launcher/card_back_modal.gd")
+const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
+const ProfilePanel := preload("res://scenes/launcher/profile_panel.gd")
 const DESIGN := Vector2(800, 600)
 const SLOT := Vector2(225, 150)          # caja en la que se encaja cada logo
 const SLOT_GAP := 25.0
@@ -24,6 +26,17 @@ const BG_BOTTOM := DialogTheme.BG_ABYSS
 const CLASSIC_BG_TOP := Color(0.085, 0.045, 0.095)
 const CLASSIC_BG_BOTTOM := Color(0.022, 0.014, 0.030)
 const EDITION_ACCENTS := [VIOLET, CYAN, GOLD]
+
+## Avatar in the top bar. The touch box is 44px, finger sized, and the disc inside it is drawn at
+## 32px (hit_pad) so it matches the desktop launcher's avatar instead of filling the whole box.
+const AVATAR_BOX := 44.0
+const AVATAR_DISC_INSET := 6.0
+const AVATAR_X := 2.0
+const AVATAR_Y := 9.0
+## The wordmark stays where it was: the avatar's box ends two pixels short of it and the crest it
+## used to sit behind is not drawn while the avatar is (the same choice launcher.gd ships), so no
+## other control in the bar moves and the online chip at x=142 keeps its clearance.
+const WORDMARK_X := 48.0
 
 const MUSIC_PATH := "res://assets/music/launcher_theme.mp3"
 const MUSIC_DB := 0.0
@@ -63,6 +76,8 @@ var _ydc_button := Button.new()
 var _ydc_export_button := Button.new()
 var _card_test_button := Button.new()
 var _online_hub: CanvasLayer = null
+var _avatar: Button = null
+var _profile_panel: CanvasLayer = null
 var _reward_modals: CanvasLayer = null
 var _card_back_modal: CanvasLayer = null
 var _resume_button := Button.new()
@@ -136,6 +151,7 @@ func _ready() -> void:
 	_refresh_language_button()
 	_setup_resume_button()
 	_setup_online_controls()
+	_setup_profile_avatar()
 	_setup_reward_controls()
 	CloudSync.save_replaced.connect(_refresh_resume_button)
 	_layout()
@@ -207,6 +223,11 @@ func _style_control(control: Control) -> void:
 func _layout() -> void:
 	_screen = get_viewport_rect().size
 	_origin = ((_screen - DESIGN) / 2.0).floor()
+	# The avatar opens the bar; it is a Control, so it needs its rect set here like the rest.
+	if _avatar != null:
+		_avatar.visible = DisplayServer.get_name() != "headless"
+		_avatar.size = Vector2(AVATAR_BOX, AVATAR_BOX)
+		_avatar.position = Vector2(AVATAR_X, AVATAR_Y)
 	var x := _screen.x / 2.0 - (SLOT.x + SLOT_GAP)
 	for logo in _logos:
 		logo.position = Vector2(x, _origin.y + LOGO_Y)
@@ -545,6 +566,49 @@ func _open_online_account() -> void:
 		hub.call("open_login", "")
 
 
+## Avatar in the top bar and the profile menu it opens. Same widget and same panel as the desktop
+## launcher (launcher.gd): the bar only shows the active profile's avatar and the panel edits it.
+func _setup_profile_avatar() -> void:
+	var show_ui: bool = DisplayServer.get_name() != "headless"
+	_avatar = ProfileAvatar.new()
+	_avatar.hit_pad = AVATAR_DISC_INSET
+	_avatar.size = Vector2(AVATAR_BOX, AVATAR_BOX)
+	_avatar.visible = show_ui
+	_avatar.pressed.connect(_open_profile)
+	add_child(_avatar)
+	if show_ui:
+		_profile_panel = ProfilePanel.new()
+		_profile_panel.avatar_changed.connect(_refresh_avatar)
+		_profile_panel.account_switched.connect(func(_id: String) -> void: _refresh_online_controls())
+		_profile_panel.logout_requested.connect(_refresh_online_controls)
+		_profile_panel.login_requested.connect(_open_account_login)
+		add_child(_profile_panel)
+	_refresh_avatar()
+
+
+func _refresh_avatar() -> void:
+	if _avatar == null:
+		return
+	var pid: String = Online.player_id if is_instance_valid(Online) and Online.is_logged_in() else ""
+	_avatar.load_profile(pid)
+	_avatar.tooltip_text = {"a": "الملف الشخصي", "s": "Perfil"}.get(Assets.lang, "Profile")
+
+
+func _open_profile() -> void:
+	if _leaving or _profile_panel == null or not is_instance_valid(_profile_panel):
+		return
+	_profile_panel.call("open_panel")
+
+
+## "Sign in with another account" from the profile menu lands on the same form the chip opens.
+func _open_account_login() -> void:
+	if _leaving:
+		return
+	var hub := _ensure_online_hub()
+	if hub != null:
+		hub.call("open_login", "")
+
+
 func _open_online_mode() -> void:
 	if _leaving:
 		return
@@ -598,6 +662,7 @@ func _open_card_back() -> void:
 
 
 func _refresh_online_controls() -> void:
+	_refresh_avatar()
 	if is_instance_valid(_online_button):
 		if is_instance_valid(Online) and Online.is_logged_in():
 			var badge: String = " (%d)" % Online.incoming_request_count if Online.incoming_request_count > 0 else ""
@@ -1035,17 +1100,20 @@ func _draw_top_bar() -> void:
 	draw_rect(Rect2(0.0, 0.0, _screen.x, bar_h), Color(0.02, 0.024, 0.065, 0.94))
 	draw_line(Vector2(0.0, bar_h), Vector2(_screen.x, bar_h), Color(CYAN, 0.45), 1.5, true)
 	draw_line(Vector2(0.0, bar_h + 1.5), Vector2(_screen.x, bar_h + 1.5), Color(GOLD, 0.20), 1.0, true)
-	var cx := 30.0
 	var cy := bar_h * 0.5
-	var r := 11.0
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95)
-	]), Color(GOLD, 0.25))
-	draw_polyline(PackedVector2Array([
-		Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95), Vector2(cx - r, cy - r * 0.65)
-	]), GOLD, 1.8, true)
-	draw_circle(Vector2(cx, cy - 1.5), 3.2, CYAN)
-	draw_string(_font, Vector2(48.0, cy + 5.5), "Yu-Gi-Oh!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
+	# The avatar takes the crest's place: while it is drawn the crest is not, which is the choice
+	# launcher.gd ships on the desktop, so the wordmark and every control right of it stay put.
+	if _avatar == null or not _avatar.visible:
+		var cx := 30.0
+		var r := 11.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95)
+		]), Color(GOLD, 0.25))
+		draw_polyline(PackedVector2Array([
+			Vector2(cx - r, cy - r * 0.65), Vector2(cx + r, cy - r * 0.65), Vector2(cx, cy + r * 0.95), Vector2(cx - r, cy - r * 0.65)
+		]), GOLD, 1.8, true)
+		draw_circle(Vector2(cx, cy - 1.5), 3.2, CYAN)
+	draw_string(_font, Vector2(WORDMARK_X, cy + 5.5), "Yu-Gi-Oh!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
 
 
 func _draw_edition_pedestals() -> void:
