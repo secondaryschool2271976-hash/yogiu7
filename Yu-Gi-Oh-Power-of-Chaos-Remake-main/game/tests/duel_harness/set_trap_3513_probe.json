@@ -1,0 +1,33 @@
+{
+ "scenarios": [
+  {
+   "name": "PROBE 3513 Tyrant Wing: native set from hand, then the native validated activation append at the set turn and the next",
+   "lang": "e",
+   "record_only": true,
+   "record_reason": "diagnostic: the probe prints what the engine's own set (f53a400) and activation append (f53b960) do to a face-down Trap at the set turn and the turn after; it asserts nothing until the readings say what to assert",
+   "hand": [
+    [
+     3513,
+     2000
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "p": 0,
+    "card": 3513,
+    "kind": "set_activate_probe",
+    "phase": 2
+   }
+  }
+ ]
+}
