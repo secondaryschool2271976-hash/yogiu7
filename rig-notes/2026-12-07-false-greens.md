@@ -680,12 +680,15 @@ Four changes, one purpose: the census states the population it examined.
 And the half that makes it real: fixture `ids_census_scope.json`, which runs the census over the four documented files
 and declares `expect_ids_dead: 0`, `expect_ids_unread_files: 7`, `expect_ids_unseen_ids: 50`.
 
-PROVENANCE, checked 2026-12-08: that fixture is NOT in the project repo at any commit. It exists in the audit fork's
-clone (`/tmp/b4u/.../tests/duel_harness/ids_census_scope.json`) and at commit `9221f533` on the audit branch, which is
-where it was written and where the numbers below were measured. So the numbers are a measurement of my patch on a tree
-the project cannot reproduce from a project commit, not a measurement of the shipped census. The section's finding - the
-path template and the named-input blindness - is a source reading of `a8315e4e` and stands on its own; the green below
-does not, and must not be quoted as though a cell behind it ran on build-100.
+PROVENANCE, checked 2026-12-08 and corrected twice: that fixture IS in the project repo, on the branch
+`origin/legfam-corpus`, added in `9221f533` (that branch's head is `19ed10d0`), at
+`Yu-Gi-Oh-Power-of-Chaos-Remake-main/game/tests/duel_harness/ids_census_scope.json`. It is NOT on `origin/build-100`.
+So the numbers below are reproducible from a project branch, but not from the shipped branch: they are a measurement of
+the census patch on `legfam-corpus`, not of the census as it stands on build-100. The section's finding - the path
+template and the named-input blindness - is a source reading of `a8315e4e` and stands on its own; the green below must
+not be quoted as though a cell behind it ran on the shipped tree. Two lanes reported this file absent because they
+searched a different clone; the check that settles it is `git ls-tree -r origin/<branch> | grep ids_census_scope`, not a
+working-copy `find`.
 
 Before (5737d926, a probe in the old array form): rc=0, CELL GREEN, asserted+1, four `dead=0` lines, no scope line.
 After (021b992b, ids_census_scope.json): rc=0, CELL GREEN asserted+3, and every run prints
