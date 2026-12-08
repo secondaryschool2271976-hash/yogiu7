@@ -3842,8 +3842,8 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		# which runs battle_now bookkeeping, the can_attack gate, Monsters1.on_attack_declare, Monsters2.on_attack_declare
 		# and the Blaze Cannon follow-up. This op used to call Monsters1 directly, so the nine cards whose trigger sits in
 		# the Monsters2 layer (2811, 2813, 2822, 2966, 3157, 3182, 3215, 3263, 3657) could not be measured here at all.
-		# 3212 is NOT one of them: its effect is a Main Phase shuffle-and-summon handled in the same module at :659 and
-		# reached through the activate path, which is why its cells are kind=activate.
+		# That list is the nine that sit in the layer today, not a closed set: a card whose trigger is added to that
+		# layer later appends its own branch in its own commit.
 		CustomCardEffects.on_attack_declare(eng, int(act.get("p", 0)), int(act.get("z", 0)), 1 - int(act.get("p", 0)), int(act.get("dz", -1)))
 		_idle(duel, 4000)
 		for _kf in 30: duel.frame()
