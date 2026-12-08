@@ -1003,6 +1003,32 @@ fixture coming out missing=[].
 strings being identical; count from a list the instrument generates out of the same declaration, or make one of them
 the source of the other.
 
+## 16. The key that is legal everywhere and read by one act kind
+
+A `net_spell` cell can declare `"via": "chain"`. The `net_spell` handler (`a8315e4e:3794-3811`) reads `p`, `card`,
+`loc` and `z`, calls `CustomEffectsSpells.resolve(...)` with an empty dictionary as the extra argument, and reads no
+`via` at all. So the chain route the fixture asks for never runs, the direct resolve runs instead, it returns false, and
+the cell asserts a board that never happened. The reds in those cells are drive, not network: the act line prints
+`resolved=false, op13=0, op14=0` and the board is untouched - measured by the parent, carried here as the parent's
+measurement, not mine.
+
+The only read of `via` in the whole shipped file is `a8315e4e:4195`, inside the native_flip_summon handler, where it
+selects "ui" or "descriptor". A key that one act kind reads and the other twenty-six ignore is, for those twenty-six,
+decoration.
+
+**The guard's blind spot, from the code alone.** The harness does have a key guard: `KNOWN_KEYS` (`a8315e4e:192`) is a
+single global vocabulary, and the check at `a8315e4e:1867` asks only whether the key is in that vocabulary. It never asks
+whether the act kind in THIS cell reads it. So a key read by one act kind is legal for all twenty-seven, and inert for
+the rest. If `via` is in that vocabulary it passes every cell; if it is not, the guard should have charged the cell and
+the report that it did not is a second finding. Either way the guard cannot express the question that matters, because
+the vocabulary has no per-kind column. The kind-level guard is separate and does not help here: `a8315e4e:3416` and
+`:374` charge an UNKNOWN ACT KIND, which is about the handler, not about the keys inside the act.
+
+**Rule.** A key vocabulary that is global cannot say "this act kind reads this key". The check has to be a read map -
+key to the act kinds that read it - built from the same source that reads them, or the guard will keep passing keys the
+cell's own act can never consume. This is the sixth instance of the rule at the top of this part: two places that must
+agree about a name, and one of them was never asked.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
