@@ -48,10 +48,6 @@
     "p0.atk.0": 2300,
     "p0.atk.1": 1500
    },
-   "ui_rows": [
-    0,
-    0
-   ],
    "allow_st_zone_monster": true
   },
   {
@@ -78,11 +74,7 @@
    "phase": 3,
    "expect": {
     "p0.atk.0": 2300
-   },
-   "ui_rows": [
-    0,
-    0
-   ]
+   }
   },
   {
    "name": "c16_2902_ctrl_union_bonus_while_equipped",
@@ -122,10 +114,6 @@
    "expect": {
     "p0.atk.0": 2700
    },
-   "ui_rows": [
-    0,
-    0
-   ],
    "allow_st_zone_monster": true
   }
  ]
