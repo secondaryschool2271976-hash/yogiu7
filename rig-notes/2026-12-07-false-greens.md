@@ -2048,6 +2048,31 @@ declarations are byte-identical, so a green name and a red name cover the same b
 on. The corpus lane is surveying how many other pairs share that shape, because each one is a test that was never a test. **No measured green has yet been shown to
 depend on the append**, which is a claim about what has been demonstrated and not a claim that the corpus was safe.
 
+### The same declaration under two names: how much of the corpus is repeats
+
+Measured here, statically, on the fixture tree at build-100 `6053f299` (harness `a8315e4e`): every cell's declaration hashed
+with `name` and `note` removed, then grouped. Of the 3103 cells in the 645 fixtures, **2446 are distinct declarations and 657
+are a second, third or fourth copy of a board already counted** - 21.2% of the denominator. There are 358 groups: 231 of them
+lie wholly inside the `sweep_*` family (747 cells), where the same scenario appears in up to four snapshot files, and 127
+groups touch a non-sweep file (268 cells). Six whole files are byte-identical to another file's cells: `god1`/`god1s`,
+`leg7_green_d`/`leg7_red_twin_3511`, `leg7_green_e`/`leg7_red_twin_3513`, `leg7_green_i`/`leg7_red_twin_i`,
+`probe_3217_act`/`probe_3217_favorite_hero`, `zz_sweep_cell`/`zz_wr3315`.
+
+The corpus lane's survey is the green-and-red half of this and it corroborates: the three leg7 pairs and
+`fd_optional_batch1` cells 10 and 11 (a control asserting exactly what the positive cell asserts) are identical here, and so
+are the three cross-file coincidences it named - `hero19_b`[7] with `probe_clause_3203`[0], `p20_battle_dmg`[0] with
+`probe_clause_3184_pierce_red`[1], `st_attack`[0] with `zz_attack_path`[1]. `leg7_green_a`[0] and `leg7_red_before`[0]
+differ, as it reported. One of those runs was cut after its first cell, so two of `leg7_red_twin_3513`'s cells have no
+verdict: unmeasured, not red.
+
+**What it costs.** A green file and a red twin carrying the same declaration are not a test with a negative control. They are
+one test run twice and reported as two, and the red half cannot fail for any reason except the engine's own nondeterminism. So
+the coverage figure of 3103 cells is at most 2446 distinct boards, and every percentage in this document that divides by a
+cell count is dividing by something that includes its own repeats. This is not a product finding - every one of these is green
+on both sides wherever it ran - and it is not a defect in the fixtures either, except where the two names claim different
+things. **The rule: before calling two cells a pair, hash the declaration with `name` and `note` removed; and count distinct
+declarations, not cells, when the question is how much the corpus tests.**
+
 ### Re-measurement order on the merged harness, and what I expect to move
 
 Expectations, not measurements: nothing here has been run on the merged harness.
