@@ -141,11 +141,12 @@
     "kind": "activate"
    },
    "expect": {
-    "p0.field.1": 2555,
     "p0.deck.has:3212": true,
-    "p0.deck.has:2555": false
+    "p0.deck.has:2555": false,
+    "p0.grave.has:2555": false,
+    "p0.banish.has:2555": false
    },
-   "note": "The shuffle returns 3212 to the Deck and the summoned monster lands in zone 1, the first zone the summon picks after the shuffle frees zone 0."
+   "note": "The shuffle returns 3212 to the Deck and the summoned monster leaves the Deck for the field. The cell deliberately does not pin a monster zone: the summon lands in zone 1 in yugi and kaiba and in zone 0 in joey (same effect, engine-dependent placement), so a zone assertion would read as a card failure in one mode. Avian is out of the deck, out of the graveyard and out of the banished pile, so the field is where it is."
   },
   {
    "name": "3212 Spirit of Neos CONTROL: no Elemental HERO Normal Monster in the Deck -> the effect is not offered",
