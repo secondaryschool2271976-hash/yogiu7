@@ -54,12 +54,28 @@ def android_package_name(root=ROOT):
 def ci_version_name():
     """The CI's own version string, or "" outside CI (GitHub Actions sets GITHUB_RUN_NUMBER).
 
-    Same shape as the export preset's version/name, so the label, the dialog and the APK
-    metadata cannot disagree: the workflow writes the preset from that run number and this
-    function writes the stamp from the same one.
+    The number comes from game/tools/build_counter.txt through version_scheme.py, never from
+    the run number: GITHUB_RUN_NUMBER is shared by every workflow in the repository, which is
+    how a release once carried a label belonging to another workflow's run. The counter is
+    bumped in the release commit, so the tree that is tagged is the tree that names itself.
+
+    This is the string the game shows: core/build_info.gd reads res://build_version.txt, which
+    this file stamps into the stage, and the launcher footer prints the same text. The export
+    preset's version/name (APK manifest metadata) is still written by the workflow; if the two
+    ever need to agree, that is a separate change to the workflow, not to this stamp.
     """
     run = os.environ.get("GITHUB_RUN_NUMBER", "").strip()
-    return f"0.48.{run}-custom-android" if run.isdigit() else ""
+    if not run.isdigit():
+        return ""
+    # The project root is ROOT in CI and one directory down in a worktree of this repo, so the
+    # script is located rather than assumed.
+    scheme_dir = next((c / "game/tools" for c in Path(__file__).resolve().parents
+                       if (c / "game/tools/version_scheme.py").is_file()), None)
+    if scheme_dir is None:
+        raise RuntimeError("game/tools/version_scheme.py not found above tools/android/build_apk.py")
+    sys.path.insert(0, str(scheme_dir))
+    import version_scheme
+    return version_scheme.version_name(version_scheme.read_counter())
 
 
 CI_VERSION = ci_version_name()
