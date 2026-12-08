@@ -1523,6 +1523,14 @@ the turn it was summoned; 2588 is a damage trigger (`duel/core/custom_duel_ops.g
 in `CHAIN_RESPONSE_IDS` (`custom_duel_ops.gd:59`). None of them runs in Main Phase 1. 3139 is in the same family and is
 not yet pinned to a phase, so treat that one line as unproven.
 
+**Where the phase byte sits, because it decides what a declaration can rescue.** The byte is written at scenario
+setup, before any act: `duel_harness.gd:2804-2805` reads `sc.get("phase", 2)` and calls `_set_phase`, which writes bits
+1-3 of `0xa133f2` (`:8576-8578`) - exactly what `CustomDuelOps.phase()` reads back (`custom_duel_ops.gd:307-310`). The
+offer is evaluated much later, inside the activate handler at `:7976`. So a Main-Phase-1 gate that reads the byte is
+satisfied by default, and no phase-gated `activate` cell is refused for a phase reason. What fails for shape 1 is the
+phase ENTRY, which the harness itself warns about at `:2807`: writing the byte is not entering a phase. A phase
+declaration therefore rescues a gate that reads the byte and cannot rescue an end-phase effect.
+
 **Shape 2: a default answer that declines.** Four cells (AD5, AD7, rev_faceup, 3078 C2 native) opened a real custom
 prompt and the harness answered it with 0, the default, because the cell declared no answer: `PGANSWER v=0 dlg={ "type":
 1, "msg": -1, "literal": "Choose a card\nRed-Eyes B. Dragon", ..., "custom_yes": <lambda> }`. On a two-button custom
@@ -1615,6 +1623,44 @@ cell's point is what the effect does to the opponent's board, not specifically a
 (3210, 3222, 3223, 3225, 3228) all use 2620 as the opponent's monster - re-pointing this one at a main-deck monster
 would make the family inconsistent and would drop the only cell that asserts the Fusion rule on a bounce. The cell's
 name changes with the claim, since "their hand goes 5 -> 6" stops being true.
+
+## 31. An expect that depends on an unseeded random outcome
+
+`3225 Chaos Neos RIDER: the coin-toss ignition is offered at all (3 tosses, outcome random, so the expect is that it
+stays on the field)` reads RED with `p0.field.0 == 3225 -> 0`. The card left the field, which looks like a card that
+removes itself for no reason.
+
+It does remove itself, and its text says so: "Once per turn, during your Main Phase 1: You can toss a coin 3 times.
+3 Heads: Destroy all monsters your opponent controls. 2 Heads: For the rest of this turn, the effects of all face-up
+monsters your opponent controls are negated. **1 Head: Return all monsters you control to the hand.**" The engine
+implements all three branches at `duel/core/custom_effects_monsters_2.gd:893-909`, and the 1-head branch bounces its own
+monsters, itself included. On a random toss the cell's expect is a one-in-eight gamble, and it lost.
+
+**The rule.** An expect must not depend on an unseeded random outcome. The fix is not to pin the seed until the claim
+passes: this cell says what it is testing in its own name - whether the ignition is OFFERED - so it should assert the
+offer, and the board after a random resolution should not be part of the claim. Pinning `rng_seed` would also walk into
+the reseed trap below.
+
+## Traps worth their own line
+
+**`deck_only` is the pile the opening deal draws from.** A cell that declares `deck_only: [[2555, 2555], []]` and then
+expects the deck to hold them has accidentally emptied its deck: the five-card opening hand takes both, and the effect
+that searches the deck finds nothing. Measured on `3212 Spirit of Neos` and `3214 Prisma`, both refused with
+`can_activate: false` because their gate's deck term was false - two failed expects printed against a board the fixture
+had emptied. `duel_harness.gd:1084` says it plainly: "The opening deal draws from deck_only, so a deck_only card can be
+in the hand".
+
+**`reseed_custom_rand` overwrites a declared seed.** `duel/core/custom_duel_ops.gd:1494` re-seeds `custom_rng` at every
+phase change with a fixed expression, so a coin or die cell whose setup crosses a phase boundary measures an unseeded
+roll while its fixture still declares `rng_seed`. No cell has been caught by it yet; 3225 is the first where it would
+have bitten, because an `activate` act writes the phase byte.
+
+**The headless guard covers OPTIONAL prompts, not every prompt.** With a headless display, optional prompts are never
+queued and the automatic option runs instead; the harness charges a PUMP GAP when a declaration meets that
+(`duel_harness.gd:10085`), so a silent automatic answer is impossible on that path. It is not universal: the pile-pick
+lane measured a non-optional prompt with seed 8 taking 81 automatically headless where xvfb took the declared 37, same
+branch and same roll. And nothing measured in this sweep is affected - all 450 trailers in the corpus run say
+`display=X11`, zero headless.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
