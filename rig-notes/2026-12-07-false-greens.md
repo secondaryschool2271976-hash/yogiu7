@@ -2016,13 +2016,19 @@ deck branches of `a8315e4e`, the build-100 harness every measurement in this doc
 grave, `deck_top` and `banish`, with a note saying why - the placement manufactures the card from its id
 (`duel_port_a.gd:334`) instead of taking an entry out of a pile, so a placed card was never a deck member. The same file says
 `deck.count` and every `deck.has:` are honest now. The flaw therefore belongs to the revision the corpus was measured on and
-not to the merged one. There are three revisions in play and only the merge branch has the append removed: build 448 at
-`045f9d30` (harness md5 `a1d935b4`) has it, and so does the repair branch's tip `434ca10d` (harness md5 `79f96d15`, 13399
-lines) - three appends, and no "NO FIELD ENTRIES IN THE DECK" note, read at both. **So a cell green on the repair branch is
-exposed to this too.** At that tip 28 cells carry a `deck.has`, and two of them use `deck_only` with a card on the field, the
-shape the append poisons: `core_regression`'s "CONTROL for the Brain Controller cell" and `probe_fu_hook`'s
-"FU-HOOK-2560" - neither of which was measured in the 560. and **the marking of the cells above stands until they are re-measured on the merged harness.** Anyone
-reading these numbers later needs to know which revision produced them: `a8315e4e`.
+not to the merged one. Five revisions are in play and only the merge branch has the append removed. The shipping build 448 is
+head `2c739d39`, harness md5 `aa9cec4f` (13267 lines) - that is the harness the HERO lane ran, and it has the append. The
+re-cut `045f9d30` landed after 448's dispatch, harness md5 `a1d935b4`, and it has the append too. So does the repair branch's
+tip `434ca10d` (`79f96d15`, 13399 lines, three appends, no "NO FIELD ENTRIES IN THE DECK" note), and the merge lane's
+`80e9eb7f` is newer still and not in this clone. Only `dbe07d4d` has the append removed. **So a cell green on the repair
+branch is exposed to this too.** At that tip 28 cells carry a `deck.has`, and two of them use `deck_only` with a card on the
+field, the shape the append poisons: `core_regression`'s "CONTROL for the Brain Controller cell" and `probe_fu_hook`'s
+"FU-HOOK-2560" - neither of which was measured in the 560.
+
+**The marking of the cells above stands until they are re-measured on the merged harness.** Anyone reading these numbers
+later needs to know which revision produced them: `a8315e4e`, build-100, for every count in this document. And the rule that
+follows from getting this wrong once already: name the harness md5, never the word "shipping" - 448's harness is `aa9cec4f`,
+the re-cut after its dispatch is `a1d935b4`, and a green on one is not a green on the other.
 
 **It was inside the measured set, and no green has been shown to rest on it.** Sixteen top-level fixture files in
 `tests/duel_harness` carry a `deck.has` (29 cells), the same sixteen on both trees; with `deck.count` counted in as well the
