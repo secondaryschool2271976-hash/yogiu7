@@ -879,3 +879,22 @@ same dialog id 417 times while the harness answers it. That is a prompt-machiner
 the human-side direction cells are unaffected. Not identified in this pass: what message 235 is (it is not defined in
 the card layer; it appears in the harness's own dialog-dump lists as a known id). One cheap follow-up if anyone wants
 it closed: dump the text of 235 with the existing dump_dialogs scene on this board.
+
+## 3703 AI seat, plain summary (read this instead of the older note above)
+
+THE AI PATH IS CLEAN. The hook is reached with kind normal, the optional confirm resolves without a dialog, the body
+runs, and the direction is asked exactly once (instrumented: the callback prints once). There is no open card defect
+on 3703's AI path.
+
+THE 417 IS A PROMPT-LAYER ARTIFACT. After that single ask, dialog id 235 is opened and the harness answers it 417
+times with one still open at scenario end. Two facts narrow it: 235 appears in NO other run on this tree (3638 AI
+control, the two CPU probes and the real-summon cell all report `DIALOGS answered=0, msgs=[]`), so it belongs to this
+prompt and not to the AI's turn loop; and its text cannot be read from here, because dialog text lives in the data
+pack's `common/db/dlg_eng.json` and neither this tree nor /tmp/pckdata carries it (the dump_dialogs scene returns
+`n=0` for that reason).
+
+WHAT THAT MEANS IN A REAL GAME, stated carefully: on the human seat the dialog resolves - the direction cells are
+green with a declared answer. On an AI seat nothing answers a two-option choice, and `optional_one_of` does not
+auto-resolve the way a yes/no optional does, so the prompt is left waiting. The harness's 417 answers are its own
+pump, not the game's behaviour; the game's behaviour is the wait. That is the sentence worth carrying to the CPU
+optional-policy row: a card whose effect asks a CHOICE cannot be driven by an AI seat yet.
