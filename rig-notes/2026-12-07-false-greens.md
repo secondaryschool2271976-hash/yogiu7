@@ -901,9 +901,18 @@ fixture in a directory and refuse the run. Run on the clean shipped tree, on the
     647 file(s) in res://tests/duel_harness; 645 validated; 3103 cells; 2 skipped (a `cases` list, named)
     == PRE-FLIGHT VERDICT rejected=14 event(s), 14 file-cell pair(s), 14 distinct cell name(s)
 
-The 14 rejects are real and they are all "nothing measured": PF08 x9 (a monster placed in an S/T zone, or a trap in a
-monster zone - a board the game cannot produce), PF13 x3 (an act kind that falls through to the generic activate path),
-PF21 x2 (an expect key naming a reader that does not exist). By file:
+The 14 rejects are all "nothing measured", but PROVISIONAL as findings: the nine PF08 rejections may be refusals of
+CORRECT fixtures. The rule as the census prints it is "a monster placed in an S/T zone, or a trap in a monster zone - the
+board this fixture builds is one the game cannot produce", and that sentence is the census's belief, not a measurement.
+A Union monster equips itself and sits in the S/T zone; a Trap Monster sits in the monster zone; both are boards the game
+can produce, so the rule is false for two whole card classes, and if those nine cells are of those classes the census has
+been excluding both families from every count it ever produced. Read from the card tables by internal_id, the id space
+the reject message uses: 2690 is Y-Dragon Head (category monster, type_id 7 - a Union in the real game), 2586 is Golem
+that Guards the Millennium Treasures (category monster, type_id 6), 2780 is The Dragon's Bead (category trap, type_id 21).
+Which of the nine are Union or Trap Monster boards, and whether any of the nine is a genuine defect, is the corpus repair
+lane's question; the finding stays provisional until it reports. PF13 x3 (an act kind that falls through to the generic
+activate path) and PF21 x2 (an expect key naming a reader that does not exist) are unaffected by this and are text-level.
+By file:
 
     native_dh_2576.json 3   zz_3038_2738.json 2   ctl_contact_fusion_press.json 2   c16_2902atk.json 2
     c16_2902_noatk.json 1   native_st_overblock.json 1   probe_1059_share_the_pain.json 1
@@ -915,9 +924,10 @@ runs `_preflight_fixtures` (`a8315e4e:1497`) with its own rule set, ids PF01 to 
 a cell unrunnable. The census is the instrument a sweep record quotes, and it reports this corpus clean of exactly the
 defect that keeps one of its cells from running.
 
-Measured total of committed fixtures that cannot run: 14 cells in 9 files by the census, plus 1 cell in 1 file
-(chick.json) that only the run path refuses - 15 cells, 10 files, of 3103 cells and 645 files. The census number alone
-understates it.
+Measured total of committed fixtures that the instruments REFUSE: 14 cells in 9 files by the census, plus 1 cell in 1
+file (chick.json) that only the run path refuses - 15 cells, 10 files, of 3103 cells and 645 files. How many of the 15
+are genuinely unrunnable is not established: chick is, by measurement, and the nine PF08s are exactly the ones that may
+be refused for being right. A refusal count is not a defect count.
 
 ### Rule
 
