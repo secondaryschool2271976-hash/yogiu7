@@ -682,6 +682,66 @@ Any instrument that reports a zero has to print the population it examined and t
 files" is a measurement; "0" is a claim about the world. And the question to ask an instrument is not whether it runs,
 but whether it can name the thing it did not look at.
 
+## 11. The check that collected keys by name, and printed labels it never verified
+
+The pick-count defect from tonight - six cells that failed because a card-selection dialog's pick count was not declared
+before the cell ran - looked like something the harness should charge. It was built three times and thrown away three
+times, each time by its own false positives. The lesson is the same as section 10, one level up: an instrument that
+identifies its subjects by NAME instead of by the SHAPE of their value, and prints labels nobody verified, produces
+numbers about itself.
+
+### Design 1: consumption keyed on the answer funnel
+
+A key counted as consumed when `_answer(target, v, src)` received it as `src`. First sample, df3143_three_targets: 3 of
+3 cells flagged, every one FALSE. That cell does pick from the list window, but the row is chosen in the picker and
+never passes through `_answer`. A check that reds a cell for answering correctly is worse than no check, and it was
+killed on the second file it saw.
+
+### Design 2: consumption keyed on the prompt family that opened
+
+A declared key counts as consumed when a prompt of its family opened in the cell. The three df3143 cells cleared. The
+first sample of the corpus came back 7 flagged cells in 12 (ab2769 3 of 5, armed10_list_cancel 4 of 4, ab7 0 of 3).
+That is 58%, and the parent's rule is that more than one cell in ten means the check is wrong. It was.
+
+### The hand-read of the seven, which is where the defects are named
+
+- `pick` is not an answer key. In `ai_battle` its value is `{"p":0,"loc":0,"idx":0,"z":0,"click_at":4,"natural":true,
+  "len":4,"hz":0}`: tap geometry for the driver. The key set was built from names that sound like answers, and a
+  geometry object was collected as a declared answer in three cells.
+- the labels lied. A key inside `act` printed as `(step)`; a scenario-level `prompt_pick` printed as "ignored by design"
+  while the harness reads it at duel_harness.gd:3529, 3649 and 11473. Four of the seven flags were that label.
+- the picker consumers (`prompt_pick`, `prompt_pick_any`, `pick`) never marked consumption, so a cell that did answer
+  flagged anyway.
+
+**A warning whose label is wrong is worse than no warning**, because the next reader trusts it and the cell it describes
+cannot be fixed from its own output. That is the same sentence as section 10 in a different register: the instrument has
+to be able to say what it did not look at, and it has to be right about what it did.
+
+### Where the question actually gets answered
+
+The harness already prints the fact: `== SUPPLIED ... dlg_ans=1.0 ... this cell ANSWERS a prompt`. What was missing was
+not a check, it was that nobody reads the logs across the corpus. So the answer is a scan of run output, not a harness
+change: `scan_declared_answers.py`, committed with this section. Per cell, it reports a cell whose SUPPLIED line
+declares a `dlg_ans` while the cell's own block prints no `DIALOG` line, in two tiers - STRONG when no list window
+opened either, WEAK when one did.
+
+Measured on the three sweep logs: 6 STRONG, 0 WEAK, and the four false positives from design 2 (armed10_list_cancel,
+whose cells declare no `dlg_ans` at all) are gone. Measured on two more: 2 more, one WEAK. Every hit is a cell that
+declares a dialog answer and never opens a dialog; whether that is a defect is the reader's call, which is the point.
+
+### Whether the corpus can be audited after the fact, which is bigger than the check
+
+- `run_scenarios.sh` keeps NO log at all. It captures the run in a variable, prints only lines matching `^(== |  !!)`
+  and exits. Every `DIALOG` and `LIST PICK` line is dropped before anyone could read it, so a cell run through that
+  runner is unauditable for this question even if you pipe it somewhere.
+- `bench_harness_corpus.sh` DOES retain full output: one `batch-N.log` per batch under `$OUT`, with a per-batch exit
+  status and summary. Cells inside it are delimited by `== RUN i/n` and `== CELL`, so the scan runs on those logs
+  unchanged. The corpus is auditable where it is run through that runner and not where it is run through the other.
+
+One gap the scan cannot close: the SUPPLIED line does not print `end_ans` or `bp_ans`, and those are the two keys the
+six cells actually got wrong. The justified change is one print - add them to that line - not a check. Until it is
+there, a scan of the logs cannot see the defect that started this.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
