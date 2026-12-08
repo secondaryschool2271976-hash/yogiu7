@@ -199,7 +199,8 @@
     "Blue-Eyes White Dragon (yours)  ATK 3000"
    ],
    "allow_open_prompt": true,
-   "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted"
+   "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted",
+   "note": "harness gap 2026-12-08 (audit-false-greens-tonight entry 17): the choice window ('Tyrant Wing: choose the face-up Dragon to equip', mode=list) opens during resolution, after the answer pass has run. prompt_pick is a hook installed on the prompt surface before the act, so it answers a prompt raised during the act and never one raised after it - which is why the option labels matched and nothing consumed them. allow_open_prompt is read by exactly one guard, the end-of-scenario check, and _judge_stall never reads it, so a cell that declares the open prompt as the thing under test is still charged EFFECT STALLED: two guards disagreeing about the same key. As written this cell measures nothing - the equip onto the chosen Dragon never happens. act.drive does reach the window: a throwaway run with drive:400 on the act printed 'DRIVE 400 frames, dialog answer 1' and this cell came back GREEN with 8 asserts. That edit was reverted, not committed, because a recut here is a decision about the instrument, not a fixture repair."
   },
   {
    "name": "leg7t_3513_equip_first_row_opponents",
@@ -247,7 +248,8 @@
    },
    "prompt_pick": "(opponent's)",
    "allow_open_prompt": true,
-   "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted"
+   "gap": "engine dialog msg 204 (2 buttons) stays open after the Trap resolves on this act path and the set Trap card still reads face-down; not driven by this cell (harness activation path), effect outcomes are asserted",
+   "note": "harness gap 2026-12-08 (audit-false-greens-tonight entry 17): the choice window ('Tyrant Wing: choose the face-up Dragon to equip', mode=list) opens during resolution, after the answer pass has run. prompt_pick is a hook installed on the prompt surface before the act, so it answers a prompt raised during the act and never one raised after it - which is why the option labels matched and nothing consumed them. allow_open_prompt is read by exactly one guard, the end-of-scenario check, and _judge_stall never reads it, so a cell that declares the open prompt as the thing under test is still charged EFFECT STALLED: two guards disagreeing about the same key. As written this cell measures nothing - the equip onto the chosen Dragon never happens. act.drive does reach the window: a throwaway run with drive:400 on the act printed 'DRIVE 400 frames, dialog answer 1' and this cell came back GREEN with 8 asserts. That edit was reverted, not committed, because a recut here is a decision about the instrument, not a fixture repair."
   },
   {
    "name": "leg7t_3513_refused_no_dragon",
