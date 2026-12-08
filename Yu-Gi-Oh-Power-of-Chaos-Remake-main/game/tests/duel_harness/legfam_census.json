@@ -1,0 +1,1 @@
+{"scenarios":[{"name":"ids_census_four_effect_files","act":{"kind":"ids_census","files":["spells","monsters_1","monsters_2","traps"]},"record_only":true,"record_reason":"static census of IDS coverage, printed not asserted"}]}

@@ -1,0 +1,42 @@
+{
+ "scenarios": [
+  {
+   "phase": 2,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "damagecalc",
+      "p": 1,
+      "z": 0,
+      "dz": -1,
+      "expect": {
+       "p0.atk.0": 2200
+      }
+     }
+    ],
+    "card": 3503,
+    "loc": "field",
+    "z": 0
+   },
+   "name": "joey_td_direct_empty_field_not_halved",
+   "expect": {
+    "p0.atk.0": 2200
+   },
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3503,
+     "zone": 0
+    }
+   ],
+   "hand": [
+    [
+     3503
+    ],
+    []
+   ]
+  }
+ ]
+}
