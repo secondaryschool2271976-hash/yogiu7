@@ -1016,13 +1016,21 @@ The only read of `via` in the whole shipped file is `a8315e4e:4195`, inside the 
 selects "ui" or "descriptor". A key that one act kind reads and the other twenty-six ignore is, for those twenty-six,
 decoration.
 
-**The guard's blind spot, from the code alone.** The harness does have a key guard: `KNOWN_KEYS` (`a8315e4e:192`) is a
-single global vocabulary, and the check at `a8315e4e:1867` asks only whether the key is in that vocabulary. It never asks
-whether the act kind in THIS cell reads it. So a key read by one act kind is legal for all twenty-seven, and inert for
-the rest. If `via` is in that vocabulary it passes every cell; if it is not, the guard should have charged the cell and
-the report that it did not is a second finding. Either way the guard cannot express the question that matters, because
-the vocabulary has no per-kind column. The kind-level guard is separate and does not help here: `a8315e4e:3416` and
-`:374` charge an UNKNOWN ACT KIND, which is about the handler, not about the keys inside the act.
+**The guard's blind spot, from the code alone, and it is two things.** The harness does have a key guard: `KNOWN_KEYS`
+(`a8315e4e:192`) is a single global vocabulary, and the check at `a8315e4e:1866-1872` asks only whether the key is in
+that vocabulary, then prints `!! UNKNOWN SCENARIO KEY`.
+
+1. IT ONLY SCANS THE SCENARIO DICT. The loop is `for _k in sc:` - `sc` is the scenario dictionary, and the act is a
+   nested dictionary inside it. No key inside `sc.act` is ever checked against the vocabulary at all, which is exactly
+   where an act-kind-specific key lives. So `act.via` was invisible to the guard by construction, and the guard's
+   silence is not evidence that the key is read.
+2. THE VOCABULARY HAS NO PER-KIND COLUMN. Even at scenario level, membership in a global list is the only question
+   asked, so a key read by one act kind is legal for all twenty-seven and inert for the other twenty-six.
+
+Checked, so nobody has to re-derive it: `"via"` is NOT in `KNOWN_KEYS`. Declared at scenario level it would have been
+charged as an unknown key; declared inside `act`, as these fixtures do, it is never looked at. The kind-level guard is
+separate and does not help: `a8315e4e:3416` and `:374` charge an UNKNOWN ACT KIND, which is about the handler, not about
+the keys inside the act.
 
 **Rule.** A key vocabulary that is global cannot say "this act kind reads this key". The check has to be a read map -
 key to the act kinds that read it - built from the same source that reads them, or the guard will keep passing keys the
