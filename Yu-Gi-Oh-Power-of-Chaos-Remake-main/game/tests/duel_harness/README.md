@@ -699,3 +699,27 @@ was missing its base table, not the corpus. Do not quote them as corpus facts. T
 quotable line on a complete pack is 0 unnamed of 3,077 declaring cells. The section
 above is kept as the record of what a fragment pack looks like, because that is a
 condition other lanes will hit again.
+## LOC: "field" is 0, "st" is 5 - and resolve_chain_link returns true on a no-op
+
+`const LOC := {...}` at duel_harness.gd:12 maps `field` to **0**, `st` to 5, `hand` to 11,
+`grave` to 14. A zone 0..4 monster is `LOC["field"]` with the zone index in `z`.
+
+This cost two runs on 2026-12-08 that both looked exactly like a product defect. A new act
+kind called `resolve_chain_link(eng, p, cid, 5, z, {})` - 5, meaning the S/T zone - for a
+monster sitting in Monster Zone 0. The call **returned true** and changed nothing on the
+board: no card in the S/T zone carries the effect, so there was nothing to resolve, and the
+function reported success anyway. Read as a card red, it would have gone into a report as
+"the copied effect does not resolve".
+
+Rules that follow from it:
+
+- Pass the location through `LOC.get(str(act.get("loc", "hand")), 11)`, never a literal. A
+  literal 5 is the S/T zone whatever you meant by it.
+- `resolve_chain_link` returning true means it was CALLED, not that it did anything. Always
+  pair it with a board read in the same run, and treat "true and nothing changed" as a
+  harness suspicion first, a card defect second.
+- Two windows, not one: a prompt raised inside a battle hook is answered by `_pump_live`
+  (duel_harness.gd:11772-11811 owns the declare picker), not `_pump_choices`. With
+  `_pump_choices` the log shows no window at all and the effect's state is silently never
+  written - which reads exactly like a card bug. And a declaration can open a Yes/No and then
+  a pick of which card, so pump until no window is left.
