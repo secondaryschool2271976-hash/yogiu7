@@ -569,9 +569,11 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		# Heroic Challenger - Knuckle Sword: "If you control a 'Heroic' monster, except a Level 1 monster: You can
 		# Special Summon this card from your hand." The except clause is about the monster you CONTROL, not about
 		# this card, which is itself Level 1.
-		# Clause 2 is NOT implemented and is recorded here rather than faked: swapping the Level of this card and
-		# another Warrior you control needs an "only Xyz monsters may attack this turn" flag the engine does not
-		# carry, and a card does not get to invent one.
+		# Clause 2 is implemented in on_summon_or_flip: the optional prompt, the target Warrior, the Level taken from
+		# this card, and the "only Xyz monsters may attack this turn" lock as a turn-scoped player flag read by
+		# CustomCardEffects.can_attack. What is still a NAMED GAP is the card's choice of DIRECTION for the Level
+		# ("the Level of that monster or this card becomes the Level of the other"): only the target taking this
+		# card's Level is implemented, because the other direction needs a second prompt.
 		if loc != CustomDuelOps.LOC_HAND:
 			return false
 		for ks_z in 5:
@@ -1955,6 +1957,29 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 				# Which Destiny HERO is the player's choice, so it is asked; the scored pick is the no-local-player fallback.
 				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_HAND, dd_pred, true, func(dd_i: int) -> void:
 					CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, dd_i, p, true, false)))
+	if cid == 3703 and (kind == "normal" or kind == "special") and not CustomDuelOps.is_skill_drain_active(duel) \
+			and CustomDuelOps.can_hopt(duel, p, 3703, 1):
+		# Heroic Challenger - Knuckle Sword clause 2: "If this card is Normal or Special Summoned: You can target 1
+		# other Warrior monster you control with a Level; the Level of that monster or this card becomes the Level of
+		# the other, also you cannot declare an attack for the rest of this turn, except with Xyz Monsters."
+		# The lock is part of THIS effect, not of the summon: declining the prompt leaves the turn's attacks alone,
+		# which is what the control cell measures. Race 15 is Warrior in this table (ctype, prop bits 20-24).
+		# NAMED GAP: the card lets the player choose the DIRECTION ("the Level of that monster OR this card becomes
+		# the Level of the other"). What is implemented is the target taking this card's Level; the other direction
+		# needs a second prompt and is not claimed here.
+		var ks_pred := func(d, pl, zz, idx) -> bool:
+			return pl == p and zz != z and CustomDuelOps.is_face_up(d, pl, zz) \
+				and CustomDuelOps.is_monster(d, idx) and CustomDuelOps.monster_race(d, idx) == 15 \
+				and CustomDuelOps.monster_level(d, idx) >= 1
+		if not CustomDuelOps.choose_zone(duel, p, ks_pred, true, false).is_empty():
+			CustomDuelOps.optional_effect(duel, p, 3703, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3703, 1)
+				CustomDuelOps.choose_zone_then(duel, p, ks_pred, true, false, func(ks_tgt) -> void:
+					var ks_tz: int = int(ks_tgt["z"])
+					var ks_my_lv: int = CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, z))
+					CustomDuelOps.zflags(duel, p, ks_tz)["set_level_to"] = ks_my_lv
+					CustomDuelOps.set_pflag_net(duel, p, "only_xyz_attack_turn", t)
+					CustomDuelOps.sync_visuals(duel)))
 	if cid == 3638 and kind == "normal" and not CustomDuelOps.is_skill_drain_active(duel) and CustomDuelOps.can_hopt(duel, p, 3638):
 		# Heroic Challenger - Double Lance: "When this card is Normal Summoned: You can Special Summon 1 "Heroic
 		# Challenger - Double Lance" from your hand or Graveyard in face-up Defense Position." The two material

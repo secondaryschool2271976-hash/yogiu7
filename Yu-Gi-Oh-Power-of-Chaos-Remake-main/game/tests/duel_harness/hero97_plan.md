@@ -351,7 +351,7 @@ the pool's current maximum of 3700 so no lane can collide with a block already a
 |---|---|---|---|---|---|
 | 1897 | 3701 | 87750925 | Disguise, the Copycat Hero | ss_hand | blocked: "an Equip Spell in your field or GY" - needs an Equip Spell in the pool |
 | 1898 | 3702 | 30676200 | Hero of the Ashened City | ss_hand | blocked: needs Obsidim, the Ashened City (no row) |
-| 1899 | 3703 | 71549257 | Heroic Challenger - Knuckle Sword | ss_hand | buildable: SS from hand while a Heroic monster you control |
+| 1898 | 3703 | 71549257 | Heroic Challenger - Knuckle Sword | ss_hand | LANDED: hand Special Summon (hero97_knuckle_sword.json) and clause 2 (hero97_knuckle_lock.json, 3 cells red before / green after) - the Level taken from this card plus the Xyz-only attack lock as a turn-scoped pflag in can_attack, in NET_FLAG_KEYS. NAMED GAP: the player's choice of Level direction |
 | 1900 | 3704 | 66206748 | Masked HERO Fountain | ss_hand | buildable: reveal in hand, SS 1 HERO from hand in Defense |
 | 1901 | 3705 | 1833916 | Heroic Challenger - Thousand Blades | ss_deck | multi-clause; clause 1 is a discard ignition |
 | 1899 | 3704 | 28355718 | Destiny HERO - Double Dude | ss_gy | LANDED: index 1899 / id 3704, attacks-twice arm in CustomEffectsMonsters1.max_attacks, cell hero97_double_dude.json (2 cells, red before / green after). Clause 3 (2 Double Dude Tokens in the Standby Phase) is still a NAMED GAP |

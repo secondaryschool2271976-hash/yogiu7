@@ -1373,6 +1373,13 @@ static func can_attack(duel, p: int, z: int, cid := -1) -> bool:
 	var solo = CustomDuelOps.pflags(duel, p & 1).get("only_attacker_zone_turn", null)
 	if solo is Array and solo.size() >= 2 and int(solo[0]) == CustomDuelOps.turn_number(duel) and int(solo[1]) != z:
 		return false
+	# Heroic Challenger - Knuckle Sword (3703): "you cannot declare an attack for the rest of this turn, except with
+	# Xyz Monsters." A player flag holding the turn number, so it expires by itself and needs no cleanup; it is in
+	# NET_FLAG_KEYS so the other machine applies it too. is_xyz_monster answers false for everything in this tree,
+	# which is the honest reading of the clause here: no Xyz Monster can exist, so no attack is allowed.
+	if int(CustomDuelOps.pflags(duel, p & 1).get("only_xyz_attack_turn", -1)) == CustomDuelOps.turn_number(duel) \
+			and not CustomDuelOps.is_xyz_monster(duel, p & 1, z):
+		return false
 	# The True Sun God (3407): a monster cannot attack the turn it was Special Summoned, except "The Winged Dragon of Ra".
 	if CustomEffectsHorus.blocks_attack(duel, p, z):
 		return false
