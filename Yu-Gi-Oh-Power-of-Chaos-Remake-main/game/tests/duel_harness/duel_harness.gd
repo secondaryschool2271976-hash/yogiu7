@@ -602,6 +602,7 @@ var _pf_pack_ids_known: bool = false      # false when CardDB resolves nothing: 
 var _pf_pack_unnamed_cells: int = 0       # cells declaring >=1 id the pack cannot name
 var _pf_pack_all_unnamed_cells: int = 0   # cells whose EVERY declared id is unnamed (unmeasured outright)
 var _pf_pack_unnamed_ids: Dictionary = {} # id -> number of cells declaring it
+var _pf_pack_decl_cells: int = 0          # cells that declare at least one card id at all (the denominator)
 var _pf_engine_why: String = ""      # both paths and sizes on success, or WHICH half is not reachable
 var _pf_names: Dictionary = {}   # lower english name -> id, from the CUSTOM PACK ONLY (see _index_names)
 var _pf_segs: Dictionary = {}    # expect reader names _query implements
@@ -1036,6 +1037,8 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 	var dec: Dictionary = _pf_declared(sc)
 	var _pf_pack_cell_named: bool = false
 	var _pf_pack_cell_unnamed: bool = false
+	if _pf_pack_ids_known and not dec.is_empty():
+		_pf_pack_decl_cells += 1
 	for did in dec.keys():
 		var k: int = int(did)
 		if k <= 0:
@@ -1832,6 +1835,11 @@ func _run() -> void:
 	# and NAMES separately - the containers are keyed file::cell because 218 cell names in this corpus are carried by
 	# two or more files, so a name-keyed number undercounts the cells it claims to count.
 	print("== PRE-FLIGHT VERDICT rejected=%d event(s), %d file-cell pair(s), %d distinct cell name(s) | files=%d (validated) cells=%d skipped_files=%d no_declared_claim=%d record=%d pf21_pairs=%d pf21_names=%d pf21_unattributable_pairs=%d pf21_unattributable_names=%d | pack_ids=%d pack_unnamed_cells=%d pack_all_unnamed_cells=%d | harness=%s lines=%d (static, counted before any execution)" % [_pf_n, _pf_skip_pairs.size(), _pf_skip_names.size(), _pf_files_seen, _pf_cells_seen, _pf_skips.size(), _pf_noclaim_cells, _pf_record_cells, _pf21_warn_pairs.size(), _pf_names_in(_pf21_warn_pairs), _pf21_unattr_pairs.size(), _pf_names_in(_pf21_unattr_pairs), (_pf_pack_ids.size() if _pf_pack_ids_known else -1), _pf_pack_unnamed_cells, _pf_pack_all_unnamed_cells, _self_md5, _self_lines])
+	# THE PACK NUMBER ON ITS OWN LINE, so it is quotable without the rest of the verdict line.
+	if _pf_pack_ids_known:
+		print("== PF-PACK NAMES ids=%d cells_unnamed=%d cells_all_unnamed=%d of %d cells that declare an id (%.1f%% of them deal at least one card this pack cannot name)" % [_pf_pack_ids.size(), _pf_pack_unnamed_cells, _pf_pack_all_unnamed_cells, _pf_pack_decl_cells, (100.0 * float(_pf_pack_unnamed_cells) / float(maxi(1, _pf_pack_decl_cells)))])
+	else:
+		print("== PF-PACK NAMES ids=-1 cells_unnamed=-1 cells_all_unnamed=-1 - UNVERIFIED: no card table on this data pack")
 	if _pf_pack_ids_known:
 		var _pack_pairs: Array = []
 		for _pk in _pf_pack_unnamed_ids.keys():
