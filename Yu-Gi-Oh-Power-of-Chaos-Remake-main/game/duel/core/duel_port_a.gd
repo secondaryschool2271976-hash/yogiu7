@@ -639,6 +639,16 @@ func f405d10() -> int:
 		s = 1
 	match s:
 		1:
+			# The source pile this packet carries (a & 0xf) is the pile the card is being special summoned FROM, and it
+			# is the one fact the summon descriptor does not carry (decoded 2026-12-08: the descriptor holds the owner,
+			# the destination zone and the hi*16+lo pair; 0xa15bee holds the kind; 0xa15bec holds flags). Record it here,
+			# on the consuming side that performs the summon and therefore knows it happened, so a card revived from the
+			# GY raises its "if Special Summoned from the GY" hook with LOC_GRAVE. DuelMem's LOC_* are the same values
+			# CustomDuelOps uses (HAND 0xb, DECK 0xd, GRAVE 0xe, BANISH 0xf), so no mapping is needed. The erase at
+			# custom_card_effects.gd:734 still clears it after the summon it belongs to, at the same moment as before.
+			# In one line: a & 15 is the source pile of the special summon, decoded by this handler, consumed by the
+			# hook raise at port_n:1032 and erased at custom_card_effects.gd:734 after the summon it belongs to.
+			CustomDuelOps.state(self)["ss_src_loc"] = a & 15
 			present("special_summon", {"p": p, "card": f401a70(entry & 0xfff), "from": a & 0xf,
 					"index": (a & 0xff) >> 4, "zone": dst, "a": a})
 			present("detail", {"card": f401a70(entry & 0xfff)}) # 5af76c+0x38, metodo +0x24.
