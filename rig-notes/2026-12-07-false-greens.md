@@ -809,6 +809,68 @@ A key that IS read at scenario level somewhere, in a cell whose act kind never r
 question as shape 1, one level down, and it needs either a run or a per-act-kind read map. Naming it here is the point:
 the static scan closes the provable half, and the half it leaves open is the half that produced tonight's cells.
 
+## 13. The charge that only one driver pays, and a banner that answers a prompt nobody met
+
+The two log-scan hits on the shipped harness are one instrument gap seen from two sides: the harness charges an unused
+declared answer only on the path it can see, and it announces the answer before it knows whether there was a question.
+Both are read on the SHIPPED file, md5 a8315e4e, 12853 lines, in a clean worktree of `origin/build-100` @ `6053f299`.
+
+### The charge is path-limited
+
+The only unused-answer charge in the shipped harness is `_note_dlg_use` (`a8315e4e:8332`), which prints
+`!! NO AUTO DIALOG` (`a8315e4e:8346`) and charges both `guard_failures` and `failures`. Its three call sites,
+`a8315e4e:8278`, `:8324` and `:8327`, are all inside the auto_dlg driver. Nothing outside that driver calls it.
+
+Every other driver answers a declared answer inside its own guard and says nothing when no window appears:
+
+    AIB  a8315e4e:6268  if act.get("dlg", false) and (...):
+         a8315e4e:6270      if act.has("dlg_ans") and not duel.dialog_open.is_empty():
+    JA   a8315e4e:5969  if duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+         a8315e4e:5970      if act.has("dlg_ans"): _answer(duel, int(act["dlg_ans"]))
+    JB   a8315e4e:6183  if act.get("dlg", false) and duel.get("dialog_open") != null and not duel.dialog_open.is_empty():
+    AT   a8315e4e:7056  var at_ans: int = int(act.get("dlg_ans", 1))
+
+The guard that does exist points the other way: `_dlg_answer_for` (`a8315e4e:8076-8081`) charges an act that declares
+`dlg_ans` when its kind's dialog key is `jdlg`, which catches the wrong KEY for auto kinds. There is no check for the
+right key on a kind whose window never opened.
+
+### The evidence, measured
+
+`ab2769` on the shipped harness: rc=0, 5 cells, `executed=5 asserted=3 record=3`, TRAILER printed, so measured and not
+VOID. Cells AB3, AB4, AB5 are act kind `ai_battle` with `dlg: true` and `dlg_ans: 1`. In all three cell bodies no dialog
+line of any shape is printed and the driver's own final frame prints `dlg={ }`; no `!! NO AUTO DIALOG` and no other
+charge appears anywhere in the log.
+
+This is a gap in the SHIPPED instrument, on a8315e4e. It is not a fork finding: the fork 5737d926 has the same shape
+(its `!! DLG UNEXERCISED` is a RECORD note, not a charge), and every line above is read on the shipped file.
+
+What the three cells are: all RECORD, `asserted+0`. This is not a false green - the cells assert nothing and no claim
+rests on the answer. What is wrong is that the instrument took a declaration it never used and said nothing about it.
+
+### The banner asserts before it knows
+
+`a8315e4e:3124` prints, before the act runs: `== SUPPLIED ... :: this cell ANSWERS a prompt; an empty window in the log
+below does not mean the card never asked`. The second half is true and worth keeping. The first half is a claim about an
+event that has not happened yet, and on AB3/AB4/AB5 it is false: no prompt was ever met. A missing line sends the next
+reader to go and look; a line that asserts something false gets quoted.
+
+Proposed change, one line, for the merge lane - NOT built by me:
+
+    a8315e4e:3124  suffix ":: this cell ANSWERS a prompt; an empty window in the log below does not mean the card never asked"
+            becomes ":: this cell DECLARES an answer; whether a prompt was met is printed below, and only that is evidence"
+
+Second proposal, not a one-liner, same lane: give the unused-answer decision a home that does not depend on which driver
+ran the act - either a `_note_dlg_use` call on the non-auto drivers or the same decision at the funnel where `_dlg_seen`
+is already counted. Until then the log scan is the only instrument that sees this shape, and it sees it only in the print
+shapes it knows.
+
+### The denominator, as it stands
+
+6 fixtures of the 276 that declare an answer key, run on the clean shipped tree. Cells scanned 8; cells declaring
+`dlg_ans` 6; cells where a dialog was met 3; flagged 3, all in ab2769. The other 270 are unmeasured, not clean. The
+count is from the fixed scan (v2); v1 flagged 6 of those 8 cells and 3 of the flags were false, which is why the shape
+table exists.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
