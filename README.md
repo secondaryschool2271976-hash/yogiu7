@@ -5,6 +5,17 @@
 
 ---
 
+## Lane measurement rules (mandatory, 2026-12-08)
+
+A measurement is only worth the tree it ran on, and this repo runs 45 worktrees over one object store. Four rules:
+
+1. **Measure only in a worktree you created yourself, at an explicit sha, detached** - `git worktree add --detach /tmp/<name> <sha>`. Never measure in a worktree that has a branch name checked out: the branch moves under you, and a lane that measures a stale checkout while calling it `build-100` reports a tree it never measured.
+2. **State the sha and the harness md5 in every report.** The harness gate is a file md5 plus its line count, printed in the run trailer - not a git sha. A green without them cannot be compared with anything.
+3. **`/tmp/data` is read-only shared state.** Nobody repacks it. A repack changes every other lane's measurement at once, and silently.
+4. **One cell run at a time on this box.** Declare a long run before starting it: the harness refuses to start when another Godot is alive (`GODOT-GUARD before run: no other Godot process alive`), and two runs at once can block or disturb each other. Background runs are only for files too long for one call, and only when no other lane is running.
+
+A stale checkout with a live branch name is the one way a lane can honestly report the wrong tree. If you find one, report it; do not move another lane's worktree, because it may hold staged work.
+
 ## Online duel problems: reproduce them yourself first
 
 When an online problem is reported, read [docs/online-duel-testing.md](docs/online-duel-testing.md) and reproduce it with the
