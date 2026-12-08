@@ -679,3 +679,9 @@ names a race gets a cell on each side of it.
 **Passcode.** Checked against THIS TREE's tables only (`/tmp/pckdata/common/db/cards.json` plus
 `assets/cards/extra_cards.json`). The shipping tree is not visible from this lane, so the merge-time passcode check
 there is OWED and is not closed by a local PASS.
+
+**Rule, from the third race bug in one night (Main, 19:17).** When a cell's target predicate names a race, a type, a
+count or a category, the cell asserts the ROW's own value for it before it asserts the effect. 3625's class bits, 3705's
+prop and 3701's clause-3 target were all this same field, and each time a wrong row made a working card look broken. A
+cheap first cell reads the row back (`scan_race`, the prop decode, or a field assertion on the placed card); the effect
+cell comes after it.
