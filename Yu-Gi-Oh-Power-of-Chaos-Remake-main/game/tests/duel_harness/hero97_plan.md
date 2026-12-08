@@ -530,3 +530,18 @@ THE PASCODE OWED ITEM, in the words it has to be carried in: every row's passcod
 only (/tmp/pckdata/common/db/cards.json plus assets/cards/extra_cards.json), and the shipping tree is not visible from
 this lane, so the merge-time passcode check against the shipping tree is OWED there and is not closed by a local PASS
 verdict.
+
+### 13a. Free index slots: the ceiling is 0x800 and the pool is fragmented
+
+Measured at HEAD 541aa6e9 on this tree: 861 rows, indices from 1115 to 2046, and the hard ceiling is 0x800 = 2048
+(Main's rule: never place a row at index 0x800 or above). That leaves **72 free index values under the cap**, of which
+71 are at or above 1900 and 1 is below it. The count is NOT (2048 - 1901): the pool is densely packed in places
+(1906-1910 are taken, among others), so a lane counting on contiguous space from its last row will run out sooner than
+it expects.
+
+Free values at or above 1900, as of this measurement:
+
+    1901, 1902, 1903, 1904, 1905, 1923, 1924, 1925, 1926, 1927, 1928, 1929, 1930, 1931, 1932, 1933, 1934, 1935, 1936, 1937, 1938, 1939, 1940, 1941, 1943, 1945, 1946, 1947, 1948, 1949, 1969, 1973, 1974, 1975, 1977, 1978, 1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2047
+
+Every row commit from here reports the id AND this free-slot count, because the last fifteen cards of this lane draw
+from the same space as every other lane.
