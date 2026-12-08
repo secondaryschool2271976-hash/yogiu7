@@ -2988,7 +2988,10 @@ static func special_summon_by_id(duel, p: int, cid: int, atk := -1, def_val := -
 	net_rep_send_move(duel, 4, p, 0, 0, p, 0, false, cid, flags, z, atk, def_val)
 	# native_base_visible: without it the "special" effect hides the zone object it was just placed in, so the card is
 	# hidden for the whole animation (same fix as special_summon_from_pile).
-	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "native_base_visible": true})
+	# "special_by_id": there is no pile entry to fly from, so the presentation places the zone object at the start
+	# of the effect from memory (the same path the deferred token uses) instead of leaving the zone empty until
+	# the queued table sync lands behind the animation.
+	_present(duel, "special", {"p": p, "zone": z, "card": cid, "flags": flags, "special_by_id": true, "native_base_visible": true})
 	sync_visuals(duel)
 	return z
 

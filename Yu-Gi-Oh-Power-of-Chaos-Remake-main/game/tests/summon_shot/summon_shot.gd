@@ -5,7 +5,7 @@ extends Node
 ## Run under Xvfb (needs a renderer): godot --path game res://tests/summon_shot/summon_shot.tscn -- --data=/tmp/data --out=/tmp/shots
 const Geometry = preload("res://scenes/duel/duel_geometry.gd")
 
-const CASES := ["pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss", "token"]
+const CASES := ["pile", "pile_idle", "by_id", "st", "trap_monster", "engine_ss", "token", "token_nodefer", "op_aa", "op_66"]
 const FRAMES := 70
 const ZONE_P := 0
 const ZONE_Z := 2
@@ -189,6 +189,128 @@ func _ink_full(img: Image, base: Image) -> int:
 	return count
 
 
+var _sig_cache := {}
+var _sig_face := ""
+var _sig_mini := ""
+var _sig_back := ""
+var _sig_face_small := ""
+var _sig_back_small := ""
+var _row_size := Vector2i.ZERO
+
+## A texture's identity by content, not by object: the same card can arrive as a different Texture
+## instance (a per-instance ImageTexture, an atlas region), and object equality then reads "not the card".
+func _sig(tex: Texture2D, want: Vector2i = Vector2i.ZERO) -> String:
+	if tex == null: return "null"
+	var img: Image = tex.get_image()
+	if img == null: return "unreadable"
+	if want != Vector2i.ZERO and Vector2i(img.get_size()) != want:
+		img = img.duplicate()
+		img.resize(want.x, want.y, Image.INTERPOLATE_BILINEAR)
+	var parts := []
+	for pt in [Vector2(0.1, 0.1), Vector2(0.5, 0.1), Vector2(0.9, 0.1), Vector2(0.5, 0.5), Vector2(0.1, 0.9), Vector2(0.9, 0.9)]:
+		var c: Color = img.get_pixel(int(pt.x * (img.get_width() - 1)), int(pt.y * (img.get_height() - 1)))
+		parts.append("%d.%d.%d" % [int(c.r * 8.0), int(c.g * 8.0), int(c.b * 8.0)])
+	return "%dx%d:%s" % [img.get_width(), img.get_height(), ",".join(parts)]
+
+
+var _scan_root: Node = null
+var _face_tex: Texture2D = null
+var _mini_tex: Texture2D = null
+var _back_tex: Texture2D = null
+var _rowmatch_done := false
+
+func _scan(node: Node, zone_rect: Rect2, cid: int, out: Dictionary) -> void:
+	for child in node.get_children():
+		_scan(child, zone_rect, cid, out)
+		var sprite: Sprite2D = child as Sprite2D
+		var rect: TextureRect = child as TextureRect
+		if sprite == null and rect == null: continue
+		if not child.is_visible_in_tree(): continue
+		var tex: Texture2D = child.texture
+		if tex == null: continue
+		var p: Vector2
+		if sprite != null:
+			if sprite.modulate.a <= 0.01: continue
+			p = sprite.global_position
+		else:
+			p = rect.global_position + rect.size * 0.5
+		if not zone_rect.grow(80).has_point(p): continue
+		var key := "other"
+		var sid: String = _sig(tex)
+		if sid == _sig_face or sid == _sig_mini or sid == _sig_back_small:
+			key = "face"
+		elif sid == _sig_back:
+			key = "back"
+		elif sprite != null and sprite.region_enabled and sprite.region_rect.size.y <= 1.0:
+			key = "rows"
+		out[key] = int(out.get(key, 0)) + 1
+		if key == "rows": out["row_tex"] = tex
+
+## The distorted rows are drawn from either the card face or the card back; say which, once.
+func _rowmatch(scan: Dictionary) -> String:
+	var tex: Texture2D = scan.get("row_tex", null)
+	if tex == null: return "no_rows"
+	var rsig: String = _sig(tex)
+	if rsig == _sig_face_small: return "face(%s)" % rsig
+	if rsig == _sig_back_small: return "back(%s)" % rsig
+	return "neither(rows=%s face=%s back=%s)" % [rsig, _sig_face_small, _sig_back_small]
+	var img: Image = tex.get_image()
+	if img == null: return "unreadable"
+	if _face_tex != null:
+		var f: Image = _face_tex.get_image()
+		if f != null and f.get_width() == img.get_width() and f.get_height() == img.get_height():
+			var same := 0
+			var total := 0
+			for y in range(0, img.get_height(), 4):
+				for x in range(0, img.get_width(), 4):
+					total += 1
+					if img.get_pixel(x, y).is_equal_approx(f.get_pixel(x, y)): same += 1
+			if total > 0 and same * 100 / total >= 70: return "face(%dx%d)" % [img.get_width(), img.get_height()]
+	if _back_tex != null:
+		var b: Image = _back_tex.get_image()
+		if b != null and b.get_width() == img.get_width() and b.get_height() == img.get_height():
+			var same2 := 0
+			var total2 := 0
+			for y in range(0, img.get_height(), 4):
+				for x in range(0, img.get_width(), 4):
+					total2 += 1
+					if img.get_pixel(x, y).is_equal_approx(b.get_pixel(x, y)): same2 += 1
+			if total2 > 0 and same2 * 100 / total2 >= 70: return "back"
+	return "neither(rows=%dx%d face=%s back=%s)" % [img.get_width(), img.get_height(), str(_face_tex.get_size()) if _face_tex != null else "null", str(_back_tex.get_size()) if _back_tex != null else "null"]
+
+
+## Every sprite-like node over the zone with its texture identity: for deciding whether a node my
+## identity test rejected is the card drawn by another path, or something else entirely.
+func _dump_zone(node: Node, zone_rect: Rect2, out: Array) -> void:
+	for child in node.get_children():
+		_dump_zone(child, zone_rect, out)
+		var sprite: Sprite2D = child as Sprite2D
+		var rect: TextureRect = child as TextureRect
+		if sprite == null and rect == null: continue
+		var p: Vector2 = sprite.global_position if sprite != null else rect.global_position + rect.size * 0.5
+		if not zone_rect.grow(80).has_point(p): continue
+		var tex: Texture2D = child.texture
+		out.append("%s|%s|vis=%s|tex=%s|pos=%s|mod=%s" % [
+			child.name, child.get_class(), str(child.is_visible_in_tree()),
+			("%s|res=%s|small=%s" % [str(tex.get_size()) if tex != null else "null", tex.resource_path if tex != null else "", _sig(tex, _row_size) if _row_size != Vector2i.ZERO else "-"]),
+			str(p.round()), str(sprite.modulate if sprite != null else rect.modulate)])
+
+
+## Ink that disappears when the resting-card layer is hidden: the card itself, not an effect drawn in the same zone.
+func _diff_ink(a: Image, b: Image) -> int:
+	if a == null or b == null: return -1
+	var count := 0
+	var w := mini(a.get_width(), b.get_width())
+	var h := mini(a.get_height(), b.get_height())
+	for y in range(h):
+		for x in range(w):
+			var p: Color = a.get_pixel(x, y)
+			var q: Color = b.get_pixel(x, y)
+			if absf(p.r - q.r) > 0.03 or absf(p.g - q.g) > 0.03 or absf(p.b - q.b) > 0.03:
+				count += 1
+	return count
+
+
 func _ink(img: Image) -> int:
 	var count := 0
 	for y in range(img.get_height()):
@@ -249,12 +371,48 @@ func _run_case(name: String) -> void:
 			var zz := []
 			for z in 5: zz.append(CustomDuelOps.zone_id(duel, 0, z))
 			print("SHOTZONES after_issue=%s" % str(zz))
+		"op_aa":
+			# 0xaa f54b500: places a card straight into a monster zone from the card entry (no present() at all).
+			var aid := 2500
+			duel.issue(0xaa, ZONE_P | (1 << 8), aid & 0xffff, (aid >> 16) & 0xffff)
+			for i in 4: duel.frame()
+			print("SHOTISSUE op_aa q=%d zone0=%d" % [duel.m.u16(DuelMem.QUEUE_COUNT), CustomDuelOps.zone_id(duel, 0, ZONE_P)])
+		"op_66":
+			# 0x66 f5493e0: from the deck to monster zone c, presented as a "move" only.
+			var cid66 := 2500
+			duel.issue(0x66, cid66 & 0xffff, (cid66 >> 16) & 0xffff, ZONE_P)
+			for i in 4: duel.frame()
+			print("SHOTISSUE op_66 q=%d zone0=%d" % [duel.m.u16(DuelMem.QUEUE_COUNT), CustomDuelOps.zone_id(duel, 0, ZONE_P)])
+		"token_nodefer":
+			# Same token, but with the presentation's busy query cleared: defer_object false is the branch row 3
+			# fails in, and no existing case reaches it because the presentation always wires the callable.
+			_dest_zone = ZONE_P
+			duel.card_objects_busy_query = Callable()
+			CustomDuelOps.spawn_token(duel, 0, 0, false)
+			print("SHOTNODEFER busy_valid=%s" % str(duel.card_objects_busy_query.is_valid()))
 		"token":
 			# El token aparece en la zona 0 (spawn_token(duel, 0, 0, ...)); medir la zona 2 era medir otro sitio.
 			_dest_zone = ZONE_P
 			CustomDuelOps.spawn_token(duel, 0, 0, false)
 	var c2: Vector2 = Geometry.zone(0, _dest_zone, game)
 	_crop = Rect2(c2 - Vector2(30, 42), Vector2(60, 84))
+	# Card-identity read: which card should be in this zone, and the textures that mean "this card".
+	var cid_shot := int(CustomDuelOps.zone_id(duel, 0, _dest_zone))
+	if cid_shot < 0: cid_shot = 2500
+	var zrect := Rect2(c2 - Vector2(60, 84), Vector2(120, 168))
+	_scan_root = vp
+	_face_tex = CardDB.card_texture(cid_shot, false)
+	_mini_tex = CardDB.card_texture(cid_shot, true)
+	_back_tex = Assets.texture("common/card/card_ura.png")
+	_rowmatch_done = false
+	_sig_cache = {}
+	_sig_face = _sig(_face_tex)
+	_sig_mini = _sig(_mini_tex)
+	_sig_back = _sig(_back_tex)
+	_row_size = Vector2i.ZERO
+	_sig_face_small = ""
+	_sig_back_small = ""
+	print("SHOTID case=%s cid=%d face_tex=%s back_tex=%s" % [name, cid, str(_face_tex != null), str(_back_tex != null)])
 	_baseline = _baselines[_dest_zone]
 	_shot_zone = _dest_zone
 	print("SHOTCROP case=%s zone=%d card=%d" % [name, _dest_zone, CustomDuelOps.zone_id(duel, 0, _dest_zone)])
@@ -276,7 +434,7 @@ func _run_case(name: String) -> void:
 			pre_tok = int(pres.table.field[0][0].get("card", -1))
 		pres.advance(1.0 / 30.0)
 		if name == "token" and f >= 37 and f <= 42:
-			print("SHOTTOK2 f=%d before_advance=%d after_advance=%d mode=%s eff_frame=%d active=%s" % [f, pre_tok, int(pres.table.field[0][0].get("card", -1)), str(pres.active.get("mode", "none")), pres.frame, str(pres.active)])
+			print("SHOTTOK2 f=%d before_advance=%d after_advance=%d mode=%s eff_frame=%d" % [f, pre_tok, int(pres.table.field[0][0].get("card", -1)), str(pres.active.get("mode", "none")), pres.frame])
 		if name == "engine_ss":
 			var _zc: Vector2 = Geometry.zone(0, _shot_zone, game)
 			print("SHOTESS f=%d mode=%s kind=%s frames=%s card=%s hide=%s hides=%s obj=%s kids=%d eff_frame=%d" % [f, str(pres.active.get("mode", "none")), str(pres.active.get("kind", "-")), str(pres.active.get("frames", -1)), str(pres.active.get("card", -1)), str(pres.active.get("hide", [])), str(pres.hides(_zc)), str(pres.table.field[0][_shot_zone]), pres.get_child_count(), pres.frame])
@@ -290,6 +448,21 @@ func _run_case(name: String) -> void:
 		var whole: Image = vp.get_texture().get_image()
 		var img: Image = whole.get_region(Rect2i(_crop))
 		var ink := _ink(img)
+		# Ink alone is a false green: the summon sparkle is drawn at the zone centre and fills this crop by itself.
+		# So the card is counted by identity - visible nodes over the zone whose texture is this card.
+		var scan := {}
+		if _scan_root != null:
+			_scan(_scan_root, zrect, cid_shot, scan)
+		var card_ink := int(scan.get("face", 0)) + int(scan.get("rows", 0))
+		if scan.has("row_tex") and _row_size == Vector2i.ZERO:
+			var rt: Texture2D = scan["row_tex"]
+			if rt != null and rt.get_image() != null:
+				_row_size = Vector2i(rt.get_image().get_size())
+				_sig_face_small = _sig(_face_tex, _row_size)
+				_sig_back_small = _sig(_back_tex, _row_size)
+		if card_ink > 0 and not _rowmatch_done:
+			_rowmatch_done = true
+			print("ROWMATCH %s %s" % [name, _rowmatch(scan)])
 		if name == "engine_ss" and f <= 3:
 			print("SHOTINK f=%d zone_ink=%d view_ink=%d hides=%s obj=%s" % [f, ink, _ink_full(whole, _view_base), str(pres.hides(Geometry.zone(0, _shot_zone, game))), str(pres.table.field[0][_shot_zone])])
 		var view_ink := _ink_full(whole, _view_base)
@@ -300,12 +473,16 @@ func _run_case(name: String) -> void:
 		small.save_png(out_dir.path_join("%s_full_%03d.png" % [name, f]))
 		var zc: Vector2 = Geometry.zone(0, _shot_zone, game)
 		var zh: bool = pres.hides(zc)
-		var vis := ink > 40
+		var vis := card_ink > 0
 		if vis and first_visible < 0: first_visible = f
 		if not vis: hidden_run += 1
 		if f >= 40: tail_states.append(str(pres.table.field[0][_dest_zone]))
 		var mem_now := CustomDuelOps.zone_id(duel, 0, _dest_zone)
-		if view_ink <= 0 and ink <= 40:
+		if card_ink <= 0:
+			if f in [3, 45, 50, 69]:
+				var zone_nodes := []
+				_dump_zone(vp, zrect, zone_nodes)
+				print("ZONEDUMP %s f=%d nodes=%d %s" % [name, f, zone_nodes.size(), str(zone_nodes)])
 			invisible_frames += 1
 			blank_list.append(f)
 			var names := []
@@ -319,7 +496,7 @@ func _run_case(name: String) -> void:
 				inner.append("%s:%s" % [ch.name, ch.get_class()])
 			print("SHOTKIDS %s f=%d internal_children=%d list=%s" % [name, f, pres.get_child_count(true), str(inner)])
 			pass
-		if zh and ink > 40: hidden_while_present += 1
+		if zh and card_ink > 0: hidden_while_present += 1
 		if name == "pile" and f == 51:
 			pres.visible = false
 			await RenderingServer.frame_post_draw
@@ -359,7 +536,7 @@ func _run_case(name: String) -> void:
 		var mz_empty: bool = pres.table.memory_zone(duel, 0, _dest_zone).is_empty()
 		var det: bool = pres._field_detached.has("0:%d" % _dest_zone)
 		var tz_empty: bool = pres.table.field[0][_dest_zone].is_empty()
-		print("SHOTFRAME %s f=%d zh=%d zi=%d vi=%d pi=%d vis=%d mode=%s mem=%d memzone_empty=%d table_empty=%d detached=%d kids=%d vpkids=%d" % [name, f, 1 if zh else 0, ink, view_ink, prev_ink, 1 if vis else 0, mode, mem, 1 if mz_empty else 0, 1 if tz_empty else 0, 1 if det else 0, pres.get_child_count(), vp.get_child_count()])
+		print("SHOTFRAME %s f=%d zh=%d ci=%d zi=%d vi=%d pi=%d vis=%d mode=%s mem=%d memzone_empty=%d table_empty=%d detached=%d kids=%d vpkids=%d" % [name, f, 1 if zh else 0, card_ink, ink, view_ink, prev_ink, 1 if vis else 0, mode, mem, 1 if mz_empty else 0, 1 if tz_empty else 0, 1 if det else 0, pres.get_child_count(), vp.get_child_count()])
 	var zones := {}
 	for z in 5:
 		zones[z] = CustomDuelOps.zone_id(duel, 0, z)

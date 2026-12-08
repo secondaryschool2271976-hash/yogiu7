@@ -1865,6 +1865,21 @@ func _begin() -> void:
 			tobj = {"card": int(active.get("card", 0)), "face": int(active.get("face", 1)) != 0, "defense": int(active.get("pos", 0)) != 0, "owner": tp}
 		table.place(tp, tz, 0, tobj)
 		active["hide"] = []
+	# "special_by_id" (special_summon_by_id): the card is already written into the zone in memory and there is no
+	# pile entry to take it from, so the object is placed at the start of the effect from memory - the same shape
+	# as the deferred token above. Without it the zone draws nothing until the table sync queued behind the
+	# animation, which is the 7-frame hole measured at frames 0-6.
+	# present() overwrites "kind" with its mode argument, so the discriminator is a data flag, not a kind.
+	if mode == "special" and bool(active.get("special_by_id", false)) and _duel_ref != null and not active.get("object_placed", false):
+		var bz := clampi(int(active.get("zone", 0)), 0, 10)
+		var bp := int(active.get("p", 0))
+		var bobj := DuelCardTable.memory_zone(_duel_ref, bp, bz)
+		if bobj.is_empty():
+			var bflags := int(active.get("flags", 0))
+			bobj = {"card": int(active.get("card", 0)), "face": (bflags & 2) != 0, "defense": (bflags & 1) != 0, "owner": bp}
+		table.place(bp, bz, 0, bobj)
+		active["object_placed"] = true
+		active["hide"] = []
 	if mode == "special" and kind == "special_summon" and _duel_ref != null and not active.get("object_placed", false):
 		_place_special(active)
 		active["object_placed"] = true
