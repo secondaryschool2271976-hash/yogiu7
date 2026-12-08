@@ -2013,9 +2013,16 @@ and asserts face down is wrong for a reason that has nothing to do with the card
 face up passes for that same reason - so neither reading on p1 measures the card. The merge lane is building the two-cell
 reproduction and will either symmetrise the builder or refuse `c=1` on p1 with a named reason.
 
-Provenance: the two lines are the merge lane's run; the harness md5 for that run is not recorded here and should be added
-when it is known. The aa9cec4f-versus-80e9eb7f skew recorded above is real but is not the cause of this - the same build
-reproduces it on both sides.
+Provenance: the two lines are the merge lane's run on `aa9cec4f` (13267 lines), the harness at `2c739d39`, which is build
+448's tree; the lane named it in its report.
+
+**And it is version-specific rather than side-specific, which is not what either of us first wrote.** On the merge lane's own
+harness `80e9eb7f` every `c=1` placement in the narrow corpus was counted: 35 face down on p0, 6 face down on p1, and zero
+face up on either side. So the newer harness sets a Set card face down on both sides, and the asymmetry exists only in 448's
+harness - the builder was fixed between the two. The two-cell file is being run at `2c739d39` as well as at the newer tree,
+and this paragraph stays pending until that closes it. If it comes back as the count suggests, the sentence is: **on 448's
+harness a `c=1` S/T entry lands face down on p0 and face up on p1; on a newer harness it lands face down on both sides; so the
+defect existed and was fixed, and a cell measured on 448's harness that needs a Set card must place it on p0.**
 
 **And it closed 3212 from the other side.** The same cell re-measured on a plain filler deck instead of `deck_only`: the
 Spirit leaves zone 0, Avian arrives at zone 1, the Spirit is on top of the deck, and the deck count is unchanged at 41 - one
