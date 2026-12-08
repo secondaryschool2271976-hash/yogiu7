@@ -17,4 +17,4 @@ Wikimedia Commons photos:
 
 These are the card's own artwork window, not Commons photos. Same treatment as the photos: darkened and fitted to 570x600.
 
-- 3915 The Seal of Orichalcos: artwork window of the card face at https://arab-duelists.com/media/cards/48179391.jpg (crop x93-719, y219-853, brightness 0.86, mean 100/141/133).
+- 3915 The Seal of Orichalcos: the card artwork window, from YGOPRODeck's cropped card image for 48179391 https://images.ygoprodeck.com/images/cards_cropped/48179391.jpg (624x624; artwork (c) Konami). Fitted to 570x600: scaled to 600 high, 570 wide crop taken from the centre, brightness 0.86, mean 103/146/136.
