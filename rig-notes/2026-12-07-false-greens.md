@@ -473,6 +473,25 @@ trusting its name.
 
 ---
 
+## 19. The timed pick that falls through to the engine's action
+
+From the HERO fusion lane, 2026-12-08. When a timed pick runs and no list ever opens, the harness does not fail the cell. The
+pick falls through to the engine's hand/field action, and the card that was meant to be chosen gets summoned or set instead.
+So a cell asserting "no fusion" can go red for a reason that has nothing to do with fusion, and a cell asserting "the fusion"
+can pass while the board it passed on is not the board the cell describes. The verdict is about the action that ran, not about
+the pick the cell declared.
+
+**The assertion that catches it.** A cell that expects a Fusion must assert the Fusion's own id in zone 0 - the card, not the
+event. A cell that expects no Fusion must assert the absence of the Fusion id **and** that the material is still where it
+started. A cell that asserts only that the action completed proves nothing here: completion is exactly what the fall-through
+produces.
+
+Provenance: the lane's report; the harness md5 for its run is not recorded here, and I have not located the path that lets the
+pick fall through instead of raising a guard, so this section names the shape and the assertion rule, not a line. The nearest
+existing guard covers a different case - a declared picker that never opened a window is charged as a pump gap
+(`79f96d15:11040`) - and whether it fires on this path is the first thing to check before anyone calls the shape guarded. It
+does not change the running count of seven until a cell is named that went wrong because of it.
+
 ## Instruments written on the night of 2026-12-07/08: how each one can pass without testing
 
 **The rule under all of these, stated once.** Where two places must agree about a name, a shape or a rule, make one of
