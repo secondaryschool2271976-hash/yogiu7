@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "3179 Ojama King: lock holds across turns while face-up, ends when it leaves the field (Core)",
+   "name": "3179 Ojama King: lock holds across turns while face-up, ends when it leaves the field (Core)", "lang": "e",
    "field": [
     [
      {
@@ -79,7 +79,7 @@
    }
   },
   {
-   "name": "3180 Ojama Knight: lock holds across turns while face-up, ends when it leaves the field (Core)",
+   "name": "3180 Ojama Knight: lock holds across turns while face-up, ends when it leaves the field (Core)", "lang": "e",
    "field": [
     [
      {

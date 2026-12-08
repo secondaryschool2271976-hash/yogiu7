@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "JOEY 2715 Disappear: player picks the Spy (not the highest ATK)",
+   "name": "JOEY 2715 Disappear: player picks the Spy (not the highest ATK)", "lang": "e",
    "hand": [
     [
      2715
@@ -46,7 +46,7 @@
    }
   },
   {
-   "name": "CONTROL 2715",
+   "name": "CONTROL 2715", "lang": "e",
    "hand": [
     [
      2715

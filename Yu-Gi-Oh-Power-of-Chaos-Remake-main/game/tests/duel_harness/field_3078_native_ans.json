@@ -2,7 +2,7 @@
  "_note": "variant of field_3078_native.json. The original declares no prompt answer, so its optional Pandemonium gate was answered 0 by default. This one installs the prompt hook, answers YES and picks one of two Vilepawn so the pick is really exercised.",
  "scenarios": [
   {
-   "name": "3078 C2 native TWO CANDIDATES: opponent Dark Hole kills Desrook with Pandemonium up; the optional gate is answered YES and the player picks one of two Vilepawn in the Deck",
+   "name": "3078 C2 native TWO CANDIDATES: opponent Dark Hole kills Desrook with Pandemonium up; the optional gate is answered YES and the player picks one of two Vilepawn in the Deck", "lang": "e",
    "field": [
     [
      {

@@ -22,7 +22,7 @@
     "p": 0
    },
    "prompt_pick": "Armed Dragon LV3",
-   "name": "2680 Wedju joey: deck holds a Millennium monster 2578 - hand monster to zone 5, deck monster to zone 6",
+   "name": "2680 Wedju joey: deck holds a Millennium monster 2578 - hand monster to zone 5, deck monster to zone 6", "lang": "e",
    "deck_top": [
     [
      2578
@@ -62,7 +62,7 @@
     "p": 0
    },
    "prompt_pick": "Armed Dragon LV3",
-   "name": "CONTROL 2680 deck holds 2578: expecting no deck placement (must fail)",
+   "name": "CONTROL 2680 deck holds 2578: expecting no deck placement (must fail)", "lang": "e",
    "deck_top": [
     [
      2578
@@ -98,7 +98,7 @@
     "p": 0
    },
    "prompt_pick": "Armed Dragon LV3",
-   "name": "2680 Wedju joey: deck holds NO Millennium monster - can_activate still true, hand monster placed, nothing from the deck",
+   "name": "2680 Wedju joey: deck holds NO Millennium monster - can_activate still true, hand monster placed, nothing from the deck", "lang": "e",
    "expect_can": true,
    "note": "The fact the parent asked for: with no MILLENNIUM_IDS card in the deck the effect is still offered, the hand monster is still placed in zone 5, and nothing is placed from the deck. No line, guard or warning reports the second placement doing nothing. Text-versus-code fact, not a ruling.",
    "expect": {

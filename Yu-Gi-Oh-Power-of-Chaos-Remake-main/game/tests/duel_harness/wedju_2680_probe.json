@@ -55,7 +55,7 @@
     "z": 5,
     "p": 0
    },
-   "name": "PROBE 2680 Wedju joey: confirm places the picked monster in the Spell and Trap zone as a Continuous Spell",
+   "name": "PROBE 2680 Wedju joey: confirm places the picked monster in the Spell and Trap zone as a Continuous Spell", "lang": "e",
    "prompt_pick": "Armed Dragon LV3",
    "note": "Positive side: the picked monster leaves the hand for ST zone 5 and the field spell itself sits in zone 10.",
    "expect": {
@@ -115,7 +115,7 @@
     "z": 5,
     "p": 0
    },
-   "name": "CONTROL 2680 confirm: expecting the monster to stay in hand (must fail)",
+   "name": "CONTROL 2680 confirm: expecting the monster to stay in hand (must fail)", "lang": "e",
    "prompt_pick": "Armed Dragon LV3",
    "expect": {
     "p0.hand.has:2510": true

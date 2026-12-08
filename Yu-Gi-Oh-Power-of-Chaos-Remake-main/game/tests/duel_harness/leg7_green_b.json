@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "leg7h_3507_spellcaster_pick",
+   "name": "leg7h_3507_spellcaster_pick", "lang": "e",
    "hand": [
     [
      2654,
@@ -52,7 +52,7 @@
    ]
   },
   {
-   "name": "leg7h_3508_warrior_pick",
+   "name": "leg7h_3508_warrior_pick", "lang": "e",
    "hand": [
     [
      2654,
@@ -102,7 +102,7 @@
    ]
   },
   {
-   "name": "leg7h_3510_warrior_pick",
+   "name": "leg7h_3510_warrior_pick", "lang": "e",
    "hand": [
     [
      2654,

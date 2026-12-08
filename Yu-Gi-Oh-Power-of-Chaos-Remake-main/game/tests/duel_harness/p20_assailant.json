@@ -1,7 +1,7 @@
 {
  "scenarios": [
   {
-   "name": "2822 Assailant: the player picks Gaia The Fierce Knight -> only Gaia changes position",
+   "name": "2822 Assailant: the player picks Gaia The Fierce Knight -> only Gaia changes position", "lang": "e",
    "field": [
     [
      {
@@ -72,7 +72,7 @@
    "note": "Necrovalley (2846) is placed at zone 10 (LOC 10) - it was in zone 5, a monster zone, where a field spell never lands, so 2822's handler (gated on is_necrovalley_active) could never fire and these cells measured a picker that could never open. The prompt options are the ones the engine actually offers."
   },
   {
-   "name": "2822 Assailant: the player picks Summoned Skull -> only Summoned Skull changes position",
+   "name": "2822 Assailant: the player picks Summoned Skull -> only Summoned Skull changes position", "lang": "e",
    "field": [
     [
      {
@@ -143,7 +143,7 @@
    "note": "Necrovalley (2846) is placed at zone 10 (LOC 10) - it was in zone 5, a monster zone, where a field spell never lands, so 2822's handler (gated on is_necrovalley_active) could never fire and these cells measured a picker that could never open. The prompt options are the ones the engine actually offers."
   },
   {
-   "name": "FALSE CONTROL 2822: the Gaia pick with the flipped position NOT expected",
+   "name": "FALSE CONTROL 2822: the Gaia pick with the flipped position NOT expected", "lang": "e",
    "field": [
     [
      {
