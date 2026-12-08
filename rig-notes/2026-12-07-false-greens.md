@@ -1543,6 +1543,46 @@ The general rule this belongs to: a guard that reports "the declared choice was 
 the wrong route from a cell whose answer was declined for it from a cell that declared a question nobody asks. One
 failure event for all three is what made thirty-five cells look like one shape.
 
+## 29. The dead key, and the guard that stopped it becoming a lie
+
+The headline is the instrument catching itself. `_pump_live` charges a guard when a custom prompt opens with no
+declared answer (`duel_harness.gd:11148`, "custom prompt '%s' opened with no declared answer; answered 0 by default"),
+so on that route a declaration that cannot be read can only be inert - it cannot pass silently as a green. That is what
+this entry found when it went looking for accidental greens and found none.
+
+**The dead key.** `act.dlg_ans` is a legal scenario key, in `KNOWN_KEYS` at `:192`, and three routes honour it: the
+`ai_battle` family through `_dlg_answer_for` (`:3681`, and the `_drive_auto` call sites `:3950`, `:4073`, `:4206`,
+`:4263`), `auto_turn` at `:7056`, and `engine_standby` at `:4780`. A fourth does not. `_pump_live` (`:11079`) reads its
+answers from the step dict and then the scenario - `:11101 var ans: Array = stp.get("answers", sc.get("answers", []))` -
+and never looks at `act.dlg_ans`. It is called from `:7781` for an `st_native` step and from `:8014` for the `activate`
+route.
+
+**How it was measured.** The cell `3078 C2 native: the opponent's Dark Hole destroys Desrook with Pandemonium up` was
+RED with a `!! PUMP GAP` reading "custom prompt 'Activate the effect of Pandemonium?' opened with no declared answer;
+answered 0 by default". The cell declares `act.dlg_ans: 1`. Two runs on the shipped harness, scratch copies only:
+adding `answers: [1]` inside `act` changed nothing (the `st_native` step path reads the step, not the act); moving the
+same declaration to the scenario level made the cell GREEN with `LIVE_CHOICE dialog 1` and its expect
+`p0.hand.has:3058 == true` satisfied. The card asks, the engine offers, the effect runs, the picker opens and Vilepawn
+comes to the hand. The red was a declaration in a place the pump does not read, and the guard's sentence was false
+about the fixture: the cell had declared an answer.
+
+**How far it reaches.** Every corpus scenario that declares `act.dlg_ans` and declares no `answers` or `list_picks` on
+the step or at the scenario level: 123 cells, of which 43 are GREEN, 18 RED and 62 unmeasured. Of the 43 greens, 36
+have their declaration honoured (ai_battle 31, auto_turn 4, engine_standby 1) and 7 are on a route where the key is
+dead but no prompt opens, so the declaration is inert rather than misleading (native_destroy 4, st_native 1, and the
+two `dark_sanctuary` cells that fall through to `activate`). **No green in the measured set is accidental.** The damage
+is two wrong reds, the 3078 pair; the 16 `ai_battle` reds in the set are unaffected because their route reads the key.
+
+**The rule.** A key that `KNOWN_KEYS` accepts, that one pump honours and another pump ignores, is worse than a key that
+does not exist: the fixture looks correct to every check except the one that matters. Where two places must agree about
+a name, make one of them the source of the other - here, either `_pump_live` falls back to `act.dlg_ans`, or the key is
+refused at pre-flight for the routes that ignore it.
+
+**And the line worth keeping.** Three guards in this document have now saved a number rather than hidden one: the
+headless guard that charges a choice made on a display that cannot show it, the `:11148` guard that charges an answer
+the harness gave on the cell's behalf, and the PUMP GAP family in entry 28. A guard that charges a failure for
+something that did not happen is worth more than one that stays quiet.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
