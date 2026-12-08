@@ -679,14 +679,17 @@ The pack-id section above was written when the data dir had no base card table
 (`common/db/cards.json` absent). With the base table present - 1,114 rows, md5
 0181d3b43313038a8ee1c19503f55a68 - the same census on the same tree reports:
 
-  CARD SOURCE engine tables (base: 1113 ids + custom: 836 ids) union=1949 ids
-  PRE-FLIGHT VERDICT rejected=7 | files=644 cells=3102 | pack_ids=1950 cells_unnamed=0 cells_all_unnamed=0
-  == PF-PACK NAMES ids=1950 cells_unnamed=0 cells_all_unnamed=0 of 3077 cells that declare an id (0.0%)
+  CARD SOURCE engine tables (base: 1113 ids + custom: 839 ids) union=1952 ids
+  PRE-FLIGHT VERDICT rejected=7 | files=644 cells=3102 | pack_ids=1952 cells_unnamed=0 cells_all_unnamed=0
+  == PF-PACK NAMES ids=1952 cells_unnamed=0 cells_all_unnamed=0 of 3077 cells that declare an id (0.0%)
 
-The one-id gap between \`pack_ids=1950\` and the pre-flight's \`union=1949\` is that base row: the base table
-carries one row with \`internal_id 0\` (index 816, the Blue-Eyes entry keyed by password 89631139), the harness
-id-file reader keeps only positive ids, and the census walk used to start at 0. The walk now starts at 1, so
-both lines read 1,949. No cell can declare id 0.
+The two lines agree because the census walk starts at 1. It used to start at 0, and the base table carries one
+row with \`internal_id 0\` (index 816, the Blue-Eyes entry keyed by password 89631139) which CardDB resolves while
+the pre-flight's id-file reader keeps only positive ids - so the census read one higher than the pre-flight
+(1950 against 1949 on the tree this section was first written on). No cell can declare id 0: the unnamed-id check
+skips k <= 0, and the loader refuses such a row outright ("internal_id must be greater than 0, the card cannot be
+played"). Index 817 carries the same card at \`internal_id 2000\`, which is the playable one. The numbers here are
+the tip's: the custom pack is 839 rows at this head, three more than the 836 this section first quoted.
 
 A static check agrees: 1,114 base ids + 836 pack ids = 1,950 union, and ZERO cells
 declare an id that neither table names.
