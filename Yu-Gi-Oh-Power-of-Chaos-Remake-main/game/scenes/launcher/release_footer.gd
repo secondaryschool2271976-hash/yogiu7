@@ -12,6 +12,7 @@ var _dialog := ConfirmationDialog.new()
 var _review := VBoxContainer.new()
 var _update_message := Label.new()
 var _noticed_version := ""
+var _notices_dialog: AcceptDialog = null
 ## El boton y la linea comparten aviso: se marca cuando el jugador pidio comprobar.
 var _wanted_dialog := false
 ## Las pantallas con la fila de botones de la esquina (selector) suben el pie lo justo para
@@ -23,7 +24,7 @@ const DialogTheme = preload("res://scenes/launcher/dialog_theme.gd")
 
 const TELEGRAM_URL := "https://t.me/games2creator"
 const KOFI_URL := "https://ko-fi.com/abdo_310"
-const NOTICES_URL := "https://github.com/secondaryschool2271976-hash/yogiu7/blob/main/THIRD_PARTY_NOTICES.md"
+const Notices = preload("res://scenes/launcher/third_party_notices.gd")
 
 
 func _ready() -> void:
@@ -300,8 +301,32 @@ func _open_download() -> void:
 
 
 func _open_licenses() -> void:
-	var directory := "" if Paths.android_platform() else BundledTools.prepare(true)
-	if directory != "":
-		OS.shell_open(directory)
-	else:
-		OS.shell_open(NOTICES_URL)
+	_show_notices()
+
+
+## Las licencias viajan dentro del paquete y se leen aqui: sin navegador, sin red y sin una
+## direccion del repositorio que pueda cambiar bajo los pies del jugador.
+func _show_notices() -> void:
+	if _notices_dialog == null:
+		_notices_dialog = AcceptDialog.new()
+		_notices_dialog.title = _tr("التراخيص", "Licencias", "Licenses")
+		_notices_dialog.ok_button_text = _tr("حسناً", "Vale", "OK")
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(560, 340)
+		var body := Label.new()
+		body.text = _notices_text()
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_theme_font_size_override("font_size", 13)
+		body.custom_minimum_size = Vector2(534, 0)
+		scroll.add_child(body)
+		_notices_dialog.add_child(scroll)
+		DialogTheme.apply(_notices_dialog)
+		add_child(_notices_dialog)
+	_notices_dialog.popup_centered(Vector2i(600, 430))
+
+
+func _notices_text() -> String:
+	var text: String = Notices.TEXT.strip_edges()
+	if text != "":
+		return text
+	return _tr("تعذر فتح ملف التراخيص.", "No se pudo abrir el archivo de licencias.", "The notices file could not be opened.")
