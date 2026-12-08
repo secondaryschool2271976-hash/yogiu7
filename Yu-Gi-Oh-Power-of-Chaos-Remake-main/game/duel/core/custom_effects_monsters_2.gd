@@ -14,6 +14,11 @@ extends RefCounted
 ## can route, and the answer should be a short list of hook-only arms you can account for.
 
 const IDS: Array[int] = [
+	3231, 3234, # Yubel - Terror Incarnate / Ultimate Nightmare: claimed so the "Cannot be Normal Summoned or Set"
+	# row in can_normal_summon actually runs for them. MEASURED 2026-12-08: without the claim handles() was false,
+	# the row never executed and the hand menu offered a Normal Summon and a Set (mask 0x11); with the claim the
+	# gate answers false and the menu offers neither. The Yubel clauses themselves were already reachable through
+	# this module's tables and every existing Yubel cell keeps its verdict.
 	3259, 3689,
 	3622, # Destiny HERO - Malicious: GY ignition, banishes itself to Special Summon a second copy from the Deck
 	3296, # Neos Wiseman: summon condition + card-effect protection + Damage Step burn
