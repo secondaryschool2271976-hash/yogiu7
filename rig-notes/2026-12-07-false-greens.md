@@ -871,6 +871,63 @@ shapes it knows.
 count is from the fixed scan (v2); v1 flagged 6 of those 8 cells and 3 of the flags were false, which is why the shape
 table exists.
 
+## 14. A field whose validator and its consumer disagree, and the census that never asks the validator
+
+`expect_text` cannot be used at all on the shipped harness (a8315e4e), and the reason is that two functions in the same
+file hold different beliefs about its shape.
+
+VALIDATOR: `var str_keys := ["expect_text", "expect_noclaim_class"]` (`a8315e4e:480`). The run path calls it at
+`a8315e4e:1757` and refuses the file at `a8315e4e:1760`: `!! EXPECT FIELD MALFORMED (file refused, nothing ran)`. An
+Array is refused; nothing runs; no trailer; rc=2.
+
+CONSUMER, same file, the battle_damage act: the comment at `a8315e4e:5874` describes expect_text as one substring per
+entry, and `a8315e4e:5889-5902` does `for want in sc.get("expect_text", [])`, one assertion per entry, charging
+`failures` for each substring no prompt contains.
+
+So the reader is written for the shape the validator refuses. Measured: `chick.json`, committed by the card audit lane
+as `b6b967ab` on 2026-12-02 04:43 ("tests: dialog text is checkable, and 3049's prompts name the card"), declares
+`expect_text: ["Terrorking Archfiend"]`. Run on the clean shipped tree it is refused at pre-flight: rc=2, no trailer,
+VOID, nothing measured. The cell that commit added in order to make dialog text checkable has never executed.
+
+INFERENCE, labelled and not tested: if a fixture declared expect_text as a String the validator would pass it and the
+consumer's loop would iterate that String, asserting single characters as substrings. It is a shape to test, not a
+result, and the test costs more than the finding is worth.
+
+### The corpus census does not ask this question
+
+The harness carries its own census, `--preflight=<dir>` (`a8315e4e:539-544`), whose stated job is to validate every
+fixture in a directory and refuse the run. Run on the clean shipped tree, on the whole corpus:
+
+    647 file(s) in res://tests/duel_harness; 645 validated; 3103 cells; 2 skipped (a `cases` list, named)
+    == PRE-FLIGHT VERDICT rejected=14 event(s), 14 file-cell pair(s), 14 distinct cell name(s)
+
+The 14 rejects are real and they are all "nothing measured": PF08 x9 (a monster placed in an S/T zone, or a trap in a
+monster zone - a board the game cannot produce), PF13 x3 (an act kind that falls through to the generic activate path),
+PF21 x2 (an expect key naming a reader that does not exist). By file:
+
+    native_dh_2576.json 3   zz_3038_2738.json 2   ctl_contact_fusion_press.json 2   c16_2902atk.json 2
+    c16_2902_noatk.json 1   native_st_overblock.json 1   probe_1059_share_the_pain.json 1
+    ss_prims.json 1   ss_st_events.json 1
+
+And `chick.json` is not among them: it appears ZERO times in the census log, while the run path refuses it. The census
+runs `_preflight_fixtures` (`a8315e4e:1497`) with its own rule set, ids PF01 to PFnn; the expect vocabulary check that
+`_validate_expect_fields` performs has no PF id and no census equivalent, so the census cannot see the shape that makes
+a cell unrunnable. The census is the instrument a sweep record quotes, and it reports this corpus clean of exactly the
+defect that keeps one of its cells from running.
+
+Measured total of committed fixtures that cannot run: 14 cells in 9 files by the census, plus 1 cell in 1 file
+(chick.json) that only the run path refuses - 15 cells, 10 files, of 3103 cells and 645 files. The census number alone
+understates it.
+
+### Rule
+
+A field needs one shape authority. Where a validator and its consumer disagree, the field cannot be used at all, and the
+failure is silent to anyone who does not run the fixture - which is everyone reading an inventory. And a census that
+reimplements the rules instead of calling the validator will pass the files the run refuses; the census must call the
+same function, or carry a rule id for every check the run path performs.
+
+Resolution for the merge lane, decided by the parent: accept both shapes and normalise a String at the consumer.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
