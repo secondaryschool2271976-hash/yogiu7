@@ -1960,6 +1960,26 @@ above seen from the other side: a cell that tests a return-to-Deck effect must n
 `deck.has:3212` true, `field.0` empty, `field.1 == 2555`, no zone assertion for the summoned monster, and its `answers`
 declaration dropped because no window opens on that path.
 
+**Version skew: the flaw is in the harness these numbers came from, and gone from the merged one.** The append is in both
+deck branches of `a8315e4e`, the build-100 harness every measurement in this document was read on (`:2597-2606` for
+`deck_only`, `:2608-2614` for the default branch). It is removed in the merged harness, `origin/merge/union-squashed` at
+`51271064` (2026-12-07), whose `duel_harness.gd` is md5 `dbe07d4d` (13632 lines): both branches now append only the hand,
+grave, `deck_top` and `banish`, with a note saying why - the placement manufactures the card from its id
+(`duel_port_a.gd:334`) instead of taking an entry out of a pile, so a placed card was never a deck member. The same file says
+`deck.count` and every `deck.has:` are honest now. The flaw therefore belongs to the revision the corpus was measured on and
+not to the merged one, and **the marking of the cells above stands until they are re-measured on the merged harness.** Anyone
+reading these numbers later needs to know which revision produced them: `a8315e4e`.
+
+**It was inside the corpus, and no green rested on it.** Sixteen top-level fixture files in `tests/duel_harness` carry a
+`deck.has` (29 cells), the same sixteen on both trees. Four of those files are in the measured set - `hero19_b`,
+`leg7_green_i`, `leg7_red_twin_i`, `ojama_match` - and 9 measured cells carry the assertion. None of them rested on it:
+`hero19_b`'s 3212 cell measured RED with `asserted+2`, and its `deck.has:3212` passed spuriously, because 3212 was on the
+field and `deck_only` was `[2555, 2555]`, so the append is the only thing that put 3212 in the deck at all; the leg7 pair
+carries `deck.has:3501` as one of seven assertions and would be green without it; the two `ojama_match` cells are RED. So the
+corpus was not clean of the flaw - it was carrying nine cells of it, and none of them happened to hang a green on the
+assertion. That is not the same as the flaw being absent, and it is why the re-measurement on the merged harness matters
+rather than being a formality.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
