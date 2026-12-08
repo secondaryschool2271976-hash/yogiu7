@@ -33,14 +33,9 @@
      1
     ]
    },
-   "expect": {
-    "p0.field.5": 2655
-   },
-   "list_picks": [
-    0
-   ],
-   "needs_prompt": true,
-   "name": "kt_attack_nodlg_targeted_set_spell"
+   "name": "kt_attack_nodlg_targeted_set_spell",
+   "record_only": true,
+   "record_reason": "act kind attack_declare cannot reach this branch: the Knights targeted-for-attack trigger is in CustomEffectsMonsters2.on_attack_declare, reached by sanct_attack or a real engine battle, never by attack_declare, so no prompt opens and the effect cannot land. Claim measured on legfam_attack3 kt_targeted_sanct_attack_set_spell (sanct_attack, green yugi and kaiba)."
   },
   {
    "field": [
@@ -75,14 +70,9 @@
      1
     ]
    },
-   "expect": {
-    "p0.field.5": 2521
-   },
-   "list_picks": [
-    0
-   ],
-   "needs_prompt": true,
-   "name": "kc_attack_nodlg_targeted_set_trap"
+   "name": "kc_attack_nodlg_targeted_set_trap",
+   "record_only": true,
+   "record_reason": "act kind attack_declare cannot reach this branch: same reason as the kt cell, the trigger lives behind CustomEffectsMonsters2.on_attack_declare and attack_declare never calls it. Claim measured on legfam_attack3 kc_targeted_sanct_attack_set_trap (sanct_attack, green yugi and kaiba)."
   },
   {
    "name": "kh_attack_nodlg_copy_chick_ignition_then_summon_red_eyes",
@@ -124,15 +114,9 @@
      1
     ]
    },
-   "expect": {
-    "p0.field.0": 81,
-    "p0.grave.has:3502": true
-   },
-   "list_picks": [
-    0
-   ],
-   "needs_prompt": true,
-   "note": "act.then {p:0,z:0,can:true} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is usable after this declaration, that claim is still unwritten; it is not a passing assertion."
+   "note": "act.then {p:0,z:0,can:true} removed 2026-12-06: nothing in duel_harness.gd reads act.then, so the block asserted nothing. If it was meant to assert that p0 zone 0 is usable after this declaration, that claim is still unwritten; it is not a passing assertion.",
+   "record_only": true,
+   "record_reason": "act kind attack_declare cannot reach this branch: same reason, the copy-then-summon path is behind CustomEffectsMonsters2.on_attack_declare. Claim measured on legfam_attack4 kh_targeted_sanct_attack_copy_then_summon (sanct_attack, green yugi and kaiba)."
   }
  ]
 }
