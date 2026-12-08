@@ -1155,7 +1155,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		# the probe's ask(duel, p, z), documented as "the card in P's Monster Zone Z"; counter -> get_counter(duel, p,
 		# z, "spell"), the one helper here that is NOT wrapped in zone_idx, so its third argument is the zone itself;
 		# equip_link / equip_link_tgt -> they key state["equip_links"] with "p:z".
-		var pf_zone_readers := ["field", "atkpos", "level", "atk", "def", "race", "attr", "up", "hasatk", "usable",
+		var pf_zone_readers := ["field", "name", "atkpos", "level", "atk", "def", "race", "attr", "up", "hasatk", "usable",
 			"zlock", "zb", "zflag", "flag", "canatk", "cantgt", "direct", "spirit", "counter", "equip_link",
 			"equip_link_tgt"]
 		var pf_pile_readers := ["hand", "grave", "deck", "banish", "fusion", "st", "fspell", "delayed"]
@@ -1172,7 +1172,7 @@ func _pf_scenario(fname: String, sc: Dictionary) -> void:
 		var want_id := 0
 		# JSON numbers arrive as float in Godot 4 (the same reason _validate_expect_fields accepts both), so an
 		# id written as 2846 is a float here: testing for TYPE_INT alone would make this rule never fire.
-		if (parts[1] == "field" or parts[1] == "top" or parts[1] == "decktop" or parts[1] == "equip_link") and (typeof(exp[ek2]) == TYPE_INT or typeof(exp[ek2]) == TYPE_FLOAT) and int(exp[ek2]) > 0:
+		if (parts[1] == "field" or parts[1] == "name" or parts[1] == "top" or parts[1] == "decktop" or parts[1] == "equip_link") and (typeof(exp[ek2]) == TYPE_INT or typeof(exp[ek2]) == TYPE_FLOAT) and int(exp[ek2]) > 0:
 			want_id = int(exp[ek2])
 		for p3 in parts:
 			if p3.begins_with("has:") and p3.substr(4).is_valid_int():
@@ -9344,6 +9344,21 @@ func _query(duel, q: String) -> Variant:
 				guard_failures += 1
 				return null
 			return CustomDuelOps.zone_id(duel, p, int(parts[2]))
+		"name":
+			# pP.name.Z = the card id whose NAME the monster in P's monster zone Z answers to right now.
+			# Every card answers with its own id. Legendary Knight Hermos (3502) answers with the Effect Monster it
+			# copied while that copy lasts: CustomLegendary.on_targeted_for_attack (custom_legendary.gd:435 and :438)
+			# writes two zone flags, hermos_copy_cid and hermos_copy_until, and CustomLegendary.hermos_name_cid is the
+			# one place that turns those two into an answer. Before this key a cell could only restate that rule in the
+			# fixture (a zflag read plus the turn comparison), which asserts the fixture's copy of the rule and not the
+			# card's, and a cell reading the flag alone cannot tell a live copy from an expired one.
+			# Reads the product's own name function, the way `direct` reads can_direct_attack and `zlock` reads
+			# zone_locked; a red prints the id the name actually was, not just false.
+			var nm_z: int = int(parts[2])
+			var nm_id: int = CustomDuelOps.zone_id(duel, p, nm_z)
+			if nm_id == CustomLegendary.KH:
+				return CustomLegendary.hermos_name_cid(duel, p, nm_z)
+			return nm_id
 		"atkpos": return CustomDuelOps.is_atk_pos(duel, p, int(parts[2]))
 		"level": return CustomDuelOps.monster_level(duel, CustomDuelOps.zone_idx(duel, p, int(parts[2])))
 		"canopt": return CustomDuelOps.can_opt(duel, p, int(parts[2]), int(parts[3]))

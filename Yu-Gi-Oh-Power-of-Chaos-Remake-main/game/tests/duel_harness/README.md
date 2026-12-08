@@ -31,6 +31,11 @@ Cards are numeric internal ids or the English name of an extra card (ids 2500+).
 `act`: `{"p":0,"card":..,"loc":"hand|field|st|grave|deck|banish","z":..,"kind":"activate|special_summon","ctx":{}}`.
 `expect_can`: expected result of `can_activate` (or `can_special_summon`).
 `expect`: queries such as `p1.lp`, `p0.field.0` (card id in zone), `p0.grave.has:81`, `p0.hand.count`.
+`p0.name.0` is the card id whose NAME the monster in zone 0 answers to: its own id for every card, and for
+Legendary Knight Hermos (3502) the Effect Monster it copied while the copy lasts. The copy is stored as two
+zone flags (`hermos_copy_cid`, `hermos_copy_until`, written by `CustomLegendary.on_targeted_for_attack`), and
+`p0.name.0` answers through `CustomLegendary.hermos_name_cid`, so one key covers the id and the expiry. The raw
+keys are still readable on their own as `p0.zflag.0.hermos_copy_cid` / `p0.zflag.0.hermos_copy_until`.
 Duels start in Main Phase 1, turn 1; override with `"phase"`.
 
 ### The phase field, by name
