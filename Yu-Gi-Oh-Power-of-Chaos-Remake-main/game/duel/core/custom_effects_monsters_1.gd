@@ -3055,7 +3055,14 @@ static func can_direct_attack(duel, p: int, _z: int, cid: int) -> bool:
 
 
 static func has_pierce(duel, p: int, z: int, cid: int) -> bool:
-	return cid in [2538, 2539, 2712, 2723] or bool(CustomDuelOps.zflags(duel, p, z).get("pierce", false))
+	var zf_hp: Dictionary = CustomDuelOps.zflags(duel, p, z)
+	if bool(zf_hp.get("pierce", false)):
+		# A stamp of the turn the pierce was granted on (H - Heated Heart 3615) makes it last that turn only;
+		# no stamp keeps the older permanent behaviour (Obliterate!!! Blaze 2622).
+		var pt_hp: int = int(zf_hp.get("pierce_turn", -1))
+		if pt_hp < 0 or pt_hp == CustomDuelOps.turn_number(duel):
+			return true
+	return cid in [2538, 2539, 2712, 2723]
 
 
 static func max_attacks(duel, p: int, z: int, cid: int) -> int:

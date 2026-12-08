@@ -19,7 +19,8 @@ const IDS: Array[int] = [
 	3045, 3047, 3050, 3051, 3052, 3053, 3054, 3055, 3076, 3078,
 	3079, 3080, 3081, 3082, 3083, 3091, 3095, 3096, 3110, 3111,
 	3112, 3114, 3117, 3118, 3119, 3120, 3130, 3132, 3134, 3135, 3137, 3143, 3144, 3155, 3156, 3160, 3161, 3162, 3170, 3171, 3176, 3181, 3254, 3255,
-	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659
+	3274, 3276, 3186, 3237, 3277, 3294, 3298, 3309, 3314, 3506, 3610, 3611, 3217, 3279, 3287, 3292, 3312, 3659,
+	3615
 ]
 
 
@@ -334,6 +335,8 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return hb_up and 5 - CustomDuelOps.count_monsters(duel, p, false) >= 2 and CustomDuelOps.matching_pile_indices(duel, p, CustomDuelOps.LOC_HAND, _bond_pred()).size() >= 2
 	if cid == 3160: # Hero Heart
 		return not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.ELEMENTAL_HERO_IDS, true, false).is_empty()
+	if cid == 3615: # H - Heated Heart: needs one face-up monster of yours to target
+		return not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false).is_empty()
 	if cid == 3161: # Burst Return
 		return CustomDuelOps.count_faceup_id(duel, p, 2557) > 0
 	if cid == 3162: # Fake Hero
@@ -700,6 +703,15 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			var hz: int = int(pick["z"])
 			CustomDuelOps.add_stat_mod(duel, p, hz, -int(CustomDuelOps.eff_atk(duel, p, hz) / 2), 0)
 			CustomDuelOps.set_zflag_net(duel, p, hz, "multi_atk_2", t))
+		return true
+	if cid == 3615: # H - Heated Heart: +500 ATK until the end of the turn, and piercing battle damage this turn
+		var hh_t: int = CustomDuelOps.turn_number(duel)
+		CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, idx): return pl == p and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz), true, false, func(pick) -> void:
+			var hz: int = int(pick["z"])
+			CustomDuelOps.add_stat_mod(duel, p, hz, 500, 0)
+			# pierce is read by CustomEffectsMonsters1.has_pierce; the stamp is what makes it expire with the ATK.
+			CustomDuelOps.set_zflag_net(duel, p, hz, "pierce", true)
+			CustomDuelOps.set_zflag_net(duel, p, hz, "pierce_turn", hh_t))
 		return true
 	if cid == 3161: # Burst Return: return every other face-up Elemental HERO on the field to the hand
 		for br_p in 2:
