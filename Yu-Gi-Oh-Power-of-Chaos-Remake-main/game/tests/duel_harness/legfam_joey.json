@@ -63,10 +63,10 @@
     "ctx": {
      "pile_i": 0
     },
-    "answers": [
-     1
-    ],
-    "drive": 120
+    "drive": 120,
+    "list_picks": [
+     0
+    ]
    },
    "expect_can": true,
    "expect": {
@@ -473,5 +473,6 @@
     []
    ]
   }
- ]
+ ],
+ "_comment": "PRE-MIGRATION FILE. These cells place cards with jgy/jfield/jst/jst_up, and since the reader flip those p values are the players the expects read - pre-migration files have them one player over. The yugi twins of these cells in leg_all.json are post-migration and are built differently: do not compare a cell here to its leg_all twin and conclude anything about the engine until the two declarations match. Measured 2026-12-08: joey_ctd_grave_banish_add_normal_trap was red on 'expected p0.hand.has:2631 == true, got false' because it answered a list window with act.answers:[1]; changing only that key to list_picks:[0] turned it GREEN with 3 asserts. Also: a cell that declares a card in hand AND places it with jgy draws a harness note that nobody acted on."
 }
