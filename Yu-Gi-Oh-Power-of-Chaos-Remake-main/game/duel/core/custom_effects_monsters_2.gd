@@ -58,7 +58,7 @@ const IDS: Array[int] = [
 	# gate): without an IDS entry handles() is false and the router skips the card before its clause is asked - the
 	# same trap the notes above record for 3249, 3212 and 3685.
 	3613, 3618, 3625, 3695, 3696,
-	3702, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
+	3703, # Heroic Challenger - Knuckle Sword: hand Special Summon gate + the Level swap as a named gap
 	# 2026-12-08 (summon-primitive lane). Each of these is reached through can_activate, can_special_summon or a
 	# summon/standby trigger, so handles() has to accept it or the router skips the card before its clause is asked -
 	# the same trap the notes above record for 3249, 3212 and 3685.
@@ -565,7 +565,7 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 		# so the refusal was true for the wrong reason. With the entry it is reached (probed 2026-12-07) and refuses
 		# because of the Mask Change condition.
 		return false
-	if cid == 3702:
+	if cid == 3703:
 		# Heroic Challenger - Knuckle Sword: "If you control a 'Heroic' monster, except a Level 1 monster: You can
 		# Special Summon this card from your hand." The except clause is about the monster you CONTROL, not about
 		# this card, which is itself Level 1.
@@ -778,7 +778,7 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if z >= 0:
 				on_summon_or_flip(duel, p, z, cid, "special")
 			return z
-		3702: # Heroic Challenger - Knuckle Sword: the hand Special Summon its gate above allows, placed like the
+		3703: # Heroic Challenger - Knuckle Sword: the hand Special Summon its gate above allows, placed like the
 			# other condition-summoned cards (3028 Guardian Grarl, 3695 Dead-End Prison).
 			var ks_sz: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
 			if ks_sz >= 0:
