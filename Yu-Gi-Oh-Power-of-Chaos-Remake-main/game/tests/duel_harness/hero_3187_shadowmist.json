@@ -1,0 +1,80 @@
+{
+ "scenarios": [
+  {
+   "name": "3187 Shadow Mist: destroyed and sent to the GY -> add 1 HERO monster from the Deck to the hand",
+   "note": "Hook-level: the p16_steps 'ondestroyed' op calls CustomCardEffects.on_destroyed for 3187, which is the branch the clause lives in (custom_effects_monsters_2.gd, on_destroyed). The card is declared in the GY because that is where the clause finds it.",
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3187
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "card": 3187,
+      "by_battle": false
+     }
+    ],
+    "list_picks": [
+     0
+    ]
+   },
+   "list_picks": [
+    0
+   ],
+   "expect": {
+    "p0.hand.has:2555": true,
+    "p0.deck.has:2555": false
+   }
+  },
+  {
+   "name": "3187 Shadow Mist CONTROL: the same hook for a HERO with no add clause leaves the Deck alone",
+   "field": [
+    [],
+    []
+   ],
+   "grave": [
+    [
+     3206,
+     3187
+    ],
+    []
+   ],
+   "deck_top": [
+    [
+     2555
+    ],
+    []
+   ],
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "ondestroyed",
+      "card": 3206,
+      "by_battle": false
+     }
+    ]
+   },
+   "expect": {
+    "p0.hand.has:2555": false,
+    "p0.deck.has:2555": true
+   }
+  }
+ ]
+}
