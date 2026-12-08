@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -19,6 +20,15 @@ def release_info(directory: Path, source_hash: str, apk_hash: str) -> Path:
     return info
 
 
+# android_toolchain.digest() calls hashlib.file_digest, which exists from Python 3.11. Below that
+# floor these cannot run at all, so they skip with the reason instead of failing and reading as a red
+# build. Both workflows pin 3.13, where they run.
+NEEDS_FILE_DIGEST = unittest.skipIf(
+    sys.version_info < (3, 11),
+    "needs hashlib.file_digest (Python 3.11+); this tree builds on 3.13",
+)
+
+
 class AndroidToolchainTests(unittest.TestCase):
     def test_license_required_before_network_or_install(self):
         with tempfile.TemporaryDirectory() as temporary, patch.object(kit.urllib.request, "urlopen") as network:
@@ -26,6 +36,7 @@ class AndroidToolchainTests(unittest.TestCase):
                 kit.prepare(Path(temporary), private_build=True)
             network.assert_not_called()
 
+    @NEEDS_FILE_DIGEST
     def test_corrupted_download_never_activated_and_partial_removed(self):
         with tempfile.TemporaryDirectory() as temporary:
             response = io.BytesIO(b"bad download")
@@ -48,6 +59,7 @@ class AndroidToolchainTests(unittest.TestCase):
                     kit.extract(archive, root / "kit")
             self.assertFalse((root / "outside").exists())
 
+    @NEEDS_FILE_DIGEST
     def test_bundled_source_keeps_audited_manifest_for_runtime_verification(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -138,6 +150,7 @@ class AndroidToolchainTests(unittest.TestCase):
         info = release_info(launcher, kit.digest(manifest), "c" * 64)
         return storage, source, apk, key, info
 
+    @NEEDS_FILE_DIGEST
     def test_public_default_reuses_verified_sources_without_apk_sdk_or_signing(self):
         with tempfile.TemporaryDirectory() as temporary:
             launcher = Path(temporary)
@@ -155,6 +168,7 @@ class AndroidToolchainTests(unittest.TestCase):
             self.assertFalse((storage / "progress.json").exists())
             self.assertEqual(key.read_bytes(), b"personal key must remain untouched")
 
+    @NEEDS_FILE_DIGEST
     def test_public_source_tampering_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             launcher = Path(temporary)
