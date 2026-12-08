@@ -441,6 +441,13 @@ trusting its name.
 
 ## Instruments written on the night of 2026-12-07/08: how each one can pass without testing
 
+**The rule under all of these, stated once.** Where two places must agree about a name, a shape or a rule, make one of
+them the source of the other. Five instruments tonight failed by keeping two independent copies: the census's path
+template against the file names it had to find, the scanner's `DIALOG` literal against the drivers' five print shapes,
+the census's own rule set against the validator's, `expect_text`'s validator against its consumer, and my coverage
+counter against the harness's cell labels. None of the five was a wrong answer about a card; every one was two places
+disagreeing about what a thing is called.
+
 **Where the lines are.** `tests/launcher_tooltip_probe.gd` was read at `343020b7` (its add commit),
 `tests/invite_over_panel_probe.gd` at `ea993e39` (its add commit, same change as `52b35d7f` on the
 measure lane), and `tests/duel_harness/ui_kitab.gd` at `0dad3d4a` (the build-100 tip I could fetch
@@ -959,6 +966,19 @@ reimplements the rules instead of calling the validator will pass the files the 
 same function, or carry a rule id for every check the run path performs.
 
 Resolution for the merge lane, decided by the parent: accept both shapes and normalise a String at the consumer.
+
+## 15. The coverage count that matched a printed label against a declared name
+
+The chunked run of `dark_sanctuary.json` (16 cells, 420s of budget, so it has to be split with `--only` substring
+runs) was counted by matching each run's `== CELL '<name>'` lines against the fixture's declared names. On long names
+the match failed: the cell RAN, its printed name did not equal the declared one, so my counter re-ran that cell on the
+next pass and reported it missing at the same time - one mismatch failing in both directions. The fix was to count
+coverage from the harness's own `== SKIP (--only filter) '<name>'` lines instead: a declared name absent from the skip
+list is a name that ran, and the skip list is generated from the same declared names, so the two cannot drift. Both
+chunked fixtures then came out clean - `core_regression` 33 of 33, `dark_sanctuary` 16 of 16, missing=[] in both.
+**Rule:** a coverage count built by matching a printed label against a declared label is only as good as the two
+strings being identical; count from a list the instrument generates out of the same declaration, or make one of them
+the source of the other.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
