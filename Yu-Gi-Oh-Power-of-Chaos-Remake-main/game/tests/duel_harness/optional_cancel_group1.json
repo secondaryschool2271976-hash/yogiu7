@@ -32,7 +32,7 @@
    "act": {
     "kind": "p16_steps",
     "p": 0,
-    "card": 7,
+    "card": 2617,
     "loc": "field",
     "steps": [
      {
@@ -82,7 +82,7 @@
    "act": {
     "kind": "p16_steps",
     "p": 0,
-    "card": 7,
+    "card": 2617,
     "loc": "field",
     "steps": [
      {
@@ -208,7 +208,7 @@
    "act": {
     "kind": "p16_steps",
     "p": 0,
-    "card": 7,
+    "card": 2732,
     "loc": "field",
     "steps": [
      {
@@ -258,7 +258,7 @@
    "act": {
     "kind": "p16_steps",
     "p": 0,
-    "card": 7,
+    "card": 2732,
     "loc": "field",
     "steps": [
      {
@@ -306,7 +306,7 @@
    "act": {
     "kind": "p16_steps",
     "p": 0,
-    "card": 7,
+    "card": 2894,
     "loc": "field",
     "steps": [
      {
@@ -354,7 +354,7 @@
    "act": {
     "kind": "p16_steps",
     "p": 0,
-    "card": 7,
+    "card": 2894,
     "loc": "field",
     "steps": [
      {
@@ -396,7 +396,7 @@
    "act": {
     "kind": "p16_steps",
     "p": 0,
-    "card": 7,
+    "card": 3049,
     "loc": "field",
     "steps": [
      {
@@ -439,7 +439,7 @@
    "act": {
     "kind": "p16_steps",
     "p": 0,
-    "card": 7,
+    "card": 3049,
     "loc": "field",
     "steps": [
      {
