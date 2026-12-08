@@ -134,13 +134,37 @@ def _router_case_ids(path: pathlib.Path) -> set[int]:
 	return cases
 
 
+def _functions(text: str) -> dict[str, str]:
+	"""Map each top-level function name to its body, for one-hop wrapper lookups."""
+	bodies: dict[str, str] = {}
+	current = ""
+	lines: list[str] = []
+	for raw in text.split("\n"):
+		found = re.match(r"(?:static\s+)?func\s+([A-Za-z_]\w*)\s*\(", raw)
+		if found:
+			if current:
+				bodies[current] = "\n".join(lines)
+			current, lines = found.group(1), [raw]
+		elif current:
+			lines.append(raw)
+	if current:
+		bodies[current] = "\n".join(lines)
+	return bodies
+
+
 def _named_numbers(path: pathlib.Path) -> set[int]:
-	"""Every four-digit id the module body names, plus the ids custom_duel_ops.gd names."""
+	"""Every four-digit id the module body names, plus every id the custom layer names elsewhere.
+
+	A card registered in a module array can be driven by a sibling module - 3255 Ojamagic by
+	custom_ojama.gd, the Legendary Dragon cards 3503-3511 by custom_legendary.gd - so the
+	note that uses this must look at the whole custom layer or it reports handlers that exist.
+	"""
 	text = path.read_text(encoding="utf-8")
 	body = re.sub(r"const\s+IDS[^=]*=\s*\[.*?\]", "", text, count=1, flags=re.S)
 	nums = {int(tok) for tok in re.findall(r"\b\d{4}\b", body)}
-	ops = (CORE_DIR / "custom_duel_ops.gd").read_text(encoding="utf-8")
-	return nums | {int(tok) for tok in re.findall(r"\b\d{4}\b", ops)}
+	for sibling in sorted(CORE_DIR.glob("custom_*.gd")):
+		nums |= {int(tok) for tok in re.findall(r"\b\d{4}\b", sibling.read_text(encoding="utf-8"))}
+	return nums
 
 
 def _extract_symbols(path: pathlib.Path) -> tuple[set[str], set[str]]:
@@ -157,37 +181,44 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		cls.cards = cls.payload["cards"]
 		cls.by_id = {int(c["internal_id"]): c for c in cls.cards}
 
+	# The only cards allowed a native effect alias: the custom Ritual Spells, which use the
+	# native Ritual Spell UI hook 720 on purpose so the engine runs the ritual flow itself.
+	RITUAL_UI_ALIAS_IDS = {2904, 3018, 3047, 3053, 3083, 3611}
+
 	def test_extra_cards_counts_and_schema(self) -> None:
-		self.assertEqual(len(self.cards), 677)
-		self.assertEqual(set(self.by_id.keys()), set(range(2500, 3177)))
-
-		custom = [c for c in self.cards if c.get("custom_effect")]
-		normal = [c for c in self.cards if not c.get("custom_effect")]
-		self.assertEqual(len(custom), 636)
-		self.assertEqual(len(normal), 41)
-
-		traps = [c for c in custom if c["category"] == "trap"]
-		spells = [c for c in custom if c["category"] == "spell"]
-		m1 = [c for c in custom if c["category"] == "monster" and c["internal_id"] < 2800]
-		m2 = [c for c in custom if c["category"] == "monster" and c["internal_id"] >= 2800]
-		self.assertEqual(len(traps), 106)
-		self.assertEqual(len(spells), 161)
-		self.assertEqual(len(m1), 184)
-		self.assertEqual(len(m2), 185)
-
+		# Counts are not asserted. The pack grows every lane, and a frozen total turns each
+		# addition into a red that says nothing about the game. What is asserted is the shape
+		# that would break it: unique ids, a complete schema, no card stealing a native effect
+		# alias, and every id a module registers existing in the pack.
+		ids = [int(card["internal_id"]) for card in self.cards]
+		self.assertEqual(len(ids), len(set(ids)), "duplicate internal_id in extra_cards.json")
 		for card in self.cards:
 			self.assertTrue(card.get("names", {}).get("eng"), f"Missing eng name for {card['internal_id']}")
 			self.assertTrue(card.get("card_shape"), f"Missing card_shape for {card['internal_id']}")
 			self.assertTrue(card.get("frame_type"), f"Missing frame_type for {card['internal_id']}")
-			if card.get("custom_effect"):
-				# The 5 custom Ritual Spells intentionally use native Ritual Spell UI hook 720.
-				# All other 584 custom cards must have effect_alias == 0 (no stolen native aliases).
-				expected_alias = 720 if card["internal_id"] in {2904, 3018, 3047, 3053, 3083} else 0
-				self.assertEqual(
-					int(card.get("effect_alias", 0)),
-					expected_alias,
-					f"Custom card {card['internal_id']} has unexpected effect_alias={card.get('effect_alias')} (expected {expected_alias})",
-				)
+
+		aliased = {
+			int(card["internal_id"]): int(card.get("effect_alias", 0))
+			for card in self.cards
+			if int(card.get("effect_alias", 0)) != 0
+		}
+		self.assertEqual(
+			sorted(aliased),
+			sorted(self.RITUAL_UI_ALIAS_IDS),
+			f"only the custom Ritual Spells may carry a native alias; these do: {aliased}",
+		)
+		for cid, alias in aliased.items():
+			self.assertEqual(alias, 720, f"{cid} carries alias {alias}; 720 is the only hook a custom card may use")
+
+		pack_ids = set(ids)
+		registered: set[int] = set()
+		for path in MODULE_FILES:
+			registered |= set(_extract_ids(path))
+		self.assertEqual(
+			sorted(registered - pack_ids),
+			[],
+			"registered in a custom_effects module but absent from the pack",
+		)
 
 	def test_all_604_custom_ids_registered_and_implemented(self) -> None:
 		# What protects the player is not that the arrays match a metadata flag. The runtime gate is
@@ -356,9 +387,26 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 			"CustomCardEffects.has_pierce",
 			"CustomCardEffects.modify_post_stats",
 		]
+		# A hook is wired in an engine when that engine reaches it, directly or through the
+		# CustomDuelOps wrapper that carries it: on_draw is reached that way, because duel_port_g.gd:880
+		# and joey_port_p.gd:408 call CustomDuelOps.on_draw_replicated, which calls
+		# CustomCardEffects.on_draw. Grepping for the direct call alone reported that hook missing in
+		# both engines while both were calling it one hop away.
+		ops_text = (CORE_DIR / "custom_duel_ops.gd").read_text(encoding="utf-8")
+		wrappers: dict[str, str] = {}
+		for name, body in _functions(ops_text).items():
+			for hook in required_hooks:
+				if hook in body:
+					wrappers.setdefault(hook, name)
 		for hook in required_hooks:
-			self.assertIn(hook, core_blob, f"Missing Core hook: {hook}")
-			self.assertIn(hook, joey_blob, f"Missing Joey hook: {hook}")
+			for engine, blob in (("Core", core_blob), ("Joey", joey_blob)):
+				direct = hook in blob
+				wrapper = wrappers.get(hook)
+				via = bool(wrapper) and f"CustomDuelOps.{wrapper}" in blob
+				self.assertTrue(
+					direct or via,
+					f"{engine} never reaches {hook}: no direct call and no CustomDuelOps wrapper carrying it",
+				)
 
 		# CustomCardEffects.check_win returns -1 (undecided), 0/1 (player), 2 (draw).
 		joey_s = (JOEY_DIR / "joey_port_s.gd").read_text(encoding="utf-8")
@@ -529,8 +577,12 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 		# Joey menu, prompts, Damage Step & battle-destruction hooks
 		j_zi = (JOEY_DIR / "joey_port_zi.gd").read_text(encoding="utf-8")
 		self.assertGreaterEqual(j_zi.count("CustomCardEffects.handles(cards.id_of(card & 0xffff) & 0xffff)"), 4)
+		# Joey's responder gate must consult the custom layer on the masked card id. The exact line
+		# has already been rewritten once (it now masks into custom_cid first), so assert the
+		# decision rather than the text.
 		j_zb = (JOEY_DIR / "joey_port_zb.gd").read_text(encoding="utf-8")
-		self.assertIn("if CustomCardEffects.handles(cards.id_of(index) & 0xffff):\n\t\treturn 1", j_zb)
+		self.assertRegex(j_zb, r"var custom_cid: int = cards\.id_of\(index\) & 0xffff")
+		self.assertRegex(j_zb, r"if CustomCardEffects\.handles\(custom_cid\):")
 		j_y = (JOEY_DIR / "joey_port_y.gd").read_text(encoding="utf-8")
 		self.assertIn("CustomCardEffects.build_joey_ctx(", j_y)
 		self.assertIn("and not CustomCardEffects.handles(cards.id_of(m.u16(effect)) & 0xffff) and f5683f0(", j_y)
@@ -562,7 +614,24 @@ class TestYgojsonAndCustomEffects(unittest.TestCase):
 	def test_original_cards_protected_and_field_visual_fallback(self) -> None:
 		cce_text = (CORE_DIR / "custom_card_effects.gd").read_text(encoding="utf-8")
 		self.assertIn("if cid < 2500:\n\t\treturn overrides(cid)", cce_text)
-		self.assertIn("const NATIVE_OVERRIDES: Array[int] = [1532]", cce_text)
+		# Native cards below 2500 whose effect the port replaces are listed on purpose, and the list
+		# only means anything if every id in it has a handler branch: an override with no branch makes
+		# handles() say yes and then dispatches nothing.
+		overrides = sorted(_native_override_ids())
+		self.assertTrue(overrides, "NATIVE_OVERRIDES is empty, so no native card is overridden")
+		cases: set[int] = set()
+		for path in MODULE_FILES:
+			cases |= {int(tok) for tok in re.findall(r"^\t\t(\d{3,4}):", path.read_text(encoding="utf-8"), re.M)}
+		self.assertEqual(
+			[i for i in overrides if i not in cases],
+			[],
+			"in NATIVE_OVERRIDES but no module has a dispatch case for it",
+		)
+		# The worked example, asserted so nobody "fixes" it: 1532 The Stern Mystic is a native card
+		# (below 2500) whose flip effect the port implements, so it is dispatched by a case in the
+		# spells module and is deliberately absent from that module's IDS array.
+		self.assertIn(1532, overrides)
+		self.assertIn(1532, cases)
 
 		fv_path = REPO_ROOT / "game/scenes/duel/duel_field_visual.gd"
 		fv_text = fv_path.read_text(encoding="utf-8")

@@ -57,7 +57,10 @@ and `UpdateFeed.current_version`. After the next build, confirm with
 4. **Gates**, all of them, on the pinned worktree:
    - `python3 tools/ship_check.py --root <repo>`
    - `PYTHONPATH=tools python3 -m pytest tools/tests` (it needs `pocx` on the path and
-     `soundfile` installed; without them the run is a collection error, not a pass)
+     `soundfile` installed; without them the run is a collection error, not a pass). Run it on
+     the interpreter the build uses, 3.13: `tools/pocx/android_toolchain.py` calls
+     `hashlib.file_digest`, which is 3.11+, so on an older Python the seven Android toolchain
+     and builder tests fail with an AttributeError that says nothing about this cut.
    - `python3 tools/scene_load_gate.py --root <repo> --godot <godot>` (below)
    - `python3 tools/version_source_check.py --root <repo> --godot <godot>`, once the
      branch carrying it is in the cut
