@@ -1031,8 +1031,16 @@ came from (`a8315e4e`) the pre-flight refuses both files for the board itself, `
 0` (2780 is The Dragon's Bead, `category: "trap"`), and the logs here quote it: `rejected=3 executed=0` for
 `native_dh_2576`, `rejected=1` for `native_st_overblock`. On the repair tree both measure clean - 3/3 and 4/4, the pre-flight
 walk complete with rejects 0 and every cell executed, so no filter and no early exit. Both readings are right on their own
-tree and the difference is one commit. Provenance: `f91073b2` is not an object in this clone, so that commit and its ancestry
-are the merge lane's report; what is read here is the refused board on the measurement base.
+tree and the difference is one commit.
+
+Provenance, as far as it can be read from this clone. `f91073b2` is readable here: dated 2026-12-08 02:55, subject
+"harness(corpus): four PF08 wrong boards fixed with the real monster, and the three PF13 cells resolved", and its diff
+replaces `"card": 2780` with `"card": 37` in exactly four places, three in `native_dh_2576.json` and one in
+`native_st_overblock.json`, alongside changes to `ctl_contact_fusion_press.json` and `probe_1059_share_the_pain.json`. It is
+an ancestor of `045f9d30` ("feat(preflight): allow_st_zone_monster", the tip of the re-cut branch this clone can fetch) and
+not an ancestor of `2c739d39`, where both files still carry the 2780 boards. The measurement base `a8315e4e` is `6053f299`,
+which predates all three. Still reported rather than read: that `f91073b2` is an ancestor of the repair lane's HEAD
+`4be281f7`, which is not an object here. The hedge stays until that branch is pushed.
 
 **The line that generalises, and it belongs beyond these fixtures:** a correction list written against one tree can name a
 defect another tree has already fixed. Every such list has to carry the base it was read on, or the next reader cannot tell a
@@ -2001,7 +2009,8 @@ deck branches of `a8315e4e`, the build-100 harness every measurement in this doc
 grave, `deck_top` and `banish`, with a note saying why - the placement manufactures the card from its id
 (`duel_port_a.gd:334`) instead of taking an entry out of a pile, so a placed card was never a deck member. The same file says
 `deck.count` and every `deck.has:` are honest now. The flaw therefore belongs to the revision the corpus was measured on and
-not to the merged one, and **the marking of the cells above stands until they are re-measured on the merged harness.** Anyone
+not to the merged one (it is still there at `045f9d30`, three appends, harness md5 `a1d935b4`, so the fix lives only in the
+merge branch), and **the marking of the cells above stands until they are re-measured on the merged harness.** Anyone
 reading these numbers later needs to know which revision produced them: `a8315e4e`.
 
 **It was inside the measured set, and no green has been shown to rest on it.** Sixteen top-level fixture files in
