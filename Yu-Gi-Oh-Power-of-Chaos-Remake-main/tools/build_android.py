@@ -18,6 +18,13 @@ from build_windows import GODOT_VERSION, install_engine
 from prepare_android_public import prepare_android
 from prepare_public import ROOT
 
+# Windows CI stdout is cp1252. A version label the player chose can carry characters it cannot
+# encode, and a diagnostic print must never be able to fail a build (runs 472 and 474 both died
+# inside a print). Force UTF-8 on both streams before anything is written.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+
 
 def java_home() -> Path:
     for name in ("JAVA_HOME_21_X64", "JAVA_HOME_17_X64", "JAVA_HOME"):

@@ -15,6 +15,13 @@ import subprocess
 import sys
 import zipfile
 
+# Windows CI stdout is cp1252. A version label the player chose can carry characters it cannot
+# encode, and a diagnostic print must never be able to fail a build (runs 472 and 474 both died
+# inside a print). Force UTF-8 on both streams before anything is written.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+
 ROOT = Path(__file__).resolve().parents[2]
 # Certificate of every public APK since the first release; installed apps only accept updates
 # signed with it. CI signs with this key (repository secret) and --release enforces it.
