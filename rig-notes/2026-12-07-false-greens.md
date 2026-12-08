@@ -983,17 +983,35 @@ the pack: 32 entries, 11 of which name a fixture file.
 - TWO entries name only fixtures whose ids all resolve: entry 2 (four probe files) and section 12
   (`leg_loh_joey.json`, 2 named, 0 unnamed). Section 14's `chick.json` also resolves (1 named, 0 unnamed), though the
   other eight files it names are mixed.
-- FIVE entries name mixed fixtures whose claim-carrying ids I have NOT checked card by card: entry 1
-  (`p2529_settrap_picker.json`), entry 3 (`flip_1048_1521.json`, `zzdr_flip_1048_1521.json`), entry 4
-  (`p20_flip_c.json`), entry 18's `p20_flip_summon.json`, section 11 and section 14. Mixed is not a clean bill: it only
-  means the file names at least one id the pack knows. They are listed here as open provenance, not as clean.
+- FIVE more, now checked card by card against the ids each claim actually runs through. Two of them are affected and
+  three are clean:
+  - entry 1, `p2529_settrap_picker.json`: the claim is about card 2529's set-Trap action and its picker, and 2529 is
+    NAMED. The unnamed id in those cells is 37, the picker's target, which the claim does not turn on. CLEAN.
+  - entry 3, `flip_1048_1521.json` and `zzdr_flip_1048_1521.json`: the claim is about the FLIP effects of 1048 (The
+    Stern Mystic) and 1521 (Tornado Bird), and BOTH are UNNAMED. The named ids in those cells, 2971 and 2859, are the
+    Spell/Traps the flips act on, not the flipping monsters. So the entry's instance is made of cards the engine cannot
+    name: AFFECTED, the same class as entry 18.
+  - entry 4, `p20_flip_c.json`: the cell the claim rests on is 265 (Princess of Tsurugi) and 265 is UNNAMED; the other
+    four cells in that file (3059, 2923, 3065) are named and do not carry the claim. AFFECTED in the cell that matters.
+  - entry 18's `p20_flip_summon.json`: the flip-summon instance is card 500 (Man-Eater Bug) destroying 37, and both are
+    UNNAMED; 2842 and 2933, the named ids in that file, belong to the other two cells. AFFECTED.
+  - section 11: its subject is the check itself, a source reading of the harness, and the fixture it used for
+    calibration was `ab2769`, whose claim-carrying ids 81 and 1411 are unnamed. The finding stands as a reading of the
+    check; the calibration cell is the same one section 13 has to carry.
+  - section 14: the nine files are the census's reject list, and the claims are readings of the validator and the
+    census, so provenance changes nothing there. Four of the nine do carry unnamed claim ids, worth naming because the
+    repair lane will touch them: `probe_1059_share_the_pain.json` (1059 Share the Pain, unnamed), `ss_prims.json` cell A
+    (ids 40, 64, 81, 556, 1002, all unnamed), `native_st_overblock.json` (500 Man-Eater Bug, unnamed), and
+    `native_dh_2576.json` (335, the DH card, unnamed; 2576, 2677 and 2780 are named).
 - TWO entries name files that are not in this tree at all: entry 5 (`route_fgate_two.json`) and section 10
   (`ids_census_scope.json`). Their provenance is a tree I do not have.
 
-The number that matters for a rebuilt pack: of the 11 entries that name a fixture, 1 rests wholly on unnamed cards
-(entry 18) and 1 rests on a cell whose claim-carrying cards are unnamed (section 13). Five more are mixed and unchecked,
-two are clean, and two name files not in this tree. The other 21 entries name no fixture and their provenance is the
-source read, not a cell.
+The number that matters for a rebuilt pack: of the 11 entries that name a fixture, FOUR rest on cells whose
+claim-carrying ids the pack cannot name - entry 3, entry 4, entry 18 (wholly unnamed) and section 13 - and section 11's
+calibration cell is the same unnamed board. Two are clean (entry 2, section 12), entry 1 is clean once its claim ids are
+separated from its filler, section 14's claims are code readings over files four of which carry unnamed ids, and two
+entries name files not in this tree. The other 21 entries name no fixture and their provenance is the source read, not a
+cell.
 
 ## Not reviewed
 
