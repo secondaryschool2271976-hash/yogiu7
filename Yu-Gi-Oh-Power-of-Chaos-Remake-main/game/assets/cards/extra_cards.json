@@ -2522,7 +2522,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with the effect of a \"Sacred Beast\" card. You can reveal this card in your hand; add 1 \"Sacred Beast\" Spell from your Deck to your hand, then discard 1 card. You can only use this effect of \"Calamity of the Sacred Beasts - Hamon, Lord of Striking Thunder\" once per turn. Once per turn, if a monster(s) is sent to your opponent's GY: Inflict 1000 damage to your opponent. If this card is destroyed by battle or card effect: You can activate this effect; you take no damage this turn.",
-    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص ببطاقة \"الأوهام الثلاثة\".\n(1) يمكنك الكشف عن هذه البطاقة في يدك؛ أضف سحر 1 \"الأوهام الثلاثة\" من مجموعتك إلى يدك، ثم ارم بطاقة 1. يمكنك فقط استخدام هذا التأثير لـ\"هامون، سيد الرعد الضارب - تداني الأوهام الثلاثة الكارثي\" مرة كل دور.\n(2) مرة كل دور، إذا تم إرسال وحش(وحوش) إلى مقبرة خصمك: فألحق 1000 نقطة ضرر بخصمك.\n(3) إذا تم تدمير هذه البطاقة بمعركة أو بتأثير بطاقة: فيمكنك تفعيل هذا التأثير؛ لن تتلقى أية ضرر هذا الدور.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص ببطاقة \"الأوهام الثلاثة\".\n(1) يمكنك الكشف عن هذه البطاقة في يدك؛ أضف سحر 1 \"الأوهام الثلاثة\" من مجموعتك إلى يدك، ثم ألقِ بطاقة 1. يمكنك فقط استخدام هذا التأثير لـ\"هامون، سيد الرعد الضارب - تداني الأوهام الثلاثة الكارثي\" مرة كل دور.\n(2) مرة كل دور، إذا تم إرسال وحش(وحوش) إلى مقبرة خصمك: فألحق 1000 نقطة ضرر بخصمك.\n(3) إذا تم تدمير هذه البطاقة بمعركة أو بتأثير بطاقة: فيمكنك تفعيل هذا التأثير؛ لن تتلقى أية ضرر هذا الدور.",
     "spa": "Cannot be Normal Summoned/Set. Must be Special Summoned with the effect of a \"Sacred Beast\" card. You can reveal this card in your hand; add 1 \"Sacred Beast\" Spell from your Deck to your hand, then discard 1 card. You can only use this effect of \"Calamity of the Sacred Beasts - Hamon, Lord of Striking Thunder\" once per turn. Once per turn, if a monster(s) is sent to your opponent's GY: Inflict 1000 damage to your opponent. If this card is destroyed by battle or card effect: You can activate this effect; you take no damage this turn."
    },
    "atk": 4000,
@@ -3830,7 +3830,7 @@
    },
    "descriptions": {
     "eng": "When this card inflicts battle damage to your opponent: You can activate 1 of these effects;\n● Discard 1 random card from their hand.\n● Send the top 2 cards of their Deck to the GY.",
-    "ara": "عندما تُلحق هذه البطاقة ضرر معركة بخصمك، يمكنك تفعيل 1 من هذه التأثيرات:\n● ارمِ بطاقة 1 عشوائية من يده.\n● أرسل أعلى بطاقتين 2 من مجموعته إلى المقبرة.",
+    "ara": "عندما تُلحق هذه البطاقة ضرر معركة بخصمك، يمكنك تفعيل 1 من هذه التأثيرات:\n● ألقِ بطاقة 1 عشوائية من يده.\n● أرسل أعلى بطاقتين 2 من مجموعته إلى المقبرة.",
     "spa": "Cuando esta carta inflige daño de batalla a tu adversario: puedes activar 1 de estos efectos;\n● Descarta 1 carta al azar de su mano.\n● Manda al Cementerio las 2 cartas de la parte superior de su Deck.",
     "fra": "Lorsque cette carte inflige des dommages de combat à votre adversaire : vous pouvez activer 1 de ces effets ;\n● Défaussez-lui 1 carte au hasard.\n● Envoyez les 2 cartes du dessus de son Deck au Cimetière.",
     "ger": "Wenn diese Karte deinem Gegner Kampfschaden zufügt: Du kannst 1 dieser Effekte aktivieren;\n● Wirf 1 zufällige Karte von seiner Hand ab.\n● Lege die obersten 2 Karten seines Decks auf den Friedhof.",
@@ -6195,7 +6195,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with the effect of a \"Sacred Beast\" card. You can reveal this card in your hand; add 1 \"Sacred Beast\" Trap from your Deck to your hand, then discard 1 card. You can only use this effect of \"Inferno of the Sacred Beasts - Uria, Lord of Searing Flames\" once per turn. Gains 1000 ATK/DEF for each Trap in the GYs. Once per turn (Quick Effect): You can target 1 Spell/Trap on the field; destroy it. Neither player can activate cards or effects in response to this effect's activation.",
-    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص ببطاقة \"الأوهام الثلاثة\" .\n(1) يمكنك كشف هذه البطاقة في يدك؛ أضف فخًا 1 \"الأوهام الثلاثة\" من مجموعتك إلى يدك، ثم ارم بطاقة 1. يمكنك فقط استخدام هذا التأثير لـ\"أوريا، سيد اللهب الحارق - نيران الأوهام الثلاثة الكارثية\" مرة كل دور.\n(2) يكسب 1000 نقطة هجوم لكل بطاقة فخ في المقبرة.\n(3) مرة كل دور (تأثير سريع): يمكنك استهداف سحر/فخ 1 في الملعب؛ دمّرها. لا يمكن لأي لاعب تفعيل بطاقة ولا تأثير رداً على تفعيل هذا التأثير.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص ببطاقة \"الأوهام الثلاثة\" .\n(1) يمكنك كشف هذه البطاقة في يدك؛ أضف فخًا 1 \"الأوهام الثلاثة\" من مجموعتك إلى يدك، ثم ألقِ بطاقة 1. يمكنك فقط استخدام هذا التأثير لـ\"أوريا، سيد اللهب الحارق - نيران الأوهام الثلاثة الكارثية\" مرة كل دور.\n(2) يكسب 1000 نقطة هجوم لكل بطاقة فخ في المقبرة.\n(3) مرة كل دور (تأثير سريع): يمكنك استهداف سحر/فخ 1 في الملعب؛ دمّرها. لا يمكن لأي لاعب تفعيل بطاقة ولا تأثير رداً على تفعيل هذا التأثير.",
     "spa": "Cannot be Normal Summoned/Set. Must be Special Summoned with the effect of a \"Sacred Beast\" card. You can reveal this card in your hand; add 1 \"Sacred Beast\" Trap from your Deck to your hand, then discard 1 card. You can only use this effect of \"Inferno of the Sacred Beasts - Uria, Lord of Searing Flames\" once per turn. Gains 1000 ATK/DEF for each Trap in the GYs. Once per turn (Quick Effect): You can target 1 Spell/Trap on the field; destroy it. Neither player can activate cards or effects in response to this effect's activation."
    },
    "atk": 0,
@@ -6232,7 +6232,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Normal Summoned/Set. Must be Special Summoned with the effect of a \"Sacred Beast\" card. You can reveal this card in your hand; add 1 \"Sacred Beast\" monster from your Deck to your hand except \"Infinity of the Sacred Beasts - Raviel, Lord of Phantasms\", then discard 1 card. You can only use this effect of \"Infinity of the Sacred Beasts - Raviel, Lord of Phantasms\" once per turn. Once per turn (Quick Effect): You can Tribute 2 other \"Sacred Beast\" monsters; destroy as many monsters your opponent controls as possible, and if you do, this card gains 1000 ATK for each card destroyed.",
-    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص ببطاقة \"الأوهام الثلاثة\".\n(1) يمكنك كشف هذه البطاقة من يدك؛ أضف وحشًا 1 \"الأوهام الثلاثة\" من مجموعتك إلى يدك، باستثناء \"راڤييل، سيد الأشباح - سرمدية الأوهام الثلاثة\"، ثم ارم بطاقة 1. يمكنك فقط استخدام هذا التأثير لـ\"راڤييل، سيد الأشباح - سرمدية الأوهام الثلاثة\" مرة كل دور.\n(2) مرة كل دور (تأثير سريع): يمكنك التضحية بوحشين 2 \"الأوهام الثلاثة\" آخرين؛ دمر أكبر عدد ممكن من الوحوش التي يتحكم بها خصمك، وإذا فعلت، فتكسب هذه البطاقة 1000 نقطة هجوم لكل بطاقة مدمَّرة بهذا التأثير.",
+    "ara": "لا يمكن استدعاؤه بشكل عادي/محجوب. يجب استدعاؤه بشكل خاص ببطاقة \"الأوهام الثلاثة\".\n(1) يمكنك كشف هذه البطاقة من يدك؛ أضف وحشًا 1 \"الأوهام الثلاثة\" من مجموعتك إلى يدك، باستثناء \"راڤييل، سيد الأشباح - سرمدية الأوهام الثلاثة\"، ثم ألقِ بطاقة 1. يمكنك فقط استخدام هذا التأثير لـ\"راڤييل، سيد الأشباح - سرمدية الأوهام الثلاثة\" مرة كل دور.\n(2) مرة كل دور (تأثير سريع): يمكنك التضحية بوحشين 2 \"الأوهام الثلاثة\" آخرين؛ دمر أكبر عدد ممكن من الوحوش التي يتحكم بها خصمك، وإذا فعلت، فتكسب هذه البطاقة 1000 نقطة هجوم لكل بطاقة مدمَّرة بهذا التأثير.",
     "spa": "Cannot be Normal Summoned/Set. Must be Special Summoned with the effect of a \"Sacred Beast\" card. You can reveal this card in your hand; add 1 \"Sacred Beast\" monster from your Deck to your hand except \"Infinity of the Sacred Beasts - Raviel, Lord of Phantasms\", then discard 1 card. You can only use this effect of \"Infinity of the Sacred Beasts - Raviel, Lord of Phantasms\" once per turn. Once per turn (Quick Effect): You can Tribute 2 other \"Sacred Beast\" monsters; destroy as many monsters your opponent controls as possible, and if you do, this card gains 1000 ATK for each card destroyed."
    },
    "atk": 4000,
@@ -6372,7 +6372,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card; destroy all face-up monsters your opponent controls.",
-    "ara": "ارمِ بطاقة 1؛ دمّر كل الوحوش المكشوفة التي يتحكم بها خصمك.",
+    "ara": "ألقِ بطاقة 1؛ دمّر كل الوحوش المكشوفة التي يتحكم بها خصمك.",
     "spa": "Descarta 1 carta; destruye todos los monstruos boca arriba que controle tu adversario.",
     "fra": "Défaussez 1 carte ; détruisez tous les monstres face recto contrôlés par votre adversaire.",
     "ger": "Wirf 1 Karte ab; zerstöre alle offenen Monster, die dein Gegner kontrolliert.",
@@ -6731,7 +6731,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card, then target 1 of your \"Mayakashi\" monsters that is banished or in your GY; Special Summon it. Your opponent cannot target it with card effects this turn. You cannot Special Summon monsters from the Extra Deck the turn you activate this card, except \"Mayakashi\" monsters. You can only activate 1 \"Mayakashi Metamorphosis\" per turn.",
-    "ara": "ارم بطاقة 1، ثم استهدف 1 من وحوشك \"ماياكاشي\" المستبعدة أو في مقبرتك؛ استدعه بشكل خاص. لا يمكن لخصمك استهدافهم بتأثيرات البطاقات في هذا الدور. لا يمكنك استدعاء وحوش بشكل خاص من المجموعة الإضافية في الدور الذي فعلت فيه هذا التأثير، باستثاء وحوش \"ماياكاشي\". يمكنك فقط تفعيل 1 \"تحول ماياكاشي\" كل دور.",
+    "ara": "ألقِ بطاقة 1، ثم استهدف 1 من وحوشك \"ماياكاشي\" المستبعدة أو في مقبرتك؛ استدعه بشكل خاص. لا يمكن لخصمك استهدافهم بتأثيرات البطاقات في هذا الدور. لا يمكنك استدعاء وحوش بشكل خاص من المجموعة الإضافية في الدور الذي فعلت فيه هذا التأثير، باستثاء وحوش \"ماياكاشي\". يمكنك فقط تفعيل 1 \"تحول ماياكاشي\" كل دور.",
     "spa": "Descarta 1 carta, y después selecciona 1 de tus monstruos \"Mayakashi\" que esté desterrado o en tu Cementerio; Invócalo de Modo Especial. Este turno, tu adversario no puede seleccionar con efectos de cartas. El turno en el que activaste esta carta, no puedes Invocar monstruos de Modo Especial desde el Deck Extra, excepto monstruos \"Mayakashi\". Sólo puedes activar 1 \"Metamorfosis Mayakashi\" por turno.",
     "fra": "Défaussez 1 carte, puis ciblez 1 de vos monstres \"Mayakashi\" qui sont bannis ou dans votre Cimetière ; Invoquez-le Spécialement. Ce tour, votre adversaire ne peut pas le cibler avec des effets de carte. Vous ne pouvez pas Invoquer Spécialement de monstres (monstres \"Mayakashi\" exclus) depuis l'Extra Deck le tour où vous activez cette carte. Vous ne pouvez activer qu'1 \"Métamorphose Mayakashi\" par tour.",
     "ger": "Wirf 1 Karte ab und wähle dann 1 deiner „Mayakashi“-Monster, das verbannt ist oder in deinem Friedhof liegt; beschwöre es als Spezialbeschwörung. Dein Gegner kann es in diesem Spielzug nicht als Ziel für Karteneffekte wählen. Du kannst in dem Spielzug, in dem du diese Karte aktivierst, keine Monster als Spezialbeschwörung vom Extra Deck beschwören, außer „Mayakashi“-Monstern. Du kannst nur 1 „Mayakashi-Metamorphose“ pro Spielzug aktivieren.",
@@ -9188,7 +9188,7 @@
    },
    "descriptions": {
     "eng": "Cannot be destroyed by battle. After resolving a card effect that targets this face-up card, destroy this card. If this card inflicts battle damage to your opponent by a direct attack: Discard 1 random card from their hand.",
-    "ara": "(1) لا يمكن تدميره بالمعركة.  \n(2) بعد تنفيذ تأثير يستهدف هذه البطاقة المكشوفة، دمر هذه البطاقة. \n(3) عندما تُلحق هذه البطاقة ضرر معركة بخصمك بهجوم مباشر: ارمِ بطاقة 1 عشوائية من يده.",
+    "ara": "(1) لا يمكن تدميره بالمعركة.  \n(2) بعد تنفيذ تأثير يستهدف هذه البطاقة المكشوفة، دمر هذه البطاقة. \n(3) عندما تُلحق هذه البطاقة ضرر معركة بخصمك بهجوم مباشر: ألقِ بطاقة 1 عشوائية من يده.",
     "spa": "No puede ser destruido en batalla. Después de resolver un efecto de carta que seleccione esta carta boca arriba, destruye esta carta. Si esta carta inflige daño de batalla a tu adversario con un ataque directo: descarta 1 carta al azar de su mano.",
     "fra": "Non destructible au combat. Après la résolution d'un effet de carte qui cible cette carte face recto, détruisez cette carte. Si cette carte inflige des dommages de combat à votre adversaire par une attaque directe : défaussez-lui 1 carte au hasard.",
     "ger": "Kann nicht durch Kampf zerstört werden. Nachdem ein Karteneffekt aufgelöst wurde, der diese offene Karte als Ziel wählt, zerstöre diese Karte. Falls diese Karte deinem Gegner Kampfschaden durch einen direkten Angriff zufügt: Wirf 1 zufällige Karte von seiner Hand ab.",
@@ -9897,7 +9897,7 @@
    },
    "descriptions": {
     "eng": "If this card is Tribute Summoned: Discard 1 random card from your opponent's hand, then, if it was a Monster Card, inflict damage to your opponent equal to its original Level x 100.",
-    "ara": "إذا اُستُدعِيت هذه البطاقة بالتضحية: ارمِ بطاقة 1 عشوائيا من يد خصمك، إذا كانت وحشا، ألحق ضررا بخصمك مساوٕ لمستواه الأصلي × 100.",
+    "ara": "إذا اُستُدعِيت هذه البطاقة بالتضحية: ألقِ بطاقة 1 عشوائيا من يد خصمك، إذا كانت وحشا، ألحق ضررا بخصمك مساوٕ لمستواه الأصلي × 100.",
     "spa": "Si esta carta es Invocada por Sacrificio: descarta 1 carta al azar de la mano de tu adversario y después, si era una Carta de Monstruo, inflige daño a tu adversario igual a su Nivel original x 100.",
     "fra": "Si cette carte est Invoquée par Sacrifice : défaussez 1 carte au hasard à votre adversaire, puis, si c'était une Carte Monstre, infligez des dommages à votre adversaire égaux à son Niveau d'origine x 100.",
     "ger": "Falls diese Karte als Tributbeschwörung beschworen wird: Wirf 1 zufällige Karte von der Hand deines Gegners ab, dann, falls es eine Monsterkarte war, füge deinem Gegner Schaden in Höhe ihrer Grundstufe x 100 zu.",
@@ -10175,7 +10175,7 @@
    },
    "descriptions": {
     "eng": "Cannot attack the turn it is Summoned. If \"Toon World\" on the field is destroyed, destroy this card. While you control \"Toon World\" and your opponent controls no Toon monsters, this card can attack your opponent directly. If this card inflicts battle damage to your opponent: Discard 1 random card from your opponent's hand.",
-    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا تم تدمير \"العالم الكرتوني\" في الملعب، فدمِّر هذه البطاقة. بينما تتحكم بـ\"العالم الكرتوني\" وخصمك لا يتحكم بوحش(وحوش) كرتوني،  يمكن لهذه البطاقة الهجوم مباشرة على خصمك. إذا ألحقت هذه البطاقة ضرر معركة بخصمك: ارمي بطاقة 1 عشوائية من يد خصمك.",
+    "ara": "لا يمكن لهذه البطاقة الهجوم في الدور الذي تم استدعاؤها فيه. إذا تم تدمير \"العالم الكرتوني\" في الملعب، فدمِّر هذه البطاقة. بينما تتحكم بـ\"العالم الكرتوني\" وخصمك لا يتحكم بوحش(وحوش) كرتوني،  يمكن لهذه البطاقة الهجوم مباشرة على خصمك. إذا ألحقت هذه البطاقة ضرر معركة بخصمك: ألقِ بطاقة 1 عشوائية من يد خصمك.",
     "spa": "No puede atacar en el turno en el que es Invocado. Si \"Mundo Toon\" en el Campo es destruido, destruye esta carta. Mientras controles \"Mundo Toon\" y tu adversario no controle monstruos Toon, esta carta puede atacar a tu adversario directamente. Si esta carta inflige daño de batalla a tu adversario: descarta 1 carta al azar de la mano de tu adversario.",
     "fra": "Ne peut pas attaquer le tour où elle est Invoquée. Si \"Monde des Toons\" sur le Terrain est détruit, détruisez cette carte. Tant que vous contrôlez \"Monde des Toons\" et que votre adversaire ne contrôle aucun monstre Toon, cette carte peut attaquer directement votre adversaire. Si cette carte inflige des dommages de combat à votre adversaire : défaussez 1 carte au hasard à votre adversaire.",
     "ger": "Diese Karte kann nicht in dem Spielzug angreifen, in dem sie beschworen wurde. Falls „Toon-Welt“ auf dem Spielfeld zerstört wird, zerstöre diese Karte. Solange du „Toon-Welt“ kontrollierst und dein Gegner keine Toon-Monster kontrolliert, kann diese Karte deinen Gegner direkt angreifen. Falls diese Karte deinem Gegner Kampfschaden zufügt: Wirf 1 zufällige Karte von der Hand deines Gegners ab.",
@@ -12838,7 +12838,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card from your hand during your Main Phase 1. This monster can attack twice during the Battle Phase of this turn.",
-    "ara": "خلال مرحلتك الرئيسية الأولى: ارم بطاقة 1 من يدك؛ يمكن لهذا الوحش الهجوم مرتين خلال مرحلة المعركة لهذا الدور.",
+    "ara": "خلال مرحلتك الرئيسية الأولى: ألقِ بطاقة 1 من يدك؛ يمكن لهذا الوحش الهجوم مرتين خلال مرحلة المعركة لهذا الدور.",
     "spa": "Descarta 1 carta de tu mano durante tu Main Phase 1. Esta carta puede atacar dos veces durante la Battle Phase de este turno.",
     "fra": "Défaussez 1 carte de votre main durant la Main Phase 1. Ce monstre peut attaquer deux fois durant la Battle Phase de ce tour.",
     "ger": "Wirf in deiner Main Phase 1 eine Karte aus deiner Hand ab. Dieses Monster kann zweimal in der Battle Phase dieses Spielzuges angreifen.",
@@ -13129,7 +13129,7 @@
    },
    "descriptions": {
     "eng": "Look at your opponent's hand. Select and discard 1 Spirit monster to the Graveyard if Spirit monsters exist in his/her hand.",
-    "ara": "أنظر إلى يد خصمك.  إذا كان يوجد وحش روحي في يده، فاستهدف وارمِ وحش روحي 1 إلى المقبرة.",
+    "ara": "أنظر إلى يد خصمك.  إذا كان يوجد وحش روحي في يده، فاستهدف وألقِ وحش روحي 1 إلى المقبرة.",
     "spa": "Look at your opponent's hand. Select and discard 1 Spirit monster to the Graveyard if Spirit monsters exist in his/her hand.",
     "jpn": "相手の手札を見る。スピリットモンスターが手札に存在する場合、スピリットモンスター１体を選択して墓地に捨てる。"
    },
@@ -14146,7 +14146,7 @@
    },
    "descriptions": {
     "eng": "When your opponent draws for their normal draw in their Draw Phase: Your opponent discards 1 card they just drew.",
-    "ara": "عندما يسحب خصمك لسحبه العادي خلال مرحلة سحبه: يرمي خصمك من بطاقة 1 سحبها للتو.",
+    "ara": "عندما يسحب خصمك لسحبه العادي خلال مرحلة سحبه: يلقي خصمك من بطاقة 1 سحبها للتو.",
     "spa": "Cuando tu adversario roba en su robo normal en su Draw Phase: tu adversario descarta 1 carta que acabe de robar.",
     "fra": "Lorsque votre adversaire pioche pour sa pioche normale durant sa Draw Phase : votre adversaire défausse 1 carte qu'il vient de piocher.",
     "ger": "Wenn dein Gegner für sein normales Ziehen in seiner Draw Phase zieht: Dein Gegner wirft 1 Karte ab, die er gerade gezogen hat.",
@@ -14532,7 +14532,7 @@
    },
    "descriptions": {
     "eng": "When this card is destroyed by a card effect while equipped to a monster: Look at your opponent's hand and discard 1 card from their hand.",
-    "ara": "عندما تدمر هذه البطاقة بتأثير بطاقة بينما مجهزة لوحش: انظر إلى يد خصمك وارمِ بطاقة 1 من يدهم.",
+    "ara": "عندما تدمر هذه البطاقة بتأثير بطاقة بينما مجهزة لوحش: انظر إلى يد خصمك وألقِ بطاقة 1 من يدهم.",
     "spa": "Cuando esta carta es destruida por el efecto de una carta mientras está equipada a un monstruo: mira la mano de tu adversario y descarta 1 carta de su mano.",
     "fra": "Lorsque cette carte est détruite par un effet de carte tant qu'elle est équipée à un monstre : regardez la main de votre adversaire et défaussez-lui 1 carte.",
     "ger": "Wenn diese Karte durch einen Karteneffekt zerstört wird, solange sie ein Monster ausrüstet: Sieh dir die Hand deines Gegners an und wirf 1 Karte von seiner Hand ab.",
@@ -14934,7 +14934,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Special Summoned. During the End Phase of the turn this card is Normal Summoned or flipped face-up: Return it to the hand. If this card inflicts battle damage to your opponent: They discard their entire hand during the Draw Phase of the next turn, before the turn player draws.",
-    "ara": "لا يمكن استدعاء هذه البطاقة بشكل خاص. تعود هذه البطاقة إلى يد مالكها خلال مرحلة نهاية الدور الذي تم فيه استدعاؤها بشكل عادي أو بالقلب. إذا ألحقت هذه البطاقة ضرر معركة بخصمك، يرمي كل البطاقات في يده خلال مرحلة سحبه التالية، قبل أن يسحب.",
+    "ara": "لا يمكن استدعاء هذه البطاقة بشكل خاص. تعود هذه البطاقة إلى يد مالكها خلال مرحلة نهاية الدور الذي تم فيه استدعاؤها بشكل عادي أو بالقلب. إذا ألحقت هذه البطاقة ضرر معركة بخصمك، يلقي كل البطاقات في يده خلال مرحلة سحبه التالية، قبل أن يسحب.",
     "spa": "Esta carta no puede ser Invocada mediante una Invocación Especial. Esta carta vuelve a la mano de su propietario durante la End Phase del turno en el que fue Invocada mediante una Invocación Normal o volteada boca arriba. Si esta carta inflige Daño de Batalla a tu adversario, él descarta todas las cartas de su mano durante la Draw Phase de su próximo turno antes de robar.",
     "fra": "Cette carte ne peut pas être Invoquée Spécialement. Cette carte revient dans la main de son propriétaire durant la End Phase du tour où elle a été Invoquée Normalement ou retournée face recto. Si cette carte inflige des dommages de combat aux Life Points de votre adversaire, celui-ci se défausse de toutes les cartes de sa main durant sa prochaine Draw Phase, avant de piocher.",
     "ger": "Diese Karte kann nicht als Spezialbeschwörung beschworen werden. Diese Karte kehrt in der End Phase des Spielzugs, in dem sie als Normalbeschwörung beschworen oder aufgedeckt wurde, auf die Hand ihres Besitzers zurück. Falls diese Karte deinem Gegner Kampfschaden zufügt, wirft er während seiner nächsten Draw Phase alle Karten von seiner Hand ab, bevor er zieht.",
@@ -15793,7 +15793,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card from your hand. Negate the effect of a Trap Card that targets 1 face-up Dragon-Type monster and destroy the Trap Card.",
-    "ara": "ارمِ بطاقة 1 من يدك. ألغِ تأثير بطاقة فخ تستهدف وحش تنين 1 مكشوف ودمّر بطاقة الفخ.",
+    "ara": "ألقِ بطاقة 1 من يدك. ألغِ تأثير بطاقة فخ تستهدف وحش تنين 1 مكشوف ودمّر بطاقة الفخ.",
     "spa": "Descarta 1 carta de tu mano. Niega el efecto de una Carta de Trampa que designe 1 monstruo de Tipo Dragón boca arriba como objetivo y destruye la Carta de Trampa.",
     "fra": "Défaussez 1 carte de votre main pour annuler l'effet d'une Carte Piège désignant 1 monstre de Type Dragon face recto comme cible et détruisez-la.",
     "ger": "Wirf 1 Karte aus deiner Hand ab, um den Effekt einer Fallenkarte, die 1 offenes Monster vom Typ Drache als Ziel bestimmt, zu annullieren und die Fallenkarte zu zerstören.",
@@ -16192,7 +16192,7 @@
    },
    "descriptions": {
     "eng": "As long as this card remains face-up on the field, all Spirit monsters remain face-up on the field and do not return to their owners' hands during the End Phase even if they are Normal Summoned or flipped face-up. Discard 1 card from your hand during each of your End Phases. If you do not, destroy this card. When this card is removed from the field, all face-up Spirit monsters return to the owners' hands.",
-    "ara": "بينما هذه البطاقة مكشوفة في الملعب، تبقى كل الوحوش الروحية مكشوفة في الملعب ولا تعود إلى يد صاحبها خلال مرحلة النهاية حتى إذا تم استدعاؤهم بشكل عادي أو قُلبوا مكشوفة. ارمِ بطاقة 1 من يدك خلال كل كل من مراحل نهايتك. إذا لم تفعل، دمر هذه البطاقة. عندما تغادر هذه البطاقة الملعب، تعود كل الوحوش الروحية المكشوفة إلى يد صاحبها.",
+    "ara": "بينما هذه البطاقة مكشوفة في الملعب، تبقى كل الوحوش الروحية مكشوفة في الملعب ولا تعود إلى يد صاحبها خلال مرحلة النهاية حتى إذا تم استدعاؤهم بشكل عادي أو قُلبوا مكشوفة. ألقِ بطاقة 1 من يدك خلال كل كل من مراحل نهايتك. إذا لم تفعل، دمر هذه البطاقة. عندما تغادر هذه البطاقة الملعب، تعود كل الوحوش الروحية المكشوفة إلى يد صاحبها.",
     "spa": "Mientras esta carta permanezca boca arriba en el Campo, todos los monstruos Spirit permanecen boca arriba en el Campo. Descarta 1 carta de tu mano durante cada una de tus End Phases. Si no descartas, destruye esta carta. Cuando esta carta es retirada del Campo, todos los monstruos Spirit boca arriba vuelven a las manos de sus propietarios.",
     "fra": "Tant que cette carte reste face recto sur le Terrain, tous les monstres Spirit face recto restent sur le Terrain. Défaussez 1 carte de votre main durant chacune de vos End Phases. Si vous ne défaussez pas, détruisez cette carte. De plus, lorsque cette carte est détruite ou retirée du Terrain, tous les monstres Spirit face recto sur le Terrain retournent dans les mains de leur propriétaire.",
     "ger": "Solange diese Karte offen auf dem Spielfeld liegt, kehren offene Spirit-Monster in der End Phase des Spielzugs, in dem sie als Normalbeschwörung beschworen oder aufgedeckt werden, nicht auf die Hand ihrer Besitzer zurück, sondern verbleiben offen auf dem Spielfeld. Wirf in jeder deiner End Phasen 1 Karte aus deiner Hand ab. Falls du dies nicht tust, zerstöre diese Karte. Wenn diese Karte vom Spielfeld entfernt wird, werden alle offenen Spirit-Monster auf dem Spielfeld auf die Hand ihrer Besitzer zurückgegeben.",
@@ -16240,7 +16240,7 @@
    },
    "descriptions": {
     "eng": "This card can only be activated during Main Phase 1. Select 1 face-up monster on the field. Each time the selected monster inflicts Battle Damage to your opponent's Life Points this turn, your opponent discards 1 random card.",
-    "ara": "يمكن تفعيل هذه البطاقة فقط خلال المرحلة الرئيسية 1. استهدف وحش 1 مكشوف في الملعب. في كل مرة يلحق فيها الوحش المُجَهز ضرر معركة بخصمك، يرمي خصمك بطاقة 1 عشوائية.",
+    "ara": "يمكن تفعيل هذه البطاقة فقط خلال المرحلة الرئيسية 1. استهدف وحش 1 مكشوف في الملعب. في كل مرة يلحق فيها الوحش المُجَهز ضرر معركة بخصمك، يلقي خصمك بطاقة 1 عشوائية.",
     "spa": "Esta carta sólo puede ser activada durante la Main Phase 1. Selecciona 1 monstruo boca arriba en el Campo. Cada vez que el monstruo seleccionado inflige daño de batalla a los Life Points de tu adversario durante este turno, tu adversario descarta 1 carta al azar.",
     "fra": "Cette carte ne peut être activée que durant la Main Phase 1. Sélectionnez 1 monstre face recto sur le Terrain. Durant ce tour, chaque fois que le monstre sélectionné inflige des dommages de combat à votre adversaire, celui-ci se défausse au hasard d'1 carte de sa main.",
     "ger": "Diese Karte kann nur in Main Phase 1 aktiviert werden. Wähle 1 offenes Monster auf dem Spielfeld. Jedesmal, wenn das gewählte Monster in diesem Spielzug Kampfschaden zufügt, wirft dein Gegner 1 zufällige Karte aus seiner Hand ab.",
@@ -16387,7 +16387,7 @@
    },
    "descriptions": {
     "eng": "When this face-down card is destroyed and sent to the Graveyard, your opponent selects and executes 1 of the following effects:\n● Discard 1 random card in their hand.\n● Select 1 monster on their side of the field and destroy it.",
-    "ara": "عندما تُدَمّر هذه البطاقة المحجوبة وتُرسل إلى المقبرة ، يختار وينفذ خصمك 1 من التأثيرات التالية:\n● يرمي بطاقة عشوائية 1 من يده.\n● يستهدف وحشا 1 في ملعبه ويدمره.",
+    "ara": "عندما تُدَمّر هذه البطاقة المحجوبة وتُرسل إلى المقبرة ، يختار وينفذ خصمك 1 من التأثيرات التالية:\n● يلقي بطاقة عشوائية 1 من يده.\n● يستهدف وحشا 1 في ملعبه ويدمره.",
     "spa": "Cuando esta carta Colocada es destruida y mandada al Cementerio, tu adversario debe seleccionar y activar 1 de los siguientes efectos:\n● Descarta 1 carta de su mano al azar.\n● Selecciona 1 monstruo en su Campo y destrúyelo.",
     "fra": "Lorsque cette carte face verso est détruite et envoyée au Cimetière, votre adversaire doit sélectionner et exécuter 1 des effets suivants :\n ●  Défausser au hasard 1 carte de sa main.\n ●  Sélectionner 1 monstre sur son Terrain et le détruire.",
     "ger": "Wenn diese verdeckte Karte zerstört und auf den Friedhof gelegt wird, wählt und aktiviert dein Gegner 1 der folgenden Effekte:\n● 1 zufällige Karte aus seiner Hand abwerfen.\n● 1 Monster auf seiner Spielfeldseite wählen und es zerstören.",
@@ -16681,7 +16681,7 @@
    },
    "descriptions": {
     "eng": "You can only activate this card when an effect that inflicts damage to your Life Points is activated (except Battle Damage). Negate the Effect Damage you receive and your opponent then selects 1 card from his/her hand and discards it.",
-    "ara": "فعلها عند تفعيل تأثير يلحق ضررا بنقاط حياتك (إلا ضرر المعركة). ألغ ضرر التأثير الذي ستتلقاه ثمّ يختار خصمك بطاقة 1 من يده ويرميها.",
+    "ara": "فعلها عند تفعيل تأثير يلحق ضررا بنقاط حياتك (إلا ضرر المعركة). ألغ ضرر التأثير الذي ستتلقاه ثمّ يختار خصمك بطاقة 1 من يده ويلقيها.",
     "spa": "Cuando un efecto que inflige daño a los Life Points es activado (excepto daño de batalla), niega el daño que recibes y tu adversario selecciona 1 carta de su mano y la descarta.",
     "fra": "Lorsqu'un effet qui inflige des dommages aux Life Points est activé (exceptés les dommages de combat), annulez les dommages infligés à vos Life Points. Votre adversaire sélectionne ensuite 1 carte de sa main et la défausse.",
     "ger": "Wenn ein Effekt, der den Life Points Schaden zufügt (ausgenommen Kampfschaden), aktiviert wird, annulliere den Schaden, den du erhalten sollst. Dein Gegner wählt dann 1 Karte aus seiner Hand und wirft sie ab.",
@@ -16884,7 +16884,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card, then target 1 card on the field; destroy it.",
-    "ara": "ارمِ بطاقة 1، ثم استهدف بطاقة 1 في الملعب؛ دمرها.",
+    "ara": "ألقِ بطاقة 1، ثم استهدف بطاقة 1 في الملعب؛ دمرها.",
     "spa": "Descarta 1 carta, y después selecciona 1 carta en el Campo; destrúyela.",
     "fra": "Défaussez 1 carte, puis ciblez 1 carte sur le Terrain ; détruisez-la.",
     "ger": "Wirf 1 Karte ab und wähle dann 1 Karte auf dem Spielfeld; zerstöre sie.",
@@ -18662,7 +18662,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card; all monsters your opponent currently controls lose 500 ATK/DEF until the end of this turn.",
-    "ara": "اِرمِ بطاقة 1؛ تخسر كل الوحوش التي يتحكم بها خصمك حالياً 500 نقطة هجوم/دفاع حتى نهاية هذا الدور.",
+    "ara": "ألقِ بطاقة 1؛ تخسر كل الوحوش التي يتحكم بها خصمك حالياً 500 نقطة هجوم/دفاع حتى نهاية هذا الدور.",
     "spa": "Descarta 1 carta; todos los monstruos que controla tu adversario en este momento pierden 500 ATK/DEF hasta el final de este turno.",
     "fra": "Défaussez 1 carte ; jusqu'à la fin de ce tour, tous les monstres actuellement contrôlés par votre adversaire perdent 500 ATK/DEF.",
     "ger": "Wirf 1 Karte ab; alle Monster, die dein Gegner derzeit kontrolliert, verlieren bis zum Ende dieses Spielzugs 500 ATK/DEF.",
@@ -18710,7 +18710,7 @@
    },
    "descriptions": {
     "eng": "Once per turn, during your opponent's Standby Phase: Draw until you have 4 cards in your hand. If you do, once during your next Standby Phase after that: Randomly discard the same number of cards you drew (or your entire hand, if you do not have enough cards).",
-    "ara": "مرة كل دور، خلال مرحلة استعداد خصمك: اسحب بطاقات حتى تملك 4 بطاقات في يدك. وإذا فعلت، خلال مرحلة استعدادك القادمة بعد ذلك: ارمِ نفس العدد من البطاقات التي سحبتها عشوائيا  (أو يدك بالكامل، إذا لم يكن لديك بطاقات كافية).",
+    "ara": "مرة كل دور، خلال مرحلة استعداد خصمك: اسحب بطاقات حتى تملك 4 بطاقات في يدك. وإذا فعلت، خلال مرحلة استعدادك القادمة بعد ذلك: ألقِ نفس العدد من البطاقات التي سحبتها عشوائيا  (أو يدك بالكامل، إذا لم يكن لديك بطاقات كافية).",
     "spa": "Una vez por turno, durante la Standby Phase de tu adversario: roba hasta que tengas 4 cartas en tu mano. Si lo haces, durante tu próxima Standby Phase: descarta al azar el mismo número de cartas que robaste (o toda tu mano, si no tienes cartas suficientes).",
     "fra": "Une fois par tour, durant la Standby Phase de votre adversaire : piochez jusqu'à avoir 4 cartes dans votre main. Si vous le faites, une fois durant votre prochaine Standby Phase après ça : défaussez au hasard le même nombre de cartes que vous avez piochées (ou toute votre main, si vous n'avez pas assez de cartes).",
     "ger": "Einmal pro Spielzug, während der Standby Phase deines Gegners: Ziehe Karten, bis du 4 Karten in deiner Hand hast. Falls du dies tust, einmal, während deiner nächsten Standby Phase danach: Wirf zufällig dieselbe Anzahl Karten ab, die du gezogen hast (oder deine gesamte Hand, falls du nicht genug Karten hast).",
@@ -19918,7 +19918,7 @@
    },
    "descriptions": {
     "eng": "If you control \"Necrovalley\": Both players discard any monsters in their hands.",
-    "ara": "إذا كنت تتحكم بـ \"وادي الموتى\": يرمي كل لاعب جميع الوحوش التي في يده .",
+    "ara": "إذا كنت تتحكم بـ \"وادي الموتى\": يلقي كل لاعب جميع الوحوش التي في يده .",
     "spa": "Si controlas \"Necrovalle\": ambos jugadores descartan todos los monstruos en su mano.",
     "fra": "Si vous contrôlez \"Vallée Mortuaire\" : chaque joueur défausse les monstres dans sa main.",
     "ger": "Falls du „Tal der Toten“ kontrollierst: Beide Spieler werfen alle Monster in ihren Händen ab.",
@@ -20115,7 +20115,7 @@
    },
    "descriptions": {
     "eng": "Cannot be Special Summoned from the GY. At the end of your opponent's Battle Phase, if this card is in the GY because it was destroyed by battle: Make your opponent discard 1 random card. This card must be in the GY to activate and to resolve this effect.",
-    "ara": "لا يمكن استدعاؤه بشكل خاص من المقبرة. \n(1) في نهاية مرحلة معركة خصمك، إذا كانت هذه البطاقة في المقبرة لأنه تم تدميرها بالمعركة: اجعل خصمك يرمي بطاقة 1 عشوائيا. يجب أن تكون هذه البطاقة في المقبرة ليتم تفعيل وتنفيذ هذا التأثير.",
+    "ara": "لا يمكن استدعاؤه بشكل خاص من المقبرة. \n(1) في نهاية مرحلة معركة خصمك، إذا كانت هذه البطاقة في المقبرة لأنه تم تدميرها بالمعركة: اجعل خصمك يلقي بطاقة 1 عشوائيا. يجب أن تكون هذه البطاقة في المقبرة ليتم تفعيل وتنفيذ هذا التأثير.",
     "spa": "No puede ser Invocado de Modo Especial desde el Cementerio. Al final de la Battle Phase de tu adversario, si esta carta está en el Cementerio porque fue destruida en batalla: haz que tu adversario descarte 1 carta al azar. Esta carta debe estar en el Cementerio para activar y resolver este efecto.",
     "fra": "Non Invocable Spécialement depuis le Cimetière. À la fin de la Battle Phase de votre adversaire, si cette carte est dans le Cimetière parce qu'elle a été détruite au combat : faites défausser 1 carte au hasard à votre adversaire. Cette carte doit être dans le Cimetière pour activer et résoudre cet effet.",
     "ger": "Kann nicht als Spezialbeschwörung vom Friedhof beschworen werden. Am Ende der Battle Phase deines Gegners, falls sich diese Karte im Friedhof befindet, weil sie durch Kampf zerstört wurde: Lasse deinen Gegner 1 zufällige Karte abwerfen. Diese Karte muss sich im Friedhof befinden, um diesen Effekt zu aktivieren und aufzulösen.",
@@ -20262,7 +20262,7 @@
    },
    "descriptions": {
     "eng": "You can only activate this card during your Standby Phase. Discard 1 card from your hand. Your opponent cannot Normal Summon, Set and/or Special Summon during his/her next turn.",
-    "ara": "يمكنك فقط تفعيل هذه البطاقة خلال مرحلة استعدادك. ارمِ بطاقة 1 من يدك. لا يمكن لخصمك الاستدعاء بشكل عادي، محجوب و/أو الاستدعاء بشكل خاص خلال دوره/دورها القادم.",
+    "ara": "يمكنك فقط تفعيل هذه البطاقة خلال مرحلة استعدادك. ألقِ بطاقة 1 من يدك. لا يمكن لخصمك الاستدعاء بشكل عادي، محجوب و/أو الاستدعاء بشكل خاص خلال دوره/دورها القادم.",
     "spa": "Solo puedes activar esta carta durante tu Standby Phase. Descarta 1 carta de tu mano. Tu adversario no puede Invocar mediante una Invocación Normal, Invocación Especial o Colocar durante su próximo turno.",
     "fra": "Vous ne pouvez activer cette carte que durant votre Standby Phase. Défaussez 1 carte de votre main. Votre adversaire ne peut Poser, faire d'Invocation Normale ni d'Invocation Spéciale de monstre durant son prochain tour.",
     "ger": "Du kannst diese Karte nur in deiner Standby Phase aktivieren. Wirf 1 Karte aus deiner Hand ab. Dein Gegner kann in seinem nächsten Spielzug keine Monster als Normal- oder Spezialbeschwörung beschwören und/oder setzen.",
@@ -20856,7 +20856,7 @@
    },
    "descriptions": {
     "eng": "\"Spirit Reaper\" + \"Nightmare Horse\"\nThis card is not destroyed as a result of battle. Destroy this card when it is targeted by the effect of a Spell, Trap, or Effect Monster. This card can attack your opponent's Life Points directly even if there is a monster on your opponent's side of the field. If this card successfully attacks your opponent's Life Points directly, your opponent discards 1 card randomly from his/her hand.",
-    "ara": "\"حاصد الأرواح\" + \"حصان الكوابيس\"\nلا يمكن تدمير هذه البطاقة بالمعركة. دمر هذه البطاقة عند استهدافها بتأثير بطاقة سحر، فخ، أو وحش تأثير. يمكن لهذه البطاقة مهاجمة نقاط حياة خصمك مباشرة. إذا هاجمت هذه البطاقة نقاط حياة خصمك مباشرة بنجاح، يرمي خصمك بطاقة 1 عشوائية من يده.",
+    "ara": "\"حاصد الأرواح\" + \"حصان الكوابيس\"\nلا يمكن تدمير هذه البطاقة بالمعركة. دمر هذه البطاقة عند استهدافها بتأثير بطاقة سحر، فخ، أو وحش تأثير. يمكن لهذه البطاقة مهاجمة نقاط حياة خصمك مباشرة. إذا هاجمت هذه البطاقة نقاط حياة خصمك مباشرة بنجاح، يلقي خصمك بطاقة 1 عشوائية من يده.",
     "spa": "\"Segador del Espíritu\" + \"Caballo de Pesadilla\"\nEste monstruo no es destruido como resultado de una batalla. Cuando esta carta es designada como objetivo del efecto de una Carta Mágica, de Trampa o de Monstruo de Efecto, destruye esta carta. Este monstruo puede atacar los Life Points de tu adversario directamente incluso si hay otro monstruo en el Campo de tu adversario. Cuando esta carta ataca con éxito los Life Points de tu adversario directamente, tu adversario descarta 1 carta de su mano al azar.",
     "fra": "\"Moissonneur d'Esprit\" + \"Cheval de Cauchemar\"\nCette carte n'est pas détruite à l'issue d'un combat. Détruisez cette carte lorsqu'elle est désignée comme cible d'un effet d'une Carte Magie, Piège ou Monstre à Effet. Cette carte peut attaquer directement les Life Points de votre adversaire, même s'il y a un monstre sur le Terrain de votre adversaire. Si cette carte attaque directement avec succès les Life Points de votre adversaire, il se défausse d'1 carte au hasard de sa main.",
     "ger": "„Geister-Sensenmann“ + „Nachtmahr“\nDieses Monster kann nicht als Ergebnis eines Kampfes zerstört werden. Wenn diese Karte als Ziel eines Effekts einer Zauber-, Fallen- oder Effektmonsterkarte bestimmt wird, zerstöre diese Karte. Dieses Monster kann die Life Points deines Gegners direkt angreifen, selbst wenn sich Monster auf der Spielfeldseite deines Gegners befinden. Wenn diese Karte erfolgreich direkt angreift, wirft dein Gegner 1 zufällige Karte aus seiner Hand ab.",
@@ -22089,7 +22089,7 @@
    },
    "descriptions": {
     "eng": "When this card is Normal Summoned: You can Special Summon 1 \"Zombie Tiger\" from your hand. If this card inflicts battle damage to your opponent by a direct attack: Discard 1 random card from their hand.",
-    "ara": "عند استدعاء هذه البطاقة بشكل عادي: يمكنك استدعاء 1 \"نمر الزومبي\" بشكل خاص من يدك. إذا ألحقت هذه البطاقة ضرر معركة fخصمك بهجوم مباشر: ارمِ  بطاقة 1 عشوائية من يده.",
+    "ara": "عند استدعاء هذه البطاقة بشكل عادي: يمكنك استدعاء 1 \"نمر الزومبي\" بشكل خاص من يدك. إذا ألحقت هذه البطاقة ضرر معركة fخصمك بهجوم مباشر: ألقِ  بطاقة 1 عشوائية من يده.",
     "spa": "Cuando esta carta es Invocada de Modo Normal: puedes Invocar de Modo Especial, desde tu mano, 1 \"Tigre Zombi\". Si esta carta inflige daño de batalla a tu adversario con un ataque directo: descarta 1 carta al azar de su mano.",
     "fra": "Lorsque cette carte est Invoquée Normalement : vous pouvez Invoquer Spécialement 1 \"Tigre Zombie\" depuis votre main. Si cette carte inflige des dommages de combat à votre adversaire par une attaque directe : défaussez-lui 1 carte au hasard.",
     "ger": "Wenn diese Karte als Normalbeschwörung beschworen wird: Du kannst 1 „Zombietiger“ als Spezialbeschwörung von deiner Hand beschwören. Falls diese Karte deinem Gegner Kampfschaden durch einen direkten Angriff zufügt: Wirf 1 zufällige Karte von seiner Hand ab.",
@@ -22140,7 +22140,7 @@
    },
    "descriptions": {
     "eng": "If this card inflicts battle damage to your opponent: Declare 1 card name; look at your opponent's hand, and if you do, discard all cards with that name in their hand.",
-    "ara": "إذا ألحقت هذه البطاقة ضرر معركة بخصمك: أعلن اسم بطاقة 1؛ انظر إلى يد خصمك، وإذا فعلت، إرم كل البطاقات بنفس ذلك الاسم من يده.",
+    "ara": "إذا ألحقت هذه البطاقة ضرر معركة بخصمك: أعلن اسم بطاقة 1؛ انظر إلى يد خصمك، وإذا فعلت، ألقِ كل البطاقات بنفس ذلك الاسم من يده.",
     "spa": "Si esta carta inflige daño de batalla a tu adversario: declara el nombre de 1 carta; mira la mano de tu adversario y, si lo haces, descarta todas las cartas en su mano con ese nombre.",
     "fra": "Si cette carte inflige des dommages de combat à votre adversaire : déclarez 1 nom de carte ; regardez la main de votre adversaire, et si vous le faites, défaussez-lui toutes les cartes de ce nom.",
     "ger": "Falls diese Karte deinem Gegner Kampfschaden zufügt: Deklariere 1 Kartennamen; sieh dir die Hand deines Gegners an und falls du dies tust, wirf alle Karten mit dem Namen in seiner Hand ab.",
@@ -22769,7 +22769,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 Spell, then target 1 Spell in your opponent's GY; place that target in the appropriate Zone on your field, and as this card's effect resolution, follow its card text as if you had used it yourself.",
-    "ara": "ارمِ بطاقة سحر 1، ثم استهدف بطاقة سحر 1 في مقبرة خصمك؛ ضَع ذلك الهدف في منطقة مناسبة على جانبك من الملعب، وكما ينص تأثير هذه البطاقة، اتبع نص البطاقة كما لو انك استخدمتها لنفسك.",
+    "ara": "ألقِ بطاقة سحر 1، ثم استهدف بطاقة سحر 1 في مقبرة خصمك؛ ضَع ذلك الهدف في منطقة مناسبة على جانبك من الملعب، وكما ينص تأثير هذه البطاقة، اتبع نص البطاقة كما لو انك استخدمتها لنفسك.",
     "spa": "Descarta 1 Mágica, y después selecciona 1 Mágica en el Cementerio de tu adversario; pon ese objetivo en la zona apropiada en tu Campo y, como resolución del efecto de esta carta, sigue el texto de la carta seleccionada como si la hubieras usado tú.",
     "fra": "Défaussez 1 Magie, puis ciblez 1 Magie dans le Cimetière de votre adversaire ; placez la cible dans la zone appropriée sur votre Terrain, et comme résolution de l'effet de cette carte, suivez son texte de carte comme si vous l'aviez utilisée vous-même.",
     "ger": "Wirf 1 Zauber ab und wähle dann 1 Zauber im Friedhof deines Gegners; lege jenes gewählte Ziel in die geeignete Zone auf deiner Spielfeldseite und folge als Auflösung des Effekts dieser Karte seinem Kartentext, als ob du es selbst verwendet hättest.",
@@ -23122,7 +23122,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card, then declare 1 Monster Type; destroy all face-up monsters on the field with the declared Type.",
-    "ara": "ارمِ بطاقة 1 من يدك و أعلن عن نوع 1 للوحوش. دمّر كل الوحوش المكشوفة من النوع المُعلَن في الملعب.",
+    "ara": "ألقِ بطاقة 1 من يدك و أعلن عن نوع 1 للوحوش. دمّر كل الوحوش المكشوفة من النوع المُعلَن في الملعب.",
     "spa": "Descarta 1 carta de tu mano y declara 1 Tipo de Monstruo para destruir todos los monstruos boca arriba del Tipo declarado en el Campo.",
     "fra": "Défaussez 1 carte de votre main et déclarez 1 Type de monstre. Détruisez tous les monstres face recto du Type déclaré sur le Terrain.",
     "ger": "Wirf 1 Karte aus deiner Hand ab und nenne 1 Monstertyp, um alle offenen Monster des genannten Typs auf dem Spielfeld zu zerstören.",
@@ -23931,7 +23931,7 @@
    },
    "descriptions": {
     "eng": "Once per turn, you can either: Target 1 \"Decayed Commander\" you control; equip this card to that target, OR: Unequip this card and Special Summon it in Attack Position. While equipped by this effect, the equipped monster gains 500 ATK/DEF. If the equipped monster destroys an opponent's monster by battle: Discard 1 random card from their hand. (A monster can only be equipped with 1 Union monster at a time. If the equipped monster would be destroyed by battle, destroy this card instead.)",
-    "ara": "مرة كل دور، يمكنك إما: استهداف 1 \"القائد الفاسد\" تتحكم به؛ جهز هذه البطاقة لذلك الهدف، أو: عدم تجهيز هذه البطاقة واستدعها بشكل خاص في وضعية الهجوم. بينما مجهزة بهذا التأثير، يكسب الوحش المجهز 500 نقطة هجوم/دفاع. إذا دمر الوحش المجهز وحشا للخصم بالمعركة: ارمِ بطاقة 1 عشوائية من يده. (يمكن فقط تجهيز وحش بوحش تجهيز 1 في المرة. إذا سيدمر الوحش المجهز بالمعاركة، دمر هذه البطاقة بدلا من ذلك.)",
+    "ara": "مرة كل دور، يمكنك إما: استهداف 1 \"القائد الفاسد\" تتحكم به؛ جهز هذه البطاقة لذلك الهدف، أو: عدم تجهيز هذه البطاقة واستدعها بشكل خاص في وضعية الهجوم. بينما مجهزة بهذا التأثير، يكسب الوحش المجهز 500 نقطة هجوم/دفاع. إذا دمر الوحش المجهز وحشا للخصم بالمعركة: ألقِ بطاقة 1 عشوائية من يده. (يمكن فقط تجهيز وحش بوحش تجهيز 1 في المرة. إذا سيدمر الوحش المجهز بالمعاركة، دمر هذه البطاقة بدلا من ذلك.)",
     "spa": "Una vez por turno, puedes: selecciona 1 \"Comandante Putrefacto\" que controles; equipa esta carta a ese objetivo, O: desequipa esta carta e Invócala de Modo Especial en Posición de Ataque. Mientras esté equipada por este efecto, el monstruo equipado gana 500 ATK/DEF. Si el monstruo equipado destruye a un monstruo del adversario en batalla: descarta 1 carta al azar de su mano. (Un monstruo sólo puede ser equipado con 1 monstruo de Unión a la vez. Si el monstruo equipado fuera a ser destruido en batalla, destruye esta carta en su lugar).",
     "fra": "Une fois par tour, vous pouvez SOIT : ciblez 1 \"Commandant Décomposé\" que vous contrôlez ; équipez cette carte à la cible, SOIT : déséquipez cette carte et Invoquez-la Spécialement en Position d'Attaque. Tant qu'il est équipé par cet effet, le monstre équipé gagne 500 ATK/DEF. Si le monstre équipé détruit un monstre de l'adversaire au combat : défaussez-lui 1 carte au hasard. (Un monstre ne peut être équipé qu'avec 1 monstre Union à la fois. Si le monstre équipé va être détruit au combat, détruisez cette carte à la place.)",
     "ger": "Einmal pro Spielzug kannst du entweder: 1 „Zerfallener Anführer“ wählen, den du kontrollierst; rüste das gewählte Ziel mit dieser Karte aus ODER: Diese Karte ausklinken und als Spezialbeschwörung in die Angriffsposition beschwören. Solange ein Monster durch diesen Effekt ausgerüstet ist, erhält es 500 ATK/DEF. Falls das ausgerüstete Monster ein Monster eines Gegners durch Kampf zerstört: Wirf 1 zufällige Karte von seiner Hand ab. (Ein Monster kann nur mit 1 Union-Monster gleichzeitig ausgerüstet sein. Falls das ausgerüstete Monster durch Kampf zerstört würde, zerstöre stattdessen diese Karte.)",
@@ -24953,7 +24953,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card, then target 1 face-up monster on the field; banish that target.",
-    "ara": "ارمِ بطاقة 1، ثم استهدف وحش 1 مكشوف في الملعب؛ استبعد ذلك الهدف.",
+    "ara": "ألقِ بطاقة 1، ثم استهدف وحش 1 مكشوف في الملعب؛ استبعد ذلك الهدف.",
     "spa": "Descarta 1 carta, y después selecciona 1 monstruo boca arriba en el Campo; destierra ese objetivo.",
     "fra": "Défaussez 1 carte, puis ciblez 1 monstre face recto sur le Terrain ; bannissez la cible.",
     "ger": "Wirf eine Karte ab. Entferne 1 offenes Monster aus dem Spiel.",
@@ -27475,7 +27475,7 @@
    },
    "descriptions": {
     "eng": "Discard 1 card; for the rest of this turn, reduce the Levels of all monsters in your hand by 2 (even after they are Summoned).",
-    "ara": "ارمي بطاقة 1؛ حتى نهاية هذا الدور، قلل مستوى كل الوحوش في يدك بمقدار 2 (حتى بعد استدعائهم).",
+    "ara": "ألقِ بطاقة 1؛ حتى نهاية هذا الدور، قلل مستوى كل الوحوش في يدك بمقدار 2 (حتى بعد استدعائهم).",
     "spa": "Descarta 1 carta; por el resto de este turno, reduce en 2 los Niveles de todos los monstruos en tu mano (aun después de ser Invocados).",
     "fra": "Défaussez 1 carte ; le reste de ce tour, réduisez le Niveau de tous les monstres dans votre main de 2 (même après qu'ils ont été Invoqués).",
     "ger": "Wirf 1 Karte ab; verringere die Stufen aller Monster in deiner Hand für den Rest dieses Spielzugs um 2 (selbst nachdem sie beschworen wurden).",
@@ -27667,7 +27667,7 @@
    },
    "descriptions": {
     "eng": "Discard 2 cards from your hand. Negate the activation of a Spell Card and destroy it. Also, look at your opponent's hand and Deck and if you find any Spell Cards of the same name as the destroyed Spell Card, send all of them to the Graveyard.",
-    "ara": "ارمِ بطاقتين 2 من يدك. ألغِ تفعيل بطاقة سحر ودمرها. أيضًا، انظر إلى يد خصمك ومجموعته، وإذا وجدت أي بطاقات سحر بنفس اسم بطاقة السحر المدمَّرة، فأرسلهم إلى المقبرة.",
+    "ara": "ألقِ بطاقتين 2 من يدك. ألغِ تفعيل بطاقة سحر ودمرها. أيضًا، انظر إلى يد خصمك ومجموعته، وإذا وجدت أي بطاقات سحر بنفس اسم بطاقة السحر المدمَّرة، فأرسلهم إلى المقبرة.",
     "spa": "Descarta 2 cartas de tu mano para negar la activación de una Carta Mágica y destruirla. Además, comprueba la mano y el Deck de tu adversario y si encuentras cualquier Carta Mágica con el mismo nombre que la Carta Mágica destruida, mandalas todas al Cementerio.",
     "fra": "Défaussez 2 cartes de votre main. Annulez l'activation d'une Carte Magie et détruisez-la. De plus, regardez dans la main et le Deck de votre adversaire et si vous trouvez des Cartes Magie du même nom que la Carte Magie détruite envoyez-les toutes au Cimetière.",
     "ger": "Wirf 2 Karten aus deiner Hand ab, um die Aktivierung einer Zauberkarte zu annullieren und die Zauberkarte zu zerstören. Zusätzlich, durchsuche die Hand und das Deck deines Gegners und, wenn du Zauberkarten desselben Namens wie die zerstörte Zauberkarte findest, lege diese alle auf den Friedhof.",
@@ -28333,7 +28333,7 @@
    },
    "descriptions": {
     "eng": "If this card attacks a Defense Position monster, inflict piercing battle damage. If this card inflicts battle damage to your opponent: Make your opponent discard 1 random card.",
-    "ara": "إذا هاجمت هذه البطاقة وحشًا في وضعية الدفاع، فألحق ضرر معركة نافذاً لخصمك. إذا ألحقت هذه البطاقة ضررًا في المعركة لخصمك: اجعل خصمك يرمي بطاقة 1 عشوائيًا.",
+    "ara": "إذا هاجمت هذه البطاقة وحشًا في وضعية الدفاع، فألحق ضرر معركة نافذاً لخصمك. إذا ألحقت هذه البطاقة ضررًا في المعركة لخصمك: اجعل خصمك يلقي بطاقة 1 عشوائيًا.",
     "spa": "Si esta carta ataca un monstruo en Posición de Defensa, inflige daño de batalla de penetración. Si esta carta inflige daño de batalla a tu adversario: haz que tu adversario descarte 1 carta al azar.",
     "fra": "Si cette carte attaque un monstre en Position de Défense, infligez des dommages de combat perçants. Si cette carte inflige des dommages de combat à votre adversaire : faites défausser 1 carte au hasard à votre adversaire.",
     "ger": "Falls diese Karte ein Monster in Verteidigungsposition angreift, füge durchschlagenden Kampfschaden zu. Falls diese Karte deinem Gegner Kampfschaden zufügt: Lasse deinen Gegner 1 zufällige Karte abwerfen.",
@@ -29014,7 +29014,7 @@
    },
    "descriptions": {
     "eng": "When your opponent activates a Spell Card that would destroy a Spell/Trap(s) on the field: Discard 1 card; negate the activation, and if you do, destroy it, then you can destroy 1 face-up monster your opponent controls, and if you do that, inflict damage to your opponent equal to the destroyed monster's ATK on the field.",
-    "ara": "عندما يفعّل خصمك بطاقة سحر ستدمر بطاقة(ـات) سحر/ فخ في الملعب: ارمِ بطاقة 1؛  ألغِ التفعيل، وإذا فعلت، فدمرها، ثم يمكنك تدمير وحش 1 مكشوف يتحكم به خصمك، وإذا فعلت، فألحق بخصمك ضررًا مساويًا لهجوم الوحش المدمَّر في الملعب.",
+    "ara": "عندما يفعّل خصمك بطاقة سحر ستدمر بطاقة(ـات) سحر/ فخ في الملعب: ألقِ بطاقة 1؛  ألغِ التفعيل، وإذا فعلت، فدمرها، ثم يمكنك تدمير وحش 1 مكشوف يتحكم به خصمك، وإذا فعلت، فألحق بخصمك ضررًا مساويًا لهجوم الوحش المدمَّر في الملعب.",
     "spa": "Cuando tu adversario activa una Carta Mágica que fuera a destruir una o más Mágicas/Trampas en el Campo: descarta 1 carta; niega la activación y, si lo haces, destrúyela, y después puedes destruir 1 monstruo boca arriba que controle tu adversario y, si haces eso, inflige daño a tu adversario igual al ATK en el Campo del monstruo destruido.",
     "fra": "Lorsque votre adversaire active une Carte Magie qui va détruire un ou plusieurs Magies/Pièges sur le Terrain : défaussez 1 carte ; annulez l'activation, et si vous le faites, détruisez-la, puis vous pouvez détruire 1 monstre face recto contrôlé par votre adversaire, et si vous faites ça, infligez des dommages à votre adversaire égaux à l'ATK du monstre détruit sur le Terrain.",
     "ger": "Wenn dein Gegner eine Zauberkarte aktiviert, die eine/n oder mehr Zauber/Fallen auf dem Spielfeld zerstören würde: Wirf 1 Karte ab; annulliere die Aktivierung und falls du dies tust, zerstöre sie, dann kannst du 1 offenes Monster zerstören, das dein Gegner kontrolliert, und falls du das tust, füge deinem Gegner Schaden in Höhe der ATK des zerstörten Monsters auf dem Spielfeld zu.",
@@ -40445,7 +40445,7 @@
    "internal_id": 3256,
    "password": "58288218",
    "names": {"eng": "Masked HERO Furnace", "ara": "الفرن، البطل المقنّع", "spa": "Masked HERO Furnace", "fra": "Masked HERO Furnace", "ger": "Masked HERO Furnace", "ita": "Masked HERO Furnace", "jpn": "Masked HERO Furnace"},
-   "descriptions": {"eng": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "ara": "(1) يمكنك كشف هذه البطاقة في يدك؛ أضف 1 \"تغيير القناع\" أو \"الانصهار\" من مجموعتك إلى يدك، ثم ارم بطاقة 1. لا يمكنك الاستدعاء بشكل خاص من المجموعة الإضافية في الدور الذي فعّلت فيه هذا التأثير، باستثناء وحوش \"بطل\". (2) إذا اِستَدعَيتَ وحش(وحوش) دمج \"بطل\" ليس من عنصر النار (إلا خلال خطوة الضرر): فيمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك (إذا كانت هناك عند استدعاء الوحش) أو يدك (حتى إذا لم تكن هناك عند استدعاء الوحش)، لكن استبعدها عندما تغادر الملعب. يمكنك فقط استخدام كل تأثير لـ\"الفرن، البطل المقنّع\" مرة كل دور.", "spa": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "fra": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "ger": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "ita": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "jpn": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn."},
+   "descriptions": {"eng": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "ara": "(1) يمكنك كشف هذه البطاقة في يدك؛ أضف 1 \"تغيير القناع\" أو \"الانصهار\" من مجموعتك إلى يدك، ثم ألقِ بطاقة 1. لا يمكنك الاستدعاء بشكل خاص من المجموعة الإضافية في الدور الذي فعّلت فيه هذا التأثير، باستثناء وحوش \"بطل\". (2) إذا اِستَدعَيتَ وحش(وحوش) دمج \"بطل\" ليس من عنصر النار (إلا خلال خطوة الضرر): فيمكنك استدعاء هذه البطاقة بشكل خاص من مقبرتك (إذا كانت هناك عند استدعاء الوحش) أو يدك (حتى إذا لم تكن هناك عند استدعاء الوحش)، لكن استبعدها عندما تغادر الملعب. يمكنك فقط استخدام كل تأثير لـ\"الفرن، البطل المقنّع\" مرة كل دور.", "spa": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "fra": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "ger": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "ita": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn.", "jpn": "You can reveal this card in your hand; add 1 \"Mask Change\" or \"Polymerization\" from your Deck to your hand, then discard 1 card. You cannot Special Summon from the Extra Deck the turn you activate this effect, except \"HERO\" monsters. If you Special Summon a non-FIRE \"HERO\" Fusion Monster(s) (except during the Damage Step): You can Special Summon this card from your GY (if it was there when the Summon resolved), or hand (even if not), but banish it when it leaves the field. You can only use each effect of \"Masked HERO Furnace\" once per turn."},
    "atk": 2200,
    "defense": 1000,
    "level": 7,
@@ -42970,7 +42970,7 @@
   },
   "descriptions": {
    "eng": "Discard 1 card, then target 1 face-up monster you control that has a Level; send it to the Graveyard, also, after that, if it left the field by this effect, Special Summon from your Extra Deck, 1 \"Masked HERO\" monster with the same Attribute, but a higher Level than, the Attribute/Level the monster had when it was on the field (its original Attribute/Level, if face-down. This Special Summon is treated as a Special Summon with \"Mask Change\"). You can only activate 1 \"Mask Change II\" per turn.",
-   "ara": "ارمِ بطاقة 1، ثمّ استهدف وحش 1 مكشوف يملك مستوى تتحكم به؛ أرسله إلى المقبرة، أيضا، بعد ذلك، إذا غادر الملعب عبر هذا التأثير، استدعِ وحش 1 \"البطل المقنّع\" بشكل خاص من مجموعتك الإضافية بنفس العنصر، لكن بمستوى أعلى من، العنصر/المستوى الذي كان يمتلكه عندما كان على الملعب (عنصره/مستواه الأصلي، إذا كان محجوبا. يُعامَل هذا الاستدعاء الخاص كاستدعاء خاص عبر \"تغيير القناع\"). يمكنك فقط تفعيل 1 \"تغيير القناع  II\" كل دور."
+   "ara": "ألقِ بطاقة 1، ثمّ استهدف وحش 1 مكشوف يملك مستوى تتحكم به؛ أرسله إلى المقبرة، أيضا، بعد ذلك، إذا غادر الملعب عبر هذا التأثير، استدعِ وحش 1 \"البطل المقنّع\" بشكل خاص من مجموعتك الإضافية بنفس العنصر، لكن بمستوى أعلى من، العنصر/المستوى الذي كان يمتلكه عندما كان على الملعب (عنصره/مستواه الأصلي، إذا كان محجوبا. يُعامَل هذا الاستدعاء الخاص كاستدعاء خاص عبر \"تغيير القناع\"). يمكنك فقط تفعيل 1 \"تغيير القناع  II\" كل دور."
   },
   "games": [
    "yugi",
