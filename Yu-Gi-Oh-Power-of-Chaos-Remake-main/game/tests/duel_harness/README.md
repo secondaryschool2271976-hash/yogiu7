@@ -650,3 +650,17 @@ were shape 3 and shape 4, and both warnings were printed in the log the whole ti
 - **The st_native `activate` step does not run the custom resolve.** The card leaves the S/T zone and nothing
   else happens. The act-kind route (`kind: "activate"` + `ctx`) is the one that measures an effect.
 - **Races are indices 1..20**, per `custom_duel_ops.gd:4976`, not the printed game's bitmask.
+
+## qp7_setup_clear.json - the setup-clear test, both directions
+
+Seven cells (sweep S/T 2520, 2571, 2717, 2868, 2901, 2984, 3112), per-cell `clear_engine_dialog` keys stripped, so
+each cell's only prompt is the setup's own opening-phase response message (type 1, msg 204).
+
+- On a harness carrying the setup clear (`4eeab60f`, `5d37d639`): 7 of 7 GREEN, 28 asserts, every cell
+  `setup_clears+1`, 7 cleared lines.
+- On a harness without it (`a8315e4e`): 7 of 7 RED, same 28 asserts, each cell `PROMPT LEFT OPEN` on the msg 204
+  dialog.
+
+Both directions are the test. A run of this file that is green on a harness without the clear means the clear has
+leaked somewhere it should not, and a run that is red on a harness with it means the clear has stopped working.
+Green here means the Set landed and survived a turn change; it says nothing about activation.
