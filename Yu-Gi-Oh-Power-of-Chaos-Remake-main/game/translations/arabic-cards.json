@@ -848,6 +848,10 @@
       "name": "أميرة تسوروجي",
       "description": "انقلاب (FLIP): تُلحق 500 نقطة ضرر بنقاط حياة خصمك مقابل كل بطاقة سحر وفخ في ملعب خصمك."
     },
+    "267": {
+      "english_name": "Sectarian of Secrets",
+      "name": "عابد الأسرار"
+    },
     "268": {
       "password": "50259460",
       "english_name": "Versago the Destroyer",
@@ -2326,6 +2330,10 @@
       "name": "قسم السلحفاة",
       "description": "تُستخدم هذه البطاقة لاستدعاء «سلحفاة السلطعون» استدعاء طقوس. يجب أن تضحي بوحوش من يدك أو ملعبك يساوي مجموع مستوياتها 8 أو أكثر."
     },
+    "693": {
+      "english_name": "Resurrection of Chakra",
+      "name": "إحياء تشاكرا"
+    },
     "698": {
       "password": "ffffffff",
       "english_name": "Revival of Dokurorider",
@@ -3760,6 +3768,14 @@
       "official_english_description": "Target 1 \"Summoned Skull\", or 1 Thunder monster, in your Monster Zone; destroy all monsters your opponent controls with DEF less than or equal to the ATK of that monster. You cannot conduct your Battle Phase the turn you activate this card.",
       "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=27827272"
     },
+    "1250": {
+      "english_name": "Swift Gaia the Fierce Knight",
+      "name": "غايا الفارس الشرس الرشيق"
+    },
+    "1251": {
+      "english_name": "Obnoxious Celtic Guard",
+      "name": "السيف الحارس العنيد"
+    },
     "1253": {
       "password": "79853073",
       "english_name": "Kinetic Soldier",
@@ -3787,6 +3803,14 @@
       "description": "انقلاب (FLIP): يرمي كل لاعب بطاقة واحدة من يده. إذا دُمّر هذا الوحش في معركة، يفقد الوحش الذي دمّره 500 نقطة هجوم ودفاع.",
       "official_english_description": "FLIP: Each player discards 1 card.\nIf this card is destroyed by battle: The monster that destroyed it loses 500 ATK and DEF.",
       "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=39180960"
+    },
+    "1257": {
+      "english_name": "Masked Beast Des Gardius",
+      "name": "الوحش المقنع ديس غارديوس"
+    },
+    "1258": {
+      "english_name": "The Mask of Remnants",
+      "name": "قناع الرُفات"
     },
     "1301": {
       "password": "37580756",
@@ -4781,6 +4805,26 @@
       "description": "استدعِ 4 «رموز خراف» (أرض/وحش/المستوى 1/هجوم 0/دفاع 0) في وضع الدفاع في ملعبك (لا يمكن التضحية بها لاستدعاء بالتضحية). لا يمكنك استدعاء أي وحش آخر في الدور الذي تُفعّل فيه هذه البطاقة، لكن يمكنك وضع وحش بشكل محجوب.",
       "official_english_description": "Special Summon 4 \"Sheep Tokens\" (Beast/EARTH/Level 1/ATK 0/DEF 0) in Defense Position. They cannot be Tributed for a Tribute Summon. You cannot Summon other monsters the turn you activate this card (but you can Normal Set).",
       "description_source_url": "https://db.ygoprodeck.com/api/v7/cardinfo.php?id=73915051"
+    },
+    "1903": {
+      "english_name": "Glory of the King's Hand",
+      "name": "مجد يد الملك"
+    },
+    "1920": {
+      "english_name": "Insect Monster Token",
+      "name": "رمز وحش الحشرات"
+    },
+    "1921": {
+      "english_name": "Kuriboh Token",
+      "name": "رمز كوريبوه"
+    },
+    "1922": {
+      "english_name": "Sheep Token",
+      "name": "رمز خروف"
+    },
+    "1923": {
+      "english_name": "Slime Token",
+      "name": "رمز سلايم"
     },
     "2000": {
       "password": "80906030",
@@ -10941,6 +10985,30 @@
       "english_name": "Meteor B. Dragon",
       "name": "تنين النيزك الأسود",
       "description": "\"التنين الأسود أحمر العينين\"+\"التنين النيزك\""
+    },
+    "3653": {
+      "english_name": "Evil HERO Inferno Wing",
+      "name": "جناح بطل الشر الناري"
+    },
+    "3654": {
+      "english_name": "Evil HERO Malicious Edge",
+      "name": "بطل الشر ذو النصل الخبيث"
+    },
+    "3657": {
+      "english_name": "Heroic Challenger - Spartan",
+      "name": "المتحدي البطولي - الاسبرطي"
+    },
+    "3659": {
+      "english_name": "Heroic Chance",
+      "name": "الفرصة البطولية"
+    },
+    "3660": {
+      "english_name": "Masked HERO Goka",
+      "name": "غوكا، البطل المقنّع"
+    },
+    "3662": {
+      "english_name": "Vision HERO Adoration",
+      "name": "العشق، بطل الرؤية"
     }
   }
 }
