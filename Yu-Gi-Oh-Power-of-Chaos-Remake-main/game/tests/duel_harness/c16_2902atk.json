@@ -51,7 +51,8 @@
    "ui_rows": [
     0,
     0
-   ]
+   ],
+   "allow_st_zone_monster": true
   },
   {
    "name": "c16_2902_ctrl_host_base_atk_no_union",
@@ -124,7 +125,8 @@
    "ui_rows": [
     0,
     0
-   ]
+   ],
+   "allow_st_zone_monster": true
   }
  ]
 }

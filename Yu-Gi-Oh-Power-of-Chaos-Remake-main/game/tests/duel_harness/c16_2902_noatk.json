@@ -45,7 +45,8 @@
     "p0.field.1": 0,
     "p0.atk.0": 2700,
     "p0.atk.1": 0
-   }
+   },
+   "allow_st_zone_monster": true
   }
  ]
 }
