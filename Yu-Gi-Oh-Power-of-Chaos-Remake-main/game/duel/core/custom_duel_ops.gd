@@ -31,6 +31,24 @@ const FORBIDDEN_ONE_IDS := [0x10, 0x11, 0x12, 0x13, 0x14]
 ## pool. ELEMENTAL_HERO_IDS must stay a subset of this list.
 const HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2646, 3108, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251, 3256, 3257, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3612, 3622, 3653, 3654, 3660, 3662, 3666, 3685, 3686, 3694, 3625, 3613]
 const ELEMENTAL_HERO_IDS := [2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 3145, 3146, 3147, 3148, 3149, 3150, 3151, 3152, 3153, 3154, 3157, 3158, 3159, 3166, 3174, 3175, 3260, 3261, 3262, 3263, 3264, 3265, 3266, 3267, 3268, 3269, 3270, 3271, 3272, 3273, 3182, 3183, 3184, 3187, 3188, 3200, 3201, 3202, 3203, 3204, 3205, 3206, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3235, 3250, 3251]
+## "Masked HERO" monsters in the pool, read off assets/cards/extra_cards.json (names.eng starts with "Masked
+## HERO"): 3249 Dusk Crow, 3256 Furnace, 3625 Dian, 3660 Goka, 3685 Divine Wind, 3686 Vapor. A generic "HERO" clause
+## reads this list together with HERO_IDS through is_hero_name below. HERO_IDS is not a pure name list - the
+## "elemental hero" lookup reads it too - so a Masked HERO added there would be offered to Elemental HERO searches
+## (3256 is already in HERO_IDS and is already offered there: a separate pre-existing leak this lane does not touch).
+## name_matches("masked hero") would answer the same through its printed-name fallback (CardDB name, lowercased); the
+## ID list is used so the clause does not depend on a DB lookup for a pool row.
+const MASKED_HERO_IDS := [3249, 3256, 3625, 3660, 3685, 3686]
+
+
+## True for a monster whose printed name contains "HERO": every HERO_IDS entry plus the Masked HERO rows.
+static func is_hero_name(duel, idx: int) -> bool:
+	if not is_monster(duel, idx):
+		return false
+	var cid := raw_id(duel, idx)
+	return cid in HERO_IDS or cid in MASKED_HERO_IDS
+
+
 const GRAVEKEEPER_IDS := [2820, 2822, 2823, 2826, 2848, 2855, 2857, 2890, 2891]
 const AMAZONESS_IDS := [2907, 2940, 2945, 2955, 2968, 2972, 2981]
 const SACRED_BEAST_IDS := [2513, 2514, 2525, 2577, 2589, 2594, 2595, 2624, 2677]

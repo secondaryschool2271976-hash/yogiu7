@@ -82,6 +82,15 @@ const IDS: Array[int] = [
 	3653, 3657, 3660,
 	3662,
 	3239,
+	# 2026-12-08: 3249 Masked HERO Dusk Crow has a hand Special Summon (clause 1) and a summon trigger (clause 2).
+	# Without this entry handles() is false, the router never asks can_special_summon, and clause 2 is unreachable
+	# from the card's own summon. Measured: hero19_3249.json cells 1 and 3 read can_special_summon false and no add
+	# with the handler already in place and only this list missing the id.
+	3249,
+	# 2026-12-08: 3258 Destiny HERO - Dangerous has a field ignition (discard 1 -> send a "Destiny HERO" from hand or
+	# Deck to the GY -> +200 ATK per Destiny HERO in the GY), so it needs an IDS entry or handles() is false and the
+	# router never asks can_activate/resolve for it (the trap the notes above record for 3249).
+	3258,
 	3229]
 
 const FLIP_DOWN_CYCLE_IDS := [2811, 2812, 2814, 2833, 2835, 2839, 2841, 2864, 2874, 3089, 3259]
@@ -475,6 +484,26 @@ static func _assault_side_monsters(duel, p: int) -> int:
 	return n
 
 
+## Heroic Challenger - Clasp Sword (3238) has ONE printed clause and it is dependent, so it is named here and left
+## unimplemented: "When this card is Special Summoned by the effect of a "Heroic Challenger" monster: You can add 1
+## "Heroic Challenger" monster from your Deck to your hand." The tree records nothing about WHICH effect summoned a
+## monster: a zone-gain hook sees the card arrive but not the effect that put it there, so the trigger cannot tell a
+## "Heroic Challenger" summon from any other Special Summon. Landing it needs summon provenance (the shape proposed:
+## write zflags["summoned_by"] from state["resolving_card"] at the zone-gain point, and clear resolving_card where
+## custom_card_effects.gd resets effect_source_p). No cell claims this clause, and the row's index/art are unaffected:
+## the card is in the pool with no effect, which is the honest state until the provenance field exists.
+## Independently measurable but NOT built here, because the whole clause hangs on that trigger.
+
+## Masked HERO Dusk Crow (3249) clause 1 cost: a "HERO" monster in the GY to banish.
+static func _dusk_crow_gy(duel, p: int) -> int:
+	var n := 0
+	for i in CustomDuelOps.pile_count(duel, p & 1, CustomDuelOps.LOC_GRAVE):
+		var idx: int = CustomDuelOps.pile_idx(duel, p & 1, CustomDuelOps.LOC_GRAVE, i)
+		if CustomDuelOps.is_hero_name(duel, idx):
+			n += 1
+	return n
+
+
 static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> bool:
 	p &= 1
 	if cid == 3625:
@@ -557,6 +586,9 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			return loc == CustomDuelOps.LOC_HAND \
 				and _assault_side_monsters(duel, 1 - p) >= 1 and _assault_side_monsters(duel, p) == 0 \
 				and CustomDuelOps.can_hopt(duel, p, 3229)
+		3249: # Masked HERO Dusk Crow: from the hand by banishing 1 "HERO" monster from the GY
+			return loc == CustomDuelOps.LOC_HAND and _dusk_crow_gy(duel, p) >= 1 \
+				and CustomDuelOps.can_hopt(duel, p, 3249)
 		3028: # Guardian Grarl: only card in hand
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) == 1
 		3085: # Fenrir: banish 2 WATER monsters from GY
@@ -598,6 +630,18 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 			if ah_z >= 0:
 				on_summon_or_flip(duel, p, ah_z, cid, "special")
 			return ah_z
+		3249: # Masked HERO Dusk Crow: the banish is the cost, so the summon runs inside the pick's callback and
+			# this returns -1 while the window is open (the 3133 shape). With no local player the scored pick is used.
+			var dc_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_hero_name(d, idx)
+			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dc_pred, true) >= 0:
+				CustomDuelOps.choose_pile_then(duel, p, CustomDuelOps.LOC_GRAVE, dc_pred, true, func(dc_i: int) -> void:
+					if dc_i >= 0:
+						CustomDuelOps.move_pile_card(duel, p, CustomDuelOps.LOC_GRAVE, dc_i, p, CustomDuelOps.LOC_BANISH)
+						CustomDuelOps.mark_hopt(duel, p, 3249)
+						var dc_z: int = CustomDuelOps.special_summon_from_pile(duel, p, loc, slot, p, true, false)
+						if dc_z >= 0:
+							on_summon_or_flip(duel, p, dc_z, cid, "special"))
+			return -1
 		2833:
 			var dz = CustomDuelOps.find_zone_of_id(duel, p, 2884, true)
 			CustomDuelOps.tribute_zone(duel, p, dz)
@@ -724,6 +768,12 @@ static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictiona
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not CustomDuelOps.choose_zone(duel, p, func(d, pl, zz, _idx): return pl == opp and zz < 5 and CustomDuelOps.is_face_up(d, pl, zz) and CustomDuelOps.is_atk_pos(d, pl, zz), true, true).is_empty()
 	if cid == 3205 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Wild Wingman: discard 1 -> destroy 1 Spell/Trap on the field
 		return CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 and not _field_st_zones(duel).is_empty()
+	if cid == 3258 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Destiny HERO - Dangerous: discard 1 -> send 1 "Destiny HERO" monster from the hand or Deck to the GY
+		# The printed clause is a (Quick Effect). This engine's custom lane has no quick-effect window, so the card is
+		# offered as a Main-Phase ignition like the rest of this file; the Quick timing is a named gap, not measured.
+		var dg_can := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "destiny hero")
+		return CustomDuelOps.can_opt(duel, p, cid, z) and CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_HAND) > 0 \
+			and (CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, dg_can, true) >= 0 or CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, dg_can, true) >= 0)
 	if cid == 3210 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Glow Neos: Main Phase 1 only, target 1 face-up card the opponent controls
 		return CustomDuelOps.phase(duel) == 2 and CustomDuelOps.can_opt(duel, p, cid, z) and not _faceup_cards_of(duel, opp).is_empty()
 	if cid == 3222 and loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5 and CustomDuelOps.is_face_up(duel, p, z): # Elemental HERO Aqua Neos: once per turn, discard 1 -> destroy 1 random card in the opponent's hand
@@ -940,6 +990,27 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 			CustomDuelOps.choose_zone_then(duel, p, func(d, pl, zz, _idx) -> bool:
 				return zz >= 5 and zz <= 10 and CustomDuelOps.zone_idx(d, pl, zz) != 0,
 				false, true, func(pk: Dictionary) -> void: CustomDuelOps.destroy_zone(duel, int(pk["p"]), int(pk["z"]))))
+		return
+	if cid == 3258 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Destiny HERO - Dangerous: discard 1 -> send 1 "Destiny HERO" from the hand or Deck to the GY, then +200 ATK per Destiny HERO in the GY
+		CustomDuelOps.mark_opt(duel, p, cid, z)
+		var dg_pred := func(d, idx, _s) -> bool: return CustomDuelOps.name_matches(d, idx, "destiny hero")
+		CustomDuelOps.discard_cost(duel, p, func() -> void:
+			# The send reads the hand AFTER the discard (a discarded Destiny HERO is a legal target), then the Deck.
+			var dg_loc: int = CustomDuelOps.LOC_HAND
+			if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_HAND, dg_pred, true) < 0:
+				dg_loc = CustomDuelOps.LOC_DECK
+			CustomDuelOps.choose_pile_then(duel, p, dg_loc, dg_pred, true, func(dg_i: int) -> void:
+				if dg_i < 0:
+					return
+				CustomDuelOps.move_pile_card(duel, p, dg_loc, dg_i, p, CustomDuelOps.LOC_GRAVE)
+				if dg_loc == CustomDuelOps.LOC_DECK:
+					CustomDuelOps.shuffle_deck(duel, p)
+				var dg_n: int = 0
+				for dg_gi in CustomDuelOps.pile_count(duel, p, CustomDuelOps.LOC_GRAVE):
+					if CustomDuelOps.name_matches(duel, CustomDuelOps.pile_idx(duel, p, CustomDuelOps.LOC_GRAVE, dg_gi), "destiny hero"):
+						dg_n += 1
+				# The amount is fixed when the effect resolves, the way the printed text reads, and it expires with the turn.
+				CustomDuelOps.state(duel).get_or_add("dangerous_eot", {})[str(p)] = {"turn": CustomDuelOps.turn_number(duel), "delta": 200 * dg_n}))
 		return
 	if cid == 3210 and loc == CustomDuelOps.LOC_FIELD_MONSTER: # Elemental HERO Glow Neos
 		CustomDuelOps.mark_opt(duel, p, cid, z)
@@ -1440,6 +1511,22 @@ static func on_summon_or_flip(duel, p: int, z: int, cid: int, kind: String) -> v
 					if ms_i >= 0:
 						CustomDuelOps.add_from_pile_to_hand(duel, p, CustomDuelOps.LOC_DECK, ms_i)
 						CustomDuelOps.shuffle_deck(duel, p)))
+	if cid == 3249 and (kind == "normal" or kind == "special") and CustomDuelOps.can_hopt(duel, p, 3249):
+		# Masked HERO Dusk Crow clause 2: "add 1 "Masked HERO" monster from your Deck or GY to your hand, except
+		# "Masked HERO Dusk Crow"". Deck first, then GY, the same shape 3154 Woodsman uses for "Deck or GY"; the
+		# pick inside the pile is the player's through the list window.
+		var dc_add_pred := func(d, idx, _s) -> bool: return CustomDuelOps.is_monster(d, idx) and CustomDuelOps.raw_id(d, idx) != 3249 and CustomDuelOps.raw_id(d, idx) in CustomDuelOps.MASKED_HERO_IDS
+		var dc_loc: int = CustomDuelOps.LOC_DECK
+		if CustomDuelOps.choose_pile_card(duel, p, CustomDuelOps.LOC_DECK, dc_add_pred, true) < 0:
+			dc_loc = CustomDuelOps.LOC_GRAVE
+		if CustomDuelOps.choose_pile_card(duel, p, dc_loc, dc_add_pred, true) >= 0:
+			CustomDuelOps.optional_effect(duel, p, 3249, func() -> void:
+				CustomDuelOps.mark_hopt(duel, p, 3249)
+				CustomDuelOps.choose_pile_then(duel, p, dc_loc, dc_add_pred, true, func(dc_j: int) -> void:
+					if dc_j >= 0:
+						CustomDuelOps.add_from_pile_to_hand(duel, p, dc_loc, dc_j)
+						if dc_loc == CustomDuelOps.LOC_DECK:
+							CustomDuelOps.shuffle_deck(duel, p)))
 	if cid == 3257 and (kind == "normal" or kind == "special" or kind == "tribute") and CustomDuelOps.can_hopt(duel, p, 3257):
 		# Vision HERO Gravito, clause 1 only: "If this card is Normal or Special Summoned: You can target 1 of your
 		# banished "HERO" monsters; add it to your hand."
@@ -3473,6 +3560,13 @@ static func modify_continuous(duel, p: int, z: int, cid: int, out: Dictionary) -
 	p &= 1
 	if CustomDuelOps.is_skill_drain_active(duel) or bool(CustomDuelOps.zflags(duel, p, z).get("negated", false)):
 		return
+	# Destiny HERO - Dangerous (3258): "Destiny HERO monsters you control gain 200 ATK for each Destiny HERO monster in
+	# your GY until the end of this turn." The boost reaches every Destiny HERO on that side, not only the card that
+	# resolved it, so it is keyed on the printed name and read here for every monster, not through a match arm on 3258.
+	var dg_eot: Dictionary = CustomDuelOps.state(duel).get("dangerous_eot", {})
+	if dg_eot.has(str(p)) and int(dg_eot[str(p)].get("turn", -1)) == CustomDuelOps.turn_number(duel) \
+			and CustomDuelOps.name_matches(duel, CustomDuelOps.zone_idx(duel, p, z), "destiny hero"):
+		out["atk_delta"] = int(out.get("atk_delta", 0)) + int(dg_eot[str(p)].get("delta", 0))
 	var opp = 1 - p
 	match cid:
 		3183: # Wake Up Your Elemental HERO: "Gains 300 ATK for each material used for its Summon."

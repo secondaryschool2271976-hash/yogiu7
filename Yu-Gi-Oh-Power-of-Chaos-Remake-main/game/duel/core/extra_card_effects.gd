@@ -21,6 +21,7 @@ const EXTRA_FUSION_RECIPES := {
 	2545: [34, 808], # Dark Paladin (Dark Magician + Buster Blader)
 	2552: [3129, 379], # Dragon Master Knight (Black Luster Soldier + Blue-Eyes Ultimate Dragon)
 	3233: [SPEC_YUBEL, SPEC_EFFECT], # Yubel - The Loving Defender Forever: "1 Yubel monster + 1+ Effect Monsters on the field"
+	3258: [SPEC_DESTINY_HERO, SPEC_DARK_EFFECT], # Destiny HERO - Dangerous: 1 "Destiny HERO" monster + 1 DARK Effect Monster
 	# - the engine fixes the material count before the player selects (duel_port_k _k_fusion_swap_material), so the
 	# MINIMUM recipe ships: exactly two materials. The card's own text allows more and the burn reads the real count.
 	3220: [2561, 9040], # Elemental HERO Shining Neos Wingman (c56733747): "Elemental HERO Neos" + 1 "Wingman" Fusion Monster
@@ -114,6 +115,15 @@ const SPEC_LV4_EFFECT := 9045
 const SPEC_NEOS := 9041
 const SPEC_NEOSPACIAN := 9042
 const SPEC_NEOS_POOL := 9046
+## 9048 = any "Destiny HERO" monster; 9049 = any DARK Effect Monster (attribute 2, and the tree's own effect-monster
+## flag, so a Fusion Monster whose flag reads 2 is not offered as a "DARK Effect Monster" - the same convention
+## is_effect_monster uses everywhere).
+const SPEC_DESTINY_HERO := 9048
+const SPEC_DARK_EFFECT := 9049
+## "Destiny HERO" monsters in the pool, read off extra_cards.json (names.eng starts with "Destiny HERO"): 3209
+## Dreadnought Servant, 3258 Dangerous, 3613 Drilldark, 3622 Malicious, 3683 Plasma, 3687 Dreadnought Master, 3688
+## Dusktopia, 3689 Defender, 3694 Dread Servant.
+const DESTINY_HERO_IDS := [3209, 3258, 3613, 3622, 3683, 3687, 3688, 3689, 3694]
 const NEOS_IDS := [2561, 2562, 3212, 3227]
 const NEOSPACIAN_IDS := [3240, 3241, 3242, 3243, 3244, 3245, 3246]
 
@@ -159,6 +169,10 @@ static func spec_match(cards, ix: int, spec: int, on_field: bool, first_ix: int)
 		return 1 if raw_id in NEOSPACIAN_IDS else 0
 	if spec == SPEC_NEOS_POOL:
 		return 1 if raw_id in NEOS_IDS or raw_id in NEOSPACIAN_IDS or raw_id in HERO_IDS else 0
+	if spec == SPEC_DESTINY_HERO:
+		return 1 if raw_id in DESTINY_HERO_IDS else 0
+	if spec == SPEC_DARK_EFFECT:
+		return 1 if ((prop >> 29) & 7) == 2 and ((prop >> 18) & 3) == 1 else 0
 	if spec == SPEC_WARRIOR:
 		return 1 if ((prop >> 20) & 0x1f) == 15 else 0
 	if spec == SPEC_HERO or spec == SPEC_HERO_DIFF_ATTR:
