@@ -23,13 +23,45 @@ GODOT_VERSION = "4.7.2"
 # failing on them. Anything else outside the allowlist is still an error.
 PRIVATE_PREFIXES = ("game/tests/", "game/tools/", "tools/tests/")
 
+# Tracked but deliberately not published, classified one path at a time. This is a hygiene
+# guard over "tracked but unclassified", not a leak guard: prepare_public.allowed() decides
+# what enters the snapshot, and every path below is already outside it, so none of these has
+# ever been in a published build. Naming them here stops the audit from confusing "nobody has
+# classified this" with "this is forbidden", which is what blocked the launcher build on
+# 2026-12-08 while the PC artifacts sat on the Dec 6 tree.
+# Do not add anything to this list to unblock a build without answering one question first:
+# does the shipped game read this file at runtime? If it does, it belongs in allowed(), not here.
+DEV_ONLY = (
+    # Internal notes and rig records. No game or launcher code reads docs/.
+    "docs/PRE_CUT_CHECKLIST.md",
+    "docs/rig-notes/2026-12-07-hero-fusion-effects.md",
+    "docs/update-feed-cut.md",
+    # Build-time scripts. They run on a developer machine or a runner, never in the game.
+    "tools/publish_update_feed.py",
+    "tools/scene_load_gate.py",
+    "tools/version_source_check.py",
+    # A note sitting inside an asset directory that does ship. Nothing reads it.
+    "game/assets/cards/README.md",
+    # Read only by tools/publish_update_feed.py, as a --notes-file argument. The launcher and
+    # the game never open it.
+    "update_notes.txt",
+    # Scripted-duel fixtures. game/scenes/duel/duel_scenario.gd does have a reader for
+    # res://scenarios/, and a normal duel never activates it, but note the trap: the bundle
+    # ships no scenarios at all, so a future scenario feature will look like it works in the
+    # editor and be empty in a build.
+    "game/scenarios/route_fgate_two.json",
+    "game/scenarios/route_poly_field.json",
+    "game/scenarios/route_poly_hand.json",
+    "game/scenarios/route_poly_missing.json",
+)
+
 
 def audit() -> None:
     raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
     names = [name for name in raw.decode().split("\0") if name and
              name not in {".gitignore", "PUBLICATION_MANIFEST.json"} and
              not name.endswith(".import") and not name.endswith(".uid")]
-    private = [name for name in names if name.startswith(PRIVATE_PREFIXES)]
+    private = [name for name in names if name.startswith(PRIVATE_PREFIXES) or name in DEV_ONLY]
     unexpected = [name for name in names if name not in private and not allowed(Path(name))]
     if unexpected:
         raise ValueError("El repositorio contiene archivos fuera de la política pública: " + ", ".join(unexpected[:20]))
