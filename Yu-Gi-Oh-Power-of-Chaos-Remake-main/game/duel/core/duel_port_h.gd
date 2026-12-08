@@ -323,6 +323,11 @@ func f5533d0(e: int, other: int, hand: int) -> int:
 	var reason := m.u16(e + 2) >> 10
 	var a := 0xa1195c + (m.u8(e + 6) & 1) * 0xd54 + m.u8(e + 7) * 0x94
 	if reason > 30 and reason < 34 and (m.u32(a) & 0xfff):
+		# 1028 "your opponent summons": e+6 low bit is the summoning side, e+2 low bit
+		# the responding card's controller. A summon by the controller itself is not a
+		# legal response for this row; the printed text restricts it to the opponent.
+		if (m.u8(e + 6) & 1) == (m.u16(e + 2) & 1):
+			return 0
 		return 1
 	return int(_h_chain_card_valid(other) and ctype(m.u16(other)) >= 21 and s16(effect_card_id(m.u16(other))) != 0x603)
 
