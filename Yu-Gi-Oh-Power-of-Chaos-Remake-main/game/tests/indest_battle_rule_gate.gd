@@ -54,7 +54,7 @@ func _ready() -> void:
 	_rule(duel)
 	_stamp(duel)
 	_wiring()
-	_agreement_3148()
+	_one_rule_3148()
 
 	print("gate: %d cases, %d failures" % [_cases, _failures])
 	if _failures == 0:
@@ -133,39 +133,27 @@ func _wiring() -> void:
 	_expect("custom_card_effects reads the raw key nowhere", ce.contains("get(\"indest_battle\""), false)
 
 
-## The Phoenix Enforcer (3148) rule is stated twice: as a clause inside battle_indestructible, and as the flag the
-## enforce pass stamps. destroy_zone's by_battle branch now goes through the clause, so the two statements have to say
-## the same thing. This pins all four parts of the agreement:
-##   1. the clause text in the core,
-##   2. that battle_indestructible returns it,
-##   3. that the enforce pass's stamp uses the same skill-drain test (`sd`),
-##   4. that the loop that stamps it skips face-down monsters, which is the clause's is_face_up condition.
-## What the pin cannot catch: both statements being changed together in one edit, or the loop's face-up skip moving to
-## a form this search does not recognise. It catches one side drifting, a clause or a stamp disappearing, and a third
-## copy of the rule appearing in the two files it reads.
-func _agreement_3148() -> void:
+## The Phoenix Enforcer (3148) rule was stated twice: as a clause inside battle_indestructible, and as the value the
+## enforce pass stamps for the net. Both now call phoenix_enforcer_protected(), so there is one rule and two call
+## sites. The first six cases are what makes that true; the last two are the older pin, kept because a redundant check
+## that still fails when one side drifts is worth its lines.
+func _one_rule_3148() -> void:
 	var core := _read(CORE)
 	var m2 := _read(MONSTERS2)
 	if core == "" or m2 == "":
 		return
-	_expect("3148 clause: the core states zone_id/is_face_up/not skill drain",
-		core.contains("zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)"), true)
-	_expect("3148 clause: battle_indestructible returns it", _body(core, "static func battle_indestructible(").contains("return zone_id(duel, p, z) == 3148"), true)
-	_expect("3148 stamp: the enforce pass uses the same skill-drain test", m2.contains("var sd = CustomDuelOps.is_skill_drain_active(duel)"), true)
-	_expect("3148 stamp: the enforce loop skips face-down monsters", m2.contains("not CustomDuelOps.is_face_up(duel, pl, z)"), true)
-	_expect("3148 stamp: the flag is written as not sd", _line_after(m2, "if cid == 3148:").contains("[\"indest_battle\"] = not sd"), true)
-
-
-func _line_after(src: String, needle: String) -> String:
-	var lines := src.split("\n")
-	for i in lines.size():
-		if not lines[i].contains(needle):
-			continue
-		for j in range(i + 1, lines.size()):
-			if lines[j].strip_edges() != "":
-				return lines[j]
-		return ""
-	return ""
+	_expect("3148: the rule is written once in the core",
+		core.contains("return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)"), true)
+	_expect("3148: the core does not state it a second time", core.count("== 3148") == 1, true)
+	_expect("3148: battle_indestructible's clause calls the predicate",
+		_body(core, "static func battle_indestructible(").contains("return phoenix_enforcer_protected(duel, p, z)"), true)
+	var enf := _body(m2, "static func on_continuous_enforce(")
+	_expect("3148: the enforce pass stamps from the same predicate",
+		enf.contains("[\"indest_battle\"] = CustomDuelOps.phoenix_enforcer_protected(duel, pl, z)"), true)
+	_expect("3148: the enforce pass keeps no second copy of the rule", enf.count("== 3148") == 1, true)
+	_expect("3148: the predicate has exactly two call sites", core.count("phoenix_enforcer_protected(") == 2 and m2.count("phoenix_enforcer_protected(") == 1, true)
+	_expect("3148: the enforce pass still uses the same skill-drain test", m2.contains("var sd = CustomDuelOps.is_skill_drain_active(duel)"), true)
+	_expect("3148: the enforce loop still skips face-down monsters", m2.contains("not CustomDuelOps.is_face_up(duel, pl, z)"), true)
 
 
 func _read(path: String) -> String:

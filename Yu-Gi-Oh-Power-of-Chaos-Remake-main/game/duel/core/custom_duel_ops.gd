@@ -2209,6 +2209,14 @@ static func stamp_indest_battle(duel, p: int, z: int) -> void:
 	set_zflag_net(duel, p, z, "indest_battle", turn_number(duel))
 
 
+## Elemental HERO Phoenix Enforcer (3148): cannot be destroyed by battle while it is face-up and Skill Drain is not
+## active. One rule with two call sites - battle_indestructible's clause below, and the enforce pass that stamps the
+## flag the net carries (custom_effects_monsters_2.gd:3239) - so the clause and the stamped flag cannot drift apart.
+static func phoenix_enforcer_protected(duel, p: int, z: int) -> bool:
+	p &= 1
+	return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+
+
 ## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
 static func battle_indestructible(duel, p: int, z: int) -> bool:
 	p &= 1
@@ -2218,7 +2226,7 @@ static func battle_indestructible(duel, p: int, z: int) -> bool:
 		return true
 	if yubel_battle_protected(duel, p, z):
 		return true
-	return zone_id(duel, p, z) == 3148 and is_face_up(duel, p, z) and not is_skill_drain_active(duel)
+	return phoenix_enforcer_protected(duel, p, z)
 
 
 ## Monsters destroyed by battle and sent to the GY, per owner (a later non-battle destruction of the same card clears one entry).

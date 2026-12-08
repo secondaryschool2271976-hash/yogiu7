@@ -3234,7 +3234,10 @@ static func on_continuous_enforce(duel) -> void:
 					CustomDuelOps.destroy_zone(duel, pl, z)
 					continue
 			if cid == 3148: # Elemental HERO Phoenix Enforcer: cannot be destroyed by battle
-				CustomDuelOps.zflags(duel, pl, z)["indest_battle"] = not sd
+				# The same predicate battle_indestructible uses for its clause, so the stamped flag and the clause cannot
+				# drift apart. This loop already skipped empty and face-down zones and sd is is_skill_drain_active(duel),
+				# which is what the predicate asks, so the value written here is the one it wrote before.
+				CustomDuelOps.zflags(duel, pl, z)["indest_battle"] = CustomDuelOps.phoenix_enforcer_protected(duel, pl, z)
 			if cid == 3150 and not sd:
 				CustomDuelOps.zflags(duel, pl, z)["max_attacks"] = 5 # Wildedge: attacks every opponent monster once each
 			if cid == 3113 and not sd:
