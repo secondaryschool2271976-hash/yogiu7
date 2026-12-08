@@ -2199,6 +2199,16 @@ static func indest_battle_holds(duel, p: int, z: int) -> bool:
 	return false
 
 
+## Re-stamp the per-battle marker for this battle, unless the zone is already protected (Kishido Spirit, 2949).
+## A marker stamped with an earlier turn is NOT protection any more, so it has to be stamped again; reading the
+## value with bool() instead skipped the stamp on a stale marker and left the monster unprotected for this battle,
+## which is the opposite failure to destroy_zone's permanent block from the same stale value.
+static func stamp_indest_battle(duel, p: int, z: int) -> void:
+	if indest_battle_holds(duel, p, z):
+		return
+	set_zflag_net(duel, p, z, "indest_battle", turn_number(duel))
+
+
 ## True if the monster in (p, z) cannot be destroyed by battle right now (flag, or Phoenix Enforcer).
 static func battle_indestructible(duel, p: int, z: int) -> bool:
 	p &= 1

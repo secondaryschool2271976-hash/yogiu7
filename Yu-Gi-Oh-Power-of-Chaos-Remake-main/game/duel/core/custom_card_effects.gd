@@ -948,10 +948,14 @@ static func on_damage_calc(duel, atk_p: int, atk_z: int, def_p: int, def_z: int,
 			and (CustomDuelOps.has_faceup_id(duel, 0, 2949) or CustomDuelOps.has_faceup_id(duel, 1, 2949)):
 		if CustomDuelOps.eff_atk(duel, atk_p & 1, atk_z) == CustomDuelOps.eff_atk(duel, def_p & 1, def_z):
 			# A turn number (not `true`): the End Phase cleanup erases non-bool values. `true` stayed on the monster for good.
-			if CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2949) and not bool(CustomDuelOps.zflags(duel, atk_p & 1, atk_z).get("indest_battle", false)):
-				CustomDuelOps.set_zflag_net(duel, atk_p & 1, atk_z, "indest_battle", CustomDuelOps.turn_number(duel))
-			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949) and not bool(CustomDuelOps.zflags(duel, def_p & 1, def_z).get("indest_battle", false)):
-				CustomDuelOps.set_zflag_net(duel, def_p & 1, def_z, "indest_battle", CustomDuelOps.turn_number(duel))
+			# The stamp goes through stamp_indest_battle() so the "is it already protected?" question is asked with the same
+			# rule every other reader uses: a marker from an earlier turn is not protection, so it gets stamped again.
+			# bool(value) here read that stale marker as "already protected", skipped the stamp, and left the monster
+			# unprotected for this battle.
+			if CustomDuelOps.has_faceup_id(duel, atk_p & 1, 2949):
+				CustomDuelOps.stamp_indest_battle(duel, atk_p & 1, atk_z)
+			if CustomDuelOps.has_faceup_id(duel, def_p & 1, 2949):
+				CustomDuelOps.stamp_indest_battle(duel, def_p & 1, def_z)
 	st_ds["in_damage_step"] = prev_ds
 
 
