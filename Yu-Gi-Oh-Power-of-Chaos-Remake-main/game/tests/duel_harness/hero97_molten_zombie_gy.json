@@ -1,0 +1,56 @@
+{
+ "scenarios": [
+  {
+   "name": "3092 Molten Zombie: Special Summoned from the GY by Monster Reborn -> draw 1",
+   "note": "'When this card is Special Summoned from the Graveyard: Draw 1 card.' The revival is Monster Reborn 1008 on the next turn, a native 0x71 revival, so ss_src_loc must read LOC_GRAVE at the hook. Hand arithmetic: the opening hand is 6 cards, minus the played Reborn = 5, plus the one drawn = 6. A tree that records no source pile draws nothing here (5) or, with 3092's LOC_GRAVE default, would draw on ANY special summon - which is what the hand half of this pair is for. DISPLAY MODE: xvfb (X11), no optional prompt expected.",
+   "hand": [
+    [
+     1008
+    ],
+    []
+   ],
+   "field": [
+    [
+     {
+      "card": 3092,
+      "zone": 0
+     }
+    ],
+    []
+   ],
+   "act": {
+    "kind": "st_native",
+    "card": 1008,
+    "loc": "hand",
+    "p": 0,
+    "phase": 2,
+    "auto_answer": -1,
+    "steps": [
+     {
+      "op": "send_gy",
+      "z": 0,
+      "p": 0,
+      "frames": 60
+     },
+     {
+      "op": "next_turn",
+      "n": 2,
+      "frames": 200
+     },
+     {
+      "op": "hand_activate",
+      "card": 1008,
+      "list_ans": 0,
+      "dlg_ans": 1,
+      "ui_ans": 0,
+      "frames": 200
+     }
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3092,
+    "p0.hand.count": 6
+   }
+  }
+ ]
+}
