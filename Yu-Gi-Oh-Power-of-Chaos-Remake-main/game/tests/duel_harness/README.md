@@ -723,3 +723,18 @@ Reborn - was red against that build and green against the corrected one. It took
 The same rule applies to a record, not only a gate: if a fixture can pass because a reader fell back
 to its own default, the fixture is measuring the default, not the change. Pair it with an instrument
 print that shows the value the code actually wrote.
+
+## A plant the loader neutralizes is not a control
+
+When a cell or the card-list gate needs a card made unreachable on purpose, the plant has to be a
+property of the data the loader keeps, not of the file that was edited. `CardDB.load_db` refills
+`pack` and `image` from `extra_cards.json`'s `original_rows` for any base row whose `pack` is 0 and
+whose `image` is null (card_db.gd:257-259), so clearing either field on such a row is undone at load
+and the run reports the unchanged verdict. Two plants on base 211 read PASS for exactly that reason.
+
+A plant that holds needs a card that is NOT in `original_rows` and that carries its own image and
+pack in the base table. Base 212 (image LOB027.bmp, pack 1, index 12) is the worked example; base
+211 is the trap, because its base row is empty and is refilled. Verify the plant by the instrument
+naming the id (`GATE ... unexpected_unreachable=[212] ... verdict=FAIL`), never by the file diff,
+and restore the file and delete `card_db.cache` before the revert run.
+

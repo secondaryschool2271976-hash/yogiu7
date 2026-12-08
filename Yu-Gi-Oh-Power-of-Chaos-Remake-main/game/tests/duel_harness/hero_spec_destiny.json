@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "SPEC_DESTINY_HERO scan: Polymerization (1003) fuses 3628 Disk Commander (a Destiny HERO) + 2550 Don Zaloog (a DARK Effect Monster, not a Destiny HERO) into 3258 Dangerous",
-   "note": "The Destiny HERO material is 3628, one of the six ids DESTINY_HERO_IDS does not list, and the partner 2550 cannot fill the Destiny HERO slot, so the assignment is forced: 3628 must satisfy SPEC_DESTINY_HERO for this fusion to be legal. 3258's material list is [SPEC_DESTINY_HERO, SPEC_DARK_EFFECT] (extra_card_effects.gd:24). DISPLAY MODE: xvfb (X11), answers declared.",
+   "note": "The Destiny HERO material is 3628, one of the six ids DESTINY_HERO_IDS does not list, and the partner 2550 cannot fill the Destiny HERO slot, so the assignment is forced: 3628 must satisfy SPEC_DESTINY_HERO for this fusion to be legal. 3258's material list is [SPEC_DESTINY_HERO, SPEC_DARK_EFFECT] (extra_card_effects.gd:24). DISPLAY MODE: xvfb (X11), answers declared. READ THE BEFORE-RED AS \"3258 NEVER REACHED THE FIELD\", NOT AS A REFUSAL: with 3628 unlisted the material window does not offer it and the declared pick falls into the following placement window (the log shows 3628 placed at position 300), so this cell would also go green for a wrong reason if a placement ever happened to land the fusion on the field.",
    "hand": [
     [
      1003,
@@ -57,7 +57,7 @@
   },
   {
    "name": "SPEC_DESTINY_HERO scan, second id: the same fusion with 3626 Captain Tenacious as the Destiny HERO material",
-   "note": "Same board, a different one of the six unlisted ids, so the cell is not passing on one entry alone. DISPLAY MODE: xvfb (X11), answers declared.",
+   "note": "Same board, a different one of the six unlisted ids, so the cell is not passing on one entry alone. DISPLAY MODE: xvfb (X11), answers declared. READ THE BEFORE-RED AS \"3258 NEVER REACHED THE FIELD\", NOT AS A REFUSAL: with 3628 unlisted the material window does not offer it and the declared pick falls into the following placement window (the log shows 3628 placed at position 300), so this cell would also go green for a wrong reason if a placement ever happened to land the fusion on the field.",
    "hand": [
     [
      1003,
