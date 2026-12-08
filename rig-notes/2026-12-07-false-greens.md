@@ -1078,7 +1078,15 @@ act and never one raised after it. Neither can answer a window the resolution op
 **The drive route answers as it goes.** `_drive_auto` (`:3950`, and the same call at `:4073`, `:4206`, `:4263`) runs the
 declared number of frames and answers whatever dialog opens during them, and prints what it met (`:8031`, `DRIVE %d
 frames, dialog answer %d`). A window raised mid-resolution is reachable this way, and it is the only route here that can
-reach one.
+reach one. Any count from 1 up reaches it: the ship lane ran a ladder on `leg7t_3513_equip_second_row_yours`, drive at 1,
+2, 4, 10, 20, 40, 80 and 400 frames, and every one of them is GREEN with 8 asserts, while drive absent gives `EFFECT
+STALLED`. So 1 is the floor, and 400 was the first number tried rather than a threshold.
+
+**Which is why a tight count is the honest one, for every drive cell in the corpus.** A large count answers whatever
+opens during those frames, including a prompt that should have blocked the effect. The cell then passes because the
+driver was patient, not because the card behaved, and it cannot fail for the right reason. The count wants to be as
+small as the card's own number of prompts allows: the committed count on the cell above is 4, tight against a floor of
+1 with a small margin, because that card opens exactly one prompt.
 
 **The two guards disagree about `allow_open_prompt`.** The end-of-scenario check reads it (`:2010`) and stays quiet when
 the cell declares the open prompt as the thing under test. `_judge_stall` (`:10268`), which runs ten lines after the
@@ -1086,27 +1094,29 @@ answer pass (`:10310`) on a stall armed during resolution (`:8037-8042`), does n
 anyway. That part survives every version of this finding: one key, two guards, one of them never asks.
 
 **Evidence.** The cell-level facts are the ship lane's, and I did not reproduce them: `legfam_7def` is not in my corpus
-copy (searched every branch in my clone, no hit). In two of its cells, `prompt_pick` declares `"(yours)"` and
-`"(opponent's)"` and the cell declares `allow_open_prompt`. The label matches, `PROMPT OPTIONS OK` prints, and the cell
-is still charged `EFFECT STALLED` with an undeclared guard, because the prompt opened after the answer pass had run. The
-same lane then measured the repair on one of the two cells: `drive:400` printed `DRIVE 400 frames, dialog answer 1`, and
-the cell went GREEN with 8 asserts, no stall and no undeclared guard. The edit was reverted on instruction, so nothing
-is in the tree; the measurement stands. The mechanism above is mine, read on `a8315e4e`.
+copy (searched every branch in my clone, no hit). As written, two of its cells declare `prompt_pick` `"(yours)"` and
+`"(opponent's)"` and declare `allow_open_prompt`; the label matches, `PROMPT OPTIONS OK` prints, and the cell is charged
+`EFFECT STALLED` with an undeclared guard, because the prompt opened after the answer pass had run. The same lane then
+measured the repair: `drive:400` printed `DRIVE 400 frames, dialog answer 1` and the cell went GREEN with 8 asserts, the
+ladder above showed the count was never the constraint, and at `drive:4` both cells are GREEN with 8 and 6 asserts.
+`legfam_7def` is 11 of 11 and is no longer a fixture-defect note in anyone's report. The mechanism above is mine, read
+on `a8315e4e`.
 
 **Why it looked trustworthy.** Three lines that each read as a check and none of which is a check that an answer was
 delivered: the label matched, the options were printed and compared, and the fixture declared the open prompt. The
 person who wrote the fixture did the reasonable thing, which was to declare the prompt.
 
-**What it costs, stated correctly.** The cells measure nothing as written. That is a fixture defect with a known repair,
-not a card that cannot be measured, and not a defect in the card. Read the other way, as "the effect stalls", it sends
-the next person into the card's code for a limit of the cell.
+**What it costs, stated correctly.** The cells measured nothing as they stood. That was a fixture defect with a known
+repair, not a card that cannot be measured and not a defect in the card. Read the other way, as "the effect stalls", it
+sends the next person into the card's code for a limit of the cell. And the repair has its own trap in the other
+direction: a drive count large enough to answer anything will hide a prompt that should have stopped the effect.
 
-**What closes it.** The drive route is measured, on one cell, at `drive:400`. The other route the harness's own message
-names, `answers`/`list_picks` applied at the window, is untried, and a key that is legal and unread (`:192`, entry 16)
-is silent in the same way a working key is, so it is not worth guessing at.
+**What closes it.** The drive route is measured, on the cell above and across the ladder. The other route the harness's
+own message names, `answers`/`list_picks` applied at the window, is untried, and a key that is legal and unread
+(`:192`, entry 16) is silent in the same way a working key is, so it is not worth guessing at.
 
-**Rule.** An instrument with two answer routes has to say which one a cell needs. A fixture that declares the prompt as
-the thing under test, and not the route that answers it, measures nothing and reads as a defect in the card.
+**Rule.** An instrument with two answer routes has to say which one a cell needs, and the route that waits has to be
+counted, not maximised: a drive that answers everything cannot tell a card that asked from a card that never did.
 
 ## Provenance: how many entries above rest on a board this pack cannot name
 
