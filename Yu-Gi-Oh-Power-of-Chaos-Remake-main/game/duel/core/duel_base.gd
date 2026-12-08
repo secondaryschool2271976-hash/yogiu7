@@ -211,6 +211,9 @@ var cursor_action := 0
 ## Cuadro de dialogo abierto que espera respuesta (tipo, mensaje, argumento). Mientras existe,
 ## el bucle del duelo no avanza, como cuando la ventana del original esta activa.
 var dialog_open := {}
+## Instrumento: ventanas que el puerto contesto solo (auto_answer) en vez de abrirlas. El harness lo lee
+## por celda; una ventana contestada asi nunca llega a duel.dialog_open y ninguna celda la puede medir.
+var scripted_windows := 0
 ## La proxima ventana es la pregunta de respuesta opcional: la ventana de prioridad 569c30, la
 ## respuesta a la cadena del rival en red 56a460 o la de Joey 5986a0. La escena reproduce la voz
 ## del personaje al crearse esa ventana y la marca se borra al construirla.

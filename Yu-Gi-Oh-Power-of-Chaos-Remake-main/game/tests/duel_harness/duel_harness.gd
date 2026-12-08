@@ -2419,7 +2419,7 @@ func _run() -> void:
 	var _turn_suffix := ""
 	if _turn_no_tp_executed > 0 or _pf24_turn_no_tp_steps > 0:
 		_turn_suffix = " | turn_no_tp=%d pf24_turn_no_tp=%d pf24_cells=%d" % [_turn_no_tp_executed, _pf24_turn_no_tp_steps, _pf24_turn_no_tp_cells.size()]
-	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
+	print("== TRAILER display=%s headless_prompt_cells=%d executed=%d asserted=%d unasserted=%d late=%d aborted=%d open_prompt_exempt=%d | control=%s controls=%d caught=%d holes=%d | native_net_cells=%d | record=%d record_red=%d | stalled=%d | failed=%d guards=%d guards_absorbed=%d guards_charged=%d partial_blocked=%d | excluded=%d expect_fail_ran=%d broken=%d | handcount_warn=%d deckcount_warn=%d events_warn=%d | blocked_by_engine=%d | not_measurable=%d | not_judgeable=%d" % [DisplayServer.get_name(), _headless_prompt_cells.size(), ran, _asserted, _unasserted.size(), _late_checks, _aborted.size(), _open_exempt.size(), "on" if _control else "off", _controls, _control_caught, _control_holes, _native_net.size(), _sc_record, _sc_record_red, _stalled_cells.size(), failures, guard_failures, guards_absorbed, guards_charged, _partial_blocked.size(), _excluded, _expect_fail_ran, _broken, _handcount_warns, _deckcount_warns, _events_warns, blocked_by_engine, not_measurable, _wrong_dialect.size()] + (" | pf21_warn=%d pf21_cells=%d" % [_pf21_warn_keys, _pf21_warn_pairs.size()]) + (" | dialog_injected=%d (SYNTHETIC, not engine-opened)" % dialog_injected) + (" | scripted_windows=%d" % _scripted_windows) + (" | preflight_skipped=%d file(s)" % _pf_skips.size()) + _pf_suffix + _turn_suffix + (" | timing=CONTENDED" if _timing_contended else ""))
 	if not _headless_prompt_cells.is_empty():
 		print("== HEADLESS PROMPT CELLS %d: a headless run cannot certify a cell that depends on a player choice (the effect takes its automatic option and the claim is measured on a board no player chose). Run these under xvfb-run, or drop them from the headless part." % _headless_prompt_cells.size())
 		for _hc in _headless_prompt_cells:
@@ -8725,6 +8725,7 @@ var _cell_deadline := 0
 var _cell_over := false
 var _cells_over := 0
 var _idle_calls := 0
+var _scripted_windows := 0   # windows the port answered itself (auto_answer) instead of opening them
 var _idle_frames := 0
 const IDLE_CHUNK := 250      # frames per chunk while a budget is armed
 
@@ -9737,6 +9738,12 @@ func _sc_done(name: String, idx: int, declared: int, t0: int, failed: bool, cont
 			_charge_budget_red()
 	var cell_late: int = _cell_late
 	_cell_late = 0
+	# A window the port answers itself never reaches duel.dialog_open, so no cell can see or answer it. Count it per
+	# cell and in the trailer, so "this cell declared no answers" can never quietly mean "its window was skipped".
+	var _sw: int = int(_cur.scripted_windows) if _cur != null else 0
+	_scripted_windows += _sw
+	if _sw > 0:
+		print("   SCRIPTED_WINDOWS '%s' n=%d (the port answered these windows itself; none of them was opened for the harness)" % [name, _sw])
 	var ms: int = Time.get_ticks_msec() - t0
 	# A control that "fails" its expect is a control that worked: say so, or the line reads backwards.
 	var verdict: String = ("control-ok" if failed else "BROKEN CONTROL") if control else ("FAILED" if failed else "ok")

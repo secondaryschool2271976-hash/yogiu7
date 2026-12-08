@@ -272,6 +272,7 @@ func f540db0() -> int:
 	elif auto_answer != -1:
 		# La respuesta automatica tampoco puede saltarse el pago de un ritual.
 		if not ritual_prompt_unpaid():
+			scripted_windows += 1
 			f540d80(scripted_answer())
 	else:
 		# Todas las ventanas ocupan DAT_005af76c+0x11ec y bloquean el bucle hasta que la escena
