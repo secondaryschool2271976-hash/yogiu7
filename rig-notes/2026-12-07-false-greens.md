@@ -760,6 +760,54 @@ One gap the scan cannot close: the SUPPLIED line does not print `end_ans` or `bp
 six cells actually got wrong. The justified change is one print - add them to that line - not a check. Until it is
 there, a scan of the logs cannot see the defect that started this.
 
+## 12. The declaration at a level nothing reads
+
+Third shape of the declared-answer family, and the only one that can be found without running anything.
+
+The family, as it now stands:
+1. a declaration for a prompt that never opens (the five cells of 2026-12-08);
+2. an answer at the wrong row while the cell asserts another (3502's control, 3504's grave cell);
+3. a declaration at a level nothing reads, where the runner's default happens to do what the claim needed.
+
+Shape 3 is the cheapest to detect, because it is a text match: does this harness read that key off the SCENARIO dict at
+all, and does a committed cell declare it there. It is also the one shape no run log can show - nothing ever reads the
+key, so nothing ever logs it - which means the log scan of section 11 is blind to it by construction and a static scan is
+the only instrument that can see it.
+
+### The instance as reported, and what the files actually contain
+
+The instance given was `leg_loh_joey.json` declaring `list_picks: [0, 0, 0, 0]` at scenario level with nothing consuming
+it. Read on 2026-12-08, that file declares no scenario-level answer key at all, in EITHER lineage: on build-100 and in
+the audit tree its single cell is `joey_loh_tribute_knight_banish2_summon2`, `act.kind = activate`, `act.dlg_ans` the
+only answer key, and zero steps. And `"list_picks": [0, 0, 0, 0]` appears in no fixture in the corpus. So the shape is
+right and the evidence for that instance is not there; whoever holds it should give the file and line, because a
+catalogue entry that cannot be checked is the defect it describes.
+
+### What is true, measured on both harnesses
+
+`scan_scenario_level_keys.py` reads the harness source for `sc.get("<key>"` and `sc.has("<key>"` per answer key, then
+scans the fixtures for scenario-level declarations of the keys with zero reads. On shipped a8315e4e AND on the fork
+5737d926 the numbers are identical:
+
+    answers=8 bp_ans=0 confirm_answers=4 declare_picks=2 dlg_ans=2 dlg_answer=0 end_ans=0 list_ans=1
+    list_picks=7 pick=0 picks=4 prompt_pick=5 prompt_pick_any=2 prompt_picks=5
+    DEAD at scenario level: bp_ans, dlg_answer, end_ans, pick
+    dead_scenario_level_cells=0
+
+So four keys are text nothing consumes at scenario level, and no committed cell declares any of them there today. The
+scan is a guard against the first instance, not a report of one.
+
+`list_picks` is NOT one of them: it has seven scenario-level reads in both harnesses (a8315e4e:3103, 6670, 9977, 10084,
+10093, 11098 and the prompt-shape test at 2456), and 46 cells in 28 files declare it at scenario level. Those cells are
+not shape 3. Whether a given act kind's path reaches one of those consumers is a per-act-kind question this scan does
+not answer, and it must not be reported as if it did.
+
+### What the scan cannot see
+
+A key that IS read at scenario level somewhere, in a cell whose act kind never reaches that read. That is the same
+question as shape 1, one level down, and it needs either a run or a per-act-kind read map. Naming it here is the point:
+the static scan closes the provable half, and the half it leaves open is the half that produced tonight's cells.
+
 ## Not reviewed
 
 `tests/duel_harness/phantom_slot_taps.sh` (named at `53ad4a7c`, `65212eec`) is not on any head I can
