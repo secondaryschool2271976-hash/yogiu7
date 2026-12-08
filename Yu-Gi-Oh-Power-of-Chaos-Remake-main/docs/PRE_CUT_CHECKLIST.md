@@ -1,0 +1,104 @@
+# Pre-cut checklist
+
+What to do, in order, when a build is worth Abdulrahman's download. Written 2026-12-08
+against `build-100` at `7f217d59`. Nothing here depends on a conversation: if you are
+reading this in the repo, it is the whole procedure.
+
+## How a cut happens
+
+There is no tag convention and there are no `v*` tags on the remote. Every build he has
+received came from a push to `main`:
+
+| build | workflow run | head |
+| --- | --- | --- |
+| `.96` | 47651761045 | `de74e612` |
+| `448` | 47990696062 | `2c739d39` |
+
+A cut is: pin a SHA, push that SHA to `main`, let `.github/workflows/build-android.yml`
+run, and take the version off the run log. Do not invent a tag for a cut.
+
+## The version, and why nothing in the tree is bumped
+
+The workflow's "Build Android APK" step computes both numbers and writes them into
+`game/build_version.txt`:
+
+```
+version/name = 0.48.<GITHUB_RUN_NUMBER>-custom-android
+version/code = max(1000 + GITHUB_RUN_NUMBER, unix_utc - 1700000000)
+```
+
+`core/build_info.gd` reads that file for the on-screen label. There is nothing to bump in
+the tree: `export_presets.cfg` and `project.godot` both still say `0.1.0-Abdo.135` /
+`96592054`, and those are only the fallback for a local run with no stamp.
+
+Next cut, worked out at 2026-12-08 07:05 UTC (unix 1796713519): code **96,713,519**, name
+**0.48.<run>-custom-android**. Recompute at push time; the clock moves the code, the run
+number moves the name.
+
+## Checklist, in the order it is run
+
+1. **Pin the SHA.** `build-100` still moves (rig-notes commits land on it daily), so write
+   the SHA down first and use that SHA for every step below. A cut measured on a moving
+   branch is not measured.
+2. **Clean worktree at the pin.** `git worktree add /tmp/cut <sha>`, then
+   `git -C /tmp/cut status --short` must be empty. Copy `game/.godot` in, or run
+   `godot --headless --path game --editor --import` twice, before any cell is run.
+3. **Product diff against the last build he holds** (`448` = `2c739d39`):
+   `git diff --name-only 2c739d39..<sha> -- . ':!game/tests' ':!docs' ':!rig-notes' ':!*.md'`
+   Every name in that list is either intended for the notes or it is not cut.
+4. **Gates**, all of them, on the pinned worktree:
+   - `python3 tools/ship_check.py --root <repo>`
+   - `python3 -m pytest tools/tests`
+   - `python3 tools/scene_load_gate.py --root <repo> --godot <godot>` (below)
+   - the duel corpus cells for every product file the diff in step 3 touches, run in the
+     corpus shape: `xvfb-run -a <godot> --path game --rendering-driver opengl3`, never
+     `--headless`.
+   A capped or hung run is NOT RUN. Throw its result away and rerun it.
+5. **Notes.** Both surfaces, in full: `RELEASE_NOTES.md` and `update_notes.txt`. A short
+   paragraph naming what is in it, then a separate and equally short list of what is NOT in
+   it and is still open, then the known-red items by name. He reads the "not in it" list
+   first. `update_notes.txt` is one Arabic line per item, card names in Latin. The
+   `RELEASE_NOTES.md` heading must equal the version exactly (`tools/pocx/release_notes.py`
+   checks this).
+6. **Push the pinned SHA to `main`.** One push, no tag.
+7. **Watch the run.** From the log take `versionName` and `versionCode`; record both with
+   the run id. If the run fails, the cut did not happen; nothing is published.
+8. **Check the artifact he will download.** The APK asset is `PowerOfChaos-Android.apk` on
+   the `latest-build` release. Install it and confirm the title-screen label equals the
+   `versionName` from step 7. That label is `BuildInfo` reading `build_version.txt`.
+9. **Publish the feed** with the new code (`tools/publish_update_feed.py`), so builds
+   already installed see the update.
+10. **Report** the run id, the two numbers, and the APK asset URL.
+
+## The scene gate
+
+`tools/scene_load_gate.py` runs `game/tests/scene_load_gate.tscn`, which walks every
+`.tscn` the export ships (`res://` minus `tests/`, `unused/`, `temp/`, `artifacts/`,
+`addons/`) and asks `load()` and `instantiate()` about each one. The boot scene proves the
+game starts; it cannot prove that a scene nobody has opened since it was edited still
+builds its node tree.
+
+The shipped set today is three scenes: `scenes/boot/boot.tscn`,
+`scenes/duel/joey_native_duel.tscn`, `scenes/card_effect_test/card_effect_test.tscn`. The
+gate discovers them at run time, so a new scene is covered without editing the gate.
+
+Beyond load and instantiate it checks two things the loader hides: every `type="Script"`
+`ext_resource` path exists, and the root node comes back with its script attached. Both are
+red-tested: a scene pointing at a missing `.gd` fails as "declared script is missing", and a
+scene whose `.gd` will not compile fails as "root node lost its script". Without those two
+checks a scene whose script is gone still instantiates clean and the game shows a blank
+screen.
+
+Not covered: `_ready()` bodies. Instantiating `boot.tscn` into the tree starts the real
+game (card data, menu, audio), so the gate stops at the node tree.
+
+Two log lines are filtered as expected noise: the ALSA `Condition "status < 0" is true`
+line (no sound card) and `Failed to load cached shader` (cold cache). Everything else the
+engine prints is shown.
+
+## Known red
+
+`rig-notes/2026-12-07-false-greens.md` carries the measured red set for the harness it names
+(75 red cells, 7 must-fail controls, 8 failing must-pass controls). Those numbers belong to
+that harness; a green measured on one harness says nothing about another. Quote the harness
+hash with any number taken from that file.
