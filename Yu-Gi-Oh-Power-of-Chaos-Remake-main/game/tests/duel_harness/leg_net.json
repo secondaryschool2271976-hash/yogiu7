@@ -65,7 +65,8 @@
    "expect": {
     "p0.grave.has:3504": true,
     "p0.hand.has:2656": true
-   }
+   },
+   "note": "recut 2026-12-08: was act kind net_spell with \"via\":\"chain\" and \"ctx\":{\"pile_i\":0}. net_spell reads only card/loc/z, so both keys were inert and the effect never resolved; now lock_check, which calls resolve_chain_link. The net_ prefix is historical - this is a board claim, not a network claim."
   },
   {
    "name": "net_hsd_hand_summon",
@@ -92,7 +93,8 @@
    "expect": {
     "p0.field.0": 3505,
     "p0.grave.has:81": true
-   }
+   },
+   "note": "recut 2026-12-08: same as net_ctd_hand_send_add_fang - net_spell read neither \"via\" nor \"ctx\", the effect never resolved; now lock_check. The net_ prefix is historical - this is a board claim, not a network claim."
   }
  ]
 }
