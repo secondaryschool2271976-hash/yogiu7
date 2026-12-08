@@ -70,14 +70,15 @@ func _run() -> void:
 	# The defect.
 	_claim("id 2874 shown Arabic compares the attacker's ATK", ara.contains(AR_ATTACKER_ATK), AR_ATTACKER_ATK)
 	_claim("id 2874 shown Arabic does NOT compare the attacker's DEF", not ara.contains(AR_ATTACKER_DEF), AR_ATTACKER_DEF)
-	_claim("id 2874 the clause appears once, so a fix is a single edit", ara.count(AR_ATTACKER_DEF) == 1, "count=%d" % ara.count(AR_ATTACKER_DEF))
+	_claim("id 2874 the ATK clause appears once", ara.count(AR_ATTACKER_ATK) == 1, "count=%d" % ara.count(AR_ATTACKER_ATK))
 
 	# Control: the corrected clause must flip both claims. Derived from the correct value, in the breaking
 	# direction, and the substitution must be exactly one reversible edit (see CONTROL_RULES.md).
-	var corrected: String = ara.replace(AR_ATTACKER_DEF, AR_ATTACKER_ATK)
-	_control("id 2874 control: the corrected text fails the ATK claim", not corrected.contains(AR_ATTACKER_ATK), corrected.left(90))
-	_control("id 2874 control: the corrected text trips the DEF claim", corrected.contains(AR_ATTACKER_DEF), corrected.left(90))
-	_claim("id 2874 control is exactly one reversible substitution", corrected.replace(AR_ATTACKER_ATK, AR_ATTACKER_DEF) == ara, "")
+	var inverted: String = ara.replace(AR_ATTACKER_ATK, AR_ATTACKER_DEF)
+	_control("id 2874 control: the DEF version fails the ATK claim", inverted.contains(AR_ATTACKER_ATK), inverted.left(90))
+	_control("id 2874 control: the DEF version trips the DEF claim", not inverted.contains(AR_ATTACKER_DEF), inverted.left(90))
+	_claim("id 2874 control is exactly one reversible substitution", inverted.replace(AR_ATTACKER_DEF, AR_ATTACKER_ATK) == ara, "")
+	_claim("id 2874 control differs from the shown text", inverted != ara, "")
 
 	print("2874 ATTACKER-ATK CELL asserted=%d controls=%d caught=%d holes=%d fails=%d" % [asserted, controls, caught, holes, fails])
 	quit(1 if fails > 0 else 0)
