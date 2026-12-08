@@ -28,8 +28,11 @@ for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
     h = re.search(r'static func handles\(cid: int\) -> bool:(.*?)\n\n', src, re.S)
     extra = set(int(x) for x in re.findall(r'cid == (\d{3,4})', h.group(1))) if h else set()
     cf = re.search(r'const CONTACT_FUSION_RECIPES\s*:?=\s*\{(.*?)\n\}', src, re.S)
+    ids_list = len(ids)   # the const IDS block itself, before the fusion merge
+    fusion_new = 0
     if cf:
         fusion_ids = set(int(x) for x in re.findall(r'^\s*(\d{3,4})\s*:', cf.group(1), re.M))
+        fusion_new = len(fusion_ids - set(range(0))) - len(fusion_ids & ids) if False else len(fusion_ids - ids)
         ids |= fusion_ids
     refs = set(int(x) for x in re.findall(r'cid == (\d{3,4})', src))
     for arr in re.findall(r'cid in \[([^\]]*)\]', src):
@@ -54,7 +57,7 @@ for f in sorted(glob.glob(os.path.join(base, 'custom_effects_*.gd'))):
             hooks |= named
     loss = sorted(set(routing) - (ids | extra))
     mods[name] = {'ids': ids, 'extra': extra, 'refs': refs, 'loss': loss, 'routing': routing, 'hooks': hooks,
-                  'ids_only': len(ids - fusion_ids), 'fusion': len(fusion_ids)}
+                  'ids_list': ids_list, 'fusion_new': fusion_new, 'fusion': len(fusion_ids)}
 
 
 allreach = set()
@@ -64,7 +67,9 @@ total = 0
 for name, d in mods.items():
     dead = sorted(d['refs'] - (d['ids'] | d['extra']))
     total += len(dead)
-    print(f"{name}: IDS={len(d['ids'])} (list={d['ids_only']} + fusion keys net {len(d['ids'])-d['ids_only']}) extra={len(d['extra'])} arm_ids={len(d['refs'])} unroutable={len(dead)}")
+    # list= is the const IDS block itself and fusion keys are reported as NEW keys only. Printing the subtraction
+    # (list minus the shared keys) as if it were the list size is how 258 read as 246 in a cut report.
+    print(f"{name}: list={d['ids_list']} fusion keys new={d['fusion_new']} union={len(d['ids'])} extra={len(d['extra'])} arm_ids={len(d['refs'])} unroutable={len(dead)}")
     if dead:
         print('   ', dead)
 nowhere = sorted(set().union(*[set(d['refs']) for d in mods.values()]) - allreach)

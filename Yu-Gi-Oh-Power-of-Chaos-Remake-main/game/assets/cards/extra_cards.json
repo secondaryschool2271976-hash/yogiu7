@@ -41151,6 +41151,108 @@
    "frame_type": "effect",
    "card_shape": "effect"
 },
+ {
+  "index": 1971,
+  "internal_id": 3249,
+  "password": "10808715",
+  "names": {
+   "eng": "Masked HERO Dusk Crow",
+   "ara": "غراب الشفق، البطل المقنّع",
+   "spa": "Masked HERO Dusk Crow",
+   "fra": "Masked HERO Dusk Crow",
+   "ger": "Masked HERO Dusk Crow",
+   "ita": "Masked HERO Dusk Crow",
+   "jpn": "Masked HERO Dusk Crow"
+  },
+  "descriptions": {
+   "eng": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
+   "ara": "(1) إذا كانت هذه البطاقة في يدك: فيمكنك استبعاد وحش 1 \"بطل\" من مقبرتك؛ استدع هذه البطاقة بشكل خاص. (2) إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: فيمكنك إضافة وحش 1 \"البطل المقنّع\" من مجموعتك أو مقبرتك إلى يدك، باستثناء \"غراب الشفق، البطل المقنّع\". يمكنك فقط استخدام كل تأثير لـ\"غراب الشفق، البطل المقنّع\" مرة كل دور.",
+   "spa": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
+   "fra": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
+   "ger": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
+   "ita": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
+   "jpn": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn."
+  },
+  "atk": 1200,
+  "defense": 1000,
+  "level": 4,
+  "attribute": "dark",
+  "type_id": 15,
+  "kind_bits": 1,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_10808715.webp",
+  "prop": 1224011876,
+  "monster_kind": "effect",
+  "divine": false,
+  "effect_alias": 0,
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [],
+  "subcategory": "normal",
+  "frame_type": "effect",
+  "card_shape": "effect",
+  "custom_effect": true
+ },
+ {
+  "index": 1972,
+  "internal_id": 3258,
+  "password": "30757127",
+  "names": {
+   "eng": "Destiny HERO - Dangerous",
+   "ara": "بطل المصير - الخطير",
+   "spa": "Destiny HERO - Dangerous",
+   "fra": "Destiny HERO - Dangerous",
+   "ger": "Destiny HERO - Dangerous",
+   "ita": "Destiny HERO - Dangerous",
+   "jpn": "Destiny HERO - Dangerous"
+  },
+  "descriptions": {
+   "eng": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
+   "ara": "وحش 1 \"بطل المصير\" + وحش تأثير ظلام 1 (تأثير سريع): يمكنك رمي بطاقة 1؛ أرسل وحش 1 \"بطل المصير\" من يدك أو مجموعتك إلى المقبرة، وإذا فعلت، تكسب وحوش \"بطل المصير\" التي تتحكم بها 200 نقطة هجوم لكل وحش \"بطل المصير\" في مقبرتك حتى نهاية هذا الدور. يمكنك فقط استخدام هذا التأثير لـ\"بطل المصير - الخطير\" مرة واحدة كل دور.",
+   "spa": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
+   "fra": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
+   "ger": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
+   "ita": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
+   "jpn": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn."
+  },
+  "atk": 2000,
+  "defense": 2600,
+  "level": 6,
+  "attribute": "dark",
+  "type_id": 15,
+  "kind_bits": 2,
+  "category": "monster",
+  "pack": 7,
+  "games": [
+   "yugi",
+   "kaiba",
+   "joey"
+  ],
+  "image": "ad_30757127.webp",
+  "prop": 1291424004,
+  "monster_kind": "fusion",
+  "divine": false,
+  "effect_alias": 0,
+  "abilities": [],
+  "classifications": [
+   "effect"
+  ],
+  "monster_card_types": [
+   "fusion"
+  ],
+  "subcategory": "normal",
+  "frame_type": "fusion",
+  "card_shape": "fusion",
+  "custom_effect": true
+ },
 {
  "index": 1976,
  "internal_id": 3670,
@@ -42223,108 +42325,6 @@
   "frame_type": "spell",
   "card_shape": "spell_normal",
   "custom_effect": false
- },
- {
-  "index": 1971,
-  "internal_id": 3249,
-  "password": "10808715",
-  "names": {
-   "eng": "Masked HERO Dusk Crow",
-   "ara": "غراب الشفق، البطل المقنّع",
-   "spa": "Masked HERO Dusk Crow",
-   "fra": "Masked HERO Dusk Crow",
-   "ger": "Masked HERO Dusk Crow",
-   "ita": "Masked HERO Dusk Crow",
-   "jpn": "Masked HERO Dusk Crow"
-  },
-  "descriptions": {
-   "eng": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
-   "ara": "(1) إذا كانت هذه البطاقة في يدك: فيمكنك استبعاد وحش 1 \"بطل\" من مقبرتك؛ استدع هذه البطاقة بشكل خاص. (2) إذا تم استدعاء هذه البطاقة بشكل عادي أو خاص: فيمكنك إضافة وحش 1 \"البطل المقنّع\" من مجموعتك أو مقبرتك إلى يدك، باستثناء \"غراب الشفق، البطل المقنّع\". يمكنك فقط استخدام كل تأثير لـ\"غراب الشفق، البطل المقنّع\" مرة كل دور.",
-   "spa": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
-   "fra": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
-   "ger": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
-   "ita": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn.",
-   "jpn": "If this card is in your hand: You can banish 1 \"HERO\" monster from your GY; Special Summon this card. If this card is Normal or Special Summoned: You can add 1 \"Masked HERO\" monster from your Deck or GY to your hand, except \"Masked HERO Dusk Crow\". You can only use each effect of \"Masked HERO Dusk Crow\" once per turn."
-  },
-  "atk": 1200,
-  "defense": 1000,
-  "level": 4,
-  "attribute": "dark",
-  "type_id": 15,
-  "kind_bits": 1,
-  "category": "monster",
-  "pack": 7,
-  "games": [
-   "yugi",
-   "kaiba",
-   "joey"
-  ],
-  "image": "ad_10808715.webp",
-  "prop": 1224011876,
-  "monster_kind": "effect",
-  "divine": false,
-  "effect_alias": 0,
-  "abilities": [],
-  "classifications": [
-   "effect"
-  ],
-  "monster_card_types": [],
-  "subcategory": "normal",
-  "frame_type": "effect",
-  "card_shape": "effect",
-  "custom_effect": true
- },
- {
-  "index": 1972,
-  "internal_id": 3258,
-  "password": "30757127",
-  "names": {
-   "eng": "Destiny HERO - Dangerous",
-   "ara": "بطل المصير - الخطير",
-   "spa": "Destiny HERO - Dangerous",
-   "fra": "Destiny HERO - Dangerous",
-   "ger": "Destiny HERO - Dangerous",
-   "ita": "Destiny HERO - Dangerous",
-   "jpn": "Destiny HERO - Dangerous"
-  },
-  "descriptions": {
-   "eng": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
-   "ara": "وحش 1 \"بطل المصير\" + وحش تأثير ظلام 1 (تأثير سريع): يمكنك رمي بطاقة 1؛ أرسل وحش 1 \"بطل المصير\" من يدك أو مجموعتك إلى المقبرة، وإذا فعلت، تكسب وحوش \"بطل المصير\" التي تتحكم بها 200 نقطة هجوم لكل وحش \"بطل المصير\" في مقبرتك حتى نهاية هذا الدور. يمكنك فقط استخدام هذا التأثير لـ\"بطل المصير - الخطير\" مرة واحدة كل دور.",
-   "spa": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
-   "fra": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
-   "ger": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
-   "ita": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn.",
-   "jpn": "1 \"Destiny HERO\" monster + 1 DARK Effect Monster\n(Quick Effect): You can discard 1 card; send 1 \"Destiny HERO\" monster from your hand or Deck to the GY, and if you do, \"Destiny HERO\" monsters you control gain 200 ATK for each \"Destiny HERO\" monster in your GY until the end of this turn. You can only use this effect of \"Destiny HERO - Dangerous\" once per turn."
-  },
-  "atk": 2000,
-  "defense": 2600,
-  "level": 6,
-  "attribute": "dark",
-  "type_id": 15,
-  "kind_bits": 2,
-  "category": "monster",
-  "pack": 7,
-  "games": [
-   "yugi",
-   "kaiba",
-   "joey"
-  ],
-  "image": "ad_30757127.webp",
-  "prop": 1291424004,
-  "monster_kind": "fusion",
-  "divine": false,
-  "effect_alias": 0,
-  "abilities": [],
-  "classifications": [
-   "effect"
-  ],
-  "monster_card_types": [
-   "fusion"
-  ],
-  "subcategory": "normal",
-  "frame_type": "fusion",
-  "card_shape": "fusion",
-  "custom_effect": true
  },
  {
   "index": 2019,
