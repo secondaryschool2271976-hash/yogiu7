@@ -3627,6 +3627,24 @@ func _scenario(data: String, sc: Dictionary) -> void:
 		if pv_kind != "native":
 			print("  !! PILE_VIEW opened kind=%s, not a native list: this cell cannot claim a native read" % pv_kind)
 			failures += 1
+		# THE PRESS AND THE PICK ARE TWO HALVES OF ONE GESTURE. A pile_view cell that declares list_ans is claiming
+		# what the engine DOES with the row the player picks, not what the window lists: so the row is taken the way
+		# the client takes it (list_close(row) on the open window, the same call the list window's answer path uses),
+		# then the frames run and the board is read. Without list_ans nothing is picked and the cell stays a
+		# view-only read, unchanged.
+		if act.has("list_ans") and not duel.list_open.is_empty():
+			print("  PILE_VIEW taking row %d of the open window (list_ans)" % int(act.get("list_ans", 0)))
+			_close_list_like_window(duel, act)
+			duel.list_gone()
+			_idle(duel, 4000)
+			for _pvf in int(act.get("frames", 60)):
+				duel.frame()
+				if not duel.dialog_open.is_empty():
+					var _pv_ans: int = int(act.get("dlg_ans", 1))
+					print("  PILE_VIEW dialog %s -> %d" % [str(duel.dialog_open).substr(0, 120), _pv_ans])
+					_answer(duel, _pv_ans)
+					_idle(duel, 2000)
+			print("  PILE_VIEW after the pick: %s" % _state(eng))
 		_check_expect(eng, sc)
 		_sc_ok = true
 		return
