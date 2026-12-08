@@ -291,7 +291,15 @@ Settled: driven, not declared away. `act.drive: 60` + `act.dlg_ans: 1` on both c
 its red twin. Measured after, X11, same files: `GREEN failure_events+0 guards+0 asserted+8` and `+6`, the same
 assertion counts as before, so the equip lands and the effect finishes instead of stopping one step early
 (commit 4e844333). The set Trap still reads face-down afterwards - that is the cells' pre-existing msg-204
-`gap`, untouched by this change and still open as a question about the act path, not about the card.
+`gap`, untouched by this change.
+
+Answered 2026-12-08: it is the harness's activate path, not the product. `st_3513_native_activate.json` sets 3513
+from the hand with the engine's own set (f53a400), appends the activation with the engine's validated activation
+append (f53b960) and pumps 60 frames. Reading after the resolution, not after the append:
+`RESOLVE after 60 frames zone=5 id=0 flags+6=0x0->0x0 face_up=false atk0=3000->3400` - the card LEAVES the S/T
+zone and the equip applies. Its control (same board, nothing appended) reads the untouched board, 3513 in zone 5
+and ATK 3000, so both reads are live. A resolved Trap that still sits in the zone is what the direct-activate
+path leaves behind, and no player sees that path.
 
 ### Base-table id 0
 

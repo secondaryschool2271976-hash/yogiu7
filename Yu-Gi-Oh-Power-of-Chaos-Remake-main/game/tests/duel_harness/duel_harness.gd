@@ -5022,6 +5022,21 @@ func _scenario(data: String, sc: Dictionary) -> void:
 				var app3: bool = eng.m.u16(0xa15fc2) != before3
 				eng.m.set_u16(0xa15fc2, before3)
 				print("  SETPROBE zone=%d id=%d turn=%d append ret=%d appended=%s" % [zz3, zid3, CustomDuelOps.turn_number(eng), ra3, str(app3)])
+		# "resolve": append the activation for one face-down S/T and then PUMP, so the reading is the zone AFTER the
+		# resolution rather than after the append. The probe above resets the queue after each append; this arm does
+		# not, because the whole point is to let the engine run it. rz = the zone to read (default 5).
+		if int(act.get("resolve", 0)) > 0:
+			var rz9: int = int(act.get("rz", 5))
+			var rzid9: int = CustomDuelOps.zone_id(eng, p, rz9)
+			var rfl0: int = eng.m.u8(DuelMem.zone(p, rz9) + 6)
+			var ratk0: int = CustomDuelOps.eff_atk(eng, p, 0)
+			var ridx9: int = CustomDuelOps.zone_idx(eng, p, rz9)
+			var rr9: int = eng.f53b960(0, (p << 31) | (5 << 16) | ridx9, 0)
+			print("  RESOLVE append zone=%d id=%d ret=%d flags+6=0x%x atk0=%d" % [rz9, rzid9, rr9, rfl0, ratk0])
+			for rf9 in int(act["resolve"]):
+				_idle(duel, 200)
+				duel.frame()
+			print("  RESOLVE after %d frames zone=%d id=%d flags+6=0x%x->0x%x face_up=%s atk0=%d->%d" % [int(act["resolve"]), rz9, CustomDuelOps.zone_id(eng, p, rz9), rfl0, eng.m.u8(DuelMem.zone(p, rz9) + 6), str(CustomDuelOps.is_face_up(eng, p, rz9)), ratk0, CustomDuelOps.eff_atk(eng, p, 0)])
 		_sc_ok = true
 		_check_expect(eng, sc)
 		_sc_ok = true
