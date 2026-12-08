@@ -6657,6 +6657,62 @@ func _scenario(data: String, sc: Dictionary) -> void:
 					if not handled:
 						failures += 1
 						print(" !! STEP unhandled")
+			elif typ == "resolve_window":
+				# RESOLVE, not offer. Builds the chain entry the way the "window" op does, builds the ctx with the
+				# engine's own build_core_ctx (never a hand-written dict - a ctx the cell invents proves the cell),
+				# runs the card's resolve_chain_link, then reads back the two things that say a negate landed:
+				# the entry's flag byte (+4, bit 0x04 set by CustomDuelOps.negate_chain_entry) and the Spell
+				# Counter total (2944 spends two). Prints ctx.target_link because 2944 negates THAT entry, and a
+				# ctx without it would make the card pay and negate nothing.
+				var rw_card: int = int(step["card"])
+				var rw_owner: int = int(step.get("owner", 1 - sp))
+				var rw_zone: int = int(step.get("zone", 11))
+				var rw_idx: int = int(step.get("index", -1))
+				if rw_idx < 0:
+					rw_idx = rw_card
+					if eng.cards.extra_id_to_index.has(rw_card):
+						rw_idx = int(eng.cards.extra_id_to_index[rw_card])
+					elif rw_card <= 3999:
+						rw_idx = eng.cards.index_of(rw_card)
+				var rw_entry: int = 0xa15e80
+				eng.m.set_u16(rw_entry, rw_idx & 0xffff)
+				eng.m.set_u16(rw_entry + 2, ((rw_zone & 0x3f) << 4) | (rw_owner & 1))
+				eng.m.set_u8(rw_entry + 4, int(step.get("flags", 0)))
+				eng.m.set_u16(0xa15fc0, 1)
+				eng.m.set_u8(0xa15fcf, 0)
+				var rw_card2: int = int(step["responder_card"])
+				var rw_z2: int = int(step.get("responder_zone", 5))
+				var rw_a2: int = DuelMem.zone(sp & 1, rw_z2)
+				var rw_i2: int = eng.m.u16(rw_a2) & 0xfff
+				var rwe: int = eng.m.local(20)
+				eng.m.copy(rwe, rw_entry, 20)
+				eng.m.set_u16(rwe, rw_i2)
+				var rwv: int = eng.m.u16(rwe + 2)
+				rwv = (rwv & 0xfc0e) | (sp & 1) | ((rw_z2 << 4) & 0x3f0)
+				eng.m.set_u16(rwe + 2, rwv)
+				var rw_ctx: Dictionary = CustomCardEffects.build_core_ctx(eng, rwe, rw_entry, 0)
+				print("  STEP resolve_window entry_card=%d responder=%d ctx.event=%s ctx.target_link=%s ctx.is_spell=%s counters_before=%d" % [rw_card, rw_card2, str(rw_ctx.get("event")), str(rw_ctx.get("target_link", "MISSING")), str(rw_ctx.get("is_spell")), CustomDuelOps.total_spell_counters(eng, sp)])
+				var rw_ok: bool = CustomCardEffects.resolve_chain_link(eng, sp, rw_card2, CustomDuelOps.LOC_FIELD_ST, rw_z2, rw_ctx)
+				var rw_flag: int = eng.m.u8(rw_entry + 4)
+				var rw_after: int = CustomDuelOps.total_spell_counters(eng, sp)
+				print("  STEP resolve_window handled=%s entry_flag=0x%x negated=%s counters_after=%d" % [str(rw_ok), rw_flag, str((rw_flag & 0x04) != 0), rw_after])
+				# The claim the pre-flight can see is step["expect"] (the same key the "window" op uses); it means
+				# "the negate lands", and expect_negated is accepted as a synonym for older cells.
+				var rw_want: Variant = step.get("expect_negated", step.get("expect", null))
+				if rw_want != null:
+					_asserted += 1
+					_asserted_claim += 1
+					_sc_checks += 1
+					if ((rw_flag & 0x04) != 0) != bool(rw_want):
+						failures += 1
+						print(" !! STEP resolve_window: negated=%s, expected %s" % [str((rw_flag & 0x04) != 0), str(bool(rw_want))])
+				if step.has("expect_counters_after"):
+					_asserted += 1
+					_asserted_claim += 1
+					_sc_checks += 1
+					if rw_after != int(step["expect_counters_after"]):
+						failures += 1
+						print(" !! STEP resolve_window: counters after %d, expected %d" % [rw_after, int(step["expect_counters_after"])])
 			elif typ == "chainlink":
 				# Write one chain entry the way the engine's own writer does (duel_port_b.gd f53b960):
 				# counter to N, entry at (N-1)*stride, card in the low word, player+zone packed into +2

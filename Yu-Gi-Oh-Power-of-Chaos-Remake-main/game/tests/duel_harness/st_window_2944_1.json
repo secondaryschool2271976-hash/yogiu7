@@ -156,6 +156,61 @@
      }
     ]
    }
+  },
+  {
+   "name": "W2944 RESOLVE: with the counters paid, activating it negates the Spell's chain entry",
+   "hand": [
+    [],
+    [
+     1027
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2944,
+      "zone": 5,
+      "c": 1
+     }
+    ],
+    [
+     {
+      "card": 73,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 2944,
+    "loc": "st",
+    "z": 5,
+    "kind": "p16_steps",
+    "steps": [
+     {
+      "op": "arm_st",
+      "p": 0,
+      "zone": 5
+     },
+     {
+      "op": "spell_counters",
+      "p": 0,
+      "zone": 5,
+      "n": 2
+     },
+     {
+      "op": "resolve_window",
+      "card": 1027,
+      "owner": 1,
+      "zone": 11,
+      "responder_card": 2944,
+      "responder_zone": 5,
+      "expect_counters_after": 0,
+      "expect": true
+     }
+    ]
+   }
   }
  ]
 }
