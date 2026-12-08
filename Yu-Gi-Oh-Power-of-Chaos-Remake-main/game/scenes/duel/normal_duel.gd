@@ -56,6 +56,8 @@ const ONLINE_TURN_LIMIT_SEC := OnlineTurnTimer.TURN_LIMIT_SEC
 const ONLINE_OPPONENT_GRACE_SEC := OnlineTurnTimer.OPPONENT_GRACE_SEC
 ## Reloj del duelo en red (turno propio, respuesta a una carta del rival y espera del rival).
 var _online_timer := OnlineTurnTimer.new()
+## 460: ausencia del rival y propia, contada por turnos cerrados por reloj.
+var _online_absence := OnlineAbsence.new()
 var _online_timer_enabled := false
 var _online_turn_left := ONLINE_TURN_LIMIT_SEC
 ## Tiempo que le queda al rival, contado desde este lado.
@@ -334,6 +336,7 @@ func _ready() -> void:
 		_wait_label = DuelWaitLabel.new()
 		_wait_label.setup(game)
 		_online_timer_enabled = true
+		_online_absence.reset()
 		add_child(_wait_label)
 	else:
 		_duel.start_normal(decks, first, rand_seed)
@@ -1389,6 +1392,7 @@ func _step_online_timer(delta: float, presenting: bool) -> void:
 	_online_rx_seen = Lan.received_packets
 	_online_exec_seen = _duel.executed
 	var was_auto_ending := _online_auto_ending
+	var was_owner := _online_turn_owner
 	_online_timer.step(delta, turn_owner, _is_local_prompt_open(turn_owner), net_waiting,
 			presenting, start_shaded, progressed)
 	_online_turn_owner = _online_timer.turn_owner
@@ -1400,10 +1404,41 @@ func _step_online_timer(delta: float, presenting: bool) -> void:
 	if _online_auto_ending and not was_auto_ending:
 		_online_auto_tick = 0
 	_refresh_online_timer_hud()
+	_step_online_absence(delta, was_owner, was_auto_ending)
 	# El reloj del rival se cuenta tambien aqui: si su turno pasa del limite con su gracia, o si
 	# mi reloj lleva demasiado tiempo pausado esperandole sin que llegue nada, no se le espera mas.
 	if _online_timer.opponent_stalled:
 		_finish_online_forfeit_win("timeout")
+
+
+func _step_online_absence(delta: float, was_owner: int, was_auto_ending: bool) -> void:
+	for t in Lan.take_peer_auto_end_turns():
+		_online_absence.note_peer_auto_end(t)
+	if _press_bits != 0:
+		_online_absence.note_local_input(Time.get_ticks_msec())
+	var now_owner := _online_turn_owner
+	if now_owner >= 0 and now_owner != was_owner:
+		# El turno anterior acaba de terminar. Si lo cerro el reloj, se marca aqui y, si era mio,
+		# se avisa al rival con el indice de ese turno.
+		if was_owner >= 0 and was_auto_ending:
+			var ended: int = _online_absence.turn_index
+			_online_absence.note_local_auto_end(ended)
+			if was_owner == 0:
+				Lan.send_auto_end_notice(ended)
+		_online_absence.note_turn(now_owner)
+	_online_absence.step(delta)
+	var peer_has_turn := (_duel.m.u16(0xa133f2) & 1) == 1
+	var outcome := OnlineAbsence.decide(_online_absence.peer_run(), _online_absence.my_run(),
+			_online_absence.idle_span, _online_absence.local_present(Time.get_ticks_msec()),
+			peer_has_turn)
+	if outcome == OnlineAbsence.NOTHING:
+		return
+	if outcome == OnlineAbsence.I_WIN:
+		_finish_online_forfeit_win("timeout")
+	elif outcome == OnlineAbsence.I_CONCEDE:
+		_finish_online_forfeit_win("absent", true)
+	else:
+		_finish_online_draw()
 
 
 func _online_step_auto_end(steps: int, decline_only: bool) -> void:
@@ -1774,7 +1809,7 @@ func _finish_online_forfeit_win(reason: String, lost := false) -> void:
 		return
 	if not lost and reason == "timeout":
 		Lan.send_forfeit_claim((_duel.m.u16(0xa133f2) & 1) == 1)
-	if lost and reason == "surrender":
+	if lost and reason in ["surrender", "absent"]:
 		Lan.send_surrender()
 	_forfeit_handled = true
 	_finished = true

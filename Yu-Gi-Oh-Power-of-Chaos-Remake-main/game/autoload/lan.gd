@@ -34,7 +34,7 @@ const MAGIC := "POCLAN2"
 ## MAGIC): las nuevas las rechazan, y como el saludo nuevo usa HELLO_MAGIC las antiguas tambien rechazan a las nuevas.
 ## 5: the summoner now sends its summon descriptor (0xf05a) and the receiver inverts the owner; an older receiver would mis-own it.
 ## 6: .80 refuses to play against .79 and earlier (user decision): every build before .80 sent 5, so any peer on 5 is rejected with version_mismatch on both sides.
-const PROTOCOL_VERSION := 6
+const PROTOCOL_VERSION := 7
 const HELLO_MAGIC := "POCLAN3"
 ## Saludo propio del port: nombre y juego de cada lado. En DirectPlay lo daba el mensaje de
 ## creacion de jugador (0xffff0007, nombre en +0x50/+0x60 del objeto de sesion). Va fuera del
@@ -51,6 +51,10 @@ const FORFEIT_NOTICE := 0xfe04
 const SURRENDER_NOTICE := 0xfe06
 ## Empate declarado por el que rechaza un aviso de abandono que no cuadra con su estado.
 const DRAW_NOTICE := 0xfe07
+## El rival cerro uno de sus turnos por tiempo agotado: u16 tipo + u16 indice de turno + u8 aviso.
+## Solo se envia a un rival que habla PROTOCOL_VERSION 7 o mas; una compilacion anterior meteria
+## este tipo en la cola del motor (igual que CHAT).
+const AUTO_END_NOTICE := 0xfe08
 ## Chat entre los jugadores del duelo: u16 tipo + UTF-8 del texto, ya saneado y
 ## limitado por el emisor; se vuelve a sanear al recibir. Requiere
 ## PROTOCOL_VERSION 3: una compilacion antigua lo meteria en la cola del motor.
@@ -117,6 +121,10 @@ var peer_forfeit_claim := -1
 var peer_draw := false
 ## true si el rival se rindio (SURRENDER_NOTICE).
 var peer_surrendered := false
+## Version de protocolo que anuncio el rival (0 = saludo antiguo sin numero).
+var remote_protocol := 0
+## Turnos del rival que llegaron como cerrados por tiempo agotado, aun sin consumir por la escena.
+var peer_auto_end_turns: Array[int] = []
 ## Partidas encontradas al buscar: {name, game, address, port, seen}.
 var sessions: Array[Dictionary] = []
 ## Contador de paquetes en curso de Joey (5bd0f0): +1 al enviar, -1 al recibir los tipos de
@@ -446,6 +454,31 @@ func send_draw_notice() -> void:
 		_send_control(DRAW_NOTICE)
 
 
+## Marca en el rival el turno que acabo de cerrar por mi reloj: u16 tipo, u16 indice, u8 aviso.
+## Solo se manda si el rival habla PROTOCOL_VERSION 7 o mas; una compilacion anterior meteria el
+## tipo en la cola del motor y romperia la partida, asi que en un par mezclado no se manda nada y
+## todo queda como hoy (el duelo se juega solo). Devuelve si se envio.
+func send_auto_end_notice(turn_index: int) -> bool:
+	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
+	if not has_link or _remote_peer == 0 or state != State.CONNECTED:
+		return false
+	if remote_protocol < 7 or turn_index <= 0:
+		return false
+	var tail := PackedByteArray()
+	tail.resize(3)
+	tail.encode_u16(0, turn_index & 0xffff)
+	tail[2] = 1
+	_send_control(AUTO_END_NOTICE, tail)
+	return true
+
+
+## Turnos del rival marcados como cerrados por su reloj, y se vacia la lista al leerlos.
+func take_peer_auto_end_turns() -> Array[int]:
+	var taken: Array[int] = peer_auto_end_turns.duplicate()
+	peer_auto_end_turns.clear()
+	return taken
+
+
 ## Rendicion voluntaria: avisa al rival antes de cerrar para que cuente como victoria suya.
 func send_surrender() -> void:
 	var has_link: bool = (_ws != null and _ws_paired) if transport == Transport.RELAY else (_peer != null)
@@ -679,6 +712,8 @@ func _reset(player_name: String, game_id: String) -> void:
 	peer_surrendered = false
 	peer_forfeit_claim = -1
 	peer_draw = false
+	remote_protocol = 0
+	peer_auto_end_turns.clear()
 	_ws_opened = false
 	_ws_role_sent = false
 	_ws_paired = false
@@ -780,6 +815,13 @@ func _handle_game_packet(packet: PackedByteArray) -> void:
 		return
 	if kind == DRAW_NOTICE:
 		peer_draw = true
+		return
+	if kind == AUTO_END_NOTICE:
+		# Turno del rival cerrado por su propio reloj. No es un paquete del motor: nunca a _incoming.
+		if packet.size() >= 5:
+			var ended := int(packet.decode_u16(2))
+			if ended > 0:
+				peer_auto_end_turns.append(ended)
 		return
 	if kind == SURRENDER_NOTICE:
 		peer_surrendered = true
@@ -1021,6 +1063,7 @@ func _on_hello(packet: PackedByteArray) -> void:
 		# version nueva pueda jugar contra una vieja; el rechazo se cambio por un aviso (ver VERSION-WARN).
 		_log("VERSION-WARN rival con protocolo antiguo (sin numero), actual %d" % PROTOCOL_VERSION)
 		remote_name = parts[2]
+		remote_protocol = 0
 		_hello_received = true
 		state = State.CONNECTED
 		connected.emit()
@@ -1033,6 +1076,7 @@ func _on_hello(packet: PackedByteArray) -> void:
 		_log("saludo invalido: %s" % str(parts))
 		_lost_pending = true
 		return
+	remote_protocol = int(parts[3]) if parts[3].is_valid_int() else 0
 	remote_name = parts[2]
 	_log("saludo de %s" % remote_name)
 	_hello_received = true
