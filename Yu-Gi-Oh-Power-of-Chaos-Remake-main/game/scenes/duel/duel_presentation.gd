@@ -1732,7 +1732,13 @@ func _resync_idle_field() -> void:
 			var mem_obj := DuelCardTable.memory_zone(_duel_ref, p, z)
 			var differs: bool = mem_obj.is_empty() != act.is_empty()
 			if not differs and not mem_obj.is_empty():
-				differs = int(act.get("card", -1)) != int(mem_obj["card"]) or bool(act.get("face", true)) != bool(mem_obj["face"])
+				# Comparar solo carta y boca arriba dejaba sin curar un objeto con la carta y la cara
+				# correctas pero el dueno o la posicion equivocados: el resync lo certificaba como bueno y
+				# quedaba mal para siempre. Se comparan los cuatro campos que devuelve memory_zone.
+				differs = int(act.get("card", -1)) != int(mem_obj["card"]) \
+					or bool(act.get("face", true)) != bool(mem_obj["face"]) \
+					or bool(act.get("defense", false)) != bool(mem_obj["defense"]) \
+					or (act.has("owner") and int(act["owner"]) != int(mem_obj["owner"]))
 			if differs:
 				if _field_detached.has("%d:%d" % [p, z]) and _field_mismatch_ticks < (30 if net_fast else 600):
 					continue
