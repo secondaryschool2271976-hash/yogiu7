@@ -2,7 +2,7 @@
  "scenarios": [
   {
    "name": "3628 Disk Commander clause 2: revived from the GY on a later turn -> draw 2",
-   "note": "'If this card is Special Summoned from the GY: You can draw 2 cards. You can only use this effect of \"Destiny HERO - Disk Commander\" once per Duel.' The revival is Monster Reborn 1008 after a turn boundary, so the summon is a native 0x71 revival and ss_src_loc must read LOC_GRAVE. Hand arithmetic: 5 fillers + 1 declared Reborn - 1 played + 2 drawn = 7. DISPLAY MODE: xvfb (X11), answers declared.",
+   "note": "'If this card is Special Summoned from the GY: You can draw 2 cards. You can only use this effect of \"Destiny HERO - Disk Commander\" once per Duel.' The revival is Monster Reborn 1008 after a turn boundary, a native 0x71 revival. The opening hand is 6 cards: minus the played Reborn = 5, plus 2 drawn = 7. The optional prompt is answered 1 (yes). DISPLAY MODE: xvfb (X11), answers declared.",
    "hand": [
     [
      1008
@@ -45,8 +45,7 @@
       "ui_ans": 0,
       "frames": 200,
       "answers": [
-       0,
-       0
+       1
       ]
      }
     ]
@@ -58,7 +57,7 @@
   },
   {
    "name": "3628 clause 2 is once per DUEL, not once per turn: a second revival on a later turn draws nothing",
-   "note": "Two Monster Reborns, a turn boundary before each, and 3628 sent back to the GY in between. Hand arithmetic: 5 fillers + 2 declared - 2 played + 2 drawn ONCE = 7. A per-turn implementation would draw on the second revival as well and land on 9, so this cell fails for a per-turn implementation and passes for a per-duel one. DISPLAY MODE: xvfb (X11), answers declared.",
+   "note": "Two Monster Reborns, a turn boundary before each, and 3628 sent back to the GY in between, so the second revival is on turn 4 - a LATER turn than the first. The opening hand is 6 cards: minus two played Reborns = 4, plus the one draw of 2 = 6. A per-turn implementation would draw on the second revival too and land on 8, so this cell fails for per-turn and passes for per-duel. The log shows no dialog on the second revival at all. DISPLAY MODE: xvfb (X11), answers declared.",
    "hand": [
     [
      1008,
@@ -102,8 +101,7 @@
       "ui_ans": 0,
       "frames": 200,
       "answers": [
-       0,
-       0
+       1
       ]
      },
      {
@@ -124,81 +122,15 @@
       "dlg_ans": 1,
       "ui_ans": 0,
       "frames": 200,
-      "answers": [
-       0,
-       0
-      ]
+      "answers": []
      }
     ]
    },
    "expect": {
     "p0.field.0": 3628,
-    "p0.hand.count": 7
-   }
-  },
-  {
-   "name": "CONTROL 3628 clause 2: the once-per-Duel flag already spent -> the revival happens and draws NOTHING",
-   "note": "The flag the card sets is pre-set for this duel, which is the state a second use would find. The summon must still happen (the flag gates the DRAW, not the revival), so the two expects separate the two halves. Hand: 5 fillers + 1 declared - 1 played + 0 drawn = 5. DISPLAY MODE: xvfb (X11), answers declared.",
-   "hand": [
-    [
-     1008
-    ],
-    []
-   ],
-   "field": [
-    [
-     {
-      "card": 3628,
-      "zone": 0
-     }
-    ],
-    []
-   ],
-   "set_pflags": [
-    [
-     {
-      "disk_cmd_used": 1
-     }
-    ],
-    {}
-   ],
-   "act": {
-    "kind": "st_native",
-    "card": 1008,
-    "loc": "hand",
-    "p": 0,
-    "phase": 2,
-    "auto_answer": -1,
-    "steps": [
-     {
-      "op": "send_gy",
-      "z": 0,
-      "p": 0,
-      "frames": 60
-     },
-     {
-      "op": "next_turn",
-      "n": 2,
-      "frames": 200
-     },
-     {
-      "op": "hand_activate",
-      "card": 1008,
-      "list_ans": 0,
-      "dlg_ans": 1,
-      "ui_ans": 0,
-      "frames": 200,
-      "answers": [
-       0,
-       0
-      ]
-     }
-    ]
-   },
-   "expect": {
-    "p0.field.0": 3628,
-    "p0.hand.count": 5
+    "p0.hand.count": 6
    }
   }
- ]
+ ],
+ "_note": "3628 Disk Commander clause 2. The once-per-Duel limit is proved by cell 2: the second revival is on turn 4, a later turn than the first, and its log carries a dialog for the first revival and none for the second. A separate 'flag pre-set' control cell was measured and then removed, not because it failed the card but because the harness cannot express it: with the flag spent and an answer declared, the answer goes unused (the prompt never opens, hand stays 5) and the unused declaration is a hard PUMP GAP red, while declaring expect_no_dialog with no answer is reported UNREAD for an st_native act. Both measurements are in the lane log /tmp/c_dc2_e.log and /tmp/c_dc2_f.log. DISPLAY MODE: xvfb (X11), answers declared."
 }
