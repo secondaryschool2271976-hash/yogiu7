@@ -1,0 +1,215 @@
+{
+ "scenarios": [
+  {
+   "name": "Z1 [xvfb] 3084 seed 8 phase2 = roll phase2, declared pick 37 -> 37 dies, 81 stays",
+   "rng_seed": 8,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "pick_ids": [
+     37
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p1.field.0": 81,
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "Z2 [xvfb] same seed 8 again -> must match Z1",
+   "rng_seed": 8,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1,
+    "pick_ids": [
+     37
+    ]
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p1.field.0": 81,
+    "p1.field.1": 0
+   }
+  },
+  {
+   "name": "Z3 [xvfb] CONTROL one fact flipped (seed 8 -> 7): same asserts, must go red",
+   "rng_seed": 7,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p1.field.0": 81,
+    "p1.field.1": 0
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "Z4 [xvfb] seed 7 -> die branch destroys both, no picker opens",
+   "rng_seed": 7,
+   "phase": 2,
+   "field": [
+    [
+     {
+      "card": 3084,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 81,
+      "zone": 1,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 2,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 81,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "act": {
+    "p": 0,
+    "card": 3084,
+    "loc": "field",
+    "z": 0,
+    "kind": "activate",
+    "frames": 200,
+    "auto_dlg": true,
+    "jdlg": 1
+   },
+   "expect": {
+    "p0.field.0": 3084,
+    "p1.field.0": 0,
+    "p1.field.1": 0
+   }
+  }
+ ]
+}
