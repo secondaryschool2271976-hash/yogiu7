@@ -1277,7 +1277,7 @@ func f555730(e: int) -> int:
 		0x7e:
 			var entry := f4073b0()
 			var idx := m.u16(entry) & 0xfff
-			if f54dc60(p, effect_card_id(idx)) != 0:
+			if f54dc60(p, f401a70(idx)) != 0:
 				f54ef30(p, idx)
 				issue((m.u16(e + 2) << 15) | 0x1f, f401a70(idx), m.u8(0xa11946 + p * 0xd54), 0)
 		0x7f:

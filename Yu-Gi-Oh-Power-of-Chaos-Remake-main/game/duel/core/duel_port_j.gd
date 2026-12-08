@@ -128,7 +128,7 @@ func f55ebf0(e: int) -> int:
 	match state:
 		0x60:
 			var entry: int = f4073b0()
-			if f54dc60(p, effect_card_id(m.u16(entry) & 0xfff)) != 0:
+			if f54dc60(p, f401a70(m.u16(entry) & 0xfff)) != 0:
 				issue(m.s16(e + 2) << 15 | 0x60, 0, 0, 0)
 			return 10
 		0x61:
@@ -1169,7 +1169,7 @@ func f55d1b0(e: int) -> int:
 			return 1
 		0x7d:
 			var entry: int = f4073b0()
-			if f54dc60(p, effect_card_id(m.u16(entry) & 0xfff)) != 0:
+			if f54dc60(p, f401a70(m.u16(entry) & 0xfff)) != 0:
 				entry = f4073b0()
 				f54ef30(p, m.u16(entry) & 0xfff)
 				entry = f4073b0()
@@ -1601,7 +1601,7 @@ func f55c2a0(e: int, argument: int) -> int:
 			f54f4c0(p, 4, 0)
 			return 100
 		0x7c:
-			f54dc60(p, effect_card_id(m.u16(0xa13428)))
+			f54dc60(p, f401a70(m.u16(0xa13428)))
 			return 0x7b
 		0x7d:
 			var buffer: int = m.local(10)

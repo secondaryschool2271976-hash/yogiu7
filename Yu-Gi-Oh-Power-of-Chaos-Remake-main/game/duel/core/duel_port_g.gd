@@ -583,11 +583,17 @@ func f54dbd0(p: int, id: int, out: int) -> int:
 func f54dc60(p: int, id: int) -> int:
 	return int(_g_find_list_command(p, id, 3, 0x7b4, 100, 0) >= 0)
 
+## La comparacion es sobre el ID CRUDO de la entrada, no sobre su id de efecto. effect_alias existe
+## para que una carta agregada corra el codigo de efectos de otra (extra_cards.json): usarlo aqui
+## convertia seis rituales distintos (2904, 3018, 3047, 3053, 3083, 3611, alias 720) en el mismo id,
+## y la busqueda devolvia la primera entrada de la pila con ese alias en vez de la que el jugador
+## eligio (el anuncio volaba la entrada elegida y la mano recibia otra). El original no tiene alias,
+## asi que su comparacion es la del id crudo; el alias sigue resolviendo el despacho de efectos.
 func _g_find_list_command(p: int, id: int, count_offset: int, list_offset: int, op: int, out: int) -> int:
 	var base := DuelMem.pl(p & 1)
 	for i in range(m.u8(base + count_offset)):
 		var entry := base + list_offset + i * 4
-		if effect_card_id(m.u16(entry) & 0xfff) == s16(id):
+		if f401a70(m.u16(entry) & 0xfff) == s16(id):
 			if out != 0:
 				f541cb0(out, entry)
 			issue((0x8000 if p != 0 else 0) | op, m.u16(entry), m.u16(entry + 2), 0)
