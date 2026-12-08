@@ -1994,6 +1994,29 @@ them is evidence on the deck question either way.
 than the rig's constructed array; board construction is untouched. Then the 29 cells get re-measured, and this section gets
 the movement when it lands.
 
+### The board builder that sets a p1 Set card face up
+
+Found by the merge lane's run, and it is not version skew: same build, same harness, same card, `c=1`, zone 5, the only
+difference being which player owns the trap. Its two FIELD CHECK lines:
+
+    FIELD CHECK p0 z5 declared=2644 got=2644 up=false
+    FIELD CHECK p1 z5 declared=2644 got=2644 up=true
+
+The reader and the engine agree on both sides - the card is where it was declared and reads as it was placed - so nothing here
+is a reader bug. **The construction is asymmetric:** a card declared face down (`c=1`) in player 0's S/T zone lands face down,
+and the same card declared the same way in player 1's zone lands face up. The 41-case corpus places on p0 and saw face down,
+which is correct; every HERO-lane cell that saw face up was placing on p1, because 3270 destroys a card in the opponent's S/T
+zone and its traps are always the opponent's.
+
+**The consequence, as a fixture rule:** a cell that needs a Set card must place it on p0. Any cell that places a Trap on p1
+and asserts face down is wrong for a reason that has nothing to do with the card, and any cell that places on p1 and asserts
+face up passes for that same reason - so neither reading on p1 measures the card. The merge lane is building the two-cell
+reproduction and will either symmetrise the builder or refuse `c=1` on p1 with a named reason.
+
+Provenance: the two lines are the merge lane's run; the harness md5 for that run is not recorded here and should be added
+when it is known. The aa9cec4f-versus-80e9eb7f skew recorded above is real but is not the cause of this - the same build
+reproduces it on both sides.
+
 **And it closed 3212 from the other side.** The same cell re-measured on a plain filler deck instead of `deck_only`: the
 Spirit leaves zone 0, Avian arrives at zone 1, the Spirit is on top of the deck, and the deck count is unchanged at 41 - one
 card out for Avian, one in for the Spirit. So `deck_only` is what hid the shuffle: with a spare copy of every field card
@@ -2016,13 +2039,19 @@ deck branches of `a8315e4e`, the build-100 harness every measurement in this doc
 grave, `deck_top` and `banish`, with a note saying why - the placement manufactures the card from its id
 (`duel_port_a.gd:334`) instead of taking an entry out of a pile, so a placed card was never a deck member. The same file says
 `deck.count` and every `deck.has:` are honest now. The flaw therefore belongs to the revision the corpus was measured on and
-not to the merged one. There are three revisions in play and only the merge branch has the append removed: build 448 at
-`045f9d30` (harness md5 `a1d935b4`) has it, and so does the repair branch's tip `434ca10d` (harness md5 `79f96d15`, 13399
-lines) - three appends, and no "NO FIELD ENTRIES IN THE DECK" note, read at both. **So a cell green on the repair branch is
-exposed to this too.** At that tip 28 cells carry a `deck.has`, and two of them use `deck_only` with a card on the field, the
-shape the append poisons: `core_regression`'s "CONTROL for the Brain Controller cell" and `probe_fu_hook`'s
-"FU-HOOK-2560" - neither of which was measured in the 560. and **the marking of the cells above stands until they are re-measured on the merged harness.** Anyone
-reading these numbers later needs to know which revision produced them: `a8315e4e`.
+not to the merged one. Five revisions are in play and only the merge branch has the append removed. The shipping build 448 is
+head `2c739d39`, harness md5 `aa9cec4f` (13267 lines) - that is the harness the HERO lane ran, and it has the append. The
+re-cut `045f9d30` landed after 448's dispatch, harness md5 `a1d935b4`, and it has the append too. So does the repair branch's
+tip `434ca10d` (`79f96d15`, 13399 lines, three appends, no "NO FIELD ENTRIES IN THE DECK" note), and the merge lane's
+`80e9eb7f` is newer still and not in this clone. Only `dbe07d4d` has the append removed. **So a cell green on the repair
+branch is exposed to this too.** At that tip 28 cells carry a `deck.has`, and two of them use `deck_only` with a card on the
+field, the shape the append poisons: `core_regression`'s "CONTROL for the Brain Controller cell" and `probe_fu_hook`'s
+"FU-HOOK-2560" - neither of which was measured in the 560.
+
+**The marking of the cells above stands until they are re-measured on the merged harness.** Anyone reading these numbers
+later needs to know which revision produced them: `a8315e4e`, build-100, for every count in this document. And the rule that
+follows from getting this wrong once already: name the harness md5, never the word "shipping" - 448's harness is `aa9cec4f`,
+the re-cut after its dispatch is `a1d935b4`, and a green on one is not a green on the other.
 
 **It was inside the measured set, and no green has been shown to rest on it.** Sixteen top-level fixture files in
 `tests/duel_harness` carry a `deck.has` (29 cells), the same sixteen on both trees; with `deck.count` counted in as well the
@@ -2041,6 +2070,31 @@ which is a real claim and not an append artifact. What defeats that pair is not 
 declarations are byte-identical, so a green name and a red name cover the same board and the pair has nothing to discriminate
 on. The corpus lane is surveying how many other pairs share that shape, because each one is a test that was never a test. **No measured green has yet been shown to
 depend on the append**, which is a claim about what has been demonstrated and not a claim that the corpus was safe.
+
+### The same declaration under two names: how much of the corpus is repeats
+
+Measured here, statically, on the fixture tree at build-100 `6053f299` (harness `a8315e4e`): every cell's declaration hashed
+with `name` and `note` removed, then grouped. Of the 3103 cells in the 645 fixtures, **2446 are distinct declarations and 657
+are a second, third or fourth copy of a board already counted** - 21.2% of the denominator. There are 358 groups: 231 of them
+lie wholly inside the `sweep_*` family (747 cells), where the same scenario appears in up to four snapshot files, and 127
+groups touch a non-sweep file (268 cells). Six whole files are byte-identical to another file's cells: `god1`/`god1s`,
+`leg7_green_d`/`leg7_red_twin_3511`, `leg7_green_e`/`leg7_red_twin_3513`, `leg7_green_i`/`leg7_red_twin_i`,
+`probe_3217_act`/`probe_3217_favorite_hero`, `zz_sweep_cell`/`zz_wr3315`.
+
+The corpus lane's survey is the green-and-red half of this and it corroborates: the three leg7 pairs and
+`fd_optional_batch1` cells 10 and 11 (a control asserting exactly what the positive cell asserts) are identical here, and so
+are the three cross-file coincidences it named - `hero19_b`[7] with `probe_clause_3203`[0], `p20_battle_dmg`[0] with
+`probe_clause_3184_pierce_red`[1], `st_attack`[0] with `zz_attack_path`[1]. `leg7_green_a`[0] and `leg7_red_before`[0]
+differ, as it reported. One of those runs was cut after its first cell, so two of `leg7_red_twin_3513`'s cells have no
+verdict: unmeasured, not red.
+
+**What it costs.** A green file and a red twin carrying the same declaration are not a test with a negative control. They are
+one test run twice and reported as two, and the red half cannot fail for any reason except the engine's own nondeterminism. So
+the coverage figure of 3103 cells is at most 2446 distinct boards, and every percentage in this document that divides by a
+cell count is dividing by something that includes its own repeats. This is not a product finding - every one of these is green
+on both sides wherever it ran - and it is not a defect in the fixtures either, except where the two names claim different
+things. **The rule: before calling two cells a pair, hash the declaration with `name` and `note` removed; and count distinct
+declarations, not cells, when the question is how much the corpus tests.**
 
 ### Re-measurement order on the merged harness, and what I expect to move
 
