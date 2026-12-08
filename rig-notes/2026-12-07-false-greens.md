@@ -1386,6 +1386,45 @@ reason: the cell's verdict depends on a mechanism the cell never named.
 either refuse loudly or be documented as something else. A key that silently means "fixture supplied this" is not an
 answer, and a key that answers a different window than the one that opened is not an answer either.
 
+## 25. The activation gate and the target handler that disagree about what may be hit
+
+The Elemental HERO Neos fusions decide the same question in two places: a can-activate gate
+(`duel/core/custom_effects_monsters_2.gd:636-646`) and the target predicate inside each effect's handler
+(`:876-900`). Read as one block, two of the five disagree, and they disagree in opposite directions.
+
+**3223 Dark Neos, the gate is looser than the card.** `:641` returns
+`can_opt(...) and not _faceup_effect_monsters(duel).is_empty()`. That helper (`:3699-3706`) loops `for pl in 2` - both
+players - so it returns every face-up Effect Monster on either side. The card itself is a face-up Effect Monster, so it
+satisfies its own activation condition. The card's text targets 1 face-up monster your opponent controls, and the handler's
+predicate at `:878` never tests `pl == opp` either, so the picker can offer the activator's own monsters. Measured on the
+cell `3223 Dark Neos RIDER CONTROL: with no Effect Monster to target the activation must be refused (a Normal Monster 2555
+across the table)` in `hero19_riders.json`: `!! expected can_activate == false`, then `resolved: true`, and the board after
+it is unchanged with 3223 still face-up. The harness asked the engine's own gate; this is not an instrument reading.
+
+**3224 Grand Neos, the gate is stricter than the card.** `:643` requires
+`not _faceup_monsters_of(duel, opp).is_empty()` - a face-up monster on the opponent's side - while its own handler
+predicate at `:890` accepts any monster the opponent controls (`pl == opp and zz < 5 and zone_idx != 0`, no face-up test)
+and the card returns 1 monster the opponent controls, face-down included. A board whose only monster is face-down refuses
+an activation the card allows and the handler was already written to handle. Labelled a candidate, not a defect, until the
+card text is confirmed.
+
+**The three that agree.** 3210 Glow Neos (`:638`) and 3225 Chaos Neos (`:645`) match their handlers. 3222 Aqua Neos
+(`:639`) additionally requires the opponent's hand to be non-empty; whether a cost-only activation is legal against an
+empty hand is a ruling I did not settle, so it is not labelled either way.
+
+**Why it reads as trustworthy.** Each site is correct-looking on its own, and one sibling card doing it the right way
+(3224's `pl == opp`) makes the other look like a house convention rather than an omission. Nobody reading the gate can see
+the predicate, and nobody reading the predicate can see that a gate already decided.
+
+**Rule.** Where two places must agree about a legal-target rule, make one the source of the other: one target spec per
+card, with the gate derived from it rather than written beside it. A gate written beside a predicate drifts, and the drift
+is invisible until a board exists that only one of the two rejects. This is the catalogue's rule applied to card logic
+instead of to an instrument, which is why it is recorded here: the same failure does not care which side of the test it
+lives on.
+
+**Provenance.** Harness `a8315e4e`, tree `origin/build-100` at `6053f299`. The card ids the claim runs through, 3223 and
+2555, are both in the loaded pack (1924-3696), so the claim does not rest on unnamed cards.
+
 ## Provenance: how many entries above rest on a board this pack cannot name
 
 Measured 2026-12-08, after the repair lane's CardDB dump: the card table this build loads is `extra_cards.json`, 836 ids,
