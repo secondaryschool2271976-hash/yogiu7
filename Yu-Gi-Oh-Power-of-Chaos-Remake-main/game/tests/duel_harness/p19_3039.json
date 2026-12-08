@@ -54,7 +54,8 @@
     },
     "dlg": true,
     "dlg_ans": 1,
-    "list_ans": 0
+    "list_ans": 0,
+    "z": 0
    },
    "expect": {
     "p0.hand.has:576": true
